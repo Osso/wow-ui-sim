@@ -1,9 +1,9 @@
 //! Temporary legacy Battle.net account defaults.
 //!
 //! Retail Battle.net state is partially modeled through `C_BattleNet`, but the
-//! old global `BNGetInfo` is still only needed as a safe startup probe. Keep its
-//! inert account shape explicit here until legacy Battle.net globals are backed
-//! by the social state model.
+//! old global `BNGetInfo` is still only needed as a safe startup probe on Wrath.
+//! Keep its inert account shape explicit here until the social state model backs
+//! that client too (`globals/real/battle_net_account.rs` backs the others).
 
 const BATTLE_NET_ACCOUNT_DEFAULTS_LUA: &str = r#"
 if BNGetInfo == nil then

@@ -1,6 +1,8 @@
 //! Cooldowns, charges, the cast queue and the costs of the client tables.
 //! See `docs/specs/spell-recovery.md`.
 
+#[cfg(not(feature = "client-wrath"))]
+use wow_ui_sim::c_api::charge_state::SpellChargeState;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::cast_completion::tick_casting;
 
@@ -223,6 +225,576 @@ fn the_base_cooldown_has_no_haste() {
         local cooldown, global = GetSpellBaseCooldown(642)
         assert(cooldown == 300000 and global == 1500, tostring(cooldown))
         assert(select('#', GetSpellBaseCooldown(999999999)) == 0)
+    "#,
+    );
+}
+
+/// A spell with two charges on action 17, and the recovery of one charge in seconds: Crusader
+/// Strike, or Conflagrate on Mists.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+const TWO_CHARGES: (u32, f64) = if cfg!(feature = "client-mists") {
+    (17962, 12.0)
+} else {
+    (35395, 6.0)
+};
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+const CHARGE_HELPERS: &str = r#"
+    updates = 0
+    local watcher = CreateFrame("Frame")
+    watcher:RegisterEvent("SPELL_UPDATE_CHARGES")
+    watcher:SetScript("OnEvent", function()
+        updates = updates + 1
+        seen = C_Spell.GetSpellCharges(SPELL).currentCharges
+    end)
+    function expectCharges(count, start)
+        for _, info in ipairs({C_Spell.GetSpellCharges(SPELL), C_ActionBar.GetActionCharges(17)}) do
+            assert(info.currentCharges == count and info.maxCharges == 2, info.currentCharges)
+            near(info.cooldownStartTime, start)
+            near(info.cooldownDuration, SECONDS)
+            assert(info.chargeModRate == 1 and info.isActive == (count < 2))
+        end
+        assert(C_ActionBar.GetActionDisplayCount(17) == tostring(count))
+        if C_Spell.GetSpellDisplayCount then
+            assert(C_Spell.GetSpellDisplayCount(SPELL) == tostring(count))
+        end
+    end
+"#;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+fn caster_with_two_charges() -> WowLuaEnv {
+    let env = caster(0);
+    let (spell, seconds) = TWO_CHARGES;
+    env.state().borrow_mut().action_bars.insert(17, spell);
+    run(&env, &format!("SPELL, SECONDS = {spell}, {seconds}"));
+    run(&env, CHARGE_HELPERS);
+    env
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn casts_spend_the_displayed_charges_until_the_cast_is_refused() {
+    let env = caster_with_two_charges();
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        expectCharges(2, 0)
+        CastSpellByID(SPELL)
+        expectCharges(1, 1000)
+        assert(updates == 1 and seen == 1, "the event follows the new count")
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(SPELL)
+        expectCharges(0, 1000)
+        assert(updates == 2 and seen == 0)
+        local start, duration = cooldownOf(SPELL)
+        near(start, 1000)
+        near(duration, SECONDS)
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(SPELL)
+        assert(failed == 1 and updates == 2, "no charge is left")
+        expectCharges(0, 1000)
+    "#,
+    );
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn charges_come_back_one_after_the_other_with_an_event() {
+    let env = caster_with_two_charges();
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        CastSpellByID(SPELL)
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(SPELL)
+        updates = 0
+        A_Admin.AdvanceTime(SECONDS - 1.9)
+        expectCharges(1, 1000 + SECONDS)
+    "#,
+    );
+    tick_casting(&env);
+    tick_casting(&env);
+    run(
+        &env,
+        r#"
+        assert(updates == 1 and seen == 1, "one event for one charge")
+        A_Admin.AdvanceTime(SECONDS)
+        expectCharges(2, 0)
+    "#,
+    );
+    tick_casting(&env);
+    run(&env, "assert(updates == 2 and seen == 2)");
+}
+
+/// Judgment. The button of a spell with a maximum of 1 has no number.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_single_charge_is_spent_without_a_number_on_the_button() {
+    let env = caster(0);
+    env.state().borrow_mut().action_bars.insert(17, 275779);
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        CastSpellByID(275779)
+        local info = C_Spell.GetSpellCharges(275779)
+        assert(info.currentCharges == 0 and info.maxCharges == 1)
+        near(info.cooldownStartTime, 1000)
+        assert(info.isActive == false, "active needs a maximum of more than 1")
+        assert(C_ActionBar.GetActionDisplayCount(17) == "")
+        assert(C_Spell.GetSpellDisplayCount(275779) == "")
+    "#,
+    );
+}
+
+/// Conflagrate and its Fire and Brimstone form have the same charge category.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_spells_of_a_charge_category_share_the_charges() {
+    let env = caster(0);
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        CastSpellByID(17962)
+        assert(C_Spell.GetSpellCharges(108685).currentCharges == 1)
+        local current, maximum, start, duration, rate = GetSpellCharges(108685)
+        assert(current == 1 and maximum == 2 and rate == 1)
+        near(start, 1000)
+        near(duration, 12)
+    "#,
+    );
+}
+
+/// No table gives Divine Shield charges.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_spell_without_a_charge_category_has_no_charges() {
+    let env = caster(0);
+    run(
+        &env,
+        r#"
+        local updates = 0
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("SPELL_UPDATE_CHARGES")
+        watcher:SetScript("OnEvent", function() updates = updates + 1 end)
+        assert(select('#', C_Spell.GetSpellCharges(642)) == 0, "no value, not nil")
+        CastSpellByID(642)
+        assert(C_Spell.GetSpellCharges(642) == nil and updates == 0)
+    "#,
+    );
+}
+
+/// Retail, Mists and Forever give this table for an action without a charge category.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn an_action_without_a_charge_category_has_a_table_of_zeros() {
+    let env = caster(0);
+    env.state().borrow_mut().action_bars.insert(17, 642);
+    run(
+        &env,
+        r#"
+        assert(select('#', C_ActionBar.GetActionCharges(17)) == 1)
+        local info = C_ActionBar.GetActionCharges(17)
+        assert(info.currentCharges == 0 and info.maxCharges == 0)
+        assert(info.cooldownStartTime == 0 and info.cooldownDuration == 0)
+        assert(info.chargeModRate == 1 and info.isActive == false)
+    "#,
+    );
+}
+
+/// Slots 1 to 228 always give one table. VERIFIED on Retail (clean room answer 159).
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn action_charges_have_a_table_for_each_slot_and_no_value_outside_the_bars() {
+    let env = caster(0);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.action_bars.remove(&228);
+        sim.action_bars.remove(&1);
+    }
+    run(
+        &env,
+        r#"
+        for _, slot in ipairs({1, 228}) do
+            assert(select('#', C_ActionBar.GetActionCharges(slot)) == 1)
+            local info = C_ActionBar.GetActionCharges(slot)
+            assert(info.maxCharges == 0 and info.currentCharges == 0)
+            assert(info.chargeModRate == 1 and info.isActive == false)
+        end
+        assert(select('#', C_ActionBar.GetActionCharges(0)) == 0)
+        assert(select('#', C_ActionBar.GetActionCharges(229)) == 0)
+    "#,
+    );
+}
+
+/// The ID and the name of a spell that a macro can name.
+#[cfg(not(feature = "client-wrath"))]
+fn known_spell(env: &WowLuaEnv) -> (u32, String) {
+    if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        run(env, "A_Admin.LearnSpell(19750)");
+        return (19750, "Flash of Light".into());
+    }
+    env.eval(
+        r#"
+        local info = C_SpellBook.GetSpellBookItemInfo(1, Enum.SpellBookSpellBank.Player)
+        return info.spellID, C_Spell.GetSpellName(info.spellID)
+    "#,
+    )
+    .expect("the first spell of the book")
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn give_charges(env: &WowLuaEnv, spell: u32, charges: u32) {
+    let charge = SpellChargeState {
+        current_charges: charges,
+        max_charges: charges,
+        recharge_start: 0.0,
+        recharge_duration: 10.0,
+        charge_mod_rate: 1.0,
+    };
+    env.state().borrow_mut().spell_charges.insert(spell, charge);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn place_macros(env: &WowLuaEnv, first_slot: u32, bodies: &[&str]) {
+    let mut sim = env.state().borrow_mut();
+    sim.macros = bodies
+        .iter()
+        .map(|&body| wow_ui_sim::lua_api::state::MacroInfo {
+            name: "Placed".into(),
+            icon: "134400".into(),
+            body: body.into(),
+        })
+        .collect();
+    for id in 1..=bodies.len() as u32 {
+        sim.action_macros.insert(first_slot + id - 1, id);
+    }
+}
+
+/// Slots 201 to 204: an item and a macro with 3 charges, a macro with 2, a macro without a spell.
+/// Hearthstone casts spell 8690. The item of a macro comes before its spell.
+#[cfg(not(feature = "client-wrath"))]
+fn caster_with_item_and_macro_actions() -> WowLuaEnv {
+    use wow_ui_sim::lua_api::state::CollectionAction;
+
+    const HEARTHSTONE: u32 = 6948;
+    let env = caster(0);
+    let (spell, name) = known_spell(&env);
+    give_charges(&env, 8690, 3);
+    give_charges(&env, spell, 2);
+    {
+        let mut sim = env.state().borrow_mut();
+        for slot in 201..=204 {
+            sim.action_bars.remove(&slot);
+        }
+        sim.action_collections
+            .insert(201, CollectionAction::Item(HEARTHSTONE));
+    }
+    let cast = format!("/cast {name}");
+    place_macros(&env, 202, &["/use Hearthstone", &cast, "/dance"]);
+    env
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn action_charges_of_items_and_macros_use_their_spell() {
+    let env = caster_with_item_and_macro_actions();
+    run(
+        &env,
+        r#"
+        for slot, maximum in pairs({[201] = 3, [202] = 3, [203] = 2, [204] = 0}) do
+            local info = C_ActionBar.GetActionCharges(slot)
+            assert(info.maxCharges == maximum, slot .. ": " .. info.maxCharges)
+        end
+    "#,
+    );
+}
+
+/// A spell with all charges gives a zero duration object, an action without charges gives nil.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn action_charge_durations_of_items_and_macros_use_their_spell() {
+    let env = caster_with_item_and_macro_actions();
+    run(
+        &env,
+        r#"
+        for slot = 201, 203 do
+            assert(C_ActionBar.GetActionChargeDuration(slot) ~= nil, slot)
+        end
+        assert(C_ActionBar.GetActionChargeDuration(204) == nil)
+    "#,
+    );
+}
+
+/// The book query gives no value, as `C_Spell.GetSpellCharges`.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_book_spell_without_a_charge_category_gives_no_value() {
+    let env = caster(0);
+    run(
+        &env,
+        r#"
+        local book = Enum.SpellBookSpellBank.Player
+        local spell = C_SpellBook.GetSpellBookItemInfo(5, book).spellID
+        assert(spell and C_Spell.GetSpellCharges(spell) == nil, "control: no charges")
+        assert(select('#', C_SpellBook.GetSpellBookItemCharges(5, book)) == 0)
+        assert(select('#', C_SpellBook.GetSpellBookItemCharges(0, book)) == 0, "slot 0")
+        assert(select('#', C_SpellBook.GetSpellBookItemCharges(99999, book)) == 0, "past the end")
+    "#,
+    );
+}
+
+/// The host gives Divine Shield charges. The cast and the time change them.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_cast_spends_a_supplied_charge() {
+    let env = caster(0);
+    env.state().borrow_mut().spell_charges.insert(
+        642,
+        SpellChargeState {
+            current_charges: 2,
+            max_charges: 3,
+            recharge_start: 990.0,
+            recharge_duration: 20.0,
+            charge_mod_rate: 1.0,
+        },
+    );
+    run(
+        &env,
+        r#"
+        CastSpellByID(642)
+        local info = C_Spell.GetSpellCharges(642)
+        assert(info.currentCharges == 1 and info.maxCharges == 3)
+        near(info.cooldownStartTime, 990)
+        A_Admin.AdvanceTime(15)
+        info = C_Spell.GetSpellCharges(642)
+        assert(info.currentCharges == 2)
+        near(info.cooldownStartTime, 1010)
+    "#,
+    );
+}
+
+/// The global of the Classic clients gives the fields of `C_Spell.GetSpellCharges`.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn the_global_query_reads_the_same_charges() {
+    let env = caster(0);
+    run(&env, "assert(select('#', GetSpellCharges(642)) == 0)");
+    env.state().borrow_mut().spell_charges.insert(
+        642,
+        SpellChargeState {
+            current_charges: 2,
+            max_charges: 3,
+            recharge_start: 990.0,
+            recharge_duration: 20.0,
+            charge_mod_rate: 1.0,
+        },
+    );
+    run(
+        &env,
+        r#"
+        CastSpellByID(642)
+        local current, maximum, start, duration, rate = GetSpellCharges(642)
+        assert(current == 1 and maximum == 3 and rate == 1)
+        near(start, 990)
+        near(duration, 20)
+    "#,
+    );
+}
+
+/// VERIFIED native: the global takes one recovery from an end time of 0 in unsigned milliseconds.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_mists_global_wraps_the_start_of_a_full_spell() {
+    let env = caster(0);
+    env.state().borrow_mut().spell_charges.insert(
+        642,
+        SpellChargeState {
+            current_charges: 1,
+            max_charges: 1,
+            recharge_start: 0.0,
+            recharge_duration: 30.0,
+            charge_mod_rate: 1.0,
+        },
+    );
+    run(
+        &env,
+        r#"
+        assert(select('#', GetSpellCharges(642)) == 5, "no Boolean")
+        near(select(3, GetSpellCharges(642)), 4294937.296)
+        local info = C_Spell.GetSpellCharges(642)
+        assert(info.cooldownStartTime == 0 and info.cooldownDuration == 30)
+        assert(info.isActive == false)
+    "#,
+    );
+}
+
+/// `heard` holds the cooldown events, `payload` the arguments of the last `SPELL_UPDATE_COOLDOWN`.
+const EVENT_HELPERS: &str = r#"
+    heard = {}
+    local watcher = CreateFrame("Frame")
+    for _, event in ipairs({
+        "ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES", "SPELL_UPDATE_COOLDOWN",
+    }) do
+        watcher:RegisterEvent(event)
+    end
+    watcher:SetScript("OnEvent", function(_, event, ...)
+        heard[#heard + 1] = event
+        if event == "SPELL_UPDATE_COOLDOWN" then
+            payload = {n = select('#', ...), ...}
+        end
+    end)
+    function expectEvents(...)
+        local expected = table.concat({...}, ",")
+        local actual = table.concat(heard, ",")
+        assert(actual == expected, actual)
+        heard = {}
+    end
+"#;
+
+/// Divine Shield starts its cooldown and the global cooldown.
+#[test]
+fn a_cast_without_charges_sends_one_action_bar_event() {
+    let env = caster(0);
+    run(&env, EVENT_HELPERS);
+    run(
+        &env,
+        r#"
+        CastSpellByID(642)
+        expectEvents("ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN")
+        A_Admin.AdvanceTime(400)
+    "#,
+    );
+    tick_casting(&env);
+    run(&env, "expectEvents()");
+}
+
+/// Flash of Light has a cast time and only the global cooldown.
+#[test]
+fn a_timed_cast_sends_the_cooldown_events_at_its_start_only() {
+    let env = caster(0);
+    run(&env, EVENT_HELPERS);
+    run(
+        &env,
+        r#"
+        CastSpellByID(19750)
+        expectEvents("ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN")
+        A_Admin.AdvanceTime(10)
+    "#,
+    );
+    tick_casting(&env);
+    assert_eq!(casting_spell(&env), None);
+    run(&env, "expectEvents()");
+}
+
+/// The fifth value is only in the documentation of the Retail clients and Forever.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_cooldown_event_names_the_spell_and_its_categories() {
+    let env = caster(0);
+    run(&env, EVENT_HELPERS);
+    let count = if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        4
+    } else {
+        5
+    };
+    let category = if cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )) {
+        37
+    } else {
+        0
+    };
+    run(
+        &env,
+        &format!(
+            r#"
+            CastSpellByID(642)
+            assert(payload.n == {count}, payload.n)
+            assert(payload[1] == 642 and payload[2] == nil and payload[5] == nil)
+            assert(payload[3] == {category} and payload[4] == 133)
+            "#
+        ),
+    );
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn charge_events_are_in_the_order_of_the_client() {
+    let env = caster_with_two_charges();
+    run(&env, EVENT_HELPERS);
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        CastSpellByID(SPELL)
+        expectEvents("ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES", "SPELL_UPDATE_COOLDOWN")
+        assert(payload[1] == SPELL)
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(SPELL)
+        heard = {}
+        A_Admin.AdvanceTime(3 * SECONDS)
+    "#,
+    );
+    tick_casting(&env);
+    run(
+        &env,
+        r#"
+        expectEvents("ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES", "SPELL_UPDATE_COOLDOWN")
+        expectCharges(2, 0)
+        for index = 1, payload.n do
+            assert(payload[index] == nil, "a restored charge names no spell")
+        end
+        assert(payload.n >= 4)
     "#,
     );
 }

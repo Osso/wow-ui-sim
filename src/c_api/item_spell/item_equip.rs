@@ -2,10 +2,13 @@
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod dialogs;
+mod settle;
 
 use std::collections::HashMap;
 
 use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::cursor_slot_compatibility::equipment_slots;
+use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::state::{CursorInfo, SimState};
 
 /// Native flags and locally retained lock reasons for a single owned item.
@@ -29,8 +32,9 @@ pub struct OwnedItemEquipInputs {
     pub use_prompts: UsePromptInputs,
 }
 
-/// Supplied outcomes of the item-use prompt predicates, whose conditions are
-/// UNKNOWN (WM68). The dispatcher tests them in field order.
+/// Supplied outcomes of the item-use prompt predicates (WM68). Binding and refund
+/// also follow from the item (clean room answer 164). The dispatcher tests them in
+/// field order.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct UsePromptInputs {
     pub bind: bool,
@@ -39,7 +43,7 @@ pub struct UsePromptInputs {
     pub end_bound_tradeable: bool,
 }
 
-/// A locally submitted equip request; no server success is implied.
+/// An accepted equip request, recorded before the item moves.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EquipRequest {
     pub identity: u64,
@@ -121,6 +125,8 @@ impl Default for ItemEquipState {
 }
 
 const NATIVE_LOCK_FLAG: u32 = 2048;
+/// Ammunition goes into no slot that the model has.
+const PROJECTILE_CLASS: u8 = 6;
 pub(crate) const EQUIP_REQUEST_REASON: u32 = 1;
 
 impl ItemEquipState {
@@ -303,19 +309,28 @@ pub(crate) fn find_identity_slot(sim: &SimState, identity: u64) -> Option<ItemSl
         })
 }
 
+/// ITEM_LOCK_CHANGED and its pair name a bag slot or an equipment slot.
+fn lock_event_args(slot: ItemSlot) -> [rilua::Val; 2] {
+    use rilua::Val;
+    match slot {
+        ItemSlot::Bag(bag, index) => [Val::Num(f64::from(bag)), Val::Num(f64::from(index))],
+        ItemSlot::Equipment(index) => [Val::Num(f64::from(index)), Val::Nil],
+    }
+}
+
 /// Publish an effective lock transition for a resolved item location.
 pub(crate) fn dispatch_lock_transition(
     state: &mut rilua::vm::state::LuaState,
     slot: ItemSlot,
     locked: bool,
 ) -> rilua::LuaResult<()> {
-    use rilua::Val;
-    let args = match slot {
-        ItemSlot::Bag(bag, index) => [Val::Num(f64::from(bag)), Val::Num(f64::from(index))],
-        ItemSlot::Equipment(index) => [Val::Num(f64::from(index)), Val::Nil],
-    };
+    let args = lock_event_args(slot);
     let dispatch = crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     dispatch(state, "ITEM_LOCK_CHANGED", &args)?;
+    // The 12340 vendor code has no ITEM_LOCKED; whether that client fires it is UNKNOWN.
+    if locked && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return Ok(());
+    }
     dispatch(
         state,
         if locked {
@@ -351,9 +366,8 @@ pub(crate) fn is_locked_at(sim: &SimState, slot: ItemSlot) -> bool {
             crate::c_api::c_challenge_mode::KeystoneLocation::Equipment(index)
         }
     };
-    let owned_locks = crate::client_profile::ACTIVE.shares_retail_12_api();
     sim.keystone.is_locked(keystone_slot)
-        || (owned_locks && sim.item_equip.is_locked(identity_at(sim, slot)))
+        || sim.item_equip.is_locked(identity_at(sim, slot))
         || is_selected_for_mail(sim, slot)
 }
 
@@ -513,40 +527,20 @@ fn lock_request_item(
     Ok(true)
 }
 
-fn submit_request(
-    state: &mut rilua::vm::state::LuaState,
-    staged: StagedEquip,
-    destination: Option<i32>,
-) -> rilua::LuaResult<()> {
-    if !lock_request_item(state, staged.identity)? {
-        return Ok(());
-    }
-    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    sim.item_equip.requests.push(EquipRequest {
-        identity: staged.identity,
-        item_id: staged.item_id,
-        source: staged.source.into(),
-        destination,
-    });
-    Ok(())
-}
-
-fn confirmation_for_item(
-    inputs: &OwnedItemEquipInputs,
-    bonding: u8,
-) -> rilua::LuaResult<Option<EquipConfirmation>> {
+fn confirmation_for_item(inputs: &OwnedItemEquipInputs, bonding: u8) -> Option<EquipConfirmation> {
     let tradeable = is_tradeable_bound_item(inputs);
     if bonding != 2 && !tradeable {
-        return Ok(None);
+        return None;
     }
-    let eligible = inputs.confirmation_eligible.ok_or_else(|| {
-        rilua::runtime_error("C_Item.EquipItemByName: confirmation eligibility not supplied")
-    })?;
-    Ok(eligible.then_some(if tradeable {
+    // INFERRED: without a supplied answer, an item that is not yet bound asks.
+    let eligible = inputs
+        .confirmation_eligible
+        .unwrap_or(inputs.bound_marker == 0);
+    eligible.then_some(if tradeable {
         EquipConfirmation::Tradeable
     } else {
         EquipConfirmation::Bind
-    }))
+    })
 }
 
 fn is_tradeable_bound_item(inputs: &OwnedItemEquipInputs) -> bool {
@@ -570,10 +564,7 @@ pub(crate) fn is_refundable(inputs: &OwnedItemEquipInputs) -> bool {
             .is_some_and(|delta| delta.saturating_add(7200) > 0)
 }
 
-fn confirmation_for_staged(
-    sim: &SimState,
-    staged: StagedEquip,
-) -> rilua::LuaResult<Option<EquipConfirmation>> {
+fn confirmation_for_staged(sim: &SimState, staged: StagedEquip) -> Option<EquipConfirmation> {
     let default_inputs = OwnedItemEquipInputs::default();
     let inputs = sim
         .item_equip
@@ -582,18 +573,14 @@ fn confirmation_for_staged(
         .unwrap_or(&default_inputs);
     // A refundable owned instance does not need the template's bonding metadata.
     if is_refundable(inputs) {
-        return Ok(Some(EquipConfirmation::Refundable));
+        return Some(EquipConfirmation::Refundable);
     }
-    let bonding =
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-            sim.item_info(staged.item_id).map(|info| info.bonding)
-        } else {
-            super::item_spec_derive::item_bonding(staged.item_id)
-        };
-    let Some(bonding) = bonding else {
-        return Ok(None);
-    };
-    confirmation_for_item(inputs, bonding)
+    let bonding = sim.item_info(staged.item_id)?.bonding;
+    // No binding question for a character that cannot wear the item.
+    confirmation_for_item(inputs, bonding).filter(|&confirmation| {
+        confirmation != EquipConfirmation::Bind
+            || settle::meets_level_and_class(sim, staged.item_id)
+    })
 }
 
 fn publish_equip_confirmation(
@@ -604,6 +591,9 @@ fn publish_equip_confirmation(
 ) -> rilua::LuaResult<()> {
     use rilua::Val;
 
+    if settle::refuse_if_blocked(state, staged, destination, confirmation)? {
+        return Ok(());
+    }
     let (token, location) = {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
         let token = sim.item_equip.confirmations.len();
@@ -670,56 +660,121 @@ fn process_automatic(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult
     if matches!(staged.source, ItemSlot::Equipment(20..=35)) {
         return crate::lua_api::globals::real::cursor_model::clear(state);
     }
-    {
+    let (kind, confirmation, conversion) = {
         let sim = crate::lua_api::methods::borrow_state(state)?;
-        if find_identity_slot(&sim, staged.identity).is_none() {
+        let present = find_identity_slot(&sim, staged.identity).is_some();
+        let Some(kind) = sim.item_kind(staged.item_id).filter(|_| present) else {
             return Ok(());
-        }
-    }
-    let Some(class) = super::item_spec_derive::item_class(staged.item_id) else {
-        return Ok(());
-    };
-    let (confirmation, conversion) = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        let confirmation = confirmation_for_staged(&sim, staged)?;
-        let conversion = sim
-            .item_equip
-            .inputs
-            .get(&staged.identity)
-            .is_some_and(|inputs| inputs.account_conversion);
-        (confirmation, conversion)
+        };
+        let confirmation = confirmation_for_staged(&sim, staged);
+        (kind, confirmation, asks_conversion(&sim, staged.identity))
     };
     if let Some(confirmation) = confirmation {
         return publish_equip_confirmation(state, staged, None, confirmation);
     }
     if conversion {
-        let pending = PendingEquip {
-            identity: staged.identity,
-            item_id: staged.item_id,
-            source: staged.source.into(),
-            destination: None,
-            confirmation: EquipConfirmation::AccountConversion,
-        };
-        crate::lua_api::methods::borrow_state_mut(state)?
-            .item_equip
-            .pending_confirmation = Some(pending);
-        if lock_request_item(state, staged.identity)? {
-            crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-                state,
-                "CONVERT_TO_BIND_TO_ACCOUNT_CONFIRM",
-                &[],
-            )?;
-        }
-        return Ok(());
+        return ask_conversion(state, staged);
     }
-    if class == 6 {
+    if kind.class == PROJECTILE_CLASS {
         return crate::lua_api::globals::real::cursor_model::clear(state);
     }
-    submit_request(state, staged, None)?;
-    crate::lua_api::globals::real::cursor_model::clear_retaining_equip_lock(state)
+    settle::submit_request(state, staged, None)
 }
 
-/// The submitted request records local state only; no server response is synthesized.
+/// Only the Mainline clients have the account conversion.
+fn asks_conversion(sim: &SimState, identity: u64) -> bool {
+    let inputs = sim.item_equip.inputs.get(&identity);
+    crate::client_profile::ACTIVE.shares_retail_12_api()
+        && inputs.is_some_and(|inputs| inputs.account_conversion)
+}
+
+/// Keep the staged cursor, lock the item and ask.
+fn ask_conversion(
+    state: &mut rilua::vm::state::LuaState,
+    staged: StagedEquip,
+) -> rilua::LuaResult<()> {
+    let pending = PendingEquip {
+        identity: staged.identity,
+        item_id: staged.item_id,
+        source: staged.source.into(),
+        destination: None,
+        confirmation: EquipConfirmation::AccountConversion,
+    };
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .item_equip
+        .pending_confirmation = Some(pending);
+    if lock_request_item(state, staged.identity)? {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "CONVERT_TO_BIND_TO_ACCOUNT_CONFIRM",
+            &[],
+        )?;
+    }
+    Ok(())
+}
+
+/// Without a cursor step: ask for a binding first, else equip.
+fn equip_or_confirm(
+    state: &mut rilua::vm::state::LuaState,
+    staged: StagedEquip,
+    destination: Option<i32>,
+) -> rilua::LuaResult<()> {
+    let confirmation = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        confirmation_for_staged(&sim, staged)
+    };
+    match confirmation {
+        Some(confirmation) => publish_equip_confirmation(state, staged, destination, confirmation),
+        None => settle::submit_request(state, staged, destination),
+    }
+}
+
+/// A right click on a bag item that an equipment slot takes equips it. Returns whether
+/// the use ends here.
+pub(crate) fn equip_used_bag_item(
+    state: &mut rilua::vm::state::LuaState,
+    (bag, slot): (i32, i32),
+) -> rilua::LuaResult<bool> {
+    let primaries = primary_profession_skill_lines(state);
+    let source = ItemSlot::Bag(bag, slot);
+    let staged = {
+        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+        let Some(item_id) = source.item_id(&sim).filter(|_| sim.player.present) else {
+            return Ok(false);
+        };
+        if equipment_slots(&sim, item_id, primaries).next().is_none() {
+            return Ok(false);
+        }
+        if is_locked_at(&sim, source) {
+            return Ok(true);
+        }
+        let Some(identity) = ensure_identity(&mut sim, source) else {
+            return Ok(false);
+        };
+        StagedEquip {
+            identity,
+            item_id,
+            source,
+        }
+    };
+    equip_used(state, staged)?;
+    Ok(true)
+}
+
+/// The conversion popup closes without an item on the cursor, so that path holds it.
+fn equip_used(state: &mut rilua::vm::state::LuaState, staged: StagedEquip) -> rilua::LuaResult<()> {
+    let converts = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        asks_conversion(&sim, staged.identity)
+    };
+    if !converts {
+        return equip_or_confirm(state, staged, None);
+    }
+    stage_item(state, staged)?;
+    process_automatic(state)
+}
+
+/// An accepted request moves the item at once, as the server reply would.
 pub(crate) fn equip_item_by_name(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     let item = rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
     // VERIFIED (clean room answer 117): nil is an argument error on Retail. UNKNOWN for a macro
@@ -760,18 +815,8 @@ pub(crate) fn equip_item_by_name(state: &mut rilua::vm::state::LuaState) -> rilu
             source,
         }
     };
-    if let Some(destination) = destination {
-        if super::item_spec_derive::item_class(item_id).is_some() {
-            let confirmation = {
-                let sim = crate::lua_api::methods::borrow_state(state)?;
-                confirmation_for_staged(&sim, staged)?
-            };
-            if let Some(confirmation) = confirmation {
-                publish_equip_confirmation(state, staged, Some(destination), confirmation)?;
-                return Ok(0);
-            }
-            submit_request(state, staged, Some(destination))?;
-        }
+    if destination.is_some() {
+        equip_or_confirm(state, staged, destination)?;
         return Ok(0);
     }
     let can_stage = {

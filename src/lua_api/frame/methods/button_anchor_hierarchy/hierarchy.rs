@@ -11,7 +11,7 @@ use crate::lua_api::methods::{
     create_string, extract_frame_id, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
-use crate::widget::{AnchorPoint, Frame, WidgetRegistry};
+use crate::widget::{AnchorPoint, Frame, MASK_TEXTURE_LIMIT, WidgetRegistry};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -652,7 +652,7 @@ pub(super) fn add_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if let Some(texture) = sim.widgets.get_mut_visual(texture_id) {
-        add_mask_texture_id(texture, mask_id);
+        add_mask_texture_id(texture, mask_id)?;
     }
     Ok(0)
 }
@@ -679,16 +679,18 @@ pub(crate) fn warn_unresolved_mask_for_xml(state: &mut LuaState) -> LuaResult<u3
     Ok(0)
 }
 
-/// VERIFIED (clean-room 132): the ordinary limit of masks on a region.
-const MASK_TEXTURE_LIMIT: usize = 3;
-
-/// INFERRED: an add beyond the limit changes nothing.
-fn add_mask_texture_id(texture: &mut crate::widget::Frame, mask_id: u64) {
-    if texture.mask_textures.len() >= MASK_TEXTURE_LIMIT || texture.mask_textures.contains(&mask_id)
-    {
-        return;
+/// VERIFIED (clean-room 136): an add beyond the limit is a Lua error. The count
+/// is checked first, so it also errors for a mask that the region has.
+fn add_mask_texture_id(texture: &mut crate::widget::Frame, mask_id: u64) -> LuaResult<()> {
+    if texture.mask_textures.len() >= MASK_TEXTURE_LIMIT {
+        return Err(runtime_error(format!(
+            "Texture already has the maximum number of mask textures ({MASK_TEXTURE_LIMIT})"
+        )));
     }
-    texture.mask_textures.push(mask_id);
+    if !texture.mask_textures.contains(&mask_id) {
+        texture.mask_textures.push(mask_id);
+    }
+    Ok(())
 }
 
 pub(super) fn remove_mask_texture(state: &mut LuaState) -> LuaResult<u32> {

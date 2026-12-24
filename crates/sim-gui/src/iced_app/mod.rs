@@ -27,6 +27,12 @@ mod issue90_line_tests;
 #[cfg(all(test, feature = "gui"))]
 mod line_scale_clip_tests;
 
+#[cfg(all(test, feature = "gui"))]
+mod animation_draw_tests;
+
+#[cfg(all(test, feature = "gui"))]
+mod mask_draw_tests;
+
 // GUI-only submodules
 #[cfg(feature = "gui")]
 mod app;
@@ -165,6 +171,8 @@ pub enum Message {
     ProcessTimers(Instant),
     CanvasEvent(CanvasMessage),
     ScreenshotTaken(Screenshot),
+    /// The window frame for one `Screenshot()` call of the UI.
+    GameScreenshotCaptured(wow_ui_sim::lua_api::ScreenshotRequest, Screenshot),
     /// Tick for FPS display refresh.
     FpsTick,
     /// Close the inspector panel.

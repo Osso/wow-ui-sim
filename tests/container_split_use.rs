@@ -4,14 +4,15 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
 
 const ITEM: u32 = 6948;
-const CONTROL: u32 = 6256;
+/// An item that no equipment slot takes: a right click leaves it in the bag.
+const CONTROL: u32 = 4540;
 
 fn supplied_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         "A_Admin.ClearBags(); ClearCursor(); \
          A_Admin.AddBagItem(0, 3, 6948, 5); \
-         A_Admin.AddBagItem(0, 4, 6256, 7)",
+         A_Admin.AddBagItem(0, 4, 4540, 7)",
     )
     .unwrap();
     env

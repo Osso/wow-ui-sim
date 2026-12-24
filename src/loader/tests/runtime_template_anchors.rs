@@ -124,6 +124,62 @@ fn test_parent_anchor_skips_unnamed_xml_frames() {
         .unwrap();
 }
 
+/// The names of Mists `Classic/UnitPowerBarAlt.xml:98-152` below the unnamed
+/// `PowerBarAlt` of `Classic/PartyFrameTemplates.xml:97`.
+#[test]
+fn test_parent_anchor_finds_siblings_below_an_unnamed_template_owner() {
+    let t = load_test_xml(
+        "parent-anchor-unnamed-template-owner",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="DigitCounterTemplate" virtual="true">
+                <Frames>
+                    <Frame name="$parentDigit1" parentKey="digit1"/>
+                    <Frame name="$parentDigit2" parentKey="digit2">
+                        <Anchors>
+                            <Anchor point="RIGHT" relativeTo="$parentDigit1" relativePoint="LEFT"/>
+                        </Anchors>
+                    </Frame>
+                </Frames>
+            </Frame>
+            <Frame name="DigitBarTemplate" virtual="true">
+                <Frames>
+                    <Frame name="$parentCounterBar" parentKey="counterBar" inherits="DigitCounterTemplate"/>
+                </Frames>
+            </Frame>
+            <Frame name="DigitMemberTemplate" virtual="true">
+                <Frames>
+                    <Frame parentKey="bar" inherits="DigitBarTemplate"/>
+                </Frames>
+            </Frame>
+            <Frame name="DigitMemberXml" inherits="DigitMemberTemplate"/>
+            <Frame name="DigitHostXml">
+                <Frames>
+                    <Frame parentKey="bar" inherits="DigitBarTemplate"/>
+                </Frames>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    t.env
+        .exec(
+            r#"
+            local function check(label, bar)
+                assert(bar.counterBar.digit2:GetNumPoints() == 1, label .. ": no anchor")
+                local _, relativeTo = bar.counterBar.digit2:GetPoint(1)
+                assert(relativeTo == bar.counterBar.digit1, label .. ": wrong target")
+            end
+            check("template child", DigitMemberXml.bar)
+            check("inline child", DigitHostXml.bar)
+            check("Lua, named", CreateFrame("Frame", "DigitBarLua", UIParent, "DigitBarTemplate"))
+            check("Lua, member", CreateFrame("Frame", "DigitMemberLua", UIParent, "DigitMemberTemplate").bar)
+            check("Lua, unnamed", CreateFrame("Frame", nil, UIParent, "DigitMemberTemplate").bar)
+        "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_template_child_frame_anchors_to_inline_layer_region() {
     // `Blizzard_UIPanels_Game/Cata/PVPFrame.xml:200-250` (RewardsInfo/WinReward).

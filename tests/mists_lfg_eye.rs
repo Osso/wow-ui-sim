@@ -23,14 +23,14 @@ fn mists_lfg_queue_shows_minimap_eye_icon() {
             SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
             JoinLFG(LE_LFG_CATEGORY_LFD)
 
-            if not MiniMapLFGFrame or not MiniMapLFGFrame:IsShown() then
-                error("MiniMapLFGFrame did not show after joining LFD")
+            if not LFGMinimapFrame or not LFGMinimapFrame:IsShown() then
+                error("LFGMinimapFrame did not show after joining LFD")
             end
-            if not MiniMapLFGFrame.eye or not MiniMapLFGFrame.eye:IsShown() then
-                error("MiniMapLFGFrame eye child did not show after joining LFD")
+            if not LFGMinimapFrame.eye or not LFGMinimapFrame.eye:IsShown() then
+                error("LFGMinimapFrame eye child did not show after joining LFD")
             end
-            if not MiniMapLFGFrame.eye.Texture or not MiniMapLFGFrame.eye.Texture:IsShown() then
-                error("MiniMapLFGFrame eye texture did not show after joining LFD")
+            if not LFGMinimapFrame.eye.Texture or not LFGMinimapFrame.eye.Texture:IsShown() then
+                error("LFGMinimapFrame eye texture did not show after joining LFD")
             end
             "#,
             "lua-errors",

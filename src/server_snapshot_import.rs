@@ -57,6 +57,9 @@ if type(keybindings) == "table" then
     if type(keys) == "table" then
         for key, action in pairs(keys) do
             if type(key) == "string" and type(action) == "string" then
+                -- A free key takes every command; `SetBinding` refuses an undeclared
+                -- command on a key with a customized binding.
+                SetBinding(key)
                 SetBinding(key, action)
             end
         end
@@ -274,9 +277,27 @@ mod tests {
         assert_eq!(layout, None);
     }
 
+    /// Declare actions as a client's binding file does: a key has no action that no file declares.
+    fn declare_bindings(env: &WowLuaEnv, actions: &[&str]) {
+        let directory = tempfile::tempdir().expect("temporary addon directory");
+        let toc = directory.path().join("DeclaredBindings.toc");
+        let bindings: String = actions
+            .iter()
+            .map(|action| format!("<Binding name=\"{action}\">return</Binding>"))
+            .collect();
+        std::fs::write(
+            directory.path().join("Bindings.xml"),
+            format!("<Bindings>{bindings}</Bindings>"),
+        )
+        .expect("write binding file");
+        std::fs::write(&toc, "## AllowLoad: 1\nBindings.xml\n").expect("write TOC");
+        crate::loader::load_addon(&env.loader_env(), &toc).expect("load bindings");
+    }
+
     #[test]
     fn apply_loaded_snapshot_imports_keybindings_before_action_bars() {
         let env = WowLuaEnv::new().expect("env");
+        declare_bindings(&env, &["TARGETSELF", "TOGGLEWORLDMAP"]);
         env.exec(
             r#"
             ServerSnapshotDB = {
@@ -309,8 +330,34 @@ mod tests {
     }
 
     #[test]
+    fn apply_loaded_snapshot_replaces_a_customized_key_with_an_undeclared_command() {
+        let env = WowLuaEnv::new().expect("env");
+        declare_bindings(&env, &["TOGGLEWORLDMAP"]);
+        env.exec(
+            r#"
+            SetBinding("CTRL-M", "TOGGLEWORLDMAP")
+            local keys = { ["CTRL-M"] = "ABSENTADDON_TOGGLE" }
+            ServerSnapshotDB = {
+                lastCharacterKey = "Realm/Character",
+                characters = { ["Realm/Character"] = { keybindings = { keys = keys } } },
+            }
+            "#,
+        )
+        .expect("seed snapshot");
+
+        apply_loaded_snapshot(&env).expect("apply snapshot");
+
+        env.exec(r#"assert(GetBindingKey("ABSENTADDON_TOGGLE") == "CTRL-M")"#)
+            .expect("the snapshot key is imported");
+    }
+
+    #[test]
     fn apply_loaded_snapshot_ignores_binding_rows_for_key_actions() {
         let env = WowLuaEnv::new().expect("env");
+        declare_bindings(
+            &env,
+            &["TOGGLECHARACTER0", "TOGGLESPELLBOOK", "TOGGLEWORLDMAP"],
+        );
         env.exec(BINDING_ROWS_SNAPSHOT).expect("seed snapshot");
         let original_c: String = env.eval(r#"return GetBindingAction("C")"#).unwrap();
         assert_eq!(original_c, "TOGGLECHARACTER0");

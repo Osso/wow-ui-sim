@@ -26,6 +26,9 @@ pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
     register_flat_namespace(state, "C_AssistedCombat", C_ASSISTED_COMBAT_METHODS)?;
     register_flat_namespace(state, "C_Map", C_MAP_METHODS)?;
     register_flat_namespace(state, "C_PvP", C_PVP_METHODS)?;
+    if crate::client_profile::ACTIVE.is_classic() {
+        register_flat_namespace(state, "C_PvP", CLASSIC_C_PVP_METHODS)?;
+    }
     match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Wrath => {}
         _ => register_flat_namespace(state, "C_LossOfControl", C_LOSS_OF_CONTROL_METHODS)?,
@@ -101,15 +104,6 @@ const C_PVP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "JoinBattlefield",
         super::super::battlefield_verbs::join_battlefield,
     ),
-    ("GetPVPDesired", super::super::pvp_probes::get_pvp_desired),
-    (
-        "GetPVPLastHonorGain",
-        super::super::pvp_probes::get_pvp_last_honor_gain,
-    ),
-    (
-        "GetHolidayBGInfo",
-        super::super::pvp_probes::get_holiday_bg_info,
-    ),
     (
         "GetRandomBGInfo",
         super::super::pvp_probes::get_random_bg_info,
@@ -118,28 +112,14 @@ const C_PVP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "GetRandomEpicBGInfo",
         super::super::pvp_probes::get_random_epic_bg_info,
     ),
-    ("GetLocklistMap", super::super::pvp_probes::get_locklist_map),
-    (
-        "GetLocklistMapName",
-        super::super::pvp_probes::get_locklist_map_name,
-    ),
     ("IsActiveBattlefield", c_pvp_is_active_battlefield),
     ("IsMatchConsideredArena", c_pvp_is_match_considered_arena),
-    (
-        "IsInActiveWorldPVP",
-        super::super::pvp_probes::is_in_active_world_pvp,
-    ),
-    ("IsSubZonePVP", super::super::pvp_probes::is_sub_zone_pvp),
     ("IsRatedArena", c_pvp_is_rated_arena),
     ("IsRatedBattleground", c_pvp_is_rated_battleground),
     ("IsRatedMap", c_pvp_is_rated_map),
     ("IsRatedSoloRBG", c_pvp_is_rated_solo_rbg),
     ("IsRatedSoloShuffle", c_pvp_is_rated_solo_shuffle),
     ("IsSoloRBG", c_pvp_is_solo_rbg),
-    (
-        "GetWorldPVPAreaInfo",
-        super::super::pvp_probes::get_world_pvp_area_info,
-    ),
     (
         "GetPvpTalentsUnlockedLevel",
         c_pvp_get_pvp_talents_unlocked_level,
@@ -150,6 +130,23 @@ const C_PVP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ),
     #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
     ("GetWarModeRewardBonus", c_pvp_get_war_mode_reward_bonus),
+];
+
+/// Retail, PTR and Forever do not have these members, and no file that they load calls one.
+const CLASSIC_C_PVP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
+    (
+        "GetHolidayBGInfo",
+        super::super::pvp_probes::get_holiday_bg_info,
+    ),
+    (
+        "GetWorldPVPAreaInfo",
+        super::super::pvp_probes::get_world_pvp_area_info,
+    ),
+    ("GetLocklistMap", super::super::pvp_probes::get_locklist_map),
+    (
+        "GetLocklistMapName",
+        super::super::pvp_probes::get_locklist_map_name,
+    ),
     ("SetLocklistMap", super::super::pvp_probes::set_locklist_map),
     (
         "ClearLocklistMap",

@@ -1,8 +1,11 @@
 //! Shared helper functions used across submodules.
 
+use crate::lua_api::SimState;
+use crate::lua_api::frame::methods::core_state::identity::object_type_name;
 use crate::lua_api::globals::create_frame::helpers_shared::{
-    global_owns_name, is_retail_secure_named_object_publication, publish_global_name_if_vacant,
-    publish_named_object_to_global_env, remember_ordinary_xml_name,
+    expand_parent_name, global_owns_name, is_retail_secure_named_object_publication, naming_parent,
+    public_name, publish_global_name_if_vacant, publish_named_object_to_global_env,
+    remember_ordinary_xml_name,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref, val_to_string,
@@ -39,29 +42,45 @@ pub(super) fn opt_string(state: &LuaState, index: i32) -> Option<String> {
     }
 }
 
-/// Return the `$parent`-style key expression for an anchor target that could
-/// not be resolved eagerly. The XML loader creates `<Layers>` regions before
-/// child `<Frames>`, so a region anchor like `relativeKey="$parent.IconFrame"`
-/// can reference a frame that does not exist yet at SetPoint time. The
-/// expression is stored on the anchor (`Anchor.relative_to`) so
-/// `resolve_named_anchor_targets_for_frame` resolves it once the template's
-/// children have been created.
-pub(super) fn unresolved_anchor_key_expr(state: &mut LuaState, value: Val) -> Option<String> {
-    let name = val_to_string(state, value)?;
-    let is_key_expr = name.starts_with("$parent") || name.starts_with("$Parent");
-    is_key_expr.then_some(name)
-}
-
-pub(super) fn resolve_anchor_target_id(
+/// The target of an anchor or a line endpoint. A string must name a region at
+/// the call; `None` only for a value that is neither a region nor a string.
+pub(super) fn required_anchor_target_id(
     state: &mut LuaState,
     frame_id: u64,
     value: Val,
-) -> Option<usize> {
+    method: &str,
+) -> LuaResult<Option<usize>> {
     if let Some(id) = extract_frame_id(state, value) {
-        return Some(id as usize);
+        return Ok(Some(id as usize));
     }
+    match val_to_string(state, value) {
+        Some(name) => required_region_id_by_name(state, frame_id, &name, method).map(Some),
+        None => Ok(None),
+    }
+}
 
-    let name = val_to_string(state, value)?;
+/// One lookup, during the call. The error has the name as the caller wrote it
+/// (VERIFIED for Retail and Mists, clean-room 180 and 184).
+pub(super) fn required_region_id_by_name(
+    state: &mut LuaState,
+    frame_id: u64,
+    name: &str,
+    method: &str,
+) -> LuaResult<usize> {
+    if let Some(id) = region_id_by_name(state, frame_id, name) {
+        return Ok(id);
+    }
+    let label = region_label(&*borrow_state(state)?, frame_id);
+    Err(runtime_error(format!(
+        "{label}:{method}(): Couldn't find region named '{name}'"
+    )))
+}
+
+fn region_id_by_name(state: &mut LuaState, frame_id: u64, name: &str) -> Option<usize> {
+    let name = {
+        let sim = borrow_state(state).ok()?;
+        expand_parent_name(&sim, naming_parent(&sim, frame_id), name).into_owned()
+    };
     let key_ref = state.gc.intern_string(name.as_bytes());
     let global = state
         .gc
@@ -69,50 +88,17 @@ pub(super) fn resolve_anchor_target_id(
         .get(state.global)
         .map(|table| table.get_str(key_ref, &state.gc.string_arena))
         .unwrap_or(Val::Nil);
-    if let Some(id) = extract_frame_id(state, global) {
-        return Some(id as usize);
-    }
-
-    resolve_parent_key_target(state, frame_id, &name)
+    extract_frame_id(state, global).map(|id| id as usize)
 }
 
-fn resolve_parent_key_target(state: &LuaState, frame_id: u64, name: &str) -> Option<usize> {
-    let sim = borrow_state(state).ok()?;
-    let parent_id = sim.widgets.get(frame_id)?.parent_id?;
-    let parent = sim.widgets.get(parent_id)?;
-    if let Some(parent_name) = parent.name.as_deref()
-        && let Some(suffix) = name.strip_prefix(parent_name)
-    {
-        let suffix = suffix.strip_prefix('.').unwrap_or(suffix);
-        if suffix.is_empty() {
-            return Some(parent_id as usize);
-        }
-        if let Some(child_id) = parent.children_keys.get(suffix) {
-            return Some(*child_id as usize);
-        }
-    }
-
-    let mut current_id = parent_id;
-    let trimmed = name
-        .strip_prefix("$parent")
-        .or_else(|| name.strip_prefix("$Parent"))
-        .or_else(|| name.strip_prefix("$parentKey"))?;
-    let path = trimmed.strip_prefix('.').unwrap_or(trimmed);
-    if path.is_empty() {
-        return Some(current_id as usize);
-    }
-
-    for segment in path.split('.') {
-        if segment.is_empty() {
-            continue;
-        }
-        let next_id = sim
-            .widgets
-            .get(current_id)
-            .and_then(|frame| frame.children_keys.get(segment).copied())?;
-        current_id = next_id;
-    }
-    Some(current_id as usize)
+/// How an anchor error names its object: the name, or the result of `GetObjectType` (VERIFIED for
+/// Retail and Mists, clean-room 184).
+pub(super) fn region_label(sim: &SimState, id: u64) -> String {
+    sim.widgets.get(id).map_or_else(String::new, |frame| {
+        public_name(frame)
+            .unwrap_or_else(|| object_type_name(frame))
+            .to_owned()
+    })
 }
 
 pub(super) fn resolve_relative_point_from_val(
@@ -232,7 +218,7 @@ fn named_child_global_publication_state(state: &mut LuaState) -> LuaResult<(bool
 }
 
 /// Publish a named texture, mask, line or font string.
-pub(super) fn bind_named_region_global(
+pub(crate) fn bind_named_region_global(
     state: &mut LuaState,
     name: &str,
     region_id: u64,

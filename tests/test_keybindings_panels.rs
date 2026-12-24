@@ -9,23 +9,23 @@ use crate::common;
 mod keybindings_panels_detail;
 
 use keybindings_panels_detail::{frame_is_shown, setup_env};
-#[cfg(not(feature = "client-wrath"))]
+use wow_ui_sim::client_profile::{self, ClientProfile};
+use wow_ui_sim::lua_api::WowLuaEnv;
+// Quad and spellbook helpers of the Retail panels.
+retail_ptr_forever_toc_fixture! {
 use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
-use wow_ui_sim::client_profile::{self, ClientProfile};
-use wow_ui_sim::lua_api::WowLuaEnv;
-#[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
-#[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::widget::WidgetRegistry;
+}
 
 fn frame_is_visible(env: &WowLuaEnv, frame_name: &str) -> bool {
     let code = format!("return {frame_name} ~= nil and {frame_name}:IsVisible() == true");
     env.eval::<bool>(&code).unwrap_or(false)
 }
 
-#[cfg(not(feature = "client-wrath"))]
+retail_ptr_forever_toc_fixture! {
 fn build_batch_for_root(env: &WowLuaEnv, root_name: &str) -> wow_ui_sim::render::QuadBatch {
     {
         let mut state = env.state().borrow_mut();
@@ -43,7 +43,6 @@ fn build_batch_for_root(env: &WowLuaEnv, root_name: &str) -> wow_ui_sim::render:
     )
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn quad_bounds_from_vertices(verts: &[QuadVertex]) -> (f32, f32, f32, f32) {
     let mut min_x = f32::INFINITY;
     let mut min_y = f32::INFINITY;
@@ -58,14 +57,12 @@ fn quad_bounds_from_vertices(verts: &[QuadVertex]) -> (f32, f32, f32, f32) {
     (min_x, min_y, max_x, max_y)
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn quad_bounds(batch: &QuadBatch, request: &TextureRequest) -> (f32, f32, f32, f32) {
     let start = request.vertex_start as usize;
     let end = start + request.vertex_count as usize;
     quad_bounds_from_vertices(&batch.vertices[start..end])
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn bounds_match_rect(bounds: (f32, f32, f32, f32), rect: wow_ui_sim::LayoutRect) -> bool {
     let tolerance = 0.1;
     (bounds.0 - rect.x).abs() <= tolerance
@@ -74,13 +71,13 @@ fn bounds_match_rect(bounds: (f32, f32, f32, f32), rect: wow_ui_sim::LayoutRect)
         && (bounds.3 - (rect.y + rect.height)).abs() <= tolerance
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn spellbook_paged_spells_frame_id(registry: &WidgetRegistry) -> Option<u64> {
     let player_spells_id = registry.get_id_by_name("PlayerSpellsFrame")?;
     let player_spells = registry.get(player_spells_id)?;
     let spellbook_id = *player_spells.children_keys.get("SpellBookFrame")?;
     let spellbook = registry.get(spellbook_id)?;
     spellbook.children_keys.get("PagedSpellsFrame").copied()
+}
 }
 
 fn is_wrath() -> bool {
@@ -139,7 +136,7 @@ fn close_wrath_panel(env: &WowLuaEnv, key: &str, root: &str) {
     }
 }
 
-#[cfg(not(feature = "client-wrath"))]
+retail_ptr_forever_toc_fixture! {
 fn spellbook_root_name() -> &'static str {
     if is_wrath() {
         "SpellBookFrame"
@@ -148,7 +145,6 @@ fn spellbook_root_name() -> &'static str {
     }
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn find_first_visible_spellbook_icon_id(registry: &WidgetRegistry) -> Option<u64> {
     if is_wrath() {
         // INFERRED: native SpellButtonTemplate publishes globally named icons.
@@ -171,7 +167,6 @@ fn find_first_visible_spellbook_icon_id(registry: &WidgetRegistry) -> Option<u64
         .find_map(|view_frame_id| find_visible_spellbook_icon_in_view(registry, view_frame_id))
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn find_visible_spellbook_icon_in_view(
     registry: &WidgetRegistry,
     view_frame_id: u64,
@@ -188,7 +183,6 @@ fn find_visible_spellbook_icon_in_view(
         .find_map(|item_id| find_visible_spellbook_icon_in_item(registry, item_id))
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn find_visible_spellbook_icon_in_item(registry: &WidgetRegistry, item_id: u64) -> Option<u64> {
     let item = registry.get(item_id)?;
     if !item.visible || item.width <= 0.0 || item.height <= 0.0 {
@@ -207,6 +201,7 @@ fn find_visible_spellbook_icon_in_item(registry: &WidgetRegistry, item_id: u64) 
     }
 
     None
+}
 }
 
 // ── S → PlayerSpellsUtil.ToggleSpellBookFrame() ─────────────────────────
@@ -446,7 +441,7 @@ fn keybind_n_opens_talents() {
     }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn hidden_talent_dialogs_do_not_emit_quads_after_opening_talents() {
     test_timeout! {

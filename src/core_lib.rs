@@ -71,6 +71,7 @@ pub mod lua_server;
 #[cfg(not(unix))]
 #[path = "lua_server_windows.rs"]
 pub mod lua_server;
+mod macro_icon_catalog;
 pub use sim_data::manifest_interface_data;
 #[cfg(not(feature = "client-wrath"))]
 mod client_map_tables;
@@ -87,7 +88,6 @@ pub use sim_data::quest_ui_map;
 pub mod render;
 pub mod saved_variables;
 pub mod screen;
-#[cfg(feature = "gui")]
 pub mod screenshot_output;
 pub mod self_test;
 pub mod server_snapshot_import;

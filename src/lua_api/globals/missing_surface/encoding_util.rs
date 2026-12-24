@@ -43,7 +43,7 @@ fn encoding_util_deserialize_json(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn lua_value_to_json(state: &LuaState, value: Val) -> Option<serde_json::Value> {
+pub(crate) fn lua_value_to_json(state: &LuaState, value: Val) -> Option<serde_json::Value> {
     match value {
         Val::Nil => Some(serde_json::Value::Null),
         Val::Bool(flag) => Some(serde_json::Value::Bool(flag)),
@@ -81,7 +81,7 @@ fn json_key_from_lua(state: &LuaState, key: Val) -> Option<String> {
     }
 }
 
-fn json_to_lua_value(state: &mut LuaState, json: serde_json::Value) -> Val {
+pub(crate) fn json_to_lua_value(state: &mut LuaState, json: serde_json::Value) -> Val {
     match json {
         serde_json::Value::Null => Val::Nil,
         serde_json::Value::Bool(flag) => Val::Bool(flag),

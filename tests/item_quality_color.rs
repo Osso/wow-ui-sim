@@ -1,76 +1,64 @@
+//! `C_Item.GetItemQualityColor` reads the client GlobalColor rows, not the Lua colour globals
+//! (clean-room answer 177). Wrath has no `ITEM_*_COLOR`
+//! constant: no file of its FrameXML and AddOns names one (`classic_item_quality_color.rs`).
+#![cfg(not(feature = "client-wrath"))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// INFERRED (answer 177): a table, nil or a number in a colour global changes nothing.
 #[test]
-fn item_quality_color_reads_current_globals() {
+fn item_quality_color_ignores_changed_globals() {
     let env = WowLuaEnv::new().unwrap();
-    let getter =
-        if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-            "GetItemQualityColor"
-        } else {
-            "C_Item.GetItemQualityColor"
-        };
-    env.exec(&format!("__test_quality_getter = {getter}"))
-        .unwrap();
-    install_quality_channels(&env);
-    env.exec(QUALITY_GLOBALS_PROBE).unwrap();
+    install_row_channels(&env);
+    env.exec(CHANGED_GLOBALS_PROBE).unwrap();
 }
 
-// Native ordinary RGB publication: Retail 70688, Forever 70707.
-fn install_quality_channels(env: &WowLuaEnv) {
+// The row channels: Forever divides by binary32 255, the other clients multiply
+// by the binary32 reciprocal.
+fn install_row_channels(env: &WowLuaEnv) {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    let modern = matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    );
     env.exec("qualityBytes = {}").unwrap();
     for byte in 0..=255 {
-        let channel = if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
-            f64::from(byte as f32 * (1.0_f32 / 255.0))
-        } else {
+        let channel = if ACTIVE == ClientProfile::WowForever {
             f64::from(byte as f32 / 255.0)
+        } else {
+            f64::from(byte as f32 * (1.0_f32 / 255.0))
         };
         env.exec(&format!("qualityBytes[{byte}] = {channel}"))
             .unwrap();
     }
-    let setup = if modern {
-        "function QualityChannel(i) return qualityBytes[i*16] end; function QualityExpected(v) return qualityBytes[math.floor(v*255+0.5)] end"
-    } else {
-        "function QualityChannel(i) return i/16 end; function QualityExpected(v) return v end"
-    };
-    env.exec(setup).unwrap();
 }
 
-const QUALITY_GLOBALS_PROBE: &str = r#"
+const CHANGED_GLOBALS_PROBE: &str = r#"
         local names = {'ITEM_POOR_COLOR', 'ITEM_STANDARD_COLOR', 'ITEM_GOOD_COLOR',
             'ITEM_SUPERIOR_COLOR', 'ITEM_EPIC_COLOR', 'ITEM_LEGENDARY_COLOR',
             'ITEM_ARTIFACT_COLOR', 'ITEM_SCALING_STAT_COLOR', 'ITEM_WOW_TOKEN_COLOR'}
-        for i, name in ipairs(names) do
-            _G[name] = CreateColor(QualityChannel(i), QualityChannel(i + 1), QualityChannel(i + 2), 1)
+        local rows = {[0] = '9d9d9d', 'ffffff', '1eff00', '0070dd', 'a335ee', 'ff8000',
+            'e6cc80', '00ccff', '00ccff'}
+        local function check(quality, why)
+            local r, g, b, hex = C_Item.GetItemQualityColor(quality)
+            local function channel(at)
+                return qualityBytes[tonumber(rows[quality]:sub(at, at + 1), 16)]
+            end
+            assert(r == channel(1) and g == channel(3) and b == channel(5), why .. ' ' .. quality)
+            assert(hex == 'ff' .. rows[quality], why .. ' ' .. hex)
         end
-        local getter = __test_quality_getter
         for i, name in ipairs(names) do
-            local r, g, b, hex = getter(i - 1)
-            local color = _G[name]
-            assert(r == color.r and g == color.g and b == color.b, name)
-            assert(type(hex) == 'string', name)
+            _G[name] = {r = 0, g = 0, b = 0, a = 1}
+            check(i - 1, 'table')
         end
-        ITEM_EPIC_COLOR = CreateColor(QualityChannel(4), QualityChannel(8), QualityChannel(12), 1)
-        local r, g, b = getter(4)
-        assert(r == QualityChannel(4) and g == QualityChannel(8) and b == QualityChannel(12), 'updated epic')
+        ITEM_EPIC_COLOR = 7
+        check(4, 'number')
         ITEM_EPIC_COLOR = nil
-        r, g, b = getter(4)
-        local cleared = _G.ITEM_EPIC_COLOR
-        assert(r == QualityExpected(cleared.r) and g == QualityExpected(cleared.g) and b == QualityExpected(cleared.b),
-            'cleared epic follows global indexing')
+        check(4, 'nil')
+        assert(_G.ITEM_EPIC_COLOR == nil, 'a cleared color stays nil')
         for _, quality in ipairs({-1, 9}) do
-            r, g, b = getter(quality)
-            assert(r == 1 and g == 0 and b == 1, 'fallback ' .. quality)
+            local r, g, b, hex = C_Item.GetItemQualityColor(quality)
+            assert(r == 1 and g == 0 and b == 1 and hex == 'ffff00ff', 'fallback ' .. quality)
         end
     "#;
 
-/// The native function resolves the named colour globals (see
-/// `native-evidence-70688/GetItemQualityColor.md` sections 3 and 7), so a
-/// consumer must observe the same value as a Lua read of the global.
+/// The consumer gets the row, also when the addon replaced the global.
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -93,6 +81,8 @@ fn merchant_product_info_reports_the_indexed_quality_color() {
     env.exec(&source)
         .expect("execute the original MerchantFrame_GetProductInfo consumer");
 
+    env.exec("ITEM_STANDARD_COLOR = {r = 0, g = 0, b = 0, a = 1}")
+        .unwrap();
     let mismatch: Option<String> = env
         .eval(
             r#"
@@ -103,7 +93,7 @@ fn merchant_product_info_reports_the_indexed_quality_color() {
             }
             local productInfo = MerchantFrame_GetProductInfo(itemButton)
             local actual = productInfo.color
-            local expected = _G.ITEM_STANDARD_COLOR
+            local expected = {r = 1, g = 1, b = 1}
             if actual[1] == expected.r and actual[2] == expected.g and actual[3] == expected.b then
                 return nil
             end
@@ -115,14 +105,14 @@ fn merchant_product_info_reports_the_indexed_quality_color() {
 
     assert!(
         mismatch.is_none(),
-        "MerchantFrame_GetProductInfo colour must match ITEM_STANDARD_COLOR: {}",
+        "MerchantFrame_GetProductInfo colour must match the ITEM_STANDARD_COLOR row: {}",
         mismatch.unwrap_or_default()
     );
 }
 
 #[cfg(feature = "client-mists")]
 #[test]
-fn mists_ui_parent_builds_colors_from_current_globals() {
+fn mists_ui_parent_builds_colors_from_the_client_rows() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
@@ -143,12 +133,18 @@ fn mists_ui_parent_builds_colors_from_current_globals() {
         std::fs::read_to_string(root.join("Blizzard_UIParent/Mists/UIParent.lua")).unwrap();
     env.exec(&source)
         .expect("execute selected original Mists UIParent consumer");
-    env.exec(r#"
-        for i, name in ipairs({'ITEM_POOR_COLOR', 'ITEM_STANDARD_COLOR', 'ITEM_GOOD_COLOR',
-            'ITEM_SUPERIOR_COLOR', 'ITEM_EPIC_COLOR', 'ITEM_LEGENDARY_COLOR',
-            'ITEM_ARTIFACT_COLOR', 'ITEM_SCALING_STAT_COLOR', 'ITEM_WOW_TOKEN_COLOR'}) do
-            local actual, expected = ITEM_QUALITY_COLORS[i - 1], _G[name]
-            assert(actual.r == expected.r and actual.g == expected.g and actual.b == expected.b, name)
+    env.exec(
+        r#"
+        local rows = {[0] = '9d9d9d', 'ffffff', '1eff00', '0070dd', 'a335ee', 'ff8000',
+            'e6cc80', '00ccff', '00ccff'}
+        for quality = 0, 8 do
+            local actual, row = ITEM_QUALITY_COLORS[quality], rows[quality]
+            local function near(channel, at)
+                return math.abs(channel - tonumber(row:sub(at, at + 1), 16) / 255) < 1e-6
+            end
+            assert(near(actual.r, 1) and near(actual.g, 3) and near(actual.b, 5), quality)
         end
-    "#).expect("UIParent quality entries use named colors");
+    "#,
+    )
+    .expect("UIParent quality entries use the client rows");
 }

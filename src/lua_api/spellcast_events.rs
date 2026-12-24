@@ -122,12 +122,22 @@ pub(crate) fn fire_player_cast_event(
     fire_named_event_state(state, event, &args);
 }
 
+/// The event of a cast of the pet. INFERRED: the payload is that of a player cast with the unit
+/// `pet`.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn fire_pet_cast_event(state: &mut LuaState, event: &str, cast_id: u32, spell_id: u32) {
+    let mut args =
+        build_player_cast_event_args(event, cast_id, spell_id, |text| create_string(state, text));
+    args[0] = create_string(state, "pet");
+    fire_named_event_state(state, event, &args);
+}
+
 /// A cast that ends before its time gives the global cooldown back. INFERRED: a player can cast at
 /// once after a cancelled cast.
 pub(crate) fn release_global_cooldown(state: &mut LuaState) -> LuaResult<()> {
     let released = super::methods::borrow_state_mut(state)?.gcd.take();
     if released.is_some() {
-        fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
+        super::globals::combat_verbs::recovery::CooldownNotice::without_spell().publish(state);
     }
     Ok(())
 }

@@ -16,7 +16,7 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
         unreachable!("create_table must return a table");
     };
     register_atlas_queries(state, c_texture_ref)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
         table_set_rust_fn_static(
             state,
             c_texture_ref,
@@ -144,7 +144,8 @@ fn set_bool_static(state: &mut LuaState, info_ref: GcRef<Table>, key: &'static s
 }
 
 // INFERRED R88h76: use resident product icon atlases and preserve the consumer's
-// texture dimensions. Retail TextureUtilsDocumentation.lua:136-146, Forever :134-144.
+// texture dimensions. Retail TextureUtilsDocumentation.lua:136-146, Forever :134-144,
+// Mists, Era and Anniversary :126.
 fn set_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
     let texture = stack_val(state, 1);
     let title = String::from_stack(state, 2)?;
@@ -229,7 +230,7 @@ fn file_data_id_argument(state: &LuaState, value: Val) -> Option<u32> {
 
 fn register_title_icon_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     // Retail TextureUtilsDocumentation.lua:106–130, 180–189, 227–235;
-    // Forever :106–130, 177–186, 224–232.
+    // Forever :106–130, 177–186, 224–232; Mists, Era, Anniversary :100, 111.
     table_set_rust_fn_static(
         state,
         namespace,

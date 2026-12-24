@@ -156,26 +156,23 @@ fn equip_line_with_an_unknown_name_does_nothing() {
 #[test]
 fn equip_lines_request_the_named_item_or_slot() {
     let env = macro_env();
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.bag_items.clear();
-        sim.player.equipped_items.clear();
-        let knife = BagItem {
-            owned_identity: Some(91),
-            item_id: SKINNING_KNIFE,
-            stack_count: 1,
-            hyperlink: None,
-            durability: None,
-            applied_transmog: None,
-        };
-        sim.bag_items.insert((0, 3), knife);
+    for line in [
+        "/equip Skinning Knife",
+        "/equip 0 3",
+        "/equipslot 16 Skinning Knife",
+    ] {
+        carry_knife(&env);
+        run(&env, &format!(r#"click("{line}")"#));
+        let sim = env.state().borrow();
+        assert_eq!(
+            sim.player.equipped_items[&16].item_id, SKINNING_KNIFE,
+            "{line}"
+        );
     }
+    carry_knife(&env);
     run(
         &env,
         r#"
-        click("/equip Skinning Knife")
-        click("/equip 0 3")
-        click("/equipslot 16 Skinning Knife")
         click("/equip 0 4")
         click("/equip 16")
         "#,
@@ -197,6 +194,22 @@ fn equip_lines_request_the_named_item_or_slot() {
         ],
         "an empty slot requests nothing"
     );
+}
+
+/// Put the knife back into its bag slot and empty the equipment.
+fn carry_knife(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
+    sim.bag_items.clear();
+    sim.player.equipped_items.clear();
+    let knife = BagItem {
+        owned_identity: Some(91),
+        item_id: SKINNING_KNIFE,
+        stack_count: 1,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+    };
+    sim.bag_items.insert((0, 3), knife);
 }
 
 /// An item that is already equipped stays there.
@@ -322,9 +335,19 @@ fn a_run_line_cannot_start_a_macro_while_a_macro_runs() {
     );
 }
 
-/// `StopMacro` lifts the guard, so only the time limit ends these macros.
+/// `StopMacro` lifts the guard, so only the time limit ends these macros. The recursion goes to
+/// the call depth limit of the Lua VM, so the test uses the stack size of the program.
 #[test]
 fn a_macro_that_restarts_itself_after_stopmacro_ends_at_the_time_limit() {
+    std::thread::Builder::new()
+        .stack_size(wow_ui_sim::stack::PROGRAM_STACK_BYTES)
+        .spawn(check_macro_that_restarts_itself_after_stopmacro)
+        .unwrap()
+        .join()
+        .expect("the recursion ends without an error of the test");
+}
+
+fn check_macro_that_restarts_itself_after_stopmacro() {
     let env = macro_env();
     env.set_script_watchdog_timeout_for_tests(std::time::Duration::from_millis(50));
     run(&env, STORED_MACRO);

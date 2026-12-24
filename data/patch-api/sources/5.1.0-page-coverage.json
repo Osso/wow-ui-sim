@@ -226,9 +226,11 @@
     },
     {
       "source_id": "diff-wt-global-api-InActiveBattlefield-27",
-      "status": "audit-pending",
-      "capabilities": [],
-      "note": "Later 8.1.5 expects absence but generic global stub remains. Complete caller scan finds the Mists world-map test; consumer rule forbids retirement. No current retail battlefield-state semantics credited."
+      "status": "bounded-coverage",
+      "capabilities": [
+        "current-retail-publication-or-absence"
+      ],
+      "note": "Current retail absence only; the classic clients keep the global. No battlefield-state semantics credited."
     },
     {
       "source_id": "diff-wt-global-api-IsLFGComplete-28",

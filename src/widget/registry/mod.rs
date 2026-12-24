@@ -5,6 +5,7 @@ mod anchor_dependents;
 mod anchor_edits;
 mod frame_storage;
 mod pixel_scale;
+mod region_animation;
 mod screen_clamp;
 mod size_changes;
 
@@ -14,6 +15,7 @@ mod storage;
 
 use super::Frame;
 pub use anchor::AnchorCyclePath;
+pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 
@@ -33,6 +35,9 @@ pub struct RenderDirtyBatch {
 /// Registry of all widgets in the UI.
 #[derive(Debug, Default)]
 pub struct WidgetRegistry {
+    /// Override word of each item quality 0..=8, derived from the
+    /// `C_ColorOverrides` store for the glyph build.
+    pub item_quality_overrides: [Option<u32>; 9],
     layout_pixel_scale: pixel_scale::LayoutPixelScale,
     /// Widgets by ID.
     widgets: frame_storage::FrameStorage,
@@ -86,6 +91,7 @@ pub struct WidgetRegistry {
     layout_canvas_size: Option<(f32, f32)>,
     /// Script-capable frames whose resolved size changed since the last OnSizeChanged dispatch.
     size_changed_ids: FxHashSet<u64>,
+    region_animations: region_animation::RegionAnimations,
 }
 
 impl WidgetRegistry {

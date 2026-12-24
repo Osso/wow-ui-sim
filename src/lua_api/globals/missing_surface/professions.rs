@@ -7,21 +7,25 @@ mod professions_tracking;
 
 use super::{ensure_namespace, set_table_array};
 use crate::c_api::crafting_execution::{craft_recipe, recipe_is_craftable};
+use crate::lua_api::globals::profession_data::skill_lines::{
+    ProfessionLine, all_line_ids, find_line, line_name, opened_child, ranked_child,
+};
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
 };
 use crate::lua_api::script_helpers::{fire_named_event_state, protected_lua_pcall_state};
+use crate::lua_api::state_types::crafting::CraftingState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 #[cfg(feature = "client-mists")]
 use professions_legacy_craft::register_legacy_craft_globals;
 use professions_registration::{register_crafting_order_namespace, register_trade_skill_namespace};
 pub(crate) use professions_tables::profession_table as profession_info_table;
 use professions_tables::{
-    all_profession_tables, category_table, item_icon, item_link_value,
+    category_table, child_profession_tables, id_table, item_icon, item_link_value,
     profession_for_inventory_slot, profession_slots, profession_table, reagent_index_from_stack,
-    reagent_info_table, recipe_id_table, recipe_info_table, recipe_schematic_table,
-    selected_profession, set_number_field, skill_line_id_table,
+    reagent_info_table, recipe_info_table, recipe_schematic_table, selected_profession,
+    set_number_field, skill_line_id_table, skill_rank,
 };
 use professions_tracking::{
     c_trade_skill_ui_get_recipes_tracked, c_trade_skill_ui_is_recipe_learned,
@@ -32,7 +36,6 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(super) const TRADE_SKILL_NAMESPACE: &str = "C_TradeSkillUI";
 pub(super) const CRAFTING_ORDERS_NAMESPACE: &str = "C_CraftingOrders";
-pub(super) const SELECTED_PROFESSION_KEY: &str = "_selectedProfessionID";
 pub(super) const BLACKSMITHING_PROFESSION: i32 = 1;
 pub(super) const MINING_PROFESSION: i32 = 6;
 pub(super) const COOKING_PROFESSION: i32 = 9;
@@ -113,7 +116,9 @@ pub(crate) fn abandon_profession_impl(state: &mut LuaState, skill_line_id: i32) 
     if sim.crafting.active_base_profession_id == Some(skill_line_id) {
         sim.crafting.active_base_profession_id = None;
     }
-    if sim.crafting.selected_profession_id == Some(skill_line_id) {
+    sim.crafting.saved_child_lines.remove(&skill_line_id);
+    let selected = sim.crafting.selected_profession_id.and_then(find_line);
+    if selected.is_some_and(|line| line.base.skill_line_id == skill_line_id) {
         sim.crafting.selected_profession_id = None;
     }
 }
@@ -141,17 +146,16 @@ pub(crate) fn open_trade_skill_for_skill_line(
     if let Some(opened) = open_classic_window(state, skill_line_id)? {
         return Ok(opened);
     }
-    if profession_data::get_profession(skill_line_id).is_none() {
+    let Some(profession) = profession_data::get_profession(skill_line_id) else {
         return Ok(false);
-    }
+    };
     if crate::client_profile::ACTIVE.uses_retail_model() {
         // VERIFIED (simulator): OpenTradeSkill and profession-spell redirection share this helper.
         // INFERRED: mapping this helper to the native initialization clear is a model assumption.
         borrow_state_mut(state)?.recipe_rank_tooltip_cache.clear();
     }
 
-    select_profession(state, skill_line_id)?;
-    borrow_state_mut(state)?.crafting.active_base_profession_id = Some(skill_line_id);
+    start_session(&mut borrow_state_mut(state)?.crafting, profession);
     ensure_professions_frame_loaded(state);
     fire_named_event_state(state, "TRADE_SKILL_LIST_UPDATE", &[]);
     show_professions_frame(state);
@@ -160,6 +164,19 @@ pub(crate) fn open_trade_skill_for_skill_line(
     fire_named_event_state(state, "TRADE_SKILL_SHOW", &[]);
     fire_named_event_state(state, "TRADE_SKILL_NAME_UPDATE", &[]);
     Ok(true)
+}
+
+/// VERIFIED on Retail and Forever (clean-room answer 159, A.2): to open the active profession again
+/// does not change the selected line.
+fn start_session(crafting: &mut CraftingState, base: &'static profession_data::ProfessionInfo) {
+    let is_active = crafting.active_base_profession_id == Some(base.skill_line_id);
+    let selected = crafting.selected_profession_id.and_then(find_line);
+    if is_active && selected.is_some_and(|line| line.base.skill_line_id == base.skill_line_id) {
+        return;
+    }
+    let line = opened_child(crafting, base).map_or(base.skill_line_id, |line| line.id);
+    crafting.selected_profession_id = Some(line);
+    crafting.active_base_profession_id = Some(base.skill_line_id);
 }
 
 /// Mists opens the TradeSkillFrame also for a profession without recipes here.
@@ -188,8 +205,11 @@ fn open_classic_window(state: &mut LuaState, skill_line_id: i32) -> LuaResult<Op
     {
         use crate::lua_api::globals::real::classic_profession_values::open_window;
         if has_classic_window(skill_line_id) {
-            select_profession(state, skill_line_id)?;
-            borrow_state_mut(state)?.crafting.active_base_profession_id = Some(skill_line_id);
+            {
+                let mut sim = borrow_state_mut(state)?;
+                sim.crafting.selected_profession_id = Some(skill_line_id);
+                sim.crafting.active_base_profession_id = Some(skill_line_id);
+            }
             open_window(state, skill_line_id as u32)?;
             return Ok(Some(true));
         }
@@ -235,14 +255,19 @@ fn call_global_function(state: &mut LuaState, name: &str, args: &[Val]) {
 }
 
 fn c_trade_skill_ui_get_all_profession_trade_skill_lines(state: &mut LuaState) -> LuaResult<u32> {
-    let table = skill_line_id_table(state);
+    let lines = all_line_ids();
+    let table = if lines.is_empty() {
+        skill_line_id_table(state)
+    } else {
+        id_table(state, &lines)
+    };
     state.push(table);
     Ok(1)
 }
 
 fn c_trade_skill_ui_get_all_recipe_ids(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_ids = profession_data::get_all_recipe_ids();
-    let table = recipe_id_table(state, &recipe_ids);
+    let table = id_table(state, &recipe_ids);
     state.push(table);
     Ok(1)
 }
@@ -251,7 +276,7 @@ fn c_trade_skill_ui_get_base_profession_info(state: &mut LuaState) -> LuaResult<
     // INFERRED: Forever TradeSkillUIDocumentation.lua:130 declares a nonnil
     // record; OpenProfessionUIToSkillLine must distinguish an unopened session.
     let base = borrow_state(state)?.crafting.active_base_profession_id;
-    let table = profession_table(state, base.and_then(profession_data::get_profession));
+    let table = profession_table(state, base.and_then(find_line));
     state.push(table);
     Ok(1)
 }
@@ -272,7 +297,7 @@ fn c_trade_skill_ui_get_child_profession_info(state: &mut LuaState) -> LuaResult
 }
 
 fn c_trade_skill_ui_get_child_profession_infos(state: &mut LuaState) -> LuaResult<u32> {
-    let table = all_profession_tables(state);
+    let table = child_profession_tables(state);
     state.push(table);
     Ok(1)
 }
@@ -332,7 +357,12 @@ fn dependent_reagent_table(
 }
 
 fn c_trade_skill_ui_get_categories(state: &mut LuaState) -> LuaResult<u32> {
-    let category_ids = profession_data::get_top_level_category_ids();
+    let category_ids = match selected_profession(state) {
+        Some(line) => {
+            profession_data::get_primary_category_ids(&borrow_state(state)?.crafting, line.base)
+        }
+        None => Vec::new(),
+    };
     for category_id in &category_ids {
         state.push(Val::Num(*category_id as f64));
     }
@@ -341,7 +371,7 @@ fn c_trade_skill_ui_get_categories(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_trade_skill_ui_get_profession_info_by_recipe_id(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
-    let profession = profession_data::get_profession_for_recipe(recipe_id);
+    let profession = profession_data::get_line_for_recipe(recipe_id);
     let table = profession_table(state, profession);
     state.push(table);
     Ok(1)
@@ -389,9 +419,7 @@ fn legacy_profession_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_trade_skill_ui_get_trade_skill_display_name(state: &mut LuaState) -> LuaResult<u32> {
     let skill_line_id = i32::from_stack(state, 1)?;
-    let display_name = profession_data::get_profession_by_skill_line_id(skill_line_id)
-        .map(|profession| profession.name)
-        .unwrap_or("");
+    let display_name = line_name(skill_line_id).unwrap_or("");
     let name = create_string(state, display_name);
     state.push(name);
     Ok(1)
@@ -425,10 +453,7 @@ fn primary_profession_indices(state: &LuaState) -> [Option<usize>; 2] {
     let mut primaries = profession_data::PROFESSIONS
         .iter()
         .enumerate()
-        .filter(|(_, profession)| {
-            profession.parent_profession_name.is_empty()
-                && !is_profession_unlearned(state, profession.skill_line_id)
-        })
+        .filter(|(_, profession)| !is_profession_unlearned(state, profession.skill_line_id))
         .map(|(index, _)| index);
     [primaries.next(), primaries.next()]
 }
@@ -457,7 +482,7 @@ fn get_profession_info_global(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    push_global_profession_info(state, profession);
+    push_global_profession_info(state, profession)?;
     Ok(11)
 }
 
@@ -469,21 +494,25 @@ fn visible_global_profession(
     (!is_profession_unlearned(state, profession.skill_line_id)).then_some(profession)
 }
 
-fn push_global_profession_info(state: &mut LuaState, profession: &profession_data::ProfessionInfo) {
+/// VERIFIED on Retail and Forever (clean-room answer 159, A.1): the ranks and the last name are of the
+/// selected line, the seventh value is the profession. The last name is INFERRED on the Classic
+/// clients, which have no lines for expansions.
+fn push_global_profession_info(
+    state: &mut LuaState,
+    profession: &'static profession_data::ProfessionInfo,
+) -> LuaResult<()> {
     let name = create_string(state, profession.name);
     let icon = create_string(state, profession_icon_path(profession.profession_id));
-    let skill_line_name = if profession.parent_profession_name.is_empty() {
-        create_string(state, profession.name)
-    } else {
-        create_string(state, profession.parent_profession_name)
-    };
+    let child = ranked_child(&borrow_state(state)?.crafting, profession);
+    let skill_line_name = create_string(state, child.map_or(profession.name, |line| line.name));
+    let rank = skill_rank(state, profession.skill_line_id);
     let catalogue = spellbook_data::catalogue_for_lua(state);
     let (spell_offset, num_spells) = profession_spellbook_position(catalogue, profession.name);
 
     state.push(name);
     state.push(icon);
-    state.push(Val::Num(profession.skill_level as f64));
-    state.push(Val::Num(profession.max_skill_level as f64));
+    state.push(Val::Num(f64::from(rank.current)));
+    state.push(Val::Num(f64::from(rank.maximum)));
     state.push(Val::Num(num_spells as f64));
     state.push(Val::Num(spell_offset));
     state.push(Val::Num(profession.skill_line_id as f64));
@@ -491,6 +520,7 @@ fn push_global_profession_info(state: &mut LuaState, profession: &profession_dat
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
     state.push(skill_line_name);
+    Ok(())
 }
 
 fn c_trade_skill_ui_get_num_recipes(state: &mut LuaState) -> LuaResult<u32> {
@@ -633,9 +663,8 @@ fn c_trade_skill_ui_is_recipe_in_skill_line(state: &mut LuaState) -> LuaResult<u
     let recipe_id = i32::from_stack(state, 1)?;
     let skill_line_id = i32::from_stack(state, 2)?;
     let in_skill_line = profession_data::get_recipe(recipe_id)
-        .and_then(|_| profession_data::get_profession(skill_line_id))
-        .map(|profession| profession.profession == BLACKSMITHING_PROFESSION)
-        .unwrap_or(false);
+        .zip(find_line(skill_line_id))
+        .is_some_and(|(recipe, line)| recipe.is_in_line(line));
     state.push(Val::Bool(in_skill_line));
     Ok(1)
 }
@@ -648,52 +677,40 @@ fn c_trade_skill_ui_craft_recipe(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The selected line, or the first profession of the catalogue.
+fn selected_or_first_line(state: &mut LuaState) -> ProfessionLine {
+    selected_profession(state)
+        .unwrap_or_else(|| ProfessionLine::of_base(&profession_data::PROFESSIONS[0]))
+}
+
 fn c_trade_skill_ui_get_trade_skill_line(state: &mut LuaState) -> LuaResult<u32> {
-    let profession =
-        selected_profession(state).or_else(|| profession_data::get_profession_by_index(0));
-    let (skill_line_id, skill_level, max_skill_level) = profession
-        .map(|profession| {
-            (
-                profession.skill_line_id as f64,
-                profession.skill_level as f64,
-                profession.max_skill_level as f64,
-            )
-        })
-        .unwrap_or((0.0, 0.0, 0.0));
-    state.push(Val::Num(skill_line_id));
+    let line = selected_or_first_line(state);
+    let rank = skill_rank(state, line.id);
+    state.push(Val::Num(f64::from(line.id)));
     state.push(Val::Nil);
-    state.push(Val::Num(skill_level));
-    state.push(Val::Num(max_skill_level));
+    state.push(Val::Num(f64::from(rank.current)));
+    state.push(Val::Num(f64::from(rank.maximum)));
     Ok(4)
 }
 
+/// INFERRED: the link names the profession and has the rank of the selected line.
 fn c_trade_skill_ui_get_trade_skill_list_link(state: &mut LuaState) -> LuaResult<u32> {
-    let profession =
-        selected_profession(state).or_else(|| profession_data::get_profession_by_index(0));
-    let link = profession
-        .map(|profession| {
-            format!(
-                "|cff71d5ff|Htrade:{}:{}:{}|h[{}]|h|r",
-                profession.profession_id,
-                profession.skill_level,
-                profession.max_skill_level,
-                profession.name
-            )
-        })
-        .unwrap_or_default();
+    let line = selected_or_first_line(state);
+    let rank = skill_rank(state, line.id);
+    let link = format!(
+        "|cff71d5ff|Htrade:{}:{}:{}|h[{}]|h|r",
+        line.base.profession_id, rank.current, rank.maximum, line.base.name
+    );
     let link = create_string(state, &link);
     state.push(link);
     Ok(1)
 }
 
 fn c_trade_skill_ui_get_trade_skill_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let profession_id = Option::<i32>::from_stack(state, 1)?;
-    let icon = profession_id
-        .and_then(profession_data::get_profession)
-        .or_else(|| profession_data::get_profession_by_index(0))
-        .map(|profession| profession.icon as f64)
-        .unwrap_or(0.0);
-    state.push(Val::Num(icon));
+    let icon = Option::<i32>::from_stack(state, 1)?
+        .and_then(find_line)
+        .map_or(profession_data::PROFESSIONS[0].icon, |line| line.base.icon);
+    state.push(Val::Num(f64::from(icon)));
     Ok(1)
 }
 
@@ -755,22 +772,12 @@ fn c_trade_skill_ui_close_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_trade_skill_ui_set_profession_child_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
     let skill_line_id = i32::from_stack(state, 1)?;
-    if profession_data::get_profession(skill_line_id).is_none() {
-        return Ok(0);
+    if let Some(line) = find_line(skill_line_id) {
+        let mut sim = borrow_state_mut(state)?;
+        let crafting = &mut sim.crafting;
+        crafting.selected_profession_id = Some(skill_line_id);
+        let profession = line.base.skill_line_id;
+        crafting.saved_child_lines.insert(profession, skill_line_id);
     }
-
-    select_profession(state, skill_line_id)?;
     Ok(0)
-}
-
-fn select_profession(state: &mut LuaState, skill_line_id: i32) -> LuaResult<()> {
-    let table_ref = ensure_namespace(state, TRADE_SKILL_NAMESPACE)?;
-    borrow_state_mut(state)?.crafting.selected_profession_id = Some(skill_line_id);
-    table_set(
-        state,
-        Val::Table(table_ref),
-        SELECTED_PROFESSION_KEY,
-        Val::Num(skill_line_id as f64),
-    );
-    Ok(())
 }

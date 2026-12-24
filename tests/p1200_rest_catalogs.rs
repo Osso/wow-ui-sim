@@ -56,7 +56,7 @@ fn p1200_rest_pvp_catalog_rows_and_training_defaults() {
         assert(first.maxPlayers == 10 and not first.isRandom and not first.isTrainingGround)
         assert(C_PvP.GetBattlegroundInfo(GetNumBattlegroundTypes()) ~= nil)
         assert(C_PvP.GetBattlegroundInfo(GetNumBattlegroundTypes() + 1) == nil)
-        assert(C_PvP.HasRandomTrainingGroundWinToday() == false)
+        assert(C_PvP.HasRandomTrainingGroundWinToday == nil)
         assert(C_PvP.HasMatchStarted() == false)
         assert(not pcall(C_PvP.JoinTrainingGround, 999999))
     "#,
@@ -67,7 +67,6 @@ fn p1200_rest_pvp_catalog_rows_and_training_defaults() {
         let mut state = env.state().borrow_mut();
         state.pvp_catalog.training_enabled = true;
         state.pvp_catalog.training_eligible = true;
-        state.pvp_catalog.random_training_win_today = true;
         state.pvp_catalog.battlegrounds.clear();
         state.pvp_catalog.battlegrounds.push(BattlegroundInfo {
             name: "Training Arena".into(),
@@ -89,7 +88,6 @@ fn p1200_rest_pvp_catalog_rows_and_training_defaults() {
         assert(C_PvP.AreTrainingGroundsEnabled())
         local allowed,reason = C_PvP.CanPlayerUseTrainingGroundsUI()
         assert(allowed and reason == '')
-        assert(C_PvP.HasRandomTrainingGroundWinToday())
         assert(GetNumBattlegroundTypes() == 2)
         assert(C_PvP.GetBattlegroundInfo(1).battlegroundID == 22)
         local list = C_PvP.GetTrainingGrounds()

@@ -24,7 +24,7 @@ use rilua::{LuaResult, Val};
 
 const GOSSIP_FRIENDSHIP_HASH_FIELDS: usize = 5;
 const GOSSIP_FRIENDSHIP_RANKS_HASH_FIELDS: usize = 2;
-const GOSSIP_OPTION_HASH_FIELDS: usize = 8;
+const GOSSIP_OPTION_HASH_FIELDS: usize = 11;
 const GOSSIP_QUEST_HASH_FIELDS: usize = 12;
 
 pub(super) fn register_gossip_info_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -230,10 +230,25 @@ fn push_option_table(state: &mut LuaState, opt: &GossipOption) -> Val {
         "selectOptionWhenOnlyOption",
         Val::Bool(opt.select_option_when_only_option),
     );
-    // rewards is always empty in the sim
-    let rewards = create_table(state);
-    table_set(state, t, "rewards", rewards);
+    push_option_availability(state, t, opt);
     t
+}
+
+/// GossipInfoDocumentation.lua:365 (Retail, Forever) and :295 (Mists, Era,
+/// Anniversary), where the structure has no `rewards`.
+fn push_option_availability(state: &mut LuaState, t: Val, opt: &GossipOption) {
+    table_set(state, t, "status", Val::Num(f64::from(opt.status)));
+    let icon = opt.override_icon_id;
+    let icon = icon.map_or(Val::Nil, |id| Val::Num(f64::from(id)));
+    table_set(state, t, "overrideIconID", icon);
+    if let Some(text) = &opt.failure_description {
+        let text = create_string(state, text);
+        table_set(state, t, "failureDescription", text);
+    }
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        let rewards = create_table(state);
+        table_set(state, t, "rewards", rewards);
+    }
 }
 
 fn push_quest_table(state: &mut LuaState, row: &GossipQuestRow) -> Val {

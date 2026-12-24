@@ -95,14 +95,16 @@ fn charge_query_tables_do_not_fabricate_counts_without_charge_input() {
         r#"
         assert(C_Spell.GetSpellCharges(19750) == nil,
             'spell table must not fabricate counts from ordinary cooldown')
-        assert(C_ActionBar.GetActionCharges(17) == nil,
+        local action = C_ActionBar.GetActionCharges(17)
+        assert(action.currentCharges == 0 and action.maxCharges == 0,
             'action table must agree with absent spell charge state')
         assert(C_Spell.GetSpellCharges('FIXTURE HEAL') == nil,
             'alias must agree with numeric spell charge state')
         assert(C_Spell.GetSpellCharges(99999) == nil,
             'unknown spell must not fabricate a charge table')
-        assert(C_ActionBar.GetActionCharges(99) == nil,
-            'empty action must not fabricate a charge table')
+        local empty = C_ActionBar.GetActionCharges(99)
+        assert(empty.currentCharges == 0 and empty.maxCharges == 0,
+            'empty action must not fabricate charges')
         "#,
     )
     .expect("spell and action charge tables agree on absent explicit charge input");
@@ -154,7 +156,7 @@ fn charge_zero_max_input_is_not_a_configured_charge_spell() {
     env.exec(
         r#"
         assert(C_Spell.GetSpellCharges(19750) == nil)
-        assert(C_ActionBar.GetActionCharges(17) == nil)
+        assert(C_ActionBar.GetActionCharges(17).maxCharges == 0)
         assert(C_Spell.GetSpellChargeDuration(19750) == nil)
         assert(C_ActionBar.GetActionChargeDuration(17) == nil)
         assert(C_SpellBook.GetSpellBookItemChargeDuration(5, 0) == nil)

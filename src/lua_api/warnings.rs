@@ -70,6 +70,19 @@ pub(crate) fn queue_warning_state(state: &mut LuaState, message: impl Into<Strin
     }
 }
 
+/// An XML `<Scripts>` element that the object does not take.
+pub(crate) fn queue_unknown_script_element_state(state: &mut LuaState, owner: &str, handler: &str) {
+    let prefix = if crate::xml::runtime().bare_script_warning {
+        ""
+    } else {
+        "Frame "
+    };
+    queue_warning_state(
+        state,
+        format!("{prefix}{owner}: Unknown script element {handler}"),
+    );
+}
+
 pub(crate) fn begin_warning_operation_state(state: &mut LuaState) -> LuaResult<()> {
     state_handle(state)?.borrow_mut().begin_warning_operation();
     Ok(())

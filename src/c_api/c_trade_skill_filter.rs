@@ -1,8 +1,7 @@
 //! Recipe-list filters over the simulator's recipe catalogue: name search,
-//! learned/unlearned, makeable, first-craft, category and item level filters.
-//! The skill-up flag is stored only: the catalogue has no relative difficulty. Source-type and inventory-slot filters are stored,
-//! but the catalogue carries no source or slot data, so they never exclude a
-//! recipe. See
+//! learned/unlearned, makeable, skill-up, first-craft, category and item level
+//! filters. Source-type and inventory-slot filters are stored, but the
+//! catalogue carries no source or slot data, so they never exclude a recipe. See
 //! `docs/specs/trade-skill-recipe-filters.md`.
 
 use std::collections::BTreeSet;
@@ -11,7 +10,7 @@ use std::sync::LazyLock;
 use super::item_spell::helpers::inv_type_to_equip_loc;
 
 use crate::c_api::ensure_namespace;
-use crate::lua_api::globals::profession_data::{self, RecipeEntry};
+use crate::lua_api::globals::profession_data::{self, RecipeEntry, RelativeDifficulty};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::crafting::RecipeListFilters;
@@ -153,12 +152,21 @@ fn get_name_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED: the filter hides a grey recipe and a recipe of a line that cannot rise.
+fn gives_skill_up(sim: &SimState, recipe: &RecipeEntry) -> bool {
+    recipe.can_skill_up(&sim.crafting)
+        && recipe.relative_difficulty(&sim.crafting) != RelativeDifficulty::Trivial
+}
+
 fn filter_recipe_ids(sim: &SimState) -> LuaResult<Vec<i32>> {
     let filters = &sim.crafting.recipe_filters;
     let needle = sim.crafting.recipe_name_filter.to_lowercase();
     let mut ids = Vec::new();
     for recipe in profession_data::BLACKSMITHING_RECIPES.iter() {
         if !filters_show(filters, recipe) || !recipe.name.to_lowercase().contains(&needle) {
+            continue;
+        }
+        if filters.only_skill_up && !gives_skill_up(sim, recipe) {
             continue;
         }
         if filters.only_first_craft

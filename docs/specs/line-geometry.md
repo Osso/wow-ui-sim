@@ -101,17 +101,21 @@ Line animations. Vendor use: the flight map and `PowerDependencyLine` grow a
 line with `LineScale` x from 0.001 to 1. No vendor use of `LineTranslation` was
 found.
 
+- [ ] VERIFIED (clean-room 140): `LineScale` has the storage, modes, XML
+  attributes and factors of `Scale` ([animation transforms](animation-transforms.md)).
 - [ ] VERIFIED (clean-room 132, Retail 70688 and Mists 70631): `LineScale`
   rotates the stroke to the axes of the line, scales it and rotates it back.
   INFERRED from that: x scales the length, y the thickness.
 - [ ] VERIFIED (clean-room 132): a `LEFT` origin is the start point, also for a
   line from right to left, `RIGHT` the end point, `CENTER` (default) the
   midpoint. `TOPLEFT` and `BOTTOMLEFT` are opposite corners at the start; they
-  differ from `LEFT` only when the thickness scales. INFERRED: the top edge is on
-  the left of the direction from start to end.
-- [ ] VERIFIED (clean-room 132): origin offsets act along the axes of the line,
-  without the offset unit conversion of `SetOffset` and without a scale.
-  INFERRED: they are screen layout units.
+  differ from `LEFT` only when the thickness scales.
+- [ ] VERIFIED (clean-room 136): the top edge is on the left looking from start
+  to end, for every direction: a line that goes right has it up, left down, up
+  left, down right.
+- [ ] VERIFIED (clean-room 132, 136): origin offsets act along the axes of the
+  line, without the offset unit conversion of `SetOffset` and without a scale.
+  One unit is 1280 unscaled UI units.
 - [ ] VERIFIED (clean-room 132): `LineTranslation` uses the effective scale of
   the line, its own scale included, and positive y moves a horizontal line
   down.
@@ -119,18 +123,39 @@ found.
   drawn movement is `(x + s*y, s*x - y) / sqrt(1 + s*s)`. A vertical line does
   not move.
 - [ ] VERIFIED (clean-room 132): plain `Translation` moves the whole line in
-  screen axes, y up. Plain `Scale` scales its quad in screen x and y. INFERRED:
-  the `Scale` origin is a point of the set line's rect.
+  screen axes, y up. Plain `Scale` scales its quad in screen x and y.
+- [ ] VERIFIED (clean-room 136): the `Scale` origin is a point of the drawn
+  stroke quad, thickness included ([animation transforms](animation-transforms.md)).
 - [ ] VERIFIED (clean-room 132): an animation of a later order does not change
   the line before its turn, and finished orders keep their final values. After
   the finish the line has its set geometry, also with `setToFinalAlpha`.
 - [ ] VERIFIED (clean-room 132): during and after a line animation,
   `GetStartPoint`, `GetThickness` and `GetRect` keep the set values. INFERRED:
-  the same for plain `Translation` and `Scale` on a line.
+  the same for plain `Translation` and `Scale` on a line. A region anchored to
+  a translated region, a line end included, stays at its layout place.
 - [ ] VERIFIED (clean-room 132): a mask of `AddMaskTexture` works on a line in
   screen space, as on a texture, and is not stretched along the line.
-- [ ] VERIFIED (clean-room 132): a region takes at most three masks. INFERRED:
-  an add beyond three changes nothing.
+- [ ] VERIFIED (clean-room 132, 136; 188 for Retail and Mists, INFERRED for the
+  other clients): a region takes at most three masks, hidden ones included. The
+  count is checked before a duplicate.
+- [ ] INFERRED (clean-room 188): a fourth `AddMaskTexture` is the Lua error
+  `Texture already has the maximum number of mask textures (3)` and attaches
+  nothing. A successful call returns nothing.
+- [ ] INFERRED: XML `MaskedTextures` attaches with `AddMaskTexture`, so the same
+  limit applies. No XML of the Retail, PTR, Mists, Era, Anniversary and WoW
+  Forever caches gives a texture more than two masks (checked 2026-12-24).
+- [ ] UNKNOWN: the native result of a fourth XML mask.
+- [ ] INFERRED: the renderer applies each of the three masks of a line or texture,
+  and their coverages multiply.
+- [ ] VERIFIED (clean-room 188, Retail and Mists; INFERRED for the other
+  clients): a mask after its own `Hide()` does not cut, at any position in the
+  list. The masks after it still cut.
+- [ ] INFERRED (clean-room 188): a shown mask cuts when its parent is hidden.
+  Its own and inherited alpha, zero included, do not change the cut.
+- [ ] INFERRED: a change of a mask redraws the regions that it cuts.
+- [ ] INFERRED: a parent that clips keeps the part of a masked region that is
+  inside its rect. That part is drawn once, with the mask coordinates of each
+  screen position, after any number of masks and after an animated mask.
 
 ## How it works
 
@@ -164,17 +189,22 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 - `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
 - `crates/sim-gui/src/iced_app/quad_builders.rs`,
   `quad_builders_clipping.rs`: the triangle clip.
+- `crates/sim-gui/src/iced_app/masking.rs`, `src/render/shader/quad.wgsl`: masks.
+- `crates/sim-gui/src/iced_app/render/rebuild.rs`: redraw after a mask change.
+  Limit: a mask in another strata than its region marks only its own strata.
 
 ## Tests asserting this spec
 
 - `crates/sim-gui/src/iced_app/issue90_line_tests.rs`
+- `crates/sim-gui/src/iced_app/mask_draw_tests.rs`: which masks cut, and clips.
+- `crates/sim-gui/src/iced_app/render_tests.rs`: redraw after a mask change.
+- `tests/methods_texture/masks_and_misc.rs`: the mask limit.
 - `crates/sim-gui/src/iced_app/mouse_line_tests.rs`: the pointer area.
 - `crates/sim-gui/src/iced_app/line_scale_clip_tests.rs` (from PR #91): clip of a
   line, its texture mapping, rebuilds that reuse quads, and the layout rect.
 
 ## Known gaps (current cycle)
 
-- The renderer applies only the first mask of a region, line or texture.
 - Both ends and anchors of the main layout (XML): UNKNOWN. In the simulator the
   bounds of the ends replace the anchored rect.
 - The XML rules apply to a `<Line>` of a layer only. `CreateLine` with a
@@ -186,10 +216,7 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
   area, and event delivery to a covered line.
 - `ClearPoint`, `GetPointByName` and the other anchor offset methods still act on
   a Line as on a texture.
-
-## Out of scope
-
-- `LineScale`, `LineTranslation`, `Scale` and `Translation` in looping groups.
-- `SetScale` on a `LineScale` (only from and to apply).
-- `SetScale` on a plain `Scale` (only from and to apply, as for the model of
-  [animation transforms](animation-transforms.md)).
+- VERIFIED (clean-room 188, Retail): the client takes two three-bit settings
+  from the mask list without skipping hidden masks, so a hidden first mask is not
+  the same as a removed one. The visual effect is UNKNOWN. The simulator takes
+  nothing from a hidden mask.

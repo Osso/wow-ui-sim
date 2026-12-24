@@ -39,7 +39,10 @@ pub enum GossipOptionRequest {
 }
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    table_set_rust_fn_static(state, ns, "RefreshOptions", refresh_options)?;
+    // GossipInfoDocumentation.lua declares it on Retail, PTR and Forever only.
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        table_set_rust_fn_static(state, ns, "RefreshOptions", refresh_options)?;
+    }
     table_set_rust_fn_static(state, ns, "SelectOption", select_option_by_id)?;
     table_set_rust_fn_static(state, ns, "SelectOptionByIndex", select_option_by_order)
 }

@@ -24,6 +24,8 @@ const TYPES_WITHOUT_POSITION: std::ops::RangeInclusive<i32> = 4..=6;
 pub(super) struct MapLink {
     pub(super) map_type: i32,
     pub(super) parent: i32,
+    /// `UiMap.Flags`; 0 for the listed maps of Wrath.
+    pub(super) flags: i32,
 }
 
 /// `SimState.maps` has only some maps of Retail and PTR; the `UiMap` table has all.
@@ -32,11 +34,13 @@ pub(super) fn map_link(sim: &SimState, ui_map: i32) -> Option<MapLink> {
         return Some(MapLink {
             map_type: map.map_type,
             parent: map.parent_map_id,
+            flags: map.flags,
         });
     }
     super::ui_map_table_entry(ui_map).map(|info| MapLink {
         map_type: info.map_type as i32,
         parent: info.parent_map_id as i32,
+        flags: info.flags as i32,
     })
 }
 
@@ -71,7 +75,7 @@ fn place_in_parent(parent: MapRect, inner: MapRect) -> MapRect {
 /// map has it, and rectangles elsewhere. `ignore_zone_data` skips the data, but gives no
 /// return to the rectangles (VERIFIED: clean-room answer 138).
 ///
-/// Gap: natively a rectangle from a `UiMapLink` row goes first; no client table here has one.
+/// Gap: natively a rectangle from a `UiMapLink` row goes first; that table is not used here.
 pub(super) fn map_at(
     sim: &SimState,
     queried_map: i32,

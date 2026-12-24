@@ -1,5 +1,5 @@
-//! Retail legacy macro getter shape from 12.1.5.70688 R88l.18–23.
-//! The simulator supplies records, not the native icon enumeration machinery.
+//! Retail legacy macro getter shape from 12.1.5.70688 R88l.18–23, also used by each client but Wrath.
+//! The icon lists come from `macro_icon_catalog`.
 
 use crate::c_api::parse_numeric_string;
 use crate::lua_api::methods::{borrow_state, create_string, create_table};
@@ -8,15 +8,17 @@ use crate::lua_bridge::stack_val;
 use rilua::table_security::{TableAccess, check_table_access, unwrap_secret};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use std::borrow::Cow;
 
 mod inferred_selection;
+#[cfg(classic_client_api)]
+mod macro_spell;
 
 use inferred_selection::by_name;
 pub(crate) use inferred_selection::is_occupied;
 
-// Both registration and the compatibility bootstrap use this publication decision.
-pub(crate) const USE_MODELED_MACRO_GETTERS: bool =
-    crate::client_profile::ACTIVE.shares_retail_12_api();
+// Wrath registers its own shapes in `wrath_globals`. The Classic shapes are INFERRED from Retail.
+pub(crate) const USE_MODELED_MACRO_GETTERS: bool = !IS_WRATH;
 
 const MACRO_INFO_SLOTS: usize = 240;
 
@@ -43,6 +45,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumMacros", get_num_macros)?;
     LuaApiMut::register_function(lua, "GetMacroInfo", get_macro_info)?;
     LuaApiMut::register_function(lua, "GetMacroBody", get_macro_body)?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "GetMacroSpell", macro_spell::get_macro_spell)?;
     for (name, handler) in [
         ("GetLooseMacroIcons", get_loose_spell_icons as rilua::RustFn),
         ("GetLooseMacroItemIcons", get_loose_item_icons),
@@ -64,7 +68,7 @@ pub(crate) fn macro_counts(rows: &[MacroInfo]) -> (usize, usize) {
     )
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn macro_at_one_based_id(rows: &[MacroInfo], id: u32) -> Option<&MacroInfo> {
     let rows = &rows[..rows.len().min(MACRO_INFO_SLOTS)];
     id.checked_sub(1)
@@ -72,7 +76,7 @@ pub(crate) fn macro_at_one_based_id(rows: &[MacroInfo], id: u32) -> Option<&Macr
         .filter(|row| is_occupied(row))
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn selected_macro_icon(icon: &str) -> Option<u32> {
     resolved_macro_icon(icon)
 }
@@ -183,7 +187,7 @@ fn get_item_icon_info(state: &mut LuaState) -> LuaResult<u32> {
 
 enum IconEntries {
     Loose(Vec<Option<String>>),
-    Catalog(Vec<i32>),
+    Catalog(Cow<'static, [i32]>),
 }
 
 fn get_loose_spell_icons(state: &mut LuaState) -> LuaResult<u32> {
@@ -241,8 +245,9 @@ fn append_icons(
             }
         }
         IconEntries::Catalog(entries) => {
-            for (index, value) in (offset..).zip(entries) {
-                output.raw_set(state, Val::Num(index as f64), Val::Num(f64::from(value)))?;
+            for (index, value) in (offset..).zip(entries.iter()) {
+                let value = Val::Num(f64::from(*value));
+                output.raw_set(state, Val::Num(index as f64), value)?;
             }
         }
     }

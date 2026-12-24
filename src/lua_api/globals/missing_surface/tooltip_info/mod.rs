@@ -498,7 +498,7 @@ fn append_line_with_right(
     if let Some(right_text) = right_text {
         if builders::uses_modern_tooltip_data() {
             let rgb = right_color
-                .or_else(|| builders::global_color(state, b"NORMAL_FONT_COLOR"))
+                .or_else(|| builders::client_color(state, b"NORMAL_FONT_COLOR"))
                 .unwrap_or((1.0, 0.82, 0.0));
             let color = builders::color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
             state.push(color);
@@ -580,9 +580,9 @@ pub(crate) fn format_global_text(
         .ok_or_else(|| rilua::runtime_error(format!("localized formatter did not return {key}")))
 }
 
-/// Pinned named color as RGB, or `None` when the global is absent.
+/// Client color row as RGB, or `None` when the client has no such color.
 pub(crate) fn named_color(state: &mut LuaState, key: &str) -> Option<(f64, f64, f64)> {
-    builders::global_color(state, key.as_bytes())
+    builders::client_color(state, key.as_bytes())
 }
 
 /// Pinned global string value, or `None` when the global is absent.

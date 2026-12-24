@@ -158,31 +158,14 @@ pub struct BnetGameAccount {
 /// One supplied Battle.net blocked-account row for the legacy friends UI.
 /// INFERRED input fields; live blocked-account identity and native defaults are unknown.
 /// Supplied local Battle.net account identity for legacy `BNGetInfo` reads.
+/// `C_BattleNet.SetAFK`, `SetDND` and `SetCustomMessage` own the status and the broadcast.
 #[cfg(modern_retail_api)]
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct PlayerBattleNetInfo {
     pub battle_tag: Option<String>,
     pub account_id: i32,
-    pub broadcast_text: String,
-    pub is_afk: bool,
-    pub is_dnd: bool,
     pub is_real_id_enabled: bool,
     pub is_appear_offline: bool,
-}
-
-#[cfg(modern_retail_api)]
-impl Default for PlayerBattleNetInfo {
-    fn default() -> Self {
-        Self {
-            battle_tag: None,
-            account_id: 0,
-            broadcast_text: String::new(),
-            is_afk: false,
-            is_dnd: false,
-            is_real_id_enabled: false,
-            is_appear_offline: false,
-        }
-    }
 }
 
 /// Supplied Battle.net connection gates for Retail/Forever legacy globals.
@@ -265,8 +248,8 @@ pub struct SummonRequestState {
     pub active: bool,
     /// Numeric summon reason code (see `Enum.SummonReason`).
     pub reason: i32,
-    /// Time remaining on the summon confirmation timer, in milliseconds.
-    pub time_left_ms: i32,
+    /// Time remaining on the summon confirmation timer, in seconds.
+    pub time_left_seconds: i32,
     /// Whether the summon skips the start experience flow.
     pub skips_start_experience: bool,
     /// Name of the player who initiated the summon.

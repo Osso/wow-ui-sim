@@ -13,16 +13,18 @@ use rilua::{LuaApiMut, LuaResult, Val};
 // VERIFIED: R88h191 cached reaction values and ordinary dismissal delay.
 const PASSIVE: u8 = 0;
 // INFERRED: the original order of the two stances that Retail removed.
-const DEFENSIVE: u8 = 1;
+pub(super) const DEFENSIVE: u8 = 1;
 const AGGRESSIVE: u8 = 2;
 const ASSIST: u8 = 3;
-const DEFENSIVE_ASSIST: u8 = 4;
+pub(super) const DEFENSIVE_ASSIST: u8 = 4;
 const DISMISS_DELAY: f64 = 10_000.0;
 /// Stable slot of the current pet; only Wrath has supplied stable records here.
 const CURRENT_PET_SLOT: u32 = 0;
 /// The native limit is 8 for two kinds of names (UNKNOWN which); they have no model.
 const MAX_NAME_LENGTH: usize = 12;
 
+/// INFERRED on Forever: its pet bar, pet menu, spellbook and slash commands call the same functions
+/// (`Shared/PetActionBar.lua:386`, `UnitPopupSharedButtonMixins.lua:1125`).
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let functions: &[(&str, fn(&mut LuaState) -> LuaResult<u32>)] = &[
         ("PetAggressiveMode", retired_reaction),
@@ -33,6 +35,7 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
         ("PetCanBeDismissed", can_dismiss),
         ("PetHasSpellbook", super::pet_has_action_bar),
         ("PetDismiss", dismiss),
+        ("PetUsesPetFrame", uses_pet_frame),
     ];
     for (name, function) in functions {
         LuaApiMut::register_function(lua, *name, *function)?;
@@ -59,6 +62,10 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetRename", rename)?;
     LuaApiMut::register_function(lua, "PetAbandon", abandon)?;
     if ACTIVE != ClientProfile::Wrath {
+        LuaApiMut::register_function(lua, "PetUsesPetFrame", uses_pet_frame)?;
+        let has_spellbook = crate::lua_api::globals::real::pet_spell_book::pet_has_spellbook;
+        LuaApiMut::register_function(lua, "PetHasSpellbook", has_spellbook)?;
+        LuaApiMut::register_function(lua, "IsPetAttackAction", super::is_pet_attack_action)?;
         LuaApiMut::register_function(lua, "PetDefensiveAssistMode", defensive_assist)?;
         LuaApiMut::register_function(lua, "IsPetAssistAvailable", is_assist_available)?;
     }
@@ -70,6 +77,15 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
 /// INFERRED: false on the others.
 fn is_assist_available(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(ACTIVE == ClientProfile::Mists));
+    Ok(1)
+}
+
+/// `Classic/PetFrame.lua:165` and `Mainline/PetFrame.lua` (`UpdateShownState`) show the frame of a visible pet only after a true result.
+/// VERIFIED on Mists and Retail (clean-room answer 161): false without a pet, true for a normal pet.
+/// A possessed unit and a vehicle have no model.
+fn uses_pet_frame(state: &mut LuaState) -> LuaResult<u32> {
+    let present = borrow_state(state)?.pet.is_present();
+    state.push(Val::Bool(present));
     Ok(1)
 }
 
@@ -267,22 +283,16 @@ fn in_arena(world: &WorldState) -> bool {
 /// The dialog `ABANDON_PET` calls this: Wrath `StaticPopup.lua:1676`, others
 /// `Classic/GameDialogDefs.lua:745`. VERIFIED on Mists (clean room answer 119):
 /// no test of the rename permission or the owner, and a refusal on one map type (INFERRED: arena).
-/// INFERRED: the events, those of a supplied pet action.
+/// INFERRED: the events, those of each pet change.
 fn abandon(state: &mut LuaState) -> LuaResult<u32> {
-    {
+    let is_new_book = {
         let mut sim = borrow_state_mut(state)?;
         if sim.pet.icon.is_none() || in_arena(&sim.world) {
             return Ok(0);
         }
         sim.stable_pet_slots.remove(&CURRENT_PET_SLOT);
-        sim.pet_actions.fill(PetActionSlot::default());
-        // The companion pet is a different unit and stays.
-        sim.pet = PetState {
-            summoned_battle_pet_guid: sim.pet.summoned_battle_pet_guid.take(),
-            ..PetState::default()
-        };
-    }
-    fire_named_event_state(state, "PET_UI_UPDATE", &[]);
-    fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
+        super::change::replace_pet(&mut sim, PetState::default())
+    };
+    super::change::publish_pet_change(state, is_new_book)?;
     Ok(0)
 }

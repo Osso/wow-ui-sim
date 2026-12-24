@@ -481,7 +481,6 @@ pub(crate) fn register_party_slot_globals(lua: &mut rilua::Lua) -> LuaResult<()>
     LuaApiMut::register_function(lua, "LFGTeleport", request_party_teleport)?;
     LuaApiMut::register_function(lua, "IsLFGComplete", party_lfg_complete)?;
     LuaApiMut::register_function(lua, "IsServerControlledBackfill", party_backfill_controlled)?;
-    LuaApiMut::register_function(lua, "IsInLFDBattlefield", party_lfg_battlefield)?;
     LuaApiMut::register_function(lua, "GetPartyLFGBackfillInfo", party_backfill_info)?;
     LuaApiMut::register_function(lua, "PartyLFGStartBackfill", request_party_backfill)
 }
@@ -655,20 +654,6 @@ fn party_lfg_complete(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "retail-12-1-5")]
 fn party_backfill_controlled(state: &mut LuaState) -> LuaResult<u32> {
     let flag = active_party_observations(state)?.server_backfill;
-    state.push(Val::Bool(flag));
-    Ok(1)
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn party_lfg_battlefield(state: &mut LuaState) -> LuaResult<u32> {
-    // LE_LFG_CATEGORY_BATTLEFIELD in globals/strings/string_data/more_strings.rs.
-    const BATTLEFIELD_CATEGORY: i32 = 7;
-    let sim = borrow_state(state)?;
-    let flag = sim.is_party_lfg
-        && sim
-            .party_lfg_slot
-            .is_some_and(|(_, category)| category == BATTLEFIELD_CATEGORY);
-    drop(sim);
     state.push(Val::Bool(flag));
     Ok(1)
 }

@@ -38,6 +38,7 @@ fn default_store_reports_empty_lookups() {
 #[test]
 fn set_binding_round_trips_key_and_action() {
     let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
     let (k1, action): (Option<String>, String) = env
         .eval(
             r#"
@@ -102,6 +103,10 @@ fn set_binding_with_empty_action_unbinds_key() {
 #[test]
 fn set_binding_same_key_replaces_action() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="JUMP">return</Binding><Binding name="TOGGLEAUTORUN">return</Binding>"#,
+    );
     let action: String = env
         .eval(
             r#"
@@ -132,7 +137,7 @@ fn get_binding_key_for_action_returns_first_match() {
 // Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn get_num_bindings_counts_user_set_entries() {
+fn set_bindings_of_undeclared_actions_add_no_row() {
     let env = env();
     let (base_count, after_count): (i64, i64) = env
         .eval(
@@ -145,7 +150,8 @@ fn get_num_bindings_counts_user_set_entries() {
             "#,
         )
         .unwrap();
-    assert_eq!(after_count, base_count + 1);
+    // Only declared entries are rows.
+    assert_eq!(after_count, base_count);
 }
 
 // Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
@@ -153,6 +159,10 @@ fn get_num_bindings_counts_user_set_entries() {
 #[test]
 fn get_binding_returns_1_indexed_pair() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="ACTIONA">return</Binding><Binding name="ACTIONB">return</Binding>"#,
+    );
     let (a1, k1, a2, k2): (String, String, String, String) = env
         .eval(
             r#"
@@ -172,6 +182,10 @@ fn get_binding_returns_1_indexed_pair() {
 #[test]
 fn override_shadows_base_for_get_binding_action() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="JUMP">return</Binding><Binding name="TOGGLEAUTORUN">return</Binding>"#,
+    );
     let (base_then, override_then): (String, String) = env
         .eval(
             r#"
@@ -198,6 +212,7 @@ fn override_shadows_base_for_get_binding_action() {
 #[test]
 fn clear_overrides_restores_base_bindings() {
     let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
     let action: String = env
         .eval(
             r#"
@@ -211,9 +226,12 @@ fn clear_overrides_restores_base_bindings() {
     assert_eq!(action, "JUMP");
 }
 
+/// VERIFIED (request 185): `GetBindingKey` reads the normal bindings only. This test expected the
+/// override key first.
 #[test]
-fn override_appears_in_get_binding_key() {
+fn an_override_key_is_not_reported_by_get_binding_key() {
     let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
     let (k1, k2): (Option<String>, Option<String>) = env
         .eval(
             r#"
@@ -223,9 +241,8 @@ fn override_appears_in_get_binding_key() {
             "#,
         )
         .unwrap();
-    // Overrides take precedence, so X should come first.
-    assert_eq!(k1.as_deref(), Some("X"));
-    assert_eq!(k2.as_deref(), Some("SPACE"));
+    assert_eq!(k1.as_deref(), Some("SPACE"));
+    assert_eq!(k2, None);
 }
 
 #[test]
@@ -278,9 +295,182 @@ fn save_load_bindings_are_noops_but_do_not_error() {
     assert!(ok);
 }
 
+#[cfg(not(feature = "client-wrath"))]
+const UNDECLARED_PRELUDE: &str = r#"
+    updates = 0
+    local listener = CreateFrame("Frame")
+    listener:RegisterEvent("UPDATE_BINDINGS")
+    listener:SetScript("OnEvent", function() updates = updates + 1 end)
+    -- `SetBinding` with the result and the number of UPDATE_BINDINGS it must give.
+    function bind(expected, ...)
+        local before = updates
+        local result = SetBinding(...)
+        local key, command = ...
+        local label = key .. " " .. tostring(command)
+        assert(result == expected, "result for " .. label)
+        assert(updates - before == (expected and 1 or 0), "events for " .. label)
+    end
+    function stored(key, command)
+        assert(GetBindingAction(key) == "" and GetBindingAction(key, true) == "", key)
+        local first, second = GetBindingKey(command)
+        assert(first == key or second == key, "GetBindingKey of " .. key)
+    end
+"#;
+
+/// VERIFIED on Retail and Mists (request 182 part A); Wrath refuses no command.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn set_binding_of_an_undeclared_command_needs_a_free_or_untouched_key() {
+    let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="JUMP">return</Binding><Binding name="SHIPPED" default="F7">return</Binding>"#,
+    );
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        bind(true, "SPACE", "ABSENT")
+        stored("SPACE", "ABSENT")
+        bind(true, "SPACE", "ABSENT")
+        stored("SPACE", "ABSENT")
+
+        -- Untouched defaults: of the simulator table and of a binding file.
+        bind(true, "F1", "ABSENT_F1")
+        stored("F1", "ABSENT_F1")
+        bind(true, "F7", "ABSENT_F7")
+        stored("F7", "ABSENT_F7")
+
+        -- Customized: a set binding, and a default key that the user rebound.
+        for _, key in ipairs({ "X", "F2" }) do
+            bind(true, key, "JUMP")
+            bind(false, key, "OTHER")
+            assert(GetBindingAction(key) == "JUMP" and GetBindingKey("OTHER") == nil, key)
+        end
+
+        -- An unbound default key holds `NONE`: it is not free (request 185). This test
+        -- expected `true`.
+        bind(true, "F3")
+        bind(false, "F3", "ABSENT_F3")
+
+        -- A key without a record is free.
+        bind(true, "ALT-F3", "ABSENT_ALT_F3")
+        stored("ALT-F3", "ABSENT_ALT_F3")
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail and Mists (request 182 part A); Wrath refuses no command.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn set_binding_refuses_an_undeclared_command_in_modes_1_to_9() {
+    let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        for mode = 1, 9 do
+            bind(false, "Y", "ABSENT", mode)
+        end
+        assert(GetBindingKey("ABSENT") == nil)
+        bind(true, "Y", "ABSENT", 0)
+        bind(true, "Z", "JUMP", 1)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The default flag of a key, VERIFIED on Retail and Mists (request 185 part 4). Wrath
+/// refuses no command.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_default_flag_follows_each_write_of_the_key() {
+    let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="JUMP">return</Binding><Binding name="TARGETSELF">return</Binding>
+           <Binding name="TARGETPARTYMEMBER1">return</Binding>
+           <Binding name="TARGETPARTYMEMBER2">return</Binding>"#,
+    );
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        -- F1 has the default TARGETSELF. The same command again clears the flag.
+        bind(true, "F1", "TARGETSELF")
+        bind(false, "F1", "ABSENT")
+
+        -- F2: away from the default, then back to it: the flag is set again.
+        bind(true, "F2", "JUMP")
+        bind(false, "F2", "ABSENT")
+        bind(true, "F2", "TARGETPARTYMEMBER1")
+        bind(true, "F2", "ABSENT")
+
+        -- LoadBindings(0) gives each key its default record with the flag set.
+        LoadBindings(0)
+        bind(true, "F1", "ABSENT")
+
+        -- The flag is saved and loaded with the key.
+        LoadBindings(0)
+        bind(true, "F3", "TARGETPARTYMEMBER2")
+        SaveBindings(1)
+        LoadBindings(0)
+        LoadBindings(1)
+        bind(false, "F3", "ABSENT")
+        "#,
+    )
+    .unwrap();
+}
+
+/// The unbind forms of the vendor key-binding panels work on a customized binding.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn unbinding_a_customized_key_succeeds() {
+    let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        for _, unbind in ipairs({ { "X" }, { "X", nil, 1 }, { "X", "" }, { "X", "NONE" } }) do
+            bind(true, "X", "JUMP")
+            bind(true, unpack(unbind, 1, 3))
+            assert(GetBindingAction("X") == "" and GetBindingKey("JUMP") == nil)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail and Mists (request 185); Wrath follows the same rule by choice.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn none_is_the_value_of_an_unbound_key_and_not_a_command() {
+    let env = env();
+    crate::common::declare_bindings(&env, r#"<Binding name="JUMP">return</Binding>"#);
+    env.exec(UNDECLARED_PRELUDE).unwrap();
+    env.exec(
+        r#"
+        bind(true, "X", "JUMP")
+        SetOverrideBinding(nil, false, "X", "JUMP")
+        -- More than two keys: `NONE` does not count against a command.
+        for _, key in ipairs({ "X", "F1", "F2", "F3" }) do
+            bind(true, key, "nOnE")
+            assert(GetBindingAction(key) == "", key)
+        end
+        assert(GetBindingKey("NONE") == nil and GetBindingKey("nOnE") == nil)
+        assert(GetBindingKey("JUMP") == nil)
+        assert(GetBindingAction("X", true) == "JUMP", "the override stays")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn explicit_unbind_blocks_default_key_dispatch() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TARGETSELF">TargetUnit('player')</Binding>"#,
+    );
     env.exec(r#"SetBinding("F1", "")"#).unwrap();
 
     env.send_key_press("F1", None).unwrap();
@@ -289,9 +479,37 @@ fn explicit_unbind_blocks_default_key_dispatch() {
     assert!(!has_target, "explicit unbind should shadow the F1 default");
 }
 
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn profession_book_binding_is_not_listed() {
+    let env = env();
+    env.exec(
+        r#"
+        for index = 1, GetNumBindings() do
+            assert(GetBinding(index) ~= "TOGGLEPROFESSIONBOOK")
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+// Mists calls another function: `classic_named_bindings.rs`.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn profession_book_binding_dispatches_registered_toggle() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLEPROFESSIONBOOK">ToggleProfessionsBook()</Binding>"#,
+    );
     env.exec(
         r#"
         __profession_toggle_count = 0
@@ -315,6 +533,10 @@ fn profession_book_binding_dispatches_registered_toggle() {
 #[test]
 fn social_binding_dispatches_friends_panel_toggle() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLESOCIAL">ToggleFriendsFrame()</Binding>"#,
+    );
     env.exec(
         r#"
         CreateFrame("Frame", "FriendsFrame")
@@ -335,6 +557,10 @@ fn social_binding_dispatches_friends_panel_toggle() {
 #[test]
 fn c_keybindings_index_resolves_registry_rows() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="INTERACTTARGET" category="BINDING_HEADER_TARGETING">InteractUnit('target')</Binding>"#,
+    );
     let (has_index, action, category, key, custom_type_is_nil, tags_empty): (
         bool,
         String,

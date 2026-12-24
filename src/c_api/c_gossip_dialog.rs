@@ -1,8 +1,9 @@
 //! INFERRED: active NPC dialog counts and per-dialog presentation.
-//! Retail, PTR and Forever GossipInfoDocumentation.lua:15,42,51,91,100.
+//! GossipInfoDocumentation.lua:15,42,51 and the quest counts at :91,100 (Retail,
+//! PTR, Forever) or :89,98 (Mists, Era, Anniversary). Wrath has its own globals.
 
 use super::helpers::ensure_namespace;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -20,10 +21,7 @@ pub struct GossipPresentation {
     pub completed_description: Option<String>,
 }
 
-const ENABLED: bool = matches!(
-    ACTIVE,
-    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-);
+const ENABLED: bool = ACTIVE.ships_api_documentation();
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !ENABLED {

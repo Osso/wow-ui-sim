@@ -1,3 +1,8 @@
+use super::pet_actions::{
+    find_pet_action_buttons, get_pet_action_pet_bar_indices, has_pet_action_buttons,
+    has_pet_action_pet_bar_indices, is_auto_cast_pet_action, is_enabled_auto_cast_pet_action,
+    toggle_auto_cast_pet_action,
+};
 use super::*;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
@@ -8,10 +13,6 @@ type ActionBarMethod = (&'static str, RustFn);
 
 const GENERAL_METHODS: &[ActionBarMethod] = &[
     ("GetBonusBarIndexForSlot", get_bonus_bar_index_for_slot),
-    #[cfg(not(feature = "retail-12-0-5"))]
-    ("IsOnBarOrSpecialBar", is_on_bar_or_special_bar),
-    #[cfg(all(not(feature = "retail-12-0-5"), not(feature = "client-wowforever")))]
-    ("FindSpellActionButtons", find_spell_action_buttons),
     (
         "GetCurrentActionBarByClass",
         get_current_action_bar_by_class,
@@ -23,6 +24,11 @@ const GENERAL_METHODS: &[ActionBarMethod] = &[
         "HasAssistedCombatActionButtons",
         has_assisted_combat_action_buttons,
     ),
+];
+
+const PET_ACTION_PRESENCE_METHODS: &[ActionBarMethod] = &[
+    ("HasPetActionButtons", has_pet_action_buttons),
+    ("HasPetActionPetBarIndices", has_pet_action_pet_bar_indices),
 ];
 
 const BASIC_SLOT_VALUE_METHODS: &[ActionBarMethod] = &[
@@ -112,12 +118,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     crate::c_api::c_action_bar_queries::register(state, table_ref)?;
     crate::c_api::action_macros::register(state, table_ref)?;
-    #[cfg(feature = "retail-12-0-5")]
     crate::c_api::c_action_bar_spell_slots::register(state, table_ref)?;
-    // VERIFIED: Forever ActionBarFrameDocumentation.lua:74–88 declares a spell ID and set argument.
-    // INFERRED: reuse Retail's state-backed direct-spell slot model.
-    #[cfg(feature = "client-wowforever")]
-    crate::c_api::c_action_bar_spell_slots::register_find_spell_action_buttons(state, table_ref)?;
     Ok(())
 }
 
@@ -194,7 +195,11 @@ fn register_pet_slot_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> L
         ),
         ("ToggleAutoCastPetAction", toggle_auto_cast_pet_action),
     ];
-    install_action_bar_methods(state, table_ref, &methods)
+    install_action_bar_methods(state, table_ref, &methods)?;
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
+        install_action_bar_methods(state, table_ref, PET_ACTION_PRESENCE_METHODS)?;
+    }
+    Ok(())
 }
 
 fn register_stateful_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {

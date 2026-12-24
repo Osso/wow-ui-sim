@@ -55,7 +55,13 @@ fn is_member(sim: &SimState, spell_id: u32) -> bool {
 }
 
 fn knows(sim: &SimState, spell_id: u32) -> bool {
-    player_knows_spell(sim, spell_id) || sim.pet_spells.contains(&spell_id)
+    let pet_knows = || {
+        sim.pet
+            .spells
+            .iter()
+            .any(|spell| spell.spell_id == spell_id)
+    };
+    player_knows_spell(sim, spell_id) || pet_knows()
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

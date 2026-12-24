@@ -4,13 +4,26 @@ These `C_Item` members are published on Retail (ItemDocumentation.lua:80, :84, :
 
 ## UseItemByName
 
-The item argument converts like `EquipItemByName`: numbers, item links and exact names give an item ID, and an unresolved name gives zero. The optional target is read but not modeled. A missing player, a zero ID or missing item metadata skips the action. The first match is taken from the player root slots, then from the backpack and carried bags, with each bag before its contents. VERIFIED (WM68).
+The item argument converts like `EquipItemByName`: numbers, item links and exact names give an item ID, and an unresolved name gives zero. The optional target is read but not modeled. A missing player, a zero ID or an item without a record in the client's item table skips the action. The first match is taken from the player root slots, then from the backpack and carried bags, with each bag before its contents. VERIFIED (WM68).
 
-The ordinary path tests four prompts in this order: `USE_BIND_CONFIRM`, `CONFIRM_BEFORE_USE`, `USE_NO_REFUND_CONFIRM`, then `END_BOUND_TRADEABLE`. Their conditions are UNKNOWN, so each item's predicate outcomes are supplied simulator inputs. The first selected prompt saves the item as the pending item and stops. The first three events have no arguments; `END_BOUND_TRADEABLE` has one argument, `itemconsume`. VERIFIED (WM68). Without a prompt, a container item enters the accepted-use request model of `C_Container.UseContainerItem`, including its usability input. Use of an equipped item, the special-item path and the early `END_BOUND_TRADEABLE` path are not modeled.
+A carried item that must be worn is [never equipped by name](item-equip-by-name.md#use-by-name-all-clients).
+
+## Use prompts
+
+Equip and use are separate operations: an operation asks only its own confirmations (VERIFIED, clean room answer 164). `UseContainerItem` on an item that a slot takes [equips](item-equip-by-name.md#the-move-all-clients) it and asks no use prompt. A use comes from `UseItemByName`, `UseContainerItem` on any other item, or `UseInventoryItem` (the slot path is INFERRED). It asks only the first prompt that applies:
+
+1. `USE_BIND_CONFIRM`: the item has bonding type 3 and is not bound yet (the bound guard is INFERRED).
+2. `CONFIRM_BEFORE_USE`: a flag of the item. The flag is not in the item data, so only a supplied input selects it.
+3. `USE_NO_REFUND_CONFIRM`: the item is refundable. The further exclusion checks are UNKNOWN and not modeled.
+4. `END_BOUND_TRADEABLE`: only from a supplied input; its condition is UNKNOWN.
+
+A supplied input can also select prompts 1 and 3. On Wrath only supplied inputs select a prompt: its `USE_BIND` popup calls `ConfirmBindOnUse`, which is not published (UNKNOWN), and no frame handles `USE_NO_REFUND_CONFIRM` (INFERRED gap). The selected prompt saves the item as the pending item and stops. The first three events have no arguments; `END_BOUND_TRADEABLE` has one argument, `itemconsume` (VERIFIED, WM68). Test: `tests/equip_moves_item.rs::a_bag_click_asks_the_first_use_prompt_that_applies`. Without a prompt, the item enters the accepted-use request model, including its usability input. A confirmed use does not bind the item. The special-item path and the early `END_BOUND_TRADEABLE` path are not modeled.
 
 ## Confirmed use
 
 `ConfirmBindOnUse`, `ConfirmOnUse` and `ConfirmNoRefundOnUse` read no arguments. If the pending item resolves to a container slot, the confirmed use enters the same request model and bypasses the four prompts. After dispatch returns, the pending item is cleared, also on a lookup miss or a refusal. VERIFIED (WM44-C, WM68). The item-122284 token prompt, target reselection and restriction notifications are not modeled.
+
+Mists, Era and Anniversary publish `C_Item.ConfirmBindOnUse`, `C_Item.ConfirmNoRefundOnUse` and `C_Item.ConfirmOnUse` (ItemDocumentation.lua:48, :52, :56) with the same behavior; the Accept buttons of their `USE_BIND`, `USE_NO_REFUND_CONFIRM` and `CONFIM_BEFORE_USE` popups call them. On Mists `ConfirmNoRefundOnUse` retries the pending use and `USE_NO_REFUND_CONFIRM` has no arguments (VERIFIED, clean room answer 163). The retry of Mists uses the saved target, which is not modeled; `ConfirmNoRefundOnUse` on Era is UNKNOWN. The pending item comes from a [use](#use-prompts). Test: `tests/classic_confirm_bind_on_use.rs`. Wrath documents no `C_Item`; its global `ConfirmBindOnUse` (FrameXML/StaticPopup.lua:1566) is not published.
 
 ## EndBoundTradeable
 

@@ -257,6 +257,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// These clients ship `Blizzard_APIDocumentationGenerated`. Wrath 3.3.5a has none:
+    /// its API is known from its own vendor Lua.
+    pub const fn ships_api_documentation(self) -> bool {
+        !matches!(self, Self::Wrath)
+    }
+
     /// PTR (12.1.7) uses the Retail 12.1 models. Compile-time counterpart:
     /// `feature = "retail-12-1-5"`, which only `client-retail` and `client-ptr` enable.
     pub const fn uses_retail_model(self) -> bool {
@@ -330,6 +336,18 @@ impl ClientProfile {
     /// Retail and Forever use the generated tracked Mythic+ season-map rows.
     pub const fn uses_tracked_season_maps(self) -> bool {
         matches!(self, Self::Retail | Self::WowForever)
+    }
+
+    /// Color constants come from the client's GlobalColor rows. Wrath has no such
+    /// table; its `FrameXML/Constants.lua` defines them.
+    pub const fn publishes_global_color_rows(self) -> bool {
+        !matches!(self, Self::Wrath)
+    }
+
+    /// Mists, Era and Anniversary run the `Blizzard_GlueXML/Classic` screens.
+    /// Wrath has no glue UI.
+    pub(crate) const fn has_classic_glue(self) -> bool {
+        matches!(self, Self::Mists | Self::Era | Self::Anniversary)
     }
 
     /// Expansion that the client runs: wowless `LE_EXPANSION_LEVEL_CURRENT`.
@@ -743,5 +761,77 @@ mod tests {
         assert_eq!(ACTIVE, ClientProfile::Ptr);
         assert_eq!(ACTIVE.interface_version(), 120107);
         assert_eq!(ACTIVE.cache_subdir(), "ptr");
+    }
+
+    #[cfg(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-mists"
+    ))]
+    mod classic_tables {
+        use super::*;
+
+        /// Each Classic table records the build of its client's UI files, in its
+        /// path or in its text (header or provenance file).
+        #[test]
+        fn classic_tables_record_the_client_build() {
+            let root = Path::new(env!("WOW_UI_SIM_SOURCE_ROOT"));
+            // Anniversary reads the Era tables.
+            let client = if cfg!(feature = "client-mists") {
+                "mists"
+            } else {
+                "era"
+            };
+            let mut recorded = Vec::new();
+            for dir in ["data", "crates/sim-data-profile/data"] {
+                collect_recorded_builds(root, &root.join(dir), client, &mut recorded);
+            }
+            assert!(!recorded.is_empty(), "no {client} table records a build");
+            recorded.retain(|(_, build)| build != CLIENT_BUILD);
+            assert!(
+                recorded.is_empty(),
+                "not build {CLIENT_BUILD}: {recorded:?}"
+            );
+        }
+
+        fn collect_recorded_builds(
+            root: &Path,
+            dir: &Path,
+            client: &str,
+            recorded: &mut Vec<(PathBuf, String)>,
+        ) {
+            for entry in std::fs::read_dir(dir).expect("data directory") {
+                let path = entry.expect("data directory entry").path();
+                if path.is_dir() {
+                    collect_recorded_builds(root, &path, client, recorded);
+                    continue;
+                }
+                let file = path.strip_prefix(root).expect("path under the source root");
+                let name = file.to_string_lossy();
+                if name.split(['/', '_', '.', '-']).any(|part| part == client) {
+                    let builds = recorded_builds(root, file);
+                    recorded.extend(builds.into_iter().map(|build| (file.into(), build)));
+                }
+            }
+        }
+
+        /// Builds of `CLIENT_VERSION` in the path and text of one file.
+        fn recorded_builds(root: &Path, file: &Path) -> Vec<String> {
+            let mut record = file.to_string_lossy().into_owned();
+            // CSV and binary tables record their build in the path and provenance file.
+            if !file.extension().is_some_and(|e| e == "csv" || e == "bin") {
+                record += &std::fs::read_to_string(root.join(file)).expect("text table");
+            }
+            record
+                .split(&format!("{CLIENT_VERSION}."))
+                .skip(1)
+                .map(|rest| {
+                    rest.chars()
+                        .take_while(char::is_ascii_digit)
+                        .collect::<String>()
+                })
+                .filter(|build| !build.is_empty())
+                .collect()
+        }
     }
 }

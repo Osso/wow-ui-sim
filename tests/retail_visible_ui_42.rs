@@ -168,8 +168,8 @@ fn original_pet_rows_insert_two_distinct_chat_links(env: &WowLuaEnv) {
 const PET_LINK: &str = r#"
     local prefix = 'Pet: '
     local cases = {
-        {pets[1][1], '|cff1eff00|Hbattlepet:39:25:2:630:63:38:BattlePet-0-00000001:39|h[Mechanical Squirrel]|h|r'},
-        {pets[2][1], '|cff1eff00|Hbattlepet:87:25:2:630:63:38:BattlePet-0-00000002:87|h[Sprite Darter Hatchling]|h|r'},
+        {pets[1][1], '|cnIQ2:|Hbattlepet:39:25:2:630:63:38:BattlePet-0-00000001:39|h[Mechanical Squirrel]|h|r'},
+        {pets[2][1], '|cnIQ2:|Hbattlepet:87:25:2:630:63:38:BattlePet-0-00000002:87|h[Sprite Darter Hatchling]|h|r'},
     }
     for slot, pet in ipairs(cases) do
         local id, expected = unpack(pet)

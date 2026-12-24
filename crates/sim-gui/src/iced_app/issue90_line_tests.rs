@@ -36,7 +36,7 @@ const THREE_SCALES: &str = r#"
     end
 "#;
 
-fn env_with(lua: &str) -> WowLuaEnv {
+pub(super) fn env_with(lua: &str) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.set_screen_size(SCREEN.0, SCREEN.1);
     env.exec(lua).unwrap();
@@ -44,6 +44,10 @@ fn env_with(lua: &str) -> WowLuaEnv {
 }
 
 fn build_batch(env: &WowLuaEnv) -> QuadBatch {
+    build_batch_of(env, "Issue90Root")
+}
+
+pub(super) fn build_batch_of(env: &WowLuaEnv, root: &str) -> QuadBatch {
     let buckets = {
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
@@ -52,13 +56,12 @@ fn build_batch(env: &WowLuaEnv) -> QuadBatch {
     };
     let state = env.state().borrow();
     build_quad_batch_for_registry(
-        RegistryQuadBatchParams::new(&state.widgets, SCREEN, &buckets)
-            .root_name(Some("Issue90Root")),
+        RegistryQuadBatchParams::new(&state.widgets, SCREEN, &buckets).root_name(Some(root)),
     )
 }
 
 /// The indexed vertices of the test line with this red value.
-fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
+pub(super) fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
     batch
         .indices
         .iter()
@@ -68,7 +71,7 @@ fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
 }
 
 /// `[min x, min y, max x, max y]` of the drawn vertices.
-fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
+pub(super) fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
     let empty = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     vertices.iter().fold(empty, |edges, vertex| {
         let [x, y] = vertex.position;
@@ -81,7 +84,7 @@ fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
     })
 }
 
-fn assert_close(actual: &[f32], expected: &[f32]) {
+pub(super) fn assert_close(actual: &[f32], expected: &[f32]) {
     let close = actual.len() == expected.len()
         && actual
             .iter()
@@ -90,7 +93,7 @@ fn assert_close(actual: &[f32], expected: &[f32]) {
     assert!(close, "{actual:?} != {expected:?}");
 }
 
-fn layout_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
+pub(super) fn layout_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name(name).unwrap();
     wow_ui_sim::layout::compute_frame_rect(&state.widgets, id, SCREEN.0, SCREEN.1)
@@ -293,11 +296,25 @@ fn draw_below_clip(texture: &str, top: f32) -> QuadBatch {
     build_batch(&env)
 }
 
+/// The scene background also asks for textures; its tile edges are not at x = 150.
+fn is_on_test_line(vertex: &QuadVertex) -> bool {
+    (148.0..=152.0).contains(&vertex.position[0])
+}
+
+fn line_requests(batch: &QuadBatch) -> usize {
+    let starts = batch
+        .texture_requests
+        .iter()
+        .map(|r| r.vertex_start as usize);
+    starts
+        .filter(|&start| is_on_test_line(&batch.vertices[start]))
+        .count()
+}
+
 #[test]
 fn issue90_line_outside_the_clip_asks_for_no_texture() {
     let batch = draw_below_clip("SetTexture('Interface/AddOns/Issue90/line')", 320.0);
-    assert!(batch.texture_requests.is_empty());
-    assert!(batch.vertices.iter().all(|vertex| vertex.tex_index != -2));
+    assert_eq!(line_requests(&batch), 0);
 }
 
 /// The end cap of a talent arrow reaches 2.5 past the end at y = 301.2, so the
@@ -305,12 +322,12 @@ fn issue90_line_outside_the_clip_asks_for_no_texture() {
 #[test]
 fn issue90_arrow_cap_keeps_a_line_that_reaches_the_clip() {
     let batch = draw_below_clip("SetAtlas('talents-arrow-line-gray')", 301.2);
-    assert_eq!(batch.texture_requests.len(), 1);
+    assert_eq!(line_requests(&batch), 1);
     let cap: Vec<QuadVertex> = batch
         .indices
         .iter()
         .map(|&index| batch.vertices[index as usize])
-        .filter(|vertex| vertex.tex_index == -2)
+        .filter(|vertex| vertex.tex_index == -2 && is_on_test_line(vertex))
         .collect();
     assert_close(&bounds(&cap), &[149.0, 298.7, 151.0, 300.0]);
 }
@@ -506,13 +523,14 @@ fn half_scaled_bounds(setup: &str, scale: (f32, f32), origin: &str) -> [f32; 4] 
 }
 
 /// VERIFIED (clean-room 132): `TOPLEFT` and `BOTTOMLEFT` keep opposite edges
-/// when the thickness grows, and act as `LEFT` for the length.
+/// when the thickness grows, and act as `LEFT` for the length. VERIFIED (clean-room 140):
+/// a factor of 0 is 0.001, so half time has 0.5005 of the length of 200.
 #[test]
 fn issue90_line_scale_corner_origins_keep_one_edge() {
     for (origin, expected) in [
-        (r#""LEFT", 0, 0"#, [120.0, 140.0, 220.0, 160.0]),
-        (r#""TOPLEFT", 0, 0"#, [120.0, 145.0, 220.0, 165.0]),
-        (r#""BOTTOMLEFT", 0, 0"#, [120.0, 135.0, 220.0, 155.0]),
+        (r#""LEFT", 0, 0"#, [120.0, 140.0, 220.1, 160.0]),
+        (r#""TOPLEFT", 0, 0"#, [120.0, 145.0, 220.1, 165.0]),
+        (r#""BOTTOMLEFT", 0, 0"#, [120.0, 135.0, 220.1, 155.0]),
     ] {
         assert_close(&half_scaled_bounds("", (0.0, 3.0), origin), &expected);
     }
@@ -528,14 +546,37 @@ fn issue90_line_scale_axes_follow_the_direction_of_the_line() {
         "#;
     assert_close(
         &half_scaled_bounds(reversed, (0.0, 1.0), r#""LEFT", 0, 0"#),
-        &[220.0, 145.0, 320.0, 155.0],
+        &[219.9, 145.0, 320.0, 155.0],
     );
-    // 40 along the line is 40 to the left on the screen; 10 toward its top edge
-    // is 10 down.
+    // Raw units: 1/32 is 40 along the line, so 40 to the left on the screen;
+    // 1/128 is 10 toward its top edge, so 10 down.
     assert_close(
-        &half_scaled_bounds(reversed, (0.0, 3.0), r#""LEFT", 40, 10"#),
-        &[200.0, 130.0, 300.0, 150.0],
+        &half_scaled_bounds(reversed, (0.0, 3.0), r#""LEFT", 0.03125, 0.0078125"#),
+        &[199.92, 130.0, 300.02, 150.0],
     );
+}
+
+/// VERIFIED (clean-room 136): the top edge is on the left looking from start to
+/// end, so `TOPLEFT` keeps the left edge of a line that goes up and the right
+/// edge of a line that goes down.
+#[test]
+fn issue90_line_scale_top_side_of_vertical_lines() {
+    for (ends, expected) in [
+        ([-90, -50], [115.0, 150.0, 135.0, 190.0]),
+        ([-50, -90], [105.0, 150.0, 125.0, 190.0]),
+    ] {
+        let [from, to] = ends;
+        let vertical = format!(
+            r#"
+            Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, {from})
+            Owner.Fill:SetEndPoint("TOPLEFT", Owner, 20, {to})
+            "#
+        );
+        assert_close(
+            &half_scaled_bounds(&vertical, (1.0, 3.0), r#""TOPLEFT", 0, 0"#),
+            &expected,
+        );
+    }
 }
 
 /// Ends of the drawn stroke: the midpoints of its two short sides.
@@ -605,8 +646,8 @@ fn issue90_plain_translation_and_scale_act_on_a_line() {
     .unwrap();
     let rect = layout_rect(&env, "Issue90Fill");
     env.fire_on_update(1.0).unwrap();
-    // Scale (0.5, 3) about the centre (220, 150), then (15, 10 up).
-    assert_close(&line_bounds(&env), &[185.0, 125.0, 285.0, 155.0]);
+    // Scale (0.5005, 3) about the centre (220, 150), then (15, 10 up).
+    assert_close(&line_bounds(&env), &[184.95, 125.0, 285.05, 155.0]);
     assert_eq!(layout_rect(&env, "Issue90Fill"), rect);
     env.exec("Group:Stop()").unwrap();
     assert_close(&line_bounds(&env), &AS_SET);
@@ -621,13 +662,16 @@ fn issue90_diagonal_line_mask_is_in_screen_space_and_limited_to_three() {
         r#"
         Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, -90)
         Owner.Fill:SetEndPoint("TOPLEFT", Owner, 220, -10)
-        for index = 1, 4 do
+        for index = 1, 3 do
             local mask = Owner:CreateMaskTexture()
             mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
             mask:SetSize(100, 100)
             mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 50, 0)
             Owner.Fill:AddMaskTexture(mask)
         end
+        local extra = Owner:CreateMaskTexture()
+        local ok, message = pcall(Owner.Fill.AddMaskTexture, Owner.Fill, extra)
+        assert(not ok and message:find("maximum number of mask textures (3)", 1, true), message)
         assert(Owner.Fill:GetNumMaskTextures() == 3)
         "#,
     )

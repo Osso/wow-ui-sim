@@ -73,7 +73,8 @@ impl Fixture {
     }
 
     fn image(&mut self, batch: &QuadBatch, width: u32, height: u32) -> RgbaImage {
-        let image = render_to_image(batch, &mut self.textures, width, height, None);
+        let image = render_to_image(batch, &mut self.textures, width, height, None)
+            .expect("headless render");
         let path = self._directory.path().join("screenshot.png");
         image.save(&path).unwrap();
         image::open(path).unwrap().into_rgba8()
@@ -340,7 +341,7 @@ fn render_registry(
         )
     };
     let (pixels, size, _) = glyphs.texture_data();
-    render_to_image(&batch, textures, width, height, Some((pixels, size)))
+    render_to_image(&batch, textures, width, height, Some((pixels, size))).expect("headless render")
 }
 
 /// VERIFIED: the last glyph's overhang widens the FontString, so its ink stays visible.

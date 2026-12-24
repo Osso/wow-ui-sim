@@ -108,6 +108,17 @@ local function actionCooldown(slot)
 end
 
 local function actionCharges(slot)
+    if C_ActionBar and C_ActionBar.GetActionCharges then
+        local info = first(C_ActionBar.GetActionCharges, slot)
+        return info and {
+            current = info.currentCharges,
+            max = info.maxCharges,
+            cooldownStart = info.cooldownStartTime,
+            cooldownDuration = info.cooldownDuration,
+            chargeModRate = info.chargeModRate,
+        }
+    end
+    -- Wrath has only the global with five values.
     local ok, current, max, cooldownStart, cooldownDuration, chargeModRate = call(GetActionCharges, slot)
     if not ok then
         return nil
@@ -278,7 +289,8 @@ end
 
 local function snapshotBags()
     local container = C_Container
-    local maxBagID = NUM_TOTAL_EQUIPPED_BAG_SLOTS
+    -- The Classic clients have no reagent bag and define only NUM_BAG_SLOTS.
+    local maxBagID = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS
     if type(container) ~= "table" or BACKPACK_CONTAINER ~= 0
         or type(maxBagID) ~= "number"
         or type(container.GetContainerNumSlots) ~= "function"

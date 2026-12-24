@@ -725,7 +725,12 @@ fn unit_level(state: &mut LuaState) -> LuaResult<u32> {
     let level = {
         let st = borrow_state(state)?;
         match canonical_unit(&st, &unit) {
-            "player" | "pet" | "vehicle" => st.player.level,
+            "pet" => st
+                .pet
+                .vitals
+                .as_ref()
+                .map_or(st.player.level, |pet| pet.level),
+            "player" | "vehicle" => st.player.level,
             "target" => st
                 .current_target
                 .as_ref()

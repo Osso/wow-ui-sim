@@ -11,9 +11,17 @@ pub mod action_highlights;
 pub(crate) mod admin_fields;
 pub(crate) mod ambiguate;
 pub(crate) mod bank_reagents;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod battle_net_account;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod battle_net_friends;
 pub(crate) mod bit_library;
 pub(crate) mod bnet_blocked_list;
@@ -29,6 +37,8 @@ pub(crate) mod camera_fov_defaults;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod channel_invites;
 pub(crate) mod chat_type_index;
+pub(crate) mod classic_character_select;
+pub(crate) mod classic_cinematic;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_craft;
 #[cfg(any(
@@ -127,11 +137,6 @@ pub mod glancing;
 pub(crate) mod global_observations;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod global_text;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 pub(crate) mod glue_background;
 #[cfg(any(
     feature = "client-retail",
@@ -145,17 +150,10 @@ pub(crate) mod glue_character_season;
     feature = "client-wowforever"
 ))]
 pub(crate) mod glue_connection;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod glue_enter_world;
 #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 pub mod glue_feature_status;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod glue_save_character_order;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 pub(crate) mod glue_select_character;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod glue_selection;
@@ -262,8 +260,6 @@ pub(crate) mod merchant_purchases;
 pub mod merchant_repair;
 mod merchant_requirements;
 #[cfg(feature = "client-mists")]
-pub(crate) mod mists_cinematic;
-#[cfg(feature = "client-mists")]
 pub(crate) mod mists_inspect_pvp;
 pub(crate) mod mixins;
 pub mod modifier_keys;
@@ -284,6 +280,7 @@ pub(crate) mod performance_metrics;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod performance_observations;
 pub mod pet_bar;
+pub(crate) mod pet_spell_book;
 pub mod pet_stats;
 #[cfg(any(
     feature = "retail-12-1-5",
@@ -338,6 +335,7 @@ pub(crate) mod reward_packs;
 pub(crate) mod run_binding;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod runes;
+pub(crate) mod screenshot;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod script_bucket_limits;
 pub(crate) mod secure_helpers;

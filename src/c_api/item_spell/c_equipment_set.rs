@@ -14,6 +14,9 @@
 mod carried_relocation;
 mod retail_relocation;
 
+pub(super) use carried_relocation::stow_equipped_item;
+pub(super) use retail_relocation::{ChangedSlots, equip_from_source, publish_changes};
+
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::SimState;
@@ -146,8 +149,14 @@ fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
 }
 
 fn finish_set(sim: &mut SimState, set_id: i32) {
-    // Forever (ui63b): applying a saved set must not clear supplied
-    // dodge/parry/defense inputs, mirroring the equip path.
+    recompute_equipment_stats(sim);
+    sim.equipment_manager.last_used_set_id = Some(set_id);
+}
+
+/// The character statistics follow the equipped items.
+pub(super) fn recompute_equipment_stats(sim: &mut SimState) {
+    // Forever (ui63b): a change of equipment must not clear supplied
+    // dodge/parry/defense inputs.
     #[cfg(feature = "client-wowforever")]
     sim.player.stats.recompute_preserving_defense_inputs(
         &sim.player.equipped_items,
@@ -162,7 +171,6 @@ fn finish_set(sim: &mut SimState, set_id: i32) {
             sim.player.class_index,
         );
     }
-    sim.equipment_manager.last_used_set_id = Some(set_id);
 }
 
 // ── mutation surface ────────────────────────────────────────────────

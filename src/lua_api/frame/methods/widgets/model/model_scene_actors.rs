@@ -141,15 +141,11 @@ fn apply_actor_handlers(
 }
 
 fn queue_unknown_actor_script(state: &mut LuaState, handler: &str, count: usize) {
-    let prefix = if crate::xml::runtime().bare_script_warning {
-        ""
-    } else {
-        "Frame "
-    };
     for _ in 0..count {
-        crate::lua_api::warnings::queue_warning_state(
+        crate::lua_api::warnings::queue_unknown_script_element_state(
             state,
-            format!("{prefix}ModelSceneActor: Unknown script element {handler}"),
+            "ModelSceneActor",
+            handler,
         );
     }
 }

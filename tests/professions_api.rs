@@ -2,7 +2,29 @@
 
 use crate::common;
 
-use crate::professions_api_helpers::{env, env_with_professions_util};
+use crate::professions_api_helpers::env;
+use wow_ui_sim::lua_api::globals::profession_data::skill_lines::LineRank;
+
+/// Retail and PTR open a profession with the line of one expansion.
+const HAS_EXPANSION_WINDOW: bool = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+/// These clients have lines for expansions; their rank limit is 100.
+const MODERN: bool = HAS_EXPANSION_WINDOW || cfg!(feature = "client-wowforever");
+
+/// The line of Copper Chain Pants and its name.
+const PANTS_LINE: (i32, &str) = if HAS_EXPANSION_WINDOW {
+    (2477, "Classic Blacksmithing")
+} else if MODERN {
+    (2938, "Blacksmithing")
+} else {
+    (164, "Blacksmithing")
+};
+
+/// The newest Blacksmithing line of the client.
+const NEWEST_LINE: i32 = if HAS_EXPANSION_WINDOW {
+    2907
+} else {
+    PANTS_LINE.0
+};
 
 // ============================================================================
 // GetProfessions / GetProfessionInfo
@@ -63,7 +85,7 @@ fn test_profession_info_blacksmithing() {
         .unwrap();
     assert_eq!(name, "Blacksmithing");
     assert_eq!(skill, 80);
-    assert_eq!(max_skill, 100);
+    assert_eq!(max_skill, if MODERN { 100 } else { 150 });
 }
 
 #[cfg(trade_skill_ui_api)]
@@ -135,11 +157,20 @@ fn test_profession_info_mining() {
     assert_eq!(skill, 90);
 }
 
+/// The addon finds the line of the last value of `GetProfessionInfo`. On Forever a profession and its
+/// expansion line have the same name, and the later record stays in the table of the addon.
 #[cfg(trade_skill_ui_api)]
 #[test]
 fn get_profession_info_exposes_skill_line_name_for_addon_lookup() {
     let env = env();
-    let result: String = env
+    let expected = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        (2907, 2916)
+    } else if cfg!(feature = "client-wowforever") {
+        (2938, 2946)
+    } else {
+        (164, 186)
+    };
+    let actual: (i32, i32) = env
         .eval(
             r#"
             local skillLinesLUT = {}
@@ -148,23 +179,77 @@ fn get_profession_info_exposes_skill_line_name_for_addon_lookup() {
             end
 
             local professions = { GetProfessions() }
-            local skills = {}
-            for i = 1, 2 do
-                local profidx = professions[i]
-                if profidx then
-                    local profname = select(11, GetProfessionInfo(profidx))
-                    skills[skillLinesLUT[profname]] = true
-                end
+            local function lineOf(profession)
+                return skillLinesLUT[select(11, GetProfessionInfo(profession))]
             end
-
-            if skills[164] ~= true then return "missing_blacksmithing" end
-            if skills[186] ~= true then return "missing_mining" end
-            return "ok"
+            return lineOf(professions[1]), lineOf(professions[2])
             "#,
         )
         .unwrap();
 
-    assert_eq!(result, "ok");
+    assert_eq!(actual, expected);
+}
+
+/// Clean-room answer 165: all `SkillLine` records of category 11, learned or not. The base table of
+/// Retail has 157 of them and no line 2938.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn all_trade_skill_lines_are_professions_and_their_expansion_lines() {
+    let env = env();
+    let is_forever = cfg!(feature = "client-wowforever");
+    let expected_count = if is_forever { 20 } else { 157 };
+    let (count, has_classic, has_midnight, has_forever): (i32, bool, bool, bool) = env
+        .eval(
+            r#"
+            local trade, listed, last = C_TradeSkillUI, {}, 0
+            local lines = trade.GetAllProfessionTradeSkillLines()
+            for _, line in ipairs(lines) do
+                assert(line > last and trade.GetTradeSkillDisplayName(line) ~= "", line)
+                listed[line], last = true, line
+            end
+            assert(listed[164] and listed[186] and listed[165], "a profession")
+            assert(not listed[185] and not listed[356], "Cooking and Fishing have another category")
+            assert(#trade.GetProfessions() == 2, "the learned professions")
+            return #lines, listed[2477] == true, listed[2907] == true, listed[2938] == true
+            "#,
+        )
+        .unwrap();
+    assert_eq!(count, expected_count);
+    assert_eq!((has_classic, has_midnight), (!is_forever, !is_forever));
+    assert_eq!(has_forever, is_forever);
+}
+
+/// Clean-room answer 159, A.1: the rank and the last name are of one line, the seventh value is the
+/// profession.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn get_profession_info_names_the_line_of_its_rank() {
+    let env = env();
+    let read = || -> (String, i32, i32, String) {
+        env.eval(
+            "local name, _, rank, _, _, _, line, _, _, _, lineName = GetProfessionInfo(1); \
+             return name, rank, line, lineName",
+        )
+        .unwrap()
+    };
+    let expected = |rank: i32, line_name: &str| {
+        let name = String::from("Blacksmithing");
+        (name, rank, 164, line_name.to_string())
+    };
+    assert_eq!(read(), expected(80, "Midnight Blacksmithing"));
+    let unlearned = LineRank {
+        current: 0,
+        maximum: 0,
+    };
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.crafting.skill_ranks.insert(NEWEST_LINE, unlearned);
+    }
+    assert_eq!(read(), expected(60, "Khaz Algar Blacksmithing"));
 }
 
 #[cfg(trade_skill_ui_api)]
@@ -322,10 +407,15 @@ fn forever_crafting_selection_displays_two_recipe_outputs() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const CRAFTING_SESSION_ROWS: &str = r#"
-        local function open(skill, expected, hasRecipes)
+        -- Retail opens the newest expansion line that the character knows.
+        local smithing, mining, listed = 164, 186, 2660
+        if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
+            smithing, mining, listed = 2907, 2916, 1229598
+        end
+        local function open(skill, line, expected, hasRecipes)
             OpenProfessionUIToSkillLine(skill)
             local p = ProfessionsFrame.CraftingPage
-            assert(p:IsVisible() and p.professionInfo.professionID == skill)
+            assert(p:IsVisible() and p.professionInfo.professionID == line)
             local provider = p.RecipeList.ScrollBox:GetDataProvider()
             local found = false
             for _, node in provider:EnumerateEntireRange() do
@@ -345,8 +435,8 @@ const CRAFTING_SESSION_ROWS: &str = r#"
             assert(visibleRecipe == hasRecipes, 'visible recipe row for '..skill)
             if hasRecipes then assert(p.SchematicForm:GetRecipeInfo() ~= nil) end
         end
-        open(164, 2660, true)
-        open(186, 2660, false)
+        open(164, smithing, listed, true)
+        open(186, mining, listed, false)
         C_TradeSkillUI.CloseTradeSkill()
         assert(C_TradeSkillUI.GetBaseProfessionInfo().professionID == 0)
         assert(not ProfessionsFrame:IsShown())
@@ -358,7 +448,7 @@ fn original_crafting_page_populates_new_profession_session() {
     // Retail's existing same-dispatch event removal gap leaves the crafting child hidden
     // on reopen. Forever must still demonstrate the complete visible lifecycle.
     let script = if cfg!(feature = "client-wowforever") {
-        format!("{CRAFTING_SESSION_ROWS}\nopen(164, 2660, true)")
+        format!("{CRAFTING_SESSION_ROWS}\nopen(164, smithing, listed, true)")
     } else {
         CRAFTING_SESSION_ROWS.to_owned()
     };
@@ -658,11 +748,9 @@ fn test_trade_skill_lists_and_counts_are_seeded() {
     let result: String = env
         .eval(
             r#"
-            local skillLines = C_TradeSkillUI.GetAllProfessionTradeSkillLines()
             local professions = C_TradeSkillUI.GetProfessions()
-            if #skillLines ~= 2 then return "skillLines=" .. #skillLines end
-            if skillLines[1] ~= 164 or skillLines[2] ~= 186 then
-                return "skillLineIDs=" .. tostring(skillLines[1]) .. "," .. tostring(skillLines[2])
+            if professions[1] ~= 164 or professions[2] ~= 186 then
+                return "professionIDs=" .. tostring(professions[1]) .. "," .. tostring(professions[2])
             end
             if #professions ~= 2 then return "professions=" .. #professions end
             if C_TradeSkillUI.GetCraftingOrderCount() ~= 0 then
@@ -746,18 +834,24 @@ fn test_recipe_schematic_has_reagents() {
 #[test]
 fn test_recipe_profession_and_item_links_exist() {
     let env = env();
+    let (line, name) = PANTS_LINE;
+    let maximum = if MODERN { 100 } else { 150 };
+    env.exec(&format!(
+        "LINE, LINE_NAME, MAXIMUM = {line}, '{name}', {maximum}"
+    ))
+    .unwrap();
     let result: String = env
         .eval(
             r#"
             local info = C_TradeSkillUI.GetProfessionInfoByRecipeID(2662)
-            if info.professionID ~= 164 then return "professionID=" .. tostring(info.professionID) end
-            if info.professionName ~= "Blacksmithing" then return "professionName=" .. tostring(info.professionName) end
+            if info.professionID ~= LINE then return "professionID=" .. tostring(info.professionID) end
+            if info.professionName ~= LINE_NAME then return "professionName=" .. tostring(info.professionName) end
 
             local recipeLink = C_TradeSkillUI.GetRecipeItemLink(2662)
             if not recipeLink or not recipeLink:find("Hitem:2852") then return "recipeLink=" .. tostring(recipeLink) end
 
             local tradeLink = C_TradeSkillUI.GetTradeSkillListLink()
-            if not tradeLink or not tradeLink:find("Htrade:164:80:100") then return "tradeLink=" .. tostring(tradeLink) end
+            if not tradeLink or not tradeLink:find("Htrade:164:80:" .. MAXIMUM) then return "tradeLink=" .. tostring(tradeLink) end
             if not tradeLink:find("%[Blacksmithing%]") then return "tradeLinkName=" .. tostring(tradeLink) end
 
             return "ok"
@@ -827,9 +921,10 @@ fn test_recipe_reagent_info_and_links_are_seeded() {
 #[test]
 fn recipe_categories_come_from_the_client_table() {
     let env = env();
-    // `TradeSkillCategory` of the client: number of roots, then the parent of the stone's row.
+    // `TradeSkillCategory` of the client: number of primary categories, then the parent of the
+    // stone's row. Retail and PTR: 12 roots and the flagged category of 12 learned lines.
     let expected = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        (12, 590)
+        (24, 590)
     } else if cfg!(feature = "client-wowforever") {
         (1, 2425)
     } else if cfg!(feature = "client-mists") {
@@ -850,14 +945,14 @@ fn recipe_categories_come_from_the_client_table() {
 
 #[cfg(trade_skill_ui_api)]
 #[test]
-fn categories_are_roots_in_order_without_a_parent() {
+fn categories_are_in_order_and_only_a_flagged_one_has_a_parent() {
     let env = env();
     env.exec(
         r#"
         local lastOrder, lastName = -1, ""
         for _, id in ipairs({C_TradeSkillUI.GetCategories()}) do
             local info = C_TradeSkillUI.GetCategoryInfo(id)
-            assert(info.parentCategoryID == nil, info.name)
+            assert(info.parentCategoryID == nil or info.hasProgressBar, info.name)
             assert(info.uiOrder > lastOrder or info.uiOrder == lastOrder and info.name > lastName, info.name)
             lastOrder, lastName = info.uiOrder, info.name
             local supplied = {parentCategoryID = 7}
@@ -869,8 +964,9 @@ fn categories_are_roots_in_order_without_a_parent() {
     .unwrap();
 }
 
+/// Retail and PTR read the rank of the recipe's line: Classic 300 of 300, Shadowlands 50 of 100,
+/// Kul Tiran 100 of 175, Khaz Algar 60 of 100. The other clients have rank 80 of one line.
 #[cfg(trade_skill_ui_api)]
-/// The skill rank is 80 of 100.
 #[test]
 fn recipe_difficulty_follows_the_skill_line_ranks() {
     let env = env();
@@ -881,14 +977,220 @@ fn recipe_difficulty_follows_the_skill_line_ranks() {
         ))
         .unwrap()
     };
-    assert_eq!(read(2660), (3, 55, 1, true));
-    assert_eq!(read(2662), (2, 90, 1, true));
-    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        // Three skill points in the table.
-        assert_eq!(read(307663), (3, 35, 1, true));
-        assert_eq!(read(253110), (1, 100, 1, true));
-        assert_eq!(read(450224), (0, 100, 3, true));
+    if !HAS_EXPANSION_WINDOW {
+        assert_eq!(read(2660), (3, 55, 1, true));
+        assert_eq!(read(2662), (2, 90, 1, true));
+        return;
     }
+    assert_eq!(read(2660), (3, 55, 1, false));
+    assert_eq!(read(2662), (3, 90, 1, false));
+    assert_eq!(read(307663), (3, 35, 1, true));
+    assert_eq!(read(253110), (3, 100, 1, true));
+    // Three skill points in the table.
+    assert_eq!(read(450224), (0, 100, 3, true));
+}
+
+/// Every reader takes the rank from the same state.
+#[test]
+fn a_changed_rank_is_the_same_for_every_reader() {
+    let env = env();
+    let rank = LineRank {
+        current: 60,
+        maximum: 125,
+    };
+    for line in [NEWEST_LINE, PANTS_LINE.0] {
+        let mut sim = env.state().borrow_mut();
+        sim.crafting.skill_ranks.insert(line, rank);
+    }
+    env.exec(
+        r#"
+        local _, _, rank, maximum = GetProfessionInfo(1)
+        assert(rank == 60 and maximum == 125, "GetProfessionInfo")
+        local child = C_TradeSkillUI.GetChildProfessionInfo()
+        assert(child.skillLevel == 60 and child.maxSkillLevel == 125, "GetChildProfessionInfo")
+        local line = C_TradeSkillUI.GetProfessionInfoByRecipeID(2662)
+        assert(line.skillLevel == 60 and line.maxSkillLevel == 125, "GetProfessionInfoByRecipeID")
+        local _, _, listRank, listMaximum = C_TradeSkillUI.GetTradeSkillLine()
+        assert(listRank == 60 and listMaximum == 125, "GetTradeSkillLine")
+        assert(C_TradeSkillUI.GetTradeSkillListLink():find("Htrade:164:60:125", 1, true), "link")
+        assert(C_TradeSkillUI.GetRecipeInfo(2662).relativeDifficulty == 1, "yellow at rank 60")
+        "#,
+    )
+    .unwrap();
+    if !MODERN {
+        env.exec(
+            r#"
+            assert(C_TradeSkillUI.OpenTradeSkill(164))
+            local _, rank, maximum = GetTradeSkillLine()
+            assert(rank == 60 and maximum == 125, "the Classic window")
+            "#,
+        )
+        .unwrap();
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_profession_opens_with_its_newest_line_and_keeps_a_selected_one() {
+    let env = env();
+    env.exec(
+        r#"
+        local trade = C_TradeSkillUI
+        assert(trade.OpenTradeSkill(164))
+        assert(trade.GetBaseProfessionInfo().professionID == 164)
+        local newest = trade.GetChildProfessionInfo()
+        assert(newest.professionID == 2907 and newest.professionName == "Midnight Blacksmithing")
+        assert(newest.expansionName == "Midnight" and newest.parentProfessionID == 164)
+        assert(newest.parentProfessionName == "Blacksmithing")
+        assert(newest.skillLevel == 80 and newest.maxSkillLevel == 100)
+        local lines = trade.GetChildProfessionInfos()
+        assert(#lines == 12 and lines[1].professionID == 2907 and lines[12].professionID == 2477)
+        assert(lines[12].skillLevel == 300 and lines[12].maxSkillLevel == 300)
+        local listed = {}
+        for _, id in ipairs({trade.GetCategories()}) do listed[id] = true end
+        assert(listed[2142] and listed[589], "the categories of all lines")
+
+        trade.SetProfessionChildSkillLineID(2477)
+        assert(trade.GetChildProfessionInfo().professionID == 2477)
+        assert(trade.OpenTradeSkill(164))
+        assert(trade.GetChildProfessionInfo().professionID == 2477, "the selected line stays")
+        assert(trade.OpenTradeSkill(186))
+        assert(trade.GetChildProfessionInfo().professionID == 2916, "another profession")
+        assert(trade.OpenTradeSkill(164))
+        assert(trade.GetChildProfessionInfo().professionID == 2477, "the saved line")
+        trade.CloseTradeSkill()
+        assert(trade.OpenTradeSkill(164))
+        assert(trade.GetChildProfessionInfo().professionID == 2477, "the saved line after a close")
+        "#,
+    )
+    .unwrap();
+}
+
+/// The parent category of the Forever recipes names the profession, so no line is a candidate.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_profession_opens_with_itself_and_an_open_one_keeps_its_line() {
+    let env = env();
+    env.exec(
+        r#"
+        local trade = C_TradeSkillUI
+        local function opened(profession)
+            assert(trade.OpenTradeSkill(profession))
+            return trade.GetChildProfessionInfo().professionID
+        end
+        assert(opened(164) == 164)
+        trade.SetProfessionChildSkillLineID(2938)
+        assert(opened(164) == 2938, "the active profession keeps its line")
+        assert(opened(186) == 186)
+        assert(opened(164) == 164, "the saved line is no candidate")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 159, A.3: recipe, line of the root category, line of the expansion.
+#[cfg(modern_retail_api)]
+#[test]
+fn the_recipe_response_has_the_lines_of_the_category_tree() {
+    let env = env();
+    common::event_log::install(&env);
+    env.exec("C_TradeSkillUI.OpenRecipe(2660)").unwrap();
+    let events = common::event_log::take(&env);
+    let response = format!("OPEN_RECIPE_RESPONSE|2660|164|{}", PANTS_LINE.0);
+    assert!(
+        events.ends_with(&[response, "TRADE_SKILL_LIST_UPDATE".to_string()]),
+        "{events:?}"
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_recipe_is_in_its_own_line_and_in_the_profession() {
+    let env = env();
+    env.exec(
+        r#"
+        local isIn = C_TradeSkillUI.IsRecipeInSkillLine
+        assert(isIn(2660, 2477) and isIn(2660, 164) and not isIn(2660, 2907))
+        assert(isIn(1229598, 2907) and isIn(1229598, 164) and not isIn(1229598, 2477))
+        "#,
+    )
+    .unwrap();
+}
+
+/// Bit 1 of `TradeSkillCategory.Flags` gives the progress bar; the values are simulator ranks.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_flagged_category_has_the_rank_of_its_line() {
+    let env = env();
+    env.exec(
+        r#"
+        for _, row in ipairs({{2155, 80, 100}, {590, 300, 300}}) do
+            local info = C_TradeSkillUI.GetCategoryInfo(row[1])
+            assert(info.hasProgressBar and info.skillLineStartingRank == 0, info.name)
+            assert(info.skillLineCurrentLevel == row[2] and info.skillLineMaxLevel == row[3], info.name)
+        end
+        local plain = C_TradeSkillUI.GetCategoryInfo(2227)
+        assert(plain.hasProgressBar == false and plain.skillLineCurrentLevel == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 166: a line with a rank gives its first category if that one has the flag. The
+/// first category of the lines 164 and 186 has no flag. The profession Mining has no recipes here,
+/// so all its categories come from the lines.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_learned_line_adds_its_flagged_category() {
+    let env = env();
+    let list = |profession: i32| -> String {
+        env.eval(&format!(
+            "C_TradeSkillUI.OpenTradeSkill({profession}); \
+             return table.concat({{C_TradeSkillUI.GetCategories()}}, ' ')"
+        ))
+        .unwrap()
+    };
+    let has = |list: &str, id: &str| list.split(' ').any(|listed| listed == id);
+
+    let blacksmithing = list(164);
+    assert!(has(&blacksmithing, "590"), "line 2477: {blacksmithing}");
+    assert!(has(&blacksmithing, "2155"), "line 2907: {blacksmithing}");
+    assert!(!has(&blacksmithing, "216"), "line 164: {blacksmithing}");
+    assert_eq!(
+        list(186),
+        "1918 2164 1584 1320 1065 425 1068 1070 1072 1074 1076 1078"
+    );
+
+    let unlearned = LineRank {
+        current: 0,
+        maximum: 0,
+    };
+    for line in [2477, 2572] {
+        let mut sim = env.state().borrow_mut();
+        sim.crafting.skill_ranks.insert(line, unlearned);
+    }
+    let blacksmithing = list(164);
+    assert!(!has(&blacksmithing, "590"), "no rank: {blacksmithing}");
+    assert!(has(&blacksmithing, "589"), "a recipe root: {blacksmithing}");
+    assert!(has(&blacksmithing, "2155"), "line 2907: {blacksmithing}");
+    assert!(!has(&list(186), "1078"), "no rank in line 2572");
+}
+
+/// Grey at its rank: 450216. Line at its maximum: 2662. The other two can give a point.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_skill_up_filter_hides_recipes_without_a_skill_up() {
+    let env = env();
+    env.exec(
+        r#"
+        C_TradeSkillUI.SetOnlyShowSkillUpRecipes(true)
+        local shown = {}
+        for _, id in ipairs(C_TradeSkillUI.GetFilteredRecipeIDs()) do shown[id] = true end
+        assert(shown[450224] and shown[1229598])
+        assert(not shown[450216] and not shown[2662])
+        "#,
+    )
+    .unwrap();
 }
 
 #[cfg(trade_skill_ui_api)]
@@ -930,12 +1232,13 @@ fn test_recipe_schematic_has_a_slot_for_each_reagent() {
     assert_eq!(count, reagents.len() as i32);
 }
 
-post_wrath_ui_fixture! {
-#[cfg(trade_skill_ui_api)]
+/// The other clients do not load the file: their `Blizzard_FrameXMLUtil.toc` limits
+/// `ProfessionsUtil.lua` to mainline, and Wrath has no such file.
+#[cfg(modern_retail_api)]
 #[test]
 fn test_professions_util_resolves_basic_reagents_from_recipe_schematic() {
     test_timeout! {
-        let env = env_with_professions_util();
+        let env = crate::professions_api_helpers::professions_util::env();
         let (recipe, reagents, _) = MULTI_REAGENT_RECIPE;
         env.exec(&format!("RECIPE = {recipe}")).unwrap();
         let (count, reagent_ids): (i32, String) = env
@@ -955,7 +1258,6 @@ fn test_professions_util_resolves_basic_reagents_from_recipe_schematic() {
         assert_eq!(count, reagents.len() as i32);
         assert_eq!(reagent_ids, expected.join(","));
     }
-}
 }
 
 #[cfg(trade_skill_ui_api)]

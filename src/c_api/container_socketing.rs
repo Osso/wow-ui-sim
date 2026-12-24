@@ -3,7 +3,7 @@ use super::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(modern_retail_api)]
 use crate::lua_api::methods::{call_function_state, table_get};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -11,13 +11,13 @@ use rilua::{LuaResult, Val};
 use sim_inventory::ItemSocketProjectionRow;
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return Ok(());
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(()); // Globals there: `wrath_item_socketing.rs`.
     }
-    // Retail and Forever ContainerDocumentation.lua:534–547.
+    // Retail and Forever ContainerDocumentation.lua:534–547; Mists, Era and Anniversary :412.
     table_set_rust_fn_static(state, ns, "SocketContainerItem", socket_container_item)?;
     // Retail Mainline/PaperDollFrame.lua:1685 and Forever Camelot:2168
-    // call the same equipment-slot global.
+    // call the same equipment-slot global; so does Mists Cata/PaperDollFrame.lua:2627.
     table_set_rust_fn_static(
         state,
         state.global,
@@ -36,8 +36,8 @@ pub(crate) fn selected_item(
     let Some(item) = sim.bag_items.get(&(bag, slot)) else {
         return Ok(None);
     };
-    // Wrath has no supplied rows: a bag item reads its record and link, as a worn one.
-    if ACTIVE == ClientProfile::Wrath {
+    // The older clients have no supplied rows: a bag item reads its record and link, as a worn one.
+    if ACTIVE.is_classic() {
         let gems = super::item_spell::equipped_from_bag_item(item).gem_ids();
         let rows = sim
             .item_info(item.item_id)
@@ -177,15 +177,16 @@ fn record_location(state: &mut LuaState, root: Val, location: ItemSlot) {
     table_set(state, root, "slot", slot);
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(modern_retail_api)]
 fn show_socket_panel(state: &mut LuaState) -> LuaResult<()> {
     let show = table_get(state, Val::Table(state.global), "ShowItemSocketingFrame");
     call_function_state(state, show, &[])?;
     Ok(())
 }
 
-/// `FrameXML/UIParent.lua:990-994` loads and shows the panel on this event.
-#[cfg(feature = "client-wrath")]
+/// Wrath `FrameXML/UIParent.lua:990-994` and Mists `Mists/UIParent.lua:992-995` load and show
+/// the panel on this event.
+#[cfg(not(modern_retail_api))]
 fn show_socket_panel(state: &mut LuaState) -> LuaResult<()> {
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,

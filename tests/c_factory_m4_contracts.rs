@@ -86,7 +86,7 @@ mod classic {
     );
     contract!(
         quest_reward_spell_ids_are_not_inferred_from_legacy_names,
-        "local spells = C_QuestInfoSystem.GetQuestRewardSpells(); assert(type(spells) == 'table' and next(spells) == nil)"
+        "assert(select('#', C_QuestInfoSystem.GetQuestRewardSpells()) == 0)"
     );
 }
 

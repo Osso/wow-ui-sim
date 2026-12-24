@@ -156,7 +156,10 @@ fn forever_item_equips_and_binding_follow_two_item_records() {
             .unwrap();
         assert_eq!(bound, bonding == 9);
         let destination = if slot == 1 { "" } else { ", 16" };
-        env.exec(&format!("C_Item.EquipItemByName({item_id}{destination}); assert(C_Item.IsLocked({{bagID=0, slotIndex={slot}}})); ClearCursor(); assert(C_Item.IsLocked({{bagID=0, slotIndex={slot}}}))")).unwrap();
+        env.exec(&format!(
+            "C_Item.EquipItemByName({item_id}{destination}); assert(not CursorHasItem()); assert(GetInventoryItemID('player', 16) == {item_id})"
+        ))
+        .unwrap();
     }
     let sim = env.state().borrow();
     let requests: Vec<_> = sim

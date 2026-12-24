@@ -14,11 +14,12 @@
 //! - `IsUsableSpell(id)`                  — the shared rule of `action_usability`
 //! - `IsHarmfulSpell(id)`                 — harmful_spells.contains(id)
 //! - `IsHelpfulSpell(id)`                 — helpful_spells.contains(id)
-//! - `HasPetSpells()`                     — pet_spells non-empty
+//! - `HasPetSpells()`                     — the pet spellbook
 
 use crate::c_api::item_spell::c_item_is_item_in_range;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::pet_spell_book::has_pet_spells;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -184,19 +185,6 @@ fn is_helpful_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_helpful_spell_id(st: &SimState, spell_id: u32) -> bool {
     st.helpful_spells.contains(&spell_id)
-}
-
-/// `HasPetSpells()` — retail returns `(count, petType)` when a pet is
-/// active, `nil` otherwise. The sim returns `count` when `pet_spells`
-/// is non-empty else `nil` (callers only check truthiness).
-fn has_pet_spells(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.pet_spells.len();
-    if count == 0 {
-        state.push(Val::Nil);
-    } else {
-        state.push(Val::Num(count as f64));
-    }
-    Ok(1)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

@@ -9,8 +9,15 @@ The functions behind the pet, duel and item slash commands of Wrath, Mists, Era 
 - [ ] `PetDismiss` requests the dismissal and fires `PET_DISMISS_START` with 10000, as on Retail (INFERRED on these clients). `PetCanBeAbandoned` and `PetCanBeDismissed` read the supplied pet capabilities; the vendor callers of `PetDismiss` ask them first. VERIFIED consumers: Wrath `UnitPopup.lua:796-808,1274`; others `SlashCommands.lua:741-744` and `UnitPopupSharedButtonMixins.lua:1031-1042`.
 - [ ] `PetCanBeRenamed` reads the supplied capability and is false without a pet (VERIFIED on Mists, clean room answer 119: active pet, permission bit 0 and a GUID comparison, INFERRED: the owner). The pet menu shows the rename entry only if `PetCanBeAbandoned` is also true. VERIFIED consumers: Wrath `UnitPopup.lua:800`; others `UnitPopupSharedButtonMixins.lua:1070`. Retail, PTR and Forever do not have it: their `Blizzard_UnitPopup` replaces this only caller.
 - [ ] `PetRename(name)` stores the name, clears the rename capability and fires `UNIT_NAME_UPDATE("pet")`. `UnitName("pet")` and the pet frame show the name; on Wrath also the stable record of the current pet. It does nothing without a pet, without the capability, for a missing or empty name, or for more than 12 characters (VERIFIED on Mists, clean room answer 119; INFERRED elsewhere and for a name of spaces). VERIFIED consumers: `PETRENAMECONFIRM` in Wrath `StaticPopup.lua:1115`; others `Classic/GameDialogDefs.lua:281`.
-- [ ] `PetAbandon()` removes the pet, its actions and its Wrath stable record, and fires `PET_UI_UPDATE` and `PET_BAR_UPDATE`. It does nothing without a pet or in an arena (VERIFIED on Mists: a refusal on map type 4; INFERRED: arena). It does not test the abandon capability (VERIFIED on Mists); the menu does. VERIFIED consumers: `ABANDON_PET` in Wrath `StaticPopup.lua:1676`; others `Classic/GameDialogDefs.lua:745`.
+- [ ] `PetAbandon()` removes the pet, its actions and its Wrath stable record, and fires the events of a pet change. It does nothing without a pet or in an arena (VERIFIED on Mists: a refusal on map type 4; INFERRED: arena). It does not test the abandon capability (VERIFIED on Mists); the menu does. VERIFIED consumers: `ABANDON_PET` in Wrath `StaticPopup.lua:1676`; others `Classic/GameDialogDefs.lua:745`.
 - [ ] On all clients `UnitIsVisible("pet")` is false without a pet.
+- [ ] All clients: the host gives a pet with `A_Admin.SetPet({ icon, name, level, healthMax, health, power, powerMax, powerType, happiness, damagePercent, loyaltyRate, xp, xpMax, canAbandon, canRename })` and removes it with `A_Admin.ClearPet()`. The first four fields are required; the others are 0 or false. A new pet follows, is defensive (reaction 4, `PET_MODE_DEFENSIVEASSIST`, on Retail, PTR and Forever), and has the command and stance actions in its bar.
+- [ ] A new pet fires `UNIT_PET` (`player`), `PET_BAR_UPDATE` and `PET_UI_UPDATE`; `PET_UI_CLOSE` comes first if the player is a hunter. The departure of the pet fires `UNIT_PET` and `PET_BAR_UPDATE`. VERIFIED on Mists (clean-room answer 161): this order in the two native update paths. INFERRED: the other clients, and one `PET_BAR_UPDATE` for both paths. `A_Admin.SetPetActionSlot` sends `PET_BAR_UPDATE`, then `PET_UI_UPDATE`.
+- [ ] All clients but Wrath: the original `PetFrame` and `PetActionBar` are visible with a pet and hidden without one. The frame shows the name, portrait, health and power of the pet. VERIFIED consumers: `Blizzard_UnitFrame/Classic/PetFrame.lua:163-200`, `Blizzard_UnitFrame/Mainline/PetFrame.lua` (`UpdateShownState`), `Blizzard_ActionBar/Shared/PetActionBar.lua`.
+- [ ] `GetPetHappiness` always returns three values. VERIFIED on Mists (clean-room answer 161): `nil, 100, 0` without a pet or for a pet that is not a hunter pet. INFERRED: the same on Era and Anniversary, and for a hunter pet on Mists (`Classic/PetFrame.lua:171`). Wrath and Forever return the supplied numbers.
+- [ ] `HasPetUI` returns two booleans. The second is true only if the player is a hunter (VERIFIED on Mists and Retail, clean-room answer 161; INFERRED elsewhere).
+- [ ] `PetUsesPetFrame` is true for a normal pet and false without a pet (VERIFIED on Mists and Retail, clean-room answer 161).
+- [ ] Forever has the pet command functions of Retail: the original pet bar, pet menu, spellbook and slash commands call them (INFERRED: the same results).
 - [ ] Mists, Era and Anniversary: `PetMoveTo` waits for a ground position, and `PetDefensiveAssistMode` sets reaction 4 (INFERRED, both as on Retail).
 - [ ] Mists, Era and Anniversary: `IsPetAssistAvailable` is true on Mists, without a test of the pet or its stance (VERIFIED, clean room answer 117). INFERRED: false on Era and Anniversary. `/petassist` calls `C_PetInfo.PetAssistMode` only after a true result; Mists has this function (INFERRED: the reaction is 3, as on Retail).
 - [ ] `EnableSpellAutocast`, `DisableSpellAutocast` and `ToggleSpellAutocast` change the pet action with the given name, `Name(rank)` or spell ID (INFERRED argument forms). The rank can also be a separate second argument. An action without autocast does not change (INFERRED). Each accepted call fires one `PET_BAR_UPDATE`, also without a change (VERIFIED on Mists, INFERRED elsewhere). `GetSpellAutocast` gives the state of the same action.
@@ -23,6 +30,7 @@ The functions behind the pet, duel and item slash commands of Wrath, Mists, Era 
 
 - `tests/wrath_macro_commands.rs`: original slash commands and secure buttons.
 - `tests/classic_pet_aura_commands.rs`: the functions on Mists, Era and Anniversary, and the original pet, aura and equip commands typed in the chat.
+- `tests/pet_frame.rs`: the original pet frame and pet action bar on all clients but Wrath, and the events of a pet change.
 
 ## Known gaps
 
@@ -31,7 +39,8 @@ The functions behind the pet, duel and item slash commands of Wrath, Mists, Era 
 - `CancelDuel` does not end a duel that has started; there is no model for it.
 - The use of an item casts no spell and starts no cooldown. The target argument has no effect.
 - UNKNOWN: the native result of `IsPetAssistAvailable` on Era and Anniversary, and whether the client accepts the defensive assist stance on these clients.
-- INFERRED: the events of `PetRename` and `PetAbandon`. The pet model sends no `UNIT_PET`, so an open Wrath stable window does not update after an abandon.
+- INFERRED: the events of `PetRename` and `PetAbandon`. An abandon sends the events of each pet change.
 - A pet without a supplied name has the name of the player.
-- `PetUsesPetFrame` has no model and is false, so `PetFrame` stays hidden on Mists, Era and Anniversary.
+- INFERRED: the slots of the command and stance actions.
+- `PetUsesPetFrame` and `HasPetUI` have no model for a possessed unit or a vehicle. `UPDATE_VEHICLE_ACTIONBAR` is not sent for a pet change.
 - `PetRename` has no name validator: the limit of 8 for two kinds of names and the declension forms (`PET_FORCE_NAME_DECLENSION`) have no model. A second native `PetAbandon` request for another GUID is UNKNOWN.

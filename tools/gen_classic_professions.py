@@ -13,16 +13,17 @@ A `P` row is a profession: skill line ID and name. An `I` row is an item: ID,
 name, icon, quality, item level, inventory type, subclass name, required level,
 sell price, stack size, binding, class ID, subclass ID. An `R` row is a recipe: spell ID, skill line, yellow rank, grey rank, name, icon, created item
 (0 for an enchantment), minimum made, maximum made, spell focus, tool item IDs,
-`item:count` reagents, description, trade skill category, skill-ups. A `T` row is
+`item:count` reagents, description, trade skill category, skill-ups and, if it is not the skill line of
+the recipe, the skill line of the skill-up. A `T` row is
 a recipe that the trainer teaches, with the fields of an `R` row. A `C` row is a
-category of the known Blacksmithing recipes or a parent of it: ID, parent, order,
-name.
+category of the known Blacksmithing recipes, a parent of it, or a category of Mining:
+ID, parent, order, name, skill line, progress bar (1 or 0).
 """
 
 import sys
 from pathlib import Path
 
-from classic_db2 import BUILDS, SpellText, Tables, category_rows
+from classic_db2 import MINING, BUILDS, SpellText, Tables, category_rows, profession_categories
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
 BLACKSMITHING = 164
@@ -125,6 +126,9 @@ class Recipes:
             ability["TradeSkillCategoryID"],
             ability["NumSkillUps"],
         ]
+        # The build of some Classic clients names no such column.
+        if int(ability.get("SkillupSkillLineID") or 0):
+            fields.append(ability["SkillupSkillLineID"])
         return "\t".join([kind, *map(str, fields)])
 
 
@@ -186,10 +190,12 @@ def generate(client, cache):
     item_ids = used_items(recipes, known + trainable) | SCENARIO_ITEMS
     body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in SKILL_LINES]
     body += item_rows(tables, item_ids)
-    body += category_rows(
-        tables,
-        (int(row["TradeSkillCategoryID"]) for row in known if int(row["SkillLine"]) == BLACKSMITHING),
-    )
+    category_ids = [
+        int(row["TradeSkillCategoryID"]) for row in known if int(row["SkillLine"]) == BLACKSMITHING
+    ]
+    if any(category_ids):
+        category_ids += profession_categories(tables, MINING)
+    body += category_rows(tables, category_ids)
     body += [recipes.row("R", row) for row in known]
     body += [recipes.row("T", row) for row in trainable]
     header = tables.header("Profession recipes of the simulated character and its trainer")

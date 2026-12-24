@@ -97,9 +97,9 @@ fn the_repair_cursor_charges_only_for_a_carried_item() {
 #[test]
 fn using_an_item_sells_it_only_from_a_carried_bag() {
     let env = env_with_items_in_container_5();
-    env.exec("C_Container.UseContainerItem(5, 1)").unwrap();
+    env.exec("C_Container.UseContainerItem(5, 2)").unwrap();
     assert_eq!(money(&env) > MONEY, HAS_REAGENT_BAG);
-    let kept = env.state().borrow().bag_items.contains_key(&(5, 1));
+    let kept = env.state().borrow().bag_items.contains_key(&(5, 2));
     assert_eq!(kept, !HAS_REAGENT_BAG);
 }
 

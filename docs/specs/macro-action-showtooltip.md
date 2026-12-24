@@ -33,7 +33,6 @@ The PTR `C_ActionBar.IsMacroActionWithShowTooltip(actionID)` query reads the bod
 - `src/lua_api/globals/inventory_verbs.rs`: legacy action info and cursor operations.
 - `src/lua_api/globals/spell_macro_verbs.rs`: stored macro creation, editing, deletion and existing body execution.
 - `src/lua_api/globals/combat_verbs.rs`: placed macro execution via the original action dispatch.
-- `src/lua_api/workarounds/temporary/macro_defaults.rs`: remaining UI fixtures; obsolete create/delete stubs removed.
 
 ## Tests asserting this spec
 

@@ -1,8 +1,11 @@
 use super::*;
 
 fn d56_tooltip_data() -> bool {
-    matches!(wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail | wow_ui_sim::client_profile::ClientProfile::Ptr)
+    matches!(
+        wow_ui_sim::client_profile::ACTIVE,
+        wow_ui_sim::client_profile::ClientProfile::Retail
+            | wow_ui_sim::client_profile::ClientProfile::Ptr
+    )
 }
 
 fn packed_tooltip_color(color: (f32, f32, f32)) -> (f32, f32, f32) {
@@ -84,6 +87,7 @@ fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
 #[test]
 fn test_add_line_does_not_invent_processing_info_value_color_segments() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
 
     env.exec(
         r#"
@@ -117,6 +121,7 @@ fn test_add_line_does_not_invent_processing_info_value_color_segments() {
 #[test]
 fn test_add_line_preserves_processing_info_inline_colors() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(&format!("D56 = {}", d56_tooltip_data())).unwrap();
 
     env.exec(
@@ -176,6 +181,7 @@ fn test_add_line_preserves_processing_info_inline_colors() {
 #[test]
 fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(5143)").unwrap();
     let description: String = env
         .eval("return C_Spell.GetSpellDescription(5143)")
@@ -195,7 +201,10 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
         .unwrap();
     if d56_tooltip_data() {
         assert_eq!(line.left_text, description);
-        assert_eq!(wow_ui_sim::render::strip_wow_markup(&line.left_text), expected);
+        assert_eq!(
+            wow_ui_sim::render::strip_wow_markup(&line.left_text),
+            expected
+        );
         assert_eq!(line.left_color, packed_tooltip_color(base));
     } else {
         assert_eq!(line.left_text, expected);
@@ -216,6 +225,7 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
 #[test]
 fn test_set_spell_by_id_applies_named_inline_color_markup() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(448287)").unwrap();
     let description: String = env
         .eval("return C_Spell.GetSpellDescription(448287)")
@@ -238,7 +248,10 @@ fn test_set_spell_by_id_applies_named_inline_color_markup() {
         .unwrap();
     if d56_tooltip_data() {
         assert_eq!(line.left_text, description);
-        assert_eq!(wow_ui_sim::render::strip_wow_markup(&line.left_text), expected_text);
+        assert_eq!(
+            wow_ui_sim::render::strip_wow_markup(&line.left_text),
+            expected_text
+        );
         let base: (f32, f32, f32) = env.eval("return NORMAL_FONT_COLOR:GetRGB()").unwrap();
         assert_eq!(line.left_color, packed_tooltip_color(base));
     } else {
@@ -306,6 +319,12 @@ fn test_set_spell_by_id_makes_tooltip_visible() {
     assert!(visible, "SetSpellByID should make tooltip visible");
 }
 
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 #[test]
 fn test_set_spell_by_id_fires_on_tooltip_set_spell() {
     let env = WowLuaEnv::new().unwrap();

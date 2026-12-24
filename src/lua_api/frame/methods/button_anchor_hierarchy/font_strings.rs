@@ -1,5 +1,6 @@
 //! FontString methods: GetFontString, SetFontString, CreateFontString.
 
+use crate::loader::xml_color::{lua_color_name, widget_color};
 use crate::lua_api::globals::create_frame::has_named_font_global;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack,
@@ -309,7 +310,8 @@ pub(super) fn resolve_child_name(
     name_raw.map(|n| {
         let sim = borrow_state(state).ok();
         if let Some(sim) = sim {
-            crate::lua_api::globals::create_frame::apply_parent_sub(&n, Some(parent_id), &sim)
+            crate::lua_api::globals::create_frame::expand_parent_name(&sim, Some(parent_id), &n)
+                .into_owned()
         } else {
             n
         }
@@ -506,10 +508,27 @@ fn apply_font_string_template_fields(
         fontstring.font_size = height as f32;
         fontstring.own_font_property(FontProperties::FONT);
     }
-    if let Some(color) = template_color(state, template.color.as_ref()) {
+    if let Some(color) = template_color(state, template.color.as_ref(), 1.0) {
         fontstring.text_color = color;
         fontstring.own_font_property(FontProperties::TEXT_COLOR);
     }
+    if let Some(shadow) = &template.shadow {
+        apply_font_string_template_shadow(state, fontstring, shadow);
+    }
+}
+
+fn apply_font_string_template_shadow(
+    state: &mut LuaState,
+    fontstring: &mut crate::widget::Frame,
+    shadow: &crate::xml::ShadowXml,
+) {
+    if let Some(offset) = &shadow.offset {
+        fontstring.shadow_offset = (offset.x(), offset.y());
+    }
+    if let Some(color) = template_color(state, shadow.color.as_ref(), 0.0) {
+        fontstring.shadow_color = color;
+    }
+    fontstring.own_font_property(FontProperties::SHADOW);
 }
 
 fn apply_font_string_template_scaling(
@@ -530,17 +549,13 @@ fn apply_font_string_template_scaling(
 fn template_color(
     state: &mut LuaState,
     color: Option<&crate::xml::ColorXml>,
+    missing_rgb: f32,
 ) -> Option<crate::widget::Color> {
     let color = color?;
-    if let Some(name) = color.color.as_deref() {
+    if let Some(name) = lua_color_name(color) {
         return named_color(state, name);
     }
-    Some(crate::widget::Color::new(
-        color.r.unwrap_or(1.0),
-        color.g.unwrap_or(1.0),
-        color.b.unwrap_or(1.0),
-        color.a.unwrap_or(1.0),
-    ))
+    Some(widget_color(color, missing_rgb))
 }
 
 fn named_color(state: &mut LuaState, name: &str) -> Option<crate::widget::Color> {

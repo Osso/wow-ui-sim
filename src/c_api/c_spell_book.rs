@@ -559,7 +559,7 @@ fn register_spell_book_owned_state_queries(
         state,
         table_ref,
         "HasPetSpells",
-        c_spell_book_has_pet_spells,
+        crate::lua_api::globals::real::pet_spell_book::has_pet_spells,
     )?;
     // R88m.4: no Retail-selected original consumer of this census-absent
     // alias. Native publication outside the census remains UNKNOWN.
@@ -756,6 +756,8 @@ fn c_spell_book_get_spell_book_item_charges(state: &mut LuaState) -> LuaResult<u
         slot.map_or(Val::Nil, Val::Num),
         bank.map_or(Val::Nil, Val::Num),
     );
+    // VERIFIED on Retail and INFERRED on PTR and Forever: slot 0, a slot after the end of the
+    // book (answer 159) and a spell without charges (answer 158) give no value.
     super::charge_state::push_charge_info(state, spell_id)
 }
 
@@ -1334,7 +1336,7 @@ fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
                 )
                 .is_some()
         }
-        PET_SPELL_BANK => borrow_state(state)?.pet_spells.contains(&spell_id),
+        PET_SPELL_BANK => borrow_state(state)?.pet.spell(spell_id).is_some(),
         _ => false,
     };
     // The existing override model is identity-only; both includeOverrides modes
@@ -1468,16 +1470,6 @@ fn set_skill_line_spec_fields(
             .unwrap_or(Val::Nil),
     );
     table_set_static(state, info, "shouldHide", Val::Bool(false));
-}
-
-fn c_spell_book_has_pet_spells(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.pet_spells.len();
-    if count == 0 {
-        state.push(Val::Bool(false));
-    } else {
-        state.push(Val::Num(count as f64));
-    }
-    Ok(1)
 }
 
 pub(crate) fn get_flyout_info(state: &mut LuaState) -> LuaResult<u32> {

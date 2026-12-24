@@ -16,8 +16,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 use super::shared::{
-    frame_global_or_ref, opt_f32, parse_anchor_point_with_compat_warning, resolve_anchor_target_id,
-    resolve_relative_point_from_val, unresolved_anchor_key_expr,
+    frame_global_or_ref, opt_f32, parse_anchor_point_with_compat_warning, region_label,
+    required_anchor_target_id, required_region_id_by_name, resolve_relative_point_from_val,
 };
 use crate::lua_api::frame::methods::methods_helpers::numeric_f32;
 
@@ -26,6 +26,7 @@ use crate::lua_api::frame::methods::methods_helpers::numeric_f32;
 fn parse_line_anchor_args(
     state: &mut LuaState,
     frame_id: u64,
+    method: &str,
 ) -> LuaResult<(crate::widget::AnchorPoint, Option<u64>, f32, f32)> {
     let point_name = String::from_stack(state, 2)?;
     let point = parse_anchor_point_with_compat_warning(state, &point_name).ok_or_else(|| {
@@ -47,7 +48,7 @@ fn parse_line_anchor_args(
     }
 
     let arg5 = stack_val(state, 5);
-    let target_id = resolve_anchor_target_id(state, frame_id, arg3).map(|id| id as u64);
+    let target_id = required_anchor_target_id(state, frame_id, arg3, method)?.map(|id| id as u64);
     let x_offset = numeric_f32(state, arg4).unwrap_or(0.0);
     let y_offset = numeric_f32(state, arg5).unwrap_or(0.0);
     Ok((point, target_id, x_offset, y_offset))
@@ -55,7 +56,13 @@ fn parse_line_anchor_args(
 
 fn set_line_endpoint(state: &mut LuaState, is_start: bool) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let (point, target_id, x_offset, y_offset) = parse_line_anchor_args(state, id)?;
+    // VERIFIED for Retail and Mists (clean-room 184): the method text of a line has its own `()`.
+    let method = if is_start {
+        "SetStartPoint()"
+    } else {
+        "SetEndPoint()"
+    };
+    let (point, target_id, x_offset, y_offset) = parse_line_anchor_args(state, id, method)?;
     let anchor = crate::widget::LineAnchor {
         point,
         target_id,
@@ -166,13 +173,7 @@ pub(super) fn get_end_point(state: &mut LuaState) -> LuaResult<u32> {
 
 // ── SetPoint args parsing ─────────────────────────────────────────────────────
 
-type ParsedSetPointArgs = (
-    Option<usize>,
-    Option<String>,
-    crate::widget::AnchorPoint,
-    f32,
-    f32,
-);
+type ParsedSetPointArgs = (Option<usize>, crate::widget::AnchorPoint, f32, f32);
 
 fn parse_set_point_values(
     state: &mut LuaState,
@@ -184,18 +185,10 @@ fn parse_set_point_values(
         return parse_nil_target_offsets(state, point, [arg4, arg5, arg6]);
     }
     if let (Some(x_offset), Some(y_offset)) = (numeric_f32(state, arg3), numeric_f32(state, arg4)) {
-        return Ok((None, None, point, x_offset, y_offset));
+        return Ok((None, point, x_offset, y_offset));
     }
-    let relative_to = resolve_anchor_target_id(state, frame_id, arg3);
-    // A $parent-style key that fails eager resolution is kept for lazy
-    // resolution: the XML loader creates <Layers> regions before child
-    // <Frames>, so the referenced sibling may not exist yet.
-    let pending_key = if relative_to.is_none() {
-        unresolved_anchor_key_expr(state, arg3)
-    } else {
-        None
-    };
-    parse_relative_target(state, point, [arg4, arg5, arg6], relative_to, pending_key)
+    let relative_to = required_anchor_target_id(state, frame_id, arg3, "SetPoint")?;
+    parse_relative_target(state, point, [arg4, arg5, arg6], relative_to)
 }
 
 fn parse_nil_target_offsets(
@@ -204,20 +197,13 @@ fn parse_nil_target_offsets(
     [arg4, arg5, arg6]: [Val; 3],
 ) -> LuaResult<ParsedSetPointArgs> {
     if arg4 == Val::Nil {
-        return Ok((
-            None,
-            None,
-            point,
-            num_opt(state, arg5),
-            num_opt(state, arg6),
-        ));
+        return Ok((None, point, num_opt(state, arg5), num_opt(state, arg6)));
     }
     if let Some(x_offset) = numeric_f32(state, arg4) {
-        return Ok((None, None, point, x_offset, num_opt(state, arg5)));
+        return Ok((None, point, x_offset, num_opt(state, arg5)));
     }
     let relative_point = resolve_relative_point_from_val(state, arg4, point)?;
     Ok((
-        None,
         None,
         relative_point,
         num_opt(state, arg5),
@@ -230,21 +216,13 @@ fn parse_relative_target(
     point: crate::widget::AnchorPoint,
     [arg4, arg5, arg6]: [Val; 3],
     relative_to: Option<usize>,
-    pending_key: Option<String>,
 ) -> LuaResult<ParsedSetPointArgs> {
     if let Some(x_offset) = numeric_f32(state, arg4) {
-        return Ok((
-            relative_to,
-            pending_key,
-            point,
-            x_offset,
-            num_opt(state, arg5),
-        ));
+        return Ok((relative_to, point, x_offset, num_opt(state, arg5)));
     }
     let relative_point = resolve_relative_point_from_val(state, arg4, point)?;
     Ok((
         relative_to,
-        pending_key,
         relative_point,
         num_opt(state, arg5),
         num_opt(state, arg6),
@@ -361,7 +339,7 @@ fn clear_anchor_dependency_for_point(
 
 fn finish_clear_point_retail(sim: &mut crate::lua_api::SimState, id: u64) {
     if uses_retail_clamp_producers() {
-        sim.widgets.resolve_named_anchor_targets_for_frame(id);
+        sim.widgets.reindex_anchor_dependents_for_frame(id);
         if sim
             .widgets
             .get(id)
@@ -542,9 +520,6 @@ fn push_anchor_values(
 struct SetPointRequest {
     point: crate::widget::AnchorPoint,
     relative_to: Option<usize>,
-    /// Unresolved `$parent`-style key expression, stored on the anchor for
-    /// lazy resolution via `resolve_named_anchor_targets_for_frame`.
-    pending_key: Option<String>,
     relative_point: crate::widget::AnchorPoint,
     x_offset: f32,
     y_offset: f32,
@@ -603,11 +578,7 @@ fn refuse_protected_anchor_to_region(
     {
         return Ok(());
     }
-    // The label of an unnamed object is INFERRED.
-    let object = sim.widgets.get(id).map_or("", |frame| {
-        let name = frame.name.as_deref();
-        name.unwrap_or_else(|| frame.widget_type.as_str())
-    });
+    let object = region_label(&sim, id);
     Err(runtime_error(format!(
         "Action[SetPoint] failed because[Cannot anchor protected frames to regions]: attempted from: {object}:{method}."
     )))
@@ -705,22 +676,15 @@ fn set_point_request(
     point: crate::widget::AnchorPoint,
     arguments: [Val; 4],
 ) -> LuaResult<SetPointRequest> {
-    let (relative_to, pending_key, relative_point, x_offset, y_offset) =
+    let (relative_to, relative_point, x_offset, y_offset) =
         parse_set_point_values(state, id, point, arguments)?;
-    // Pending keys keep relative_to_id unset: layout falls back to the parent
-    // until the finalize pass resolves the key against the parent table.
-    let resolved_relative_to = if pending_key.is_some() {
-        None
-    } else {
-        match relative_to {
-            Some(relative_to) => Some(relative_to),
-            None => set_point_parent_id(state, id)?,
-        }
+    let relative_to = match relative_to {
+        Some(relative_to) => Some(relative_to),
+        None => set_point_parent_id(state, id)?,
     };
     Ok(SetPointRequest {
         point,
-        relative_to: resolved_relative_to,
-        pending_key,
+        relative_to,
         relative_point,
         x_offset,
         y_offset,
@@ -742,9 +706,6 @@ fn is_set_point_unchanged(
     id: u64,
     request: &SetPointRequest,
 ) -> LuaResult<bool> {
-    if request.pending_key.is_some() {
-        return Ok(false);
-    }
     let sim = borrow_state(state)?;
     let unchanged = sim
         .widgets
@@ -790,40 +751,24 @@ fn apply_set_point(
     id: u64,
     request: SetPointRequest,
 ) -> LuaResult<u32> {
-    if let Some(key) = request.pending_key.as_ref() {
-        *sim.deferred_anchor_keys.entry(key.clone()).or_default() += 1;
-    }
     let modern = crate::client_profile::ACTIVE.uses_wowless_pass_geometry();
     if !modern {
         reindex_legacy_point_dependency(sim, id, &request);
     }
     if let Some(frame) = sim.widgets.get_mut_for_anchor_edit(id) {
-        write_set_point(frame, request);
-    }
-    if modern {
-        sim.widgets.resolve_named_anchor_targets_for_frame(id);
-    }
-    sim.widgets.mark_anchor_rect_dirty(id);
-    Ok(0)
-}
-
-fn write_set_point(frame: &mut crate::widget::Frame, request: SetPointRequest) {
-    match request.pending_key {
-        Some(pending_key) => frame.set_point_with_name(
-            request.point,
-            Some(pending_key),
-            request.relative_point,
-            request.x_offset,
-            request.y_offset,
-        ),
-        None => frame.set_point(
+        frame.set_point(
             request.point,
             request.relative_to,
             request.relative_point,
             request.x_offset,
             request.y_offset,
-        ),
+        );
     }
+    if modern {
+        sim.widgets.reindex_anchor_dependents_for_frame(id);
+    }
+    sim.widgets.mark_anchor_rect_dirty(id);
+    Ok(0)
 }
 
 fn reindex_legacy_point_dependency(
@@ -887,7 +832,7 @@ fn apply_set_all_points(
         anchor_frame_to_all_corners(frame, relative_to_id);
     }
     if uses_retail_clamp_producers() {
-        sim.widgets.resolve_named_anchor_targets_for_frame(id);
+        sim.widgets.reindex_anchor_dependents_for_frame(id);
     }
     sim.widgets.mark_anchor_rect_dirty(id);
 }
@@ -898,25 +843,24 @@ fn resolve_wrath_all_points_target(
     arg: Val,
     supplied: bool,
 ) -> LuaResult<Option<usize>> {
-    let target = match arg {
-        Val::Nil if supplied => Some("UIParent".to_owned()),
-        Val::Str(_) | Val::Num(_) => crate::lua_api::wrath_arguments::convert_string(state, arg)?,
-        Val::Table(_) => return resolve_wrath_all_points_identity(state, arg).map(Some),
-        _ => None,
-    };
-    let sim = borrow_state(state)?;
-    if let Some(name) = target {
-        return sim
-            .widgets
-            .get_id_by_name(&name)
-            .map(|target| Some(target as usize))
-            .ok_or_else(|| runtime_error(format!("SetAllPoints: unknown region {name}")));
+    match arg {
+        Val::Nil if supplied => wrath_root_id(state).map(Some),
+        Val::Str(_) | Val::Num(_) => {
+            let name =
+                crate::lua_api::wrath_arguments::convert_string(state, arg)?.unwrap_or_default();
+            required_region_id_by_name(state, id, &name, "SetAllPoints").map(Some)
+        }
+        Val::Table(_) => resolve_wrath_all_points_identity(state, arg).map(Some),
+        _ => set_point_parent_id(state, id),
     }
-    Ok(sim
+}
+
+fn wrath_root_id(state: &LuaState) -> LuaResult<usize> {
+    borrow_state(state)?
         .widgets
-        .get(id)
-        .and_then(|frame| frame.parent_id)
-        .map(|parent| parent as usize))
+        .get_id_by_name("UIParent")
+        .map(|root| root as usize)
+        .ok_or_else(|| runtime_error("SetAllPoints: UIParent does not exist"))
 }
 
 fn resolve_wrath_all_points_identity(state: &LuaState, arg: Val) -> LuaResult<usize> {
@@ -934,19 +878,13 @@ fn resolve_set_all_points_target(
     arg: Val,
     has_target_arg: bool,
 ) -> LuaResult<Option<usize>> {
-    use crate::lua_api::methods::extract_frame_id;
     if has_target_arg && matches!(arg, Val::Nil) {
         return Ok(None);
     }
-    if let Some(rid) = extract_frame_id(state, arg) {
-        return Ok(Some(rid as usize));
+    match required_anchor_target_id(state, id, arg, "SetAllPoints")? {
+        Some(target) => Ok(Some(target)),
+        None => set_point_parent_id(state, id),
     }
-    let sim = borrow_state(state)?;
-    Ok(sim
-        .widgets
-        .get(id)
-        .and_then(|f| f.parent_id)
-        .map(|p| p as usize))
 }
 
 fn anchor_frame_to_all_corners(frame: &mut crate::widget::Frame, relative_to_id: Option<usize>) {

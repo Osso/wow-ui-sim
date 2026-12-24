@@ -29,6 +29,30 @@ fn quick_keybind_mode_shows_button_highlights_until_closed() {
 }
 }
 
+// The screen adds the held modifiers to the key that `OnKeyDown` gets.
+post_wrath_ui_fixture! {
+#[test]
+fn ctrl_a_binds_ctrl_a_once() {
+    test_timeout! {
+    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        show_quick_keybind_frame(env);
+        env.exec("KeybindListener:StartListening('ACTIONBUTTON1', 1)")
+            .expect("start listening for ACTIONBUTTON1");
+
+        env.send_key_press("CTRL-A", None).expect("press CTRL+A");
+
+        let bound: String = env
+            .eval(
+                r#"return strjoin("|", GetBindingKey("ACTIONBUTTON1"),
+                    GetBindingAction("CTRL-CTRL-A"))"#,
+            )
+            .expect("read the new binding");
+        assert_eq!(bound, "CTRL-A|");
+    });
+    }
+}
+}
+
 fn isolate_quick_keybind_close_side_effects(env: &WowLuaEnv) {
     env.exec(
         r#"

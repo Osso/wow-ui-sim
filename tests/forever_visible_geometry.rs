@@ -32,6 +32,7 @@ fn render_panel(env: &WowLuaEnv, root: &str) -> RgbaImage {
         HEIGHT,
         Some((pixels, size)),
     )
+    .expect("headless render")
 }
 
 fn panel_env() -> WowLuaEnv {

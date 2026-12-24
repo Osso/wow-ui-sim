@@ -48,12 +48,11 @@ fn push_cmd_option_results(
     2
 }
 
-#[cfg(feature = "retail-12-0-5")]
 pub(crate) fn resolve_cmd_option<'a>(
     text: &'a str,
     sim: &crate::lua_api::SimState,
 ) -> Option<&'a str> {
-    resolve_cmd_option_with_unit(text, sim).map(|(value, _)| value)
+    resolve_cmd_option_with_explicit_unit(text, sim).map(|(value, _)| value)
 }
 
 #[cfg(feature = "retail-12-0-5")]

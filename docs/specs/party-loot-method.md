@@ -8,7 +8,13 @@ Bounded `C_PartyInfo.GetLootMethod` / `SetLootMethod` contract over existing `Si
 
 - [ ] With the modeled getter enabled, return exactly three C results: required numeric `Enum.LootMethod`, nullable party master index, nullable raid master index. Read existing shared state, not a separate static Group seed. Positive existing indices remain numbers; zero/negative indices become nil in C only (**inferred normalization policy**).
 - [ ] Preserve fresh legacy `personalloot`, indices 0/0 and threshold 2; C reports Personal=5, nil/nil. Preserve legacy three-result string/raw-index representation, including explicit input values; neither getter mutates state or queues events.
-- [ ] Translate verified existing tokens: Freeforall=0→`freeforall`, Roundrobin=1→`roundrobin`, Masterlooter=2→`master`, Group=3→`group`, Needbeforegreed=4→`needbeforegreed`, Personal=5→`personalloot`. Builds with neither enabling feature retain the static C Group getter.
+- [ ] Translate verified existing tokens: Freeforall=0→`freeforall`, Roundrobin=1→`roundrobin`, Masterlooter=2→`master`, Group=3→`group`, Needbeforegreed=4→`needbeforegreed`, Personal=5→`personalloot`. Wrath retains the static C Group getter.
+
+### Classic clients
+
+- [x] Mists, Era and Anniversary publish `GetLootMethod`, `GetLootMethodStyle` and `SetLootMethod` (`PartyInfoDocumentation.lua:105,116,253`) over the same state. The initial method is Group; the classic menus offer no personal loot (**INFERRED**).
+- [x] With master loot, party index 0 is the player (`PlayerFrame.lua:117–119`). The name of the player is therefore a valid master in a party. Every other method returns nil.
+- [x] **INFERRED:** only a group leader changes the method, as in the Wrath menu.
 
 ### Bounded setter policy
 

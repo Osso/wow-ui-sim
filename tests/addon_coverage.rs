@@ -4,6 +4,7 @@
 //! addons and their startup sequence have loaded.
 
 use crate::common;
+use crate::common::blizzard_addon_harness::{is_addon_loaded, register_load_with_followers};
 use crate::common::blizzard_ui_dir;
 #[path = "addon_coverage/panel_open.rs"]
 mod panel_open;
@@ -231,12 +232,28 @@ fn load_panel_harness_blizzard_ui(env: &WowLuaEnv) -> HashSet<String> {
         .collect()
 }
 
+/// Load-on-demand addons that no code of the active client can open.
+/// - `Blizzard_BindingUI` (Mists, Era, Anniversary): only `KeyBindingFrame_LoadUI` loads
+///   it (Blizzard_UIParent/Shared/UIParent.lua:285), and no file calls that function. The
+///   addon calls `OptionsList_ClearSelection`, which no file defines.
+/// - `Blizzard_EngravingUI` (Mists): only Blizzard_CharacterFrame/Vanilla/PaperDollFrame.lua:944
+///   loads it, and Blizzard_CharacterFrame.toc:18 restricts that file to `vanilla`.
+fn addons_the_client_never_opens() -> &'static [&'static str] {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Mists => &["Blizzard_BindingUI", "Blizzard_EngravingUI"],
+        ClientProfile::Era | ClientProfile::Anniversary => &["Blizzard_BindingUI"],
+        _ => &[],
+    }
+}
+
 fn force_load_game_addons() -> Vec<(String, PathBuf)> {
     discover_all_blizzard_addons(&blizzard_ui_dir())
         .into_iter()
-        .filter(|(_, path)| {
+        .filter(|(name, path)| {
             let toc = TocFile::from_file(path).expect("parse addon TOC");
-            toc.allows_screen(ScreenKind::Game)
+            !addons_the_client_never_opens().contains(&name.as_str())
+                && toc.allows_screen(ScreenKind::Game)
                 && toc.allows_text_locale()
                 && !toc.is_ptr_only()
                 && !toc.is_game_type_restricted()
@@ -254,11 +271,13 @@ fn force_load_coverage_selects_only_game_eligible_addons() {
         .filter(|name| !selected.contains(name.as_str()))
         .collect();
     println!("Excluded from Game coverage: {excluded:?}");
-    assert!(
-        addons
-            .iter()
-            .any(|(name, _)| name == "Blizzard_ClickBindingUI")
-    );
+    // The classic UIs do not ship Blizzard_ClickBindingUI.
+    let expected = if wow_ui_sim::client_profile::ACTIVE.is_classic() {
+        "Blizzard_MacroUI"
+    } else {
+        "Blizzard_ClickBindingUI"
+    };
+    assert!(addons.iter().any(|(name, _)| name == expected));
     for (name, path) in addons {
         let toc = TocFile::from_file(&path).expect("parse addon TOC");
         assert!(
@@ -272,7 +291,14 @@ fn force_load_coverage_selects_only_game_eligible_addons() {
 }
 
 fn load_force_load_startup(env: &WowLuaEnv) {
-    for addon in discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game) {
+    let ui = blizzard_ui_dir();
+    // The classic Blizzard_UIParentPanelManager declares `LoadWith: Blizzard_UIParent`;
+    // without this it loads after addons that call its functions.
+    register_load_with_followers(env, &ui);
+    for addon in discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game) {
+        if is_addon_loaded(env, &addon.name) {
+            continue;
+        }
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("{} startup load failed: {error}", addon.name));
     }
@@ -461,7 +487,8 @@ fn garrison_mission_frames_use_db2_currency_types() {
     panic!("GarrisonUI missing from Game coverage");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+// Forever does not load Blizzard_GarrisonUI: its TOC has `ExcludeLoadGameType: camelot`.
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn garrison_consumers_clear_and_read_empty_mission_lists() {
     let _full_ui = lock_full_ui();
@@ -516,7 +543,7 @@ fn garrison_consumers_clear_and_read_empty_mission_lists() {
     );
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(feature = "retail-12-1-5")]
 fn load_garrison_original_consumers() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Lua environment");
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
@@ -532,7 +559,7 @@ fn load_garrison_original_consumers() -> WowLuaEnv {
     panic!("GarrisonUI missing from Game coverage");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn shipyard_consumer_reads_empty_in_progress_missions() {
     let _full_ui = lock_full_ui();
@@ -553,7 +580,7 @@ fn shipyard_consumer_reads_empty_in_progress_missions() {
     assert!(ok);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn landing_page_consumer_reads_empty_available_missions() {
     let _full_ui = lock_full_ui();

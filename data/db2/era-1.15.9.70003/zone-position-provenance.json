@@ -1,0 +1,22 @@
+{
+  "build": "1.15.9.70003",
+  "generator": "tools/gen_zone_position_grid.py",
+  "sources": {
+    "Map": {
+      "url": "https://wago.tools/db2/Map/csv?build=1.15.9.70003",
+      "sha256": "1cc783a7f1b129a603a9941caef1277e29a5083a8c35803fbaec8b9717bb2094"
+    },
+    "grid 804940": {
+      "url": "https://wago.tools/api/casc/804940?version=1.15.9.70003",
+      "sha256": "aee5df9f22d5a0447de10c2e10a4caef4bd381b4750db46ef5a15d98c445b684"
+    },
+    "grid 804935": {
+      "url": "https://wago.tools/api/casc/804935?version=1.15.9.70003",
+      "sha256": "9d6435c802b41a8438f180f5d85f580cd96c7c17a3baa7ac5dfed053d8227653"
+    },
+    "AreaTable": {
+      "url": "https://wago.tools/db2/AreaTable/csv?build=1.15.9.70003",
+      "sha256": "2d7dbadd2f9dc005cd2b8139b50db18bb26cecb61ee2551edcc755d63e01ec41"
+    }
+  }
+}

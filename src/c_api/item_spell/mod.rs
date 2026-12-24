@@ -13,6 +13,7 @@ pub(crate) use c_equipment_set::{
 };
 mod c_item;
 pub(crate) mod cursor_slot_compatibility;
+pub(crate) mod dressable_item;
 mod gem_link_field;
 pub(crate) mod helpers;
 mod item_attachments;
@@ -43,7 +44,7 @@ pub(crate) use item_type::equip_location_token;
 mod item_uniqueness;
 mod item_use;
 mod item_use_by_name;
-mod item_use_confirm;
+pub(crate) mod item_use_confirm;
 pub(crate) mod limited_currency;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod spell_item_condition;
@@ -68,6 +69,8 @@ pub(crate) use c_container::{
     is_container_slot_locked,
 };
 pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
+#[cfg(feature = "client-wrath")]
+pub(crate) use c_item::c_item_is_equipped_item;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use c_item::format_spell_link;
 pub(crate) use c_item::location_item;
@@ -78,13 +81,10 @@ pub(crate) use c_item::{
     item_link_with_fields, parse_item_guid, parse_item_id_key, parse_prefixed_id,
     spell_link_for_id,
 };
-#[cfg(feature = "client-wrath")]
-pub(crate) use gem_link_field::gem_enchantment;
+pub(crate) use gem_link_field::is_gem_item;
 pub(crate) use helpers::current_item_upgrade_location;
 pub(crate) use helpers::item_class_name;
-pub(crate) use item_attachments::equipped_from_bag_item;
-#[cfg(feature = "client-wrath")]
-pub(crate) use item_attachments::set_link_gem;
+pub(crate) use item_attachments::{equipped_from_bag_item, set_link_gem};
 pub(crate) use item_cursor_grid::owned_item_shows_grid;
 pub(crate) use item_effects::{get_item_spell, selected_use_spell};
 #[cfg(feature = "client-wrath")]

@@ -1,0 +1,220 @@
+use super::*;
+use wow_ui_sim::render::font::line_height_for_font_size;
+
+const BOTTOM: f32 = 200.0;
+/// What chat puts in place of `{rt1}`.
+const RAID_ICON: &str = r"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t";
+
+/// The quads of a `width` wide ScrollingMessageFrame after `script`, drawn
+/// `age` seconds after its newest message, and the frame's line height.
+fn draw(script: &str, width: f32, age: f64) -> (QuadBatch, f32) {
+    draw_in(script, width, BOTTOM, age)
+}
+
+fn draw_in(script: &str, width: f32, height: f32, age: f64) -> (QuadBatch, f32) {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(&format!(
+        "Chat = CreateFrame('ScrollingMessageFrame', 'T4Chat') {script}"
+    ))
+    .unwrap();
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("T4Chat").unwrap();
+    let frame = state.widgets.get(id).unwrap();
+    let messages = &state.message_frames[&id].messages;
+    let now = messages.last().unwrap().timestamp + age;
+    let bounds = Rectangle {
+        x: 0.0,
+        y: 0.0,
+        width,
+        height,
+    };
+    let batch = paint(frame, id, bounds, &state.message_frames, now);
+    let line_height = line_height_for_font_size(frame.font_size, false).unwrap();
+    (batch, line_height)
+}
+
+fn paint(
+    frame: &wow_ui_sim::widget::Frame,
+    id: u64,
+    bounds: Rectangle,
+    frames: &std::collections::HashMap<u64, MessageFrameData>,
+    now: f64,
+) -> QuadBatch {
+    let mut batch = QuadBatch::new();
+    let mut fonts = WowFontSystem::new_without_casc();
+    let mut atlas = GlyphAtlas::new();
+    let mut renderer = MessageFrameTextRenderer {
+        batch: &mut batch,
+        font_sys: &mut fonts,
+        glyph_atlas: &mut atlas,
+    };
+    emit_message_frame_text(&mut renderer, frame, id, bounds, frames, 1.0, now);
+    batch
+}
+
+/// Lowest and highest value of glyph vertex coordinate `axis`.
+fn glyph_extent(batch: &QuadBatch, axis: usize) -> (f32, f32) {
+    batch
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|vertex| vertex.position[axis])
+        .fold((f32::MAX, f32::MIN), |(low, high), at| {
+            (low.min(at), high.max(at))
+        })
+}
+
+/// The right edge of the quad that draws a texture named `name`.
+fn icon_right(batch: &QuadBatch, name: &str) -> f32 {
+    let request = batch
+        .texture_requests
+        .iter()
+        .find(|request| request.path.contains(name))
+        .unwrap();
+    let start = request.vertex_start as usize;
+    batch.vertices[start..start + 4]
+        .iter()
+        .fold(f32::MIN, |right, vertex| right.max(vertex.position[0]))
+}
+
+fn has_icon(batch: &QuadBatch, name: &str) -> bool {
+    let mut requests = batch.texture_requests.iter();
+    requests.any(|request| request.path.contains(name))
+}
+
+/// Top, bottom and alpha of the one quad that draws a texture named `name`.
+fn icon(batch: &QuadBatch, name: &str) -> (f32, f32, f32) {
+    let found: Vec<_> = batch
+        .texture_requests
+        .iter()
+        .filter(|request| request.path.contains(name))
+        .collect();
+    assert_eq!(found.len(), 1, "one quad draws {name}");
+    let start = found[0].vertex_start as usize;
+    let quad = &batch.vertices[start..start + 4];
+    let ys = quad.iter().map(|vertex| vertex.position[1]);
+    (
+        ys.clone().fold(f32::MAX, f32::min),
+        ys.fold(f32::MIN, f32::max),
+        quad[0].color[3],
+    )
+}
+
+fn highest_glyph(batch: &QuadBatch) -> f32 {
+    batch
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|vertex| vertex.position[1])
+        .fold(f32::MAX, f32::min)
+}
+
+#[test]
+fn a_tall_icon_raises_its_message_and_moves_older_ones_up() {
+    let plain = "Chat:AddMessage('old') Chat:AddMessage('ab')";
+    let tall = r"Chat:AddMessage('old') Chat:AddMessage('a|TInterface\\Icons\\Tall:40|tb')";
+    let (plain, line_height) = draw(plain, 300.0, 0.0);
+    let (tall, _) = draw(tall, 300.0, 0.0);
+    let (top, bottom, _) = icon(&tall, "Tall");
+    assert_eq!((top, bottom), (BOTTOM - 40.0, BOTTOM));
+    let raised = highest_glyph(&plain) - highest_glyph(&tall);
+    assert!((raised - (40.0 - line_height)).abs() < 1.0, "{raised}");
+}
+
+/// Top and bottom of the 40, 30 and 20 pixel icons of three messages, in the order of the calls.
+fn three_messages(setup: &str, after: &str, height: f32) -> Vec<Option<(f32, f32)>> {
+    let messages: String = [("First", 40), ("Second", 30), ("Third", 20)]
+        .iter()
+        .map(|(name, size)| format!(r"Chat:AddMessage('|TInterface\\Icons\\{name}:{size}|t') "))
+        .collect();
+    let batch = draw_in(&format!("{setup} {messages} {after}"), 300.0, height, 0.0).0;
+    ["First", "Second", "Third"]
+        .map(|name| has_icon(&batch, name).then(|| icon(&batch, name)))
+        .map(|found| found.map(|(top, bottom, _)| (top, bottom)))
+        .to_vec()
+}
+
+#[test]
+fn insert_mode_sets_the_start_edge_and_the_order() {
+    let bottom = three_messages("Chat:SetInsertMode('BOTTOM')", "", BOTTOM);
+    let expected = [(110.0, 150.0), (150.0, 180.0), (180.0, 200.0)];
+    assert_eq!(bottom, expected.map(Some));
+    let top = three_messages("Chat:SetInsertMode('TOP')", "", BOTTOM);
+    let expected = [(50.0, 90.0), (20.0, 50.0), (0.0, 20.0)];
+    assert_eq!(top, expected.map(Some));
+}
+
+#[test]
+fn a_full_frame_drops_the_oldest_message_in_both_insert_modes() {
+    let bottom = three_messages("Chat:SetInsertMode('BOTTOM')", "", 60.0);
+    assert_eq!(bottom, [None, Some((10.0, 40.0)), Some((40.0, 60.0))]);
+    let top = three_messages("Chat:SetInsertMode('TOP')", "", 60.0);
+    assert_eq!(top, [None, Some((20.0, 50.0)), Some((0.0, 20.0))]);
+}
+
+#[test]
+fn a_scrolled_frame_hides_the_newest_message_in_both_insert_modes() {
+    let scrolled = |mode: &str| {
+        let setup = format!("Chat:SetInsertMode('{mode}')");
+        three_messages(&setup, "Chat:SetScrollOffset(1)", BOTTOM)
+    };
+    let expected = [Some((130.0, 170.0)), Some((170.0, 200.0)), None];
+    assert_eq!(scrolled("BOTTOM"), expected);
+    let expected = [Some((30.0, 70.0)), Some((0.0, 30.0)), None];
+    assert_eq!(scrolled("TOP"), expected);
+}
+
+#[test]
+fn an_icon_stays_on_its_line_of_a_wrapped_message() {
+    let script = format!("Chat:AddMessage('{RAID_ICON} one two three four five six')");
+    let (batch, line_height) = draw(&script, 60.0, 0.0);
+    let (top, bottom, _) = icon(&batch, "UI-RaidTargetingIcon_1");
+    assert_eq!(bottom - top, line_height);
+    assert!(
+        bottom <= BOTTOM - line_height,
+        "text wrapped below the icon"
+    );
+}
+
+#[test]
+fn an_icon_fades_with_its_message() {
+    let script = format!(
+        "Chat:SetFading(true) Chat:SetTimeVisible(0) Chat:SetFadeDuration(10) \
+         Chat:AddMessage('{RAID_ICON} go')"
+    );
+    let (fresh, _) = draw(&script, 300.0, 0.0);
+    let (half, _) = draw(&script, 300.0, 5.0);
+    assert_eq!(icon(&fresh, "UI-RaidTargetingIcon_1").2, 1.0);
+    let alpha = icon(&half, "UI-RaidTargetingIcon_1").2;
+    assert!(alpha > 0.0 && alpha < 1.0, "{alpha}");
+}
+
+#[test]
+fn a_message_follows_set_justify_h() {
+    let left_edge = |justify: &str| {
+        let script = format!("Chat:SetJustifyH('{justify}') Chat:AddMessage('ab')");
+        glyph_extent(&draw(&script, 300.0, 0.0).0, 0).0
+    };
+    let (left, center, right) = (left_edge("LEFT"), left_edge("CENTER"), left_edge("RIGHT"));
+    assert!(left < 5.0, "{left}");
+    assert!(right > 250.0, "{right}");
+    assert!((center - (left + right) / 2.0).abs() < 1.5, "{center}");
+    let script = format!("Chat:SetJustifyH('RIGHT') Chat:AddMessage('{RAID_ICON}')");
+    let (batch, _) = draw(&script, 300.0, 0.0);
+    let edge = icon_right(&batch, "UI-RaidTargetingIcon_1");
+    assert!((edge - 300.0).abs() < 0.01, "{edge}");
+}
+
+#[test]
+fn a_scaled_frame_draws_messages_and_icons_scaled() {
+    let height = |script: &str| {
+        let (top, bottom) = glyph_extent(&draw(script, 300.0, 0.0).0, 1);
+        bottom - top
+    };
+    let plain = height("Chat:AddMessage('ab')");
+    let scaled = height("Chat:SetScale(2) Chat:AddMessage('ab')");
+    assert!((scaled / plain - 2.0).abs() < 0.25, "{plain} {scaled}");
+    let script = r"Chat:SetScale(2) Chat:AddMessage('a|TInterface\\Icons\\Tall:20|tb')";
+    let (top, bottom, _) = icon(&draw(script, 300.0, 0.0).0, "Tall");
+    assert_eq!((top, bottom), (BOTTOM - 40.0, BOTTOM));
+}

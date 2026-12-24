@@ -37,7 +37,7 @@ fn enter_world(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(test)]
+#[cfg(all(test, any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 mod tests {
     use crate::c_api::c_login::character_roster::CharacterSlot;
     use crate::lua_api::WowLuaEnv;

@@ -180,6 +180,12 @@ fn table_number(state: &mut LuaState, table: Val, key: &str) -> u8 {
     }
 }
 
+pub(super) fn is_talent_spell(spell_id: u32) -> bool {
+    MISTS_TALENTS
+        .iter()
+        .any(|talent| talent.spell_id == spell_id)
+}
+
 fn mists_talent_by_position(tier: u8, column: u8) -> Option<&'static MistsTalentInfo> {
     MISTS_TALENTS
         .iter()

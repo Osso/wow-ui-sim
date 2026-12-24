@@ -133,44 +133,47 @@ fn resolve_vertex_color_update(
 /// not once for each of its animations.
 pub(super) struct GroupTimeline<'a> {
     pub(super) group: &'a AnimGroupState,
-    /// Group time at which the animations of each order begin.
-    order_starts: BTreeMap<u32, f64>,
+    /// Group times at which the animations of each order begin and end.
+    order_spans: BTreeMap<u32, (f64, f64)>,
 }
 
 impl<'a> GroupTimeline<'a> {
     pub(super) fn new(group: &'a AnimGroupState) -> Self {
-        let mut times = BTreeMap::<u32, f64>::new();
+        let mut order_spans = BTreeMap::<u32, (f64, f64)>::new();
         for animation in &group.animations {
-            times
-                .entry(animation.order)
-                .and_modify(|longest| *longest = longest.max(animation.total_time()))
-                .or_insert(animation.total_time());
+            let (_, longest) = order_spans.entry(animation.order).or_default();
+            *longest = longest.max(animation.total_time());
         }
-        // Replace the longest duration of each order with its start.
-        let mut start = 0.0;
-        for time in times.values_mut() {
-            (start, *time) = (start + *time, start);
+        // Replace the longest duration of each order with its start and end.
+        let mut now = 0.0;
+        for span in order_spans.values_mut() {
+            let end = now + span.1;
+            *span = (now, end);
+            now = end;
         }
-        Self {
-            group,
-            order_starts: times,
-        }
+        Self { group, order_spans }
     }
 
     /// `order` is the order of an animation of the group.
     pub(super) fn elapsed_within_order(&self, order: u32) -> f64 {
-        (self.group.elapsed - self.order_starts[&order]).max(0.0)
+        (self.group.elapsed - self.order_spans[&order].0).max(0.0)
     }
 
-    /// Reverse play is not covered by the finding: there every order applies.
-    pub(super) fn has_started(&self, animation: &AnimState) -> bool {
-        self.group.reverse || self.group.elapsed >= self.order_starts[&animation.order]
+    /// Whether playback has reached the order of the animation.
+    fn has_started(&self, animation: &AnimState) -> bool {
+        let (start, end) = self.order_spans[&animation.order];
+        match self.group.reverse {
+            true => self.group.elapsed <= end,
+            false => self.group.elapsed >= start,
+        }
     }
 
-    /// Animations whose order has begun, earlier orders first.
+    /// Animations that apply to their targets, in the order of playback.
     ///
-    /// VERIFIED (clean-room 132): a later order applies nothing while an earlier
-    /// one plays, and finished orders keep their final values.
+    /// VERIFIED (clean-room 132): in forward play a later order applies nothing
+    /// while an earlier one plays, and finished orders keep their final values.
+    /// VERIFIED (clean-room 136): reverse play starts at the highest order; the
+    /// higher orders apply at progress 0, and a lower order applies nothing.
     pub(super) fn started_animations(&self) -> Vec<&'a AnimState> {
         let mut started: Vec<&AnimState> = self
             .group
@@ -178,7 +181,11 @@ impl<'a> GroupTimeline<'a> {
             .iter()
             .filter(|animation| self.has_started(animation))
             .collect();
-        started.sort_by_key(|animation| animation.order);
+        // The order that plays comes last: its changes are the current ones.
+        match self.group.reverse {
+            true => started.sort_by_key(|animation| std::cmp::Reverse(animation.order)),
+            false => started.sort_by_key(|animation| animation.order),
+        }
         started
     }
 }

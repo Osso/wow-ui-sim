@@ -20,6 +20,8 @@
 use crate::c_api::c_secrets::push_stat_number;
 use crate::lua_api::globals::action_bar_api::spell_cooldown_times;
 use crate::lua_api::methods::borrow_state;
+#[cfg(not(any(feature = "retail-12-0-0", feature = "client-wrath")))]
+use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -45,11 +47,32 @@ fn push_cooldown_quad(state: &mut LuaState, start: f64, duration: f64) {
     state.push(Val::Num(1.0)); // modRate = 1x (no talent acceleration).
 }
 
-/// `GetSpellCooldown(spellID)` — retail: `(start, duration, enable, modRate)`.
-#[cfg(not(feature = "retail-12-0-0"))]
+/// The spell of `(slot, bookType)` or `(spellID)`. The spellbooks of Mists
+/// (`Mists/SpellBookFrame.lua:560`) and Era (`Classic/SpellBookFrame.lua:324`) give a book slot.
+#[cfg(not(any(feature = "retail-12-0-0", feature = "client-wrath")))]
+fn cooldown_spell_argument(state: &LuaState) -> LuaResult<Option<u32>> {
+    use super::combat_verbs::{is_spellbook_book_type, spell_id_for_spellbook_slot};
+    use super::real::pet_spell_book;
+
+    if pet_spell_book::is_pet_book(state, 2) {
+        return Ok(pet_spell_book::slot_spell(state, 1)?.map(|spell| spell.spell_id));
+    }
+    let number = stack_u32(state, 1);
+    let book = Option::<String>::from_stack(state, 2)?;
+    if book.is_some_and(|book| is_spellbook_book_type(&book)) {
+        return Ok(number.and_then(|slot| spell_id_for_spellbook_slot(state, slot)));
+    }
+    Ok(number)
+}
+
+/// `GetSpellCooldown(spellID)` or `(slot, bookType)`: `(start, duration, enable, modRate)`.
+/// Wrath has its own function (`real/wrath_globals/spellbook.rs`).
+#[cfg(not(any(feature = "retail-12-0-0", feature = "client-wrath")))]
 fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
-    let ranked = crate::lua_api::globals::combat_verbs::known_rank_argument(state, 1);
-    let spell_id = ranked.or_else(|| stack_u32(state, 1)).unwrap_or(0);
+    let spell_id = match crate::lua_api::globals::combat_verbs::known_rank_argument(state, 1) {
+        Some(id) => id,
+        None => cooldown_spell_argument(state)?.unwrap_or(0),
+    };
     let (start, duration) = {
         let sim = borrow_state(state)?;
         let now = sim.clock_elapsed().as_secs_f64();
@@ -140,7 +163,7 @@ fn get_spell_level_learned(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(feature = "retail-12-0-0"))]
+    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wrath")))]
     LuaApiMut::register_function(lua, "GetSpellCooldown", get_spell_cooldown)?;
     LuaApiMut::register_function(lua, "GetActionCooldown", get_action_cooldown)?;
     LuaApiMut::register_function(lua, "GetInventoryItemCooldown", get_inventory_item_cooldown)?;

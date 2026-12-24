@@ -20,20 +20,23 @@ The Adventure Guide Journeys tab's "Renowns" cards (`RenownCardButtonTemplate`, 
 
 When eager resolution of a `$parent`-style key fails, `SetPoint` stores the expression via `Frame::set_point_with_name` (`Anchor.relative_to = Some(expr)`, `relative_to_id = None`). Layout falls back to parent-relative until the existing finalize pass resolves the key and reindexes anchor dependents. Regression test: `test_layer_region_anchored_to_child_frame_defined_after_layers` (`src/loader/tests/runtime_template_xml.rs`), verified to fail with the fix disabled.
 
+### Since 2026-12-23
+
+Regions and child frames load in file order, and an XML anchor resolves once ([rule](../../specs/xml-load-order.md)). Lua strings also resolve once ([rule](../../specs/string-anchor-targets.md)). The stored expression and the later lookup do not exist now.
+
 ### Diagnostic shortcut
 
 When text/regions appear shifted to a parent edge instead of "behind" something, check `GetPoint()` before suspecting render order: a keyed anchor that fell back to the parent produces exactly this off-by-one-frame layout.
 
 ### Known remaining gap
 
-`relativeKey` **without** a `$parent` prefix (a self-relative key path like `relativeKey="Icon"`) is still resolved as a global name, not as a path from the region itself. No Blizzard usage has surfaced yet; fix in `resolve_anchor_relative_expr` if one does.
+`relativeKey` **without** a `$parent` prefix (a self-relative key path like `relativeKey="Icon"`) has a separate rule: [self-relative keys](../../specs/xml-self-relative-key.md).
 
 ## Sources
 
 - `~/.cache/wow-ui-sim/blizzard-ui/Blizzard_EncounterJournal/Mainline/Blizzard_Journeys.xml` — RenownCardButtonTemplate
-- `src/lua_api/frame/methods/button_anchor_hierarchy/{anchors,shared}.rs` — SetPoint pending-key path
-- `src/widget/registry/anchor.rs` — `resolve_named_anchor_targets_for_frame`
-- `src/loader/xml_frame/finalize.rs` — post-children resolution pass
+- `src/lua_api/frame/methods/button_anchor_hierarchy/{anchors,shared}.rs` — SetPoint target lookup
+- `src/loader/xml_frame/finalize.rs` — finalize pass
 
 ## See Also
 

@@ -20,6 +20,8 @@ pub(super) struct SetupFrame<'a> {
     pub(super) frame: &'a crate::xml::FrameXml,
     pub(super) inherits: &'a str,
     pub(super) parent: &'a str,
+    /// `$parent` text for the name and the anchors of the frame itself.
+    pub(super) name_parent: &'a str,
     pub(super) parent_id: u64,
     pub(super) intrinsic_base: Option<&'a str>,
 }
@@ -67,7 +69,13 @@ fn apply_xml_setup_properties(
     frame_id: u64,
 ) -> Result<(), LoadError> {
     ensure_parent_refs_registered(env, setup, frame_id)?;
-    apply_xml_properties_direct(env, frame_id, setup.frame, setup.inherits, setup.parent)?;
+    apply_xml_properties_direct(
+        env,
+        frame_id,
+        setup.frame,
+        setup.inherits,
+        setup.name_parent,
+    )?;
     crate::lua_api::globals::template::direct::apply_xml_enable_mouse_motion(
         env.state(),
         frame_id,
@@ -398,11 +406,11 @@ fn apply_xml_properties_direct(
     frame_id: u64,
     frame: &crate::xml::FrameXml,
     inherits: &str,
-    parent: &str,
+    name_parent: &str,
 ) -> Result<(), LoadError> {
     use crate::lua_api::globals::template::direct;
     let state = env.state();
-    apply_xml_geometry_and_visibility(env, frame_id, frame, inherits, parent)?;
+    apply_xml_geometry_and_visibility(env, frame_id, frame, inherits, name_parent)?;
     apply_xml_input_properties(env, frame_id, frame, inherits);
     direct::apply_xml_clips_children(state, frame_id, frame, inherits);
     direct::apply_xml_hit_rect_insets(state, frame_id, frame);
@@ -426,13 +434,13 @@ fn apply_xml_geometry_and_visibility(
     frame_id: u64,
     frame: &crate::xml::FrameXml,
     inherits: &str,
-    parent: &str,
+    name_parent: &str,
 ) -> Result<(), LoadError> {
     use crate::lua_api::globals::template::direct;
     let state = env.state();
     direct::apply_xml_size(state, frame_id, frame, inherits);
     direct::apply_xml_set_all_points(state, frame_id, frame, inherits);
-    direct::apply_xml_anchors(state, frame_id, frame, inherits, parent);
+    direct::apply_xml_anchors(state, frame_id, frame, inherits, name_parent);
     for warning in &frame.dynamic_intrinsic_warnings {
         state
             .borrow_mut()

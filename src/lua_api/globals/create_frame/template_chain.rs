@@ -20,6 +20,7 @@ use crate::lua_api::methods::{borrow_state, call_function_state, create_string, 
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -30,6 +31,8 @@ enum RuntimeTemplateOverrides<'a> {
     Frame(&'a crate::xml::FrameXml),
     Initializer(Val),
     Options(super::InitialFrameFlags),
+    /// Child frame of a template, with the `$parent` text of its name.
+    Child(&'a str),
 }
 
 // ---------------------------------------------------------------------------
@@ -88,6 +91,17 @@ pub(crate) fn apply_runtime_template_chain(
 ) -> LuaResult<()> {
     let overrides = RuntimeTemplateOverrides::None;
     apply_runtime_template_chain_impl(state, frame_id, inherits, fire_on_load, overrides)
+}
+
+/// Apply the chain of a template child. `name_parent` is the `$parent` text of its name.
+fn apply_child_template_chain(
+    state: &mut LuaState,
+    child_id: u64,
+    inherits: &str,
+    name_parent: &str,
+) -> LuaResult<()> {
+    let overrides = RuntimeTemplateOverrides::Child(name_parent);
+    apply_runtime_template_chain_impl(state, child_id, Some(inherits), false, overrides)
 }
 
 pub(crate) fn replay_runtime_template_parent_links(
@@ -157,7 +171,9 @@ fn apply_runtime_template_chain_impl(
     apply_chain_entries(state, &state_rc, frame_id, &chain)?;
     apply_runtime_template_overrides(state, frame_id, overrides)?;
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
-    apply_template_nodes(state, &state_rc, frame_id, &frame_name, &chain)?;
+    let name_parent = anchor_name_parent(state, frame_id, overrides)?;
+    let names = (&*frame_name, &*name_parent);
+    apply_template_nodes(state, &state_rc, frame_id, names, &chain)?;
     // Button textures, animations and bar textures follow all entries, and
     // the key repair needs the regions of every entry.
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
@@ -171,7 +187,7 @@ fn apply_runtime_template_overrides(
     overrides: RuntimeTemplateOverrides<'_>,
 ) -> LuaResult<()> {
     match overrides {
-        RuntimeTemplateOverrides::None => Ok(()),
+        RuntimeTemplateOverrides::None | RuntimeTemplateOverrides::Child(_) => Ok(()),
         RuntimeTemplateOverrides::Options(flags) => flags.apply_forbidden(state, frame_id),
         RuntimeTemplateOverrides::Frame(frame) => {
             crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
@@ -200,13 +216,28 @@ fn apply_options_hidden(
     }
 }
 
+/// `$parent` text for the anchors of the frame itself: the one that named it.
+fn anchor_name_parent<'a>(
+    state: &LuaState,
+    frame_id: u64,
+    overrides: RuntimeTemplateOverrides<'a>,
+) -> LuaResult<Cow<'a, str>> {
+    if let RuntimeTemplateOverrides::Child(name_parent) = overrides {
+        return Ok(Cow::Borrowed(name_parent));
+    }
+    let sim = borrow_state(state)?;
+    let parent_id = super::naming_parent(&sim, frame_id);
+    Ok(super::expand_parent_name(&sim, parent_id, "$parent"))
+}
+
 /// Apply the layout, regions and child frames of each template node before the
-/// next node, as the native client does.
+/// next node, as the native client does. `frame_name` is the `$parent` text for
+/// the content of the frame, `name_parent` the one for its own anchors.
 fn apply_template_nodes(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
-    frame_name: &str,
+    (frame_name, name_parent): (&str, &str),
     chain: &[Arc<crate::xml::TemplateEntry>],
 ) -> LuaResult<()> {
     // Only the last node with anchors positions the frame.
@@ -224,7 +255,7 @@ fn apply_template_nodes(
             state_rc,
             frame_id,
             &entry.frame,
-            frame_name,
+            name_parent,
             anchor_node == Some(index),
         )?;
         // Taken before the regions: a slot draws below the regions of its own
@@ -241,7 +272,13 @@ fn apply_template_nodes(
                 &entry.frame,
                 layer_source,
             )?;
-            runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame, slot_order)
+            runtime::ensure_runtime_button_texture_slots(
+                state,
+                frame_id,
+                frame_name,
+                &entry.frame,
+                slot_order,
+            )
         })?;
         if text_entry == Some(index) {
             runtime::create_chain_button_text(state, frame_id, frame_name, chain)?;
@@ -280,7 +317,7 @@ fn fire_deferred_child_on_loads(state: &mut LuaState, child_ids: &[u64]) -> LuaR
     for child_id in child_ids {
         runtime::fire_frame_on_load(state, *child_id)?;
         runtime::fire_frame_on_show(state, *child_id)?;
-        resolve_runtime_template_named_anchors(state, *child_id)?;
+        reindex_runtime_template_anchors(state, *child_id)?;
     }
     Ok(())
 }
@@ -424,7 +461,7 @@ fn finalize_template_frame(
         flags.apply_forbidden(state, frame_id)?;
     }
     repair_template_frame_aliases(state, frame_id)?;
-    resolve_runtime_template_named_anchors(state, frame_id)?;
+    reindex_runtime_template_anchors(state, frame_id)?;
     if fire_on_load {
         runtime::fire_frame_on_load_reporting_errors(state, frame_id)?;
         if !dispatches_initial_show_separately(overrides) {
@@ -432,10 +469,8 @@ fn finalize_template_frame(
         }
     }
 
-    // `OnLoad` handlers can re-anchor using named keys (for example after
-    // reading runtime state). Re-resolve one more time after hooks run so late
-    // named-key anchors are still fixed against freshly created sibling layers.
-    resolve_runtime_template_named_anchors(state, frame_id)?;
+    // `OnLoad` handlers can change anchors.
+    reindex_runtime_template_anchors(state, frame_id)?;
     Ok(())
 }
 
@@ -452,14 +487,9 @@ fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -
         || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
 }
 
-/// Re-resolve `$parent.X` style anchors for a runtime template frame subtree
-/// once both child frames and layer regions exist.
-///
-/// `set_single_anchor` records the unresolved relative-key string when a sibling
-/// hasn't been created yet (template child frames are created before layer
-/// fontstrings/textures). Without this pass the anchors stay unresolved and
-/// children fall back to anchoring against their parent.
-pub(crate) fn resolve_runtime_template_named_anchors(
+/// Index the anchor dependents of a runtime template subtree and mark its
+/// rectangles dirty. Each anchor has its final target already.
+pub(crate) fn reindex_runtime_template_anchors(
     state: &mut LuaState,
     frame_id: u64,
 ) -> LuaResult<()> {
@@ -471,8 +501,7 @@ pub(crate) fn resolve_runtime_template_named_anchors(
         if !seen.insert(current_id) {
             continue;
         }
-        sim.widgets
-            .resolve_named_anchor_targets_for_frame(current_id);
+        sim.widgets.reindex_anchor_dependents_for_frame(current_id);
         sim.widgets.mark_rect_dirty(current_id);
         let child_ids = sim
             .widgets
@@ -683,12 +712,10 @@ pub(crate) fn scripts_support_fast_install(scripts: &crate::xml::ScriptsXml) -> 
 }
 
 pub(crate) fn first_fast_install_miss(scripts: &crate::xml::ScriptsXml) -> Option<String> {
-    first_fast_handler_miss_in_group(base_method_only_handlers(scripts))
-        .or_else(|| first_fast_handler_miss_in_group(pointer_method_only_handlers(scripts)))
-        .or_else(|| first_fast_handler_miss_in_group(text_method_only_handlers(scripts)))
-        .or_else(|| first_fast_handler_miss_in_group(state_method_only_handlers(scripts)))
-        .or_else(|| first_fast_handler_miss_in_group(actor_method_only_handlers(scripts)))
-        .or_else(|| first_fast_handler_miss_in_group(tooltip_method_only_handlers(scripts)))
+    crate::loader::helpers::installed_scripts(scripts)
+        .into_iter()
+        .find(|&(name, script)| fast_script_install(name, script, false).is_none())
+        .map(|(name, script)| describe_fast_script_miss(name, script))
 }
 
 fn apply_fast_scripts(
@@ -705,19 +732,13 @@ fn apply_fast_scripts(
     }
 
     for (handler_name, install) in installs {
-        builders::install_fast_handler(state, frame_id, handler_name, install)?;
+        use crate::lua_api::frame::methods::text_attribute_event::accept_xml_script;
+        if accept_xml_script(state, frame_id, handler_name) {
+            builders::install_fast_handler(state, frame_id, handler_name, install)?;
+        }
     }
 
     Ok(true)
-}
-
-macro_rules! collect_script_groups {
-    ($handlers:expr, $scripts:expr, $intrinsic:expr;
-     $($group:ident),+ $(,)?) => {
-        $(
-            collect_fast_handler_group($handlers, $group($scripts), $intrinsic)?;
-        )+
-    };
 }
 
 fn collect_fast_handlers(
@@ -727,51 +748,13 @@ fn collect_fast_handlers(
     if !scripts.precompile.is_empty() {
         return None;
     }
-    let mut handlers = Vec::new();
-    collect_script_groups!(
-        &mut handlers,
-        scripts,
-        intrinsic_default_scripts;
-        base_method_only_handlers,
-        pointer_method_only_handlers,
-        text_method_only_handlers,
-        state_method_only_handlers,
-        actor_method_only_handlers,
-        tooltip_method_only_handlers,
-    );
-    Some(handlers)
-}
-
-type MethodOnlyScript<'a> = (&'static str, Option<&'a crate::xml::ScriptBodyXml>);
-type FastHandler<'a> = (&'static str, Option<&'a crate::xml::ScriptBodyXml>);
-
-fn collect_fast_handler_group<'a>(
-    handlers: &mut Vec<(&'static str, FastScriptInstall<'a>)>,
-    group: impl IntoIterator<Item = FastHandler<'a>>,
-    intrinsic_default_scripts: bool,
-) -> Option<()> {
-    for (handler_name, script) in group {
-        let Some(script) = script else {
-            continue;
-        };
-        let install = fast_script_install(handler_name, script, intrinsic_default_scripts)?;
-        handlers.push((handler_name, install));
-    }
-    Some(())
-}
-
-fn first_fast_handler_miss_in_group<'a>(
-    group: impl IntoIterator<Item = FastHandler<'a>>,
-) -> Option<String> {
-    for (handler_name, script) in group {
-        let Some(script) = script else {
-            continue;
-        };
-        if fast_script_install(handler_name, script, false).is_none() {
-            return Some(describe_fast_script_miss(handler_name, script));
-        }
-    }
-    None
+    crate::loader::helpers::installed_scripts(scripts)
+        .into_iter()
+        .map(|(name, script)| {
+            let install = fast_script_install(name, script, intrinsic_default_scripts)?;
+            Some((name, install))
+        })
+        .collect()
 }
 
 fn fast_script_install<'a>(
@@ -856,125 +839,16 @@ fn describe_fast_script_miss(handler_name: &str, script: &crate::xml::ScriptBody
     }
 }
 
-macro_rules! actor_script_fields {
-    ($count:expr; $(($name:literal, $field:ident)),+ $(,)?) => {
-        pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
-            matches!(handler, "OnLoad" | "OnUpdate" | $($name)|+)
-        }
-
-        fn actor_method_only_handlers(
-            scripts: &crate::xml::ScriptsXml,
-        ) -> [MethodOnlyScript<'_>; $count] {
-            [$(($name, scripts.$field.last()),)+]
-        }
-    };
-}
-
-actor_script_fields! {
-    4;
-    ("OnAnimFinished", on_anim_finished),
-    ("OnModelCleared", on_model_cleared),
-    ("OnModelLoaded", on_model_loaded),
-    ("OnModelLoading", on_model_loading),
-}
-
-fn base_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 10] {
-    [
-        ("OnLoad", scripts.on_load.last()),
-        ("OnEvent", scripts.on_event.last()),
-        ("OnUpdate", scripts.on_update.last()),
-        ("OnClick", scripts.on_click.last()),
-        ("OnDoubleClick", scripts.on_double_click.last()),
-        ("PreClick", scripts.pre_click.last()),
-        ("PostClick", scripts.post_click.last()),
-        ("OnShow", scripts.on_show.last()),
-        ("OnHide", scripts.on_hide.last()),
-        (
-            "OnUiMapChanged",
-            if crate::client_profile::ACTIVE.uses_native_map_canvas_pin_refresh() {
-                scripts.on_ui_map_changed.last()
-            } else {
-                None
-            },
-        ),
-    ]
-}
-
-fn pointer_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 8] {
-    [
-        ("OnEnter", scripts.on_enter.last()),
-        ("OnLeave", scripts.on_leave.last()),
-        ("OnMouseDown", scripts.on_mouse_down.last()),
-        ("OnMouseUp", scripts.on_mouse_up.last()),
-        ("OnMouseWheel", scripts.on_mouse_wheel.last()),
-        ("OnDragStart", scripts.on_drag_start.last()),
-        ("OnDragStop", scripts.on_drag_stop.last()),
-        ("OnReceiveDrag", scripts.on_receive_drag.last()),
-    ]
-}
-
-fn text_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 12] {
-    [
-        ("OnEnterPressed", scripts.on_enter_pressed.last()),
-        ("OnEscapePressed", scripts.on_escape_pressed.last()),
-        ("OnTabPressed", scripts.on_tab_pressed.last()),
-        ("OnSpacePressed", scripts.on_space_pressed.last()),
-        ("OnArrowPressed", scripts.on_arrow_pressed.last()),
-        ("OnCursorChanged", scripts.on_cursor_changed.last()),
-        ("OnTextChanged", scripts.on_text_changed.last()),
-        ("OnTextSet", scripts.on_text_set.last()),
-        ("OnChar", scripts.on_char.last()),
-        ("OnEditFocusGained", scripts.on_edit_focus_gained.last()),
-        ("OnEditFocusLost", scripts.on_edit_focus_lost.last()),
-        (
-            "OnInputLanguageChanged",
-            scripts.on_input_language_changed.last(),
-        ),
-    ]
-}
-
-fn state_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 14] {
-    [
-        ("OnKeyDown", scripts.on_key_down.last()),
-        ("OnGamePadStick", scripts.on_game_pad_stick.last()),
-        ("OnKeyUp", scripts.on_key_up.last()),
-        ("OnValueChanged", scripts.on_value_changed.last()),
-        ("OnHorizontalScroll", scripts.on_horizontal_scroll.last()),
-        ("OnVerticalScroll", scripts.on_vertical_scroll.last()),
-        (
-            "OnScrollRangeChanged",
-            scripts.on_scroll_range_changed.last(),
-        ),
-        ("OnEnable", scripts.on_enable.last()),
-        ("OnDisable", scripts.on_disable.last()),
-        ("OnSizeChanged", scripts.on_size_changed.last()),
-        ("OnAttributeChanged", scripts.on_attribute_changed.last()),
-        ("OnHyperlinkClick", scripts.on_hyperlink_click.last()),
-        ("OnHyperlinkEnter", scripts.on_hyperlink_enter.last()),
-        ("OnHyperlinkLeave", scripts.on_hyperlink_leave.last()),
-    ]
-}
-
-/// WM63 O17 §7: the tooltip script elements that `SetScript` accepts for a
-/// GameTooltip are also declared by `GameTooltipTemplate` and by the tooltip
-/// templates that share its scripts, so XML must bind them too.
-fn tooltip_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 8] {
-    [
-        ("OnTooltipCleared", scripts.on_tooltip_cleared.last()),
-        ("OnTooltipAddMoney", scripts.on_tooltip_add_money.last()),
-        (
-            "OnTooltipSetDefaultAnchor",
-            scripts.on_tooltip_set_default_anchor.last(),
-        ),
-        (
-            "OnTooltipSetFramestack",
-            scripts.on_tooltip_set_framestack.last(),
-        ),
-        ("OnTooltipSetQuest", scripts.on_tooltip_set_quest.last()),
-        ("OnTooltipSetSpell", scripts.on_tooltip_set_spell.last()),
-        ("OnTooltipSetItem", scripts.on_tooltip_set_item.last()),
-        ("OnTooltipSetUnit", scripts.on_tooltip_set_unit.last()),
-    ]
+pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
+    matches!(
+        handler,
+        "OnLoad"
+            | "OnUpdate"
+            | "OnAnimFinished"
+            | "OnModelCleared"
+            | "OnModelLoaded"
+            | "OnModelLoading"
+    )
 }
 
 fn template_key_value(
@@ -1062,7 +936,7 @@ mod tests {
 // ---------------------------------------------------------------------------
 
 pub(super) fn template_child_name(name: Option<&str>, subst_parent: &str) -> String {
-    name.map(|name| name.replace("$parent", subst_parent))
+    name.map(|name| super::replace_parent_prefix(name, subst_parent).into_owned())
         .unwrap_or_else(|| format!("__tpl_{}", crate::loader::helpers::rand_id()))
 }
 
@@ -1083,7 +957,7 @@ fn template_substitution_name(state: &LuaState, id: u64) -> LuaResult<String> {
         return Ok(frame_lookup_name(state, id));
     }
     let sim = borrow_state(state)?;
-    Ok(super::apply_parent_sub("$parent", Some(id), &sim))
+    Ok(super::expand_parent_name(&sim, Some(id), "$parent").into_owned())
 }
 
 pub(super) fn frame_lookup_name(state: &LuaState, frame_id: u64) -> String {

@@ -88,3 +88,30 @@ fn mists_inspect_pvp_tab_shows_the_supplied_ratings() {
         "#,
     );
 }
+
+/// `Classic/UnitPowerBarAlt.xml:98-132`: each counter digit anchors to the
+/// digit before it, also below the unnamed `PowerBarAlt` of
+/// `Classic/PartyFrameTemplates.xml:97`.
+#[test]
+fn mists_power_bar_digits_anchor_to_their_own_siblings() {
+    assert_flow_has_no_lua_errors(
+        "power bar digits",
+        r#"
+        local function check(label, bar)
+            for i = 2, 7 do
+                local digit = bar.counterBar["digit" .. i]
+                assert(digit:GetNumPoints() == 1, label .. " digit " .. i .. " has no anchor")
+                local _, relativeTo = digit:GetPoint(1)
+                assert(relativeTo == bar.counterBar["digit" .. (i - 1)], label .. " digit " .. i)
+            end
+        end
+        for i = 1, 4 do
+            check("party " .. i, PartyFrame["MemberFrame" .. i].PowerBarAlt)
+        end
+        check("boss", Boss1TargetFramePowerBarAlt)
+        local template = "UnitPowerBarAltTemplate"
+        check("named", CreateFrame("Frame", "DigitTestBar", UIParent, template))
+        check("unnamed", CreateFrame("Frame", nil, UIParent, template))
+        "#,
+    );
+}

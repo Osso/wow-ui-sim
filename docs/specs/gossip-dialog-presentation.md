@@ -12,4 +12,5 @@ use the two descriptions for the current and completed option text.
 - Force-gossip and optional custom and completed descriptions come from the
   current NPC dialog. `A_Admin.SetGossipDialogPresentation(force, custom, completed)`
   supplies them for a scenario. Starting or closing a dialog clears presentation.
-- The contract applies to Retail, PTR and Forever.
+- The contract applies to Retail, PTR, Forever, Mists, Era and Anniversary (`GossipInfoDocumentation.lua:15,42,51,89,98`
+  on the three Classic clients). Wrath uses [its own globals](wrath-gossip-options.md).

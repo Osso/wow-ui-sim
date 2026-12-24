@@ -321,12 +321,14 @@ fn has_pet_ui_reports_true_when_any_slot_bound() {
 }
 
 #[test]
-fn has_pet_ui_reports_xp_capable_when_pet_xp_is_seeded() {
+fn has_pet_ui_reports_a_hunter_pet_by_the_class_of_the_owner() {
     let env = env_with_pet_slots();
     env.state().borrow_mut().pet.xp_max = 10_000;
-    let (has_pet_ui, can_gain_xp): (bool, bool) = env.eval("return HasPetUI()").unwrap();
-    assert!(has_pet_ui);
-    assert!(can_gain_xp);
+    for (class, is_hunter_pet) in [(3, true), (9, false)] {
+        env.state().borrow_mut().player.class_index = class;
+        let result: (bool, bool) = env.eval("return HasPetUI()").unwrap();
+        assert_eq!(result, (true, is_hunter_pet), "class {class}");
+    }
 }
 
 #[test]

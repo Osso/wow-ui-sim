@@ -274,34 +274,25 @@ fn who_row_by_index(state: &LuaState, index: i32) -> LuaResult<Option<&'static F
 }
 
 fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static FriendListRow> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    let query = matches!(
-        ACTIVE,
-        ClientProfile::Retail
-            | ClientProfile::Ptr
-            | ClientProfile::WowForever
-            | ClientProfile::Wrath
-    )
-    .then(|| {
-        sim.who_routing
-            .ui_query
-            .as_deref()
-            .unwrap_or("")
-            .trim()
-            .to_lowercase()
-    });
+    let query = sim.who_routing.ui_query.as_deref().unwrap_or("");
+    let query = query.trim().to_lowercase();
     FRIEND_LIST_ROWS.iter().filter(move |row| {
         !sim.who_routing.excluded_classes.contains(&row.class_id)
             && !sim.who_routing.excluded_races.contains(&row.race_id)
-            && query
-                .as_deref()
-                .is_none_or(|query| matches_who_query(row, query))
+            && matches_who_query(row, &query)
     })
+}
+
+/// Forever selects classes and races with structured exclusions, and Wrath keeps
+/// name and zone matching.
+fn types_who_filters() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    ACTIVE.ships_api_documentation() && ACTIVE != ClientProfile::WowForever
 }
 
 fn matches_who_query(row: &FriendListRow, query: &str) -> bool {
     use crate::c_api::who_routing::{matches_local_row, matches_retail_typed_filter};
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    if types_who_filters() {
         if let Some(matched) =
             matches_retail_typed_filter(row.class_name, row.race_str, row.level, query)
         {

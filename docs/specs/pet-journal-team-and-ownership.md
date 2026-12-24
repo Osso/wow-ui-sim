@@ -16,6 +16,7 @@
 ## Owned pet chat link
 
 - [ ] **VERIFIED (R88h210, Retail):** A link wraps the localized creature name (not the custom name) in a quality color and reset. Its payload is species, level, raw quality, max health, power, speed, formatted pet GUID and the pet-info display ID. No owned match returns zero values; an owned match without the source data returns an empty string.
+- [ ] VERIFIED (clean-room answer 177, Retail 70688): the color is the named quality token `|cnIQ<quality>:`, not a hex color. INFERRED for PTR.
 - [ ] **INFERRED:** The simulator reads its current catalog name, stats, and journal display ID projection. The projected display ID is not a claim about the live creature display dataset.
 
 **VERIFIED:** The selected row calls the getter at `Shared/Blizzard_PetCollection.lua:968–987`. It is not declared in the selected generated documentation. `Blizzard_FrameXML.toc:124` selects `BattlePetTooltip.lua:3–10`, which reads the six numeric fields and a display name.

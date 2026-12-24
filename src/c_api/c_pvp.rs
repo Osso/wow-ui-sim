@@ -9,6 +9,7 @@ pub mod battlefield_vehicles;
 mod battleground_enlistment;
 pub mod match_observations;
 mod outdoor_wait_state;
+pub(crate) mod pvp_flag;
 mod rated_rewards;
 mod rated_season;
 #[cfg(any(
@@ -23,10 +24,6 @@ pub mod war_mode;
 pub use outdoor_wait_state::OutdoorPvpWorldState;
 
 pub use crate::lua_api::state_types::data::pvp_fields::ArenaOpponent;
-
-pub use crate::lua_api::state_types::data::pvp_fields::PvpRequest;
-
-pub use crate::lua_api::state_types::data::pvp_fields::PvpRequestTransport;
 
 pub use crate::lua_api::state_types::data::pvp_fields::BattlegroundEnlistmentInputs;
 
@@ -112,17 +109,19 @@ fn register_match_status(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()
     Ok(())
 }
 
-/// Retail PvpInfoDocumentation.lua:1205-1214,1260-1264 and the enlistment and
-/// reward-cache blocks; Forever declares byte-identical blocks. Every query
+/// Retail PvpInfoDocumentation.lua enlistment and reward-cache blocks; Forever declares byte-identical blocks. Every query
 /// reads supplied SimState inputs, so both profiles share the model.
 fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
+    if ACTIVE.ships_api_documentation() {
+        rated_rewards::register_rated_queues(state, ns)?;
+    }
     register_match_observations(state, ns)?;
+    #[cfg(not(feature = "client-wrath"))]
+    pvp_flag::register(state, ns)?;
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    crate::lua_bridge::table_set_rust_fn_static(state, ns, "SetPVP", set_pvp)?;
-    crate::lua_bridge::table_set_rust_fn_static(state, ns, "TogglePVP", toggle_pvp)?;
     let poi = area_poi::is_subzone_pvp_poi;
     crate::lua_bridge::table_set_rust_fn_static(state, ns, "IsSubZonePVPPOI", poi)?;
     battleground_enlistment::register(state, ns)?;
@@ -144,32 +143,6 @@ fn register_match_observations(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     battlefield_vehicles::register(state, ns)?;
     match_observations::register(state, ns)?;
     rated_rewards::register_additional(state, ns)
-}
-
-fn set_pvp(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)? {
-        return Ok(0);
-    }
-    let enabled = !matches!(
-        crate::lua_bridge::stack_val(state, 1),
-        rilua::Val::Nil | rilua::Val::Bool(false)
-    );
-    submit_pvp_request(state, PvpRequest::Set(enabled))
-}
-
-fn toggle_pvp(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)? {
-        return Ok(0);
-    }
-    submit_pvp_request(state, PvpRequest::Toggle)
-}
-
-fn submit_pvp_request(state: &mut LuaState, request: PvpRequest) -> LuaResult<u32> {
-    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    if sim.pvp_request_transport.state == Some(5) {
-        sim.pvp_request_transport.submitted.push(request);
-    }
-    Ok(0)
 }
 
 fn is_match_active(state: &mut LuaState) -> LuaResult<u32> {
@@ -244,8 +217,8 @@ fn register_patch_12_1_c_pvp_surface(state: &mut LuaState, ns: GcRef<Table>) -> 
     table_set_rust_fn_static(
         state,
         ns,
-        "JoinRandomTrainingGroundBattleground",
-        join_random_training_ground_battleground,
+        "JoinRandomTrainingGroundBG",
+        join_random_training_ground_bg,
     )?;
     table_set_rust_fn_static(state, ns, "CanSurrenderArena", can_surrender_arena)
 }
@@ -258,7 +231,7 @@ fn join_random_training_ground_arena(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn join_random_training_ground_battleground(state: &mut LuaState) -> LuaResult<u32> {
+fn join_random_training_ground_bg(state: &mut LuaState) -> LuaResult<u32> {
     let name = "Random Training Ground".to_string();
     crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, 1, name)?;
     Ok(0)

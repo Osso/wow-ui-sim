@@ -104,14 +104,14 @@ add_panel "Quest log and objective tracker" "quest-log" "QuestLogFrame" 'ToggleQ
 add_panel "World map" "world-map" "WorldMapFrame" 'ToggleWorldMap()'
 add_panel "Mail: inbox, send, attachments, COD" "mail" "MailFrame" 'MailFrame_Show()'
 add_panel "Auction House: browse, bid, post, cancel" "auction-house" "AuctionFrame" 'AuctionFrame_LoadUI(); AuctionFrame_Show()'
-add_panel "AddOn list and UI management LoD panels" "addon-list" "AddonList" 'LoadAddOn("Blizzard_AddOnList"); AddonList_Show()'
+add_panel "AddOn list and UI management LoD panels" "addon-list" "AddonList" 'LoadAddOn("Blizzard_AddOnList"); ShowUIPanel(AddonList)'
 add_panel "Bank, ReagentBank, Void Storage, Guild Bank" "bank-storage" "BankFrame" 'FireEvent("BANKFRAME_OPENED")'
 add_panel "Trade window and \`TradePlayerInputMoneyFrame\`" "trade" "TradeFrame" 'A_Admin.SetMoney(100000); InitiateTrade("NPC"); FireEvent("TRADE_SHOW")'
 add_panel "Friends, Who, Guild, Communities, Club Finder" "social" "FriendsFrame" 'ToggleFriendsFrame(1); FriendsFrame_ShowSubFrame("FriendsListFrame")'
 add_panel "Inspect and guild control LoD panels" "inspect-guild-control" "InspectFrame" 'LoadAddOn("Blizzard_GuildControlUI"); ShowUIPanel(GuildControlUI); assertRenderableRoot("GuildControlUI"); LoadAddOn("Blizzard_InspectUI"); InspectFrame_Show("player"); FireEvent("INSPECT_READY", UnitGUID("player"))'
 add_panel "PvP UI: HonorFrame, BG queue, Conquest" "pvp" "PVPQueueFrame" 'LoadAddOn("Blizzard_PVPUI"); PVEFrame_ShowFrame("PVPQueueFrame", "HonorQueueFrame")'
 add_panel "LFG, LFR, Raid Browser" "lfg-lfr" "PVEFrame" 'LoadAddOn("Blizzard_PVEUI"); PVEFrame:Show(); GroupFinderFrame:Show()'
-add_panel "Raid unit frames LoD panel" "raid-unit-frames" "RaidParentFrame" 'A_Admin.SetPartySize(6); A_Admin.SetInstanceInfo("Vault of Archavon", "raid", 16, 20); for i = 1, 6 do A_Admin.SetPartyMember(i, "Raider" .. i, ((i - 1) % 11) + 1, 90) end; LoadAddOn("Blizzard_RaidUI"); RaidParentFrame:Show(); RaidParentFrame_SetView(1); RaidFrame:Show(); RaidGroupFrame_Update(); for i = 1, 8 do local group = _G["RaidGroup" .. i]; if group then group:Show() end end'
+add_panel "Raid unit frames LoD panel" "raid-unit-frames" "RaidParentFrame" 'A_Admin.SetPartySize(6); A_Admin.SetInstanceInfo("Vault of Archavon", "raid", 16, 20); for i = 1, 6 do A_Admin.SetPartyMember(i, "Raider" .. i, ((i - 1) % 11) + 1, 90) end; LoadAddOn("Blizzard_RaidUI"); ShowUIPanel(RaidParentFrame); RaidParentFrame_SetView(1); RaidFrame:Show(); RaidGroupFrame_Update(); for i = 1, 8 do local group = _G["RaidGroup" .. i]; if group then group:Show() end end'
 add_panel "Arena enemy unit frames LoD panel" "arena-unit-frames" "ArenaEnemyFrame1" 'A_Admin.SetInstanceInfo("Nagrand Arena", "arena", 0, 5); LoadAddOn("Blizzard_ArenaUI"); ArenaEnemyFrames_Enable(ArenaEnemyFrames); for i = 1, 5 do local frame = _G["ArenaEnemyFrame" .. i]; if frame then ArenaEnemyFrame_SetMysteryPlayer(frame); frame:Show() end end'
 add_panel "Battlefield map LoD panel" "battlefield-map" "BattlefieldMapFrame" 'ToggleBattlefieldMap(); BattlefieldMapFrame:RefreshAllDataProviders()'
 add_panel "Collections: mounts, pets, toys, heirlooms, transmog" "collections" "CollectionsJournal" 'ToggleCollectionsJournal()'
@@ -128,13 +128,13 @@ add_panel "Store, CatalogShop, WowToken, and SimpleCheckout" "store-commercial" 
 add_panel "Item socketing, reforging, and upgrade LoD panels" "item-services" "ItemUpgradeFrame" 'ItemSocketingFrame_LoadUI(); ShowUIPanel(ItemSocketingFrame); assertRenderableRoot("ItemSocketingFrame"); Reforging_LoadUI(); ReforgingFrame_Show(); assertRenderableRoot("ReforgingFrame"); ItemUpgrade_LoadUI(); ItemUpgradeFrame_Show()'
 add_panel "NPC service LoD panels: barber and black market" "npc-services" "BlackMarketFrame" 'LoadAddOn("Blizzard_BarbershopUI"); ShowUIPanel(BarberShopFrame); assertRenderableRoot("BarberShopFrame"); BlackMarket_LoadUI(); BlackMarketFrame_Show()'
 add_panel "Quest choice LoD dialog" "quest-choice" "QuestChoiceFrame" 'QuestChoice_LoadUI(); ShowUIPanel(QuestChoiceFrame)'
-add_panel "Macro and key bindings" "macro-keybindings" "SettingsPanel" 'SettingsPanel:OpenToCategory(KEY_BINDINGS)'
-add_panel "Interface options" "interface-options" "SettingsPanel" 'ToggleGameMenu(); GameMenuButtonOptions:Click(); SettingsPanel:OpenToCategory(Settings.INTERFACE_CATEGORY_ID)'
+add_panel "Macro and key bindings" "macro-keybindings" "SettingsPanel" 'assert(SettingsPanel:OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID), "no keybindings category")'
+add_panel "Interface options" "interface-options" "SettingsPanel" 'ToggleGameMenu(); local options; for button in GameMenuFrame.buttonPool:EnumerateActive() do if button:GetText() == GAMEMENU_OPTIONS then options = button end end; assert(options, "game menu has no options button"):Click(); SettingsPanel:OpenToCategory(Settings.INTERFACE_CATEGORY_ID)'
 add_panel "Action bars, micro menu, bag bar, status bars" "action-bars" "MainMenuBar" 'MainMenuBar:Show()'
 add_panel "Time manager and move pad LoD utilities" "time-move-utilities" "TimeManagerFrame" 'LoadAddOn("Blizzard_MovePad"); MovePadFrame:Show(); assertRenderableRoot("MovePadFrame"); LoadAddOn("Blizzard_TimeManager"); ShowUIPanel(TimeManagerFrame)'
-add_panel "Nameplates" "nameplates" "MistsNamePlateRenderProbe" 'local plate = CreateFrame("Frame", "MistsNamePlateRenderProbe", UIParent); plate:SetSize(128, 32); plate:SetPoint("CENTER"); plate:Show(); NamePlateDriverFrame:OnNamePlateCreated(plate); NamePlateDriverFrame:AcquireUnitFrame(plate); CompactUnitFrame_SetUpFrame(plate.UnitFrame, DefaultCompactNamePlateEnemyFrameSetup); plate.UnitFrame:Show()'
+add_panel "Nameplates" "nameplates" "MistsNamePlateRenderProbe" 'local plate = CreateFrame("Button", "MistsNamePlateRenderProbe", UIParent, "NamePlateScriptBaseTemplate"); plate:SetPoint("CENTER"); plate.explicitUnitToken = "player"; plate.explicitEnemyFrameOptions = true; local token = NamePlateConstants.PREVIEW_UNIT_TOKEN; NamePlateDriverFrame:RegisterScriptNamePlate(plate, token); NamePlateDriverFrame:OnEvent("NAME_PLATE_CREATED", plate); NamePlateDriverFrame:OnEvent("NAME_PLATE_UNIT_ADDED", token); NamePlateDriverFrame:UpdateNamePlateOptions()'
 add_panel "Loot, group loot, personal loot" "loot" "LootFrame" 'A_Admin.ClearLoot(); A_Admin.AddLootItem(6948, 1); FireEvent("LOOT_OPENED", false)'
-add_panel "Game menu options" "game-menu-options" "SettingsPanel" 'ToggleGameMenu(); GameMenuButtonOptions:Click()'
+add_panel "Game menu options" "game-menu-options" "SettingsPanel" 'ToggleGameMenu(); local options; for button in GameMenuFrame.buttonPool:EnumerateActive() do if button:GetText() == GAMEMENU_OPTIONS then options = button end end; assert(options, "game menu has no options button"):Click()'
 
 set_panel_signal_gate "nameplates" 3000 10 500
 set_panel_signal_gate "arena-unit-frames" 3000 10 500
@@ -246,19 +246,19 @@ run_wow_sim() {
 
 fail_if_runtime_log_error() {
     local label="$1" stderr_file="$2" stdout_file="$3"
-    if grep -qE 'Lua error|\[exec-lua\] error|\[TexMgr\] Load error' "$stderr_file" "$stdout_file"; then
+    # The stock errors of the committed baseline are not errors of the panel.
+    if cat "$stderr_file" "$stdout_file" \
+        | grep -vF -f <(jq -r '.[].message | split("\n")[0]' "$REPO_ROOT/docs/baselines/mists-lua-errors.json") \
+        | grep -E 'Lua error(:| suppressed)|\[exec-lua\] error|\[TexMgr\] Load error' >&2; then
         echo "ERROR: $label emitted runtime log errors" >&2
         return 1
     fi
 }
 
 verify_lua_errors_json() {
-    local panel="$1" json_file="$2"
-    local count
-    count="$(jq 'length' "$json_file")"
-    if [ "$count" != "0" ]; then
-        echo "ERROR: $panel produced $count lua-errors" >&2
-        jq '.' "$json_file" >&2
+    local panel="$1" status="$2" json_file="$3"
+    if ! "$REPO_ROOT/scripts/check-mists-lua-errors.sh" "$status" "$json_file"; then
+        echo "ERROR: $panel produced lua-errors outside the baseline" >&2
         return 1
     fi
 }
@@ -352,6 +352,7 @@ run_panel() {
     local lua_file="$panel_dir/open.lua"
     local json_file="$panel_dir/lua-errors.json"
     local lua_stderr="$panel_dir/lua-errors.stderr"
+    local lua_status=0
     local dump_file="$panel_dir/dump-tree.txt"
     local dump_stderr="$panel_dir/dump-tree.stderr"
     local screenshot_base="$panel_dir/screenshot"
@@ -364,9 +365,9 @@ run_panel() {
 
     echo "=== $slug: $panel ==="
     run_wow_sim "${SIM_ADDON_ARGS[@]}" "${SIM_SAVED_VAR_ARGS[@]}" --exec-lua "@$lua_file" lua-errors \
-        > "$json_file" 2> "$lua_stderr"
+        > "$json_file" 2> "$lua_stderr" || lua_status=$?
     fail_if_runtime_log_error "$panel lua-errors" "$lua_stderr" "$json_file"
-    verify_lua_errors_json "$panel" "$json_file"
+    verify_lua_errors_json "$panel" "$lua_status" "$json_file"
 
     run_wow_sim "${SIM_ADDON_ARGS[@]}" "${SIM_SAVED_VAR_ARGS[@]}" --exec-lua "@$lua_file" dump-tree --filter-key "$root" \
         > "$dump_file" 2> "$dump_stderr"

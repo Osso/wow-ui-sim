@@ -24,8 +24,9 @@
 use rilua::{LuaApiMut, LuaResult, Val};
 
 mod cmd_option;
+pub(crate) use cmd_option::resolve_cmd_option;
 #[cfg(feature = "retail-12-0-5")]
-pub(crate) use cmd_option::{resolve_cmd_option, resolve_cmd_option_with_unit};
+pub(crate) use cmd_option::resolve_cmd_option_with_unit;
 mod environment;
 mod loader_env;
 mod retail_secret_helpers;

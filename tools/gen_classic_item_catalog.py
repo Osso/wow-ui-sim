@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BUILDS = {"era": "era-1.15.9.70576", "mists": "mists-5.5.4.71089"}
+BUILDS = {"era": "era-1.15.9.70003", "mists": "mists-5.5.4.70268"}
 BATTLE_PET_CLASS = 17
 BATTLE_PET_STRINGS = ROOT / "data/db2/mists-5.5.4.70268/GlobalStrings.csv"
 BATTLE_PET_FAMILIES = 10

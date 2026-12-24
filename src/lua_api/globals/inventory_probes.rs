@@ -3,7 +3,7 @@
 //! Migrates 6 entries off `GLOBAL_FALSE_STUBS` onto real Rust impls:
 //!
 //! - `IsInventoryItemLocked(slot)` — cursor is carrying that equipped slot.
-//! - `IsEquippableItem(itemId)`    — `equippable_items.contains(id)`.
+//! - `IsEquippableItem(itemId)`    — the item table gives an inventory type.
 //! - `IsConsumableItem(itemId)`    — `consumable_items.contains(id)`.
 //! - `CanLootUnit(unit)`           — `unit is dead AND is_enemy`.
 //! - `CanMerchant()`               — `SimState.merchant_frame_open`.
@@ -414,6 +414,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
         LuaApiMut::register_function(lua, "IsEquippableItem", c_item_is_equippable_item)?;
         LuaApiMut::register_function(lua, "IsConsumableItem", c_item_is_consumable_item)?;
+    }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        let dressable = crate::c_api::item_spell::dressable_item::is_dressable_item;
+        LuaApiMut::register_function(lua, "IsDressableItem", dressable)?;
     }
     LuaApiMut::register_function(lua, "CanLootUnit", can_loot_unit)?;
     LuaApiMut::register_function(lua, "CanMerchant", can_merchant)?;

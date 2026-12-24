@@ -19,6 +19,10 @@ VERIFIED: the pinned Retail and Forever `Blizzard_APIDocumentationGenerated/PvpI
 
 VERIFIED: the Mainline PvP UI and queue TOCs select the listed scripts. The Standard PvP Match TOC selects the results XML, which loads its script. The Mainline WorldMap requires the shared providers, whose XML files select the flag and vehicle scripts. The game-dialog TOC selects the Mainline family file.
 
+VERIFIED: Mists (52, 214) and Era/Anniversary (61, 223) declare `GetArenaRewards` and `GetRatedBGRewards` with the same results. The Mists consumer is `Blizzard_UIPanels_Game/Cata/PVPFrame.lua:778,801`; only the battlemaster event `BATTLEFIELDS_SHOW` opens that window, because the Mists `TogglePVPFrame` opens the queue window. Test: `tests/classic_chat_mail_pvp.rs`.
+
+Gap: the Rated Battleground page of that window then calls the undocumented global `GetRatedBattleGroundInfo` (`PVPFrame.lua:806`), which the simulator does not have.
+
 ## Contract
 
 INFERRED: rated arena offers are indexed by team size; an absent offer produces no results. The two random Training Grounds queues have independent offers. Each offer uses the existing honor, experience, items, currencies and role-shortage projection. `A_Admin.SetRatedPvpRewards` accepts the additional keys `arena`, `trainingGroundBg` and `trainingGroundArena`. Empty training offers follow the other reward caches.

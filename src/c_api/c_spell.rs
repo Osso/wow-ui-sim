@@ -117,12 +117,8 @@ fn register_optional_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> Lu
     if item_cooldown_api_enabled() {
         table_set_rust_fn_static(state, ns, "GetItemCooldown", get_item_cooldown)?;
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    // SpellDocumentation.lua:341 of Mists, Era and Anniversary.
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
         table_set_rust_fn_static(state, ns, "GetSpellSubtext", get_spell_subtext)?;
     }
     // Forever SpellDocumentation.lua:467.
@@ -184,10 +180,23 @@ fn register_ranged_attack_and_visibility(state: &mut LuaState, ns: GcRef<Table>)
 }
 
 fn register_legacy_spell_queries(state: &mut LuaState) -> LuaResult<()> {
-    if cfg!(feature = "client-mists") {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    if ACTIVE == ClientProfile::Mists {
         register_legacy_spell_globals(state)?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        table_set_rust_fn_static(
+            state,
+            state.global,
+            "GetSpellCharges",
+            legacy_get_spell_charges,
+        )?;
+    }
+    if ACTIVE == ClientProfile::Wrath {
         crate::lua_api::globals::real::wrath_spell_slots::register_queries(state)?;
     }
     Ok(())
@@ -226,26 +235,26 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
     ("GetSpellName", get_spell_name),
     ("GetSpellCooldown", get_spell_cooldown),
     ("GetSpellCharges", get_spell_charges),
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-0-0", spell_display_api))]
     (
         "GetSpellCastCount",
         super::c_spell_counts::get_spell_cast_count,
     ),
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(spell_display_api)]
     (
         "GetSpellDisplayCount",
         super::c_spell_counts::get_spell_display_count,
     ),
-    // Forever 70707 SpellDocumentation.lua:501.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    // Forever 70707 SpellDocumentation.lua:501; Mists, Era and Anniversary line 270.
+    #[cfg(spell_display_api)]
     (
         "GetSpellMaxCumulativeAuraApplications",
         super::c_spell_counts::get_spell_max_cumulative_aura_applications,
     ),
     // Forever SpellDocumentation.lua:274,327; registered in Game (R17).
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(spell_display_api)]
     ("GetSpellChargeDuration", get_spell_charge_duration),
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-0-0", spell_display_api))]
     ("GetSpellCooldownDuration", get_spell_cooldown_duration),
     ("GetMountFromSpell", get_mount_from_spell),
     ("GetSpellTradeSkillLink", get_spell_trade_skill_link),
@@ -488,6 +497,11 @@ fn register_legacy_spell_globals(state: &mut LuaState) -> LuaResult<()> {
         legacy_get_spell_texture,
     )?;
     Ok(())
+}
+
+fn legacy_get_spell_charges(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = read_spell_identifier(state)?;
+    super::charge_state::push_legacy_charges(state, spell_id)
 }
 
 /// Supplied item records only: see the bounded PTR I4 shape contract.
@@ -892,12 +906,34 @@ fn get_spell_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_spell_subtext(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_catalogue_spell_identifier(state, "C_Spell.GetSpellSubtext")?;
+    let sim = borrow_state(state)?;
+    let pet_spell = spell_id.and_then(|id| sim.pet.spell(id)).cloned();
+    drop(sim);
+    if let Some(pet_spell) = pet_spell {
+        let subtext = create_string(state, &pet_spell.subtext);
+        state.push(subtext);
+        return Ok(1);
+    }
     let Some(spell) = spell_id.and_then(spells::get_spell) else {
         return Ok(0);
     };
-    let subtext = create_string_static(state, spell.subtext);
+    let subtext = create_string_static(state, own_subtext(spell_id, spell));
     state.push(subtext);
     Ok(1)
+}
+
+#[cfg(not(classic_client_api))]
+fn own_subtext(_spell_id: Option<u32>, spell: &'static crate::spells::SpellInfo) -> &'static str {
+    spell.subtext
+}
+
+/// The shared spell rows are those of Retail. Only the class spells of Era and Anniversary have
+/// rows of their client; the subtext of all other spells is empty.
+#[cfg(classic_client_api)]
+fn own_subtext(spell_id: Option<u32>, _spell: &'static crate::spells::SpellInfo) -> &'static str {
+    spell_id
+        .and_then(super::classic_class_trainer::spell_info)
+        .map_or("", |spell| spell.subtext)
 }
 
 /// `C_Spell.GetSpellCooldown(spellID)` → `SpellCooldownInfo` table.
@@ -1014,7 +1050,7 @@ fn inspect_modeled_spell_selector<T>(
     Ok(None)
 }
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", spell_display_api))]
 fn read_modeled_cooldown_identifier(state: &LuaState) -> LuaResult<Option<u32>> {
     if let Some(spell_id) = inspect_modeled_spell_selector(state, |number| {
         read_spell_identifier_value(state, Val::Num(number))
@@ -1025,7 +1061,7 @@ fn read_modeled_cooldown_identifier(state: &LuaState) -> LuaResult<Option<u32>> 
 }
 
 /// R17 confirms duration queries parse number/string identifiers and reject other values.
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", spell_display_api))]
 fn read_duration_spell_identifier(state: &LuaState) -> LuaResult<Option<u32>> {
     if !uses_r17_duration_behavior() {
         return read_modeled_cooldown_identifier(state);
@@ -1085,7 +1121,7 @@ fn read_modeled_u32_spell_id(state: &LuaState) -> LuaResult<u32> {
     u32::from_stack(state, 1)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 fn get_spell_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_duration_spell_identifier(state)?;
     if uses_r17_duration_behavior()
@@ -1093,7 +1129,8 @@ fn get_spell_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
     {
         let known = {
             let sim = borrow_state(state)?;
-            spells::get_spell(spell_id).is_some() || sim.spell_charges.contains_key(&spell_id)
+            spells::get_spell(spell_id).is_some()
+                || super::charge_state::read_charge_state(&sim, Some(spell_id)).is_some()
         };
         if !known {
             return Ok(0);
@@ -1102,7 +1139,7 @@ fn get_spell_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
     super::charge_state::push_charge_duration(state, spell_id)
 }
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", spell_display_api))]
 fn get_spell_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = read_duration_spell_identifier(state)? else {
         return Ok(0);
@@ -1155,11 +1192,23 @@ fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED: Retail SpellDocumentation.lua:22 and Forever :46 declare SpellIdentifier.
 fn does_spell_exist(state: &mut LuaState) -> LuaResult<u32> {
-    let exists = read_spell_existence_id(state)?
-        .and_then(spells::get_spell_name)
-        .is_some();
+    let id = read_spell_existence_id(state)?;
+    let exists = match id {
+        Some(id) => {
+            spells::get_spell_name(id).is_some()
+                || is_supplied_pet_spell(&*borrow_state(state)?, id)
+        }
+        None => false,
+    };
     state.push(Val::Bool(exists));
     Ok(1)
+}
+
+/// The vendor pet bar loads the data of each spell on it, so a spell that the
+/// host put on the bar or in the pet book exists without a catalog row.
+fn is_supplied_pet_spell(sim: &crate::lua_api::SimState, id: u32) -> bool {
+    sim.pet.spells.iter().any(|spell| spell.spell_id == id)
+        || sim.pet_actions.iter().any(|slot| slot.spell_id == Some(id))
 }
 
 fn read_spell_existence_id(state: &LuaState) -> LuaResult<Option<u32>> {

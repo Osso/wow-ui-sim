@@ -1,22 +1,20 @@
 //! Shared cooldown-duration selection; interval policies are simulator inferences.
 
+use super::charge_state::spent_charge_recovery;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::action_bar_api::spell_cooldown_times;
 use crate::lua_bridge::stack_val;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", spell_display_api))]
 pub(crate) fn read_ignore_gcd(state: &LuaState, index: i32) -> bool {
-    cfg!(feature = "retail-12-0-5") && matches!(stack_val(state, index), Val::Bool(true))
+    cfg!(spell_display_api) && matches!(stack_val(state, index), Val::Bool(true))
 }
 
 /// Action/book flags use the cached AllowedWhenUntainted argument policy.
 pub(crate) fn read_untainted_ignore_gcd(state: &LuaState, index: i32) -> rilua::LuaResult<bool> {
-    if !cfg!(any(
-        feature = "retail-12-0-5",
-        feature = "client-wowforever"
-    )) {
+    if !cfg!(spell_display_api) {
         return Ok(false);
     }
     let input = rilua::table_security::unwrap_secret(state, stack_val(state, index))?;
@@ -42,20 +40,9 @@ pub(crate) fn running_spell_cooldown(
     cooldown
         .map(|cooldown| (cooldown.start, cooldown.duration))
         .into_iter()
-        .chain(spent_charge_recovery(sim, spell_id, now))
+        .chain(spent_charge_recovery(sim, spell_id))
         .filter(|(start, duration)| start + duration > now)
         .max_by(|a, b| (a.0 + a.1).total_cmp(&(b.0 + b.1)))
-}
-
-/// The recovery that gives the first charge back after all charges are spent.
-fn spent_charge_recovery(sim: &SimState, spell_id: u32, now: f64) -> Option<(f64, f64)> {
-    /// A charge that is left gives a recovery that ends now, but for the rounding.
-    const ROUNDING_SECONDS: f64 = 1e-6;
-
-    let charges = crate::spell_recovery::charge_recovery(spell_id)?;
-    let full_at = sim.spell_charges_full_at.get(&charges.category)?;
-    let start = full_at - f64::from(charges.max_charges) * charges.seconds;
-    (start + charges.seconds > now + ROUNDING_SECONDS).then_some((start, charges.seconds))
 }
 
 pub(crate) fn select_cooldown_duration_times(

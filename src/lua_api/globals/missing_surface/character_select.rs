@@ -59,6 +59,19 @@ fn register_character_select_frame_state(state: &mut LuaState) -> LuaResult<()> 
     Ok(())
 }
 
+/// INFERRED: no hidden character is modeled, so every character is visible.
+fn register_visible_character_count(state: &mut LuaState) -> LuaResult<()> {
+    if !crate::client_profile::ACTIVE.has_classic_glue() {
+        return Ok(());
+    }
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetNumVisibleCharacters",
+        get_num_characters,
+    )
+}
+
 fn register_character_select_character_queries(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -67,6 +80,7 @@ fn register_character_select_character_queries(state: &mut LuaState) -> LuaResul
         get_active_timerunning_season_id,
     )?;
     table_set_rust_fn_static(state, state.global, "GetNumCharacters", get_num_characters)?;
+    register_visible_character_count(state)?;
     table_set_rust_fn_static(
         state,
         state.global,
@@ -165,8 +179,11 @@ fn get_character_selection(state: &mut LuaState) -> LuaResult<u32> {
         let selected = borrow_state(state)?.glue_login.selected_character_index;
         state.push(Val::Num((selected + 1) as f64));
     } else {
-        let count = seeded_character_slots(state).len();
-        state.push(Val::Num(if count > 0 { 1.0 } else { 0.0 }));
+        let count = seeded_character_slots(state).len() as i64;
+        let selected = borrow_state(state)?.glue_login.selected_character_index;
+        // 0 means that the roster has no character to select.
+        let index = (selected + 1).clamp(count.min(1), count);
+        state.push(Val::Num(index as f64));
     }
     Ok(1)
 }
@@ -197,15 +214,23 @@ fn get_character_race(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(2);
     };
-    let race_id = match account.race_name.as_str() {
-        "Human" => 1.0,
-        "Dwarf" => 3.0,
-        _ => 0.0,
-    };
+    let race_id = character_race_id(&account.race_name);
     state.push(Val::Num(race_id));
     let race_name = create_string(state, &account.race_name);
     state.push(race_name);
     Ok(2)
+}
+
+fn character_race_id(race_name: &str) -> f64 {
+    if crate::client_profile::ACTIVE.has_classic_glue() {
+        return crate::c_api::c_character_creation::classic_glue::race_by_name(race_name)
+            .map_or(0.0, |race| f64::from(race.id));
+    }
+    match race_name {
+        "Human" => 1.0,
+        "Dwarf" => 3.0,
+        _ => 0.0,
+    }
 }
 
 fn get_basic_character_info(state: &mut LuaState) -> LuaResult<u32> {

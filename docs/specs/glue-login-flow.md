@@ -910,12 +910,72 @@ checks that Mists Glue has no `ChatFrame1` and that the two Game-only chat
 add-ons are not loaded. A Mists Game test checks that the default placeholder
 remains.
 
-## Mists Classic MovieFrame start result
+## Classic MovieFrame start result
 
 - **VERIFIED (R88ao, Mists Classic 5.5.4.70631):** `StartMovie` returns a Boolean and a numeric code. Code 0 is success; if no candidate movie record is accepted, the result code is 2 (`Missing Rec`). The error return does not itself dispatch `OnMovieFinished`; a later stop can find the handle installed by the start routine.
 - **VERIFIED (Mists cache 5.5.4.70268):** `MovieFrame_PlayMovie` branches on `playSuccess`; a false result closes the secondary screen. It does not require nil return values or inspect the error code for this branch.
 - **INFERRED (simulator mapping):** with no simulator Movie DB2 records, an absent host outcome maps to `(false, 2)`. Explicit host outcomes remain available for success and codes 1–4. This mapping is not a claim about playback when real records or files are present.
 - **UNKNOWN (native offline playback):** outcomes for available records and files still depend on the records, files, and playback state.
+- **INFERRED (Era and Anniversary):** `StartMovie` and `StopMovie` follow the Mists contract. **VERIFIED:** their cached `Blizzard_GlueXML/MovieFrame.lua` and `MovieFrame.xml` are byte-equal to the Mists files. `CinematicStarted` and `CinematicFinished` follow the same inference.
+
+## Classic Glue start globals
+
+Mists, Era and Anniversary load `Blizzard_GlueXML/Classic`. A supported start shows `AccountLogin` with no Lua error. The Wrath cache has no GlueXML, so nothing is registered for Wrath.
+
+**VERIFIED (cached files):** the start path, with no user action, calls each name in this table.
+
+| Name | Caller | Simulator value | Evidence |
+| --- | --- | --- | --- |
+| `GetMaximumExpansionLevel` | `CharacterSelect.lua:1881` | the client's own expansion (Mists 4, Era and Anniversary 0) | **INFERRED** |
+| `IsNavBarEnabled` | `CharacterSelect.lua:446` | `true` (`Blizzard_GlueXML_Vanilla.toc` depends on the nav bar add-on) | **INFERRED** |
+| `IsWowTokenLimitedModeEnabled` | `CharacterSelect.lua:281` | `false` (no subscription model) | **INFERRED** |
+| `ShowCursor`, `HideCursor` | `MovieFrame.lua:51,37` | cursor visibility state; Glue only | **INFERRED** |
+| `C_CharacterCreation.SetSelectedPreviewGearType` | `CharacterCreate_Shared.lua` | validates 0 or 1; no 3D effect; Glue only | **INFERRED** |
+
+The character screens of the same clients also call these:
+
+- **INFERRED:** `SetInCharacterCreate` writes the character-create flag; Glue only.
+- **INFERRED:** `C_CharacterCreation.UpdateCustomizationScene` does nothing (3D is a permanent gap); Glue only.
+- **INFERRED:** `C_CharacterServices.HasQueuedUpgrade` reads the queued-upgrade state; Glue only.
+- **INFERRED:** `GetNumVisibleCharacters` equals `GetNumCharacters`; no hidden character is modeled.
+
+- [ ] **INFERRED (simulator tests):** `tests/glue_login.rs::classic_login_boot_has_no_lua_errors`, `classic_glue_character_members_follow_the_screen`, `classic_cursor_and_cinematic_globals_follow_the_screen`, `classic_movie_missing_record_returns_false_and_code`, `login_boot_hides_non_login_frontend_frames`, `login_editboxes_gain_focus_when_clicking_their_visible_centers`.
+
+### Character select and character create
+
+Both screens work on the simulator roster (two default characters). 3D models and backgrounds are a permanent gap.
+
+- **VERIFIED (DB2 builds Mists 5.5.4.70268, Era 1.15.9.70003):** races, classes, their combinations, customization options and name lists come from `tools/gen_classic_character_catalog.py`. Mists uses the Mists rows; Era and Anniversary use the Era rows.
+- **INFERRED (vendor consumers):** return shapes of `C_CharacterCreation`, `GetCharacterInfo` (35 values) and the connection and character-list queries.
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `CreateCharacter` sends `CHARACTER_CREATION_RESULT(true, nil, guid)` or `(false, errorKey, nil)` and no list update. The vendor screen requests the list itself.
+- [ ] **INFERRED:** the simulator appends the character before the result and rejects an empty, too short, too long, taken or reserved name, and a full roster.
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** a list retrieval, from `GetCharacterListUpdate` or a deletion, sends `CHARACTER_LIST_RETRIEVING`, `UPDATE_SELECTED_CHARACTER(index)`, `CHARACTER_LIST_UPDATE(count)`, `CHARACTER_LIST_RETRIEVAL_RESULT(...)`. All arrive on the next timer pass (**UNKNOWN:** native delays). **INFERRED:** the result's argument is `true`, and `index` is the selection when the event fires, 0 for none.
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `DeleteCharacter` sends `CHARACTER_DELETION_RESULT(true, nil)` before its list retrieval. A refusal sends `(false, errorKey)` and no retrieval. **Gap:** no roster state refuses a deletion, so the simulator sends no refusal; an index without a character does nothing.
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `CanCreateCharacter` is true when the server's character limit is known and the realm has fewer characters. **INFERRED (simulated server):** the limit is known while connected; it is 11 on Mists and 9 on Era and Anniversary.
+- [ ] **INFERRED:** `GetSoMNotificationEnabled` is false: the simulator's realm has no season. A successful list retrieval asks for it.
+- The simulator has one realm, `SimRealm` (user decision). `GetServerName` returns it with no PvP or RP rules, and new characters belong to it. No server population is modeled.
+- **INFERRED:** no character lock, boost, rename or other paid service is active. Name reservation mode is off.
+- [ ] **VERIFIED (Mists native; INFERRED Era and Anniversary):** `ToggleSelfFoundMode(active)` stores the boolean and does not invert; `CreateCharacter` reads it, and `IsCharacterSelfFound(index)` reads the character's record. **UNKNOWN:** when native resets the setting; the simulator resets it with the other choices.
+- **UNKNOWN:** native rejection order and native event timing.
+- Not registered, unreachable without a flag or a flow that is not modeled: boost, paid services, store, undelete and character copy calls; `SetLastCharacterGuid` (boost), `HideGMOnly` (GM client).
+
+- [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (list and select, delete dialog, deletion event order and selection, empty roster, create, creation without a connection, self-found, create Back, enter-world request, disconnect).
+
+### Realm list
+
+"Change Realm" on character select opens the vendor realm list with `SimRealm` and its character count. Okay on the realm returns to character select; Cancel and the close button close the list.
+
+- **VERIFIED (vendor files):** Era and Anniversary load `Vanilla/RealmList.{lua,xml}`; Mists loads `TBC/RealmList.lua` and `Cata/RealmList.xml`. `GlueParent` shows the list while `C_Login.GetState` reports a realm list.
+- The Classic `C_RealmList` members exist on Glue only. They change the same realm-list availability that `C_Login.GetState` reports; the connection stays as it was.
+- **INFERRED:** `RequestChangeRealmList()` takes no argument, returns nothing and is asynchronous. **VERIFIED (Mists native):** a ready realm list sends `LOGIN_STATE_CHANGED`, a refresh sends `REALM_LIST_UPDATED`.
+- **INFERRED:** `RequestChangeRealmList` sends `LOGIN_STATE_CHANGED` and then `REALM_LIST_UPDATED`; `ClearRealmList` and `ConnectToRealm` send `LOGIN_STATE_CHANGED`. All arrive on the next timer pass, never inside the call. **UNKNOWN:** native sequence and timing.
+- **INFERRED:** realm info has population `MEDIUM` (the list needs a value other than `OFFLINE` to enable Okay), no season and no version. The one category is never shown as a tab.
+- [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (open, select, Cancel, close button).
+- [ ] Keyboard on the realm list (Escape, Enter, Print Screen) has no effect: Glue key input is not modeled for it.
+
+### Print Screen key
+
+- [ ] A Glue screen calls `Screenshot()` from its own key handler: see [Screenshot](screenshot.md).
 
 ## Forever realm-mode selection and promo text
 

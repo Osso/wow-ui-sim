@@ -1,10 +1,10 @@
 # Markup stripping
 
-The render and frame-dump paths strip WoW markup from text. Their implementations are in `crates/sim-render/src/lib.rs` and `src/dump/display.rs`; see the [rendering pipeline](../rendering-pipeline.md).
+The render and frame-dump paths strip WoW markup from text with `strip_wow_markup` in `crates/sim-render/src/lib.rs`; see the [rendering pipeline](../rendering-pipeline.md).
 
 ## What it must do
 
-- [ ] Strip a named color escape through its colon without removing visible text.
+- [ ] Strip a named color escape through its colon without removing visible text. An unknown name stays ([colour markup](colour-markup.md)).
 - [ ] Preserve hyperlink display text after a named color escape.
 - [ ] For a named color escape without a colon, stop at the next escape. This is simulator recovery behavior; native behavior is unknown.
 - [ ] Continue to strip classic eight-character color escapes.
@@ -16,7 +16,7 @@ The render and frame-dump paths strip WoW markup from text. Their implementation
 ## Implementation inventory
 
 - `crates/sim-render/src/lib.rs` — render markup stripping.
-- `src/dump/display.rs` — frame-dump markup stripping and whitespace trimming.
+- `src/dump/display.rs` — the same strip, with surrounding space trimmed.
 
 ## Tests asserting this spec
 

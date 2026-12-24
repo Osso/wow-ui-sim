@@ -31,7 +31,10 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         state.global,
         "BNSetSelectedFriend",
         set_selected_friend,
-    )
+    )?;
+    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    table_set_rust_fn_static(state, state.global, "BNGetSelectedFriend", selected_friend)?;
+    Ok(())
 }
 
 fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
@@ -64,4 +67,11 @@ fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     borrow_state_mut(state)?.bnet_selected_friend_index = Some(index);
     Ok(0)
+}
+
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+fn selected_friend(state: &mut LuaState) -> LuaResult<u32> {
+    let index = borrow_state(state)?.bnet_selected_friend_index.unwrap_or(0);
+    state.push(Val::Num(f64::from(index)));
+    Ok(1)
 }

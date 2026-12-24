@@ -1,6 +1,6 @@
 # Reputation classification and paragon rewards
 
-**VERIFIED:** `src/c_api/c_reputation.rs` already owns the reward payload. Retail and Forever already exclude `temporary/reputation_state.rs`. PTR retains its existing list. This change concerns four existing names only.
+**VERIFIED:** `src/c_api/c_reputation.rs` already owns the reward payload. Every client has its list in Rust: Retail, PTR, Forever and Mists in `SimState.reputation`; Wrath, Era and Anniversary in `SimState.factions`. This change concerns four existing names only.
 
 ## What it must do
 

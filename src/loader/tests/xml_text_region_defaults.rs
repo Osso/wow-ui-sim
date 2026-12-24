@@ -200,3 +200,37 @@ fn editbox_xml_text_insets_do_not_anchor_backing_fontstring() {
         "true|true|true|true|true|true|true",
     );
 }
+
+#[test]
+fn message_frame_font_string_element_gives_the_frame_its_text_properties() {
+    let ctx = load_test_xml(
+        "message-frame-font-string-element",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <MessageFrame name="OwnTextErrors" parent="UIParent">
+                <FontString inherits="GameFontNormal" justifyH="LEFT"/>
+            </MessageFrame>
+            <ScrollingMessageFrame name="OwnTextChatTemplate" virtual="true">
+                <FontString inherits="GameFontNormal" justifyH="RIGHT"/>
+            </ScrollingMessageFrame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local chat = CreateFrame("ScrollingMessageFrame", "OwnTextChat", UIParent, "OwnTextChatTemplate")
+            local errorsPath, errorsSize = OwnTextErrors:GetFont()
+            local fontPath, fontSize = GameFontNormal:GetFont()
+            return table.concat({
+                OwnTextErrors:GetJustifyH(),
+                chat:GetJustifyH(),
+                tostring(errorsPath == fontPath and errorsSize == fontSize),
+                tostring(OwnTextErrors:GetRegions() == nil),
+            }, "|")
+        end)()
+        "#,
+        "LEFT|RIGHT|true|true",
+    );
+}

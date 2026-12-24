@@ -74,7 +74,6 @@ pub struct WowLuaEnv {
 enum BootstrapKind {
     Initial,
     Reload,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     HostWorldEntry,
 }
 
@@ -223,14 +222,7 @@ impl WowLuaEnv {
 
     /// Distinguish the host handover from initial input import and ReloadUI.
     pub fn is_host_world_entry_bootstrap(&self) -> bool {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        {
-            self.bootstrap_kind == BootstrapKind::HostWorldEntry
-        }
-        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-        {
-            false
-        }
+        self.bootstrap_kind == BootstrapKind::HostWorldEntry
     }
 
     /// Service UI reconstruction after the owner has released all Lua borrows.
@@ -239,7 +231,6 @@ impl WowLuaEnv {
         &mut self,
         saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,
     ) -> Result<bool> {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         if self.service_world_entry(saved_vars)? {
             return Ok(true);
         }
@@ -249,7 +240,6 @@ impl WowLuaEnv {
     /// Host transition; native login sequence UNKNOWN (R74).
     /// VM reconstruction, owner cadence and identity precedence here are policy,
     /// not a model of native Glue lifetime, loading events or login payloads.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn service_world_entry(
         &mut self,
         saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,
@@ -291,6 +281,7 @@ impl WowLuaEnv {
             self.state.borrow_mut().session_lifecycle =
                 super::env_lifecycle::SessionLifecycle::Active;
             loader(self, saved_vars)?;
+            self.load_saved_binding_sets();
             self.ensure_ui_environment_usable()
         })();
         if let Err(error) = &result {
@@ -451,9 +442,7 @@ impl WowLuaEnv {
         self.bootstrap_kind = BootstrapKind::Reload;
         self.rebuild_lua_environment()?;
         self.state.borrow_mut().session_lifecycle = super::env_lifecycle::SessionLifecycle::Active;
-        if let Some(loader) = self.reload_loader.clone() {
-            loader(self, saved_vars)?;
-        }
+        self.run_reload_loader(saved_vars)?;
         self.ensure_ui_environment_usable()?;
         #[cfg(feature = "client-wrath")]
         if let Some(manager) = saved_vars {
@@ -467,6 +456,29 @@ impl WowLuaEnv {
                 return Ok(());
             }
             super::placed_frames::load(self, manager)?;
+        }
+        Ok(())
+    }
+
+    /// The saved binding sets come after the UI files (answer 189).
+    fn load_saved_binding_sets(&self) {
+        self.state.borrow_mut().keybindings.load_saved_sets();
+    }
+
+    fn run_reload_loader(
+        &mut self,
+        saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,
+    ) -> Result<()> {
+        if let Some(loader) = self.reload_loader.clone() {
+            loader(self, saved_vars)?;
+        }
+        self.load_saved_binding_sets();
+        // VERIFIED (answer 183): Retail keeps the long script limit until the
+        // PLAYER_ENTERING_WORLD handlers return; Mists selects its runtime limit before that
+        // event. The Mists value there is UNKNOWN, so the clients without the Retail 12 API
+        // keep their limit of the event.
+        if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+            self.state.borrow_mut().startup_script_watchdog_phase = false;
         }
         Ok(())
     }

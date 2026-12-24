@@ -14,7 +14,6 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaError, LuaResult, RuntimeError, Val, runtime_error};
-use std::collections::HashSet;
 
 type CItemMethod = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
@@ -307,6 +306,14 @@ fn register_c_item_dressability_query(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
+    if ACTIVE.is_classic() && ACTIVE.ships_api_documentation() {
+        return table_set_rust_fn_static(
+            state,
+            table_ref,
+            "IsDressableItem",
+            super::dressable_item::is_dressable_item,
+        );
+    }
     // Forever 70707 ItemDocumentation.lua:1309. INFERRED supplied dressability.
     if !matches!(
         ACTIVE,
@@ -402,17 +409,35 @@ fn register_c_item_inventory_queries(
         super::item_confirmations::register(state, table_ref)?;
         super::limited_currency::register(state, table_ref)?;
         register_c_item_shared_inventory_queries(state, table_ref)?;
+    } else if ACTIVE != ClientProfile::Wrath {
+        register_use_confirmations(state, table_ref)?;
     }
     if ACTIVE.uses_retail_model() {
         register_c_item_retail_inventory_queries(state, table_ref)?;
     } else if ACTIVE == ClientProfile::WowForever {
         register_forever_inventory_queries(state, table_ref)?;
     } else if ACTIVE != ClientProfile::Wrath {
-        // Mists, Era, Anniversary: ItemDocumentation.lua:1052. Wrath has only
-        // the global.
-        register_item_use_by_name(state, table_ref)?;
+        // Mists, Era, Anniversary. Wrath has only the globals.
+        register_classic_item_use_and_equip(state, table_ref)?;
     }
     register_c_item_general_inventory_queries(state, table_ref)
+}
+
+/// Mists, Era and Anniversary ItemDocumentation.lua:131,839,1052. Their
+/// `/equip` command and secure `item` action call these.
+fn register_classic_item_use_and_equip(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    register_item_use_by_name(state, table_ref)?;
+    register_c_item_methods(
+        state,
+        table_ref,
+        &[
+            ("IsEquippedItem", c_item_is_equipped_item),
+            ("EquipItemByName", super::item_equip::equip_item_by_name),
+        ],
+    )
 }
 
 /// ItemDocumentation.lua: Forever declares these supplied-state queries
@@ -548,12 +573,9 @@ fn register_c_item_retail_inventory_query_group_three(
     Ok(())
 }
 
-/// ItemDocumentation.lua:80, :84, :88, :199, :209 and :1703; Forever declares
-/// the same blocks byte-identically over the shared pending-use model.
-fn register_c_item_use_confirmations(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-) -> LuaResult<()> {
+/// Mists, Era and Anniversary ItemDocumentation.lua:48, :52 and :56; their dialogs
+/// (GameDialogDefs.lua:1357, :1369, :1381) call them. Wrath documents no `C_Item`.
+fn register_use_confirmations(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     for name in ["ConfirmBindOnUse", "ConfirmNoRefundOnUse", "ConfirmOnUse"] {
         table_set_rust_fn_static(
             state,
@@ -562,6 +584,16 @@ fn register_c_item_use_confirmations(
             super::item_use_confirm::confirm_on_use,
         )?;
     }
+    Ok(())
+}
+
+/// ItemDocumentation.lua:80, :84, :88, :199, :209 and :1703; Forever declares
+/// the same blocks byte-identically over the shared pending-use model.
+fn register_c_item_use_confirmations(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    register_use_confirmations(state, table_ref)?;
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -686,7 +718,7 @@ fn c_item_is_current_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn c_item_is_equipped_item(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn c_item_is_equipped_item(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let item_id = parse_item_id_key(state, value);
     let equipped = {
@@ -704,25 +736,28 @@ fn c_item_is_equipped_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// An item with an inventory type in the client's item table can be equipped.
 pub(crate) fn c_item_is_equippable_item(state: &mut LuaState) -> LuaResult<u32> {
-    push_item_classification(state, |sim| &sim.equippable_items)
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let item_id = parse_item_id_key(state, value);
+    let equippable = {
+        let sim = borrow_state(state)?;
+        item_id
+            .and_then(|id| sim.item_kind(id))
+            .is_some_and(|kind| kind.inventory_type != 0)
+    };
+    state.push(Val::Bool(equippable));
+    Ok(1)
 }
 
 pub(crate) fn c_item_is_consumable_item(state: &mut LuaState) -> LuaResult<u32> {
-    push_item_classification(state, |sim| &sim.consumable_items)
-}
-
-fn push_item_classification(
-    state: &mut LuaState,
-    item_ids: fn(&SimState) -> &HashSet<u32>,
-) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let item_id = parse_item_id_key(state, value);
-    let classified = {
+    let consumable = {
         let sim = borrow_state(state)?;
-        item_id.is_some_and(|id| item_ids(&sim).contains(&id))
+        item_id.is_some_and(|id| sim.consumable_items.contains(&id))
     };
-    state.push(Val::Bool(classified));
+    state.push(Val::Bool(consumable));
     Ok(1)
 }
 

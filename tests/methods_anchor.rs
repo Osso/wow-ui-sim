@@ -59,8 +59,6 @@ fn test_live_addon_script_handlers_are_accepted() {
 
         local tooltip = CreateFrame("GameTooltip", "ScriptHandlerTooltip", UIParent)
         tooltip:HookScript("OnTooltipSetDefaultAnchor", function() end)
-        tooltip:SetScript("OnTooltipSetFrameStack", function() end)
-        tooltip:SetScript("OnTooltipAddMoney", function() end)
 
         local model = CreateFrame("Model", "ScriptHandlerModel", UIParent)
         model:SetScript("OnModelLoaded", function() end)

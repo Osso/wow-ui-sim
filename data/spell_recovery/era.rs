@@ -1,5 +1,5 @@
 // Spell recovery of era
-// Client build 1.15.9.70576, https://wago.tools/db2
+// Client build 1.15.9.70003, https://wago.tools/db2
 // SpellCategories sha256 c80bde675afd27282ccc3b2432282bb8a6e1a22a65f465789f1967792f2bc1fb
 // SpellCategory sha256 db6310074f7609e6b768e22e784cd3704c6fafe694917576602113ef5bba1df6
 // SpellCooldowns sha256 fb87aafcf73ee5925a5928785bf364318a4b215c9a82556a61aa4929a2f0dd81

@@ -110,7 +110,6 @@ fn a_pet_needs_both_capabilities_for_a_new_name() {
     env.exec("assert(PetCanBeRenamed() == false)").unwrap();
 }
 
-/// `PetFrame` stays hidden, because `PetUsesPetFrame` has no model; its name text updates.
 #[test]
 fn the_original_dialogs_rename_and_abandon_the_pet() {
     with_timeout(120, || {
@@ -128,6 +127,7 @@ fn the_original_dialogs_rename_and_abandon_the_pet() {
                 assert(StaticPopup_FindVisible(which), which):GetButton1():Click()
             end
             A_Admin.SetPetActionSlot(1, "Growl", "icon", 2649)
+            assert(PetFrame:IsShown())
             assert(UnitPopupPetRenameButtonMixin:CanShow(menu))
             UnitPopupPetRenameButtonMixin:OnClick(menu)
             StaticPopup_FindVisible("RENAME_PET"):GetEditBox():SetText("Rex")
@@ -141,6 +141,7 @@ fn the_original_dialogs_rename_and_abandon_the_pet() {
             UnitPopupPetAbandonButtonMixin:OnClick(menu)
             confirm("ABANDON_PET")
             assert(not UnitExists("pet") and not UnitIsVisible("pet"))
+            assert(not PetFrame:IsShown())
             assert(not UnitPopupPetAbandonButtonMixin:CanShow(menu))
             "#,
         )
@@ -319,25 +320,20 @@ fn a_duel_request_and_an_equipped_item_reach_their_models() {
 fn typed_equip_lines_request_the_carried_item() {
     with_timeout(120, || {
         let env = setup_env();
-        {
-            let mut sim = env.state().borrow_mut();
-            sim.bag_items.clear();
-            sim.player.equipped_items.clear();
-            let knife = BagItem {
-                owned_identity: Some(91),
-                item_id: SKINNING_KNIFE,
-                stack_count: 1,
-                hyperlink: None,
-                durability: None,
-                applied_transmog: None,
-            };
-            sim.bag_items.insert((0, 3), knife);
-        }
         env.exec(TYPE_CHAT_LINES).unwrap();
-        env.exec(
-            r#"typeLine("/equip Skinning Knife") typeLine("/equip 0 3") typeLine("/equipslot 16 Skinning Knife")"#,
-        )
-        .unwrap();
+        for line in [
+            "/equip Skinning Knife",
+            "/equip 0 3",
+            "/equipslot 16 Skinning Knife",
+        ] {
+            carry_knife(&env);
+            env.exec(&format!(r#"typeLine("{line}")"#)).unwrap();
+            let sim = env.state().borrow();
+            assert_eq!(
+                sim.player.equipped_items[&16].item_id, SKINNING_KNIFE,
+                "{line}"
+            );
+        }
         let sim = env.state().borrow();
         let requests: Vec<_> = sim
             .item_equip
@@ -354,6 +350,22 @@ fn typed_equip_lines_request_the_carried_item() {
             ]
         );
     });
+}
+
+/// Put the knife back into its bag slot and empty the equipment.
+fn carry_knife(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
+    sim.bag_items.clear();
+    sim.player.equipped_items.clear();
+    let knife = BagItem {
+        owned_identity: Some(91),
+        item_id: SKINNING_KNIFE,
+        stack_count: 1,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+    };
+    sim.bag_items.insert((0, 3), knife);
 }
 
 /// Clean room answer 119, item 4 (Mists).

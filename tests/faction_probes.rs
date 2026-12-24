@@ -1,19 +1,46 @@
 //! Integration tests for `src/lua_api/globals/faction_probes.rs`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(not(modern_retail_api))]
 use wow_ui_sim::lua_api::state::FactionEntry;
 
+#[cfg(not(modern_retail_api))]
 use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
+#[cfg(not(modern_retail_api))]
 fn seed_factions(env: &WowLuaEnv) {
     let mut st = env.state().borrow_mut();
-    st.factions = vec![kirin_tor_entry(), wyrmrest_accord_entry()];
+    let entries = vec![kirin_tor_entry(), wyrmrest_accord_entry()];
+    #[cfg(feature = "client-mists")]
+    {
+        st.reputation.factions = entries.iter().map(mists_row).collect();
+    }
+    st.factions = entries;
 }
 
+/// The Mists list is in `SimState.reputation`.
+#[cfg(feature = "client-mists")]
+fn mists_row(entry: &FactionEntry) -> wow_ui_sim::c_api::reputation_model::ReputationFaction {
+    wow_ui_sim::c_api::reputation_model::ReputationFaction {
+        faction_id: entry.faction_id as i32,
+        name: Some(entry.name.clone()),
+        description: Some(entry.description.clone()),
+        reaction: entry.standing,
+        bottom: entry.bottom as i32,
+        top: entry.top as i32,
+        standing: entry.earned as i32,
+        at_war: entry.at_war,
+        can_toggle_at_war: entry.can_toggle_at_war,
+        has_bonus_rep_gain: entry.has_bonus_rep_gain,
+        ..Default::default()
+    }
+}
+
+#[cfg(not(modern_retail_api))]
 fn kirin_tor_entry() -> FactionEntry {
     FactionEntry {
         faction_id: 1090,
@@ -35,6 +62,7 @@ fn kirin_tor_entry() -> FactionEntry {
     }
 }
 
+#[cfg(not(modern_retail_api))]
 fn wyrmrest_accord_entry() -> FactionEntry {
     FactionEntry {
         faction_id: 1091,
@@ -58,6 +86,7 @@ fn wyrmrest_accord_entry() -> FactionEntry {
 
 // ── GetFactionInfoByID ────────────────────────────────────────────────────────
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_faction_info_by_id_returns_nothing_for_unknown_faction() {
     let env = env();
@@ -65,6 +94,7 @@ fn get_faction_info_by_id_returns_nothing_for_unknown_faction() {
     assert_eq!(v, None);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_faction_info_by_id_returns_sixteen_values_for_known_faction() {
     let env = env();
@@ -75,6 +105,7 @@ fn get_faction_info_by_id_returns_sixteen_values_for_known_faction() {
     assert_eq!(arity, 16);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_faction_info_by_id_fields_match_state() {
     let env = env();
@@ -109,8 +140,28 @@ fn get_faction_info_by_id_fields_match_state() {
     assert_eq!(faction_id, 1091);
 }
 
+/// VERIFIED (wowless API dumps): these clients have none of these globals, and no loaded
+/// vendor file defines or calls one. Addons use `C_Reputation`.
+#[cfg(modern_retail_api)]
+#[test]
+fn the_removed_faction_globals_do_not_exist() {
+    let env = env();
+    for name in [
+        "GetFactionInfoByID",
+        "GetWatchedFactionInfo",
+        "SetWatchedFaction",
+        "GetGuildFactionInfo",
+        "GetSelectedFaction",
+        "SetSelectedFaction",
+    ] {
+        let kind: String = env.eval(&format!("return type({name})")).unwrap();
+        assert_eq!(kind, "nil", "{name}");
+    }
+}
+
 // ── GetGuildFactionInfo ───────────────────────────────────────────────────────
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_guild_faction_info_reads_world_guild_name() {
     let env = env();
@@ -130,6 +181,7 @@ fn get_guild_faction_info_reads_world_guild_name() {
     assert_eq!(earned, 1_000);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_guild_faction_info_returns_nothing_when_guildless() {
     let env = env();
@@ -140,6 +192,7 @@ fn get_guild_faction_info_returns_nothing_when_guildless() {
 
 // ── GetSelectedFaction / SetSelectedFaction ───────────────────────────────────
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_selected_faction_defaults_zero() {
     let env = env();
@@ -147,6 +200,7 @@ fn get_selected_faction_defaults_zero() {
     assert_eq!(idx, 0);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn set_selected_faction_stores_the_row_without_an_event() {
     let env = env();
@@ -158,6 +212,7 @@ fn set_selected_faction_stores_the_row_without_an_event() {
     assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 0);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn set_selected_faction_outside_the_list_clears_the_selection() {
     let env = env();
@@ -174,7 +229,7 @@ fn set_selected_faction_outside_the_list_clears_the_selection() {
 
 // ── SetWatchedFaction ─────────────────────────────────────────────────────────
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn set_watched_faction_flips_is_watched_flag() {
     let env = env();
@@ -190,7 +245,7 @@ fn set_watched_faction_flips_is_watched_flag() {
     assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 1);
 }
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn set_watched_faction_zero_clears_all_flags() {
     let env = env();
@@ -203,7 +258,7 @@ fn set_watched_faction_zero_clears_all_flags() {
     assert!(st.factions.iter().all(|f| !f.is_watched));
 }
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_watched_faction_info_returns_legacy_status_bar_tuple() {
     let env = env();

@@ -717,6 +717,7 @@ fn pickup_attachment(state: &mut LuaState, slot: Option<usize>) -> LuaResult<()>
         return Ok(());
     };
     super::real::cursor_model::place_owned_item(state, draft.item, draft.origin)?;
+    super::real::cursor_model::legacy_changed(state);
     crate::c_api::new_items::publish_bag_receipt(state, bag)?;
     push_event(state, "MAIL_SEND_INFO_UPDATE")
 }

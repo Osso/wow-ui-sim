@@ -561,7 +561,7 @@ fn test_c_item_get_item_class_info_retail_tradeskill() {
     assert_eq!(name, "Tradeskill");
 }
 
-// Vanilla ItemClass (data/db2/era-1.15.9.70576) has no class 17.
+// Vanilla ItemClass (data/db2/era-1.15.9.70003) has no class 17.
 #[test]
 #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 fn test_c_item_get_item_class_info_retail_battle_pets() {

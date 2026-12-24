@@ -7,6 +7,7 @@ use crate::c_api::classic_bag_slots;
 use crate::c_api::container_actions::{ContainerUseRequest, EquippedUseRequest};
 use crate::c_api::item_location::{ItemSlot, location_number};
 use crate::c_api::item_spell::item_equip::is_selected_for_mail;
+use crate::c_api::item_spell::item_use_confirm::use_item_at;
 use crate::c_api::item_upgrade_eligibility;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
@@ -94,7 +95,7 @@ fn read_use_argument(state: &LuaState, index: i32) -> Option<i32> {
     (in_range && number.fract() == 0.0).then_some(number as i32)
 }
 
-// An ordinary use records a request; a merchant or bank can instead settle a transfer.
+// A merchant or bank transfers the item and an equippable item is equipped; else a use request.
 pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(bag), Some(slot)) = (read_use_argument(state, 1), read_use_argument(state, 2)) else {
         return Ok(0);
@@ -119,7 +120,10 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     if crate::lua_api::globals::real::legacy_auction::use_bag_item(state, (bag, slot))? {
         return Ok(0);
     }
-    submit_container_use(&mut *borrow_state_mut(state)?, bag, slot);
+    if crate::c_api::item_spell::item_equip::equip_used_bag_item(state, (bag, slot))? {
+        return Ok(0);
+    }
+    use_item_at(state, ItemSlot::Bag(bag, slot))?;
     Ok(0)
 }
 
@@ -135,7 +139,8 @@ fn try_bank_or_letter_use(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<b
 /// `UseInventoryItem(slot, target)`. The target is not modeled.
 pub(crate) fn use_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(slot) = read_use_argument(state, 1) {
-        submit_item_use(&mut *borrow_state_mut(state)?, ItemSlot::Equipment(slot));
+        // INFERRED: a use by slot asks the same prompts as a use from a bag.
+        use_item_at(state, ItemSlot::Equipment(slot))?;
     }
     Ok(0)
 }

@@ -4,7 +4,8 @@
 //! Migrates 6 entries off `GLOBAL_NIL_STUBS`:
 //!
 //! - `AcceptDuel()`           — consume `pending_duel`, fire `DUEL_FINISHED`.
-//! - `DeclineDuel()`          — same as AcceptDuel for sim purposes.
+//! - `CancelDuel()`           — (classic clients only) same as AcceptDuel
+//!                                for sim purposes.
 //! - `AcceptResurrect()`      — consume `pending_resurrect`, revive the
 //!                                player (clear `dead_since`), fire
 //!                                `PLAYER_ALIVE`.
@@ -65,8 +66,8 @@ fn accept_duel(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `DeclineDuel()` — same shape as `AcceptDuel` for the sim.
-fn decline_duel(state: &mut LuaState) -> LuaResult<u32> {
+/// `CancelDuel()` — same shape as `AcceptDuel` for the sim.
+fn cancel_duel(state: &mut LuaState) -> LuaResult<u32> {
     let had_offer = borrow_state_mut(state)?.pending_duel.take().is_some();
     if had_offer {
         push_event(state, "DUEL_FINISHED")?;
@@ -134,10 +135,9 @@ fn resurrect_get_offerer(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AcceptDuel", accept_duel)?;
-    LuaApiMut::register_function(lua, "DeclineDuel", decline_duel)?;
     if crate::client_profile::ACTIVE.is_classic() {
         // `/yield` and the Decline button of the duel popup. Retail: `interaction_dialogs::duel`.
-        LuaApiMut::register_function(lua, "CancelDuel", decline_duel)?;
+        LuaApiMut::register_function(lua, "CancelDuel", cancel_duel)?;
     }
     LuaApiMut::register_function(lua, "AcceptResurrect", accept_resurrect)?;
     LuaApiMut::register_function(lua, "DeclineResurrect", decline_resurrect)?;

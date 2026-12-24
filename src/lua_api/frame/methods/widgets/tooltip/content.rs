@@ -3,6 +3,7 @@
 use super::super::shared::opt_string;
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
+use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::missing_surface::tooltip_info::cast_time_text;
@@ -801,6 +802,99 @@ pub(super) fn set_reforge_item(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     let _ = populate_tooltip_from_method(state, tooltip_id, method, &args, None)?;
+    Ok(0)
+}
+
+/// Replaces the lines with the `getter` payload. A getter without data keeps the old
+/// content, and `script` runs on the new lines before the tooltip shows (Mists 5.5.4,
+/// clean room answer 195).
+pub(super) fn replace_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    getter: &str,
+    args: &[Val],
+    script: Option<&str>,
+) -> LuaResult<()> {
+    let tooltip = c_tooltip_info_method(state, getter, args)?;
+    if !matches!(tooltip, Val::Table(_)) {
+        return Ok(());
+    }
+    let was_visible = borrow_state(state)?
+        .widgets
+        .get(tooltip_id)
+        .is_some_and(|frame| frame.visible);
+    if apply_tooltip_table(state, tooltip_id, tooltip, None)?
+        && let Some(script) = script
+    {
+        borrow_state_mut(state)?.set_frame_visible(tooltip_id, was_visible);
+        fire_tooltip_script(state, tooltip_id, script);
+        borrow_state_mut(state)?.set_frame_visible(tooltip_id, true);
+    }
+    Ok(())
+}
+
+/// A number argument of a tooltip setter. Numeric strings count.
+pub(super) fn lua_number(state: &LuaState, value: Val) -> Option<f64> {
+    match value {
+        Val::Num(number) => Some(number),
+        Val::Str(reference) => state
+            .gc
+            .string_arena
+            .get(reference)
+            .and_then(|string| parse_numeric_string(string.data())),
+        _ => None,
+    }
+}
+
+/// Mists `Cata/PaperDollFrame.lua:3428` passes the set ID. The method also takes the
+/// set name; an unknown set keeps the old content (Mists 5.5.4, clean room answer 195).
+pub(super) fn set_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let Some(set_id) = equipment_set_id(state, stack_val(state, 2))? else {
+        return Ok(0);
+    };
+    let args = [Val::Num(f64::from(set_id))];
+    let script = Some("OnTooltipSetEquipmentSet");
+    replace_then_show(state, tooltip_id, "GetEquipmentSet", &args, script)?;
+    Ok(0)
+}
+
+/// Numbers and numeric strings are IDs; another string is an exact set name.
+fn equipment_set_id(state: &LuaState, value: Val) -> LuaResult<Option<i32>> {
+    if let Some(number) = lua_number(state, value) {
+        return Ok(Some(number as i32));
+    }
+    let Val::Str(_) = value else {
+        return Err(rilua::runtime_error(
+            "Usage: GameTooltip:SetEquipmentSet(setID or name)",
+        ));
+    };
+    let name = val_to_string(state, value).unwrap_or_default();
+    let sim = borrow_state(state)?;
+    let set = sim
+        .equipment_manager
+        .sets
+        .iter()
+        .find(|set| set.name == name);
+    Ok(set.map(|set| set.id))
+}
+
+/// Mists `Blizzard_PetCollection.lua:753` passes the achievement ID as a string. An
+/// argument without a number does nothing; an unknown ID raises before the tooltip
+/// changes (Mists 5.5.4, clean room answer 195).
+pub(super) fn set_achievement_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let Some(number) = lua_number(state, stack_val(state, 2)) else {
+        return Ok(0);
+    };
+    let id = number as i32;
+    if !borrow_state(state)?.achievements.contains_key(&id) {
+        let message = format!("Achievement ID {id} not found");
+        return Err(rilua::runtime_error(message));
+    }
+    let args = [Val::Num(f64::from(id))];
+    let script = Some("OnTooltipSetAchievement");
+    replace_then_show(state, tooltip_id, "GetAchievementByID", &args, script)?;
     Ok(0)
 }
 

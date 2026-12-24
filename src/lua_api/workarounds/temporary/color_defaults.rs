@@ -1,6 +1,6 @@
-//! Temporary color utilities and non-Retail UI color defaults.
+//! Temporary color utilities and color override defaults.
 //!
-//! Retail `C_UIColor.GetColors` is implemented in `c_api` from GlobalColor DB2.
+//! `C_UIColor.GetColors` is implemented in `c_api` from GlobalColor DB2.
 
 // VERIFIED (clean-room Q5): no native `CreateColor` global exists; the
 // factory is pure Lua in `Blizzard_SharedXMLBase/Color.lua` (Retail, PTR,
@@ -172,12 +172,11 @@ C_PvP = __wow_color_merge_namespace(C_PvP, {
 })
 "#;
 
-/// Retail 12.0.5+ and Forever publish the modeled
+/// Every client except Wrath publishes the modeled
 /// `c_api::c_pvp_crowd_control::GetArenaCrowdControlInfo`.
 /// VERIFIED (clean-room Q3): with no crowd control the native function
 /// returns zero values; `nil` and `(nil, 0, 0)` are refuted. The bare
-/// return below matches that arity on every profile lacking the model
-/// (Mists has no itemID input model, so its active-CC arity stays base).
+/// return below matches that arity on Wrath, which has no declaration.
 const ARENA_CROWD_CONTROL_DEFAULT_LUA: &str = r#"
 if C_PvP ~= nil and rawget(C_PvP, "GetArenaCrowdControlInfo") == nil then
   C_PvP.GetArenaCrowdControlInfo = function(_unit)
@@ -187,33 +186,8 @@ end
 "#;
 
 fn has_modeled_arena_crowd_control() -> bool {
-    cfg!(any(
-        feature = "retail-12-0-5",
-        feature = "client-wowforever"
-    ))
+    !cfg!(feature = "client-wrath")
 }
-
-// VERIFIED (clean-room Q6): QuestDifficultyColors/HighlightColors are
-// pure-Lua globals from each profile's own Blizzard Lua; the simulator
-// must not define them. Wrath's cache Constants.lua defines the colors
-// table (no highlight table) — nothing is installed here.
-const NON_RETAIL_COLOR_DEFAULTS_LUA: &str = r#"
-local namespace = type(C_UIColor) == "table" and C_UIColor or {}
-if rawget(namespace, "GetColors") == nil then
-  namespace.GetColors = function()
-    return {
-      { baseTag = "HIGHLIGHT_FONT_COLOR", color = { r = 1, g = 1, b = 1, a = 1 } },
-      { baseTag = "PLAYER_FACTION_COLOR_HORDE", color = { r = 1, g = 0.1, b = 0.1, a = 1 } },
-      { baseTag = "PLAYER_FACTION_COLOR_ALLIANCE", color = { r = 0.2, g = 0.4, b = 1, a = 1 } },
-      { baseTag = "NORMAL_FONT_COLOR", color = { r = 1, g = 0.82, b = 0, a = 1 } },
-      -- Blizzard_Professions panels look up the tradeskill experience bar
-      -- fill color by baseTag in the C_UIColor.GetColors() return value.
-      { baseTag = "TRADESKILL_EXPERIENCE_COLOR", color = { r = 0.25, g = 0.25, b = 0.75, a = 1 } },
-    }
-  end
-end
-C_UIColor = namespace
-"#;
 
 const NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA: &str = r#"
 local colorOverrides = type(C_ColorOverrides) == "table" and C_ColorOverrides or {}
@@ -260,19 +234,6 @@ fn apply_color_override_stub(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn apply_nonretail_color_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        return Ok(());
-    }
-    lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)?;
-    Ok(())
-}
-
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if lua_color_fallback_profiles() {
         lua.exec(COLOR_DEFAULTS_LUA)?;
@@ -285,30 +246,21 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !has_modeled_arena_crowd_control() {
         lua.exec(ARENA_CROWD_CONTROL_DEFAULT_LUA)?;
     }
-    apply_color_override_stub(lua)?;
-    apply_nonretail_color_defaults(lua)
+    apply_color_override_stub(lua)
 }
 
 #[cfg(test)]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    const NONRETAIL_PROBE: &str = r#"
-                local colors = C_UIColor.GetColors()
-                local found = {}
-                for _, entry in ipairs(colors) do found[entry.baseTag] = true end
-                local overrides_ok = true
-                if rawget(_G, "C_ColorOverrides") ~= nil then
-                    overrides_ok = type(rawget(C_ColorOverrides, "GetColorOverrideInfo")) == "function"
-                        and type(rawget(C_ColorOverrides, "GetColorForQuality")) == "function"
-                end
-                return #colors == 5
-                    and found.HIGHLIGHT_FONT_COLOR
-                    and found.PLAYER_FACTION_COLOR_HORDE
-                    and found.PLAYER_FACTION_COLOR_ALLIANCE
-                    and found.NORMAL_FONT_COLOR
-                    and found.TRADESKILL_EXPERIENCE_COLOR
-                    and overrides_ok
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    const COLOR_OVERRIDE_PROBE: &str = r#"
+                return type(rawget(C_ColorOverrides, "GetColorOverrideInfo")) == "function"
+                    and type(rawget(C_ColorOverrides, "GetColorForQuality")) == "function"
                 "#;
 
     const INSTALLS_COLOR_DEFAULTS_PROBE: &str = r#"
@@ -352,25 +304,19 @@ mod tests {
         }
     }
 
+    // The stub remains only where the native shape is UNKNOWN.
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     #[test]
-    fn nonretail_color_defaults_keep_their_existing_rows() {
-        // Kept item: classic-family GetColors rows stay base (no Mists
-        // GlobalColor data in repo, Q1). The C_ColorOverrides stub remains
-        // only where its native shape is UNKNOWN (Era/Anniversary/Wrath).
-        if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-                | crate::client_profile::ClientProfile::WowForever
-        ) {
-            return;
-        }
-
+    fn color_override_stub_is_installed() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        let preserves_fallback: bool = env
-            .eval(NONRETAIL_PROBE)
-            .expect("non-Retail color fallback probe should run");
-        assert!(preserves_fallback);
+        assert!(
+            env.eval::<bool>(COLOR_OVERRIDE_PROBE)
+                .expect("override probe")
+        );
     }
 
     #[cfg(any(
@@ -515,7 +461,7 @@ mod tests {
 
     const PRELOAD_HSL_PROBE: &str = r#"
                 local color = CreateColor(1, 0, 0)
-                local named = NORMAL_FONT_COLOR
+                local named = ITEM_QUALITY_COLORS[4].color
                 if rawget(color, "GetHSL") == nil then
                   if rawget(named, "GetHSL") ~= nil then return "named_present" end
                   return "absent"
@@ -527,7 +473,7 @@ mod tests {
                 "#;
 
     const RUST_GETTER_FALSE_PROBE: &str = r#"
-                local color = NORMAL_FONT_COLOR
+                local color = ITEM_QUALITY_COLORS[4].color
                 color.a = false
                 local _, _, _, a = color:GetRGBA()
                 if a == false then return "ok" end
@@ -535,7 +481,7 @@ mod tests {
                 "#;
 
     const RUST_SETTER_FALSE_PROBE: &str = r#"
-                local color = NORMAL_FONT_COLOR
+                local color = ITEM_QUALITY_COLORS[4].color
                 color.r, color.g, color.b, color.a = 0.2, 0.4, 0.6, 0.8
                 color:SetRGBA(0.8, 0.6, 0.4, false)
                 local r, g, b, a = color:GetRGBA()
@@ -571,6 +517,7 @@ mod tests {
                 return "ok"
                 "#;
 
+    #[cfg(not(modern_retail_api))]
     const LOCKLIST_PROBE: &str = r#"
                 C_PvP.SetLocklistMap(566)
                 if C_PvP.GetLocklistMap(1) ~= 566 then return "state" end
@@ -694,6 +641,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn retire98c_locklist_default_roundtrips_state() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

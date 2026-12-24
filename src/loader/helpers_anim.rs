@@ -1,6 +1,7 @@
 //! Animation group code generation helpers.
 
 use super::helpers::{apply_script_handlers, escape_lua_string};
+use super::xml_color::lua_channels;
 
 /// Generate Lua code for creating an animation group and its child animations from XML.
 pub fn generate_animation_group_code(
@@ -335,13 +336,8 @@ fn emit_animation_color_props(code: &mut String, anim: &crate::xml::AnimationXml
         ("SetEndColor", &anim.end_color),
     ] {
         if let Some(color) = color {
-            code.push_str(&format!(
-                "\n__anim:{method}(CreateColor({}, {}, {}, {}))\n",
-                color.r.unwrap_or(1.0),
-                color.g.unwrap_or(1.0),
-                color.b.unwrap_or(1.0),
-                color.a.unwrap_or(1.0),
-            ));
+            let channels = lua_channels(color, 1.0).join(", ");
+            code.push_str(&format!("\n__anim:{method}(CreateColor({channels}))\n"));
         }
     }
 }
@@ -355,24 +351,34 @@ fn emit_animation_transform_props(code: &mut String, anim: &crate::xml::Animatio
         anim.offset_y,
         0.0,
     );
-    emit_pair_call(code, "__anim", "SetScale", anim.scale_x, anim.scale_y, 1.0);
+    emit_animation_scale_props(code, anim);
+    emit_num_call(code, "__anim", "SetDegrees", anim.degrees);
+}
+
+/// VERIFIED (clean-room 140): the plain pair applies first, From second and To
+/// third. A missing axis of a supplied pair is 0, which the setters raise to
+/// the minimum; a missing To axis takes the plain attribute if there is one.
+fn emit_animation_scale_props(code: &mut String, anim: &crate::xml::AnimationXml) {
+    emit_pair_call(code, "__anim", "SetScale", anim.scale_x, anim.scale_y, 0.0);
     emit_pair_call(
         code,
         "__anim",
         "SetScaleFrom",
         anim.from_scale_x,
         anim.from_scale_y,
-        1.0,
+        0.0,
     );
+    if anim.to_scale_x.is_none() && anim.to_scale_y.is_none() {
+        return;
+    }
     emit_pair_call(
         code,
         "__anim",
         "SetScaleTo",
-        anim.to_scale_x,
-        anim.to_scale_y,
-        1.0,
+        anim.to_scale_x.or(anim.scale_x),
+        anim.to_scale_y.or(anim.scale_y),
+        0.0,
     );
-    emit_num_call(code, "__anim", "SetDegrees", anim.degrees);
 }
 
 fn emit_animation_target_props(code: &mut String, anim: &crate::xml::AnimationXml) {

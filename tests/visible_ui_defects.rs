@@ -566,7 +566,8 @@ fn render_original_bag_titles(
         width,
         height,
         Some((pixels, size)),
-    );
+    )
+    .expect("headless render");
     (image, rects)
 }
 
@@ -1120,6 +1121,8 @@ const RETAIL_BULK_CRAFT: &str = r#"
     A_Admin.AddBagItem(0, 4, 2840, 4)
     ToggleProfessionsBook()
     PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
     A_Admin.AdvanceTime(0.5)
     local page = ProfessionsFrame.CraftingPage
     assert(page:IsVisible())
@@ -1294,6 +1297,8 @@ const RETAIL_KEYBIND_ROW: &str = r#"
     for _, key in ipairs({'F7', 'SHIFT-F7'}) do
         row.Button1:Click('LeftButton')
         assert(KeybindListener:IsListening())
+        KeybindListener:GetScript('OnKeyDown')(KeybindListener, 'LSHIFT')
+        assert(KeybindListener:IsListening(), 'a modifier alone is no binding')
         KeybindListener:GetScript('OnKeyDown')(KeybindListener, key)
         A_Admin.AdvanceTime(0)
         assert(GetBindingKey('TOGGLEBACKPACK') == key)

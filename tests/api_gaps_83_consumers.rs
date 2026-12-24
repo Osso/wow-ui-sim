@@ -36,7 +36,7 @@ fn seed_pending_equip(env: &WowLuaEnv, slot: i32, id: u32) {
 }
 
 prefork_full_ui_case! {
-fn equip_accept_locks_the_item_selected_by_the_confirmation(env: &WowLuaEnv) {
+fn equip_accept_equips_the_item_selected_by_the_confirmation(env: &WowLuaEnv) {
     seed_pending_equip(env, 7, 25);
     seed_pending_equip(env, 8, 36);
     for (token, slot, id) in [(1, 8, 36), (0, 7, 25)] {
@@ -44,7 +44,8 @@ fn equip_accept_locks_the_item_selected_by_the_confirmation(env: &WowLuaEnv) {
         let sim = env.state().borrow();
         let request = sim.item_equip.requests.last().expect("one equip request");
         assert_eq!((request.source, request.item_id), (EquipSource::Bag(0, slot), id));
-        assert!(sim.item_equip.is_locked(Some(u64::from(id))));
+        assert_eq!(sim.player.equipped_items[&16].item_id, id);
+        assert!(!sim.item_equip.is_locked(Some(u64::from(id))));
     }
     assert_eq!(env.state().borrow().item_equip.requests.len(), 2);
 }
@@ -97,7 +98,7 @@ fn bind_conversion_accepts_the_locked_owned_item(env: &WowLuaEnv) {
     for (slot, id) in [(7, 25), (8, 36)] {
         seed_conversion(env, slot, id);
         click_conversion_popup(env, 1);
-        env.exec("assert(not CursorHasItem())").unwrap();
+        env.exec(&format!("assert(not C_Container.GetContainerItemInfo(0, {slot}).isLocked); assert(not CursorHasItem())")).unwrap();
         let sim = env.state().borrow();
         assert_eq!(sim.item_equip.conversion_requests.last(), Some(&u64::from(id)));
     }
@@ -108,13 +109,32 @@ fn bind_conversion_accepts_the_locked_owned_item(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
-fn bind_conversion_cancel_unlocks_each_selected_item(env: &WowLuaEnv) {
+fn bind_conversion_cancel_keeps_the_item_until_the_cursor_is_cleared(env: &WowLuaEnv) {
     for (slot, id) in [(7, 25), (8, 36)] {
         seed_conversion(env, slot, id);
         click_conversion_popup(env, 2);
-        env.exec(&format!("assert(not C_Container.GetContainerItemInfo(0, {slot}).isLocked); assert(not CursorHasItem())")).unwrap();
+        env.exec(&format!("assert(C_Container.GetContainerItemInfo(0, {slot}).isLocked); assert(CursorHasItem()); ClearCursor(); assert(not C_Container.GetContainerItemInfo(0, {slot}).isLocked); assert(not CursorHasItem())")).unwrap();
     }
     assert!(env.state().borrow().item_equip.requests.is_empty());
+    assert!(env.state().borrow().item_equip.conversion_requests.is_empty());
+}
+}
+
+prefork_full_ui_case! {
+fn right_click_conversion_holds_the_item_so_the_popup_stays(env: &WowLuaEnv) {
+    seed_equip_item(env, 7, 25);
+    env.state().borrow_mut().item_equip.inputs.insert(
+        25,
+        OwnedItemEquipInputs {
+            account_conversion: true,
+            confirmation_eligible: Some(false),
+            ..Default::default()
+        },
+    );
+    env.exec(&format!("C_Container.UseContainerItem(0, 7); A_Admin.AdvanceTime(.1); assert(CursorHasItem()); assert({CONVERSION_POPUP}, 'the popup stays')")).unwrap();
+    click_conversion_popup(env, 1);
+    env.exec("assert(not CursorHasItem()); assert(not C_Container.GetContainerItemInfo(0, 7).isLocked)").unwrap();
+    assert_eq!(env.state().borrow().item_equip.conversion_requests, vec![25]);
 }
 }
 
@@ -259,7 +279,6 @@ fn lane84_item(id: u32, identity: u64) -> BagItem {
     }
 }
 
-
 const REFUND_POPUP: &str = r#"
     MerchantFrame.refundBag, MerchantFrame.refundSlot, MerchantFrame.refundItemEquipped = 1, REFUND_SLOT, false
     StackSplitFrame:Show()
@@ -350,7 +369,6 @@ fn lane84_merchant_confirmation_sells_distinct_cursor_stacks(env: &WowLuaEnv) {
 }
 }
 
-
 const REMOVE_RECRUIT: &str = r#"
     local popup = assert(StaticPopup_Show('CONFIRM_RAF_REMOVE_RECRUIT', 'Recruit', nil, %GUID%))
     local yes, edit = popup:GetButton1(), popup:GetEditBox()
@@ -412,7 +430,6 @@ fn lane84_inbox_displays_canceled_and_expired_crafting_orders(env: &WowLuaEnv) {
     env.exec(ORDER_MAIL).unwrap();
 }
 }
-
 
 const LANE84_OFFER_ROWS: &str = r#"
     QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())

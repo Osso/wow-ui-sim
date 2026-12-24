@@ -1,10 +1,10 @@
 //! Local responses to the original equip and account-conversion popups.
 
-use super::{PendingEquip, StagedEquip, find_identity_slot, is_locked_at, submit_request};
+use super::settle::{holds_identity, submit_request};
+use super::{PendingEquip, StagedEquip, find_identity_slot, is_locked_at};
 use crate::c_api::helpers::read_untainted_signed32_argument;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::state::CursorInfo;
 use rilua::{LuaResult, vm::state::LuaState};
 
 // R88h240: both equip responses consume a pending operation index, not an
@@ -43,9 +43,6 @@ pub(crate) fn equip_pending(state: &mut LuaState) -> LuaResult<u32> {
     };
     if let Some(staged) = staged {
         submit_request(state, staged, pending.destination)?;
-        if holds_identity(state, pending.identity)? {
-            cursor_model::clear_retaining_equip_lock(state)?;
-        }
     }
     Ok(0)
 }
@@ -57,6 +54,7 @@ pub(crate) fn cancel_equip(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Accept: check the item again, send the request and clear the cursor.
 pub(crate) fn convert_pending(state: &mut LuaState) -> LuaResult<u32> {
     let Some(pending) = take_conversion(state)? else {
         return Ok(0);
@@ -68,21 +66,14 @@ pub(crate) fn convert_pending(state: &mut LuaState) -> LuaResult<u32> {
         sim.item_equip.conversion_requests.push(pending.identity);
     }
     drop(sim);
-    // INFERRED: keep the local request lock until a reply. Do not bind the item here.
-    if holds_identity(state, pending.identity)? {
-        if present {
-            cursor_model::clear_retaining_equip_lock(state)?;
-        } else {
-            cursor_model::clear(state)?;
-        }
-    }
+    // The reply is not modeled, so the item is not bound here.
+    clear_held_item(state, pending.identity)?;
     Ok(0)
 }
 
+/// Cancel only forgets the pending item. It stays on the cursor and locked.
 pub(crate) fn clear_conversion(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(pending) = take_conversion(state)? {
-        clear_held_item(state, pending.identity)?;
-    }
+    take_conversion(state)?;
     Ok(0)
 }
 
@@ -92,13 +83,6 @@ fn take_conversion(state: &mut LuaState) -> LuaResult<Option<PendingEquip>> {
         return Ok(None);
     }
     Ok(sim.item_equip.pending_confirmation.take())
-}
-
-fn holds_identity(state: &LuaState, identity: u64) -> LuaResult<bool> {
-    let sim = borrow_state(state)?;
-    Ok(
-        matches!(sim.cursor_item, Some(CursorInfo::Item { owned_identity: Some(held), .. }) if held == identity),
-    )
 }
 
 fn clear_held_item(state: &mut LuaState, identity: u64) -> LuaResult<()> {

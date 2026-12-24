@@ -60,6 +60,7 @@ fn abandon(state: &mut LuaState) -> LuaResult<u32> {
     if summoned {
         sim.pet = Default::default();
         sim.pet_actions.clear();
+        sim.usability_watch.mark_dirty();
     }
     drop(sim);
     if removed || summoned {

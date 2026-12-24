@@ -16,12 +16,14 @@ OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
 REVISION = "74352f0cca5771652346baf862081ec87ebbe129"
 # The last capture of product `wow` before it moved from 12.1.5 to 12.1.7.
 RETAIL_12_1_5_REVISION = "10b4a6c1b19c05ca0e0742b8d904038bcf001b67"
+# The capture of the Classic builds of the UI files: Mists 70268 and Era 70003.
+CLASSIC_UI_REVISION = "3f355e4de3b285280555d8f2d140e9b508cf1c2c"
 PRODUCTS = (
     ("retail", "wow", RETAIL_12_1_5_REVISION),
     ("ptr", "wowt", REVISION),
     ("wowforever", "wowf", REVISION),
-    ("mists", "wow_classic", REVISION),
-    ("era", "wow_classic_era", REVISION),
+    ("mists", "wow_classic", CLASSIC_UI_REVISION),
+    ("era", "wow_classic_era", CLASSIC_UI_REVISION),
 )
 FLAG_BITS = {"account": 1, "character": 2, "locked": 4, "secure": 8, "readonly": 16}
 

@@ -12,7 +12,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - [ ] Mists: the character is in the first tier: no recipe with Pandaria reagents. Rows return `numSkillUps` 1, `indentLevel` 0 and no rank bar. A profession without modeled recipes opens an empty list under its name. Mists never opens the craft window for enchanting; its CraftFrame globals are a separate legacy module.
 - [ ] List craft recipes without headers. Era and Anniversary have the filters by enchanted slot and by have materials (VERIFIED: wowless API list of 1.15.9); their CraftFrame has no control for them.
 - [ ] Show difficulty from the yellow and grey ranks, the craftable count from the bags, reagents, tools, links, cooldown (none) and tooltips.
-- [ ] Create at once: use the reagents, add the product, and raise the rank by one for an orange recipe. Stop when reagents or bag space end.
+- [ ] Create at once: use the reagents, add the product, and raise the rank by one for an orange recipe. `C_TradeSkillUI` and `GetProfessionInfo` read the same rank. Stop when reagents or bag space end.
 - [ ] Reagents and tools come from the carried bags and the keyring. An item in a bank bag (container 5 and above) does not count and is not used. A product does not stack in a bank bag.
 - [ ] Send `BAG_UPDATE`, `BAG_UPDATE_DELAYED`, `SKILL_LINES_CHANGED` when the rank changes, then `TRADE_SKILL_UPDATE` or `CRAFT_UPDATE`.
 - [ ] Without a required tool, change nothing and send `UI_ERROR_MESSAGE` "Requires <tool>" with the number of `LE_GAME_ERR_SPELL_FAILED_TOTEMS`; Wrath sends the text only.
@@ -29,7 +29,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 ## Evidence
 
 - VERIFIED: the window calls and return orders (`Blizzard_TradeSkillUI` and `Blizzard_CraftUI` of each client).
-- VERIFIED: recipes, reagents, items and tools from the DB2 tables of Era 1.15.9.70576 (also Anniversary), Wrath 3.4.3.53788, Mists 5.5.4.70268 and Forever (`BUILDS` of `tools/classic_db2.py`; `tools/gen_classic_professions.py`). Forever uses only the catalog, for `C_TradeSkillUI`.
+- VERIFIED: recipes, reagents, items and tools from the DB2 tables of Era 1.15.9.70003 (also Anniversary), Wrath 3.4.3.53788, Mists 5.5.4.70268 and Forever (`BUILDS` of `tools/classic_db2.py`; `tools/gen_classic_professions.py`). Forever uses only the catalog, for `C_TradeSkillUI`.
 - INFERRED: the difficulty boundaries between yellow and grey, the header order and the skill gain of one point for each orange craft.
 - INFERRED: the trainer selection, skill requirement and price. Trainer lists are server data; the client tables do not have them.
 - VERIFIED on Mists (clean room request 111): a missing tool item gives error 256 (`SPELL_FAILED_TOTEMS`), a missing tool category gives 51 (`SPELL_FAILED_S`). INFERRED: the text, and the item error on Era and Anniversary; its number there is UNKNOWN.

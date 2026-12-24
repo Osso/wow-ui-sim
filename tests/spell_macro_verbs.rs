@@ -62,6 +62,46 @@ fn macro_name_lookup_preserves_account_and_character_slots() {
     .unwrap();
 }
 
+/// Clean room answer 159: VERIFIED on Mists and Forever, the delete order also on Retail.
+#[test]
+fn macro_changes_send_the_list_event_and_the_bound_slots_in_native_order() {
+    use crate::common::event_log;
+
+    let env = env();
+    event_log::install(&env);
+    let expect = |lua: &str, expected: &[&str]| {
+        event_log::take(&env);
+        env.exec(lua).unwrap();
+        assert_eq!(event_log::take(&env), expected, "{lua}");
+    };
+    expect(
+        r#"CreateMacro("Bound", "icon", "/dance")"#,
+        &["UPDATE_MACROS"],
+    );
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.action_macros.clear();
+        sim.action_macros.extend([(5, 1), (3, 1), (4, 2)]);
+    }
+    expect(
+        r#"EditMacro("Bound", "Edited")"#,
+        &[
+            "UPDATE_MACROS",
+            "ACTIONBAR_SLOT_CHANGED|3",
+            "ACTIONBAR_SLOT_CHANGED|5",
+        ],
+    );
+    expect(
+        r#"DeleteMacro("Edited")"#,
+        &[
+            "ACTIONBAR_SLOT_CHANGED|3",
+            "ACTIONBAR_SLOT_CHANGED|5",
+            "UPDATE_MACROS",
+        ],
+    );
+    expect("DeleteMacro(1)", &[]);
+}
+
 // ── PickupSpell ───────────────────────────────────────────────────────────────
 
 #[test]
@@ -262,8 +302,19 @@ mod active_macro {
             .unwrap();
     }
 
+    /// The recursion ends at the call depth limit of the Lua VM. That depth needs more than
+    /// 10 MB, so the test uses the stack size of the program.
     #[test]
     fn a_macro_that_stops_and_restarts_itself_ends_at_the_time_limit() {
+        std::thread::Builder::new()
+            .stack_size(wow_ui_sim::stack::PROGRAM_STACK_BYTES)
+            .spawn(check_macro_that_stops_and_restarts_itself)
+            .unwrap()
+            .join()
+            .expect("the recursion ends without an error of the test");
+    }
+
+    fn check_macro_that_stops_and_restarts_itself() {
         let env = macro_env(&[("Loop", "/target one"), ("Later", "/focus later")]);
         env.set_script_watchdog_timeout_for_tests(std::time::Duration::from_millis(50));
         env.exec(

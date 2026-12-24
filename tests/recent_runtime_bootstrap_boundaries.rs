@@ -24,7 +24,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
             "temporary catalog-shop inbound workaround",
         ),
         ("HasArtifactEquipped", "temporary inert-global workaround"),
-        ("IsPVPTimerRunning", "temporary inert-global workaround"),
+        ("IsPVPTimerRunning", "Rust PvP flag API"),
         (
             "GetAlternativeDefaultLanguage",
             "temporary inert-global workaround",

@@ -8,6 +8,8 @@
 
 mod archaeology;
 mod arrow_callouts;
+mod binding_table;
+mod chords;
 mod gardenweald;
 mod quest_log;
 mod viewed_artifact;
@@ -15,6 +17,8 @@ mod wow_labs;
 
 pub use archaeology::{ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, SelectedArtifact};
 pub use arrow_callouts::{ArrowCalloutInfo, ArrowCalloutState};
+pub(crate) use binding_table::{BindingTable, SavedSet};
+pub use chords::BindingChord;
 pub use gardenweald::GardenwealdState;
 #[cfg(feature = "client-wrath")]
 pub use quest_log::WrathQuestRow;
@@ -281,8 +285,39 @@ pub enum PetOrder {
     Stay,
 }
 
+/// Level, health and power of the pet.
+#[derive(Debug, Default, Clone)]
+pub struct PetVitals {
+    pub level: i32,
+    pub health: i32,
+    pub health_max: i32,
+    pub power: i32,
+    pub power_max: i32,
+    pub power_type: i32,
+}
+
+/// One row of the pet spellbook. The host supplies the whole row, because the
+/// spell data of the simulator has no pet ability rows for each client.
+#[derive(Debug, Default, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PetSpell {
+    pub spell_id: u32,
+    pub name: String,
+    #[serde(default)]
+    pub subtext: String,
+    /// File data ID.
+    pub icon: u32,
+    #[serde(default)]
+    pub passive: bool,
+}
+
+/// The one summoned combat pet of the player. It is present when `icon` is set.
 #[derive(Debug, Default, Clone)]
 pub struct PetState {
+    /// The pet spellbook in book order, passive spells included.
+    pub spells: Vec<PetSpell>,
+    /// `None`: the unit "pet" shows the level, health and power of the player.
+    pub vitals: Option<PetVitals>,
     /// Current commanded activity, including the resolved attack target GUID.
     pub order: Option<PetOrder>,
     /// Independent host-supplied capabilities of the summoned combat pet.
@@ -343,6 +378,16 @@ pub struct PetState {
     pub forever: crate::c_api::c_pet_forever::PetPresentation,
     /// Seconds the pet has been in combat. Drives `GetPetTimeInCombat`.
     pub time_in_combat: i32,
+}
+
+impl PetState {
+    pub fn is_present(&self) -> bool {
+        self.icon.is_some()
+    }
+
+    pub fn spell(&self, spell_id: u32) -> Option<&PetSpell> {
+        self.spells.iter().find(|spell| spell.spell_id == spell_id)
+    }
 }
 
 /// A single chat / addon message entry in the simulator's outbound log.
@@ -513,8 +558,7 @@ fn seeded_voice_members() -> Vec<VoiceMember> {
 }
 
 /// Single gossip option row matching `C_GossipInfo.GossipOptionUIInfo`.
-/// Only the fields most commonly used by retail addons are carried here;
-/// `rewards` is omitted (always empty array in the sim).
+/// `rewards` (Retail, PTR, Forever) is omitted: always an empty array in the sim.
 #[derive(Debug, Default, Clone)]
 pub struct GossipOption {
     pub gossip_option_id: u32,
@@ -524,6 +568,10 @@ pub struct GossipOption {
     pub icon: u32,
     pub spell_id: Option<u32>,
     pub select_option_when_only_option: bool,
+    /// `Enum.GossipOptionStatus`; 0 is `Available`.
+    pub status: u32,
+    pub override_icon_id: Option<u32>,
+    pub failure_description: Option<String>,
 }
 
 /// Single quest row used by both `GetActiveQuests` and `GetAvailableQuests`.
@@ -596,7 +644,7 @@ pub struct TorghastState {
     pub floor: i32,
 }
 
-/// Single reputation-tab row. Drives `GetFactionInfoByID(id)` and the
+/// Single reputation-tab row. Drives the classic `GetFactionInfoByID(id)` and the
 /// broader reputation window. `standing` is the 1-8 reputation tier
 /// (1 Hated .. 8 Exalted). `bottom` / `top` bracket the current
 /// standing's value range; `earned` is how far through that bracket
@@ -650,6 +698,8 @@ impl Default for LootMethodState {
             method: match crate::client_profile::ACTIVE {
                 crate::client_profile::ClientProfile::Wrath => "freeforall",
                 crate::client_profile::ClientProfile::WowForever => "group",
+                // INFERRED: the classic unit menus offer no personal loot.
+                client if client.is_classic() => "group",
                 _ => "personalloot",
             }
             .into(),
@@ -852,6 +902,13 @@ pub struct LfgListCounts {
     pub applicants_viewed: i32,
 }
 
+/// A row of the binding list.
+#[derive(Debug, Clone)]
+pub struct BindingRow {
+    pub command: String,
+    pub category: String,
+}
+
 /// A binding body and its original XML source location.
 #[derive(Debug, Clone)]
 pub struct BindingBody {
@@ -884,11 +941,13 @@ impl ClickBinding {
 /// What the release of a held binding key still has to do.
 #[derive(Debug, Clone)]
 pub enum PendingRelease {
-    Body(BindingBody),
-    Click(ClickBinding),
-    /// A `SPELL`, `ITEM` or `MACRO` action; it runs on the release only.
-    Named(String),
-    /// The EditBox that took the key down: it gets `OnKeyUp` and no binding runs.
+    /// The binding handler took the press; the release looks the chord up again.
+    Binding(BindingChord),
+    /// The keyboard frame that took the key down: it gets `OnKeyUp` and no
+    /// binding runs.
+    Frame(u64),
+    /// As `Frame`, but `OnKeyUp` runs only while the EditBox is visible and
+    /// focused.
     EditBox(u64),
 }
 
@@ -906,84 +965,42 @@ pub struct OverrideBinding {
 #[derive(Debug, Default, Clone)]
 pub struct Keybindings {
     pub bodies: std::collections::HashMap<String, BindingBody>,
+    /// Names of all declared commands, with or without a body or a row.
+    pub commands: std::collections::HashSet<String>,
     /// Commands and headers of the loaded XML files, in XML order.
-    pub declared_rows: Vec<String>,
+    pub declared_rows: Vec<BindingRow>,
+    /// `(key, command)` of the XML `default` attributes that the default table has.
+    pub declared_defaults: Vec<(String, String)>,
     pub pending_releases: std::collections::HashMap<String, PendingRelease>,
     /// Explicit active context IDs; no binding priority or routing is inferred.
     pub active_contexts: std::collections::HashSet<i32>,
-    /// Insertion-ordered base bindings set by `SetBinding(key, action)`.
-    /// Keyed by key name; the value is the bound action. Actions can be
-    /// bound to at most 2 keys (WoW's documented limit).
-    pub base: Vec<(String, String)>,
-    /// Keys explicitly unbound by WTF `NONE` rows or `SetBinding(key, nil)`.
-    /// These shadow simulator defaults during key dispatch.
-    pub unbound: std::collections::HashSet<String>,
-    committed_base: Vec<(String, String)>,
-    committed_unbound: std::collections::HashSet<String>,
-    /// Saved bindings of the character. While they exist, they are the current set.
+    /// The active normal bindings.
+    pub(crate) table: BindingTable,
+    /// The saved set of the account.
+    committed: SavedSet,
+    /// Saved set of the character. While it exists, it is the current set.
     #[cfg(feature = "client-wrath")]
-    character: Option<(Vec<(String, String)>, std::collections::HashSet<String>)>,
+    character: Option<SavedSet>,
     /// Override bindings, oldest first; each owner has at most one per key.
     pub overrides: Vec<OverrideBinding>,
 }
 
-#[cfg(feature = "client-wrath")]
 impl Keybindings {
-    pub(crate) fn has_character_set(&self) -> bool {
-        self.character.is_some()
-    }
-
-    pub(crate) fn save_character(&mut self) {
-        self.character = Some((self.base.clone(), self.unbound.clone()));
-    }
-
-    pub(crate) fn delete_character(&mut self) {
-        self.character = None;
-    }
-
-    /// Without character bindings, the account bindings are the start point.
-    pub(crate) fn restore_character(&mut self) {
-        match self.character.clone() {
-            Some((base, unbound)) => (self.base, self.unbound) = (base, unbound),
-            None => self.restore_committed(),
-        }
-    }
-}
-
-impl Keybindings {
-    pub(crate) fn commit_working(&mut self) {
-        self.committed_base.clone_from(&self.base);
-        self.committed_unbound.clone_from(&self.unbound);
-    }
-
-    pub(crate) fn restore_committed(&mut self) {
-        self.base.clone_from(&self.committed_base);
-        self.unbound.clone_from(&self.committed_unbound);
-    }
-
-    /// Return up to 2 keys currently bound to `action`. Overrides take
-    /// precedence over base — an overridden key shadows its base entry.
+    /// The first two keys of the normal bindings of `action`. No override key is
+    /// reported, and a key that an override masks stays (VERIFIED, request 185).
     pub fn keys_for_action(&self, action: &str) -> (Option<String>, Option<String>) {
-        let mut found: Vec<String> = self
-            .overrides
-            .iter()
-            .filter(|entry| entry.action == action && self.is_effective_override(entry))
-            .map(|entry| entry.key.clone())
-            .collect();
-        for (k, a) in &self.base {
-            if a == action && self.override_for_key(k).is_none() {
-                found.push(k.clone());
-            }
-        }
-        let first = found.first().cloned();
-        let second = found.get(1).cloned();
-        (first, second)
+        let mut found = self
+            .bindings()
+            .filter(|(_, bound)| *bound == action)
+            .map(|(key, _)| key.to_string());
+        (found.next(), found.next())
     }
 
     /// Return the action that `key` runs, preferring an override. Empty
-    /// string when unbound.
+    /// string when unbound or when the command is not declared.
     pub fn action_for_key(&self, key: &str) -> String {
         match self.override_for_key(key) {
+            Some(entry) if !self.is_command(&entry.action) => String::new(),
             Some(entry) => entry.action.clone(),
             None => self.normal_action_for_key(key),
         }
@@ -992,10 +1009,10 @@ impl Keybindings {
     /// The binding of `key` without overrides. Empty string when unbound —
     /// WoW returns `""` (not nil) for `GetBindingAction`.
     pub fn normal_action_for_key(&self, key: &str) -> String {
-        self.base
-            .iter()
-            .find(|(k, _)| k == key)
-            .map(|(_, a)| a.clone())
+        self.bindings()
+            .find(|(k, _)| *k == key)
+            .filter(|(_, command)| self.is_command(command))
+            .map(|(_, a)| a.to_string())
             .unwrap_or_default()
     }
 
@@ -1008,36 +1025,8 @@ impl Keybindings {
             .max_by_key(|entry| entry.is_priority)
     }
 
-    fn is_effective_override(&self, entry: &OverrideBinding) -> bool {
-        self.override_for_key(&entry.key)
-            .is_some_and(|winner| std::ptr::eq(winner, entry))
-    }
-
     pub fn shadows_default_key(&self, key: &str) -> bool {
-        self.unbound.contains(key) || self.base.iter().any(|(bound_key, _)| bound_key == key)
-    }
-
-    /// Bind `key` to `action`. An empty action unbinds `key`. A second
-    /// key binding to the same action evicts the oldest key still bound
-    /// (WoW's 2-keys-per-action limit).
-    pub fn set(&mut self, key: &str, action: &str) {
-        self.base.retain(|(k, _)| k != key);
-        if action.is_empty() {
-            self.unbound.insert(key.to_string());
-            return;
-        }
-        self.unbound.remove(key);
-        let bound: Vec<usize> = self
-            .base
-            .iter()
-            .enumerate()
-            .filter(|(_, (_, a))| a == action)
-            .map(|(i, _)| i)
-            .collect();
-        if bound.len() >= 2 {
-            self.base.remove(bound[0]);
-        }
-        self.base.push((key.to_string(), action.to_string()));
+        self.table.unbound.contains(key) || self.table.base.iter().any(|(bound, _)| bound == key)
     }
 
     /// Replace the override of this owner and key; an empty action removes it.

@@ -1459,3 +1459,19 @@ fn xml_diagnostics_honor_source_location_lookup_cvar() {
         vec!["Unrecognized XML: BareUnknown"]
     );
 }
+
+#[test]
+fn xml_script_tag_outside_the_schema_warns() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "SignalProbe",
+        "## Title: SignalProbe\nprobe.xml\n",
+        &[(
+            "probe.xml",
+            r#"<Ui><Frame name="SignalProbeFrame"><Scripts><OnSignal/></Scripts></Frame></Ui>"#,
+        )],
+    );
+    load_fixture(&env, &fixture);
+    assert_eq!(drain_and_capture(&env), vec!["Unrecognized XML: OnSignal"]);
+}

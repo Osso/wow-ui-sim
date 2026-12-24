@@ -6,6 +6,7 @@
 
 use crate::c_api::c_spell::autocast::{pet_slot, update_pet_autocast};
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::pet_spell_book::{is_pet_book, slot_spell};
 use crate::lua_api::globals::spellbook_data::split_spell_subtext;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::state::PetActionSlot;
@@ -81,12 +82,18 @@ fn pet_action_argument(state: &mut LuaState) -> LuaResult<Option<usize>> {
     }
 }
 
-/// Only Wrath has a model for the slots of the pet spellbook.
+/// Wrath has its own slot records for both books.
 fn book_slot_action(state: &mut LuaState) -> LuaResult<Option<usize>> {
     use super::wrath_spell_slots::find_numeric_spell_slot;
 
     if ACTIVE != ClientProfile::Wrath {
-        return Ok(None);
+        if !is_pet_book(state, 2) {
+            return Ok(None);
+        }
+        return match slot_spell(state, 1)? {
+            Some(spell) => pet_slot(state, spell.spell_id),
+            None => Ok(None),
+        };
     }
     match find_numeric_spell_slot(state, 1, "GetSpellAutocast")? {
         Some(record) => pet_slot(state, record.spell_id),

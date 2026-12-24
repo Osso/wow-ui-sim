@@ -54,11 +54,12 @@ pub(crate) fn register_c_friend_list(
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
-    if !ACTIVE.shares_retail_12_api() {
+    if !ACTIVE.ships_api_documentation() {
         return Ok(());
     }
     // Retail FriendListDocumentation.lua:320–330, 400–408;
-    // Forever 70707 FriendListDocumentation.lua:330–343, 411–421.
+    // Forever 70707 FriendListDocumentation.lua:330–343, 411–421;
+    // Mists, Era, Anniversary :294, 368 (no third argument).
     crate::lua_bridge::table_set_rust_fn_static(state, namespace, "SendWho", c_send_who)?;
     crate::lua_bridge::table_set_rust_fn_static(state, namespace, "SortWho", sort_who)
 }
@@ -143,6 +144,10 @@ pub(crate) fn matches_local_row(name: &str, area: &str, level: i32, query: &str)
         return area.eq_ignore_ascii_case(zone)
             && (levels.trim().is_empty() || level_matches(level, levels.trim()));
     }
+    if let Some(exact) = query.strip_prefix("x-") {
+        // WHO_TAG_EXACT: ItemRefHandlers.lua sends it for a player link.
+        return name.eq_ignore_ascii_case(exact.trim_matches('"'));
+    }
     if let Some(zone) = query.strip_prefix("z-") {
         return area.to_lowercase().contains(zone);
     }
@@ -150,7 +155,7 @@ pub(crate) fn matches_local_row(name: &str, area: &str, level: i32, query: &str)
     name.to_lowercase().contains(name_filter)
 }
 
-/// INFERRED: Retail WHO_TAG_CLASS, WHO_TAG_RACE and standalone level ranges
+/// INFERRED: WHO_TAG_CLASS, WHO_TAG_RACE and standalone level ranges
 /// select the corresponding local roster fields. Other queries retain the
 /// original name and zone matching; Forever keeps its structured exclusions.
 pub(crate) fn matches_retail_typed_filter(

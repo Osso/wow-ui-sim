@@ -18,7 +18,8 @@ mod template_chain;
 
 pub(crate) use helpers::{append_parent_array_entry, apply_frame_mixin, apply_frame_mixins};
 pub(crate) use helpers_shared::{
-    apply_parent_sub, create_frame_instance, mark_frame_uses_forbidden_object_table,
+    create_frame_instance, expand_parent_name, mark_frame_uses_forbidden_object_table,
+    naming_parent, replace_parent_prefix,
 };
 
 use crate::lua_api::methods::{
@@ -440,11 +441,9 @@ fn resolve_frame_name(
     let Some(name) = name else {
         return Ok(None);
     };
-    let parent_for_name_sub = (parent_explicit && parent_id != 0).then_some(parent_id);
+    let named_by = (parent_explicit && parent_id != 0).then_some(parent_id);
     let sim = borrow_state(state)?;
-    Ok(Some(
-        crate::lua_api::globals::create_frame::apply_parent_sub(&name, parent_for_name_sub, &sim),
-    ))
+    Ok(Some(expand_parent_name(&sim, named_by, &name).into_owned()))
 }
 
 fn resolve_parent_id(
@@ -556,7 +555,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     // UNKNOWN (R88k.7): retained secure allowlist entry; native flags are not established. Evidence: pr46-49-decomp-answers.md, sections R88k.7.
     super::security::register_unknown_allowlist_function(lua, "CreateFrame", create_frame)?;
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::registers_retail_12_1_models() {
         // VERIFIED (R88i.1, R88k.7): Retail native pair-list registration has no per-name flag. Evidence: pr46-49-decomp-answers.md, sections R88i.1, R88k.7.
         super::security::register_pair_list_function(
             lua,

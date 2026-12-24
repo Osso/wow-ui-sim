@@ -597,10 +597,8 @@ if rawget(_G, "SearchLFGJoin") == nil then
   function RefreshLFGList() end
 end
 
--- Wintergrasp queues and battlemaster windows are not modeled; the
--- battleground list keeps its one order.
+-- Wintergrasp queues and battlemaster windows are not modeled.
 if rawget(_G, "CanQueueForWintergrasp") == nil then
   function CanQueueForWintergrasp() return false end
-  function SortBGList() end
   function CloseBattlefield() end
 end

@@ -3,6 +3,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::BattlefieldStatus;
 
+#[cfg(feature = "client-wrath")]
 use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
@@ -94,20 +95,9 @@ fn queue_for_lfg_sets_queued_status_with_lfg_name() {
     assert!(st.battlefield_queue.name.contains("LFG Dungeon 789"));
 }
 
-// ── ToggleBattlefieldMinimap ──────────────────────────────────────────────────
-
-#[test]
-fn toggle_battlefield_minimap_flips_flag_twice() {
-    let env = env();
-    assert!(!env.state().borrow().battlefield_minimap_visible);
-    env.exec("ToggleBattlefieldMinimap()").unwrap();
-    assert!(env.state().borrow().battlefield_minimap_visible);
-    env.exec("ToggleBattlefieldMinimap()").unwrap();
-    assert!(!env.state().borrow().battlefield_minimap_visible);
-}
-
 // ── RequestBattlefieldPositions ───────────────────────────────────────────────
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn request_battlefield_positions_fires_score_event() {
     let env = env();

@@ -70,6 +70,7 @@ impl CreationResetInput {
 mod class_catalog;
 #[cfg(feature = "retail-12-1-5")]
 mod class_visual_requests;
+pub(crate) mod classic_glue;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod race_catalog;
 
@@ -629,6 +630,11 @@ const DEGREES_PER_HALF_TURN: f32 = 180.0;
 
 /// Update Glue-only character-creation members for the selected screen.
 pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
+    if ACTIVE.has_classic_glue() {
+        classic_glue::update_registration(env.lua.borrow_mut().state_mut(), screen.is_glue())
+            .expect("register Classic Glue character-creation members");
+        return;
+    }
     if !matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever

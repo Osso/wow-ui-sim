@@ -10,6 +10,9 @@
 mod click_targeting_forever_regressions;
 #[path = "click_targeting/full_ui.rs"]
 mod click_targeting_full_ui;
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
+#[path = "click_targeting/handler_key_argument.rs"]
+mod click_targeting_handler_key_argument;
 use crate::common;
 
 #[cfg(not(feature = "client-retail"))]

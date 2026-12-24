@@ -434,3 +434,124 @@ fn addon_interface_version_prefers_highest_compatible_declaration() {
     ))
     .unwrap();
 }
+
+/// Longer than the 200 ms runtime limit, far below the 19000 ms load limit.
+const SLOW: &str =
+    "local start = debugprofilestop(); while debugprofilestop() - start < 300 do end";
+
+/// A tainted frame handler that runs `body` on `PLAYER_MONEY`.
+fn money_handler(body: &str) -> String {
+    format!(
+        "local frame = CreateFrame('Frame'); frame:RegisterEvent('PLAYER_MONEY')
+         frame:SetScript('OnEvent', function() {body} end)"
+    )
+}
+
+fn write_runtime_addon(root: &std::path::Path, name: &str, toc_extra: &str, files: &[&str]) {
+    let directory = root.join(name);
+    fs::create_dir(&directory).unwrap();
+    let mut toc = format!("{toc_extra}\n");
+    for (index, source) in files.iter().enumerate() {
+        fs::write(directory.join(format!("{index}.lua")), source).unwrap();
+        toc.push_str(&format!("{index}.lua\n"));
+    }
+    fs::write(directory.join(format!("{name}.toc")), toc).unwrap();
+}
+
+/// A session after world entry, where the runtime limit applies outside a load.
+fn session_after_world_entry(root: &std::path::Path) -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().addon_base_paths = vec![root.to_path_buf()];
+    env.state().borrow_mut().startup_script_watchdog_phase = false;
+    env
+}
+
+#[test]
+fn files_load_under_the_long_limit_until_the_load_depth_is_zero_again() {
+    let root = tempdir().unwrap();
+    let handler = money_handler(&format!("{SLOW}; HandlerDone = true"));
+    write_runtime_addon(root.path(), "HandlerProbe", "", &[&handler]);
+    let slow_outer = format!("{SLOW}; OuterDone = true");
+    let outer = ["C_AddOns.LoadAddOn('InnerProbe')", &slow_outer];
+    write_runtime_addon(root.path(), "OuterProbe", "", &outer);
+    let slow_inner = format!("{SLOW}; InnerDone = true");
+    let inner = ["error('broken file')", &slow_inner];
+    write_runtime_addon(root.path(), "InnerProbe", "", &inner);
+    let env = session_after_world_entry(root.path());
+
+    env.exec("C_AddOns.LoadAddOn('HandlerProbe'); C_AddOns.LoadAddOn('OuterProbe')")
+        .unwrap();
+    env.exec("assert(InnerDone and OuterDone)").unwrap();
+
+    env.fire_event("PLAYER_MONEY").unwrap();
+    env.exec("assert(HandlerDone == nil, 'the runtime limit is back')")
+        .unwrap();
+}
+
+/// Files of a probe whose `ADDON_LOADED` handler is slow.
+fn slow_addon_loaded(name: &str, done: &str) -> String {
+    format!(
+        "local frame = CreateFrame('Frame'); frame:RegisterEvent('ADDON_LOADED')
+         frame:SetScript('OnEvent', function(_, _, loaded)
+             if loaded == '{name}' then {done}Started = true; {SLOW}; {done} = true end
+         end)"
+    )
+}
+
+#[test]
+fn a_load_on_demand_addon_has_the_short_limit_again_at_addon_loaded() {
+    let root = tempdir().unwrap();
+    let handler = slow_addon_loaded("LodProbe", "LoadedDone");
+    write_runtime_addon(
+        root.path(),
+        "LodProbe",
+        "## LoadOnDemand: 1\nProbe.xml",
+        &[&handler],
+    );
+    fs::write(
+        root.path().join("LodProbe/Probe.xml"),
+        format!(
+            "<Ui><Frame name=\"LodProbeFrame\"><Scripts><OnLoad>{}; OnLoadDone = true</OnLoad>\
+             </Scripts></Frame></Ui>",
+            SLOW.replace('<', "&lt;")
+        ),
+    )
+    .unwrap();
+    let env = session_after_world_entry(root.path());
+
+    env.exec("C_AddOns.LoadAddOn('LodProbe')").unwrap();
+
+    env.exec("assert(OnLoadDone, 'OnLoad runs under the long limit')")
+        .unwrap();
+    env.exec("assert(LoadedDoneStarted and LoadedDone == nil, 'the handler is too slow')")
+        .unwrap();
+}
+
+#[test]
+fn an_enclosing_load_keeps_the_long_limit_at_the_addon_loaded_of_a_nested_load() {
+    let root = tempdir().unwrap();
+    let handler = slow_addon_loaded("NestedProbe", "NestedDone");
+    write_runtime_addon(root.path(), "NestedProbe", "", &[&handler]);
+    let outer = ["C_AddOns.LoadAddOn('NestedProbe')"];
+    write_runtime_addon(root.path(), "EnclosingProbe", "", &outer);
+    let env = session_after_world_entry(root.path());
+
+    env.exec("C_AddOns.LoadAddOn('EnclosingProbe')").unwrap();
+
+    env.exec("assert(NestedDone)").unwrap();
+}
+
+#[test]
+fn a_running_handler_does_not_time_the_files_of_a_load() {
+    let root = tempdir().unwrap();
+    let slow = format!("{SLOW}; SlowFileDone = true");
+    write_runtime_addon(root.path(), "SlowProbe", "## AllowLoad: 1", &[&slow]);
+    let handler = money_handler("C_AddOns.LoadAddOn('SlowProbe'); LoadReturned = true");
+    write_runtime_addon(root.path(), "CallerProbe", "", &[&handler]);
+    let env = session_after_world_entry(root.path());
+
+    env.exec("C_AddOns.LoadAddOn('CallerProbe')").unwrap();
+    env.fire_event("PLAYER_MONEY").unwrap();
+
+    env.exec("assert(SlowFileDone and LoadReturned)").unwrap();
+}

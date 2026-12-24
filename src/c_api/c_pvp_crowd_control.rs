@@ -1,16 +1,21 @@
 //! Arena crowd-control state from GUID-keyed host inputs: the removal spell
 //! (`GetArenaCrowdControlInfo`, `RequestCrowdControlSpell`) and its cooldown
-//! window (`GetArenaCrowdControlDuration`). Retail 12.0.5+ and Forever 1.60.1
-//! PvpInfoDocumentation.lua declare the same members.
+//! window (`GetArenaCrowdControlDuration`). PvpInfoDocumentation.lua of every
+//! client except Wrath declares the three members. Mists, Era and Anniversary
+//! also declare an `itemID` after the spell, in the query and in the event.
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-pub use crate::lua_api::state_types::data::pvp_fields::CrowdControlWindow;
+pub use crate::lua_api::state_types::data::pvp_fields::{CrowdControlRemover, CrowdControlWindow};
 
 pub use crate::lua_api::state_types::data::pvp_fields::ArenaOpponent;
+
+/// PvpInfoDocumentation.lua and UnitDocumentation.lua of these clients put
+/// `itemID` after `spellID`; Retail, PTR and Forever have no such value.
+const REPORTS_ITEM_ID: bool = cfg!(classic_client_api);
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_PvP")?;
@@ -171,7 +176,7 @@ fn query_duration(state: &mut LuaState) -> LuaResult<u32> {
     crate::lua_api::globals::lua_duration_object::push_timed_duration_object(state, start, duration)
 }
 
-/// `spellID, startTime, duration` in milliseconds, as the original
+/// `spellID[, itemID], startTime, duration` in milliseconds, as the original
 /// `ArenaUnitFrameCcRemoverMixin:UpdateCooldown` divides them by 1000.
 /// INFERRED R88g9 (native evidence pending): a unit without a supplied spell
 /// returns nothing; a known spell without an active window reports `0, 0`.
@@ -180,61 +185,87 @@ fn query_info(state: &mut LuaState) -> LuaResult<u32> {
     let info = {
         let sim = borrow_state(state)?;
         unit_guid(&sim, &unit).and_then(|guid| {
-            let spell = *sim.arena_crowd_control_spells.get(&guid)?;
+            let remover = *sim.arena_crowd_control_spells.get(&guid)?;
             let window = active_window(&sim, &guid);
             Some((
-                spell,
+                remover,
                 window.map_or((0.0, 0.0), |w| (w.start_time, w.duration)),
             ))
         })
     };
-    let Some((spell, (start, duration))) = info else {
+    let Some((remover, (start, duration))) = info else {
         return Ok(0);
     };
-    state.push(Val::Num(f64::from(spell)));
-    state.push(Val::Num(start * 1000.0));
-    state.push(Val::Num(duration * 1000.0));
-    Ok(3)
+    let mut values = remover_values(remover);
+    values.extend([Val::Num(start * 1000.0), Val::Num(duration * 1000.0)]);
+    let count = values.len() as u32;
+    values.into_iter().for_each(|value| state.push(value));
+    Ok(count)
 }
 
-/// Fires the synchronous `ARENA_CROWD_CONTROL_SPELL_UPDATE(unit, spellID)`
+/// `spellID`, and `itemID` on the clients that declare it.
+fn remover_values(remover: CrowdControlRemover) -> Vec<Val> {
+    let mut values = vec![Val::Num(f64::from(remover.spell_id))];
+    if REPORTS_ITEM_ID {
+        values.push(Val::Num(f64::from(remover.item_id)));
+    }
+    values
+}
+
+/// Fires the synchronous `ARENA_CROWD_CONTROL_SPELL_UPDATE(unit, spellID[, itemID])`
 /// (UnitDocumentation.lua:3410-3419) when the unit's spell is known.
 /// INFERRED R88g9: an unknown unit or spell fires nothing.
 fn request_spell(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let spell = {
+    let remover = {
         let sim = borrow_state(state)?;
         unit_guid(&sim, &unit).and_then(|guid| sim.arena_crowd_control_spells.get(&guid).copied())
     };
-    if let Some(spell) = spell {
-        let unit = Val::Str(state.gc.intern_string(unit.as_bytes()));
-        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-            state,
-            "ARENA_CROWD_CONTROL_SPELL_UPDATE",
-            &[unit, Val::Num(f64::from(spell))],
-        )?;
+    if let Some(remover) = remover {
+        dispatch_crowd_control_update(state, &unit, remover)?;
     }
     Ok(0)
 }
 
-/// `A_Admin.SetArenaCrowdControl(unit, spellID[, startTime, duration])`:
-/// supplies the unit's removal spell and its cooldown window in `GetTime`
-/// seconds. A spell ID of 0 clears the unit.
+/// `A_Admin.SetArenaCrowdControl(unit, spellID[, startTime, duration[, itemID]])`:
+/// supplies the unit's removal spell, its cooldown window in `GetTime` seconds
+/// and, on Mists, Era and Anniversary, its item. A spell ID of 0 clears the unit.
 fn set_arena_crowd_control(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let spell = i32::from_stack(state, 2)?;
+    let remover = CrowdControlRemover {
+        spell_id: i32::from_stack(state, 2)?,
+        item_id: Option::<i32>::from_stack(state, 5)?.unwrap_or(0),
+    };
     let start = Option::<f64>::from_stack(state, 3)?.unwrap_or(0.0);
     let duration = Option::<f64>::from_stack(state, 4)?.unwrap_or(0.0);
-    validate_crowd_control(spell, start, duration)?;
-    update_crowd_control(state, &unit, spell, start, duration)?;
+    validate_crowd_control(remover, start, duration)?;
+    let window = CrowdControlWindow {
+        start_time: start,
+        duration,
+    };
+    update_crowd_control(state, &unit, remover, window)?;
     if valid_arena_unit(&unit) {
-        dispatch_crowd_control_update(state, &unit, spell)?;
+        dispatch_crowd_control_update(state, &unit, remover)?;
     }
     Ok(0)
 }
 
-fn validate_crowd_control(spell: i32, start: f64, duration: f64) -> LuaResult<()> {
-    if spell < 0 || !start.is_finite() || start < 0.0 || !duration.is_finite() || duration < 0.0 {
+fn validate_crowd_control(
+    remover: CrowdControlRemover,
+    start: f64,
+    duration: f64,
+) -> LuaResult<()> {
+    if remover.item_id < 0 || (remover.item_id != 0 && !REPORTS_ITEM_ID) {
+        return Err(runtime_error(
+            "A_Admin.SetArenaCrowdControl: itemID is invalid or absent on this client",
+        ));
+    }
+    if remover.spell_id < 0
+        || !start.is_finite()
+        || start < 0.0
+        || !duration.is_finite()
+        || duration < 0.0
+    {
         return Err(runtime_error(
             "A_Admin.SetArenaCrowdControl: invalid spell or cooldown window",
         ));
@@ -245,35 +276,33 @@ fn validate_crowd_control(spell: i32, start: f64, duration: f64) -> LuaResult<()
 fn update_crowd_control(
     state: &mut LuaState,
     unit: &str,
-    spell: i32,
-    start: f64,
-    duration: f64,
+    remover: CrowdControlRemover,
+    window: CrowdControlWindow,
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let guid = unit_guid(&sim, unit)
         .ok_or_else(|| runtime_error("A_Admin.SetArenaCrowdControl: unknown unit"))?;
-    if spell == 0 {
+    if remover.spell_id == 0 {
         sim.arena_crowd_control_spells.remove(&guid);
         sim.arena_crowd_control.remove(&guid);
     } else {
-        sim.arena_crowd_control_spells.insert(guid.clone(), spell);
-        sim.arena_crowd_control.insert(
-            guid.clone(),
-            CrowdControlWindow {
-                start_time: start,
-                duration,
-            },
-        );
+        sim.arena_crowd_control_spells.insert(guid.clone(), remover);
+        sim.arena_crowd_control.insert(guid, window);
     }
     Ok(())
 }
 
 /// INFERRED R88g9 (native evidence pending): a supplied spell change signals the unit event.
-fn dispatch_crowd_control_update(state: &mut LuaState, unit: &str, spell: i32) -> LuaResult<()> {
-    let token = Val::Str(state.gc.intern_string(unit.as_bytes()));
+fn dispatch_crowd_control_update(
+    state: &mut LuaState,
+    unit: &str,
+    remover: CrowdControlRemover,
+) -> LuaResult<()> {
+    let mut payload = vec![Val::Str(state.gc.intern_string(unit.as_bytes()))];
+    payload.extend(remover_values(remover));
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,
         "ARENA_CROWD_CONTROL_SPELL_UPDATE",
-        &[token, Val::Num(f64::from(spell))],
+        &payload,
     )
 }

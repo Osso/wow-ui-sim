@@ -18,8 +18,8 @@ API-surface audits pass unchanged on Retail and Forever.
   documentation declares the bank argument
   (`TooltipInfoDocumentation.lua:1028-1042`, `spellBookItemSpellBank`
   non-nilable).
-- Root cause: the simulator models only the ordered player bank;
-  `pet_spells` is an unordered set with no slot order, and sister
+- Root cause at that time: the simulator modelled only the ordered player
+  bank; the pet spells were an unordered set with no slot order, and sister
   getters (`resolve_player_spellbook_entry`,
   `profession_spell_selection::selected_numeric_slot`) already refuse
   to reinterpret player rows as pet rows. A pet-bank tooltip getter
@@ -30,8 +30,9 @@ API-surface audits pass unchanged on Retail and Forever.
   `BOOKTYPE_PET`/`"pet"`, `Classic/SpellBookFrame.lua:6-8,223`, passed
   via `SpellBookFrame.bookType`). The player bank and the omitted-bank
   call publish the player spell exactly as base on every profile;
-  the pet bank (numeric 1 or `"pet"`) publishes the existing empty
-  spell tooltip instead of the player spell.
+  the pet bank (numeric 1 or `"pet"`) publishes the spell in that row of
+  the [pet spellbook](pet-spell-book.md), and the existing empty spell
+  tooltip for a row that is not there.
 - UNKNOWN (native): the exact pet-bank payload when a pet spellbook row
   exists. No ordered pet-bank model exists to publish from, and falling
   back to the player row is wrong lines. No pet-slot model is added in

@@ -47,32 +47,59 @@ fn get_pet_happiness_absent_after_4_1_0() {
     assert!(absent);
 }
 
+/// Clean-room answer 161: always three values, on Mists `nil, 100, 0` without a hunter pet.
+/// INFERRED: the same on Era and Anniversary. Wrath and Forever give the stored numbers.
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
-fn get_pet_happiness_defaults_zero() {
+fn get_pet_happiness_has_three_values_without_a_pet() {
     let env = env();
-    let (happiness, damage_pct, loyalty_rate): (i32, i32, i32) =
-        env.eval("return GetPetHappiness()").unwrap();
-    assert_eq!(happiness, 0);
-    assert_eq!(damage_pct, 0);
-    assert_eq!(loyalty_rate, 0);
+    let expected = if cfg!(any(feature = "client-wrath", feature = "client-wowforever")) {
+        "0 0 0"
+    } else {
+        "nil 100 0"
+    };
+    assert_eq!(pet_happiness(&env), expected);
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
-fn get_pet_happiness_reads_pet_state() {
+fn get_pet_happiness_reads_the_state_of_a_hunter_pet() {
+    const WARLOCK: i32 = 9;
+    const HUNTER: i32 = 3;
     let env = env();
-    {
-        let mut st = env.state().borrow_mut();
-        st.pet.happiness = 3; // Happy
-        st.pet.damage_percent = 125;
-        st.pet.loyalty_rate = 5;
-    }
-    let (happiness, damage_pct, loyalty_rate): (i32, i32, i32) =
-        env.eval("return GetPetHappiness()").unwrap();
-    assert_eq!(happiness, 3);
-    assert_eq!(damage_pct, 125);
-    assert_eq!(loyalty_rate, 5);
+    let read_as = |class| {
+        {
+            let mut st = env.state().borrow_mut();
+            st.player.class_index = class;
+            st.pet.icon = Some("fixture".into());
+            st.pet.happiness = 3; // Happy
+            st.pet.damage_percent = 125;
+            st.pet.loyalty_rate = 5;
+        }
+        pet_happiness(&env)
+    };
+    let stored = "3 125 5";
+    let missing = "nil 100 0";
+    let (warlock, hunter) = if cfg!(feature = "client-mists") {
+        // `Classic/PetFrame.lua:171`: "disabled (e.g., Cata+), then happiness should be nil".
+        (missing, missing)
+    } else if cfg!(any(feature = "client-wrath", feature = "client-wowforever")) {
+        (stored, stored)
+    } else {
+        (missing, stored)
+    };
+    assert_eq!(read_as(WARLOCK), warlock);
+    assert_eq!(read_as(HUNTER), hunter);
+}
+
+#[cfg(not(feature = "retail-12-1-5"))]
+fn pet_happiness(env: &WowLuaEnv) -> String {
+    env.eval(
+        "assert(select('#', GetPetHappiness()) == 3); \
+         local happiness, damage, loyalty = GetPetHappiness(); \
+         return tostring(happiness) .. ' ' .. damage .. ' ' .. loyalty",
+    )
+    .unwrap()
 }
 
 // ── GetPetLoyalty ─────────────────────────────────────────────────────────────

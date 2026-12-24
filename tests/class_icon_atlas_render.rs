@@ -82,7 +82,8 @@ fn masked_circular_class_texture_keeps_background_visible_in_corners() {
         height,
         Some("ClassIconAtlasHarness"),
     );
-    let rendered = render_to_image(&batch, &mut tex_mgr, width, height, None);
+    let rendered =
+        render_to_image(&batch, &mut tex_mgr, width, height, None).expect("headless render");
 
     let expected_background = [255, 0, 255, 255];
     let center = sample_rect_pixel(&rendered, icon_rect, 0.5, 0.5);
@@ -185,5 +186,5 @@ fn render_minimap(env: &WowLuaEnv, width: u32, height: u32) -> RgbaImage {
             .load(r"Interface\AddOns\SimCommands\textures\minimap-placeholder")
             .is_some()
     );
-    render_to_image(&batch, &mut textures, width, height, None)
+    render_to_image(&batch, &mut textures, width, height, None).expect("headless render")
 }

@@ -2,13 +2,14 @@
 //! shared surface.
 
 use super::{flag, flag_argument};
+use crate::c_api::c_pvp::pvp_flag;
 use crate::lua_api::globals::channel_verbs::{publish_chat_list_message, publish_system_line};
 use crate::lua_api::globals::group_queries::relationships::is_group_assistant;
 use crate::lua_api::globals::real::loot_method::select_loot_method;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit, is_raid_group};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_get};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -16,8 +17,6 @@ use rilua::{LuaResult, Val};
 
 /// Wrath raid difficulty 1..4 is legacy difficulty ID 3..6.
 const RAID_ID_OFFSET: i32 = 2;
-/// The flag stays for this time after the player turns PvP off.
-const PVP_UNFLAG_MS: u32 = 300_000;
 
 pub(super) fn get_dungeon_difficulty(state: &mut LuaState) -> LuaResult<u32> {
     let id = {
@@ -200,10 +199,7 @@ pub(super) fn set_loot_method(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Wrath compares the result with 1 and 0.
 pub(super) fn get_pvp_desired(state: &mut LuaState) -> LuaResult<u32> {
-    let desired = {
-        let sim = borrow_state(state)?;
-        sim.player.pvp_enabled && !sim.pvp_timer_running
-    };
+    let desired = borrow_state(state)?.player.pvp_enabled;
     state.push(Val::Num(if desired { 1.0 } else { 0.0 }));
     Ok(1)
 }
@@ -211,33 +207,5 @@ pub(super) fn get_pvp_desired(state: &mut LuaState) -> LuaResult<u32> {
 /// `SetPVP(1)` flags the player. `SetPVP(nil)` keeps the flag and starts the countdown.
 pub(super) fn set_pvp(state: &mut LuaState) -> LuaResult<u32> {
     let enable = flag_argument(state, stack_val(state, 1));
-    let changed = {
-        let mut sim = borrow_state_mut(state)?;
-        match enable {
-            true => flag_player(&mut sim),
-            false => start_unflag_countdown(&mut sim),
-        }
-    };
-    if changed {
-        let player = create_string(state, "player");
-        dispatch_event_now(state, "PLAYER_FLAGS_CHANGED", &[player])?;
-        dispatch_event_now(state, "UNIT_FACTION", &[player])?;
-    }
-    Ok(0)
-}
-
-fn flag_player(sim: &mut SimState) -> bool {
-    let changed = !sim.player.pvp_enabled || sim.pvp_timer_running;
-    sim.player.pvp_enabled = true;
-    sim.pvp_timer_running = false;
-    changed
-}
-
-fn start_unflag_countdown(sim: &mut SimState) -> bool {
-    let changed = sim.player.pvp_enabled && !sim.pvp_timer_running;
-    if changed {
-        sim.pvp_timer_running = true;
-        sim.pvp_timer_deadline_ms = sim.cached_clock_ms().wrapping_add(PVP_UNFLAG_MS);
-    }
-    changed
+    pvp_flag::choose(state, enable)
 }

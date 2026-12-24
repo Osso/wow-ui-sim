@@ -272,6 +272,10 @@ fn original_wrath_vehicle_onload_raises_child_and_initializes_action_buttons() {
 #[test]
 fn original_wrath_character_binding_uses_nil_key_label_fallback_on_load_and_event() {
     let env = consumer_env(&["UIParent.lua", "MainMenuBarMicroButtons.lua"]);
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLECHARACTER0">ToggleCharacter('PaperDollFrame')</Binding>"#,
+    );
     exec_and_audit(
         &env,
         r#"

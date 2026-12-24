@@ -6,9 +6,7 @@
 pub struct Anchor {
     /// The point on this widget to anchor (e.g., CENTER)
     pub point: AnchorPoint,
-    /// The widget name to anchor to (used for XML parsing)
-    pub relative_to: Option<String>,
-    /// The widget ID to anchor to (used for Lua API)
+    /// The widget ID to anchor to (None = parent)
     pub relative_to_id: Option<usize>,
     /// The point on the relative widget to anchor to (e.g., LEFT)
     pub relative_point: AnchorPoint,
@@ -203,8 +201,6 @@ pub struct Frame {
     pub height: f32,
     pub scale: f32,
     pub parent_id: Option<u64>,
-    pub anim_offset_x: f32,    // Added after anchor resolution
-    pub anim_offset_y: f32,
     pub clamped_to_screen: bool,
     // ... 140+ other fields
 }
@@ -216,6 +212,6 @@ pub struct Frame {
 2. **Cached Layout**: `layout.rs` caches computed rects to avoid redundant parent walks for sibling frames
 3. **Anchor Chain**: Anchors can reference custom frames via `relative_to_id`, not just parent. This allows textures to anchor to any frame
 4. **Frame IDs**: Used internally (`u64`) throughout Rust code; Lua API converts to/from userdata handles
-5. **Animation Offset**: Applied AFTER anchor resolution (`anim_offset_x/y`) to support movement without changing anchors
+5. **Animations**: movement is not part of layout; see [animation transforms](specs/animation-transforms.md)
 
 All absolute screen coordinates are computed via `compute_frame_rect_cached()` which is called during quad building in `src/iced_app/frame_collect.rs`.

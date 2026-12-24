@@ -197,7 +197,7 @@ local function InitUI()
 
     -- Handle CTRL-P while the search box has focus (EditBox focus blocks keybind dispatch)
     searchBox:SetScript("OnKeyDown", function(self, key)
-        if key == "CTRL-P" then
+        if key == "P" and IsControlKeyDown() then
             palette:Hide()
         end
     end)

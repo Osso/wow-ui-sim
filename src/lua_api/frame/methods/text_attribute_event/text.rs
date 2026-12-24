@@ -243,13 +243,11 @@ fn prepare_stripped_text(widget_type: WidgetType, text: Option<String>) -> Optio
 }
 
 fn leading_wow_text_color(text: &Option<String>) -> Option<Color> {
-    let text = text.as_deref()?;
-    let color_code = text.strip_prefix("|c")?.get(..8)?;
-    let argb = u32::from_str_radix(color_code, 16).ok()?;
-    let a = ((argb >> 24) & 0xff) as f32 / 255.0;
-    let r = ((argb >> 16) & 0xff) as f32 / 255.0;
-    let g = ((argb >> 8) & 0xff) as f32 / 255.0;
-    let b = (argb & 0xff) as f32 / 255.0;
+    let (_, token) = sim_render::wow_markup::read_color_escape(text.as_deref()?)?;
+    let sim_render::wow_markup::ColorToken::Literal(Some(rgba)) = token else {
+        return None;
+    };
+    let [r, g, b, a] = rgba.map(|channel| f32::from(channel) / 255.0);
     Some(Color::new(r, g, b, a))
 }
 

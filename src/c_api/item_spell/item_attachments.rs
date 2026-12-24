@@ -1,16 +1,12 @@
 //! Enchant and gems of an item. Worn and container items both keep them in the item link.
 //! See `docs/specs/item-attachments.md`.
 
-#[cfg(feature = "client-wrath")]
 use super::c_item::{DEFAULT_LINK_FIELDS, item_link_payload};
-#[cfg(feature = "client-wrath")]
-use super::gem_link_field::field_from_gem_item;
-use super::gem_link_field::gem_item_from_field;
+use super::gem_link_field::{field_from_gem_item, gem_item_from_field};
 use crate::c_api::item_descriptor::{ParsedItemLink, parse_bounded_item_link};
 use crate::lua_api::state::{BagItem, EquippedItem};
 
 /// Payload position of the first gem, after the item ID and the enchant.
-#[cfg(feature = "client-wrath")]
 const FIRST_GEM_FIELD: usize = 2;
 
 impl EquippedItem {
@@ -42,7 +38,6 @@ pub(crate) fn equipped_from_bag_item(item: &BagItem) -> EquippedItem {
 }
 
 /// Write a gem item into the link of a worn or container item.
-#[cfg(feature = "client-wrath")]
 pub(crate) fn set_link_gem(
     item_id: u32,
     catalog_link: Option<String>,
@@ -59,7 +54,6 @@ pub(crate) fn set_link_gem(
     *link = Some(link_with_gem(&own, socket, gem));
 }
 
-#[cfg(feature = "client-wrath")]
 fn link_with_gem(link: &str, socket: usize, gem: u32) -> String {
     let Some(start) = link.find("item:").map(|at| at + "item:".len()) else {
         return link.to_owned();

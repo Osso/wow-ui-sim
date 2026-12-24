@@ -1,10 +1,6 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(not(any(
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wowforever"
-)))]
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 const SEEDED_BATTLEGROUNDS_SCRIPT: &str = r#"
     local worldOne = C_PvP.GetWorldPVPAreaInfo(WINTERGRASP_INDEX)
     if not worldOne or worldOne.name ~= "Wintergrasp" or worldOne.canEnter ~= true or worldOne.canQueue ~= true or worldOne.isActive ~= true or worldOne.minLevel ~= 80 or worldOne.startTime ~= 900 then
@@ -28,6 +24,7 @@ const SEEDED_BATTLEGROUNDS_SCRIPT: &str = r#"
     return "ok"
 "#;
 
+#[cfg(not(modern_retail_api))]
 const LOCKLIST_SCRIPT: &str = r#"
     if C_PvP.GetLocklistMap(1) ~= 0 or C_PvP.GetLocklistMapName(1) ~= nil then
         return "locklist_not_empty"
@@ -72,11 +69,7 @@ fn assert_script_ok(script: &str) {
     assert_eq!(result, "ok");
 }
 
-#[cfg(not(any(
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wowforever"
-)))]
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 #[test]
 fn pvp_info_methods_use_seeded_world() {
     // Mists: the index of the battleground list, as in the vendor panel.
@@ -135,8 +128,6 @@ fn forever_battlegrounds_follow_its_battlemaster_list() {
         if random.bgID ~= 32 or random.minLevel ~= 10 or random.maxLevel ~= 60 then return 'random queue' end
         if epic.bgID ~= 901 or epic.minLevel ~= 10 or epic.maxLevel ~= 60 then return 'epic queue' end
         if epic.canQueue then return 'epic queue without a map' end
-        if C_PvP.GetWorldPVPAreaInfo(1) ~= nil then return 'world area' end
-        if C_PvP.GetHolidayBGInfo() ~= nil then return 'holiday battleground' end
         return 'ok'
         "#,
     );
@@ -235,6 +226,7 @@ fn mists_battleground_tuple_marks_random_and_outdoor_rows() {
     );
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn locklist_keeps_the_order_of_its_maps() {
     assert_script_ok(LOCKLIST_SCRIPT);

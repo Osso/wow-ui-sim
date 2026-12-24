@@ -1,7 +1,10 @@
 //! Original pet action button reads the supplied assist reaction cache.
 #![cfg(feature = "client-retail")]
 
-use wow_ui_sim::lua_api::{WowLuaEnv, state::PetActionSlot};
+use wow_ui_sim::lua_api::{
+    WowLuaEnv,
+    state::{PetActionSlot, PetSpell},
+};
 
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
@@ -88,6 +91,14 @@ fn set_pet_slots(env: &WowLuaEnv) {
 
 fn summon_combat_pet(env: &WowLuaEnv) {
     env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+}
+
+fn supply_pet_spell(env: &WowLuaEnv, spell_id: u32, name: &str) {
+    env.state().borrow_mut().pet.spells = vec![PetSpell {
+        spell_id,
+        name: name.into(),
+        ..PetSpell::default()
+    }];
 }
 
 fn assert_mode_command(env: &WowLuaEnv, key: &str, index: usize) {
@@ -262,15 +273,15 @@ fn retail_original_pet_dismiss_command_obeys_capability(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn retail_original_pet_spellbook_category_observes_availability(env: &WowLuaEnv) {
     summon_combat_pet(env);
-    env.state().borrow_mut().pet_spells.insert(16827);
+    supply_pet_spell(env, 16827, "Claw");
     env.exec("assert(C_AddOns.LoadAddOn('Blizzard_PlayerSpells')); assert(not SpellBookPetCategoryMixin:IsAvailable())").unwrap();
     set_pet_slots(env);
     env.exec("assert(SpellBookPetCategoryMixin:IsAvailable() and PetHasActionBar())").unwrap();
-    env.state().borrow_mut().pet_spells.clear();
+    env.state().borrow_mut().pet.spells.clear();
     env.exec("assert(not SpellBookPetCategoryMixin:IsAvailable() and PetHasSpellbook())").unwrap();
     // R88h191, Retail 70688: stale action slots alone cannot identify a pet.
     env.state().borrow_mut().pet.icon = None;
-    env.state().borrow_mut().pet_spells.insert(16827);
+    supply_pet_spell(env, 16827, "Claw");
     env.exec("assert(not SpellBookPetCategoryMixin:IsAvailable() and not PetHasActionBar() and not PetHasSpellbook())").unwrap();
 }
 }
@@ -286,5 +297,41 @@ fn retail_original_pet_move_to_arms_selection(env: &WowLuaEnv) {
     assert!(env.state().borrow().pet.move_to_pending);
     env.exec("Lane72PetCommand('PET_FOLLOW')").unwrap();
     assert!(!env.state().borrow().pet.move_to_pending);
+}
+}
+
+/// The spellbook status "is the ability on a bar?" follows the pet bar and the player bars.
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_action_bar_status_finds_a_pet_ability(env: &WowLuaEnv) {
+    const GROWL: u32 = 2649;
+    summon_combat_pet(env);
+    supply_pet_spell(env, GROWL, "Growl");
+    env.state().borrow_mut().pet_actions.fill(PetActionSlot::default());
+    env.exec(r#"
+        assert(select('#', C_ActionBar.FindPetActionButtons(0x01000A59)) == 0)
+        assert(select('#', C_ActionBar.GetPetActionPetBarIndices(0x01000A59)) == 0)
+        assert(not C_ActionBar.HasPetActionButtons(0x01000A59))
+        assert(not C_ActionBar.HasPetActionPetBarIndices(0x01000A59))
+        assert(ActionButtonUtil.GetActionBarsForPetAction(0x01000A59) == nil)
+        assert(ActionButtonUtil.GetActionBarStatusForPetAction(0x01000A59)
+            == ActionButtonUtil.ActionBarActionStatus.MissingFromAllBars)
+    "#).unwrap();
+    env.state().borrow_mut().pet_actions[3] = PetActionSlot {
+        has_action: true,
+        spell_id: Some(GROWL),
+        ..PetActionSlot::default()
+    };
+    env.exec(r#"
+        local slots = C_ActionBar.GetPetActionPetBarIndices(0x01000A59)
+        assert(#slots == 1 and slots[1] == 4 and C_ActionBar.HasPetActionPetBarIndices(0x01000A59))
+        local bars = ActionButtonUtil.GetActionBarsForPetAction(0x01000A59)
+        assert(bars.pet and next(bars, next(bars)) == nil, 'only the pet bar')
+        A_Admin.SetActionSlot(1, 2649)
+        slots = C_ActionBar.FindPetActionButtons(0x01000A59)
+        assert(#slots == 1 and slots[1] == 1 and C_ActionBar.HasPetActionButtons(0x01000A59))
+        bars = ActionButtonUtil.GetActionBarsForPetAction(0x01000A59)
+        assert(bars.pet and next(bars, next(bars)) ~= nil, 'the pet bar and a player bar')
+    "#).unwrap();
 }
 }

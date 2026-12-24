@@ -14,7 +14,7 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ReportSystem")?;
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE.ships_api_documentation() {
         table_set_rust_fn_static(state, table_ref, "SendReport", send_report)?;
     }
     table_set_rust_fn_static(
@@ -24,7 +24,7 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
         initiate_report_player,
     )?;
     table_set_rust_fn_static(state, table_ref, "SendReportPlayer", send_report_player)?;
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE.ships_api_documentation() {
         register_report_categories(state, table_ref)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -36,7 +36,8 @@ fn register_report_categories(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    // VERIFIED: Both profiles declare these queries in ReportSystemDocumentation.lua:11,41,56.
+    // VERIFIED: ReportSystemDocumentation.lua:11,41,56 (Retail, Forever) and
+    // :11,39,53,67,82,104 (Mists, Era, Anniversary) declare these queries.
     register_minor_categories(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "CanReportPlayer", can_report_player)?;
     for (name, handler) in [
@@ -63,7 +64,7 @@ fn report_afk(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(mut builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE.ships_api_documentation() {
         builder = builder.set_function("SetReportMajorCategories", set_major_categories)?;
         builder = builder.set_function("SetReportMinorCategories", set_minor_categories)?;
     }

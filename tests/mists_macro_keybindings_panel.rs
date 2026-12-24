@@ -20,6 +20,8 @@ fn mists_macro_selection_and_keybindings_mutate_state() {
             "--no-saved-vars",
             "--exec-lua",
             r#"
+            CreateMacro("Account", "INV_Misc_QuestionMark", "/say account")
+            CreateMacro("Character", "INV_Misc_QuestionMark", "/say character", true)
             ShowMacroFrame()
             if MacroFrame == nil or MacroFrame:IsShown() ~= true then
                 error("MacroFrame did not open")
@@ -36,7 +38,7 @@ fn mists_macro_selection_and_keybindings_mutate_state() {
                 error("macro counts are empty")
             end
             local name, icon, body = GetMacroInfo(1)
-            if type(name) ~= "string" or type(icon) ~= "string" or type(body) ~= "string" then
+            if type(name) ~= "string" or type(icon) ~= "number" or type(body) ~= "string" then
                 error("macro info did not populate")
             end
             RunMacro(1)
@@ -59,9 +61,12 @@ fn mists_macro_selection_and_keybindings_mutate_state() {
                 error("modified click did not round trip")
             end
 
-            SettingsPanel:OpenToCategory(KEY_BINDINGS)
-            if SettingsPanel == nil or SettingsPanel:IsShown() ~= true then
-                error("SettingsPanel keybindings category did not open")
+            SettingsPanel:OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
+            if SettingsPanel:IsShown() ~= true then
+                error("SettingsPanel did not open")
+            end
+            if SettingsPanel:GetCurrentCategory():GetID() ~= Settings.KEYBINDINGS_CATEGORY_ID then
+                error("SettingsPanel did not select the keybindings category")
             end
             "#,
             "lua-errors",
