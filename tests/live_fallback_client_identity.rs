@@ -42,7 +42,7 @@ fn assert_client_identity(identity: (String, String, i32, i32, i32, i32, i32, i3
     let expected = if cfg!(feature = "client-retail") {
         ("12.1.5", "70783", 120105, 11, 11, 90)
     } else {
-        ("1.60.1", "70707", 16001, 0, 10, 60)
+        ("1.60.1", "70707", 16001, 0, 0, 60)
     };
     assert_eq!((identity.0.as_str(), identity.1.as_str(), identity.2), (expected.0, expected.1, expected.2));
     assert_eq!((identity.3, identity.4, identity.5), (expected.3, expected.4, expected.4));

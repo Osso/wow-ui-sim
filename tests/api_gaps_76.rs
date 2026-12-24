@@ -160,6 +160,19 @@ fn retail_cinematics_pauses_only_the_clicked_movie() {
 }
 
 #[test]
+fn retail_unsupplied_expansion_display_stays_empty() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local info = GetExpansionDisplayInfo(11)
+            assert(info.logo == 0 and info.textureKit == "" and #info.features == 0)
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn retail_character_lock_uses_current_expansion_offer() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_glue_smoke_shape(
         &["Blizzard_GlueXML"],

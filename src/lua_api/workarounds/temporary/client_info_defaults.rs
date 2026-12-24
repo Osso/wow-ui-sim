@@ -116,7 +116,7 @@ end
 
 if GetAccountExpansionLevel == nil then
   function GetAccountExpansionLevel()
-    return GetClientDisplayExpansionLevel()
+    return __WOW_EXPANSION_LEVEL__
   end
 end
 
@@ -248,7 +248,7 @@ mod tests {
                 if primaryGraphicsApi ~= __GRAPHICS_PRIMARY__ or fallbackGraphicsApi ~= __GRAPHICS_SECONDARY__ then return "graphics_api" end
                 if not pcall(RequestTimePlayed) then return "time_played" end
                 if GetClientDisplayExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "client_expansion" end
-                if GetAccountExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "account_expansion" end
+                if GetAccountExpansionLevel() ~= __EXPANSION__ then return "account_expansion" end
                 if GetMaxPlayerLevel() ~= __PLAYER_CAP__ then return "max_player_level" end
                 if GetMaxLevelForExpansionLevel(0) ~= 60 then return "max_level" end
                 if GetMaxLevelForPlayerExpansion() ~= GetMaxPlayerLevel() then return "player_max_level" end
@@ -256,8 +256,6 @@ mod tests {
                 if NoPlayTime() ~= false then return "no_play_time" end
                 if GetBillingTimeRested() ~= 0 then return "billing_rested" end
                 if GetReleaseTimeRemaining() ~= 0 then return "release_time" end
-                local info = GetExpansionDisplayInfo(10)
-                if type(info) ~= "table" or info.textureKit ~= "" or type(info.features) ~= "table" then return "display_info" end
                 if GetFileStreamingStatus() ~= 0 or GetBackgroundLoadingStatus() ~= 0 then return "streaming_status" end
                 if GetWebTicket() ~= nil then return "web_ticket" end
                 return "ok"

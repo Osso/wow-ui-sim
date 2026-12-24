@@ -180,14 +180,10 @@ pub(crate) const CLIENT_BUILD: &str = if cfg!(feature = "client-wowforever") {
     "68256"
 };
 
-/// Display expansion, and the default account expansion. Forever: 10 has no
-/// evidence; clean-room request 141 asks for the native value.
-pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 =
-    if matches!(ACTIVE, ClientProfile::WowForever) {
-        10
-    } else {
-        ACTIVE.current_expansion_level() as u32
-    };
+/// Expansion that the client shows. VERIFIED (clean-room request 141): the client
+/// reads `Locale.ClientDisplayExpansion`, which is 0 for Forever 1.60.1.70707
+/// enUS. INFERRED for the other clients: the expansion that they run.
+pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 = ACTIVE.current_expansion_level() as u32;
 
 pub(crate) const CLIENT_INTERFACE: u32 =
     if matches!(ACTIVE, ClientProfile::Retail) && !cfg!(feature = "retail-12-1-0") {

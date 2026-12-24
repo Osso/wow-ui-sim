@@ -113,14 +113,16 @@ fn get_account_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn account_expansion_level(state: &LuaState) -> LuaResult<i32> {
+    // Simulator choice: unless supplied, the logged-in account owns the highest
+    // expansion of the client, whatever level the client shows.
     let account_level = crate::lua_api::methods::borrow_state(state)?.account_expansion_level;
-    Ok(account_level.unwrap_or(CLIENT_DISPLAY_EXPANSION_LEVEL as i32))
+    Ok(account_level.unwrap_or(ACTIVE.current_expansion_level()))
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_upgrade_expansion(state: &mut LuaState) -> LuaResult<u32> {
-    // INFERRED: compare ownership with the advertised expansion. Native offer gates are unknown.
-    let can_upgrade = account_expansion_level(state)? < CLIENT_DISPLAY_EXPANSION_LEVEL as i32;
+    // INFERRED: compare ownership with the current expansion. Native offer gates are unknown.
+    let can_upgrade = account_expansion_level(state)? < ACTIVE.current_expansion_level();
     state.push(Val::Bool(can_upgrade));
     Ok(1)
 }

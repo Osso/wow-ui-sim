@@ -455,12 +455,12 @@ fn threat_warning_enabled_by_default() -> bool {
     ))
 }
 
-/// Client display and account expansion. Forever keeps a compatibility value here.
+/// Client display and account expansion.
 fn client_expansion_level() -> f64 {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => 11.0,
-        ClientProfile::WowForever => 10.0,
+        ClientProfile::WowForever => 0.0,
         ClientProfile::Mists => 4.0,
         ClientProfile::Wrath => 2.0,
         ClientProfile::Era | ClientProfile::Anniversary => 0.0,

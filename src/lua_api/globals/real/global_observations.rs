@@ -83,9 +83,27 @@ pub(crate) struct GlobalObservations {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ExpansionDisplayRecord {
     expansion_level: u32,
-    release_type: Option<u32>,
+    #[serde(default = "default_release_type")]
+    release_type: u32,
     info: ExpansionDisplayInfo,
 }
+
+/// VERIFIED (clean-room request 141): the omitted release type is 1.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+const DEFAULT_RELEASE_TYPE: u32 = 1;
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn default_release_type() -> u32 {
+    DEFAULT_RELEASE_TYPE
+}
+
+/// The client's own display records (tools/gen_expansion_display.py).
+#[cfg(feature = "client-wowforever")]
+const CLIENT_EXPANSION_DISPLAY: Option<&str> = Some(include_str!(
+    "../../../../data/db2/wowforever-1.60.1.70707/expansion-display-records.json"
+));
+#[cfg(all(feature = "retail-12-1-5", not(feature = "client-wowforever")))]
+const CLIENT_EXPANSION_DISPLAY: Option<&str> = None;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Default, serde::Deserialize, serde::Serialize)]
@@ -509,8 +527,8 @@ fn query_upgrade_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
 fn query_expansion_display_info(state: &mut LuaState) -> LuaResult<u32> {
     let level = u32::from_stack(state, 1)?;
     let release = match crate::lua_bridge::stack_val(state, 2) {
-        Val::Nil => None,
-        _ => Some(u32::from_stack(state, 2)?),
+        Val::Nil => DEFAULT_RELEASE_TYPE,
+        _ => u32::from_stack(state, 2)?,
     };
     let record = {
         let sim = borrow_state(state)?;
@@ -525,12 +543,29 @@ fn query_expansion_display_info(state: &mut LuaState) -> LuaResult<u32> {
 fn select_expansion_display_info(
     observations: &GlobalObservations,
     level: u32,
-    release: Option<u32>,
+    release: u32,
 ) -> LuaResult<serde_json::Value> {
-    // INFERRED: the unsupplied scenario retains the historical empty display.
-    let Some(records) = &observations.expansion_display_records else {
-        return encode_expansion_display(&ExpansionDisplayInfo::default());
-    };
+    if let Some(records) = &observations.expansion_display_records {
+        return find_expansion_display(records, level, release);
+    }
+    match CLIENT_EXPANSION_DISPLAY {
+        Some(json) => find_expansion_display(&parse_client_display(json)?, level, release),
+        // INFERRED: a client without a pinned export keeps the empty display.
+        None => encode_expansion_display(&ExpansionDisplayInfo::default()),
+    }
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn parse_client_display(json: &str) -> LuaResult<Vec<ExpansionDisplayRecord>> {
+    serde_json::from_str(json).map_err(|error| runtime_error(format!("expansion display: {error}")))
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn find_expansion_display(
+    records: &[ExpansionDisplayRecord],
+    level: u32,
+    release: u32,
+) -> LuaResult<serde_json::Value> {
     match records
         .iter()
         .find(|record| record.expansion_level == level && record.release_type == release)
