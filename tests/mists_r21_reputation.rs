@@ -84,7 +84,51 @@ fn a_click_after_a_header_click_selects_the_faction_of_the_row() {
 }
 
 #[test]
-fn only_a_changed_header_state_fires_update_faction() {
+fn list_changes_fire_their_event_before_they_return() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_rows(&env);
+    env.exec(
+        r#"
+        __wow_reputation_state.factions[5].canToggleAtWar = true
+        local fired = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('UPDATE_FACTION')
+        listener:RegisterEvent('UNIT_FACTION')
+        listener:SetScript('OnEvent', function(_, event, unit)
+            fired[#fired + 1] = event .. (unit and ':' .. unit or '')
+        end)
+        local function check(change, index, expected)
+            fired = {}
+            _G[change](index)
+            local events = table.concat(fired, ' ')
+            assert(events == expected, change .. ' ' .. tostring(index) .. ': ' .. events)
+        end
+        -- One header: also when it already has the state.
+        check('ExpandFactionHeader', 1, 'UPDATE_FACTION')
+        check('CollapseFactionHeader', 1, 'UPDATE_FACTION')
+        check('CollapseFactionHeader', 1, 'UPDATE_FACTION')
+        check('ExpandFactionHeader', 1, 'UPDATE_FACTION')
+
+        assert(GetFactionInfo(5) == 'Stormwind')
+        check('SetFactionActive', 5, 'UPDATE_FACTION')
+        check('SetFactionInactive', 5, 'UPDATE_FACTION')
+        assert(GetFactionInfo(6) == 'Stormwind' and IsFactionInactive(6))
+        check('SetFactionInactive', 6, 'UPDATE_FACTION')
+        check('SetFactionActive', 6, 'UPDATE_FACTION')
+        check('SetFactionInactive', 99, '')
+
+        check('FactionToggleAtWar', 5, 'UNIT_FACTION:player')
+        assert(select(7, GetFactionInfo(5)) == true)
+        check('FactionToggleAtWar', 2, '')
+        assert(select(7, GetFactionInfo(2)) == false, 'blocked')
+        "#,
+    )
+    .unwrap();
+}
+
+/// The simulator's choice; the native event of these calls is UNKNOWN.
+#[test]
+fn a_change_of_all_headers_fires_one_event_if_a_header_changes() {
     let env = WowLuaEnv::new().unwrap();
     supply_rows(&env);
     env.exec(
@@ -98,9 +142,6 @@ fn only_a_changed_header_state_fires_update_faction() {
             _G[change](index)
             assert(events == expected, change .. ' ' .. tostring(index) .. ': ' .. events)
         end
-        check('ExpandFactionHeader', 1, 0)
-        check('CollapseFactionHeader', 1, 1)
-        check('CollapseFactionHeader', 1, 0)
         check('CollapseAllFactionHeaders', nil, 1)
         check('CollapseFactionHeader', 0, 0)
         check('ExpandFactionHeader', 0, 1)
