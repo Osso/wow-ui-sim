@@ -854,13 +854,42 @@ pub struct BindingBody {
     pub run_on_up: bool,
 }
 
+/// The target of a `CLICK <button>:<mouseButton>` binding action.
+#[derive(Debug, Clone)]
+pub struct ClickBinding {
+    pub button_name: String,
+    pub mouse_button: String,
+}
+
+impl ClickBinding {
+    pub(crate) fn action_text(button_name: &str, mouse_button: &str) -> String {
+        format!("CLICK {button_name}:{mouse_button}")
+    }
+
+    /// Button names cannot contain `:` (`RestrictedFrames.lua:553`).
+    pub(crate) fn parse(action: &str) -> Option<Self> {
+        let (button_name, mouse_button) = action.strip_prefix("CLICK ")?.split_once(':')?;
+        Some(Self {
+            button_name: button_name.to_string(),
+            mouse_button: mouse_button.to_string(),
+        })
+    }
+}
+
+/// What the release of a held binding key still has to do.
+#[derive(Debug, Clone)]
+pub enum PendingRelease {
+    Body(BindingBody),
+    Click(ClickBinding),
+}
+
 /// Keybinding assignments and loaded XML binding bodies.
 #[derive(Debug, Default, Clone)]
 pub struct Keybindings {
     pub bodies: std::collections::HashMap<String, BindingBody>,
     /// Commands and headers of the loaded XML files, in XML order.
     pub declared_rows: Vec<String>,
-    pub pending_releases: std::collections::HashMap<String, BindingBody>,
+    pub pending_releases: std::collections::HashMap<String, PendingRelease>,
     /// Explicit active context IDs; no binding priority or routing is inferred.
     pub active_contexts: std::collections::HashSet<i32>,
     /// Insertion-ordered base bindings set by `SetBinding(key, action)`.

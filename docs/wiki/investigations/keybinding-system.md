@@ -59,7 +59,8 @@ Note: Some keys differ from live WoW defaults (WoW uses P for spellbook, Y for a
 - `GetBindingKey(action)` → up to 2 keys
 - `GetBindingAction(key)` → action name
 - `SetBinding(key, action)` → bind/unbind
-- `SetBindingClick/Spell/Item/Macro` → no-op stubs
+- `SetBindingClick` → stores a `CLICK` action; see [click binding dispatch](../../specs/click-binding-dispatch.md)
+- `SetBindingSpell/Item/Macro` → store the action; no dispatch yet
 - `SaveBindings` / `LoadBindings` → no-op (bindings reset each session)
 
 ## Modifier Keys

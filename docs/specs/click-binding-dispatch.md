@@ -1,0 +1,25 @@
+# Click binding dispatch
+
+A key bound to the action `CLICK <button>:<mouseButton>` clicks the button with that global name. `SetBinding`, `SetOverrideBinding`, `SetBindingClick` and `SetOverrideBindingClick` make this action. The action format is VERIFIED by `Blizzard_ActionBar/Shared/ActionButton.lua:489`.
+
+## What it must do
+
+All behavior in this list is **INFERRED** until clean-room request 125 part B gives the native rules.
+
+- [ ] The optional mouse button of both `SetBindingClick` functions defaults to `LeftButton`.
+- [ ] Key down and key up click the button only when `RegisterForClicks` includes that edge for the mouse button. Without a registration the button clicks on release of `LeftButton`, as for the mouse.
+- [ ] `PreClick`, `OnClick` and `PostClick` receive the button, the mouse button and `down`; a `CheckButton` toggles. `SecureActionButton_OnClick` (`SecureTemplates.lua:805`) selects the edge it acts on.
+- [ ] A hidden button clicks. A disabled button does not click or toggle.
+- [ ] The release clicks the target of the press, also when the binding changed while the key was held.
+- [ ] A focused EditBox that accepts the key keeps it from the binding.
+- [ ] A click binding whose button does not exist consumes the key.
+
+## Tests asserting this spec
+
+- [click_binding_dispatch.rs](../../tests/click_binding_dispatch.rs)
+
+## Implementation inventory
+
+- `src/lua_api/globals/keybindings.rs`: action text, press and release.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/buttons.rs`: the click, shared with `Button:Click`.
+- `src/widget/click_registration.rs`: the registered edges, shared with the mouse.

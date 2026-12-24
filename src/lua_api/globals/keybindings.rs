@@ -4,10 +4,12 @@
 #[path = "keybindings_c_api.rs"]
 mod keybindings_c_api;
 
+use crate::lua_api::frame::methods::button_anchor_hierarchy::click_from_key_binding;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, pcall_function, table_get, table_set_static,
 };
 use crate::lua_api::script_helpers::call_error_handler_state;
+use crate::lua_api::sim_substates::{ClickBinding, PendingRelease};
 use crate::lua_bridge::{FromStack, IntoStack};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -502,22 +504,58 @@ pub fn dispatch_key_binding(
     if action.is_empty() {
         return Ok(false);
     }
-    let body = borrow_state(lua.state_mut())?
-        .keybindings
-        .bodies
-        .get(&action)
-        .cloned();
-    if let Some(body) = body {
-        if body.run_on_up {
-            borrow_state_mut(lua.state_mut())?
-                .keybindings
-                .pending_releases
-                .insert(release_key.to_string(), body.clone());
-        }
-        execute_binding_body(lua.state_mut(), &body, "down");
+    if let Some(click) = ClickBinding::parse(&action) {
+        press_click_binding(lua, release_key, click)?;
+        return Ok(true);
+    }
+    if press_body_binding(lua, release_key, &action)? {
         return Ok(true);
     }
     dispatch_builtin_binding(lua, key, &action)
+}
+
+/// Keeps the clicked target for the release: the binding can change while the
+/// key is held.
+fn press_click_binding(
+    lua: &mut rilua::Lua,
+    release_key: &str,
+    click: ClickBinding,
+) -> crate::Result<()> {
+    hold_release(lua, release_key, PendingRelease::Click(click.clone()))?;
+    click_from_key_binding(lua.state_mut(), &click, true)?;
+    Ok(())
+}
+
+fn press_body_binding(
+    lua: &mut rilua::Lua,
+    release_key: &str,
+    action: &str,
+) -> crate::Result<bool> {
+    let body = borrow_state(lua.state_mut())?
+        .keybindings
+        .bodies
+        .get(action)
+        .cloned();
+    let Some(body) = body else {
+        return Ok(false);
+    };
+    if body.run_on_up {
+        hold_release(lua, release_key, PendingRelease::Body(body.clone()))?;
+    }
+    execute_binding_body(lua.state_mut(), &body, "down");
+    Ok(true)
+}
+
+fn hold_release(
+    lua: &mut rilua::Lua,
+    release_key: &str,
+    pending: PendingRelease,
+) -> crate::Result<()> {
+    borrow_state_mut(lua.state_mut())?
+        .keybindings
+        .pending_releases
+        .insert(release_key.to_string(), pending);
+    Ok(())
 }
 
 fn dispatch_builtin_binding(lua: &mut rilua::Lua, key: &str, action: &str) -> crate::Result<bool> {
@@ -542,12 +580,16 @@ fn dispatch_builtin_binding(lua: &mut rilua::Lua, key: &str, action: &str) -> cr
 }
 
 pub(crate) fn dispatch_key_binding_release(lua: &mut rilua::Lua, key: &str) -> crate::Result<()> {
-    let body = borrow_state_mut(lua.state_mut())?
+    let pending = borrow_state_mut(lua.state_mut())?
         .keybindings
         .pending_releases
         .remove(key);
-    if let Some(body) = body {
-        execute_binding_body(lua.state_mut(), &body, "up");
+    match pending {
+        Some(PendingRelease::Body(body)) => execute_binding_body(lua.state_mut(), &body, "up"),
+        Some(PendingRelease::Click(click)) => {
+            click_from_key_binding(lua.state_mut(), &click, false)?;
+        }
+        None => {}
     }
     Ok(())
 }
@@ -670,7 +712,16 @@ pub fn set_binding_click(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() || button_name.is_empty() {
         return false.into_stack(state);
     }
-    update_working_binding(state, &key, &format!("CLICK {button_name}:LeftButton"))
+    let mouse_button = click_mouse_button(state, 3)?;
+    let action = ClickBinding::action_text(&button_name, &mouse_button);
+    update_working_binding(state, &key, &action)
+}
+
+/// The optional mouse-button argument of the `SetBindingClick` functions.
+fn click_mouse_button(state: &LuaState, index: i32) -> LuaResult<String> {
+    Ok(Option::<String>::from_stack(state, index)?
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| "LeftButton".to_string()))
 }
 
 pub fn set_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
@@ -722,10 +773,11 @@ pub fn set_override_binding_click(state: &mut LuaState) -> LuaResult<u32> {
     if button_name.is_empty() {
         return Ok(0);
     }
-    let mouse_button = Option::<String>::from_stack(state, 5)?
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| "LeftButton".to_string());
-    set_override_action(state, format!("CLICK {button_name}:{mouse_button}"))
+    let mouse_button = click_mouse_button(state, 5)?;
+    set_override_action(
+        state,
+        ClickBinding::action_text(&button_name, &mouse_button),
+    )
 }
 
 pub fn set_override_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
