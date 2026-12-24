@@ -1,0 +1,196 @@
+//! Vendor character select and character create screens of the Classic clients,
+//! driven through their own controls against the simulator roster.
+
+#![cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+
+use crate::common;
+use crate::common::blizzard_ui_dir;
+use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::screen::ScreenKind;
+use wow_ui_sim::startup::{run_extra_update_ticks, settle_headless_startup};
+
+fn boot(screen: ScreenKind, configure: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
+    let env = WowLuaEnv::new_for_screen(screen).expect("create Glue environment");
+    configure(&env);
+    env.set_screen_size(1024.0, 768.0);
+    env.set_screen_mode(screen);
+    let ui = blizzard_ui_dir();
+    for (name, toc_path) in discover_blizzard_addons_for_screen(&ui, screen) {
+        load_addon(&env.loader_env(), &toc_path)
+            .unwrap_or_else(|error| panic!("load {name}: {error}"));
+    }
+    env.apply_post_load_workarounds();
+    settle_headless_startup(&env);
+    run_extra_update_ticks(&env, 3);
+    env
+}
+
+fn empty_roster(env: &WowLuaEnv) {
+    for friend in &mut env.state().borrow_mut().bnet_friends {
+        friend.game_accounts.clear();
+    }
+}
+
+fn assert_no_lua_errors(env: &WowLuaEnv) {
+    let state = env.state().borrow();
+    assert!(state.lua_errors.is_empty(), "{:#?}", state.lua_errors);
+}
+
+fn check(env: &WowLuaEnv, condition: &str) {
+    let holds: bool = env
+        .eval(&format!("return not not ({condition})"))
+        .unwrap_or_else(|error| panic!("{condition}: {error}"));
+    assert!(
+        holds,
+        "{condition}; errors: {:#?}",
+        env.state().borrow().lua_errors
+    );
+}
+
+fn run(env: &WowLuaEnv, script: &str) {
+    env.exec(script)
+        .unwrap_or_else(|error| panic!("{script}: {error}"));
+    run_extra_update_ticks(env, 3);
+}
+
+fn click(env: &WowLuaEnv, button: &str) {
+    run(env, &format!("{button}:Click()"));
+}
+
+/// Click the shown race or class button that carries `id`.
+fn click_choice(env: &WowLuaEnv, prefix: &str, key: &str, id: u32) {
+    let script = format!(
+        "for i = 1, 30 do
+            local button = _G['{prefix}' .. i]
+            if button and button:IsShown() and button.{key} == {id} then
+                return button:Click()
+            end
+        end
+        error('no {prefix} with {key} {id}')"
+    );
+    run(env, &script);
+}
+
+/// Dwarf female priest, named and accepted. Mists names on its second state.
+fn create_dwarf_priest(env: &WowLuaEnv) {
+    click_choice(env, "CharacterCreateRaceButton", "raceID", 3);
+    click(env, "CharacterCreateGenderButtonFemale");
+    click_choice(env, "CharacterCreateClassButton", "classID", 5);
+    run(
+        env,
+        "if not CharacterCreateNameEdit:IsVisible() then CharCreateOkayButton:Click() end",
+    );
+    run(env, "CharacterCreateNameEdit:SetText('Testpriest')");
+    click(env, "CharCreateOkayButton");
+}
+
+#[test]
+fn classic_character_select_lists_and_selects_the_roster() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        check(&env, "GlueParent_GetCurrentScreen() == 'charselect'");
+        check(&env, "CharacterSelect:IsShown() and GetNumCharacters() == 2");
+        check(&env, "CharSelectCharacterButton1.buttonText.name:GetText():find('Uther', 1, true)");
+        check(&env, "CharacterSelect.selectedIndex == 1 and CharacterSelect.createIndex == 3");
+        click(&env, "CharSelectCharacterButton2");
+        check(&env, "CharacterSelect.selectedIndex == 2 and GetCharacterSelection() == 2");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+#[test]
+fn classic_character_delete_dialog_removes_the_selected_character() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        click(&env, "CharSelectCharacterButton2");
+        click(&env, "CharacterSelectDeleteButton");
+        check(&env, "CharacterDeleteDialog:IsShown()");
+        run(&env, "CharacterDeleteEditBox:SetText(DELETE_CONFIRM_STRING)");
+        check(&env, "CharacterDeleteButton1:IsEnabled()");
+        click(&env, "CharacterDeleteButton1");
+        check(&env, "GetNumCharacters() == 1 and GetCharacterInfo(1) == 'Uther'");
+        check(&env, "not CharacterDeleteDialog:IsShown()");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+#[test]
+fn classic_character_select_without_characters_opens_character_create() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, empty_roster);
+        check(&env, "GetNumCharacters() == 0");
+        check(&env, "GlueParent_GetCurrentScreen() == 'charcreate'");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+#[test]
+fn classic_character_create_adds_the_chosen_character() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterCreate, |_| {});
+        check(&env, "GlueParent_GetCurrentScreen() == 'charcreate'");
+        create_dwarf_priest(&env);
+        check(&env, "GlueParent_GetCurrentScreen() == 'charselect'");
+        check(&env, "GetNumCharacters() == 3 and CharacterSelect.selectedIndex == 3");
+        check(&env, "GetCharacterInfo(3) == 'Testpriest'");
+        check(&env, "select(3, GetCharacterInfo(3)) == 'Dwarf'");
+        check(&env, "select(5, GetCharacterInfo(3)) == 'PRIEST'");
+        check(&env, "select(9, GetCharacterInfo(3)) == 1");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+#[test]
+fn classic_character_create_back_returns_to_character_select() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterCreate, |_| {});
+        click(&env, "CharCreateBackButton");
+        check(&env, "GlueParent_GetCurrentScreen() == 'charselect'");
+        check(&env, "CharacterSelect:IsShown() and GetNumCharacters() == 2");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+#[test]
+fn classic_enter_world_button_requests_the_selected_character() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let mut env = boot(ScreenKind::CharacterSelect, |_| {});
+        env.set_reload_loader(|_, _| Ok(()));
+        check(&env, "CharSelectEnterWorldButton:IsEnabled()");
+        click(&env, "CharSelectEnterWorldButton");
+        assert_no_lua_errors(&env);
+        let entered = env.service_ui_transition(&mut None).expect("service world entry");
+        assert!(entered, "the button queues a world entry");
+        assert_eq!(env.state().borrow().player.name, "Uther");
+      })
+    }
+}
+
+#[test]
+fn classic_character_select_back_disconnects_to_login() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        click(&env, "CharacterSelectBackButton");
+        check(&env, "GlueParent_GetCurrentScreen() == 'login'");
+        check(&env, "not IsConnectedToServer()");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
