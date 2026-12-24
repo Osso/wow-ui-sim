@@ -1,12 +1,12 @@
 # Supplied transmog availability
 
-Retail/PTR, Mists and Forever use one explicitly supplied environment-local availability observation in `src/c_api/transmog_availability.rs`. The native policy is unknown. Forever 70707 initializes the simulator stock observation to enabled (INFERRED from the selected Camelot spellbook and unrestricted Blizzard_Transmog game TOC; R88h87). [Model and proof boundary](../wiki/systems/transmog-availability.md).
+Retail/PTR, Mists and Forever use one explicitly supplied environment-local availability observation in `src/c_api/transmog_availability.rs`. The native policy is unknown. Mists initializes the stock observation to enabled (INFERRED: the client ships Blizzard_Transmog, and its settings code reads the value at start). Forever 70707 initializes the simulator stock observation to enabled (INFERRED from the selected Camelot spellbook and unrestricted Blizzard_Transmog game TOC; R88h87). [Model and proof boundary](../wiki/systems/transmog-availability.md).
 
 ## What it must do
 
 - [x] Publish `C_TransmogOutfitInfo.IsTransmogEnabled` for Retail, PTR and Mists through `client_profile::ACTIVE`.
 - [x] Extend that same observation to Forever for the [selected Camelot spellbook](forever-camelot-spellbook.md), without enabling the modern catalog. Wrath, Era and Anniversary remain excluded by the ACTIVE guard; this is not a runtime absence claim.
-- [x] Initialize availability to None outside Forever and Some(true) on Forever; Some(true)/Some(false) return exactly one corresponding boolean; None raises `C_TransmogOutfitInfo.IsTransmogEnabled: transmog availability has not been supplied`.
+- [x] Initialize availability to Some(true) on Mists and Forever and to None on Retail and PTR; Some(true)/Some(false) return exactly one corresponding boolean; None raises `C_TransmogOutfitInfo.IsTransmogEnabled: transmog availability has not been supplied`.
 - [x] Modern pending staging, set/custom-set imports and application consume this same observation; collected pending records reflect supplied availability, while commit checks current availability, not only the staged record.
 - [x] Original selected set/custom-set mouse callbacks and popup apply callbacks discriminate both boolean values, independent environments, unset rejection and recovery; failed application preserves money/pending/saved state.
 - [x] Preserve the original Mists settings branch contract and replace old modern fixture defaults with explicit observations.
@@ -21,7 +21,7 @@ Retail/PTR, Mists and Forever use one explicitly supplied environment-local avai
 - `src/c_api/transmog_availability.rs`: supplied input, named error, profile-gated query and the boolean-validated `A_Admin.SetTransmogAvailability(enabled)` host input ([admin API](../admin-api/collections.md)).
 - `src/c_api/c_transmog_outfit_info/pending.rs`: pending-record and current apply guards.
 - `src/c_api/registration.rs`: shared registration, without ungating the outfit module.
-- `src/lua_api/state/sim_state.rs` and `state.rs`: per-environment input with a Forever-only stock scenario.
+- `src/lua_api/state/sim_state.rs` and `state.rs`: per-environment input with a stock value on Mists and Forever.
 - `tests/retail_transmog_enabled.rs`: selected original interactions and direct query contract.
 - `tests/mists_transmog_enabled.rs`: preserved original Mists control branches.
 - `tests/forever_camelot_spellbook.rs`: selected original Forever constructor, query, refresh and sparse catalog consumers.
