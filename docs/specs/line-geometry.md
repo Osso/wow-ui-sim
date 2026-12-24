@@ -46,10 +46,13 @@ found.
 - [ ] VERIFIED (clean-room 132): an animation of a later order does not change
   the line before its turn, and finished orders keep their final values. After
   the finish the line has its set geometry, also with `setToFinalAlpha`.
-- [ ] INFERRED: these animations change the drawing only, not `GetStartPoint`,
-  `GetThickness` or `GetRect`.
-- [ ] INFERRED (no vendor use): a mask of `AddMaskTexture` cuts a line at the
-  screen rect of the mask, as it cuts a texture.
+- [ ] VERIFIED (clean-room 132): during and after a line animation,
+  `GetStartPoint`, `GetThickness` and `GetRect` keep the set values. INFERRED:
+  the same for plain `Translation` and `Scale` on a line.
+- [ ] VERIFIED (clean-room 132): a mask of `AddMaskTexture` works on a line in
+  screen space, as on a texture, and is not stretched along the line.
+- [ ] VERIFIED (clean-room 132): a region takes at most three masks. INFERRED:
+  an add beyond three changes nothing.
 
 ## How it works
 
@@ -71,7 +74,7 @@ found.
 
 ## Known gaps (current cycle)
 
-None.
+The renderer applies only the first mask of a region, line or texture.
 
 ## Out of scope
 

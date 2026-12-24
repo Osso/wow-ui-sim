@@ -407,7 +407,8 @@ fn issue90_line_scale_from_xml_grows_from_the_start_point() {
     assert_close(&line_bounds(&env), &[120.0, 145.0, 240.0, 155.0]);
 }
 
-/// INFERRED: the mask covers screen x 150 to 250 of the line from 120 to 320.
+/// VERIFIED (clean-room 132): the mask works in screen space. It covers x 150
+/// to 250 of the line from 120 to 320.
 #[test]
 fn issue90_mask_cuts_a_line() {
     let env = env_with(ANIMATED_LINE);
@@ -563,5 +564,72 @@ fn issue90_plain_translation_and_scale_act_on_a_line() {
     assert_close(&line_bounds(&env), &[185.0, 125.0, 285.0, 155.0]);
     assert_eq!(layout_rect(&env, "Issue90Fill"), rect);
     env.exec("Group:Stop()").unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
+}
+
+/// VERIFIED (clean-room 132): a mask is not stretched along a diagonal line, and
+/// a region takes at most three masks.
+#[test]
+fn issue90_diagonal_line_mask_is_in_screen_space_and_limited_to_three() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, -90)
+        Owner.Fill:SetEndPoint("TOPLEFT", Owner, 220, -10)
+        for index = 1, 4 do
+            local mask = Owner:CreateMaskTexture()
+            mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+            mask:SetSize(100, 100)
+            mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 50, 0)
+            Owner.Fill:AddMaskTexture(mask)
+        end
+        assert(Owner.Fill:GetNumMaskTextures() == 3)
+        "#,
+    )
+    .unwrap();
+    let vertices = drawn(&build_batch(&env), 0.25);
+    assert!(!vertices.is_empty());
+    for vertex in vertices {
+        let [x, y] = vertex.position;
+        assert!((149.99..=250.01).contains(&x), "{x}");
+        assert_close(
+            &vertex.mask_tex_coords,
+            &[(x - 150.0) / 100.0, (y - 100.0) / 100.0],
+        );
+    }
+}
+
+/// VERIFIED (clean-room 132): during and after the animations the getters keep
+/// the set values, and after the finish the line is drawn as set.
+#[test]
+fn issue90_line_getters_keep_set_values_and_finish_restores() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        function Values()
+            local _, _, x, y = Owner.Fill:GetStartPoint()
+            local left, bottom, width, height = Owner.Fill:GetRect()
+            return table.concat({ x, y, Owner.Fill:GetThickness(), left, bottom, width, height }, " ")
+        end
+        SetValues = Values()
+        local scale = Group:CreateAnimation("LineScale")
+        scale:SetScaleFrom(0.2, 4)
+        scale:SetScaleTo(0.5, 2)
+        local move = Group:CreateAnimation("LineTranslation")
+        move:SetOffset(30, 20)
+        for _, animation in ipairs({ scale, move }) do
+            animation:SetChildKey("Fill")
+            animation:SetDuration(2)
+        end
+        Group:SetToFinalAlpha(true)
+        Group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("assert(Values() == SetValues, Values())").unwrap();
+    env.fire_on_update(1.5).unwrap();
+    env.exec("assert(Group:IsDone() and Values() == SetValues, Values())")
+        .unwrap();
     assert_close(&line_bounds(&env), &AS_SET);
 }
