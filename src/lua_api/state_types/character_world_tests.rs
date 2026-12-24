@@ -25,9 +25,14 @@ fn seeded_world_populates_collections_and_seed_fields() {
     assert!(!world.transmog_appearances.is_empty());
     assert!(!world.mounts.is_empty());
     assert!(!world.pets.is_empty());
-    assert!(!world.toys.is_empty());
+    let has_journal_items = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    ));
+    assert_eq!(!world.toys.is_empty(), has_journal_items);
     assert!(!world.warband_scenes.is_empty());
-    assert!(!world.heirlooms.is_empty());
+    assert_eq!(!world.heirlooms.is_empty(), has_journal_items);
     assert!(!world.premade_listings.is_empty());
     assert_eq!(world.collected_heirlooms.len(), world.heirlooms.len());
     assert_eq!(world.zone_id, 1519);
@@ -91,6 +96,7 @@ fn transmog_default_appearances_populated() {
     assert_eq!(source_ids.len(), 63, "All source IDs should be unique");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn heirloom_defaults_populated() {
     let world = seeded_world_state();

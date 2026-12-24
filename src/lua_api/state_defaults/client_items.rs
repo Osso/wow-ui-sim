@@ -1,7 +1,7 @@
 //! The items of the default data, one list per client.
 //! See `docs/specs/client-item-tables.md`: each ID must have a row in the table of its client.
 
-use super::{DEFAULT_HEIRLOOMS, HeirloomSeed};
+use super::{DEFAULT_HEIRLOOMS, HeirloomSeed, heirloom};
 use crate::client_profile::{ACTIVE, ClientProfile};
 
 pub(in crate::lua_api) struct ClientItems {
@@ -46,6 +46,7 @@ static FOREVER: ClientItems = ClientItems {
 static MISTS: ClientItems = ClientItems {
     worn: JUDGEMENT,
     toys: MISTS_TOYS,
+    heirlooms: &MISTS_HEIRLOOMS,
     ..ERA_AND_WRATH
 };
 
@@ -60,6 +61,55 @@ static ERA_AND_WRATH: ClientItems = ClientItems {
 
 /// Refreshing Spring Water and Gnoll Casting Gloves. The classic browse rows have no item level.
 const CLASSIC_AUCTIONS: [(u32, i32); 2] = [(159, 0), (892, 0)];
+
+/// The Mists originals of seven Retail rows. They have no upgrades.
+/// UNKNOWN: the native maximum level; 80 is the level of the expansion that added them.
+const MISTS_HEIRLOOMS: [HeirloomSeed; 7] = [
+    mists_heirloom(
+        42949,
+        "Polished Spaulders of Valor",
+        "INVTYPE_SHOULDER",
+        135061,
+    ),
+    mists_heirloom(
+        48685,
+        "Polished Breastplate of Valor",
+        "INVTYPE_CHEST",
+        132738,
+    ),
+    mists_heirloom(
+        42984,
+        "Preened Ironfeather Shoulders",
+        "INVTYPE_SHOULDER",
+        135037,
+    ),
+    mists_heirloom(48691, "Tattered Dreadmist Robe", "INVTYPE_ROBE", 132690),
+    mists_heirloom(42944, "Balanced Heartseeker", "INVTYPE_WEAPON", 135315),
+    mists_heirloom(
+        42943,
+        "Bloodied Arcanite Reaper",
+        "INVTYPE_2HWEAPON",
+        132400,
+    ),
+    mists_heirloom(
+        42947,
+        "Dignified Headmaster's Charge",
+        "INVTYPE_2HWEAPON",
+        133445,
+    ),
+];
+
+const fn mists_heirloom(
+    item_id: u32,
+    name: &'static str,
+    equip_loc: &'static str,
+    icon: u32,
+) -> HeirloomSeed {
+    HeirloomSeed {
+        max_level: 80,
+        ..heirloom(item_id, name, equip_loc, icon, 0)
+    }
+}
 
 const RETAIL_PLATE: &[(i32, u32)] = &[
     (1, 211993),  // Entombed Seraph's Casque

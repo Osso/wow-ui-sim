@@ -30,7 +30,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
 - `src/lua_api/state_defaults/client_items.rs` holds one list per client: worn equipment, bags, toys, heirlooms, auction rows and the mail gift. Each ID must have a row on its client. The lists are:
   - Retail and PTR: the Retail items.
   - Era, Anniversary, Wrath, Mists: the Judgement set with items of the same raids. Forever: the level-20 outfit of its scenario.
-  - Era, Anniversary, Wrath and Forever have no toys. Mists has the seven Retail toys that have a row. These five clients have no heirlooms.
+  - Era, Anniversary, Wrath and Forever have no toys. Mists has the seven Retail toys that have a row. Mists has seven heirlooms, the originals of Retail rows. Era, Anniversary, Wrath and Forever have none.
 - A modeled recipe has no output item on a client that does not have that item. Its reagents stay listed.
 - `CLIENT_ITEMS` alone is checked at the start. An ID from a saved state or from the host can have no row: the item then has no values.
 
