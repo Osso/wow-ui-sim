@@ -2126,6 +2126,16 @@ impl SimState {
         }
     }
 
+    pub fn player_is_hunter(&self) -> bool {
+        const HUNTER_CLASS_ID: i32 = 3;
+        self.player.class_index == HUNTER_CLASS_ID
+    }
+
+    /// The class of the owner makes a pet a hunter pet.
+    pub fn has_hunter_pet(&self) -> bool {
+        self.pet.is_present() && self.player_is_hunter()
+    }
+
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
         #[cfg(feature = "client-wowforever")]

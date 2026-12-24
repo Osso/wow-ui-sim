@@ -79,7 +79,8 @@ fn is_assist_available(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `Classic/PetFrame.lua:165` and `Mainline/PetFrame.lua` (`UpdateShownState`) show the frame of a visible pet only after a true result.
-/// INFERRED: true for each summoned pet; a pet that has another frame has no model.
+/// VERIFIED on Mists and Retail (clean-room answer 161): false without a pet, true for a normal pet.
+/// A possessed unit and a vehicle have no model.
 fn uses_pet_frame(state: &mut LuaState) -> LuaResult<u32> {
     let present = borrow_state(state)?.pet.is_present();
     state.push(Val::Bool(present));
@@ -290,6 +291,6 @@ fn abandon(state: &mut LuaState) -> LuaResult<u32> {
         sim.stable_pet_slots.remove(&CURRENT_PET_SLOT);
         super::change::replace_pet(&mut sim, PetState::default());
     }
-    super::change::publish_pet_change(state);
+    super::change::publish_pet_change(state)?;
     Ok(0)
 }

@@ -4,7 +4,7 @@
 //!
 //! - `GetPetExperience()`    → `(pet.xp, pet.xp_max)`
 //! - `GetPetHappiness()`     → `(pet.happiness, pet.damage_percent,
-//!   pet.loyalty_rate)`, or nothing (Mists, or no happiness)
+//!   pet.loyalty_rate)`; `nil, 100, 0` without happiness on Mists, Era and Anniversary
 //! - `GetPetLoyalty()`       → `pet.loyalty_label` (string, or nil
 //!   when empty)
 //! - `GetPetTimeInCombat()`  → `pet.time_in_combat`
@@ -27,13 +27,25 @@ fn get_pet_experience(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]
-/// `Classic/PetFrame.lua:171`: nil when the client has no happiness ("e.g., Cata+").
-/// Without a happy or unhappy pet there is no value either.
+/// Always three values. VERIFIED on Mists (clean-room answer 161): `nil, 100, 0` without a hunter
+/// pet. INFERRED: the same on Era and Anniversary. INFERRED: also for a hunter pet on Mists, because
+/// `Classic/PetFrame.lua:171` expects nil when the client has no happiness ("e.g., Cata+").
 fn get_pet_happiness(state: &mut LuaState) -> LuaResult<u32> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    let pet = borrow_state(state)?.pet.clone();
-    if ACTIVE == ClientProfile::Mists || pet.happiness == 0 {
-        return Ok(0);
+    let (pet, is_hunter_pet) = {
+        let sim = borrow_state(state)?;
+        (sim.pet.clone(), sim.has_hunter_pet())
+    };
+    let has_happiness = match ACTIVE {
+        ClientProfile::Mists => false,
+        ClientProfile::Era | ClientProfile::Anniversary => is_hunter_pet && pet.happiness > 0,
+        _ => true,
+    };
+    if !has_happiness {
+        state.push(Val::Nil);
+        state.push(Val::Num(100.0));
+        state.push(Val::Num(0.0));
+        return Ok(3);
     }
     state.push(Val::Num(pet.happiness as f64));
     state.push(Val::Num(pet.damage_percent as f64));

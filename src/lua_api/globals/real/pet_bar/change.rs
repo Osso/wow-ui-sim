@@ -3,7 +3,9 @@
 
 use super::commands::{DEFENSIVE, DEFENSIVE_ASSIST};
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state_mut, create_string, table_get, val_to_string};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, table_get, val_to_string,
+};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::{PetActionSlot, PetOrder, PetState, PetVitals, SimState};
 use crate::lua_bridge::{TableBuilder, stack_val};
@@ -62,7 +64,7 @@ fn set_pet(state: &mut LuaState) -> LuaResult<u32> {
         replace_pet(&mut sim, pet);
         fill_command_slots(&mut sim.pet_actions);
     }
-    publish_pet_change(state);
+    publish_pet_change(state)?;
     Ok(0)
 }
 
@@ -74,7 +76,7 @@ fn clear_pet(state: &mut LuaState) -> LuaResult<u32> {
         }
         replace_pet(&mut sim, PetState::default());
     }
-    publish_pet_change(state);
+    publish_pet_change(state)?;
     Ok(0)
 }
 
@@ -87,12 +89,24 @@ pub(super) fn replace_pet(sim: &mut SimState, pet: PetState) {
     };
 }
 
-/// INFERRED: these three events, in this order.
-pub(super) fn publish_pet_change(state: &mut LuaState) {
+/// VERIFIED on Mists (clean-room answer 161): `PET_UI_CLOSE` only for a new hunter pet, then
+/// `UNIT_PET` and `PET_BAR_UPDATE`. `PET_UI_UPDATE` comes from a separate update of a present pet,
+/// after `PET_BAR_UPDATE`. INFERRED: the same on the other clients, and one bar update for both.
+pub(super) fn publish_pet_change(state: &mut LuaState) -> LuaResult<()> {
+    let (is_present, is_hunter_pet) = {
+        let sim = borrow_state(state)?;
+        (sim.pet.is_present(), sim.has_hunter_pet())
+    };
+    if is_hunter_pet {
+        fire_named_event_state(state, "PET_UI_CLOSE", &[]);
+    }
     let owner = create_string(state, "player");
     fire_named_event_state(state, "UNIT_PET", &[owner]);
-    fire_named_event_state(state, "PET_UI_UPDATE", &[]);
     fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
+    if is_present {
+        fire_named_event_state(state, "PET_UI_UPDATE", &[]);
+    }
+    Ok(())
 }
 
 fn fill_command_slots(slots: &mut [PetActionSlot]) {

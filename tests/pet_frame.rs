@@ -26,6 +26,12 @@ fn game_ui() -> WowLuaEnv {
     env
 }
 
+const HUNTER: i32 = 3;
+
+fn set_class(env: &WowLuaEnv, class: i32) {
+    env.state().borrow_mut().player.class_index = class;
+}
+
 fn run(env: &WowLuaEnv, code: &str) {
     env.exec(code).unwrap();
     let errors = env.state().borrow().lua_errors.clone();
@@ -35,6 +41,7 @@ fn run(env: &WowLuaEnv, code: &str) {
 #[test]
 fn the_pet_frame_shows_the_supplied_pet() {
     let env = game_ui();
+    set_class(&env, HUNTER);
     run(
         &env,
         "assert(not PetFrame:IsShown() and not PetUsesPetFrame())",
@@ -59,12 +66,13 @@ fn the_pet_frame_shows_the_supplied_pet() {
 }
 
 #[test]
-fn a_pet_without_happiness_has_no_happiness_icon() {
+fn the_pet_of_a_warlock_has_no_happiness_icon() {
     let env = game_ui();
+    set_class(&env, 9);
+    run(&env, GIVE_PET);
     run(
         &env,
         r#"
-        A_Admin.SetPet({ icon = "icon", name = "Imp", level = 5, health = 90, healthMax = 90 })
         assert(PetFrame:IsVisible())
         assert(HasPetUI() and not select(2, HasPetUI()))
         "#,
@@ -92,16 +100,30 @@ fn the_pet_action_bar_follows_the_pet() {
     );
 }
 
-/// INFERRED: the order of the three events.
+/// Clean-room answer 161: `PET_UI_CLOSE` only for a new hunter pet, `PET_UI_UPDATE` only with a pet.
 #[test]
-fn each_pet_change_sends_the_same_events() {
+fn a_pet_change_sends_the_events_of_the_new_pet() {
     let env = WowLuaEnv::new().expect("env");
     event_log::install(&env);
-    let expected = ["UNIT_PET|player", "PET_UI_UPDATE", "PET_BAR_UPDATE"];
-    for change in [GIVE_PET, GIVE_PET, "A_Admin.ClearPet()"] {
+    let hunter_pet = [
+        "PET_UI_CLOSE",
+        "UNIT_PET|player",
+        "PET_BAR_UPDATE",
+        "PET_UI_UPDATE",
+    ];
+    let other_pet = &hunter_pet[1..];
+    let no_pet = &hunter_pet[1..3];
+    for (class, change, expected) in [
+        (HUNTER, GIVE_PET, &hunter_pet[..]),
+        (HUNTER, GIVE_PET, &hunter_pet[..]),
+        (HUNTER, "A_Admin.ClearPet()", no_pet),
+        (9, GIVE_PET, other_pet),
+        (9, "A_Admin.ClearPet()", no_pet),
+    ] {
+        set_class(&env, class);
         event_log::take(&env);
         env.exec(change).unwrap();
-        assert_eq!(event_log::take(&env), expected, "{change}");
+        assert_eq!(event_log::take(&env), expected, "class {class}: {change}");
     }
     env.exec("A_Admin.ClearPet()").unwrap();
     assert!(event_log::take(&env).is_empty(), "there was no pet");

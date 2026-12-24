@@ -305,12 +305,14 @@ fn get_pet_icon(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `HasPetUI()` — `(hasPetUI, isHunterPet)`. The first return controls
 /// CharacterFrame's pet tab visibility; the second controls the experience of the
-/// pet window and the happiness of `PetFrame`. INFERRED: true for a pet without actions.
+/// pet window and the happiness of `PetFrame`. VERIFIED on Mists and Retail (clean-room answer 161):
+/// two booleans, and the second one tests the class of the owner. INFERRED: true for a pet without
+/// actions.
 fn has_pet_ui(state: &mut LuaState) -> LuaResult<u32> {
     let (has_pet_ui, can_gain_xp) = {
         let sim = borrow_state(state)?;
         let has_pet_ui = sim.pet.is_present() || sim.pet_actions.iter().any(|slot| slot.has_action);
-        (has_pet_ui, has_pet_ui && sim.pet.is_hunter_pet())
+        (has_pet_ui, has_pet_ui && sim.player_is_hunter())
     };
     state.push(Val::Bool(has_pet_ui));
     state.push(Val::Bool(can_gain_xp));

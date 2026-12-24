@@ -363,11 +363,6 @@ impl PetState {
     pub fn is_present(&self) -> bool {
         self.icon.is_some()
     }
-
-    /// INFERRED: only a hunter pet gains experience or has happiness.
-    pub fn is_hunter_pet(&self) -> bool {
-        self.xp_max > 0 || self.happiness > 0
-    }
 }
 
 /// A single chat / addon message entry in the simulator's outbound log.
