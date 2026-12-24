@@ -4,6 +4,8 @@
 mod attributes;
 mod builders;
 mod fast_types;
+#[cfg(test)]
+mod gc_root_tests;
 mod parser;
 mod runtime;
 mod runtime_loader_effects;

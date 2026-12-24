@@ -245,18 +245,22 @@ fn map_data(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Table(rows) = create_table(state) else {
         unreachable!()
     };
+    state.push(Val::Table(rows)); // Rooted while CreateVector2D runs Lua.
     for (index, plot) in plots.into_iter().enumerate() {
         let row = encode_plot(state, plot)?;
         table_set_num(state, rows, (index + 1) as f64, row);
     }
-    state.push(Val::Table(rows));
     Ok(1)
 }
 
 fn encode_plot(state: &mut LuaState, plot: Plot) -> LuaResult<Val> {
+    let saved_top = state.top;
     let row = create_table(state);
+    state.push(row);
     let factory = global_val(state, "CreateVector2D");
-    let position = call_function_state(state, factory, &[Val::Num(plot.x), Val::Num(plot.y)])?;
+    let position = call_function_state(state, factory, &[Val::Num(plot.x), Val::Num(plot.y)]);
+    state.top = saved_top;
+    let position = position?;
     table_set(state, row, "mapPosition", position);
     table_set(state, row, "plotID", Val::Num(plot.plot_id.into()));
     table_set(state, row, "plotDataID", Val::Num(plot.plot_data_id.into()));
@@ -266,4 +270,47 @@ fn encode_plot(state: &mut LuaState, plot: Plot) -> LuaResult<Val> {
     }
     set_text(state, row, "ownerName", plot.owner_name);
     Ok(row)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Plot, borrow_state_mut};
+    use crate::lua_api::WowLuaEnv;
+
+    fn plot(id: i32) -> Plot {
+        Plot {
+            plot_id: id,
+            plot_data_id: id + 100,
+            name: format!("Plot {id}"),
+            x: f64::from(id) / 10.0,
+            y: 0.5,
+            owner_type: 0,
+            plot_cost: None,
+            owner_name: None,
+        }
+    }
+
+    #[test]
+    fn plot_rows_survive_a_full_collection_in_create_vector_2d() {
+        let env = WowLuaEnv::new().unwrap();
+        borrow_state_mut(env.rilua_mut().state_mut())
+            .unwrap()
+            .housing
+            .neighborhood
+            .plots = vec![plot(1), plot(2)];
+        env.exec(
+            r#"
+            CreateVector2D = function(x, y) return { x = x, y = y } end
+            -- A full collection at every check of the VM.
+            collectgarbage("setpause", 0) collectgarbage("setstepmul", 0) collectgarbage("collect")
+            local rows = C_HousingNeighborhood.GetNeighborhoodMapData()
+            assert(#rows == 2)
+            for id, row in ipairs(rows) do
+                assert(row.plotID == id and row.plotDataID == id + 100)
+                assert(row.mapPosition.x == id / 10 and row.mapPosition.y == 0.5)
+            end
+            "#,
+        )
+        .unwrap();
+    }
 }
