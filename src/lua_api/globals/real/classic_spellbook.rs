@@ -2,6 +2,7 @@
 //! spells by name and rank.
 
 use crate::lua_api::game_data::CLASS_LABELS;
+use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -44,10 +45,12 @@ fn book_spell(id: u32) -> BookSpell {
     }
 }
 
+/// The known spells in the order of `C_SpellBook`, so that both use the same slots.
 fn book(sim: &SimState) -> Vec<BookSpell> {
-    let mut spells: Vec<_> = sim.known_spells.iter().map(|&id| book_spell(id)).collect();
-    spells.sort_by_key(|entry| (entry.name, entry.rank.len(), entry.rank, entry.spell));
-    spells
+    let lines = spellbook_data::player_catalogue(sim);
+    let spells = lines.iter().flat_map(|line| line.spells);
+    let known = spells.filter(|entry| sim.known_spells.contains(&entry.spell_id));
+    known.map(|entry| book_spell(entry.spell_id)).collect()
 }
 
 /// The spell in the one-based book slot of argument one.
@@ -74,7 +77,7 @@ pub(crate) fn get_spell_tab_info(state: &mut LuaState) -> LuaResult<u32> {
     let (class, count) = {
         let sim = borrow_state(state)?;
         let index = sim.player.class_index.clamp(1, CLASS_LABELS.len() as i32);
-        (CLASS_LABELS[index as usize - 1], sim.known_spells.len())
+        (CLASS_LABELS[index as usize - 1], book(&sim).len())
     };
     let name = create_string(state, class);
     let icon = create_string(state, "Interface\\Icons\\Spell_Holy_PowerWordShield");

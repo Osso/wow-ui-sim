@@ -1309,8 +1309,8 @@ fn push_specialization_info(state: &mut LuaState, spec: &specializations::SpecIn
 }
 
 fn spec_display_spell_ids(state: &LuaState, spec_id: i32) -> Option<Vec<u32>> {
-    // Mists has the spec lines of the player's class; other clients the paladin lines.
-    let lines: Vec<_> = if cfg!(feature = "client-mists") {
+    // Classic has the lines of the player's class; other clients the paladin lines.
+    let lines: Vec<_> = if crate::client_profile::LEARNS_FROM_CLASS_DATA {
         spellbook_data::catalogue_for_lua(state).iter().collect()
     } else {
         let indexes = 1..=spellbook_data::num_skill_lines();

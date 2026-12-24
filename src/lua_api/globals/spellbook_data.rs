@@ -149,8 +149,13 @@ mod retail;
 #[cfg(feature = "client-wowforever")]
 mod forever;
 
-#[cfg(feature = "client-mists")]
-mod mists;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod class_book;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
@@ -231,11 +236,22 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
             MINING_LINE,
         ]);
     }
-    #[cfg(feature = "client-mists")]
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
     {
-        mists::player_book(sim)
+        class_book::player_book(sim)
     }
-    #[cfg(not(feature = "client-mists"))]
+    // Retail, PTR and the Forever paladin.
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
     {
         let _ = sim;
         SKILL_LINES

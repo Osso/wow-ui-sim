@@ -20,30 +20,32 @@ pub(crate) struct Tab {
     /// The Mists specialization of the tab; 0 for a tab of the whole class.
     specialization: i32,
     /// The `ChrSpecialization` ID of a Mists specialization tab.
-    #[cfg(feature = "client-mists")]
     pub(crate) spec_id: Option<i32>,
-    #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
     pub(crate) name: &'static str,
     /// The icon name; the file ID for Mists.
-    #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
     pub(crate) icon: &'static str,
 }
 
 impl Tab {
     fn parse(fields: &[&'static str]) -> Self {
-        let &[class_id, _name, _icon, ref specialization @ ..] = fields else {
+        let &[class_id, name, icon, ref specialization @ ..] = fields else {
             panic!("spellbook table: tab row with {} fields", fields.len());
         };
         Tab {
             class_id: number(class_id),
             specialization: specialization.first().copied().map_or(0, number),
-            #[cfg(feature = "client-mists")]
             spec_id: specialization.get(1).copied().map(number),
-            #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
-            name: _name,
-            #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
-            icon: _icon,
+            name,
+            icon,
         }
+    }
+
+    pub(crate) fn icon_id(&self) -> u32 {
+        self.icon.parse().unwrap_or_else(|_| {
+            let path = format!("Interface\\Icons\\{}", self.icon);
+            crate::limited_listfile::lookup_texture_path(&path)
+                .unwrap_or_else(|| panic!("spellbook table: unknown icon {:?}", self.icon))
+        })
     }
 }
 
@@ -226,7 +228,6 @@ pub(crate) fn learn_class_spells(sim: &mut SimState) {
 }
 
 /// The spells that the player has with another specialization.
-#[cfg(feature = "client-mists")]
 pub(crate) fn kit_of_specialization(sim: &SimState, specialization: i32) -> HashSet<u32> {
     let player = PlayerFilter {
         specialization,
@@ -235,10 +236,9 @@ pub(crate) fn kit_of_specialization(sim: &SimState, specialization: i32) -> Hash
     class_kit(catalog(), &player)
 }
 
-/// The General tab, then the class tab and the specialization tabs of the class,
-/// each with its specialization number (0 for none) and its spells.
-#[cfg(feature = "client-mists")]
-pub(crate) fn mists_tabs(
+/// The General tab, then the tabs of the class, each with its Mists specialization
+/// number (0 for none) and its spells.
+pub(crate) fn book_tabs(
     class_id: i32,
 ) -> impl Iterator<Item = (&'static Tab, i32, impl Iterator<Item = u32>)> {
     let catalog = catalog();
@@ -249,6 +249,28 @@ pub(crate) fn mists_tabs(
             let in_tab = spells.filter(move |spell| spell.tab == index);
             (tab, tab.specialization, in_tab.map(|spell| spell.id))
         })
+}
+
+/// The order of the spells in a book tab: name, then rank. The legacy slots and
+/// `C_SpellBook` use the same order. INFERRED.
+pub(crate) fn book_order(id: u32) -> (&'static str, i32, &'static str, u32) {
+    let spell = crate::spells::get_spell(id);
+    let (name, subtext) = spell.map_or(("", ""), |spell| (spell.name, spell.subtext));
+    (name, parse_rank(subtext), subtext, id)
+}
+
+/// The first number of a subtext such as `Rank 2`; 0 without one.
+pub(crate) fn parse_rank(subtext: &str) -> i32 {
+    let mut rank = 0;
+    // Committed spell metadata has ranks <= 4; native overflow is unmodeled.
+    for byte in subtext.bytes() {
+        if byte.is_ascii_digit() {
+            rank = rank * 10 + i32::from(byte - b'0');
+        } else if rank != 0 {
+            break;
+        }
+    }
+    rank
 }
 
 /// `(level, spell, name)` of the known active spells of the class tabs.
