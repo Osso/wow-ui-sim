@@ -140,6 +140,7 @@ impl SimState {
         self.active_drag_frame = None;
         self.active_slider_thumb_drag_frame = None;
         self.chat_edit_open_state = None;
+        crate::c_api::cursor_return::clear_for_reload(self);
         // VERIFIED (request 182 part C, Retail and Mists): the client empties the override
         // table before the new addons load. INFERRED for the other clients, and for the
         // pending releases, which belong to the old environment. `base` stays.

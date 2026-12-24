@@ -26,6 +26,8 @@ Sources: clean-room answer 183 (Retail 12.1.5.70688, Mists 5.5.4.70631). `tests/
 | PTR, Forever | Long, INFERRED | Long, INFERRED |
 | Mists | Long, VERIFIED | The client selects its runtime limit before the event, VERIFIED. The value is UNKNOWN; the simulator keeps 200 ms. |
 | Era, Anniversary, Wrath | Long, INFERRED | UNKNOWN; the simulator keeps 200 ms. |
+- [ ] Cursor: a reload empties the cursor (item, spell, macro) as `ClearCursor` does, INFERRED on all clients from the native teardown call (VERIFIED, Retail and Mists). A held item or held money goes back to its source, and an item that the cursor locked is unlocked. The old UI is torn down and the new UI gets no cursor event. As with `ClearCursor`, the cursor keeps an item whose source another item has taken (simulator policy: no item loss).
+- [ ] A spell that waits for a target: UNKNOWN. The reload does not change it.
 
 ### Dispatch factory isolation
 
