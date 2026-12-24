@@ -41,9 +41,8 @@ impl EditBoxLayoutSettings {
 
     /// Preserve the existing EditBox content padding used by the renderer.
     pub fn content_bounds(self) -> (f32, f32, f32, f32) {
-        let (left, right, top, bottom) = self.insets;
-        let left = if left > 0.0 { left } else { 4.0 };
-        let right = if right > 0.0 { right } else { 4.0 };
+        let (_, _, top, bottom) = self.insets;
+        let (left, right) = side_padding(self.insets);
         (
             left,
             top,
@@ -51,6 +50,22 @@ impl EditBoxLayoutSettings {
             (self.height - top - bottom).max(0.0),
         )
     }
+}
+
+/// The space left and right of the drawn text: the text insets, and 4 for an
+/// inset that is not above 0.
+fn side_padding((left, right, _, _): (f32, f32, f32, f32)) -> (f32, f32) {
+    let padding = |inset| if inset > 0.0 { inset } else { 4.0 };
+    (padding(left), padding(right))
+}
+
+/// The width of the drawn content of an EditBox of `width` frame units, in
+/// frame units. The padding is in screen units, as [`content_bounds`] draws it.
+///
+/// [`content_bounds`]: EditBoxLayoutSettings::content_bounds
+pub(crate) fn content_width(width: f32, insets: (f32, f32, f32, f32), scale: f32) -> f32 {
+    let (left, right) = side_padding(insets);
+    width - (left + right) / scale
 }
 
 #[derive(Debug)]

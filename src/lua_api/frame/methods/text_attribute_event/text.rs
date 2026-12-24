@@ -44,6 +44,7 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use crate::render::font::{LineRule, WowFontSystem, line_height};
 use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
+use crate::widget::editbox::content_width;
 use crate::widget::{Color, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -321,20 +322,28 @@ fn update_auto_text_height(state: &mut LuaState, id: u64, mark_rect_dirty: bool)
 
 /// The height a multiline EditBox takes from its text (answer 213): the string
 /// height and the vertical insets. A newline at the end adds one line without
-/// spacing, and an empty string takes one line.
+/// spacing, and an empty string takes one line. The text wraps at the width in
+/// which it is drawn.
 fn editbox_auto_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f32 {
     let mut measured = MeasuredText::of(state, id);
     let ends_with_newline = measured.drop_trailing_newline();
     let text_scale = frame_text_scale_value(state, id) as f32;
     let line = line_height(measured.font_size, measured.rule).unwrap_or(0.0) * text_scale;
-    let wrap = wrap_before_text_scale(state, id, wrap_width);
+    let (insets, scale) = borrow_state(state)
+        .ok()
+        .and_then(|sim| {
+            let frame = sim.widgets.get(id)?;
+            Some((frame.editbox_text_insets, frame.effective_scale.max(1e-6)))
+        })
+        .unwrap_or_default();
+    let drawn_width = wrap_width
+        .map(|width| content_width(width, insets, scale))
+        .filter(|&width| width > 0.0);
+    let wrap = wrap_before_text_scale(state, id, drawn_width);
     let string = measured.height(state, id, wrap) as f32;
     let body = if string > 0.0 { string } else { line };
     let trailing = if ends_with_newline { line } else { 0.0 };
-    let insets = borrow_state(state)
-        .ok()
-        .and_then(|sim| sim.widgets.get(id).map(|frame| frame.editbox_text_insets));
-    let (_, _, top, bottom) = insets.unwrap_or_default();
+    let (_, _, top, bottom) = insets;
     body + trailing + top + bottom
 }
 

@@ -188,3 +188,28 @@ fn a_multiline_editbox_takes_its_height_from_the_string_and_the_insets() {
         )
         .unwrap();
 }
+
+// The automatic height wraps at the drawn content width, which is narrower than
+// the EditBox by its side padding of 4 units each.
+#[test]
+fn a_multiline_editbox_height_wraps_at_the_drawn_width() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local probe = CreateFrame('Frame'):CreateFontString()
+            probe:SetFont('Fonts\\FRIZQT__.TTF', 12)
+            probe:SetText('mmmm mmmm')
+            local width = probe:GetStringWidth()
+            local box = CreateFrame('EditBox', nil, UIParent)
+            box:SetMultiLine(true)
+            box:SetPoint('CENTER')
+            box:SetFont('Fonts\\FRIZQT__.TTF', 12, '')
+            box:SetText('mmmm mmmm')
+            for added, height in pairs({ [4] = 24, [10] = 12 }) do
+                box:SetWidth(width + added)
+                assert(math.abs(box:GetHeight() - height) < .001, added .. ': ' .. box:GetHeight())
+            end
+        "#,
+        )
+        .unwrap();
+}
