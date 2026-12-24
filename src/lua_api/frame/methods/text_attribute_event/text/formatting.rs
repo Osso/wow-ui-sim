@@ -7,6 +7,7 @@ use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     apply_font_source_to_frame, is_edit_box, is_font_string, read_font_object_fields,
     relink_font_dependent, store_font_object_for_frame,
 };
+use crate::lua_api::frame::methods::core_state::size::store_width;
 use crate::lua_api::globals::font_strings_collection::fonts::{
     create_font_object, link_font_source,
 };
@@ -16,7 +17,7 @@ use crate::lua_api::methods::{
     table_get_static, table_set, table_set_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
-use crate::render::font::{line_height, same_font_file};
+use crate::render::font::same_font_file;
 use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -625,37 +626,13 @@ fn read_active_wrap_width(state: &LuaState, id: u64) -> Option<f64> {
     (frame.word_wrap && frame.width > 0.0).then_some(f64::from(frame.width))
 }
 
+/// `SetText(text)`, then `SetWidth(0)`: the text gives the width, and the height
+/// too unless the FontString has an explicit height (answer 216 d).
 pub(crate) fn set_text_to_fit(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     set_text(state)?;
-    let measured_width = measure_text_width(state, id) as f32;
-    if apply_text_to_fit_size(state, id, measured_width) {
-        refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
-    }
+    store_width(state, id, 0.0, false)?;
     Ok(0)
-}
-
-/// Real WoW's `FontString:SetTextToFit` unconditionally resizes the font
-/// string to the unclipped extents of the new text so menu compositors can
-/// measure element widths. Menu dropdowns rely on this — without it, element
-/// font strings report width 0 and menus render as 1-row stubs.
-fn apply_text_to_fit_size(state: &mut LuaState, id: u64, measured_width: f32) -> bool {
-    let Ok(mut sim) = borrow_state_mut(state) else {
-        return false;
-    };
-    let ppu = sim.px_per_unit();
-    let Some(frame) = sim.widgets.get_mut_visual(id) else {
-        return false;
-    };
-    let released_wrap_width = !frame.width_is_text_auto && !frame.has_pinned_horizontal_span();
-    frame.width = measured_width;
-    frame.width_is_text_auto = true;
-    let line = line_height(frame.font_size, frame.measured_line_rule(ppu));
-    if let Some(line) = line.filter(|_| frame.height <= 0.0) {
-        frame.height = line * frame.text_scale.max(0.0) as f32;
-    }
-    sim.widgets.mark_rect_dirty(id);
-    released_wrap_width
 }
 
 pub(crate) fn scale_text_to_fit(_state: &mut LuaState) -> LuaResult<u32> {

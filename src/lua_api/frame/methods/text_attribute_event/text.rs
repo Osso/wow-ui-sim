@@ -898,6 +898,19 @@ fn measure_wrapped_height(state: &LuaState, id: u64, wrap: Wrap) -> f64 {
     MeasuredText::of(state, id).height(state, id, wrap)
 }
 
+/// The spacing and line rule that the height of the text of `frame` is measured
+/// with, and the factor of the result. A pixel line holds the text scale; an
+/// exact string height has none (answer 216 d).
+fn string_height_terms(frame: &crate::widget::Frame, ppu: f32) -> (f32, LineRule, f64) {
+    match frame.measured_line_rule(ppu) {
+        LineRule::Exact => (frame.text_line_spacing, LineRule::Exact, 1.0),
+        rule => {
+            let spacing = frame.spacing_before_text_scale();
+            (spacing, rule, frame.text_scale.max(0.0))
+        }
+    }
+}
+
 /// What the height of the text of a frame is measured from.
 struct MeasuredText {
     text: String,
@@ -907,6 +920,8 @@ struct MeasuredText {
     font_size: f32,
     spacing: f32,
     rule: LineRule,
+    /// What the measured height is multiplied by.
+    scale: f64,
 }
 
 impl MeasuredText {
@@ -914,16 +929,11 @@ impl MeasuredText {
         let (text, font, font_size) = frame_text_measurement(state, id);
         let sim = borrow_state(state).expect("sim state should exist");
         let ppu = sim.px_per_unit();
-        let (spacing, rule) = sim
+        let (spacing, rule, scale) = sim
             .widgets
             .get(id)
-            .map(|frame| {
-                (
-                    frame.spacing_before_text_scale(),
-                    frame.measured_line_rule(ppu),
-                )
-            })
-            .unwrap_or((0.0, LineRule::Exact));
+            .map(|frame| string_height_terms(frame, ppu))
+            .unwrap_or((0.0, LineRule::Exact, 1.0));
         drop(sim);
         Self {
             text,
@@ -932,6 +942,7 @@ impl MeasuredText {
             font_size,
             spacing,
             rule,
+            scale,
         }
     }
 
@@ -958,7 +969,7 @@ impl MeasuredText {
             Some(fonts) => self.shaped_height(&mut fonts.borrow_mut(), wrap),
             None => self.approximate_height(wrap),
         };
-        height as f64 * frame_text_scale_value(state, id)
+        height as f64 * self.scale
     }
 
     fn shaped_height(&self, fonts: &mut crate::render::font::WowFontSystem, wrap: Wrap) -> f32 {

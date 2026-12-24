@@ -67,7 +67,7 @@ fn a_changed_set_text_height_turns_pixel_rounding_off_for_good() {
             near(fs:GetLineHeight(), 13.2)
             fs:SetTextScale(2)
             near(fs:GetLineHeight(), 13.2)
-            near(fs:GetStringHeight(), 2 * 13.2 * 2)
+            near(fs:GetStringHeight(), 2 * 13.2)
         "#,
         )
         .unwrap();
@@ -114,19 +114,36 @@ fn max_lines_permits_a_height_with_the_spacing_scaled_after_rounding() {
         .unwrap();
 }
 
+// Answer 216 (d): SetTextToFit stores no height. At text scale 1.5 an exact line
+// is the font height 16, and a pixel line is 16 x 1.5 = 24.
 #[test]
-fn set_text_to_fit_gives_a_height_0_font_string_one_line() {
-    env_at(768.0)
-        .exec(
-            r#"
-            local fs = CreateFrame('Frame'):CreateFontString()
-            fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
-            fs:SetTextToFit('')
-            assert(math.abs(fs:GetHeight() - 12) < .001, fs:GetHeight())
-        "#,
-        )
-        .unwrap();
+fn set_text_to_fit_leaves_the_height_to_the_text() {
+    env_at(768.0).exec(TEXT_TO_FIT_HEIGHTS).unwrap();
 }
+
+const TEXT_TO_FIT_HEIGHTS: &str = r#"
+local friz = 'Fonts\\FRIZQT__.TTF'
+-- SetTextHeight(16) changes a font of 12 and not a font of 16.
+for _, case in ipairs({ { font = 12, line = 16 }, { font = 16, line = 24 } }) do
+    local fs = CreateFrame('Frame'):CreateFontString()
+    fs:SetFont(friz, case.font)
+    fs:SetTextHeight(16)
+    fs:SetTextScale(1.5)
+    fs:SetSpacing(6)
+    local function near(height)
+        assert(math.abs(fs:GetHeight() - height) < .001, fs:GetHeight() .. ' vs ' .. height)
+    end
+    fs:SetTextToFit('')
+    fs:SetTextToFit('a')
+    near(case.line)
+    fs:SetTextToFit('a\nb')
+    near(2 * case.line + 6)
+    assert(math.abs(fs:GetStringHeight() - fs:GetHeight()) < .001, fs:GetStringHeight())
+    fs:SetHeight(50)
+    fs:SetTextToFit('a')
+    near(50)
+end
+"#;
 
 // XML `smoothScaling` calls the setter in every profile (answer 213): `true`
 // gives the exact font height, `false` keeps the rounded face height.

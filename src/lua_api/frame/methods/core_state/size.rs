@@ -248,6 +248,17 @@ pub fn set_width(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetWidth");
         return Ok(0);
     }
+    store_width(state, id, width, secret_width)
+}
+
+/// Store a width and refresh what follows from it. A FontString takes the
+/// width of its text for 0.
+pub(crate) fn store_width(
+    state: &mut LuaState,
+    id: u64,
+    width: f32,
+    secret_width: bool,
+) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let Some(current) = current_explicit_size_state(&sim, id) else {
         return Ok(0);

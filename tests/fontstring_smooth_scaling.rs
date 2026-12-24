@@ -96,7 +96,7 @@ fn smooth_scaling_turns_pixel_rounding_off_for_good() {
         near(height, 2 * 13.2)
         near(fs:GetHeight(), height)
         fs:SetTextScale(1.1)
-        near(fs:GetStringHeight(), height * 1.1)
+        near(fs:GetStringHeight(), height)
     "#,
         )
         .unwrap();
