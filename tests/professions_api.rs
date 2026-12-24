@@ -201,7 +201,10 @@ fn get_profession_info_names_the_line_of_its_rank() {
         )
         .unwrap()
     };
-    let expected = |rank, line_name: &str| ("Blacksmithing".into(), rank, 164, line_name.into());
+    let expected = |rank: i32, line_name: &str| {
+        let name = String::from("Blacksmithing");
+        (name, rank, 164, line_name.to_string())
+    };
     assert_eq!(read(), expected(80, "Midnight Blacksmithing"));
     let unlearned = LineRank {
         current: 0,
@@ -1036,26 +1039,13 @@ fn a_profession_opens_with_itself_and_an_open_one_keeps_its_line() {
 #[test]
 fn the_recipe_response_has_the_lines_of_the_category_tree() {
     let env = env();
-    env.exec(
-        r#"
-        SEEN = {}
-        local watcher = CreateFrame("Frame")
-        watcher:RegisterEvent("OPEN_RECIPE_RESPONSE")
-        watcher:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
-        watcher:SetScript("OnEvent", function(_, event, ...)
-            SEEN[#SEEN + 1] = strjoin(" ", event, tostringall(...))
-        end)
-        C_TradeSkillUI.OpenRecipe(2660)
-        "#,
-    )
-    .unwrap();
-    let seen: String = env
-        .eval("return SEEN[#SEEN - 1] .. '|' .. SEEN[#SEEN]")
-        .unwrap();
-    let line = PANTS_LINE.0;
-    assert_eq!(
-        seen,
-        format!("OPEN_RECIPE_RESPONSE 2660 164 {line}|TRADE_SKILL_LIST_UPDATE")
+    common::event_log::install(&env);
+    env.exec("C_TradeSkillUI.OpenRecipe(2660)").unwrap();
+    let events = common::event_log::take(&env);
+    let response = format!("OPEN_RECIPE_RESPONSE|2660|164|{}", PANTS_LINE.0);
+    assert!(
+        events.ends_with(&[response, "TRADE_SKILL_LIST_UPDATE".to_string()]),
+        "{events:?}"
     );
 }
 
