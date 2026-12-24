@@ -408,7 +408,7 @@ fn smooth_scaling_render_measure_and_cache_flips() {
         let positions = glyph_quad_tops(&batch);
         assert_eq!(positions.len(), 2);
         let separation = positions[1] - positions[0];
-        assert!((separation - if smooth { 15.84 } else { 16.0 }).abs() < 0.01);
+        assert!((separation - if smooth { 13.2 } else { 13.0 }).abs() < 0.01);
         if smooth {
             let height: f64 = env
                 .eval("fs:SetText('H'); return fs:GetStringHeight()")
@@ -459,8 +459,9 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         let first = tops.iter().copied().reduce(f32::min).unwrap();
         let last = tops.iter().copied().reduce(f32::max).unwrap();
         assert!(last > first, "fixture must actually wrap");
-        let line_height = if smooth { 15.84 } else { 16.0 };
+        let line_height = if smooth { 13.2 } else { 13.0 };
         let rendered_height = last - first + line_height;
+        let rule = wow_ui_sim::render::font::LineRule::new(smooth, atlas.line_px_per_unit());
         let cached_height = wow_ui_sim::render::glyph::measure_text_height(
             &mut fonts,
             &mut atlas,
@@ -472,7 +473,7 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
                 word_wrap: true,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: smooth,
+                rule,
                 indent: 0.0,
             },
         );
@@ -483,7 +484,7 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         }
         heights.push(cached_height);
     }
-    assert!(heights[1] < heights[0]);
+    assert!(heights[1] > heights[0]);
     assert_eq!(heights[0], heights[2]);
     assert_eq!(heights[1], heights[3]);
 }

@@ -12,7 +12,7 @@ use std::sync::Arc;
 use cosmic_text::{Buffer, CacheKey, Metrics, Shaping, SwashContent};
 use iced::Rectangle;
 
-use super::font::{WowFontSystem, line_height_for_font_size, spaced_text_height};
+use super::font::{LineRule, WowFontSystem, line_height, spaced_text_height};
 use super::indented_wrap::{
     IndentedTail, PlacedRun, drawn_line_count, line_x, placed_runs, second_line_start, shape_tail,
 };
@@ -63,7 +63,7 @@ fn shape_cache_hash(shape: &TextShapeRequest<'_>) -> u64 {
     shape.bounds_height.to_bits().hash(&mut h);
     shape.max_lines.hash(&mut h);
     shape.spacing.to_bits().hash(&mut h);
-    shape.smooth_scaling.hash(&mut h);
+    shape.rule.hash(&mut h);
     shape.indent.to_bits().hash(&mut h);
     h.finish()
 }
@@ -106,6 +106,8 @@ struct ShapeCacheEntry {
 pub struct GlyphAtlas {
     /// Physical raster pixels per game layout unit, fixed for this atlas.
     raster_scale: f32,
+    /// Screen pixels per layout unit that lines are rounded to.
+    line_px_per_unit: f32,
     /// RGBA pixel data for the atlas texture.
     pixels: Vec<u8>,
     /// Current packing position.
@@ -154,6 +156,7 @@ impl GlyphAtlas {
         assert!(raster_scale.is_finite() && raster_scale > 0.0);
         Self {
             raster_scale,
+            line_px_per_unit: raster_scale,
             pixels: vec![0u8; (GLYPH_ATLAS_SIZE * GLYPH_ATLAS_SIZE * 4) as usize],
             cursor_x: 0,
             cursor_y: 0,
@@ -172,6 +175,24 @@ impl GlyphAtlas {
     /// Screen pixels per unit of the layouts this atlas rasterizes.
     pub fn raster_scale(&self) -> f32 {
         self.raster_scale
+    }
+
+    /// Screen pixels per layout unit that lines are rounded to.
+    pub fn line_px_per_unit(&self) -> f32 {
+        self.line_px_per_unit
+    }
+
+    /// Set the screen pixels per layout unit when the raster scale of this
+    /// atlas is not the scale of the screen, as for a downscaled screenshot.
+    pub fn set_line_px_per_unit(&mut self, px_per_unit: f32) {
+        self.line_px_per_unit = px_per_unit;
+    }
+
+    /// The line rule of text that has no FontString of its own.
+    pub fn pixel_rule(&self) -> LineRule {
+        LineRule::Pixel {
+            px_per_unit: self.line_px_per_unit,
+        }
     }
 
     /// The unique texture path used to identify this atlas in the GPU texture system.
@@ -461,7 +482,7 @@ fn shape_text_to_runs(
     font_system: &mut WowFontSystem,
     shape: TextShapeRequest<'_>,
 ) -> (ShapedText, f32) {
-    let line_height = line_height_for_font_size(shape.font_size, shape.smooth_scaling)
+    let line_height = line_height(shape.font_size, shape.rule)
         .expect("shape_text_to_runs requires a positive font size");
     let shape_width = text_shape_width(&shape);
     let mut buffer = build_text_shape_buffer(font_system, &shape, line_height, shape_width);
@@ -544,7 +565,7 @@ struct TextShapeRequest<'a> {
     word_wrap: bool,
     max_lines: u32,
     spacing: f32,
-    smooth_scaling: bool,
+    rule: LineRule,
     indent: f32,
 }
 

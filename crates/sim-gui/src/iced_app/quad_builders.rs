@@ -2,7 +2,7 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::font::WowFontSystem;
+use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height, line_metrics};
 use wow_ui_sim::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
     TextLayoutCacheRequest, TextStyle, emit_inline_markup_quads, emit_styled_text_quads,
@@ -238,8 +238,8 @@ fn emit_plain_widget_text(
     color: [f32; 4],
     shadow: Option<[f32; 4]>,
 ) {
-    let raster_scale = renderer.glyph_atlas.raster_scale();
-    let request = plain_text_request(frame, layout, raster_scale, (color, shadow));
+    let scales = atlas_scales(renderer.glyph_atlas);
+    let request = plain_text_request(frame, layout, scales, (color, shadow));
     emit_styled_text_quads(
         renderer.batch,
         renderer.font_sys,
@@ -252,11 +252,11 @@ fn emit_plain_widget_text(
 fn plain_text_request<'a>(
     frame: &'a wow_ui_sim::widget::Frame,
     layout: &WidgetTextLayout<'a>,
-    raster_scale: f32,
+    scales: (f32, f32),
     (color, shadow): ([f32; 4], Option<[f32; 4]>),
 ) -> StyledTextRequest<'a> {
     StyledTextRequest {
-        shape: widget_text_shape(frame, layout, raster_scale),
+        shape: widget_text_shape(frame, layout, scales),
         style: TextStyle {
             color,
             shadow,
@@ -281,10 +281,15 @@ fn text_pixel_scale(f: &wow_ui_sim::widget::Frame) -> f32 {
     f.effective_scale * f.text_scale.max(0.0) as f32
 }
 
+/// The raster scale of `atlas` and the pixels per unit its lines round to.
+fn atlas_scales(atlas: &GlyphAtlas) -> (f32, f32) {
+    (atlas.raster_scale(), atlas.line_px_per_unit())
+}
+
 fn widget_text_shape<'a>(
     frame: &'a wow_ui_sim::widget::Frame,
     layout: &WidgetTextLayout<'a>,
-    raster_scale: f32,
+    (raster_scale, ppu): (f32, f32),
 ) -> TextLayoutCacheRequest<'a> {
     TextLayoutCacheRequest {
         text: layout.text,
@@ -293,8 +298,8 @@ fn widget_text_shape<'a>(
         font_size: frame.font_size * text_pixel_scale(frame),
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
-        spacing: frame.text_line_spacing * text_pixel_scale(frame),
-        smooth_scaling: frame.font_string_smooth_scaling,
+        spacing: frame.drawn_line_spacing() * frame.effective_scale,
+        rule: frame.line_rule(ppu),
         indent: indent_in_units(frame.indented_word_wrap, raster_scale),
     }
 }
@@ -320,8 +325,8 @@ fn emit_widget_inline_text_quads(
     shadow: Option<[f32; 4]>,
 ) {
     let runs = inline_text_runs(f, layout, color);
-    let raster_scale = text_renderer.glyph_atlas.raster_scale();
-    let request = inline_text_request(f, layout, &runs, (raster_scale, shadow));
+    let scales = atlas_scales(text_renderer.glyph_atlas);
+    let request = inline_text_request(f, layout, &runs, (scales, shadow));
     emit_inline_markup_quads(
         text_renderer.batch,
         text_renderer.font_sys,
@@ -356,7 +361,7 @@ fn inline_text_request<'a>(
     f: &'a wow_ui_sim::widget::Frame,
     layout: &WidgetTextLayout<'_>,
     runs: &'a [InlineTextRun<'a>],
-    (raster_scale, shadow): (f32, Option<[f32; 4]>),
+    ((raster_scale, ppu), shadow): ((f32, f32), Option<[f32; 4]>),
 ) -> InlineTextRequest<'a> {
     InlineTextRequest {
         runs,
@@ -368,8 +373,8 @@ fn inline_text_request<'a>(
         justify_v: layout.justify_v,
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
-        spacing: f.text_line_spacing * text_pixel_scale(f),
-        smooth_scaling: f.font_string_smooth_scaling,
+        spacing: f.drawn_line_spacing() * f.effective_scale,
+        rule: f.line_rule(ppu),
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: shadow,
         shadow_offset: screen_shadow_offset(f),
@@ -386,12 +391,12 @@ fn emit_widget_text_segment_quads(
     shadow: Option<[f32; 4]>,
 ) {
     let font_size = f.font_size * text_pixel_scale(f);
-    let Some(line_height) = wow_ui_sim::render::font::line_height_for_font_size(
-        font_size,
-        f.font_string_smooth_scaling,
-    ) else {
+    let rule = f.line_rule(text_renderer.glyph_atlas.line_px_per_unit());
+    let spacing = f.drawn_line_spacing() * f.effective_scale;
+    let Some(line) = line_metrics(font_size, spacing, rule) else {
         return;
     };
+    let line_height = line.height;
     let mut x = layout.bounds.x;
     let mut y = layout.bounds.y;
     let right = layout.bounds.x + layout.bounds.width;
@@ -406,7 +411,7 @@ fn emit_widget_text_segment_quads(
                     .measure_text_advance(chunk, f.font.as_deref(), font_size);
             if starts_new_segment_line(&layout, chunk, x, width, right) {
                 x = layout.bounds.x;
-                y += line_height + f.text_line_spacing * text_pixel_scale(f);
+                y += line_height + line.spacing;
             }
             let bounds = Rectangle::new(Point::new(x, y), Size::new(width.max(1.0), line_height));
             emit_text_segment_chunk(
@@ -448,12 +453,13 @@ fn emit_text_segment_chunk(
     shadow: Option<[f32; 4]>,
     alpha_gradient: Option<wow_ui_sim::widget::AlphaGradient>,
 ) {
+    let rule = f.line_rule(text_renderer.glyph_atlas.line_px_per_unit());
     emit_text_quads(
         text_renderer.batch,
         text_renderer.font_sys,
         text_renderer.glyph_atlas,
         wow_ui_sim::render::glyph::StyledTextRequest {
-            shape: segment_chunk_shape(f, chunk, bounds, font_size),
+            shape: segment_chunk_shape(f, chunk, bounds, (font_size, rule)),
             style: wow_ui_sim::render::glyph::TextStyle {
                 color,
                 justify_h: TextJustify::Left,
@@ -474,7 +480,7 @@ fn segment_chunk_shape<'a>(
     f: &'a wow_ui_sim::widget::Frame,
     chunk: &'a str,
     bounds: Rectangle,
-    font_size: f32,
+    (font_size, rule): (f32, LineRule),
 ) -> wow_ui_sim::render::glyph::TextLayoutCacheRequest<'a> {
     wow_ui_sim::render::glyph::TextLayoutCacheRequest {
         text: chunk,
@@ -484,7 +490,7 @@ fn segment_chunk_shape<'a>(
         word_wrap: false,
         max_lines: 0,
         spacing: 0.0,
-        smooth_scaling: f.font_string_smooth_scaling,
+        rule,
         indent: 0.0,
     }
 }
@@ -780,7 +786,8 @@ fn emit_fontstring_quads(
     {
         let bounds = button::button_text_bounds(frame);
         let line = one_line((fs, ga), frame.widget, txt, bounds);
-        let mut layout = fontstring_text_layout(frame.widget, txt, bounds, frame.eff_alpha);
+        let presentation = (frame.eff_alpha, ga.line_px_per_unit());
+        let mut layout = fontstring_text_layout(frame.widget, txt, bounds, presentation);
         if let Some(line) = &line {
             show_one_line(&mut layout, frame.widget, line);
         }
@@ -813,7 +820,11 @@ fn one_line(
         font: f.font.as_deref(),
         font_size: f.font_size,
         width: width.map(|width| width / text_scale),
-        lines: permitted_lines(f, bounding_height(f, bounds.height)),
+        lines: permitted_lines(
+            f,
+            bounding_height(f, bounds.height),
+            atlas.line_px_per_unit(),
+        ),
         word_wrap: f.word_wrap,
         non_space_wrap: non_space_wraps(f),
         indent: indent_in_units(f.indented_word_wrap, pixels_per_unit) / text_scale,
@@ -846,11 +857,11 @@ fn fontstring_text_layout<'a>(
     f: &wow_ui_sim::widget::Frame,
     text: &'a str,
     bounds: Rectangle,
-    alpha: f32,
+    (alpha, ppu): (f32, f32),
 ) -> WidgetTextLayout<'a> {
     WidgetTextLayout {
         text,
-        bounds: fontstring_line_bounds(f, bounds),
+        bounds: fontstring_line_bounds(f, bounds, ppu),
         justify_h: f.justify_h,
         justify_v: f.justify_v,
         word_wrap: f.word_wrap || non_space_wraps(f),
@@ -872,7 +883,8 @@ pub(super) fn fontstring_span_rects(
         return (Vec::new(), None);
     };
     let line = one_line((&mut *fonts, &mut *atlas), f, text, bounds);
-    let mut layout = fontstring_text_layout(f, text, bounds, 1.0);
+    let presentation = (1.0, atlas.line_px_per_unit());
+    let mut layout = fontstring_text_layout(f, text, bounds, presentation);
     if let Some(line) = &line {
         show_one_line(&mut layout, f, line);
     }
@@ -892,13 +904,13 @@ fn layout_span_rects(
     let text = layout.text;
     layout.word_wrap = effective_word_wrap(f, layout.word_wrap);
     let color = color_with_alpha(&f.text_color, layout.alpha);
-    let raster_scale = atlas.raster_scale();
+    let scales = atlas_scales(atlas);
     if widget_text_has_inline_icons(f, text) {
         let runs = inline_text_runs(f, &layout, color);
-        let request = inline_text_request(f, &layout, &runs, (raster_scale, None));
+        let request = inline_text_request(f, &layout, &runs, (scales, None));
         inline_text_span_rects(fonts, atlas, &request, true, spans)
     } else if f.text_segments.is_empty() {
-        let request = plain_text_request(f, &layout, raster_scale, (color, None));
+        let request = plain_text_request(f, &layout, scales, (color, None));
         styled_text_span_rects(fonts, atlas, request, spans)
     } else {
         Vec::new()
@@ -930,12 +942,10 @@ fn clamp_spans(spans: &[std::ops::Range<usize>], cut: Option<Cut>) -> Vec<std::o
 pub(super) fn fontstring_line_bounds(
     f: &wow_ui_sim::widget::Frame,
     mut bounds: Rectangle,
+    ppu: f32,
 ) -> Rectangle {
     let font_size = f.font_size * text_pixel_scale(f);
-    let Some(line_height) = wow_ui_sim::render::font::line_height_for_font_size(
-        font_size,
-        f.font_string_smooth_scaling,
-    ) else {
+    let Some(line_height) = line_height(font_size, f.line_rule(ppu)) else {
         return bounds;
     };
     if bounds.height <= 0.0 || bounds.height >= line_height {

@@ -2,7 +2,7 @@
 
 use cosmic_text::{Buffer, Cursor, Edit, Editor, LayoutRun, Metrics, Shaping};
 
-use super::font::{WowFontSystem, line_height_for_font_size, spaced_text_height};
+use super::font::{LineRule, WowFontSystem, line_height, spaced_text_height};
 use crate::widget::TextJustify;
 
 pub(crate) struct EditBoxLayoutRequest<'a> {
@@ -15,7 +15,7 @@ pub(crate) struct EditBoxLayoutRequest<'a> {
     pub(crate) content_height: f32,
     pub(crate) word_wrap: bool,
     pub(crate) line_spacing: f32,
-    pub(crate) smooth_scaling: bool,
+    pub(crate) rule: LineRule,
     pub(crate) justify_h: TextJustify,
     pub(crate) justify_v: TextJustify,
     pub(crate) cursor_scalar: usize,
@@ -72,7 +72,7 @@ fn valid_line_height(fonts: &WowFontSystem, request: &EditBoxLayoutRequest<'_>) 
     if fonts.font_system.db().faces().next().is_none() {
         return None;
     }
-    let line_height = line_height_for_font_size(request.font_size, request.smooth_scaling)?;
+    let line_height = line_height(request.font_size, request.rule)?;
     let dimensions = [
         line_height,
         request.content_width,

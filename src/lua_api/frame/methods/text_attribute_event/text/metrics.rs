@@ -1,3 +1,4 @@
+use crate::render::font::{LineRule, line_metrics};
 use crate::render::indented_wrap::{Wrap, drawn_line_count};
 
 pub(super) fn approximate_text_width(text: &str, font_size: f32) -> f32 {
@@ -15,9 +16,9 @@ pub(super) fn approximate_text_height(
     font_size: f32,
     wrap: Wrap,
     spacing: f32,
-    smooth_scaling: bool,
+    rule: LineRule,
 ) -> f32 {
-    approximate_text_layout(text, font_size, wrap, spacing, smooth_scaling).0
+    approximate_text_layout(text, font_size, wrap, spacing, rule).0
 }
 
 pub(super) fn approximate_text_layout(
@@ -25,11 +26,9 @@ pub(super) fn approximate_text_layout(
     font_size: f32,
     wrap: Wrap,
     spacing: f32,
-    smooth_scaling: bool,
+    rule: LineRule,
 ) -> (f32, usize) {
-    let Some(line_height) =
-        crate::render::font::line_height_for_font_size(font_size, smooth_scaling)
-    else {
+    let Some(line) = line_metrics(font_size, spacing, rule) else {
         return (0.0, 0);
     };
     let Some(avg_char_width) = approximate_average_char_width(font_size) else {
@@ -46,7 +45,7 @@ pub(super) fn approximate_text_layout(
     let drawn = drawn_line_count(line_count, wrap.max_lines);
 
     (
-        crate::render::font::spaced_text_height(line_height * drawn as f32, drawn, spacing),
+        crate::render::font::spaced_text_height(line.height * drawn as f32, drawn, line.spacing),
         line_count,
     )
 }
@@ -64,10 +63,7 @@ fn approximate_wrapped_line_count(
     (line_width / wrap_width).ceil().max(1.0) as usize
 }
 
+/// A width estimate for text without a font: 0.6 of the size, rounded up.
 fn approximate_average_char_width(font_size: f32) -> Option<f32> {
-    approximate_line_height(font_size).map(|line_height| (line_height * 0.5).max(1.0))
-}
-
-fn approximate_line_height(font_size: f32) -> Option<f32> {
-    (font_size > 0.0).then(|| (font_size * 1.2).ceil())
+    (font_size > 0.0).then(|| ((font_size * 1.2).ceil() * 0.5).max(1.0))
 }

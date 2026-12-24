@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use super::GlyphAtlas;
 use super::text_emit::{StyledTextRequest, TextLayoutCacheRequest, emit_colored_text_quads};
-use crate::render::font::WowFontSystem;
+use crate::render::font::{LineRule, WowFontSystem, line_metrics};
 use crate::render::indented_wrap::line_x;
 use crate::render::inline_layout::{
     InlineBlock, InlineItem, InlineLayoutSpec, InlineLine, InlineText, InlineTextRun, PlacedItem,
@@ -38,7 +38,7 @@ pub struct InlineTextRequest<'a> {
     pub word_wrap: bool,
     pub max_lines: u32,
     pub spacing: f32,
-    pub smooth_scaling: bool,
+    pub rule: LineRule,
     pub glyph_tex_index: i32,
     pub shadow_color: Option<[f32; 4]>,
     pub shadow_offset: (f32, f32),
@@ -59,9 +59,14 @@ impl InlineTextRequest<'_> {
             wrap_width: self.bounds.width,
             word_wrap: self.word_wrap,
             max_lines: self.max_lines,
-            smooth_scaling: self.smooth_scaling,
+            rule: self.rule,
             indent: self.indent,
         }
+    }
+
+    /// The space between two lines as the rule rounds it.
+    pub(crate) fn line_spacing(&self) -> f32 {
+        line_metrics(self.font_size, self.spacing, self.rule).map_or(0.0, |line| line.spacing)
     }
 }
 
@@ -134,7 +139,7 @@ pub(super) fn line_boxes<'a>(
     request: &'a InlineTextRequest<'a>,
     block: &'a InlineBlock,
 ) -> impl Iterator<Item = (&'a InlineLine, LineBox)> {
-    let top = block_top(request, block.total_height(request.spacing));
+    let top = block_top(request, block.total_height(request.line_spacing()));
     let lines = block.lines.iter().zip(&block.heights).enumerate();
     lines.scan(top, move |y, (index, (line, &height))| {
         let line_box = LineBox {
@@ -143,7 +148,7 @@ pub(super) fn line_boxes<'a>(
             height,
             text_height: block.line_height,
         };
-        *y += height + request.spacing;
+        *y += height + request.line_spacing();
         Some((line, line_box))
     })
 }
@@ -192,7 +197,7 @@ pub fn inline_markup_height(
 ) -> f32 {
     let overrides = glyph_atlas.item_quality_overrides;
     lay_out_block(font_system, &overrides, &request.layout_spec())
-        .map_or(0.0, |block| block.total_height(request.spacing))
+        .map_or(0.0, |block| block.total_height(request.line_spacing()))
 }
 
 impl GlyphAtlas {
@@ -230,7 +235,7 @@ fn inline_cache_key(spec: &InlineLayoutSpec<'_>, overrides: &QualityOverrides) -
         spec.indent,
     ];
     sizes.map(f32::to_bits).hash(&mut hasher);
-    (spec.word_wrap, spec.max_lines, spec.smooth_scaling).hash(&mut hasher);
+    (spec.word_wrap, spec.max_lines, spec.rule).hash(&mut hasher);
     hasher.finish()
 }
 
@@ -307,7 +312,7 @@ pub(super) fn text_piece_request<'a>(
             word_wrap: false,
             max_lines: 0,
             spacing: 0.0,
-            smooth_scaling: request.smooth_scaling,
+            rule: request.rule,
             indent: 0.0,
         },
         style: inline_text_style(request, span.color),
@@ -407,7 +412,7 @@ mod tests {
             word_wrap,
             max_lines: 0,
             spacing: 0.0,
-            smooth_scaling: false,
+            rule: LineRule::Exact,
             glyph_tex_index: 0,
             shadow_color: None,
             shadow_offset: (0.0, 0.0),
@@ -548,7 +553,7 @@ mod tests {
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: false,
+                rule: LineRule::Exact,
                 indent: 0.0,
             },
             style: inline_text_style(&base, WHITE),

@@ -42,18 +42,18 @@ struct LayoutInputs {
     styles: Option<(String, HashMap<String, TextStyle>)>,
     frame_style: TextStyle,
     width: f32,
-    scale: f32,
+    px_per_unit: f32,
 }
 
 impl LayoutInputs {
-    fn of(frame: &Frame, width: f32, scale: f32) -> Self {
+    fn of(frame: &Frame, width: f32, px_per_unit: f32) -> Self {
         let data = frame.simple_html.as_ref();
         Self {
             text: frame.text.clone(),
             styles: data.map(|data| (data.hyperlink_format.clone(), data.text_styles.clone())),
             frame_style: frame_style(frame),
             width,
-            scale,
+            px_per_unit,
         }
     }
 }
@@ -67,14 +67,14 @@ impl LastHtmlLayout {
     fn of(
         &mut self,
         frame: &Frame,
-        (width, scale): (f32, f32),
+        (width, px_per_unit): (f32, f32),
         fonts: &mut WowFontSystem,
     ) -> &DocumentLayout {
-        let inputs = LayoutInputs::of(frame, width, scale);
+        let inputs = LayoutInputs::of(frame, width, px_per_unit);
         let kept = self.0.take().filter(|(last, _)| *last == inputs);
-        let (_, layout) = self
-            .0
-            .insert(kept.unwrap_or_else(|| (inputs, layout_document(frame, width, fonts))));
+        let (_, layout) = self.0.insert(
+            kept.unwrap_or_else(|| (inputs, layout_document(frame, width, fonts, px_per_unit))),
+        );
         layout
     }
 }
@@ -225,7 +225,7 @@ fn html_link(
     }
     let scale = unit_scale(frame);
     let text = &mut systems.text;
-    let size = (screen.width / scale, scale);
+    let size = (screen.width / scale, text.atlas.line_px_per_unit() * scale);
     let layout = systems.html.of(frame, size, text.fonts);
     let (index, block, bounds) = (layout.blocks.iter().enumerate())
         .map(|(index, block)| (index, block, block_bounds(screen, block, scale)))
@@ -300,7 +300,8 @@ fn font_string_link(
     pos: Point,
 ) -> Option<RegionLink> {
     let screen = screen_rect(widgets, child.id)?;
-    if !fontstring_line_bounds(child, screen).contains(pos) {
+    let ppu = text.atlas.line_px_per_unit();
+    if !fontstring_line_bounds(child, screen, ppu).contains(pos) {
         return None;
     }
     let marked = child.text.as_deref().filter(|text| text.contains("|H"))?;

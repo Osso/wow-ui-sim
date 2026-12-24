@@ -428,6 +428,7 @@ fn build_screenshot_batch(
             state.strata_buckets.as_ref().unwrap().clone()
         };
         let state = env.state().borrow();
+        glyph_atlas.set_line_px_per_unit(state.px_per_unit());
         let tooltip_data = sim_gui::iced_app::tooltip::collect_tooltip_data(&state);
         build_quad_batch_for_registry_with_quest_blobs(
             RegistryQuadBatchParams::new(&state.widgets, (width as f32, height as f32), &buckets)

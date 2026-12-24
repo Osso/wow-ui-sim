@@ -10,7 +10,7 @@ use super::inline_emit::{
 };
 use super::text_emit::{StyledTextRequest, laid_out_styled_text, vertical_text_offset};
 use super::{CachedLayoutRun, GlyphAtlas, line_origin};
-use crate::render::font::{WowFontSystem, line_height_for_font_size};
+use crate::render::font::{WowFontSystem, line_height};
 use crate::render::inline_layout::InlineItem;
 
 /// The part of one line that one span covers.
@@ -31,7 +31,7 @@ pub fn styled_text_span_rects(
 ) -> Vec<SpanRect> {
     let shape = request.shape;
     let bounds = shape.bounds;
-    let Some(line_height) = line_height_for_font_size(shape.font_size, shape.smooth_scaling) else {
+    let Some(line_height) = line_height(shape.font_size, shape.rule) else {
         return Vec::new();
     };
     let Some((layout, _)) =

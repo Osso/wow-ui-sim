@@ -2,7 +2,7 @@
 
 use super::{
     measure_tooltip_text_height, measure_tooltip_text_width, tooltip_column_gap,
-    tooltip_line_font_size, tooltip_text_insets,
+    tooltip_line_font_size, tooltip_line_rule, tooltip_text_insets,
 };
 use crate::lua_api::SimState;
 use crate::lua_api::tooltip::{TooltipData, TooltipLine};
@@ -24,6 +24,7 @@ pub(super) fn measure_tooltip(
     };
     let mut width = unwrapped_width(state, &td, fonts);
     let mut height = 0.0;
+    let rule = tooltip_line_rule(state, id);
     for (index, line) in td.lines.iter().enumerate() {
         let font_size = tooltip_line_font_size(index);
         let left_id = td.left_line_ids.get(index).copied();
@@ -31,7 +32,8 @@ pub(super) fn measure_tooltip(
         let extra = attachment_width(state, &td, index);
         width = width.max(left_width + extra);
         let wrap_width = line.wrap.then_some(left_width);
-        height += measure_tooltip_text_height(fonts, &line.left_text, font_size, wrap_width);
+        let wrap = (wrap_width, rule);
+        height += measure_tooltip_text_height(fonts, &line.left_text, font_size, wrap);
         if index > 0 {
             height += td.line_spacing.unwrap_or(ROW_GAP);
         }

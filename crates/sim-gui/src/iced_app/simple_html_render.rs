@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::simple_html::TextStyle as BlockStyle;
 use wow_ui_sim::lua_api::simple_html::layout::{
     LaidOutBlock, block_inline_request, layout_document,
 };
+use wow_ui_sim::render::font::LineRule;
 use wow_ui_sim::render::glyph::{
     InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest, TextLayoutCacheRequest,
     TextStyle, emit_inline_markup_quads, emit_styled_text_quads, inline_text_span_rects,
@@ -24,7 +25,10 @@ pub(super) fn emit_simple_html(
     };
     let scale =
         frame.widget.effective_scale.max(f32::EPSILON) * wow_ui_sim::render::texture::UI_SCALE;
-    let layout = layout_document(frame.widget, frame.bounds.width / scale, fonts);
+    let px_per_unit = atlas.line_px_per_unit() * scale;
+    let rule = atlas.pixel_rule();
+    let width = frame.bounds.width / scale;
+    let layout = layout_document(frame.widget, width, fonts, px_per_unit);
     let mut renderer = WidgetTextRenderer {
         batch,
         font_sys: fonts,
@@ -33,7 +37,12 @@ pub(super) fn emit_simple_html(
     for block in layout.blocks {
         let bounds = block_bounds(frame.bounds, &block, scale);
         let start = renderer.batch.vertices.len();
-        emit_block(&mut renderer, &block, bounds, (scale, frame.eff_alpha));
+        emit_block(
+            &mut renderer,
+            &block,
+            bounds,
+            (scale, frame.eff_alpha, rule),
+        );
         clip_recent_quads(renderer.batch, start, bounds);
     }
 }
@@ -42,7 +51,7 @@ fn emit_block(
     renderer: &mut WidgetTextRenderer<'_>,
     block: &LaidOutBlock,
     bounds: Rectangle,
-    presentation: (f32, f32),
+    presentation: (f32, f32, LineRule),
 ) {
     if has_inline_icons(&block.block.marked) {
         emit_icon_block(renderer, block, bounds, presentation);
@@ -55,7 +64,7 @@ fn emit_text_block(
     renderer: &mut WidgetTextRenderer<'_>,
     block: &LaidOutBlock,
     bounds: Rectangle,
-    presentation: (f32, f32),
+    presentation: (f32, f32, LineRule),
 ) {
     let request = text_block_request(block, bounds, presentation);
     emit_styled_text_quads(
@@ -70,7 +79,7 @@ fn emit_text_block(
 fn text_block_request<'a>(
     block: &'a LaidOutBlock,
     bounds: Rectangle,
-    (scale, alpha): (f32, f32),
+    (scale, alpha, rule): (f32, f32, LineRule),
 ) -> StyledTextRequest<'a> {
     let style = &block.style;
     let shape = TextLayoutCacheRequest {
@@ -81,7 +90,7 @@ fn text_block_request<'a>(
         word_wrap: true,
         max_lines: 0,
         spacing: style.spacing * scale,
-        smooth_scaling: false,
+        rule,
         indent: 0.0,
     };
     StyledTextRequest {
@@ -96,7 +105,7 @@ fn emit_icon_block(
     renderer: &mut WidgetTextRenderer<'_>,
     block: &LaidOutBlock,
     bounds: Rectangle,
-    presentation: (f32, f32),
+    presentation: (f32, f32, LineRule),
 ) {
     let runs = icon_block_runs(block, presentation.1);
     let request = icon_block_request(block, &runs, bounds, presentation);
@@ -120,13 +129,13 @@ fn icon_block_request<'a>(
     block: &'a LaidOutBlock,
     runs: &'a [InlineTextRun<'a>],
     bounds: Rectangle,
-    (scale, alpha): (f32, f32),
+    (scale, alpha, rule): (f32, f32, LineRule),
 ) -> InlineTextRequest<'a> {
     InlineTextRequest {
         outline: paint_style(&block.style, alpha).outline,
         alpha,
         indent: 0.0,
-        ..block_inline_request(&block.style, runs, bounds, scale)
+        ..block_inline_request(&block.style, runs, bounds, (scale, rule))
     }
 }
 
@@ -143,12 +152,13 @@ pub(super) fn block_link_rects(
     if spans.is_empty() {
         return Vec::new();
     }
+    let presentation = (scale, 1.0, atlas.pixel_rule());
     if has_inline_icons(&block.block.marked) {
         let runs = icon_block_runs(block, 1.0);
-        let request = icon_block_request(block, &runs, bounds, (scale, 1.0));
+        let request = icon_block_request(block, &runs, bounds, presentation);
         inline_text_span_rects(fonts, atlas, &request, true, &spans)
     } else {
-        let request = text_block_request(block, bounds, (scale, 1.0));
+        let request = text_block_request(block, bounds, presentation);
         styled_text_span_rects(fonts, atlas, request, &spans)
     }
 }

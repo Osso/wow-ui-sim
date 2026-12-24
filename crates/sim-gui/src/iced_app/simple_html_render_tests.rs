@@ -15,7 +15,7 @@ fn draw(html: &str) -> (QuadBatch, Option<f32>) {
     let mut batch = QuadBatch::new();
     let mut fonts = WowFontSystem::new_without_casc();
     let mut atlas = GlyphAtlas::new();
-    let layout = layout_document(state.widgets.get(id).unwrap(), 300.0, &mut fonts);
+    let layout = layout_document(state.widgets.get(id).unwrap(), 300.0, &mut fonts, 1.0);
     for block in &layout.blocks {
         let mut renderer = WidgetTextRenderer {
             batch: &mut batch,

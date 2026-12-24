@@ -1,5 +1,5 @@
 use super::*;
-use wow_ui_sim::render::font::line_height_for_font_size;
+use wow_ui_sim::render::font::line_height;
 
 const BOTTOM: f32 = 200.0;
 /// What chat puts in place of `{rt1}`.
@@ -29,7 +29,8 @@ fn draw_in(script: &str, width: f32, height: f32, age: f64) -> (QuadBatch, f32) 
         height,
     };
     let batch = paint(frame, id, bounds, &state.message_frames, now);
-    let line_height = line_height_for_font_size(frame.font_size, false).unwrap();
+    let rule = LineRule::Pixel { px_per_unit: 1.0 };
+    let line_height = line_height(frame.font_size, rule).unwrap();
     (batch, line_height)
 }
 

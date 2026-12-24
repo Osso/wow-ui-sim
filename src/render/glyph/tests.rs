@@ -3,7 +3,7 @@ use super::{
     build_glyph_entry, emit_prepared_buffer_text_quads, emit_text_quads, glyph_atlas_pixel_offset,
     shape_text_to_runs, subpixel_mask_alpha, write_glyph_pixels,
 };
-use crate::font::WowFontSystem;
+use crate::font::{LineRule, WowFontSystem};
 use crate::render::shader::QuadBatch;
 use crate::widget::{TextJustify, TextOutline};
 use iced::{Point, Rectangle, Size};
@@ -85,7 +85,7 @@ fn zero_font_size_emits_no_text_quads() {
                 word_wrap: false,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: false,
+                rule: LineRule::Exact,
                 indent: 0.0,
             },
             style: crate::render::glyph::TextStyle {
@@ -120,7 +120,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
             word_wrap: false,
             max_lines: 0,
             spacing: 0.0,
-            smooth_scaling: false,
+            rule: LineRule::Exact,
             indent: 0.0,
         },
     );
@@ -142,7 +142,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                     word_wrap: false,
                     max_lines: 0,
                     spacing: 0.0,
-                    smooth_scaling: false,
+                    rule: LineRule::Exact,
                     indent: 0.0,
                 },
                 style: crate::render::glyph::TextStyle {
@@ -254,7 +254,7 @@ fn line_edges(text: &str, justify_h: TextJustify, indent: f32) -> Vec<(f32, f32)
                 word_wrap: true,
                 max_lines: 0,
                 spacing: 0.0,
-                smooth_scaling: false,
+                rule: LineRule::Exact,
                 indent,
             },
             style: crate::render::glyph::TextStyle {

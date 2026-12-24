@@ -211,11 +211,15 @@ fn read_layout_refresh(sim: &Rc<RefCell<SimState>>, id: u64) -> LayoutRefresh {
         .editbox_presentation
         .as_ref()
         .and_then(|presentation| presentation.input.as_ref())
-        .is_some_and(|input| input.matches_frame(frame, size));
+        .is_some_and(|input| input.matches_frame(frame, size, sim.px_per_unit()));
     if unchanged {
         LayoutRefresh::Unchanged
     } else {
-        LayoutRefresh::Changed(EditBoxLayoutInput::from_frame(frame, size))
+        LayoutRefresh::Changed(EditBoxLayoutInput::from_frame(
+            frame,
+            size,
+            sim.px_per_unit(),
+        ))
     }
 }
 
@@ -311,7 +315,7 @@ fn layout_request(input: &EditBoxLayoutInput) -> EditBoxLayoutRequest<'_> {
         content_height: height,
         word_wrap: settings.word_wrap,
         line_spacing: settings.spacing,
-        smooth_scaling: settings.smooth_scaling,
+        rule: settings.rule,
         justify_h: settings.justify_h,
         justify_v: settings.justify_v,
         cursor_scalar: input.cursor,

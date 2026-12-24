@@ -1,7 +1,7 @@
 //! The text a FontString draws, with "..." where it does not fit
 //! (clean-room answers 205 and 206). Text sizes are in FontString units.
 
-use crate::font::{WowFontSystem, line_height_for_font_size};
+use crate::font::{LineRule, WowFontSystem, line_metrics};
 use crate::render::indented_wrap::Wrap;
 use crate::render::inline_markup::has_inline_icons;
 use crate::render::wow_markup::{ColorToken, read_color_escape};
@@ -44,26 +44,26 @@ pub fn bounding_height(frame: &Frame, rect_height: f32) -> Option<f32> {
 
 /// The line limit: `maxLines`, else the lines that fit in `height`. 0 is none.
 /// The automatic height of a one-line FontString holds one line.
-pub fn permitted_lines(frame: &Frame, height: Option<f32>) -> u32 {
+pub fn permitted_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
     if frame.max_lines > 0 {
         return frame.max_lines;
     }
     match height.filter(|height| *height > 0.0) {
-        Some(height) => lines_that_fit(frame, height),
+        Some(height) => lines_that_fit(frame, height, ppu),
         None => u32::from(draws_one_line(frame)),
     }
 }
 
 /// Line n fits when n line heights and n - 1 spacings are not higher than
 /// `height`. One line always counts.
-fn lines_that_fit(frame: &Frame, height: f32) -> u32 {
-    let line_height = line_height_for_font_size(frame.font_size, frame.font_string_smooth_scaling);
-    let Some(line_height) = line_height else {
+fn lines_that_fit(frame: &Frame, height: f32, ppu: f32) -> u32 {
+    let rule = frame.measured_line_rule(ppu);
+    let line = line_metrics(frame.font_size, frame.measured_line_spacing(), rule);
+    let Some(line) = line else {
         return 0;
     };
     let text_scale = (frame.text_scale as f32).max(f32::MIN_POSITIVE);
-    let spacing = frame.text_line_spacing;
-    let lines = (height / text_scale + spacing + 0.01) / (line_height + spacing);
+    let lines = (height / text_scale + line.spacing + 0.01) / (line.height + line.spacing);
     (lines as u32).max(1)
 }
 
@@ -88,7 +88,7 @@ fn markup_extent(
     (font, font_size): (Option<&str>, f32),
     wrap: Wrap,
 ) -> (f32, usize) {
-    let block = fonts.lay_out_markup(markup, font, font_size, wrap, false);
+    let block = fonts.lay_out_markup(markup, font, font_size, wrap, LineRule::Exact);
     block.map_or((0.0, 0), |block| {
         let widths = block.lines.iter().map(|line| line.width);
         (widths.fold(0.0, f32::max), block.lines.len())
@@ -202,7 +202,7 @@ fn plain_extent(
     if wrap.indent <= 0.0 || wrap.width.is_none() {
         return (widest, count);
     }
-    let indented = fonts.measure_text_layout(visible, font, font_size, wrap, 0.0, false);
+    let indented = fonts.measure_text_layout(visible, font, font_size, wrap, 0.0, LineRule::Exact);
     (widest, indented.1)
 }
 

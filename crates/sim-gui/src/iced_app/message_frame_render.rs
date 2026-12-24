@@ -7,7 +7,7 @@ use super::quad_builders::{color_with_alpha, screen_shadow_offset};
 use wow_ui_sim::lua_api::message_frame::MessageFrameData;
 use wow_ui_sim::lua_api::simple_html::document::{Hyperlink, character_spans, hyperlinks};
 use wow_ui_sim::render::QuadBatch;
-use wow_ui_sim::render::font::WowFontSystem;
+use wow_ui_sim::render::font::{LineRule, WowFontSystem};
 use wow_ui_sim::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
     TextLayoutCacheRequest, TextStyle, emit_inline_markup_quads, emit_styled_text_quads,
@@ -186,8 +186,8 @@ fn message_height(
             width,
             height: 0.0,
         };
-        let indent = message_indent(text.atlas, f);
-        let shape = message_shape(f, &msg.text, bounds, indent);
+        let layout = message_layout(text.atlas, f);
+        let shape = message_shape(f, &msg.text, bounds, layout);
         return measure_text_height(text.fonts, text.atlas, shape);
     }
     icon_message_height(text, f, msg, width)
@@ -212,8 +212,8 @@ fn icon_message_height(
         alpha: 1.0,
     };
     let runs = [message_run(f, &line)];
-    let indent = message_indent(text.atlas, f);
-    let request = message_inline_request(f, &line, &runs, indent);
+    let layout = message_layout(text.atlas, f);
+    let request = message_inline_request(f, &line, &runs, layout);
     inline_markup_height(text.fonts, text.atlas, &request)
 }
 
@@ -222,8 +222,8 @@ fn icon_message_height(
 fn render_message(render: &mut MessageFrameTextRenderer<'_>, f: &Frame, line: MessageLine<'_>) {
     if has_inline_icons(&line.msg.text) {
         let runs = [message_run(f, &line)];
-        let indent = message_indent(render.glyph_atlas, f);
-        let request = message_inline_request(f, &line, &runs, indent);
+        let layout = message_layout(render.glyph_atlas, f);
+        let request = message_inline_request(f, &line, &runs, layout);
         emit_inline_markup_quads(
             render.batch,
             render.font_sys,
@@ -241,8 +241,8 @@ fn render_plain_message(
     f: &Frame,
     line: &MessageLine<'_>,
 ) {
-    let indent = message_indent(render.glyph_atlas, f);
-    let request = plain_message_request(f, line, indent);
+    let layout = message_layout(render.glyph_atlas, f);
+    let request = plain_message_request(f, line, layout);
     emit_styled_text_quads(render.batch, render.font_sys, render.glyph_atlas, request);
 }
 
@@ -250,10 +250,10 @@ fn render_plain_message(
 fn plain_message_request<'a>(
     f: &'a Frame,
     line: &MessageLine<'a>,
-    indent: f32,
+    layout: (f32, LineRule),
 ) -> StyledTextRequest<'a> {
     StyledTextRequest {
-        shape: message_shape(f, &line.msg.text, line.text_bounds(), indent),
+        shape: message_shape(f, &line.msg.text, line.text_bounds(), layout),
         style: render_message_style(f, line),
         pre_stripped: None,
     }
@@ -264,7 +264,7 @@ fn message_shape<'a>(
     f: &'a Frame,
     text: &'a str,
     bounds: Rectangle,
-    indent: f32,
+    (indent, rule): (f32, LineRule),
 ) -> TextLayoutCacheRequest<'a> {
     let (font_size, spacing) = scaled_text(f);
     TextLayoutCacheRequest {
@@ -275,14 +275,16 @@ fn message_shape<'a>(
         word_wrap: true,
         max_lines: 0,
         spacing,
-        smooth_scaling: false,
+        rule,
         indent,
     }
 }
 
-/// The frame's indented-wrap offset, in the screen units its text is laid out in.
-fn message_indent(atlas: &GlyphAtlas, f: &Frame) -> f32 {
-    indent_in_units(f.indented_word_wrap, atlas.raster_scale())
+/// The frame's indented-wrap offset, in the screen units its text is laid out
+/// in, and the line rule of its messages.
+fn message_layout(atlas: &GlyphAtlas, f: &Frame) -> (f32, LineRule) {
+    let indent = indent_in_units(f.indented_word_wrap, atlas.raster_scale());
+    (indent, f.line_rule(atlas.line_px_per_unit()))
 }
 
 fn message_run<'a>(f: &Frame, line: &MessageLine<'a>) -> InlineTextRun<'a> {
@@ -296,7 +298,7 @@ fn message_inline_request<'a>(
     f: &'a Frame,
     line: &MessageLine<'_>,
     runs: &'a [InlineTextRun<'a>],
-    indent: f32,
+    (indent, rule): (f32, LineRule),
 ) -> InlineTextRequest<'a> {
     let style = render_message_style(f, line);
     let (font_size, spacing) = scaled_text(f);
@@ -311,7 +313,7 @@ fn message_inline_request<'a>(
         word_wrap: true,
         max_lines: 0,
         spacing,
-        smooth_scaling: false,
+        rule,
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: style.shadow,
         shadow_offset: style.shadow_offset,
@@ -411,13 +413,13 @@ fn message_span_rects(
     links: &[Hyperlink],
 ) -> Vec<SpanRect> {
     let spans = character_spans(&strip_wow_markup(&line.msg.text), links);
-    let indent = message_indent(text.atlas, f);
+    let layout = message_layout(text.atlas, f);
     if has_inline_icons(&line.msg.text) {
         let runs = [message_run(f, line)];
-        let request = message_inline_request(f, line, &runs, indent);
+        let request = message_inline_request(f, line, &runs, layout);
         inline_text_span_rects(text.fonts, text.atlas, &request, true, &spans)
     } else {
-        let request = plain_message_request(f, line, indent);
+        let request = plain_message_request(f, line, layout);
         styled_text_span_rects(text.fonts, text.atlas, request, &spans)
     }
 }

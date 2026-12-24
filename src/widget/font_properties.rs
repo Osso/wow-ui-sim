@@ -1,6 +1,7 @@
 //! Font property groups that a frame with text can own instead of inheriting.
 
 use super::{Frame, WidgetType};
+use crate::render::font::LineRule;
 
 /// A set of font property groups.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -32,6 +33,30 @@ impl FontProperties {
 }
 
 impl Frame {
+    /// The line rule of the text of this frame, for a size in units of
+    /// `px_per_unit` screen pixels.
+    pub fn line_rule(&self, px_per_unit: f32) -> LineRule {
+        LineRule::new(self.font_string_smooth_scaling, px_per_unit)
+    }
+
+    /// [`Self::line_rule`] for a size that is measured in frame units before
+    /// the text scale, on a screen of `ppu` pixels per unit.
+    pub fn measured_line_rule(&self, ppu: f32) -> LineRule {
+        self.line_rule(ppu * self.effective_scale * self.text_scale as f32)
+    }
+
+    /// The line spacing as drawn, before the effective scale. The one place
+    /// where the text scale applies to the spacing (answer 47).
+    pub fn drawn_line_spacing(&self) -> f32 {
+        self.text_line_spacing * self.text_scale as f32
+    }
+
+    /// [`Self::drawn_line_spacing`] in the units of measurement, which are
+    /// scaled by the text scale afterwards.
+    pub fn measured_line_spacing(&self) -> f32 {
+        self.drawn_line_spacing() / (self.text_scale as f32).max(f32::MIN_POSITIVE)
+    }
+
     /// Record a direct setter call: the linked Font no longer supplies `group`.
     /// A message frame has one style group for both justifications, which
     /// `SetJustifyH` ends (VERIFIED for Retail and Mists MessageFrame).

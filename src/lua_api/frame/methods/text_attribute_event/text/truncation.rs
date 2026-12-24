@@ -49,7 +49,11 @@ fn read_layout_limits(state: &LuaState, id: u64) -> LuaResult<Option<LayoutLimit
     }
     Ok(Some(LayoutLimits {
         width,
-        lines: permitted_lines(frame, bounding_height(frame, rect_height(&sim, frame))),
+        lines: permitted_lines(
+            frame,
+            bounding_height(frame, rect_height(&sim, frame)),
+            sim.px_per_unit(),
+        ),
         word_wrap: frame.word_wrap,
     }))
 }
@@ -77,7 +81,7 @@ pub(super) fn string_height_lines(state: &LuaState, id: u64) -> LuaResult<u32> {
         return Ok(0);
     }
     let height = (!frame.height_is_text_auto).then_some(frame.height);
-    Ok(permitted_lines(frame, height))
+    Ok(permitted_lines(frame, height, sim.px_per_unit()))
 }
 
 fn text_is_cut(state: &LuaState, id: u64, limits: &LayoutLimits, non_space_wrap: bool) -> bool {

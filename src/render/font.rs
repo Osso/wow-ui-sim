@@ -19,8 +19,8 @@ const WOW_FONT_ARIAL_NARROW: &str = "Fonts\\ARIALN.TTF";
 /// Default WoW font (Friz Quadrata).
 pub const DEFAULT_WOW_FONT: &str = WOW_FONT_FRIZ;
 
-pub use sim_render::font::line_height_for_font_size;
 pub(crate) use sim_render::font::spaced_text_height;
+pub use sim_render::font::{LineMetrics, LineRule, line_height, line_metrics};
 
 /// Font entry mapping a WoW path to a fontdb family name.
 #[derive(Debug, Clone)]
@@ -603,7 +603,7 @@ impl WowFontSystem {
         font_size: f32,
         width: impl Fn(&mut Self, &cosmic_text::LayoutRun<'_>) -> f32,
     ) -> f32 {
-        let Some(line_height) = line_height_for_font_size(font_size, false) else {
+        let Some(line_height) = line_height(font_size, LineRule::Exact) else {
             return 0.0;
         };
         if text.is_empty() {
@@ -655,7 +655,7 @@ impl WowFontSystem {
             let stripped = crate::render::strip_wow_markup(text);
             return self.measure_text_width(&stripped, font_path, font_size);
         }
-        let line_height = line_height_for_font_size(font_size, false).unwrap_or(font_size);
+        let line_height = line_height(font_size, LineRule::Exact).unwrap_or(font_size);
         first_line_width(text, line_height, |piece| {
             self.measure_text_advance(piece, font_path, font_size)
         })
@@ -670,21 +670,15 @@ impl WowFontSystem {
         font_size: f32,
         wrap: impl Into<Wrap>,
         spacing: f32,
-        smooth_scaling: bool,
+        rule: LineRule,
     ) -> f32 {
         if crate::render::inline_markup::has_inline_icons(text) {
-            let lines = self.lay_out_markup(text, font_path, font_size, wrap, smooth_scaling);
+            let lines = self.lay_out_markup(text, font_path, font_size, wrap, rule);
+            let spacing = line_metrics(font_size, spacing, rule).map_or(0.0, |line| line.spacing);
             return lines.map_or(0.0, |block| block.total_height(spacing));
         }
         let stripped = crate::render::strip_wow_markup(text);
-        self.measure_text_height(
-            &stripped,
-            font_path,
-            font_size,
-            wrap,
-            spacing,
-            smooth_scaling,
-        )
+        self.measure_text_height(&stripped, font_path, font_size, wrap, spacing, rule)
     }
 
     /// The lines of text with inline icons, broken where drawing breaks them.
@@ -694,7 +688,7 @@ impl WowFontSystem {
         font_path: Option<&str>,
         font_size: f32,
         wrap: impl Into<Wrap>,
-        smooth_scaling: bool,
+        rule: LineRule,
     ) -> Option<InlineBlock> {
         let wrap = wrap.into();
         let width = wrap.width.filter(|width| *width > 0.0);
@@ -710,7 +704,7 @@ impl WowFontSystem {
             wrap_width: width.unwrap_or(0.0),
             word_wrap: width.is_some(),
             max_lines: wrap.max_lines,
-            smooth_scaling,
+            rule,
             indent: wrap.indent,
         };
         lay_out_block(self, &Default::default(), &spec)
@@ -727,9 +721,9 @@ impl WowFontSystem {
         font_size: f32,
         wrap: impl Into<Wrap>,
         spacing: f32,
-        smooth_scaling: bool,
+        rule: LineRule,
     ) -> f32 {
-        self.measure_text_layout(text, font_path, font_size, wrap, spacing, smooth_scaling)
+        self.measure_text_layout(text, font_path, font_size, wrap, spacing, rule)
             .0
     }
 
@@ -756,7 +750,7 @@ impl WowFontSystem {
         font_size: f32,
         (wrap_width, glyph_wrap): (Option<f32>, bool),
     ) -> (f32, usize) {
-        let Some(line_height) = line_height_for_font_size(font_size, false) else {
+        let Some(line_height) = line_height(font_size, LineRule::Exact) else {
             return (0.0, 0);
         };
         let attrs = self.attrs_owned(font_path);
@@ -786,7 +780,7 @@ impl WowFontSystem {
         font_size: f32,
         width: f32,
     ) -> f32 {
-        let Some(line_height) = line_height_for_font_size(font_size, false) else {
+        let Some(line_height) = line_height(font_size, LineRule::Exact) else {
             return 0.0;
         };
         if text.is_empty() || width <= 0.0 {
@@ -818,7 +812,7 @@ impl WowFontSystem {
         font_size: f32,
         width: f32,
     ) -> Vec<usize> {
-        let Some(line_height) = line_height_for_font_size(font_size, false) else {
+        let Some(line_height) = line_height(font_size, LineRule::Exact) else {
             return Vec::new();
         };
         let attrs = self.attrs_owned(None);
@@ -858,26 +852,26 @@ impl WowFontSystem {
         font_size: f32,
         wrap: impl Into<Wrap>,
         spacing: f32,
-        smooth_scaling: bool,
+        rule: LineRule,
     ) -> (f32, usize) {
-        let Some(line_height) = line_height_for_font_size(font_size, smooth_scaling) else {
+        let Some(line) = line_metrics(font_size, spacing, rule) else {
             return (0.0, 0);
         };
         if text.is_empty() {
             return (0.0, 0);
         }
-        let metrics = cosmic_text::Metrics::new(font_size, line_height);
+        let metrics = cosmic_text::Metrics::new(font_size, line.height);
         let wrap = wrap.into();
         let mut line_ys = self.shaped_line_ys(text, font_path, metrics, wrap);
         let num_lines = line_ys.len();
         line_ys.truncate(drawn_line_count(num_lines, wrap.max_lines));
         // The same baseline span as glyph layout.
         let base_height = match (line_ys.first(), line_ys.last()) {
-            (Some(first_y), Some(last_y)) => last_y - first_y + line_height,
-            _ => line_height,
+            (Some(first_y), Some(last_y)) => last_y - first_y + line.height,
+            _ => line.height,
         };
         (
-            spaced_text_height(base_height, line_ys.len(), spacing),
+            spaced_text_height(base_height, line_ys.len(), line.spacing),
             num_lines,
         )
     }
@@ -1509,7 +1503,7 @@ mod tests {
 
         assert_eq!(fs.measure_text_width("Collections", None, 0.0), 0.0);
         assert_eq!(
-            fs.measure_text_height("Collections", None, 0.0, Some(100.0), 0.0, false),
+            fs.measure_text_height("Collections", None, 0.0, Some(100.0), 0.0, LineRule::Exact),
             0.0
         );
     }
@@ -1528,9 +1522,9 @@ mod tests {
     #[test]
     fn measure_text_height_single_line() {
         let mut fs = WowFontSystem::new();
-        let h = fs.measure_text_height("Hello", Some(WOW_FONT_FRIZ), 14.0, None, 0.0, false);
-        let line_height = (14.0_f32 * 1.2).ceil();
-        assert_eq!(h, line_height, "Single line should equal line_height");
+        let rule = LineRule::Pixel { px_per_unit: 1.0 };
+        let h = fs.measure_text_height("Hello", Some(WOW_FONT_FRIZ), 14.0, None, 0.0, rule);
+        assert_eq!(h, 14.0, "A single line is as high as the font");
     }
 
     #[test]
@@ -1538,15 +1532,10 @@ mod tests {
         let mut fs = WowFontSystem::new();
         let long_text =
             "This is a fairly long sentence that should wrap when given a narrow width constraint";
-        let single = fs.measure_text_height(long_text, Some(WOW_FONT_FRIZ), 14.0, None, 0.0, false);
-        let wrapped = fs.measure_text_height(
-            long_text,
-            Some(WOW_FONT_FRIZ),
-            14.0,
-            Some(100.0),
-            0.0,
-            false,
-        );
+        let rule = LineRule::Exact;
+        let single = fs.measure_text_height(long_text, Some(WOW_FONT_FRIZ), 14.0, None, 0.0, rule);
+        let wrapped =
+            fs.measure_text_height(long_text, Some(WOW_FONT_FRIZ), 14.0, Some(100.0), 0.0, rule);
         assert!(
             wrapped > single,
             "Wrapped text should be taller: {wrapped} > {single}"
@@ -1556,7 +1545,8 @@ mod tests {
     #[test]
     fn measure_text_height_empty_is_zero() {
         let mut fs = WowFontSystem::new();
-        let h = fs.measure_text_height("", Some(WOW_FONT_FRIZ), 14.0, Some(200.0), 0.0, false);
+        let rule = LineRule::Exact;
+        let h = fs.measure_text_height("", Some(WOW_FONT_FRIZ), 14.0, Some(200.0), 0.0, rule);
         assert_eq!(h, 0.0);
     }
 }

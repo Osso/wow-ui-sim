@@ -8,7 +8,7 @@ use super::{
     emit_glyphs_from_cache, extract_layout_runs, shape_cache_hash, shape_text_to_runs,
     shaped_text_total_height,
 };
-use crate::render::font::{WowFontSystem, line_height_for_font_size};
+use crate::render::font::{LineRule, WowFontSystem, line_height, line_metrics};
 use crate::render::shader::QuadBatch;
 use crate::widget::TextJustify;
 
@@ -277,7 +277,7 @@ fn paintable_text<'a>(
 }
 
 fn can_emit_text(text: &str, bounds: Rectangle, font_size: f32) -> bool {
-    !text.is_empty() && bounds.height > 0.0 && line_height_for_font_size(font_size, false).is_some()
+    !text.is_empty() && bounds.height > 0.0 && line_height(font_size, LineRule::Exact).is_some()
 }
 
 fn stripped_text<'a>(text: &'a str, pre_stripped: Option<&'a str>) -> Cow<'a, str> {
@@ -300,13 +300,14 @@ pub struct TextLayoutCacheRequest<'a> {
     pub word_wrap: bool,
     pub max_lines: u32,
     pub spacing: f32,
-    pub smooth_scaling: bool,
+    pub rule: LineRule,
     /// Indented-wrap offset in the units of `bounds`, or zero.
     pub indent: f32,
 }
 
 impl<'a> TextLayoutCacheRequest<'a> {
     pub(super) fn shape(&self) -> TextShapeRequest<'a> {
+        let line = line_metrics(self.font_size, self.spacing, self.rule);
         TextShapeRequest {
             text: self.text,
             font_path: self.font_path,
@@ -315,8 +316,8 @@ impl<'a> TextLayoutCacheRequest<'a> {
             bounds_height: self.bounds.height,
             word_wrap: self.word_wrap,
             max_lines: self.max_lines,
-            spacing: self.spacing,
-            smooth_scaling: self.smooth_scaling,
+            spacing: line.map_or(0.0, |line| line.spacing),
+            rule: self.rule,
             indent: self.indent,
         }
     }
