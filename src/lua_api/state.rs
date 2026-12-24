@@ -1791,10 +1791,10 @@ pub use super::sim_substates::{
     BattlefieldQueue, BattlefieldStatus, ChatChannel, ChatWindow, ColorRgb, FactionEntry,
     GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState, Keybindings,
     LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys, MouseButtons,
-    NetStats, PetBattlePet, PetBattleState, PetOrder, PetState, QuestBounty, QuestLogEntry,
-    QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSpell, RelicSlotInfo,
-    SelectedArtifact, TorghastState, TradeState, ViewedArtifactState, VoiceChannel, VoiceChatState,
-    VoiceMember, WowLabsAreaInfo, WowLabsCircleInfo, WowLabsDataManagerState,
+    NetStats, PetBattlePet, PetBattleState, PetOrder, PetState, PetVitals, QuestBounty,
+    QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSpell,
+    RelicSlotInfo, SelectedArtifact, TorghastState, TradeState, ViewedArtifactState, VoiceChannel,
+    VoiceChatState, VoiceMember, WowLabsAreaInfo, WowLabsCircleInfo, WowLabsDataManagerState,
     WowLabsMatchmakingState, WowLabsPartyInvite, WowLabsPartyMember, WowLabsPoint, WowLabsState,
 };
 
