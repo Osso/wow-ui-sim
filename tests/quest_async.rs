@@ -4,10 +4,15 @@ use crate::common::blizzard_ui_dir;
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn env_with_object_api() -> WowLuaEnv {
+fn env_with_quests() -> WowLuaEnv {
     let env = common::env_with_shared_xml();
     #[cfg(feature = "client-wowforever")]
     crate::quest_scenario::supply(&env);
+    env
+}
+
+fn env_with_object_api() -> WowLuaEnv {
+    let env = env_with_quests();
     let ui = blizzard_ui_dir();
 
     let colors_toc =
@@ -282,7 +287,7 @@ fn continuable_container_satisfies_mixed_item_and_spell_loads() {
 
 #[test]
 fn quest_load_result_reports_a_listener_error() {
-    let env = env_with_object_api();
+    let env = env_with_quests();
     let (calls, error): (i32, String) = env
         .eval(
             r#"
