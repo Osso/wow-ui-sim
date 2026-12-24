@@ -152,7 +152,7 @@ impl Keybindings {
         self.bodies.contains_key(action) || builtin_body(action).is_some()
     }
 
-    /// Drop what the files of a discarded Lua environment declared. Set bindings stay.
+    /// Drop what the files of a discarded Lua environment declared.
     pub(crate) fn discard_declarations(&mut self) {
         self.commands.clear();
         self.bodies.clear();

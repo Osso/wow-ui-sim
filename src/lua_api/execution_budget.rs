@@ -14,11 +14,12 @@ const RUNTIME_WATCHDOG_TIMEOUT_MS: u64 = 200;
 /// The limit in force: long in the startup phase and while an addon loads.
 pub(crate) fn watchdog_timeout(state: &LuaState) -> LuaResult<Duration> {
     let sim = borrow_state(state)?;
-    // VERIFIED (answer 183, Retail and Mists; INFERRED on the other clients): a positive load
-    // depth forces the long limit. The loading stack is that depth: a nested load adds to it,
-    // and each load guard removes its own entry, also after a Lua error in a file.
-    let long = sim.startup_script_watchdog_phase || !sim.loading_addon_stack.is_empty();
-    Ok(limit(&sim, long))
+    // VERIFIED (answers 183 and 190, Retail and Mists; INFERRED on the other clients): a
+    // positive load depth forces the long limit, and the depth of a load ends before its
+    // `ADDON_LOADED`. The depth is the loading stack less its finished entries: a nested load
+    // adds to it, and each load guard removes its own entry, also after a Lua error in a file.
+    let loading = sim.loading_addon_stack.len() > sim.finished_addon_loads;
+    Ok(limit(&sim, sim.startup_script_watchdog_phase || loading))
 }
 
 fn limit(sim: &SimState, long: bool) -> Duration {
@@ -33,8 +34,7 @@ fn limit(sim: &SimState, long: bool) -> Duration {
 
 /// Run a runtime addon load under the long limit, so that a running handler does not time the
 /// files that have no scope of their own. The clock of that handler does not stop: after the
-/// load, its earlier limit applies to its whole time, the load included (INFERRED, the native
-/// rule is UNKNOWN).
+/// load, its earlier limit applies to its whole time, the load included (answer 190).
 pub(crate) fn with_load_watchdog<T>(
     state: &mut LuaState,
     operation: impl FnOnce(&mut LuaState) -> T,
