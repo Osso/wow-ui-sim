@@ -137,7 +137,6 @@ fn assert_resets(env: &WowLuaEnv) {
         .expect("ResetChatWindows sends all again");
 }
 
-/// These clients have no reset function in the simulator.
 const LOGIN_PROBE: &str = r#"
     LoginOrder = {}
     local probe = CreateFrame("Frame")
