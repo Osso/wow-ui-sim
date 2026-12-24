@@ -76,7 +76,7 @@ fn rows_show_the_supplied_standing_and_headers_collapse() {
 fn detail_checkboxes_change_the_selected_faction() {
     open_pane()
         .exec(
-            r#"
+            r##"
             ReputationBar_OnClick(ReputationBar5)
             assert(ReputationDetailFactionName:GetText() == "Booty Bay")
             assert(ReputationDetailFactionDescription:GetText() == "About Booty Bay")
@@ -94,7 +94,7 @@ fn detail_checkboxes_change_the_selected_faction() {
             assert(select(11, GetFactionInfo(5)) == nil, "no hasRep value")
             ReputationDetailInactiveCheckbox:Click()
             assert(IsFactionInactive(5) == false and BarText(5) == "Booty Bay")
-            "#,
+            "##,
         )
         .expect("reputation details");
 }
@@ -104,23 +104,23 @@ fn an_index_outside_the_list_reads_the_other_header() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().factions = vec![faction(72, "Stormwind")];
     env.exec(
-        r#"
+        r##"
         assert(select("#", GetFactionInfo(0)) == 13 and GetFactionInfo(0) == nil)
         SetSelectedFaction(1)
         assert(GetSelectedFaction() == 1)
         SetSelectedFaction(9)
         assert(GetSelectedFaction() == 0)
-        "#,
+        "##,
     )
     .unwrap();
     env.state().borrow_mut().factions.push(header(0, "Other"));
     env.exec(
-        r#"
+        r##"
         for _, index in ipairs({0, 2, 9}) do
             assert(GetFactionInfo(index) == FACTION_OTHER, index)
             assert(select("#", GetFactionInfo(index)) == 14, index)
         end
-        "#,
+        "##,
     )
     .unwrap();
 }
