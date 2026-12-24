@@ -17,7 +17,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
 };
 use crate::lua_api::frame::methods::secret_origin::{require_readable, require_timing_readable};
 use crate::lua_api::globals::lua_duration_object::{
-    duration_has_secret_values, read_cooldown_widget_timing,
+    duration_has_secret_values, is_duration_object, read_cooldown_widget_timing,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, call_function_state_multi,
@@ -708,6 +708,11 @@ fn read_cooldown_timing(
     require_readable(state, secret)?;
     match call_duration_method(state, object, "IsZero")? {
         Val::Bool(true) => Ok(None),
+        // The Lua getters of a native object limit the start of an end-set object and so
+        // move its end. The widget needs the configured end (answer 222 A3).
+        Val::Bool(false) if is_duration_object(state, object) => {
+            read_cooldown_widget_timing(state).map(Some)
+        }
         Val::Bool(false) => Ok(Some([
             read_duration_number(state, object, "GetStartTime")?,
             read_duration_number(state, object, "GetTotalDuration")?,

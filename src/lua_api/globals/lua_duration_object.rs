@@ -197,7 +197,7 @@ fn m_set_clock(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Read secret timing into the Retail cooldown widget without calling Lua getters.
+/// Read the timing of a native object into the cooldown widget without calling Lua getters.
 pub(crate) fn read_cooldown_widget_timing(state: &mut LuaState) -> LuaResult<[f64; 3]> {
     let object = require_duration(state, 2)?;
     core::read_widget_timing(state, object)

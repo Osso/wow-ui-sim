@@ -605,3 +605,41 @@ fn cooldown_from_rated_duration_object_ends_at_start_plus_duration() {
     // The widget stores duration / modRate and runs it at modRate.
     assert_eq!(start + stored * rate, 120.0);
 }
+
+// Answer 222 A3: the Cooldown keeps the end of the object. Retail, PTR and Forever give an
+// end-set and a start-set object a start of 1 ms. Mists passes start and total; the other Classic
+// clients following Mists is inferred.
+#[test]
+fn cooldown_from_duration_object_keeps_the_end_when_the_start_is_limited() {
+    let env = WowLuaEnv::new().unwrap();
+    let limits = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    env.exec(
+        r#"
+        local ended = C_DurationUtil.CreateDuration()
+        ended:SetTimeFromEnd(10, 30, 1)
+        CreateFrame('Cooldown', 'EndSetCooldown'):SetCooldownFromDurationObject(ended)
+        local started = C_DurationUtil.CreateDuration()
+        started:SetTimeFromStart(0, 20)
+        CreateFrame('Cooldown', 'StartZeroCooldown'):SetCooldownFromDurationObject(started)
+    "#,
+    )
+    .unwrap();
+    // A start of 0 with a duration does nothing on the widget (answer 221).
+    let (ended, started) = if limits {
+        ((0.001, 9.999), (0.001, 19.999))
+    } else {
+        ((-20.0, 30.0), (0.0, 0.0))
+    };
+    let (start, stored, ..) = cooldown_timing(&env, "EndSetCooldown");
+    assert_eq!((start, stored), ended);
+    let (start, stored, ..) = cooldown_timing(&env, "StartZeroCooldown");
+    assert_eq!((start, stored), started);
+    env.exec("EndSetCooldown:SetCooldownFromDurationObject(C_DurationUtil.CreateDuration())")
+        .unwrap();
+    let (start, stored, ..) = cooldown_timing(&env, "EndSetCooldown");
+    assert_eq!((start, stored), (0.0, 0.0), "an unset object clears");
+}

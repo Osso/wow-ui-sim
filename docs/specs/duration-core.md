@@ -63,6 +63,14 @@ The object holds the duration `D >= 0`, the rate `r >= 0` and one endpoint: the 
 - Fractions are `elapsed / total` and `remaining / total`. For total 0, elapsed is 1 and remaining is 0 on R, P, F and M (V); Wrath, Era and Anniversary keep elapsed 0 (simulator choice).
 - Example, `SetTimeFromStart(now, 20, 2)` read at `now + 5`: total 20 | 10, end `now + 20` | `now + 10`, remaining 15 | 5, elapsed 5 | 5, elapsed fraction 0.25 | 0.5 (`RealTime` | `BaseTime`).
 
+`Cooldown:SetCooldownFromDurationObject` (answer 222 A3, VERIFIED on R, P, F and M):
+
+- It reads a duration object natively, without its Lua getters, and takes the object's end: `s + D` for a set start, `e` for a set end. The start limit of the getters does not move that end.
+- R, P, F: `duration = min(D, end)`, `start = end - duration`; a start of 0 with a duration that is not 0 becomes 1 ms, and the duration is 1 ms less. Example: end 10, duration 30 gives start 0.001, duration 9.999.
+- M: start and total pass unchanged (end 10, duration 30 gives start -20, duration 30; the widget ends it at 10). The widget does nothing for a start of 0 with a duration.
+- An unset object clears the cooldown.
+- Wrath, Era and Anniversary follow M (simulator choice). A Lua table that only has the getter methods is read through them (simulator choice).
+
 Not from answer 222 (simulator choices):
 
 - Wrath, Era and Anniversary follow M for the start limit.
@@ -105,6 +113,7 @@ Future native probes: use all three real factories with a manual duration of bas
 
 ## Tests asserting this spec
 
+- `tests/cooldown_widget.rs`: the Cooldown keeps the end of an end-set and a start-set object (A3).
 - `tests/duration_core.rs`: answer 222 numbers, end-set objects and their start limit, rate 0, manual progression/rewind, rate modifiers, end/span configuration, reset, atomic validation, default time source, independent instances; percentage boundary/rewind, zero-span, invalid modifier, invalid clock, and seven Copy/Assign simulator-policy cases.
 - `tests/duration_numeric_formatters.rs`: four default-profile cases cover all three actual formatter objects, concrete total/elapsed/remaining values, modifiers, secret provenance/caller guards, receiver/contract validation, captured numeric printf, trusted core getter dispatch despite Lua overrides, and unchanged state after errors. A fifth native-backend case covers opaque curve input and retained callback taint; it was feature-disabled in the earlier four-case proof; batch7 executes all five with PASS.
 - Existing `tests/cooldown_widget.rs` and duration-text-binding tests: bounded consumer regression checks; these do not establish native core formulas.
@@ -122,7 +131,7 @@ Batch5 compiled `e0a46d691` supersedes the prior primitive-text/raw-93 boundary:
 ## Known gaps (current cycle)
 
 - [ ] Native negative-rate, activity-predicate, reset, validation, and clock-binding semantics have no evidence.
-- [ ] An end-set object whose start is limited to 0 reports end = total, later than the configured end. Answer 222 does not say whether native keeps the configured end.
+- [ ] The getters of an end-set object whose start is limited to 0 report end = total, later than the configured end; the Cooldown keeps the configured end. Answer 222 does not say which end the native getters report (clean-room request 223).
 - [ ] Text bindings test expiry with `RealTime`, so with `BaseTime` the text can show 0 before expiry, or expiry text while `BaseTime` remaining is above 0.
 - [x] **INFERRED (Retail, R88h192; R88h207 pending):** `SetCooldownFromDurationObject` transfers timing from a genuine duration object with secret contents to the widget without invoking Lua getters or altering caller taint. The cooldown timing readout stays restricted, including when a secret zero preserves current timing. Ordinary Lua duration-proxy dispatch and the Forever secret caller guard do not change. The Retail declaration is `FrameAPICooldownDocumentation.lua:308–316`; its argument annotation does not describe access to fields inside a duration object.
 - [ ] The PTR protected-function and forbidden-object boundaries remain unproven.

@@ -111,6 +111,15 @@ impl Timing {
         }
     }
 
+    /// The `RealTime` start as configured: below 0 for an end less than the duration.
+    fn unlimited_start(self) -> f64 {
+        if self.from_end {
+            self.endpoint - self.duration
+        } else {
+            self.endpoint
+        }
+    }
+
     /// `RealTime`: the stored duration, independent of the rate.
     fn real_span(self) -> Span {
         self.span_over(self.duration)
@@ -178,7 +187,8 @@ fn read_timing(state: &LuaState, object: Val) -> LuaResult<Timing> {
     })
 }
 
-/// Read `RealTime` timing into a Rust widget sink, never for return to Lua.
+/// Read `RealTime` timing into a Rust widget sink, never for return to Lua. The start of an
+/// end-set object has no limit here: the widget applies its own and keeps the end (answer 222 A3).
 pub(super) fn read_widget_timing(state: &LuaState, object: Val) -> LuaResult<[f64; 3]> {
     let read_number = |slot| match read_slot(state, object, slot) {
         Val::Num(value) => Ok(value),
@@ -190,8 +200,7 @@ pub(super) fn read_widget_timing(state: &LuaState, object: Val) -> LuaResult<[f6
         rate: read_number(RATE)?,
         from_end: read_from_end(state, object),
     };
-    let span = timing.real_span();
-    Ok([span.start, span.total, timing.rate])
+    Ok([timing.unlimited_start(), timing.duration, timing.rate])
 }
 
 fn write_slots(state: &mut LuaState, object: Val, values: [Val; 4]) -> LuaResult<()> {
