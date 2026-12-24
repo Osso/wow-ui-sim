@@ -33,8 +33,8 @@ pub(super) fn set_focus(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Engine auto-focus when an autoFocus EditBox becomes visible. Skipped when an OnShow
-/// handler made the box invisible again. 12.1.0: skipped while the
+/// Engine auto-focus when an autoFocus EditBox becomes visible. It takes the focus only
+/// when no widget has it. 12.1.0: skipped while the
 /// Shown secret aspect applies. INFERRED: the aspect counts on the box or any ancestor,
 /// matching the IsVisible readability rule; focus is taken after OnShow handlers run.
 pub(crate) fn auto_focus_shown_editbox(state: &mut LuaState, id: u64) -> LuaResult<()> {
@@ -45,7 +45,7 @@ pub(crate) fn auto_focus_shown_editbox(state: &mut LuaState, id: u64) -> LuaResu
         };
         frame.widget_type == WidgetType::EditBox
             && frame.editbox_auto_focus
-            && sim.widgets.is_ancestor_visible(id)
+            && sim.focused_frame_id.is_none()
             && !has_secret_shown_in_chain(&sim.widgets, id)
     };
     if wants_focus {
@@ -66,6 +66,11 @@ fn has_secret_shown_in_chain(widgets: &crate::widget::WidgetRegistry, id: u64) -
 }
 
 fn acquire_editbox_focus(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    // A focus request for an invisible box does nothing: no focus, no event, no later
+    // focus on Show (VERIFIED on Retail and Mists, INFERRED on the other clients).
+    if !borrow_state(state)?.widgets.is_ancestor_visible(id) {
+        return Ok(());
+    }
     let old_focus = replace_editbox_focus(state, id)?;
     if old_focus != Some(id) {
         if let Some(old_id) = old_focus {
@@ -120,31 +125,21 @@ pub(super) fn clear_focus(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Run a change of visibility or parentage, then release the keyboard focus if that
-/// change made the focused widget invisible. OnHide handlers that run inside `change`
-/// still see the focus; OnEditFocusLost follows them (INFERRED order). Only the ancestors
-/// of the focused frame are read, and nothing is read when no frame has the focus.
-pub(crate) fn release_focus_lost_by<T>(
-    state: &mut LuaState,
-    change: impl FnOnce(&mut LuaState) -> LuaResult<T>,
-) -> LuaResult<T> {
-    let watched = visible_focused_frame(state)?;
-    let value = change(state)?;
-    let Some(id) = watched else {
-        return Ok(value);
+/// Release the keyboard focus when the focused widget is no longer visible. Call this after
+/// a change of visibility or parentage and before the OnHide handlers: the client fires
+/// OnEditFocusLost first, and HasFocus() is false in both (VERIFIED on Retail 12.1.5.70688
+/// and Mists 5.5.4.70631, INFERRED on the other clients). Reads only the focused frame and
+/// its ancestors.
+pub(crate) fn release_invisible_focus(state: &mut LuaState) -> LuaResult<()> {
+    let invisible = {
+        let sim = borrow_state(state)?;
+        sim.focused_frame_id
+            .filter(|&id| !sim.widgets.is_ancestor_visible(id))
     };
-    let still_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
-    if !still_visible {
-        release_focus(state, id)?;
+    match invisible {
+        Some(id) => release_focus(state, id),
+        None => Ok(()),
     }
-    Ok(value)
-}
-
-fn visible_focused_frame(state: &LuaState) -> LuaResult<Option<u64>> {
-    let sim = borrow_state(state)?;
-    Ok(sim
-        .focused_frame_id
-        .filter(|&id| sim.widgets.is_ancestor_visible(id)))
 }
 
 /// Drop the focus if `id` still has it, then fire OnEditFocusLost.

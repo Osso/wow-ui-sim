@@ -5,7 +5,7 @@ use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
-use crate::lua_api::frame::methods::widgets::release_focus_lost_by;
+use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, clear_child_from_rilua_parent_key,
     create_string, extract_frame_id, frame_id_from_stack, frame_ref, table_get, val_to_string,
@@ -79,9 +79,7 @@ pub(super) fn set_parent(state: &mut LuaState) -> LuaResult<u32> {
     if super::animations::reparent_animation(state, id)? {
         return Ok(0);
     }
-    release_focus_lost_by(state, |state| {
-        reparent_frame_and_notify(state, id, new_parent_id)
-    })
+    reparent_frame_and_notify(state, id, new_parent_id)
 }
 
 fn reparent_frame_and_notify(
@@ -96,6 +94,7 @@ fn reparent_frame_and_notify(
     }
     super::super::text_attribute_event::refresh_text_wrap_after_scale_change(state, id);
     let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
+    release_invisible_focus(state)?;
     if was_visible != is_visible {
         super::super::core_state::visibility::dispatch_parent_visibility_change(
             state,
