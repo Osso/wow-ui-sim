@@ -11,7 +11,8 @@ use wow_ui_sim::render::glyph::{
 use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::single_line::{
-    Cut, DrawnLine, Line, bounding_height, constrained_width, non_space_wraps, permitted_lines,
+    Cut, DrawnLine, Line, bounding_height, constrained_width, laid_out_lines, non_space_wraps,
+    permitted_lines,
 };
 use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
@@ -844,18 +845,16 @@ fn one_line(
         font: f.font.as_deref(),
         font_size: f.font_size,
         width: width.map(|width| width / text_scale),
-        lines: drawn_line_limit(f, bounds, atlas.line_px_per_unit()),
+        lines: permitted_lines(
+            f,
+            bounding_height(f, bounds.height),
+            atlas.line_px_per_unit(),
+        ),
         word_wrap: f.word_wrap,
         non_space_wrap: non_space_wraps(f),
         indent: indent_in_units(f.indented_word_wrap, pixels_per_unit) / text_scale,
     };
     Some(atlas.drawn_line(fonts, &line))
-}
-
-/// The lines FontString `f` with the rectangle `bounds` may draw; 0 is no
-/// limit.
-fn drawn_line_limit(f: &wow_ui_sim::widget::Frame, bounds: Rectangle, ppu: f32) -> u32 {
-    permitted_lines(f, bounding_height(f, bounds.height), ppu)
 }
 
 /// Draw `line` in place of the text. A cut line of a FontString whose width
@@ -891,7 +890,7 @@ fn fontstring_text_layout<'a>(
         justify_h: f.justify_h,
         justify_v: f.justify_v,
         word_wrap: f.word_wrap || non_space_wraps(f),
-        max_lines: drawn_line_limit(f, bounds, ppu),
+        max_lines: laid_out_lines(f, bounding_height(f, bounds.height), ppu),
         alpha,
     }
 }

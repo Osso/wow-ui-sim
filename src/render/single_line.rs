@@ -55,6 +55,25 @@ pub fn permitted_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
     }
 }
 
+/// The lines that are laid out: those of [`permitted_lines`], and with
+/// `maxLines` only those that start inside `height`. Such a line is complete.
+/// Dots and `IsTruncated()` do not see this second limit (answer 214).
+pub fn laid_out_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
+    let limit = permitted_lines(frame, height, ppu);
+    let height = height.filter(|height| *height > 0.0 && frame.max_lines > 0);
+    let started = height.and_then(|height| started_lines(frame, height, ppu));
+    started.map_or(limit, |started| limit.min(started))
+}
+
+/// Line n starts inside `height` when n - 1 line heights and spacings are lower
+/// than it.
+fn started_lines(frame: &Frame, height: f32, ppu: f32) -> Option<u32> {
+    let text_scale = (frame.text_scale as f32).max(f32::MIN_POSITIVE);
+    let line = measured_line(frame, ppu)?;
+    let lines = (height / text_scale - 0.01) / (line.height + line.spacing);
+    Some((lines.ceil() as u32).max(1))
+}
+
 fn lines_that_fit(frame: &Frame, height: f32, ppu: f32) -> u32 {
     let text_scale = (frame.text_scale as f32).max(f32::MIN_POSITIVE);
     measured_line(frame, ppu).map_or(0, |line| lines_in(height / text_scale, line))

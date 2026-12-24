@@ -709,3 +709,47 @@ fn a_clipping_ancestor_cuts_text_below_it() {
         assert!(glyph <= edge, "{clipper}: glyphs end at {glyph}, {edge}");
     }
 }
+
+/// The frame `Owner` with the FontString `Text` of two lines in their own
+/// height, anchored by its top.
+const TWO_LINES: &str = r#"
+    local owner = CreateFrame("Frame", "Owner", UIParent)
+    owner:SetSize(200, 200); owner:SetPoint("CENTER")
+    local fs = owner:CreateFontString("Text", "ARTWORK")
+    fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+    fs:SetPoint("TOPLEFT")
+    fs:SetSize(200, 28)
+    fs:SetJustifyV("TOP")
+    fs:SetText("H\nH")
+"#;
+
+// Answer 214: with height 20 and lines of 14, line 3 would start at 28, so it
+// is not laid out and there are no dots. justifyV places the block of two
+// lines, 28 high, on the rectangle.
+#[test]
+fn max_lines_lays_out_the_lines_that_start_inside_the_height() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(TWO_LINES).unwrap();
+    let natural = glyphs(&env, "Owner");
+    assert_eq!(natural.len(), 8, "one quad for each of two H");
+    env.exec(r#"Text:SetHeight(20); Text:SetMaxLines(3); Text:SetText("H\nH\nH")"#)
+        .unwrap();
+    env.exec("assert(not Text:IsTruncated())").unwrap();
+    // Offsets from the top of the rectangle, in tenths: 8 below, 4 above and
+    // below, 8 above.
+    for (justify, shift) in [("TOP", 0), ("MIDDLE", -40), ("BOTTOM", -80)] {
+        env.exec(&format!("Text:SetJustifyV('{justify}')")).unwrap();
+        let shifted: Vec<_> = natural.iter().map(|&[x, y]| [x, y + shift]).collect();
+        assert_eq!(glyphs(&env, "Owner"), shifted, "{justify}");
+    }
+    // The same height from two anchors.
+    env.exec(
+        r#"
+        Text:SetJustifyV("TOP"); Text:SetHeight(0)
+        Text:SetPoint("BOTTOMLEFT", Owner, "TOPLEFT", 0, -20)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(glyphs(&env, "Owner"), natural, "two anchors");
+}
