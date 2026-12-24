@@ -75,6 +75,7 @@ macro_rules! frame_defaults {
                 propagate_mouse_clicks: false,
                 propagate_mouse_motion: false,
                 propagate_hyperlinks_to_parent: false,
+                hyperlinks_enabled: false,
                 pass_through_buttons: HashSet::new(),
                 hit_rect_insets: (0.0, 0.0, 0.0, 0.0),
                 keyboard_enabled: false,

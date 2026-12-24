@@ -456,7 +456,6 @@ fn waypoint_style_fit_content_skips_child_without_queryable_ancestor_chain() {
     assert_eq!(result, "skipped");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn centered_fontstring() -> WowLuaEnv {
     let env = env();
     let minimum = f64::from(f32::from_bits(0x3a4c_cccd));
@@ -711,7 +710,6 @@ fn fontstring_word_wrap_preserves_stored_extent_and_rect() {
     .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn fontstring_with_pending_wrap() -> WowLuaEnv {
     let env = centered_fontstring();
     env.exec(
@@ -780,11 +778,39 @@ fn fontstring_indented_word_wrap_keeps_the_rect_valid() {
         .unwrap();
 }
 
-// Preservation: FontString dispatches SetMaxLines/GetMaxLines to the shared
-// message-frame methods (pre-existing method-index shadowing).
+// The same flag through a linked Font object.
+#[test]
+fn font_object_indented_word_wrap_keeps_the_rect_valid() {
+    fontstring_with_pending_wrap()
+        .exec(
+            r#"
+        local Linked = CreateFont('IndentOnlyFont')
+        Linked:SetFont(Text:GetFont())
+        Text:SetFontObject(Linked)
+        -- The link may measure again; set the pending wrap up after it.
+        Text:SetWordWrap(false)
+        Text:SetText('Delve')
+        Text:SetText('Delve Delve')
+        _, _, _, OneLine = Text:GetScaledRect()
+        Text:SetWordWrap(true)
+        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        Linked:SetIndentedWordWrap(true)
+        assert(Text:GetIndentedWordWrap(), 'the linked flag did not arrive')
+        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        Linked:SetSpacing(5)
+        assert(Text:GetSpacing() == 5, 'the linked spacing did not arrive')
+        assert(Text:IsRectValid(), 'linked spacing invalidated the rectangle')
+        local _, _, _, height = Text:GetScaledRect()
+        assert(height == OneLine, 'linked spacing replaced the rectangle')
+    "#,
+        )
+        .unwrap();
+}
+
+// SetMaxLines stores the FontString's own limit and leaves the rect valid.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn fontstring_max_lines_preserves_message_frame_dispatch() {
+fn fontstring_max_lines_keeps_the_rect_valid() {
     fontstring_with_pending_wrap()
         .exec(
             r#"
@@ -796,7 +822,6 @@ fn fontstring_max_lines_preserves_message_frame_dispatch() {
         .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn fontstring_spacing_updates_height_without_replacing_the_resolved_rect() {
     centered_fontstring()
@@ -1087,4 +1112,22 @@ fn zero_size_single_point_frame_and_child_rects_are_invalid() {
     assert_eq!(control_rect_values, 4.0);
     assert_eq!(target_rect_values, 0.0);
     assert_eq!(child_rect_values, 0.0);
+}
+
+// Case and slashes of the font path select the same file.
+#[test]
+fn another_spelling_of_the_font_path_keeps_the_rect_valid() {
+    centered_fontstring()
+        .exec(
+            r#"
+        Text:SetFont('Fonts\\FRIZQT__.TTF', 12, '')
+        Text:SetText('Delve')
+        Text:GetScaledRect()
+        assert(Text:IsRectValid())
+        Text:SetFont('fonts/frizqt__.ttf', 12, '')
+        assert(Text:IsRectValid(), 'another spelling invalidated the rectangle')
+        assert(Text:GetFont() == 'fonts/frizqt__.ttf', (Text:GetFont()))
+    "#,
+        )
+        .unwrap();
 }

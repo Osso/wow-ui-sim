@@ -236,7 +236,7 @@ fn roman_font_overrides_with_all_fields() {
             font: Some(crate::xml::FontXml {
                 font: Some("Fonts\\Test.TTF".to_string()),
                 height: Some(14.0),
-                outline: Some("OUTLINE".to_string()),
+                outline: Some("NORMAL".to_string()),
                 ..Default::default()
             }),
         }],
@@ -387,7 +387,7 @@ fn font_template_supports_simple_font_alphabet_lookup() {
         &crate::xml::FontXml {
             font: Some("Fonts\\Alphabet.TTF".to_string()),
             height: Some(18.0),
-            outline: Some("THICKOUTLINE".to_string()),
+            outline: Some("THICK".to_string()),
             ..Default::default()
         },
         "Fonts/Alphabet.TTF",

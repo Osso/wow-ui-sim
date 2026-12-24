@@ -5,6 +5,7 @@ use super::state::{AddonInfo, AppFrameMetrics, LoadDiagnostics, PendingTimer, Si
 use super::timer_processing::{reschedule_timer, timer_should_wait};
 use crate::Result;
 use crate::font::WowFontSystem;
+use crate::lua_api::frame::methods::text_attribute_event::refresh_wrap_heights_after_display_change;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, registry_get};
 use crate::lua_bridge::table_set_rust_fn_static;
 use crate::screen::ScreenKind;
@@ -185,6 +186,7 @@ impl WowLuaEnv {
     fn apply_screen_dimensions(&self, canvas: (f32, f32), physical: (f32, f32)) {
         let (width, height) = canvas;
         update_screen_dimensions(&mut self.state.borrow_mut(), (width, height), physical);
+        refresh_wrap_heights_after_display_change(self.lua.borrow_mut().state_mut());
         install_screen_size_globals(self);
         self.notify_screen_size_changed();
     }
@@ -777,6 +779,7 @@ pub(crate) fn set_display_size_from_lua(
     let mut model = borrow_state_mut(lua_state)?;
     update_screen_dimensions(&mut model, canvas, (width, height));
     drop(model);
+    refresh_wrap_heights_after_display_change(lua_state);
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         lua_state,
         "DISPLAY_SIZE_CHANGED",

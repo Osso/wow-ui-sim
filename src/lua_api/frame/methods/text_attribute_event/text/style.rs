@@ -31,28 +31,18 @@ pub(crate) fn set_hyperlinks_enabled(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetHyperlinksEnabled");
         return Ok(0);
     }
-    if with_simple_html_data_mut(state, id, |data| {
-        data.hyperlinks_enabled = enabled;
-    })
-    .is_some()
-    {
-        return Ok(0);
-    }
-    store_simple_attribute(state, id, "__hyperlinks_enabled", Val::Bool(enabled))?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.change_hit_grid_input(id, |frame| frame.hyperlinks_enabled = enabled);
+    sim.widgets.mark_visual_dirty(id);
     Ok(0)
 }
 
 pub(crate) fn get_hyperlinks_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    if let Some(enabled) = with_simple_html_data_mut(state, id, |data| data.hyperlinks_enabled) {
-        state.push(Val::Bool(enabled));
-        return Ok(1);
-    }
     let enabled = borrow_state(state)?
         .widgets
         .get(id)
-        .and_then(|frame| frame.attributes.get("__hyperlinks_enabled"))
-        .is_some_and(|value| matches!(value, crate::widget::AttributeValue::Boolean(true)));
+        .is_some_and(|frame| frame.hyperlinks_enabled);
     state.push(Val::Bool(enabled));
     Ok(1)
 }
@@ -102,11 +92,7 @@ pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if !is_simple_html_frame(state, id) {
         let enabled = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(frame) = sim.widgets.get_mut_visual(id) {
-            frame.indented_word_wrap = enabled;
-            frame.own_font_property(FontProperties::INDENTED_WORD_WRAP);
-        }
+        store_indented_word_wrap(state, id, enabled)?;
         return Ok(0);
     }
     let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
@@ -115,6 +101,20 @@ pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let key = format!("__indented_word_wrap_{text_type}");
     table_set(state, fields, &key, Val::Bool(enabled));
     Ok(0)
+}
+
+fn store_indented_word_wrap(state: &mut LuaState, id: u64, enabled: bool) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return Ok(());
+    };
+    frame.own_font_property(FontProperties::INDENTED_WORD_WRAP);
+    // Like the other wrap flags: the drawing changes, the stored size stays.
+    if frame.indented_word_wrap != enabled {
+        frame.indented_word_wrap = enabled;
+        sim.widgets.mark_visual_dirty(id);
+    }
+    Ok(())
 }
 
 pub(crate) fn get_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
@@ -604,17 +604,22 @@ pub(crate) fn get_text_scale(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// A text scale that is not above 2^-23, or that differs from the current one
+/// by less than 2^-22, does nothing (clean-room answer 201).
+const TEXT_SCALE_FLOOR: f64 = f32::EPSILON as f64;
+const TEXT_SCALE_STEP: f64 = 2.0 * TEXT_SCALE_FLOOR;
+
 pub(crate) fn set_text_scale(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let text_scale = match stack_val(state, 2) {
-        Val::Num(value) => value.max(0.0),
+        Val::Num(value) if value > TEXT_SCALE_FLOOR => value,
         _ => return Ok(0),
     };
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
-    if frame.text_scale == text_scale {
+    if (frame.text_scale - text_scale).abs() < TEXT_SCALE_STEP {
         return Ok(0);
     }
     frame.text_scale = text_scale;

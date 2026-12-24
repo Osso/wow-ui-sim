@@ -664,29 +664,32 @@ pub fn apply_xml_enable_keyboard(
     }
 }
 
-/// Apply keyboard and hyperlink propagation, base-to-derived then instance XML.
-/// Omitted attributes retain inherited values; explicit false overrides true.
+/// Apply keyboard and hyperlink propagation and hyperlink enabling,
+/// base-to-derived then instance XML. Omitted attributes retain inherited
+/// values; explicit false overrides true.
 pub fn apply_xml_propagation_flags(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
 ) {
-    let mut keyboard = None;
-    let mut hyperlinks = None;
-    for entry in &*crate::xml::get_template_chain(inherits) {
-        keyboard = entry.frame.propagate_keyboard_input.or(keyboard);
-        hyperlinks = entry.frame.propagate_hyperlinks_to_parent.or(hyperlinks);
+    let chain = crate::xml::get_template_chain(inherits);
+    let (mut keyboard, mut to_parent, mut links) = (None, None, None);
+    for xml in chain.iter().map(|entry| &entry.frame).chain([frame]) {
+        keyboard = xml.propagate_keyboard_input.or(keyboard);
+        to_parent = xml.propagate_hyperlinks_to_parent.or(to_parent);
+        links = xml.hyperlinks_enabled.or(links);
     }
-    keyboard = frame.propagate_keyboard_input.or(keyboard);
-    hyperlinks = frame.propagate_hyperlinks_to_parent.or(hyperlinks);
 
     if let Some(widget) = state.borrow_mut().widgets.get_mut(frame_id) {
         if let Some(enabled) = keyboard {
             widget.propagate_keyboard_input = enabled;
         }
-        if let Some(enabled) = hyperlinks {
+        if let Some(enabled) = to_parent {
             widget.propagate_hyperlinks_to_parent = enabled;
+        }
+        if let Some(enabled) = links {
+            widget.hyperlinks_enabled = enabled;
         }
     }
 }

@@ -49,6 +49,8 @@ mod hit_area;
 #[cfg(feature = "gui")]
 mod hit_grid;
 #[cfg(feature = "gui")]
+mod hyperlink_input;
+#[cfg(feature = "gui")]
 mod keybinds;
 #[cfg(feature = "gui")]
 mod masking;
@@ -72,8 +74,6 @@ mod quad_builders_line;
 mod render;
 #[cfg(feature = "gui")]
 mod screenshot;
-#[cfg(feature = "gui")]
-mod simple_html_input;
 #[cfg(feature = "gui")]
 mod simple_html_render;
 #[cfg(feature = "gui")]

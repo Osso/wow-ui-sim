@@ -633,53 +633,62 @@ fn emit_inline_tooltip_text(
     tr: &mut TooltipTextRenderer<'_>,
     segment_run: TooltipTextSegments<'_>,
 ) {
-    let runs: Vec<InlineTextRun<'_>> = if segment_run.segments.is_empty() {
-        vec![InlineTextRun {
-            text: segment_run.text,
-            color: segment_run.color,
-        }]
-    } else {
-        segment_run
-            .segments
-            .iter()
-            .map(|segment| InlineTextRun {
-                text: &segment.text,
-                color: segment.color,
-            })
-            .collect()
-    };
-    let line_height = (segment_run.font_size * 1.2).ceil();
-    let bounds = Rectangle::new(
-        segment_run.bounds.position(),
-        Size::new(
-            segment_run.bounds.width,
-            line_height.max(segment_run.bounds.height),
-        ),
-    );
+    let runs = inline_tooltip_runs(&segment_run);
     emit_inline_markup_quads(
         tr.batch,
         tr.font_sys,
         tr.glyph_atlas,
-        &InlineTextRequest {
-            runs: &runs,
-            bounds,
-            font_path: None,
-            font_size: segment_run.font_size,
-            icon_scale: segment_run.icon_scale,
-            justify_h: segment_run.justify,
-            justify_v: TextJustify::Left,
-            word_wrap: segment_run.wrap,
-            max_lines: 0,
-            spacing: 0.0,
-            smooth_scaling: false,
-            glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
-            shadow_color: None,
-            shadow_offset: (0.0, 0.0),
-            outline: TextOutline::None,
-            alpha: segment_run.color[3],
-        },
+        &inline_tooltip_request(&segment_run, &runs),
         false,
     );
+}
+
+/// The colored runs of a line: its segments, or its one text.
+fn inline_tooltip_runs<'a>(segment_run: &TooltipTextSegments<'a>) -> Vec<InlineTextRun<'a>> {
+    if segment_run.segments.is_empty() {
+        return vec![InlineTextRun {
+            text: segment_run.text,
+            color: segment_run.color,
+        }];
+    }
+    segment_run
+        .segments
+        .iter()
+        .map(|segment| InlineTextRun {
+            text: &segment.text,
+            color: segment.color,
+        })
+        .collect()
+}
+
+fn inline_tooltip_request<'a>(
+    segment_run: &TooltipTextSegments<'_>,
+    runs: &'a [InlineTextRun<'a>],
+) -> InlineTextRequest<'a> {
+    let line_height = (segment_run.font_size * 1.2).ceil();
+    let size = Size::new(
+        segment_run.bounds.width,
+        line_height.max(segment_run.bounds.height),
+    );
+    InlineTextRequest {
+        runs,
+        bounds: Rectangle::new(segment_run.bounds.position(), size),
+        font_path: None,
+        font_size: segment_run.font_size,
+        icon_scale: segment_run.icon_scale,
+        justify_h: segment_run.justify,
+        justify_v: TextJustify::Left,
+        word_wrap: segment_run.wrap,
+        max_lines: 0,
+        spacing: 0.0,
+        smooth_scaling: false,
+        glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
+        shadow_color: None,
+        shadow_offset: (0.0, 0.0),
+        outline: TextOutline::None,
+        alpha: segment_run.color[3],
+        indent: 0.0,
+    }
 }
 
 fn emit_unsegmented_tooltip_text(
@@ -848,20 +857,28 @@ fn emit_tooltip_text_run(
                 max_lines: 0,
                 spacing: 0.0,
                 smooth_scaling: false,
+                indent: 0.0,
             },
-            style: wow_ui_sim::render::glyph::TextStyle {
-                color: run.color,
-                justify_h: run.justify,
-                justify_v: TextJustify::Center,
-                shadow: None,
-                shadow_offset: (0.0, 0.0),
-                outline: TextOutline::None,
-                alpha_gradient: None,
-            },
+            style: tooltip_run_style(run.color, run.justify),
             pre_stripped: None,
         },
         GLYPH_ATLAS_TEX_INDEX,
     );
+}
+
+fn tooltip_run_style(
+    color: [f32; 4],
+    justify: TextJustify,
+) -> wow_ui_sim::render::glyph::TextStyle {
+    wow_ui_sim::render::glyph::TextStyle {
+        color,
+        justify_h: justify,
+        justify_v: TextJustify::Center,
+        shadow: None,
+        shadow_offset: (0.0, 0.0),
+        outline: TextOutline::None,
+        alpha_gradient: None,
+    }
 }
 
 #[cfg(test)]

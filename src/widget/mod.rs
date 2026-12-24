@@ -9,6 +9,7 @@ mod editbox_history;
 mod font_properties;
 mod frame;
 mod frame_id_cache;
+mod hyperlinks;
 mod wrap_mode;
 pub(crate) use frame_id_cache::FrameIdCache;
 use sim_widget::widget::frame_enums;
@@ -33,6 +34,7 @@ pub use frame::{
 };
 pub use frame_enums::{DrawLayer, FrameStrata};
 pub use frame_types::{TextSegment, texture_alpha_byte, texture_alpha_from_byte};
+pub use hyperlinks::hyperlink_receiver;
 #[cfg(feature = "client-wrath")]
 pub(crate) use registry::has_queryable_rect;
 pub use registry::{

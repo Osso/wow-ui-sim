@@ -234,3 +234,289 @@ fn message_frame_font_string_element_gives_the_frame_its_text_properties() {
         "LEFT|RIGHT|true|true",
     );
 }
+
+#[test]
+fn message_frame_takes_justification_from_its_font_until_a_setter() {
+    let ctx = load_test_xml(
+        "message-frame-font-justification",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Font name="OwnTextRightBottomFont" font="Fonts\FRIZQT__.TTF" justifyH="RIGHT" justifyV="BOTTOM" virtual="true">
+                <FontHeight val="12"/>
+            </Font>
+            <Font name="OwnTextLeftFont" font="Fonts\FRIZQT__.TTF" justifyH="LEFT" virtual="true">
+                <FontHeight val="12"/>
+            </Font>
+            <MessageFrame name="OwnTextJustified" parent="UIParent">
+                <FontString inherits="OwnTextRightBottomFont"/>
+            </MessageFrame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local f = OwnTextJustified
+            local out = { f:GetJustifyH(), f:GetJustifyV() }
+            f:SetFontObject(OwnTextLeftFont)
+            table.insert(out, f:GetJustifyH())
+            -- The same value: the setter still ends inheritance, for both.
+            f:SetJustifyH("LEFT")
+            local v = f:GetJustifyV()
+            f:SetFontObject(OwnTextRightBottomFont)
+            table.insert(out, f:GetJustifyH())
+            table.insert(out, tostring(f:GetJustifyV() == v))
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "RIGHT|BOTTOM|LEFT|LEFT|true",
+    );
+}
+
+#[test]
+fn message_frame_font_string_element_configures_the_line_font() {
+    let ctx = load_test_xml(
+        "message-frame-font-string-style",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <ScrollingMessageFrame name="OwnTextStyled" parent="UIParent">
+                <FontString inherits="GameFontNormal" spacing="3" indented="true" outline="THICK" monochrome="true">
+                    <FontHeight val="17"/>
+                    <Color r="0" g="1" b="0"/>
+                    <Shadow>
+                        <Offset x="2" y="-3"/>
+                        <Color r="1" g="0" b="0"/>
+                    </Shadow>
+                </FontString>
+            </ScrollingMessageFrame>
+            <MessageFrame name="OwnTextFontFile" parent="UIParent">
+                <FontString font="Fonts\ARIALN.TTF">
+                    <FontHeight val="19"/>
+                </FontString>
+            </MessageFrame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local styled, file = OwnTextStyled, OwnTextFontFile
+            local _, height, flags = styled:GetFont()
+            local x, y = styled:GetShadowOffset()
+            local r, g = styled:GetShadowColor()
+            local path, size = file:GetFont()
+            return table.concat({
+                tostring(height),
+                tostring(styled:GetSpacing()),
+                tostring(styled:GetIndentedWordWrap()),
+                x .. "," .. y .. "," .. r .. "," .. g,
+                tostring(path:upper():find("ARIALN") ~= nil),
+                tostring(size),
+                tostring(flags:find("THICKOUTLINE") ~= nil and flags:find("MONOCHROME") ~= nil),
+            }, "|")
+        end)()
+        "#,
+        "17|3|true|2,-3,1,0|true|19|true",
+    );
+}
+
+#[test]
+fn xml_spacing_and_indented_configure_font_objects_and_font_strings() {
+    let ctx = load_test_xml(
+        "xml-font-spacing-indented",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Font name="LineStyleSpacedFont" font="Fonts\FRIZQT__.TTF" spacing="2" virtual="true"/>
+            <Font name="LineStyleChildFont" inherits="LineStyleSpacedFont" virtual="true"/>
+            <Font name="LineStyleOverrideFont" inherits="LineStyleSpacedFont" spacing="4" virtual="true"/>
+            <FontFamily name="LineStyleFamily" virtual="true">
+                <Member alphabet="roman">
+                    <Font font="Fonts\FRIZQT__.TTF" height="12" spacing="1"/>
+                </Member>
+            </FontFamily>
+            <FontString name="LineStyleTemplate" spacing="3" indented="true" virtual="true"/>
+            <Frame name="LineStyleOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString name="LineStyleDirect" spacing="5" indented="true" text="a"/>
+                        <FontString name="LineStyleInherited" inherits="LineStyleTemplate" text="a"/>
+                        <FontString name="LineStyleFromFont" inherits="LineStyleOverrideFont" text="a"/>
+                        <FontString name="LineStyleOverFont" inherits="LineStyleSpacedFont" spacing="6" text="a"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local out = {}
+            for _, object in ipairs({ LineStyleSpacedFont, LineStyleChildFont,
+                LineStyleOverrideFont, LineStyleFamily }) do
+                table.insert(out, tostring(object:GetSpacing()))
+            end
+            local created = LineStyleOwner:CreateFontString(nil, "ARTWORK", "LineStyleTemplate")
+            for _, region in ipairs({ LineStyleDirect, LineStyleInherited, created,
+                LineStyleFromFont }) do
+                table.insert(out, region:GetSpacing() .. "," .. tostring(region:GetIndentedWordWrap()))
+            end
+            -- The XML attribute stays; a font object spacing is replaced.
+            LineStyleOverFont:SetFontObject(LineStyleSpacedFont)
+            LineStyleFromFont:SetFontObject(LineStyleSpacedFont)
+            table.insert(out, tostring(LineStyleOverFont:GetSpacing()))
+            table.insert(out, tostring(LineStyleFromFont:GetSpacing()))
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "2|2|4|1|5,true|3,true|3,true|4,false|6|2",
+    );
+}
+
+#[test]
+fn xml_font_height_element_gives_font_objects_their_height() {
+    let ctx = load_test_xml(
+        "xml-font-height-element",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Font name="ElementHeightFont" font="Fonts\FRIZQT__.TTF" virtual="true">
+                <FontHeight><AbsValue val="9"/></FontHeight>
+            </Font>
+            <Font name="ElementHeightValFont" font="Fonts\FRIZQT__.TTF" virtual="true">
+                <FontHeight val="16"/>
+            </Font>
+            <Font name="ElementHeightChildFont" inherits="ElementHeightFont" virtual="true"/>
+            <Font name="ElementHeightOverrideFont" inherits="ElementHeightFont" virtual="true">
+                <FontHeight><AbsValue val="20"/></FontHeight>
+            </Font>
+            <FontFamily name="ElementHeightFamily" virtual="true">
+                <Member alphabet="roman">
+                    <Font font="Fonts\FRIZQT__.TTF">
+                        <FontHeight><AbsValue val="14"/></FontHeight>
+                    </Font>
+                </Member>
+            </FontFamily>
+            <Frame name="ElementHeightOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString name="ElementHeightString" inherits="ElementHeightChildFont" text="a"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local out = {}
+            for _, object in ipairs({ ElementHeightFont, ElementHeightValFont,
+                ElementHeightChildFont, ElementHeightOverrideFont, ElementHeightFamily,
+                ElementHeightString }) do
+                local _, height = object:GetFont()
+                table.insert(out, tostring(height))
+            end
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "9|16|9|20|14|9",
+    );
+}
+
+#[test]
+fn virtual_font_string_templates_give_word_wrap_and_max_lines() {
+    let ctx = load_test_xml(
+        "virtual-fontstring-wrapping",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <FontString name="OneLineTemplate" wordwrap="false" maxLines="1" virtual="true"/>
+            <FontString name="OneLineChildTemplate" inherits="OneLineTemplate" virtual="true"/>
+            <Frame name="WrapOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString name="WrapInherited" inherits="OneLineChildTemplate"/>
+                        <FontString name="WrapOverridden" inherits="OneLineTemplate" wordwrap="true" maxLines="3"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local runtime = WrapOwner:CreateFontString(nil, "ARTWORK", "OneLineTemplate")
+            local out = {}
+            for _, text in ipairs({ WrapInherited, WrapOverridden, runtime }) do
+                table.insert(out, tostring(text:CanWordWrap()) .. ":" .. text:GetMaxLines())
+            end
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "false:1|true:3|false:1",
+    );
+}
+
+/// XML says `NORMAL` and `THICK`; `GetFont` and the renderer's outline use the
+/// script flags.
+#[test]
+fn xml_outline_and_monochrome_reach_get_font_and_the_drawn_outline() {
+    let ctx = load_test_xml(
+        "xml-font-outline",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Font name="OutlineNormalFont" font="Fonts\FRIZQT__.TTF" outline="NORMAL" virtual="true"/>
+            <Font name="OutlineThickMonoFont" font="Fonts\FRIZQT__.TTF" outline="THICK" monochrome="true" virtual="true"/>
+            <Font name="OutlineChildFont" inherits="OutlineThickMonoFont" virtual="true"/>
+            <Font name="OutlineNoneFont" inherits="OutlineThickMonoFont" outline="NONE" virtual="true"/>
+            <FontFamily name="OutlineFamily" virtual="true">
+                <Member alphabet="roman">
+                    <Font font="Fonts\FRIZQT__.TTF" outline="THICK"/>
+                </Member>
+            </FontFamily>
+            <FontString name="OutlineTemplate" inherits="OutlineNoneFont" outline="THICK" virtual="true"/>
+            <Frame name="OutlineOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString name="OutlineInherited" inherits="OutlineChildFont" text="a"/>
+                        <FontString name="OutlineOwn" inherits="OutlineNoneFont" outline="NORMAL" text="a"/>
+                        <FontString name="OutlineFromTemplate" inherits="OutlineTemplate" text="a"/>
+                        <FontString name="OutlineFromFamily" inherits="OutlineFamily" text="a"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            OutlineOwner:CreateFontString("OutlineRuntime", "ARTWORK", "OutlineTemplate")
+            local out = {}
+            for _, object in ipairs({ OutlineNormalFont, OutlineThickMonoFont, OutlineChildFont,
+                OutlineNoneFont, OutlineFamily, OutlineInherited, OutlineOwn,
+                OutlineFromTemplate, OutlineRuntime, OutlineFromFamily }) do
+                local _, _, flags = object:GetFont()
+                table.insert(out, flags)
+            end
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "OUTLINE|THICKOUTLINE, MONOCHROME|THICKOUTLINE, MONOCHROME||THICKOUTLINE|\
+         THICKOUTLINE, MONOCHROME|OUTLINE|THICKOUTLINE|THICKOUTLINE|THICKOUTLINE",
+    );
+
+    let state = ctx.env.state().borrow();
+    let drawn = |name: &str| state.widgets.get_by_name(name).unwrap().font_outline;
+    use crate::widget::TextOutline;
+    assert_eq!(drawn("OutlineInherited"), TextOutline::ThickOutline);
+    assert_eq!(drawn("OutlineOwn"), TextOutline::Outline);
+    assert_eq!(drawn("OutlineFromTemplate"), TextOutline::ThickOutline);
+    assert_eq!(drawn("OutlineFromFamily"), TextOutline::ThickOutline);
+}

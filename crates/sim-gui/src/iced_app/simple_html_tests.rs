@@ -3,7 +3,13 @@ use super::test_support::build_test_app;
 #[cfg(feature = "client-retail")]
 use super::test_support::rebuild_hittable_cache;
 use super::*;
+#[cfg(feature = "client-retail")]
+use crate::iced_app::simple_html_render::{block_bounds, block_link_rects};
 use iced::{Point, Rectangle, Size};
+#[cfg(feature = "client-retail")]
+use wow_ui_sim::lua_api::simple_html::layout::layout_document;
+#[cfg(feature = "client-retail")]
+use wow_ui_sim::render::glyph::SpanRect;
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 
@@ -274,7 +280,7 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
         (
             true,
             "h1:inert".into(),
-            "First second third fourth fifth sixth".into(),
+            "|Hh1:inert|hFirst second third fourth fifth sixth|h".into(),
             "LeftButton".into()
         )
     );
@@ -294,4 +300,196 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
         app.env.borrow().eval::<i64>("return #h1Calls").unwrap(),
         count
     );
+}
+
+/// Raw `|H` markup, with no `<a href>`, is a link with the native script
+/// arguments.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_native_hyperlink_runs_enter_click_and_leave() {
+    let mut app = build_test_app(ScreenKind::Login);
+    app.font_system = std::rc::Rc::new(std::cell::RefCell::new(WowFontSystem::new_without_casc()));
+    app.env
+        .borrow()
+        .set_font_system(std::rc::Rc::clone(&app.font_system));
+    app.env
+        .borrow()
+        .exec(
+            r##"
+            NativeLink = CreateFrame("SimpleHTML", nil, UIParent)
+            NativeLink:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+            NativeLink:SetSize(270, 100)
+            NativeLink:EnableMouse(true)
+            NativeLink:SetText("|Htype:data|h[text]|h")
+            linkCalls = {}
+            for _, name in ipairs({"OnHyperlinkEnter", "OnHyperlinkClick", "OnHyperlinkLeave"}) do
+                NativeLink:SetScript(name, function(_, ...)
+                    linkCalls[#linkCalls + 1] = {name, select("#", ...), ...}
+                end)
+            end
+        "##,
+        )
+        .unwrap();
+    rebuild_hittable_cache(&app);
+    let on_link = Point::new(23.0, 25.0);
+    app.handle_mouse_move(on_link);
+    click(&mut app, on_link);
+    app.handle_mouse_move(Point::new(250.0, 90.0));
+
+    let calls: String = app
+        .env
+        .borrow()
+        .eval(
+            r#"
+            local out = {}
+            for _, c in ipairs(linkCalls) do
+                local fifth = type(c[5]) == "table" and c[5]:GetObjectType() or tostring(c[5])
+                out[#out + 1] = table.concat(
+                    {c[1], c[2], tostring(c[3]), tostring(c[4]), fifth}, " ")
+            end
+            return table.concat(out, ";")
+        "#,
+        )
+        .unwrap();
+    assert_eq!(
+        calls,
+        "OnHyperlinkEnter 7 type:data |Htype:data|h[text]|h FontString;\
+         OnHyperlinkClick 8 type:data |Htype:data|h[text]|h LeftButton;\
+         OnHyperlinkLeave 0 nil nil nil"
+    );
+    // The link starts at the TOPLEFT of its block's FontString.
+    let at_corner: bool = app
+        .env
+        .borrow()
+        .eval(
+            "local call = linkCalls[1] \
+             return call[6] == 0 and call[7] == 0 \
+             and math.abs(call[5]:GetLeft() - NativeLink:GetLeft()) < 0.5 \
+             and math.abs(call[5]:GetTop() - NativeLink:GetTop()) < 0.5",
+        )
+        .unwrap();
+    assert!(at_corner, "left and top are offsets from the region");
+}
+
+/// The stock `OnHyperlinkEnter` handler puts the BOTTOMLEFT of its tooltip at
+/// the right end and the top edge of the link, in the units of the frame.
+#[cfg(feature = "client-retail")]
+#[test]
+fn stock_inline_hyperlink_enter_anchors_the_tooltip_at_the_link() {
+    let mut app = build_test_app(ScreenKind::Login);
+    app.font_system = std::rc::Rc::new(std::cell::RefCell::new(WowFontSystem::new_without_casc()));
+    app.env
+        .borrow()
+        .set_font_system(std::rc::Rc::clone(&app.font_system));
+    load_stock_hyperlink_handler(&app);
+    create_tooltip_html(&app);
+    rebuild_hittable_cache(&app);
+    let (points, layout_links) = wrapped_link_points(&app);
+    for (index, point) in points.into_iter().enumerate() {
+        app.handle_mouse_move(point);
+        let (x, y) = layout_links[index];
+        let anchored: bool = app
+            .env
+            .borrow()
+            .eval(&format!(
+                "return math.abs(H196.tooltipFrame:GetLeft() - (H196:GetLeft() + {x})) < 0.5 \
+                 and math.abs(H196.tooltipFrame:GetBottom() - (H196:GetTop() - {y})) < 0.5"
+            ))
+            .unwrap();
+        assert!(anchored, "link {index}: tooltip BOTTOMLEFT at {x}, -{y}");
+    }
+    let shared: bool = app
+        .env
+        .borrow()
+        .eval(
+            "return H196Regions[1] == H196Regions[2] and H196:GetNumRegions() == 1 \
+             and H196Regions[1]:GetObjectType() == 'FontString' and H196Link == 'type:two'",
+        )
+        .unwrap();
+    assert!(shared, "one FontString for the two links of the block");
+}
+
+/// The unchanged stock function, without the rest of its file.
+#[cfg(feature = "client-retail")]
+fn load_stock_hyperlink_handler(app: &App) {
+    let source = cached_source(
+        "retail",
+        "AddOns/Blizzard_UIPanelTemplates/Shared/UIPanelTemplatesShared.lua",
+    );
+    let start = source
+        .find("function InlineHyperlinkFrame_OnEnter")
+        .expect("stock handler");
+    let end = start + source[start..].find("\nend").expect("end of handler") + "\nend".len();
+    app.env.borrow().exec(&source[start..end]).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+fn create_tooltip_html(app: &App) {
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            H196 = CreateFrame("SimpleHTML", nil, UIParent)
+            H196:SetScale(2)
+            H196:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+            H196:SetSize(200, 120)
+            H196:EnableMouse(true)
+            H196:SetText("<html><body><p>Head</p><p>Alpha beta gamma delta epsilon zeta "
+                .. "eta theta |Htype:one|h[one]|h |Htype:two|h[two]|h</p></body></html>")
+            H196.tooltipFrame = CreateFrame("GameTooltip", nil, H196)
+            H196.tooltipFrame:SetSize(50, 20)
+            H196.tooltipFrame.SetHyperlink = function(_, link) H196Link = link end
+            H196Regions = {}
+            H196:SetScript("OnHyperlinkEnter", function(self, link, text, region, ...)
+                H196Regions[#H196Regions + 1] = region
+                InlineHyperlinkFrame_OnEnter(self, link, text, region, ...)
+            end)
+        "#,
+        )
+        .unwrap();
+}
+
+/// A pointer position on each link, and the right end and top of the link in
+/// the document. Both links are below the first line of the second block.
+#[cfg(feature = "client-retail")]
+fn wrapped_link_points(app: &App) -> (Vec<Point>, Vec<(f32, f32)>) {
+    let (links, document, scale) = second_block_links(app);
+    assert_eq!(links.len(), 2);
+    links
+        .iter()
+        .map(|link| {
+            let right = link.rect.x + link.rect.width - document.x;
+            let top = link.rect.y - document.y;
+            (link.rect.center(), (right / scale, top / scale))
+        })
+        .unzip()
+}
+
+/// The link rectangles of the second block, the screen position of the
+/// document and its pixels per UI unit of the frame.
+#[cfg(feature = "client-retail")]
+fn second_block_links(app: &App) -> (Vec<SpanRect>, Point, f32) {
+    let env = app.env.borrow();
+    let mut state = env.state().borrow_mut();
+    state.ensure_layout_rects();
+    let widget = state.widgets.get(simple_html_id(&state.widgets)).unwrap();
+    let rect = widget.layout_rect.unwrap();
+    let scale = widget.effective_scale;
+    let mut fonts = app.font_system.borrow_mut();
+    let layout = layout_document(widget, rect.width / scale, &mut fonts);
+    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
+    let screen = Rectangle::new(
+        Point::new(rect.x * ui_scale, rect.y * ui_scale),
+        Size::new(rect.width * ui_scale, rect.height * ui_scale),
+    );
+    let pixels = scale * ui_scale;
+    let block = &layout.blocks[1];
+    let bounds = block_bounds(screen, block, pixels);
+    let mut atlas = app.glyph_atlas.borrow_mut();
+    let links = block_link_rects(&mut fonts, &mut atlas, block, bounds, pixels);
+    assert!(
+        links[0].rect.y > bounds.y,
+        "link must be below the top of its block"
+    );
+    (links, screen.position(), pixels)
 }

@@ -136,6 +136,40 @@ fn fixed_width_fontstring_clips_no_wrap_text_to_bounds() {
     );
 }
 
+/// The width of the glyphs of "HHHHHHHH" drawn at `text_scale`.
+fn drawn_text_width(text_scale: f64) -> f32 {
+    let mut frame = Frame::new(WidgetType::FontString, None, None);
+    frame.text_scale = text_scale;
+    let mut batch = QuadBatch::new();
+    let mut font_sys = WowFontSystem::new();
+    let mut glyph_atlas = GlyphAtlas::new();
+    let mut text_renderer = WidgetTextRenderer {
+        batch: &mut batch,
+        font_sys: &mut font_sys,
+        glyph_atlas: &mut glyph_atlas,
+    };
+    emit_widget_text_quads(
+        &mut text_renderer,
+        &frame,
+        WidgetTextLayout {
+            text: "HHHHHHHH",
+            bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(600.0, 100.0)),
+            justify_h: TextJustify::Left,
+            justify_v: TextJustify::Center,
+            word_wrap: false,
+            max_lines: 0,
+            alpha: 1.0,
+        },
+    );
+    max_glyph_x(&batch)
+}
+
+#[test]
+fn text_scale_scales_the_drawn_glyphs() {
+    let (plain, scaled) = (drawn_text_width(1.0), drawn_text_width(2.0));
+    assert!(plain > 0.0 && scaled > plain * 1.8, "{plain} {scaled}");
+}
+
 /// A frame that only has a nine-slice layout registered (no active backdrop)
 /// must not emit any quads from `build_frame_quads`. The real nine-slice
 /// rendering happens through the child Texture pass.
@@ -419,13 +453,17 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         let cached_height = wow_ui_sim::render::glyph::measure_text_height(
             &mut fonts,
             &mut atlas,
-            "H H H H",
-            Some("Fonts\\FRIZQT__.TTF"),
-            12.0 * 1.1,
-            24.0,
-            true,
-            0.0,
-            smooth,
+            wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+                text: "H H H H",
+                bounds: Rectangle::new(iced::Point::ORIGIN, iced::Size::new(24.0, 0.0)),
+                font_path: Some("Fonts\\FRIZQT__.TTF"),
+                font_size: 12.0 * 1.1,
+                word_wrap: true,
+                max_lines: 0,
+                spacing: 0.0,
+                smooth_scaling: smooth,
+                indent: 0.0,
+            },
         );
         assert!((cached_height - rendered_height).abs() < 0.01);
         if smooth {

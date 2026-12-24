@@ -7,20 +7,25 @@
 //! multiplication produces correctly tinted text from vertex color.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use cosmic_text::{Buffer, CacheKey, Metrics, Shaping, SwashContent};
 use iced::Rectangle;
 
 use super::font::{WowFontSystem, line_height_for_font_size, spaced_text_height};
+use super::indented_wrap::{
+    IndentedTail, PlacedRun, drawn_line_count, line_x, placed_runs, second_line_start, shape_tail,
+};
+use super::inline_layout::InlineBlock;
 use super::shader::{BlendMode, QuadBatch};
 use crate::widget::TextJustify;
 
 mod inline_emit;
+mod span_rects;
 mod text_emit;
-pub use inline_emit::{
-    InlineTextBox, InlineTextRequest, InlineTextRun, emit_inline_markup_quads,
-    inline_markup_height, inline_text_layout,
-};
+pub use super::inline_layout::InlineTextRun;
+pub use inline_emit::{InlineTextRequest, emit_inline_markup_quads, inline_markup_height};
+pub use span_rects::{SpanRect, inline_text_span_rects, styled_text_span_rects};
 pub use text_emit::{
     PreparedBufferTextRequest, emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
@@ -47,26 +52,18 @@ struct GlyphEntry {
 }
 
 /// Compute a u64 hash key for the shape cache from all inputs that affect glyph layout.
-fn shape_cache_hash(
-    text: &str,
-    font_path: Option<&str>,
-    font_size: f32,
-    shape_width: f32,
-    bounds_height: f32,
-    max_lines: u32,
-    spacing: f32,
-    smooth_scaling: bool,
-) -> u64 {
+fn shape_cache_hash(shape: &TextShapeRequest<'_>) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::hash::DefaultHasher::new();
-    text.hash(&mut h);
-    font_path.unwrap_or("").hash(&mut h);
-    font_size.to_bits().hash(&mut h);
-    shape_width.to_bits().hash(&mut h);
-    bounds_height.to_bits().hash(&mut h);
-    max_lines.hash(&mut h);
-    spacing.to_bits().hash(&mut h);
-    smooth_scaling.hash(&mut h);
+    shape.text.hash(&mut h);
+    shape.font_path.unwrap_or("").hash(&mut h);
+    shape.font_size.to_bits().hash(&mut h);
+    text_shape_width(shape).to_bits().hash(&mut h);
+    shape.bounds_height.to_bits().hash(&mut h);
+    shape.max_lines.hash(&mut h);
+    shape.spacing.to_bits().hash(&mut h);
+    shape.smooth_scaling.hash(&mut h);
+    shape.indent.to_bits().hash(&mut h);
     h.finish()
 }
 
@@ -77,13 +74,20 @@ struct CachedGlyph {
     x: i32,
     y: i32,
     scalar_position: usize,
+    /// Edges of the glyph's advance from the left of its line, in layout units.
+    left: f32,
+    right: f32,
 }
 
 /// Extracted layout run data for cache replay.
 #[derive(Clone)]
 struct CachedLayoutRun {
     line_y: f32,
+    /// Top of the line's box, in the coordinates of `line_y`.
+    line_top: f32,
     line_w: f32,
+    /// Indented-wrap offset of this line.
+    indent: f32,
     glyphs: Vec<CachedGlyph>,
 }
 
@@ -113,6 +117,8 @@ pub struct GlyphAtlas {
     dirty: bool,
     /// Cache of shaped text layout runs keyed by u64 hash of shaping inputs.
     shape_cache: HashMap<u64, ShapeCacheEntry>,
+    /// Line breaks of texts with inline icons, with the generation of last use.
+    inline_cache: HashMap<u64, (Arc<InlineBlock>, u64)>,
     /// Generation counter for LRU eviction.
     shape_cache_generation: u64,
     /// Unique path used to register this atlas in the GpuTextureAtlas.
@@ -152,10 +158,16 @@ impl GlyphAtlas {
             entries: HashMap::new(),
             dirty: false,
             shape_cache: HashMap::new(),
+            inline_cache: HashMap::new(),
             shape_cache_generation: 0,
             atlas_path: "__glyph_atlas__".to_string(),
             item_quality_overrides: Default::default(),
         }
+    }
+
+    /// Screen pixels per unit of the layouts this atlas rasterizes.
+    pub fn raster_scale(&self) -> f32 {
+        self.raster_scale
     }
 
     /// The unique texture path used to identify this atlas in the GPU texture system.
@@ -183,6 +195,8 @@ impl GlyphAtlas {
             let generation = self.shape_cache_generation;
             self.shape_cache
                 .retain(|_, entry| generation - entry.last_used < 120);
+            self.inline_cache
+                .retain(|_, (_, last_used)| generation - *last_used < 120);
         }
     }
 
@@ -429,20 +443,35 @@ fn subpixel_mask_alpha(r: u8, g: u8, b: u8) -> u8 {
     ((r as u16 + g as u16 + b as u16) / 3) as u8
 }
 
-/// Shape text into a cosmic-text buffer and return total text height.
+/// A text shaped into cosmic-text buffers.
+struct ShapedText {
+    head: Buffer,
+    /// The lines after the first, when the text wraps indented.
+    tail: Option<IndentedTail>,
+}
+
+/// Shape text into cosmic-text buffers and return total text height.
 fn shape_text_to_runs(
     font_system: &mut WowFontSystem,
     shape: TextShapeRequest<'_>,
-) -> (Buffer, f32) {
+) -> (ShapedText, f32) {
     let line_height = line_height_for_font_size(shape.font_size, shape.smooth_scaling)
         .expect("shape_text_to_runs requires a positive font size");
     let shape_width = text_shape_width(&shape);
     let mut buffer = build_text_shape_buffer(font_system, &shape, line_height, shape_width);
     buffer.shape_until_scroll(&mut font_system.font_system, true);
 
-    let total_height =
-        shaped_text_total_height(&buffer, shape.max_lines, line_height, shape.spacing);
-    (buffer, total_height)
+    let attrs = font_system.attrs_owned(shape.font_path);
+    let fonts = &mut font_system.font_system;
+    let tail = shape_tail(fonts, &buffer, shape.text, &attrs.as_attrs(), shape.indent);
+    let total_height = shaped_text_total_height(
+        &buffer,
+        tail.as_ref(),
+        shape.max_lines,
+        line_height,
+        shape.spacing,
+    );
+    (ShapedText { head: buffer, tail }, total_height)
 }
 
 fn text_shape_width(shape: &TextShapeRequest<'_>) -> f32 {
@@ -478,26 +507,25 @@ fn build_text_shape_buffer(
 }
 
 fn shaped_text_total_height(
-    buffer: &Buffer,
+    head: &Buffer,
+    tail: Option<&IndentedTail>,
     max_lines: u32,
     line_height: f32,
     spacing: f32,
 ) -> f32 {
-    let mut runs: Vec<_> = buffer.layout_runs().collect();
-    if max_lines > 0 {
-        runs.truncate(max_lines as usize);
-    }
+    let mut runs = placed_runs(head, tail);
+    runs.truncate(drawn_line_count(runs.len(), max_lines));
     spaced_text_height(text_total_height(&runs, line_height), runs.len(), spacing)
 }
 
-fn text_total_height(runs: &[cosmic_text::LayoutRun<'_>], line_height: f32) -> f32 {
+fn text_total_height(runs: &[PlacedRun<'_>], line_height: f32) -> f32 {
     if runs.len() <= 1 {
         return line_height;
     }
 
-    let first_y = runs.first().map(|run| run.line_y).unwrap_or(0.0);
+    let first_y = runs.first().map(|&(_, line_y, _)| line_y).unwrap_or(0.0);
     runs.last()
-        .map(|run| run.line_y - first_y + line_height)
+        .map(|&(_, line_y, _)| line_y - first_y + line_height)
         .unwrap_or(line_height)
 }
 
@@ -511,6 +539,7 @@ struct TextShapeRequest<'a> {
     max_lines: u32,
     spacing: f32,
     smooth_scaling: bool,
+    indent: f32,
 }
 
 /// Map cluster byte starts to scalar progress once per hard line, before wrapping.
@@ -534,39 +563,95 @@ fn scalar_positions_by_line(buffer: &Buffer) -> Vec<Vec<usize>> {
 /// Extract glyph positions from layout runs into cacheable data.
 fn extract_layout_runs(
     font_system: &mut WowFontSystem,
-    buffer: &Buffer,
+    head: &Buffer,
+    tail: Option<&IndentedTail>,
     max_lines: u32,
     spacing: f32,
     raster_scale: f32,
 ) -> Vec<CachedLayoutRun> {
-    let scalar_positions = scalar_positions_by_line(buffer);
-    let runs: Vec<_> = buffer.layout_runs().collect();
-    let runs_slice = if max_lines > 0 {
-        &runs[..runs.len().min(max_lines as usize)]
-    } else {
-        &runs
-    };
-    runs_slice
-        .iter()
+    let scalar_positions = ScalarPositions::new(head, tail);
+    let mut runs = placed_runs(head, tail);
+    runs.truncate(drawn_line_count(runs.len(), max_lines));
+    runs.iter()
         .enumerate()
-        .map(|(line_index, run)| {
-            let glyphs = run
-                .glyphs
-                .iter()
-                .map(|g| {
-                    let pg = g.physical((0.0, 0.0), raster_scale);
-                    CachedGlyph {
-                        cache_key: pg.cache_key,
-                        x: pg.x,
-                        y: pg.y,
-                        scalar_position: scalar_positions[run.line_i][g.start],
-                    }
-                })
-                .collect();
+        .map(|(line_index, placed)| {
+            let (run, line_y, indent) = placed;
+            let spaced = line_index as f32 * spacing;
             CachedLayoutRun {
-                line_y: run.line_y + line_index as f32 * spacing,
+                line_y: line_y + spaced,
+                line_top: run.line_top + (line_y - run.line_y) + spaced,
                 line_w: font_system.natural_line_width(run),
-                glyphs,
+                indent: *indent,
+                glyphs: cached_glyphs(&scalar_positions, placed, raster_scale),
+            }
+        })
+        .collect()
+}
+
+/// Scalar positions of the head and of the tail, both counted in the whole text.
+struct ScalarPositions {
+    head: Vec<Vec<usize>>,
+    tail: Vec<Vec<usize>>,
+    tail_start: usize,
+}
+
+impl ScalarPositions {
+    fn new(head: &Buffer, tail: Option<&IndentedTail>) -> Self {
+        let head_positions = scalar_positions_by_line(head);
+        let tail_start = tail
+            .and_then(|_| second_line_start(head))
+            .map_or(0, |start| scalar_count_before(head, start));
+        Self {
+            head: head_positions,
+            tail: tail.map_or_else(Vec::new, |tail| scalar_positions_by_line(&tail.buffer)),
+            tail_start,
+        }
+    }
+
+    fn get(&self, (run, _, indent): &PlacedRun<'_>, byte: usize) -> usize {
+        if *indent > 0.0 {
+            self.tail_start + self.tail[run.line_i][byte]
+        } else {
+            self.head[run.line_i][byte]
+        }
+    }
+}
+
+/// Characters of the buffer's text before byte `end`.
+fn scalar_count_before(buffer: &Buffer, end: usize) -> usize {
+    buffer
+        .lines
+        .iter()
+        .flat_map(|line| {
+            let ending = line.ending().as_str().chars();
+            line.text().chars().chain(ending)
+        })
+        .scan(0, |byte, character| {
+            let start = *byte;
+            *byte += character.len_utf8();
+            Some(start)
+        })
+        .take_while(|&start| start < end)
+        .count()
+}
+
+fn cached_glyphs(
+    scalar_positions: &ScalarPositions,
+    placed: &PlacedRun<'_>,
+    raster_scale: f32,
+) -> Vec<CachedGlyph> {
+    let (run, ..) = placed;
+    run.glyphs
+        .iter()
+        .map(|g| {
+            let pg = g.physical((0.0, 0.0), raster_scale);
+            CachedGlyph {
+                cache_key: pg.cache_key,
+                x: pg.x,
+                y: pg.y,
+                scalar_position: scalar_positions.get(placed, g.start),
+                left: g.x,
+                right: g.x + g.w,
             }
         })
         .collect()
@@ -592,7 +677,7 @@ fn emit_glyphs_from_cache(
     request: GlyphCacheEmitRequest<'_>,
 ) {
     for run in request.runs {
-        let x_offset = cached_run_x_offset(&request, run);
+        let origin = line_origin(request.bounds, request.y_offset, request.justify_h, run);
         for glyph in &run.glyphs {
             emit_cached_glyph(
                 batch,
@@ -600,23 +685,27 @@ fn emit_glyphs_from_cache(
                 font_system,
                 &request,
                 run,
-                x_offset,
+                origin,
                 glyph,
             );
         }
     }
 }
 
-fn cached_run_x_offset(request: &GlyphCacheEmitRequest<'_>, run: &CachedLayoutRun) -> f32 {
-    if request.bounds.width <= 0.0 {
-        return 0.0;
-    }
-
-    match request.justify_h {
-        TextJustify::Left => 0.0,
-        TextJustify::Center => (request.bounds.width - run.line_w) / 2.0,
-        TextJustify::Right => request.bounds.width - run.line_w,
-    }
+/// The point the glyphs and the box of one line are placed from: its left edge
+/// and the top of the text block. Drawing and hit tests both read it.
+fn line_origin(
+    bounds: Rectangle,
+    y_offset: f32,
+    justify_h: TextJustify,
+    run: &CachedLayoutRun,
+) -> iced::Point {
+    let x_offset = if bounds.width <= 0.0 {
+        0.0
+    } else {
+        line_x(justify_h, bounds.width, run.line_w, run.indent)
+    };
+    iced::Point::new(bounds.x + x_offset, bounds.y + y_offset)
 }
 
 fn emit_cached_glyph(
@@ -625,7 +714,7 @@ fn emit_cached_glyph(
     font_system: &mut WowFontSystem,
     request: &GlyphCacheEmitRequest<'_>,
     run: &CachedLayoutRun,
-    x_offset: f32,
+    origin: iced::Point,
     glyph: &CachedGlyph,
 ) {
     let Some(entry) = glyph_atlas.ensure_glyph(font_system, glyph.cache_key) else {
@@ -634,14 +723,7 @@ fn emit_cached_glyph(
 
     let color = cached_glyph_color(request, glyph.scalar_position);
     batch.push_quad(
-        cached_glyph_bounds(
-            request,
-            run,
-            x_offset,
-            glyph,
-            entry,
-            glyph_atlas.raster_scale,
-        ),
+        cached_glyph_bounds(request, run, origin, glyph, entry, glyph_atlas.raster_scale),
         cached_glyph_uv(entry),
         color,
         request.glyph_tex_index,
@@ -675,22 +757,19 @@ fn cached_glyph_color(request: &GlyphCacheEmitRequest<'_>, position: usize) -> [
 fn cached_glyph_bounds(
     request: &GlyphCacheEmitRequest<'_>,
     run: &CachedLayoutRun,
-    x_offset: f32,
+    origin: iced::Point,
     glyph: &CachedGlyph,
     entry: GlyphEntry,
     raster_scale: f32,
 ) -> Rectangle {
     let (glyph_x, glyph_y) = if raster_scale == 1.0 {
-        let x = request.bounds.x + x_offset + glyph.x as f32 + entry.left as f32 + request.offset.0;
-        let y = request.bounds.y + request.y_offset + run.line_y + glyph.y as f32
-            - entry.top as f32
-            + request.offset.1;
+        let x = origin.x + glyph.x as f32 + entry.left as f32 + request.offset.0;
+        let y = origin.y + run.line_y + glyph.y as f32 - entry.top as f32 + request.offset.1;
         (x, y)
     } else {
         // Align the line's origin to the same pixel grid as the glyph bitmap.
-        let origin_x = (request.bounds.x + x_offset + request.offset.0) * raster_scale;
-        let origin_y =
-            (request.bounds.y + request.y_offset + run.line_y + request.offset.1) * raster_scale;
+        let origin_x = (origin.x + request.offset.0) * raster_scale;
+        let origin_y = (origin.y + run.line_y + request.offset.1) * raster_scale;
         (
             (origin_x.round() + glyph.x as f32 + entry.left as f32) / raster_scale,
             (origin_y.round() + glyph.y as f32 - entry.top as f32) / raster_scale,
@@ -713,7 +792,8 @@ fn cached_glyph_uv(entry: GlyphEntry) -> Rectangle {
     )
 }
 
-/// Measure the height of text after word-wrapping within the given width.
+/// Measure the height of text after word-wrapping within the request's width;
+/// its height and line limit are not applied.
 ///
 /// Returns the total pixel height the text would occupy when rendered with
 /// the specified font, size, and wrapping constraints. Uses the shape cache
@@ -721,52 +801,30 @@ fn cached_glyph_uv(entry: GlyphEntry) -> Rectangle {
 pub fn measure_text_height(
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,
-    text: &str,
-    font_path: Option<&str>,
-    font_size: f32,
-    bounds_width: f32,
-    word_wrap: bool,
-    spacing: f32,
-    smooth_scaling: bool,
+    request: TextLayoutCacheRequest<'_>,
 ) -> f32 {
-    let stripped = crate::render::strip_wow_markup(text);
+    let stripped = crate::render::strip_wow_markup(request.text);
     if stripped.is_empty() {
         return 0.0;
     }
     let shape = TextShapeRequest {
         text: &stripped,
-        font_path,
-        font_size,
-        bounds_width,
         bounds_height: 10000.0,
-        word_wrap,
         max_lines: 0,
-        spacing,
-        smooth_scaling,
+        ..request.shape()
     };
-    let key = text_measure_cache_key(&shape);
+    let key = shape_cache_hash(&shape);
     if let Some(entry) = glyph_atlas.shape_cache.get_mut(&key) {
         entry.last_used = glyph_atlas.shape_cache_generation;
         return entry.total_height;
     }
-    let (buffer, total_height) = shape_text_to_runs(font_system, shape);
-    let runs = extract_layout_runs(font_system, &buffer, 0, spacing, glyph_atlas.raster_scale);
+    let spacing = shape.spacing;
+    let (shaped, total_height) = shape_text_to_runs(font_system, shape);
+    let scale = glyph_atlas.raster_scale;
+    let tail = shaped.tail.as_ref();
+    let runs = extract_layout_runs(font_system, &shaped.head, tail, 0, spacing, scale);
     glyph_atlas.insert_shape_cache_entry(key, runs, total_height);
     total_height
-}
-
-fn text_measure_cache_key(shape: &TextShapeRequest<'_>) -> u64 {
-    let shape_width = text_shape_width(shape);
-    shape_cache_hash(
-        shape.text,
-        shape.font_path,
-        shape.font_size,
-        shape_width,
-        shape.bounds_height,
-        shape.max_lines,
-        shape.spacing,
-        shape.smooth_scaling,
-    )
 }
 
 #[cfg(test)]

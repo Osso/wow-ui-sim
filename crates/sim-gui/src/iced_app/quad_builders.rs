@@ -4,9 +4,11 @@ use iced::{Point, Rectangle, Size};
 
 use wow_ui_sim::render::font::WowFontSystem;
 use wow_ui_sim::render::glyph::{
-    GlyphAtlas, InlineTextRequest, InlineTextRun, StyledTextRequest, TextLayoutCacheRequest,
-    TextStyle, emit_inline_markup_quads, emit_styled_text_quads, emit_text_quads,
+    GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
+    TextLayoutCacheRequest, TextStyle, emit_inline_markup_quads, emit_styled_text_quads,
+    emit_text_quads, inline_text_span_rects, styled_text_span_rects,
 };
+use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{Affine2, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
@@ -189,7 +191,7 @@ fn fontstring_alpha_gradient(
 /// axes by the frame's effective scale; passing the raw pair drew the shadow
 /// one unscaled pixel ABOVE the glyphs, so the bottom edge of every text lost
 /// its shadow at any UI scale.
-fn screen_shadow_offset(f: &wow_ui_sim::widget::Frame) -> (f32, f32) {
+pub(super) fn screen_shadow_offset(f: &wow_ui_sim::widget::Frame) -> (f32, f32) {
     (
         f.shadow_offset.0 * f.effective_scale,
         -f.shadow_offset.1 * f.effective_scale,
@@ -224,8 +226,25 @@ fn emit_plain_widget_text(
     color: [f32; 4],
     shadow: Option<[f32; 4]>,
 ) {
-    let request = StyledTextRequest {
-        shape: widget_text_shape(frame, layout),
+    let raster_scale = renderer.glyph_atlas.raster_scale();
+    let request = plain_text_request(frame, layout, raster_scale, (color, shadow));
+    emit_styled_text_quads(
+        renderer.batch,
+        renderer.font_sys,
+        renderer.glyph_atlas,
+        request,
+    );
+}
+
+/// Text without icons or color segments as drawing and hit tests lay it out.
+fn plain_text_request<'a>(
+    frame: &'a wow_ui_sim::widget::Frame,
+    layout: &WidgetTextLayout<'a>,
+    raster_scale: f32,
+    (color, shadow): ([f32; 4], Option<[f32; 4]>),
+) -> StyledTextRequest<'a> {
+    StyledTextRequest {
+        shape: widget_text_shape(frame, layout, raster_scale),
         style: TextStyle {
             color,
             shadow,
@@ -236,28 +255,31 @@ fn emit_plain_widget_text(
             alpha_gradient: fontstring_alpha_gradient(frame),
         },
         pre_stripped: frame.text_stripped.as_deref(),
-    };
-    emit_styled_text_quads(
-        renderer.batch,
-        renderer.font_sys,
-        renderer.glyph_atlas,
-        request,
-    );
+    }
+}
+
+/// Screen units per font size unit of `f`. A FontString draws its glyphs,
+/// spacing and inline icons at its text scale: the native font height is the
+/// logical height times the text scale (clean-room answer 47).
+fn text_pixel_scale(f: &wow_ui_sim::widget::Frame) -> f32 {
+    f.effective_scale * f.text_scale.max(0.0) as f32
 }
 
 fn widget_text_shape<'a>(
     frame: &'a wow_ui_sim::widget::Frame,
     layout: &WidgetTextLayout<'a>,
+    raster_scale: f32,
 ) -> TextLayoutCacheRequest<'a> {
     TextLayoutCacheRequest {
         text: layout.text,
         bounds: layout.bounds,
         font_path: frame.font.as_deref(),
-        font_size: frame.font_size * frame.effective_scale,
+        font_size: frame.font_size * text_pixel_scale(frame),
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
-        spacing: frame.text_line_spacing * frame.effective_scale,
+        spacing: frame.text_line_spacing * text_pixel_scale(frame),
         smooth_scaling: frame.font_string_smooth_scaling,
+        indent: indent_in_units(frame.indented_word_wrap, raster_scale),
     }
 }
 
@@ -281,44 +303,64 @@ fn emit_widget_inline_text_quads(
     color: [f32; 4],
     shadow: Option<[f32; 4]>,
 ) {
-    let runs: Vec<InlineTextRun<'_>> = if f.text_segments.is_empty() {
-        vec![InlineTextRun {
-            text: layout.text,
-            color,
-        }]
-    } else {
-        f.text_segments
-            .iter()
-            .map(|segment| InlineTextRun {
-                text: &segment.text,
-                color: color_with_alpha(&segment.color, layout.alpha),
-            })
-            .collect()
-    };
+    let runs = inline_text_runs(f, layout, color);
+    let raster_scale = text_renderer.glyph_atlas.raster_scale();
+    let request = inline_text_request(f, layout, &runs, (raster_scale, shadow));
     emit_inline_markup_quads(
         text_renderer.batch,
         text_renderer.font_sys,
         text_renderer.glyph_atlas,
-        &InlineTextRequest {
-            runs: &runs,
-            bounds: layout.bounds,
-            font_path: f.font.as_deref(),
-            font_size: f.font_size * f.effective_scale,
-            icon_scale: f.effective_scale,
-            justify_h: layout.justify_h,
-            justify_v: layout.justify_v,
-            word_wrap: layout.word_wrap,
-            max_lines: layout.max_lines,
-            spacing: f.text_line_spacing * f.effective_scale,
-            smooth_scaling: f.font_string_smooth_scaling,
-            glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
-            shadow_color: shadow,
-            shadow_offset: screen_shadow_offset(f),
-            outline: f.font_outline,
-            alpha: layout.alpha,
-        },
+        &request,
         true,
     );
+}
+
+fn inline_text_runs<'a>(
+    f: &'a wow_ui_sim::widget::Frame,
+    layout: &WidgetTextLayout<'a>,
+    color: [f32; 4],
+) -> Vec<InlineTextRun<'a>> {
+    if f.text_segments.is_empty() {
+        return vec![InlineTextRun {
+            text: layout.text,
+            color,
+        }];
+    }
+    f.text_segments
+        .iter()
+        .map(|segment| InlineTextRun {
+            text: &segment.text,
+            color: color_with_alpha(&segment.color, layout.alpha),
+        })
+        .collect()
+}
+
+/// Text with icons as drawing and hit tests lay it out.
+fn inline_text_request<'a>(
+    f: &'a wow_ui_sim::widget::Frame,
+    layout: &WidgetTextLayout<'_>,
+    runs: &'a [InlineTextRun<'a>],
+    (raster_scale, shadow): (f32, Option<[f32; 4]>),
+) -> InlineTextRequest<'a> {
+    InlineTextRequest {
+        runs,
+        bounds: layout.bounds,
+        font_path: f.font.as_deref(),
+        font_size: f.font_size * text_pixel_scale(f),
+        icon_scale: text_pixel_scale(f),
+        justify_h: layout.justify_h,
+        justify_v: layout.justify_v,
+        word_wrap: layout.word_wrap,
+        max_lines: layout.max_lines,
+        spacing: f.text_line_spacing * text_pixel_scale(f),
+        smooth_scaling: f.font_string_smooth_scaling,
+        glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
+        shadow_color: shadow,
+        shadow_offset: screen_shadow_offset(f),
+        outline: f.font_outline,
+        alpha: layout.alpha,
+        indent: indent_in_units(f.indented_word_wrap, raster_scale),
+    }
 }
 
 fn emit_widget_text_segment_quads(
@@ -327,7 +369,7 @@ fn emit_widget_text_segment_quads(
     layout: WidgetTextLayout<'_>,
     shadow: Option<[f32; 4]>,
 ) {
-    let font_size = f.font_size * f.effective_scale;
+    let font_size = f.font_size * text_pixel_scale(f);
     let Some(line_height) = wow_ui_sim::render::font::line_height_for_font_size(
         font_size,
         f.font_string_smooth_scaling,
@@ -348,7 +390,7 @@ fn emit_widget_text_segment_quads(
                     .measure_text_advance(chunk, f.font.as_deref(), font_size);
             if starts_new_segment_line(&layout, chunk, x, width, right) {
                 x = layout.bounds.x;
-                y += line_height + f.text_line_spacing * f.effective_scale;
+                y += line_height + f.text_line_spacing * text_pixel_scale(f);
             }
             let bounds = Rectangle::new(Point::new(x, y), Size::new(width.max(1.0), line_height));
             emit_text_segment_chunk(
@@ -395,16 +437,7 @@ fn emit_text_segment_chunk(
         text_renderer.font_sys,
         text_renderer.glyph_atlas,
         wow_ui_sim::render::glyph::StyledTextRequest {
-            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
-                text: chunk,
-                bounds,
-                font_path: f.font.as_deref(),
-                font_size,
-                word_wrap: false,
-                max_lines: 0,
-                spacing: 0.0,
-                smooth_scaling: f.font_string_smooth_scaling,
-            },
+            shape: segment_chunk_shape(f, chunk, bounds, font_size),
             style: wow_ui_sim::render::glyph::TextStyle {
                 color,
                 justify_h: TextJustify::Left,
@@ -418,6 +451,26 @@ fn emit_text_segment_chunk(
         },
         GLYPH_ATLAS_TEX_INDEX,
     );
+}
+
+/// The layout of one unwrapped chunk of a color segment of `f`.
+fn segment_chunk_shape<'a>(
+    f: &'a wow_ui_sim::widget::Frame,
+    chunk: &'a str,
+    bounds: Rectangle,
+    font_size: f32,
+) -> wow_ui_sim::render::glyph::TextLayoutCacheRequest<'a> {
+    wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+        text: chunk,
+        bounds,
+        font_path: f.font.as_deref(),
+        font_size,
+        word_wrap: false,
+        max_lines: 0,
+        spacing: 0.0,
+        smooth_scaling: f.font_string_smooth_scaling,
+        indent: 0.0,
+    }
 }
 
 fn text_chunks(text: &str) -> impl Iterator<Item = &str> {
@@ -709,32 +762,70 @@ fn emit_fontstring_quads(
         && let Some((fs, ga)) = text_ctx
         && let Some(ref txt) = frame.widget.text
     {
-        let text_bounds = fontstring_line_bounds(frame.widget, button::button_text_bounds(frame));
+        let bounds = button::button_text_bounds(frame);
+        let layout = fontstring_text_layout(frame.widget, txt, bounds, frame.eff_alpha);
         let mut text_renderer = WidgetTextRenderer {
             batch,
             font_sys: fs,
             glyph_atlas: ga,
         };
-        emit_widget_text_quads(
-            &mut text_renderer,
-            frame.widget,
-            WidgetTextLayout {
-                text: txt,
-                bounds: text_bounds,
-                justify_h: frame.widget.justify_h,
-                justify_v: frame.widget.justify_v,
-                word_wrap: frame.widget.word_wrap,
-                max_lines: frame.widget.max_lines,
-                alpha: frame.eff_alpha,
-            },
-        );
+        emit_widget_text_quads(&mut text_renderer, frame.widget, layout);
+    }
+}
+
+/// The layout of the text of FontString `f` with the rectangle `bounds`.
+fn fontstring_text_layout<'a>(
+    f: &wow_ui_sim::widget::Frame,
+    text: &'a str,
+    bounds: Rectangle,
+    alpha: f32,
+) -> WidgetTextLayout<'a> {
+    WidgetTextLayout {
+        text,
+        bounds: fontstring_line_bounds(f, bounds),
+        justify_h: f.justify_h,
+        justify_v: f.justify_v,
+        word_wrap: f.word_wrap,
+        max_lines: f.max_lines,
+        alpha,
+    }
+}
+
+/// Where the FontString `f` with the rectangle `bounds` draws each of `spans`
+/// of its visible text. Color segments without icons are drawn chunk by chunk
+/// and have no rectangles.
+pub(super) fn fontstring_span_rects(
+    (fonts, atlas): (&mut WowFontSystem, &mut GlyphAtlas),
+    f: &wow_ui_sim::widget::Frame,
+    bounds: Rectangle,
+    spans: &[std::ops::Range<usize>],
+) -> Vec<SpanRect> {
+    let Some(text) = f.text.as_deref() else {
+        return Vec::new();
+    };
+    let mut layout = fontstring_text_layout(f, text, bounds, 1.0);
+    layout.word_wrap = effective_word_wrap(f, layout.word_wrap);
+    let color = color_with_alpha(&f.text_color, layout.alpha);
+    let raster_scale = atlas.raster_scale();
+    if widget_text_has_inline_icons(f, text) {
+        let runs = inline_text_runs(f, &layout, color);
+        let request = inline_text_request(f, &layout, &runs, (raster_scale, None));
+        inline_text_span_rects(fonts, atlas, &request, true, spans)
+    } else if f.text_segments.is_empty() {
+        let request = plain_text_request(f, &layout, raster_scale, (color, None));
+        styled_text_span_rects(fonts, atlas, request, spans)
+    } else {
+        Vec::new()
     }
 }
 
 // A FontString with an explicit sub-line height still paints one full line,
 // aligned to its declared rectangle. Keep the layout/API rectangle unchanged.
-fn fontstring_line_bounds(f: &wow_ui_sim::widget::Frame, mut bounds: Rectangle) -> Rectangle {
-    let font_size = f.font_size * f.effective_scale;
+pub(super) fn fontstring_line_bounds(
+    f: &wow_ui_sim::widget::Frame,
+    mut bounds: Rectangle,
+) -> Rectangle {
+    let font_size = f.font_size * text_pixel_scale(f);
     let Some(line_height) = wow_ui_sim::render::font::line_height_for_font_size(
         font_size,
         f.font_string_smooth_scaling,

@@ -120,6 +120,13 @@ pub struct App {
     pub(crate) font_system: Rc<RefCell<WowFontSystem>>,
     pub(crate) glyph_atlas: Rc<RefCell<GlyphAtlas>>,
     pub(crate) hovered_frame: Option<u64>,
+    /// The hyperlink under the pointer.
+    pub(crate) hovered_link: Option<super::hyperlink_input::PointedLink>,
+    /// The link each button went down on: left, right.
+    pub(crate) pressed_links: [Option<super::hyperlink_input::ClickKey>; 2],
+    pub(crate) html_layout: std::cell::RefCell<super::hyperlink_input::LastHtmlLayout>,
+    /// Something drawn changed since the last test of the link under the pointer.
+    pub(crate) links_stale: std::cell::Cell<bool>,
     pub(crate) pressed_frame: Option<u64>,
     pub(crate) mouse_down_frame: Option<u64>,
     pub(crate) right_mouse_down_frame: Option<u64>,
@@ -302,6 +309,10 @@ macro_rules! app_from_initial_state {
             font_system: $init.font_system,
             glyph_atlas: $init.glyph_atlas,
             hovered_frame: None,
+            hovered_link: None,
+            pressed_links: [None; 2],
+            html_layout: Default::default(),
+            links_stale: std::cell::Cell::new(false),
             pressed_frame: None,
             mouse_down_frame: None,
             right_mouse_down_frame: None,
@@ -499,6 +510,8 @@ impl App {
 
     fn clear_frame_input(&mut self) {
         self.hovered_frame = None;
+        self.hovered_link = None;
+        self.pressed_links = [None; 2];
         self.pressed_frame = None;
         self.mouse_down_frame = None;
         self.right_mouse_down_frame = None;
@@ -752,12 +765,16 @@ impl App {
     /// Mark specific strata as dirty (need quad re-emit + GPU re-upload).
     pub(crate) fn mark_strata_dirty(&self, mask: u16) {
         self.strata_dirty.set(self.strata_dirty.get() | mask);
+        if mask != 0 {
+            self.links_stale.set(true);
+        }
     }
 
     /// Mark ALL strata as dirty (full rebuild).
     /// Also clears per-frame snapshot caches so the next rebuild is non-incremental.
     pub(crate) fn mark_all_strata_dirty(&self) {
         self.strata_dirty.set(ALL_STRATA_MASK);
+        self.links_stale.set(true);
         *self.cached_frame_snapshots.borrow_mut() = std::array::from_fn(|_| None);
         *self.pending_dirty_ids.borrow_mut() = None;
     }

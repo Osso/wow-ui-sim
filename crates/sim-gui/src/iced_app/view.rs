@@ -1,6 +1,6 @@
 //! App::view() and subscription methods plus UI building helpers.
 
-mod hit_testing;
+pub(super) mod hit_testing;
 mod options_modal;
 
 use iced::widget::shader::Shader;

@@ -88,33 +88,45 @@ pub fn emit_styled_text_quads(
     glyph_atlas: &mut GlyphAtlas,
     request: StyledTextRequest<'_>,
 ) {
-    let shape = request.shape;
-    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
+    let bounds = request.shape.bounds;
+    let (shape, style) = (request.shape, request.style);
+    let Some((layout, colors)) =
+        laid_out_styled_text(glyph_atlas, font_system, shape, request.pre_stripped)
+    else {
         return;
+    };
+    let pass = styled_text_pass(bounds, &layout, &style);
+    paint_styled_text(batch, glyph_atlas, font_system, &pass, &style, &colors);
+}
+
+/// The layout of the text a styled request draws and its `|c` changes, or
+/// `None` when it draws nothing.
+pub(super) fn laid_out_styled_text(
+    glyph_atlas: &mut GlyphAtlas,
+    font_system: &mut WowFontSystem,
+    shape: TextLayoutCacheRequest<'_>,
+    pre_stripped: Option<&str>,
+) -> Option<(
+    CachedTextLayout,
+    Vec<sim_render::wow_markup::InlineColorChange>,
+)> {
+    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
+        return None;
     }
     let (visible, colors) = styled_visible_text(
         shape.text,
-        request.pre_stripped,
+        pre_stripped,
         &glyph_atlas.item_quality_overrides,
     );
     if visible.is_empty() {
-        return;
+        return None;
     }
-    let bounds = shape.bounds;
     let shape = TextLayoutCacheRequest {
         text: &visible,
         ..shape
     };
     let layout = cached_text_layout(glyph_atlas, font_system, shape);
-    let pass = styled_text_pass(bounds, &layout, &request.style);
-    paint_styled_text(
-        batch,
-        glyph_atlas,
-        font_system,
-        &pass,
-        &request.style,
-        &colors,
-    );
+    Some((layout, colors))
 }
 
 fn styled_visible_text<'a>(
@@ -187,6 +199,11 @@ pub struct PreparedBufferTextRequest<'a> {
     pub outline: crate::widget::TextOutline,
 }
 
+fn prepared_total_height(request: &PreparedBufferTextRequest<'_>) -> f32 {
+    let line_height = request.buffer.metrics().line_height;
+    shaped_text_total_height(request.buffer, None, 0, line_height, request.spacing)
+}
+
 /// Emit every prepared run without reshaping or limiting it to the viewport.
 /// The caller clips the emitted quads after full-content alignment.
 pub fn emit_prepared_buffer_text_quads(
@@ -198,16 +215,12 @@ pub fn emit_prepared_buffer_text_quads(
     let runs = extract_layout_runs(
         font_system,
         request.buffer,
+        None,
         0,
         request.spacing,
         glyph_atlas.raster_scale,
     );
-    let total_height = shaped_text_total_height(
-        request.buffer,
-        0,
-        request.buffer.metrics().line_height,
-        request.spacing,
-    );
+    let total_height = prepared_total_height(&request);
     let pass = TextPassContext {
         runs: &runs,
         bounds: request.bounds,
@@ -274,9 +287,9 @@ fn stripped_text<'a>(text: &'a str, pre_stripped: Option<&'a str>) -> Cow<'a, st
     }
 }
 
-struct CachedTextLayout {
-    runs: Vec<CachedLayoutRun>,
-    total_height: f32,
+pub(super) struct CachedTextLayout {
+    pub(super) runs: Vec<CachedLayoutRun>,
+    pub(super) total_height: f32,
 }
 
 pub struct TextLayoutCacheRequest<'a> {
@@ -288,6 +301,25 @@ pub struct TextLayoutCacheRequest<'a> {
     pub max_lines: u32,
     pub spacing: f32,
     pub smooth_scaling: bool,
+    /// Indented-wrap offset in the units of `bounds`, or zero.
+    pub indent: f32,
+}
+
+impl<'a> TextLayoutCacheRequest<'a> {
+    pub(super) fn shape(&self) -> TextShapeRequest<'a> {
+        TextShapeRequest {
+            text: self.text,
+            font_path: self.font_path,
+            font_size: self.font_size,
+            bounds_width: self.bounds.width,
+            bounds_height: self.bounds.height,
+            word_wrap: self.word_wrap,
+            max_lines: self.max_lines,
+            spacing: self.spacing,
+            smooth_scaling: self.smooth_scaling,
+            indent: self.indent,
+        }
+    }
 }
 
 fn cached_text_layout(
@@ -295,17 +327,9 @@ fn cached_text_layout(
     font_system: &mut WowFontSystem,
     request: TextLayoutCacheRequest<'_>,
 ) -> CachedTextLayout {
-    let key = shape_cache_hash(
-        request.text,
-        request.font_path,
-        request.font_size,
-        shape_width_for_bounds(request.word_wrap, request.bounds.width),
-        request.bounds.height,
-        request.max_lines,
-        request.spacing,
-        request.smooth_scaling,
-    );
-    populate_text_layout_cache(glyph_atlas, font_system, key, request);
+    let shape = request.shape();
+    let key = shape_cache_hash(&shape);
+    populate_text_layout_cache(glyph_atlas, font_system, key, shape);
     let entry = glyph_atlas
         .shape_cache
         .get_mut(&key)
@@ -321,47 +345,33 @@ fn populate_text_layout_cache(
     glyph_atlas: &mut GlyphAtlas,
     font_system: &mut WowFontSystem,
     key: u64,
-    request: TextLayoutCacheRequest<'_>,
+    shape: TextShapeRequest<'_>,
 ) {
     let Entry::Vacant(entry) = glyph_atlas.shape_cache.entry(key) else {
         return;
     };
-    let (buffer, total_height) = shape_text_to_runs(
+    let (max_lines, spacing) = (shape.max_lines, shape.spacing);
+    let (shaped, total_height) = shape_text_to_runs(font_system, shape);
+    let runs = extract_layout_runs(
         font_system,
-        TextShapeRequest {
-            text: request.text,
-            font_path: request.font_path,
-            font_size: request.font_size,
-            bounds_width: request.bounds.width,
-            bounds_height: request.bounds.height,
-            word_wrap: request.word_wrap,
-            max_lines: request.max_lines,
-            spacing: request.spacing,
-            smooth_scaling: request.smooth_scaling,
-        },
+        &shaped.head,
+        shaped.tail.as_ref(),
+        max_lines,
+        spacing,
+        glyph_atlas.raster_scale,
     );
     entry.insert(ShapeCacheEntry {
-        runs: extract_layout_runs(
-            font_system,
-            &buffer,
-            request.max_lines,
-            request.spacing,
-            glyph_atlas.raster_scale,
-        ),
+        runs,
         total_height,
         last_used: glyph_atlas.shape_cache_generation,
     });
 }
 
-fn shape_width_for_bounds(word_wrap: bool, bounds_width: f32) -> f32 {
-    if word_wrap && bounds_width > 0.0 {
-        bounds_width
-    } else {
-        10000.0
-    }
-}
-
-fn vertical_text_offset(justify_v: TextJustify, bounds_height: f32, total_height: f32) -> f32 {
+pub(super) fn vertical_text_offset(
+    justify_v: TextJustify,
+    bounds_height: f32,
+    total_height: f32,
+) -> f32 {
     match justify_v {
         TextJustify::Left => 0.0, // TOP
         TextJustify::Center => (bounds_height - total_height) / 2.0,

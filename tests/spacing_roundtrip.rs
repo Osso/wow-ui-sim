@@ -116,7 +116,10 @@ fn font_string_creation_snapshots_explicit_font_object_spacing() {
         )
         .unwrap();
     assert!(baseline > 0.0, "must shape real text");
-    assert!((spaced - baseline - 6.0).abs() < 0.01, "{baseline} -> {spaced}");
+    assert!(
+        (spaced - baseline - 6.0).abs() < 0.01,
+        "{baseline} -> {spaced}"
+    );
     assert!((auto_height - spaced).abs() < 0.01);
     assert_eq!(spacing, 6.0);
 }
@@ -125,8 +128,14 @@ fn font_string_creation_snapshots_explicit_font_object_spacing() {
 fn set_font_object_snapshots_spacing_then_local_spacing_is_independent() {
     let env = env();
     env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new_without_casc())));
-    let (before, after, auto_height, inherited, local, font_spacing):
-        (f64, f64, f64, f64, f64, f64) = env
+    let (before, after, auto_height, inherited, local, font_spacing): (
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+    ) = env
         .eval(
             r#"
             local font = CreateFont("ExplicitSpacingSnapshotFont")
@@ -224,7 +233,8 @@ fn fontstring_spacing_updates_auto_text_height() {
 fn fontstring_spacing_changes_wrapped_height_with_text_scale() {
     let env = env();
     let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
-    let width = fonts.borrow_mut().measure_text_width("H ", None, 16.0) + 1.0;
+    // Two lines at text scale 1.5: the width holds "H " at that scale.
+    let width = fonts.borrow_mut().measure_text_width("H ", None, 16.0) * 1.5 + 1.0;
     env.set_font_system(fonts);
     let (before, after, unwrapped, after_unwrapped): (f64, f64, f64, f64) = env
         .eval(&format!(

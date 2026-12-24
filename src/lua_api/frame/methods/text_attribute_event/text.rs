@@ -40,6 +40,7 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use crate::render::font::WowFontSystem;
+use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
 use crate::widget::{Color, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -375,6 +376,14 @@ fn refresh_dependent_wrap_heights(state: &mut LuaState, id: u64, edges: WrapDepe
     }
 }
 
+/// Whether an auto text height can change without a change of the frame's own
+/// text or size: an anchored span sets the wrap width, and an indent in screen
+/// pixels changes with the scale at any width.
+fn auto_height_follows_layout(frame: &crate::widget::Frame) -> bool {
+    let auto_height = frame.height_is_text_auto || frame.fits_simple_html_contents();
+    auto_height && (frame.has_pinned_horizontal_span() || frame.indented_word_wrap)
+}
+
 // A label can wrap against an anchor target's width in its own effective scale.
 fn constrained_text_dependents(state: &LuaState, id: u64, edges: WrapDependencies) -> Vec<u64> {
     let Ok(sim) = borrow_state(state) else {
@@ -391,10 +400,11 @@ fn constrained_text_dependents(state: &LuaState, id: u64, edges: WrapDependencie
         if !visited.insert(next) {
             continue;
         }
-        if sim.widgets.get(next).is_some_and(|frame| {
-            let auto_height = frame.height_is_text_auto || frame.fits_simple_html_contents();
-            auto_height && frame.has_pinned_horizontal_span()
-        }) {
+        if sim
+            .widgets
+            .get(next)
+            .is_some_and(auto_height_follows_layout)
+        {
             text.push(next);
         }
         append_wrap_dependencies(&sim, next, edges, &mut pending);
@@ -496,7 +506,7 @@ fn invalidate_font_extent(state: &LuaState, id: u64) -> bool {
     let Some(frame) = sim
         .widgets
         .get(id)
-        .filter(|frame| frame.uses_fontstring_auto_size_floor())
+        .filter(|frame| frame.widget_type == WidgetType::FontString)
     else {
         return false;
     };
@@ -843,55 +853,124 @@ pub(super) fn get_unbounded_string_width_for_text(state: &mut LuaState) -> LuaRe
 }
 
 fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f64 {
-    let (text, font, font_size) = frame_text_measurement(state, id);
-    let text_scale = frame_text_scale_value(state, id);
-    let (spacing, smooth_scaling) = borrow_state(state)
-        .expect("sim state should exist")
-        .widgets
-        .get(id)
-        .map(|frame| (frame.text_line_spacing, frame.font_string_smooth_scaling))
-        .unwrap_or((0.0, false));
-    let markup = frame_inline_icon_markup(state, id);
-    if text.is_empty() && markup.is_none() {
+    let measured = MeasuredText::of(state, id);
+    if measured.text.is_empty() && measured.markup.is_none() {
         return 0.0;
     }
-    if let Some(app) = state.app_data::<crate::lua_api::env::WowLuaAppData>()
-        && let Some(font_system) = app.font_system.as_ref()
-    {
-        let mut font_system = font_system.borrow_mut();
-        let height = match markup.as_deref() {
-            // Inline |T/|A icons: one line at least, lines raised to tall icons.
-            Some(markup) => font_system.measure_markup_height(
-                markup,
-                font.as_deref(),
-                font_size,
-                wrap_width,
-                spacing,
-                smooth_scaling,
-            ),
-            None => font_system.measure_text_height(
-                &text,
-                font.as_deref(),
-                font_size,
-                wrap_width,
-                spacing,
-                smooth_scaling,
-            ),
-        };
-        return height as f64 * text_scale;
+    let wrap = wrap_before_text_scale(state, id, wrap_width);
+    let app = state.app_data::<crate::lua_api::env::WowLuaAppData>();
+    let height = match app.as_ref().and_then(|app| app.font_system.as_ref()) {
+        Some(fonts) => measured.shaped_height(&mut fonts.borrow_mut(), wrap),
+        None => measured.approximate_height(wrap),
+    };
+    height as f64 * frame_text_scale_value(state, id)
+}
+
+/// What the height of the text of a frame is measured from.
+struct MeasuredText {
+    text: String,
+    /// The text with its escapes, when it holds an inline icon.
+    markup: Option<String>,
+    font: Option<String>,
+    font_size: f32,
+    spacing: f32,
+    smooth_scaling: bool,
+}
+
+impl MeasuredText {
+    fn of(state: &LuaState, id: u64) -> Self {
+        let (text, font, font_size) = frame_text_measurement(state, id);
+        let (spacing, smooth_scaling) = borrow_state(state)
+            .expect("sim state should exist")
+            .widgets
+            .get(id)
+            .map(|frame| (frame.text_line_spacing, frame.font_string_smooth_scaling))
+            .unwrap_or((0.0, false));
+        Self {
+            text,
+            markup: frame_inline_icon_markup(state, id),
+            font,
+            font_size,
+            spacing,
+            smooth_scaling,
+        }
     }
-    let mut height = approximate_text_height(&text, font_size, wrap_width, spacing, smooth_scaling);
-    if let Some(markup) = markup
-        && let Some(line_height) =
-            crate::render::font::line_height_for_font_size(font_size, smooth_scaling)
-    {
-        let raised: f32 = crate::render::inline_markup::line_heights(&markup, line_height)
+
+    fn shaped_height(&self, fonts: &mut crate::render::font::WowFontSystem, wrap: Wrap) -> f32 {
+        let (font, size) = (self.font.as_deref(), self.font_size);
+        let (spacing, smooth) = (self.spacing, self.smooth_scaling);
+        // Inline |T/|A icons: one line at least, lines raised to tall icons.
+        match self.markup.as_deref() {
+            Some(markup) => fonts.measure_markup_height(markup, font, size, wrap, spacing, smooth),
+            None => fonts.measure_text_height(&self.text, font, size, wrap, spacing, smooth),
+        }
+    }
+
+    /// The height without a font system.
+    fn approximate_height(&self, wrap: Wrap) -> f32 {
+        let (size, smooth) = (self.font_size, self.smooth_scaling);
+        let height = approximate_text_height(&self.text, size, wrap, self.spacing, smooth);
+        let Some(markup) = &self.markup else {
+            return height;
+        };
+        let Some(line_height) = crate::render::font::line_height_for_font_size(size, smooth) else {
+            return height;
+        };
+        let heights = crate::render::inline_markup::line_heights(markup, line_height);
+        let raised: f32 = heights
             .iter()
+            .take(drawn_line_count(heights.len(), wrap.max_lines))
             .map(|line| line - line_height)
             .sum();
-        height = height.max(line_height) + raised;
+        height.max(line_height) + raised
     }
-    height as f64 * text_scale
+}
+
+/// The wrap of the text of `id` as laid out at its font size. Drawing lays out
+/// the glyphs at the text scale in the unscaled width; measurement lays them out
+/// unscaled and scales the result, so it divides the width and the indent.
+fn wrap_before_text_scale(state: &LuaState, id: u64, width: Option<f32>) -> Wrap {
+    let text_scale = (frame_text_scale_value(state, id) as f32).max(f32::MIN_POSITIVE);
+    Wrap {
+        width: width.map(|width| width / text_scale),
+        indent: local_indent(state, id) / text_scale,
+        max_lines: measured_max_lines(state, id),
+    }
+}
+
+/// The line limit of the FontString whose text is measured.
+fn measured_max_lines(state: &LuaState, id: u64) -> u32 {
+    let sim = borrow_state(state).expect("sim state should exist");
+    sim.widgets
+        .get(id)
+        .map_or(0, |frame| text_measurement_frame(&sim, frame).max_lines)
+}
+
+/// The indented-wrap offset of a FontString in its local units.
+fn local_indent(state: &LuaState, id: u64) -> f32 {
+    let sim = borrow_state(state).expect("sim state should exist");
+    let Some(frame) = sim.widgets.get(id) else {
+        return 0.0;
+    };
+    let indented = frame.indented_word_wrap && frame.widget_type == WidgetType::FontString;
+    let pixels_per_unit = sim.physical_screen_height / sim.screen_height * frame.effective_scale;
+    indent_in_units(indented, pixels_per_unit)
+}
+
+/// Remeasure the auto text heights after a change of the UI scale or the screen
+/// size. Both change anchored wrap widths and the indent in local units.
+pub(crate) fn refresh_wrap_heights_after_display_change(state: &mut LuaState) {
+    for id in display_dependent_text(state) {
+        refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
+    }
+}
+
+fn display_dependent_text(state: &LuaState) -> Vec<u64> {
+    let sim = borrow_state(state).expect("sim state should exist");
+    sim.widgets
+        .iter_ids()
+        .filter(|&id| sim.widgets.get(id).is_some_and(auto_height_follows_layout))
+        .collect()
 }
 
 /// Return FontString-local width; R88d verifies native cached width is divided by FontString scale.
@@ -1011,39 +1090,57 @@ pub(super) fn get_num_lines(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(0.0));
         return Ok(1);
     };
-
-    let line_count = if !props.has_text {
-        0
+    let line_count = if props.has_text {
+        count_lines(state, id, &props)
     } else {
-        let (text, font, font_size) = frame_text_measurement(state, id);
-        if let Some(font_system) = state
-            .app_data::<crate::lua_api::env::WowLuaAppData>()
-            .and_then(|app| app.font_system.as_ref())
-        {
-            font_system
-                .borrow_mut()
-                .measure_text_layout(
-                    &text,
-                    font.as_deref(),
-                    font_size,
-                    props.wrap_width,
-                    0.0,
-                    props.smooth_scaling,
-                )
-                .1
-        } else {
-            approximate_text_layout(
-                &text,
-                font_size,
-                props.wrap_width,
-                0.0,
-                props.smooth_scaling,
-            )
-            .1
-        }
+        0
     };
     state.push(Val::Num(line_count as f64));
     Ok(1)
+}
+
+/// The lines the text of `id` wraps into at `wrap_width`, the drawn and the
+/// cut ones.
+fn wrapped_line_count(state: &LuaState, id: u64, wrap_width: f32) -> usize {
+    let Ok(Some(props)) = read_line_count_props(state, id) else {
+        return 0;
+    };
+    let props = LineCountProps {
+        wrap_width: Some(wrap_width),
+        ..props
+    };
+    count_lines(state, id, &props)
+}
+
+/// The lines the text of `id` wraps into. Text with inline icons breaks where
+/// drawing breaks it.
+fn count_lines(state: &LuaState, id: u64, props: &LineCountProps) -> usize {
+    let (text, font, font_size) = frame_text_measurement(state, id);
+    // The count holds the cut lines too.
+    let wrap = Wrap {
+        max_lines: 0,
+        ..wrap_before_text_scale(state, id, props.wrap_width)
+    };
+    let smooth_scaling = props.smooth_scaling;
+    let Some(font_system) = state
+        .app_data::<crate::lua_api::env::WowLuaAppData>()
+        .and_then(|app| app.font_system.as_ref())
+    else {
+        return approximate_text_layout(&text, font_size, wrap, 0.0, smooth_scaling).1;
+    };
+    let markup = frame_inline_icon_markup(state, id);
+    let mut fonts = font_system.borrow_mut();
+    let font = font.as_deref();
+    match markup {
+        Some(markup) => fonts
+            .lay_out_markup(&markup, font, font_size, wrap, smooth_scaling)
+            .map_or(0, |block| block.lines.len()),
+        None => {
+            fonts
+                .measure_text_layout(&text, font, font_size, wrap, 0.0, smooth_scaling)
+                .1
+        }
+    }
 }
 
 fn read_line_count_props(state: &LuaState, id: u64) -> LuaResult<Option<LineCountProps>> {

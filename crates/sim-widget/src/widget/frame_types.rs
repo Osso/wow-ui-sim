@@ -336,9 +336,7 @@ impl TextOutline {
     pub fn from_wow_str(s: &str) -> Self {
         if contains_ascii_case_insensitive(s, "THICKOUTLINE") {
             TextOutline::ThickOutline
-        } else if contains_ascii_case_insensitive(s, "OUTLINE")
-            || contains_ascii_case_insensitive(s, "NORMAL")
-        {
+        } else if contains_ascii_case_insensitive(s, "OUTLINE") {
             TextOutline::Outline
         } else {
             TextOutline::None

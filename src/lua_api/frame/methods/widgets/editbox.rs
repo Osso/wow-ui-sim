@@ -729,15 +729,11 @@ pub(super) fn set_spacing(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     frame.text_line_spacing = spacing;
-    let change = if frame.uses_fontstring_auto_size_floor() {
-        Some(MeasurementInputChange::HeightPreservingRect)
-    } else if matches!(
-        frame.widget_type,
-        WidgetType::FontString | WidgetType::SimpleHTML
-    ) {
-        Some(MeasurementInputChange::IntrinsicExtent)
-    } else {
-        None
+    // A FontString keeps its rectangle; only its stored height follows.
+    let change = match frame.widget_type {
+        WidgetType::FontString => Some(MeasurementInputChange::HeightPreservingRect),
+        WidgetType::SimpleHTML => Some(MeasurementInputChange::IntrinsicExtent),
+        _ => None,
     };
     sim.widgets.mark_visual_dirty(id);
     drop(sim);

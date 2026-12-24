@@ -9,6 +9,7 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_bridge::{FromStack, stack_val};
+use crate::render::font::same_font_file;
 use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -373,6 +374,8 @@ fn apply_font_string_template(
         inherited_font_object = inherited_font_object.or(font_object);
     }
     apply_font_string_template_fields(state, fontstring, template);
+    apply_font_string_template_line_style(fontstring, template);
+    apply_font_string_template_wrapping(fontstring, template);
     inherited_font_object
 }
 
@@ -500,6 +503,21 @@ fn apply_font_string_template_fields(
         fontstring.justify_v = crate::widget::TextJustify::from_wow_str(justify_v);
         fontstring.own_font_property(FontProperties::JUSTIFY_V);
     }
+    apply_font_string_template_font(fontstring, template);
+    if let Some(color) = template_color(state, template.color.as_ref(), 1.0) {
+        fontstring.text_color = color;
+        fontstring.own_font_property(FontProperties::TEXT_COLOR);
+    }
+    if let Some(shadow) = &template.shadow {
+        apply_font_string_template_shadow(state, fontstring, shadow);
+    }
+}
+
+/// `<FontHeight>`, `outline` and `monochrome` of a virtual template.
+fn apply_font_string_template_font(
+    fontstring: &mut crate::widget::Frame,
+    template: &crate::xml::FontStringXml,
+) {
     if let Some(height) = template
         .font_height
         .as_ref()
@@ -508,12 +526,37 @@ fn apply_font_string_template_fields(
         fontstring.font_size = height as f32;
         fontstring.own_font_property(FontProperties::FONT);
     }
-    if let Some(color) = template_color(state, template.color.as_ref(), 1.0) {
-        fontstring.text_color = color;
-        fontstring.own_font_property(FontProperties::TEXT_COLOR);
+    if let Some(flags) = template.xml_font_flags() {
+        fontstring.font_flags = crate::widget::FontFlags::from_wow_str(&flags);
+        fontstring.font_outline = fontstring.font_flags.outline();
+        fontstring.own_font_property(FontProperties::FONT);
     }
-    if let Some(shadow) = &template.shadow {
-        apply_font_string_template_shadow(state, fontstring, shadow);
+}
+
+/// The state that `SetWordWrap` and `SetMaxLines` write for an XML instance.
+fn apply_font_string_template_wrapping(
+    fontstring: &mut crate::widget::Frame,
+    template: &crate::xml::FontStringXml,
+) {
+    if let Some(word_wrap) = template.word_wrap {
+        fontstring.word_wrap = word_wrap;
+    }
+    if let Some(max_lines) = template.max_lines {
+        fontstring.max_lines = max_lines;
+    }
+}
+
+fn apply_font_string_template_line_style(
+    fontstring: &mut crate::widget::Frame,
+    template: &crate::xml::FontStringXml,
+) {
+    if let Some(spacing) = template.spacing {
+        fontstring.text_line_spacing = spacing;
+        fontstring.own_font_property(FontProperties::SPACING);
+    }
+    if let Some(indented) = template.indented {
+        fontstring.indented_word_wrap = indented;
+        fontstring.own_font_property(FontProperties::INDENTED_WORD_WRAP);
     }
 }
 
@@ -609,6 +652,9 @@ pub(crate) struct FontObjectFields {
     pub(crate) shadow_color: Option<crate::widget::Color>,
     pub(crate) shadow_offset: Option<(f32, f32)>,
     pub(crate) indented_word_wrap: Option<bool>,
+    /// Only a Font object's own line limit. No group filters it: a later
+    /// update of any property can replace a FontString's own limit.
+    pub(crate) max_lines: Option<u32>,
 }
 
 impl FontObjectFields {
@@ -661,8 +707,12 @@ pub(crate) fn read_font_object_fields(state: &mut LuaState, font_object: Val) ->
         shadow_color: read_color(state, font_object.clone(), SHADOW_COLOR_FIELD_KEYS),
         shadow_offset: read_shadow_offset(state, font_object),
         indented_word_wrap: Some(
-            table_get_static(state, font_object, "__indentedWordWrap") == Val::Bool(true),
+            table_get_static(state, font_object.clone(), "__indentedWordWrap") == Val::Bool(true),
         ),
+        max_lines: match table_get_static(state, font_object, "__maxLines") {
+            Val::Num(lines) => Some(lines as u32),
+            _ => None,
+        },
     }
 }
 
@@ -714,6 +764,12 @@ fn apply_font_object_layout(fontstring: &mut crate::widget::Frame, fields: &Font
     if let Some(indented) = fields.indented_word_wrap {
         fontstring.indented_word_wrap = indented;
     }
+    // A MessageFrame keeps its history length in `max_lines`.
+    if let Some(max_lines) = fields.max_lines
+        && fontstring.widget_type == crate::widget::WidgetType::FontString
+    {
+        fontstring.max_lines = max_lines;
+    }
 }
 
 fn apply_font_object_colors_and_shadow(
@@ -731,28 +787,38 @@ fn apply_font_object_colors_and_shadow(
     }
 }
 
+/// A FontString keeps its rectangle for a change of only the spacing or the
+/// indent flag, on each client (docs/specs/rectangle-geometry-queries.md).
 fn font_object_measurement_change(
     frame: &crate::widget::Frame,
     fields: &FontObjectFields,
 ) -> Option<super::super::text_attribute_event::MeasurementInputChange> {
     use super::super::text_attribute_event::MeasurementInputChange;
 
-    if !frame.uses_fontstring_auto_size_floor() {
+    if frame.widget_type != crate::widget::WidgetType::FontString {
         return Some(MeasurementInputChange::IntrinsicExtent);
     }
+    let floor = frame.uses_fontstring_auto_size_floor();
     if font_object_changes_resource(frame, fields) {
-        return Some(MeasurementInputChange::FontResource);
+        return Some(if floor {
+            MeasurementInputChange::FontResource
+        } else {
+            MeasurementInputChange::IntrinsicExtent
+        });
+    }
+    // Without the auto-size floor a change of the look measures again too.
+    if !floor && font_object_changes_look(frame, fields) {
+        return Some(MeasurementInputChange::IntrinsicExtent);
     }
     font_object_changes_spacing(frame, fields)
         .then_some(MeasurementInputChange::HeightPreservingRect)
 }
 
 fn font_object_changes_resource(frame: &crate::widget::Frame, fields: &FontObjectFields) -> bool {
-    fields
-        .font
-        .as_ref()
-        .is_some_and(|font| frame.font.as_deref() != Some(font.as_str()))
-        || fields.font_size.is_some_and(|size| frame.font_size != size)
+    fields.font.as_deref().is_some_and(|font| {
+        let current = frame.font.as_deref();
+        !current.is_some_and(|current| same_font_file(current, font))
+    }) || fields.font_size.is_some_and(|size| frame.font_size != size)
         || fields
             .font_flags
             .is_some_and(|flags| frame.font_flags != flags)
@@ -769,19 +835,37 @@ fn font_object_snapshot_changes_frame(
     fields: &FontObjectFields,
 ) -> bool {
     font_object_changes_resource(frame, fields)
+        || fields
+            .font
+            .as_ref()
+            .is_some_and(|font| frame.font.as_ref() != Some(font))
         || font_object_changes_spacing(frame, fields)
         || fields
-            .font_outline
-            .is_some_and(|outline| frame.font_outline != outline)
+            .indented_word_wrap
+            .is_some_and(|indented| frame.indented_word_wrap != indented)
+        || font_object_changes_look(frame, fields)
+        || font_object_changes_max_lines(frame, fields)
+}
+
+/// The new limit applies at the next measurement; it causes none.
+fn font_object_changes_max_lines(frame: &crate::widget::Frame, fields: &FontObjectFields) -> bool {
+    frame.widget_type == crate::widget::WidgetType::FontString
+        && fields
+            .max_lines
+            .is_some_and(|max_lines| frame.max_lines != max_lines)
+}
+
+/// Changes of the outline, justification, colors and shadow.
+fn font_object_changes_look(frame: &crate::widget::Frame, fields: &FontObjectFields) -> bool {
+    fields
+        .font_outline
+        .is_some_and(|outline| frame.font_outline != outline)
         || fields
             .justify_h
             .is_some_and(|justify_h| frame.justify_h != justify_h)
         || fields
             .justify_v
             .is_some_and(|justify_v| frame.justify_v != justify_v)
-        || fields
-            .indented_word_wrap
-            .is_some_and(|indented| frame.indented_word_wrap != indented)
         || font_object_colors_or_shadow_change(frame, fields)
 }
 

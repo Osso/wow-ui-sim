@@ -13,8 +13,15 @@ pub struct FontXml {
     pub font: Option<String>,
     #[serde(rename = "@height")]
     pub height: Option<f32>,
+    /// `<FontHeight>` child, the form of the Wrath `FrameXML/Fonts.xml`.
+    #[serde(rename = "FontHeight")]
+    pub font_height: Option<crate::types_elements::FontHeightXml>,
     #[serde(rename = "@outline")]
     pub outline: Option<String>,
+    #[serde(rename = "@spacing")]
+    pub spacing: Option<f32>,
+    #[serde(rename = "@monochrome")]
+    pub monochrome: Option<bool>,
     #[serde(rename = "@justifyH")]
     pub justify_h: Option<String>,
     #[serde(rename = "@justifyV")]
@@ -29,6 +36,39 @@ pub struct FontXml {
     /// `color="NORMAL_FONT_COLOR"`, the number fonts explicit r/g/b.
     #[serde(rename = "Color")]
     pub color: Option<crate::ColorXml>,
+}
+
+impl FontXml {
+    /// Height that this element names: its `<FontHeight>` child, else its
+    /// `height` attribute.
+    pub fn xml_height(&self) -> Option<f32> {
+        self.font_height
+            .as_ref()
+            .and_then(|font_height| font_height.value())
+            .or(self.height)
+    }
+
+    /// `SetFont` flags that this element names.
+    pub fn xml_font_flags(&self) -> Option<String> {
+        xml_font_flags(self.outline.as_deref(), self.monochrome)
+    }
+}
+
+/// The `SetFont` flags of the XML attributes `outline` and `monochrome`, or
+/// `None` when the element has neither. XML says `NORMAL` and `THICK` where
+/// scripts say `OUTLINE` and `THICKOUTLINE`.
+pub(crate) fn xml_font_flags(outline: Option<&str>, monochrome: Option<bool>) -> Option<String> {
+    if outline.is_none() && monochrome.is_none() {
+        return None;
+    }
+    let outline = match outline.map(str::to_ascii_uppercase).as_deref() {
+        Some("NORMAL") => Some("OUTLINE"),
+        Some("THICK") => Some("THICKOUTLINE"),
+        _ => None,
+    };
+    let monochrome = (monochrome == Some(true)).then_some("MONOCHROME");
+    let flags: Vec<&str> = outline.into_iter().chain(monochrome).collect();
+    Some(flags.join(", "))
 }
 
 /// FontFamily definition - collection of fonts for different alphabets.

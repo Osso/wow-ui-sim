@@ -154,6 +154,8 @@ pub struct FrameCold {
     pub propagate_mouse_motion: bool,
     /// Whether hyperlinks propagate to parent frames.
     pub propagate_hyperlinks_to_parent: bool,
+    /// Whether the links in this frame's text run hyperlink scripts.
+    pub hyperlinks_enabled: bool,
     /// Mouse buttons that should click through this frame to underlying targets.
     pub pass_through_buttons: HashSet<String>,
     /// Hit rect insets (left, right, top, bottom) — shrinks the clickable area.
@@ -765,18 +767,24 @@ impl Frame {
         };
         frame.mouse_enabled = mouse_enabled;
         frame.mouse_motion_enabled = mouse_enabled;
+        frame.hyperlinks_enabled = widget_type == WidgetType::SimpleHTML;
         frame.clips_children = false;
-        if widget_type == WidgetType::GameTooltip {
-            frame.frame_strata = FrameStrata::Tooltip;
-            frame.has_fixed_frame_strata = true;
-        }
-        if widget_type == WidgetType::EditBox {
-            frame.initialize_editbox();
-        }
-        if widget_type == WidgetType::FontString {
-            frame.initialize_font_string();
-        }
+        frame.initialize_for_type();
         frame
+    }
+
+    /// The defaults that only one object type has.
+    fn initialize_for_type(&mut self) {
+        if self.widget_type == WidgetType::GameTooltip {
+            self.frame_strata = FrameStrata::Tooltip;
+            self.has_fixed_frame_strata = true;
+        }
+        if self.widget_type == WidgetType::EditBox {
+            self.initialize_editbox();
+        }
+        if self.widget_type == WidgetType::FontString {
+            self.initialize_font_string();
+        }
     }
 
     fn initialize_font_string(&mut self) {
@@ -832,8 +840,14 @@ impl Frame {
         self.is_enabled() || self.motion_scripts_while_disabled
     }
 
+    /// The pointer can be on a hyperlink of this frame's text. A link needs no
+    /// mouse input (clean-room answer 199a).
+    pub fn takes_hyperlinks(&self) -> bool {
+        self.hyperlinks_enabled || self.propagate_hyperlinks_to_parent
+    }
+
     pub fn has_hit_grid_input(&self) -> bool {
-        self.accepts_mouse() || self.mouse_wheel_enabled
+        self.accepts_mouse() || self.mouse_wheel_enabled || self.takes_hyperlinks()
     }
 
     pub(crate) fn fits_simple_html_contents(&self) -> bool {

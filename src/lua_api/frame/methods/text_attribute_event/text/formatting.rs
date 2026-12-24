@@ -1,7 +1,7 @@
 use super::simple_html::{get_simple_html_font, is_simple_html_frame, set_simple_html_font};
 use super::{
     MeasurementInputChange, frame_text_value, get_string_width, measure_text_height,
-    measure_text_width, refresh_after_measurement_input_change, set_text,
+    measure_text_width, refresh_after_measurement_input_change, set_text, wrapped_line_count,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     apply_font_source_to_frame, is_font_string, read_font_object_fields,
@@ -16,6 +16,8 @@ use crate::lua_api::methods::{
     table_get_static, table_set, table_set_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
+use crate::render::font::same_font_file;
+use crate::render::indented_wrap::drawn_line_count;
 use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -26,7 +28,6 @@ struct TruncationProps {
     height: f64,
     word_wrap: bool,
     max_lines: u32,
-    line_height: f64,
 }
 
 #[derive(Copy, Clone)]
@@ -57,9 +58,6 @@ fn read_truncation_props(state: &LuaState, id: u64) -> TruncationProps {
         height: frame.map(truncation_height).unwrap_or(0.0),
         word_wrap: frame.map(|f| f.word_wrap).unwrap_or(false),
         max_lines: frame.map(|f| f.max_lines).unwrap_or(0),
-        line_height: frame
-            .map(|f| f.font_size as f64 * f.text_scale.max(0.0))
-            .unwrap_or(0.0),
     }
 }
 
@@ -79,24 +77,31 @@ fn truncation_height(frame: &crate::widget::Frame) -> f64 {
 }
 
 fn check_truncated(state: &LuaState, id: u64, p: TruncationProps) -> bool {
-    let width_overflow = p.width > 0.0 && measure_text_width(state, id) > p.width + 0.5;
-    let vertical_overflow = check_vertical_overflow(state, id, &p);
-    width_overflow || vertical_overflow
+    if !p.word_wrap || p.width <= 0.0 {
+        return width_overflows(state, id, &p);
+    }
+    // A line limit cuts wrapped text by its lines: the unwrapped width says
+    // nothing about them. Without a limit the width counts.
+    let cut = match p.max_lines {
+        0 => width_overflows(state, id, &p),
+        limit => limit_cuts_lines(state, id, &p, limit),
+    };
+    cut || height_overflows(state, id, &p)
 }
 
-fn check_vertical_overflow(state: &LuaState, id: u64, p: &TruncationProps) -> bool {
-    if !p.word_wrap || p.width <= 0.0 {
-        return false;
-    }
-    let wrapped_height = measure_text_height(state, id, Some(p.width as f32));
-    let max_lines_height = (p.max_lines > 0).then_some(p.line_height * p.max_lines as f64);
-    let available_height = match (p.height > 0.0, max_lines_height) {
-        (true, Some(lh)) => p.height.min(lh),
-        (true, None) => p.height,
-        (false, Some(lh)) => lh,
-        (false, None) => 0.0,
-    };
-    available_height > 0.0 && wrapped_height > available_height + 0.5
+fn width_overflows(state: &LuaState, id: u64, p: &TruncationProps) -> bool {
+    p.width > 0.0 && measure_text_width(state, id) > p.width + 0.5
+}
+
+fn limit_cuts_lines(state: &LuaState, id: u64, p: &TruncationProps, max_lines: u32) -> bool {
+    let lines = wrapped_line_count(state, id, p.width as f32);
+    drawn_line_count(lines, max_lines) < lines
+}
+
+/// Whether the drawn lines, measured as the automatic height measures them, are
+/// higher than the FontString.
+fn height_overflows(state: &LuaState, id: u64, p: &TruncationProps) -> bool {
+    p.height > 0.0 && measure_text_height(state, id, Some(p.width as f32)) > p.height + 0.5
 }
 
 pub(crate) fn set_formatted_text(state: &mut LuaState) -> LuaResult<u32> {
@@ -447,11 +452,15 @@ fn apply_font_args(
     size: Option<f32>,
     flags: Option<String>,
 ) -> bool {
-    let font = font.filter(|f| frame.font.as_deref() != Some(f.as_str()));
+    // Another spelling of the same file is stored, but is no change.
+    let file_changed = font.as_deref().is_some_and(|new| {
+        let current = frame.font.as_deref();
+        !current.is_some_and(|current| same_font_file(current, new))
+    });
     let size = size.filter(|&s| frame.font_size != s);
     let parsed = flags.map(|f| crate::widget::FontFlags::from_wow_str(&f));
     let flags_changed = parsed.filter(|&p| p != frame.font_flags);
-    let changed = font.is_some() || size.is_some() || flags_changed.is_some();
+    let changed = file_changed || size.is_some() || flags_changed.is_some();
     if let Some(f) = font {
         frame.font = Some(f);
     }

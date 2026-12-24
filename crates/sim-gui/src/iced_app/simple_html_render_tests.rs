@@ -25,7 +25,11 @@ fn draw(html: &str) -> (QuadBatch, Option<f32>) {
         let bounds = Rectangle::new(Point::new(0.0, block.y), Size::new(300.0, block.height));
         emit_block(&mut renderer, block, bounds, (1.0, 1.0));
     }
-    let link_left = layout.links.first().map(|link| link.x);
+    let link_left = layout.blocks.iter().find_map(|block| {
+        let bounds = block_bounds(Rectangle::with_size(Size::new(300.0, 0.0)), block, 1.0);
+        let links = block_link_rects(&mut fonts, &mut atlas, block, bounds, 1.0);
+        links.first().map(|link| link.rect.x)
+    });
     (batch, link_left)
 }
 
