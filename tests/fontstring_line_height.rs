@@ -162,3 +162,29 @@ fn xml_smooth_scaling_turns_pixel_rounding_off_in_every_profile() {
     )
     .unwrap();
 }
+
+// EditBox auto height (answer 213): string height and vertical insets; a newline
+// at the end adds one line without spacing; an empty string takes one line.
+#[test]
+fn a_multiline_editbox_takes_its_height_from_the_string_and_the_insets() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local box = CreateFrame('EditBox', nil, UIParent)
+            box:SetMultiLine(true)
+            box:SetWidth(200)
+            box:SetPoint('CENTER')
+            box:SetFont('Fonts\\FRIZQT__.TTF', 12, '')
+            box:SetSpacing(3)
+            box:SetText('a')
+            box:SetTextInsets(0, 0, 5, 7)
+            for _, case in ipairs({ { 'a', 24 }, { 'a\nb', 39 }, { 'a\n', 36 },
+                    { '\n', 36 }, { '', 24 } }) do
+                box:SetText(case[1])
+                assert(math.abs(box:GetHeight() - case[2]) < .001,
+                    case[1] .. ': ' .. box:GetHeight())
+            end
+        "#,
+        )
+        .unwrap();
+}

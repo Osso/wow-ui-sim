@@ -701,6 +701,8 @@ pub(super) fn set_text_insets(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.editbox_text_insets = (l, r, t, b);
     }
+    drop(sim);
+    refresh_auto_text_height_after_width_change(state, id);
     Ok(0)
 }
 

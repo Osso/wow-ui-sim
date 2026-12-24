@@ -311,8 +311,31 @@ fn update_auto_text_height(state: &mut LuaState, id: u64, mark_rect_dirty: bool)
     let Ok(wrap_width) = text_measurement_wrap_width(state, id) else {
         return;
     };
-    let height = measure_text_height(state, id, wrap_width) as f32;
+    let height = if current.multiline_editbox {
+        editbox_auto_height(state, id, wrap_width)
+    } else {
+        measure_text_height(state, id, wrap_width) as f32
+    };
     apply_auto_text_height(state, id, height, mark_rect_dirty);
+}
+
+/// The height a multiline EditBox takes from its text (answer 213): the string
+/// height and the vertical insets. A newline at the end adds one line without
+/// spacing, and an empty string takes one line.
+fn editbox_auto_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f32 {
+    let mut measured = MeasuredText::of(state, id);
+    let ends_with_newline = measured.drop_trailing_newline();
+    let text_scale = frame_text_scale_value(state, id) as f32;
+    let line = line_height(measured.font_size, measured.rule).unwrap_or(0.0) * text_scale;
+    let wrap = wrap_before_text_scale(state, id, wrap_width);
+    let string = measured.height(state, id, wrap) as f32;
+    let body = if string > 0.0 { string } else { line };
+    let trailing = if ends_with_newline { line } else { 0.0 };
+    let insets = borrow_state(state)
+        .ok()
+        .and_then(|sim| sim.widgets.get(id).map(|frame| frame.editbox_text_insets));
+    let (_, _, top, bottom) = insets.unwrap_or_default();
+    body + trailing + top + bottom
 }
 
 fn apply_auto_text_height(state: &mut LuaState, id: u64, height: f32, mark_rect_dirty: bool) {
@@ -859,16 +882,7 @@ fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f6
 }
 
 fn measure_wrapped_height(state: &LuaState, id: u64, wrap: Wrap) -> f64 {
-    let measured = MeasuredText::of(state, id);
-    if measured.text.is_empty() && measured.markup.is_none() {
-        return 0.0;
-    }
-    let app = state.app_data::<crate::lua_api::env::WowLuaAppData>();
-    let height = match app.as_ref().and_then(|app| app.font_system.as_ref()) {
-        Some(fonts) => measured.shaped_height(&mut fonts.borrow_mut(), wrap),
-        None => measured.approximate_height(wrap),
-    };
-    height as f64 * frame_text_scale_value(state, id)
+    MeasuredText::of(state, id).height(state, id, wrap)
 }
 
 /// What the height of the text of a frame is measured from.
@@ -906,6 +920,32 @@ impl MeasuredText {
             spacing,
             rule,
         }
+    }
+
+    /// Remove one newline at the end of the text. True when there was one.
+    fn drop_trailing_newline(&mut self) -> bool {
+        let ends_with_newline = self.text.ends_with('\n');
+        if ends_with_newline {
+            self.text.pop();
+            let markup = self.markup.as_mut();
+            if let Some(markup) = markup.filter(|markup| markup.ends_with('\n')) {
+                markup.pop();
+            }
+        }
+        ends_with_newline
+    }
+
+    /// The height of the text of `id` as `wrap` lays it out, at its text scale.
+    fn height(&self, state: &LuaState, id: u64, wrap: Wrap) -> f64 {
+        if self.text.is_empty() && self.markup.is_none() {
+            return 0.0;
+        }
+        let app = state.app_data::<crate::lua_api::env::WowLuaAppData>();
+        let height = match app.as_ref().and_then(|app| app.font_system.as_ref()) {
+            Some(fonts) => self.shaped_height(&mut fonts.borrow_mut(), wrap),
+            None => self.approximate_height(wrap),
+        };
+        height as f64 * frame_text_scale_value(state, id)
     }
 
     fn shaped_height(&self, fonts: &mut crate::render::font::WowFontSystem, wrap: Wrap) -> f32 {
