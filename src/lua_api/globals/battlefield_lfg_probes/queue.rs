@@ -408,6 +408,10 @@ fn active_lfg_proposal(state: &LuaState) -> LuaResult<Option<(i32, i32, LfdDunge
     Ok(dungeon.map(|dungeon| (proposal.category, proposal.dungeon_id, dungeon)))
 }
 
+/// Wrath LFDFrame.lua:478 reads `typeID, id` without a subtype, and :649 reads the holiday flag
+/// as the last of 12 values.
+const WRATH_PROPOSAL: bool = cfg!(feature = "client-wrath");
+
 /// `GetLFGProposal()` returns the active proposal tuple consumed by
 /// `LFGDungeonReadyPopup_Update`. R88h254: unresolved Retail proposals return nothing.
 pub(super) fn get_lfg_proposal(state: &mut LuaState) -> LuaResult<u32> {
@@ -415,8 +419,7 @@ pub(super) fn get_lfg_proposal(state: &mut LuaState) -> LuaResult<u32> {
         if cfg!(feature = "retail-12-1-5") {
             return Ok(0);
         }
-        push_inactive_lfg_proposal(state);
-        return Ok(15);
+        return Ok(push_inactive_lfg_proposal(state));
     };
     let (role, total, completed) = proposal_status(state)?;
     push_proposal_identity(state, dungeon_id, &dungeon, role);
@@ -426,6 +429,9 @@ pub(super) fn get_lfg_proposal(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(5.0)); // numMembers
     state.push(Val::Bool(true)); // isLeader
     state.push(Val::Bool(dungeon.is_holiday)); // isHoliday
+    if WRATH_PROPOSAL {
+        return Ok(12);
+    }
     state.push(Val::Num(category as f64)); // proposalCategory
     state.push(Val::Bool(false)); // isSilent
     Ok(15)
@@ -459,9 +465,14 @@ fn push_proposal_identity(
     role: &str,
 ) {
     state.push(Val::Bool(true)); // proposalExists
-    state.push(Val::Num(dungeon_id as f64)); // id
-    state.push(Val::Num(dungeon.type_id as f64)); // typeID
-    state.push(Val::Num(dungeon.subtype_id as f64)); // subtypeID
+    if WRATH_PROPOSAL {
+        state.push(Val::Num(dungeon.type_id as f64)); // typeID
+        state.push(Val::Num(dungeon_id as f64)); // id
+    } else {
+        state.push(Val::Num(dungeon_id as f64)); // id
+        state.push(Val::Num(dungeon.type_id as f64)); // typeID
+        state.push(Val::Num(dungeon.subtype_id as f64)); // subtypeID
+    }
     let name = create_string(state, &dungeon.name);
     state.push(name);
     let background = create_string(state, &dungeon.texture_filename);
@@ -470,9 +481,10 @@ fn push_proposal_identity(
     state.push(role);
 }
 
-fn push_inactive_lfg_proposal(state: &mut LuaState) {
+fn push_inactive_lfg_proposal(state: &mut LuaState) -> u32 {
     state.push(Val::Bool(false));
-    for _ in 0..3 {
+    let id_count = if WRATH_PROPOSAL { 2 } else { 3 };
+    for _ in 0..id_count {
         state.push(Val::Num(0.0));
     }
     for value in ["", "", ""] {
@@ -485,8 +497,12 @@ fn push_inactive_lfg_proposal(state: &mut LuaState) {
     }
     state.push(Val::Bool(false));
     state.push(Val::Bool(false));
+    if WRATH_PROPOSAL {
+        return 12;
+    }
     state.push(Val::Nil);
     state.push(Val::Bool(false));
+    15
 }
 
 /// `GetLFGProposalMember(index)` returns role/acceptance data for proposal

@@ -246,6 +246,21 @@ fn skill_currency_and_companion_lists_have_rows() {
         .expect("skills, currency and companions");
 }
 
+/// `PetPaperDollFrame.lua:588-594` multiplies the gains by the modifiers of the pet.
+#[test]
+fn the_pet_tab_shows_the_stamina_tooltip() {
+    scenario_env()
+        .exec(
+            r#"
+            A_Admin.SetPet({icon = 'Pet', name = 'Wolf', level = 10, health = 1, healthMax = 1})
+            PetPaperDollFrame_SetStats()
+            assert(PetStatFrame3.tooltip2 == "Increases Health by 0", PetStatFrame3.tooltip2)
+            assert(GetUnitPowerModifier("pet") == 1)
+            "#,
+        )
+        .expect("pet attribute tooltips");
+}
+
 #[test]
 fn equipment_manager_saves_shows_uses_and_deletes_a_set() {
     scenario_env()

@@ -828,7 +828,7 @@ fn keybind_o_dispatches_toggle_friends_frame() {
         if is_wrath() {
             common::panel_fixtures::clear_recorded_lua_errors(&env);
         }
-        if !common::is_classic_ui_profile() {
+        if !is_wrath() && !common::is_classic_ui_profile() {
             env.exec(r#"assert(C_AddOns.LoadAddOn("Blizzard_FriendsFrame"))"#)
                 .expect("modern FriendsFrame addon should load");
         }

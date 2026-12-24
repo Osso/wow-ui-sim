@@ -381,7 +381,8 @@ const ITEM_SOCKETING_PANEL_SEED: &str = r#"
             return "ok"
         "#;
 
-#[cfg(feature = "optional-tests")]
+// The addon has the game type `standard`, which only Retail and PTR have.
+#[cfg(all(feature = "optional-tests", feature = "retail-12-1-5"))]
 #[test]
 fn encounter_timeline_loads_and_populates_track_view_event_frames() {
     test_timeout! {

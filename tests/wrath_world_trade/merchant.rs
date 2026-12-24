@@ -83,7 +83,8 @@ fn the_dress_up_key_over_a_bag_item_shows_the_inspect_cursor() {
     assert_eq!(displayed(), 1, "pointer after leave");
 }
 
-/// 50 lost points of an epic sword with item level 29: 50 * 8 * 2.5.
+/// 50 lost points of an epic sword with item level 65: `DurabilityCosts` has 69 for it and
+/// `DurabilityQuality` 2.5, so 50 * 69 * 2.5.
 #[test]
 fn a_repair_merchant_takes_the_cost_of_the_durability_tables() {
     let env = open_env();
@@ -95,9 +96,9 @@ fn a_repair_merchant_takes_the_cost_of_the_durability_tables() {
         A_Admin.AddBagItem(0, 1, 1728, 1)
         A_Admin.SetBagItemDurability(0, 1, 50, 100)
         A_Admin.OpenMerchant(true)
-        assert(GetRepairAllCost() == 1000, GetRepairAllCost())
+        assert(GetRepairAllCost() == 8625, GetRepairAllCost())
         RepairAllItems()
-        assert(GetMoney() == 9000 and GetRepairAllCost() == 0, GetMoney())
+        assert(GetMoney() == 1375 and GetRepairAllCost() == 0, GetMoney())
         "#,
     );
 }

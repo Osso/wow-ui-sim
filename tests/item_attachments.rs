@@ -307,15 +307,21 @@ fn a_bought_back_item_keeps_enchant_and_gems() {
     .unwrap();
 }
 
-/// Eye of Midnight has one prismatic socket; the gem is Bold Blood Garnet.
+/// The Wrath item table has no sockets, so the test supplies a ring with one prismatic socket.
+/// The gem is Bold Blood Garnet.
 #[cfg(feature = "client-wrath")]
 #[test]
 fn a_gem_set_into_a_bag_item_stays_when_the_item_is_worn() {
     let env = env_with_knife();
+    let ring = wow_ui_sim::items::ItemInfo {
+        socket_types: [7, 0, 0],
+        ..wow_ui_sim::items::get_item(2933).unwrap().clone()
+    };
+    env.state().borrow_mut().item_overrides.insert(2933, ring);
     env.exec(
         r#"
         A_Admin.ClearBags()
-        A_Admin.AddBagItem(0, 1, 249920)
+        A_Admin.AddBagItem(0, 1, 2933)
         A_Admin.AddBagItem(0, 2, 23095)
         SocketContainerItem(0, 1)
         assert(GetNumSockets() == 1 and GetExistingSocketInfo(1) == nil)
@@ -325,7 +331,7 @@ fn a_gem_set_into_a_bag_item_stays_when_the_item_is_worn() {
         assert(GetExistingSocketInfo(1) == "Bold Blood Garnet")
         assert(C_Container.GetContainerItemID(0, 2) == nil, "the gem is used")
         local link = C_Container.GetContainerItemLink(0, 1)
-        assert(link:find("item:249920::2691:", 1, true), link)
+        assert(link:find("item:2933::2691:", 1, true), link)
         C_Container.PickupContainerItem(0, 1)
         EquipCursorItem(11)
         "#,

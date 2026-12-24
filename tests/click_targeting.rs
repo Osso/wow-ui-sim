@@ -218,8 +218,13 @@ fn cast_spell_by_name_starts_cast() {
         let env = env();
         env.exec("TargetUnit('party1')").expect("target party1");
 
-        // Classic casts only known spells by name; the Mists and Wrath books have this one.
-        if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        // Classic casts only known spells by name. The Mists book has this one; the other books
+        // are empty before the client starts.
+        if cfg!(any(
+            feature = "client-wrath",
+            feature = "client-era",
+            feature = "client-anniversary"
+        )) {
             env.exec("A_Admin.LearnSpell(19750)").expect("learn Flash of Light");
         }
         env.exec("CastSpellByName('Flash of Light')").expect("CastSpellByName");

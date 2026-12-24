@@ -150,8 +150,10 @@ fn wrath_calculate_auction_deposit_takes_duration_and_count() {
         A_Admin.AddBagItem(0, 1, 892, 1)
         PickupContainerItem(0, 1)
         ClickAuctionSellItemButton()
-        assert(CalculateAuctionDeposit(2, 1) == 276, CalculateAuctionDeposit(2, 1))
-        assert(CalculateAuctionDeposit(3) == 552)
+        local step = math.floor(select(11, GetItemInfo(892)) * 5 / 100)
+        assert(step > 0, 'the item has a vendor price')
+        assert(CalculateAuctionDeposit(2, 1) == 2 * step * DEPOSIT_FACTOR, CalculateAuctionDeposit(2, 1))
+        assert(CalculateAuctionDeposit(3) == 4 * step * DEPOSIT_FACTOR)
     "#);
 }
 
