@@ -10,7 +10,8 @@ use rilua::{LuaResult, Val};
 mod crafting_order;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !ACTIVE.shares_retail_12_api() {
+    // Mists, Era and Anniversary MailInfoDocumentation.lua:25.
+    if !ACTIVE.ships_api_documentation() {
         return Ok(());
     }
     // Retail and Forever MailInfoDocumentation.lua:51–57.

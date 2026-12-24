@@ -56,3 +56,88 @@ fn reserved_chat_windows_disable_the_new_window_row() {
     .unwrap();
     assert_no_lua_errors(&env);
 }
+
+#[test]
+fn open_all_mail_takes_the_money_and_items_of_two_letters() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(100)
+        A_Admin.ClearBags(); A_Admin.SetMoney(100000); A_Admin.ClearInbox()
+        A_Admin.AddMail('First Sender', 'Supplies', 'Body', 12345, {{item_id=2840, count=8}}, 12)
+        A_Admin.AddMail('Second Sender', 'More supplies', 'Body', 400, {{item_id=2840, count=3}}, 12)
+        A_Admin.OpenMailbox(); A_Admin.AdvanceTime(.6)
+        assert(OpenAllMail:IsVisible() and OpenAllMail:IsEnabled())
+        local sawPending = false
+        OpenAllMail:HookScript('OnEvent', function(_, event)
+            if event == 'MAIL_INBOX_UPDATE' and C_Mail.IsCommandPending() then sawPending = true end
+        end)
+        OpenAllMail:Click()
+        assert(not OpenAllMail:IsEnabled())
+        for _ = 1, 8 do A_Admin.AdvanceTime(1) end
+        assert(GetMoney() == 112745, GetMoney())
+        assert(C_Item.GetItemCount(2840) == 11, C_Item.GetItemCount(2840))
+        assert(OpenAllMail:IsEnabled() and OpenAllMail:GetText() == OPEN_ALL_MAIL_BUTTON)
+        assert(sawPending and C_Mail.IsCommandPending() == false)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+/// Conquest points are currency 390.
+const RATED_OFFERS: &str = r#"
+    A_Admin.SetRatedPvpRewards([[{
+        "arena": {"2": {"reward": {"honor": 19, "experience": 7,
+            "currencies": [{"id": 390, "quantity": 18000}]}}},
+        "ratedBg": {"reward": {"honor": 95, "currencies": [{"id": 390, "quantity": 40000}]}}
+    }]])
+"#;
+
+#[test]
+fn rated_rewards_follow_the_offers_of_the_host() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        local honor, experience, items, currencies, shortage = C_PvP.GetRatedBGRewards()
+        assert(honor == 0 and experience == 0 and shortage == nil)
+        assert(select('#', C_PvP.GetArenaRewards(2)) == 0, 'no offer for this team size')
+        "#,
+    )
+    .unwrap();
+    env.exec(RATED_OFFERS).unwrap();
+    env.exec(
+        r#"
+        local honor, experience, _, currencies = C_PvP.GetArenaRewards(2)
+        assert(honor == 19 and experience == 7)
+        assert(currencies[1].id == 390 and currencies[1].quantity == 18000)
+        assert(select('#', C_PvP.GetArenaRewards(3)) == 0)
+        assert(C_PvP.GetRatedBGRewards() == 95)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The battlemaster window is the only path to `Cata/PVPFrame.lua` on Mists.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_battlemaster_window_shows_the_arena_reward_of_the_group() {
+    let env = classic_env();
+    env.exec(RATED_OFFERS).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.SetPartySize(1)
+        A_Admin.SetPartyLeader(0)
+        A_Admin.FireEvent('BATTLEFIELDS_SHOW', false, 1)
+        assert(PVPFrame:IsShown(), 'the battlemaster opens the PvP window')
+        PVPFrameTab2:Click()
+        assert(PVPConquestFrame:IsVisible() and PVPConquestFrame.mode == 'Arena')
+        assert(PVPConquestFrame.winReward:IsShown())
+        assert(PVPConquestFrame.winReward.winAmount:GetText() == '180')
+        assert(PVPConquestFrame_ConfigureConquestRewards(C_PvP.GetRatedBGRewards()) == 400)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
