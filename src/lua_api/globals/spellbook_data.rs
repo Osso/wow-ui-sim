@@ -164,6 +164,8 @@ mod retail;
     feature = "client-wowforever"
 ))]
 mod class_book;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(crate) use class_book::PROFESSION_LINES;
 
 #[cfg(feature = "retail-12-1-5")]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
@@ -379,12 +381,7 @@ pub(crate) fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl It
 }
 
 /// The one-based skill line of the player's book that holds the spell as his.
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
 pub(crate) fn held_skill_line(
     sim: &crate::lua_api::state::SimState,
     spell_id: u32,

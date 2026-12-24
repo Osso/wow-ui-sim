@@ -1779,12 +1779,9 @@ fn announce_learned_spell(state: &mut LuaState, id: u32) -> LuaResult<()> {
 fn learned_book_tab(sim: &SimState, id: u32) -> Option<usize> {
     #[cfg(feature = "client-wrath")]
     return super::real::wrath_spellbook::tab_of_known_spell(sim, id);
-    #[cfg(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    return super::real::classic_spellbook::tab_of_known_spell(sim, id);
+    #[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
     return super::spellbook_data::held_skill_line(sim, id);
     #[cfg(not(any(
         feature = "client-wrath",

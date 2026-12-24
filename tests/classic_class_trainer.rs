@@ -147,7 +147,7 @@ fn trainer_refuses_a_spell_above_the_money() {
     assert_no_lua_errors(&env);
 }
 
-/// Vanilla and TBC list the learned spell in the class tab of the spellbook.
+/// Vanilla and TBC list the learned spell in the tab of its skill line.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]
 fn the_spellbook_shows_the_learned_spell() {
@@ -159,6 +159,8 @@ fn the_spellbook_shows_the_learned_spell() {
         ClassTrainerTrainButton:Click()
         HideUIPanel(ClassTrainerFrame)
         ToggleSpellBook("spell")
+        -- General holds nothing here, so Holy is the second tab and starts at slot 1.
+        SpellBookSkillLineTab2:Click()
         assert(SpellButton1SpellName:GetText() == "Holy Light")
         assert(SpellButton1SubSpellName:GetText() == "Rank 2")
         local name, rank, spell = GetSpellBookItemName(1, "spell")
@@ -209,17 +211,18 @@ fn a_bought_spell_names_its_skill_line_and_moves_no_action() {
     assert_no_lua_errors(&env);
 }
 
-/// The stock `SpellBookFrame_OnEvent` flashes the tab of a learned spell.
-#[cfg(feature = "client-wrath")]
+/// The first spell of a line adds its tab, and the stock spellbook flashes it.
 #[test]
-fn the_spellbook_flashes_the_tab_of_the_bought_spell() {
+fn the_spellbook_adds_and_flashes_the_tab_of_the_bought_spell() {
     let env = open_trainer(10_000);
     run(
         &env,
         r#"
         assert(not SpellBookSkillLineTab2Flash:IsShown() and not SpellBookFrame.flashTabs)
+        assert(GetNumSpellTabs() == 1)
         selectService("Holy Light", "Rank 2")
         ClassTrainerTrainButton:Click()
+        assert(GetNumSpellTabs() == 2 and GetSpellTabInfo(2) == "Holy")
         assert(SpellBookSkillLineTab2Flash:IsShown() and SpellBookFrame.flashTabs == 1)
     "#,
     );

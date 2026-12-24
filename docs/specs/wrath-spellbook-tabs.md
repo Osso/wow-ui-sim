@@ -8,7 +8,7 @@ Wrath's legacy spellbook globals expose full and compact views of existing `SimS
 
 - [ ] The player knows the trainer spells and abilities of the class, race and level. `data/spellbook/wrath.tsv` holds them; `tools/gen_classic_spellbook.py` makes it from the DB2 tables (VERIFIED: names, ranks, levels, masks, icons of client 3.4.3.53788). That client is later than 3.3.5a; differences are UNKNOWN.
 - [ ] A change of class, race or level replaces the catalog spells. Other known spells stay.
-- [ ] The first tab is General: auto attack, racials, weapon defense, spells outside the catalog. The class skill lines follow, in alphabetic order (INFERRED). A class tab without a known spell is not shown.
+- [ ] The first tab is General: auto attack, racials, weapon defense, spells outside the catalog. The class skill lines follow, in alphabetic order (INFERRED). A class tab without a known spell is not shown (INFERRED; the same rule and its open question: [spell usability](spell-usability.md)).
 - [ ] Spells that talents give, mounts and professions are not in the book. The generator header lists the INFERRED rules for triggered copies.
 - [ ] Slot records from `A_Admin.SetWrathSpellBookSlot` replace the player's book and give one tab.
 - [ ] `GetSpellInfo`, `GetSpellLink`, `GetSpellCooldown`, `IsPassiveSpell`, `PickupSpell` and `CastSpell` take `(slot, bookType)`, `(name [, rank])` or `(spellID)`.

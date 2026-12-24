@@ -12,10 +12,10 @@ Anniversary and Wrath. The profession trainer is in
   when the level and the previous rank are met, otherwise `unavailable`.
 - Buying an available service takes the price and learns the spell as
   `A_Admin.LearnSpell` does (`docs/specs/spell-usability.md`): `PLAYER_MONEY`,
-  the learned event with the skill line of the spell
-  (`LEARNED_SPELL_IN_SKILL_LINE`, on Wrath `LEARNED_SPELL_IN_TAB`), the changed
-  action slots, `SPELLS_CHANGED` and `TRAINER_UPDATE`. INFERRED: the order.
-- Era and Anniversary: the spellbook class tab lists the known spells; casting
+  the learned event with the spellbook tab of the spell
+  (`LEARNED_SPELL_IN_SKILL_LINE`, on Wrath `LEARNED_SPELL_IN_TAB`),
+  `SPELLS_CHANGED` and `TRAINER_UPDATE`. INFERRED: the order.
+- Era and Anniversary: the spellbook tab of the skill line lists the known spell; casting
   and the tooltip of a slot use that list.
 - Wrath: the known spells are the spellbook membership. The names in the Wrath
   spellbook frame come from the Wrath spellbook work, not from the trainer.

@@ -145,14 +145,16 @@ fn is_later(spell: &CatalogSpell, player: &PlayerFilter) -> bool {
     }
 }
 
+/// Each book ends with these lines.
+pub(crate) const PROFESSION_LINES: [SkillLineData; 2] = [BLACKSMITHING_LINE, MINING_LINE];
+
 /// General, the first line, also has each known spell that no other line has.
 fn add_unlisted_spells(sim: &SimState, lines: &mut [Line]) {
-    let professions = [BLACKSMITHING_LINE, MINING_LINE];
     let listed: HashSet<u32> = lines
         .iter()
         .flat_map(|line| line.spells.iter().map(|&(id, _)| id))
         .chain(
-            professions
+            PROFESSION_LINES
                 .iter()
                 .flat_map(|line| line.spells)
                 .map(|entry| entry.spell_id),
@@ -210,7 +212,7 @@ fn intern(lines: Vec<Line>) -> &'static [SkillLineData] {
         return *book;
     }
     let mut built: Vec<_> = lines.iter().map(skill_line).collect();
-    built.extend([BLACKSMITHING_LINE, MINING_LINE]);
+    built.extend(PROFESSION_LINES);
     let book: &'static [SkillLineData] = built.leak();
     books.insert(lines, book);
     book
