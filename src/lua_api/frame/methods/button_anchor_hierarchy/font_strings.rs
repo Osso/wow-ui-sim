@@ -773,17 +773,28 @@ fn apply_font_object_colors_and_shadow(
     }
 }
 
+/// A FontString keeps its rectangle for a change of only the spacing or the
+/// indent flag, on each client (docs/specs/rectangle-geometry-queries.md).
 fn font_object_measurement_change(
     frame: &crate::widget::Frame,
     fields: &FontObjectFields,
 ) -> Option<super::super::text_attribute_event::MeasurementInputChange> {
     use super::super::text_attribute_event::MeasurementInputChange;
 
-    if !frame.uses_fontstring_auto_size_floor() {
+    if frame.widget_type != crate::widget::WidgetType::FontString {
         return Some(MeasurementInputChange::IntrinsicExtent);
     }
+    let floor = frame.uses_fontstring_auto_size_floor();
     if font_object_changes_resource(frame, fields) {
-        return Some(MeasurementInputChange::FontResource);
+        return Some(if floor {
+            MeasurementInputChange::FontResource
+        } else {
+            MeasurementInputChange::IntrinsicExtent
+        });
+    }
+    // Without the auto-size floor a change of the look measures again too.
+    if !floor && font_object_changes_look(frame, fields) {
+        return Some(MeasurementInputChange::IntrinsicExtent);
     }
     font_object_changes_spacing(frame, fields)
         .then_some(MeasurementInputChange::HeightPreservingRect)
@@ -813,17 +824,22 @@ fn font_object_snapshot_changes_frame(
     font_object_changes_resource(frame, fields)
         || font_object_changes_spacing(frame, fields)
         || fields
-            .font_outline
-            .is_some_and(|outline| frame.font_outline != outline)
+            .indented_word_wrap
+            .is_some_and(|indented| frame.indented_word_wrap != indented)
+        || font_object_changes_look(frame, fields)
+}
+
+/// Changes of the outline, justification, colors and shadow.
+fn font_object_changes_look(frame: &crate::widget::Frame, fields: &FontObjectFields) -> bool {
+    fields
+        .font_outline
+        .is_some_and(|outline| frame.font_outline != outline)
         || fields
             .justify_h
             .is_some_and(|justify_h| frame.justify_h != justify_h)
         || fields
             .justify_v
             .is_some_and(|justify_v| frame.justify_v != justify_v)
-        || fields
-            .indented_word_wrap
-            .is_some_and(|indented| frame.indented_word_wrap != indented)
         || font_object_colors_or_shadow_change(frame, fields)
 }
 
