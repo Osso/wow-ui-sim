@@ -15,7 +15,7 @@ Slot records (`A_Admin.SetStablePetInfo`, [stable-pet-info.md](stable-pet-info.m
 
 ## Functions
 
-A slot argument that is not a number raises a usage error. An index below 1 reads the current pet (INFERRED for the pet the native lookup picks).
+A slot argument that is not a number raises a usage error. An index below 1 reads the current pet (INFERRED for the pet the native lookup picks). `A_Admin.SetStablePetInfo` and `ClearStablePetInfo` reject slot 0 outside Wrath, because no reader would see that record.
 
 | Client | Function | Contract | Pinned caller |
 |---|---|---|---|

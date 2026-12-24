@@ -214,6 +214,7 @@ fn stable_functions_return_the_native_shapes() {
         local icon, name, level, family, fifth = GetStablePetInfo(3)
         assert(icon == nil and name == nil and level == 0 and family == nil and fifth == nil)
         assert(select(2, GetStablePetInfo(0)) == "Fang", "index 0 is the current pet")
+        assert(not pcall(A_Admin.SetStablePetInfo, 0, nil), "slot 0 takes no record")
         assert(select("#", GetStablePetFoodTypes(3)) == 0)
         for _, reader in ipairs({ GetStablePetInfo, GetStablePetFoodTypes,
                 PickupStablePet, ClickStablePet }) do
