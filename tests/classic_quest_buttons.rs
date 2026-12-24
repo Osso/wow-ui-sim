@@ -88,7 +88,10 @@ const TRACKER: &str = r#"
 fn tracker_env() -> WowLuaEnv {
     let env = classic_env();
     run(&env, TRACKER);
-    run(&env, "drawTracker() assert(trackerShows('Defending the Gates'))");
+    run(
+        &env,
+        "drawTracker() assert(trackerShows('Defending the Gates'))",
+    );
     env
 }
 
