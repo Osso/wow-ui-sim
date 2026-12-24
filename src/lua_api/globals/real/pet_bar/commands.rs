@@ -5,7 +5,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::{PetActionSlot, PetOrder, PetState};
+use crate::lua_api::state::{PetActionSlot, PetOrder, PetState, WorldState};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -20,6 +20,8 @@ const DEFENSIVE_ASSIST: u8 = 4;
 const DISMISS_DELAY: f64 = 10_000.0;
 /// Stable slot of the current pet; only Wrath has supplied stable records here.
 const CURRENT_PET_SLOT: u32 = 0;
+/// The native limit is 8 for two kinds of names (UNKNOWN which); they have no model.
+const MAX_NAME_LENGTH: usize = 12;
 
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let functions: &[(&str, fn(&mut LuaState) -> LuaResult<u32>)] = &[
@@ -234,12 +236,17 @@ fn dismiss(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The dialog `PETRENAMECONFIRM` calls this: Wrath `StaticPopup.lua:1115`, others
-/// `Classic/GameDialogDefs.lua:281`. INFERRED: the event, and that a blank name has no effect.
+/// `Classic/GameDialogDefs.lua:281`. VERIFIED on Mists (clean room answer 119): an
+/// empty or missing name and a name above the limit are refused, and the tests of
+/// `PetCanBeRenamed` apply again. INFERRED: the other clients, the event, and a name of spaces.
 fn rename(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
+    let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    if name.trim().is_empty() || name.chars().count() > MAX_NAME_LENGTH {
+        return Ok(0);
+    }
     {
         let mut sim = borrow_state_mut(state)?;
-        if sim.pet.icon.is_none() || !sim.pet.can_rename || name.trim().is_empty() {
+        if sim.pet.icon.is_none() || !sim.pet.can_rename {
             return Ok(0);
         }
         if let Some(Some(record)) = sim.stable_pet_slots.get_mut(&CURRENT_PET_SLOT) {
@@ -253,12 +260,18 @@ fn rename(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn in_arena(world: &WorldState) -> bool {
+    world.in_instance && world.instance_type == "arena"
+}
+
 /// The dialog `ABANDON_PET` calls this: Wrath `StaticPopup.lua:1676`, others
-/// `Classic/GameDialogDefs.lua:745`. INFERRED: the events, those of a supplied pet action.
+/// `Classic/GameDialogDefs.lua:745`. VERIFIED on Mists (clean room answer 119):
+/// no test of the rename permission or the owner, and a refusal on one map type (INFERRED: arena).
+/// INFERRED: the events, those of a supplied pet action.
 fn abandon(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
-        if sim.pet.icon.is_none() || !sim.pet.can_abandon {
+        if sim.pet.icon.is_none() || in_arena(&sim.world) {
             return Ok(0);
         }
         sim.stable_pet_slots.remove(&CURRENT_PET_SLOT);

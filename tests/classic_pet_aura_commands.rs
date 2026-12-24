@@ -356,3 +356,39 @@ fn typed_equip_lines_request_the_carried_item() {
         );
     });
 }
+
+/// Clean room answer 119, item 4 (Mists).
+#[test]
+fn a_pet_keeps_its_name_after_a_refused_name() {
+    let env = env_with_pet();
+    env.state().borrow_mut().pet.can_rename = true;
+    env.exec(
+        r#"
+        PetRename()
+        PetRename("")
+        PetRename("Thirteenchars")
+        assert(PetCanBeRenamed(), "a refused name keeps the permission")
+        PetRename("Twelve chars")
+        assert(UnitName("pet") == "Twelve chars" and not PetCanBeRenamed())
+        "#,
+    )
+    .unwrap();
+}
+
+/// `PetAbandon` does not test the capability that the menu reads.
+#[test]
+fn a_pet_is_not_abandoned_in_an_arena() {
+    let env = env_with_pet();
+    env.state().borrow_mut().pet.can_abandon = false;
+    env.exec(
+        r#"
+        A_Admin.SetInstanceInfo("Nagrand Arena", "arena", 0, 10)
+        PetAbandon()
+        assert(UnitExists("pet"))
+        A_Admin.SetInInstance(false)
+        PetAbandon()
+        assert(not UnitExists("pet"))
+        "#,
+    )
+    .unwrap();
+}
