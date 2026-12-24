@@ -25,7 +25,7 @@ fn load_game_ui() -> WowLuaEnv {
 fn guild_control_popup_shows_and_saves_the_selected_rank_tab_permissions() {
     let env = load_game_ui();
     env.exec(
-        r#"
+        r##"
         A_Admin.SetGuildInfo("Vault Keepers", "Officer", 3)
         A_Admin.SetGuildBankRankPermissions(2, 0, {3,0,0,0,0,0}, {5,0,0,0,0,0}, false)
         GuildControlSetRank(2)
@@ -43,7 +43,14 @@ fn guild_control_popup_shows_and_saves_the_selected_rank_tab_permissions() {
         SavePendingGuildBankTabPermissions()
         local view, deposit, edit, withdrawals = GetGuildBankTabPermissions(1)
         assert(view and not deposit and edit and withdrawals == 9)
-        "#,
+
+        -- Clean-room answer 197: booleans, false for a tab outside 1..8, usage for a non-number.
+        assert(view == true and deposit == false and select("#", GetGuildBankTabPermissions(9)) == 4)
+        local a, b, c, d = GetGuildBankTabPermissions(9)
+        assert(a == false and b == false and c == false and d == 0)
+        local ok, message = pcall(GetGuildBankTabPermissions, "x")
+        assert(not ok and message:find("Usage: GetGuildBankTabPermissions(tab)", 1, true), message)
+        "##,
     )
     .unwrap();
     assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
