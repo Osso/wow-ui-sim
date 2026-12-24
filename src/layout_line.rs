@@ -20,8 +20,8 @@ pub(super) fn resolve_line_frame_rect(
     };
 
     let (Some(start_point), Some(end_point)) = (
-        resolve_line_anchor(start, registry, screen_width, screen_height, cache),
-        resolve_line_anchor(end, registry, screen_width, screen_height, cache),
+        resolve_line_anchor(start, scale, registry, screen_width, screen_height, cache),
+        resolve_line_anchor(end, scale, registry, screen_width, screen_height, cache),
     ) else {
         return None;
     };
@@ -35,6 +35,7 @@ pub(super) fn resolve_line_frame_rect(
 
 fn resolve_line_anchor(
     anchor: &LineAnchor,
+    scale: f32,
     registry: &WidgetRegistry,
     screen_width: f32,
     screen_height: f32,
@@ -48,7 +49,10 @@ fn resolve_line_anchor(
         anchor_position(anchor.point, rect.x, rect.y, rect.width, rect.height);
 
     // WoW y-offset is inverted (positive = up in WoW, but down in screen coords)
-    Some((anchor_x + anchor.x_offset, anchor_y - anchor.y_offset))
+    Some((
+        anchor_x + anchor.x_offset * scale,
+        anchor_y - anchor.y_offset * scale,
+    ))
 }
 
 fn line_bounding_box(start: (f32, f32), end: (f32, f32), thickness: f32) -> LayoutRect {

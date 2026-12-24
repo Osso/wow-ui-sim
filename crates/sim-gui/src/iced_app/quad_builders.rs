@@ -458,12 +458,10 @@ pub fn emit_frame_quads(
     let vert_before = batch.vertices.len();
     dispatch_widget_quads(batch, text_ctx, &frame);
 
-    if let Some(clip_bounds) = frame.clip_bounds
+    if let Some(clip_bounds) = frame.clip_bounds {
         // clip_recent_quads assumes axis-aligned quad vertex ordering.
-        // Line widgets emit rotated quads and need a different clip path.
-        && frame.widget.widget_type != WidgetType::Line
-    {
-        if texture_is_deformed(frame.widget) {
+        // Lines and deformed textures emit rotated quads.
+        if frame.widget.widget_type == WidgetType::Line || texture_is_deformed(frame.widget) {
             clip_deformed_texture(batch, vert_before, clip_bounds);
         } else {
             clip_recent_quads(batch, vert_before, clip_bounds);

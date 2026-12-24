@@ -14,6 +14,7 @@ use super::frame_collect::{CollectedFrames, collect_subtree_ids};
 use super::quad_builders::{
     FrameQuadEmit, build_texture_quads, emit_button_highlight, emit_frame_quads,
 };
+use super::quad_builders_line::resolve_line_endpoint;
 use super::statusbar::collect_statusbar_fills;
 use super::tooltip::TooltipRenderData;
 
@@ -218,38 +219,25 @@ fn render_rect_for_frame(
     offsets.apply(registry, id, rect)
 }
 
+/// Bounds of a line's endpoints, grown by half its thickness so that a clip
+/// keeps a line whose edge still shows after its centre has left.
 fn line_endpoint_bounds(
     frame: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<wow_ui_sim::LayoutRect> {
-    let start = resolve_line_endpoint_position(frame.line_start.as_ref()?, registry)?;
-    let end = resolve_line_endpoint_position(frame.line_end.as_ref()?, registry)?;
-    let min_x = start.0.min(end.0);
-    let min_y = start.1.min(end.1);
-    let max_x = start.0.max(end.0);
-    let max_y = start.1.max(end.1);
+    let start = resolve_line_endpoint(frame, frame.line_start.as_ref()?, registry)?;
+    let end = resolve_line_endpoint(frame, frame.line_end.as_ref()?, registry)?;
+    let half = (frame.line_thickness * frame.effective_scale * UI_SCALE / 2.0).max(0.5);
+    let min_x = start.0.min(end.0) - half;
+    let min_y = start.1.min(end.1) - half;
+    let max_x = start.0.max(end.0) + half;
+    let max_y = start.1.max(end.1) + half;
     Some(wow_ui_sim::LayoutRect {
         x: min_x,
         y: min_y,
-        width: (max_x - min_x).max(1.0),
-        height: (max_y - min_y).max(1.0),
+        width: max_x - min_x,
+        height: max_y - min_y,
     })
-}
-
-fn resolve_line_endpoint_position(
-    anchor: &wow_ui_sim::widget::LineAnchor,
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-) -> Option<(f32, f32)> {
-    use super::layout::anchor_position;
-
-    let target_id = anchor.target_id?;
-    let rect = registry.get(target_id)?.layout_rect?;
-    let (ax, ay) = anchor_position(anchor.point, rect.x, rect.y, rect.width, rect.height);
-    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
-    Some((
-        (ax + anchor.x_offset) * ui_scale,
-        (ay - anchor.y_offset) * ui_scale,
-    ))
 }
 
 fn has_renderable_rect(

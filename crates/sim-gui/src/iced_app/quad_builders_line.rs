@@ -9,7 +9,10 @@ fn is_talent_arrow_line(f: &wow_ui_sim::widget::Frame) -> bool {
 }
 
 /// Resolve a line anchor to screen-space pixel coordinates.
-fn resolve_line_endpoint(
+///
+/// The offsets are in the line's own units, whatever the scale of the target.
+pub(super) fn resolve_line_endpoint(
+    line: &wow_ui_sim::widget::Frame,
     anchor: &wow_ui_sim::widget::LineAnchor,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<(f32, f32)> {
@@ -20,8 +23,8 @@ fn resolve_line_endpoint(
     let (ax, ay) = anchor_position(anchor.point, r.x, r.y, r.width, r.height);
     let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
     Some((
-        (ax + anchor.x_offset) * ui_scale,
-        (ay - anchor.y_offset) * ui_scale,
+        (ax + anchor.x_offset * line.effective_scale) * ui_scale,
+        (ay - anchor.y_offset * line.effective_scale) * ui_scale,
     ))
 }
 
@@ -94,8 +97,8 @@ fn resolve_line_quad_inputs(
     let (Some(start_anchor), Some(end_anchor)) = (&f.line_start, &f.line_end) else {
         return None;
     };
-    let sp = resolve_line_endpoint(start_anchor, registry)?;
-    let ep = resolve_line_endpoint(end_anchor, registry)?;
+    let sp = resolve_line_endpoint(f, start_anchor, registry)?;
+    let ep = resolve_line_endpoint(f, end_anchor, registry)?;
     // Endpoints anchor to logical geometry, but the line moves with its own subtree.
     let offset = wow_ui_sim::layout::apply_scroll_offsets(
         registry,
@@ -110,7 +113,7 @@ fn resolve_line_quad_inputs(
     let scale = wow_ui_sim::render::texture::UI_SCALE;
     let sp = (sp.0 + offset.x * scale, sp.1 + offset.y * scale);
     let ep = (ep.0 + offset.x * scale, ep.1 + offset.y * scale);
-    let thickness = f.line_thickness * scale;
+    let thickness = f.line_thickness * f.effective_scale * scale;
     let (sp, ep) = adjust_talent_arrow_line_caps(f, sp, ep, thickness);
     let positions = line_quad_positions(sp, ep, thickness)?;
     Some((positions, line_uvs(f), line_tint(f, alpha)))
