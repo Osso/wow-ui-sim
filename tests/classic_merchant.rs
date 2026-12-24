@@ -307,6 +307,28 @@ fn the_inspect_cursor_returns_to_the_repair_cursor() {
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
+/// `MerchantFrame_OnUpdate` selects the cursor for the offer under the pointer.
+#[test]
+fn an_offer_shows_whether_the_player_can_pay() {
+    let env = classic_env();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetMerchantItems({{ {BREAD} }})
+        A_Admin.SetMerchantOfferCost(1, 25)
+        A_Admin.SetMoney(100)
+        A_Admin.OpenMerchant()
+        MerchantItem1ItemButton:GetScript('OnEnter')(MerchantItem1ItemButton)
+        MerchantFrame_OnUpdate(MerchantFrame, 0)
+        "#
+    ))
+    .unwrap();
+    assert_eq!(displayed_cursor(&env), 3, "buy");
+    env.exec("A_Admin.SetMoney(0); MerchantFrame_OnUpdate(MerchantFrame, 0)")
+        .unwrap();
+    assert_eq!(displayed_cursor(&env), 49, "unable to buy");
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
 #[test]
 fn the_buyback_tab_shows_its_cursor() {
     let env = classic_env();

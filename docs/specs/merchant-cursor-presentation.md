@@ -10,6 +10,7 @@ Forever's pinned `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:767` calls `
 - [x] Repair clears held content, selects the Repair base and displays Repair when the supplied gates and merchant repair capability permit it.
 - [x] `InRepairMode` reads the base. `SetCursor` and `ResetCursor` do not leave repair mode or clear held content.
 - [ ] `SetCursor` and `ResetCursor` select the cursor on all clients. The original `ShowInspectCursor` of Mists, Era, Anniversary and Wrath calls `SetCursor("INSPECT_CURSOR")`. INFERRED: these clients use the Retail selectors.
+- [ ] `SetCursor("BUY_ERROR_CURSOR")` selects UnableBuy. INFERRED: it is the selector of an unaffordable buyback item.
 - [x] A changed presentation notifies with held-content state only when supplied refresh and notification controls permit it. Repeated selectors do not notify.
 
 ## How it works

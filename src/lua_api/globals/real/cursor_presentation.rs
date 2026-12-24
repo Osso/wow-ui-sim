@@ -210,6 +210,8 @@ fn set_cursor(state: &mut LuaState) -> LuaResult<u32> {
     let selector = match name.to_ascii_uppercase().as_str() {
         "POINT_CURSOR" => Some(POINT),
         "BUY_CURSOR" => Some(BUY),
+        // INFERRED: the selector that WM86 gives an unaffordable buyback item.
+        "BUY_ERROR_CURSOR" => Some(UNABLE_BUY),
         "INSPECT_CURSOR" => Some(INSPECT),
         "REPAIR_CURSOR" => Some(REPAIR),
         _ => None,
