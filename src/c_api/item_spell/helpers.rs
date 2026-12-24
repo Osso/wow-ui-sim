@@ -1,4 +1,5 @@
 use super::classic_item_catalog;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::create_table;
 use rilua::Val;
@@ -131,6 +132,37 @@ const ITEM_SUBCLASS_NAMES: &[(i32, i32, &str)] = &[
     (20, 3, "Room Customization"),
     (20, 4, "Exterior Customization"),
     (20, 5, "Service Item"),
+    (1, 0, "Bag"),
+    (1, 1, "Soul Bag"),
+    (1, 2, "Herb Bag"),
+    (1, 3, "Enchanting Bag"),
+    (1, 4, "Engineering Bag"),
+    (1, 6, "Mining Bag"),
+    (1, 7, "Leatherworking Bag"),
+    (4, 0, "Miscellaneous"),
+    (4, 7, "Librams"),
+    (4, 8, "Idols"),
+    (4, 9, "Totems"),
+    (5, 0, "Reagent"),
+    (6, 0, "Wand(OBSOLETE)"),
+    (6, 1, "Bolt(OBSOLETE)"),
+    (6, 2, "Arrow"),
+    (6, 3, "Bullet"),
+    (6, 4, "Thrown(OBSOLETE)"),
+    (7, 11, "Other"),
+    (9, 0, "Book"),
+    (10, 0, "Money(OBSOLETE)"),
+    (11, 0, "Quiver(OBSOLETE)"),
+    (11, 2, "Quiver"),
+    (11, 3, "Ammo Pouch"),
+    (12, 0, "Quest"),
+    (13, 0, "Key"),
+    (13, 1, "Lockpick"),
+    (14, 0, "Permanent"),
+    (15, 0, "Junk"),
+    (15, 1, "Reagent"),
+    (15, 3, "Holiday"),
+    (15, 4, "Other"),
 ];
 
 const INV_TYPE_EQUIP_LOCS: &[(u8, &str)] = &[
@@ -164,22 +196,6 @@ pub(crate) fn item_cooldown_pair(sim: &SimState, item_id: Option<u32>) -> (f64, 
         .map_or((0.0, 0.0), |cooldown| (cooldown.start, cooldown.duration))
 }
 
-pub(crate) fn item_class_from_inv_type(inv_type: u8) -> &'static str {
-    match inv_type {
-        13 | 15 | 17 | 21 | 22 | 25 | 26 => "Weapon",
-        1..=12 | 14 | 16 | 23 => "Armor",
-        _ => "Miscellaneous",
-    }
-}
-
-pub(crate) fn inv_type_to_class_id(inv_type: u8) -> i32 {
-    match inv_type {
-        13 | 15 | 17 | 21 | 22 | 25 | 26 => 2,
-        1..=12 | 14 | 16 | 23 => 4,
-        _ => 15,
-    }
-}
-
 pub(crate) fn item_class_name(class_id: i32) -> &'static str {
     if let Some(catalog) = classic_item_catalog::catalog() {
         return catalog.class_name(class_id).unwrap_or("Unknown");
@@ -202,8 +218,9 @@ pub(crate) fn item_subclass_name(class_id: i32, subclass_id: i32) -> &'static st
         return name;
     }
 
-    if let Some(name) = ITEM_SUBCLASS_NAMES
+    if let Some(name) = client_only_subclass_names()
         .iter()
+        .chain(ITEM_SUBCLASS_NAMES)
         .find_map(|(class, subclass, name)| {
             (*class == class_id && *subclass == subclass_id).then_some(*name)
         })
@@ -216,6 +233,115 @@ pub(crate) fn item_subclass_name(class_id: i32, subclass_id: i32) -> &'static st
     }
 
     "Unknown"
+}
+
+/// `ItemSubClass` rows of Retail 12.1.5.70783; PTR 12.1.7.70493 has the same rows.
+const RETAIL_ONLY_SUBCLASS_NAMES: &[(i32, i32, &str)] = &[
+    (0, 4, "Scroll (OBSOLETE)"),
+    (0, 6, "Item Enhancement (OBSOLETE)"),
+    (0, 12, "Relic"),
+    (1, 5, "Gem Bag"),
+    (1, 8, "Inscription Bag"),
+    (1, 9, "Tackle Box"),
+    (1, 10, "Cooking Bag"),
+    (1, 11, "Reagent Bag"),
+    (3, 0, "Intellect"),
+    (3, 1, "Agility"),
+    (3, 2, "Strength"),
+    (3, 3, "Stamina"),
+    (3, 4, "Spirit"),
+    (3, 5, "Critical Strike"),
+    (3, 6, "Mastery"),
+    (3, 7, "Haste"),
+    (3, 8, "Versatility"),
+    (3, 9, "Other"),
+    (3, 10, "Multiple Stats"),
+    (3, 11, "Artifact Relic"),
+    (4, 5, "Cosmetic"),
+    (4, 10, "Sigils"),
+    (4, 11, "Relic"),
+    (5, 1, "Keystone"),
+    (5, 2, "Context Token"),
+    (7, 0, "Trade Goods (OBSOLETE)"),
+    (7, 2, "Explosives (OBSOLETE)"),
+    (7, 3, "Devices (OBSOLETE)"),
+    (7, 13, "Materials (OBSOLETE)"),
+    (7, 14, "Item Enchantment (OBSOLETE)"),
+    (7, 15, "Weapon Enchantment - Obsolete"),
+    (7, 17, "Explosives and Devices (OBSOLETE)"),
+    (8, 0, "Head"),
+    (8, 1, "Neck"),
+    (8, 2, "Shoulder"),
+    (8, 3, "Cloak"),
+    (8, 4, "Chest"),
+    (8, 5, "Wrist"),
+    (8, 6, "Hands"),
+    (8, 7, "Waist"),
+    (8, 8, "Legs"),
+    (8, 9, "Feet"),
+    (8, 10, "Finger"),
+    (8, 11, "Weapon"),
+    (8, 12, "Two-Handed Weapon"),
+    (8, 13, "Shield/Off-hand"),
+    (8, 14, "Misc"),
+    (11, 1, "Bolt(OBSOLETE)"),
+    (15, 2, "Companion Pets"),
+    (15, 6, "Mount Equipment"),
+    (18, 0, "WoW Token"),
+];
+
+/// `ItemSubClass` rows of Forever 1.60.1.70707.
+const FOREVER_ONLY_SUBCLASS_NAMES: &[(i32, i32, &str)] = &[
+    (0, 4, "Scrolls"),
+    (0, 6, "Permanent"),
+    (0, 13, "Draughts"),
+    (0, 14, "Devices"),
+    (0, 15, "Temporary"),
+    (3, 0, "Jewelry(OBSOLETE)"),
+    (4, 5, "Cosmetic"),
+    (7, 0, "Trade Goods (OBSOLETE)"),
+    (7, 2, "Explosives (OBSOLETE)"),
+    (7, 3, "Devices (OBSOLETE)"),
+    (8, 0, "Generic(OBSOLETE)"),
+    (15, 2, "Pet"),
+];
+
+/// `ItemSubClass` rows of Wrath 3.4.3.53788.
+const WRATH_ONLY_SUBCLASS_NAMES: &[(i32, i32, &str)] = &[
+    (0, 4, "Scroll"),
+    (0, 6, "Item Enhancement"),
+    (1, 5, "Gem Bag"),
+    (1, 8, "Inscription Bag"),
+    (3, 0, "Red"),
+    (3, 1, "Blue"),
+    (3, 2, "Yellow"),
+    (3, 3, "Purple"),
+    (3, 4, "Green"),
+    (3, 5, "Orange"),
+    (3, 6, "Meta"),
+    (3, 7, "Simple"),
+    (3, 8, "Prismatic"),
+    (4, 5, "Bucklers"),
+    (4, 10, "Sigils"),
+    (7, 0, "Trade Goods"),
+    (7, 2, "Explosives"),
+    (7, 3, "Devices"),
+    (7, 13, "Materials"),
+    (7, 14, "Armor Enchantment"),
+    (7, 15, "Weapon Enchantment"),
+    (8, 0, "Generic(OBSOLETE)"),
+    (11, 1, "Quiver(OBSOLETE)"),
+    (15, 2, "Pet"),
+];
+
+/// Rows that the clients without a classic catalog do not share.
+fn client_only_subclass_names() -> &'static [(i32, i32, &'static str)] {
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => RETAIL_ONLY_SUBCLASS_NAMES,
+        ClientProfile::WowForever => FOREVER_ONLY_SUBCLASS_NAMES,
+        ClientProfile::Wrath => WRATH_ONLY_SUBCLASS_NAMES,
+        _ => &[],
+    }
 }
 
 /// Forever 1.60.1 ItemSubClass DB2 rows for item class 1 (Container) and class

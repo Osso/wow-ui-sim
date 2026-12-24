@@ -23,6 +23,7 @@ fn only_a_text_that_names_an_item_gives_item_values() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-anniversary"))]
 const ITEM_EVENTS: &str = r##"
     received = {}
     local watcher = CreateFrame("Frame")
@@ -36,6 +37,7 @@ const ITEM_EVENTS: &str = r##"
 "##;
 
 /// Clean room answer 113, items 9 and 14.
+#[cfg(not(feature = "client-anniversary"))]
 #[test]
 fn an_unknown_item_id_gives_no_values_and_one_failure_event() {
     let env = WowLuaEnv::new().unwrap();

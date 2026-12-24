@@ -32,6 +32,7 @@ mod item_gem;
 pub(crate) use item_gem::lookup_gem;
 mod item_guid;
 mod item_info_miss;
+mod item_name_lookup;
 mod item_pickup;
 pub mod item_range;
 mod item_set;
@@ -67,8 +68,6 @@ pub(crate) use c_container::{
 pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use c_item::format_spell_link;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) use c_item::item_id_by_name;
 pub(crate) use c_item::location_item;
 pub(crate) use c_item::resolve_equipped_location_item;
 pub(crate) use c_item::{
@@ -83,6 +82,8 @@ pub(crate) use item_cursor_grid::owned_item_shows_grid;
 pub(crate) use item_effects::{get_item_spell, selected_use_spell};
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_equip::equip_item_by_name;
+#[cfg(feature = "client-retail")]
+pub(crate) use item_name_lookup::owned_item_id_by_name;
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_use_by_name::use_item_by_name;
 

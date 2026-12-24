@@ -1,0 +1,36 @@
+# Client item tables
+
+Each client reads the `Item` and `ItemSparse` rows of its own build. Anniversary has no table yet.
+
+## Data
+
+- `tools/gen_item_catalog.py` writes `crates/sim-data-profile/data/items_<client>.bin` from wago.tools exports. Provenance is beside the tables.
+- The format is in `crates/sim-data-profile/src/item_table.rs`. The program contains only the table of the active client.
+- A full row has both DB2 rows: name, quality, levels, price, stack size, binding, expansion, icon, inventory type, class and subclass. An `Item`-only row has class, subclass, inventory type and icon.
+- `items::get_item` reads the detailed rows (`crates/sim-data/data/items.rs`, `src/items.rs`) first, then the table. `SimState::item_info` reads its overrides before both.
+- `items::item_kind` reads the table first, because a detailed row can be a Retail row. Example: item 7005 is class 19 on Retail and PTR and class 2 on the other clients.
+
+## Behavior
+
+- Class and subclass come from the `Item` row, not from the inventory type. Item 159 is a Consumable.
+- VERIFIED on Retail and Mists (clean room answer 129), INFERRED elsewhere:
+  - An `Item`-only ID gives no values from `GetItemInfo` and seven values from `GetItemInfoInstant`.
+  - An ID without rows gives no values from both.
+  - `DoesItemExistByID` is true for each ID above 0.
+  - A name finds an item that the player has, then a toy. ASCII case is ignored and the first match wins.
+- INFERRED: the search order is bags, equipment, bank, and only collected toys count. Retail `#showtooltip <item name>` uses this search.
+- INFERRED: `IsItemDataCached` and `IsItemDataCachedByID` are true only for an ID with an `ItemSparse` row.
+- INFERRED: `RequestLoadItemDataByID` reports false for an `Item`-only ID.
+- A required quest item has a name but no ID in the supplied quest data. `missing_required_item_id` finds its ID in the detailed rows.
+- Anniversary gives placeholder values ("Unknown", class 15) for each other ID above 0.
+
+Tests: `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
+
+## Known gaps
+
+- Anniversary has no table.
+- The tables have no flags, stats or sockets.
+- Detailed rows of Retail stay on the other clients. There, values other than class, subclass and `GetItemInfoInstant` inventory type are Retail values.
+- `item_classifiers.rs` reads only the detailed rows.
+- Set IDs come from Retail data. `GetItemInfo` ignores the item overrides.
+- Some class and subclass names of Wrath and Forever are Retail names, for example "Tradeskill".

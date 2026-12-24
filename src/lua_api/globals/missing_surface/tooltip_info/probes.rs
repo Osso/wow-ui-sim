@@ -1092,7 +1092,9 @@ fn explicit_retail_macro_tooltip(state: &mut LuaState, body: &str) -> Option<Val
     #[cfg(feature = "client-retail")]
     {
         let name = macro_tooltip_directive(body)?;
-        let id = crate::c_api::item_spell::item_id_by_name(name)? as u32;
+        // INFERRED: the name search of `GetItemInfo`, which finds only items of the player.
+        let id =
+            crate::c_api::item_spell::owned_item_id_by_name(&*borrow_state(state).ok()?, name)?;
         return Some(tooltip_for_item_id(state, id));
     }
     #[cfg(not(feature = "client-retail"))]

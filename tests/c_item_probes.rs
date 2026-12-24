@@ -12,6 +12,7 @@
 //! implementations already ran (the stub registrar skips non-nil
 //! namespace methods). Drop the dead entries.
 
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -65,23 +66,8 @@ fn item_data_cached_by_id_matches_seeded_item_database() {
         .eval("return C_Item.IsItemDataCachedByID(999999999)")
         .unwrap();
     assert!(cached);
-    assert!(missing_cached);
-}
-
-#[test]
-fn get_item_info_returns_placeholder_for_missing_positive_item_id() {
-    let env = env();
-    let item_info: (String, String, i32) = env
-        .eval(
-            r#"
-            local name, link, quality = C_Item.GetItemInfo(999999999)
-            return name, link, quality
-            "#,
-        )
-        .unwrap();
-    assert_eq!(item_info.0, "Unknown");
-    assert!(item_info.1.contains("Hitem:999999999"));
-    assert_eq!(item_info.2, 0);
+    // Anniversary has no item table yet and gives placeholder data.
+    assert_eq!(missing_cached, ACTIVE == ClientProfile::Anniversary);
 }
 
 /// Clean room answer 113, item 14: the request has its own event, also for a missing item.
@@ -171,6 +157,8 @@ fn c_item_probes_accept_item_hyperlinks() {
 #[test]
 fn get_item_num_sockets_counts_the_record_sockets() {
     let env = env();
+    // The client searches a name in the items of the player only.
+    env.exec("A_Admin.AddBagItem(0, 10, 268265, 1)").unwrap();
     let (by_id, by_link, by_name, plain, unknown): (i32, i32, i32, i32, i32) = env
         .eval(
             r#"

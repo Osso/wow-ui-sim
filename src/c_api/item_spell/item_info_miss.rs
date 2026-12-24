@@ -2,7 +2,7 @@
 //!
 //! VERIFIED on Mists and Retail (clean room answer 113, item 14): a failed lookup sends `false`, a
 //! known missing item sends no event, and `ITEM_DATA_LOAD_RESULT` belongs to the explicit request.
-//! INFERRED: the lookup of an ID without a catalog row fails, and the other clients agree.
+//! INFERRED: the lookup of an ID without an `ItemSparse` row fails, and the other clients agree.
 //! UNKNOWN: how long the client remembers a missing item; here it is the whole session.
 
 use crate::client_profile::{ACTIVE, ClientProfile};

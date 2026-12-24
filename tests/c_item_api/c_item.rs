@@ -51,10 +51,11 @@ fn test_c_item_surface_registers_expected_methods() {
 }
 
 #[test]
+#[cfg(not(feature = "client-anniversary"))]
 fn test_c_item_get_item_info_returns_nothing_for_unknown_positive_id() {
     let env = env();
     let count: i32 = env
-        .eval("return select('#', C_Item.GetItemInfo(42))")
+        .eval("return select('#', C_Item.GetItemInfo(424242))")
         .unwrap();
     assert_eq!(count, 0);
 }
@@ -83,31 +84,40 @@ fn test_c_item_get_item_info_instant_by_id() {
     let (item_id, item_type, item_sub_type): (i64, String, String) =
         env.eval("return C_Item.GetItemInfoInstant(12345)").unwrap();
     assert_eq!(item_id, 12345);
-    assert_eq!(item_type, "Miscellaneous");
-    assert_eq!(item_sub_type, "Junk");
+    // Bijou's Belongings. Anniversary has no item table yet.
+    let quest = cfg!(not(feature = "client-anniversary"));
+    let expected = if quest {
+        ("Quest", "Quest")
+    } else {
+        ("Miscellaneous", "Junk")
+    };
+    assert_eq!((item_type.as_str(), item_sub_type.as_str()), expected);
 }
 
 #[test]
-fn test_c_item_unknown_positive_item_ids_have_synthetic_cached_data() {
+fn test_c_item_every_positive_id_exists_and_only_a_row_is_cached() {
     let env = env();
     let (exists, cached): (bool, bool) = env
         .eval("return C_Item.DoesItemExistByID(224116), C_Item.IsItemDataCachedByID(224116)")
         .unwrap();
 
-    assert!(
-        exists,
-        "synthetic item data should make positive item IDs exist"
-    );
-    assert!(cached, "synthetic item data should already be cached");
+    assert!(exists, "the client does not look in its data");
+    // Runed Null Stone Rod is a Retail item. Anniversary has no item table yet.
+    let has_data = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-anniversary"
+    ));
+    assert_eq!(cached, has_data);
 }
 
 #[test]
 fn test_c_item_get_item_info_instant_by_link() {
     let env = env();
     let item_id: i64 = env
-        .eval(r#"return C_Item.GetItemInfoInstant("|cffffffff|Hitem:54321::::::::80:::::|h[Test]|h|r")"#)
+        .eval(r#"return C_Item.GetItemInfoInstant("|cffffffff|Hitem:12345::::::::80:::::|h[Test]|h|r")"#)
         .unwrap();
-    assert_eq!(item_id, 54321);
+    assert_eq!(item_id, 12345);
 }
 
 #[test]
