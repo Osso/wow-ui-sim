@@ -249,6 +249,30 @@ fn the_stock_complete_button_claims_the_clicked_choice() {
 }
 
 #[test]
+fn required_money_asks_before_the_turn_in_from_tbc() {
+    let env = env_with_dialog();
+    open_reward_panel(&env);
+    run(
+        &env,
+        &format!(
+            r#"
+            assert(GetQuestMoneyToGet() == 0)
+            A_Admin.SetQuestRequiredMoney({READY_QUEST}, 250)
+            assert(GetQuestMoneyToGet() == 250, GetQuestMoneyToGet())
+            choose(2):Click()
+            QuestFrameCompleteQuestButton:Click()
+            local popup = StaticPopup_FindVisible('CONFIRM_COMPLETE_EXPENSIVE_QUEST')
+            if ClassicExpansionAtLeast(LE_EXPANSION_BURNING_CRUSADE) then
+                assert(popup and #events == 0, 'asks before the turn-in')
+                popup:GetButton1():Click()
+            end
+            assert(events[1] == {READY_QUEST} and #events == 1, #events)
+            "#
+        ),
+    );
+}
+
+#[test]
 fn the_close_button_ends_the_quest_dialog_once() {
     let env = env_with_dialog();
     open_reward_panel(&env);

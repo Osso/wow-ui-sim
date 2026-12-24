@@ -33,6 +33,22 @@ pub(super) fn set_quest_objectives(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `SetQuestRequiredMoney(questID, copper)`: the money alone, by quest ID like the
+/// reward inputs, so that a quest that is only offered can take it.
+pub(super) fn set_quest_required_money(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = i32::from_stack(state, 1)?;
+    let money = i32::from_stack(state, 2)?;
+    if quest_id <= 0 || money < 0 {
+        return Err(rilua::runtime_error(
+            "SetQuestRequiredMoney: expected a positive quest ID and no negative money",
+        ));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let requirements = &mut sim.quest_log_entries.progress_requirements;
+    requirements.entry(quest_id).or_default().money = money;
+    Ok(0)
+}
+
 pub(super) fn set_quest_progress_requirements(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let requirements = decode_progress_requirements(state)?;

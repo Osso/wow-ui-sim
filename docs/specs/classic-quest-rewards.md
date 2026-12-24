@@ -26,6 +26,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 - [ ] The close button of the quest window calls `CloseQuest` ([contract](quest-giver-close.md)).
 - [ ] The greeting title button of an active quest opens the progress panel, or the reward panel for a ready quest.
 - [ ] The progress panel shows the required rows. Its complete button opens the reward panel for a ready quest.
+- [ ] `A_Admin.SetQuestRequiredMoney(questID, copper)` supplies the required money of a quest on every client. `GetQuestMoneyToGet` returns it on the progress panel and on the reward panel, whose complete button asks `CONFIRM_COMPLETE_EXPENSIVE_QUEST` first (TBC and later).
 - [ ] The complete button of the reward panel claims the quest with the clicked choice. Without a choice, when the quest has two or more, it does nothing else than report the error.
 
 ### Quest window and log buttons (Mists, Era, Anniversary)
@@ -79,5 +80,5 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 
 - [ ] No input supplies honor or skill point rewards: the getters give 0 or nil.
 - [ ] The auto-accept path of the Accept button is not reachable: no input makes a quest auto-accept. `PlayAutoAcceptQuestSound` is absent.
-- [ ] `GetQuestMoneyToGet` is 0 on the reward panel, so a required amount of money asks for no confirmation.
+- [ ] Turn-in does not take the required money from the player.
 - [ ] Era and Anniversary stock frames make no currency reward button (`Vanilla/QuestInfo.lua:786` is commented out).

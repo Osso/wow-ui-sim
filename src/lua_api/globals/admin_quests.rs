@@ -64,6 +64,10 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetQuestProgressRequirements",
         super::admin_quest_objectives::set_quest_progress_requirements,
     )?;
+    let b = b.set_function(
+        "SetQuestRequiredMoney",
+        super::admin_quest_objectives::set_quest_required_money,
+    )?;
     let b = register_turn_in_responses(b)?;
     #[cfg(not(feature = "client-wrath"))]
     let b = b.set_function("SetQuestAutoLaunched", set_quest_auto_launched)?;

@@ -89,6 +89,12 @@ supplies the item IDs that abandonment of an active quest destroys, for example 
 
 Every client: `A_Admin.SetQuestProgressRequirements(questID, requirements)` supplies progress text, required money, ordered item and currency rows, required-item visibility, and turn-in portrait inputs for an existing active quest. All top-level fields are required: `money`, `hideRequiredItems`, `text`, `portraitDisplayID`, `portraitName`, `portraitText`, `items`, and `currencies`. Money and portrait display ID are nonnegative integers; the visibility fields are booleans; text and portrait names are strings. Each item row has string `name` and `texture`, positive integer `requiredAmount`, boolean `hidden`, and an optional positive `itemID`. Without `itemID` the row has no item link. Each currency row has positive integer `currencyID` and `texture`, string `name`, nonnegative integer `quality`, and positive integer `requiredAmount`. Returns `true` only when valid input changes the stored snapshot; invalid data errors before mutation, and identical data returns `false`. It does not discover requirements or grant items, currency, money, or rewards. [Contract](../specs/quest-progress-requirements-empty.md) covers the original Blizzard progress-panel consumer and proof boundary.
 
+## SetQuestRequiredMoney
+
+Every client: `A_Admin.SetQuestRequiredMoney(questID, copper)` supplies only the required money of a
+quest, also of a quest that is only offered. `GetQuestMoneyToGet` returns it on the progress and reward
+panels of that quest. A later `SetQuestProgressRequirements` replaces it. Turn-in takes no money.
+
 ## SetQuestReadiness
 
 Retail/Forever only: `A_Admin.SetQuestReadiness(questID, ready, autoComplete)`
