@@ -238,13 +238,10 @@ fn is_connected_to_server(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// INFERRED: the realm is the player's, and it has neither PvP nor RP rules.
+/// INFERRED: the server is the roster's realm, with neither PvP nor RP rules.
 fn get_server_name(state: &mut LuaState) -> LuaResult<u32> {
-    let realm = borrow_state(state)?.player.realm_name.clone();
-    match realm {
-        Some(realm) => push_string(state, &realm),
-        None => state.push(Val::Nil),
-    }
+    let realm = classic_glue::realm_name(&slots_for_sim(&*borrow_state(state)?));
+    push_string(state, &realm);
     push_repeated(state, Val::Bool(false), 2);
     Ok(3)
 }

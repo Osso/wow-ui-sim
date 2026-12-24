@@ -122,7 +122,7 @@ fn faction_name(race: &RaceRow) -> &'static str {
 }
 
 /// Name of the realm the roster belongs to.
-fn realm_name(roster: &[CharacterSlot]) -> String {
+pub(crate) fn realm_name(roster: &[CharacterSlot]) -> String {
     roster
         .iter()
         .filter_map(CharacterSlot::resolved_record)
