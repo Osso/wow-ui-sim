@@ -330,6 +330,10 @@ fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::wrath_gossip::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_quest_dialog::register_all(lua)?;
+    #[cfg(classic_client_api)]
+    for (name, func) in super::handlers::classic_rows::LEGACY_READS {
+        LuaApiMut::register_function(lua, name, *func)?;
+    }
     #[cfg(feature = "client-wrath")]
     for (name, func) in super::wrath_quest_log::LEGACY_READS {
         LuaApiMut::register_function(lua, name, *func)?;

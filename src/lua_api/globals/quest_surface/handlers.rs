@@ -12,6 +12,9 @@ use rilua::{LuaResult, Val};
 
 use super::data::{Objective, QUEST_LOG, QuestLogEntry, WORLD_QUESTS, WorldQuest};
 
+#[cfg(classic_client_api)]
+pub(super) mod classic_rows;
+
 #[derive(Clone, Copy)]
 pub(super) struct StaticQuest {
     pub(super) title: &'static str,
