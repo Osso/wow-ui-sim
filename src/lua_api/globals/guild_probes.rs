@@ -568,6 +568,8 @@ fn register_guild_membership_queries(lua: &mut rilua::Lua) -> crate::Result<()> 
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetNumGuildPerks", get_num_guild_perks)?;
         LuaApiMut::register_function(lua, "GetGuildPerkInfo", get_guild_perk_info)?;
+    }
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "IsGuildMember", is_guild_member)?;
     }
     LuaApiMut::register_function(lua, "CanReplaceGuildMaster", can_replace_guild_master)?;

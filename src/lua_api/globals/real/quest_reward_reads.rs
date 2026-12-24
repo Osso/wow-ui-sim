@@ -205,12 +205,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 #[cfg(modern_retail_api)]
 fn register_modern_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
-    #[cfg(feature = "client-wowforever")]
-    LuaApiMut::register_function(
-        lua,
-        "GetQuestPortraitGiver",
-        crate::c_api::c_quest_log::portrait::get_offer_portrait,
-    )?;
     LuaApiMut::register_function(
         lua,
         "GetQuestLogChoiceInfoLootType",

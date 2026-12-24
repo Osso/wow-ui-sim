@@ -17,6 +17,14 @@ Bounded Retail 12.0.5 `QUEST_ACCEPT_CONFIRM` input tied to the existing pending 
 - Test: `retail_visible_ui_audit6::quest_accept_confirmation_follows_offer_pvp_flag` compares ordinary and PvP offers through the original accept button.
 - INFERRED: `AcknowledgeAutoAcceptQuest()` consumes the pending offer using the same local acceptance transition as `AcceptQuest`. The runtime-selected `Mainline/QuestFrame.lua:574` calls it only when the auto-accept flag is set. No matching generated declaration was found. Native server timing and whether the quest is preaccepted remain UNKNOWN. `retail_visible_ui_audit6::auto_accept_acknowledges_each_current_offer` exercises two distinct offers.
 
+### Quest offer window (Mists, Era, Anniversary)
+
+- [x] `GetQuestPortraitGiver()` returns the portrait that `A_Admin.SetQuestPortraitGiver` supplied for the offered quest, else `0`. VERIFIED consumer: `Classic/QuestFrame.lua:763-768` hides the portrait only for `0`. INFERRED: the native value without a portrait is `0`.
+- [x] `QuestFlagsPVP()` exists on the three clients. The Accept button of Mists calls it (`Classic/QuestFrame.lua:817`). INFERRED: the same predicate as Retail.
+- [ ] The offer window opens without a Lua error. Its Accept button adds the quest to the log, sends `QUEST_ACCEPTED(logRow, questID)` and closes the window.
+- [ ] The X and Escape close the offer window, send one `QUEST_FINISHED` and add no quest. Decline follows [quest-giver-close](quest-giver-close.md).
+- [ ] The greeting draws a complete active quest (`IsActiveQuestLegendary`), and a click on an offered quest opens its offer.
+
 ### Grounding and policy limits
 
 Inspected profile cache on 2026-10-01 under `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/`:

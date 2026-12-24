@@ -169,6 +169,114 @@ fn a_gossip_quest_opens_its_offer() {
     assert_no_lua_errors(&env);
 }
 
+/// The stock window enables the Accept button when the text is complete.
+#[test]
+fn the_accept_button_of_an_offer_adds_the_quest() {
+    let env = classic_env();
+    env.exec("SetCVar('instantQuestText', '1')").unwrap();
+    supply_dialog(&env, Vec::new(), vec![quest(60, "Kobold Candles")]);
+    env.fire_event("GOSSIP_SHOW").unwrap();
+    env.exec(
+        r#"
+        gossipButton('Kobold Candles'):Click()
+        assert(QuestFrameDetailPanel:IsVisible())
+        assert(not QuestFrameAcceptButton:IsEnabled(), 'the text is not complete')
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(
+        r#"
+        local listener, accepted = CreateFrame('Frame')
+        listener:RegisterEvent('QUEST_ACCEPTED')
+        listener:SetScript('OnEvent', function(_, _, ...) accepted = { ... } end)
+        assert(QuestFrameAcceptButton:IsEnabled(), 'the text is complete')
+        QuestFrameAcceptButton:Click()
+        assert(accepted[2] == 60 and select(8, GetQuestLogTitle(accepted[1])) == 60)
+        assert(not QuestFrame:IsShown(), 'the window closes')
+        "#,
+    )
+    .unwrap();
+    assert!(env.state().borrow().quest_log.contains(&60));
+    assert_no_lua_errors(&env);
+}
+
+/// Opens the offer of quest 60, closes the window with `close`, and requires one
+/// `QUEST_FINISHED`, no accepted quest and no pending offer.
+fn assert_closes_the_offer(close: impl Fn(&WowLuaEnv)) {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.OpenQuestNpc(60, 'Kobold Candles')
+        C_GossipInfo.SelectAvailableQuest(60)
+        assert(QuestFrameDetailPanel:IsVisible())
+        finished = 0
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('QUEST_FINISHED')
+        listener:SetScript('OnEvent', function() finished = finished + 1 end)
+        "#,
+    )
+    .unwrap();
+    close(&env);
+    env.exec("assert(not QuestFrame:IsShown() and finished == 1, finished)")
+        .unwrap();
+    let sim = env.state().borrow();
+    assert!(sim.pending_quest_offer.is_none());
+    assert!(!sim.quest_log.contains(&60));
+    drop(sim);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_close_button_drops_the_offer() {
+    assert_closes_the_offer(|env| env.exec("QuestFrameCloseButton:Click()").unwrap());
+}
+
+#[test]
+fn the_escape_key_drops_the_offer() {
+    assert_closes_the_offer(|env| env.send_key_press("ESCAPE", None).unwrap());
+}
+
+/// The greeting draws a complete active quest (`Classic/QuestFrame.lua:342`).
+#[test]
+fn the_greeting_of_a_quest_giver_opens_the_offer() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.OpenMultiQuestNpc()
+        assert(QuestFrameGreetingPanel:IsVisible())
+        assert(IsActiveQuestLegendary(1) == false)
+        QuestTitleButton3:Click()
+        assert(QuestFrameDetailPanel:IsVisible())
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+/// `Classic/QuestFrame.lua:763`: zero hides the portrait, every other value shows it.
+#[test]
+fn an_offer_shows_only_a_supplied_portrait() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        local portrait = QuestModelScene or QuestNPCModel
+        A_Admin.OpenQuestNpc(60, 'Kobold Candles')
+        C_GossipInfo.SelectAvailableQuest(60)
+        assert(QuestFrameDetailPanel:IsVisible() and GetQuestPortraitGiver() == 0)
+        assert(not portrait:IsShown(), 'no portrait')
+        HideUIPanel(QuestFrame)
+
+        A_Admin.SetQuestPortraitGiver(60, 50523, 'First greeting', 'First giver', 0)
+        A_Admin.OpenQuestNpc(60, 'Kobold Candles')
+        C_GossipInfo.SelectAvailableQuest(60)
+        assert(portrait:IsVisible(), 'the supplied portrait')
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
 #[test]
 fn a_quest_giver_without_gossip_opens_the_quest_window() {
     let env = classic_env();
