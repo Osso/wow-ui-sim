@@ -897,6 +897,13 @@ pub struct LfgListCounts {
     pub applicants_viewed: i32,
 }
 
+/// A row of the binding list.
+#[derive(Debug, Clone)]
+pub struct BindingRow {
+    pub command: String,
+    pub category: String,
+}
+
 /// A binding body and its original XML source location.
 #[derive(Debug, Clone)]
 pub struct BindingBody {
@@ -953,8 +960,12 @@ pub struct OverrideBinding {
 #[derive(Debug, Default, Clone)]
 pub struct Keybindings {
     pub bodies: std::collections::HashMap<String, BindingBody>,
+    /// Names of all declared commands, with or without a body or a row.
+    pub commands: std::collections::HashSet<String>,
     /// Commands and headers of the loaded XML files, in XML order.
-    pub declared_rows: Vec<String>,
+    pub declared_rows: Vec<BindingRow>,
+    /// `(key, command)` of the XML `default` attributes that the default table has.
+    pub declared_defaults: Vec<(String, String)>,
     pub pending_releases: std::collections::HashMap<String, PendingRelease>,
     /// Explicit active context IDs; no binding priority or routing is inferred.
     pub active_contexts: std::collections::HashSet<i32>,
@@ -1041,6 +1052,7 @@ impl Keybindings {
     pub fn normal_action_for_key(&self, key: &str) -> String {
         self.bindings()
             .find(|(k, _)| *k == key)
+            .filter(|(_, command)| self.is_command(command))
             .map(|(_, a)| a.to_string())
             .unwrap_or_default()
     }

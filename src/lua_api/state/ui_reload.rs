@@ -113,6 +113,7 @@ impl SimState {
         self.pending_warnings.clear();
         self.warning_operations.clear();
         self.xml_intrinsics.clear();
+        self.keybindings.discard_declarations();
         self.toc_file_locations.clear();
         self.defer_xml_frame_anchors = false;
     }
