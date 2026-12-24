@@ -320,3 +320,62 @@ fn virtual_font_string_templates_give_word_wrap_and_max_lines() {
         "false:1|true:3|false:1",
     );
 }
+
+/// XML says `NORMAL` and `THICK`; `GetFont` and the renderer's outline use the
+/// script flags.
+#[test]
+fn xml_outline_and_monochrome_reach_get_font_and_the_drawn_outline() {
+    let ctx = load_test_xml(
+        "xml-font-outline",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Font name="OutlineNormalFont" font="Fonts\FRIZQT__.TTF" outline="NORMAL" virtual="true"/>
+            <Font name="OutlineThickMonoFont" font="Fonts\FRIZQT__.TTF" outline="THICK" monochrome="true" virtual="true"/>
+            <Font name="OutlineChildFont" inherits="OutlineThickMonoFont" virtual="true"/>
+            <Font name="OutlineNoneFont" inherits="OutlineThickMonoFont" outline="NONE" virtual="true"/>
+            <FontFamily name="OutlineFamily" virtual="true">
+                <Member alphabet="roman">
+                    <Font font="Fonts\FRIZQT__.TTF" outline="THICK"/>
+                </Member>
+            </FontFamily>
+            <FontString name="OutlineTemplate" inherits="OutlineNoneFont" outline="THICK" virtual="true"/>
+            <Frame name="OutlineOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString name="OutlineInherited" inherits="OutlineChildFont" text="a"/>
+                        <FontString name="OutlineOwn" inherits="OutlineNoneFont" outline="NORMAL" text="a"/>
+                        <FontString name="OutlineFromTemplate" inherits="OutlineTemplate" text="a"/>
+                        <FontString name="OutlineFromFamily" inherits="OutlineFamily" text="a"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            OutlineOwner:CreateFontString("OutlineRuntime", "ARTWORK", "OutlineTemplate")
+            local out = {}
+            for _, object in ipairs({ OutlineNormalFont, OutlineThickMonoFont, OutlineChildFont,
+                OutlineNoneFont, OutlineFamily, OutlineInherited, OutlineOwn,
+                OutlineFromTemplate, OutlineRuntime, OutlineFromFamily }) do
+                local _, _, flags = object:GetFont()
+                table.insert(out, flags)
+            end
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "OUTLINE|THICKOUTLINE, MONOCHROME|THICKOUTLINE, MONOCHROME||THICKOUTLINE|\
+         THICKOUTLINE, MONOCHROME|OUTLINE|THICKOUTLINE|THICKOUTLINE|THICKOUTLINE",
+    );
+
+    let state = ctx.env.state().borrow();
+    let drawn = |name: &str| state.widgets.get_by_name(name).unwrap().font_outline;
+    use crate::widget::TextOutline;
+    assert_eq!(drawn("OutlineInherited"), TextOutline::ThickOutline);
+    assert_eq!(drawn("OutlineOwn"), TextOutline::Outline);
+    assert_eq!(drawn("OutlineFromTemplate"), TextOutline::ThickOutline);
+    assert_eq!(drawn("OutlineFromFamily"), TextOutline::ThickOutline);
+}

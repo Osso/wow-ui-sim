@@ -501,6 +501,21 @@ fn apply_font_string_template_fields(
         fontstring.justify_v = crate::widget::TextJustify::from_wow_str(justify_v);
         fontstring.own_font_property(FontProperties::JUSTIFY_V);
     }
+    apply_font_string_template_font(fontstring, template);
+    if let Some(color) = template_color(state, template.color.as_ref(), 1.0) {
+        fontstring.text_color = color;
+        fontstring.own_font_property(FontProperties::TEXT_COLOR);
+    }
+    if let Some(shadow) = &template.shadow {
+        apply_font_string_template_shadow(state, fontstring, shadow);
+    }
+}
+
+/// `<FontHeight>`, `outline` and `monochrome` of a virtual template.
+fn apply_font_string_template_font(
+    fontstring: &mut crate::widget::Frame,
+    template: &crate::xml::FontStringXml,
+) {
     if let Some(height) = template
         .font_height
         .as_ref()
@@ -509,12 +524,10 @@ fn apply_font_string_template_fields(
         fontstring.font_size = height as f32;
         fontstring.own_font_property(FontProperties::FONT);
     }
-    if let Some(color) = template_color(state, template.color.as_ref(), 1.0) {
-        fontstring.text_color = color;
-        fontstring.own_font_property(FontProperties::TEXT_COLOR);
-    }
-    if let Some(shadow) = &template.shadow {
-        apply_font_string_template_shadow(state, fontstring, shadow);
+    if let Some(flags) = template.xml_font_flags() {
+        fontstring.font_flags = crate::widget::FontFlags::from_wow_str(&flags);
+        fontstring.font_outline = fontstring.font_flags.outline();
+        fontstring.own_font_property(FontProperties::FONT);
     }
 }
 

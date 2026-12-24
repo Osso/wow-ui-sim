@@ -8,6 +8,13 @@
 - [ ] A font that inherits without a height of its own has the height of its parent. Its own height replaces that value.
 - [ ] Wrath: every font object of the stock `FrameXML/Fonts.xml` has the height that the file names, and the fonts of `FontStyles.xml` have the height of their chain. Only the Wrath client uses the `<FontHeight>` child in a `<Font>`.
 
+### Outline and monochrome
+
+- [ ] XML `outline="NORMAL"` gives the flag `OUTLINE`, `outline="THICK"` gives `THICKOUTLINE`, `NONE` gives none, and `monochrome="true"` gives `MONOCHROME`. This applies to `<Font>`, the roman member of a `<FontFamily>`, `<FontString>` and virtual FontString templates.
+- [ ] `GetFont` of the Font object and of a FontString returns these flags, and the FontString draws the outline that they name.
+- [ ] An element without `outline` and `monochrome` keeps the inherited flags. An element with one of them replaces all inherited flags: an absent one is off. **UNKNOWN** natively; no stock font sets only one of them over an inherited other.
+- [ ] Monochrome text is not drawn: the renderer has no rasterizer without antialiasing. The flag is only in `GetFont`.
+
 ### Wrapping
 
 - [ ] A FontString has the `wordwrap` and `maxLines` of its virtual templates, at XML creation and with `CreateFontString(name, layer, template)`. Its own XML attribute replaces the template value.
@@ -15,7 +22,7 @@
 
 ## How it works
 
-- `crates/sim-xml/src/types_fonts.rs` — `FontXml::xml_height`.
+- `crates/sim-xml/src/types_fonts.rs` — `FontXml::xml_height`, the XML names of the font flags.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs` — applies virtual FontString templates.
 - `src/loader/xml_fontstring.rs` — applies the attributes of one XML FontString.
 - `src/loader/xml_file.rs` — creates the font objects. A stock object replaces the values of a preseeded object with the same name (`src/lua_api/globals/font_strings_collection/standard_fonts.rs`).
