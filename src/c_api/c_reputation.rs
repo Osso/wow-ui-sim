@@ -3,23 +3,11 @@
 use std::collections::HashSet;
 
 use crate::client_profile::ACTIVE;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, table_get_static, table_set_static,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state};
 use crate::lua_bridge::stack_val;
 use rilua::table_security::{can_access_secrets, is_secret_value, unwrap_secret};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-
-/// Mists fixture policy; native account-wide reputation behavior is unknown.
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    vanilla_client_api
-)))]
-pub(crate) fn fixture_account_wide_default() -> bool {
-    crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists
-}
 
 /// Seeded paragon payload; presence in `SimState.faction_paragon` marks a faction
 /// as paragon. Storage level is explicit state, not derived from reputation.
@@ -62,37 +50,6 @@ pub(super) fn read_required_number(state: &mut LuaState, usage: &str) -> LuaResu
     number.ok_or_else(|| runtime_error(usage))
 }
 
-fn integer_table_value(state: &LuaState, table: Val, index: i32) -> Val {
-    let Val::Table(table_ref) = table else {
-        return Val::Nil;
-    };
-    state
-        .gc
-        .tables
-        .get(table_ref)
-        .map(|table| table.get_int(i64::from(index)))
-        .unwrap_or(Val::Nil)
-}
-
-fn is_account_wide_reputation_in_rows(state: &mut LuaState, rows: Val, faction_id: i32) -> bool {
-    let mut index = 1;
-    loop {
-        let row = integer_table_value(state, rows, index);
-        if row == Val::Nil {
-            return false;
-        }
-        let is_header = matches!(table_get_static(state, row, "isHeader"), Val::Bool(true));
-        let row_id = table_get_static(state, row, "factionID");
-        if !is_header && row_id == Val::Num(f64::from(faction_id)) {
-            return matches!(
-                table_get_static(state, row, "isAccountWide"),
-                Val::Bool(true)
-            );
-        }
-        index += 1;
-    }
-}
-
 // VERIFIED (Retail 12.1.5.70688, R88f.A.74): factionID is a required signed-i32
 // input; classification reads the Faction row directly and missing rows return false.
 pub(crate) fn is_account_wide_reputation(state: &mut LuaState) -> LuaResult<u32> {
@@ -110,25 +67,17 @@ pub(crate) fn is_account_wide_reputation(state: &mut LuaState) -> LuaResult<u32>
         return Err(runtime_error(USAGE));
     }
 
-    let is_account_wide = if super::reputation_model::active() {
-        borrow_state(state)?
-            .reputation
-            .faction(number as i32)
-            .is_some_and(|row| row.is_account_wide)
-    } else if cfg!(vanilla_client_api) {
-        // INFERRED: the Vanilla clients have no account-wide reputation.
-        false
-    } else {
-        let root = table_get_static(state, Val::Table(state.global), "__wow_reputation_state");
-        let rows = table_get_static(state, root, "factions");
-        is_account_wide_reputation_in_rows(state, rows, number as i32)
-    };
+    // INFERRED: Era and Anniversary have no account-wide reputation; their model stays empty.
+    let is_account_wide = borrow_state(state)?
+        .reputation
+        .faction(number as i32)
+        .is_some_and(|row| row.is_account_wide);
     state.push(Val::Bool(is_account_wide));
     Ok(1)
 }
 
 // VERIFIED (R88f.A.80-A.81): the API index is one-based; native subtracts one
-// before signed-integer truncation. The seeded Lua list remains one-based.
+// before signed-integer truncation.
 pub(super) fn read_faction_sort_index(state: &mut LuaState, usage: &str) -> LuaResult<Option<i32>> {
     let index = read_required_number(state, usage)?;
     if index < 0.0 || index > f64::from(u32::MAX) {
@@ -174,43 +123,12 @@ pub(super) fn read_faction_sort_index_writer(
     Ok(Some(internal_index as i32))
 }
 
-fn reputation_faction_at_index(state: &mut LuaState, index: i32) -> Val {
-    let Some(row_index) = index.checked_add(1) else {
-        return Val::Nil;
-    };
-    let global = Val::Table(state.global);
-    let reputation_state = table_get_static(state, global, "__wow_reputation_state");
-    let rows = table_get_static(state, reputation_state, "factions");
-    integer_table_value(state, rows, row_index)
-}
-
-// INFERRED (R88f.A.80-A.81): reputationIndex is the scenario row's
-// representation of the adjacent-build ReputationIndex field.
-fn has_valid_activity_reputation_index(state: &mut LuaState, row: Val) -> bool {
-    let Val::Num(index) = table_get_static(state, row, "reputationIndex") else {
-        return false;
-    };
-    index.is_finite() && index.fract() == 0.0 && (0.0..=999.0).contains(&index)
-}
-
-// INFERRED fixture input: isInactive records the status marker. Native refresh
-// and packet submission are not modeled in this seeded-state surface.
+// INFERRED host input: `is_inactive` records the status marker. Native packet
+// submission is not modeled.
 pub(crate) fn is_faction_active(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local isActive = C_Reputation.IsFactionActive(factionSortIndex)";
     let index = read_faction_sort_index(state, USAGE)?;
-    if super::reputation_model::active() {
-        let active = host_faction_active(state, index)?;
-        state.push(Val::Bool(active));
-        return Ok(1);
-    }
-    let row = index
-        .map(|index| reputation_faction_at_index(state, index))
-        .unwrap_or(Val::Nil);
-    let active = if row == Val::Nil || !has_valid_activity_reputation_index(state, row) {
-        true
-    } else {
-        !matches!(table_get_static(state, row, "isInactive"), Val::Bool(true))
-    };
+    let active = host_faction_active(state, index)?;
     state.push(Val::Bool(active));
     Ok(1)
 }
@@ -228,61 +146,18 @@ pub(crate) fn set_faction_active(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = index else {
         return Ok(0);
     };
-    if super::reputation_model::active() {
-        return set_host_faction_activity(state, index, set_active);
-    }
-    set_legacy_faction_activity(state, index, set_active)
-}
-
-fn set_legacy_faction_activity(
-    state: &mut LuaState,
-    index: i32,
-    set_active: bool,
-) -> LuaResult<u32> {
-    let row = reputation_faction_at_index(state, index);
-    let faction_id = table_get_static(state, row, "factionID");
-    let can_set_inactive = matches!(
-        table_get_static(state, row, "canSetInactive"),
-        Val::Bool(true)
-    );
-    if row == Val::Nil
-        || !matches!(faction_id, Val::Num(id) if id != 0.0)
-        || !can_set_inactive
-        || !has_valid_activity_reputation_index(state, row)
-    {
-        return Ok(0);
-    }
-    table_set_static(state, row, "isInactive", Val::Bool(!set_active));
-    Ok(0)
+    set_host_faction_activity(state, index, set_active)
 }
 
 // VERIFIED (R, F) Q6: a missing or non-bool argument raises a Lua error.
-// INFERRED (PTR): identical handler. Other profiles keep the seeded
-// truthiness behavior.
+// INFERRED (PTR): identical handler.
 pub(crate) fn set_legacy_reputations_shown(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Reputation.SetLegacyReputationsShown(showLegacyReputations)";
     let value = read_allowed_argument(state, stack_val(state, 1), USAGE)?;
-    if matches!(value, Val::Nil) {
+    let Val::Bool(show_legacy) = value else {
         return Err(runtime_error(USAGE));
-    }
-
-    let show_legacy = match value {
-        Val::Bool(show) => show,
-        _ if super::reputation_model::active() => return Err(runtime_error(USAGE)),
-        _ => true,
     };
-    if super::reputation_model::active() {
-        borrow_state_mut(state)?.reputation.show_legacy = show_legacy;
-        return Ok(0);
-    }
-    let global = Val::Table(state.global);
-    let reputation_state = table_get_static(state, global, "__wow_reputation_state");
-    table_set_static(
-        state,
-        reputation_state,
-        "showLegacy",
-        Val::Bool(show_legacy),
-    );
+    borrow_state_mut(state)?.reputation.show_legacy = show_legacy;
     Ok(0)
 }
 
@@ -305,23 +180,8 @@ pub(crate) fn set_reputation_sort_type(state: &mut LuaState) -> LuaResult<u32> {
         return Err(runtime_error(USAGE));
     }
 
-    if super::reputation_model::active() {
-        borrow_state_mut(state)?.reputation.sort_type = sort_type;
-        return Ok(0);
-    }
-    set_legacy_sort_type(state, sort_type);
+    borrow_state_mut(state)?.reputation.sort_type = sort_type;
     Ok(0)
-}
-
-fn set_legacy_sort_type(state: &mut LuaState, sort_type: i32) {
-    let global = Val::Table(state.global);
-    let reputation_state = table_get_static(state, global, "__wow_reputation_state");
-    table_set_static(
-        state,
-        reputation_state,
-        "sortType",
-        Val::Num(f64::from(sort_type)),
-    );
 }
 
 /// INFERRED: IDs with a supplied reward already identify paragon factions.

@@ -27,7 +27,7 @@ Audited startup roots beyond [A](classic-startup-a.md). [Shared shipped strings]
 - R7/R8/R9: `src/lua_api/workarounds/temporary/classic_startup_defaults.rs` — R7 fresh empty choices, R8 numeric zero loot, R9 nil tracking texture.
 - R11: `src/lua_api/globals/real/legacy_guild_selection.rs` — existing guild-vector selection, zero/invalid/stale→none policy.
 
-- R18: `src/c_api/vanilla_reputation.rs` — `C_Reputation` over `SimState.factions`.
+- R18: `src/c_api/vanilla_reputation.rs` — `C_Reputation` over `SimState.factions`. INFERRED: `GetGuildFactionData` is nil outside a guild; [Mists differs](mists-reputation-fixture.md).
 - R17: `src/lua_api/globals/quest_surface/register.rs` — narrow publication of existing selected-quest map getter.
 
 - R19: `src/lua_api/workarounds/temporary/client_info_defaults.rs` — selected Vanilla expansion0, other profiles unchanged.

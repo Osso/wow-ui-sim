@@ -1,10 +1,26 @@
 #![cfg(feature = "client-mists")]
 
+use wow_ui_sim::c_api::reputation_model::ReputationFaction;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn mists_bootstrap_supplies_interactive_legacy_panel_apis() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
+    env.state().borrow_mut().reputation.factions = vec![
+        ReputationFaction {
+            faction_id: 1245,
+            name: Some("Mists of Pandaria".to_owned()),
+            is_header: true,
+            ..Default::default()
+        },
+        ReputationFaction {
+            faction_id: 1269,
+            name: Some("Golden Lotus".to_owned()),
+            reaction: 4,
+            top: 3000,
+            ..Default::default()
+        },
+    ];
 
     let result: Vec<bool> = env
         .eval(
@@ -18,7 +34,7 @@ fn mists_bootstrap_supplies_interactive_legacy_panel_apis() {
                 type(GetUnitSpeed) == "function" and baseSpeed == 0 and runSpeed > 0 and flightSpeed > 0 and swimSpeed > 0,
                 BASE_MOVEMENT_SPEED == runSpeed,
                 type(HasPetUI) == "function" and HasPetUI() == false,
-                type(GetNumFactions) == "function" and GetNumFactions() == C_Reputation.GetNumFactions(),
+                type(GetNumFactions) == "function" and GetNumFactions() == 2,
                 type(GetFactionInfo) == "function" and type(factionName) == "string" and factionName ~= "" and type(factionDescription) == "string" and type(standingID) == "number" and type(barMin) == "number" and type(barMax) == "number" and type(barValue) == "number" and type(atWarWith) == "boolean" and type(canToggleAtWar) == "boolean" and type(isHeader) == "boolean" and type(isCollapsed) == "boolean" and type(hasRep) == "boolean" and type(isChild) == "boolean" and type(factionID) == "number",
                 type(GetCurrencyListInfo) == "function" and currencyReturns == 12,
                 type(SelectQuestLogEntry) == "function" and SelectQuestLogEntry(1) == nil,

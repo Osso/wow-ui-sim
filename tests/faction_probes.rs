@@ -11,7 +11,30 @@ fn env() -> WowLuaEnv {
 
 fn seed_factions(env: &WowLuaEnv) {
     let mut st = env.state().borrow_mut();
-    st.factions = vec![kirin_tor_entry(), wyrmrest_accord_entry()];
+    let entries = vec![kirin_tor_entry(), wyrmrest_accord_entry()];
+    #[cfg(feature = "client-mists")]
+    {
+        st.reputation.factions = entries.iter().map(mists_row).collect();
+    }
+    st.factions = entries;
+}
+
+/// The Mists list is in `SimState.reputation`.
+#[cfg(feature = "client-mists")]
+fn mists_row(entry: &FactionEntry) -> wow_ui_sim::c_api::reputation_model::ReputationFaction {
+    wow_ui_sim::c_api::reputation_model::ReputationFaction {
+        faction_id: entry.faction_id as i32,
+        name: Some(entry.name.clone()),
+        description: Some(entry.description.clone()),
+        reaction: entry.standing,
+        bottom: entry.bottom as i32,
+        top: entry.top as i32,
+        standing: entry.earned as i32,
+        at_war: entry.at_war,
+        can_toggle_at_war: entry.can_toggle_at_war,
+        has_bonus_rep_gain: entry.has_bonus_rep_gain,
+        ..Default::default()
+    }
 }
 
 fn kirin_tor_entry() -> FactionEntry {
@@ -58,6 +81,7 @@ fn wyrmrest_accord_entry() -> FactionEntry {
 
 // ── GetFactionInfoByID ────────────────────────────────────────────────────────
 
+#[cfg(classic_client_api)]
 #[test]
 fn get_faction_info_by_id_returns_nothing_for_unknown_faction() {
     let env = env();
@@ -65,6 +89,7 @@ fn get_faction_info_by_id_returns_nothing_for_unknown_faction() {
     assert_eq!(v, None);
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn get_faction_info_by_id_returns_sixteen_values_for_known_faction() {
     let env = env();
@@ -75,6 +100,7 @@ fn get_faction_info_by_id_returns_sixteen_values_for_known_faction() {
     assert_eq!(arity, 16);
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn get_faction_info_by_id_fields_match_state() {
     let env = env();
@@ -107,6 +133,22 @@ fn get_faction_info_by_id_fields_match_state() {
     assert!(at_war);
     assert!(has_bonus);
     assert_eq!(faction_id, 1091);
+}
+
+/// VERIFIED (wowless API dumps): these clients have none of the three globals, and no loaded
+/// vendor file defines or calls one. Addons use `C_Reputation`.
+#[cfg(not(classic_client_api))]
+#[test]
+fn the_removed_faction_globals_do_not_exist() {
+    let env = env();
+    for name in [
+        "GetFactionInfoByID",
+        "GetWatchedFactionInfo",
+        "SetWatchedFaction",
+    ] {
+        let kind: String = env.eval(&format!("return type({name})")).unwrap();
+        assert_eq!(kind, "nil", "{name}");
+    }
 }
 
 // ── GetGuildFactionInfo ───────────────────────────────────────────────────────
@@ -174,7 +216,7 @@ fn set_selected_faction_outside_the_list_clears_the_selection() {
 
 // ── SetWatchedFaction ─────────────────────────────────────────────────────────
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn set_watched_faction_flips_is_watched_flag() {
     let env = env();
@@ -190,7 +232,7 @@ fn set_watched_faction_flips_is_watched_flag() {
     assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 1);
 }
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn set_watched_faction_zero_clears_all_flags() {
     let env = env();
@@ -203,7 +245,7 @@ fn set_watched_faction_zero_clears_all_flags() {
     assert!(st.factions.iter().all(|f| !f.is_watched));
 }
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_watched_faction_info_returns_legacy_status_bar_tuple() {
     let env = env();

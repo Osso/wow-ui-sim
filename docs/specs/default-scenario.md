@@ -8,6 +8,7 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 - [ ] Retail starts with faction standings and descriptions, including major faction renown progress and the current Delves and Prey encounter journeys.
 - [ ] Retail starts with purchased character bank tabs containing items, named player bags, merchant stock and prices, and several inbox messages.
 - [x] The Great Vault World thresholds and sorted progress describe the same authored completions (three tier-eight runs), not a reconstructed distribution or native observation. The native activity tier ID is UNKNOWN.
+- [ ] Mists starts with the factions of its own client table and sample standings: see [Mists reputation data](mists-reputation-fixture.md).
 - [ ] The seeded character is level 70, or the level cap of a client that ends below it (`DEFAULT_MAX_PLAYER_LEVEL`: Era and Anniversary 60, where `IsPlayerAtEffectiveMaxLevel` is then true).
 - [ ] Retail starts at the Midnight level cap (90), with current Raid Finder wings, weekly activity and Mythic+ run history data.
 - [ ] An admitted connected LFD lock request produces the original lock-info-received event on a later timer tick. Player and party requests before the same tick coalesce; later requests can produce a new reply. No lock data is fabricated (INFERRED).

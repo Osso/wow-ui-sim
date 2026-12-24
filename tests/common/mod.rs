@@ -25,6 +25,8 @@ pub(crate) mod prefork_process;
 pub mod store_catalog_fixture;
 #[cfg(target_os = "linux")]
 mod timeout_reexec;
+#[cfg(classic_client_api)]
+pub mod watched_faction;
 pub(crate) mod workload_gate;
 mod workload_gate_core;
 pub mod wowless_loader_fixture;
@@ -636,7 +638,7 @@ pub use event_helpers::fire_player_entering_world;
 /// Host input for one watched ordinary faction. Retail and Forever back
 /// `C_Reputation` with the empty host-fed model since 8fd3fd2819, so tests that
 /// need a watched reputation supply it through `A_Admin.SetReputationFactions`
-/// (docs/admin-api/reputation.md). Other profiles keep their seeded fixture.
+/// (docs/admin-api/reputation.md).
 pub const WATCHED_REPUTATION_LUA: &str = r#"
     A_Admin.SetReputationFactions({ {
         factionID = 2590, name = "Council of Dornogal", reaction = 5,
@@ -654,6 +656,45 @@ pub fn supply_watched_reputation(env: &WowLuaEnv) {
         env.exec(WATCHED_REPUTATION_LUA)
             .expect("A_Admin.SetReputationFactions accepts one watched faction");
     }
+    #[cfg(classic_client_api)]
+    {
+        fill_watched_reputation(&mut env.state().borrow_mut());
+        env.fire_event("UPDATE_FACTION")
+            .expect("the reputation bar reads the watched faction");
+    }
+}
+
+/// The classic clients have no admin input for their list and start without a watched faction.
+#[cfg(feature = "client-mists")]
+fn fill_watched_reputation(state: &mut wow_ui_sim::lua_api::state::SimState) {
+    state.reputation.factions = vec![wow_ui_sim::c_api::reputation_model::ReputationFaction {
+        faction_id: 1269,
+        name: Some("Golden Lotus".to_owned()),
+        reaction: 5,
+        bottom: 3_000,
+        top: 9_000,
+        standing: 4_500,
+        reputation_index: Some(167),
+        ..Default::default()
+    }];
+    state.watched_reputation_slot = Some(167);
+}
+
+/// Wrath, Era and Anniversary read `SimState.factions`.
+#[cfg(all(classic_client_api, not(feature = "client-mists")))]
+fn fill_watched_reputation(state: &mut wow_ui_sim::lua_api::state::SimState) {
+    state.factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
+        faction_id: 72,
+        name: "Stormwind".into(),
+        standing: 5,
+        bottom: 3_000,
+        top: 9_000,
+        earned: 4_500,
+        has_rep: true,
+        is_watched: true,
+        ..Default::default()
+    }];
+    state.watched_faction_index = 1;
 }
 
 /// The seeded Forever player is at the level cap, where the XP bar is hidden

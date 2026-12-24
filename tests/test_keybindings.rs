@@ -595,11 +595,11 @@ fn keybind_u_opens_reputation() {
 fn reputation_surface_exists_for_keybind_setup() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-        // The Vanilla clients have the legacy list globals, not the namespace list.
-        let probe = if cfg!(vanilla_client_api) {
-            "return GetNumFactions ~= nil"
-        } else {
+        // The Classic clients have the legacy list globals, not the namespace list.
+        let probe = if cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever")) {
             "return C_Reputation ~= nil and C_Reputation.GetFactionDataByIndex ~= nil"
+        } else {
+            "return GetNumFactions ~= nil"
         };
         let present: bool = env.eval(probe).unwrap();
         assert!(present, "reputation list surface");

@@ -1511,7 +1511,9 @@ macro_rules! build_empty_sim_state {
             selected_faction_index: 0,
             watched_faction_index: 0,
             #[cfg(feature = "client-mists")]
-            last_watched_reputation_slot_request: None,
+            watched_reputation_slot: None,
+            #[cfg(classic_client_api)]
+            watched_faction_requests: Default::default(),
             battlefield_vehicles: ::std::collections::HashMap::new(),
             pvp_match_observations: Default::default(),
             max_battlefield_id: 3,

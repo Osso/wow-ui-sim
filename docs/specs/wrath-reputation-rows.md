@@ -15,8 +15,13 @@ INFERRED from Mists 5.5.4 (clean room requests 102 and 104), on all three client
 - An index outside the list returns the "Other" header if the list has it, else `nil, nil, 1, 0, 0, 0` and seven nils. A non-number is a usage error.
 - `SetSelectedFaction` outside the list clears the selection, and it fires no event. The panel refreshes itself.
 - `IsFactionInactive` returns one boolean.
+- `SetWatchedFactionIndex` (answer 175) changes nothing before it returns, and returns no values. The next timer pass changes the watch and then fires one `UPDATE_FACTION`. The watched faction again: no change and no event. Index 0, an index outside the list and a header without reputation clear the watch. A non-number is a usage error.
+
+The original panels do not need the change before the setter returns. Wrath `ReputationFrame.xml:758-763` updates the watch bar directly after the setter, and `:911-923` updates it again on `UPDATE_FACTION`. Era and Anniversary `Vanilla/ReputationFrame.xml:822-825` only call the setter; `Vanilla/ReputationFrame.lua:17-20` and `Blizzard_ActionBar/Classic/StatusTrackingManagerOverrides.lua:3` listen for the event.
 
 Tests: `tests/wrath_character_pane.rs`, `tests/classic_reputation_pane.rs`, `tests/faction_probes.rs`.
+
+`C_Reputation` on Wrath has no list, selection or watch members; the original frame uses the legacy globals. The paragon and major faction queries stay registered.
 
 ## Era and Anniversary
 
@@ -25,11 +30,11 @@ Tests: `tests/wrath_character_pane.rs`, `tests/classic_reputation_pane.rs`, `tes
 - `C_Reputation` has `GetGuildFactionData`, `GetWatchedFactionData`, `IsAccountWideReputation`, `RequestFactionParagonPreloadRewardData` and the paragon and major faction queries (VERIFIED: wowless `wow_classic_era` and `wow_anniversary` have these members).
 - `GetWatchedFactionData` returns the watched row, else nil. While no faction is watched the watch bar is hidden.
 - `IsAccountWideReputation` returns false (INFERRED).
-- `GetGuildFactionData` returns nil outside a guild; in a guild faction 1168, reaction 8, value 1000 of 0 to 1000 (INFERRED).
+- `GetGuildFactionData` returns nil outside a guild; in a guild faction 1168, reaction 8, value 1000 of 0 to 1000 (INFERRED). Difference: Mists returns the record of faction 1168 also without a guild (VERIFIED there, [Mists data](mists-reputation-fixture.md)). Whether Era and Anniversary do the same is UNKNOWN.
 - The clients have no `SetWatchedFaction` and `GetWatchedFactionInfo` globals (VERIFIED: wowless).
 
 The game scenario gives the default character the factions of client build 1.15.9.70576 (`data/factions/era.tsv`, VERIFIED IDs, headers, names, descriptions and base reputations): the side header of the race, "Steamwheedle Cartel", then `FACTION_OTHER`, each with its factions by name. These are simulator choices: the factions listed, the order, each standing as the base reputation for race and class, and no watched faction. At war follows faction flag 2. War cannot be toggled on a header, with flag 16 or below Unfriendly (INFERRED).
 
-Tests: `tests/classic_reputation_pane.rs`.
+Tests: `tests/classic_reputation_pane.rs`; `tests/blizzard_ui/blizzard_actionbar/behavior_reputation_bar_update.rs` for the original watch bar.
 
 Not modeled: reputation gain (`CHAT_MSG_COMBAT_FACTION_CHANGE`), `CollapseAllFactionHeaders` and `ExpandAllFactionHeaders`.

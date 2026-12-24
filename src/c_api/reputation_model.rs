@@ -1,4 +1,5 @@
-//! Host-fed modern reputation rows. No faction or guild data is seeded.
+//! Host-fed reputation rows: `C_Reputation` of Retail, PTR and Forever, and the list of
+//! `mists_reputation_list.rs`. No faction or guild data is seeded.
 //!
 //! Row selection/grouping is a simulator projection, not DB2 acquisition.
 
@@ -17,6 +18,13 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(crate) const fn active() -> bool {
     use crate::client_profile::ACTIVE;
     ACTIVE.shares_retail_12_api()
+}
+
+/// Whether the reputation list of the client is in `SimState.reputation`. Wrath, Era and
+/// Anniversary have it in `SimState.factions`.
+pub(crate) const fn holds_list() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    active() || matches!(ACTIVE, ClientProfile::Mists)
 }
 
 #[derive(Clone, Debug, Default)]
@@ -38,7 +46,11 @@ pub struct ReputationFaction {
     pub can_set_inactive: bool,
     pub is_account_wide: bool,
     pub is_inactive: bool,
-    pub reputation_index: Option<u16>,
+    pub reputation_index: Option<i32>,
+    /// Mists list only: header order and the last result of `GetFactionInfo`.
+    pub is_special_header: bool,
+    pub header_sort_value: i32,
+    pub can_be_lfg_bonus: bool,
 }
 
 #[derive(Debug)]
@@ -51,6 +63,8 @@ pub struct ReputationModel {
     pub watched_faction_id: Option<i32>,
     pub sort_type: i32,
     pub show_legacy: bool,
+    /// Mists list only: the client makes the Inactive header itself.
+    pub inactive_header_collapsed: bool,
     /// INFERRED: host observations independent of the visible faction list.
     pub paragon: super::c_reputation::ParagonState,
 }
@@ -65,6 +79,7 @@ impl Default for ReputationModel {
             sort_type: 0,
             // Preserve the existing simulator preference, not native evidence.
             show_legacy: true,
+            inactive_header_collapsed: false,
             paragon: Default::default(),
         }
     }

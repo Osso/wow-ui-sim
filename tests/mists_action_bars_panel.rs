@@ -55,7 +55,6 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
                 "HasOverrideActionBar",
                 "HasBonusActionBar",
                 "HasTempShapeshiftActionBar",
-                "GetWatchedFactionInfo",
             }) do
                 if type(_G[name]) ~= "function" then
                     error(name .. " missing")

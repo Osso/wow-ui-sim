@@ -1,19 +1,18 @@
 //! Faction / reputation probe + selection globals.
 //!
-//! Migrates 5 entries off stubs:
-//!
-//! - `GetFactionInfoByID(factionID)` → 16-value retail shape from a
-//!   matching `SimState.factions` entry, or nil when unknown.
+//! - `GetFactionInfoByID(factionID)` → (classic clients only) 16-value shape from a
+//!   matching `SimState.factions` entry, or nothing when unknown. Mists replaces it with
+//!   `c_api::mists_reputation_list`, over its own state.
 //! - `GetGuildFactionInfo()`         → 6-value shape for the synthetic
 //!   guild faction: name from `world.guild_name`, other fields fixed
 //!   to Exalted / Friendly defaults until the sim models guild rep.
 //! - `GetSelectedFaction()`          → `SimState.selected_faction_index`.
 //! - `SetSelectedFaction(index)`     → write it back, or clear it outside
 //!   the list; no event.
-//! - `SetWatchedFaction(index)`      → (not on Era and Anniversary) write
+//! - `SetWatchedFaction(index)`      → (Wrath only) write
 //!   `SimState.watched_faction_index` and flip the matching entry's
 //!   `is_watched` flag; fires `UPDATE_FACTION`.
-//! - `GetWatchedFactionInfo()`       → (not on Era and Anniversary) legacy status-bar tuple for the
+//! - `GetWatchedFactionInfo()`       → (Wrath only) legacy status-bar tuple for the
 //!   currently watched faction, or nil when no faction is watched.
 
 use crate::c_api::c_reputation;
@@ -31,53 +30,6 @@ fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
         Val::Num(n) => Some(n as i32),
         _ => None,
     }
-}
-
-fn stack_u32(state: &LuaState, index: i32) -> Option<u32> {
-    match stack_val(state, index) {
-        Val::Num(n) if n >= 0.0 => Some(n as u32),
-        _ => None,
-    }
-}
-
-/// `GetFactionInfoByID(factionID)` — retail: 16 values per row. When
-/// the id isn't in `SimState.factions` we return nothing (matches
-/// retail's "unknown faction" behaviour).
-fn get_faction_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(faction_id) = stack_u32(state, 1) else {
-        return Ok(0);
-    };
-    let Some(entry) = borrow_state(state)?
-        .factions
-        .iter()
-        .find(|e| e.faction_id == faction_id)
-        .cloned()
-    else {
-        return Ok(0);
-    };
-    push_faction_info(state, &entry);
-    state.push(Val::Num(entry.faction_id as f64)); // 14: factionID
-    state.push(Val::Bool(entry.has_bonus_rep_gain)); // 15: hasBonusRepGain
-    state.push(Val::Bool(entry.can_be_lfg_bonus)); // 16: canBeLFGBonus
-    Ok(16)
-}
-
-fn push_faction_info(state: &mut LuaState, entry: &crate::lua_api::state::FactionEntry) {
-    let name = create_string(state, &entry.name);
-    let description = create_string(state, &entry.description);
-    state.push(name); // 1: name
-    state.push(description); // 2: description
-    state.push(Val::Num(entry.standing as f64)); // 3: standingID
-    state.push(Val::Num(entry.bottom as f64)); // 4: bottomValue
-    state.push(Val::Num(entry.top as f64)); // 5: topValue
-    state.push(Val::Num(entry.earned as f64)); // 6: earnedValue
-    state.push(Val::Bool(entry.at_war)); // 7: atWarWith
-    state.push(Val::Bool(entry.can_toggle_at_war)); // 8: canToggleAtWar
-    state.push(Val::Bool(entry.is_header)); // 9: isHeader
-    state.push(Val::Bool(entry.is_collapsed)); // 10: isCollapsed
-    state.push(Val::Bool(entry.has_rep)); // 11: hasRep
-    state.push(Val::Bool(entry.is_watched)); // 12: isWatched
-    state.push(Val::Bool(entry.is_child)); // 13: isChild
 }
 
 /// `GetGuildFactionInfo()` — retail: `(name, description, standingID,
@@ -120,9 +72,69 @@ fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// The Vanilla clients watch with `SetWatchedFactionIndex` and read
-/// `C_Reputation.GetWatchedFactionData`; they have neither of these globals.
-#[cfg(not(vanilla_client_api))]
+/// Only the classic clients have this global. Mists replaces it with
+/// `c_api::mists_reputation_list`, over its own state.
+#[cfg(classic_client_api)]
+mod faction_info_by_id {
+    use crate::lua_api::methods::{borrow_state, create_string};
+    use crate::lua_bridge::stack_val;
+    use rilua::vm::state::LuaState;
+    use rilua::{LuaApiMut, LuaResult, Val};
+
+    pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
+        LuaApiMut::register_function(lua, "GetFactionInfoByID", get_faction_info_by_id)?;
+        Ok(())
+    }
+
+    fn stack_u32(state: &LuaState, index: i32) -> Option<u32> {
+        match stack_val(state, index) {
+            Val::Num(n) if n >= 0.0 => Some(n as u32),
+            _ => None,
+        }
+    }
+
+    /// `GetFactionInfoByID(factionID)` — 16 values per row, or nothing when no row has the ID.
+    fn get_faction_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
+        let Some(faction_id) = stack_u32(state, 1) else {
+            return Ok(0);
+        };
+        let Some(entry) = borrow_state(state)?
+            .factions
+            .iter()
+            .find(|e| e.faction_id == faction_id)
+            .cloned()
+        else {
+            return Ok(0);
+        };
+        push_faction_info(state, &entry);
+        state.push(Val::Num(entry.faction_id as f64)); // 14: factionID
+        state.push(Val::Bool(entry.has_bonus_rep_gain)); // 15: hasBonusRepGain
+        state.push(Val::Bool(entry.can_be_lfg_bonus)); // 16: canBeLFGBonus
+        Ok(16)
+    }
+
+    fn push_faction_info(state: &mut LuaState, entry: &crate::lua_api::state::FactionEntry) {
+        let name = create_string(state, &entry.name);
+        let description = create_string(state, &entry.description);
+        state.push(name); // 1: name
+        state.push(description); // 2: description
+        state.push(Val::Num(entry.standing as f64)); // 3: standingID
+        state.push(Val::Num(entry.bottom as f64)); // 4: bottomValue
+        state.push(Val::Num(entry.top as f64)); // 5: topValue
+        state.push(Val::Num(entry.earned as f64)); // 6: earnedValue
+        state.push(Val::Bool(entry.at_war)); // 7: atWarWith
+        state.push(Val::Bool(entry.can_toggle_at_war)); // 8: canToggleAtWar
+        state.push(Val::Bool(entry.is_header)); // 9: isHeader
+        state.push(Val::Bool(entry.is_collapsed)); // 10: isCollapsed
+        state.push(Val::Bool(entry.has_rep)); // 11: hasRep
+        state.push(Val::Bool(entry.is_watched)); // 12: isWatched
+        state.push(Val::Bool(entry.is_child)); // 13: isChild
+    }
+}
+
+/// Wrath only (vendor caller: `FrameXML/ReputationFrame.lua:324`). The other clients have
+/// neither global (VERIFIED: wowless API dumps); they use `C_Reputation`.
+#[cfg(feature = "client-wrath")]
 mod watched_faction {
     use super::stack_i32;
     use crate::event::Event;
@@ -219,6 +231,8 @@ fn register_reputation_namespace(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     #[cfg(vanilla_client_api)]
     crate::c_api::vanilla_reputation::register(lua.state_mut(), reputation_ref)?;
+    #[cfg(feature = "client-mists")]
+    crate::c_api::mists_reputation::register(lua.state_mut(), reputation_ref)?;
     LuaApiMut::set_global_val(lua, "C_Reputation", reputation)?;
     Ok(())
 }
@@ -243,11 +257,12 @@ fn install_static_methods(
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "GetFactionInfoByID", get_faction_info_by_id)?;
+    #[cfg(classic_client_api)]
+    faction_info_by_id::register(lua)?;
     LuaApiMut::register_function(lua, "GetGuildFactionInfo", get_guild_faction_info)?;
     LuaApiMut::register_function(lua, "GetSelectedFaction", get_selected_faction)?;
     LuaApiMut::register_function(lua, "SetSelectedFaction", set_selected_faction)?;
-    #[cfg(not(vanilla_client_api))]
+    #[cfg(feature = "client-wrath")]
     watched_faction::register(lua)?;
     register_reputation_namespace(lua)?;
     Ok(())
