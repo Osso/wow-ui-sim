@@ -395,6 +395,12 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever",
+        feature = "retail-12-0-0"
+    ))]
     use crate::lua_api::WowLuaEnv;
 
     #[cfg(any(
