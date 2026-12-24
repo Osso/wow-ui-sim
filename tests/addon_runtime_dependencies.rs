@@ -490,16 +490,8 @@ fn ptr_prepopulated_children_run_after_target_files_without_resolver_gates() {
     register_load_with_declarations(
         &tree.env.loader_env(),
         &[
-            (
-                disabled_follower.to_owned(),
-                vec![target.to_owned()],
-                false,
-            ),
-            (
-                phase_follower.to_owned(),
-                vec![target.to_owned()],
-                true,
-            ),
+            (disabled_follower.to_owned(), vec![target.to_owned()], false),
+            (phase_follower.to_owned(), vec![target.to_owned()], true),
         ],
     );
 
@@ -555,7 +547,11 @@ fn ptr_character_create_dependencies_load_before_its_files() {
     assert!(position("glue-xml") < position("character-create"));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 #[test]
 fn startup_load_with_follower_runs_after_target_addon_loaded() {
     let tree = AddonTree::new(ScreenKind::Game);

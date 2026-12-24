@@ -20,6 +20,10 @@ The Adventure Guide Journeys tab's "Renowns" cards (`RenownCardButtonTemplate`, 
 
 When eager resolution of a `$parent`-style key fails, `SetPoint` stores the expression via `Frame::set_point_with_name` (`Anchor.relative_to = Some(expr)`, `relative_to_id = None`). Layout falls back to parent-relative until the existing finalize pass resolves the key and reindexes anchor dependents. Regression test: `test_layer_region_anchored_to_child_frame_defined_after_layers` (`src/loader/tests/runtime_template_xml.rs`), verified to fail with the fix disabled.
 
+### Since 2026-12-23
+
+Regions and child frames load in file order, and an XML anchor resolves once ([rule](../../specs/xml-load-order.md)). The stored expression serves only `SetPoint` calls from Lua.
+
 ### Diagnostic shortcut
 
 When text/regions appear shifted to a parent edge instead of "behind" something, check `GetPoint()` before suspecting render order: a keyed anchor that fell back to the parent produces exactly this off-by-one-frame layout.

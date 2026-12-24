@@ -1,3 +1,7 @@
+## [2026-12-23] fix | XML anchor targets
+
+An XML anchor finds its target once and is dropped with a warning if there is none ([rule](../specs/xml-load-order.md)). INFERRED for Wrath 12340: `ArenaEnemyFrame1..5Status` loses its anchor. Mists party power bar digits anchor to their siblings again: the text that names a frame is also the text that its anchors search with.
+
 ## [2026-12-23] implementation | Reputation state in Rust
 
 No client has a Lua reputation state. Mists shows the factions of its own client table, and its `C_Reputation` has only the native members ([spec](../specs/mists-reputation-fixture.md)).

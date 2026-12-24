@@ -28,17 +28,26 @@ fn mists_nameplate_driver_acquires_renderable_unit_frame() {
                 error("NamePlateVerticalScale default is not numeric")
             end
 
-            local plate = CreateFrame("Frame", "MistsNamePlateRenderProbe", UIParent)
-            plate:SetSize(128, 32)
-            NamePlateDriverFrame:OnNamePlateCreated(plate)
-            NamePlateDriverFrame:AcquireUnitFrame(plate)
-            CompactUnitFrame_SetUpFrame(plate.UnitFrame, DefaultCompactNamePlateEnemyFrameSetup)
+            -- The path of NamePlatePreviewMixin:OnShow (Blizzard_SettingsDefinitions_Frame/Nameplates.lua).
+            local plate = CreateFrame("Button", "MistsNamePlateRenderProbe", UIParent, "NamePlateScriptBaseTemplate")
+            plate:SetPoint("CENTER")
+            plate.explicitUnitToken = "player"
+            plate.explicitEnemyFrameOptions = true
+            local token = NamePlateConstants.PREVIEW_UNIT_TOKEN
+            NamePlateDriverFrame:RegisterScriptNamePlate(plate, token)
+            NamePlateDriverFrame:OnEvent("NAME_PLATE_CREATED", plate)
+            NamePlateDriverFrame:OnEvent("NAME_PLATE_UNIT_ADDED", token)
+            NamePlateDriverFrame:UpdateNamePlateOptions()
 
             local unitFrame = plate.UnitFrame
             if unitFrame == nil then
                 error("driver did not acquire UnitFrame")
             end
-            if unitFrame:GetWidth() ~= 128 or unitFrame:GetHeight() ~= 32 then
+            if plate:GetWidth() <= 0 or plate:GetHeight() <= 0 then
+                error("driver did not set the plate size")
+            end
+            if math.abs(unitFrame:GetWidth() - plate:GetWidth()) > 0.01
+                or math.abs(unitFrame:GetHeight() - plate:GetHeight()) > 0.01 then
                 error("UnitFrame does not fill nameplate: " .. unitFrame:GetWidth() .. "x" .. unitFrame:GetHeight())
             end
 
@@ -50,7 +59,8 @@ fn mists_nameplate_driver_acquires_renderable_unit_frame() {
                 error("health bar texture missing")
             end
 
-            if unitFrame.CastBar == nil or unitFrame.CastBar:GetWidth() <= 0 or unitFrame.CastBar:GetHeight() <= 0 then
+            local castBars = unitFrame.CastBarsContainer
+            if castBars:GetWidth() <= 0 or castBars.castBar:GetHeight() <= 0 then
                 error("cast bar is not renderable")
             end
             "#,
@@ -68,4 +78,3 @@ fn mists_nameplate_driver_acquires_renderable_unit_frame() {
     );
     lua_error_output::assert_no_lua_errors("Nameplate rendering probe", &stdout, &stderr);
 }
-

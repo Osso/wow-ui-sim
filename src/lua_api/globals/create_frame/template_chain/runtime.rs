@@ -132,7 +132,7 @@ fn create_template_child_frame(
     let child_id =
         instantiate_template_child(state, parent_id, frame, widget_type_name, &child_name)?;
     assign_child_parent_refs(state, parent_id, child_id, frame);
-    apply_child_template_properties(state, child_id, frame, intrinsic)?;
+    apply_child_template_properties(state, child_id, frame, intrinsic, subst_parent)?;
     finalize_runtime_template_child(
         state,
         state_rc,
@@ -160,7 +160,7 @@ fn finalize_runtime_template_child(
 ) -> LuaResult<()> {
     let child_subst = child_runtime_subst(frame, child_name, subst_parent);
     let child_ref = super::frame_lookup_name(state, child_id);
-    apply_runtime_child_direct_properties(state, state_rc, child_id, frame, child_subst)?;
+    apply_runtime_child_direct_properties(state, state_rc, child_id, frame, subst_parent)?;
     let node_frame = NodeFrame {
         id: child_id,
         lookup_name: &child_ref,
@@ -415,10 +415,11 @@ fn apply_child_template_properties(
     child_id: u64,
     frame: &crate::xml::FrameXml,
     intrinsic: Option<&str>,
+    name_parent: &str,
 ) -> LuaResult<()> {
     let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
     if let Some(chain) = inherited_chain.as_deref() {
-        super::apply_runtime_template_chain(state, child_id, Some(chain), false)?;
+        super::apply_child_template_chain(state, child_id, chain, name_parent)?;
     }
     if let Some(intrinsic) = intrinsic {
         crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic);
@@ -585,7 +586,7 @@ pub(super) fn apply_template_node_layout(
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     node: &crate::xml::FrameXml,
-    frame_name: &str,
+    name_parent: &str,
     positions_frame: bool,
 ) -> LuaResult<()> {
     let apply_anchors = positions_frame && !state_rc.borrow().defer_xml_frame_anchors;
@@ -595,7 +596,7 @@ pub(super) fn apply_template_node_layout(
         frame_id,
         node,
         "",
-        frame_name,
+        name_parent,
         apply_anchors,
     )
 }
@@ -614,10 +615,18 @@ fn apply_runtime_child_direct_properties(
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     frame: &crate::xml::FrameXml,
-    frame_name: &str,
+    name_parent: &str,
 ) -> LuaResult<()> {
     let inherits = frame.inherits.as_deref().unwrap_or("");
-    apply_layout_properties(state, state_rc, frame_id, frame, inherits, frame_name, true)?;
+    apply_layout_properties(
+        state,
+        state_rc,
+        frame_id,
+        frame,
+        inherits,
+        name_parent,
+        true,
+    )?;
     apply_widget_properties(state_rc, frame_id, frame, inherits);
     Ok(())
 }
@@ -628,15 +637,22 @@ fn apply_layout_properties(
     frame_id: u64,
     frame: &crate::xml::FrameXml,
     inherits: &str,
-    frame_name: &str,
+    name_parent: &str,
     apply_anchors: bool,
 ) -> LuaResult<()> {
     use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
     use crate::lua_api::globals::template::direct;
     direct::apply_xml_size(state_rc, frame_id, frame, inherits);
-    direct::apply_xml_set_all_points(state_rc, frame_id, frame, inherits);
+    // The chain pass already placed the points of the templates, unless the
+    // loader defers the anchors. A second pass would repeat their warnings.
+    let point_templates = if state_rc.borrow().defer_xml_frame_anchors {
+        inherits
+    } else {
+        ""
+    };
+    direct::apply_xml_set_all_points(state_rc, frame_id, frame, point_templates);
     if apply_anchors {
-        direct::apply_xml_anchors(state_rc, frame_id, frame, inherits, frame_name);
+        direct::apply_xml_anchors(state_rc, frame_id, frame, point_templates, name_parent);
     }
     apply_xml_node_hidden(state, state_rc, frame_id, frame, inherits)?;
     direct::apply_xml_alpha(state_rc, frame_id, frame, inherits);

@@ -17,6 +17,7 @@ mod runtime_templates;
 mod screen_selection;
 mod special_texture_natives;
 mod toc_discovery;
+mod xml_anchor_targets;
 mod xml_basics;
 mod xml_file_order;
 mod xml_template_onload_order;

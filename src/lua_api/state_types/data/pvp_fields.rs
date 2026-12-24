@@ -116,11 +116,19 @@ pub struct RatedMatchDeserterPenalty {
     pub queue_penalty_duration: i32,
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[derive(Debug, Clone, Copy)]
 pub struct CrowdControlWindow {
     pub start_time: f64,
     pub duration: f64,
+}
+
+/// The spell that removes crowd control, and the item that casts it (0: none).
+#[cfg(not(feature = "client-wrath"))]
+#[derive(Debug, Clone, Copy)]
+pub struct CrowdControlRemover {
+    pub spell_id: i32,
+    pub item_id: i32,
 }
 
 #[derive(Debug, Clone)]

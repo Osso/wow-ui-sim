@@ -1239,13 +1239,6 @@ pub struct SimState {
     pub addon_performance_messages_shown: HashSet<AddonPerformanceMessageKey>,
     pub talents: crate::lua_api::talent_state::TalentState,
     pub lua_errors: Vec<String>,
-    /// Count per anchor key expression whose target did not exist when the
-    /// anchor was set, so it waits for a late lookup. Native drops such an
-    /// anchor; a client profile must show none before the drop rule lands.
-    pub deferred_anchor_keys: std::collections::BTreeMap<String, u32>,
-    /// Count per template `relativeKey` with a missing target that anchored
-    /// to the parent instead.
-    pub anchor_parent_fallbacks: std::collections::BTreeMap<String, u32>,
     /// INFERRED: configured error origin height for this Lua environment.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) error_callstack_height: Option<f64>,
@@ -1980,11 +1973,12 @@ pub struct SimState {
     pub lfg_endgame_policy: crate::c_api::c_lfg_list_policy::EndgameEditPolicy,
     /// Host-supplied arena opponents by `arenaN` token; empty outside an arena.
     pub arena_opponents: HashMap<String, crate::c_api::c_pvp::ArenaOpponent>,
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub arena_crowd_control: HashMap<String, crate::c_api::c_pvp_crowd_control::CrowdControlWindow>,
     /// Arena crowd-control removal spell by unit GUID (`A_Admin.SetArenaCrowdControl`).
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    pub arena_crowd_control_spells: HashMap<String, i32>,
+    #[cfg(not(feature = "client-wrath"))]
+    pub arena_crowd_control_spells:
+        HashMap<String, crate::c_api::c_pvp_crowd_control::CrowdControlRemover>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub hidden_spell_item_enchantments: std::collections::HashSet<u32>,
     #[cfg(feature = "bnet-presence")]

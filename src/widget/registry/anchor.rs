@@ -124,8 +124,8 @@ impl WidgetRegistry {
         }
     }
 
-    /// Resolve any named/relative-key anchors on a frame into concrete target IDs.
-    /// Safe to call repeatedly as children/layer regions become available.
+    /// Resolve `$parent` strings that Lua `SetPoint` left on a frame into target
+    /// IDs, then index its anchor dependents. XML anchors never wait for this.
     pub fn resolve_named_anchor_targets_for_frame(&mut self, frame_id: u64) {
         if !uses_retail_clamp_producers() {
             self.remove_all_anchor_dependents_for(frame_id);
