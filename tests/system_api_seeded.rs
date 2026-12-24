@@ -205,11 +205,11 @@ fn test_bn_get_friend_info_nil() {
             is_absent,
             "BNGetFriendInfo must be absent on Retail/Forever"
         );
+    } else if cfg!(classic_client_api) {
+        let id: i32 = env.eval("return (BNGetFriendInfo(1))").unwrap();
+        assert_eq!(id, 100001);
     } else {
-        assert!(
-            !is_absent,
-            "BNGetFriendInfo default must stay on other profiles"
-        );
+        assert!(!is_absent, "BNGetFriendInfo default must stay on Wrath");
         let is_nil: bool = env.eval("return BNGetFriendInfo(1) == nil").unwrap();
         assert!(is_nil);
     }

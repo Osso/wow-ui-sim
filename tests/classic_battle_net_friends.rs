@@ -1,9 +1,5 @@
 //! Legacy `BN*` globals behind the stock Mists, Era and Anniversary friends panel.
-#![cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#![cfg(classic_client_api)]
 
 use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_startup_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
