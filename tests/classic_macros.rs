@@ -79,6 +79,30 @@ fn a_macro_made_in_the_window_is_visible_and_runs() {
     assert_no_lua_errors(&env);
 }
 
+/// `UPDATE_MACROS` arrives inside `CreateMacro` and selects the old macro again; the
+/// vendor code then selects the new one.
+#[test]
+fn a_second_new_macro_is_the_selected_one() {
+    let env = env();
+    make_macro_in_the_window(&env);
+    run(
+        &env,
+        r#"
+        MacroNewButton:Click()
+        MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText("Second")
+        MacroPopupFrame:OkayButton_OnClick()
+        assert(MacroFrame:GetSelectedIndex() == 2 and MacroFrame.MacroSelector.numMacros == 2)
+        assert(MacroFrameSelectedMacroName:GetText() == "Second")
+        assert(MacroFrameText:GetText() == "")
+        HideUIPanel(MacroFrame)
+        local _, _, first = GetMacroInfo(1)
+        local _, _, second = GetMacroInfo(2)
+        assert(first == "/cast Flash of Light" and second == "")
+        "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
 #[test]
 fn a_macro_is_edited_and_deleted_in_the_window() {
     let env = env();

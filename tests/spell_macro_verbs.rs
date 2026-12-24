@@ -62,6 +62,46 @@ fn macro_name_lookup_preserves_account_and_character_slots() {
     .unwrap();
 }
 
+/// Clean room answer 159: VERIFIED on Mists and Forever, the delete order also on Retail.
+#[test]
+fn macro_changes_send_the_list_event_and_the_bound_slots_in_native_order() {
+    use crate::common::event_log;
+
+    let env = env();
+    event_log::install(&env);
+    let expect = |lua: &str, expected: &[&str]| {
+        event_log::take(&env);
+        env.exec(lua).unwrap();
+        assert_eq!(event_log::take(&env), expected, "{lua}");
+    };
+    expect(
+        r#"CreateMacro("Bound", "icon", "/dance")"#,
+        &["UPDATE_MACROS"],
+    );
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.action_macros.clear();
+        sim.action_macros.extend([(5, 1), (3, 1), (4, 2)]);
+    }
+    expect(
+        r#"EditMacro("Bound", "Edited")"#,
+        &[
+            "UPDATE_MACROS",
+            "ACTIONBAR_SLOT_CHANGED|3",
+            "ACTIONBAR_SLOT_CHANGED|5",
+        ],
+    );
+    expect(
+        r#"DeleteMacro("Edited")"#,
+        &[
+            "ACTIONBAR_SLOT_CHANGED|3",
+            "ACTIONBAR_SLOT_CHANGED|5",
+            "UPDATE_MACROS",
+        ],
+    );
+    expect("DeleteMacro(1)", &[]);
+}
+
 // ── PickupSpell ───────────────────────────────────────────────────────────────
 
 #[test]

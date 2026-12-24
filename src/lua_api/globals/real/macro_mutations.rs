@@ -56,7 +56,7 @@ pub(crate) fn edit_macro(state: &mut LuaState) -> LuaResult<u32> {
     };
     let new_body = stack_string(state, 4);
     update_macro_record(state, slot, new_name, new_icon, new_body)?;
-    notify_macro_action_slots(state, (slot + 1) as u32)?;
+    publish_macro_change(state, (slot + 1) as u32)?;
     state.push(Val::Num((slot + 1) as f64));
     Ok(1)
 }
@@ -84,13 +84,20 @@ fn update_macro_record(
     Ok(())
 }
 
-fn notify_macro_action_slots(state: &mut LuaState, id: u32) -> LuaResult<()> {
+/// VERIFIED on Mists and Forever (clean room answer 159), INFERRED elsewhere: a created
+/// or edited macro sends `UPDATE_MACROS` first, then its action slots, inside the call.
+fn publish_macro_change(state: &mut LuaState, id: u32) -> LuaResult<()> {
+    dispatch_update_macros(state)?;
     let mut slots: Vec<_> = borrow_state(state)?
         .action_macros
         .iter()
         .filter_map(|(&slot, &macro_id)| (macro_id == id).then_some(slot))
         .collect();
     dispatch_macro_slot_changes(state, &mut slots)
+}
+
+fn dispatch_update_macros(state: &mut LuaState) -> LuaResult<()> {
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(state, "UPDATE_MACROS", &[])
 }
 
 fn dispatch_macro_slot_changes(state: &mut LuaState, slots: &mut [u32]) -> LuaResult<()> {
@@ -163,6 +170,7 @@ pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
         sim.macros[slot] = MacroInfo { name, icon, body };
         slot + 1
     };
+    publish_macro_change(state, id as u32)?;
     state.push(Val::Num(id as f64));
     Ok(1)
 }
@@ -189,21 +197,11 @@ pub(crate) fn delete_macro(state: &mut LuaState) -> LuaResult<u32> {
         .collect::<Vec<_>>();
     remap_macro_references(&mut sim, deleted, end as u32);
     drop(sim);
-    notify_macro_deleted(state, &mut cleared)?;
+    // VERIFIED R88h220 (Retail) and answer 159 (Mists, Forever), INFERRED elsewhere: the
+    // cleared slots come before UPDATE_MACROS.
+    dispatch_macro_slot_changes(state, &mut cleared)?;
+    dispatch_update_macros(state)?;
     Ok(0)
-}
-
-fn notify_macro_deleted(state: &mut LuaState, cleared: &mut [u32]) -> LuaResult<()> {
-    // VERIFIED R88h220: Retail emits individual slot changes, then UPDATE_MACROS.
-    if crate::client_profile::ACTIVE.uses_retail_model() {
-        dispatch_macro_slot_changes(state, cleared)?;
-        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-            state,
-            "UPDATE_MACROS",
-            &[],
-        )?;
-    }
-    Ok(())
 }
 
 fn macro_partition_end(slot: usize) -> usize {
