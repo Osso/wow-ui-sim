@@ -364,7 +364,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         }
     } else if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Era
+        crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {
         LuaApiMut::register_function(
