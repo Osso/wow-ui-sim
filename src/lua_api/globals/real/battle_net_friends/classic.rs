@@ -1,7 +1,8 @@
 //! Legacy Battle.net friend reads for the Mists, Era and Anniversary friends panel.
 //! Return order follows the stock readers (`Classic/FriendsFrame.lua`, `UIParent.lua`).
 //! INFERRED: a value that the friend model lacks is nil or false, an unknown index or ID
-//! returns no values, and only online game accounts are listed.
+//! returns no values, and only online game accounts are listed. The 22 game-account values
+//! follow clean-room answer 197 (Mists VERIFIED, Era and Anniversary INFERRED).
 
 use crate::lua_api::globals::real::bnet_blocked_list::account_id;
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -9,6 +10,9 @@ use crate::lua_api::state_types::{BnetFriend, BnetGameAccount};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+
+/// `BNET_CLIENT_WOW`: only this client program has WoW character data.
+const WOW_CLIENT: &str = "WoW";
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let functions: [(&str, rilua::RustFn); 7] = [
@@ -176,26 +180,41 @@ fn push_game_account(state: &mut LuaState, friend: &BnetFriend, account: &BnetGa
     push_number(state, friend.bnet_account_id);
     state.push(Val::Bool(account.is_game_afk));
     state.push(Val::Bool(account.is_game_busy));
-    push_text(state, &account.wow_account_guid);
-    push_number(state, account.wow_project_id);
-    push_text(state, &account.realm_display_name);
+    push_wow_identity(state, account);
     22
 }
 
-/// Results 1 to 12. The guild of a game account is not modeled.
+/// Results 1 to 12. Outside WoW the character fields are empty strings and the realm ID is 0.
+/// Result 9 is always empty; the level (11) is a string.
 fn push_character(state: &mut LuaState, account: &BnetGameAccount) {
+    let wow = account.client_program == WOW_CLIENT;
+    let text = |state: &mut LuaState, value: &str| push_text(state, if wow { value } else { "" });
     state.push(Val::Bool(account.has_focus));
-    push_text(state, &account.character_name);
+    text(state, &account.character_name);
     push_text(state, &account.client_program);
-    push_text(state, &account.realm_name);
-    push_number(state, account.realm_id);
-    push_text(state, &account.faction_name);
-    push_text(state, &account.race_name);
-    push_text(state, &account.class_name);
-    state.push(Val::Nil);
-    push_text(state, &account.area_name);
-    push_number(state, account.character_level);
+    text(state, &account.realm_name);
+    push_number(state, if wow { account.realm_id } else { 0 });
+    text(state, &account.faction_name);
+    text(state, &account.race_name);
+    text(state, &account.class_name);
+    push_text(state, "");
+    text(state, &account.area_name);
+    text(state, &account.character_level.to_string());
     push_text(state, &account.rich_presence);
+}
+
+/// Results 20 to 22: player GUID (nil without one), WoW project ID and realm display name.
+fn push_wow_identity(state: &mut LuaState, account: &BnetGameAccount) {
+    let wow = account.client_program == WOW_CLIENT;
+    let guid = Some(account.wow_account_guid.as_str()).filter(|guid| wow && !guid.is_empty());
+    push_optional_text(state, guid);
+    push_number(state, if wow { account.wow_project_id } else { 0 });
+    let display_name = if wow {
+        account.realm_display_name.as_str()
+    } else {
+        ""
+    };
+    push_text(state, display_name);
 }
 
 /// The stock readers use `inviteID, accountName, isBattleTag`.

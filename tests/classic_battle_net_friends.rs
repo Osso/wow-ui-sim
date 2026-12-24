@@ -55,6 +55,39 @@ fn account_info_returns_the_supplied_local_account() {
     .unwrap();
 }
 
+/// Clean-room answer 197: the 22 game-account values and an offline friend.
+#[test]
+fn game_account_info_has_the_native_types_with_and_without_wow_data() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r##"
+        assert(select("#", BNGetFriendGameAccountInfo(1, 1)) == 22)
+        local info = { BNGetFriendGameAccountInfo(1, 1) }
+        assert(info[9] == "" and type(info[11]) == "string", tostring(info[11]))
+        assert(info[20]:find("^Player%-") and type(info[21]) == "number")
+
+        assert(BNGetNumFriendGameAccounts(2) == 0)
+        assert(select("#", BNGetFriendGameAccountInfo(2, 1)) == 0)
+        local character, gameAccount, client, online = select(5, BNGetFriendInfo(2))
+        assert(character == nil and gameAccount == nil and client == nil and online == false)
+        "##,
+    )
+    .unwrap();
+    for account in &mut env.state().borrow_mut().bnet_friends[0].game_accounts {
+        account.client_program = "S2".into();
+    }
+    env.exec(
+        r##"
+        local info = { BNGetFriendGameAccountInfo(1, 1) }
+        for _, position in ipairs({ 2, 4, 6, 7, 8, 9, 10, 11, 22 }) do
+            assert(info[position] == "", position .. ": " .. tostring(info[position]))
+        end
+        assert(info[3] == "S2" and info[5] == 0 and info[21] == 0 and info[20] == nil)
+        "##,
+    )
+    .unwrap();
+}
+
 #[test]
 fn friends_list_and_tooltip_show_the_supplied_friends() {
     let env = load_game_ui();
@@ -192,10 +225,15 @@ fn unit_menus_offer_and_send_a_battle_tag_invite() {
     env.exec(OWN_BATTLE_TAG).unwrap();
     run(
         &env,
-        r#"
+        r##"
         A_Admin.SetPartySize(1)
         A_Admin.SetPartyMember(1, "Jaina", 8, 60)
+        local payload
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("BATTLETAG_INVITE_SHOW")
+        listener:SetScript("OnEvent", function(_, _, ...) payload = { select("#", ...), ... } end)
         UnitPopupAddBtagFriendButtonMixin:OnClick({ unit = "party1" })
+        assert(payload[1] == 1 and payload[2] == "Jaina", "one string, the character name")
         assert(BattleTagInviteFrame:IsShown() and BattleTagInviteFrame.BattleTag:GetText() == "Jaina")
         for _, child in ipairs({ BattleTagInviteFrame:GetChildren() }) do
             if child:IsObjectType("Button") and child:GetText() == SEND_REQUEST then
@@ -206,7 +244,7 @@ fn unit_menus_offer_and_send_a_battle_tag_invite() {
         UnitPopupAddGuildBtagFriendButtonMixin:OnClick({ name = "Muradin" })
         assert(BattleTagInviteFrame.BattleTag:GetText():find("Muradin", 1, true))
         BNCheckBattleTagInviteToUnit("player")
-        "#,
+        "##,
     );
     let state = env.state().borrow();
     let sent = &state.bnet_outgoing_friend_requests;
