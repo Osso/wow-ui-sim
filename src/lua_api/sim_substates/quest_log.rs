@@ -87,6 +87,7 @@ pub struct QuestRewardItem {
 /// Spell presentation returned to the original Wrath reward consumer.
 #[derive(Debug, Clone)]
 pub struct QuestRewardSpell {
+    pub spell_id: u32,
     pub texture: String,
     pub name: String,
     pub is_trade_skill: bool,

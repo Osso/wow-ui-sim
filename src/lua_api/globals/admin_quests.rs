@@ -4,14 +4,13 @@ use crate::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
 use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, QuestLogEntry};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_get;
-use crate::lua_api::sim_substates::{GossipQuestRow, GossipState, QuestRewardItem};
+use crate::lua_api::sim_substates::{
+    GossipQuestRow, GossipState, QuestRewardCurrency, QuestRewardItem,
+};
 use crate::lua_api::state::QuestLogEntry as RichQuestLogEntry;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::{FromStack, TableBuilder};
-#[cfg(not(feature = "client-wrath"))]
 use rilua::Val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, runtime_error};
@@ -32,7 +31,6 @@ const COMPLETED_REWARD_TEXTURE: &str = "Interface\\Icons\\INV_Box_01";
 const QUEST_GREETING_TEXT: &str = "How can I help you, adventurer?";
 const SET_QUEST_LOG_ENTRY_USAGE: &str =
     "Usage: A_Admin.SetQuestLogEntry(questID, title, isComplete)";
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const SET_QUEST_LOG_REWARD_ITEMS_ERROR: &str =
     "SetQuestLogRewardItems: expected an existing quest and valid reward rows";
 
@@ -72,7 +70,6 @@ fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = super::real::quest_reward_reads::register_xp_admin(b)?;
     let b = b.set_function("SetQuestLogEntry", set_quest_log_entry)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetQuestLogRewardItems", set_quest_log_reward_items)?;
     #[cfg(feature = "quest-giver-requests")]
     let b = b.set_function("SetQuestRewardChoices", set_quest_reward_choices)?;
@@ -173,23 +170,24 @@ fn set_supplied_quest_log_entry(
     sim.quest_log.push(quest_id as u32);
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// `SetQuestLogRewardItems(questID, items [, currencies])`: the fixed rewards of a
+/// quest. Without `currencies` the currency rows stay as they are.
 fn set_quest_log_reward_items(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let items = decode_quest_reward_items(state)?;
+    let currencies = decode_quest_reward_currencies(state)?;
     if quest_id <= 0 || !items.iter().all(valid_quest_reward_item) {
         return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
     }
     let mut sim = borrow_state_mut(state)?;
-    let Some(entry) = sim
-        .quest_log_entries
-        .entries
-        .iter_mut()
-        .find(|entry| entry.quest_id == quest_id)
-    else {
+    let entries = &mut sim.quest_log_entries.entries;
+    let Some(entry) = entries.iter_mut().find(|entry| entry.quest_id == quest_id) else {
         return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
     };
     entry.reward_items = items;
+    if let Some(currencies) = currencies {
+        entry.currency_rewards = currencies;
+    }
     Ok(0)
 }
 
@@ -210,28 +208,42 @@ fn set_quest_reward_choices(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn decode_quest_reward_items(state: &mut LuaState) -> LuaResult<Vec<QuestRewardItem>> {
-    let Val::Table(rows_ref) = stack_val(state, 2) else {
-        return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
-    };
-    let row_values = {
-        let rows = state
-            .gc
-            .tables
-            .get(rows_ref)
-            .ok_or_else(|| runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR))?;
-        (1..=rows.len(&state.gc.string_arena))
-            .map(|index| rows.get_int(index as i64))
-            .collect::<Vec<_>>()
-    };
-    row_values
+    read_reward_rows(state, 2)?
         .into_iter()
         .map(|row| decode_quest_reward_item(state, row))
         .collect()
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// The optional third argument of `SetQuestLogRewardItems`.
+fn decode_quest_reward_currencies(
+    state: &mut LuaState,
+) -> LuaResult<Option<Vec<QuestRewardCurrency>>> {
+    if matches!(stack_val(state, 3), Val::Nil) {
+        return Ok(None);
+    }
+    read_reward_rows(state, 3)?
+        .into_iter()
+        .map(|row| decode_quest_reward_currency(state, row))
+        .collect::<LuaResult<Vec<_>>>()
+        .map(Some)
+}
+
+/// The rows of the table argument at `position`.
+fn read_reward_rows(state: &LuaState, position: i32) -> LuaResult<Vec<Val>> {
+    let Val::Table(rows_ref) = stack_val(state, position) else {
+        return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
+    };
+    let rows = state
+        .gc
+        .tables
+        .get(rows_ref)
+        .ok_or_else(|| runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR))?;
+    Ok((1..=rows.len(&state.gc.string_arena))
+        .map(|index| rows.get_int(index as i64))
+        .collect())
+}
+
 fn decode_quest_reward_item(state: &mut LuaState, row: Val) -> LuaResult<QuestRewardItem> {
     if !matches!(row, Val::Table(_)) {
         return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
@@ -246,7 +258,27 @@ fn decode_quest_reward_item(state: &mut LuaState, row: Val) -> LuaResult<QuestRe
     })
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// A currency row needs a currency that the client knows.
+fn decode_quest_reward_currency(state: &mut LuaState, row: Val) -> LuaResult<QuestRewardCurrency> {
+    if !matches!(row, Val::Table(_)) {
+        return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
+    }
+    let currency = QuestRewardCurrency {
+        currency_id: read_reward_field(state, row, "currencyID")?,
+        name: read_reward_field(state, row, "name")?,
+        texture: read_reward_field(state, row, "texture")?,
+        total_reward_amount: read_reward_field(state, row, "amount")?,
+        base_reward_amount: None,
+    };
+    let known = borrow_state_mut(state)?
+        .currency_info
+        .contains_key(&currency.currency_id);
+    if !known || currency.total_reward_amount <= 0 {
+        return Err(runtime_error(SET_QUEST_LOG_REWARD_ITEMS_ERROR));
+    }
+    Ok(currency)
+}
+
 fn read_reward_field<T: FromStack>(state: &mut LuaState, row: Val, key: &str) -> LuaResult<T> {
     let top = state.top;
     let field = table_get(state, row, key);
@@ -256,7 +288,6 @@ fn read_reward_field<T: FromStack>(state: &mut LuaState, row: Val, key: &str) ->
     value
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn valid_quest_reward_item(item: &QuestRewardItem) -> bool {
     !item.name.is_empty()
         && !item.texture.is_empty()

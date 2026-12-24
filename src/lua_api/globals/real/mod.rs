@@ -48,6 +48,7 @@ pub(crate) mod classic_merchant;
     feature = "client-anniversary"
 ))]
 pub(crate) mod classic_profession_values;
+pub(crate) mod classic_quest_rewards;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_spellbook;
 #[cfg(any(

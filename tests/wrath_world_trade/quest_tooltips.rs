@@ -46,3 +46,41 @@ fn a_quest_reward_button_and_a_watched_quest_item_show_their_tooltips() {
         "#,
     );
 }
+
+#[test]
+fn a_reward_spell_button_shows_the_spell_in_the_dialog_and_in_the_log() {
+    let env = open_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.selected_quest_log_id = Some(CHOICE_QUEST);
+        let entries = &mut sim.quest_log_entries.entries;
+        let entry = entries
+            .iter_mut()
+            .find(|e| e.quest_id == CHOICE_QUEST as i32);
+        let entry = entry.unwrap();
+        entry.reward_spell = Some(wow_ui_sim::lua_api::state::QuestRewardSpell {
+            spell_id: 133,
+            texture: "Interface\\Icons\\Spell_Fire_FlameBolt".into(),
+            name: "Fireball".into(),
+            is_trade_skill: false,
+            is_learned: false,
+        });
+        let offer = Some(entry.clone());
+        sim.pending_quest_offer = offer;
+    }
+    run(
+        &env,
+        r#"
+        local spell = GetSpellInfo(133)
+        local function hover(template)
+            GameTooltip:Hide()
+            local button = CreateFrame('Button', nil, UIParent, template)
+            button.rewardType = 'spell'
+            button:GetScript('OnEnter')(button)
+            return GameTooltip:NumLines() > 0 and GameTooltipTextLeft1:GetText() or nil
+        end
+        assert(hover('QuestLogRewardItemTemplate') == spell)
+        assert(hover('QuestItemTemplate') == spell)
+        "#,
+    );
+}

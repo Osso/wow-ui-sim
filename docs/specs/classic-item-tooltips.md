@@ -55,8 +55,6 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 
 ## Known gaps (current cycle)
 
-- [ ] `SetQuestRewardSpell` and `SetQuestLogRewardSpell` (Wrath) are not registered: the reward spell of the simulator has a name and an icon, but no spell ID. A stock reward spell button raises a Lua error on hover.
 - [ ] The simulator has no `required` progress items on these clients, so that `type` has no row.
-- [ ] On Mists, Era and Anniversary no supported input supplies quest rewards with item ID; only Rust state does. The currency reward getters of the stock quest frames are absent there.
 - [ ] Native item rows can show conditional lines of the item object: binding, refund time, trade time and price (with `OnTooltipAddMoney`). The simulator shows the item data only. UNKNOWN: the price and stack format.
 - [ ] `SetHyperlink`, `SetItemByID`, the trade and the mail item setters run `OnTooltipSetItem` after the tooltip shows. On Wrath `SetBagItem` does too, and `SetInventoryItem` runs no item script.

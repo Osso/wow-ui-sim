@@ -682,10 +682,14 @@ fn log_reward_item(
         .and_then(|entry| entry.reward_items.get(index).cloned()))
 }
 
+/// Whether the reward getters read the supplied rows. Wrath has its own getters.
 fn has_reward_item_ids() -> bool {
     cfg!(any(
         feature = "retail-12-1-5",
-        feature = "client-wowforever"
+        feature = "client-wowforever",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
     ))
 }
 

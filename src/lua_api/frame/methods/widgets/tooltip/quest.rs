@@ -1,7 +1,7 @@
 //! Setters of the quest reward rows for the clients without Retail tooltip data.
 //! Each reads the row that the quest getters of the same client read.
 
-use super::content::lua_number;
+use super::content::{lua_number, replace_with_spell_then_show};
 use super::merchant_loot::{position, row_argument, show_currency, show_item, show_row};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
@@ -22,6 +22,12 @@ const ITEM_METHODS: &[(&str, RustFn)] = &[
     ("SetQuestLogItem", set_quest_log_item),
 ];
 
+/// Only the 3.3.5a quest frames call these.
+const SPELL_METHODS: &[(&str, RustFn)] = &[
+    ("SetQuestRewardSpell", set_quest_reward_spell),
+    ("SetQuestLogRewardSpell", set_quest_log_reward_spell),
+];
+
 /// The 3.3.5a quest frames have no currency rewards.
 const CURRENCY_METHODS: &[(&str, RustFn)] = &[
     ("SetQuestCurrency", set_quest_currency),
@@ -32,10 +38,13 @@ pub(super) fn register(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResu
     for (name, func) in ITEM_METHODS {
         table_set_rust_fn(state, metatable, name, *func)?;
     }
-    if ACTIVE != ClientProfile::Wrath {
-        for (name, func) in CURRENCY_METHODS {
-            table_set_rust_fn(state, metatable, name, *func)?;
-        }
+    let by_client = if ACTIVE == ClientProfile::Wrath {
+        SPELL_METHODS
+    } else {
+        CURRENCY_METHODS
+    };
+    for (name, func) in by_client {
+        table_set_rust_fn(state, metatable, name, *func)?;
     }
     // The vanilla clients load no watch frame with a quest item button.
     if !ACTIVE.is_vanilla_client() {
@@ -170,6 +179,29 @@ fn set_quest_log_currency(state: &mut LuaState) -> LuaResult<u32> {
             .map(|row| (row.currency_id, row.total_reward_amount))
     };
     show_reward_currency(state, row)
+}
+
+/// Shows the reward spell. A quest without one keeps the old content.
+fn show_reward_spell(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    if let Some(spell_id) = spell_id {
+        replace_with_spell_then_show(state, tooltip_id, spell_id)?;
+    }
+    Ok(0)
+}
+
+fn reward_spell_id(entry: Option<&QuestLogEntry>) -> Option<u32> {
+    Some(entry?.reward_spell.as_ref()?.spell_id)
+}
+
+fn set_quest_reward_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = reward_spell_id(dialog_entry(&*borrow_state(state)?));
+    show_reward_spell(state, spell_id)
+}
+
+fn set_quest_log_reward_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = reward_spell_id(log_entry(&*borrow_state(state)?, None));
+    show_reward_spell(state, spell_id)
 }
 
 /// `SetQuestLogSpecialItem(logIndex)`: the usable item of a watched quest.
