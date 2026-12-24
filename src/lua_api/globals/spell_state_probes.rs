@@ -153,10 +153,9 @@ fn is_usable_spell(state: &mut LuaState) -> LuaResult<u32> {
     let (usable, no_mana) = {
         let st = borrow_state(state)?;
         let known = is_known_spell(&st, id);
-        let on_cooldown = st
-            .spell_cooldowns
-            .get(&id)
-            .is_some_and(|cd| cd.duration > 0.0);
+        let now = st.clock_elapsed().as_secs_f64();
+        let on_cooldown =
+            crate::c_api::cooldown_duration::running_spell_cooldown(&st, id, now).is_some();
         (known && !on_cooldown, false)
     };
     state.push(Val::Bool(usable));

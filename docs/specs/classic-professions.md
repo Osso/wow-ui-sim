@@ -13,6 +13,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - [ ] List craft recipes without headers. Era and Anniversary have the filters by enchanted slot and by have materials (VERIFIED: wowless API list of 1.15.9); their CraftFrame has no control for them.
 - [ ] Show difficulty from the yellow and grey ranks, the craftable count from the bags, reagents, tools, links, cooldown (none) and tooltips.
 - [ ] Create at once: use the reagents, add the product, and raise the rank by one for an orange recipe. `C_TradeSkillUI` and `GetProfessionInfo` read the same rank. Stop when reagents or bag space end.
+- [ ] Reagents and tools come from the carried bags and the keyring. An item in a bank bag (container 5 and above) does not count and is not used. A product does not stack in a bank bag.
 - [ ] Send `BAG_UPDATE`, `BAG_UPDATE_DELAYED`, `SKILL_LINES_CHANGED` when the rank changes, then `TRADE_SKILL_UPDATE` or `CRAFT_UPDATE`.
 - [ ] Without a required tool, change nothing and send `UI_ERROR_MESSAGE` "Requires <tool>" with the number of `LE_GAME_ERR_SPELL_FAILED_TOTEMS`; Wrath sends the text only.
 

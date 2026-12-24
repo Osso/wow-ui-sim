@@ -1,6 +1,7 @@
 //! An edit box that stops being visible releases the keyboard focus, and only a visible
 //! box can take it. Contract: docs/specs/editbox-focus-callbacks.md.
 
+use crate::common::restricted_addon_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// `Box(name, parent)` makes a manual-focus edit box whose focus and visibility scripts
@@ -32,14 +33,21 @@ const LOST_THEN_HIDE: &str = "A:lost:false,A:hide:false";
 
 /// Run `code` with a fresh environment and the helpers; return its string result.
 fn scenario(code: &str) -> String {
-    let env = WowLuaEnv::new().expect("environment");
+    scenario_in(WowLuaEnv::new().expect("environment"), code)
+}
+
+fn scenario_in(env: WowLuaEnv, code: &str) -> String {
     env.exec(HELPERS).expect("focus helpers");
     env.eval(code).expect("focus scenario")
 }
 
 /// Focus the box `A` under `parent`, run `change`, and return the events of the change.
 fn events_of_change(change: &str) -> String {
-    scenario(&format!(
+    scenario(&change_script(change))
+}
+
+fn change_script(change: &str) -> String {
+    format!(
         r#"
         local outer = CreateFrame('Frame', nil, UIParent)
         local parent = CreateFrame('Frame', nil, outer)
@@ -52,7 +60,7 @@ fn events_of_change(change: &str) -> String {
         assert(not box:HasFocus() and GetCurrentKeyBoardFocus() == nil)
         return TakeLog()
         "#
-    ))
+    )
 }
 
 #[test]
@@ -84,8 +92,10 @@ fn set_ui_visibility_releases_focus() {
 
 #[test]
 fn visibility_state_driver_releases_focus() {
+    // The vendor driver calls Hide, so OnHide runs.
     let change = "RegisterStateDriver(box, 'visibility', 'hide')";
-    assert_eq!(events_of_change(change), "A:lost:false");
+    let events = scenario_in(restricted_addon_env(), &change_script(change));
+    assert_eq!(events, LOST_THEN_HIDE);
 }
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]

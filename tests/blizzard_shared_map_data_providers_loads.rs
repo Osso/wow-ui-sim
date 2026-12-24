@@ -27,7 +27,9 @@ mod toc_layout;
 #[test]
 fn original_area_label_tracks_loaded_pet_team_level() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_WorldMap"], &[], |env, _| {
+        &["Blizzard_WorldMap"],
+        &[],
+        |env, _| {
             env.exec(PET_MAP_LABEL_SETUP).unwrap();
             for level in [2, 15] {
                 let mut sim = env.state().borrow_mut();
@@ -297,14 +299,24 @@ return FlightMapFrame:GetNumActivePinsByTemplate("FlightMap_FlightPointPinTempla
 fn load_taxi_map_addon_closure() -> (WowLuaEnv, Vec<String>) {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
-    let (map_id, zone_id) = if cfg!(feature = "client-wowforever") { (1436,1426) } else { (2248,1) };
-    env.exec(&format!("TEST_TAXI_MAP={map_id}; TEST_TAXI_ZONE={zone_id}")).unwrap();
+    let (map_id, zone_id) = if cfg!(feature = "client-wowforever") {
+        (1436, 1426)
+    } else {
+        (2248, 1)
+    };
+    env.exec(&format!("TEST_TAXI_MAP={map_id}; TEST_TAXI_ZONE={zone_id}"))
+        .unwrap();
     let input = TAXI_MAP_NODE_INPUT_LUA.replace("2248", &map_id.to_string());
-    env.exec(&input).expect("supply taxi nodes before loading the UI consumers");
+    env.exec(&input)
+        .expect("supply taxi nodes before loading the UI consumers");
     let loaded = load_blizzard_addon_closure_into_env(
         &env,
         &ui,
-        &["Blizzard_GameTooltip", "Blizzard_FlightMap", "Blizzard_WorldMap"],
+        &[
+            "Blizzard_GameTooltip",
+            "Blizzard_FlightMap",
+            "Blizzard_WorldMap",
+        ],
         TAXI_MAP_ADDON_OVERRIDES,
     );
     env.apply_post_load_workarounds();
@@ -370,8 +382,16 @@ assert(WorldMapFrame:GetNumActivePinsByTemplate('FlightPointPinTemplate')==0)
 #[test]
 fn flight_map_hover_displays_profile_rounded_fares() {
     let (env, _) = load_taxi_map_addon_closure();
-    let expected = if cfg!(feature="client-wowforever") { (5, 16777217) } else { (4, 16777216) };
-    env.exec(&format!("ExpectedHalf={}; ExpectedPrecision={}", expected.0, expected.1)).unwrap();
+    let expected = if cfg!(feature = "client-wowforever") {
+        (5, 16777217)
+    } else {
+        (4, 16777216)
+    };
+    env.exec(&format!(
+        "ExpectedHalf={}; ExpectedPrecision={}",
+        expected.0, expected.1
+    ))
+    .unwrap();
     env.exec(FLIGHT_MAP_FARES).unwrap();
 }
 
@@ -670,7 +690,10 @@ fn assert_contribution_addons_loaded(loaded: &[String]) {
         "Blizzard_SharedMapDataProviders",
         "Blizzard_WorldMap",
     ] {
-        assert!(loaded.iter().any(|name| name == addon), "{addon} was not loaded");
+        assert!(
+            loaded.iter().any(|name| name == addon),
+            "{addon} was not loaded"
+        );
     }
 }
 
@@ -1287,10 +1310,14 @@ fn quest_hub_pin_uses_current_supplied_area_poi_relations() {
     let env = load_map_data_providers_closure();
     for (related, expected) in [(202, (true, false)), (303, (false, true))] {
         let mut sim = env.state().borrow_mut();
-        sim.quest_hub_related_area_pois.insert(101, [related].into_iter().collect());
-        sim.quest_hub_related_quests.insert(101, [202, 303].into_iter().collect());
+        sim.quest_hub_related_area_pois
+            .insert(101, [related].into_iter().collect());
+        sim.quest_hub_related_quests
+            .insert(101, [202, 303].into_iter().collect());
         drop(sim);
-        let actual: (bool, bool) = env.eval(LINKED_AREA_POI_CONSUMER).expect("original hub pin linkage");
+        let actual: (bool, bool) = env
+            .eval(LINKED_AREA_POI_CONSUMER)
+            .expect("original hub pin linkage");
         assert_eq!(actual, expected);
     }
 }
@@ -1468,7 +1495,13 @@ fn world_map_provider_pins_keep_original_backref_ownership() {
 #[test]
 fn original_scenario_provider_projects_supplied_map_icons() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_WorldMap", "Blizzard_FrameXML", "Blizzard_UIParentPanelManager"], &[], |env, _| {
+        &[
+            "Blizzard_WorldMap",
+            "Blizzard_FrameXML",
+            "Blizzard_UIParentPanelManager",
+        ],
+        &[],
+        |env, _| {
             for (map, x, y) in [(84, 0.25, 0.5), (2248, 0.75, 0.125)] {
                 supply_scenario_map_icon(env, map, x, y);
                 let script = format!("local mapID = {map}\n{}", SCENARIO_ICON_TEST);
@@ -1484,10 +1517,18 @@ fn supply_scenario_map_icon(env: &WowLuaEnv, map: i32, x: f64, y: f64) {
     use wow_ui_sim::lua_api::state::{ScenarioMapIcon, ScenarioMapPois};
     let mut sim = env.state().borrow_mut();
     sim.scenario.in_scenario = true;
-    sim.scenario_presentation.map_pois.insert(map, ScenarioMapPois {
-        icons: vec![ScenarioMapIcon { x, y, atlas: "TaxiNode".into(), description: "An objective".into() }],
-        ..Default::default()
-    });
+    sim.scenario_presentation.map_pois.insert(
+        map,
+        ScenarioMapPois {
+            icons: vec![ScenarioMapIcon {
+                x,
+                y,
+                atlas: "TaxiNode".into(),
+                description: "An objective".into(),
+            }],
+            ..Default::default()
+        },
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

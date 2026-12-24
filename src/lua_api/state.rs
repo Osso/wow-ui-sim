@@ -1011,6 +1011,7 @@ macro_rules! build_empty_sim_state {
             toc_file_locations: HashMap::new(),
             runtime_addon_diagnostics: LoadDiagnostics::default(),
             global_show_hide_depth: 0,
+            attribute_permissions: Default::default(),
             anim_sync_times: $collections.anim_sync_times,
             #[cfg(feature = "retail-12-0-5")]
             nearest_party_member_token: None,
@@ -1748,6 +1749,7 @@ pub use super::frame_substates::{
     FogOfWarFrameState, PendingPlayerReport, QuestBlobState, UnitPositionFrameState,
     UnitPositionPlayerPingTexture, UnitPositionUnit,
 };
+mod attribute_permissions;
 pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;

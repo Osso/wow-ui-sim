@@ -1263,6 +1263,7 @@ pub struct SimState {
     pub(crate) toc_file_locations: HashMap<String, usize>,
     pub runtime_addon_diagnostics: LoadDiagnostics,
     pub global_show_hide_depth: u32,
+    pub(crate) attribute_permissions: super::attribute_permissions::AttributePermissions,
     pub anim_sync_times: HashMap<String, std::time::Duration>,
 
     /// Explicit host-selected nearest party token; no roster/distance inference.

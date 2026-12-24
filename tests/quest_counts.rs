@@ -45,6 +45,8 @@ fn get_num_quest_log_entries_matches_c_quest_log_method() {
     );
 }
 
+// Wrath lists the quests of the shown map only: `tests/wrath_world_trade/map_quests.rs`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn quest_map_update_all_quests_returns_seeded_quest_count() {
     let env = env();

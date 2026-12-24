@@ -96,18 +96,7 @@ fn hittable_rect(
     {
         return None;
     }
-    let rect = offsets.apply(registry, id, f.layout_rect?);
-    let (il, ir, it, ib) = super::frame_collect::scaled_hit_rect_insets(f);
-    Some(iced::Rectangle::new(
-        iced::Point::new(
-            (rect.x + il) * wow_ui_sim::render::texture::UI_SCALE,
-            (rect.y + it) * wow_ui_sim::render::texture::UI_SCALE,
-        ),
-        iced::Size::new(
-            (rect.width - il - ir).max(0.0) * wow_ui_sim::render::texture::UI_SCALE,
-            (rect.height - it - ib).max(0.0) * wow_ui_sim::render::texture::UI_SCALE,
-        ),
-    ))
+    super::hit_area::hit_grid_rect(registry, id, f.layout_rect?, offsets)
 }
 
 #[cfg(test)]

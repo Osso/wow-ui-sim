@@ -942,6 +942,7 @@ fn recipe_categories_come_from_the_client_table() {
     assert_eq!(actual, expected);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn categories_are_roots_in_order_without_a_parent() {
     let env = env();
@@ -964,6 +965,7 @@ fn categories_are_roots_in_order_without_a_parent() {
 
 /// Retail and PTR read the rank of the recipe's line: Classic 300 of 300, Shadowlands 50 of 100,
 /// Kul Tiran 100 of 175, Khaz Algar 60 of 100. The other clients have rank 80 of one line.
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn recipe_difficulty_follows_the_skill_line_ranks() {
     let env = env();

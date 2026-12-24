@@ -124,7 +124,9 @@ fn is_spell_in_range_requires_known_spell_and_visible_unit() {
     let env = env();
     env.state().borrow_mut().known_spells.insert(7);
     // No target → nil; known spell and reachable player → 1.
-    let missing: bool = env.eval(r#"return IsSpellInRange(7, "target") == nil"#).unwrap();
+    let missing: bool = env
+        .eval(r#"return IsSpellInRange(7, "target") == nil"#)
+        .unwrap();
     assert!(missing);
     let result: i32 = env.eval(r#"return IsSpellInRange(7, "player")"#).unwrap();
     assert_eq!(result, 1);
@@ -133,10 +135,18 @@ fn is_spell_in_range_requires_known_spell_and_visible_unit() {
 #[test]
 fn is_item_in_range_follows_unit_reachability() {
     let env = env();
-    let function = if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() { "IsItemInRange" } else { "C_Item.IsItemInRange" };
-    let b: bool = env.eval(&format!(r#"return {function}(6948, "player")"#)).unwrap();
+    let function = if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() {
+        "IsItemInRange"
+    } else {
+        "C_Item.IsItemInRange"
+    };
+    let b: bool = env
+        .eval(&format!(r#"return {function}(6948, "player")"#))
+        .unwrap();
     assert!(b);
-    let b: bool = env.eval(&format!(r#"return {function}(6948, "")"#)).unwrap();
+    let b: bool = env
+        .eval(&format!(r#"return {function}(6948, "")"#))
+        .unwrap();
     assert!(!b);
 }
 
@@ -173,6 +183,25 @@ fn spell_readiness_false_on_cooldown() {
         .unwrap();
     assert!(usable);
     assert!(active);
+}
+
+#[cfg(not(feature = "retail-12-0-0"))]
+#[test]
+fn global_is_usable_spell_is_true_again_after_the_cooldown() {
+    let env = env();
+    env.state().borrow_mut().known_spells.insert(853);
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(1000)
+        A_Admin.SetTarget("Boss", 63, 1, true)
+        assert(IsUsableSpell(853), "ready before the cast")
+        CastSpellByID(853) -- Hammer of Justice, 60 s on these clients
+        assert(not IsUsableSpell(853), "on cooldown")
+        A_Admin.AdvanceTime(61)
+        assert(IsUsableSpell(853), "the cooldown ended")
+        "#,
+    )
+    .unwrap();
 }
 
 // ── IsHarmfulSpell / IsHelpfulSpell ───────────────────────────────────────────

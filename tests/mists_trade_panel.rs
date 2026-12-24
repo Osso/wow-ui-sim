@@ -47,13 +47,5 @@ fn mists_trade_window_supports_money_input_flow() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("trade panel flow", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("trade panel flow", &output);
 }
-

@@ -114,9 +114,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
     register_spell_visual_density(state, namespace)?;
+    // PTR takes the Retail graphics model, which already publishes
+    // `IsGraphicsSettingValueSupported`, but keeps the four queries that
+    // Retail lacks and PTR settings Lua calls.
     if ACTIVE.uses_retail_model() {
         #[cfg(feature = "retail-12-1-5")]
         graphics_retail::register(state)?;
+    }
+    if ACTIVE == ClientProfile::Retail {
         return Ok(());
     }
     register_video_capability_queries(state, namespace)

@@ -3,7 +3,11 @@
 #[path = "common/lua_error_output.rs"]
 mod lua_error_output;
 
-use lua_error_output::{assert_no_lua_errors, assert_no_lua_sink_errors};
+use std::os::unix::process::ExitStatusExt;
+use std::process::{ExitStatus, Output};
+
+use lua_error_output::{MISTS_STANCE_WARNING, assert_no_lua_errors, assert_no_lua_sink_errors};
+use serde_json::{Value, json};
 
 const CLEAN_STDERR: &str = "\
 === Final observed Lua error summary ===
@@ -22,59 +26,86 @@ Attributed owners: 1
 Unattributed Lua errors: 0 occurrence(s)
 ";
 
-fn assert_rejected(context: &str, stdout: &str, stderr: &str) {
-    let result = std::panic::catch_unwind(|| assert_no_lua_errors(context, stdout, stderr));
-    assert!(
-        result.is_err(),
-        "helper accepted output that reports Lua errors\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
+fn output(code: i32, stdout: &str, stderr: &str) -> Output {
+    Output {
+        status: ExitStatus::from_raw(code << 8),
+        stdout: stdout.into(),
+        stderr: stderr.into(),
+    }
+}
+
+fn accepts(output: &Output) -> bool {
+    std::panic::catch_unwind(|| assert_no_lua_errors("case", output)).is_ok()
+}
+
+fn warning(message: &str, count: usize) -> Value {
+    json!({ "message": message, "count": count, "warning": true })
+}
+
+fn failed_with(entries: Value) -> Output {
+    output(1, &format!("{entries:#}\n"), FAILED_STDERR)
 }
 
 #[test]
 fn accepts_clean_summary() {
-    assert_no_lua_errors("clean", "[]", CLEAN_STDERR);
+    assert_no_lua_errors("clean", &output(0, "[]", CLEAN_STDERR));
 }
 
 #[test]
-fn rejects_failed_summary() {
-    assert_rejected(
-        "failed",
-        r#"[{"message":"boom","count":1}]"#,
-        FAILED_STDERR,
-    );
+fn accepts_the_stance_warning_on_mists_only() {
+    let run = failed_with(json!([warning(MISTS_STANCE_WARNING, 1)]));
+    assert_eq!(accepts(&run), cfg!(feature = "client-mists"));
 }
 
 #[test]
-fn rejects_nonempty_stdout_with_clean_summary() {
-    assert_rejected(
-        "nonempty",
-        r#"[{"message":"boom","count":1}]"#,
-        CLEAN_STDERR,
-    );
+fn rejects_the_stance_warning_twice() {
+    assert!(!accepts(&failed_with(json!([warning(
+        MISTS_STANCE_WARNING,
+        2
+    )]))));
+    let listed_twice = json!([
+        warning(MISTS_STANCE_WARNING, 1),
+        warning(MISTS_STANCE_WARNING, 1)
+    ]);
+    assert!(!accepts(&failed_with(listed_twice)));
+}
+
+#[test]
+fn rejects_another_entry() {
+    assert!(!accepts(&failed_with(json!([warning("boom", 1)]))));
+    let both = json!([warning(MISTS_STANCE_WARNING, 1), warning("boom", 1)]);
+    assert!(!accepts(&failed_with(both)));
+}
+
+#[test]
+fn rejects_exit_one_without_entries() {
+    assert!(!accepts(&output(1, "[]", CLEAN_STDERR)));
+}
+
+#[test]
+fn rejects_failed_summary_with_exit_zero() {
+    assert!(!accepts(&output(0, "[]", FAILED_STDERR)));
 }
 
 #[test]
 fn rejects_missing_summary() {
-    assert_rejected("missing", "[]", "no summary here\n");
+    assert!(!accepts(&output(0, "[]", "no summary here\n")));
 }
 
 #[test]
 fn rejects_exec_lua_error() {
-    assert_rejected("exec", "[]", &format!("{CLEAN_STDERR}[exec-lua] error: boom\n"));
+    let stderr = format!("{CLEAN_STDERR}[exec-lua] error: boom\n");
+    assert!(!accepts(&output(0, "[]", &stderr)));
+    assert!(!accepts(&output(
+        0,
+        "[exec-lua] error: boom\n[]",
+        CLEAN_STDERR
+    )));
 }
 
 #[test]
 fn rejects_lua_error_text_on_stdout() {
-    assert_rejected("stdout-lua-error", "Lua error: boom\n[]", CLEAN_STDERR);
-}
-
-#[test]
-fn rejects_exec_lua_error_on_stdout() {
-    assert_rejected(
-        "stdout-exec",
-        "[exec-lua] error: boom\n[]",
-        CLEAN_STDERR,
-    );
+    assert!(!accepts(&output(0, "Lua error: boom\n[]", CLEAN_STDERR)));
 }
 
 #[test]

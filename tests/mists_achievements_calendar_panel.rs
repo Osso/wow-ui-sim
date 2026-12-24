@@ -68,13 +68,5 @@ fn mists_achievements_tabs_and_calendar_navigation_round_trip() {
         )
         .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("Achievements/Calendar panel flow", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("Achievements/Calendar panel flow", &output);
 }
-

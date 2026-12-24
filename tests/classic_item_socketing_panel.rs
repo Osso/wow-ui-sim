@@ -37,13 +37,7 @@ fn wrath_item_socketing_loads_opens_and_closes() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("wrath item socketing", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("wrath item socketing", &output);
 }
 
 /// `Blizzard_ItemSocketingUI.xml:134-149` places the held gem and `:414` accepts it. The

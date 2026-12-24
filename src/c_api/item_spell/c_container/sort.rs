@@ -16,7 +16,7 @@ type Slot = (i32, i32);
 
 pub(super) fn sort_bags(state: &mut LuaState) -> LuaResult<u32> {
     // The carried bags; the modern clients include BagIndex.ReagentBag.
-    let bags = (0..=sim_inventory::LAST_CARRIED_BAG_ID)
+    let bags = sim_inventory::CARRIED_BAG_IDS
         .filter(|&bag| !bag_slot_flag_is_set(state, bag, BAG_SLOT_FLAG_DISABLE_AUTO_SORT))
         .collect::<Vec<_>>();
     sort_and_notify(state, bags)

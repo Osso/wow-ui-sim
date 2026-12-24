@@ -732,29 +732,71 @@ fn test_can_change_protected_state_matches_lockdown_rules() {
 #[test]
 fn test_can_change_protected_state_reports_lockdown_to_secure_callers() {
     let env = env();
-    let (secure_in_combat, insecure_out_of_combat): (bool, bool) = env
+    let (secure_in_combat, plain_in_combat, insecure_out_of_combat): (bool, bool, bool) = env
         .eval(
             r#"
             local frame = CreateFrame("Frame", "CanChangeSecureProtected", UIParent)
+            local plain = CreateFrame("Frame", "CanChangeSecurePlain", UIParent)
             A_Admin.SetFrameProtected("CanChangeSecureProtected", true)
 
             A_Admin.SetInCombat(true)
             local secureInCombat = frame:CanChangeProtectedState()
+            local plainInCombat = plain:CanChangeProtectedState()
+            frame:SetSize(40, 20)
+            assert(frame:GetWidth() == 40, "secure callers still change the frame")
 
             A_Admin.SetInCombat(false)
             forceinsecure()
             local insecureOutOfCombat = frame:CanChangeProtectedState()
 
-            return secureInCombat, insecureOutOfCombat
+            return secureInCombat, plainInCombat, insecureOutOfCombat
             "#,
         )
         .unwrap();
 
     assert!(!secure_in_combat, "lockdown covers secure callers too");
+    assert!(plain_in_combat, "plain frames stay changeable");
     assert!(
         insecure_out_of_combat,
         "insecure callers should be allowed outside combat"
     );
+}
+
+#[test]
+fn test_can_change_attribute_matches_set_attribute() {
+    let env = env();
+    env.exec(
+        r#"
+        local parent = CreateFrame("Frame", "AttributeParent", UIParent)
+        CreateFrame("Frame", "AttributeProtected", parent)
+        CreateFrame("Frame", "AttributePlain", UIParent)
+        A_Admin.SetFrameProtected("AttributeProtected", true)
+
+        function AttributeAnswers(value)
+            local answers = {}
+            for _, frame in ipairs({ AttributePlain, AttributeProtected, AttributeParent }) do
+                local answer = frame:CanChangeAttribute()
+                frame:SetAttribute("probe", value)
+                frame:SetAttributeNoHandler("quiet", value)
+                assert((frame:GetAttribute("probe") == value) == answer)
+                assert((frame:GetAttribute("quiet") == value) == answer)
+                answers[#answers + 1] = tostring(answer)
+            end
+            return table.concat(answers, ",")
+        end
+        "#,
+    )
+    .unwrap();
+    let answers = |code: &str| -> String { env.eval(code).unwrap() };
+
+    let secure_in_combat = answers("A_Admin.SetInCombat(true); return AttributeAnswers(1)");
+    let tainted_in_combat = answers("forceinsecure(); return AttributeAnswers(2)");
+    let tainted_after_combat =
+        answers("A_Admin.SetInCombat(false); forceinsecure(); return AttributeAnswers(3)");
+
+    assert_eq!(secure_in_combat, "true,true,true");
+    assert_eq!(tainted_in_combat, "true,false,false");
+    assert_eq!(tainted_after_combat, "true,true,true");
 }
 
 // ============================================================================

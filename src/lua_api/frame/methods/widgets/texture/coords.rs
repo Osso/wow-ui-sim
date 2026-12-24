@@ -240,6 +240,8 @@ pub(super) fn set_thickness(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.line_thickness = thickness;
+        // The pointer area of a Line follows its thickness; its rect does not.
+        sim.queue_hit_grid_eligibility_change(id);
     }
     Ok(0)
 }
@@ -251,6 +253,28 @@ pub(super) fn get_thickness(state: &mut LuaState) -> LuaResult<u32> {
         .get(id)
         .map(|frame| frame.line_thickness as f64)
         .unwrap_or(1.0);
+    state.push(Val::Num(thickness));
+    Ok(1)
+}
+
+pub(super) fn set_hit_rect_thickness(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let thickness = val_to_f64(stack_val(state, 2)) as f32;
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(frame) = sim.widgets.get_mut_visual(id) {
+        frame.line_hit_thickness = thickness;
+        sim.queue_hit_grid_eligibility_change(id);
+    }
+    Ok(0)
+}
+
+pub(super) fn get_hit_rect_thickness(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let thickness = borrow_state(state)?
+        .widgets
+        .get(id)
+        .map(|frame| frame.line_hit_thickness as f64)
+        .unwrap_or(0.0);
     state.push(Val::Num(thickness));
     Ok(1)
 }

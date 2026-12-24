@@ -24,6 +24,8 @@ mod issue89_render_tests;
 
 #[cfg(all(test, feature = "gui"))]
 mod issue90_line_tests;
+#[cfg(all(test, feature = "gui"))]
+mod line_scale_clip_tests;
 
 #[cfg(all(test, feature = "gui"))]
 mod animation_draw_tests;
@@ -39,6 +41,8 @@ mod benchmark;
 mod button_vis;
 #[cfg(feature = "gui")]
 mod click_probe;
+#[cfg(feature = "gui")]
+mod hit_area;
 #[cfg(feature = "gui")]
 mod hit_grid;
 #[cfg(feature = "gui")]

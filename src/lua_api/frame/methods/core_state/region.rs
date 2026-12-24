@@ -37,26 +37,25 @@ pub fn is_object_loaded(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn is_mouse_over(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
-    let left = opt_f32(state, 2);
-    let right = opt_f32(state, 3);
-    let top = opt_f32(state, 4);
-    let bottom = opt_f32(state, 5);
+    // Vendor order: offsetTop, offsetBottom, offsetLeft, offsetRight.
+    let offsets = [2, 3, 4, 5].map(|index| opt_f32(state, index));
     let fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, id)?;
     let sim = borrow_state(state)?;
-    let result = is_mouse_over_bounds(&sim, id, fresh, left, right, top, bottom);
+    let result = is_mouse_over_bounds(&sim, id, fresh, offsets);
     drop(sim);
     state.push(Val::Bool(result));
     Ok(1)
 }
 
+/// VERIFIED on Mists, Retail and Forever (clean-room 165), INFERRED on the other
+/// clients: the offsets are in the region's own units and move the edges with
+/// WoW's upward y. All four comparisons are strict, so a rect without width or
+/// height holds no point.
 fn is_mouse_over_bounds(
     state: &crate::lua_api::SimState,
     id: u64,
     fresh: Option<crate::LayoutRect>,
-    left: f32,
-    right: f32,
-    top: f32,
-    bottom: f32,
+    offsets: [f32; 4],
 ) -> bool {
     let Some((mouse_x, mouse_y)) = state.mouse_position else {
         return false;
@@ -71,10 +70,12 @@ fn is_mouse_over_bounds(
         return false;
     };
     let rect = crate::layout::apply_scroll_offsets(&state.widgets, id, rect);
-    mouse_x >= rect.x - left
-        && mouse_x <= rect.x + rect.width + right
-        && mouse_y >= rect.y - top
-        && mouse_y <= rect.y + rect.height + bottom
+    let scale = frame.effective_scale.max(1e-6);
+    let [top, bottom, left, right] = offsets.map(|offset| offset * scale);
+    mouse_x > rect.x + left
+        && mouse_x < rect.x + rect.width + right
+        && mouse_y > rect.y - top
+        && mouse_y < rect.y + rect.height - bottom
 }
 
 fn can_query_pointer_geometry(frame: &crate::widget::Frame) -> bool {

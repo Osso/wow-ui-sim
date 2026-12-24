@@ -33,7 +33,7 @@ fn run_panel(label: &str, lua: &str) {
         output.status.success(),
         "{label} failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
-    lua_error_output::assert_no_lua_errors(label, &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors(label, &output);
 }
 
 const OPEN_WARDROBE_LUA: &str = r#"
