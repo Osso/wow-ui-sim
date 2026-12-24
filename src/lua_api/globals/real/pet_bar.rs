@@ -171,18 +171,12 @@ fn get_pet_action_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_pet_slot(state: &LuaState, index: usize) -> LuaResult<Option<PetActionSlot>> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     let sim = borrow_state(state)?;
     let Some(mut slot) = sim.pet_actions.get(index).cloned() else {
         return Ok(None);
     };
-    if ACTIVE.uses_retail_model() || (ACTIVE.is_classic() && sim.pet.icon.is_some()) {
+    if crate::client_profile::ACTIVE.uses_retail_model() || sim.pet.is_present() {
         commands::project_command_slot(&sim.pet, &mut slot);
-    } else if ACTIVE == ClientProfile::Ptr
-        && slot.is_token
-        && slot.name.as_deref() == Some("PET_MODE_ASSIST")
-    {
-        slot.is_active = sim.pet.control_mask & 4 == 0 && sim.pet.reaction == 3;
     }
     Ok(Some(slot))
 }
@@ -326,12 +320,14 @@ fn get_pet_icon(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `HasPetUI()` — `(hasPetUI, isHunterPet)`. The first return controls
 /// CharacterFrame's pet tab visibility; the second controls the experience of the
-/// pet window and the happiness of `PetFrame`. INFERRED: true for a pet without actions.
+/// pet window and the happiness of `PetFrame`. VERIFIED on Mists and Retail (clean-room answer 161):
+/// two booleans, and the second one tests the class of the owner. INFERRED: true for a pet without
+/// actions.
 fn has_pet_ui(state: &mut LuaState) -> LuaResult<u32> {
     let (has_pet_ui, can_gain_xp) = {
         let sim = borrow_state(state)?;
         let has_pet_ui = sim.pet.is_present() || sim.pet_actions.iter().any(|slot| slot.has_action);
-        (has_pet_ui, has_pet_ui && sim.pet.is_hunter_pet())
+        (has_pet_ui, has_pet_ui && sim.player_is_hunter())
     };
     state.push(Val::Bool(has_pet_ui));
     state.push(Val::Bool(can_gain_xp));
@@ -378,7 +374,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetHasActionBar", pet_has_action_bar)?;
     LuaApiMut::register_function(lua, "GetPetIcon", get_pet_icon)?;
     LuaApiMut::register_function(lua, "HasPetUI", has_pet_ui)?;
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
         commands::register(lua)?;
     }

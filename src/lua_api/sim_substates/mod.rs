@@ -384,11 +384,6 @@ impl PetState {
     pub fn spell(&self, spell_id: u32) -> Option<&PetSpell> {
         self.spells.iter().find(|spell| spell.spell_id == spell_id)
     }
-
-    /// INFERRED: only a hunter pet gains experience or has happiness.
-    pub fn is_hunter_pet(&self) -> bool {
-        self.xp_max > 0 || self.happiness > 0
-    }
 }
 
 /// A single chat / addon message entry in the simulator's outbound log.

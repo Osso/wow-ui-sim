@@ -16,13 +16,15 @@ const PASSIVE: u8 = 0;
 pub(super) const DEFENSIVE: u8 = 1;
 const AGGRESSIVE: u8 = 2;
 const ASSIST: u8 = 3;
-const DEFENSIVE_ASSIST: u8 = 4;
+pub(super) const DEFENSIVE_ASSIST: u8 = 4;
 const DISMISS_DELAY: f64 = 10_000.0;
 /// Stable slot of the current pet; only Wrath has supplied stable records here.
 const CURRENT_PET_SLOT: u32 = 0;
 /// The native limit is 8 for two kinds of names (UNKNOWN which); they have no model.
 const MAX_NAME_LENGTH: usize = 12;
 
+/// INFERRED on Forever: its pet bar, pet menu, spellbook and slash commands call the same functions
+/// (`Shared/PetActionBar.lua:386`, `UnitPopupSharedButtonMixins.lua:1125`).
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let functions: &[(&str, fn(&mut LuaState) -> LuaResult<u32>)] = &[
         ("PetAggressiveMode", retired_reaction),
@@ -33,6 +35,7 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
         ("PetCanBeDismissed", can_dismiss),
         ("PetHasSpellbook", super::pet_has_action_bar),
         ("PetDismiss", dismiss),
+        ("PetUsesPetFrame", uses_pet_frame),
     ];
     for (name, function) in functions {
         LuaApiMut::register_function(lua, *name, *function)?;
@@ -75,8 +78,9 @@ fn is_assist_available(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `Classic/PetFrame.lua:165` shows the frame of a visible pet only after a true result.
-/// INFERRED: true for each summoned pet; a pet that has another frame has no model.
+/// `Classic/PetFrame.lua:165` and `Mainline/PetFrame.lua` (`UpdateShownState`) show the frame of a visible pet only after a true result.
+/// VERIFIED on Mists and Retail (clean-room answer 161): false without a pet, true for a normal pet.
+/// A possessed unit and a vehicle have no model.
 fn uses_pet_frame(state: &mut LuaState) -> LuaResult<u32> {
     let present = borrow_state(state)?.pet.is_present();
     state.push(Val::Bool(present));
@@ -287,6 +291,6 @@ fn abandon(state: &mut LuaState) -> LuaResult<u32> {
         sim.stable_pet_slots.remove(&CURRENT_PET_SLOT);
         super::change::replace_pet(&mut sim, PetState::default());
     }
-    super::change::publish_pet_change(state);
+    super::change::publish_pet_change(state)?;
     Ok(0)
 }
