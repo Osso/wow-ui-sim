@@ -247,6 +247,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// These clients ship `Blizzard_APIDocumentationGenerated`. Wrath 3.3.5a has none:
+    /// its API is known from its own vendor Lua.
+    pub const fn ships_api_documentation(self) -> bool {
+        !matches!(self, Self::Wrath)
+    }
+
     /// PTR (12.1.7) uses the Retail 12.1 models. Compile-time counterpart:
     /// `feature = "retail-12-1-5"`, which only `client-retail` and `client-ptr` enable.
     pub const fn uses_retail_model(self) -> bool {
