@@ -218,10 +218,10 @@ fn register_ptr_glue_producers(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// Globals the Classic character-select screen calls, with the Retail-shared
-/// disconnect and list-pending members.
+/// disconnect. Lua requests the Classic list, so its pending query comes last.
 fn register_classic_character_select(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
-    crate::lua_api::globals::real::classic_character_select::update_registration(state, is_glue)?;
-    retail_lifecycle::update_screen_registration(state, is_glue)
+    retail_lifecycle::update_screen_registration(state, is_glue)?;
+    crate::lua_api::globals::real::classic_character_select::update_registration(state, is_glue)
 }
 
 /// Update screen-scoped C_Login members.
@@ -334,11 +334,16 @@ fn c_login_get_state(state: &mut LuaState) -> LuaResult<u32> {
     push_standard_login_state(state, values)
 }
 
+/// Whether the client holds a server connection, as `C_Login.GetState` reports it.
+pub(crate) fn is_connected_to_wow(state: &mut LuaState) -> LuaResult<bool> {
+    get_login_state_values(state).map(|values| values.1)
+}
+
 fn get_login_state_values(state: &mut LuaState) -> LuaResult<(i32, bool, i32, bool)> {
     let sim = borrow_state(state)?;
     let login = &sim.glue_login;
-    let disconnected =
-        ACTIVE.uses_retail_model() && login.retail_glue.disconnect_state_is_authoritative;
+    let disconnected = (ACTIVE.uses_retail_model() || ACTIVE.has_classic_glue())
+        && login.retail_glue.disconnect_state_is_authoritative;
     if login.submitted || disconnected {
         Ok((
             login.aurora_state,

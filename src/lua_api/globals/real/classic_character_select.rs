@@ -24,11 +24,32 @@ const GLOBALS: &[(&str, rilua::RustFn)] = &[
     ),
 ];
 
+/// Connection and list queries. They replace bootstrap defaults that game code
+/// may also read, so world entry does not remove them.
+const CONNECTION_GLOBALS: &[(&str, rilua::RustFn)] = &[
+    ("IsConnectedToServer", is_connected_to_server),
+    ("GetServerName", get_server_name),
+    ("GetPlayersOnServer", get_players_on_server),
+    ("GetCharacterListUpdate", get_character_list_update),
+    (
+        "IsCharacterListUpdateRequested",
+        is_character_list_update_pending,
+    ),
+    (
+        "IsCharacterListUpdatePending",
+        is_character_list_update_pending,
+    ),
+];
+
+const LIST_EVENT: &str = "CHARACTER_LIST_UPDATE";
+
 pub(crate) fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
-    for &(name, function) in GLOBALS {
-        if is_glue {
+    if is_glue {
+        for &(name, function) in GLOBALS.iter().chain(CONNECTION_GLOBALS) {
             table_set_rust_fn_static(state, state.global, name, function)?;
-        } else {
+        }
+    } else {
+        for &(name, _) in GLOBALS {
             table_set_static(state, Val::Table(state.global), name, Val::Nil);
         }
     }
@@ -160,30 +181,76 @@ fn get_character_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(35)
 }
 
-/// Remove the character and return how many remain.
-fn remove_character(sim: &mut SimState, index: usize) -> Option<usize> {
-    let guid = record_at(sim, index)?.account.wow_account_guid;
+/// Remove the character; `false` when the roster has none at `index`.
+fn remove_character(sim: &mut SimState, index: usize) -> bool {
+    let Some(record) = record_at(sim, index) else {
+        return false;
+    };
+    let guid = record.account.wow_account_guid;
     let roster = edit_roster(sim);
     roster.remove(index);
     let count = roster.len();
     sim.classic_creation.female_guids.remove(&guid);
     let last = count as i64 - 1;
     sim.glue_login.selected_character_index = sim.glue_login.selected_character_index.min(last);
-    Some(count)
+    true
 }
 
 fn delete_character(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = roster_index(state) else {
         return Ok(0);
     };
-    let remaining = remove_character(&mut *borrow_state_mut(state)?, index);
-    if let Some(count) = remaining {
-        let count = vec![EventArg::Number(count as f64)];
-        classic_glue::defer(state, "CHARACTER_LIST_UPDATE", count)?;
+    let removed = remove_character(&mut *borrow_state_mut(state)?, index);
+    if removed {
+        request_character_list(state)?;
         let result = vec![EventArg::Bool(true), EventArg::Nil];
         classic_glue::defer(state, "CHARACTER_DELETION_RESULT", result)?;
     }
     Ok(0)
+}
+
+/// The roster is local, so the list arrives on the next timer pass.
+fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
+    let count = slots_for_sim(&*borrow_state(state)?).len();
+    let count = vec![EventArg::Number(count as f64)];
+    classic_glue::defer(state, LIST_EVENT, count)
+}
+
+fn get_character_list_update(state: &mut LuaState) -> LuaResult<u32> {
+    request_character_list(state)?;
+    Ok(0)
+}
+
+fn is_character_list_update_pending(state: &mut LuaState) -> LuaResult<u32> {
+    let pending = borrow_state(state)?
+        .classic_creation
+        .has_queued_event(LIST_EVENT);
+    state.push(Val::Bool(pending));
+    Ok(1)
+}
+
+fn is_connected_to_server(state: &mut LuaState) -> LuaResult<u32> {
+    let connected = crate::c_api::c_login::is_connected_to_wow(state)?;
+    state.push(Val::Bool(connected));
+    Ok(1)
+}
+
+/// INFERRED: the realm is the player's, and it has neither PvP nor RP rules.
+fn get_server_name(state: &mut LuaState) -> LuaResult<u32> {
+    let realm = borrow_state(state)?.player.realm_name.clone();
+    match realm {
+        Some(realm) => push_string(state, &realm),
+        None => state.push(Val::Nil),
+    }
+    push_repeated(state, Val::Bool(false), 2);
+    Ok(3)
+}
+
+/// The simulator has no server population, so the faction counts stay hidden.
+fn get_players_on_server(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(false));
+    push_repeated(state, Val::Num(0.0), 2);
+    Ok(3)
 }
 
 fn can_create_character(state: &mut LuaState) -> LuaResult<u32> {
