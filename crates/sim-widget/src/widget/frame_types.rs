@@ -442,7 +442,7 @@ pub struct LineAnchor {
     pub y_offset: f32,
 }
 
-/// Drawn changes of a Line region by `LineScale` and `LineTranslation`
+/// Drawn changes of a Line region by `LineScale`, `LineTranslation` and `Scale`
 /// animations. Layout and `GetRect` do not use them.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LinePresentation {
@@ -457,6 +457,13 @@ pub struct LinePresentation {
     pub pivot_offset: [f32; 2],
     /// `LineTranslation` offset as sampled, without a scale.
     pub offset: [f32; 2],
+    /// Plain `Scale` factors of screen x and y.
+    pub screen_scale: [f32; 2],
+    /// The point that plain `Scale` keeps in place, as fractions of the set
+    /// line's rect from its left and top.
+    pub screen_origin: [f32; 2],
+    /// Origin offset from that point (y up), without a scale.
+    pub screen_origin_offset: [f32; 2],
 }
 
 impl Default for LinePresentation {
@@ -466,6 +473,9 @@ impl Default for LinePresentation {
             pivot: [0.5, 0.0],
             pivot_offset: [0.0; 2],
             offset: [0.0; 2],
+            screen_scale: [1.0; 2],
+            screen_origin: [0.5; 2],
+            screen_origin_offset: [0.0; 2],
         }
     }
 }

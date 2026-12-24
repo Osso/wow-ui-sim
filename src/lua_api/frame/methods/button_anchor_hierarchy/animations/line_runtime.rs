@@ -1,4 +1,5 @@
-//! `LineScale` and `LineTranslation` change how a Line region is drawn.
+//! `LineScale`, `LineTranslation` and `Scale` change how a Line region is drawn.
+//! `Translation` uses the region offsets of `path_runtime`.
 //! Labels of the rules are in `docs/specs/line-geometry.md`.
 use super::resolve_anim_target_id;
 use super::vertex_color::{animation_progress, elapsed_within_order, started_animations};
@@ -58,32 +59,56 @@ fn target_line<'a>(
 
 fn clear_animated(anim_type: AnimationType, line: &mut LinePresentation) {
     let neutral = LinePresentation::default();
-    if anim_type == AnimationType::LineScale {
-        line.scale = neutral.scale;
-        (line.pivot, line.pivot_offset) = (neutral.pivot, neutral.pivot_offset);
-    } else {
-        line.offset = neutral.offset;
+    match anim_type {
+        AnimationType::LineScale => {
+            line.scale = neutral.scale;
+            (line.pivot, line.pivot_offset) = (neutral.pivot, neutral.pivot_offset);
+        }
+        AnimationType::Scale => {
+            line.screen_scale = neutral.screen_scale;
+            line.screen_origin = neutral.screen_origin;
+            line.screen_origin_offset = neutral.screen_origin_offset;
+        }
+        _ => line.offset = neutral.offset,
     }
 }
 
 /// Successive scales multiply and successive offsets add.
 fn compose_animation(group: &AnimGroupState, animation: &AnimState, line: &mut LinePresentation) {
     let progress = animation_progress(animation, elapsed_within_order(group, animation.order));
-    if animation.anim_type == AnimationType::LineScale {
-        let scale = scale_at(animation, progress);
-        line.scale = [line.scale[0] * scale[0], line.scale[1] * scale[1]];
-        line.pivot = pivot_fraction(&animation.origin_point);
-        line.pivot_offset = animation.origin_offset.map(|v| v as f32);
-    } else {
-        let offset = animation.translation_offset.map(|v| (v * progress) as f32);
-        line.offset = [line.offset[0] + offset[0], line.offset[1] + offset[1]];
+    let origin_offset = animation.origin_offset.map(|v| v as f32);
+    match animation.anim_type {
+        AnimationType::LineScale => {
+            line.scale = multiplied(line.scale, scale_at(animation, progress));
+            line.pivot = pivot_fraction(&animation.origin_point);
+            line.pivot_offset = origin_offset;
+        }
+        AnimationType::Scale => {
+            line.screen_scale = multiplied(line.screen_scale, scale_at(animation, progress));
+            line.screen_origin = screen_fraction(&animation.origin_point);
+            line.screen_origin_offset = origin_offset;
+        }
+        _ => {
+            let offset = animation.translation_offset.map(|v| (v * progress) as f32);
+            line.offset = [line.offset[0] + offset[0], line.offset[1] + offset[1]];
+        }
     }
+}
+
+fn multiplied(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
+    [a[0] * b[0], a[1] * b[1]]
+}
+
+/// Origin point as fractions of a rect from its left and top.
+fn screen_fraction(origin_point: &str) -> [f32; 2] {
+    let [along, across] = pivot_fraction(origin_point);
+    [along, 0.5 - across]
 }
 
 fn is_line_animation(animation: &AnimState) -> bool {
     matches!(
         animation.anim_type,
-        AnimationType::LineScale | AnimationType::LineTranslation
+        AnimationType::LineScale | AnimationType::LineTranslation | AnimationType::Scale
     )
 }
 

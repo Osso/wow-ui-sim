@@ -20,21 +20,82 @@ fn resolve_line_endpoint(
     Some((x * ui_scale, y * ui_scale))
 }
 
-/// Screen-space ends and thickness of a line as drawn: `LineTranslation` moves
-/// both ends, `LineScale` changes the stroke in its own axes. Scroll offsets are
-/// not included.
+/// Screen-space ends and thickness of a line as drawn: `LineTranslation` and
+/// `Translation` move both ends, `LineScale` changes the stroke in its own axes.
+/// Scroll offsets and plain `Scale` are not included.
 pub(super) fn drawn_line_ends(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<DrawnLine> {
-    let presentation = f.line_presentation;
+    let (start, end) = set_line_ends(f, registry)?;
+    let shift = line_movement(f, registry, (start, end));
+    let (start, end, thickness) = scale_line((start, end, set_thickness(f)), &f.line_presentation);
+    Some((moved(start, shift), moved(end, shift), thickness))
+}
+
+fn set_line_ends(
+    f: &wow_ui_sim::widget::Frame,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> Option<((f32, f32), (f32, f32))> {
     let start = resolve_line_endpoint(f.line_start.as_ref()?, registry, f)?;
     let end = resolve_line_endpoint(f.line_end.as_ref()?, registry, f)?;
+    Some((start, end))
+}
+
+fn set_thickness(f: &wow_ui_sim::widget::Frame) -> f32 {
+    f.line_thickness * f.effective_scale * wow_ui_sim::render::texture::UI_SCALE
+}
+
+/// `LineTranslation` moves along the line's slope, plain `Translation` in screen
+/// axes (VERIFIED, clean-room 132).
+fn line_movement(
+    f: &wow_ui_sim::widget::Frame,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    ends: ((f32, f32), (f32, f32)),
+) -> (f32, f32) {
+    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
+    let scale = f.effective_scale * ui_scale;
+    let along_slope = line_translation_shift(ends, f.line_presentation.offset, scale);
+    let (x, y) = wow_ui_sim::layout::translation_shift(registry, f);
+    moved(along_slope, (x * ui_scale, y * ui_scale))
+}
+
+/// Apply a plain `Scale` to the corners of the drawn stroke.
+///
+/// VERIFIED (clean-room 132): it scales the quad in screen x and y. INFERRED:
+/// the origin is a point of the set line's rect, moved with the line, and its
+/// offset uses the effective scale of the line.
+fn scale_on_screen(
+    positions: [[f32; 2]; 4],
+    f: &wow_ui_sim::widget::Frame,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> Option<[[f32; 2]; 4]> {
+    let line = f.line_presentation;
+    if line.screen_scale == [1.0; 2] {
+        return Some(positions);
+    }
+    let origin = screen_scale_origin(f, registry)?;
+    Some(positions.map(|point| {
+        std::array::from_fn(|axis| {
+            origin[axis] + (point[axis] - origin[axis]) * line.screen_scale[axis]
+        })
+    }))
+}
+
+fn screen_scale_origin(
+    f: &wow_ui_sim::widget::Frame,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> Option<[f32; 2]> {
+    let (start, end) = set_line_ends(f, registry)?;
+    let corners = line_quad_positions(start, end, set_thickness(f))?;
+    let min = |axis: usize| corners.iter().map(|c| c[axis]).fold(f32::MAX, f32::min);
+    let max = |axis: usize| corners.iter().map(|c| c[axis]).fold(f32::MIN, f32::max);
+    let line = f.line_presentation;
     let scale = f.effective_scale * wow_ui_sim::render::texture::UI_SCALE;
-    let shift = line_translation_shift((start, end), presentation.offset, scale);
-    let thickness = f.line_thickness * scale;
-    let (start, end, thickness) = scale_line((start, end, thickness), &presentation);
-    Some((moved(start, shift), moved(end, shift), thickness))
+    let [x, y] = line.screen_origin_offset;
+    let shift = line_movement(f, registry, (start, end));
+    let at = |axis: usize| min(axis) + (max(axis) - min(axis)) * line.screen_origin[axis];
+    Some([at(0) + x * scale + shift.0, at(1) - y * scale + shift.1])
 }
 
 fn moved(point: (f32, f32), by: (f32, f32)) -> (f32, f32) {
@@ -175,10 +236,9 @@ fn resolve_line_quad_inputs(
         },
     );
     let scale = wow_ui_sim::render::texture::UI_SCALE;
-    let sp = (sp.0 + offset.x * scale, sp.1 + offset.y * scale);
-    let ep = (ep.0 + offset.x * scale, ep.1 + offset.y * scale);
     let (sp, ep) = adjust_talent_arrow_line_caps(f, sp, ep, thickness);
-    let positions = line_quad_positions(sp, ep, thickness)?;
+    let positions = scale_on_screen(line_quad_positions(sp, ep, thickness)?, f, registry)?;
+    let positions = positions.map(|[x, y]| [x + offset.x * scale, y + offset.y * scale]);
     Some((positions, line_uvs(f), line_tint(f, alpha)))
 }
 

@@ -536,3 +536,32 @@ fn issue90_line_translation_depends_on_the_slope_and_own_scale() {
         assert_close(&drawn_ends(&env), &expected);
     }
 }
+
+/// VERIFIED (clean-room 132): plain `Translation` and `Scale` act on a Line in
+/// screen axes, y up; `GetRect` keeps the set line.
+#[test]
+fn issue90_plain_translation_and_scale_act_on_a_line() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        local move = Group:CreateAnimation("Translation")
+        move:SetChildKey("Fill")
+        move:SetOffset(30, 20)
+        move:SetDuration(2)
+        local scale = Group:CreateAnimation("Scale")
+        scale:SetChildKey("Fill")
+        scale:SetScaleFrom(1, 1)
+        scale:SetScaleTo(0, 5)
+        scale:SetDuration(2)
+        Group:Play()
+        "#,
+    )
+    .unwrap();
+    let rect = layout_rect(&env, "Issue90Fill");
+    env.fire_on_update(1.0).unwrap();
+    // Scale (0.5, 3) about the centre (220, 150), then (15, 10 up).
+    assert_close(&line_bounds(&env), &[185.0, 125.0, 285.0, 155.0]);
+    assert_eq!(layout_rect(&env, "Issue90Fill"), rect);
+    env.exec("Group:Stop()").unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
+}

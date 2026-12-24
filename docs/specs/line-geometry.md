@@ -40,8 +40,12 @@ found.
 - [ ] INFERRED from the native arithmetic: for slope `s = dy/dx` (y up) the
   drawn movement is `(x + s*y, s*x - y) / sqrt(1 + s*s)`. A vertical line does
   not move.
-- [ ] INFERRED: an animation of a later order does not change the line before
-  its turn. After finish or stop, the line is drawn as set.
+- [ ] VERIFIED (clean-room 132): plain `Translation` moves the whole line in
+  screen axes, y up. Plain `Scale` scales its quad in screen x and y. INFERRED:
+  the `Scale` origin is a point of the set line's rect.
+- [ ] VERIFIED (clean-room 132): an animation of a later order does not change
+  the line before its turn, and finished orders keep their final values. After
+  the finish the line has its set geometry, also with `setToFinalAlpha`.
 - [ ] INFERRED: these animations change the drawing only, not `GetStartPoint`,
   `GetThickness` or `GetRect`.
 - [ ] INFERRED (no vendor use): a mask of `AddMaskTexture` cuts a line at the
@@ -71,6 +75,7 @@ None.
 
 ## Out of scope
 
-- `LineScale` and `LineTranslation` in looping groups.
+- `LineScale`, `LineTranslation`, `Scale` and `Translation` in looping groups.
 - `SetScale` on a `LineScale` (only from and to apply).
-- `Translation` and `Scale` on a Line region.
+- `SetScale` on a plain `Scale` (only from and to apply, as for the model of
+  [animation transforms](animation-transforms.md)).
