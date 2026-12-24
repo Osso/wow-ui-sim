@@ -1681,7 +1681,6 @@ pub struct SimState {
     pub quest_hub_dragonriding_races: HashMap<i32, Vec<i32>>,
     pub bnet_friends: Vec<BnetFriend>,
     /// INFERRED — R88g2 (native evidence pending): selected 1-based Battle.net friend index.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub bnet_selected_friend_index: Option<i32>,
     /// INFERRED local identity supplied to legacy `BNGetInfo` consumers.
     #[cfg(modern_retail_api)]

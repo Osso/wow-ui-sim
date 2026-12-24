@@ -10,7 +10,7 @@ use rilua::{LuaResult, Val};
 pub(super) fn get_macro_spell(state: &mut LuaState) -> LuaResult<u32> {
     let row = super::macro_argument(state)?;
     let name = match row {
-        Some(row) => macro_cast_name(&row.body, &borrow_state(state)?),
+        Some(row) => macro_cast_name(&row.body, &*borrow_state(state)?),
         None => None,
     };
     let spell = name.and_then(|name| resolve_spell_id_by_name(state, &name));
