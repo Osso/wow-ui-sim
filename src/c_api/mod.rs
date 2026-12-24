@@ -648,7 +648,6 @@ pub(crate) mod encoding_util;
 #[cfg(feature = "retail-12-0-5")]
 pub mod equipment_set_command;
 pub(crate) mod equipment_set_locks;
-pub mod map_world_coordinates;
 #[cfg(any(feature = "retail-12-0-7", feature = "housing-room-queries"))]
 pub(crate) mod patch_12_0_7_inputs;
 pub(crate) mod spell_affordability;

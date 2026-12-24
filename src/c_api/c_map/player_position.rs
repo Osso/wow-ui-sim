@@ -1,6 +1,7 @@
 //! INFERRED (R88h110): project the player's map-local position through the
 //! `UiMapAssignment` rectangles of the client.
-use super::assignments::{Assignment, interpolate, ratio, rows_of};
+use super::assignment_rects::{interpolate, ratio};
+use super::assignments::{Assignment, rows_of};
 use crate::lua_api::SimState;
 
 type Point = (f64, f64);

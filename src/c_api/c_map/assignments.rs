@@ -4,19 +4,19 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use super::map_rects::map_link;
-use crate::lua_api::SimState;
-use crate::lua_api::state::MapRect;
-
-type Point = (f64, f64);
+pub(super) type Point = (f64, f64);
 
 pub(super) struct Assignment {
     pub(super) ui_map: i32,
-    /// `OrderIndex`; 0 on Retail and PTR, where the generated rows do not have it.
+    /// `OrderIndex`; 0 on Retail, PTR and Wrath, where the generated rows do not have it.
     pub(super) order_index: i32,
     pub(super) continent: i32,
     /// `AreaTable` ID; 0 for a map of the whole world map.
     pub(super) area: i32,
+    /// `WMOGroupID` and `WMODoodadPlacementID`. INFERRED as native selectors 9 and 8 from
+    /// the column order of WoWDBDefs `UiMapAssignment.dbd`, which names the export columns.
+    pub(super) wmo_group: i32,
+    pub(super) wmo_doodad: i32,
     pub(super) ui_min: Point,
     pub(super) ui_max: Point,
     pub(super) region_min: Point,
@@ -33,6 +33,8 @@ fn client_rows() -> impl Iterator<Item = Assignment> {
             order_index: tables::number(&row, 12),
             continent: tables::number(&row, 13),
             area: tables::number(&row, 14),
+            wmo_group: tables::number(&row, 16),
+            wmo_doodad: tables::number(&row, 15),
             ui_min: (coordinate(0), coordinate(1)),
             ui_max: (coordinate(2), coordinate(3)),
             region_min: (coordinate(4), coordinate(5)),
@@ -41,7 +43,8 @@ fn client_rows() -> impl Iterator<Item = Assignment> {
     })
 }
 
-/// Retail and PTR have their rows as generated source.
+/// Retail and PTR have their rows as generated source. Wrath reads the Retail rows; the
+/// zone regions are INFERRED equal.
 #[cfg(not(client_ui_map_table))]
 fn client_rows() -> impl Iterator<Item = Assignment> {
     let point = |[x, y]: [f32; 2]| (f64::from(x), f64::from(y));
@@ -53,6 +56,8 @@ fn client_rows() -> impl Iterator<Item = Assignment> {
             order_index: 0,
             continent: row.map_id,
             area: row.area_id as i32,
+            wmo_group: row.wmo_group_id as i32,
+            wmo_doodad: row.wmo_doodad_placement_id as i32,
             ui_min: point(row.ui_min),
             ui_max: point(row.ui_max),
             region_min: point(row.region_min),
@@ -60,14 +65,14 @@ fn client_rows() -> impl Iterator<Item = Assignment> {
         })
 }
 
-struct AssignmentTable {
-    /// In file order; on Retail and PTR by UI map, then in file order.
+pub(super) struct AssignmentTable {
+    /// In file order; on Retail, PTR and Wrath by UI map, then in file order.
     rows: Vec<Assignment>,
     /// Row indexes of each UI map, in file order.
-    by_map: BTreeMap<i32, Vec<usize>>,
+    pub(super) by_map: BTreeMap<i32, Vec<usize>>,
 }
 
-fn table() -> &'static AssignmentTable {
+pub(super) fn table() -> &'static AssignmentTable {
     static TABLE: OnceLock<AssignmentTable> = OnceLock::new();
     TABLE.get_or_init(|| {
         let rows: Vec<Assignment> = client_rows().collect();
@@ -90,68 +95,23 @@ pub(super) fn rows_of(ui_map: i32) -> impl Iterator<Item = &'static Assignment> 
     indexes.map(move |&index| &table.rows[index])
 }
 
+/// `UiMap.System`; 0 for a map without a row.
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn map_system(ui_map: i32) -> i32 {
+    static SYSTEMS: OnceLock<std::collections::HashMap<i32, i32>> = OnceLock::new();
+    let systems = SYSTEMS.get_or_init(|| crate::client_map_tables::map_systems().collect());
+    systems.get(&ui_map).copied().unwrap_or(0)
+}
+
+/// Wrath has no `UiMap` export here; its listed maps are INFERRED to have system 0.
+#[cfg(feature = "client-wrath")]
+pub(super) fn map_system(_ui_map: i32) -> i32 {
+    0
+}
+
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn first_assigned_world_map_id(ui_map_id: i32) -> Option<i32> {
     rows_of(ui_map_id).next().map(|row| row.continent)
-}
-
-pub(super) fn ratio(value: f64, start: f64, end: f64) -> f64 {
-    (value - start) / (end - start)
-}
-
-pub(super) fn interpolate(start: f64, end: f64, fraction: f64) -> f64 {
-    start + (end - start) * fraction
-}
-
-impl Assignment {
-    /// Where `child`'s world region is on this map; it can reach outside 0..1.
-    fn child_rect(&self, child: &Assignment) -> Option<MapRect> {
-        let same_world = self.continent >= 0 && self.continent == child.continent;
-        if !(same_world && self.has_world_span() && child.has_world_span()) {
-            return None;
-        }
-        let (left, top) = self.map_point(child.region_max);
-        let (right, bottom) = self.map_point(child.region_min);
-        Some(MapRect {
-            left,
-            right,
-            top,
-            bottom,
-        })
-    }
-
-    fn has_world_span(&self) -> bool {
-        self.region_max.0 > self.region_min.0 && self.region_max.1 > self.region_min.1
-    }
-
-    fn map_point(&self, (world_x, world_y): Point) -> Point {
-        let u = ratio(world_y, self.region_max.1, self.region_min.1);
-        let v = ratio(world_x, self.region_max.0, self.region_min.0);
-        (
-            interpolate(self.ui_min.0, self.ui_max.0, u),
-            interpolate(self.ui_min.1, self.ui_max.1, v),
-        )
-    }
-}
-
-/// The rectangle of a map in its parent: the first pair of a child row and a parent
-/// row of the same world, child rows in the outer loop (VERIFIED for Forever and Mists,
-/// INFERRED for the others). The native row order is UNKNOWN; this is the file order.
-///
-/// A `UiMapLink` row can replace this rectangle. Forever has no such row; the tables of
-/// the other clients are not used here.
-pub(super) fn rect_on_parent(sim: &SimState, ui_map: i32) -> Option<MapRect> {
-    let parent = map_link(sim, ui_map)?.parent;
-    rows_of(ui_map).find_map(|child| rows_of(parent).find_map(|row| row.child_rect(child)))
-}
-
-/// The children of `parent` that have a rectangle on it, in map ID order.
-pub(super) fn child_rects(sim: &SimState, parent: i32) -> Vec<(i32, MapRect)> {
-    let is_child = |id: &i32| map_link(sim, *id).is_some_and(|link| link.parent == parent);
-    let children = table().by_map.keys().copied().filter(is_child);
-    children
-        .filter_map(|id| Some((id, rect_on_parent(sim, id)?)))
-        .collect()
 }
 
 #[cfg(feature = "client-wowforever")]

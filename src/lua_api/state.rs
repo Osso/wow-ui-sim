@@ -1320,7 +1320,6 @@ macro_rules! build_empty_sim_state {
             quest_log_selected_map_id: None,
             user_waypoint: None,
             map_display_hide_icons: HashMap::new(),
-            map_world_rects: HashMap::new(),
             bounty_set_maps: HashMap::new(),
             achievements: default_achievements(),
             can_show_achievement_ui: true,
