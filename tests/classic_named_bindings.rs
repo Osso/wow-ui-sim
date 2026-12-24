@@ -1,5 +1,5 @@
-//! `ITEM` and `MACRO` bindings on the clients that load no vendor binding body,
-//! after the full UI. See `docs/specs/named-binding-dispatch.md`.
+//! `ITEM`, `MACRO` and panel bindings on the clients that load no vendor binding
+//! body, after the full UI. See `docs/specs/named-binding-dispatch.md`.
 #![cfg(any(
     feature = "client-mists",
     feature = "client-era",
@@ -133,4 +133,36 @@ fn deleted_macro_does_nothing() {
         assert_eq!(casting_spell(&env), None, "{setter}");
         assert_no_lua_errors(&env);
     }
+}
+
+/// Without a client binding body, the panel keys run the simulator's table.
+#[test]
+fn panel_keys_open_the_original_panels() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+
+    press(&env, "S");
+    run(
+        &env,
+        "assert(SpellBookFrame:IsShown() and SpellBookFrame.bookType == BOOKTYPE_SPELL)",
+    );
+    press(&env, "S");
+    press(&env, "N");
+    run(
+        &env,
+        "assert(PlayerTalentFrame:IsShown(), 'N opens talents')",
+    );
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn profession_book_binding_opens_the_professions_tab() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+    run(&env, "SetBinding('F9', 'TOGGLEPROFESSIONBOOK')");
+
+    press(&env, "F9");
+
+    run(
+        &env,
+        "assert(SpellBookFrame:IsShown() and SpellBookFrame.bookType == BOOKTYPE_PROFESSION)",
+    );
 }
