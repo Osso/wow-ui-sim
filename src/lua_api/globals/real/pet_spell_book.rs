@@ -141,8 +141,9 @@ pub(crate) mod book_items {
         state: &mut LuaState,
         global: fn(&actions::PetCommand) -> String,
     ) -> LuaResult<u32> {
+        let globals = Val::Table(state.global);
         let value = match slot_command(state, 1)? {
-            Some(command) => table_get(state, Val::Table(state.global), &global(command)),
+            Some(command) => table_get(state, globals, &global(command)),
             None => Val::Nil,
         };
         state.push(value);
