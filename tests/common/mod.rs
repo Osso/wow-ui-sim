@@ -632,15 +632,18 @@ pub fn supply_watched_reputation(env: &WowLuaEnv) {
         env.exec(WATCHED_REPUTATION_LUA)
             .expect("A_Admin.SetReputationFactions accepts one watched faction");
     }
-    #[cfg(feature = "client-mists")]
-    supply_mists_watched_reputation(env);
+    #[cfg(classic_client_api)]
+    {
+        fill_watched_reputation(&mut env.state().borrow_mut());
+        env.fire_event("UPDATE_FACTION")
+            .expect("the reputation bar reads the watched faction");
+    }
 }
 
-/// Mists has no admin input for its list and starts without a watched faction.
+/// The classic clients have no admin input for their list and start without a watched faction.
 #[cfg(feature = "client-mists")]
-fn supply_mists_watched_reputation(env: &WowLuaEnv) {
-    use wow_ui_sim::c_api::reputation_model::ReputationFaction;
-    env.state().borrow_mut().reputation.factions = vec![ReputationFaction {
+fn fill_watched_reputation(state: &mut wow_ui_sim::lua_api::state::SimState) {
+    state.reputation.factions = vec![wow_ui_sim::c_api::reputation_model::ReputationFaction {
         faction_id: 1269,
         name: Some("Golden Lotus".to_owned()),
         reaction: 5,
@@ -650,9 +653,24 @@ fn supply_mists_watched_reputation(env: &WowLuaEnv) {
         reputation_index: Some(167),
         ..Default::default()
     }];
-    env.exec("SetWatchedFactionIndex(1)")
-        .expect("the reputation bar shows the first row");
-    env.process_timers().expect("the watch changes");
+    state.watched_reputation_slot = Some(167);
+}
+
+/// Wrath, Era and Anniversary read `SimState.factions`.
+#[cfg(all(classic_client_api, not(feature = "client-mists")))]
+fn fill_watched_reputation(state: &mut wow_ui_sim::lua_api::state::SimState) {
+    state.factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
+        faction_id: 72,
+        name: "Stormwind".into(),
+        standing: 5,
+        bottom: 3_000,
+        top: 9_000,
+        earned: 4_500,
+        has_rep: true,
+        is_watched: true,
+        ..Default::default()
+    }];
+    state.watched_faction_index = 1;
 }
 
 /// The seeded Forever player is at the level cap, where the XP bar is hidden
