@@ -127,7 +127,7 @@ pub(crate) fn fire_player_cast_event(
 pub(crate) fn release_global_cooldown(state: &mut LuaState) -> LuaResult<()> {
     let released = super::methods::borrow_state_mut(state)?.gcd.take();
     if released.is_some() {
-        fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
+        super::globals::combat_verbs::recovery::CooldownNotice::without_spell().publish(state);
     }
     Ok(())
 }

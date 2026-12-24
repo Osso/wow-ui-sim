@@ -1,7 +1,6 @@
 //! Cast completion, healing, and spec change logic.
 
-use crate::c_api::charge_state::store_recovered_charges;
-use crate::lua_api::globals::combat_verbs::recovery;
+use crate::lua_api::globals::combat_verbs::recovery::CooldownNotice;
 use rilua::{LuaApiMut, Val};
 
 #[cfg(all(test, feature = "player-cast-durations"))]
@@ -124,24 +123,21 @@ fn start_channel_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
     }
 }
 
+/// Give back the charges whose recovery ended, start the cooldowns of the completed cast, and send
+/// one notice for both.
+///
 /// INFERRED: the cooldown of a spell with a cast time starts when the cast is complete (clean room
 /// answer 147, item 6).
-fn start_cooldowns_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
-    let started = recovery::start_spell_cooldowns(&mut env.state().borrow_mut(), spell_id);
-    if started && let Err(error) = env.fire_event("SPELL_UPDATE_COOLDOWN") {
-        tracing::error!(%error, spell_id, "failed to publish the cooldown after the cast");
+fn update_cooldowns(env: &crate::lua_api::WowLuaEnv, completed_spell: Option<u32>) {
+    let mut notice = CooldownNotice::default();
+    {
+        let mut sim = env.state().borrow_mut();
+        notice.recover_charges(&mut sim);
+        if let Some(spell_id) = completed_spell {
+            notice.start_spell_cooldowns(&mut sim, spell_id);
+        }
     }
-    let mut lua = env.rilua_mut();
-    if let Err(error) = recovery::publish_spent_charge(lua.state_mut(), spell_id) {
-        tracing::error!(%error, spell_id, "failed to publish the charge after the cast");
-    }
-}
-
-fn publish_recovered_charges(env: &crate::lua_api::WowLuaEnv) {
-    let recovered = store_recovered_charges(&mut env.state().borrow_mut());
-    if recovered {
-        recovery::publish_charges(env.rilua_mut().state_mut());
-    }
+    notice.publish(env.rilua_mut().state_mut());
 }
 
 /// Advance the modeled cast lifecycle. GUI and headless callers share this
@@ -150,12 +146,13 @@ pub fn tick_casting(env: &crate::lua_api::WowLuaEnv) {
     if let Some(cast) = take_completed_cast(env.state()) {
         fire_cast_complete_events(env, cast.cast_id, cast.spell_id);
         start_channel_after_cast(env, cast.spell_id);
-        start_cooldowns_after_cast(env, cast.spell_id);
+        update_cooldowns(env, Some(cast.spell_id));
         let recipient = cast.target.as_ref().map(|target| target.guid.as_str());
         apply_spell_effect(env.state(), env, cast.spell_id, recipient);
         apply_spec_change(env.state(), env);
+    } else {
+        update_cooldowns(env, None);
     }
-    publish_recovered_charges(env);
     start_queued_cast(env);
 }
 

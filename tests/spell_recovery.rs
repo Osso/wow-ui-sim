@@ -260,9 +260,12 @@ const CHARGE_HELPERS: &str = r#"
             assert(info.currentCharges == count and info.maxCharges == 2, info.currentCharges)
             near(info.cooldownStartTime, start)
             near(info.cooldownDuration, SECONDS)
-            assert(info.chargeModRate == 1)
+            assert(info.chargeModRate == 1 and info.isActive == (count < 2))
         end
         assert(C_ActionBar.GetActionDisplayCount(17) == tostring(count))
+        if C_Spell.GetSpellDisplayCount then
+            assert(C_Spell.GetSpellDisplayCount(SPELL) == tostring(count))
+        end
     end
 "#;
 
@@ -359,7 +362,9 @@ fn a_single_charge_is_spent_without_a_number_on_the_button() {
         local info = C_Spell.GetSpellCharges(275779)
         assert(info.currentCharges == 0 and info.maxCharges == 1)
         near(info.cooldownStartTime, 1000)
+        assert(info.isActive == false, "active needs a maximum of more than 1")
         assert(C_ActionBar.GetActionDisplayCount(17) == "")
+        assert(C_Spell.GetSpellDisplayCount(275779) == "")
     "#,
     );
 }
@@ -395,7 +400,7 @@ fn a_spell_without_a_charge_category_has_no_charges() {
         local watcher = CreateFrame("Frame")
         watcher:RegisterEvent("SPELL_UPDATE_CHARGES")
         watcher:SetScript("OnEvent", function() updates = updates + 1 end)
-        assert(C_Spell.GetSpellCharges(642) == nil)
+        assert(select('#', C_Spell.GetSpellCharges(642)) == 0, "no value, not nil")
         CastSpellByID(642)
         assert(C_Spell.GetSpellCharges(642) == nil and updates == 0)
     "#,
@@ -441,7 +446,7 @@ fn a_cast_spends_a_supplied_charge() {
 #[test]
 fn the_global_query_reads_the_same_charges() {
     let env = caster(0);
-    run(&env, "assert(GetSpellCharges(642) == nil)");
+    run(&env, "assert(select('#', GetSpellCharges(642)) == 0)");
     env.state().borrow_mut().spell_charges.insert(
         642,
         SpellChargeState {
@@ -460,6 +465,164 @@ fn the_global_query_reads_the_same_charges() {
         assert(current == 1 and maximum == 3 and rate == 1)
         near(start, 990)
         near(duration, 20)
+    "#,
+    );
+}
+
+/// VERIFIED native: the global takes one recovery from an end time of 0 in unsigned milliseconds.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_mists_global_wraps_the_start_of_a_full_spell() {
+    let env = caster(0);
+    env.state().borrow_mut().spell_charges.insert(
+        642,
+        SpellChargeState {
+            current_charges: 1,
+            max_charges: 1,
+            recharge_start: 0.0,
+            recharge_duration: 30.0,
+            charge_mod_rate: 1.0,
+        },
+    );
+    run(
+        &env,
+        r#"
+        assert(select('#', GetSpellCharges(642)) == 5, "no Boolean")
+        near(select(3, GetSpellCharges(642)), 4294937.296)
+        local info = C_Spell.GetSpellCharges(642)
+        assert(info.cooldownStartTime == 0 and info.cooldownDuration == 30)
+        assert(info.isActive == false)
+    "#,
+    );
+}
+
+/// `heard` holds the cooldown events, `payload` the arguments of the last `SPELL_UPDATE_COOLDOWN`.
+const EVENT_HELPERS: &str = r#"
+    heard = {}
+    local watcher = CreateFrame("Frame")
+    for _, event in ipairs({
+        "ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES", "SPELL_UPDATE_COOLDOWN",
+    }) do
+        watcher:RegisterEvent(event)
+    end
+    watcher:SetScript("OnEvent", function(_, event, ...)
+        heard[#heard + 1] = event
+        if event == "SPELL_UPDATE_COOLDOWN" then
+            payload = {n = select('#', ...), ...}
+        end
+    end)
+    function expectEvents(...)
+        local expected = table.concat({...}, ",")
+        local actual = table.concat(heard, ",")
+        assert(actual == expected, actual)
+        heard = {}
+    end
+"#;
+
+/// Divine Shield starts its cooldown and the global cooldown.
+#[test]
+fn a_cast_without_charges_sends_one_action_bar_event() {
+    let env = caster(0);
+    run(&env, EVENT_HELPERS);
+    run(
+        &env,
+        r#"
+        CastSpellByID(642)
+        expectEvents("ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN")
+        A_Admin.AdvanceTime(400)
+    "#,
+    );
+    tick_casting(&env);
+    run(&env, "expectEvents()");
+}
+
+/// Flash of Light has a cast time and only the global cooldown.
+#[test]
+fn a_timed_cast_sends_the_cooldown_events_at_its_start_only() {
+    let env = caster(0);
+    run(&env, EVENT_HELPERS);
+    run(
+        &env,
+        r#"
+        CastSpellByID(19750)
+        expectEvents("ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN")
+        A_Admin.AdvanceTime(10)
+    "#,
+    );
+    tick_casting(&env);
+    assert_eq!(casting_spell(&env), None);
+    run(&env, "expectEvents()");
+}
+
+/// The fifth value is only in the documentation of the Retail clients and Forever.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_cooldown_event_names_the_spell_and_its_categories() {
+    let env = caster(0);
+    run(&env, EVENT_HELPERS);
+    let count = if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        4
+    } else {
+        5
+    };
+    let category = if cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )) {
+        37
+    } else {
+        0
+    };
+    run(
+        &env,
+        &format!(
+            r#"
+            CastSpellByID(642)
+            assert(payload.n == {count}, payload.n)
+            assert(payload[1] == 642 and payload[2] == nil and payload[5] == nil)
+            assert(payload[3] == {category} and payload[4] == 133)
+            "#
+        ),
+    );
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn charge_events_are_in_the_order_of_the_client() {
+    let env = caster_with_two_charges();
+    run(&env, EVENT_HELPERS);
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        CastSpellByID(SPELL)
+        expectEvents("ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES", "SPELL_UPDATE_COOLDOWN")
+        assert(payload[1] == SPELL)
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(SPELL)
+        heard = {}
+        A_Admin.AdvanceTime(3 * SECONDS)
+    "#,
+    );
+    tick_casting(&env);
+    run(
+        &env,
+        r#"
+        expectEvents("ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES", "SPELL_UPDATE_COOLDOWN")
+        expectCharges(2, 0)
+        for index = 1, payload.n do
+            assert(payload[index] == nil, "a restored charge names no spell")
+        end
+        assert(payload.n >= 4)
     "#,
     );
 }

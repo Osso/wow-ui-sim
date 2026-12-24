@@ -1,6 +1,7 @@
 //! The charges of a spell: spent by casts or supplied by the host, and given back by time.
 //! See `docs/specs/spell-recovery.md`.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::lua_duration_object::push_timed_duration_object_with_rate;
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set_static};
@@ -18,7 +19,8 @@ pub struct SpellChargeState {
 }
 
 impl SpellChargeState {
-    /// INFERRED: with all charges, the start is 0 and the duration is that of one recovery.
+    /// With all charges, the start is 0 and the duration is that of one recovery. VERIFIED on
+    /// Retail and Mists (clean room answer 156, item 3).
     fn full(row: ChargeRecovery) -> Self {
         Self {
             current_charges: row.max_charges,
@@ -77,8 +79,8 @@ impl SpellChargeState {
         }
     }
 
-    /// The number on a button. VERIFIED for `GetSpellDisplayCount` on Retail: only with a maximum
-    /// of more than 1. INFERRED for `GetActionDisplayCount`.
+    /// The number of `GetSpellDisplayCount` and `GetActionDisplayCount`: only with a maximum of
+    /// more than 1. VERIFIED on Retail and Mists (item 4).
     pub(crate) fn displayed_count(&self) -> Option<u32> {
         (self.max_charges > 1).then_some(self.current_charges)
     }
@@ -158,20 +160,19 @@ pub(crate) fn read_charge_selector_number(state: &LuaState, index: i32) -> LuaRe
     })
 }
 
+/// The table of `C_Spell.GetSpellCharges`. VERIFIED on Retail and Mists (item 1): no value for a
+/// spell without charges.
 pub(crate) fn push_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
     let (charge, restricted) = {
         let sim = borrow_state(state)?;
         (
             read_charge_state(&sim, spell_id),
             cooldowns_are_restricted(&sim)
-                || (crate::client_profile::ACTIVE
-                    == crate::client_profile::ClientProfile::WowForever
-                    && sim.cooldowns_restricted),
+                || (ACTIVE == ClientProfile::WowForever && sim.cooldowns_restricted),
         )
     };
     let Some(charge) = charge else {
-        state.push(Val::Nil);
-        return Ok(1);
+        return Ok(0);
     };
     let info = create_table_with_capacity(state, 6);
     // Keep the result reachable while host-secret wrappers allocate.
@@ -195,8 +196,31 @@ pub(crate) fn push_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> L
         };
         table_set_static(state, info, name, value);
     }
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    table_set_static(state, info, "isActive", Val::Bool(charge_is_active(charge)));
+    if HAS_ACTIVE_FIELD {
+        table_set_static(state, info, "isActive", Val::Bool(charge_is_active(charge)));
+    }
+    Ok(1)
+}
+
+/// `isActive` is in the documentation of these clients. VERIFIED for the values on Retail and Mists
+/// (item 2).
+const HAS_ACTIVE_FIELD: bool = cfg!(feature = "retail-12-0-5")
+    || matches!(
+        ACTIVE,
+        ClientProfile::WowForever
+            | ClientProfile::Mists
+            | ClientProfile::Era
+            | ClientProfile::Anniversary
+    );
+
+/// The action and spell book queries. UNKNOWN: if they give nil or no value without charges.
+pub(crate) fn push_charge_info_or_nil(
+    state: &mut LuaState,
+    spell_id: Option<u32>,
+) -> LuaResult<u32> {
+    if push_charge_info(state, spell_id)? == 0 {
+        state.push(Val::Nil);
+    }
     Ok(1)
 }
 
@@ -245,21 +269,31 @@ pub(crate) fn push_charge_duration(state: &mut LuaState, spell_id: Option<u32>) 
     push_timed_duration_object_with_rate(state, start, seconds, rate)
 }
 
-/// The global `GetSpellCharges` of the Classic clients: the fields of `C_Spell.GetSpellCharges`.
+/// The global `GetSpellCharges` of the Classic clients: five numbers of `C_Spell.GetSpellCharges`,
+/// and no value without charges. VERIFIED on Mists (items 1 and 2); INFERRED on Era and Anniversary.
 pub(crate) fn push_legacy_charges(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
     let charge = read_charge_state(&borrow_state(state)?, spell_id);
     let Some(charge) = charge else {
-        state.push(Val::Nil);
-        return Ok(1);
+        return Ok(0);
     };
     for number in [
         f64::from(charge.current_charges),
         f64::from(charge.max_charges),
-        charge.recharge_start,
+        legacy_recharge_start(charge),
         charge.recharge_duration,
         charge.charge_mod_rate,
     ] {
         state.push(Val::Num(number));
     }
     Ok(5)
+}
+
+/// VERIFIED on Mists (item 3): with all charges, the global takes one recovery from an end time of
+/// 0 in unsigned 32-bit milliseconds. The result is no time of a recovery.
+fn legacy_recharge_start(charge: SpellChargeState) -> f64 {
+    if ACTIVE != ClientProfile::Mists || charge.current_charges < charge.max_charges {
+        return charge.recharge_start;
+    }
+    let recovery_ms = (charge.recharge_duration * 1000.0).round() as u32;
+    f64::from(0_u32.wrapping_sub(recovery_ms)) * 0.001
 }

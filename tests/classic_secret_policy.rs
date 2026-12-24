@@ -117,8 +117,9 @@ fn classic_secret_policy_restricted_cooldown_input_keeps_plain_numbers() {
             assert(info.currentCharges == 1 and info.maxCharges == 3)
             assert(info.cooldownStartTime == 12 and info.cooldownDuration == 40)
             assert(info.chargeModRate == 2 and info.cooldownDuration / info.chargeModRate == 20)
-            for _, value in pairs(info) do
-                assert(type(value) == 'number' and not issecretvalue(value))
+            for field, value in pairs(info) do
+                local expected = field == 'isActive' and 'boolean' or 'number'
+                assert(type(value) == expected and not issecretvalue(value))
             end
             assert(canaccesstable(info))
             assert(debug.getstacktaint() == 'ClassicCooldownAddon')

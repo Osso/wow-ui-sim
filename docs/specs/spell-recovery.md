@@ -30,13 +30,26 @@ Item numbers are those of clean room answer 147.
   durations, `GetRecipeCooldown`, the display counts and, on Mists, Era and Anniversary, the global `GetSpellCharges` read
   the same charges as the cooldown query and the refusal. A state in `SimState.spell_charges` that
   the host supplies is the start of the model: casts spend it and time gives it back.
-- [ ] INFERRED: a spell of a charge category always gives charge information, also with a maximum of
-  1. With all charges, the start is 0 and the duration is that of one recovery. A spell without a
-  charge category gives nothing.
-- [ ] INFERRED: the action button shows no number for a maximum of 1. VERIFIED on Retail for
-  `C_Spell.GetSpellDisplayCount`.
-- [ ] INFERRED: `SPELL_UPDATE_CHARGES`, then `ACTIONBAR_UPDATE_COOLDOWN`, are sent after the
-  `SPELL_UPDATE_COOLDOWN` of a cast that spends a charge, and when a charge comes back.
+- [ ] The charge queries and the cooldown events follow clean room answer 156: VERIFIED on Retail and
+  Mists, INFERRED on the other clients.
+  - A spell without a charge category gives no value (`select("#", ...)` is 0) from
+    `C_Spell.GetSpellCharges` and from the global. UNKNOWN: if the action and spell book queries
+    give nil; the simulator gives nil.
+  - A spell with a maximum of 1 gives charge information. `isActive` needs a maximum of more than 1,
+    a spent charge, a start and a duration. The global gives five numbers and no Boolean.
+  - With all charges, the start is 0, the duration is that of one recovery, the rate is 1 and
+    `isActive` is false. Only the Mists global gives another start:
+    `((0 - recovery in ms) mod 2^32) * 0.001`.
+  - `GetActionDisplayCount` and `C_Spell.GetSpellDisplayCount` give a charge number only for a
+    maximum of more than 1. Items and use counts have their own path.
+  - The events have this order: `ACTIONBAR_UPDATE_COOLDOWN`, `SPELL_UPDATE_CHARGES` (only if a charge
+    changed), `SPELL_UPDATE_COOLDOWN`. The last one names the spell, no base spell, the category and
+    the start recovery category (0 without one). When a charge comes back, all its values are nil.
+  - `ACTIONBAR_UPDATE_COOLDOWN` is sent once for all changes of a drain: the global cooldown, the
+    cooldown and the charge of a cast. INFERRED: the start of a cast and one `tick_casting` are one
+    drain each. A cast that starts no cooldown sends none of these events.
+  - Charges come back by the local clock, at the first update after the deadline. One update gives
+    all charges whose time is over.
 - [ ] A cast whose cooldown ends inside `SpellQueueWindow` waits for the end; an earlier cast is
   refused. VERIFIED: the cast checks of Retail and Mists consider the window (item 1). INFERRED: only
   the last cast waits, it sends its events when it starts, and the other clients do the same.
@@ -65,8 +78,9 @@ Item numbers are those of clean room answer 147.
 ## Known gaps
 
 - [ ] The simulator has no base mana. `PowerCostPct` uses the maximum mana.
-- [ ] A cast that spends no charge does not send `ACTIONBAR_UPDATE_COOLDOWN`, so the action button
-  does not show its cooldown until another update.
+- [ ] UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the charges. The simulator does not send
+  it; native it comes after `SPELL_UPDATE_COOLDOWN` in one drain.
+- [ ] `SPELL_UPDATE_COOLDOWN` never names a base spell. The direction of that value is UNKNOWN.
 - [ ] `tick_casting` finds the charges that came back. `A_Admin.AdvanceTime` alone sends no event.
 - [ ] A cast during another cast does not wait; it gives `UNIT_SPELLCAST_FAILED_QUIET`.
 - [ ] Haste does not change the global cooldown on Wrath, Era and Anniversary; those clients are

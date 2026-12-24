@@ -1809,10 +1809,11 @@ fn set_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-wowforever")]
     {
         super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_COOLDOWN", &[])?;
+        // INFERRED (R88h266): refresh slot-based action buttons. The order is VERIFIED on Retail
+        // and Mists (clean room answer 156, item 5).
+        super::state_backed_queries::dispatch_event_now(state, "ACTIONBAR_UPDATE_COOLDOWN", &[])?;
         // INFERRED (R88h264): nil spell identifier requests the original book refresh.
         super::state_backed_queries::dispatch_event_now(state, "SPELL_UPDATE_COOLDOWN", &[])?;
-        // INFERRED (R88h266): refresh slot-based action buttons; native order is UNKNOWN.
-        super::state_backed_queries::dispatch_event_now(state, "ACTIONBAR_UPDATE_COOLDOWN", &[])?;
     }
     Ok(0)
 }
