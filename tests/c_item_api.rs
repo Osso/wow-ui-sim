@@ -63,30 +63,14 @@ const SAVED_EQUIPMENT_TRANSFER: &str = r#"
 "#;
 
 #[test]
-fn equipment_set_unsupplied_locks_respect_profile_contract() {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+fn equipment_set_without_supplied_locks_is_not_locked() {
     let env = support::env();
-    let result = env.eval::<bool>(
-        "C_EquipmentSet.CreateEquipmentSet('Default Gear', ''); \
-         local setID = C_EquipmentSet.GetEquipmentSetID('Default Gear'); \
-         return C_EquipmentSet.EquipmentSetContainsLockedItems(setID)",
-    );
-    match ACTIVE {
-        ClientProfile::Retail
-        | ClientProfile::Ptr
-        | ClientProfile::WowForever
-        | ClientProfile::Mists => {
-            let message = result.unwrap_err().to_string();
-            assert!(
-                message.contains("native-unknown: C_EquipmentSet.EquipmentSetContainsLockedItems")
-            );
-            assert!(message.contains("no supplied lock observation"));
-        }
-        ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => {
-            assert!(
-                !result.unwrap(),
-                "excluded profiles retain their legacy default"
-            );
-        }
-    }
+    let locked: bool = env
+        .eval(
+            "C_EquipmentSet.CreateEquipmentSet('Default Gear', ''); \
+             local setID = C_EquipmentSet.GetEquipmentSetID('Default Gear'); \
+             return C_EquipmentSet.EquipmentSetContainsLockedItems(setID)",
+        )
+        .unwrap();
+    assert!(!locked);
 }

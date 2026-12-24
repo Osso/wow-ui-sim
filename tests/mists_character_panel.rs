@@ -371,9 +371,6 @@ fn mists_character_subpanels_drive_titles_and_equipment_sets() {
             if not setID then
                 error("equipment set was not created")
             end
-            for _, itemID in pairs(C_EquipmentSet.GetItemIDs(setID)) do
-                A_Admin.SetEquipmentItemLock(itemID, false)
-            end
 
             PaperDollFrame_SetSidebar(PaperDollFrame, 3)
             local equipmentPane = PaperDollFrame.EquipmentManagerPane
