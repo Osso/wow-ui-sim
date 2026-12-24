@@ -129,7 +129,8 @@ pub fn emit_addon_action_blocked(state: &mut LuaState, frame_id: u64, action: &s
                 .and_then(|frame| frame.name.as_deref())
                 .map(|name| format!("{name}:{action}()"))
         })
-        .unwrap_or_else(|| action.to_string());
+        // The prefix for an unnamed object is UNKNOWN; `()` is always appended.
+        .unwrap_or_else(|| format!("{action}()"));
     let owner = state.call_stack[..=state.ci]
         .iter()
         .rev()

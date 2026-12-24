@@ -43,6 +43,9 @@ in a few places (`SecureHandlers.lua` wrapped scripts in combat,
 
 ## Known gaps (current cycle)
 
+- [ ] The blocked-action label of an unnamed object is UNKNOWN; it is `Method()`.
+- [ ] `ExecuteAttribute` still runs a string body only on an explicitly protected
+      frame. Native looks up a callable function.
 - [ ] `IsAnchoringRestricted`, the classic secret aspect and `SimulateMouse*` read
       the explicit bit; native behavior is UNKNOWN.
 
