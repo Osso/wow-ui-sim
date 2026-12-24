@@ -158,76 +158,10 @@ fn find_parent_key(widgets: &WidgetRegistry, w: &Frame, id: u64) -> Option<Strin
         .map(|(k, _)| k.clone())
 }
 
-/// Strip WoW escape sequences (|T...|t texture, |c...|r color) for cleaner display.
+/// [`sim_render::strip_wow_markup`] without the surrounding space, for cleaner
+/// display.
 pub fn strip_wow_escapes(s: &str) -> String {
-    let mut result = String::new();
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '|' {
-            if !sim_render::consume_plural_escape(&mut chars, &mut result) {
-                skip_wow_escape(&mut chars);
-            }
-        } else {
-            result.push(c);
-        }
-    }
-    result.trim().to_string()
-}
-
-fn skip_wow_escape(chars: &mut std::iter::Peekable<std::str::Chars>) {
-    match chars.peek() {
-        Some('H') => {
-            chars.next();
-            while let Some(ch) = chars.next() {
-                if ch == '|' && chars.peek() == Some(&'h') {
-                    chars.next();
-                    break;
-                }
-            }
-        }
-        Some('h') => {
-            chars.next();
-        }
-        Some('T') => {
-            chars.next();
-            while let Some(&ch) = chars.peek() {
-                chars.next();
-                if ch == '|' {
-                    chars.next();
-                    break;
-                }
-            }
-        }
-        Some('t') => {
-            chars.next();
-        }
-        Some('c') => {
-            chars.next();
-            if chars.peek() == Some(&'n') {
-                chars.next();
-                // A named code ends at its colon. Stop at a `|` too: a color
-                // name cannot contain one, so a code missing its colon costs
-                // the code rather than the rest of the string.
-                while let Some(&ch) = chars.peek() {
-                    if ch == '|' {
-                        break;
-                    }
-                    chars.next();
-                    if ch == ':' {
-                        break;
-                    }
-                }
-            } else {
-                for _ in 0..8 {
-                    chars.next();
-                }
-            }
-        }
-        Some('r') => {
-            chars.next();
-        }
-        _ => {}
-    }
+    sim_render::strip_wow_markup(s).trim().to_string()
 }
 
 /// For Texture children with parentKey like NormalTexture/PushedTexture/etc.,

@@ -111,7 +111,11 @@ pub fn emit_styled_text_quads(
     if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
         return;
     }
-    let (visible, colors) = styled_visible_text(shape.text, request.pre_stripped);
+    let (visible, colors) = styled_visible_text(
+        shape.text,
+        request.pre_stripped,
+        &glyph_atlas.item_quality_overrides,
+    );
     if visible.is_empty() {
         return;
     }
@@ -135,9 +139,10 @@ pub fn emit_styled_text_quads(
 fn styled_visible_text<'a>(
     text: &'a str,
     pre_stripped: Option<&'a str>,
+    overrides: &sim_render::wow_markup::QualityOverrides,
 ) -> (Cow<'a, str>, Vec<sim_render::wow_markup::InlineColorChange>) {
     if text.contains("|c") {
-        let (visible, colors) = sim_render::wow_markup::strip_markup_with_colors(text);
+        let (visible, colors) = sim_render::wow_markup::strip_markup_with_colors(text, overrides);
         (Cow::Owned(visible), colors)
     } else {
         (stripped_text(text, pre_stripped), Vec::new())

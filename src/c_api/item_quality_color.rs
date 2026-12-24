@@ -1,7 +1,7 @@
 //! Item quality colors: the override record, then the GlobalColor row of the quality.
 //! Native code reads no Lua color global for them (answer 177).
 
-use super::c_color_overrides::{QUALITY_COLOR_TAGS, read_item_quality_override};
+use super::c_color_overrides::read_item_quality_override;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::global_colors::client_color_argb;
 use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
@@ -9,6 +9,7 @@ use crate::lua_api::methods::create_string;
 use crate::lua_bridge::{FromStack, IntoStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_data_profile::global_color_rows::QUALITY_COLOR_TAGS;
 
 /// Opaque magenta for an unusable quality, as the native function returns.
 const FALLBACK_PACKED: u32 = 0xffff00ff;
@@ -49,11 +50,16 @@ fn publish_wrath_quality(state: &mut LuaState, quality: i32) -> LuaResult<u32> {
 // then the row; quality 8 uses override 7. UNKNOWN whether Mists installs an
 // override. INFERRED for Era, Anniversary and Forever.
 fn publish_quality(state: &mut LuaState, quality: i32) -> LuaResult<u32> {
-    let (packed, text) = read_item_quality_override(state, quality)
-        .unwrap_or_else(|| row_quality_record(state, quality));
+    let (packed, text) = quality_record(state, quality);
     // INFERRED public result; the packed arithmetic itself is VERIFIED.
     let [r, g, b, _] = super::c_ui_color::channels_from_packed_color(packed);
     (r, g, b, text).into_stack(state)
+}
+
+/// Packed word and text of a quality; `GetItemQualityColor` and `|cnIQ<n>:`
+/// read the same record.
+pub(crate) fn quality_record(state: &mut LuaState, quality: i32) -> (u32, Val) {
+    read_item_quality_override(state, quality).unwrap_or_else(|| row_quality_record(state, quality))
 }
 
 fn row_quality_record(state: &mut LuaState, quality: i32) -> (u32, Val) {

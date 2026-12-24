@@ -1,11 +1,14 @@
 //! The Mists currency tooltip: the name line and the amount lines.
 //!
 //! VERIFIED (clean room answer 110, Mists 5.5.4.70631): the line rules and the divided
-//! amounts. INFERRED from Retail: the line colors and the red amount at a maximum.
+//! amounts. VERIFIED (answers 177 and 178): the amount colors of the capped lines.
+//! INFERRED from Retail: the other line colors.
 //! UNKNOWN: a spacer line and digit grouping; neither is shown here.
 
 use super::sources::tooltip_for_currency_title;
-use crate::c_api::c_tooltip_info_currency::{append_formatted_currency_row, currency_color_prefix};
+use crate::c_api::c_tooltip_info_currency::{
+    append_formatted_currency_row, currency_cap_color_prefix, currency_color_prefix,
+};
 use crate::lua_api::globals::currency_data::mists::{currency_flags, shown_amount};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::CurrencyInfo;
@@ -90,24 +93,16 @@ fn total_lines(info: &CurrencyInfo, weekly_maximum: i32) -> Vec<AmountLine> {
     lines
 }
 
-fn amount_color(text: &str, at_cap: bool) -> &'static str {
-    match (at_cap, text) {
-        (false, _) => "HIGHLIGHT_FONT_COLOR",
-        // VERIFIED (answer 177, Mists 70631): the weekly cap uses ERROR_COLOR.
-        (true, "CURRENCY_WEEKLY_CAP") => "ERROR_COLOR",
-        // UNKNOWN: no native use of RED_FONT_COLOR on Mists (answer 177).
-        (true, _) => "RED_FONT_COLOR",
-    }
-}
-
 fn append_amount_line(
     state: &mut LuaState,
     tooltip: Val,
     (text, amount, maximum): AmountLine,
     color: (f64, f64, f64),
 ) -> LuaResult<()> {
-    let at_cap = maximum.is_some_and(|maximum| amount >= maximum);
-    let prefix = currency_color_prefix(state, amount_color(text, at_cap));
+    let prefix = match maximum {
+        Some(maximum) => currency_cap_color_prefix(state, amount, maximum),
+        None => currency_color_prefix(state, "HIGHLIGHT_FONT_COLOR"),
+    };
     let mut values = vec![prefix, amount.to_string()];
     values.extend(maximum.map(|maximum| maximum.to_string()));
     append_formatted_currency_row(state, tooltip, text, &values, color)

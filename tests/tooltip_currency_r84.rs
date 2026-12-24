@@ -518,7 +518,21 @@ fn currency_total_rows_follow_local_overrides_and_seasonal_exclusivity() {
         r#"
         GameTooltip:SetCurrencyByID(2245, 0)
         local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.lines[4].leftText == 'totalcap:|cFF112233:25:900', 'positive maximum without seasonal flag selects total cap')
+        assert(data.lines[4].leftText == 'totalcap:|cffffffff:25:900', 'total cap below the maximum is HIGHLIGHT_FONT_COLOR')
+        "#,
+    )
+    .unwrap();
+
+    let mut inputs = currency_cap_inputs();
+    inputs.flags_0 = Some(1 << 3);
+    inputs.flags_1 = Some(1 << 7);
+    inputs.local_total_maximum_override = Some(25);
+    seed_currency_tooltip_inputs(&env, inputs);
+    env.exec(
+        r#"
+        GameTooltip:SetCurrencyByID(2245, 0)
+        local data = GameTooltip:GetPrimaryTooltipData()
+        assert(data.lines[4].leftText == 'totalcap:|cffff2020:25:25', 'total cap at the maximum is ERROR_COLOR')
         "#,
     )
     .unwrap();
@@ -551,7 +565,7 @@ fn currency_total_rows_follow_local_overrides_and_seasonal_exclusivity() {
         r#"
         GameTooltip:SetCurrencyByID(2245, 0)
         local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.lines[4].leftText == 'totalcap:|cFF112233:25:9', 'field 6 fallback maximum divides by 100')
+        assert(data.lines[4].leftText == 'totalcap:|cffff2020:25:9', 'field 6 fallback maximum divides by 100; above it is ERROR_COLOR')
         "#,
     )
     .unwrap();

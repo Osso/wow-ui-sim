@@ -114,6 +114,8 @@ pub struct GlyphAtlas {
     shape_cache_generation: u64,
     /// Unique path used to register this atlas in the GpuTextureAtlas.
     atlas_path: String,
+    /// Override words that `|cnIQ<n>:` reads at glyph build.
+    pub item_quality_overrides: sim_render::wow_markup::QualityOverrides,
 }
 
 impl std::fmt::Debug for GlyphAtlas {
@@ -149,6 +151,7 @@ impl GlyphAtlas {
             shape_cache: HashMap::new(),
             shape_cache_generation: 0,
             atlas_path: "__glyph_atlas__".to_string(),
+            item_quality_overrides: Default::default(),
         }
     }
 

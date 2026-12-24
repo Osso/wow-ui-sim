@@ -23,12 +23,12 @@ fn a_color_constant_that_the_client_does_not_define_is_nil() {
     .unwrap();
 }
 
-/// `|cnNAME:` markup reads the Lua global (its native lookup is UNKNOWN). Before
-/// `Color.lua` the name does not resolve: no error, and the text has the line colour.
+/// `|cnNAME:` markup reads the client row (clean-room answer 178), so the name
+/// resolves before `Color.lua` has made the Lua global.
 /// Retail and PTR are the clients where a plain `AddLine` colours the markup.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn color_markup_before_color_lua_has_the_line_color() {
+fn color_markup_before_color_lua_has_the_row_color() {
     let env = WowLuaEnv::new().unwrap();
     env.exec("GameTooltip:AddLine('|cnGREEN_FONT_COLOR:Season 1|r', 0.5, 0.25, 0.125)")
         .unwrap();
@@ -40,10 +40,8 @@ fn color_markup_before_color_lua_has_the_line_color() {
         .iter()
         .map(|segment| (segment.text.as_str(), segment.color))
         .collect();
-    assert_eq!(
-        segments,
-        [("|cnGREEN_FONT_COLOR:Season 1", (0.5, 0.25, 0.125))]
-    );
+    let green = 25.0 / 255.0;
+    assert_eq!(segments, [("Season 1", (green, 1.0, green))]);
 }
 
 /// Rows that only the 12.1.7 table has; the PTR gamepad and profession files read them.
