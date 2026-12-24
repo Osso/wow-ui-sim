@@ -708,8 +708,8 @@ fn read_cooldown_timing(
     require_readable(state, secret)?;
     match call_duration_method(state, object, "IsZero")? {
         Val::Bool(true) => Ok(None),
-        // The Lua getters of a native object limit the start of an end-set object and so
-        // move its end. The widget needs the configured end (answer 222 A3).
+        // `GetStartTime` of an end-set object can be limited to 0, and start + duration is then
+        // not its end. The widget needs the configured end (answer 222 A3).
         Val::Bool(false) if is_duration_object(state, object) => {
             read_cooldown_widget_timing(state).map(Some)
         }
