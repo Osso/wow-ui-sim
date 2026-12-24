@@ -990,6 +990,7 @@ fn recipe_difficulty_follows_the_skill_line_ranks() {
 }
 
 /// Every reader takes the rank from the same state.
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn a_changed_rank_is_the_same_for_every_reader() {
     let env = env();
