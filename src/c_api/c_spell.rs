@@ -417,8 +417,9 @@ fn override_spec_for_player(sim: &crate::lua_api::SimState) -> u32 {
         .map_or(0, |spec| spec.id)
 }
 
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn resolve_form_spell(sim: &crate::lua_api::SimState, spell_id: u32) -> u32 {
+/// The spell that replaces `spell_id` for the current player, or `spell_id` itself.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn effective_player_spell(sim: &crate::lua_api::SimState, spell_id: u32) -> u32 {
     let request = SpellOverrideRequest {
         spell_id,
         spec_id: override_spec_for_player(sim),
@@ -1570,17 +1571,33 @@ fn alias_key_from_input(state: &LuaState, value: Val) -> Option<String> {
 /// `SpellFlyoutPopupButtonMixin:OnClick` uses this to resolve overrides
 /// before calling `CastSpellByID`. Numeric input falls back to the same id
 /// when no alias is registered (matches retail's identity behavior for
-/// non-overridden spells). INFERRED: a name without an alias gives the spell that
-/// `CastSpellByName` casts; `CastSequenceManager.lua:27` compares it with the cast events.
+/// non-overridden spells). A name without an alias is searched in the
+/// spellbook, not in all spell records.
 fn get_spell_id_for_spell_identifier(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = match read_spell_identifier(state)? {
-        Some(spell_id) => Some(spell_id),
-        None => val_to_string(state, stack_val(state, 1)).and_then(|name| {
-            crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
-        }),
+        Some(id) => Some(id),
+        None => effective_spell_for_name(state)?,
     };
     state.push(spell_id.map_or(Val::Nil, |id| Val::Num(id as f64)));
     Ok(1)
+}
+
+/// VERIFIED (clean room answer 117): names are those of the spellbook, then overrides apply.
+/// INFERRED: the result is the ID of the override.
+fn effective_spell_for_name(state: &LuaState) -> LuaResult<Option<u32>> {
+    let name = stack_val(state, 1);
+    if !matches!(name, Val::Str(_)) {
+        return Ok(None);
+    }
+    let known = val_to_string(state, name).and_then(|name| {
+        crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
+    });
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let known = {
+        let sim = borrow_state(state)?;
+        known.map(|id| effective_player_spell(&sim, id))
+    };
+    Ok(known)
 }
 
 /// Retail SpellDocumentation.lua:938,1044; Forever :1012,1118.

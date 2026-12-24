@@ -43,6 +43,12 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
 pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetPassiveMode", passive)?;
     LuaApiMut::register_function(lua, "PetDefensiveMode", defensive)?;
+    // VERIFIED on Mists (clean room answer 113): the function is an empty native body.
+    let aggressive: rilua::RustFn = if ACTIVE == ClientProfile::Mists {
+        retired_reaction
+    } else {
+        aggressive
+    };
     LuaApiMut::register_function(lua, "PetAggressiveMode", aggressive)?;
     LuaApiMut::register_function(lua, "PetCanBeAbandoned", can_abandon)?;
     LuaApiMut::register_function(lua, "PetCanBeRenamed", can_rename)?;
@@ -58,7 +64,8 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 /// `/petassist` of Mists, Era and Anniversary (`Classic/SlashCommandsOverrides.lua:18`) sets the
-/// stance only after a true result. INFERRED: Mists has the assist stance, the others do not.
+/// stance only after a true result. VERIFIED: always true on Mists (clean room answer 117).
+/// INFERRED: false on the others.
 fn is_assist_available(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(ACTIVE == ClientProfile::Mists));
     Ok(1)

@@ -103,7 +103,8 @@ prove the native events.
 - [ ] A channel applies its effect once, at its start. There are no ticks, no pushback and no
   `UNIT_SPELLCAST_CHANNEL_UPDATE`.
 - [ ] Auto attack uses the cast slot, so `AttackTarget` ends a channel, and on Mists, Era and
-  Anniversary `UnitCastingInfo` gives the attack, also during a channel.
+  Anniversary `UnitCastingInfo` gives the attack, also during a channel. A cast with a time
+  replaces the attack, so a spell with a cast and then a channel (Mind Control) ends it.
 - [ ] The instant text of the tooltip. VERIFIED on Mists (clean room request 106, item 3): a
   time of zero gives `SPELL_CAST_TIME_INSTANT` if the spell has a positive mana cost line, else
   `SPELL_CAST_TIME_INSTANT_NO_MANA`; a negative time gives `SPELL_CAST_TIME_INSTANT`. Channeled,

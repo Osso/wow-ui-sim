@@ -3,10 +3,12 @@
 #![cfg(feature = "client-wrath")]
 
 use crate::common::{LockedEnv, action_bar_fixture::wrath_env};
+use wow_ui_sim::c_api::item_spell::item_equip::EquipSource;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, EquippedItem, PetActionSlot, PetOrder};
 
 const HEARTHSTONE: u32 = 6948;
+const SKINNING_KNIFE: u32 = 7005;
 
 const MACRO_BUTTON: &str = r#"
     lines, chat, errors, refused = {}, {}, {}, {}
@@ -150,6 +152,81 @@ fn equip_line_with_an_unknown_name_does_nothing() {
     assert_eq!(sim.player.equipped_items.len(), equipped);
 }
 
+/// `SecureCmdItemParse` gives slot numbers as text (`FrameXML/ChatFrame.lua:987-1001`).
+#[test]
+fn equip_lines_request_the_named_item_or_slot() {
+    let env = macro_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.clear();
+        sim.player.equipped_items.clear();
+        let knife = BagItem {
+            owned_identity: Some(91),
+            item_id: SKINNING_KNIFE,
+            stack_count: 1,
+            hyperlink: None,
+            durability: None,
+            applied_transmog: None,
+        };
+        sim.bag_items.insert((0, 3), knife);
+    }
+    run(
+        &env,
+        r#"
+        click("/equip Skinning Knife")
+        click("/equip 0 3")
+        click("/equipslot 16 Skinning Knife")
+        click("/equip 0 4")
+        click("/equip 16")
+        "#,
+    );
+    let sim = env.state().borrow();
+    let requests: Vec<_> = sim
+        .item_equip
+        .requests
+        .iter()
+        .map(|request| (request.item_id, request.source, request.destination))
+        .collect();
+    let source = EquipSource::Bag(0, 3);
+    assert_eq!(
+        requests,
+        [
+            (SKINNING_KNIFE, source, None),
+            (SKINNING_KNIFE, source, None),
+            (SKINNING_KNIFE, source, Some(16)),
+        ],
+        "an empty slot requests nothing"
+    );
+}
+
+/// An item that is already equipped stays there.
+#[test]
+fn equip_line_with_a_full_slot_reads_its_link() {
+    let env = macro_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.clear();
+        sim.player.equipped_items.clear();
+        let knife = EquippedItem {
+            owned_identity: Some(92),
+            item_id: SKINNING_KNIFE,
+            enchant_id: 0,
+            gem_ids: [0; 3],
+            applied_transmog: None,
+        };
+        sim.player.equipped_items.insert(16, knife);
+    }
+    run(
+        &env,
+        r#"
+        assert(GetInventoryItemLink("player", "16"):find("item:7005"))
+        click("/equip 16")
+        assert(not pcall(EquipItemByName, nil), "only a macro line hides the argument error")
+        "#,
+    );
+    assert!(env.state().borrow().item_equip.requests.is_empty());
+}
+
 #[test]
 fn startattack_and_stopattack_lines_change_the_attack() {
     let env = macro_env();
@@ -206,9 +283,9 @@ fn a_macro_button_runs_a_stored_macro_until_stopmacro() {
     );
 }
 
-/// INFERRED: `/stopmacro` ends only the macro that has the line.
+/// Clean room answer 113: VERIFIED on Mists and Retail, INFERRED here.
 #[test]
-fn a_click_line_runs_another_macro_and_then_continues() {
+fn a_click_line_does_not_run_another_macro_and_the_outer_macro_continues() {
     let env = macro_env();
     run(&env, STORED_MACRO);
     run(
@@ -216,7 +293,75 @@ fn a_click_line_runs_another_macro_and_then_continues() {
         r#"
         ClearTarget()
         click("/click StoredMacroButton\n/focus player\n/stopmacro\n/clearfocus")
-        assert(UnitIsUnit("target", "player") and UnitIsUnit("focus", "player"))
+        assert(not UnitExists("target") and UnitIsUnit("focus", "player"))
+        "#,
+    );
+}
+
+#[test]
+fn a_run_line_cannot_start_a_macro_while_a_macro_runs() {
+    let env = macro_env();
+    run(&env, STORED_MACRO);
+    run(
+        &env,
+        r#"
+        PickupMacro(stored) PlaceAction(1) ClearCursor()
+        CreateMacro("Loop", "INV_Misc_QuestionMark",
+            '/run runs = runs + 1 RunMacro("Loop")\n/run runs = runs + 1 RunMacro("Loop")')
+        ClearTarget()
+        runs = 0
+        RunMacro("Loop")
+        assert(runs == 2 and #errors == 0, errors[1])
+        for _, call in ipairs({
+            'RunMacro("Stored")', 'RunMacroText("/target player")', 'UseAction(1)',
+        }) do
+            ClearFocus()
+            click("/run " .. call .. "\n/focus player")
+            assert(not UnitExists("target") and UnitIsUnit("focus", "player"), call)
+        end
+        "#,
+    );
+}
+
+/// `StopMacro` lifts the guard, so only the time limit ends these macros.
+#[test]
+fn a_macro_that_restarts_itself_after_stopmacro_ends_at_the_time_limit() {
+    let env = macro_env();
+    env.set_script_watchdog_timeout_for_tests(std::time::Duration::from_millis(50));
+    run(&env, STORED_MACRO);
+    run(
+        &env,
+        r#"
+        runs = 0
+        CreateMacro("Loop", "INV_Misc_QuestionMark",
+            '/run runs = runs + 1 StopMacro() RunMacro("Loop") RunMacro("Loop")')
+        CreateMacro("Endless", "INV_Misc_QuestionMark", '/run while true do end\n/target player')
+        ClearTarget()
+        RunMacro("Loop")
+        assert(runs > 1 and #errors > 0)
+        errors = {}
+        local ok, message = pcall(RunMacro, "Endless")
+        assert(not ok and tostring(message):find("script ran too long", 1, true), message)
+        assert(#errors == 1 and errors[1]:find("script ran too long", 1, true), errors[1])
+        assert(not UnitExists("target"))
+        RunMacro("Stored")
+        assert(UnitIsUnit("target", "player"), "the next macro has its own limit")
+        "#,
+    );
+}
+
+#[test]
+fn a_target_line_reads_the_mouse_button_of_the_macro() {
+    let env = macro_env();
+    run(
+        &env,
+        r#"
+        for button, matches in pairs({ LeftButton = false, RightButton = true }) do
+            ClearTarget()
+            RunMacroText("/target [btn:2] player", button)
+            assert((UnitExists("target") and true or false) == matches, button)
+        end
+        assert(#errors == 0, errors[1])
         "#,
     );
 }

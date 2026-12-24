@@ -531,18 +531,26 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
     let Some(slot) = read_action_slot(state, button) else {
         return Ok(false);
     };
-    dispatch_action_slot(state, slot)
+    dispatch_action_slot(state, slot, None)
 }
 
-fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
-    if dispatch_placed_macro(state, slot)? {
+fn dispatch_action_slot(
+    state: &mut LuaState,
+    slot: u32,
+    mouse_button: Option<String>,
+) -> LuaResult<bool> {
+    if dispatch_placed_macro(state, slot, mouse_button)? {
         return Ok(true);
     }
     dispatch_nonmacro_action_slot(state, slot)
 }
 
 // INFERRED (R88h234 on Retail, all clients): use the existing macro-body executor. The tooltip is independent.
-fn dispatch_placed_macro(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+fn dispatch_placed_macro(
+    state: &mut LuaState,
+    slot: u32,
+    mouse_button: Option<String>,
+) -> LuaResult<bool> {
     let body = {
         let sim = borrow_state(state)?;
         crate::c_api::action_macros::macro_at_action_slot(&sim, slot)
@@ -551,7 +559,7 @@ fn dispatch_placed_macro(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
     let Some(body) = body else {
         return Ok(false);
     };
-    super::spell_macro_verbs::execute_macro_text(state, &body)?;
+    super::spell_macro_verbs::execute_macro_text(state, &body, mouse_button)?;
     Ok(true)
 }
 
@@ -770,7 +778,8 @@ fn use_action(state: &mut LuaState) -> LuaResult<u32> {
         crate::logging::eprintln_elapsed("[spellcast] UseAction ignored reason=missing_slot");
         return Ok(0);
     };
-    dispatch_action_slot(state, slot)?;
+    let mouse_button = super::real::macro_mutations::stack_string(state, 3);
+    dispatch_action_slot(state, slot, mouse_button)?;
     Ok(0)
 }
 

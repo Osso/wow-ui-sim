@@ -15,6 +15,7 @@
 
 use super::missing_surface::item_link_for_id;
 use crate::c_api::classic_bag_slots;
+use crate::c_api::item_location::location_number;
 use crate::c_api::item_spell::{c_item_is_consumable_item, c_item_is_equippable_item};
 use crate::event::{Event, EventArg};
 use crate::items;
@@ -245,11 +246,9 @@ fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let Some(slot) = stack_i32(state, 2) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let Some(item_id) = player_equipped_item_id(state, &unit, slot) else {
+    let slot = location_number(state, stack_val(state, 2)).map(|slot| slot as i32);
+    let item_id = slot.and_then(|slot| player_equipped_item_id(state, &unit, slot));
+    let (Some(slot), Some(item_id)) = (slot, item_id) else {
         state.push(Val::Nil);
         return Ok(1);
     };
