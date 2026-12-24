@@ -1130,3 +1130,95 @@ fn another_spelling_of_the_font_path_keeps_the_rect_valid() {
         )
         .unwrap();
 }
+
+/// A 200×100 parent and one region of each type without a minimum extent.
+const REGION_HELPERS: &str = r#"
+    Parent = CreateFrame("Frame", nil, UIParent)
+    Parent:SetSize(200, 100)
+    Parent:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+    Makers = {
+        Frame = function() return CreateFrame("Frame", nil, Parent) end,
+        Texture = function() return Parent:CreateTexture() end,
+        MaskTexture = function() return Parent:CreateMaskTexture() end,
+    }
+    function near(got, want, what)
+        assert(math.abs(got - want) < 0.01, what .. ": " .. tostring(got) .. " ~= " .. want)
+    end
+    function check_size(r, width, height, what)
+        near(r:GetWidth(), width, what .. " GetWidth")
+        near(r:GetHeight(), height, what .. " GetHeight")
+    end
+    function check_rect(r, x, y, width, height, what)
+        local got = { r:GetRect() }
+        for i, want in ipairs({ x, y, width, height }) do
+            near(got[i], want, what .. " GetRect " .. i)
+        end
+    end
+"#;
+
+fn exec_with_regions(probe: &str) {
+    let env = env();
+    env.exec(REGION_HELPERS).unwrap();
+    env.exec(probe).unwrap();
+}
+
+#[test]
+fn a_negative_size_gives_an_empty_rect_and_keeps_the_stored_value() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            local r = make()
+            r:SetPoint("TOPLEFT", Parent, "TOPLEFT", 10, -10)
+            r:SetSize(-5, -5)
+            check_size(r, 0, 0, kind)
+            near(r:GetWidth(true), -5, kind .. " GetWidth(true)")
+            near(r:GetHeight(true), -5, kind .. " GetHeight(true)")
+            check_rect(r, Parent:GetLeft() + 10, Parent:GetTop() - 5, 0, 0, kind)
+            r:ClearAllPoints()
+            check_size(r, -5, -5, kind .. " without anchors")
+        end
+        "#,
+    );
+}
+
+#[test]
+fn one_anchor_needs_a_size_in_both_dimensions() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            for _, point in ipairs({ "TOPLEFT", "CENTER", "BOTTOMRIGHT" }) do
+                for method, size in pairs({ SetWidth = { 20, 0 }, SetHeight = { 0, 20 } }) do
+                    local what = kind .. " " .. point .. " " .. method
+                    local r = make()
+                    r:SetPoint(point)
+                    r[method](r, 20)
+                    assert(r:GetRect() == nil, what .. " GetRect")
+                    assert(not r:IsRectValid(), what .. " IsRectValid")
+                    check_size(r, size[1], size[2], what)
+                    r:SetSize(20, 20)
+                    assert(r:GetRect() and r:IsRectValid(), what .. " with both")
+                end
+            end
+        end
+        "#,
+    );
+}
+
+#[test]
+fn inverted_anchor_edges_give_size_zero() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            local r = make()
+            r:SetSize(70, 70)
+            r:SetPoint("TOPLEFT", Parent, "TOPLEFT", 50, -50)
+            r:SetPoint("BOTTOMRIGHT", Parent, "TOPLEFT", 10, -10)
+            check_size(r, 0, 0, kind .. " inverted")
+            check_rect(r, Parent:GetLeft() + 50, Parent:GetTop() - 10, 0, 0, kind)
+            assert(r:IsRectValid(), kind .. " IsRectValid")
+            r:SetPoint("BOTTOMRIGHT", Parent, "TOPLEFT", 50.5, -50.5)
+            check_size(r, 0.5, 0.5, kind .. " half a unit")
+        end
+        "#,
+    );
+}

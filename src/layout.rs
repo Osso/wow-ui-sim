@@ -272,12 +272,13 @@ fn compute_rect_from_edges(
     parent_rect: LayoutRect,
 ) -> LayoutRect {
     let (width, height) = rounded_intrinsic_size(registry, frame);
+    let edges = collapse_inverted_edges(edges);
     let horizontal = resolve_axis_layout(
         edges.left_x,
         edges.right_x,
         edges.center_x,
         width > 0.0,
-        scaled_intrinsic_dimension(frame, width.max(0.0), frame.width_is_text_auto),
+        scaled_intrinsic_dimension(frame, width.max(0.0)),
         parent_rect.x,
         parent_rect.width,
     );
@@ -286,7 +287,7 @@ fn compute_rect_from_edges(
         edges.bottom_y,
         edges.center_y,
         height > 0.0 || frame.fits_simple_html_contents(),
-        scaled_intrinsic_dimension(frame, height.max(0.0), frame.height_is_text_auto),
+        scaled_intrinsic_dimension(frame, height.max(0.0)),
         parent_rect.y,
         parent_rect.height,
     );
@@ -323,13 +324,13 @@ fn rounded_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Fram
 fn scaled_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
     let (width, height) = rounded_intrinsic_size(registry, frame);
     (
-        scaled_intrinsic_dimension(frame, width, frame.width_is_text_auto),
-        scaled_intrinsic_dimension(frame, height, frame.height_is_text_auto),
+        scaled_intrinsic_dimension(frame, width),
+        scaled_intrinsic_dimension(frame, height),
     )
 }
 
-fn scaled_intrinsic_dimension(frame: &crate::widget::Frame, size: f32, automatic: bool) -> f32 {
-    frame.minimum_extent(size, automatic) * frame.effective_scale
+fn scaled_intrinsic_dimension(frame: &crate::widget::Frame, size: f32) -> f32 {
+    frame.minimum_extent(size) * frame.effective_scale
 }
 
 fn rect_from_axis_layouts(horizontal: AxisLayout, vertical: AxisLayout) -> LayoutRect {
@@ -360,7 +361,6 @@ fn resolve_axis_layout(
     } else {
         complete_axis_bounds(start, end, center)
     };
-    let (start, end) = normalize_bounds(start, end);
     let size = match (start, end) {
         (Some(start), Some(end)) => end - start,
         _ => scaled_intrinsic_size,
@@ -383,10 +383,29 @@ fn complete_axis_bounds(
     }
 }
 
-fn normalize_bounds(start: Option<f32>, end: Option<f32>) -> (Option<f32>, Option<f32>) {
-    match (start, end) {
-        (Some(a), Some(b)) if a > b => (Some(b), Some(a)),
-        _ => (start, end),
+/// Inverted edges give size 0: the right edge goes to the left edge and the top
+/// edge to the bottom edge (answer 219). Screen y grows downwards.
+fn collapse_inverted_edges(edges: AnchorEdges) -> AnchorEdges {
+    let right_x = edges
+        .right_x
+        .map(|right| edges.left_x.map_or(right, |left| right.max(left)));
+    let top_y = edges
+        .top_y
+        .map(|top| edges.bottom_y.map_or(top, |bottom| top.min(bottom)));
+    AnchorEdges {
+        right_x,
+        top_y,
+        ..edges
+    }
+}
+
+/// A negative size gives an empty rect, by the same edge rule.
+fn collapse_negative_size(rect: LayoutRect) -> LayoutRect {
+    LayoutRect {
+        x: rect.x,
+        y: rect.y + rect.height.min(0.0),
+        width: rect.width.max(0.0),
+        height: rect.height.max(0.0),
     }
 }
 
@@ -425,12 +444,12 @@ fn resolve_single_anchor(
     let (frame_x, frame_y) =
         frame_position_from_anchor(anchor.point, target_x, target_y, width, height);
 
-    LayoutRect {
+    collapse_negative_size(LayoutRect {
         x: frame_x,
         y: frame_y,
         width,
         height,
-    }
+    })
 }
 
 pub fn compute_frame_rect_cached(
@@ -709,12 +728,29 @@ fn target_rect_status(
     cached_target_rect_status(registry, target_id, cache)
 }
 
+/// One point gives a rect only with a size in both dimensions (answer 219). A
+/// FontString has the minimum extent. A texture with an image or a color keeps
+/// its rect with one dimension, because its natural size is not known.
 fn has_single_anchor_without_size(frame: &crate::widget::Frame, anchor_count: usize) -> bool {
-    // A FontString has the minimum extent, so its sole anchor places it.
-    frame.widget_type != WidgetType::FontString
-        && anchor_count == 1
-        && frame.width == 0.0
-        && frame.height == 0.0
+    if frame.widget_type == WidgetType::FontString || anchor_count != 1 {
+        return false;
+    }
+    let no_width = frame.width == 0.0;
+    let no_height = frame.height == 0.0
+        && intrinsic_layout_height(frame) <= 0.0
+        && !frame.fits_simple_html_contents();
+    if has_texture_content(frame) {
+        no_width && no_height
+    } else {
+        no_width || no_height
+    }
+}
+
+fn has_texture_content(frame: &crate::widget::Frame) -> bool {
+    frame.texture.is_some()
+        || frame.texture_file_data_id.is_some()
+        || frame.atlas.is_some()
+        || frame.color_texture.is_some()
 }
 
 fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {

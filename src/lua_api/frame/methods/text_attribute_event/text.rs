@@ -491,7 +491,7 @@ pub(crate) fn update_auto_text_width(state: &mut LuaState, id: u64) {
         };
         sim.widgets.get(id).is_some_and(|frame| {
             frame.widget_type == WidgetType::FontString
-                && (frame.width <= 0.0 || frame.width_is_text_auto)
+                && (frame.width == 0.0 || frame.width_is_text_auto)
         })
     };
     if !should_update {

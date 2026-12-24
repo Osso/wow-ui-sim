@@ -1,5 +1,6 @@
-//! A FontString without text is 1 UI unit wide and high
-//! (docs/specs/rectangle-geometry-queries.md, answer 217).
+//! A FontString is at least 1 UI unit wide and high, without text and with a
+//! smaller explicit size (docs/specs/rectangle-geometry-queries.md, answers 217
+//! and 219).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -151,6 +152,51 @@ fn a_region_below_follows_text_empty_text_and_text_again() {
             near(fs:GetWidth(), width, "text again width")
             near(fs:GetHeight(), height, "text again height")
             near(below:GetTop(), fs:GetTop() - height, "text again")
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn an_explicit_size_below_one_reads_as_one() {
+    env()
+        .exec(
+            r#"
+            for _, size in ipairs({ 0.5, -5 }) do
+                local fs = make()
+                fs:SetSize(size, size)
+                check_empty(fs, 1, "size " .. size)
+                near(fs:GetWidth(true), 1, "GetWidth(true) " .. size)
+                near(fs:GetHeight(true), 1, "GetHeight(true) " .. size)
+                check_rect(fs, Parent:GetLeft() + 10, Parent:GetTop() - 11, "size " .. size)
+                fs:SetText("Delve")
+                near(fs:GetWidth(), 1, "with text " .. size)
+                near(fs:GetWidth(true), 1, "with text GetWidth(true) " .. size)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn two_anchors_give_the_size_without_the_minimum() {
+    env()
+        .exec(
+            r#"
+            for offset, size in pairs({ [0.5] = 0.5, [-20] = 0, [40] = 40 }) do
+                local fs = make()
+                fs:SetPoint("BOTTOMRIGHT", Parent, "TOPLEFT", 10 + offset, -10 - offset)
+                near(fs:GetWidth(), size, offset .. " GetWidth")
+                near(fs:GetHeight(), size, offset .. " GetHeight")
+                assert(fs:IsRectValid(), offset .. " IsRectValid")
+                near(fs:GetWidth(true), math.max(size, 1), offset .. " GetWidth(true)")
+                near(fs:GetHeight(true), math.max(size, 1), offset .. " GetHeight(true)")
+                fs:SetSize(70, 30)
+                near(fs:GetWidth(), size, offset .. " anchors over explicit width")
+                near(fs:GetHeight(), size, offset .. " anchors over explicit height")
+                near(fs:GetWidth(true), 70, offset .. " explicit width")
+                near(fs:GetHeight(true), 30, offset .. " explicit height")
+            end
             "#,
         )
         .unwrap();
