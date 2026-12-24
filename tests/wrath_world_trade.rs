@@ -15,6 +15,8 @@ mod mail;
 mod map;
 #[path = "wrath_world_trade/merchant.rs"]
 mod merchant;
+#[path = "wrath_world_trade/quest_tooltips.rs"]
+mod quest_tooltips;
 #[path = "wrath_world_trade/stable.rs"]
 mod stable;
 #[path = "wrath_world_trade/taxi.rs"]

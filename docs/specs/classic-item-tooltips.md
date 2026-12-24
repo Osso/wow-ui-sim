@@ -1,6 +1,6 @@
 # Classic item tooltips
 
-The `GameTooltip` setters of merchant and loot rows on Mists, Era, Anniversary and Wrath. These clients have no `TooltipDataHandler` accessors on `GameTooltip`. Source: `src/lua_api/frame/methods/widgets/tooltip/merchant_loot.rs`.
+The `GameTooltip` setters of merchant, loot and quest reward rows on Mists, Era, Anniversary and Wrath. These clients have no `TooltipDataHandler` accessors on `GameTooltip`. Source: `merchant_loot.rs` and `quest.rs` in `src/lua_api/frame/methods/widgets/tooltip/`.
 
 ## What it must do
 
@@ -26,6 +26,21 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 - [ ] An empty or unknown row raises no error and keeps the old content.
 - [ ] `SetBagItem` and `SetInventoryItem` of an item run `OnTooltipSetItem` on their lines before the tooltip shows, on Mists (VERIFIED, answer 195), Era and Anniversary (INFERRED).
 
+### Quest rewards
+
+| Method | Row | Registered on |
+|---|---|---|
+| `SetQuestItem(type, index)` | reward of the NPC dialog | all four clients |
+| `SetQuestLogItem(type, index [, questID])` | reward of a quest in the log | all four clients |
+| `SetQuestCurrency(type, index)` | currency reward of the dialog | Mists, Era, Anniversary |
+| `SetQuestLogCurrency(type, index [, questID])` | currency reward of a quest in the log | Mists, Era, Anniversary |
+| `SetQuestLogSpecialItem(logIndex)` | usable item of a watched quest | Mists, Wrath |
+
+- [ ] The `type` is `reward` or `choice`. The row is the one that the quest getters of the client read: the selected quest, or `questID`; on Wrath the dialog rows come from the open dialog.
+- [ ] An item row follows the item rules above, with `OnTooltipSetItem` (not `OnTooltipSetQuest`) before the tooltip shows. A currency row runs no script.
+- [ ] A missing item row raises `Invalid quest item in SetQuestItem("type", index)` or `Invalid quest item in SetQuestLogItem("type", index [, questID])` (VERIFIED for Mists; INFERRED for Era and Anniversary). Wrath raises no error: it was not examined.
+- [ ] A reward row without item ID, a missing currency row and a quest without watched item keep the old content.
+
 ### Currency loot button
 
 - [ ] `GetLootSlotInfo` of a currency slot gives the icon and name of the currency, the quantity of the slot, the currency ID, the quality and `locked = false`, in the order that `Classic/LootFrame.lua:183` reads. Wrath keeps its own 3.3.5a order, which has no currency slot.
@@ -36,8 +51,12 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 - `tests/classic_item_tooltips.rs` (Mists, Era, Anniversary)
 - `tests/classic_merchant.rs` (Mists, Era, Anniversary)
 - `tests/wrath_world_trade/merchant.rs` (Wrath)
+- `tests/wrath_world_trade/quest_tooltips.rs` (Wrath)
 
 ## Known gaps (current cycle)
 
+- [ ] `SetQuestRewardSpell` and `SetQuestLogRewardSpell` (Wrath) are not registered: the reward spell of the simulator has a name and an icon, but no spell ID. A stock reward spell button raises a Lua error on hover.
+- [ ] The simulator has no `required` progress items on these clients, so that `type` has no row.
+- [ ] On Mists, Era and Anniversary no supported input supplies quest rewards with item ID; only Rust state does. The currency reward getters of the stock quest frames are absent there.
 - [ ] Native item rows can show conditional lines of the item object: binding, refund time, trade time and price (with `OnTooltipAddMoney`). The simulator shows the item data only. UNKNOWN: the price and stack format.
 - [ ] `SetHyperlink`, `SetItemByID`, the trade and the mail item setters run `OnTooltipSetItem` after the tooltip shows. On Wrath `SetBagItem` does too, and `SetInventoryItem` runs no item script.

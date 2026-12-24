@@ -13,6 +13,7 @@ mod owner;
     feature = "client-anniversary"
 ))]
 mod profession;
+mod quest;
 mod rows;
 mod sizing;
 pub(crate) mod text_markup;
@@ -163,6 +164,7 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
     // The Retail family gets these from the `TooltipDataHandler` accessors.
     if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         merchant_loot::register(state, metatable)?;
+        quest::register(state, metatable)?;
     }
     Ok(())
 }

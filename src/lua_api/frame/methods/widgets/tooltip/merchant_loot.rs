@@ -33,14 +33,17 @@ pub(super) fn register(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResu
 
 /// A slot, index or ID argument. The methods return no value, and an empty or unknown row
 /// keeps the old content (Mists 5.5.4, clean room answer 195; INFERRED for the others).
-fn row_argument(state: &LuaState, position: i32) -> LuaResult<i64> {
+pub(super) fn row_argument(state: &LuaState, position: i32) -> LuaResult<i64> {
     lua_number(state, stack_val(state, position))
         .map(|number| number as i64)
         .ok_or_else(|| rilua::runtime_error("tooltip setter: a number is expected"))
 }
 
 /// Shows the item that `find` gives for the 1-based row in the first argument.
-fn show_row(state: &mut LuaState, find: fn(&SimState, i64) -> Option<u32>) -> LuaResult<u32> {
+pub(super) fn show_row(
+    state: &mut LuaState,
+    find: fn(&SimState, i64) -> Option<u32>,
+) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let row = row_argument(state, 2)?;
     let item_id = find(&*borrow_state(state)?, row);
@@ -50,14 +53,14 @@ fn show_row(state: &mut LuaState, find: fn(&SimState, i64) -> Option<u32>) -> Lu
     Ok(0)
 }
 
-fn show_item(state: &mut LuaState, tooltip_id: u64, item_id: u32) -> LuaResult<()> {
+pub(super) fn show_item(state: &mut LuaState, tooltip_id: u64, item_id: u32) -> LuaResult<()> {
     let args = [Val::Num(f64::from(item_id))];
     let script = Some("OnTooltipSetItem");
     replace_then_show(state, tooltip_id, "GetItemByID", &args, script)
 }
 
 /// Shows a currency as `C_TooltipInfo.GetCurrencyByID` of this client gives it.
-fn show_currency(
+pub(super) fn show_currency(
     state: &mut LuaState,
     tooltip_id: u64,
     currency_id: f64,
@@ -68,7 +71,7 @@ fn show_currency(
     replace_then_show(state, tooltip_id, "GetCurrencyByID", &args, None)
 }
 
-fn position(row: i64) -> Option<usize> {
+pub(super) fn position(row: i64) -> Option<usize> {
     usize::try_from(row.checked_sub(1)?).ok()
 }
 
