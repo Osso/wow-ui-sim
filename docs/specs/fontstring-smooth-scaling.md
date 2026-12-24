@@ -21,6 +21,7 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 
 - The face size is drawn at `h * t * px`, not snapped to `P`.
 - With exact line heights, the drawn distance between lines is not rounded to whole pixels; native rounds it.
+- EditBox cursor lines use the drawn pitch `P + S`. Other native EditBox line arithmetic uses the unrounded `h + s` (**VERIFIED** Mists and Retail, answer 213); that the cursor uses it is **INFERRED**. The difference is under 1 pixel per line.
 - `SetSmoothScaling` and XML `smoothScaling` are absent before 12.0.5; native has the flag in Mists too.
 
 ## Implementation inventory
