@@ -44,13 +44,28 @@ fn client_string(env: &LoaderEnv<'_>, key: &str) -> Option<String> {
 }
 
 /// Generate Lua code for fontstring visual properties (justification, color, size, wrapping).
-fn generate_fontstring_visual_code(fs: &crate::xml::FontStringXml) -> String {
+fn generate_fontstring_visual_code(
+    fs: &crate::xml::FontStringXml,
+    args: &mut XmlLuaArgs,
+) -> String {
     let mut code = String::new();
     generate_fontstring_justify_color(&mut code, fs);
     generate_fontstring_size(&mut code, fs);
     generate_fontstring_font(&mut code, fs);
     generate_fontstring_flags(&mut code, fs);
+    generate_fontstring_smooth_scaling(&mut code, fs, args);
     code
+}
+
+fn generate_fontstring_smooth_scaling(
+    code: &mut String,
+    fs: &crate::xml::FontStringXml,
+    args: &mut XmlLuaArgs,
+) {
+    if let Some(enabled) = fs.smooth_scaling {
+        let setter = args.bind_smooth_scaling_setter();
+        code.push_str(&format!("\n        {setter}(fs, {enabled})\n        "));
+    }
 }
 
 fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStringXml) {
@@ -124,12 +139,6 @@ fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) 
     {
         code.push_str(&format!(
             "\n        fs:SetScaleAnimationMode({mode})\n        "
-        ));
-    }
-    #[cfg(feature = "retail-12-0-5")]
-    if let Some(enabled) = fs.smooth_scaling {
-        code.push_str(&format!(
-            "\n        fs:SetSmoothScaling({enabled})\n        "
         ));
     }
     // Both values also override what a virtual template set.
@@ -263,7 +272,7 @@ fn build_fontstring_extra_code(
     // Before the text: the first measurement uses the indent.
     generate_fontstring_line_style(&mut code, fontstring);
     append_fontstring_text_code(&mut code, resolved_text);
-    code.push_str(&generate_fontstring_visual_code(fontstring));
+    code.push_str(&generate_fontstring_visual_code(fontstring, args));
     code.push_str(&generate_fontstring_parent_code(fontstring));
     append_fontstring_anchor_code(&mut code, fontstring, parent_name, args);
     append_fontstring_key_values_code(&mut code, fontstring);

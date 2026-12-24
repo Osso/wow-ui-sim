@@ -6,11 +6,12 @@ mod simple_html;
 mod style;
 mod truncation;
 mod update;
+#[cfg(feature = "retail-12-0-5")]
+pub(super) use style::get_smooth_scaling;
 #[cfg(feature = "retail-12-1-0")]
 pub(super) use style::set_desaturate_embedded_textures;
+pub(crate) use style::set_smooth_scaling;
 pub(super) use style::{get_scale_animation_mode, set_scale_animation_mode};
-#[cfg(feature = "retail-12-0-5")]
-pub(super) use style::{get_smooth_scaling, set_smooth_scaling};
 use update::{store_fontstring_text, update_text_frame};
 
 pub(super) use formatting::{

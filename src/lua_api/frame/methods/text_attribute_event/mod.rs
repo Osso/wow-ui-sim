@@ -17,7 +17,7 @@ pub(super) use text::{
 };
 pub(crate) use text::{
     fire_editbox_text_script, refresh_text_wrap_after_scale_change,
-    refresh_wrap_heights_after_display_change, set_frame_text_value,
+    refresh_wrap_heights_after_display_change, set_frame_text_value, set_smooth_scaling,
 };
 mod unit_event;
 

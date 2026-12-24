@@ -615,7 +615,6 @@ fn apply_font_string_template_scaling(
     fontstring: &mut crate::widget::Frame,
     template: &crate::xml::FontStringXml,
 ) {
-    #[cfg(feature = "retail-12-0-5")]
     if let Some(enabled) = template.smooth_scaling {
         fontstring.set_smooth_scaling(enabled);
     }

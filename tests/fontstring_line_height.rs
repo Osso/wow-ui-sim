@@ -127,3 +127,38 @@ fn set_text_to_fit_gives_a_height_0_font_string_one_line() {
         )
         .unwrap();
 }
+
+// XML `smoothScaling` calls the setter in every profile (answer 213): `true`
+// gives the exact font height, `false` keeps the rounded face height.
+#[test]
+fn xml_smooth_scaling_turns_pixel_rounding_off_in_every_profile() {
+    let env = env_at(768.0);
+    let directory = tempfile::tempdir().unwrap();
+    let toc = directory.path().join("ScalingFixture.toc");
+    std::fs::write(&toc, "## Title: ScalingFixture\nfixture.xml\n").unwrap();
+    std::fs::write(
+        directory.path().join("fixture.xml"),
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+          <FontString name="ExactLineTemplate" virtual="true" smoothScaling="true"/>
+          <Frame name="ScalingOrdinary"><Layers><Layer>
+            <FontString parentKey="Exact" smoothScaling="true"/>
+            <FontString parentKey="Snapped" smoothScaling="false"/>
+          </Layer></Layers></Frame>
+        </Ui>
+    "#,
+    )
+    .unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        local template = ScalingOrdinary:CreateFontString(nil, 'ARTWORK', 'ExactLineTemplate')
+        for fs, height in pairs({ [ScalingOrdinary.Exact] = 13.2,
+                [ScalingOrdinary.Snapped] = 13, [template] = 13.2 }) do
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 13.2)
+            assert(math.abs(fs:GetLineHeight() - height) < .001, fs:GetLineHeight())
+        end
+    "#,
+    )
+    .unwrap();
+}
