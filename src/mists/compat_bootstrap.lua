@@ -132,10 +132,6 @@ end
 
 -- ─── Pre-Cata leftover globals that mists kept but retail removed ────────────
 
-if rawget(_G, "FillLocalizedClassList") == nil then
-  function FillLocalizedClassList(t) return t end
-end
-
 if rawget(_G, "GetActionBarPage") == nil then
   function GetActionBarPage() return 1 end
 end

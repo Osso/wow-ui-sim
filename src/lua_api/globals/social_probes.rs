@@ -130,13 +130,33 @@ fn get_class_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn localized_class_list(state: &mut LuaState) -> LuaResult<u32> {
     let classes = create_table(state);
+    fill_class_names(state, classes);
+    state.push(classes);
+    Ok(1)
+}
+
+/// `FillLocalizedClassList(classTable, isFemale)` writes class token -> name and returns the table
+/// (wowless `wow_classic*` data). The simulator is English, where `ChrClasses` has no separate
+/// female names, so `isFemale` changes nothing.
+#[cfg(not(modern_retail_api))]
+fn fill_localized_class_list(state: &mut LuaState) -> LuaResult<u32> {
+    let classes = stack_val(state, 1);
+    if !matches!(classes, Val::Table(_)) {
+        return Err(rilua::runtime_error(
+            "bad argument #1 to 'FillLocalizedClassList' (table expected)",
+        ));
+    }
+    fill_class_names(state, classes);
+    state.push(classes);
+    Ok(1)
+}
+
+fn fill_class_names(state: &mut LuaState, classes: Val) {
     for &id in class_catalog::selected_ids() {
         let (class_name, class_file, _) = crate::lua_api::game_data::class_info_by_index(id);
         let value = create_string_static(state, class_name);
         table_set(state, classes, class_file, value);
     }
-    state.push(classes);
-    Ok(1)
 }
 
 fn get_shapeshift_form_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -221,6 +241,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumClasses", get_num_classes)?;
     LuaApiMut::register_function(lua, "GetClassInfo", get_class_info)?;
     LuaApiMut::register_function(lua, "LocalizedClassList", localized_class_list)?;
+    #[cfg(not(modern_retail_api))]
+    LuaApiMut::register_function(lua, "FillLocalizedClassList", fill_localized_class_list)?;
     LuaApiMut::register_function(lua, "GetShapeshiftFormID", get_shapeshift_form_id)?;
     Ok(())
 }
