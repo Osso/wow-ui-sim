@@ -167,6 +167,35 @@ fn a_propagating_frame_gives_its_link_to_the_parent() {
     assert!(holds(&app, "calls[1].self == Chat and calls[1][4] == Text"));
 }
 
+/// Clicks and motion are separate channels: a frame above that takes only one
+/// covers the link for that one only.
+#[test]
+fn a_higher_frame_covers_a_link_only_in_its_own_channel() {
+    for (setter, expected) in [
+        (
+            "SetMouseClickEnabled(false)",
+            "OnHyperlinkClick item:1 LeftButton",
+        ),
+        ("SetMouseMotionEnabled(false)", "OnHyperlinkEnter item:1"),
+    ] {
+        let mut app = app_with(&format!(
+            r#"
+            Owner = make("Frame")
+            Owner:SetHyperlinksEnabled(true)
+            record(Owner)
+            linkText(Owner)
+            Cover = make("Frame")
+            Cover:SetFrameStrata("HIGH")
+            Cover:EnableMouse(true)
+            Cover:{setter}
+        "#
+        ));
+        app.handle_mouse_move(ON_LINK);
+        click(&mut app, ON_LINK);
+        assert_eq!(log(&app), expected, "{setter}");
+    }
+}
+
 // The Wrath MessageFrame shows a message only after an update tick.
 #[cfg(not(feature = "client-wrath"))]
 #[test]

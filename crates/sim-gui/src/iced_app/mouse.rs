@@ -170,7 +170,7 @@ impl App {
     fn update_hovered_frame(&mut self, pos: Point, motion: bool) {
         self.sync_pointer_focus();
         self.links_stale.set(false);
-        let link = self.link_at(pos);
+        let link = self.hovered_link_at(pos);
         let new_hovered = self.hover_target(pos, link.as_ref());
         if new_hovered != self.hovered_frame {
             self.fire_hover_transition(new_hovered, motion);
@@ -415,7 +415,7 @@ impl App {
     /// The frame that takes the press of `button` at `pos`, and whether it is on
     /// a link. `slot` remembers that link for the release.
     fn press_target(&mut self, pos: Point, slot: usize, button: &str) -> (Option<u64>, bool) {
-        let link = self.link_at(pos);
+        let link = self.clicked_link_at(pos);
         self.pressed_links[slot] = link.as_ref().map(PointedLink::click_key);
         let target = self.button_target(link.as_ref(), pos, button, true);
         (target, link.is_some())
@@ -431,7 +431,7 @@ impl App {
         let Some(pos) = pos else {
             return (None, None);
         };
-        let link = self.link_at(pos);
+        let link = self.clicked_link_at(pos);
         let target = self.button_target(link.as_ref(), pos, button, false);
         (link, target)
     }
@@ -446,7 +446,9 @@ impl App {
     }
 
     fn update_hovered_link(&mut self) {
-        let link = self.mouse_position.and_then(|pos| self.link_at(pos));
+        let link = self
+            .mouse_position
+            .and_then(|pos| self.hovered_link_at(pos));
         self.set_hovered_link(link);
     }
 

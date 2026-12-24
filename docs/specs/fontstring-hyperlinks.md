@@ -12,7 +12,7 @@ Links in the text that a frame draws run `OnHyperlinkEnter`, `OnHyperlinkLeave` 
 ### Pointer
 
 - [ ] Links work on a frame without mouse input (**VERIFIED**). A press and release on a link do not reach a frame below; a click beside the link reaches it (**INFERRED**). A link gives no `OnEnter` or `OnLeave` to a frame without mouse motion (**INFERRED**).
-- [ ] A mouse-enabled frame above the link covers it (**INFERRED**).
+- [ ] Clicks and motion are separate channels (**VERIFIED** Mists and PTR). A frame above the link that takes clicks covers it for clicks, one that takes motion covers it for hover, and one that takes only one of the two leaves the other to the link (**INFERRED**, answer 199a).
 - [ ] While the pointer is on a link, frames below get no hover (**INFERRED**, simulator choice).
 - [ ] A shown line with alpha 0 keeps its links; a hidden FontString has none (**INFERRED**). Text that a clipping ancestor cuts off has none (**VERIFIED** PTR and Mists, **INFERRED** Retail).
 - [ ] A click is a release on the same link of the same region as the press, with the left or right button (**VERIFIED** match; any button is **INFERRED**). The focused EditBox keeps its focus, so that a shift-click can put the link in the chat line (**INFERRED**).

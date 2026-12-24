@@ -34,12 +34,27 @@ impl App {
     /// whose visual rect contains the point — even non-mouse-enabled containers — so
     /// hittable descendants of a transparent panning/scroll container are still reachable.
     pub(crate) fn hit_test(&self, pos: iced::Point) -> Option<u64> {
-        self.hover_target(pos, self.link_at(pos).as_ref())
+        self.hover_target(pos, self.hovered_link_at(pos).as_ref())
     }
 
-    /// The hyperlink at `pos`: that of the first frame from the top with one
-    /// there, unless a mouse-enabled frame is above it.
-    pub(crate) fn link_at(&self, pos: iced::Point) -> Option<PointedLink> {
+    /// The hyperlink that a press or release at `pos` reaches.
+    pub(crate) fn clicked_link_at(&self, pos: iced::Point) -> Option<PointedLink> {
+        self.link_at(pos, accepts_click)
+    }
+
+    /// The hyperlink that the pointer at `pos` is on.
+    pub(crate) fn hovered_link_at(&self, pos: iced::Point) -> Option<PointedLink> {
+        self.link_at(pos, accepts_hover)
+    }
+
+    /// The link of the first frame from the top with one at `pos`, unless a
+    /// frame above it `covers` it. Clicks and motion are separate channels
+    /// (clean-room answer 199a).
+    fn link_at(
+        &self,
+        pos: iced::Point,
+        covers: fn(&wow_ui_sim::widget::Frame) -> bool,
+    ) -> Option<PointedLink> {
         self.apply_hit_grid_changes();
         let cache = self.cached_hittable.borrow();
         let grid = cache.as_ref()?;
@@ -55,9 +70,7 @@ impl App {
         grid.topmost_target_at(pos, |id| {
             deepest_target_through_visible_children(&state.widgets, id, pos, |frame, id| {
                 let link = link_in_frame(&state, id, &mut text, pos);
-                // A mouse-enabled frame without a link covers what is below it.
-                link.map(Some)
-                    .or_else(|| frame.accepts_mouse().then_some(None))
+                link.map(Some).or_else(|| covers(frame).then_some(None))
             })
         })
         .flatten()
@@ -127,7 +140,7 @@ impl App {
         button_name: &str,
         down: bool,
     ) -> Option<u64> {
-        self.button_target(self.link_at(pos).as_ref(), pos, button_name, down)
+        self.button_target(self.clicked_link_at(pos).as_ref(), pos, button_name, down)
     }
 
     /// The frame that takes `button_name` at `pos`, where `link` is under it.
@@ -182,6 +195,10 @@ fn deepest_hover_target_through_visible_children(
     deepest_target_through_visible_children(widgets, frame_id, pos, |frame, id| {
         accepts_hover(frame).then_some(id)
     })
+}
+
+fn accepts_click(frame: &wow_ui_sim::widget::Frame) -> bool {
+    frame.mouse_enabled || matches!(frame.widget_type, wow_ui_sim::widget::WidgetType::EditBox)
 }
 
 fn accepts_hover(frame: &wow_ui_sim::widget::Frame) -> bool {
