@@ -163,8 +163,6 @@ const SEEDED_BAR: &str = r#"
     end
 "#;
 
-/// Mists has no class spell data, so it has no seeded bar of its own to assert.
-#[cfg(not(feature = "client-mists"))]
 #[test]
 fn the_seeded_bar_holds_usable_spells_of_the_class() {
     let env = WowLuaEnv::new().expect("create env");
@@ -189,6 +187,36 @@ fn a_bar_that_the_user_changed_stays_and_its_unknown_spell_is_unusable() {
         A_Admin.SetPlayerClass(1)
         assert(select(2, GetActionInfo(1)) == 853 and select(2, GetActionInfo(2)) == 133)
         expectSpell(133, 2, false, false)
+    "#,
+    );
+}
+
+#[test]
+fn a_class_change_announces_each_changed_slot_once_and_no_other() {
+    // No helpers: a bar that the user changed is not seeded again.
+    run(
+        &WowLuaEnv::new().expect("create env"),
+        r#"
+        A_Admin.SetPlayerClass(1)
+        local announced = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('ACTIONBAR_SLOT_CHANGED')
+        watcher:SetScript('OnEvent', function(_, _, slot)
+            announced[slot] = (announced[slot] or 0) + 1
+        end)
+        local before = {}
+        for slot = 1, 180 do before[slot] = select(2, GetActionInfo(slot)) end
+        A_Admin.SetPlayerClass(8)
+        local changes = 0
+        for slot = 1, 180 do
+            local changed = before[slot] ~= select(2, GetActionInfo(slot))
+            assert((announced[slot] or 0) == (changed and 1 or 0), "slot " .. slot)
+            changes = changes + (changed and 1 or 0)
+        end
+        assert(changes > 0, "the mage bar differs from the warrior bar")
+        announced = {}
+        A_Admin.SetPlayerClass(8)
+        assert(next(announced) == nil, "the same class changes no slot")
     "#,
     );
 }

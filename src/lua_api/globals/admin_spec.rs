@@ -5,6 +5,7 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
+use super::admin::{change_and_compare_bar, publish_slot_changes};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -48,14 +49,14 @@ pub(super) fn set_wrath_unspent_talent_points(state: &mut LuaState) -> LuaResult
 
 pub(super) fn set_spec(state: &mut LuaState) -> LuaResult<u32> {
     let spec_index = i32::from_stack(state, 1)?;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if sim.player.active_spec_index == spec_index {
-            return Ok(0);
-        }
+    if borrow_state_mut(state)?.player.active_spec_index == spec_index {
+        return Ok(0);
+    }
+    let ((), slots) = change_and_compare_bar(state, |sim| {
         sim.player.active_spec_index = spec_index;
         sim.refresh_class_kit();
-    }
+    })?;
+    publish_slot_changes(state, &slots)?;
     if ACTIVE != ClientProfile::Wrath {
         let player = create_string(state, "player");
         fire_named_event_state(state, "PLAYER_SPECIALIZATION_CHANGED", &[player]);

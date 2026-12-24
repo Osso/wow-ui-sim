@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 
 use crate::lua_api::game_data::{AuraIcon, AuraInfo, CastingState, SpellCooldownState};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::state::DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS;
+use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, SimState};
 use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::closure::RustFn;
@@ -1415,7 +1415,8 @@ fn set_player_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
     let class_index = i32::from_stack(state, 1)?;
-    let changed = borrow_state_mut(state)?.select_player_class(class_index);
+    let (changed, slots) =
+        change_and_compare_bar(state, |sim| sim.select_player_class(class_index))?;
     if cfg!(feature = "client-wowforever") && changed {
         let player_unit = Val::Str(state.gc.intern_string(b"player"));
         super::state_backed_queries::dispatch_event_now(
@@ -1433,8 +1434,41 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
         publish_class_bar_updates(state)?;
     }
+    publish_slot_changes(state, &slots)?;
     notify_wrath_spells_changed(state)?;
     Ok(0)
+}
+
+/// Apply `change` and return its result and the action slots whose content it changed.
+pub(super) fn change_and_compare_bar<T>(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut SimState) -> T,
+) -> LuaResult<(T, Vec<u32>)> {
+    let mut sim = borrow_state_mut(state)?;
+    let before = sim.action_bars.clone();
+    let result = change(&mut sim);
+    let after = &sim.action_bars;
+    let mut slots: Vec<u32> = before
+        .keys()
+        .chain(after.keys())
+        .filter(|&slot| before.get(slot) != after.get(slot))
+        .copied()
+        .collect();
+    slots.sort_unstable();
+    slots.dedup();
+    Ok((result, slots))
+}
+
+/// Action buttons read a slot again only for its `ACTIONBAR_SLOT_CHANGED`.
+pub(super) fn publish_slot_changes(state: &mut LuaState, slots: &[u32]) -> LuaResult<()> {
+    for &slot in slots {
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "ACTIONBAR_SLOT_CHANGED",
+            &[Val::Num(f64::from(slot))],
+        )?;
+    }
+    Ok(())
 }
 
 /// INFERRED: a host change of class, race or level refreshes an open Wrath spellbook.
@@ -1447,9 +1481,6 @@ fn notify_wrath_spells_changed(state: &mut LuaState) -> LuaResult<()> {
 
 fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
     use super::state_backed_queries::dispatch_event_now;
-    if cfg!(feature = "client-wowforever") {
-        dispatch_event_now(state, "ACTIONBAR_SLOT_CHANGED", &[Val::Num(0.0)])?;
-    }
     dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
     let player_unit = Val::Str(state.gc.intern_string(b"player"));
     dispatch_event_now(state, "UNIT_DISPLAYPOWER", &[player_unit])
@@ -1457,11 +1488,11 @@ fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
 
 fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {
     let race_index = i32::from_stack(state, 1)?;
-    {
-        let mut sim = borrow_state_mut(state)?;
+    let ((), slots) = change_and_compare_bar(state, |sim| {
         sim.player.race_index = race_index as usize;
         sim.refresh_class_kit();
-    }
+    })?;
+    publish_slot_changes(state, &slots)?;
     notify_wrath_spells_changed(state)?;
     Ok(0)
 }
@@ -1497,14 +1528,14 @@ fn set_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
 fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let level = i32::from_stack(state, 1)?;
-    let previous = {
-        let mut sim = borrow_state_mut(state)?;
+    let (previous, slots) = change_and_compare_bar(state, |sim| {
         let previous = std::mem::replace(&mut sim.player.level, level);
         #[cfg(feature = "client-wowforever")]
         sim.update_class_stances();
         sim.refresh_class_kit();
         previous
-    };
+    })?;
+    publish_slot_changes(state, &slots)?;
     notify_wrath_spells_changed(state)?;
     if ACTIVE == ClientProfile::WowForever {
         publish_forever_level_refresh(state, previous, level)?;
