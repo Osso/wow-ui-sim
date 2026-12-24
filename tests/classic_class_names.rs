@@ -26,8 +26,7 @@ fn the_class_colour_legend_shows_the_localized_names() {
             assert(#legend.classStrings == #CLASS_SORT_ORDER)
             for row, token in ipairs(CLASS_SORT_ORDER) do
                 local text = legend.classStrings[row]:GetText()
-                local ending = names[token]..'|r\n'
-                assert(text:sub(-#ending) == ending, token..': '..text)
+                assert(text:match('^|cff%x%x%x%x%x%x(.*)$') == names[token]..'|r\n', token..': '..text)
             end
         end
     "#,
