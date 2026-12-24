@@ -333,7 +333,12 @@ pub(crate) fn bag_item_on_cursor_at(sim: &SimState, bag: i32, slot: i32) -> Opti
     read_cursor_bag_item(sim)
 }
 
+/// The held item that a drop may store. A merchant offer still belongs to the
+/// merchant and a staged item is still in its slot, so a drop would double them.
 pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
+    if sim.item_equip.staged.is_some() {
+        return None;
+    }
     let CursorInfo::Item {
         item_id,
         stack_count,
@@ -345,10 +350,14 @@ pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
         return None;
     };
     // While an attach announces itself, the letter already owns the item in its slot.
-    if let CursorItemOrigin::Bag { bag, slot } = *origin
-        && is_selected_for_mail(sim, ItemSlot::Bag(bag, slot))
-    {
-        return None;
+    match *origin {
+        CursorItemOrigin::Merchant { .. } => return None,
+        CursorItemOrigin::Bag { bag, slot }
+            if is_selected_for_mail(sim, ItemSlot::Bag(bag, slot)) =>
+        {
+            return None;
+        }
+        _ => {}
     }
     let details = sim
         .cursor_storage

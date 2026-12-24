@@ -227,3 +227,58 @@ fn an_item_put_in_the_backpack_keeps_its_link_and_durability() {
     let sword = stacks.find(|item| item.item_id == 25).unwrap();
     assert_eq!((sword.hyperlink.clone(), sword.durability), supplied);
 }
+
+const DROPS: [&str; 7] = [
+    "PutItemInBackpack()",
+    "PutItemInBag(20)",
+    "container.PickupContainerItem(0, 5)",
+    "container.PickupContainerItem(0, 1)",
+    "PickupInventoryItem(16)",
+    "PickupInventoryItem(17)",
+    "EquipCursorItem(17)",
+];
+
+/// INFERRED: an offer is not paid yet, so a drop without a purchase gives no item.
+#[test]
+fn a_drop_of_a_merchant_offer_gives_no_free_item() {
+    for drop in DROPS {
+        let env = supplied_env();
+        let before = property(&env);
+        env.state().borrow_mut().cursor_item = Some(CursorInfo::Item {
+            owned_identity: None,
+            item_id: 2092,
+            stack_count: 1,
+            origin: CursorItemOrigin::Merchant { index: 1 },
+            applied_transmog: None,
+        });
+        for step in [drop, "ClearCursor()"] {
+            env.exec(step).unwrap();
+            assert_eq!(property(&env), before, "{drop}: after {step}");
+        }
+    }
+}
+
+/// INFERRED: an item that waits for the equip confirmation is still in its slot.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_drop_of_a_staged_item_does_not_double_it() {
+    use wow_ui_sim::c_api::item_spell::item_equip::OwnedItemEquipInputs;
+    for drop in DROPS {
+        let env = supplied_env();
+        let before = property(&env);
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.bag_items.get_mut(&(0, 2)).unwrap().owned_identity = Some(41);
+            let conversion = OwnedItemEquipInputs {
+                account_conversion: true,
+                ..Default::default()
+            };
+            sim.item_equip.inputs.insert(41, conversion);
+        }
+        env.exec("C_Item.EquipItemByName(25)").unwrap();
+        assert!(holds_something(&env));
+        env.exec(drop).unwrap();
+        env.exec("ClearCursor()").unwrap();
+        assert_eq!(property(&env), before, "{drop}");
+    }
+}
