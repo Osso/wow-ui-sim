@@ -2,7 +2,7 @@ use iced::{Point, Rectangle, Size};
 use std::borrow::Cow;
 
 use wow_ui_sim::atlas::{AtlasSliceMode, get_atlas_slice_info};
-use wow_ui_sim::render::{BlendMode, QuadBatch};
+use wow_ui_sim::render::{BlendMode, QuadBatch, QuadVertex};
 use wow_ui_sim::widget::{
     Color, Frame, Gradient, WidgetRegistry, WidgetType, texture_alpha_byte, texture_alpha_from_byte,
 };
@@ -422,12 +422,21 @@ fn emit_mapped_texture_slice(
     let emitted =
         emit_explicit_texture_slice_mode(batch, mode, bounds, texture, margins, source_size);
     if crop.is_none() {
-        map_uvs_through_quad(&mut batch.vertices[start..], quad);
-        if has_border_wrap(frame) {
-            follow_tex_coords(&mut batch.vertices[start..]);
-        }
+        map_slice_uvs(&mut batch.vertices[start..], frame, quad);
     }
     emitted
+}
+
+/// A border wrap measures its edge distance from the mapped UVs.
+fn map_slice_uvs(
+    vertices: &mut [QuadVertex],
+    frame: &wow_ui_sim::widget::Frame,
+    quad: [[f32; 2]; 4],
+) {
+    map_uvs_through_quad(vertices, quad);
+    if has_border_wrap(frame) {
+        follow_tex_coords(vertices);
+    }
 }
 
 /// A border wrap mode takes the distance to the file edge from `local_uv`, so

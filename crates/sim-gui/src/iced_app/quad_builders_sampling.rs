@@ -3,7 +3,7 @@
 use iced::Rectangle;
 
 use wow_ui_sim::render::shader::{FLAG_BORDER_SHIFT, FLAG_NEAREST};
-use wow_ui_sim::render::{QuadBatch, TextureRequest};
+use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
 use wow_ui_sim::widget::WrapMode;
 
 use super::super::slice_render::{decode_crop_path, full_uv_rect};
@@ -98,10 +98,14 @@ fn split_triangle(
             .collect();
     }
     for polygon in pieces {
-        for i in 1..polygon.len().saturating_sub(1) {
-            let corners = [polygon[0], polygon[i], polygon[i + 1]];
-            append_clipped_triangle(batch, triangle[0], corners);
-        }
+        append_fan(batch, triangle[0], &polygon);
+    }
+}
+
+fn append_fan(batch: &mut QuadBatch, base: u32, polygon: &[QuadVertex]) {
+    for i in 1..polygon.len().saturating_sub(1) {
+        let corners = [polygon[0], polygon[i], polygon[i + 1]];
+        append_clipped_triangle(batch, base, corners);
     }
 }
 
