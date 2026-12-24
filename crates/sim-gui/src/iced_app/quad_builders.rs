@@ -286,9 +286,10 @@ fn plain_text_request<'a>(
     }
 }
 
-/// Screen units per font size unit of `f`. A FontString draws its glyphs,
-/// spacing and inline icons at its text scale: the native font height is the
-/// logical height times the text scale (clean-room answer 47).
+/// Screen units per font size unit of `f`. A FontString draws its glyphs and
+/// inline icons at its text scale: the native font height is the logical height
+/// times the text scale (clean-room answer 47). The spacing has no text scale
+/// (answer 213).
 fn text_pixel_scale(f: &wow_ui_sim::widget::Frame) -> f32 {
     f.effective_scale * f.text_scale.max(0.0) as f32
 }
@@ -310,7 +311,7 @@ fn widget_text_shape<'a>(
         font_size: frame.font_size * text_pixel_scale(frame),
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
-        spacing: frame.drawn_line_spacing() * frame.effective_scale,
+        spacing: frame.text_line_spacing * frame.effective_scale,
         rule: frame.line_rule(ppu),
         indent: indent_in_units(frame.indented_word_wrap, raster_scale),
     }
@@ -385,7 +386,7 @@ fn inline_text_request<'a>(
         justify_v: layout.justify_v,
         word_wrap: layout.word_wrap,
         max_lines: layout.max_lines,
-        spacing: f.drawn_line_spacing() * f.effective_scale,
+        spacing: f.text_line_spacing * f.effective_scale,
         rule: f.line_rule(ppu),
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: shadow,
@@ -404,7 +405,7 @@ fn emit_widget_text_segment_quads(
 ) {
     let font_size = f.font_size * text_pixel_scale(f);
     let rule = f.line_rule(text_renderer.glyph_atlas.line_px_per_unit());
-    let spacing = f.drawn_line_spacing() * f.effective_scale;
+    let spacing = f.text_line_spacing * f.effective_scale;
     let Some(line) = line_metrics(font_size, spacing, rule) else {
         return;
     };

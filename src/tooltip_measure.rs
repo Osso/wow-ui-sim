@@ -354,7 +354,7 @@ fn native_line_font(
                 frame.font.clone(),
                 frame.font_size,
                 (frame.text_scale as f32).max(f32::MIN_POSITIVE),
-                frame.text_line_spacing,
+                frame.spacing_before_text_scale(),
                 frame.measured_line_rule(ppu),
             )
         })

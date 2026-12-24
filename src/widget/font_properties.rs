@@ -52,16 +52,11 @@ impl Frame {
         self.line_rule(ppu * self.effective_scale * self.text_scale as f32)
     }
 
-    /// The line spacing as drawn, before the effective scale. The one place
-    /// where the text scale applies to the spacing (answer 47).
-    pub fn drawn_line_spacing(&self) -> f32 {
-        self.text_line_spacing * self.text_scale as f32
-    }
-
-    /// [`Self::drawn_line_spacing`] in the units of measurement, which are
-    /// scaled by the text scale afterwards.
-    pub fn measured_line_spacing(&self) -> f32 {
-        self.drawn_line_spacing() / (self.text_scale as f32).max(f32::MIN_POSITIVE)
+    /// The line spacing in the units of measurement, which the text scale
+    /// multiplies afterwards: the text scale does not apply to the spacing
+    /// (answer 213).
+    pub fn spacing_before_text_scale(&self) -> f32 {
+        self.text_line_spacing / (self.text_scale as f32).max(f32::MIN_POSITIVE)
     }
 
     /// Record a direct setter call: the linked Font no longer supplies `group`.

@@ -889,7 +889,12 @@ impl MeasuredText {
         let (spacing, rule) = sim
             .widgets
             .get(id)
-            .map(|frame| (frame.measured_line_spacing(), frame.measured_line_rule(ppu)))
+            .map(|frame| {
+                (
+                    frame.spacing_before_text_scale(),
+                    frame.measured_line_rule(ppu),
+                )
+            })
             .unwrap_or((0.0, LineRule::Exact));
         drop(sim);
         Self {
@@ -952,8 +957,10 @@ fn measured_max_lines(state: &LuaState, id: u64) -> u32 {
         let frame = text_measurement_frame(&sim, frame);
         if crate::render::single_line::draws_one_line(frame) {
             1
+        } else if frame.max_lines > 0 {
+            crate::render::single_line::permitted_lines(frame, None, sim.px_per_unit())
         } else {
-            frame.max_lines
+            0
         }
     })
 }

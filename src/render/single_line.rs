@@ -1,7 +1,7 @@
 //! The text a FontString draws, with "..." where it does not fit
 //! (clean-room answers 205 and 206). Text sizes are in FontString units.
 
-use crate::font::{LineRule, WowFontSystem, line_metrics};
+use crate::font::{LineMetrics, LineRule, WowFontSystem, line_metrics};
 use crate::render::indented_wrap::Wrap;
 use crate::render::inline_markup::has_inline_icons;
 use crate::render::wow_markup::{ColorToken, read_color_escape};
@@ -42,11 +42,12 @@ pub fn bounding_height(frame: &Frame, rect_height: f32) -> Option<f32> {
     (!from_text).then_some(height)
 }
 
-/// The line limit: `maxLines`, else the lines that fit in `height`. 0 is none.
-/// The automatic height of a one-line FontString holds one line.
+/// The line limit: with `maxLines`, the lines that fit in its height, else
+/// those that fit in `height`. 0 is none. The automatic height of a one-line
+/// FontString holds one line.
 pub fn permitted_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
     if frame.max_lines > 0 {
-        return frame.max_lines;
+        return lines_in_max_height(frame, ppu);
     }
     match height.filter(|height| *height > 0.0) {
         Some(height) => lines_that_fit(frame, height, ppu),
@@ -54,16 +55,37 @@ pub fn permitted_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
     }
 }
 
+fn lines_that_fit(frame: &Frame, height: f32, ppu: f32) -> u32 {
+    let text_scale = (frame.text_scale as f32).max(f32::MIN_POSITIVE);
+    measured_line(frame, ppu).map_or(0, |line| lines_in(height / text_scale, line))
+}
+
+/// The permitted height of `maxLines` is that many times a line and a spacing.
+/// That spacing is rounded up to a pixel at effective scale 1 and scaled then,
+/// so at other scales the lines that fit can differ from `maxLines`
+/// (answer 213).
+fn lines_in_max_height(frame: &Frame, ppu: f32) -> u32 {
+    let Some(line) = measured_line(frame, ppu) else {
+        return frame.max_lines;
+    };
+    let rule = frame.line_rule(ppu);
+    let spacing = line_metrics(frame.font_size, frame.text_line_spacing, rule)
+        .map_or(0.0, |line| line.spacing);
+    let text_scale = (frame.text_scale as f32).max(f32::MIN_POSITIVE);
+    let allowance = frame.max_lines as f32 * (line.height + spacing / text_scale);
+    lines_in(allowance, line)
+}
+
+/// The metrics of one line, in the units of measurement.
+fn measured_line(frame: &Frame, ppu: f32) -> Option<LineMetrics> {
+    let rule = frame.measured_line_rule(ppu);
+    line_metrics(frame.font_size, frame.spacing_before_text_scale(), rule)
+}
+
 /// Line n fits when n line heights and n - 1 spacings are not higher than
 /// `height`. One line always counts.
-fn lines_that_fit(frame: &Frame, height: f32, ppu: f32) -> u32 {
-    let rule = frame.measured_line_rule(ppu);
-    let line = line_metrics(frame.font_size, frame.measured_line_spacing(), rule);
-    let Some(line) = line else {
-        return 0;
-    };
-    let text_scale = (frame.text_scale as f32).max(f32::MIN_POSITIVE);
-    let lines = (height / text_scale + line.spacing + 0.01) / (line.height + line.spacing);
+fn lines_in(height: f32, line: LineMetrics) -> u32 {
+    let lines = (height + line.spacing + 0.01) / (line.height + line.spacing);
     (lines as u32).max(1)
 }
 

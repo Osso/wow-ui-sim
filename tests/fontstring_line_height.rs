@@ -72,3 +72,44 @@ fn a_changed_set_text_height_turns_pixel_rounding_off_for_good() {
         )
         .unwrap();
 }
+
+// The spacing has no text scale (answer 213): P = 16 x 1.5 = 24, S = 6, not 9.
+#[test]
+fn the_text_scale_does_not_apply_to_the_spacing() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local fs = CreateFrame('Frame'):CreateFontString()
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 16)
+            fs:SetText('a\nb')
+            fs:SetTextScale(1.5)
+            fs:SetSpacing(6)
+            local height = fs:GetStringHeight()
+            assert(math.abs(height - 54) < .001, height)
+        "#,
+        )
+        .unwrap();
+}
+
+// With maxLines the permitted height is maxLines x (P + e x ceil(s)) pixels.
+// e = 0.5, font 16, spacing 1: P = 8, S = 1, 3 x 8.5 pixels hold two lines.
+#[test]
+fn max_lines_permits_a_height_with_the_spacing_scaled_after_rounding() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local parent = CreateFrame('Frame', nil, UIParent)
+            parent:SetScale(0.5)
+            local fs = parent:CreateFontString()
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 16)
+            fs:SetWidth(200)
+            fs:SetSpacing(1)
+            fs:SetText('a\nb\nc')
+            local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
+            near(fs:GetStringHeight(), 52)
+            fs:SetMaxLines(3)
+            near(fs:GetStringHeight(), 34)
+        "#,
+        )
+        .unwrap();
+}
