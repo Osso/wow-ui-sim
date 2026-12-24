@@ -222,3 +222,56 @@ fn a_reload_loads_the_saved_bindings_of_the_character() {
     env.exec("assert(GetCurrentBindingSet() == 2 and GetBindingAction('F9') == 'SPELL Fireball')")
         .expect("the character set is back");
 }
+
+/// The new UI listens for the frame; the tracked target is not set again.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_reload_creates_the_navigation_frame_again_at_a_valid_position() {
+    let cases = [
+        (
+            "InRange",
+            10,
+            "C_SuperTrack.SetSuperTrackedContent(2, 80002)",
+            1,
+        ),
+        (
+            "Occluded",
+            0,
+            "C_SuperTrack.SetSuperTrackedContent(2, 80002)",
+            0,
+        ),
+        ("InRange", 10, "", 0),
+    ];
+    for (target_state, screen_x, tracking, created) in cases {
+        let mut env = WowLuaEnv::new().expect("WowLuaEnv init");
+        env.set_reload_loader(|env, _| {
+            env.exec(
+                r#"
+                CreatedFrames = {}
+                local frame = CreateFrame("Frame")
+                frame:RegisterEvent("NAVIGATION_FRAME_CREATED")
+                frame:SetScript("OnEvent", function(_, _, navigationFrame)
+                    table.insert(CreatedFrames, navigationFrame)
+                end)
+                "#,
+            )
+        });
+        env.exec(&format!(
+            "{tracking}
+            A_Admin.SetNavigationTarget({{state=Enum.NavigationState.{target_state},
+                distance=125, clamped=false, screenX={screen_x}, screenY=0}})"
+        ))
+        .expect("supply the target");
+
+        reload(&mut env);
+        env.fire_on_update(0.016).expect("navigation update");
+        env.fire_on_update(0.016).expect("second navigation update");
+
+        env.exec(&format!(
+            "assert(#CreatedFrames == {created}, #CreatedFrames)
+            assert(CreatedFrames[1] == C_Navigation.GetFrame())
+            assert((C_Navigation.GetFrame() ~= nil) == ({created} == 1))"
+        ))
+        .expect("frame event after the reload");
+    }
+}

@@ -42,6 +42,8 @@ impl SimState {
     /// in the new environment, or names a frame that no longer exists.
     fn discard_frame_handles(&mut self) {
         self.ping_radial_frame = None;
+        // The next navigation update creates the frame again (answer 183).
+        self.navigation_frame_active = false;
         #[cfg(feature = "client-wrath")]
         {
             self.wrath_legacy.mini_map_arrows = None;

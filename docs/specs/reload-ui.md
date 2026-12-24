@@ -29,6 +29,7 @@ Sources: clean-room answer 183 (Retail 12.1.5.70688, Mists 5.5.4.70631). `tests/
 - [ ] Cursor: a reload empties the cursor (item, spell, macro) as `ClearCursor` does, INFERRED on all clients from the native teardown call (VERIFIED, Retail and Mists). A held item or held money goes back to its source, and an item that the cursor locked is unlocked. The old UI is torn down and the new UI gets no cursor event. As with `ClearCursor`, the cursor keeps an item whose source another item has taken (simulator policy: no item loss).
 - [ ] A spell that waits for a target: UNKNOWN. The reload does not change it.
 - [ ] Key bindings: a reload loads the saved set again (`SaveBindings`; on Wrath the character set while it exists). An unsaved `SetBinding` change is lost. INFERRED on all clients from the native reset of the binding tables (VERIFIED, Retail and Mists). Override bindings are empty after a reload ([override bindings](override-bindings.md)).
+- [ ] Navigation frame: a reload destroys it without `NAVIGATION_FRAME_DESTROYED` for the new UI. The next navigation update with a valid screen position creates it again and sends `NAVIGATION_FRAME_CREATED`, also if the super-tracked target did not change. An active tracking ID alone is not enough. Retail: INFERRED; the creation at a valid position is VERIFIED. PTR and Forever: INFERRED. The simulator runs the navigation update before the `OnUpdate` handlers of each frame.
 
 ### Dispatch factory isolation
 
