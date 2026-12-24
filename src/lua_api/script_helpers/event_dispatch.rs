@@ -212,12 +212,6 @@ pub(crate) fn dispatch_script_state(
     Ok(())
 }
 
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-ptr",
-    feature = "client-retail",
-    feature = "client-wowforever"
-))]
 fn dispatch_script_handler(
     state: &mut LuaState,
     widget_id: u64,
