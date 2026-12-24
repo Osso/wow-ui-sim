@@ -5,7 +5,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{call_function_state_multi, create_string, table_get};
 use crate::lua_api::script_helpers::call_error_handler_state;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 /// Whether `action` is `SPELL x`, `ITEM x` or `MACRO x`.
 pub(super) fn is_named_action(action: &str) -> bool {
