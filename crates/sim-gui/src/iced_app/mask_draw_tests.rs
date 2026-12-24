@@ -84,20 +84,24 @@ fn a_region_with_only_hidden_masks_is_whole_and_unmasked() {
     }
 }
 
+/// Clean-room 188, INFERRED: only the own shown flag of a mask counts.
 #[test]
-fn a_mask_of_a_hidden_frame_does_not_cut() {
+fn a_shown_mask_cuts_under_a_hidden_parent_and_at_alpha_zero() {
     let env = scene(
         r#"
         Texture = Square(Owner, 0.25, 10, -10)
         Holder = CreateFrame("Frame", nil, Owner)
         Holder:SetAllPoints(Owner)
-        Texture:AddMaskTexture(Mask(Owner, 100, 0, -15))
-        Texture:AddMaskTexture(Mask(Holder, 100, 15, 0))
+        Held = Mask(Holder, 100, 15, 0)
+        Texture:AddMaskTexture(Held)
         "#,
     );
-    assert_close(&bounds(&square(&env, 0.25)), &[215.0, 215.0, 230.0, 230.0]);
-    env.exec("Holder:Hide()").unwrap();
-    assert_close(&bounds(&square(&env, 0.25)), &[210.0, 215.0, 230.0, 230.0]);
+    for change in ["Holder:Hide()", "Holder:SetAlpha(0)", "Held:SetAlpha(0)"] {
+        env.exec(change).unwrap();
+        assert_close(&bounds(&square(&env, 0.25)), &[215.0, 210.0, 230.0, 230.0]);
+    }
+    env.exec("Held:Hide()").unwrap();
+    assert_close(&bounds(&square(&env, 0.25)), &[210.0, 210.0, 230.0, 230.0]);
 }
 
 /// A square at (190, 210) to (210, 230) under `Child`, which its parent at

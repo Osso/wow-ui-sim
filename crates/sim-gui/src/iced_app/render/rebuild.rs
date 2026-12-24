@@ -375,8 +375,8 @@ fn frame_or_ancestor_is_dirty(
     false
 }
 
-/// A region draws what its masks leave, so a change of a mask, or of an
-/// ancestor of a mask, changes the region.
+/// A region draws what its masks leave, so a change of a mask changes the
+/// region. A change of an ancestor of a mask can move the mask.
 fn has_dirty_mask(
     id: u64,
     dirty_ids: &FxHashSet<u64>,

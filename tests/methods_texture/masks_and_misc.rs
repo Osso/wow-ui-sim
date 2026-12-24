@@ -41,7 +41,8 @@ fn test_add_mask_texture_no_duplicates() {
     assert_eq!(count, 1);
 }
 
-/// VERIFIED (clean-room 136): the count is checked before a duplicate.
+/// VERIFIED (clean-room 136, 188): the count is checked before a duplicate, and
+/// hidden masks count.
 #[test]
 fn test_fourth_mask_texture_is_a_lua_error() {
     let env = env();
@@ -53,8 +54,9 @@ fn test_fourth_mask_texture_is_a_lua_error() {
         for index = 1, 4 do
             masks[index] = f:CreateMaskTexture(nil, "BACKGROUND")
         end
+        masks[1]:Hide()
         for index = 1, 3 do
-            tex:AddMaskTexture(masks[index])
+            assert(select('#', tex:AddMaskTexture(masks[index])) == 0)
         end
         for _, mask in ipairs({ masks[4], masks[1] }) do
             local ok, message = pcall(tex.AddMaskTexture, tex, mask)
