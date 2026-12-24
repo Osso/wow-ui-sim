@@ -55,8 +55,10 @@ found.
   a translated region, a line end included, stays at its layout place.
 - [ ] VERIFIED (clean-room 132): a mask of `AddMaskTexture` works on a line in
   screen space, as on a texture, and is not stretched along the line.
-- [ ] VERIFIED (clean-room 132): a region takes at most three masks. INFERRED:
-  an add beyond three changes nothing.
+- [ ] VERIFIED (clean-room 132, 136): a region takes at most three masks. A
+  fourth `AddMaskTexture` is the Lua error `Texture already has the maximum
+  number of mask textures (3)`. The count is checked before a duplicate.
+- [ ] UNKNOWN: a fourth mask from XML `MaskedTextures`; the simulator stores it.
 
 ## How it works
 

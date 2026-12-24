@@ -602,13 +602,16 @@ fn issue90_diagonal_line_mask_is_in_screen_space_and_limited_to_three() {
         r#"
         Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, -90)
         Owner.Fill:SetEndPoint("TOPLEFT", Owner, 220, -10)
-        for index = 1, 4 do
+        for index = 1, 3 do
             local mask = Owner:CreateMaskTexture()
             mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
             mask:SetSize(100, 100)
             mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 50, 0)
             Owner.Fill:AddMaskTexture(mask)
         end
+        local extra = Owner:CreateMaskTexture()
+        local ok, message = pcall(Owner.Fill.AddMaskTexture, Owner.Fill, extra)
+        assert(not ok and message:find("maximum number of mask textures (3)", 1, true), message)
         assert(Owner.Fill:GetNumMaskTextures() == 3)
         "#,
     )
