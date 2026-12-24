@@ -1,5 +1,5 @@
-//! Only equipment with a visible model opens the original dressing room of Wrath, Mists, Era and
-//! Anniversary.
+//! Only equipment with a visible model opens the original dressing room of Wrath, Era and
+//! Anniversary; on Mists every item with an inventory type (clean-room answer 162, point 1).
 #![cfg(any(classic_client_api, feature = "client-wrath"))]
 
 use crate::common::panel_fixtures::recorded_lua_errors;
@@ -10,9 +10,12 @@ use crate::classic_bags_bank::classic_env as dress_up_env;
 use crate::common::action_bar_fixture::wrath_env as dress_up_env;
 
 #[test]
-fn an_item_link_opens_the_dressing_room_only_for_visible_equipment() {
+fn an_item_link_opens_the_dressing_room_only_for_dressable_items() {
     let env = dress_up_env();
     let errors_before = recorded_lua_errors(&env);
+    let has_type_rule = cfg!(feature = "client-mists");
+    env.exec(&format!("HAS_TYPE_RULE = {has_type_rule}"))
+        .unwrap();
     env.exec(
         r#"
         local function opens(item)
@@ -22,9 +25,9 @@ fn an_item_link_opens_the_dressing_room_only_for_visible_equipment() {
         end
         assert(opens(19019), 'Thunderfury is a weapon')
         assert(opens(38), "Recruit's Shirt")
-        assert(not opens(17713), 'Blackstone Ring')
-        assert(not opens(18404), 'Onyxia Tooth Pendant')
-        assert(not opens(4500), "Traveler's Backpack")
+        assert(opens(17713) == HAS_TYPE_RULE, 'Blackstone Ring')
+        assert(opens(18404) == HAS_TYPE_RULE, 'Onyxia Tooth Pendant')
+        assert(opens(4500) == HAS_TYPE_RULE, "Traveler's Backpack")
         assert(not opens(2840), 'Copper Bar')
         "#,
     )

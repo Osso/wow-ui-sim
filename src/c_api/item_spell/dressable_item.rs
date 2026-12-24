@@ -4,6 +4,7 @@
 
 use super::c_item::parse_item_id_key;
 use crate::c_api::tooltip_getter_args::allowed_when_untainted;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -18,14 +19,25 @@ pub(crate) fn is_dressable_item(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         item_id
             .and_then(|id| sim.item_info(id))
-            .is_some_and(|item| shows_on_character(item.inventory_type))
+            .is_some_and(|item| is_dressable_type(item.inventory_type))
     };
     state.push(Val::Bool(dressable));
     Ok(1)
 }
 
-/// INFERRED: every equipment type with a visible model. Neck (2), finger (11), trinket (12),
-/// bag (18), ammo (24), quiver (27) and relic (28) have none.
+/// VERIFIED on Mists (clean-room answer 162): every item with an inventory type. An item without a
+/// type can still be dressable through its spell effects there; the simulator gives false.
+///
+/// UNKNOWN on Era, Anniversary and Wrath: every equipment type with a visible model. Neck (2),
+/// finger (11), trinket (12), bag (18), ammo (24), quiver (27) and relic (28) have none.
+fn is_dressable_type(inventory_type: u8) -> bool {
+    if ACTIVE == ClientProfile::Mists {
+        inventory_type != 0
+    } else {
+        shows_on_character(inventory_type)
+    }
+}
+
 fn shows_on_character(inventory_type: u8) -> bool {
     matches!(inventory_type, 1 | 3..=10 | 13..=17 | 19..=23 | 25 | 26)
 }
