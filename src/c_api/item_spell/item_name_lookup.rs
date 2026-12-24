@@ -1,8 +1,9 @@
 //! The item that a name means: `GetItemInfo("Hearthstone")`, `/use Hearthstone`.
 //!
-//! VERIFIED on Retail and Mists (clean room answer 129): the client searches the items that the
-//! player has, then the toys, ignores ASCII case and takes the first match. It does not search all
-//! items. INFERRED: the order bags, equipment, bank, and only collected toys.
+//! INFERRED (clean room answer 129): a name searches the items that the player has, then the
+//! toys, ignores ASCII case and takes the first match. It does not search all items. The answer
+//! gives a name index of runtime item objects, then a toy index, which is not strictly a search of
+//! the current possessions. INFERRED also: the order bags, equipment, bank, and only collected toys.
 
 use crate::lua_api::SimState;
 
