@@ -489,7 +489,7 @@ impl App {
             .borrow_mut()
             .ensure_heartbeat_layout_rects();
         timings.layout = t_layout.elapsed();
-        self.drop_hidden_pointer_focus();
+        self.rehit_resting_pointer();
         timings.on_update = self.fire_on_update();
         #[cfg(feature = "simulated-mouse-input")]
         if !self.exit_requested() {

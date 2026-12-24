@@ -109,7 +109,7 @@ fn apply_driver(state: &mut LuaState, id: u64, attribute: &str, values: &str) ->
 
     if attribute == "state-visibility" {
         apply_visibility_driver(state, id, &resolved);
-        return Ok(());
+        return crate::lua_api::mouseover::leave_hidden_focus(state);
     }
 
     let attr = coerce_driver_attribute(&resolved);
@@ -124,7 +124,6 @@ fn apply_driver(state: &mut LuaState, id: u64, attribute: &str, values: &str) ->
             }
         }
     }
-    sim.mouseover.note_attribute_change();
     drop(sim);
 
     run_state_driver_snippet(state, id, attribute, &resolved)?;

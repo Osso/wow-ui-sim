@@ -780,6 +780,7 @@ macro_rules! build_empty_sim_state {
             mouse_available: None,
             hovered_frame: $runtime.hovered_frame,
             mouseover: Default::default(),
+            pointer_focus_stale: false,
             active_drag_frame: $runtime.active_drag_frame,
             active_slider_thumb_drag_frame: $runtime.active_slider_thumb_drag_frame,
             mouse_buttons: $runtime.mouse_buttons,

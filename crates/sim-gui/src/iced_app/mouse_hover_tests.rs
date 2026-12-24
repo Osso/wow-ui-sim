@@ -710,34 +710,55 @@ fn drain_mouse_move_dirty(app: &App) -> (u16, Option<rustc_hash::FxHashSet<u64>>
         .take_render_dirty_with_ids()
 }
 
-/// Two protected unit frames, side by side, and a log of their scripts and of the event.
-/// Without the vendor UI, `SecureButton_GetModifiedUnit` is a stand-in.
+/// Two protected unit frames, side by side, and a log of their scripts and of the events.
+/// Each entry ends with the mouseover unit at that moment. Without the vendor UI,
+/// `SecureButton_GetModifiedUnit` is a stand-in.
 const MOUSEOVER_PROBES: &str = r#"
 function SecureButton_GetModifiedUnit(frame) return frame:GetAttribute("unit") end
 A_Admin.SetPartySize(1)
 A_Admin.SetPartyMember(1, "Thrynn", 1, 20)
 __mouseover_log = {}
-local function log(text) table.insert(__mouseover_log, text) end
+function __log(text)
+    local unit = UnitIsUnit("mouseover", "player") and "player"
+        or UnitIsUnit("mouseover", "party1") and "party1" or "none"
+    table.insert(__mouseover_log, text .. " " .. unit)
+end
+function __watch(frame, name)
+    frame:EnableMouse(true)
+    frame:SetScript("OnEnter", function(_, motion) __log("enter " .. name .. " " .. tostring(motion)) end)
+    frame:SetScript("OnLeave", function(_, motion) __log("leave " .. name .. " " .. tostring(motion)) end)
+end
 local function probe(name, x, unit)
     local frame = CreateFrame("Button", name, UIParent)
     frame:SetSize(100, 100)
     frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, -100)
-    frame:EnableMouse(true)
     frame:SetAttribute("unit", unit)
     A_Admin.SetFrameProtected(name, true)
-    frame:SetScript("OnEnter", function() log("enter " .. name) end)
-    frame:SetScript("OnLeave", function() log("leave " .. name) end)
+    __watch(frame, name)
     return frame
 end
 probe("First", 100, "player")
 probe("Second", 300, "party1")
 local watcher = CreateFrame("Frame")
 watcher:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
-watcher:SetScript("OnEvent", function()
-    local unit = UnitIsUnit("mouseover", "player") and "player" or "party1"
-    log("unit " .. unit)
+watcher:RegisterEvent("WORLD_CURSOR_TOOLTIP_UPDATE")
+watcher:SetScript("OnEvent", function(_, event)
+    __log(event == "UPDATE_MOUSEOVER_UNIT" and "unit" or "clear")
 end)
 "#;
+
+fn mouseover_app() -> crate::iced_app::App {
+    let app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(MOUSEOVER_PROBES)
+        .expect("unit frame setup should succeed");
+    app
+}
+
+fn run_lua(app: &crate::iced_app::App, script: &str) {
+    app.env.borrow().exec(script).expect(script);
+}
 
 fn mouseover_log(app: &crate::iced_app::App) -> String {
     app.env
@@ -746,13 +767,23 @@ fn mouseover_log(app: &crate::iced_app::App) -> String {
         .expect("mouseover log")
 }
 
+fn tick(app: &mut crate::iced_app::App) {
+    let _ = app.update(crate::iced_app::Message::ProcessTimers(
+        std::time::Instant::now(),
+    ));
+}
+
+/// Rests the pointer at (150, 150), over `First`, and clears the log.
+fn rest_over_first(app: &mut crate::iced_app::App) {
+    finish_gui_startup(app);
+    rebuild_hittable_cache(app);
+    app.handle_mouse_move(Point::new(150.0, 150.0));
+    run_lua(app, "__mouseover_log = {}");
+}
+
 #[test]
-fn a_pointer_movement_sends_on_leave_on_enter_and_then_the_unit_event() {
-    let mut app = build_test_app(ScreenKind::Game);
-    app.env
-        .borrow()
-        .exec(MOUSEOVER_PROBES)
-        .expect("unit frame setup should succeed");
+fn a_direct_pointer_movement_keeps_the_old_unit_until_the_events() {
+    let mut app = mouseover_app();
     rebuild_hittable_cache(&app);
 
     app.handle_mouse_move(Point::new(150.0, 150.0));
@@ -761,41 +792,85 @@ fn a_pointer_movement_sends_on_leave_on_enter_and_then_the_unit_event() {
 
     assert_eq!(
         mouseover_log(&app),
-        "enter First,unit player,leave First,enter Second,unit party1"
+        "enter First true none,unit player,\
+         leave First true player,enter Second true player,clear player,unit party1"
     );
 }
 
 #[test]
 fn a_frame_hidden_under_a_resting_pointer_gives_the_focus_to_the_frame_below() {
-    let mut app = build_test_app(ScreenKind::Game);
-    app.env
-        .borrow()
-        .exec(MOUSEOVER_PROBES)
-        .expect("unit frame setup should succeed");
-    app.env
-        .borrow()
-        .exec(
-            r#"
-            Second:ClearAllPoints()
-            Second:SetPoint("TOPLEFT", First, "TOPLEFT")
-            First:SetFrameLevel(10)
-            Second:SetFrameLevel(1)
-            "#,
-        )
-        .expect("stacked frames");
-    finish_gui_startup(&mut app);
-    rebuild_hittable_cache(&app);
-    app.handle_mouse_move(Point::new(150.0, 150.0));
-    app.env
-        .borrow()
-        .exec("__mouseover_log = {}; First:Hide()")
-        .expect("hide the focused frame");
+    let mut app = mouseover_app();
+    run_lua(
+        &app,
+        r#"
+        Second:ClearAllPoints()
+        Second:SetPoint("TOPLEFT", First, "TOPLEFT")
+        First:SetFrameLevel(10)
+        Second:SetFrameLevel(1)
+        "#,
+    );
+    rest_over_first(&mut app);
 
-    let _ = app.update(crate::iced_app::Message::ProcessTimers(
-        std::time::Instant::now(),
-    ));
+    run_lua(&app, "First:Hide()");
+    assert_eq!(mouseover_log(&app), "leave First false player");
+    tick(&mut app);
 
-    assert_eq!(mouseover_log(&app), "leave First,enter Second,unit party1");
+    assert_eq!(
+        mouseover_log(&app),
+        "leave First false player,enter Second false player,clear player,unit party1"
+    );
+}
+
+#[test]
+fn frames_shown_under_a_resting_pointer_cause_one_hit_test_in_the_next_update() {
+    let mut app = mouseover_app();
+    run_lua(
+        &app,
+        r#"
+        CoverParent = CreateFrame("Frame", "CoverParent", UIParent)
+        CoverParent:SetAllPoints(First)
+        for level = 1, 3 do
+            local parent = level == 3 and CoverParent or UIParent
+            local cover = CreateFrame("Button", "Cover" .. level, parent)
+            cover:SetAllPoints(First)
+            cover:SetFrameLevel(10 + level)
+            __watch(cover, "Cover" .. level)
+        end
+        Cover1:Hide() Cover2:Hide() CoverParent:Hide()
+        "#,
+    );
+    rest_over_first(&mut app);
+
+    run_lua(&app, "Cover1:Show() Cover2:Show() CoverParent:Show()");
+    assert_eq!(mouseover_log(&app), "", "no OnEnter inside Show");
+    tick(&mut app);
+    tick(&mut app);
+
+    assert_eq!(
+        mouseover_log(&app),
+        "leave First false player,enter Cover3 false player,clear player"
+    );
+}
+
+#[test]
+fn a_shown_frame_without_mouse_input_causes_no_hit_test() {
+    let mut app = mouseover_app();
+    run_lua(
+        &app,
+        r#"
+        Plain = CreateFrame("Frame", "Plain", UIParent)
+        Plain:SetAllPoints(First)
+        Plain:Hide()
+        "#,
+    );
+    rest_over_first(&mut app);
+    // A focus that a hit test at the pointer position would replace.
+    run_lua(&app, "A_Admin.SetMouseOverFrame(Second)");
+
+    run_lua(&app, "Plain:Show()");
+    tick(&mut app);
+
+    run_lua(&app, "assert(GetMouseFoci()[1] == Second)");
 }
 
 fn finish_gui_startup(app: &mut crate::iced_app::App) {

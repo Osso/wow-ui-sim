@@ -1,47 +1,34 @@
-//! The `mouseover` unit: the unit of the protected frame under the pointer
-//! (`docs/specs/mouseover-unit.md`). A scan asks the vendor
+//! The pointer focus and the `mouseover` unit: the unit of the explicitly protected
+//! frame under the pointer (`docs/specs/mouseover-unit.md`). A scan asks the vendor
 //! `SecureButton_GetModifiedUnit` for the unit of the frame and keeps the answer.
 
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::env::WowLuaEnv;
+use crate::lua_api::env_events::fire_script_handler_state;
+use crate::lua_api::frame::methods::button_anchor_hierarchy::refresh_button_font;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, frame_ref, val_to_string,
 };
 use crate::lua_api::script_helpers::call_error_handler_state;
-use crate::lua_api::sim_substates::ModifierKeys;
 use crate::lua_api::state::SimState;
 
-/// What the last scan read and found.
+/// The answer of the last scan.
 #[derive(Debug, Default)]
 pub(crate) struct MouseoverState {
     /// The unit token of the frame under the pointer. It can name a unit that does not exist.
     unit: Option<String>,
     /// The GUID of that unit; a change of it is a change of the mouseover unit.
     guid: Option<String>,
-    scanned: ScanInputs,
-    attributes_changed: bool,
-}
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-struct ScanInputs {
-    focus: Option<u64>,
-    focus_visible: bool,
-    modifiers: ModifierKeys,
 }
 
 impl MouseoverState {
     pub(crate) fn unit(&self) -> Option<&str> {
         self.unit.as_deref()
-    }
-
-    /// A frame attribute changed: the next tick scans again.
-    pub(crate) fn note_attribute_change(&mut self) {
-        self.attributes_changed = true;
     }
 }
 
@@ -53,57 +40,66 @@ impl WowLuaEnv {
     }
 }
 
-/// Read the unit under the pointer now and publish a change.
-pub(crate) fn scan(state: &mut LuaState) -> LuaResult<()> {
-    let inputs = scan_inputs(&*borrow_state(state)?);
-    let unit = focus_unit(state, inputs)?;
-    publish(state, inputs, unit)
+/// A frame that is no longer visible leaves the pointer focus at once, with
+/// `OnLeave(false)`. Call it before the `OnHide` handlers. Only the next hit test
+/// gives the focus to another frame.
+pub(crate) fn leave_hidden_focus(state: &mut LuaState) -> LuaResult<()> {
+    let taken = take_hidden_focus(&mut *borrow_state_mut(state)?);
+    let Some((id, motion_scripts)) = taken else {
+        return Ok(());
+    };
+    refresh_button_font(state, id)?;
+    if motion_scripts {
+        fire_script_handler_state(state, id, "OnLeave", vec![Val::Bool(false)])
+            .map_err(|error| runtime_error(error.to_string()))?;
+    }
+    Ok(())
 }
 
-/// The scan of a tick, which runs only after a change of what a scan reads.
-pub(crate) fn scan_if_changed(state: &mut LuaState) -> LuaResult<()> {
-    let stale = is_stale(&*borrow_state(state)?);
-    if stale {
+fn take_hidden_focus(sim: &mut SimState) -> Option<(u64, bool)> {
+    let id = sim
+        .hovered_frame
+        .filter(|&id| !sim.widgets.is_ancestor_visible(id))?;
+    sim.hovered_frame = None;
+    let frame = sim.widgets.get(id)?;
+    Some((id, frame.allows_motion_scripts()))
+}
+
+/// The pointer work of a tick. The unit is read again while an explicitly protected
+/// frame is under the pointer, and once more to clear a stored unit.
+pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
+    leave_hidden_focus(state)?;
+    let needed = {
+        let sim = borrow_state(state)?;
+        sim.mouseover.unit.is_some() || eligible_focus(&sim).is_some()
+    };
+    if needed {
         scan(state)?;
     }
     Ok(())
 }
 
-fn scan_inputs(sim: &SimState) -> ScanInputs {
-    let focus = sim.hovered_frame;
-    ScanInputs {
-        focus,
-        focus_visible: focus.is_some_and(|id| sim.widgets.is_ancestor_visible(id)),
-        modifiers: sim.modifier_keys,
-    }
-}
-
-fn is_stale(sim: &SimState) -> bool {
-    let last = &sim.mouseover;
-    last.attributes_changed
-        || last.scanned != scan_inputs(sim)
-        || last.guid != guid_of(sim, last.unit())
-}
-
-fn guid_of(sim: &SimState, unit: Option<&str>) -> Option<String> {
-    existing_guid_for_unit(sim, unit?)
-}
-
-/// Only a visible, protected frame has a unit.
-fn focus_unit(state: &mut LuaState, inputs: ScanInputs) -> LuaResult<Option<String>> {
-    let Some(id) = inputs.focus.filter(|_| inputs.focus_visible) else {
-        return Ok(None);
+/// Read the unit under the pointer now and publish a change.
+pub(crate) fn scan(state: &mut LuaState) -> LuaResult<()> {
+    let focus = eligible_focus(&*borrow_state(state)?);
+    let unit = match focus {
+        Some(id) => vendor_modified_unit(state, id)?,
+        None => None,
     };
-    let protected = borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.is_protected);
-    if !protected {
-        return Ok(None);
-    }
-    let unit = vendor_modified_unit(state, id)?;
     // The unit under the pointer cannot be named by itself.
-    Ok(unit.filter(|unit| !unit.eq_ignore_ascii_case("mouseover")))
+    publish(
+        state,
+        unit.filter(|unit| !unit.eq_ignore_ascii_case("mouseover")),
+    )
+}
+
+/// The visible, explicitly protected frame under the pointer. `is_protected` is the
+/// explicit bit, the second result of `IsProtected`.
+fn eligible_focus(sim: &SimState) -> Option<u64> {
+    sim.hovered_frame.filter(|&id| {
+        sim.widgets.is_ancestor_visible(id)
+            && sim.widgets.get(id).is_some_and(|frame| frame.is_protected)
+    })
 }
 
 /// `SecureButton_GetModifiedUnit(frame)`. Without the vendor UI there is no such function.
@@ -125,37 +121,49 @@ fn vendor_modified_unit(state: &mut LuaState, id: u64) -> LuaResult<Option<Strin
     }
 }
 
-/// Store the answer of a scan, then send the event of a change.
-fn publish(state: &mut LuaState, inputs: ScanInputs, unit: Option<String>) -> LuaResult<()> {
+/// Send the events of a change of the unit and store the answer of a scan.
+fn publish(state: &mut LuaState, unit: Option<String>) -> LuaResult<()> {
     let (before, after) = {
-        let mut sim = borrow_state_mut(state)?;
-        let after = guid_of(&sim, unit.as_deref());
-        let before = std::mem::replace(&mut sim.mouseover.guid, after.clone());
-        sim.mouseover.unit = unit;
-        sim.mouseover.scanned = inputs;
-        sim.mouseover.attributes_changed = false;
-        (before, after)
+        let sim = borrow_state(state)?;
+        let after = unit
+            .as_deref()
+            .and_then(|unit| existing_guid_for_unit(&sim, unit));
+        (sim.mouseover.guid.clone(), after)
     };
     if before == after {
-        Ok(())
-    } else if after.is_some() {
-        dispatch_event_now(state, "UPDATE_MOUSEOVER_UNIT", &[])
-    } else {
-        announce_no_unit(state)
+        return store(state, unit, after);
     }
+    if before.is_some() {
+        announce_old_unit_gone(state)?;
+    }
+    let found = after.is_some();
+    store(state, unit, after)?;
+    if found {
+        dispatch_event_now(state, "UPDATE_MOUSEOVER_UNIT", &[])?;
+    }
+    Ok(())
 }
 
-/// The unit under the pointer is gone, and the state already says so.
-/// VERIFIED for Mists. INFERRED for the other clients.
-fn announce_no_unit(state: &mut LuaState) -> LuaResult<()> {
+fn store(state: &mut LuaState, unit: Option<String>, guid: Option<String>) -> LuaResult<()> {
+    borrow_state_mut(state)?.mouseover = MouseoverState { unit, guid };
+    Ok(())
+}
+
+/// Retail sends the clear event while `mouseover` still is the old unit. Mists clears
+/// the unit first. VERIFIED for Retail and Mists. INFERRED: PTR and Forever follow
+/// Retail; Era, Anniversary and Wrath follow Mists.
+fn announce_old_unit_gone(state: &mut LuaState) -> LuaResult<()> {
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
-            // `Enum.WorldCursorAnchorType.None`; the native argument is unknown.
+            // The argument is the number 0, `Enum.WorldCursorAnchorType.None`.
             dispatch_event_now(state, "WORLD_CURSOR_TOOLTIP_UPDATE", &[Val::Num(0.0)])
         }
         ClientProfile::Mists
         | ClientProfile::Era
         | ClientProfile::Anniversary
-        | ClientProfile::Wrath => dispatch_event_now(state, "UPDATE_MOUSEOVER_UNIT", &[]),
+        | ClientProfile::Wrath => {
+            store(state, None, None)?;
+            dispatch_event_now(state, "UPDATE_MOUSEOVER_UNIT", &[])
+        }
     }
 }

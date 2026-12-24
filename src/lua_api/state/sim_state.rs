@@ -944,6 +944,8 @@ pub struct SimState {
     pub mouse_available_cursor_requested: Option<bool>,
     pub mouse_available: Option<bool>,
     pub hovered_frame: Option<u64>,
+    /// Mouse frames were shown or hidden since the last hit test at `mouse_position`.
+    pub pointer_focus_stale: bool,
     pub(crate) mouseover: crate::lua_api::mouseover::MouseoverState,
     pub active_drag_frame: Option<u64>,
     pub active_slider_thumb_drag_frame: Option<u64>,

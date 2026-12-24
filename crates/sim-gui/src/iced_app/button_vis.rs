@@ -120,7 +120,7 @@ fn parent_allows_hover_highlight(f: &wow_ui_sim::widget::Frame, registry: &Widge
         if parent.children_keys.get("HighlightTexture") == Some(&f.id) {
             return false;
         }
-        return is_enabled(parent);
+        return parent.is_enabled();
     }
     true
 }
@@ -162,7 +162,7 @@ fn texture_visibility(
     ) {
         return None;
     }
-    let is_disabled = !is_enabled(parent);
+    let is_disabled = !parent.is_enabled();
     let is_pressed = !is_disabled && (pressed_frame == Some(parent_id) || parent.button_state == 1);
 
     if parent.children_keys.get("DisabledTexture") == Some(&texture_id) {
@@ -180,18 +180,6 @@ fn texture_visibility(
         return Some(parent.highlight_locked && !is_disabled && !is_pressed);
     }
     None
-}
-
-/// Check whether a button's `__enabled` attribute is true (default: true).
-fn is_enabled(frame: &wow_ui_sim::widget::Frame) -> bool {
-    frame
-        .attributes
-        .get("__enabled")
-        .and_then(|v| match v {
-            wow_ui_sim::widget::AttributeValue::Boolean(b) => Some(*b),
-            _ => None,
-        })
-        .unwrap_or(true)
 }
 
 #[cfg(test)]

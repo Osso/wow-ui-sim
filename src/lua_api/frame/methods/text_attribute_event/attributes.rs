@@ -287,7 +287,6 @@ pub(super) fn clear_attributes(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.attributes.clear();
     }
-    sim.mouseover.note_attribute_change();
     Ok(0)
 }
 

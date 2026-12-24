@@ -101,9 +101,6 @@ pub(super) fn store_simple_attribute(
             frame.attributes.insert(name.to_string(), attr);
         }
     }
-    if changed {
-        sim.mouseover.note_attribute_change();
-    }
     drop(sim);
     if replace_with_nil && old_was_ref {
         drop_attr_ref(state, &ref_key);

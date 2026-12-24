@@ -129,7 +129,7 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
         super::message_frame::update_wrath_message_frames(&mut sim, elapsed);
     }
     super::editbox_update::flush_state(state)?;
-    super::mouseover::scan_if_changed(state)?;
+    super::mouseover::tick(state)?;
     super::script_helpers::reconcile_on_update_runtime_cache_if_dirty(state);
     Ok(())
 }

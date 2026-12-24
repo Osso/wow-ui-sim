@@ -71,7 +71,8 @@ fn the_event_is_sent_when_the_unit_under_the_pointer_changes(env: &WowLuaEnv) {
         hover(nil) -- Retail sends no UPDATE_MOUSEOVER_UNIT here
         hover(nil)
         local seen = table.concat(mouseoverEvents, ',')
-        assert(seen == UnitName('player') .. ',Thrynn,world 0 -', seen)
+        local player = UnitName('player')
+        assert(seen == player .. ',world 0 ' .. player .. ',Thrynn,world 0 Thrynn', seen)
         assert(not UnitExists('mouseover') and UnitName('mouseover') == 'Unknown')
     "#);
 }
@@ -94,6 +95,15 @@ fn only_a_protected_frame_has_a_mouseover_unit(env: &WowLuaEnv) {
         secure:SetAttribute('unit', 'party2')
         hover(secure)
         assert(secure:IsProtected() and UnitName('mouseover') == 'Branna')
+
+        -- A secure child protects its parent only implicitly.
+        local implicit = CreateFrame('Frame', 'MouseoverImplicitProbe', UIParent)
+        implicit:SetSize(50, 50)
+        implicit:SetPoint('CENTER')
+        implicit:SetAttribute('unit', 'party1')
+        CreateFrame('Frame', nil, implicit, 'SecureFrameTemplate')
+        hover(implicit)
+        assert(not select(2, implicit:IsProtected()) and not UnitExists('mouseover'))
 
         -- A child that takes the pointer does not give it to its parent.
         local child = CreateFrame('Button', 'MouseoverChildProbe', secure)
@@ -120,7 +130,7 @@ fn the_vendor_function_names_the_unit_of_the_frame(env: &WowLuaEnv) {
     env.exec(
         r#"
         assert(UnitName('mouseover') == 'Branna', tostring(UnitName('mouseover')))
-        assert(table.concat(mouseoverEvents, ',') == 'Thrynn,Branna')
+        assert(table.concat(mouseoverEvents, ',') == 'Thrynn,world 0 Thrynn,Branna')
         A_Admin.SetShiftKeyDown(false)
         probe:SetAttribute('unit', 'target')
         probe:SetAttribute('unitsuffix', 'target')
@@ -153,6 +163,7 @@ fn a_change_under_a_resting_pointer_is_seen_at_the_next_tick(env: &WowLuaEnv) {
         r#"
         assert(UnitName('mouseover') == 'Branna')
         PartyFrame.MemberFrame1:Hide()
+        assert(#GetMouseFoci() == 0)
     "#,
     )
     .expect("changed unit attribute");
@@ -160,19 +171,59 @@ fn a_change_under_a_resting_pointer_is_seen_at_the_next_tick(env: &WowLuaEnv) {
     env.exec(
         r#"
         assert(not UnitExists('mouseover') and UnitGUID('mouseover') == nil)
-        PartyFrame.MemberFrame1:Show()
+        PartyFrame.MemberFrame1:Show() -- no GUI: no hit test
     "#,
     )
     .expect("hidden frame");
     tick(env);
-    tick(env); // nothing changed: no event
     env.exec(
         r#"
+        assert(not UnitExists('mouseover'))
         local seen = table.concat(mouseoverEvents, ',')
-        assert(seen == 'Branna,world 0 -,Branna', seen)
+        assert(seen == 'world 0 Thrynn,Branna,world 0 Branna', seen)
     "#,
     )
     .expect("shown frame");
+}
+}
+
+prefork_full_ui_case! {
+fn a_new_parent_under_a_resting_pointer_is_seen_at_the_next_tick(env: &WowLuaEnv) {
+    run(env, r#"
+        local function owner(token)
+            local frame = CreateFrame('Frame', nil, UIParent, 'SecureFrameTemplate')
+            frame:SetSize(50, 50)
+            frame:SetPoint('CENTER')
+            frame:SetAttribute('unit', token)
+            return frame
+        end
+        local first = owner('party1')
+        second = owner('party2')
+        probe = CreateFrame('Frame', nil, first, 'SecureFrameParentPropagationTemplate')
+        probe:SetAllPoints()
+        hover(probe)
+        assert(UnitName('mouseover') == 'Thrynn', tostring(UnitName('mouseover')))
+        probe:SetParent(second)
+    "#);
+    tick(env);
+    env.exec("assert(UnitName('mouseover') == 'Branna', tostring(UnitName('mouseover')))")
+        .expect("unit of the new parent");
+}
+}
+
+prefork_full_ui_case! {
+fn the_vendor_unit_frames_are_explicitly_protected(env: &WowLuaEnv) {
+    run(env, r#"
+        local main = PlayerFrame.PlayerFrameContent.PlayerFrameContentMain
+        local frames = {
+            PlayerFrame, PlayerHealthBar, main.ManaBarArea.ManaBar, TargetFrame, PetFrame,
+            PartyFrame.MemberFrame1, PartyHealthBar,
+        }
+        assert(#frames == 7)
+        for index, frame in ipairs(frames) do
+            assert(select(2, frame:IsProtected()), 'frame ' .. index)
+        end
+    "#);
 }
 }
 

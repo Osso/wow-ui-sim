@@ -74,6 +74,9 @@ pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaRes
         borrow_state(state).is_ok_and(|sim| sim.widgets.is_ancestor_visible(parent))
     });
     borrow_state_mut(state)?.set_frame_visible(id, shown);
+    if !shown {
+        crate::lua_api::mouseover::leave_hidden_focus(state)?;
+    }
     if in_handler || !parent_visible {
         return Ok(());
     }
@@ -315,6 +318,10 @@ pub(crate) fn dispatch_parent_visibility_change(
     parent_id: Option<u64>,
     visible: bool,
 ) -> LuaResult<()> {
+    borrow_state_mut(state)?.note_mouse_input_change(id);
+    if !visible {
+        crate::lua_api::mouseover::leave_hidden_focus(state)?;
+    }
     let depth = borrow_state(state)?.global_show_hide_depth;
     if depth >= GLOBAL_SHOW_HIDE_DEPTH_LIMIT {
         return Ok(());
