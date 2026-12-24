@@ -150,6 +150,17 @@ fn book_tabs(sim: &SimState) -> Vec<BookTab> {
     tabs
 }
 
+/// The one-based tab of the book of known spells that holds the spell.
+pub(crate) fn tab_of_known_spell(sim: &SimState, spell_id: u32) -> Option<usize> {
+    let full = ordered_known_spells(sim);
+    let index = full.iter().position(|&id| id == spell_id)?;
+    let tabs = book_tabs(sim);
+    let position = tabs
+        .iter()
+        .position(|tab| (tab.offset..tab.offset + tab.count).contains(&index))?;
+    Some(position + 1)
+}
+
 /// The record of a one-based slot of the player's book.
 pub(super) fn known_slot(sim: &SimState, slot: u32) -> Option<SpellSlot> {
     let index = usize::try_from(slot).ok()?.checked_sub(1)?;

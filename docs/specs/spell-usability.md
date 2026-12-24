@@ -45,7 +45,8 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] Mists: `C_SpellBook.GetSpellBookItemInfo` and `GetSpellBookItemType` agree with the legacy function. Natively Mists does not register `GetSpellBookItemInfo` (VERIFIED); the simulator still does.
 - [ ] Wrath, Era, Anniversary, Retail, PTR, Forever: every spell book item is `SPELL` or `Spell`. UNKNOWN for Era and Anniversary.
 - [ ] Mists: a spell that replaces another one removes it (`SkillLineAbility.SupercedesSpell`, `SpecializationSpells.OverridesSpellID`).
-- [ ] Wrath, Mists, Era and Anniversary send `SPELLS_CHANGED` on a supplied class, race or level change. INFERRED.
+- [ ] Wrath, Mists, Era, Anniversary and Forever send `SPELLS_CHANGED` once on a supplied class, race or level change. INFERRED.
+- [ ] The same clients, whose book follows `known_spells`: `A_Admin.LearnSpell` and `UnlearnSpell` send `SPELLS_CHANGED` when the set changes. Before it, a learned spell sends `LEARNED_SPELL_IN_SKILL_LINE(spellID, skillLineIndex, false)` (`SpellBookDocumentation.lua`), on Wrath `LEARNED_SPELL_IN_TAB(tab)` (`FrameXML/SpellBookFrame.lua:36,62`). INFERRED: the order, as for a bought spell. No vendor file names an event for an unlearned spell.
 - [ ] Every client: a specialization change, from the game or the host, changes the known spells and the seeded bar, and then sends `SPELLS_CHANGED`. INFERRED: the order, and that the action slot events and `SPELLS_CHANGED` come before the specialization events.
 - [ ] A spell description conditional (`$?s`) reads the known spells of the active class on every client.
 - [ ] Higher ranks of a talent spell are not learned without a trainer visit.

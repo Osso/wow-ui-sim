@@ -378,6 +378,26 @@ pub(crate) fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl It
         .map(|entry| entry.spell_id)
 }
 
+/// The one-based skill line of the player's book that holds the spell as his.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+))]
+pub(crate) fn held_skill_line(
+    sim: &crate::lua_api::state::SimState,
+    spell_id: u32,
+) -> Option<usize> {
+    let holds = |line: &SkillLineData| {
+        let mut entries = line.spells.iter();
+        line.off_spec_id.is_none()
+            && entries.any(|entry| entry.spell_id == spell_id && !entry.is_future())
+    };
+    let index = player_catalogue(sim).iter().position(holds)?;
+    Some(index + 1)
+}
+
 /// A `FUTURESPELL` is not found by name.
 pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Option<u32> {
     let entries = lines.iter().flat_map(|line| line.spells);
