@@ -215,7 +215,7 @@ fn test_template_inherited_parent_key_assigns_lua_field_on_parent() {
 }
 
 #[test]
-fn test_template_inherited_parent_key_climbs_one_level_for_nested_child() {
+fn a_dotted_parent_key_is_a_literal_key_on_the_direct_parent() {
     let t = load_test_xml(
         "test-g-template-parentkey-parent",
         r#"<Ui>
@@ -225,16 +225,31 @@ fn test_template_inherited_parent_key_climbs_one_level_for_nested_child() {
                     <Frame name="$parentInner" parentKey="Inner">
                         <Frames>
                             <Frame name="$parentGrandchild" inherits="NestedParentKeyTemplate"/>
+                            <Frame name="$parentDirect" parentKey="$parent.Direct"/>
                         </Frames>
                     </Frame>
                 </Frames>
             </Frame>
         </Ui>"#,
     );
-    t.assert_lua_true(
-        "return NestedParentKeyOuter.CloseButton == NestedParentKeyOuterInnerGrandchild",
-        "template-inherited $parent parentKey should assign on the nested child's grandparent",
-    );
+    t.env
+        .exec(
+            r#"
+            local outer = NestedParentKeyOuter
+            local inner = outer.Inner
+            assert(inner["$parent.CloseButton"] == NestedParentKeyOuterInnerGrandchild)
+            assert(inner["$parent.Direct"] == NestedParentKeyOuterInnerDirect)
+            assert(outer.CloseButton == nil and outer.Direct == nil)
+            assert(NestedParentKeyOuterInnerDirect:GetParentKey() == "$parent.Direct")
+            local made = CreateFrame("Frame", nil, inner)
+            made:SetParentKey("$parent.Made")
+            assert(inner["$parent.Made"] == made and outer.Made == nil)
+            assert(made:GetParentKey() == "$parent.Made")
+            local instance = CreateFrame("Frame", nil, inner, "NestedParentKeyTemplate")
+            assert(inner["$parent.CloseButton"] == instance and outer.CloseButton == nil)
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]

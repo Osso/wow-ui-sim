@@ -38,7 +38,7 @@ impl Write for CapturedLogsWriter {
     }
 }
 
-fn capture_warnings<T>(run: impl FnOnce() -> T) -> (T, String) {
+pub(crate) fn capture_warnings<T>(run: impl FnOnce() -> T) -> (T, String) {
     let logs = CapturedLogs::default();
     let subscriber = tracing_subscriber::fmt()
         .without_time()

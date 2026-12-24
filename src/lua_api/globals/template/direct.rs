@@ -92,7 +92,7 @@ fn anchor_binding(
     Ok((target.or(parent_id), None))
 }
 
-fn starts_with_parent_key(key: &str) -> bool {
+pub(crate) fn starts_with_parent_key(key: &str) -> bool {
     let bytes = key.as_bytes();
     bytes.len() >= 7
         && bytes[0] == b'$'

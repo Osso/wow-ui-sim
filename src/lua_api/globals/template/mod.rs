@@ -30,30 +30,29 @@ pub fn set_intrinsic(state: &mut LuaState, frame_id: u64, base: &str) {
     }
 }
 
+/// Store `child_id` under `parent_key` on `parent_id`. The key is literal: the client does
+/// not expand `$parent` and does not split dots.
 pub fn assign_parent_key(
     state: &mut LuaState,
     parent_id: u64,
     parent_key: &str,
     child_id: u64,
 ) -> LuaResult<()> {
-    let (target_parent_id, resolved_key) = resolve_parent_key_target(state, parent_id, parent_key);
-    let Some(target_parent_id) = target_parent_id else {
-        return Ok(());
-    };
-
     {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        if let Some(parent) = sim.widgets.get_mut_visual(target_parent_id) {
-            parent.children_keys.insert(resolved_key.clone(), child_id);
+        if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
+            parent
+                .children_keys
+                .insert(parent_key.to_string(), child_id);
         }
-        if sim.widgets.get(child_id).and_then(|child| child.parent_id) == Some(target_parent_id)
+        if sim.widgets.get(child_id).and_then(|child| child.parent_id) == Some(parent_id)
             && let Some(child) = sim.widgets.get_mut_visual(child_id)
         {
-            child.parent_key = Some(resolved_key.clone());
+            child.parent_key = Some(parent_key.to_string());
         }
     }
 
-    sync_child_to_rilua(state, target_parent_id, &resolved_key, child_id)
+    sync_child_to_rilua(state, parent_id, parent_key, child_id)
 }
 
 /// A parentKey that a loader declares: the client stores it under the source of
@@ -65,11 +64,7 @@ pub fn declare_parent_key(
     child_id: u64,
 ) -> LuaResult<()> {
     assign_parent_key(state, parent_id, parent_key, child_id)?;
-    let (target_parent_id, resolved_key) = resolve_parent_key_target(state, parent_id, parent_key);
-    match target_parent_id {
-        Some(target) => taint_loader_field(state, target, &resolved_key),
-        None => Ok(()),
-    }
+    taint_loader_field(state, parent_id, parent_key)
 }
 
 pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> LuaResult<()> {
@@ -317,24 +312,6 @@ fn infer_parent_key_from_child_name(
             .filter(|suffix| !suffix.is_empty())
             .map(str::to_string)
     })
-}
-
-fn resolve_parent_key_target(
-    state: &LuaState,
-    parent_id: u64,
-    parent_key: &str,
-) -> (Option<u64>, String) {
-    if let Some(key) = parent_key.strip_prefix("$parent.") {
-        let target_parent = crate::lua_api::methods::borrow_state(state)
-            .ok()
-            .and_then(|sim| {
-                sim.widgets
-                    .get(parent_id)
-                    .and_then(|parent| parent.parent_id)
-            });
-        return (target_parent, key.to_string());
-    }
-    (Some(parent_id), parent_key.to_string())
 }
 
 pub fn fire_deferred_child_onloads(_state: &mut LuaState) -> usize {

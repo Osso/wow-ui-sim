@@ -5,7 +5,7 @@ use crate::xml::collect_texture_mixins;
 
 use super::helpers::{
     emit_region_parent_refs, emit_region_size, escape_lua_string, lua_frame_ref_by_id,
-    lua_table_field_ref,
+    resolve_masked_texture_key,
 };
 use super::helpers_anim::generate_animation_group_code;
 use super::xml_lua_args::XmlLuaArgs;
@@ -296,22 +296,34 @@ fn emit_texture_visibility(texture: &crate::xml::TextureXml) -> String {
     code
 }
 
-fn emit_masked_textures(texture: &crate::xml::TextureXml, is_mask: bool) -> String {
-    if !is_mask {
+/// Mask the textures that the `childKey` paths name. The `pcall` covers only
+/// the lookup, which raises when a frame inside the path is missing.
+fn emit_masked_textures(
+    texture: &crate::xml::TextureXml,
+    is_mask: bool,
+    args: &mut XmlLuaArgs,
+) -> String {
+    let Some(masked) = texture.masked_textures.as_ref().filter(|_| is_mask) else {
         return String::new();
-    }
+    };
     let mut code = String::new();
-    if let Some(ref masked) = texture.masked_textures {
-        for entry in &masked.entries {
-            if let Some(ref key) = entry.child_key {
-                let parent_field = lua_table_field_ref("parent", key);
-                code.push_str(&format!(
-                    r#"
-        if {parent_field} then {parent_field}:AddMaskTexture(tex) end
+    for key in masked
+        .entries
+        .iter()
+        .filter_map(|entry| entry.child_key.as_deref())
+    {
+        let path = resolve_masked_texture_key(key);
+        let warn = args.bind_unresolved_mask_warning();
+        let key = escape_lua_string(key);
+        code.push_str(&format!(
+            r#"
+        do
+            local __found, __masked = pcall(function() return {path} end)
+            if __found and __masked then __masked:AddMaskTexture(tex)
+            else {warn}(tex, "{key}") end
+        end
         "#,
-                ));
-            }
-        }
+        ));
     }
     code
 }
@@ -339,7 +351,7 @@ pub(super) fn build_texture_lua(
     );
     append_texture_properties(&mut code, texture, is_mask, is_line);
     append_texture_anchors(&mut code, texture, subst_parent_name, draw_layer, args);
-    append_texture_finalize(&mut code, texture, is_mask);
+    append_texture_finalize(&mut code, texture, is_mask, args);
     code
 }
 
@@ -358,9 +370,14 @@ fn append_texture_properties(
     code.push_str(&generate_texture_visual_code(texture));
 }
 
-fn append_texture_finalize(code: &mut String, texture: &crate::xml::TextureXml, is_mask: bool) {
+fn append_texture_finalize(
+    code: &mut String,
+    texture: &crate::xml::TextureXml,
+    is_mask: bool,
+    args: &mut XmlLuaArgs,
+) {
     code.push_str(&emit_texture_visibility(texture));
-    code.push_str(&emit_masked_textures(texture, is_mask));
+    code.push_str(&emit_masked_textures(texture, is_mask, args));
     code.push_str(&super::xml_frame_codegen::generate_key_values_code(
         texture.key_values.as_ref(),
         "tex",

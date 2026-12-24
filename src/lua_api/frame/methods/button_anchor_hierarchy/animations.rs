@@ -1,6 +1,7 @@
 //! Animation group and animation creation/control methods.
 
 use crate::lua_api::animation::AnimationTarget;
+use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_slot_zero_id, frame_id_from_stack, frame_ref,
 };
@@ -41,7 +42,7 @@ pub(super) use fields::{
     animation_set_duration, animation_set_end_delay, animation_set_flipbook_columns,
     animation_set_flipbook_frame_height, animation_set_flipbook_frame_width,
     animation_set_flipbook_frames, animation_set_flipbook_rows, animation_set_order,
-    animation_set_start_delay, set_animation_child_key,
+    animation_set_start_delay, set_animation_child_key, set_animation_target_key,
 };
 pub(crate) use runtime::{
     advance_animation_groups, advance_animation_groups_state,
@@ -75,26 +76,28 @@ pub(super) fn resolve_anim_target_id(
     match target {
         AnimationTarget::Owner => Some(owner_id),
         AnimationTarget::Object(id) => sim.widgets.get(*id).map(|_| *id),
-        AnimationTarget::ChildKey(key) => sim.widgets.get(owner_id).and_then(|owner| {
-            owner
-                .children_keys
-                .get(key)
-                .copied()
-                .or_else(|| find_child_by_key(sim, owner, key))
-        }),
+        AnimationTarget::ChildKey(key) => last_region_on_path(sim, owner_id, key),
+        AnimationTarget::TargetKey { animation_id, key } => {
+            last_region_on_path(sim, *animation_id, key)
+        }
     }
 }
 
-fn find_child_by_key(
-    sim: &crate::lua_api::SimState,
-    owner: &crate::widget::Frame,
-    key: &str,
-) -> Option<u64> {
-    owner.children.iter().copied().find(|child_id| {
-        sim.widgets.get(*child_id).is_some_and(|child| {
-            child.parent_key.as_deref() == Some(key) || child.name.as_deref() == Some(key)
-        })
-    })
+/// Walk a dotted key: `$parent` is the parent, any other segment a field. A missing field
+/// stops at the last object, a missing parent gives no target. Only a region is a target.
+fn last_region_on_path(sim: &crate::lua_api::SimState, start: u64, key: &str) -> Option<u64> {
+    let mut current = start;
+    for segment in key.split('.') {
+        let object = sim.widgets.get(current)?;
+        if starts_with_parent_key(segment) {
+            current = object.parent_id?;
+        } else if let Some(child_id) = object.children_keys.get(segment) {
+            current = *child_id;
+        } else {
+            break;
+        }
+    }
+    is_animation_target(sim, current).then_some(current)
 }
 
 // ── Animation group queries ───────────────────────────────────────────────────
@@ -153,8 +156,7 @@ pub(super) fn get_animation_target(state: &mut LuaState) -> LuaResult<u32> {
             let target = frame_ref(state, id)?;
             state.push(target);
         }
-        None if uses_verified_animation_contract() => state.push(Val::Nil),
-        None => return Ok(0),
+        None => state.push(Val::Nil),
     }
     Ok(1)
 }

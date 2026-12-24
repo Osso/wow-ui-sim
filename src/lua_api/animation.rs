@@ -80,7 +80,14 @@ pub struct ControlPointState {
 #[derive(Debug, Clone)]
 pub enum AnimationTarget {
     Owner,
+    /// `childKey`: a key path that starts at the group owner.
     ChildKey(String),
+    /// `targetKey`: a key path that starts at the animation, so
+    /// `$parent.$parent` is the group owner.
+    TargetKey {
+        animation_id: u64,
+        key: String,
+    },
     Object(u64),
 }
 

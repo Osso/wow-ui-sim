@@ -20,6 +20,7 @@ mod textures;
 pub use buttons::refresh_button_font;
 pub(crate) use hierarchy::{
     apply_parent_change, create_line, create_mask_texture, create_texture, create_vector_graphics,
+    warn_unresolved_mask_for_xml,
 };
 pub(crate) use shared::publish_region_for_xml;
 
@@ -616,7 +617,7 @@ const ANIMATION_TARGET_METHODS: &[MethodBinding] = &[
     },
     MethodBinding {
         name: "SetTargetKey",
-        func: animations::animation_config_noop,
+        func: animations::set_animation_target_key,
     },
     MethodBinding {
         name: "SetTargetParent",
