@@ -560,7 +560,8 @@ impl SimState {
     /// A shown subtree goes to the end of the mouse list and keeps its order.
     fn enter_mouse_list(&mut self, root_id: u64) {
         let subtree = self.subtree_ids(root_id);
-        let mut entries: Vec<_> = (subtree.into_iter())
+        let mut entries: Vec<_> = subtree
+            .into_iter()
             .filter_map(|id| Some((self.widgets.get(id)?.mouse_entry, id)))
             .collect();
         entries.sort_unstable();
