@@ -539,7 +539,8 @@ fn create_runtime_button_texture_slots<'a>(
             if let Some(region) = sim.widgets.get_mut_visual(texture_id) {
                 region.region_order = region.region_order.min(slot_order);
             }
-            let alias = texture.parent_key.as_deref().filter(|alias| *alias != key);
+            // A parentKey equal to the slot name also makes the field a key walk reads.
+            let alias = texture.parent_key.as_deref();
             if let Some(alias) = alias {
                 add_runtime_button_texture_alias(&mut sim, frame_id, alias, texture_id);
             }

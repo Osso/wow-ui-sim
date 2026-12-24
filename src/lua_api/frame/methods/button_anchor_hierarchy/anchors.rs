@@ -190,11 +190,7 @@ fn parse_set_point_values(
     // A $parent-style key that fails eager resolution is kept for lazy
     // resolution: the XML loader creates <Layers> regions before child
     // <Frames>, so the referenced sibling may not exist yet.
-    let pending_key = if relative_to.is_none() {
-        unresolved_anchor_key_expr(state, arg3)
-    } else {
-        None
-    };
+    let pending_key = unresolved_anchor_key_expr(state, frame_id, arg3);
     parse_relative_target(state, point, [arg4, arg5, arg6], relative_to, pending_key)
 }
 
@@ -707,15 +703,12 @@ fn set_point_request(
 ) -> LuaResult<SetPointRequest> {
     let (relative_to, pending_key, relative_point, x_offset, y_offset) =
         parse_set_point_values(state, id, point, arguments)?;
-    // Pending keys keep relative_to_id unset: layout falls back to the parent
-    // until the finalize pass resolves the key against the parent table.
-    let resolved_relative_to = if pending_key.is_some() {
-        None
-    } else {
-        match relative_to {
-            Some(relative_to) => Some(relative_to),
-            None => set_point_parent_id(state, id)?,
-        }
+    // A pending key anchors to the last object of its walk until the finalize pass reads the
+    // whole key. Without any object, layout falls back to the parent.
+    let resolved_relative_to = match relative_to {
+        Some(relative_to) => Some(relative_to),
+        None if pending_key.is_some() => None,
+        None => set_point_parent_id(state, id)?,
     };
     Ok(SetPointRequest {
         point,
@@ -808,21 +801,16 @@ fn apply_set_point(
 }
 
 fn write_set_point(frame: &mut crate::widget::Frame, request: SetPointRequest) {
-    match request.pending_key {
-        Some(pending_key) => frame.set_point_with_name(
-            request.point,
-            Some(pending_key),
-            request.relative_point,
-            request.x_offset,
-            request.y_offset,
-        ),
-        None => frame.set_point(
-            request.point,
-            request.relative_to,
-            request.relative_point,
-            request.x_offset,
-            request.y_offset,
-        ),
+    frame.set_point(
+        request.point,
+        request.relative_to,
+        request.relative_point,
+        request.x_offset,
+        request.y_offset,
+    );
+    let anchor = frame.anchors.iter_mut().find(|a| a.point == request.point);
+    if let (Some(anchor), Some(key)) = (anchor, request.pending_key) {
+        anchor.relative_to = Some(key);
     }
 }
 

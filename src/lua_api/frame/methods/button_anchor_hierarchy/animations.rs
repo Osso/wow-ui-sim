@@ -1,10 +1,9 @@
 //! Animation group and animation creation/control methods.
 
 use crate::lua_api::animation::AnimationTarget;
-use crate::lua_api::globals::template::direct::starts_with_parent_key;
+use crate::lua_api::globals::template::direct::is_region;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, extract_frame_id, extract_frame_slot_zero_id,
-    frame_id_from_stack, frame_ref, table_get,
+    borrow_state, borrow_state_mut, extract_frame_slot_zero_id, frame_id_from_stack, frame_ref,
 };
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state, run_script_entry,
@@ -22,6 +21,7 @@ mod path;
 mod path_runtime;
 mod play;
 mod runtime;
+mod target;
 mod templates;
 mod transforms;
 mod vertex_color;
@@ -34,6 +34,8 @@ pub(super) use vertex_color::{
 pub(super) use ownership::resolve_animation_group_id;
 pub(super) use parent::reparent_animation;
 pub(super) use play::animation_group_play;
+use target::{refresh_group_targets, refresh_target_paths};
+pub(super) use target::{resolve_anim_target_id, set_animation_target_name};
 
 pub(super) use creation::{
     animation_config_noop, create_animation, create_animation_group, set_scale_dispatch,
@@ -68,92 +70,6 @@ fn refresh_active_animation_group(sim: &mut crate::lua_api::SimState, group_id: 
     } else {
         sim.active_animation_groups.remove(&group_id);
     }
-}
-
-pub(super) fn resolve_anim_target_id(
-    sim: &crate::lua_api::SimState,
-    owner_id: u64,
-    target: &AnimationTarget,
-) -> Option<u64> {
-    match target {
-        AnimationTarget::Owner => Some(owner_id),
-        AnimationTarget::Object(id) => sim.widgets.get(*id).map(|_| *id),
-        AnimationTarget::ChildKey(key) => last_region_on_path(sim, owner_id, key),
-        AnimationTarget::TargetKey { animation_id, key } => {
-            last_region_on_path(sim, *animation_id, key)
-        }
-    }
-}
-
-/// Walk a dotted key: `$parent` is the parent, any other segment a field. A missing field
-/// stops at the last object, a missing parent gives no target. Only a region is a target.
-fn last_region_on_path(sim: &crate::lua_api::SimState, start: u64, key: &str) -> Option<u64> {
-    let mut current = start;
-    for segment in key.split('.') {
-        let object = sim.widgets.get(current)?;
-        if starts_with_parent_key(segment) {
-            current = object.parent_id?;
-        } else if let Some(child_id) = object.children_keys.get(segment) {
-            current = *child_id;
-        } else {
-            break;
-        }
-    }
-    is_animation_target(sim, current).then_some(current)
-}
-
-/// Read the key paths of a group again from the Lua fields. A second assignment to a field does
-/// not call `__newindex`, so `children_keys` can still hold the first object.
-fn refresh_target_paths(state: &mut LuaState, animation_or_group_id: u64) -> LuaResult<()> {
-    let paths = group_target_paths(&*borrow_state(state)?, animation_or_group_id);
-    for (start, key) in paths {
-        refresh_path_fields(state, start, &key)?;
-    }
-    Ok(())
-}
-
-fn group_target_paths(sim: &crate::lua_api::SimState, id: u64) -> Vec<(u64, String)> {
-    let group = resolve_animation_group_id(sim, id).and_then(|id| sim.animation_groups.get(&id));
-    let Some(group) = group else {
-        return Vec::new();
-    };
-    let path = |target: &AnimationTarget| match target {
-        AnimationTarget::ChildKey(key) => Some((group.owner_frame_id, key.clone())),
-        AnimationTarget::TargetKey { animation_id, key } => Some((*animation_id, key.clone())),
-        AnimationTarget::Owner | AnimationTarget::Object(_) => None,
-    };
-    group
-        .animations
-        .iter()
-        .filter_map(|a| path(&a.target))
-        .collect()
-}
-
-fn refresh_path_fields(state: &mut LuaState, start: u64, key: &str) -> LuaResult<()> {
-    let mut current = start;
-    for segment in key.split('.') {
-        let next = if starts_with_parent_key(segment) {
-            let sim = borrow_state(state)?;
-            sim.widgets.get(current).and_then(|object| object.parent_id)
-        } else {
-            refresh_child_key(state, current, segment)?
-        };
-        let Some(next) = next else { break };
-        current = next;
-    }
-    Ok(())
-}
-
-fn refresh_child_key(state: &mut LuaState, parent_id: u64, key: &str) -> LuaResult<Option<u64>> {
-    let parent = frame_ref(state, parent_id)?;
-    let field = table_get(state, parent, key);
-    let child_id = extract_frame_id(state, field);
-    if let Some(child_id) = child_id
-        && let Some(parent) = borrow_state_mut(state)?.widgets.get_mut(parent_id)
-    {
-        parent.children_keys.insert(key.to_string(), child_id);
-    }
-    Ok(child_id)
 }
 
 // ── Animation group queries ───────────────────────────────────────────────────
@@ -248,7 +164,7 @@ fn read_animation_target(state: &LuaState) -> LuaResult<u64> {
         Val::Nil => "",
         Val::Table(_) => {
             if let Some(id) = extract_frame_slot_zero_id(state, value)
-                && is_animation_target(&*borrow_state(state)?, id)
+                && is_region(&*borrow_state(state)?, id)
             {
                 return Ok(id);
             }
@@ -259,14 +175,6 @@ fn read_animation_target(state: &LuaState) -> LuaResult<u64> {
     Err(rilua::runtime_error(format!(
         "bad argument #1 to 'SetTarget' ({reason}Usage: local success = self:SetTarget(target))"
     )))
-}
-
-fn is_animation_target(sim: &crate::lua_api::SimState, id: u64) -> bool {
-    sim.widgets.get(id).is_some_and(|frame| {
-        !sim.anim_frame_to_anim.contains_key(&id)
-            && !sim.anim_frame_to_group.contains_key(&id)
-            && frame.object_type_name.as_deref() != Some("ControlPoint")
-    })
 }
 
 pub(super) fn get_region_parent(state: &mut LuaState) -> LuaResult<u32> {

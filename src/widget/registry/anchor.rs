@@ -5,10 +5,11 @@ use std::collections::{HashMap, VecDeque};
 use rustc_hash::FxHashSet;
 
 use super::WidgetRegistry;
-use crate::widget::AnchorPoint;
 use crate::widget::clamp_geometry::{
     COORDINATE_ROOT, COORDINATE_ROOT_PROPAGATION, uses_retail_clamp_producers,
 };
+use crate::widget::key_path::starts_with_parent_key;
+use crate::widget::{Anchor, AnchorPoint};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnchorCyclePath {
@@ -18,40 +19,25 @@ pub struct AnchorCyclePath {
 }
 
 impl WidgetRegistry {
-    fn is_parent_token(segment: &str) -> bool {
-        matches!(segment, "$parent" | "$Parent" | "$parentKey")
+    /// The target of a stored name or key, and whether all of it resolved.
+    fn resolve_anchor_relative_expr(&self, frame_id: u64, expr: &str) -> Option<(u64, bool)> {
+        if starts_with_parent_key(expr) {
+            let walked = self.walk_key_copy(frame_id, expr)?;
+            return (walked.0 != frame_id).then_some(walked);
+        }
+        self.names.get(expr).map(|target| (*target, true))
     }
 
-    fn resolve_anchor_relative_expr(&self, frame_id: u64, expr: &str) -> Option<u64> {
-        let mut segments = expr.split('.');
-        let first = segments.next()?;
-        if Self::is_parent_token(first) {
-            let mut current_id = self.widgets.get(&frame_id)?.parent_id?;
-            for segment in segments {
-                if Self::is_parent_token(segment) {
-                    current_id = self.widgets.get(&current_id)?.parent_id?;
-                } else {
-                    let frame = self.widgets.get(&current_id)?;
-                    current_id = *frame.children_keys.get(segment)?;
-                }
-            }
-            return Some(current_id);
-        }
-        if let Some(suffix) = first
-            .strip_prefix("$parent")
-            .or_else(|| first.strip_prefix("$Parent"))
-            && !suffix.is_empty()
-            && segments.clone().next().is_none()
-        {
-            let parent_id = self.widgets.get(&frame_id)?.parent_id?;
-            let parent_name = self.widgets.get(&parent_id)?.name.as_deref()?;
-            let resolved = format!("{parent_name}{suffix}");
-            return self.names.get(resolved.as_str()).copied();
-        }
-        self.names.get(expr).copied()
+    /// An anchor without a target, or one that holds the last object of a key so far.
+    fn awaits_target(anchor: &Anchor) -> bool {
+        anchor.relative_to_id.is_none()
+            || anchor
+                .relative_to
+                .as_deref()
+                .is_some_and(starts_with_parent_key)
     }
 
-    fn collect_resolved_named_targets(&self, frame_id: u64) -> Vec<(usize, u64)> {
+    fn collect_resolved_named_targets(&self, frame_id: u64) -> Vec<(usize, (u64, bool))> {
         self.widgets
             .get(&frame_id)
             .map(|frame| {
@@ -59,10 +45,8 @@ impl WidgetRegistry {
                     .anchors
                     .iter()
                     .enumerate()
+                    .filter(|(_, anchor)| Self::awaits_target(anchor))
                     .filter_map(|(index, anchor)| {
-                        if anchor.relative_to_id.is_some() {
-                            return None;
-                        }
                         let expr = anchor.relative_to.as_deref()?;
                         self.resolve_anchor_relative_expr(frame_id, expr)
                             .map(|target| (index, target))
@@ -72,14 +56,26 @@ impl WidgetRegistry {
             .unwrap_or_default()
     }
 
-    fn apply_resolved_named_targets(&mut self, frame_id: u64, resolved_targets: &[(usize, u64)]) {
+    fn apply_resolved_named_targets(
+        &mut self,
+        frame_id: u64,
+        resolved_targets: &[(usize, (u64, bool))],
+    ) {
         if resolved_targets.is_empty() {
             return;
         }
         if let Some(frame) = self.widgets.get_mut(&frame_id) {
-            for (index, target_id) in resolved_targets.iter().copied() {
+            for (index, (target_id, complete)) in resolved_targets.iter().copied() {
                 if let Some(anchor) = frame.anchors.get_mut(index) {
                     anchor.relative_to_id = Some(target_id as usize);
+                    if complete
+                        && anchor
+                            .relative_to
+                            .as_deref()
+                            .is_some_and(starts_with_parent_key)
+                    {
+                        anchor.relative_to = None;
+                    }
                 }
             }
             // A layout from before the name resolved did not use this target.

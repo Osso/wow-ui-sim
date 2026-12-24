@@ -279,62 +279,34 @@ fn event_listener_index_updates_on_unregisters() {
 }
 
 #[test]
-fn late_resolve_anchor_with_parent_prefix_suffix() {
-    // Reproduces the Communities Guild Info panel bug: a child frame is
-    // anchored to `$parentHeader2` but Header2 (a layer Texture) is
-    // created AFTER the child frame, so initial resolution stores the
-    // unresolved expression. The late-bind retry must substitute the
-    // $parent prefix and look the resulting name up in the names index.
+fn relative_key_anchors_to_the_last_object_until_the_whole_key_resolves() {
     let mut registry = WidgetRegistry::default();
-
-    let mut info = frame(1, WidgetType::Frame, None, FrameStrata::Medium);
-    info.name = Some("InfoPanel".to_string());
-    registry.register(info);
+    registry.register(frame(1, WidgetType::Frame, None, FrameStrata::Medium));
 
     let mut child = frame(2, WidgetType::ScrollFrame, Some(1), FrameStrata::Medium);
-    child.set_point_with_name(
-        crate::widget::AnchorPoint::TopLeft,
-        Some("$parentHeader2".to_string()),
-        crate::widget::AnchorPoint::BottomLeft,
-        14.0,
-        -1.0,
-    );
+    for (point, key) in [
+        (crate::widget::AnchorPoint::TopLeft, "$parentKey.Header2"),
+        (crate::widget::AnchorPoint::Top, "$ParentHeader2"),
+    ] {
+        child.set_point_with_name(point, Some(key.to_string()), point, 0.0, 0.0);
+    }
     registry.register(child);
     registry.add_child(1, 2);
 
-    // At this point Header2 doesn't exist yet — late-bind would fail.
+    let targets = |registry: &WidgetRegistry| {
+        let anchors = &registry.get(2).unwrap().anchors;
+        anchors.iter().map(|a| a.relative_to_id).collect::<Vec<_>>()
+    };
     registry.resolve_named_anchor_targets_for_frame(2);
-    assert!(
-        registry
-            .get(2)
-            .unwrap()
-            .anchors
-            .first()
-            .unwrap()
-            .relative_to_id
-            .is_none(),
-        "anchor must remain unresolved before Header2 is registered"
-    );
+    // `$ParentHeader2` is one `$parent` segment; `Header2` does not exist yet.
+    assert_eq!(targets(&registry), [Some(1), Some(1)]);
 
-    // Now create Header2 with the substituted name.
-    let mut header2 = frame(3, WidgetType::Texture, Some(1), FrameStrata::Medium);
-    header2.name = Some("InfoPanelHeader2".to_string());
-    registry.register(header2);
+    registry.register(frame(3, WidgetType::Texture, Some(1), FrameStrata::Medium));
     registry.add_child(1, 3);
-
-    // Late-bind retry must now find Header2 via $parent substitution.
+    let parent = registry.get_mut(1).unwrap();
+    parent.children_keys.insert("Header2".to_string(), 3);
     registry.resolve_named_anchor_targets_for_frame(2);
-    assert_eq!(
-        registry
-            .get(2)
-            .unwrap()
-            .anchors
-            .first()
-            .unwrap()
-            .relative_to_id,
-        Some(3),
-        "late-bind must substitute $parentHeader2 to InfoPanelHeader2"
-    );
+    assert_eq!(targets(&registry), [Some(3), Some(1)]);
 }
 
 #[test]

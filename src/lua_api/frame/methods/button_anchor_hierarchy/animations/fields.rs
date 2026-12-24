@@ -94,9 +94,7 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn set_animation
     state: &mut LuaState,
 ) -> LuaResult<u32> {
     let child_key = String::from_stack(state, 2)?;
-    with_animation_state_mut(state, |animation| {
-        animation.target = crate::lua_api::animation::AnimationTarget::ChildKey(child_key);
-    })?;
+    set_key_target(state, None, child_key)?;
     state.push(Val::Bool(true));
     Ok(1)
 }
@@ -106,12 +104,19 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn set_animation
 ) -> LuaResult<u32> {
     let animation_id = frame_id_from_stack(state, 1)?;
     let key = String::from_stack(state, 2)?;
-    with_animation_state_mut(state, |animation| {
-        animation.target =
-            crate::lua_api::animation::AnimationTarget::TargetKey { animation_id, key };
-    })?;
+    set_key_target(state, Some(animation_id), key)?;
     state.push(Val::Bool(true));
     Ok(1)
+}
+
+fn set_key_target(state: &mut LuaState, from: Option<u64>, key: String) -> LuaResult<()> {
+    with_animation_state_mut(state, |animation| {
+        animation.target = crate::lua_api::animation::AnimationTarget::Key {
+            from,
+            key,
+            found: None,
+        };
+    })
 }
 
 // ── Flipbook animation ────────────────────────────────────────────────────────

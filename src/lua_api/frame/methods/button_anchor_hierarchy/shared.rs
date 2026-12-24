@@ -1,13 +1,16 @@
 //! Shared helper functions used across submodules.
 
+use crate::lua_api::SimState;
 use crate::lua_api::globals::create_frame::helpers_shared::{
     global_owns_name, is_retail_secure_named_object_publication, publish_global_name_if_vacant,
     publish_named_object_to_global_env, remember_ordinary_xml_name,
 };
+use crate::lua_api::globals::template::direct::walk_anchor_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref, val_to_string,
 };
 use crate::lua_bridge::{FromStack, stack_val};
+use crate::widget::key_path::starts_with_parent_key;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -46,10 +49,18 @@ pub(super) fn opt_string(state: &LuaState, index: i32) -> Option<String> {
 /// expression is stored on the anchor (`Anchor.relative_to`) so
 /// `resolve_named_anchor_targets_for_frame` resolves it once the template's
 /// children have been created.
-pub(super) fn unresolved_anchor_key_expr(state: &mut LuaState, value: Val) -> Option<String> {
+pub(super) fn unresolved_anchor_key_expr(
+    state: &mut LuaState,
+    frame_id: u64,
+    value: Val,
+) -> Option<String> {
     let name = val_to_string(state, value)?;
-    let is_key_expr = name.starts_with("$parent") || name.starts_with("$Parent");
-    is_key_expr.then_some(name)
+    if !starts_with_parent_key(&name) {
+        return None;
+    }
+    let sim = borrow_state(state).ok()?;
+    let walked = sim.widgets.walk_key_copy(frame_id, &name);
+    (!matches!(walked, Some((_, true)))).then_some(name)
 }
 
 pub(super) fn resolve_anchor_target_id(
@@ -78,41 +89,23 @@ pub(super) fn resolve_anchor_target_id(
 
 fn resolve_parent_key_target(state: &LuaState, frame_id: u64, name: &str) -> Option<usize> {
     let sim = borrow_state(state).ok()?;
+    if starts_with_parent_key(name) {
+        let walked = walk_anchor_key(&sim, frame_id, name).ok();
+        return walked.map(|(target, _)| target as usize);
+    }
+    resolve_parent_name_target(&sim, frame_id, name)
+}
+
+/// A name that starts with the parent's name: the parent or one of its keyed children.
+fn resolve_parent_name_target(sim: &SimState, frame_id: u64, name: &str) -> Option<usize> {
     let parent_id = sim.widgets.get(frame_id)?.parent_id?;
     let parent = sim.widgets.get(parent_id)?;
-    if let Some(parent_name) = parent.name.as_deref()
-        && let Some(suffix) = name.strip_prefix(parent_name)
-    {
-        let suffix = suffix.strip_prefix('.').unwrap_or(suffix);
-        if suffix.is_empty() {
-            return Some(parent_id as usize);
-        }
-        if let Some(child_id) = parent.children_keys.get(suffix) {
-            return Some(*child_id as usize);
-        }
+    let suffix = name.strip_prefix(parent.name.as_deref()?)?;
+    let suffix = suffix.strip_prefix('.').unwrap_or(suffix);
+    if suffix.is_empty() {
+        return Some(parent_id as usize);
     }
-
-    let mut current_id = parent_id;
-    let trimmed = name
-        .strip_prefix("$parent")
-        .or_else(|| name.strip_prefix("$Parent"))
-        .or_else(|| name.strip_prefix("$parentKey"))?;
-    let path = trimmed.strip_prefix('.').unwrap_or(trimmed);
-    if path.is_empty() {
-        return Some(current_id as usize);
-    }
-
-    for segment in path.split('.') {
-        if segment.is_empty() {
-            continue;
-        }
-        let next_id = sim
-            .widgets
-            .get(current_id)
-            .and_then(|frame| frame.children_keys.get(segment).copied())?;
-        current_id = next_id;
-    }
-    Some(current_id as usize)
+    parent.children_keys.get(suffix).map(|id| *id as usize)
 }
 
 pub(super) fn resolve_relative_point_from_val(

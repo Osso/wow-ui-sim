@@ -70,8 +70,11 @@ the ends are separate from it.
 - [ ] VERIFIED (clean-room 157): failures report `has relativeTo AND relativeKey
   (bad dog, no biscuit!)`, `Couldn't find relative frame: %s` or `anchored to
   itself: %s`, each after the name of the line.
-- [ ] VERIFIED (clean-room 157): the `relativeKey` walk starts at the Line and
-  keeps the last region it resolved when a component is missing.
+- [ ] VERIFIED (clean-room 157 and 204): the `relativeKey` walk starts at the Line
+  and stops at the last object when a component is missing. The walk rules are in
+  [animation-factory.md](animation-factory.md). A nil result reports
+  `Couldn't find relative key: %s`; a result that is not a region reports
+  `Attempt to anchor to non-region: %s`.
 
 Parent bounds.
 

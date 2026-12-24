@@ -1242,8 +1242,8 @@ pub struct SimState {
     /// anchor was set, so it waits for a late lookup. Native drops such an
     /// anchor; a client profile must show none before the drop rule lands.
     pub deferred_anchor_keys: std::collections::BTreeMap<String, u32>,
-    /// Count per template `relativeKey` with a missing target that anchored
-    /// to the parent instead.
+    /// Count per template `relativeKey` with a missing field that anchored
+    /// to the last object of the walk.
     pub anchor_parent_fallbacks: std::collections::BTreeMap<String, u32>,
     /// INFERRED: configured error origin height for this Lua environment.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

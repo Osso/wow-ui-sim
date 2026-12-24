@@ -9,6 +9,7 @@ mod editbox_history;
 mod font_properties;
 mod frame;
 mod frame_id_cache;
+pub(crate) mod key_path;
 mod wrap_mode;
 pub(crate) use frame_id_cache::FrameIdCache;
 use sim_widget::widget::frame_enums;

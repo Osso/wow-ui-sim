@@ -16,6 +16,7 @@ pub use message_frame::apply_xml_message_frame_attributes;
 pub use frame_level::{apply_xml_frame_level, apply_xml_frame_strata};
 
 use crate::widget::AnchorPoint;
+use crate::widget::key_path::starts_with_parent_key;
 use crate::xml::{AnchorXml, FrameXml};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -79,44 +80,40 @@ fn anchor_binding(
     let Some(key) = anchor.relative_key.as_deref() else {
         return Ok((parent_id, None));
     };
-    if !starts_with_parent_key(key) {
-        return Err(format!("anchored to itself: {key}"));
-    }
-    let target = navigate_relative_key(state, frame_id, key);
-    if target.is_none() {
+    let (target, complete) = walk_anchor_key(state, frame_id, key)?;
+    if !complete {
         *state
             .anchor_parent_fallbacks
             .entry(key.to_string())
             .or_default() += 1;
     }
-    Ok((target.or(parent_id), None))
+    Ok((Some(target), None))
 }
 
-pub(crate) fn starts_with_parent_key(key: &str) -> bool {
-    let bytes = key.as_bytes();
-    bytes.len() >= 7
-        && bytes[0] == b'$'
-        && bytes[1].eq_ignore_ascii_case(&b'p')
-        && bytes[2].eq_ignore_ascii_case(&b'a')
-        && bytes[3].eq_ignore_ascii_case(&b'r')
-        && bytes[4].eq_ignore_ascii_case(&b'e')
-        && bytes[5].eq_ignore_ascii_case(&b'n')
-        && bytes[6].eq_ignore_ascii_case(&b't')
-}
-
-fn navigate_relative_key(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
-    let mut current = frame_id;
-    for segment in key.split('.').filter(|segment| !segment.is_empty()) {
-        if starts_with_parent_key(segment) {
-            current = state.widgets.get(current)?.parent_id?;
-        } else {
-            current = *state.widgets.get(current)?.children_keys.get(segment)?;
-        }
-        if current == frame_id {
-            return None;
-        }
+/// The anchor target of a `relativeKey`, and whether the walk read the whole key.
+pub(crate) fn walk_anchor_key(
+    sim: &SimState,
+    region: u64,
+    key: &str,
+) -> Result<(u64, bool), String> {
+    let walked = sim.widgets.walk_key_copy(region, key);
+    let (target, complete) = walked.ok_or_else(|| format!("Couldn't find relative key: {key}"))?;
+    if target == region {
+        return Err(format!("anchored to itself: {key}"));
     }
-    Some(current)
+    if !is_region(sim, target) {
+        return Err(format!("Attempt to anchor to non-region: {key}"));
+    }
+    Ok((target, complete))
+}
+
+/// A region: not an animation, an animation group or a ControlPoint.
+pub(crate) fn is_region(sim: &SimState, id: u64) -> bool {
+    sim.widgets.get(id).is_some_and(|frame| {
+        !sim.anim_frame_to_anim.contains_key(&id)
+            && !sim.anim_frame_to_group.contains_key(&id)
+            && frame.object_type_name.as_deref() != Some("ControlPoint")
+    })
 }
 
 fn anchor_would_create_cycle(state: &SimState, frame_id: u64, relative_to_id: Option<u64>) -> bool {

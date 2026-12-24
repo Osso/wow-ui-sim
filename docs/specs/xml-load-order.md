@@ -15,7 +15,7 @@ Evidence: file order is VERIFIED for Forever, INFERRED for Retail and UNKNOWN fo
 - Animations and bar textures follow all chain entries.
 - Draw order (simulator choice). VERIFIED for Retail and Forever: `NormalTexture` has the same sort key as an ARTWORK sublayer 0 region, and the client has no rule for slots first. VERIFIED for Retail: render state and texture handle break the tie, and list order decides only a full tie. The tie-break is UNKNOWN on Forever and Mists. The simulator does not model it and uses creation places: a button slot draws below the regions of its own template entry and above the regions of earlier entries. A new slot takes a creation place reserved before the entry's regions.
 - A child `OnLoad` runs before the parent `OnLoad`.
-- An anchor key without a target is counted in `deferred_anchor_keys` (or `anchor_parent_fallbacks` when a template anchors to the parent instead). The late lookup stays until every profile counts none; then the anchor is dropped as the client does.
+- An anchor key without a target is counted in `deferred_anchor_keys` (or `anchor_parent_fallbacks` when a template anchors to the last object of its walk instead). The late lookup stays until every profile counts none; then the anchor is dropped as the client does.
 
 ## Known differences from the client
 

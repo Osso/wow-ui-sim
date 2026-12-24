@@ -351,6 +351,159 @@ fn a_missing_target_key_stops_at_the_last_region() {
     .unwrap();
 }
 
+/// The accepted value is a table whose raw `[0]` is a frame identity, also a copy of it.
+/// Anything else stops the walk at the last object (clean-room 204 A3).
+#[test]
+fn key_paths_accept_a_frame_identity_and_stop_at_other_values() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", nil, UIParent)
+        local icon = root:CreateTexture()
+        root.Icon = icon
+        root.Forged = { [0] = rawget(icon, 0) }
+        root.Plain, root.Number, root.FakeId = {}, 7, { [0] = {} }
+        local group = root:CreateAnimationGroup()
+        root.Group = group
+        local anim = group:CreateAnimation("Alpha")
+        local function target(key)
+            anim:SetChildKey(key)
+            return anim:GetTarget()
+        end
+        assert(target("Forged") == icon)
+        assert(target("Plain") == root and target("Number") == root)
+        assert(target("FakeId") == root)
+        assert(target("Icon.Plain.$parent") == icon)
+        assert(target("$PARENTfoo") == UIParent)
+        assert(target("") == nil, "an empty key")
+        assert(target("Group") == nil, "a final animation group")
+
+        local orphan = CreateFrame("Frame", nil, nil)
+        local lone = orphan:CreateAnimationGroup():CreateAnimation("Alpha")
+        lone:SetChildKey("Missing")
+        assert(lone:GetTarget() == orphan)
+        lone:SetChildKey("$parent")
+        assert(lone:GetTarget() == nil, "$parent without a parent")
+        "#,
+    )
+    .unwrap();
+}
+
+/// A field assigned after `Play` changes the target of the next update.
+#[test]
+fn a_child_key_assigned_after_play_is_the_next_target() {
+    let env = setup();
+    env.exec(
+        r#"
+        LateRoot = CreateFrame("Frame", nil, UIParent)
+        local group = LateRoot:CreateAnimationGroup()
+        local anim = group:CreateAnimation("Alpha")
+        anim:SetDuration(1)
+        anim:SetFromAlpha(0)
+        anim:SetToAlpha(1)
+        anim:SetChildKey("Late")
+        group:Play()
+        LateRoot.Late = LateRoot:CreateTexture()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local alpha = LateRoot.Late:GetAlpha()
+        assert(math.abs(alpha - 0.5) < 0.1, alpha)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn key_paths_do_not_enter_a_forbidden_locked_down_object() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", nil, UIParent)
+        root.Child = CreateFrame("Frame", "LockedKeyChild", root)
+        LockedKeyAnim = root:CreateAnimationGroup():CreateAnimation("Alpha")
+        LockedKeyAnim:SetChildKey("Child")
+        assert(LockedKeyAnim:GetTarget() == root.Child)
+        "#,
+    )
+    .unwrap();
+    {
+        let mut state = env.state().borrow_mut();
+        let child = state.widgets.get_id_by_name("LockedKeyChild").unwrap();
+        let child = state.widgets.get_mut(child).unwrap();
+        child.forbidden = true;
+        child.full_lockdown = true;
+    }
+    env.exec("assert(LockedKeyAnim:GetTarget() == nil)")
+        .unwrap();
+}
+
+/// XML `target` is one global name after a leading `$parent`, without a dot walk.
+#[test]
+fn xml_target_animates_the_named_region_and_not_the_owner() {
+    let env = setup();
+    load_xml(
+        &env,
+        r#"<Frame name="XmlTargetRoot">
+            <Layers><Layer>
+                <Texture name="$parentGlow" parentKey="Glow"/>
+                <Texture name="XmlTargetBare" parentKey="Bare"/>
+            </Layer></Layers>
+            <Animations><AnimationGroup parentKey="Fade">
+                <Alpha fromAlpha="0" toAlpha="1" duration="1" target="$parentGlow"/>
+                <Alpha fromAlpha="0" toAlpha="1" duration="1" target="XmlTargetBare"/>
+            </AnimationGroup></Animations>
+        </Frame>"#,
+    );
+    env.exec(
+        r#"
+        local first, second = XmlTargetRoot.Fade:GetAnimations()
+        assert(first:GetTarget() == XmlTargetRoot.Glow)
+        assert(second:GetTarget() == XmlTargetRoot.Bare)
+        second:SetTargetName("XmlTargetRoot.Glow")
+        assert(second:GetTarget() == XmlTargetRoot.Bare, "no dot walk")
+        XmlTargetRoot.Fade:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local root = XmlTargetRoot
+        assert(math.abs(root.Glow:GetAlpha() - 0.5) < 0.1, root.Glow:GetAlpha())
+        assert(math.abs(root.Bare:GetAlpha() - 0.5) < 0.1, root.Bare:GetAlpha())
+        assert(root:GetAlpha() == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+/// `relativeKey` anchors to the last object; only a result of nil is an error.
+#[test]
+fn set_point_relative_key_anchors_to_the_last_object() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", nil, UIParent)
+        root.Icon = root:CreateTexture()
+        local region = root:CreateTexture()
+        local function anchor(key)
+            region:ClearAllPoints()
+            region:SetPoint("TOPLEFT", key)
+            return select(2, region:GetPoint(1))
+        end
+        assert(anchor("$parent.Icon") == root.Icon)
+        assert(anchor("$parent.Icon.Missing") == root.Icon)
+        assert(anchor("$Parent.Missing") == root)
+        assert(anchor("$parentIcon") == root)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn a_missing_child_key_animates_the_owner() {
     let env = setup();

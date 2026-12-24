@@ -29,8 +29,8 @@ pub(crate) fn advance_animation_groups_state(
     let mut finished_scripts = Vec::new();
     let mut finished_animation_scripts = Vec::new();
     let mut loop_scripts = Vec::new();
+    let group_ids = refresh_active_targets(state)?;
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    let group_ids: Vec<u64> = sim.active_animation_groups.iter().copied().collect();
     for group_id in group_ids {
         let Some(result) = advance_animation_group(
             &mut sim,
@@ -49,6 +49,19 @@ pub(crate) fn advance_animation_groups_state(
     fire_animation_group_scripts(state, "OnFinished", finished_animation_scripts)?;
     fire_animation_group_scripts(state, "OnFinished", finished_scripts)?;
     Ok(())
+}
+
+/// The active groups. A field assigned after `Play` changes the target of the next tick.
+fn refresh_active_targets(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<Vec<u64>> {
+    let group_ids: Vec<u64> = crate::lua_api::methods::borrow_state(state)?
+        .active_animation_groups
+        .iter()
+        .copied()
+        .collect();
+    for group_id in &group_ids {
+        super::refresh_group_targets(state, *group_id)?;
+    }
+    Ok(group_ids)
 }
 
 fn apply_group_tick_outcome(
