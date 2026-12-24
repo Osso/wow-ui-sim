@@ -40,17 +40,22 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(feature = "client-wrath")]
     register_wrath(lua)?;
     let state = lua.state_mut();
-    register_friend_requests(state)?;
-    register_friend_list(state)
-}
-
-/// The friends-of-friends reads and the invite that Retail sends by name.
-fn register_friend_requests(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(
         feature = "retail-12-1-5",
         feature = "client-wrath",
         classic_client_api
     ))]
+    register_friend_requests(state)?;
+    register_friend_list(state)
+}
+
+/// The friends-of-friends reads and the invite that Retail sends by name.
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wrath",
+    classic_client_api
+))]
+fn register_friend_requests(state: &mut LuaState) -> LuaResult<()> {
     friend_of_friend::register(state)?;
     #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
