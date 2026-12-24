@@ -17,7 +17,7 @@ pub(super) fn load_runtime_addon(state: &mut LuaState, addon_name: &str) -> Resu
     let previous_errors = loader_env.state().borrow().lua_error_records.len();
     crate::lua_api::workarounds::apply_for_runtime_addon_preload(&loader_env, addon_name);
 
-    let result = load_runtime_addon_recursive(state, &loader_env, addon_name);
+    let result = load_runtime_addon_under_long_limit(state, &loader_env, addon_name);
     let mut sim = loader_env.state().borrow_mut();
     if let Err(error) = &result {
         sim.mark_addon_initialization_failed(
@@ -36,6 +36,17 @@ pub(super) fn load_runtime_addon(state: &mut LuaState, addon_name: &str) -> Resu
         );
     }
     result
+}
+
+fn load_runtime_addon_under_long_limit(
+    state: &mut LuaState,
+    loader_env: &LoaderEnv<'_>,
+    addon_name: &str,
+) -> Result<(), LoadError> {
+    crate::lua_api::execution_budget::with_load_watchdog(state, |state| {
+        load_runtime_addon_recursive(state, loader_env, addon_name)
+    })
+    .map_err(|error| LoadError::Lua(error.to_string()))?
 }
 
 fn load_runtime_addon_recursive(
