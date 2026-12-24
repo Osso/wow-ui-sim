@@ -6,6 +6,8 @@ Usage: python3 tools/gen_classic_spellbook.py CACHE_DIR [CLIENT...]
 CLIENT is wrath, era (Anniversary reads it too) or mists; the default is all three.
 An `L` row starts a spellbook tab: class ID (0 is General), name, icon and, for a tab
 of a Mists specialization, the specialization number (1 is the first).
+Builds: Era 1.15.9.70003 and Mists 5.5.4.70268 are `CLIENT_BUILD` of the client in
+`src/client_profile.rs`. The UI file list `data/blizzard-ui-files/` names no build.
 An `S` row is one spell of that tab: ID, name, rank, icon file ID, level, race mask,
 class mask, 1 for a passive spell, school mask, first target type, description.
 A mask of 0 means all. A description with a value that we cannot compute is empty.

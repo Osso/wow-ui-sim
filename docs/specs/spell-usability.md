@@ -19,7 +19,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] Change of class, race, level or specialization: the known spells and the seeded bar follow the class data of the client. A bar that the user changed stays.
 - [ ] Each spell on the seeded bar is known.
 - [ ] A change of class, race, level or specialization sends `ACTIONBAR_SLOT_CHANGED` once for each slot whose content changed, and for no other slot. The host verbs and the class and race dropdowns use this one path.
-- [ ] Classic: known spells are the class spells of the class, race and level in `data/spellbook/<client>.tsv`, not a Retail catalogue. Wrath, Era and Mists have one table each; Anniversary reads the Era table. Mists also follows the specialization. `tools/gen_classic_spellbook.py` makes the tables from the DB2 tables of the client's UI file build (Wrath 3.4.3.53788, Era 1.15.9.70003, Mists 5.5.4.70268). Its header lists the INFERRED rules.
+- [ ] Classic: known spells are the class spells of the class, race and level in `data/spellbook/<client>.tsv`, not a Retail catalogue. Wrath, Era and Mists have one table each; Anniversary reads the Era table. Mists also follows the specialization. `tools/gen_classic_spellbook.py` makes the tables from the DB2 tables of the client's UI file build (Wrath 3.4.3.53788, Era 1.15.9.70003, Mists 5.5.4.70268). Era and Mists name their build in `CLIENT_BUILD` (`src/client_profile.rs`). Its header lists the INFERRED rules.
 - [ ] Higher ranks of a talent spell are not learned without a trainer visit.
 - [ ] Retail, PTR, Forever: a class other than paladin gets the active spells of its class tab. The paladin keeps the authored bar.
 
@@ -27,7 +27,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 - Mists: the spellbook queries still list the Retail paladin catalogue for every class. Its spells are known only if the class data teaches them.
 - Mists: a spell that replaces another one (Seal of Truth for Seal of Command) does not remove it.
-- Forever paladin: the bar and the catalogue are those of the Retail paladin.
+- Forever paladin: the bar and the catalogue are those of the Retail paladin. Reason: the Forever paladin table (`src/lua_api/globals/spellbook_data/forever.rs`) is an INFERRED starter set of three spells (635, 5502, 20154) without passive and off-spec spells, and the Forever tests use the Retail paladin book. Ends when a full Forever class table from the UI file build 1.60.1.70707 replaces the starter sets.
 
 No simulator state per spell exists for these native conditions, so they do not change the result:
 
