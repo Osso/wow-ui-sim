@@ -1,4 +1,5 @@
-//! Merchant extended costs, purchases and buybacks (Retail publication rows).
+//! Merchant extended costs, purchases and buybacks. Offer costs and balances are stored
+//! amounts; only the result of `GetMerchantItemCostItem` is a shown amount.
 //!
 //! Consumer: `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua`
 //! (`MerchantFrame_UpdateAltCurrency` reads `GetMerchantItemCostInfo` /
@@ -67,6 +68,20 @@ fn get_merchant_item_cost_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED for Mists (clean room answer 116): the count of a currency with the record flag
+/// `Currency_100_Scaler` is the stored price divided by 100 as an integer. The other clients
+/// have no evidence and return the stored price.
+fn shown_cost(currency_id: u32, stored: u32) -> u32 {
+    #[cfg(feature = "client-mists")]
+    let stored = crate::lua_api::globals::currency_data::mists::shown_amount(
+        currency_id as i32,
+        stored as i32,
+    ) as u32;
+    #[cfg(not(feature = "client-mists"))]
+    let _ = currency_id;
+    stored
+}
+
 fn push_cost(state: &mut LuaState, cost: Cost) -> LuaResult<u32> {
     let (icon, value, link, currency_name) = match cost {
         Cost::Item(item_id, count) => {
@@ -87,7 +102,7 @@ fn push_cost(state: &mut LuaState, cost: Cost) -> LuaResult<u32> {
             let name = record.as_ref().map(|record| record.name.clone());
             (
                 record.map_or(0, |record| record.icon_file_id),
-                amount,
+                shown_cost(currency_id, amount),
                 Some(link),
                 name,
             )

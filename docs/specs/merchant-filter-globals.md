@@ -19,11 +19,12 @@ No decomp answer covers the native initial value.
       1-based filtered index, or no values when out of range.
 - [x] The trio registers from
       `src/lua_api/globals/real/merchant_filter.rs` only on Retail,
-      PTR and Forever. The Rust trio and `GetMerchantItemID` are never
-      published elsewhere.
+      PTR and Forever. Mists, Era and Anniversary get only
+      `GetMerchantItemID`; see
+      [classic merchant](classic-merchant.md).
 - [x] Mists, Wrath, Era and Anniversary keep the Lua-local
       `Get`/`Set` pair only (`merchant_filter_state.rs`); no reset
-      global and no `GetMerchantItemID`.
+      global. Wrath has no `GetMerchantItemID`.
 - [x] On Retail, PTR and Forever, `GetMerchantNumItems()`, the merchant
       item ID, affordability (`CanAffordMerchantItem`), the merchant
       cost tooltip (`C_TooltipInfo.GetMerchantCostItem`), and the

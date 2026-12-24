@@ -91,16 +91,9 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     if classic_bag_slots::transfer_at_bank(state, bag, slot)? {
         return Ok(0);
     }
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
+    if crate::lua_api::globals::real::merchant_purchases::sell_player_bag_slot(state, (bag, slot))?
     {
-        use crate::lua_api::globals::real::merchant_purchases::sell_player_bag_slot;
-        if sell_player_bag_slot(state, (bag, slot))? {
-            return Ok(0);
-        }
+        return Ok(0);
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {

@@ -38,7 +38,7 @@ fn merchant_filter_round_trips_distinct_values_and_reset_restores_class() {
 }
 
 /// Mists/Wrath/Era/Anniversary keep the Lua-local pair only: get/set
-/// round-trip, no reset, no `GetMerchantItemID` (base publication).
+/// round-trip and no reset. Only Wrath has no `GetMerchantItemID`.
 #[cfg(any(
     feature = "client-mists",
     feature = "client-wrath",
@@ -56,10 +56,13 @@ fn merchant_filter_lua_local_pair_on_classic_profiles() {
         SetMerchantFilter(nil)
         assert(GetMerchantFilter() == 0)
         assert(ResetSetMerchantFilter == nil)
-        assert(GetMerchantItemID == nil)
         "#,
     )
     .unwrap();
+    // The original MerchantFrame of the other three clients reads the item ID.
+    let wrath = cfg!(feature = "client-wrath");
+    env.exec(&format!("assert((GetMerchantItemID == nil) == {wrath})"))
+        .unwrap();
 }
 
 /// Retail/PTR/Forever: the trio must be the Rust producer, not Lua.
