@@ -166,6 +166,29 @@ fn original_random_battleground_queue_uses_visible_slot(env: &WowLuaEnv) {
 }
 
 #[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_specific_list_shows_the_battlegrounds_for_the_player_level(env: &WowLuaEnv) {
+    open_quick_match(env);
+    env.exec(r#"
+        function SPECIFIC_ROWS()
+            HonorFrame_SetType("specific")
+            HonorFrameSpecificList_Update()
+            local names = {}
+            for _, row in HonorFrame.SpecificScrollBox:GetDataProvider():Enumerate() do
+                names[#names + 1] = row.localizedName
+                assert(row.iconTexture and row.maxPlayers >= 10)
+            end
+            return #names, names[1], names[#names]
+        end
+    "#).unwrap();
+    let read = || env.eval::<(i32, String, String)>("return SPECIFIC_ROWS()").unwrap();
+    assert_eq!(read(), (13, "Warsong Gulch".into(), "Deepwind Gorge".into()));
+    env.state().borrow_mut().player.level = 90;
+    assert_eq!(read(), (15, "Warsong Gulch".into(), "Slayer's Rise".into()));
+}
+}
+
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_arena_dropdown_tracks_supplied_surrender_permission() {
     let env = load_game_ui();

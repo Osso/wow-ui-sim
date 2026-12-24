@@ -95,14 +95,13 @@ fn get_num_battleground_entries_one_when_queued() {
 fn get_num_battleground_types_reports_seeded_battlegrounds() {
     let env = env();
     let n: i32 = env.eval("return GetNumBattlegroundTypes()").unwrap();
-    // Wrath lists Alterac Valley, Strand of the Ancients and Isle of Conquest
-    // (vendor PVPBattlegroundFrame.lua textures 1, 9, 30), not Silvershard Mines.
-    // Era and Anniversary have the three Vanilla battlegrounds; Forever adds Darkspear Islands.
+    // The rows of each `BattlemasterList` with flag 16. Vanilla: the rows with a known map.
     let expected = match ACTIVE {
         ClientProfile::Era | ClientProfile::Anniversary => 3,
-        ClientProfile::Wrath => 8,
-        ClientProfile::WowForever => 4,
-        _ => 6,
+        ClientProfile::Wrath => 7,
+        ClientProfile::WowForever => 3,
+        ClientProfile::Retail | ClientProfile::Ptr => 15,
+        ClientProfile::Mists => 14,
     };
     assert_eq!(n, expected);
 }

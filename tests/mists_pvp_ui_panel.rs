@@ -45,6 +45,10 @@ fn mists_pvp_ui_supports_honor_battleground_and_conquest_panels() {
             if not HonorQueueFrame.BonusFrame.selectedButton or not HonorQueueFrame.BonusFrame.selectedButton.bgID then
                 error("bonus battleground selection missing")
             end
+            local bonus = HonorQueueFrame.BonusFrame
+            if bonus.WorldPVP1Button.bgID ~= 1089 or bonus.WorldPVP2Button.bgID ~= 1116 then
+                error("outdoor PvP buttons do not follow the battleground list")
+            end
             HonorQueueFrame_Queue(false, true)
             local status = GetBattlefieldStatus(HonorQueueFrame.BonusFrame.selectedButton.bgID)
             if status ~= "queued" then
