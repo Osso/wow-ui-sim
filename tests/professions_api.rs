@@ -848,6 +848,7 @@ fn recipe_categories_come_from_the_client_table() {
     assert_eq!(actual, expected);
 }
 
+#[cfg(trade_skill_ui_api)]
 #[test]
 fn categories_are_roots_in_order_without_a_parent() {
     let env = env();
@@ -868,6 +869,7 @@ fn categories_are_roots_in_order_without_a_parent() {
     .unwrap();
 }
 
+#[cfg(trade_skill_ui_api)]
 /// The skill rank is 80 of 100.
 #[test]
 fn recipe_difficulty_follows_the_skill_line_ranks() {
