@@ -126,6 +126,28 @@ fn apply_bar_color(
         .map_err(|e| LoadError::Lua(format!("Failed to apply BarColor: {e}")))
 }
 
+/// Give a Cooldown the file of its `<BlingTexture>`, else of the nearest
+/// template. A cooldown blings at its end only with such a texture.
+pub(crate) fn apply_bling_texture(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    id: u64,
+) {
+    let own = frame.bling_texture().and_then(|bling| bling.file.clone());
+    let inherited = || {
+        let chain = crate::xml::get_template_chain(inherits);
+        let mut files = chain.iter().rev();
+        files.find_map(|entry| entry.frame.bling_texture()?.file.clone())
+    };
+    let Some(file) = own.or_else(inherited) else {
+        return;
+    };
+    if let Some(widget) = env.state().borrow_mut().widgets.get_mut_visual(id) {
+        widget.cooldown_bling_texture = Some(file);
+    }
+}
+
 /// Create and apply the thumb texture declared by a Slider's `<ThumbTexture>`.
 pub(crate) fn apply_thumb_texture(
     env: &LoaderEnv<'_>,

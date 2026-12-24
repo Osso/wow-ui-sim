@@ -436,6 +436,14 @@ impl FrameXml {
         })
     }
 
+    /// Get the BlingTexture element if present (Cooldown-specific).
+    pub fn bling_texture(&self) -> Option<&TextureXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::BlingTexture(t) => Some(t),
+            _ => None,
+        })
+    }
+
     /// Get the BarColor element if present (StatusBar-specific).
     pub fn bar_color(&self) -> Option<&ColorXml> {
         self.children.iter().find_map(|c| match c {
