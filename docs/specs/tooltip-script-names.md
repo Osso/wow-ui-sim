@@ -24,6 +24,7 @@ The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScrip
 
 ### Dispatch
 
+- [ ] Mists: `OnTooltipSetAchievement` and `OnTooltipSetEquipmentSet` run after their setters put lines ([classic-tooltip-setters.md](classic-tooltip-setters.md)). INFERRED.
 - [ ] Retail, PTR, Forever: `OnTooltipCleared` fires only when the tooltip had lines, with no argument after the tooltip. VERIFIED for Retail; PTR and Forever INFERRED.
 - [x] `OnTooltipSetFramestack` passes one argument after the tooltip: the highlighted frame.
 - `OnTooltipSetDefaultAnchor`: native dispatch is UNKNOWN. Vendor XML registers it; no vendor consumer of a dispatch is known. The simulator does not fire it.
@@ -44,7 +45,6 @@ The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScrip
 ## Known gaps (current cycle)
 
 - [ ] Native lookup ignores case (VERIFIED, Retail and Mists). The simulator compares exact case and takes only the `OnTooltipSetFrameStack` alias, whose handler is stored under that spelling and does not receive the `OnTooltipSetFramestack` dispatch.
-- [ ] Mists does not fire `OnTooltipSetAchievement` or `OnTooltipSetEquipmentSet`: the simulator has no achievement or equipment-set tooltip setter there.
 
 ## Out of scope
 

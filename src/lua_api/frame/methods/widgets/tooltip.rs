@@ -153,6 +153,13 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
         table_set_rust_fn(state, metatable, "SetReforgeItem", set_reforge_item)?;
+        table_set_rust_fn(state, metatable, "SetEquipmentSet", set_equipment_set)?;
+        table_set_rust_fn(
+            state,
+            metatable,
+            "SetAchievementByID",
+            set_achievement_by_id,
+        )?;
     }
     #[cfg(feature = "client-wrath")]
     for (name, func) in wrath_items::METHODS {

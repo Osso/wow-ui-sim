@@ -38,18 +38,18 @@ for the shared payload and strict-identifier contracts.
   `wrapText`), with `id` set. An unearned id carries
   `completed=false`, matching the hyperlink payload.
 - [x] `GetAchievementByID` accepts only pure ASCII-digit string ids
-  on Retail (no trim, no sign); padded/signed strings keep the
-  strict error (tooltip-320b).
+  on Retail, PTR and Mists (no trim, no sign); padded/signed strings keep
+  the strict error (tooltip-320b).
 - [x] `GetAchievementByID` for an unknown id returns nil.
 - [x] The strict identifier policy is unchanged: unseeded numeric
   strings (e.g. `'458'`) remain misses in the spell/mount getters;
   only the identity alias `"119467" -> 119467` is seeded, on Retail
   only, because the Pet Journal consumer stores the spell id as a
   digit string (`Blizzard_PetCollection.lua:8`).
-- [x] Non-retail profiles keep the previous behavior: the digit-string
-  achievement-id parse, the type-12 by-ID payload, and the
-  `"119467"` alias seed are Retail-only; the Pet Journal lock producer
-  was already Retail-only in `get_loadout`.
+- [x] The `"119467"` alias seed is Retail-only, and the Pet Journal lock
+  producer is Retail-only in `get_loadout`. The by-ID achievement payload
+  and its digit-string parse also serve other profiles (tooltip-326.md,
+  [classic-tooltip-setters.md](classic-tooltip-setters.md)).
 
 ## How it works
 
@@ -67,8 +67,8 @@ for the shared payload and strict-identifier contracts.
   `tooltip_for_achievement_id` / `local_player_achievement_link` build
   the by-ID achievement payload from the local player's earned state.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs` —
-  `c_tooltip_get_achievement_by_id` (Retail: type-12 payload or nil;
-  digit-string ids parsed on Retail only).
+  `c_tooltip_get_achievement_by_id` (type-12 payload or nil;
+  digit-string ids parsed on Retail, PTR and Mists).
 - `src/lua_api/state.rs` — Retail-only `"119467"` spell-id identity
   alias seeded in `seed_default_game_state`.
 - `src/spell_lookup.rs` — Retail supplemental row for spell 119467.

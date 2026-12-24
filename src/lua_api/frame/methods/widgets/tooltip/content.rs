@@ -804,6 +804,27 @@ pub(super) fn set_reforge_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Mists `Cata/PaperDollFrame.lua:3428` passes the set ID.
+pub(super) fn set_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
+    set_from_getter(state, "GetEquipmentSet", "OnTooltipSetEquipmentSet")
+}
+
+/// Mists `Blizzard_PetCollection.lua:753` passes the achievement ID as a string.
+pub(super) fn set_achievement_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    set_from_getter(state, "GetAchievementByID", "OnTooltipSetAchievement")
+}
+
+/// Show the `getter` payload for the argument, then run `script` on its lines
+/// (INFERRED order, as the sibling setters).
+fn set_from_getter(state: &mut LuaState, getter: &str, script: &str) -> LuaResult<u32> {
+    let tooltip_id = frame_id_from_stack(state, 1)?;
+    let id = stack_val(state, 2);
+    if populate_tooltip_from_method(state, tooltip_id, getter, &[id], None)? {
+        fire_tooltip_script(state, tooltip_id, script);
+    }
+    Ok(0)
+}
+
 pub(super) fn set_socket_gem(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let index = stack_val(state, 2);
