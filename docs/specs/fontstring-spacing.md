@@ -23,6 +23,10 @@ The client `UI.xsd` (PTR, Wrath, Classic) declares `spacing` on `<Font>` and `sp
 - [ ] `<FontString spacing indented>` configures the FontString as `SetSpacing` and `SetIndentedWordWrap` do, also from a virtual FontString template, for XML FontStrings and `CreateFontString`.
 - [ ] **INFERRED:** a named attribute ends inheritance of that property, as the setter does: a later `SetFontObject` does not replace it.
 
+## Indented word wrap (open)
+
+`SetIndentedWordWrap` and XML `indented` are stored and returned. Drawing and measurement (`GetStringHeight`, `GetNumLines`) do not indent, for FontStrings and message frames. The indent width is **UNKNOWN**: the vendor sources, the public wiki and wowless give only the boolean. Do not choose a width without native evidence.
+
 ## How it works
 
 See [rendering pipeline](../rendering-pipeline.md) and [Lua API](../lua-api.md). Empty string metrics and the separate automatic rectangle floor are covered by [item 45, including native addresses](rectangle-geometry-queries.md#fontstring-automatic-extent-item-45).
