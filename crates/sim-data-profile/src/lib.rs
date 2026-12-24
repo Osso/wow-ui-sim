@@ -88,10 +88,9 @@ pub mod api_profile;
 #[cfg_attr(feature = "client-ptr", path = "../data/item_effects_ptr.rs")]
 #[cfg_attr(feature = "client-wrath", path = "../data/item_effects_wrath.rs")]
 #[cfg_attr(feature = "client-mists", path = "../data/item_effects_mists.rs")]
-#[cfg_attr(feature = "client-era", path = "../data/item_effects_era.rs")]
 #[cfg_attr(
-    feature = "client-anniversary",
-    path = "../data/item_effects_anniversary.rs"
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/item_effects_era.rs"
 )]
 #[cfg_attr(
     feature = "client-wowforever",

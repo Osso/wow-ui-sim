@@ -989,11 +989,9 @@ fn c_item_is_item_data_cached_by_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// INFERRED: all item data of the client is loaded, so an ID without a row is not. A client
-/// without a table gives placeholder data for each ID above 0.
+/// INFERRED: all item data of the client is loaded, so an ID without a row is not.
 fn item_data_is_loaded(state: &LuaState, item_id: u32) -> bool {
-    let has_row = borrow_state(state).is_ok_and(|sim| sim.item_info(item_id).is_some());
-    has_row || (!items::client_has_item_table() && is_positive_item_id(item_id))
+    borrow_state(state).is_ok_and(|sim| sim.item_info(item_id).is_some())
 }
 
 /// Unsigned keys hold signed native IDs.
@@ -1086,7 +1084,7 @@ fn c_item_get_item_info_instant(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let supplied = borrow_state(state)?.item_overrides.get(&item_id).cloned();
-    let Some(kind) = item_kind_or_placeholder(item_id, supplied.as_ref()) else {
+    let Some(kind) = item_kind(item_id, supplied.as_ref()) else {
         return Ok(0);
     };
     let class_name = create_string(state, item_class_name(kind.class.into()));
@@ -1107,31 +1105,6 @@ fn icon_or_question_mark(icon: u32) -> u32 {
     if icon == 0 { 134400 } else { icon }
 }
 
-/// The values of an ID without a row on a client without a table (Anniversary). Remove this when
-/// that client has its table.
-static UNLISTED_ITEM: ItemInfo = ItemInfo {
-    name: "Unknown",
-    quality: 0,
-    item_level: 0,
-    required_level: 0,
-    inventory_type: 0,
-    sell_price: 0,
-    flags_0: None,
-    flags_1: None,
-    flags_3: None,
-    item_class: Some(15),
-    item_subclass: Some(0),
-    stackable: 1,
-    bonding: 0,
-    expansion_id: 0,
-    icon_file_data_id: 0,
-    stat_percent_editor: [0; 10],
-    stat_modifier_bonus_stat: [-1; 10],
-    artifact_id: 0,
-    socket_types: [0; 3],
-    gem_properties: 0,
-};
-
 /// An item that the host supplied wins. Without a class of its own, it keeps the listed class.
 fn supplied_item_kind(item: &ItemInfo, listed: Option<ItemKind>) -> ItemKind {
     let mut kind = items::detailed_item_kind(item);
@@ -1141,35 +1114,22 @@ fn supplied_item_kind(item: &ItemInfo, listed: Option<ItemKind>) -> ItemKind {
     kind
 }
 
-fn item_kind_or_placeholder(item_id: u32, supplied: Option<&ItemInfo>) -> Option<ItemKind> {
+fn item_kind(item_id: u32, supplied: Option<&ItemInfo>) -> Option<ItemKind> {
     let listed = items::item_kind(item_id);
-    if let Some(item) = supplied {
-        return Some(supplied_item_kind(item, listed));
+    match supplied {
+        Some(item) => Some(supplied_item_kind(item, listed)),
+        None => listed,
     }
-    listed.or_else(|| {
-        let unlisted = !items::client_has_item_table() && is_positive_item_id(item_id);
-        unlisted.then(|| items::detailed_item_kind(&UNLISTED_ITEM))
-    })
-}
-
-fn unlisted_item_link(item_id: u32) -> String {
-    format!("|cnIQ1:|Hitem:{item_id}::::::::80:70:::::::::|h[Unknown]|h|r")
 }
 
 fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
     let supplied = borrow_state(state)?.item_overrides.get(&item_id).cloned();
     let row = supplied.as_ref().or_else(|| items::get_item(item_id));
-    if row.is_none() && items::client_has_item_table() {
+    let (Some(item), Some(kind)) = (row, item_kind(item_id, supplied.as_ref())) else {
         super::item_info_miss::report_once(state, item_id)?;
         return Ok(0);
-    }
-    let item = row.unwrap_or(&UNLISTED_ITEM);
-    let link = row.map_or_else(
-        || unlisted_item_link(item_id),
-        |item| item_link(item, item_id, &PLAIN_LINK_FIELDS),
-    );
-    let kind = item_kind_or_placeholder(item_id, supplied.as_ref())
-        .unwrap_or_else(|| items::detailed_item_kind(&UNLISTED_ITEM));
+    };
+    let link = item_link(item, item_id, &PLAIN_LINK_FIELDS);
     push_item_identity(state, item, &link, kind);
     state.push(Val::Num(f64::from(icon_or_question_mark(
         item.icon_file_data_id,

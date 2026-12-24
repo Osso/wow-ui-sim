@@ -113,22 +113,24 @@ pub(crate) fn catalog_ids() -> impl Iterator<Item = u32> {
 
 /// The item set of an item, 0 without one.
 pub(crate) fn item_set(id: u32) -> u32 {
-    let row = client_table().and_then(|table| table.row(id));
+    let row = client_table().row(id);
     row.map_or(0, |row| u32::from(row.item_set))
 }
 
-/// Without a table (Anniversary), an ID without a row is unknown to the simulator, not to the client.
-pub(crate) fn client_has_item_table() -> bool {
-    client_table().is_some()
-}
-
-/// An ID without a row in the table does not exist on this client. Anniversary has no table.
+/// An ID without a row in the table does not exist on this client.
+///
+/// Callers keep `'static` rows. The process keeps one row per item ID that it read, so the
+/// number of items in the table limits the memory.
 pub fn get_item(id: u32) -> Option<&'static ItemInfo> {
-    if client_has_item_table() {
-        table_item(id)
-    } else {
-        detailed_item(id)
+    static ROWS: LazyLock<Mutex<HashMap<u32, &'static ItemInfo>>> = LazyLock::new(Mutex::default);
+    let mut rows = ROWS.lock().expect("no reader of the item rows panics");
+    if let Some(item) = rows.get(&id) {
+        return Some(*item);
     }
+    let row = client_table().row(id)?;
+    let item: &'static ItemInfo = Box::leak(Box::new(item_from_row(row, detailed_item(id))));
+    rows.insert(id, item);
+    Some(item)
 }
 
 /// The values of an `Item` row, which `GetItemInfoInstant` reads.
@@ -142,9 +144,7 @@ pub(crate) struct ItemKind {
 }
 
 pub(crate) fn item_kind(id: u32) -> Option<ItemKind> {
-    let Some(table) = client_table() else {
-        return detailed_item(id).map(detailed_item_kind);
-    };
+    let table = client_table();
     if let Some(row) = table.row(id) {
         return Some(ItemKind {
             class: row.class,
@@ -168,20 +168,6 @@ pub(crate) fn detailed_item_kind(item: &ItemInfo) -> ItemKind {
         inventory_type: item.inventory_type,
         icon: item.icon_file_data_id,
     }
-}
-
-/// Callers keep `'static` rows. The process keeps one row per item ID that it read, so the
-/// number of items in the table limits the memory.
-fn table_item(id: u32) -> Option<&'static ItemInfo> {
-    static ROWS: LazyLock<Mutex<HashMap<u32, &'static ItemInfo>>> = LazyLock::new(Mutex::default);
-    let mut rows = ROWS.lock().expect("no reader of the item rows panics");
-    if let Some(item) = rows.get(&id) {
-        return Some(*item);
-    }
-    let row = client_table()?.row(id)?;
-    let item: &'static ItemInfo = Box::leak(Box::new(item_from_row(row, detailed_item(id))));
-    rows.insert(id, item);
-    Some(item)
 }
 
 /// The table has no flags, stats, artifact, sockets or gem properties: `detail` gives them.

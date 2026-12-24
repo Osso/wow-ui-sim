@@ -29,7 +29,7 @@ fn each_recipe_output_has_a_row_or_is_absent() {
 #[test]
 fn the_default_character_can_wear_its_items() {
     let level_cap = match ACTIVE {
-        ClientProfile::Era => 60,
+        ClientProfile::Era | ClientProfile::Anniversary => 60,
         ClientProfile::WowForever => 20, // The level of the shipped scenario.
         _ => DEFAULT_MAX_PLAYER_LEVEL,
     };

@@ -27,8 +27,8 @@ pub(super) enum Profile {
     Ptr,
     Wrath,
     Mists,
+    /// Anniversary reads the Era output.
     Era,
-    Anniversary,
     #[value(name = "wowforever")]
     WowForever,
 }
@@ -41,16 +41,12 @@ impl Profile {
             Self::Wrath => "wrath",
             Self::Mists => "mists",
             Self::Era => "era",
-            Self::Anniversary => "anniversary",
             Self::WowForever => "wowforever",
         }
     }
 
     fn has_inline_item_effects(self) -> bool {
-        matches!(
-            self,
-            Self::Wrath | Self::Mists | Self::Era | Self::Anniversary
-        )
+        matches!(self, Self::Wrath | Self::Mists | Self::Era)
     }
 }
 
@@ -754,12 +750,7 @@ mod tests {
 
     #[test]
     fn classic_sources_require_explicit_data_builds() {
-        for profile in [
-            Profile::Wrath,
-            Profile::Mists,
-            Profile::Era,
-            Profile::Anniversary,
-        ] {
+        for profile in [Profile::Wrath, Profile::Mists, Profile::Era] {
             assert_eq!(
                 resolve_build(profile, None).unwrap_err().to_string(),
                 format!(

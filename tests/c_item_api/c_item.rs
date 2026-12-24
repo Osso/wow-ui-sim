@@ -51,7 +51,6 @@ fn test_c_item_surface_registers_expected_methods() {
 }
 
 #[test]
-#[cfg(not(feature = "client-anniversary"))]
 fn test_c_item_get_item_info_returns_nothing_for_unknown_positive_id() {
     let env = env();
     let count: i32 = env
@@ -84,14 +83,11 @@ fn test_c_item_get_item_info_instant_by_id() {
     let (item_id, item_type, item_sub_type): (i64, String, String) =
         env.eval("return C_Item.GetItemInfoInstant(12345)").unwrap();
     assert_eq!(item_id, 12345);
-    // Bijou's Belongings. Anniversary has no item table yet.
-    let quest = cfg!(not(feature = "client-anniversary"));
-    let expected = if quest {
+    // Bijou's Belongings.
+    assert_eq!(
+        (item_type.as_str(), item_sub_type.as_str()),
         ("Quest", "Quest")
-    } else {
-        ("Miscellaneous", "Junk")
-    };
-    assert_eq!((item_type.as_str(), item_sub_type.as_str()), expected);
+    );
 }
 
 #[test]
@@ -102,12 +98,8 @@ fn test_c_item_every_positive_id_exists_and_only_a_row_is_cached() {
         .unwrap();
 
     assert!(exists, "the client does not look in its data");
-    // Runed Null Stone Rod is a Retail item. Anniversary has no item table yet.
-    let has_data = cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-anniversary"
-    ));
+    // Runed Null Stone Rod is a Retail item.
+    let has_data = cfg!(any(feature = "client-retail", feature = "client-ptr"));
     assert_eq!(cached, has_data);
 }
 

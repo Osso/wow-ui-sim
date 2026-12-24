@@ -22,8 +22,7 @@ pub(in crate::lua_api) static CLIENT_ITEMS: &ClientItems = match ACTIVE {
     ClientProfile::Retail | ClientProfile::Ptr => &RETAIL,
     ClientProfile::WowForever => &FOREVER,
     ClientProfile::Mists => &MISTS,
-    ClientProfile::Wrath | ClientProfile::Era => &ERA_AND_WRATH,
-    ClientProfile::Anniversary => &ANNIVERSARY,
+    ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => &ERA_AND_WRATH,
 };
 
 static RETAIL: ClientItems = ClientItems {
@@ -57,13 +56,6 @@ static ERA_AND_WRATH: ClientItems = ClientItems {
     heirlooms: &[],
     auctions: CLASSIC_AUCTIONS,
     mail_gift: ("Spare stones", 2835), // Rough Stone
-};
-
-/// This client has no item table yet, so it keeps the Retail items.
-static ANNIVERSARY: ClientItems = ClientItems {
-    carried_bags: [4500; 4],
-    auctions: CLASSIC_AUCTIONS,
-    ..RETAIL
 };
 
 /// Refreshing Spring Water and Gnoll Casting Gloves. The classic browse rows have no item level.
