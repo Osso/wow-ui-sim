@@ -960,7 +960,6 @@ macro_rules! build_empty_sim_state {
             pvp_match_winner: None,
             pvp_timer_running: false,
             pvp_timer_deadline_ms: 0,
-            pvp_request_transport: Default::default(),
             aura_filter_facts: Default::default(),
             #[cfg(feature = "aura-instance-enumeration")]
             group_buff_settings: Default::default(),

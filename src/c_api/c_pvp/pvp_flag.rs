@@ -1,25 +1,24 @@
 //! The PvP choice, flag and countdown of the player: one state for all clients.
 //! See `docs/specs/classic-player-commands.md`.
 //!
-//! `player.pvp_enabled` is the choice, `player.pvp_actual` the flag. On Wrath, Mists, Era and
-//! Anniversary `/pvp` calls `TogglePVP` and the player menu calls `SetPVP`. Turning PvP off keeps
-//! the flag and starts a countdown. The client never clears a flag by its clock (clean-room answer
-//! 191); [`end_countdown`] is the simulated server.
+//! `player.pvp_enabled` is the choice, `player.pvp_actual` the flag. `/pvp` calls `TogglePVP` and
+//! the player menu calls `SetPVP`. Turning PvP off keeps the flag and starts a countdown. The
+//! client never clears a flag by its clock (clean-room answer 191); [`end_countdown`] is the
+//! simulated server.
 
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::stack_val;
 use rilua::LuaResult;
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
 /// The flag stays for this time after the player turns PvP off.
-#[cfg(not(modern_retail_api))]
 const UNFLAG_MS: u32 = 300_000;
 
 /// What `IsPVPTimerRunning` returns: the timer flag, not the time.
@@ -90,8 +89,9 @@ fn fire_player_event(state: &mut LuaState, event: &str) -> LuaResult<()> {
     dispatch_event_now(state, event, &[player])
 }
 
-/// Mists `PvpInfoDocumentation.lua:405, 424`; Era and Anniversary `:414, 433`.
-#[cfg(classic_client_api)]
+/// `PvpInfoDocumentation.lua`: Retail and Forever `:1205, 1260`, Mists `:405, 424`, Era and
+/// Anniversary `:414, 433`.
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn register(state: &mut LuaState, ns: super::GcRef<super::Table>) -> LuaResult<()> {
     use crate::lua_bridge::table_set_rust_fn_static;
     table_set_rust_fn_static(state, ns, "SetPVP", set_pvp)?;
@@ -99,7 +99,7 @@ pub(super) fn register(state: &mut LuaState, ns: super::GcRef<super::Table>) -> 
 }
 
 /// `C_PvP.SetPVP(enablePVP)`. The player menu passes 1 and nil.
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn set_pvp(state: &mut LuaState) -> LuaResult<u32> {
     if refuse_tainted_caller(state)? {
         return Ok(0);
@@ -109,7 +109,7 @@ fn set_pvp(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The documentation declares `HasRestrictions` for both members.
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn toggle_restricted_pvp(state: &mut LuaState) -> LuaResult<u32> {
     if refuse_tainted_caller(state)? {
         return Ok(0);
@@ -118,13 +118,12 @@ fn toggle_restricted_pvp(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `TogglePVP()`: a global on Wrath, a member of `C_PvP` on the other clients.
-#[cfg(not(modern_retail_api))]
 pub(crate) fn toggle_pvp(state: &mut LuaState) -> LuaResult<u32> {
     let enable = !borrow_state_mut(state)?.player.pvp_enabled;
     choose(state, enable)
 }
 
-#[cfg(not(modern_retail_api))]
+/// The answer of the simulated server to a request (INFERRED).
 pub(crate) fn choose(state: &mut LuaState, enable: bool) -> LuaResult<u32> {
     let timer_changed = {
         let mut sim = borrow_state_mut(state)?;

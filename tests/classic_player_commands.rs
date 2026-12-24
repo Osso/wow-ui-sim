@@ -1,5 +1,5 @@
-//! The PvP flag, the realm of a unit, auto-equip and the socket panel on the older clients.
-#![cfg(not(modern_retail_api))]
+//! The PvP flag on all clients; the realm of a unit, auto-equip and the socket panel on the
+//! older clients.
 
 #[cfg(classic_client_api)]
 use crate::classic_bags_bank::classic_env;

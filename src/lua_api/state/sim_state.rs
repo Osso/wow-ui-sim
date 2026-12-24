@@ -1199,7 +1199,6 @@ pub struct SimState {
     pub pvp_timer_running: bool,
     /// R88ei: absolute deadline on the simulator's millisecond clock.
     pub pvp_timer_deadline_ms: u32,
-    pub pvp_request_transport: crate::c_api::c_pvp::PvpRequestTransport,
     /// Explicit aura-filter classification and raid dispel capabilities.
     pub aura_filter_facts: crate::lua_api::game_data::AuraFilterFacts,
     /// Session-scoped settings read by the Blizzard group-buff consumers.

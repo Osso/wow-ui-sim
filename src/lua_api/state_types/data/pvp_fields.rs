@@ -48,19 +48,6 @@ pub struct WarModeState {
     pub toggle_area: bool,
 }
 
-/// Simulator-observable transport submissions, not server acceptance.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PvpRequest {
-    Set(bool),
-    Toggle,
-}
-
-#[derive(Debug, Default)]
-pub struct PvpRequestTransport {
-    pub state: Option<i32>,
-    pub submitted: Vec<PvpRequest>,
-}
-
 /// Supplied inputs for the battleground enlistment query.
 #[derive(Debug, Default)]
 pub struct BattlegroundEnlistmentInputs {
