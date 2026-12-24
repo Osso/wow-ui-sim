@@ -4,8 +4,16 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// `UiMapXMapArt` rows of maps 1453 and 1436 in the export of each client.
-const STORMWIND_ART: i32 = if cfg!(feature = "client-wowforever") { 2146 } else { 1267 };
-const WESTFALL_ART: i32 = if cfg!(feature = "client-wowforever") { 2165 } else { 1240 };
+const STORMWIND_ART: i32 = if cfg!(feature = "client-wowforever") {
+    2146
+} else {
+    1267
+};
+const WESTFALL_ART: i32 = if cfg!(feature = "client-wowforever") {
+    2165
+} else {
+    1240
+};
 const ART_RESULT: &str = "assert(type(value) == 'number' and value == 89, 'generated art ID')";
 const INFO_RESULT: &str = r#"
     assert(type(value) == 'table', 'map details table')
