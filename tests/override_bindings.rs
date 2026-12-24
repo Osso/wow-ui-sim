@@ -179,3 +179,34 @@ fn override_changes_do_not_fire_update_bindings() {
     assert_eq!(env.eval::<f64>("return updates").unwrap(), 1.0);
     assert_eq!(press(&env), click_of("First"));
 }
+
+#[test]
+fn spell_item_and_macro_setters_store_numbers_as_lua_text() {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec("owner = CreateFrame('Frame', nil, UIParent)")
+        .unwrap();
+    for (call, action) in [
+        (
+            "SetOverrideBindingSpell(owner, false, 'F9', 123)",
+            "SPELL 123",
+        ),
+        (
+            "SetOverrideBindingItem(owner, false, 'F9', 6948)",
+            "ITEM 6948",
+        ),
+        ("SetOverrideBindingMacro(owner, false, 'F9', 1)", "MACRO 1"),
+        (
+            "SetOverrideBindingSpell(owner, false, 'F9', 0.1 + 0.2)",
+            "SPELL 0.3",
+        ),
+    ] {
+        env.exec(call).unwrap();
+        let stored: String = env.eval("return GetBindingAction('F9', true)").unwrap();
+        assert_eq!(stored, action, "{call}");
+    }
+
+    env.exec("ClearOverrideBindings(owner); SetBindingSpell('F9', 0.1 + 0.2)")
+        .unwrap();
+    let stored: String = env.eval("return GetBindingAction('F9')").unwrap();
+    assert_eq!(stored, "SPELL 0.3");
+}

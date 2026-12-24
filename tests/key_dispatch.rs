@@ -804,6 +804,9 @@ fn enter_types_a_newline_only_in_a_multiline_box_without_a_handler() {
 
     env.send_key_press("ENTER", Some("\r")).unwrap();
     assert_eq!(text(), "a\n");
+    env.send_key_press("SHIFT-ENTER", Some("\r")).unwrap();
+    assert_eq!(text(), "a\n\n", "a modifier changes nothing");
+    env.exec("NewlineBox:SetText('a\\n')").unwrap();
 
     env.exec("NewlineBox:SetScript('OnEnterPressed', function() end)")
         .unwrap();
@@ -890,4 +893,61 @@ fn release_goes_to_the_editbox_that_took_the_key() {
     }
     let leaked: i32 = env.eval("return #leaked").unwrap();
     assert_eq!(leaked, 0, "another frame must not get a key that was taken");
+}
+
+/// Clean-room answer 133: SHIFT, CTRL and ALT change nothing for ENTER, TAB and
+/// ESCAPE in a focused EditBox.
+#[test]
+fn modifiers_change_nothing_for_a_focused_editbox() {
+    let env = env();
+    env.exec(
+        r#"
+        ran, seen, released = 0, {}, {}
+        local button = CreateFrame("Button", "BoundButton", UIParent)
+        button:RegisterForClicks("AnyDown", "AnyUp")
+        button:SetScript("OnClick", function() ran = ran + 1 end)
+        box = CreateFrame("EditBox", nil, UIParent)
+        for _, script in ipairs({ "OnEnterPressed", "OnEscapePressed", "OnTabPressed" }) do
+            box:SetScript(script, function()
+                table.insert(seen, strjoin(":", script, tostring(IsShiftKeyDown()),
+                    tostring(IsControlKeyDown()), tostring(IsAltKeyDown())))
+            end)
+        end
+        box:SetScript("OnKeyUp", function(_, key) table.insert(released, key) end)
+        "#,
+    )
+    .unwrap();
+    for (prefix, held) in [
+        ("SHIFT-", "true:false:false"),
+        ("CTRL-", "false:true:false"),
+        ("ALT-", "false:false:true"),
+        ("CTRL-ALT-SHIFT-", "true:true:true"),
+    ] {
+        for (key, script) in [
+            ("ENTER", "OnEnterPressed"),
+            ("ESCAPE", "OnEscapePressed"),
+            ("TAB", "OnTabPressed"),
+        ] {
+            let combination = format!("{prefix}{key}");
+            env.exec(&format!(
+                "SetBindingClick('{combination}', 'BoundButton'); \
+                 ran, seen, released = 0, {{}}, {{}}; box:SetFocus()"
+            ))
+            .unwrap();
+            env.send_key_press(&combination, None).unwrap();
+            let outcome: (i32, String, String, bool) = env
+                .eval(
+                    "return ran, table.concat(seen, ','), table.concat(released, ','), \
+                     IsModifierKeyDown()",
+                )
+                .unwrap();
+            let expected = (0, format!("{script}:{held}"), key.to_string(), false);
+            assert_eq!(outcome, expected, "{combination}");
+
+            env.exec("box:ClearFocus(); ran = 0").unwrap();
+            env.send_key_press(&combination, None).unwrap();
+            let ran: i32 = env.eval("return ran").unwrap();
+            assert_eq!(ran, 2, "{combination} without focus runs its binding");
+        }
+    }
 }

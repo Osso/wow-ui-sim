@@ -771,11 +771,13 @@ fn click_mouse_button(state: &LuaState, index: i32) -> LuaResult<String> {
         .unwrap_or_else(|| "LeftButton".to_string()))
 }
 
-/// The target argument of `SetBindingSpell/Item/Macro`: a number is stored as
-/// its decimal text.
+/// The target argument of the spell, item and macro setters: a number is stored
+/// as its "%.14g" text.
 fn binding_target(state: &LuaState, index: i32) -> LuaResult<String> {
-    if let Val::Num(number) = stack_val(state, index) {
-        return Ok(number.to_string());
+    let value = stack_val(state, index);
+    if matches!(value, Val::Num(_)) {
+        // `Val`'s Display uses Lua's %.14g number formatting.
+        return Ok(value.to_string());
     }
     Ok(Option::<String>::from_stack(state, index)?.unwrap_or_default())
 }
@@ -846,7 +848,7 @@ pub fn set_override_binding_click(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn set_override_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell = Option::<String>::from_stack(state, 4)?.unwrap_or_default();
+    let spell = binding_target(state, 4)?;
     if spell.is_empty() {
         return Ok(0);
     }
@@ -854,7 +856,7 @@ pub fn set_override_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn set_override_binding_item(state: &mut LuaState) -> LuaResult<u32> {
-    let item = Option::<String>::from_stack(state, 4)?.unwrap_or_default();
+    let item = binding_target(state, 4)?;
     if item.is_empty() {
         return Ok(0);
     }
@@ -862,7 +864,7 @@ pub fn set_override_binding_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn set_override_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
-    let macro_name = Option::<String>::from_stack(state, 4)?.unwrap_or_default();
+    let macro_name = binding_target(state, 4)?;
     if macro_name.is_empty() {
         return Ok(0);
     }

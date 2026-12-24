@@ -19,7 +19,7 @@ use std::ops::Range;
 use crate::Result;
 use crate::lua_api::methods::{call_function_state, create_string, frame_ref};
 use crate::lua_api::script_helpers::{get_dispatch_script, run_script_entry};
-use crate::lua_api::sim_substates::PendingRelease;
+use crate::lua_api::sim_substates::{ModifierKeys, PendingRelease};
 use rilua::{LuaApiMut, Val};
 
 use super::env::WowLuaEnv;
@@ -175,16 +175,42 @@ impl WowLuaEnv {
             super::editbox_update::flush(self)?;
             let normalized = normalized_key_name(key);
             let key = normalized.as_str();
+            let name = unmodified_key_name(key);
             self.state
                 .borrow_mut()
                 .pressed_keys
-                .insert(unmodified_key_name(key).to_string());
-            if key == "ESCAPE" {
-                self.dispatch_escape(repeat)
+                .insert(name.to_string());
+            // SHIFT, CTRL and ALT change nothing for these in a focused EditBox.
+            if matches!(name, "ENTER" | "ESCAPE" | "TAB") && self.focused_editbox().is_some() {
+                self.with_named_modifiers(key, || self.route_key(name, text, repeat))
             } else {
-                self.dispatch_key(key, text, repeat)
+                self.route_key(key, text, repeat)
             }
         })
+    }
+
+    fn route_key(&self, key: &str, text: Option<&str>, repeat: bool) -> Result<()> {
+        if key == "ESCAPE" {
+            self.dispatch_escape(repeat)
+        } else {
+            self.dispatch_key(key, text, repeat)
+        }
+    }
+
+    /// Run `dispatch` with the modifiers that `key` names held, for the
+    /// handlers that ask `IsShiftKeyDown()`.
+    fn with_named_modifiers(&self, key: &str, dispatch: impl FnOnce() -> Result<()>) -> Result<()> {
+        let held = self.state.borrow().modifier_keys;
+        let named = |modifier| key.split('-').any(|part| part == modifier);
+        self.state.borrow_mut().modifier_keys = ModifierKeys {
+            shift: held.shift || named("SHIFT"),
+            control: held.control || named("CTRL"),
+            alt: held.alt || named("ALT"),
+            ..held
+        };
+        let result = dispatch();
+        self.state.borrow_mut().modifier_keys = held;
+        result
     }
 
     /// Release a physical key without dispatching another key-down event.

@@ -520,3 +520,20 @@ fn blizzard_money_frame_localization_table_does_not_leak_as_global(env: &WowLuaE
     );
 }
 }
+
+prefork_full_ui_case! {
+fn shift_tab_in_a_money_input_goes_to_the_previous_field(env: &WowLuaEnv) {
+    env.exec(
+        "money = CreateFrame('Frame', 'ShiftTabMoneyInput', UIParent, 'MoneyInputFrameTemplate'); \
+         money.copper:SetFocus()",
+    )
+    .expect("vendor money input");
+    for field in ["silver", "gold"] {
+        env.send_key_press("SHIFT-TAB", None).expect("vendor Tab handler");
+        let focused: bool = env
+            .eval(&format!("return money.{field}:HasFocus()"))
+            .expect("focus probe");
+        assert!(focused, "Shift-Tab goes to {field}");
+    }
+}
+}
