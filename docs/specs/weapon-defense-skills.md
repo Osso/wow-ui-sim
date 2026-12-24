@@ -9,7 +9,8 @@ Wrath, Mists, Era and Anniversary. VERIFIED for Mists (clean-room answer 215); I
 - [ ] `UnitAttackBothHands(unit)` returns six numbers: base and modifier of the main hand, the off hand and the ranged weapon. That the third pair is the ranged weapon is INFERRED, also for Mists.
 - [ ] `UnitDefense(unit)` returns base and modifier.
 - [ ] If base + modifier is less than 0, the modifier is -base.
-- [ ] Only the player, and the pet of the player, have values. All other units, and units that do not exist, have zeros. INFERRED: the pet token is the only owned unit that the simulator has.
+- [ ] Only the player, and the pet of the player, have values. All other units, and units that do not exist, have zeros. INFERRED: the pet is the only owned unit that the simulator has.
+- [ ] The unit decides, not the token: a `target` or a `focus` that is the player or the pet has the same values. The simulator's pet has a GUID only when the host supplies one; without it, only the `pet` token names the pet.
 - [ ] The pet has the base 5 x pet level and the modifier 0 for each pair.
 - [ ] An argument that is missing or is not a string or a number raises `Usage: UnitAttackBothHands("unit")` or `Usage: UnitDefense("unit")`.
 - [ ] The player reads the skill line of the item: base = rank + temporary points, or 0 at rank 0; modifier = the modifier of the line. Without the line, 0, 0.

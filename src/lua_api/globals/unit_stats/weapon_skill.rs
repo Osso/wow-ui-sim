@@ -53,21 +53,28 @@ fn required_unit(state: &LuaState, usage: &str) -> LuaResult<String> {
 }
 
 /// Only the player and the pet of the player have values. All other units have zeros.
+/// The unit decides, not the token: a target or a focus can be the player or the pet.
 fn unit_skills<const N: usize>(
     sim: &SimState,
     unit: &str,
     player: impl FnOnce(&SimState) -> [SkillValue; N],
 ) -> [SkillValue; N] {
-    if unit == "pet" && sim.pet.is_present() {
-        let base = (pet_stats(sim).level * 5).max(0);
-        return [SkillValue { base, modifier: 0 }; N];
-    }
     let guid = existing_guid_for_unit(sim, unit);
-    if guid.as_deref() == Some(SEEDED_LOCAL_CHARACTER_GUID) {
+    if is_present_pet(sim, unit, guid.as_deref()) {
+        let base = (pet_stats(sim).level * 5).max(0);
+        [SkillValue { base, modifier: 0 }; N]
+    } else if guid.as_deref() == Some(SEEDED_LOCAL_CHARACTER_GUID) {
         player(sim)
     } else {
         [SkillValue::default(); N]
     }
+}
+
+/// The pet of the simulator has a GUID only when the host supplies one, so the `pet`
+/// token also names it without a GUID.
+fn is_present_pet(sim: &SimState, unit: &str, guid: Option<&str>) -> bool {
+    let has_pet_guid = || guid.is_some() && guid == existing_guid_for_unit(sim, "pet").as_deref();
+    sim.pet.is_present() && (unit == "pet" || has_pet_guid())
 }
 
 fn player_attack_skills(sim: &SimState) -> [SkillValue; 3] {

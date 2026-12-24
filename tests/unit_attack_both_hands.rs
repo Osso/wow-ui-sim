@@ -78,6 +78,39 @@ mod classic {
     }
 
     #[test]
+    fn a_target_or_focus_that_is_the_pet_has_the_pet_values() {
+        let env = env();
+        env.exec(
+            r#"
+            A_Admin.SetPet({icon = 'Pet', name = 'Wolf', level = 10, health = 1, healthMax = 1})
+            A_Admin.SetTarget('Practice target', 20, 1, true)
+            "#,
+        )
+        .unwrap();
+        {
+            const PET_GUID: &str = "Pet-0-0000-00000000-00000-00000";
+            let state = env.state();
+            let mut sim = state.borrow_mut();
+            sim.unit_guid_overrides
+                .insert("pet".into(), PET_GUID.into());
+            sim.current_target.as_mut().unwrap().guid = PET_GUID.into();
+        }
+        env.exec(
+            r#"
+            assert(UnitGUID('pet') == 'Pet-0-0000-00000000-00000-00000', tostring(UnitGUID('pet')))
+            assert(UnitGUID('target') == UnitGUID('pet'), tostring(UnitGUID('target')))
+            checkSkills('target', 50, 0, 50, 0, 50, 0)
+            checkDefense('target', 50, 0)
+            FocusUnit('target')
+            assert(UnitGUID('focus') == UnitGUID('pet'), tostring(UnitGUID('focus')))
+            checkSkills('focus', 50, 0, 50, 0, 50, 0)
+            checkDefense('focus', 50, 0)
+            "#,
+        )
+        .unwrap();
+    }
+
+    #[test]
     fn a_call_without_a_unit_raises_the_usage() {
         env()
             .exec(
@@ -131,9 +164,6 @@ mod classic {
             A_Admin.EquipItem(18, 2504)
             checkSkills('player', 295, 3, 120, -2, 200, 4)
             checkDefense('player', 281, 7)
-            TargetUnit('player')
-            checkSkills('target', 295, 3, 120, -2, 200, 4)
-            checkDefense('target', 281, 7)
             A_Admin.EquipItem(17, 876)
             A_Admin.EquipItem(18, 5069)
             checkSkills('player', 295, 3, 0, 0, 0, 0)
@@ -141,6 +171,30 @@ mod classic {
             A_Admin.UnequipItem(17)
             A_Admin.UnequipItem(18)
             checkSkills('player', 40, 0, 40, 0, 0, 0)
+            "#,
+        )
+        .unwrap();
+    }
+
+    /// `Player-1-00000001` is the seeded GUID of the player.
+    #[cfg(not(feature = "client-mists"))]
+    #[test]
+    fn a_target_or_focus_that_is_the_player_has_the_player_values() {
+        let env = env();
+        learn(&env, "Unarmed", 40, 0, 1);
+        learn(&env, "Defense", 10, 0, 2);
+        env.exec(
+            r#"
+            A_Admin.UnequipItem(16)
+            A_Admin.UnequipItem(17)
+            A_Admin.UnequipItem(18)
+            TargetUnit('player')
+            FocusUnit('player')
+            for _, unit in ipairs({'target', 'focus'}) do
+                assert(UnitGUID(unit) == 'Player-1-00000001', tostring(UnitGUID(unit)))
+                checkSkills(unit, 40, 1, 40, 1, 0, 0)
+                checkDefense(unit, 10, 2)
+            end
             "#,
         )
         .unwrap();
