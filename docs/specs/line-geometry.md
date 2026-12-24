@@ -32,6 +32,8 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
 - [ ] INFERRED: a diagonal stroke is cut at the same rectangle, and its texture
   coordinates with it. A stroke that reaches into the clip shows even when both
   ends are outside it.
+- [ ] A line whose drawn corners (thickness, arrow caps and `Scale` included) are
+  all outside the clip is not drawn and asks for no texture.
 
 Line animations. Vendor use: the flight map and `PowerDependencyLine` grow a
 line with `LineScale` x from 0.001 to 1. No vendor use of `LineTranslation` was

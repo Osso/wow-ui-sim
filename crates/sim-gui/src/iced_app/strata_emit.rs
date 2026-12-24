@@ -181,7 +181,7 @@ pub(super) fn build_render_list(
         if eff_alpha <= 0.0 {
             continue;
         }
-        if clip_hides_frame(f, rect, clip_rect) {
+        if clip_hides_frame(registry, f, rect, clip_rect) {
             continue;
         }
         list.push((id, rect, clip_rect, eff_alpha));
@@ -189,14 +189,22 @@ pub(super) fn build_render_list(
     list
 }
 
-/// Lines and deformed textures can reach a clip that their rect misses.
+/// Lines and deformed textures can reach a clip that their rect misses. A line
+/// is culled by the corners it is drawn with.
 fn clip_hides_frame(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
     frame: &wow_ui_sim::widget::Frame,
     rect: wow_ui_sim::LayoutRect,
     clip_rect: Option<wow_ui_sim::LayoutRect>,
 ) -> bool {
-    let outside = clip_rect.is_some_and(|clip| intersect_rects(rect, clip).is_none());
-    outside && !super::quad_builders::needs_triangle_clip(frame)
+    let Some(clip) = clip_rect else {
+        return false;
+    };
+    if matches!(frame.widget_type, WidgetType::Line) {
+        return super::quad_builders_line::drawn_line_bounds(frame, registry)
+            .is_none_or(|drawn| intersect_rects(drawn, clip).is_none());
+    }
+    intersect_rects(rect, clip).is_none() && !super::quad_builders::needs_triangle_clip(frame)
 }
 
 fn render_rect_for_frame(

@@ -271,6 +271,50 @@ fn issue90_clip_cuts_by_the_stroke_not_by_the_endpoints() {
     assert_close(&bounds(&drawn(&batch, 0.5)), &[252.0, 474.0, 412.0, 484.0]);
 }
 
+/// One vertical line, 2 thick, in a clip whose bottom is at y = 300. Its ends
+/// are at x = 150, from y = 350 up to `top`.
+fn draw_below_clip(texture: &str, top: f32) -> QuadBatch {
+    let env = env_with(&format!(
+        r#"
+        local root = CreateFrame("Frame", "Issue90Root", UIParent)
+        root:SetAllPoints(UIParent)
+        local clip = CreateFrame("Frame", nil, root)
+        clip:SetSize(200, 200)
+        clip:SetPoint("TOPLEFT", root, "TOPLEFT", 100, -100)
+        clip:SetClipsChildren(true)
+        local line = clip:CreateLine(nil, "ARTWORK")
+        line:{texture}
+        line:SetThickness(2)
+        line:SetStartPoint("TOPLEFT", clip, 50, -250)
+        line:SetEndPoint("TOPLEFT", clip, 50, {end_y})
+        "#,
+        end_y = 100.0 - top,
+    ));
+    build_batch(&env)
+}
+
+#[test]
+fn issue90_line_outside_the_clip_asks_for_no_texture() {
+    let batch = draw_below_clip("SetTexture('Interface/AddOns/Issue90/line')", 320.0);
+    assert!(batch.texture_requests.is_empty());
+    assert!(batch.vertices.iter().all(|vertex| vertex.tex_index != -2));
+}
+
+/// The end cap of a talent arrow reaches 2.5 past the end at y = 301.2, so the
+/// line is drawn although both ends are below the clip.
+#[test]
+fn issue90_arrow_cap_keeps_a_line_that_reaches_the_clip() {
+    let batch = draw_below_clip("SetAtlas('talents-arrow-line-gray')", 301.2);
+    assert_eq!(batch.texture_requests.len(), 1);
+    let cap: Vec<QuadVertex> = batch
+        .indices
+        .iter()
+        .map(|&index| batch.vertices[index as usize])
+        .filter(|vertex| vertex.tex_index == -2)
+        .collect();
+    assert_close(&bounds(&cap), &[149.0, 298.7, 151.0, 300.0]);
+}
+
 /// The owner TOPLEFT is at (100, 100). The line runs from (120, 150) to
 /// (320, 150) and is 10 thick.
 const ANIMATED_LINE: &str = r#"
