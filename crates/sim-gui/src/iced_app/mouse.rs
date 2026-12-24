@@ -9,6 +9,7 @@ use super::mouse_drag::{
     SliderDragTrack, active_motion_drag_frame, apply_sizing, find_drag_script_target,
     moving_drag_anchor_update, reanchor_moving_drag_frame, sizing_drag_update,
 };
+use super::simple_html_input::{PointedLink, find_link};
 pub(crate) use wow_ui_sim::widget::frame_click_registration_matches;
 
 /// Minimum distance (in pixels) the mouse must move while held to start a drag.
@@ -82,6 +83,7 @@ impl App {
             self.clear_pressed_frame();
         }
         self.sync_pointer_focus();
+        self.update_hovered_link();
         if self.hovered_frame.is_some() {
             self.fire_hover_transition(None, true);
             self.flush_mouse_move_visual_updates();
@@ -168,12 +170,10 @@ impl App {
     fn update_hovered_frame(&mut self, pos: Point, motion: bool) {
         self.sync_pointer_focus();
         let new_hovered = self.hit_test(pos);
-        if new_hovered == self.hovered_frame {
-            self.flush_mouse_move_visual_updates();
-            return;
+        if new_hovered != self.hovered_frame {
+            self.fire_hover_transition(new_hovered, motion);
         }
-
-        self.fire_hover_transition(new_hovered, motion);
+        self.update_hovered_link();
         // OnEnter/OnLeave scripts may show/hide tooltips or change widget
         // state; hit_test freshens the grid on entry, so the pending changes
         // coalesce until the next query instead of being applied eagerly here.
@@ -402,31 +402,41 @@ impl App {
     }
 
     fn dispatch_simple_html_link(&self, id: u64, env: &wow_ui_sim::lua_api::WowLuaEnv) {
-        let Some(pos) = self.mouse_position else {
+        let (Some(pos), Some(down)) = (self.mouse_position, self.mouse_down_pos) else {
             return;
         };
-        let Some(down) = self.mouse_down_pos else {
-            return;
-        };
-        let link = super::simple_html_input::find_clicked_link(
+        let link = find_link(
             &env.state().borrow(),
             id,
             &mut self.font_system.borrow_mut(),
-            (down, pos),
+            &[down, pos],
         );
         if let Some(link) = link {
-            if let Err(error) = env.fire_script_handler(
-                id,
-                "OnHyperlinkClick",
-                vec![
-                    env.lua_string(&link.target),
-                    env.lua_string(&link.label),
-                    env.lua_string("LeftButton"),
-                ],
-            ) {
-                eprintln!("SimpleHTML {id} hyperlink dispatch failed: {error}");
-            }
+            link.fire(env, "OnHyperlinkClick", Some("LeftButton"));
         }
+    }
+
+    /// `OnHyperlinkLeave` of the link the pointer left, then `OnHyperlinkEnter`
+    /// of the one it is now on. INFERRED order.
+    fn update_hovered_link(&mut self) {
+        let link = self.link_under_pointer();
+        if link == self.hovered_link {
+            return;
+        }
+        let env = self.env.borrow();
+        if let Some(left) = std::mem::replace(&mut self.hovered_link, link) {
+            left.leave(&env);
+        }
+        if let Some(entered) = &self.hovered_link {
+            entered.fire(&env, "OnHyperlinkEnter", None);
+        }
+    }
+
+    fn link_under_pointer(&self) -> Option<PointedLink> {
+        let (id, pos) = self.hovered_frame.zip(self.mouse_position)?;
+        let env = self.env.borrow();
+        let state = env.state().borrow();
+        find_link(&state, id, &mut self.font_system.borrow_mut(), &[pos])
     }
 
     fn cursor_holds_item(&self) -> bool {

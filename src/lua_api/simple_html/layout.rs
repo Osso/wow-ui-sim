@@ -1,6 +1,6 @@
-//! One layout shared by content height, glyph emission and anchor hit testing.
+//! One layout shared by content height, glyph emission and link hit testing.
 use super::{
-    TextStyle,
+    SimpleHtmlData, TextStyle,
     document::{Block, parse_document},
 };
 use crate::render::font::{WowFontSystem, line_height_for_font_size};
@@ -9,6 +9,7 @@ use crate::render::glyph::{InlineTextBox, InlineTextRequest, InlineTextRun, inli
 #[cfg(feature = "gui")]
 use crate::render::inline_markup::has_inline_icons;
 use crate::widget::{Frame, TextJustify};
+use std::ops::Range;
 
 pub struct LinkRegion {
     pub x: f32,
@@ -16,7 +17,8 @@ pub struct LinkRegion {
     pub width: f32,
     pub height: f32,
     pub target: String,
-    pub label: String,
+    /// The full marked-up link.
+    pub text: String,
 }
 
 impl LinkRegion {
@@ -67,7 +69,12 @@ pub fn layout_document(frame: &Frame, width: f32, fonts: &mut WowFontSystem) -> 
         links: Vec::new(),
         height: 0.0,
     };
-    for block in parse_document(frame.text.as_deref().unwrap_or_default()) {
+    let data = frame.simple_html.as_ref();
+    let format = data.map_or_else(
+        || SimpleHtmlData::default().hyperlink_format,
+        |data| data.hyperlink_format.clone(),
+    );
+    for block in parse_document(frame.text.as_deref().unwrap_or_default(), &format) {
         let style = block_style(frame, &block.role);
         let (height, links) = shape_block(&block, &style, width, fonts);
         for mut link in links {
@@ -148,25 +155,30 @@ fn append_link_regions(
         TextJustify::Right => width - run.line_w,
         _ => 0.0,
     };
-    for glyph in run.glyphs {
-        let start = line_offset + glyph.start;
-        let end = line_offset + glyph.end;
-        let Some(anchor) = block
-            .anchors
-            .iter()
-            .find(|anchor| anchor.range.start < end && start < anchor.range.end)
-        else {
+    for link in &block.links {
+        let start = link.range.start.saturating_sub(line_offset);
+        let end = link.range.end.saturating_sub(line_offset);
+        let Some((left, right)) = glyph_span(run, start..end) else {
             continue;
         };
         links.push(LinkRegion {
-            x: x_offset + glyph.x,
+            x: x_offset + left,
             y,
-            width: glyph.w,
+            width: right - left,
             height: line_height,
-            target: anchor.target.clone(),
-            label: anchor.label.clone(),
+            target: link.target.clone(),
+            text: link.text.clone(),
         });
     }
+}
+
+/// Left and right edge of the glyphs of `run` in the byte range `bytes`.
+fn glyph_span(run: &cosmic_text::LayoutRun<'_>, bytes: Range<usize>) -> Option<(f32, f32)> {
+    run.glyphs
+        .iter()
+        .filter(|glyph| bytes.start < glyph.end && glyph.start < bytes.end)
+        .map(|glyph| (glyph.x, glyph.x + glyph.w))
+        .reduce(|all, one| (all.0.min(one.0), all.1.max(one.1)))
 }
 
 /// The request that lays out and draws a block with inline icons, by the
@@ -240,9 +252,9 @@ fn append_piece_links(
     mut measure: impl FnMut(&str) -> f32,
 ) {
     let end = start + piece.text.len();
-    for anchor in &block.anchors {
-        let from = anchor.range.start.max(start);
-        let to = anchor.range.end.min(end);
+    for link in &block.links {
+        let from = link.range.start.max(start);
+        let to = link.range.end.min(end);
         if from >= to {
             continue;
         }
@@ -252,8 +264,8 @@ fn append_piece_links(
             y: piece.bounds.y,
             width: measure(&piece.text[..to - start]) - left,
             height: piece.bounds.height,
-            target: anchor.target.clone(),
-            label: anchor.label.clone(),
+            target: link.target.clone(),
+            text: link.text.clone(),
         });
     }
 }

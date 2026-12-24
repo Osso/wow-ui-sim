@@ -1,6 +1,7 @@
 //! Tests for SimpleHTML frame type implementation.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::simple_html::document::parse_document;
 
 #[test]
 fn test_create_simple_html_correct_type() {
@@ -379,4 +380,33 @@ fn test_fontstring_settext_no_html_stripping() {
         text, "<h1>Title</h1>",
         "FontString should store HTML tags as-is"
     );
+}
+
+#[test]
+fn html_anchor_becomes_hyperlink_markup_of_the_format() {
+    let blocks = parse_document(r#"<p>See <a href="x:1">here</a>.</p>"#, "|H%s|h[%s]|h");
+    assert_eq!(blocks[0].text, "See [here].");
+    let link = &blocks[0].links[0];
+    assert_eq!(link.target, "x:1");
+    assert_eq!(link.text, "|Hx:1|h[here]|h");
+    assert_eq!(&blocks[0].text[link.range.clone()], "[here]");
+}
+
+#[test]
+fn native_hyperlink_markup_keeps_its_enclosing_color() {
+    let source = "|cffa335ee|Hitem:1|h[Axe]|h|r and |Htype:data|h[text]|h";
+    let blocks = parse_document(source, "|H%s|h%s|h");
+    let links: Vec<_> = blocks[0]
+        .links
+        .iter()
+        .map(|link| (link.target.as_str(), link.text.as_str()))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            ("item:1", "|cffa335ee|Hitem:1|h[Axe]|h|r"),
+            ("type:data", "|Htype:data|h[text]|h"),
+        ]
+    );
+    assert_eq!(blocks[0].text, "[Axe] and [text]");
 }

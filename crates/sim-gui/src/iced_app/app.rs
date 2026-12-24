@@ -120,6 +120,8 @@ pub struct App {
     pub(crate) font_system: Rc<RefCell<WowFontSystem>>,
     pub(crate) glyph_atlas: Rc<RefCell<GlyphAtlas>>,
     pub(crate) hovered_frame: Option<u64>,
+    /// The SimpleHTML hyperlink under the pointer.
+    pub(crate) hovered_link: Option<super::simple_html_input::PointedLink>,
     pub(crate) pressed_frame: Option<u64>,
     pub(crate) mouse_down_frame: Option<u64>,
     pub(crate) right_mouse_down_frame: Option<u64>,
@@ -302,6 +304,7 @@ macro_rules! app_from_initial_state {
             font_system: $init.font_system,
             glyph_atlas: $init.glyph_atlas,
             hovered_frame: None,
+            hovered_link: None,
             pressed_frame: None,
             mouse_down_frame: None,
             right_mouse_down_frame: None,
@@ -499,6 +502,7 @@ impl App {
 
     fn clear_frame_input(&mut self) {
         self.hovered_frame = None;
+        self.hovered_link = None;
         self.pressed_frame = None;
         self.mouse_down_frame = None;
         self.right_mouse_down_frame = None;

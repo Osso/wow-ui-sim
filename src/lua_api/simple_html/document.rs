@@ -1,5 +1,7 @@
 //! Bounded p/h1/h2/h3/a tokenizer. Not an HTML browser or validator.
+//! Hyperlinks come from native `|H` markup; `<a href>` is converted to it.
 use crate::render::inline_markup::has_inline_icons;
+use crate::render::strip_wow_markup;
 use regex::Regex;
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -8,11 +10,19 @@ static TOKENS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<[^>]*>|[^<]+
 static HREF: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?i)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')"#).unwrap());
 
+/// A native hyperlink, with the color and reset that enclose it.
+static HYPERLINK: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?s)\|c(?:[0-9a-fA-F]{8}|n[^:|]*:)\|H([^|]*)\|h.*?\|h\|r|\|H([^|]*)\|h.*?\|h")
+        .unwrap()
+});
+
 #[derive(Debug)]
-pub struct Anchor {
+pub struct Hyperlink {
+    /// Byte range of the label in the block's visible text.
     pub range: Range<usize>,
     pub target: String,
-    pub label: String,
+    /// The full marked-up link.
+    pub text: String,
 }
 
 #[derive(Debug)]
@@ -21,7 +31,7 @@ pub struct Block {
     pub text: String,
     /// `text` with its WoW markup, from which painting reads the `|c` colors.
     pub marked: String,
-    pub anchors: Vec<Anchor>,
+    pub links: Vec<Hyperlink>,
 }
 
 impl Block {
@@ -30,33 +40,62 @@ impl Block {
             role: role.into(),
             text: String::new(),
             marked: String::new(),
-            anchors: Vec::new(),
+            links: Vec::new(),
         }
     }
 }
 
-struct DocumentParser {
-    blocks: Vec<Block>,
-    current: Block,
-    anchor: Option<(usize, String)>,
+/// `SetHyperlinkFormat` turns an HTML anchor into hyperlink markup: its first
+/// `%s` takes the target, its second the label.
+fn format_hyperlink(format: &str, target: &str, label: &str) -> String {
+    let mut parts = format.splitn(3, "%s");
+    let mut link = parts.next().unwrap_or_default().to_string();
+    for (value, literal) in [target, label].into_iter().zip(parts) {
+        link.push_str(value);
+        link.push_str(literal);
+    }
+    link
 }
 
-impl DocumentParser {
+fn hyperlinks(marked: &str) -> Vec<Hyperlink> {
+    let visible_length = |end: usize| strip_wow_markup(&marked[..end]).len();
+    HYPERLINK
+        .captures_iter(marked)
+        .filter_map(|capture| {
+            let link = capture.get(0)?;
+            let target = capture.get(1).or_else(|| capture.get(2))?;
+            Some(Hyperlink {
+                range: visible_length(link.start())..visible_length(link.end()),
+                target: target.as_str().to_string(),
+                text: link.as_str().to_string(),
+            })
+        })
+        .collect()
+}
+
+struct DocumentParser<'a> {
+    blocks: Vec<Block>,
+    current: Block,
+    /// Start in `current.marked` and target of the open `<a href>`.
+    anchor: Option<(usize, String)>,
+    hyperlink_format: &'a str,
+}
+
+impl DocumentParser<'_> {
     fn finish_anchor(&mut self) {
         let Some((start, target)) = self.anchor.take() else {
             return;
         };
-        let end = self.current.text.len();
-        self.current.anchors.push(Anchor {
-            range: start..end,
-            target,
-            label: self.current.text[start..end].to_string(),
-        });
+        let label = self.current.marked.split_off(start);
+        let link = format_hyperlink(self.hyperlink_format, &target, &label);
+        self.current.marked.push_str(&link);
+        self.current.text = strip_wow_markup(&self.current.marked);
     }
 
     fn finish_block(&mut self, next_role: &str) {
         self.finish_anchor();
-        let block = std::mem::replace(&mut self.current, Block::new(next_role));
+        let mut block = std::mem::replace(&mut self.current, Block::new(next_role));
+        block.links = hyperlinks(&block.marked);
         if !block.text.trim().is_empty() || has_inline_icons(&block.marked) {
             self.blocks.push(block);
         }
@@ -64,7 +103,7 @@ impl DocumentParser {
 
     fn read_text(&mut self, token: &str) {
         let marked = decode_entities(token);
-        let text = crate::render::strip_wow_markup(&marked);
+        let text = strip_wow_markup(&marked);
         // Ignore formatting whitespace between top-level blocks, not content
         // whitespace. A lone color escape has no text and stays in `marked`,
         // as does an icon with the whitespace around it.
@@ -95,7 +134,7 @@ impl DocumentParser {
                 self.finish_anchor();
                 if let Some(capture) = HREF.captures(tag) {
                     let value = capture.get(1).or_else(|| capture.get(2)).unwrap().as_str();
-                    self.anchor = Some((self.current.text.len(), decode_entities(value)));
+                    self.anchor = Some((self.current.marked.len(), decode_entities(value)));
                 }
             }
             "/a" => self.finish_anchor(),
@@ -122,11 +161,12 @@ fn decode_entities(text: &str) -> String {
         .into_owned()
 }
 
-pub fn parse_document(source: &str) -> Vec<Block> {
+pub fn parse_document(source: &str, hyperlink_format: &str) -> Vec<Block> {
     let mut parser = DocumentParser {
         blocks: Vec::new(),
         current: Block::new("p"),
         anchor: None,
+        hyperlink_format,
     };
     for token in TOKENS.find_iter(source) {
         let token = token.as_str();

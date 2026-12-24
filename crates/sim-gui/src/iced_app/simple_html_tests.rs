@@ -274,7 +274,7 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
         (
             true,
             "h1:inert".into(),
-            "First second third fourth fifth sixth".into(),
+            "|Hh1:inert|hFirst second third fourth fifth sixth|h".into(),
             "LeftButton".into()
         )
     );
@@ -293,5 +293,73 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
     assert_eq!(
         app.env.borrow().eval::<i64>("return #h1Calls").unwrap(),
         count
+    );
+}
+
+/// Raw `|H` markup, with no `<a href>`, is a link with the native script
+/// arguments.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_native_hyperlink_runs_enter_click_and_leave() {
+    let mut app = build_test_app(ScreenKind::Login);
+    app.font_system = std::rc::Rc::new(std::cell::RefCell::new(WowFontSystem::new_without_casc()));
+    app.env
+        .borrow()
+        .set_font_system(std::rc::Rc::clone(&app.font_system));
+    app.env
+        .borrow()
+        .exec(
+            r##"
+            NativeLink = CreateFrame("SimpleHTML", nil, UIParent)
+            NativeLink:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
+            NativeLink:SetSize(270, 100)
+            NativeLink:EnableMouse(true)
+            NativeLink:SetText("|Htype:data|h[text]|h")
+            linkCalls = {}
+            for _, name in ipairs({"OnHyperlinkEnter", "OnHyperlinkClick", "OnHyperlinkLeave"}) do
+                NativeLink:SetScript(name, function(_, ...)
+                    linkCalls[#linkCalls + 1] = {name, select("#", ...), ...}
+                end)
+            end
+        "##,
+        )
+        .unwrap();
+    rebuild_hittable_cache(&app);
+    let on_link = Point::new(23.0, 25.0);
+    app.handle_mouse_move(on_link);
+    click(&mut app, on_link);
+    app.handle_mouse_move(Point::new(250.0, 90.0));
+
+    let calls: String = app
+        .env
+        .borrow()
+        .eval(
+            r#"
+            local out = {}
+            for _, c in ipairs(linkCalls) do
+                out[#out + 1] = table.concat(
+                    {c[1], c[2], tostring(c[3]), tostring(c[4]), tostring(c[5])}, " ")
+            end
+            return table.concat(out, ";")
+        "#,
+        )
+        .unwrap();
+    assert_eq!(
+        calls,
+        "OnHyperlinkEnter 7 type:data |Htype:data|h[text]|h nil;\
+         OnHyperlinkClick 8 type:data |Htype:data|h[text]|h LeftButton;\
+         OnHyperlinkLeave 0 nil nil nil"
+    );
+    let corner: bool = app
+        .env
+        .borrow()
+        .eval(
+            "return math.abs(linkCalls[1][6] - NativeLink:GetLeft()) < 0.5 \
+             and math.abs(linkCalls[1][7] - NativeLink:GetTop()) < 0.5",
+        )
+        .unwrap();
+    assert!(
+        corner,
+        "the rectangle starts at the frame's top left corner"
     );
 }

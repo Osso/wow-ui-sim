@@ -201,7 +201,10 @@ fn write_simple_html_content_nodes(
     let Val::Table(table_ref) = table else {
         return;
     };
-    for (index, block) in parse_document(text).into_iter().enumerate() {
+    for (index, block) in parse_document(text, &snapshot.hyperlink_format)
+        .into_iter()
+        .enumerate()
+    {
         let node = create_table(state);
         let text_value = create_string(state, &block.text);
         let type_value = create_string(state, &block.role.to_ascii_uppercase());
