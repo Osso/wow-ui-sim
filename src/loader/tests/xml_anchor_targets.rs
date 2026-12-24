@@ -176,3 +176,43 @@ fn button_texture_with_an_unknown_target_has_no_anchor() {
         "the parent does not replace the target",
     );
 }
+
+const TEMPLATE_POINTS_XML: &str = r#"
+    <Ui xmlns="http://www.blizzard.com/wow/ui/">
+        <Frame name="TargetLostTemplate" virtual="true">
+            <Anchors><Anchor point="LEFT" relativeTo="TargetNowhere"/></Anchors>
+        </Frame>
+        <Frame name="TargetFillTemplate" virtual="true" setAllPoints="true"/>
+        <Frame name="TargetFillAnchorTemplate" virtual="true" inherits="TargetFillTemplate">
+            <Anchors><Anchor point="CENTER" x="5" y="6"/></Anchors>
+        </Frame>
+        <Frame name="TargetHostTemplate" virtual="true">
+            <Frames>
+                <Frame parentKey="Lost" inherits="TargetLostTemplate"/>
+                <Frame parentKey="Fill" inherits="TargetFillAnchorTemplate"/>
+            </Frames>
+        </Frame>
+        <Frame name="TargetHostXml" parent="UIParent" inherits="TargetHostTemplate"/>
+    </Ui>
+"#;
+
+#[test]
+fn template_points_of_a_child_are_applied_once() {
+    let (t, loaded) =
+        load_with_anchor_warnings("anchor-target-template-points", TEMPLATE_POINTS_XML);
+    let expected = "Couldn't find relative frame: TargetNowhere";
+    assert_eq!(loaded.len(), 1, "{loaded:?}");
+    assert!(loaded[0].ends_with(expected), "{loaded:?}");
+
+    t.env
+        .exec("TargetHostLua = CreateFrame('Frame', nil, UIParent, 'TargetHostTemplate')")
+        .unwrap();
+    let created = anchor_warnings(&t);
+    assert_eq!(created.len(), 2, "one more for the Lua frame: {created:?}");
+
+    t.assert_lua_true(
+        "TargetHostXml.Fill:GetNumPoints() == 3 and TargetHostLua.Fill:GetNumPoints() == 3 \
+         and TargetHostLua.Lost:GetNumPoints() == 0",
+        "the template anchor stays beside its inherited setAllPoints",
+    );
+}
