@@ -30,11 +30,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [ ] The global cooldown, the cooldown of the spell, too little power and a target out of range
   refuse a cast with `UNIT_SPELLCAST_FAILED` (VERIFIED on Retail and Mists, clean room answer
   119). INFERRED: the order is target, spell in progress, cooldown, power, range.
-- [ ] INFERRED: a spell with a cast time or with a target unit uses the global cooldown. A spell
-  on the player without a cast time (Divine Shield) does not.
-- [ ] Known wrong for some spells (VERIFIED, `SpellCooldowns.StartRecoveryTime`, Retail and Mists): Divine
-  Shield 642 uses the global cooldown but does not here; Shield of the Righteous 53600 does not
-  use it but does here if it has an enemy target. The rule needs the recovery data of the client.
+- [ ] The tables of the client say which spells use the global cooldown and how long each cooldown
+  is: [spell cooldowns and power costs](spell-recovery.md).
 - [ ] INFERRED: a cast that the player stops, or that fails, gives the global cooldown back
   before its end events, so that a callback can cast again.
 - [ ] The unit argument of `CastSpellByID`, `CastSpellByName` and `CastSpell` selects the
@@ -120,8 +117,7 @@ events.
 - [ ] On Wrath a FAILED for the spell of a sequence ends its wait, because
   `ChatFrame.lua:722-752` compares only the unit and the name.
 - [ ] A refusal shows no error text.
-- [ ] Power: the costs are the Retail costs on every client, a cast takes no power, and a power
-  type without a pool in the simulator (Holy Power) does not refuse.
+- [ ] Power: a cast takes no power, and a power type without a pool in the simulator (Holy Power) does not refuse.
 - [ ] Range: only a supplied range fact refuses, on the clients that have this input (not Mists,
   Era and Anniversary).
 - [ ] Some native refusals bypass the events or have no GUID (VERIFIED, clean room answer 119).

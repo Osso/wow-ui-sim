@@ -614,7 +614,8 @@ pub fn spell_cooldown_times(state: &SimState, spell_id: u32, now: f64) -> (f64, 
     let mut best_start = 0.0_f64;
     let mut best_end = 0.0_f64;
 
-    if let Some((gcd_start, gcd_duration)) = state.gcd {
+    let global = crate::c_api::cooldown_duration::global_cooldown_of(state, spell_id);
+    if let Some((gcd_start, gcd_duration)) = global {
         let gcd_end = gcd_start + gcd_duration;
         if gcd_end > now {
             best_start = gcd_start;

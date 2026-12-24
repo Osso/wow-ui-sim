@@ -33,7 +33,7 @@
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
-    self, CastTargetSnapshot, CastingState, SpellCooldownState, SpellEffectResult, SpellTargetType,
+    self, CastTargetSnapshot, CastingState, SpellEffectResult, SpellTargetType,
 };
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
@@ -47,6 +47,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
 
+pub(crate) mod recovery;
 mod refusal;
 
 const BUTTON_STATE_PUSHED: &str = "PUSHED";
@@ -55,7 +56,6 @@ const BUTTON_STATE_NORMAL: &str = "NORMAL";
 const DEFAULT_CAST_DURATION: f64 = 1.5;
 const AUTO_ATTACK_NAME: &str = "Auto Attack";
 const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
-const DEFAULT_GCD_SECONDS: f64 = 1.5;
 
 fn spell_name(spell_id: u32) -> String {
     crate::spells::get_spell(spell_id)
@@ -225,13 +225,6 @@ pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u
     spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }
 
-fn instant_spell_cooldown_seconds(spell_id: u32) -> f64 {
-    match spell_id {
-        642 => 300.0,
-        _ => 0.0,
-    }
-}
-
 fn spell_can_execute_now(
     state: &LuaState,
     spell_id: u32,
@@ -250,40 +243,14 @@ fn spell_can_execute_now(
         || st.current_target.as_ref().is_some_and(|unit| unit.is_enemy))
 }
 
-fn start_gcd(state: &mut LuaState, duration: f64) {
-    if duration <= 0.0 {
-        return;
+fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        recovery::start_global_cooldown(&mut sim, spell_id);
+        recovery::start_spell_cooldowns(&mut sim, spell_id);
     }
-    let Ok(mut st) = borrow_state_mut(state) else {
-        return;
-    };
-    let now = st.clock_elapsed().as_secs_f64();
-    st.gcd = Some((now, duration));
-}
-
-fn start_spell_cooldown(state: &mut LuaState, spell_id: u32, duration: f64) {
-    if duration <= 0.0 {
-        return;
-    }
-    let Ok(mut st) = borrow_state_mut(state) else {
-        return;
-    };
-    let now = st.clock_elapsed().as_secs_f64();
-    st.spell_cooldowns.insert(
-        spell_id,
-        SpellCooldownState {
-            start: now,
-            duration,
-        },
-    );
-}
-
-fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) {
-    if refusal::uses_global_cooldown(spell_id) {
-        start_gcd(state, DEFAULT_GCD_SECONDS);
-    }
-    start_spell_cooldown(state, spell_id, instant_spell_cooldown_seconds(spell_id));
     fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
+    Ok(())
 }
 
 /// Cast on the unit of the token, not on the current target. INFERRED: a unit for which `UnitExists`
@@ -355,7 +322,7 @@ fn execute_spell(
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     }
     let cast_id = send_cast(state, spell_id, recipient)?;
-    if start_timed_spell_cast(state, cast_id, spell_id, recipient) {
+    if start_timed_spell_cast(state, cast_id, spell_id, recipient)? {
         return Ok(());
     }
     execute_instant_spell(state, cast_id, spell_id, recipient)
@@ -397,7 +364,7 @@ fn execute_instant_spell(
         spell_id,
     );
     start_spell_channel(state, spell_id)?;
-    start_instant_spell_cooldowns(state, spell_id);
+    start_instant_spell_cooldowns(state, spell_id)?;
     dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))
 }
 
@@ -447,25 +414,25 @@ fn start_timed_spell_cast(
     cast_id: u32,
     spell_id: u32,
     recipient: Option<&TargetInfo>,
-) -> bool {
+) -> LuaResult<bool> {
     let cast_time_ms = cast_time_ms_for_spell(spell_id);
     if cast_time_ms <= 0 {
-        return false;
+        return Ok(false);
     }
 
     let spell_name = spell_name(spell_id);
     let mut cast = timed_cast_payload(spell_id, &spell_name, cast_time_ms, recipient);
     cast.cast_id = cast_id;
-    start_gcd(state, DEFAULT_GCD_SECONDS);
+    recovery::start_global_cooldown(&mut borrow_state_mut(state)?, spell_id);
     let Some(cast_id) = publish_cast(state, cast) else {
-        return false;
+        return Ok(false);
     };
     crate::logging::eprintln_elapsed(&format!(
         "[spellcast] START spell_id={spell_id} name={spell_name} duration_ms={cast_time_ms}"
     ));
     crate::lua_api::spellcast_events::fire_player_cast_start(state, cast_id, spell_id);
     fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
-    true
+    Ok(true)
 }
 
 /// Start the channel of a known spell that has one: at once, or after its cast time.

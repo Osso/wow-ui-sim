@@ -163,6 +163,7 @@ fn a_new_cast_ends_the_channel_first() {
         &env,
         r#"
         CastSpellByID(12051)
+        A_Admin.SetGCD(0) -- Evocation started the global cooldown.
         CastSpellByID(8690)
         assert(eventNames() == "SUCCEEDED,CHANNEL_START,CHANNEL_STOP,START", eventNames())
         assert(bar.casting and not bar.channeling and not UnitChannelInfo("player"))

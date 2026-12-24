@@ -3,9 +3,9 @@
 //! See `docs/specs/spell-cast-times.md`.
 
 use crate::c_api::action_usability::ActionUsability;
+use crate::c_api::cooldown_duration::global_cooldown_of;
 use crate::c_api::spell_affordability::{applicable_costs, can_pay, power_pool};
 use crate::lua_api::SimState;
-use crate::lua_api::game_data::{self, SpellTargetType};
 use sim_input::TargetInfo;
 
 pub(super) fn cast_is_ready(sim: &SimState, spell_id: u32, target: Option<&TargetInfo>) -> bool {
@@ -14,19 +14,9 @@ pub(super) fn cast_is_ready(sim: &SimState, spell_id: u32, target: Option<&Targe
         && !target.is_some_and(|unit| is_out_of_range(sim, spell_id, unit))
 }
 
-/// The simulator has no recovery category: a spell with a cast time or with a target unit starts
-/// the global cooldown and waits for it.
-pub(super) fn uses_global_cooldown(spell_id: u32) -> bool {
-    super::cast_time_ms_for_spell(spell_id) > 0
-        || game_data::spell_target_type(spell_id) != SpellTargetType::SelfOnly
-}
-
 fn is_on_cooldown(sim: &SimState, spell_id: u32) -> bool {
     let now = sim.clock_elapsed().as_secs_f64();
-    let global = sim
-        .gcd
-        .is_some_and(|(start, duration)| start + duration > now);
-    if global && uses_global_cooldown(spell_id) {
+    if global_cooldown_of(sim, spell_id).is_some_and(|(start, duration)| start + duration > now) {
         return true;
     }
     let has_charge = sim

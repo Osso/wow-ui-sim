@@ -24,6 +24,12 @@ pub(crate) fn read_untainted_ignore_gcd(state: &LuaState, index: i32) -> rilua::
     Ok(matches!(input, Val::Bool(true)))
 }
 
+/// The start and the duration of the global cooldown for a spell that waits for it.
+pub(crate) fn global_cooldown_of(sim: &SimState, spell_id: u32) -> Option<(f64, f64)> {
+    sim.gcd
+        .filter(|_| crate::spell_recovery::global_cooldown_ms(spell_id).is_some())
+}
+
 pub(crate) fn select_cooldown_duration_times(
     sim: &SimState,
     spell_id: u32,

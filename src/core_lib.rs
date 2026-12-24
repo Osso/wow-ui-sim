@@ -101,6 +101,7 @@ pub mod spell_description_resolver;
 pub mod spell_descriptions;
 pub mod spell_lookup;
 pub mod spell_power;
+pub mod spell_recovery;
 pub mod spells;
 pub mod stack;
 pub mod startup;
