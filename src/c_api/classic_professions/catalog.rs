@@ -3,9 +3,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-#[cfg(feature = "client-anniversary")]
-const TABLE: &str = include_str!("../../../data/professions/anniversary.tsv");
-#[cfg(feature = "client-era")]
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 const TABLE: &str = include_str!("../../../data/professions/era.tsv");
 #[cfg(feature = "client-mists")]
 const TABLE: &str = include_str!("../../../data/professions/mists.tsv");

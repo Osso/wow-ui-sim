@@ -122,10 +122,9 @@ pub mod gem_enchantments;
 #[cfg_attr(feature = "client-ptr", path = "../data/bag_capacities_ptr.rs")]
 #[cfg_attr(feature = "client-wrath", path = "../data/bag_capacities_wrath.rs")]
 #[cfg_attr(feature = "client-mists", path = "../data/bag_capacities_mists.rs")]
-#[cfg_attr(feature = "client-era", path = "../data/bag_capacities_era.rs")]
 #[cfg_attr(
-    feature = "client-anniversary",
-    path = "../data/bag_capacities_anniversary.rs"
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/bag_capacities_era.rs"
 )]
 #[cfg_attr(
     feature = "client-wowforever",
@@ -138,10 +137,9 @@ pub mod bag_capacities;
 #[cfg_attr(feature = "client-ptr", path = "../data/item_charges_ptr.rs")]
 #[cfg_attr(feature = "client-wrath", path = "../data/item_charges_wrath.rs")]
 #[cfg_attr(feature = "client-mists", path = "../data/item_charges_mists.rs")]
-#[cfg_attr(feature = "client-era", path = "../data/item_charges_era.rs")]
 #[cfg_attr(
-    feature = "client-anniversary",
-    path = "../data/item_charges_anniversary.rs"
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/item_charges_era.rs"
 )]
 #[cfg_attr(
     feature = "client-wowforever",

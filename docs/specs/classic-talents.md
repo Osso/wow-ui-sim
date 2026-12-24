@@ -16,10 +16,10 @@ The talent frame of Era, Anniversary and Wrath shows the talent trees of the pla
 ## Evidence
 
 - VERIFIED: the frame calls and argument orders (`Blizzard_TalentUI` and `Blizzard_FrameXML/{Vanilla,Classic}/TalentFrameBase*.lua` of each client; `Blizzard_DeprecatedSpecialization`).
-- VERIFIED: tree data from the Talent, TalentTab and Spell tables of Era 1.15.9.70576, Anniversary 2.5.6.70577 and Wrath 3.4.3.53788 (`tools/gen_classic_talents.py`).
+- VERIFIED: tree data from the Talent, TalentTab and Spell tables of Era 1.15.9.70576 (also Anniversary) and Wrath 3.4.3.53788 (`tools/gen_classic_talents.py`).
 - INFERRED: the four tree columns of Era and Anniversary (`Talent.ColumnIndex` is 0 to 3; `Constants.TalentConsts.NumTalentColumns` has no published value).
 - INFERRED: the tier and prerequisite rules and the event order (player knowledge of the game).
-- Anniversary stays at 60: the profile is pinned to a 1.15.x client. The live Anniversary realms moved to Burning Crusade (cap 70); a move of the profile is a separate decision.
+- Anniversary is the 1.15.9 client (user decision, 2026-12-23) and reads the Era tree file. The live Anniversary realms, now Burning Crusade, are not modeled.
 - UNKNOWN: the native tab IDs, descriptions, roles and primary stats that `C_SpecializationInfo.GetSpecializationInfo` returns for a talent tree. The simulator keeps the values of the specialization with the same index.
 
 ## Implementation inventory
@@ -31,6 +31,7 @@ The talent frame of Era, Anniversary and Wrath shows the talent trees of the pla
 ## Tests asserting this spec
 
 - `tests/classic_talent_panel.rs`
+- `src/c_api/vanilla_tables_tests.rs`
 - `tests/common/wrath_spell_panels_f10.rs` (supplied Wrath data)
 
 ## Out of scope

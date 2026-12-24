@@ -11,10 +11,8 @@ use crate::spells::SpellInfo;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
-#[cfg(feature = "client-era")]
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 const TABLE: &str = include_str!("../../data/class_trainers/era.tsv");
-#[cfg(feature = "client-anniversary")]
-const TABLE: &str = include_str!("../../data/class_trainers/anniversary.tsv");
 /// Mists characters learn class spells by level; no trainer sells them.
 #[cfg(feature = "client-mists")]
 const TABLE: &str = "";
@@ -40,7 +38,7 @@ pub struct ClassSpell {
     pub description: String,
 }
 
-static SPELLS: LazyLock<Vec<ClassSpell>> = LazyLock::new(|| {
+pub(super) static SPELLS: LazyLock<Vec<ClassSpell>> = LazyLock::new(|| {
     TABLE
         .lines()
         .filter(|line| !line.starts_with('#'))

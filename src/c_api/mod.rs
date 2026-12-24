@@ -791,6 +791,8 @@ pub mod classic_professions;
     feature = "client-anniversary"
 ))]
 pub mod classic_talents;
+#[cfg(all(test, any(feature = "client-era", feature = "client-anniversary")))]
+mod vanilla_tables_tests;
 mod combat_audio_enabled;
 pub(crate) mod combat_audio_spec_setting_enum;
 #[cfg(not(feature = "client-wrath"))]
