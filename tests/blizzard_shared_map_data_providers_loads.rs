@@ -171,12 +171,58 @@ const SHARED_PIN_MIXINS: &[&str] = &[
     "WorldQuestPinMixin",
 ];
 
-// Forever's Mainline TOC line 29 excludes EncounterJournalDataProvider.xml for camelot.
-#[cfg(feature = "client-wowforever")]
-const PROFILE_EXCLUDED_PIN_MIXINS: &[&str] =
-    &["EncounterJournalPinMixin", "EncounterMapTrackingPinMixin"];
-#[cfg(not(feature = "client-wowforever"))]
-const PROFILE_EXCLUDED_PIN_MIXINS: &[&str] = &[];
+/// Forever's Mainline TOC line 29 excludes EncounterJournalDataProvider.xml for camelot.
+const FOREVER_ABSENT_MIXINS: &[&str] = &[
+    "EncounterJournalDataProviderMixin",
+    "EncounterJournalPinMixin",
+    "EncounterMapTrackingPinMixin",
+];
+
+/// No file of the Mists, Era or Anniversary UI defines these. Their
+/// Blizzard_SharedMapDataProviders_Mists.toc and _Classic.toc do not list the files.
+const CLASSIC_ABSENT_MIXINS: &[&str] = &[
+    "AreaPOIEventDataProviderMixin",
+    "ContentTrackingDataProviderMixin",
+    "DelveEntranceDataProviderMixin",
+    "DragonridingRaceDataProviderMixin",
+    "NeighborhoodMapDataProviderMixin",
+    "PlunderstormCircleDataProviderMixin",
+    "QuestOfferDataProviderMixin",
+    "QuestSessionDataProviderMixin",
+    "SuperTrackWaypointDataProviderMixin",
+    "WaypointLocationDataProviderMixin",
+    "AreaPOIEventPinMixin",
+    "ContentTrackingPinMixin",
+    "DelveEntrancePinMixin",
+    "DragonridingRacePinMixin",
+    "EncounterMapTrackingPinMixin",
+    "IconWithHeightIndicatorMapPinMixin",
+    "PlunderstormInnerCirclePinMixin",
+    "PlunderstormOuterCirclePinMixin",
+    "SuperTrackWaypointPinMixin",
+    "SuperTrackablePinMixin",
+    "ThreatObjectivePinMixin",
+    "WaypointLocationPinMixin",
+];
+
+/// The Era and Anniversary _Classic.toc also omits QuestBlobDataProvider.xml and
+/// ScenarioDataProvider.xml, which the Mists TOC lists.
+const VANILLA_ABSENT_MIXINS: &[&str] = &[
+    "QuestBlobDataProviderMixin",
+    "ScenarioDataProviderMixin",
+    "QuestBlobPinMixin",
+    "ScenarioBlobPinMixin",
+    "ScenarioPinMixin",
+];
+
+fn is_absent_on_active_client(mixin: &str) -> bool {
+    if toc_layout::forever() {
+        return FOREVER_ABSENT_MIXINS.contains(&mixin);
+    }
+    toc_layout::classic_cache()
+        && (CLASSIC_ABSENT_MIXINS.contains(&mixin)
+            || (!toc_layout::mists() && VANILLA_ABSENT_MIXINS.contains(&mixin)))
+}
 
 fn load_map_data_providers_closure() -> WowLuaEnv {
     let (env, _) =
@@ -1135,6 +1181,12 @@ fn map_pin_tags_enum_published_with_six_canonical_keys() {
     }
 }
 
+// These clients have no FrameCloneManager.lua.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn frame_clone_manager_published_as_table_with_init_method() {
     let env = load_map_data_providers_closure();
@@ -1168,9 +1220,8 @@ fn publishes_profile_selected_data_provider_mixin_tables_for_widget_families() {
     let provider_mixins = PROVIDER_MIXINS
         .iter()
         .copied()
-        .filter(|mixin| !toc_layout::forever() || *mixin != "EncounterJournalDataProviderMixin");
+        .filter(|mixin| !is_absent_on_active_client(mixin));
 
-    // The Forever TOC excludes EncounterJournalDataProvider.xml for camelot.
     for mixin in provider_mixins {
         let kind: String = env
             .eval(&format!("return type({mixin})"))
@@ -1190,7 +1241,7 @@ fn publishes_pin_mixin_tables_for_per_widget_pins() {
     let pin_mixins = SHARED_PIN_MIXINS
         .iter()
         .copied()
-        .filter(|mixin| !PROFILE_EXCLUDED_PIN_MIXINS.contains(mixin));
+        .filter(|mixin| !is_absent_on_active_client(mixin));
 
     for mixin in pin_mixins {
         let kind: String = env

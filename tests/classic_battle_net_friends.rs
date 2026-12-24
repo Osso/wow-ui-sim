@@ -43,6 +43,19 @@ fn run(env: &WowLuaEnv, script: &str) {
 }
 
 #[test]
+fn account_info_returns_the_supplied_local_account() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        assert(select(3, BNGetInfo()) == 0)
+        A_Admin.SetBattleNetLocalAccountID(7)
+        assert(select(3, BNGetInfo()) == 7 and BNIsSelf(7))
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn friends_list_and_tooltip_show_the_supplied_friends() {
     let env = load_game_ui();
     run(

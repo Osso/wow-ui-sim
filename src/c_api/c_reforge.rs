@@ -1,6 +1,6 @@
 //! Mists reforging: part of one secondary stat moves to a stat the item lacks.
 //! The stats of an item are supplied; the reforge rows are `ItemReforge`
-//! 5.5.4.71089 (`docs/specs/mists-reforging.md`). Clients name a reforge by its
+//! 5.5.4.70268 (`docs/specs/mists-reforging.md`). Clients name a reforge by its
 //! 0-based option index; the model stores the row ID.
 
 use std::collections::HashMap;

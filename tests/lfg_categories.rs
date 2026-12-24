@@ -230,7 +230,7 @@ fn get_activity_info_table_for_seeded_activities() {
     assert_eq!(result, "ok", "GetActivityInfoTable: {result}");
 }
 
-/// 1.15.9.71313 `GroupFinderActivity`. Four suggested maximums are above the level cap of 60 in
+/// 1.15.9.70003 `GroupFinderActivity`. Four suggested maximums are above the level cap of 60 in
 /// the client table; they stay as they are.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]

@@ -1,6 +1,8 @@
 //! Minimal CreateFrame helpers kept alive while the implementation moves to rilua.
 
 use crate::lua_api::SimState;
+use crate::lua_api::frame::methods::core_state::identity::is_internal_generated_name;
+use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_ref, get_or_create_frame_fields,
     sync_child_to_rilua,
@@ -8,6 +10,7 @@ use crate::lua_api::methods::{
 use crate::widget::{AnchorPoint, Frame, FrameStrata, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::borrow::Cow;
 
 fn build_initial_frame(
     state: &mut LuaState,
@@ -61,7 +64,9 @@ pub fn create_frame_instance(
     parent_explicit: bool,
     id: Option<i32>,
 ) -> LuaResult<u64> {
-    let frame = build_initial_frame(state, widget_type, frame_type, name.clone(), parent_id, id)?;
+    let mut frame =
+        build_initial_frame(state, widget_type, frame_type, name.clone(), parent_id, id)?;
+    frame.default_parent = parent_id.is_some() && !parent_explicit;
 
     let preserve_existing_name_binding = should_preserve_existing_frame_name(state, &name)?;
     let (frame_id, replaced_placeholder) = register_new_frame_instance(
@@ -632,24 +637,45 @@ fn global_value(state: &mut LuaState, name: &str) -> Val {
         })
 }
 
-pub(crate) fn apply_parent_sub(name: &str, parent_id: Option<u64>, state: &SimState) -> String {
-    if name.len() < 7 || !name[..7].eq_ignore_ascii_case("$parent") {
-        return name.to_string();
-    }
+/// The name of an object that `$parent` and an error message can show.
+pub(crate) fn public_name(frame: &Frame) -> Option<&str> {
+    let name = frame.name.as_deref()?;
+    (!name.is_empty() && !is_internal_generated_name(name)).then_some(name)
+}
 
-    let mut current_id = parent_id;
-    while let Some(id) = current_id {
-        let Some(frame) = state.widgets.get(id) else {
-            break;
-        };
-        if let Some(frame_name) = &frame.name
-            && !frame_name.is_empty()
-            && frame_name != "UIParent"
-        {
-            return format!("{frame_name}{}", &name[7..]);
+/// The parent that names an object. `UIParent` as the default for a missing parent is a rule of
+/// the simulator, thus it is no ancestor here.
+pub(crate) fn naming_parent(sim: &SimState, id: u64) -> Option<u64> {
+    let frame = sim.widgets.get(id)?;
+    frame.parent_id.filter(|_| !frame.default_parent)
+}
+
+/// Replace a leading `$parent` with the name of the nearest named ancestor, `parent_id` included,
+/// or with `Top`. VERIFIED for Retail and Mists (clean-room 184): object names and anchor targets
+/// have the same rule, and `UIParent` is not special.
+pub(crate) fn expand_parent_name<'a>(
+    sim: &SimState,
+    parent_id: Option<u64>,
+    name: &'a str,
+) -> Cow<'a, str> {
+    if !starts_with_parent_key(name) {
+        return Cow::Borrowed(name);
+    }
+    let mut ancestor = parent_id;
+    while let Some(id) = ancestor {
+        if let Some(ancestor_name) = sim.widgets.get(id).and_then(public_name) {
+            return replace_parent_prefix(name, ancestor_name);
         }
-        current_id = frame.parent_id;
+        ancestor = naming_parent(sim, id);
     }
+    replace_parent_prefix(name, "Top")
+}
 
-    format!("Top{}", &name[7..])
+/// Replace a leading `$parent`, in any case, with `parent_name`. The rest stays as written.
+pub(crate) fn replace_parent_prefix<'a>(name: &'a str, parent_name: &str) -> Cow<'a, str> {
+    if starts_with_parent_key(name) {
+        Cow::Owned(format!("{parent_name}{}", &name["$parent".len()..]))
+    } else {
+        Cow::Borrowed(name)
+    }
 }

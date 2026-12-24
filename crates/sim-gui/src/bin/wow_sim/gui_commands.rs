@@ -283,8 +283,7 @@ pub(super) fn run_screenshot(
     }
     log_screenshot_batch(&batch);
 
-    let img = render_screenshot_image(env, &batch, &glyph_atlas, command.width, command.height);
-    let img = apply_optional_crop(img, command.crop.as_deref());
+    let img = render_command_frame(env, &batch, &glyph_atlas, &command);
     let output = save_screenshot(&img, &command.output, command.png, command.quality);
     eprintln!(
         "Saved {}x{} screenshot to {}",
@@ -292,6 +291,33 @@ pub(super) fn run_screenshot(
         img.height(),
         output.display()
     );
+}
+
+/// Render the picture of the command and crop it. Ends the process if the render fails.
+fn render_command_frame(
+    env: &WowLuaEnv,
+    batch: &wow_ui_sim::render::QuadBatch,
+    glyph_atlas: &wow_ui_sim::render::GlyphAtlas,
+    command: &ScreenshotCommand<'_>,
+) -> image::RgbaImage {
+    let frame = render_screenshot_image(env, batch, glyph_atlas, command.width, command.height);
+    finish_game_screenshot(env, &frame);
+    let img = frame.unwrap_or_else(|error| {
+        eprintln!("Failed to render screenshot: {error}");
+        std::process::exit(1);
+    });
+    apply_optional_crop(img, command.crop.as_deref())
+}
+
+/// A script or addon that called `Screenshot()` gets the frame that the command renders.
+fn finish_game_screenshot(env: &WowLuaEnv, frame: &Result<image::RgbaImage, String>) {
+    let Some(request) = env.take_screenshot_request() else {
+        return;
+    };
+    env.complete_screenshot(request, frame.as_ref().map_err(Clone::clone));
+    if let Err(error) = env.process_timers() {
+        eprintln!("Failed to deliver the Screenshot() result: {error}");
+    }
 }
 
 fn prepare_screenshot_env(
@@ -302,6 +328,7 @@ fn prepare_screenshot_env(
     settle_headless_startup(env);
     env.service_headless_ui_transition(saved_vars)
         .expect("screenshot startup UI transition failed");
+    env.set_screenshot_host();
     apply_ui_scale(env, command.ui_scale);
     env.set_screen_size(command.width as f32, command.height as f32);
     wow_ui_sim::debug_helpers::debug_show_game_menu(env);
@@ -339,7 +366,7 @@ fn render_screenshot_image(
     glyph_atlas: &wow_ui_sim::render::GlyphAtlas,
     width: u32,
     height: u32,
-) -> image::RgbaImage {
+) -> Result<image::RgbaImage, String> {
     let texture_manager = create_texture_manager(env);
     let mut tex_mgr = texture_manager.borrow_mut();
     let glyph_data = glyph_atlas.is_dirty().then(|| {

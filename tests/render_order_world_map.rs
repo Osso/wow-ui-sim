@@ -105,7 +105,8 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
 
     let baseline_batch = build_screenshot_like_batch(&env, 1024, 768, None);
     let mut baseline_mgr = make_texture_manager();
-    let baseline_render = render_to_image(&baseline_batch, &mut baseline_mgr, 1024, 768, None);
+    let baseline_render = render_to_image(&baseline_batch, &mut baseline_mgr, 1024, 768, None)
+        .expect("headless render");
 
     env.exec("SetCVarBitfield('closedInfoFrames', LE_FRAME_TUTORIAL_WORLD_MAP_FRAME, true)")
         .expect("failed to mark the world map tutorial as seen");
@@ -113,7 +114,8 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
 
     let world_map_batch = build_screenshot_like_batch(&env, 1024, 768, None);
     let mut world_map_mgr = make_texture_manager();
-    let world_map_render = render_to_image(&world_map_batch, &mut world_map_mgr, 1024, 768, None);
+    let world_map_render = render_to_image(&world_map_batch, &mut world_map_mgr, 1024, 768, None)
+        .expect("headless render");
 
     let strip_rect = (80, 0, 820, 80);
     let diffs = diff_pixels_in_rect(&baseline_render, &world_map_render, strip_rect, 8);

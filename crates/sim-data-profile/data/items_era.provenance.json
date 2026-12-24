@@ -1,5 +1,5 @@
 {
-  "build": "1.15.9.70576",
+  "build": "1.15.9.70003",
   "source": "https://wago.tools/db2",
   "generator": "tools/gen_item_catalog.py",
   "csv_sha256": {

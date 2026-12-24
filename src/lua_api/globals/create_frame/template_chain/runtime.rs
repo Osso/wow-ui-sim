@@ -132,7 +132,7 @@ fn create_template_child_frame(
     let child_id =
         instantiate_template_child(state, parent_id, frame, widget_type_name, &child_name)?;
     assign_child_parent_refs(state, parent_id, child_id, frame);
-    apply_child_template_properties(state, child_id, frame, intrinsic)?;
+    apply_child_template_properties(state, child_id, frame, intrinsic, subst_parent)?;
     finalize_runtime_template_child(
         state,
         state_rc,
@@ -160,7 +160,7 @@ fn finalize_runtime_template_child(
 ) -> LuaResult<()> {
     let child_subst = child_runtime_subst(frame, child_name, subst_parent);
     let child_ref = super::frame_lookup_name(state, child_id);
-    apply_runtime_child_direct_properties(state, state_rc, child_id, frame, child_subst)?;
+    apply_runtime_child_direct_properties(state, state_rc, child_id, frame, subst_parent)?;
     let node_frame = NodeFrame {
         id: child_id,
         lookup_name: &child_ref,
@@ -168,7 +168,7 @@ fn finalize_runtime_template_child(
     };
     let slot_order = crate::widget::next_region_order();
     create_template_node_content(state, state_rc, node_frame, frame, None, deferred_on_loads)?;
-    ensure_runtime_button_texture_slots(state, child_id, frame, slot_order)?;
+    ensure_runtime_button_texture_slots(state, child_id, child_subst, frame, slot_order)?;
     finish_direct_child(state, child_id, &child_ref, child_subst, frame)?;
     deferred_on_loads.push(child_id);
     publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)
@@ -189,7 +189,7 @@ fn finish_direct_child(
     crate::lua_api::globals::template::repair_transparent_wrapper_parent_key_aliases(
         state, child_id,
     )?;
-    super::resolve_runtime_template_named_anchors(state, child_id)
+    super::reindex_runtime_template_anchors(state, child_id)
 }
 
 fn publish_anonymous_wrapper_layer_keys_to_parent(
@@ -415,10 +415,11 @@ fn apply_child_template_properties(
     child_id: u64,
     frame: &crate::xml::FrameXml,
     intrinsic: Option<&str>,
+    name_parent: &str,
 ) -> LuaResult<()> {
     let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
     if let Some(chain) = inherited_chain.as_deref() {
-        super::apply_runtime_template_chain(state, child_id, Some(chain), false)?;
+        super::apply_child_template_chain(state, child_id, chain, name_parent)?;
     }
     if let Some(intrinsic) = intrinsic {
         crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic);
@@ -481,10 +482,12 @@ pub(super) fn apply_runtime_template_loader_effects(
 }
 
 /// Create the button texture slots that `frame` declares. A new slot takes
-/// `slot_order` as its place among the regions of the button.
+/// `slot_order` as its place among the regions of the button, and its declared
+/// name: the ButtonText that follows can anchor to it.
 pub(super) fn ensure_runtime_button_texture_slots(
     state: &mut LuaState,
     frame_id: u64,
+    name_parent: &str,
     frame: &crate::xml::FrameXml,
     slot_order: u64,
 ) -> LuaResult<()> {
@@ -492,8 +495,10 @@ pub(super) fn ensure_runtime_button_texture_slots(
         return Ok(());
     }
 
-    let aliases = create_runtime_button_texture_slots(state, frame_id, frame, slot_order)?;
-    publish_runtime_button_texture_aliases(state, frame_id, aliases)
+    let slots = create_runtime_button_texture_slots(state, frame_id, frame, slot_order)?;
+    let frame_name = super::frame_lookup_name(state, frame_id);
+    let name = super::runtime_loader_effects::region_name_parent(&frame_name, name_parent);
+    publish_runtime_button_texture_slots(state, frame_id, name, slots)
 }
 
 fn is_runtime_button(state: &LuaState, frame_id: u64) -> LuaResult<bool> {
@@ -511,13 +516,20 @@ fn is_runtime_button(state: &LuaState, frame_id: u64) -> LuaResult<bool> {
     Ok(is_button)
 }
 
-fn create_runtime_button_texture_slots(
+/// A button texture slot with the parentKey and the name that its XML declares.
+struct CreatedSlot<'a> {
+    texture_id: u64,
+    alias: Option<&'a str>,
+    name: Option<&'a str>,
+}
+
+fn create_runtime_button_texture_slots<'a>(
     state: &mut LuaState,
     frame_id: u64,
-    frame: &crate::xml::FrameXml,
+    frame: &'a crate::xml::FrameXml,
     slot_order: u64,
-) -> LuaResult<Vec<(String, u64)>> {
-    let mut aliases = Vec::new();
+) -> LuaResult<Vec<CreatedSlot<'a>>> {
+    let mut slots = Vec::new();
     let mut sim = borrow_state_mut(state)?;
     for (key, texture) in runtime_button_texture_slots(frame) {
         if let Some(texture) = texture {
@@ -528,15 +540,18 @@ fn create_runtime_button_texture_slots(
             if let Some(region) = sim.widgets.get_mut_visual(texture_id) {
                 region.region_order = region.region_order.min(slot_order);
             }
-            if let Some(parent_key) = texture.parent_key.as_deref()
-                && parent_key != key
-            {
-                add_runtime_button_texture_alias(&mut sim, frame_id, parent_key, texture_id);
-                aliases.push((parent_key.to_string(), texture_id));
+            let alias = texture.parent_key.as_deref().filter(|alias| *alias != key);
+            if let Some(alias) = alias {
+                add_runtime_button_texture_alias(&mut sim, frame_id, alias, texture_id);
             }
+            slots.push(CreatedSlot {
+                texture_id,
+                alias,
+                name: texture.name.as_deref(),
+            });
         }
     }
-    Ok(aliases)
+    Ok(slots)
 }
 
 fn runtime_button_texture_slots(frame: &crate::xml::FrameXml) -> [RuntimeButtonTextureSlot<'_>; 6] {
@@ -563,18 +578,26 @@ fn add_runtime_button_texture_alias(
     }
 }
 
-fn publish_runtime_button_texture_aliases(
+fn publish_runtime_button_texture_slots(
     state: &mut LuaState,
     frame_id: u64,
-    aliases: Vec<(String, u64)>,
+    name_parent: &str,
+    slots: Vec<CreatedSlot<'_>>,
 ) -> LuaResult<()> {
-    for (parent_key, texture_id) in aliases {
-        crate::lua_api::globals::template::declare_parent_key(
-            state,
-            frame_id,
-            &parent_key,
-            texture_id,
-        )?;
+    use crate::lua_api::frame::methods::button_anchor_hierarchy::bind_named_region_global;
+    for slot in slots {
+        if let Some(alias) = slot.alias {
+            crate::lua_api::globals::template::declare_parent_key(
+                state,
+                frame_id,
+                alias,
+                slot.texture_id,
+            )?;
+        }
+        if let Some(name) = slot.name {
+            let name = name.replace("$parent", name_parent);
+            bind_named_region_global(state, &name, slot.texture_id)?;
+        }
     }
     Ok(())
 }
@@ -585,7 +608,7 @@ pub(super) fn apply_template_node_layout(
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     node: &crate::xml::FrameXml,
-    frame_name: &str,
+    name_parent: &str,
     positions_frame: bool,
 ) -> LuaResult<()> {
     let apply_anchors = positions_frame && !state_rc.borrow().defer_xml_frame_anchors;
@@ -595,7 +618,7 @@ pub(super) fn apply_template_node_layout(
         frame_id,
         node,
         "",
-        frame_name,
+        name_parent,
         apply_anchors,
     )
 }
@@ -614,10 +637,18 @@ fn apply_runtime_child_direct_properties(
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     frame: &crate::xml::FrameXml,
-    frame_name: &str,
+    name_parent: &str,
 ) -> LuaResult<()> {
     let inherits = frame.inherits.as_deref().unwrap_or("");
-    apply_layout_properties(state, state_rc, frame_id, frame, inherits, frame_name, true)?;
+    apply_layout_properties(
+        state,
+        state_rc,
+        frame_id,
+        frame,
+        inherits,
+        name_parent,
+        true,
+    )?;
     apply_widget_properties(state_rc, frame_id, frame, inherits);
     Ok(())
 }
@@ -628,15 +659,22 @@ fn apply_layout_properties(
     frame_id: u64,
     frame: &crate::xml::FrameXml,
     inherits: &str,
-    frame_name: &str,
+    name_parent: &str,
     apply_anchors: bool,
 ) -> LuaResult<()> {
     use crate::lua_api::frame::methods::core_state::visibility::apply_xml_node_hidden;
     use crate::lua_api::globals::template::direct;
     direct::apply_xml_size(state_rc, frame_id, frame, inherits);
-    direct::apply_xml_set_all_points(state_rc, frame_id, frame, inherits);
+    // The chain pass already placed the points of the templates, unless the
+    // loader defers the anchors. A second pass would repeat their warnings.
+    let point_templates = if state_rc.borrow().defer_xml_frame_anchors {
+        inherits
+    } else {
+        ""
+    };
+    direct::apply_xml_set_all_points(state_rc, frame_id, frame, point_templates);
     if apply_anchors {
-        direct::apply_xml_anchors(state_rc, frame_id, frame, inherits, frame_name);
+        direct::apply_xml_anchors(state_rc, frame_id, frame, point_templates, name_parent);
     }
     apply_xml_node_hidden(state, state_rc, frame_id, frame, inherits)?;
     direct::apply_xml_alpha(state_rc, frame_id, frame, inherits);

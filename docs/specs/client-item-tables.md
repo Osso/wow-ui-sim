@@ -37,7 +37,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
 - Blacksmithing recipes of `C_TradeSkillUI`: each listed recipe has reagents, and its items have a row on the client.
   - Forever, Era, Anniversary, Wrath and Mists list the recipes that the character knows in `data/professions/<client>.tsv` ([classic-professions.md](classic-professions.md)).
   - Retail and PTR list 34 recipes in `data/professions/{retail,ptr}.tsv`. `tools/gen_mainline_recipes.py` selects the spells; name, category, ranks, output item, quantity and reagents come from the DB2 tables of the client. Provenance is beside the tables. The item level of a recipe is that of its output item.
-  - VERIFIED: categories (`GetCategories`, `GetCategoryInfo`) are the `TradeSkillCategory` rows of the listed Blacksmithing recipes and their parents. `GetCategories` returns one value for each category without a parent, by `uiOrder`, then by name. A root has no `parentCategoryID`; in a supplied table an old value stays. Era, Anniversary and Wrath have no such table: their recipes have category 0 and `GetCategories` returns nothing.
+  - VERIFIED: categories (`GetCategories`, `GetCategoryInfo`) are the `TradeSkillCategory` rows of the listed Blacksmithing recipes and their parents. `GetCategories` returns one value for each primary category, by `uiOrder`, then by name. A root has no `parentCategoryID`; in a supplied table an old value stays. Era, Anniversary and Wrath have no such table: their recipes have category 0 and `GetCategories` returns nothing.
   - `relativeDifficulty` uses the rank in the line of the recipe and `TrivialSkillLineRankLow`/`High`. VERIFIED on Retail (clean-room answer 150), INFERRED on the other clients: yellow from the low rank, green from half way (rounded down), grey from the high rank; a low rank of 0 counts as the high rank minus 25, at least 0; `maxTrivialLevel` is the high rank.
   - VERIFIED on Retail, INFERRED on Forever: `numSkillUps` is the table value for Optimal, and at most 1 for the other difficulties; `canSkillUp` is true if the rank in the line of the recipe is above 0 and below its maximum. Neither depends on whether the recipe is learned.
   - The line of a recipe: `SkillupSkillLineID` if it is not zero, else the line of the ability, else the active line. VERIFIED on Retail (clean-room answer 150, item 4). Each listed recipe has one of the first two.
@@ -54,20 +54,20 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
   - INFERRED: `GetChildProfessionInfos` lists the lines of the selected profession, newest first. A client without such lines lists its learned professions.
   - VERIFIED on Retail and Forever (answer 159, A.3): `GetProfessionInfoByRecipeID` and `GetTradeSkillLineForRecipe` are the line of the recipe. INFERRED: the list link has the profession ID and the rank of the selected line.
   - VERIFIED on Retail and Forever (answer 159, A.4): the selected line does not filter `GetCategories`. INFERRED: it lists the roots of the profession with a recipe. A profession contains the recipes of all its lines.
+  - VERIFIED on Retail (answer 166), INFERRED on the other clients: `GetCategories` also lists flagged categories, with or without a parent. The profession and each of its lines with a rank give their first `TradeSkillCategory` row if bit 1 of its `Flags` is set. If the bit is not set, the line gives nothing. INFERRED: the first row is the one with the lowest ID. In the Retail and PTR tables each expansion line of Blacksmithing and Mining has one row, with the bit; the first rows of 164 and 186 do not have it. The native client first removes lines by their `SkillLineAbility` records; the simulator does not, so its list can have more categories than the native one.
 - `CLIENT_ITEMS` alone is checked at the start. An ID from a saved state or from the host can have no row: the item then has no values.
 
 Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_api.rs`, `tests/test_crafting.rs`, `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
 
 ## Known gaps
 
-- The item effects of Era and Anniversary are of build 1.15.9.70003; their item table is of 1.15.9.70576.
 - The tables have no flags, stats or sockets.
 - Set names come from Retail data; set IDs come from the table.
 - `C_TradeSkillUI` does not list trainer recipes. Enchanting recipes have a category ID without a category row.
 - `C_TradeSkillUI.CraftRecipe` does not raise a rank. The Classic windows raise it.
 - The specialization reminders take the ranks of the lines for expansions from their own supplied state.
 - The names of the Kul Tiran lines do not change for a Horde character.
-- UNKNOWN: whether a flagged child category is in `GetCategories`; the native comparison of names; the native order of `GetAllProfessionTradeSkillLines`; whether a server hotfix adds lines to it.
+- UNKNOWN: which flagged categories the native `GetCategories` lists for a character (the lines that stay, the row order); the native comparison of names; the native order of `GetAllProfessionTradeSkillLines`; whether a server hotfix adds lines to it.
 - `C_TradeSkillUI` has no optional reagent slots, no other quality tiers of a reagent and no recraft data.
 - No Blacksmithing recipe of Retail and PTR has reagents and no output item, so the list does not show such a recipe.
 - The customer order list has only the recipes of `crafting-customer-catalog.tsv`, not the Khaz Algar recipes 450216 to 450291.

@@ -1,0 +1,38 @@
+# Classic item tooltips
+
+The `GameTooltip` setters of merchant and loot rows on Mists, Era, Anniversary and Wrath. These clients have no `TooltipDataHandler` accessors on `GameTooltip`. Source: `src/lua_api/frame/methods/widgets/tooltip/merchant_loot.rs`.
+
+## What it must do
+
+### Merchant and loot
+
+| Method | Row | Stock caller (Mists; Era and Anniversary where the path differs) |
+|---|---|---|
+| `SetMerchantItem(index)` | merchant offer | `TBC/MerchantFrame.lua:631`; `Vanilla/MerchantFrame.lua:620` |
+| `SetBuybackItem(index)` | buyback entry | `TBC/MerchantFrame.lua:635`; `Vanilla/MerchantFrame.lua:624` |
+| `SetMerchantCostItem(index, ordinal)` | part of an extended cost | `Blizzard_MoneyFrame/Classic/MoneyFrame.xml:331` |
+| `SetLootItem(slot)` | item loot slot | `Classic/LootFrame.lua:356` |
+| `SetLootCurrency(slot)` | currency loot slot | `Classic/LootFrame.lua:361` |
+| `SetLootRollItem(rollID)` | group loot roll | `Classic/LootFrame.xml:516` |
+
+Wrath has all of them except `SetLootCurrency`: the 3.3.5a UI does not call it.
+
+The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, static analysis), except `SetLootCurrency`. Era, Anniversary and Wrath were not examined: the same rules are INFERRED there.
+
+- [ ] No method returns a value. A slot, index or ID argument may be a numeric string; another type raises an error.
+- [ ] An item row shows the lines of `SetItemByID` for its item, and `OnTooltipSetItem` runs on the new lines before the tooltip shows.
+- [ ] A currency loot slot, and a currency part of a cost, show the lines of `C_TooltipInfo.GetCurrencyByID` of the client. No `OnTooltipSet*` script runs.
+- [ ] The cost index is compact and one-based: the currencies with a nonzero ID first, then the items. INFERRED: `GetMerchantItemCostItem` uses the same index. Wrath indexes the items first, because its getters count items only.
+- [ ] An empty or unknown row raises no error and keeps the old content.
+
+## Tests asserting this spec
+
+- `tests/classic_item_tooltips.rs` (Mists, Era, Anniversary)
+- `tests/classic_merchant.rs` (Mists, Era, Anniversary)
+- `tests/wrath_world_trade/merchant.rs` (Wrath)
+
+## Known gaps (current cycle)
+
+- [ ] Native item rows can show conditional lines of the item object: binding, refund time, trade time and price (with `OnTooltipAddMoney`). The simulator shows the item data only. UNKNOWN: the price and stack format.
+- [ ] `SetBagItem`, `SetInventoryItem` and the other item setters run `OnTooltipSetItem` after the tooltip shows.
+- [ ] `GetLootSlotInfo` has no currency projection: the loot button of a currency slot shows "Unknown Item".

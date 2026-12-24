@@ -5,7 +5,7 @@
 //! string into text and icon pieces and sizes the icons; drawing them is up
 //! to the renderer.
 
-use crate::strip_wow_markup;
+use crate::wow_markup::{InlineColorChange, InlinePaint, QualityOverrides, strip_markup};
 
 /// What an inline icon draws.
 #[derive(Debug, Clone, PartialEq)]
@@ -93,39 +93,56 @@ pub fn has_inline_icons(text: &str) -> bool {
 }
 
 /// Split `text` into text pieces (colors, hyperlinks and other escapes
-/// removed, as by [`strip_wow_markup`]) and icons, in reading order. Empty
+/// removed, as by [`crate::strip_wow_markup`]) and icons, in reading order. Empty
 /// text pieces are left out. If the first pipe after an opening tag is not
 /// its matching closing marker, the opening pipe goes to ordinary text handling.
 pub fn split_inline_markup(text: &str) -> Vec<InlinePiece> {
+    split_inline_markup_with_colors(text, &Default::default()).0
+}
+
+/// [`split_inline_markup`] with the `|c`/`|r` changes of the whole string, so
+/// that a color stays in force across icons. The position of a change counts
+/// the characters of the text pieces only, in reading order. `overrides`
+/// colors `|cnIQ<n>:` as in text without an icon.
+pub fn split_inline_markup_with_colors(
+    text: &str,
+    overrides: &QualityOverrides,
+) -> (Vec<InlinePiece>, Vec<InlineColorChange>) {
     let mut pieces = Vec::new();
+    let mut paint = InlinePaint::default();
     let mut rest = text;
     while let Some((start, close)) = next_icon_escape(rest) {
-        push_text(&mut pieces, &rest[..start]);
-        let body_start = start + 2;
-        let Some(body_len) = rest[body_start..].find('|') else {
-            push_text(&mut pieces, &rest[start..start + 1]);
-            rest = &rest[start + 1..];
-            continue;
-        };
-        let marker_start = body_start + body_len;
-        if !rest[marker_start..].starts_with(close) {
-            push_text(&mut pieces, &rest[start..start + 1]);
-            rest = &rest[start + 1..];
-            continue;
+        push_text(&mut pieces, &mut paint, overrides, &rest[..start]);
+        match read_icon_escape(rest, start, close) {
+            Some((end, icon)) => {
+                pieces.extend(icon.map(InlinePiece::Icon));
+                rest = &rest[end..];
+            }
+            None => {
+                push_text(&mut pieces, &mut paint, overrides, &rest[start..start + 1]);
+                rest = &rest[start + 1..];
+            }
         }
-        let body = &rest[body_start..marker_start];
-        let icon = if close == "|t" {
-            parse_texture_escape(body)
-        } else {
-            parse_atlas_escape(body)
-        };
-        if let Some(icon) = icon {
-            pieces.push(InlinePiece::Icon(icon));
-        }
-        rest = &rest[marker_start + 2..];
     }
-    push_text(&mut pieces, rest);
-    pieces
+    push_text(&mut pieces, &mut paint, overrides, rest);
+    (pieces, paint.changes)
+}
+
+/// The icon escape at `start`: where it ends, and its icon if the body names
+/// one. `None` when the first pipe after the tag does not close it.
+fn read_icon_escape(text: &str, start: usize, close: &str) -> Option<(usize, Option<InlineIcon>)> {
+    let body_start = start + 2;
+    let marker_start = body_start + text[body_start..].find('|')?;
+    if !text[marker_start..].starts_with(close) {
+        return None;
+    }
+    let body = &text[body_start..marker_start];
+    let icon = if close == "|t" {
+        parse_texture_escape(body)
+    } else {
+        parse_atlas_escape(body)
+    };
+    Some((marker_start + 2, icon))
 }
 
 /// Width of the first line of `text` (up to the first line break), with
@@ -212,8 +229,13 @@ pub fn line_heights(text: &str, line_height: f32) -> Vec<f32> {
     heights
 }
 
-fn push_text(pieces: &mut Vec<InlinePiece>, raw: &str) {
-    let text = strip_wow_markup(raw);
+fn push_text(
+    pieces: &mut Vec<InlinePiece>,
+    paint: &mut InlinePaint,
+    overrides: &QualityOverrides,
+    raw: &str,
+) {
+    let text = strip_markup(raw, overrides, Some(paint));
     if !text.is_empty() {
         pieces.push(InlinePiece::Text(text));
     }

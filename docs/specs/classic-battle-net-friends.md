@@ -33,11 +33,11 @@ Wrath is excluded: its FrameXML uses the older toon and conversation API.
 
 ## Test inputs
 
-`A_Admin.SetBattleNetFriendInvite`, `SetBattleNetFriendState`, `SetBattleNetFriendOfFriend(accountID, friendID, name, isMutual)` and, on these clients, `SetBattleNetLocalAccountID(id)` (nil by default, so `BNIsSelf` is false).
+`A_Admin.SetBattleNetFriendInvite`, `SetBattleNetFriendState`, `SetBattleNetFriendOfFriend(accountID, friendID, name, isMutual)` and, on these clients, `SetBattleNetLocalAccountID(id)` (nil by default, so `BNIsSelf` is false and `BNGetInfo` returns the ID 0).
 
 ## Not covered
 
-`BNGetInfo` has no BattleTag on these clients, so the stock add-friend and unit-menu paths reach the requests only when a BattleTag is supplied. `C_BattleNet.SetCustomMessage`, `SetAFK` and `SetDND` are not registered on them.
+`BNGetInfo` has no BattleTag on these clients, so the stock add-friend and unit-menu paths reach the requests only when a BattleTag is supplied. Status and broadcast are in [battle-net-account-commands.md](battle-net-account-commands.md).
 
 ## Tests
 

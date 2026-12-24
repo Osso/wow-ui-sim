@@ -13,6 +13,8 @@ pub fn clear_slot(sim: &mut SimState, slot: u32) {
     sim.action_outfits.remove(&slot);
     sim.action_macros.remove(&slot);
     sim.equipped_gear_outfit_action_slots.remove(&slot);
+    // Each write of a slot comes through here or marks by itself.
+    sim.usability_watch.mark_dirty();
 }
 
 pub fn assign_macro(sim: &mut SimState, slot: u32, id: u32) -> LuaResult<()> {

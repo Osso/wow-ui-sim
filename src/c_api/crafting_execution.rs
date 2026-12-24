@@ -59,6 +59,10 @@ pub(crate) fn craft_recipe(state: &mut LuaState, recipe_id: i32, count: i32) -> 
 }
 
 pub(crate) fn publish_bag_changes(state: &mut LuaState, bags: &BTreeSet<i32>) -> LuaResult<()> {
+    // A reagent of a spell can be in the bags.
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .usability_watch
+        .mark_dirty();
     for bag_id in bags {
         fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(f64::from(*bag_id))]);
     }

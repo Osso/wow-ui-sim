@@ -7,6 +7,8 @@
 pub(crate) mod actions;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::globals::combat_verbs::pet_cast::execute_pet_spell;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::{PetSpell, SimState};
@@ -75,6 +77,7 @@ pub(crate) fn set_pet_spells(state: &mut LuaState) -> LuaResult<u32> {
             return Err(runtime_error("SetPetSpells: no pet is summoned"));
         }
         sim.pet.spells = spells;
+        sim.usability_watch.mark_dirty();
     }
     fire_named_event_state(state, "SPELLS_CHANGED", &[]);
     Ok(0)
@@ -85,6 +88,19 @@ pub(crate) fn is_pet_book(state: &LuaState, position: i32) -> bool {
     let book = stack_val(state, position);
     matches!(book, Val::Str(_))
         && val_to_string(state, book).is_some_and(|book| book.eq_ignore_ascii_case("pet"))
+}
+
+/// `C_PetInfo.IsPetActionPassive(petActionID)`: the argument is a packed pet action
+/// (`ActionButtonUtil.lua:319`). The pet book and the pet bar hold the rows.
+pub(crate) fn is_passive_action(sim: &SimState, action: u32) -> bool {
+    let is_passive_ability = sim.pet.spells.iter().any(|spell| {
+        spell.passive && actions::is_same_action(actions::ability_action(spell.spell_id), action)
+    });
+    is_passive_ability
+        || sim
+            .pet_actions
+            .iter()
+            .any(|slot| slot.passive && actions::holds_action(slot, action))
 }
 
 fn book_index(state: &LuaState, position: i32) -> Option<usize> {
@@ -112,10 +128,12 @@ fn slot_command(
     Ok(index.and_then(|index| book_commands(&sim).get(index)))
 }
 
-/// `CastSpell(slot, "pet")` uses the action of the book entry on the pet bar.
+/// `CastSpell(slot, "pet")` uses the action of the book entry on the pet bar. A spell without a slot
+/// there is cast by the pet (`SpellBookFrame.lua`: Mists 243, Cata 213, Vanilla 191).
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn cast_from_book(state: &mut LuaState) -> LuaResult<u32> {
-    let action = match slot_spell(state, 1)? {
+    let spell = slot_spell(state, 1)?;
+    let action = match &spell {
         Some(spell) => Some(actions::ability_action(spell.spell_id)),
         None => slot_command(state, 1)?.map(|command| command.action),
     };
@@ -126,10 +144,13 @@ pub(crate) fn cast_from_book(state: &mut LuaState) -> LuaResult<u32> {
         .pet_actions
         .iter()
         .position(|slot| slot.has_action && actions::holds_action(slot, action));
-    match index {
-        Some(index) => super::pet_bar::use_pet_action(state, index),
-        None => Ok(0),
+    if let Some(index) = index {
+        return super::pet_bar::use_pet_action(state, index);
     }
+    if let Some(spell) = spell.filter(|spell| !spell.passive) {
+        execute_pet_spell(state, spell.spell_id)?;
+    }
+    Ok(0)
 }
 
 /// The spellbook item globals of Mists, Era and Anniversary with the pet book.

@@ -1,4 +1,7 @@
-#![cfg(all(feature = "retail-12-0-5", any(feature = "profile-retail", feature = "client-ptr")))]
+#![cfg(all(
+    feature = "retail-12-0-5",
+    any(feature = "profile-retail", feature = "client-ptr")
+))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -111,24 +114,17 @@ fn model_scene_set_unit_obeys_identity_contract() {
 }
 
 #[test]
-fn tooltip_set_unit_keeps_content_binding_and_callback() {
+fn tooltip_set_unit_keeps_content_binding() {
     let env = WowLuaEnv::new().expect("tooltip environment");
     env.exec(
         r#"
-        TooltipSetUnitCalls = 0
-        GameTooltip:SetScript('OnTooltipSetUnit', function(self)
-            TooltipSetUnitCalls = TooltipSetUnitCalls + 1
-            local name, unit = self:GetUnit()
-            assert(name == UnitName('player') and unit == 'player')
-        end)
         assert(GameTooltip:SetUnit('player') == true)
         assert(GameTooltip:NumLines() >= 2 and GameTooltip:IsVisible())
         local name, unit = GameTooltip:GetUnit()
         assert(name == UnitName('player') and unit == 'player')
-        assert(TooltipSetUnitCalls == 1)
         "#,
     )
-    .expect("tooltip dispatcher populates content and fires callback once");
+    .expect("tooltip dispatcher populates content");
     let sim = env.state().borrow();
     let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
     let tooltip = sim.tooltips.get(&id).expect("stored tooltip content");

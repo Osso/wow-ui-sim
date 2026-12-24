@@ -28,7 +28,7 @@ pub(crate) struct ClassicBagLayout {
 }
 
 // Inventory numbers INFERRED from the vendor `BANK_CONTAINER_INVENTORY_OFFSET`;
-// prices from BankBagSlotPrices 1.15.9.71313.
+// prices from BankBagSlotPrices 1.15.9.70003.
 const VANILLA: ClassicBagLayout = ClassicBagLayout {
     bank_slots: 24,
     bank_bag_slots: 6,
@@ -51,7 +51,7 @@ const WRATH: ClassicBagLayout = ClassicBagLayout {
     bank_bag_prices: &[1_000, 10_000, 100_000, 250_000, 250_000, 250_000, 250_000],
 };
 
-// Inventory numbers VERIFIED for 5.5.4; prices from BankBagSlotPrices 5.5.4.71317.
+// Inventory numbers VERIFIED for 5.5.4; prices from BankBagSlotPrices 5.5.4.70268.
 const MISTS: ClassicBagLayout = ClassicBagLayout {
     keyring_enabled: false,
     bank_inventory_base: 59,

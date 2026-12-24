@@ -1385,6 +1385,13 @@ fn test_get_seconds_until_weekly_reset() {
 // C_Minimap
 // ============================================================================
 
+// MinimapDocumentation.lua of these clients has no IsInsideQuestBlob, no UI file
+// calls it, and clean-room answer 148 does not list it for Mists 5.5.4.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_minimap_is_inside_quest_blob() {
     let env = env();

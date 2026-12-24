@@ -23,6 +23,21 @@ This spec defines startup phase order and dependency handling in `src/loader/` a
 - [x] Startup must attempt optional dependencies before required dependencies.
 - [x] An optional dependency failure must not stop the parent addon from loading.
 
+### Script time limit while an addon loads
+
+Source: clean-room answers 183 and 190 (Retail 12.1.5.70688, Mists 5.5.4.70631). The values are 19000 ms (long) and 200 ms (short). The units are INFERRED for Retail and UNKNOWN for Mists.
+
+- [ ] The long limit applies while the load depth is positive: to the files and `OnLoad` scripts of `LoadAddOn`, its dependencies and nested loads (INFERRED, 190). When the depth is 0 again, the earlier limit applies, also after a Lua error in a loaded file (VERIFIED, 183).
+- [ ] The depth of a load ends before its `ADDON_LOADED` is sent, so the handlers of that event run under the short limit, unless an enclosing load is active or startup still holds the long limit (VERIFIED, 190).
+- [ ] A handler that calls `LoadAddOn` keeps its clock (VERIFIED, 190). After the load, its limit applies to its whole time, the load included, so an addon handler can fail after a slow load (INFERRED, 190).
+- [ ] The script bucket charges the outer handler with the load time (INFERRED, 190).
+
+The rules are INFERRED for PTR, Forever, Era, Anniversary and Wrath.
+
+Known gaps of the limits:
+- The native comparison is strictly greater than the limit (VERIFIED, 190). The VM of the simulator (`rilua`) stops at equal or greater; no test can tell them apart.
+- The native script bucket is shared by all addons (answer 190). The simulator has one bucket for each addon.
+
 ### Runtime loading
 
 - [ ] Secure-mode addon and dependency files must resolve global reads through the shared `__secureenv` by default. Ordinary-only globals such as `debug` and `coroutine` stay unavailable there, and per-file environment annotations remain effective.
@@ -70,6 +85,7 @@ This spec defines startup phase order and dependency handling in `src/loader/` a
 
 - [x] VERIFIED (Retail 12.1.5.70688; Forever 1.60.1.70707): each `LoadWith` declaration joins the declaring addon to each named target's follower vector; resolution does not load the target or filter followers by enabled state, phase, origin, or `INSECURE`.
 - [x] VERIFIED (Retail 12.1.5.70688): the target completes its own files and fires `ADDON_LOADED` before it submits followers. The follower loop preserves its resolved vector order.
+- [ ] VERIFIED (Mists 5.5.4, answer 179 point 6): startup followers load after the target's `ADDON_LOADED`. The two followers of `Blizzard_UIParent`, `Blizzard_UIErrorsFrame` and `Blizzard_UIParentPanelManager`, do not register `ADDON_LOADED`; they get and miss no event because of the order.
 - [x] VERIFIED (Retail 12.1.5.70688): a failing follower does not stop later submissions and does not change the target's success result.
 - [x] VERIFIED (Retail 12.1.5.70688; Forever 1.60.1.70707): follower submissions use the generic loader and its dependency order: optional dependencies, required dependencies, then the follower's own files.
 - [x] VERIFIED (PTR 12.1.7.70668): the generic loader visits the target's child list after the target's own file-processing path; the resolver does not filter by enabled state, phase, origin, or `INSECURE`.
@@ -119,6 +135,7 @@ This spec defines startup phase order and dependency handling in `src/loader/` a
 
 - `src/loader/tests/screen_selection.rs`
 - `tests/addon_runtime_dependencies.rs`
+- `tests/mists_load_with_order.rs`
 - `src/c_api/c_addons_runtime_tests.rs`
 - `src/lua_api/globals/strings/mod.rs::tests` and `sim-data-profile` `global_string_flags::tests` — world rows, login rows, a crossing, Forever functions, and the data rows.
 - `tests/secureenv_isolation.rs` — separate loaded states, dependency request order/failure continuation, verified Retail `LE_GAME_*` secure values, and the one-file source-location consumer. Evidence: pr46-49-decomp-answers.md, sections R88ac.ac3, R88v.v4.
@@ -148,7 +165,8 @@ This spec defines startup phase order and dependency handling in `src/loader/` a
 - [x] INFERRED (Retail 12.1.5, R88h192; R88h207 pending): after the selected `Blizzard_SharedXMLBase.toc:27` owner file loads ordinarily, publish a separate secure table with its original factory closures, without replacing an occupied secure binding. The selected `Blizzard_ChatFrameBase.toc:23–24` delegate can then create per-event filter arrays without adding an ordinary-environment fallback to secure globals.
 - [ ] The original `TooltipDataProcessor` identity and its published secure-table provenance remain deferred to `lt-635e`; this lane verifies that the PrivateAurasTooltip consumer runs without errors.
 - [ ] UNKNOWN: PTR phase and demand fields are not mapped to cached TOC directives, and native live-list membership and sort direction are not established.
-- [ ] UNKNOWN: Native `LoadWith` behavior on Mists, Era, Anniversary, and Wrath. The simulator keeps their previous dispatch path.
+- [ ] UNKNOWN: Native `LoadWith` order on Era, Anniversary, and Wrath. The simulator keeps their previous order: followers load before the target's `ADDON_LOADED`.
+- [ ] On Mists only the order is VERIFIED (answer 179, point 6). `WRONG_ACTIVE_INTERFACE` for disabled addons stays limited to Retail, PTR and Forever.
 - [ ] INFERRED: a registered phase-three user addon may load early during an earlier target's follower loop. The resolver has no phase filter; tests do not assert this inference.
 - [ ] INFERRED: a disabled addon that remains registered can enter the native follower vector and then receive `DISABLED` from the generic loader. Tests verify the simulator refusal, not native vector membership.
 - [ ] The simulator does not model all verified refusal predicates, including user-add-on policy, load phase, interface availability, game type, banned/unavailable state, `INSECURE`, or version compatibility.

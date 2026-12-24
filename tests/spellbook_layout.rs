@@ -699,6 +699,17 @@ fn spellbook_layout_stays_locked() {
 }
 }
 
+/// Current page and page count of the original paging controls.
+#[cfg(feature = "client-wowforever")]
+fn forever_page(env: &WowLuaEnv) -> (i32, i32) {
+    env.eval(
+        r#"local controls = PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls
+        local page, total = controls.PageText:GetText():match("^Page (%d+)/(%d+)$")
+        return tonumber(page), tonumber(total)"#,
+    )
+    .expect("the Protection category page text should be readable")
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_spellbook_paging_click_updates_page_text() {
@@ -711,22 +722,17 @@ fn forever_spellbook_paging_click_updates_page_text() {
         .expect("the original spellbook should open");
     env.exec("PlayerSpellsFrame.SpellBookFrame.CategoryTabSystem:GetTabButton(3):Click()")
         .expect("the real Protection category tab should accept the click");
-    let first_page: String = env
-        .eval("return PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.PageText:GetText()")
-        .expect("the Protection category page text should be readable");
-    assert_eq!(
-        first_page, "Page 1/2",
-        "the Protection catalog supplies two pages"
-    );
+    let (first_page, pages) = forever_page(&env);
+    assert_eq!(first_page, 1);
+    // The class table gives Protection 47 spells: more than three pages.
+    assert!(pages > 3, "Protection pages: {pages}");
     env.exec(
         "PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.NextPageButton:Click()",
     )
     .expect("the real next-page button should accept the click");
-    let second_page: String = env
-        .eval("return PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.PageText:GetText()")
-        .expect("Protection page two text should be readable");
     assert_eq!(
-        second_page, "Page 2/2",
+        forever_page(&env),
+        (2, pages),
         "the real next-page click should show page two"
     );
 }

@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn load_consumer(files: &[&str]) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec("ConsumerErrors = {}; seterrorhandler(function(e) ConsumerErrors[#ConsumerErrors+1] = tostring(e) end)").unwrap();
     for file in files {
         execute_pinned_consumer(&env, file);

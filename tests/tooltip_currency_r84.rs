@@ -404,6 +404,7 @@ fn currency_weekly_cap_uses_verified_override_and_color_gates() {
     let Some(env) = retail_env() else {
         return;
     };
+    // Changed globals: the prefix comes from the client rows (clean-room answer 177).
     env.exec(
         "CURRENCY_WEEKLY_CAP = 'weekly:%s:%s/%s'; HIGHLIGHT_FONT_COLOR = CreateColor(0.25, 0.5, 0.75); ERROR_COLOR = CreateColor(1, 0, 0)",
     )
@@ -421,7 +422,7 @@ fn currency_weekly_cap_uses_verified_override_and_color_gates() {
         local data = GameTooltip:GetPrimaryTooltipData()
         assert(#data.lines == 4, 'positive weekly maximum must append one row after the spacer')
         assert(data.lines[4].type == 14, 'weekly cap line type')
-        assert(data.lines[4].leftText == 'weekly:|cffff0000:9/9', 'override normalization and at-cap error prefix')
+        assert(data.lines[4].leftText == 'weekly:|cffff2020:9/9', 'override normalization and at-cap error prefix')
         assert(data.lines[4].wrapText == nil, 'weekly cap must not wrap')
         "#,
     )
@@ -431,7 +432,7 @@ fn currency_weekly_cap_uses_verified_override_and_color_gates() {
         ERROR_COLOR = false
         GameTooltip:SetCurrencyByID(2245, 0)
         local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.lines[4].leftText == 'weekly:|cffff00ff:9/9', 'missing runtime color must use the verified magenta prefix')
+        assert(data.lines[4].leftText == 'weekly:|cffff2020:9/9', 'a replaced global does not change the prefix')
         "#,
     )
     .unwrap();
@@ -447,7 +448,7 @@ fn currency_weekly_cap_uses_verified_override_and_color_gates() {
         r#"
         GameTooltip:SetCurrencyByID(2245, 0)
         local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.lines[4].leftText == 'weekly:|cff3f7fbf:0/2', 'field 7 maximum and below-cap highlight prefix')
+        assert(data.lines[4].leftText == 'weekly:|cffffffff:0/2', 'field 7 maximum and below-cap highlight prefix')
         "#,
     )
     .unwrap();
@@ -517,7 +518,21 @@ fn currency_total_rows_follow_local_overrides_and_seasonal_exclusivity() {
         r#"
         GameTooltip:SetCurrencyByID(2245, 0)
         local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.lines[4].leftText == 'totalcap:|cFF112233:25:900', 'positive maximum without seasonal flag selects total cap')
+        assert(data.lines[4].leftText == 'totalcap:|cffffffff:25:900', 'total cap below the maximum is HIGHLIGHT_FONT_COLOR')
+        "#,
+    )
+    .unwrap();
+
+    let mut inputs = currency_cap_inputs();
+    inputs.flags_0 = Some(1 << 3);
+    inputs.flags_1 = Some(1 << 7);
+    inputs.local_total_maximum_override = Some(25);
+    seed_currency_tooltip_inputs(&env, inputs);
+    env.exec(
+        r#"
+        GameTooltip:SetCurrencyByID(2245, 0)
+        local data = GameTooltip:GetPrimaryTooltipData()
+        assert(data.lines[4].leftText == 'totalcap:|cffff2020:25:25', 'total cap at the maximum is ERROR_COLOR')
         "#,
     )
     .unwrap();
@@ -550,7 +565,7 @@ fn currency_total_rows_follow_local_overrides_and_seasonal_exclusivity() {
         r#"
         GameTooltip:SetCurrencyByID(2245, 0)
         local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data.lines[4].leftText == 'totalcap:|cFF112233:25:9', 'field 6 fallback maximum divides by 100')
+        assert(data.lines[4].leftText == 'totalcap:|cffff2020:25:9', 'field 6 fallback maximum divides by 100; above it is ERROR_COLOR')
         "#,
     )
     .unwrap();

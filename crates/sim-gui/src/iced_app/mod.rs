@@ -171,6 +171,8 @@ pub enum Message {
     ProcessTimers(Instant),
     CanvasEvent(CanvasMessage),
     ScreenshotTaken(Screenshot),
+    /// The window frame for one `Screenshot()` call of the UI.
+    GameScreenshotCaptured(wow_ui_sim::lua_api::ScreenshotRequest, Screenshot),
     /// Tick for FPS display refresh.
     FpsTick,
     /// Close the inspector panel.

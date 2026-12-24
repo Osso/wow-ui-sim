@@ -7,6 +7,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn adventures_combat_log_colors_bootstrap_with_mists_row_rgb_palette() {
     let env = WowLuaEnv::new().expect("create combat-log color bootstrap environment");
+    crate::common::load_color_globals(&env);
     env.exec(
         r#"
         local expected = {

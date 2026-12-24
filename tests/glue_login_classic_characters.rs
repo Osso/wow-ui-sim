@@ -123,6 +123,89 @@ fn classic_character_delete_dialog_removes_the_selected_character() {
     }
 }
 
+/// Record the roster events with their arguments in `roster_events`.
+fn record_roster_events(env: &WowLuaEnv) {
+    run(
+        env,
+        r##"
+        roster_events = {}
+        local recorder = CreateFrame("Frame")
+        for _, event in ipairs({
+            "CHARACTER_DELETION_RESULT", "CHARACTER_LIST_RETRIEVING", "UPDATE_SELECTED_CHARACTER",
+            "CHARACTER_LIST_UPDATE", "CHARACTER_LIST_RETRIEVAL_RESULT",
+        }) do
+            recorder:RegisterEvent(event)
+        end
+        recorder:SetScript("OnEvent", function(_, event, ...)
+            local entry = event
+            for i = 1, select("#", ...) do
+                entry = entry .. ":" .. tostring((select(i, ...)))
+            end
+            table.insert(roster_events, entry)
+        end)
+        "##,
+    );
+}
+
+#[test]
+fn classic_deletion_sends_the_result_and_then_retrieves_the_list() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        record_roster_events(&env);
+        run(&env, "DeleteCharacter(2)");
+        check(
+            &env,
+            "table.concat(roster_events, ' ') == 'CHARACTER_DELETION_RESULT:true:nil \
+             CHARACTER_LIST_RETRIEVING UPDATE_SELECTED_CHARACTER:1 CHARACTER_LIST_UPDATE:1 \
+             CHARACTER_LIST_RETRIEVAL_RESULT:true'",
+        );
+        check(&env, "not CharacterSelect.retrievingCharacters");
+        check(&env, "not StaticPopup_FindVisible('RETRIEVING_CHARACTER_LIST')");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+/// A third roster row, so that a deletion can leave a choice.
+fn add_third_character(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    let accounts = &mut state.bnet_friends[0].game_accounts;
+    let mut third = accounts[0].clone();
+    third.wow_account_guid = "Player-1-000000AA".into();
+    third.character_name = "Third".into();
+    accounts.push(third);
+}
+
+/// The vendor result handler selects the first character before the list
+/// arrives, and the list's selection event must not undo that.
+#[test]
+fn classic_deletion_keeps_the_selection_of_the_result_handler() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, add_third_character);
+        check(&env, "GetNumCharacters() == 3");
+        click(&env, "CharSelectCharacterButton3");
+        run(&env, "DeleteCharacter(1)");
+        check(&env, "GetNumCharacters() == 2 and CharacterSelect.selectedIndex == 1");
+        check(&env, "CharSelectCharacterName:GetText() == GetCharacterInfo(1)");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+/// The server sends the character limit, so the login screen has none.
+#[test]
+fn classic_character_creation_needs_a_connected_server() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::Login, |_| {});
+        check(&env, "not CanCreateCharacter()");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
 #[test]
 fn classic_character_select_without_characters_opens_character_create() {
     test_timeout! {
@@ -206,6 +289,68 @@ fn classic_character_select_back_disconnects_to_login() {
         click(&env, "CharacterSelectBackButton");
         check(&env, "GlueParent_GetCurrentScreen() == 'login'");
         check(&env, "not IsConnectedToServer()");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+/// Open the vendor realm list with the character-select button.
+fn change_realm(env: &WowLuaEnv) {
+    check(
+        env,
+        "CharSelectChangeRealmButton:IsVisible() and CharSelectChangeRealmButton:IsEnabled()",
+    );
+    click(env, "CharSelectChangeRealmButton");
+    check(
+        env,
+        "GlueParent_GetCurrentScreen() == 'realmlist' and RealmListUI:IsShown()",
+    );
+}
+
+fn check_back_on_character_select(env: &WowLuaEnv) {
+    check(
+        env,
+        "GlueParent_GetCurrentScreen() == 'charselect' and CharacterSelect:IsShown()",
+    );
+    check(
+        env,
+        "not RealmListUI:IsShown() and not select(4, C_Login.GetState())",
+    );
+    check(
+        env,
+        "GetServerName() == 'SimRealm' and GetNumCharacters() == 2",
+    );
+}
+
+#[test]
+fn classic_change_realm_lists_the_realm_and_selecting_it_returns() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        change_realm(&env);
+        check(&env, "RealmListScrollFrameButton1:IsShown()");
+        check(&env, "RealmListScrollFrameButton1:GetText() == 'SimRealm'");
+        check(&env, "RealmListScrollFrameButton1.PlayerCount:GetText() == '(2)'");
+        check(&env, "not RealmListScrollFrameButton2:IsShown()");
+        check(&env, "RealmList.selectedRealm == 1 and RealmListOkButton:IsEnabled()");
+        click(&env, "RealmListScrollFrameButton1");
+        click(&env, "RealmListOkButton");
+        check_back_on_character_select(&env);
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
+#[test]
+fn classic_change_realm_cancel_and_close_buttons_close_the_list() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        for button in ["RealmListCancelButton", "RealmListCloseButton"] {
+            change_realm(&env);
+            click(&env, button);
+            check_back_on_character_select(&env);
+        }
         assert_no_lua_errors(&env);
       })
     }

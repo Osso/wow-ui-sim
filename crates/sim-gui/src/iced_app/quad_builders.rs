@@ -459,6 +459,9 @@ pub fn emit_frame_quads(
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
     frame: FrameQuadEmit<'_>,
 ) {
+    if let Some((_, glyph_atlas)) = text_ctx {
+        glyph_atlas.item_quality_overrides = frame.registry.item_quality_overrides;
+    }
     let vert_before = batch.vertices.len();
     // A native backdrop is below everything else the frame draws, for every
     // widget type that has one.

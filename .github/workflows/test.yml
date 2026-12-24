@@ -77,7 +77,14 @@ jobs:
 
       - name: lua-errors smoke (requires WoW install)
         if: ${{ env.WOW_INSTALL_PATH != '' || env.WOW_DATA_PATH != '' }}
-        run: WOW_SIM_NO_ADDONS=1 WOW_SIM_NO_SAVED_VARS=1 timeout 90 ./target/debug/wow-sim --no-addons --no-saved-vars lua-errors > lua-errors.json
+        run: |
+          status=0
+          WOW_SIM_NO_ADDONS=1 WOW_SIM_NO_SAVED_VARS=1 timeout 90 ./target/debug/wow-sim --no-addons --no-saved-vars lua-errors > lua-errors.json || status=$?
+          if [ "${{ matrix.profile }}" = mists ]; then
+            ./scripts/check-mists-lua-errors.sh "$status" lua-errors.json
+          else
+            exit "$status"
+          fi
 
       - name: Diff against committed baseline
         if: false
@@ -89,7 +96,7 @@ jobs:
         # stabilize.
         run: ./scripts/diff-lua-errors.sh docs/baselines/${{ matrix.profile }}-lua-errors.json lua-errors.json
 
-      - name: Enforce Mists zero-error and panel parity guard
+      - name: Enforce Mists lua-errors baseline and panel parity guard
         if: false
         run: ./scripts/ci-mists-guard.sh --skip-build
 

@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGS = {
     "forever": "wowforever-1.60.1.70707",
-    "era": "era-1.15.9.71313",
+    "era": "era-1.15.9.70003",
 }
 ACTIVITY_FIELDS = [
     ("id", "ID"),

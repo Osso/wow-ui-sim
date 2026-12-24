@@ -209,9 +209,19 @@ pub struct OffsetXml {
     pub abs_dimension: Option<AbsDimensionXml>,
 }
 
-/// Scripts container.
+/// Scripts container. One table row per handler tag: tag, field, the parameter
+/// list of an inline body, and locals bound from its varargs. The parser and
+/// every XML installer read this table.
 macro_rules! script_handler_fields {
-    ($(($name:literal, $field:ident)),+ $(,)?) => {
+    ($(($name:literal, $field:ident, $params:literal $(, $locals:literal)?)),+ $(,)?) => {
+        /// Parameter list and vararg locals of an inline body of `handler`.
+        pub fn handler_signature(handler: &str) -> (&'static str, &'static str) {
+            match handler {
+                $( $name => ($params, concat!($($locals)?)), )+
+                _ => ("self, ...", ""),
+            }
+        }
+
         #[derive(Debug, Deserialize, Clone, Default)]
         pub struct ScriptsXml {
             $(
@@ -255,6 +265,18 @@ macro_rules! script_handler_fields {
                     .collect()
             }
 
+            /// The body each tag declares last, in table order. XML installers
+            /// read this, so a parsed tag cannot be dropped.
+            pub fn installable_entries(&self) -> Vec<(&'static str, &ScriptBodyXml)> {
+                let mut entries = Vec::new();
+                $(
+                    if let Some(body) = self.$field.last() {
+                        entries.push(($name, body));
+                    }
+                )+
+                entries
+            }
+
             pub fn handler_scripts(&self, handler: &str) -> ScriptsXml {
                 let mut out = ScriptsXml::default();
                 match handler {
@@ -275,84 +297,85 @@ macro_rules! script_handler_fields {
 }
 
 script_handler_fields! {
-    ("OnLoad", on_load),
-    ("OnEvent", on_event),
-    ("OnUpdate", on_update),
-    ("OnMovieFinished", on_movie_finished),
-    ("OnClick", on_click),
-    ("OnDoubleClick", on_double_click),
-    ("OnShow", on_show),
-    ("OnHide", on_hide),
-    ("OnEnter", on_enter),
-    ("OnLeave", on_leave),
-    ("OnMouseDown", on_mouse_down),
-    ("OnMouseUp", on_mouse_up),
-    ("OnMouseWheel", on_mouse_wheel),
-    ("OnUiMapChanged", on_ui_map_changed),
-    ("OnDragStart", on_drag_start),
-    ("OnDragStop", on_drag_stop),
-    ("OnReceiveDrag", on_receive_drag),
-    ("OnEnterPressed", on_enter_pressed),
-    ("OnEscapePressed", on_escape_pressed),
-    ("OnTabPressed", on_tab_pressed),
-    ("OnSpacePressed", on_space_pressed),
-    ("OnArrowPressed", on_arrow_pressed),
-    ("OnCursorChanged", on_cursor_changed),
-    ("OnTextChanged", on_text_changed),
-    ("OnTextSet", on_text_set),
-    ("OnChar", on_char),
-    ("OnEditFocusGained", on_edit_focus_gained),
-    ("OnEditFocusLost", on_edit_focus_lost),
-    ("OnInputLanguageChanged", on_input_language_changed),
-    ("OnKeyDown", on_key_down),
-    ("OnKeyUp", on_key_up),
-    ("OnGamePadStick", on_game_pad_stick),
-    ("OnValueChanged", on_value_changed),
-    ("OnHorizontalScroll", on_horizontal_scroll),
-    ("OnVerticalScroll", on_vertical_scroll),
-    ("OnScrollRangeChanged", on_scroll_range_changed),
-    ("OnEnable", on_enable),
-    ("OnDisable", on_disable),
-    ("OnSizeChanged", on_size_changed),
-    ("OnAttributeChanged", on_attribute_changed),
-    ("OnHyperlinkClick", on_hyperlink_click),
-    ("OnHyperlinkEnter", on_hyperlink_enter),
-    ("OnHyperlinkLeave", on_hyperlink_leave),
-    ("OnPlay", on_play),
-    ("OnFinished", on_finished),
-    ("OnStop", on_stop),
-    ("OnLoop", on_loop),
-    ("OnPause", on_pause),
-    ("OnTooltipCleared", on_tooltip_cleared),
-    ("OnTooltipAddMoney", on_tooltip_add_money),
-    ("OnTooltipSetDefaultAnchor", on_tooltip_set_default_anchor),
-    ("OnTooltipSetFramestack", on_tooltip_set_framestack),
-    ("OnTooltipSetQuest", on_tooltip_set_quest),
-    ("OnTooltipSetSpell", on_tooltip_set_spell),
-    ("OnTooltipSetItem", on_tooltip_set_item),
-    ("OnTooltipSetUnit", on_tooltip_set_unit),
-    ("PreClick", pre_click),
-    ("PostClick", post_click),
-    ("OnAnimFinished", on_anim_finished),
-    ("OnAnimStarted", on_anim_started),
-    ("OnButtonUpdate", on_button_update),
-    ("OnCharComposition", on_char_composition),
-    ("OnColorSelect", on_color_select),
-    ("OnCooldownDone", on_cooldown_done),
-    ("OnDressModel", on_dress_model),
-    ("OnError", on_error),
-    ("OnExternalLink", on_external_link),
-    ("OnGamePadButtonDown", on_game_pad_button_down),
-    ("OnGamePadButtonUp", on_game_pad_button_up),
-    ("OnMinMaxChanged", on_min_max_changed),
-    ("OnModelCleared", on_model_cleared),
-    ("OnModelLoaded", on_model_loaded),
-    ("OnModelLoading", on_model_loading),
-    ("OnPanFinished", on_pan_finished),
-    ("OnRequestNewSize", on_request_new_size),
-    ("OnSignal", on_signal),
-    ("OnTooltipSetAchievement", on_tooltip_set_achievement),
-    ("OnTooltipSetEquipmentSet", on_tooltip_set_equipment_set),
+    ("OnLoad", on_load, "self, ..."),
+    ("OnEvent", on_event, "self, event, ..."),
+    ("OnUpdate", on_update, "self, elapsed"),
+    ("OnMovieFinished", on_movie_finished, "self, ..."),
+    ("OnMovieShowSubtitle", on_movie_show_subtitle, "self, text"),
+    ("OnMovieHideSubtitle", on_movie_hide_subtitle, "self, ..."),
+    ("OnClick", on_click, "self, button, down"),
+    ("OnDoubleClick", on_double_click, "self, button, down"),
+    ("PreClick", pre_click, "self, ..."),
+    ("PostClick", post_click, "self, button, down"),
+    ("OnShow", on_show, "self, ..."),
+    ("OnHide", on_hide, "self, ..."),
+    ("OnEnter", on_enter, "self, motion"),
+    ("OnLeave", on_leave, "self, motion"),
+    ("OnMouseDown", on_mouse_down, "self, button"),
+    ("OnMouseUp", on_mouse_up, "self, button"),
+    ("OnMouseWheel", on_mouse_wheel, "self, ...", "local delta = ...;"),
+    ("OnUiMapChanged", on_ui_map_changed, "self, uiMapID"),
+    ("OnDragStart", on_drag_start, "self, button"),
+    ("OnDragStop", on_drag_stop, "self, ..."),
+    ("OnReceiveDrag", on_receive_drag, "self, button"),
+    ("OnEnterPressed", on_enter_pressed, "self, ..."),
+    ("OnEscapePressed", on_escape_pressed, "self, ..."),
+    ("OnTabPressed", on_tab_pressed, "self, ..."),
+    ("OnSpacePressed", on_space_pressed, "self, ..."),
+    ("OnArrowPressed", on_arrow_pressed, "self, ..."),
+    ("OnCursorChanged", on_cursor_changed, "self, ...", "local x, y, w, h = ...;"),
+    ("OnTextChanged", on_text_changed, "self, userInput"),
+    ("OnTextSet", on_text_set, "self, ..."),
+    ("OnChar", on_char, "self, text"),
+    ("OnEditFocusGained", on_edit_focus_gained, "self, ..."),
+    ("OnEditFocusLost", on_edit_focus_lost, "self, ..."),
+    ("OnInputLanguageChanged", on_input_language_changed, "self, language"),
+    ("OnKeyDown", on_key_down, "self, key"),
+    ("OnKeyUp", on_key_up, "self, key"),
+    ("OnGamePadStick", on_game_pad_stick, "self, ..."),
+    ("OnValueChanged", on_value_changed, "self, value, userInput"),
+    ("OnHorizontalScroll", on_horizontal_scroll, "self, ...", "local offset = ...;"),
+    ("OnVerticalScroll", on_vertical_scroll, "self, ...", "local offset = ...;"),
+    ("OnScrollRangeChanged", on_scroll_range_changed, "self, ...", "local xrange, yrange = ...;"),
+    ("OnEnable", on_enable, "self, ..."),
+    ("OnDisable", on_disable, "self, ..."),
+    ("OnSizeChanged", on_size_changed, "self, ..."),
+    ("OnAttributeChanged", on_attribute_changed, "self, name, value"),
+    ("OnHyperlinkClick", on_hyperlink_click, "self, ...", "local link, text, button = ...;"),
+    ("OnHyperlinkEnter", on_hyperlink_enter, "self, ..."),
+    ("OnHyperlinkLeave", on_hyperlink_leave, "self, ..."),
+    ("OnPlay", on_play, "self, ..."),
+    ("OnFinished", on_finished, "self, ..."),
+    ("OnStop", on_stop, "self, ..."),
+    ("OnLoop", on_loop, "self, ..."),
+    ("OnPause", on_pause, "self, ..."),
+    ("OnTooltipCleared", on_tooltip_cleared, "self, ..."),
+    ("OnTooltipAddMoney", on_tooltip_add_money, "self, cost, maxcost"),
+    ("OnTooltipSetDefaultAnchor", on_tooltip_set_default_anchor, "self, ..."),
+    ("OnTooltipSetFramestack", on_tooltip_set_framestack, "self, ..."),
+    ("OnTooltipSetQuest", on_tooltip_set_quest, "self, ..."),
+    ("OnTooltipSetSpell", on_tooltip_set_spell, "self, ..."),
+    ("OnTooltipSetItem", on_tooltip_set_item, "self, ..."),
+    ("OnTooltipSetUnit", on_tooltip_set_unit, "self, ..."),
+    ("OnAnimFinished", on_anim_finished, "self, ..."),
+    ("OnAnimStarted", on_anim_started, "self"),
+    ("OnButtonUpdate", on_button_update, "self, action"),
+    ("OnCharComposition", on_char_composition, "self, ..."),
+    ("OnColorSelect", on_color_select, "self, r, g, b"),
+    ("OnCooldownDone", on_cooldown_done, "self"),
+    ("OnDressModel", on_dress_model, "self, itemModifiedAppearanceID, invSlot, removed"),
+    ("OnError", on_error, "self, msg"),
+    ("OnExternalLink", on_external_link, "self, url"),
+    ("OnGamePadButtonDown", on_game_pad_button_down, "self, button"),
+    ("OnGamePadButtonUp", on_game_pad_button_up, "self, button"),
+    ("OnMinMaxChanged", on_min_max_changed, "self, min, max"),
+    ("OnModelCleared", on_model_cleared, "self, ..."),
+    ("OnModelLoaded", on_model_loaded, "self, ..."),
+    ("OnModelLoading", on_model_loading, "self, ..."),
+    ("OnPanFinished", on_pan_finished, "self, ..."),
+    ("OnRequestNewSize", on_request_new_size, "self, width, height"),
+    ("OnTooltipSetAchievement", on_tooltip_set_achievement, "self, ..."),
+    ("OnTooltipSetEquipmentSet", on_tooltip_set_equipment_set, "self, ..."),
 }
 
 #[derive(Debug, Deserialize, Clone, Default)]
@@ -439,6 +462,9 @@ pub struct BindingXml {
     pub hidden: bool,
     #[serde(rename = "@platform")]
     pub platform: Option<String>,
+    /// Key that the file binds to the command, `Blizzard_PTRFeedback/Bindings.xml`.
+    #[serde(rename = "@default")]
+    pub default: Option<String>,
     #[serde(rename = "$text")]
     pub body: Option<String>,
     #[serde(skip)]

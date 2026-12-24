@@ -373,6 +373,7 @@ impl WowLuaEnv {
     }
 
     fn run_due_timer_callbacks(&self) -> Result<usize> {
+        super::globals::real::screenshot::end_unhosted(&mut self.state.borrow_mut());
         if self.state.borrow().manual_clock.is_some() {
             Ok(super::manual_timers::drain(
                 self.lua.borrow_mut().state_mut(),
@@ -599,10 +600,7 @@ impl WowLuaEnv {
         &self,
         elapsed: f64,
     ) -> Result<super::on_update::OnUpdateStageTimings> {
-        crate::c_api::c_login::advance(self)?;
-        // INFERRED (simulator policy): map the native queued notification to this
-        // dispatch boundary, before frame OnUpdate handlers; native delivery timing is unknown.
-        crate::c_api::store_catalog_model::flush_purchase_list_notification(self)?;
+        self.run_engine_updates()?;
         let timings = super::on_update::fire(self, elapsed)?;
         #[cfg(feature = "client-ptr")]
         {
@@ -615,6 +613,18 @@ impl WowLuaEnv {
             }
         }
         Ok(timings)
+    }
+
+    /// Engine work that precedes the frame OnUpdate handlers.
+    fn run_engine_updates(&self) -> Result<()> {
+        crate::c_api::c_login::advance(self)?;
+        // INFERRED (simulator policy): map the native queued notification to this
+        // dispatch boundary, before frame OnUpdate handlers; native delivery timing is unknown.
+        crate::c_api::store_catalog_model::flush_purchase_list_notification(self)?;
+        // INFERRED (answer 183): the native navigation update runs on each frame, so a new UI
+        // gets its frame without a new target.
+        crate::c_api::c_navigation::update_navigation_frame(self.rilua_mut().state_mut())?;
+        Ok(())
     }
 
     /// Fire the `EDIT_MODE_LAYOUTS_UPDATED` of world entry: the saved layouts and

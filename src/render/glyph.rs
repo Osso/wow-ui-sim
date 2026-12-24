@@ -17,7 +17,10 @@ use crate::widget::TextJustify;
 
 mod inline_emit;
 mod text_emit;
-pub use inline_emit::{InlineTextRequest, InlineTextRun, emit_inline_markup_quads};
+pub use inline_emit::{
+    InlineTextBox, InlineTextRequest, InlineTextRun, emit_inline_markup_quads,
+    inline_markup_height, inline_text_layout,
+};
 pub use text_emit::{
     PreparedBufferTextRequest, emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
@@ -114,6 +117,8 @@ pub struct GlyphAtlas {
     shape_cache_generation: u64,
     /// Unique path used to register this atlas in the GpuTextureAtlas.
     atlas_path: String,
+    /// Override words that `|cnIQ<n>:` reads at glyph build.
+    pub item_quality_overrides: sim_render::wow_markup::QualityOverrides,
 }
 
 impl std::fmt::Debug for GlyphAtlas {
@@ -149,6 +154,7 @@ impl GlyphAtlas {
             shape_cache: HashMap::new(),
             shape_cache_generation: 0,
             atlas_path: "__glyph_atlas__".to_string(),
+            item_quality_overrides: Default::default(),
         }
     }
 

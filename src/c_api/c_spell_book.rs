@@ -202,6 +202,7 @@ fn set_spell_learn_level(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         sim.spell_learn_levels.remove(&id);
     }
+    sim.usability_watch.mark_dirty();
     Ok(0)
 }
 
@@ -631,7 +632,7 @@ fn c_spell_book_get_spell_book_item_type(state: &mut LuaState) -> LuaResult<u32>
         state.push(Val::Nil);
         return Ok(1);
     };
-    state.push(Val::Num(1.0));
+    state.push(Val::Num(spell_book_item_type(entry)));
     state.push(Val::Num(entry.spell_id as f64));
     state.push(Val::Num(entry.spell_id as f64));
     Ok(3)
@@ -1328,8 +1329,7 @@ fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
     let bank = Option::<i32>::from_stack(state, 2)?.unwrap_or(PLAYER_SPELL_BANK);
     let present = match bank {
         PLAYER_SPELL_BANK => {
-            borrow_state(state)?.known_spells.contains(&spell_id)
-                || spellbook_data::player_knows_catalogue_spell(&*borrow_state(state)?, spell_id)
+            spellbook_data::player_knows_spell(&*borrow_state(state)?, spell_id)
                 || spellbook_data::find_catalogue_slot(
                     spellbook_data::catalogue_for_lua(state),
                     spell_id,
@@ -1347,8 +1347,7 @@ fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_spell_book_is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    let known = borrow_state(state)?.known_spells.contains(&spell_id)
-        || spellbook_data::player_knows_catalogue_spell(&*borrow_state(state)?, spell_id);
+    let known = spellbook_data::player_knows_spell(&*borrow_state(state)?, spell_id);
     state.push(Val::Bool(known));
     Ok(1)
 }
@@ -1394,8 +1393,7 @@ fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_spell_book_is_spell_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    let known = borrow_state(state)?.known_spells.contains(&spell_id)
-        || spellbook_data::player_knows_catalogue_spell(&*borrow_state(state)?, spell_id);
+    let known = spellbook_data::player_knows_spell(&*borrow_state(state)?, spell_id);
     state.push(Val::Bool(known));
     Ok(1)
 }
@@ -1568,6 +1566,11 @@ fn push_empty_flyout_slot(state: &mut LuaState) {
     state.push(Val::Num(0.0));
 }
 
+/// `Enum.SpellBookItemType`: `Spell`, or `FutureSpell` as the legacy functions say.
+fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
+    if entry.is_future() { 2.0 } else { 1.0 }
+}
+
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
     let (name, _, icon_id) =
@@ -1578,7 +1581,8 @@ fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let info = create_table_with_capacity(state, SPELLBOOK_ITEM_INFO_HASH_FIELDS);
     table_set_static(state, info, "actionID", Val::Num(entry.spell_id as f64));
     table_set_static(state, info, "spellID", Val::Num(entry.spell_id as f64));
-    table_set_static(state, info, "itemType", Val::Num(1.0));
+    let item_type = Val::Num(spell_book_item_type(entry));
+    table_set_static(state, info, "itemType", item_type);
     table_set_static(state, info, "name", name_val);
     table_set_static(state, info, "subName", sub_name_val);
     table_set_static(state, info, "iconID", Val::Num(icon_id as f64));

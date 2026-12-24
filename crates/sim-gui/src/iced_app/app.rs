@@ -444,6 +444,7 @@ impl App {
     pub(crate) fn build_app(init: AppInit) -> Self {
         {
             let env = init.env.borrow();
+            env.set_screenshot_host();
             let mut state = env.state().borrow_mut();
             state.addon_base_paths = init.texture_manager.borrow().source_roots().to_vec();
             state.texture_manager = init.texture_manager.clone();
@@ -484,6 +485,7 @@ impl App {
     }
 
     fn reset_reloaded_ui(&mut self) {
+        self.env.borrow().set_screenshot_host();
         self.clear_frame_input();
         self.clear_render_caches();
         self.clear_pending_textures();

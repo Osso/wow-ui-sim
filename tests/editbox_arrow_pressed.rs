@@ -194,6 +194,10 @@ fn editbox_arrow_pressed_alt_mode_requires_alt_and_releases_plain_arrows_to_bind
         return wrath_arrow_alt_mode_controls_engine_motion();
     }
     let env = focused_editbox();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLEBACKPACK">ToggleBackpack()</Binding>"#,
+    );
     env.exec(
         r#"
         arrowBox:SetAltArrowKeyMode(true)
@@ -312,6 +316,7 @@ fn editbox_arrow_pressed_original_blizzard_xml_and_autocomplete_consumer() {
         return;
     }
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_original_arrow_template(&env);
     env.exec(ORIGINAL_ARROW_SETUP).unwrap();
     env.exec("assert(AutoCompleteBox:IsShown())").unwrap();

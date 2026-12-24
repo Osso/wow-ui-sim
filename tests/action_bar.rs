@@ -180,6 +180,9 @@ fn test_main_action_bar_end_caps_visible_after_startup() {
     wrath_action_case!(endcaps);
 
     let env = env_with_action_bar();
+    if cfg!(classic_client_api) {
+        return assert_classic_end_caps(&env);
+    }
 
     // PTR and Forever (Camelot/MainMenuBarEndCaps.xml:8-12) nest the atlas in a Texture child.
     let endcap_texture_access = if cfg!(any(feature = "client-ptr", feature = "client-wowforever"))
@@ -205,6 +208,25 @@ fn test_main_action_bar_end_caps_visible_after_startup() {
     assert!(shown, "MainActionBar.EndCaps should be shown after startup");
     assert_eq!(left_atlas, "ui-hud-actionbar-gryphon-left");
     assert_eq!(right_atlas, "ui-hud-actionbar-gryphon-right");
+}
+
+/// In the default position `Classic/MainActionBarOverrides.lua` shows `MainMenuBar`,
+/// which has its own end caps (`Classic/MainMenuBar.xml`), and hides `EndCaps`.
+fn assert_classic_end_caps(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        assert(MainMenuBar:IsVisible(), "MainMenuBar is hidden")
+        assert(not MainActionBar.EndCaps:IsShown(), "both end cap sets are shown")
+        for _, cap in ipairs({ MainMenuBarLeftEndCap, MainMenuBarRightEndCap }) do
+            assert(cap:IsVisible(), cap:GetName() .. " is hidden")
+            local file = cap:GetTextureFilePath()
+            assert(file == "Interface\\MainMenuBar\\UI-MainMenuBar-EndCap-Dwarf", tostring(file))
+            local width, height = cap:GetSize()
+            assert(width == 128 and height == 128, width .. "x" .. height)
+        end
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -267,7 +289,9 @@ fn test_action_button_size() {
         "#,
         )
         .unwrap();
-    assert_eq!(size, (45.0, 45.0), "ActionButton should be 45x45");
+    // Classic/ActionButtonTemplate.xml:20 has 36x36 buttons.
+    let expected = if cfg!(classic_client_api) { 36.0 } else { 45.0 };
+    assert_eq!(size, (expected, expected), "ActionButton1 size");
 }
 
 #[test]
@@ -305,10 +329,15 @@ fn test_main_action_bar_size() {
         "#,
         )
         .unwrap();
-    // 12 buttons (45px) + 11 gaps (2px) from the button grid layout.
+    // 12 buttons (45px) + 11 gaps (2px) from the button grid layout. The classic preset
+    // (Classic/EditModePresetLayouts.lua) has 36px buttons and IconPadding 6.
+    let expected = if cfg!(classic_client_api) {
+        (498.0, 36.0)
+    } else {
+        (562.0, 45.0)
+    };
     assert_eq!(
-        size,
-        (562.0, 45.0),
+        size, expected,
         "MainActionBar should match the button grid after layout"
     );
 }
@@ -448,9 +477,8 @@ const STATUS_CONTAINER_LAYOUT_CHECKS: &str = r#"
 
 /// Retail, PTR and Forever start with no reputation rows; the host supplies them
 /// (docs/specs/modern-reputation-host-state.md, docs/admin-api/reputation.md).
-/// Era and Anniversary read the watched row of `SimState.factions`; the other
-/// profiles keep their seeded legacy fixture.
-#[cfg(vanilla_client_api)]
+/// The Classic clients read the watched row of their own list.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn supply_watched_reputation_row(env: &WowLuaEnv) {
     supply_distinct_reputation_row(
         env,
@@ -462,21 +490,16 @@ fn supply_watched_reputation_row(env: &WowLuaEnv) {
     settle_status_bar_fades(env);
 }
 
-#[cfg(not(vanilla_client_api))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn supply_watched_reputation_row(env: &WowLuaEnv) {
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        env.exec(
-            r#"A_Admin.SetReputationFactions({
-                { factionID = 72, name = "Stormwind", reaction = 5,
-                  currentReactionThreshold = 3000, nextReactionThreshold = 9000,
-                  currentStanding = 4500 },
-            })"#,
-        )
-        .expect("reputation row input should be accepted");
-    }
+    env.exec(
+        r#"A_Admin.SetReputationFactions({
+            { factionID = 72, name = "Stormwind", reaction = 5,
+              currentReactionThreshold = 3000, nextReactionThreshold = 9000,
+              currentStanding = 4500 },
+        })"#,
+    )
+    .expect("reputation row input should be accepted");
     env.exec("C_Reputation.SetWatchedFactionByID(72); StatusTrackingBarManager:UpdateBarsShown()")
         .expect("original status tracking update should run");
     settle_status_bar_fades(env);
@@ -508,7 +531,35 @@ fn original_status_manager_uses_distinct_host_supplied_reputation_rows() {
     assert_eq!((without_name, with_name), (false, true));
 }
 
-#[cfg(vanilla_client_api)]
+#[cfg(feature = "client-mists")]
+fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
+    use wow_ui_sim::c_api::reputation_model::ReputationFaction;
+    let number = |field: &str| -> i32 {
+        env.eval(&format!("return ({row}).{field}"))
+            .expect("reputation row field")
+    };
+    let name = env
+        .eval(&format!("return ({row}).name"))
+        .expect("reputation row name");
+    let faction = ReputationFaction {
+        faction_id: watched_id,
+        name: Some(name),
+        reaction: number("reaction"),
+        bottom: number("currentReactionThreshold"),
+        top: number("nextReactionThreshold"),
+        standing: number("currentStanding"),
+        reputation_index: Some(watched_id),
+        ..Default::default()
+    };
+    env.state().borrow_mut().reputation.factions = vec![faction];
+    env.exec("SetWatchedFactionIndex(1)")
+        .expect("watch the row");
+    env.process_timers().expect("the watch changes");
+    env.exec("StatusTrackingBarManager:UpdateBarsShown()")
+        .expect("original status tracking update should run");
+}
+
+#[cfg(any(vanilla_client_api, feature = "client-wrath"))]
 fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
     let number = |field: &str| -> i32 {
         env.eval(&format!("return ({row}).{field}"))
@@ -531,24 +582,10 @@ fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
         .expect("original status tracking update should run");
 }
 
-#[cfg(not(vanilla_client_api))]
-fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        env.exec(&format!("A_Admin.SetReputationFactions({{ {row} }})"))
-            .expect("supplied reputation row should be accepted");
-    } else {
-        // Classic profiles keep the documented seeded legacy
-        // C_Reputation surface; docs/admin-api/reputation.md does not register
-        // the host-fed admin function there.
-        env.exec(&format!(
-            "__wow_reputation_state.factions = {{ {row} }}; \
-             __wow_reputation_state.watchedFactionID = {watched_id}"
-        ))
-        .expect("legacy reputation row should be accepted");
-    }
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, _watched_id: i32) {
+    env.exec(&format!("A_Admin.SetReputationFactions({{ {row} }})"))
+        .expect("supplied reputation row should be accepted");
     env.exec("StatusTrackingBarManager:UpdateBarsShown()")
         .expect("original status tracking update should run");
 }
@@ -598,6 +635,11 @@ fn test_status_tracking_xp_and_reputation_bars_layout_locked() {
 
     let env = env_with_action_bar();
     supply_watched_reputation_row(&env);
+    if cfg!(classic_client_api) {
+        env.exec(include_str!("action_bar/classic_status_bars.lua"))
+            .unwrap();
+        return;
+    }
     let result: String = env
         .eval(
             &r#"
@@ -782,6 +824,11 @@ fn test_bag_bar_layout_locked() {
     wrath_action_case!(bag_layout);
 
     let env = env_with_action_bar();
+    if cfg!(classic_client_api) {
+        env.exec(include_str!("action_bar/classic_bag_bar.lua"))
+            .unwrap();
+        return;
+    }
     if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
         let (loaded, applied): (bool, bool) = env
             .eval("return BagsBar ~= nil, BagsBar ~= nil and BagsBar.systemInfo ~= nil")

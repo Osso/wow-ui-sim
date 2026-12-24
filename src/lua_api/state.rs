@@ -151,6 +151,7 @@ macro_rules! build_empty_sim_state {
             geometry_layout_computations: std::cell::Cell::new(0),
             source_location_exclusions: Vec::new(),
             events: EventQueue::default(),
+            screenshot: Default::default(),
             private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors::default(),
             private_aura_data: Default::default(),
             #[cfg(any(
@@ -311,7 +312,7 @@ macro_rules! build_empty_sim_state {
             click_binding_profile: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             social_queue: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             party_invite_confirmations: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             black_market: Default::default(),
@@ -367,7 +368,7 @@ macro_rules! build_empty_sim_state {
             chat_messaging_lockdown: false,
             outgoing_addon_chat_restricted: false,
             emote_requests: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             censored_chat_lines: HashSet::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             cautionary_chat_messages: HashMap::new(),
@@ -379,7 +380,7 @@ macro_rules! build_empty_sim_state {
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             party_ping_restriction: 0,
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             party_countdown_request: None,
             quest_portrait_state: None,
             tooltips: $collections.tooltips,
@@ -509,6 +510,7 @@ macro_rules! build_empty_sim_state {
             special_bar_spells: HashSet::new(),
             action_use_counts: HashMap::new(),
             spell_action_usability: HashMap::new(),
+            usability_watch: Default::default(),
             action_outfits: $collections.action_outfits,
             action_macros: $collections.action_macros,
             equipped_gear_outfit_action_slots: $collections.equipped_gear_outfit_action_slots,
@@ -863,7 +865,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-wowforever")]
             vocal_error_sound_kits: Default::default(),
             #[cfg(feature = "client-wowforever")]
-            supplied_ui_colors: Some(crate::c_api::c_ui_color::forever_default_colors()),
+            supplied_ui_colors: Some(crate::c_api::c_ui_color::default_colors()),
             last_sound_kit_requested: $runtime.last_sound_kit_requested,
             item_sound_kits: HashMap::new(),
             #[cfg(feature = "client-wrath")]
@@ -959,7 +961,6 @@ macro_rules! build_empty_sim_state {
             pvp_match_winner: None,
             pvp_timer_running: false,
             pvp_timer_deadline_ms: 0,
-            pvp_request_transport: Default::default(),
             aura_filter_facts: Default::default(),
             #[cfg(feature = "aura-instance-enumeration")]
             group_buff_settings: Default::default(),
@@ -976,6 +977,7 @@ macro_rules! build_empty_sim_state {
             r88s_inventory_inputs: Default::default(),
             loading_addon_index: $runtime.loading_addon_index,
             loading_addon_stack: $runtime.loading_addon_stack,
+            finished_addon_loads: 0,
             loading_addon_secure_env: $runtime.loading_addon_secure_env,
             executing_addon_index: $runtime.executing_addon_index,
             loading_nil_symbol_environment: None,
@@ -994,8 +996,6 @@ macro_rules! build_empty_sim_state {
             addon_performance_messages_shown: HashSet::new(),
             talents: super::talent_state::TalentState::new(),
             lua_errors: $collections.lua_errors,
-            deferred_anchor_keys: Default::default(),
-            anchor_parent_fallbacks: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             error_callstack_height: None,
             lua_error_records: $collections.lua_error_records,
@@ -1511,12 +1511,13 @@ macro_rules! build_empty_sim_state {
             selected_faction_index: 0,
             watched_faction_index: 0,
             #[cfg(feature = "client-mists")]
-            last_watched_reputation_slot_request: None,
+            watched_reputation_slot: None,
+            #[cfg(not(modern_retail_api))]
+            watched_faction_requests: Default::default(),
             battlefield_vehicles: ::std::collections::HashMap::new(),
             pvp_match_observations: Default::default(),
             max_battlefield_id: 3,
             battlefield_queue: BattlefieldQueue::default(),
-            battlefield_minimap_visible: false,
             chat_channels: Vec::new(),
             pending_chat_channel_invites: HashSet::new(),
             #[cfg(local_channel_api)]
@@ -1598,15 +1599,19 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "lfg-endgame-edit-policy")]
             lfg_endgame_policy: Default::default(),
             arena_opponents: HashMap::new(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             arena_crowd_control: HashMap::new(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             arena_crowd_control_spells: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             hidden_spell_item_enchantments: std::collections::HashSet::new(),
             #[cfg(feature = "bnet-presence")]
             bnet_presence: Default::default(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "retail-12-0-5",
+                feature = "client-wowforever",
+                classic_client_api
+            ))]
             voice_chat_speak_requests: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             tts_language_proficiency: Default::default(),
@@ -1631,7 +1636,6 @@ macro_rules! build_empty_sim_state {
             known_spells: ::std::collections::HashSet::new(),
             harmful_spells: ::std::collections::HashSet::new(),
             helpful_spells: ::std::collections::HashSet::new(),
-            pvp_last_honor_gain: 0,
             item_dressability: HashMap::new(),
             item_families: HashMap::new(),
             item_children: crate::c_api::item_spell::item_child::default_child_equipment(),
@@ -1750,6 +1754,7 @@ pub use super::frame_substates::{
     UnitPositionPlayerPingTexture, UnitPositionUnit,
 };
 mod attribute_permissions;
+mod class_kit;
 pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
@@ -2129,6 +2134,7 @@ impl SimState {
         self.spell_id_aliases.insert("119467".to_string(), 119467);
         self.calendar_event_indices = crate::c_api::c_calendar::seeded_event_indices();
         self.action_bars = default_action_bars();
+        self.player.seeded_action_bars = default_action_bars();
         self.party_members = default_party();
         self.party_group_active = false;
         self.allied_races = default_allied_races();
@@ -2149,6 +2155,7 @@ impl SimState {
             self.engraving =
                 crate::c_api::engraving_inputs::EngravingInputs::mists_native_defaults();
         }
+        self.refresh_class_kit();
     }
 
     fn seed_titles(&mut self) {

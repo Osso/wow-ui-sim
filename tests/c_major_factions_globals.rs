@@ -369,6 +369,7 @@ fn is_major_faction_reads_state_table() {
     assert!(!other);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn is_account_wide_reputation_is_false_by_default() {
     let env = WowLuaEnv::new().expect("env");

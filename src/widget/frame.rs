@@ -597,9 +597,8 @@ pub struct FrameCold {
     /// File and line captured by Retail `CreateTexture` at object creation.
     pub source_location: Option<String>,
 
-    /// Whether the parent was defaulted (e.g. UIParent) rather than explicitly set.
-    /// Used by SetAllPoints to match wowless headless behavior where default-parented
-    /// frames anchor to screen (nil) rather than to the default parent.
+    /// Whether `CreateFrame` supplied `UIParent` for a missing parent. Such a parent does not
+    /// give its name to `$parent`.
     pub default_parent: bool,
 
     /// Whether this frame is forbidden (secure-restricted, e.g. created inside ScopedModifier forbidden="true").
@@ -874,26 +873,7 @@ impl Frame {
     ) {
         self.upsert_anchor(Anchor {
             point,
-            relative_to: None,
             relative_to_id,
-            relative_point,
-            x_offset,
-            y_offset,
-        });
-    }
-
-    pub fn set_point_with_name(
-        &mut self,
-        point: AnchorPoint,
-        relative_to: Option<String>,
-        relative_point: AnchorPoint,
-        x_offset: f32,
-        y_offset: f32,
-    ) {
-        self.upsert_anchor(Anchor {
-            point,
-            relative_to,
-            relative_to_id: None,
             relative_point,
             x_offset,
             y_offset,

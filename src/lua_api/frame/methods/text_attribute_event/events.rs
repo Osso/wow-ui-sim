@@ -418,6 +418,35 @@ fn ensure_script_supported(state: &LuaState, frame_id: u64, handler_name: &str) 
     )))
 }
 
+/// Whether XML installs `handler_name` on this object. A tooltip script that
+/// the client has and the object type does not take queues the native warning.
+/// Other names are not judged here: the support table is incomplete.
+pub(crate) fn accept_xml_script(state: &mut LuaState, frame_id: u64, handler_name: &str) -> bool {
+    if !crate::xml::is_tooltip_script_name(handler_name)
+        || script_supported(state, frame_id, handler_name)
+    {
+        return true;
+    }
+    let owner = script_owner_label(state, frame_id);
+    crate::lua_api::warnings::queue_unknown_script_element_state(state, &owner, handler_name);
+    false
+}
+
+/// The object's name, or its type when it has none.
+fn script_owner_label(state: &LuaState, frame_id: u64) -> String {
+    let Ok(sim) = borrow_state(state) else {
+        return String::new();
+    };
+    let Some(frame) = sim.widgets.get(frame_id) else {
+        return String::new();
+    };
+    let object_type = frame
+        .object_type_name
+        .as_deref()
+        .unwrap_or(frame.widget_type.as_str());
+    frame.name.as_deref().unwrap_or(object_type).to_string()
+}
+
 fn script_supported(state: &LuaState, frame_id: u64, handler_name: &str) -> bool {
     let Ok(sim) = borrow_state(state) else {
         return false;
@@ -453,15 +482,24 @@ fn script_supported_for_widget(
             return is_animation_script_handler(handler_name);
         }
     }
-    supports_mists_movie_script(object_type_name, handler_name)
+    supports_object_type_script(object_type_name, handler_name)
         || is_widget_agnostic_script_handler(handler_name)
         || is_widget_specific_script_handler(widget_type, object_type_name, handler_name)
 }
 
-fn supports_mists_movie_script(object_type_name: Option<&str>, handler_name: &str) -> bool {
-    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
-        && object_type_name == Some("MovieFrame")
-        && handler_name == "OnMovieFinished"
+/// Handlers of one named frame type that shares its `WidgetType` with others
+/// (wowless `uiobjects.yaml`; the subtitle tags are from vendor `UI.xsd`).
+fn supports_object_type_script(object_type_name: Option<&str>, handler_name: &str) -> bool {
+    match handler_name {
+        "OnButtonUpdate" | "OnError" | "OnExternalLink" => {
+            matches!(object_type_name, Some("Browser" | "Checkout"))
+        }
+        "OnRequestNewSize" => object_type_name == Some("Checkout"),
+        "OnMovieFinished" | "OnMovieShowSubtitle" | "OnMovieHideSubtitle" => {
+            object_type_name == Some("MovieFrame")
+        }
+        _ => false,
+    }
 }
 
 fn is_animation_group_object_type(object_type_name: &str) -> bool {
@@ -526,24 +564,19 @@ fn is_widget_specific_script_handler(
         | "OnEditFocusGained"
         | "OnEditFocusLost"
         | "OnInputLanguageChanged"
+        | "OnCharComposition"
         | "OnCursorChanged" => widget_type == WidgetType::EditBox,
         "OnCooldownDone" => matches!(widget_type, WidgetType::Cooldown),
         "OnValueChanged" => matches!(widget_type, WidgetType::Slider | WidgetType::StatusBar),
-        "OnMinMaxChanged" => widget_type == WidgetType::Slider,
+        "OnMinMaxChanged" => matches!(widget_type, WidgetType::Slider | WidgetType::StatusBar),
         "OnVerticalScroll" | "OnHorizontalScroll" | "OnScrollRangeChanged" => {
             matches!(widget_type, WidgetType::ScrollFrame | WidgetType::EditBox)
         }
         "OnColorSelect" => matches!(widget_type, WidgetType::ColorSelect),
-        "OnTooltipCleared"
-        | "OnTooltipAddMoney"
-        | "OnTooltipSetDefaultAnchor"
-        | "OnTooltipSetFrameStack"
-        | "OnTooltipSetQuest"
-        | "OnTooltipSetSpell"
-        | "OnTooltipSetItem"
-        | "OnTooltipSetUnit"
-        | "OnTooltipSetFramestack" => widget_type == WidgetType::GameTooltip,
-        "OnModelLoaded" | "OnModelCleared" | "OnDressModel" => {
+        name if crate::xml::is_tooltip_script_name(name) => {
+            widget_type == WidgetType::GameTooltip && crate::xml::client_has_tooltip_script(name)
+        }
+        "OnModelLoaded" | "OnModelCleared" | "OnDressModel" | "OnAnimStarted" | "OnPanFinished" => {
             supports_model_script_handler(widget_type, object_type_name)
         }
         _ => false,

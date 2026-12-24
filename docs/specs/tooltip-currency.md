@@ -22,7 +22,7 @@ VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string s
   - season amount above 0: season line;
   - no weekly maximum and no maximum: one total line, unless a currency that uses total earned has a season amount.
 - [ ] VERIFIED: no amount line without a player entry (`discovered`) or with flag bit 22. The caller's amount does not change the lines.
-- [ ] INFERRED from Retail: white amounts, red at the maximum. UNKNOWN: a spacer line, digit grouping and the lines of `SetBackpackToken`.
+- [ ] VERIFIED (answers 177 and 178): the weekly and total cap amounts are `HIGHLIGHT_FONT_COLOR` below the maximum and `ERROR_COLOR` at or above it; the line is `NORMAL_FONT_COLOR`. INFERRED from Retail: the other amounts are white. UNKNOWN: a spacer line, digit grouping and the lines of `SetBackpackToken`.
 
 ### Forever compatibility
 
@@ -54,6 +54,8 @@ VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string s
 - [x] The XP row uses the getter's amount and ends the producer before spacer or cap rows.
 - [x] A supplied local currency record with Flags_0 bit 22 clear permits the spacer and cap section; bit 22 suppresses both.
 - [x] Weekly and total/season rows follow their verified maximum-source, scaling, flag and seasonal-exclusivity rules.
+- [ ] VERIFIED (answers 177 and 178, Retail 70688): the weekly and total cap rows prefix the amount with `HIGHLIGHT_FONT_COLOR` below the maximum (signed less-than) and `ERROR_COLOR` at or above it; the row is `NORMAL_FONT_COLOR`. INFERRED: the total cap test reads the shown balance. UNKNOWN: where the coloured span ends in a localized format. The other total rows take the host-supplied prefix.
+- INFERRED: Forever uses the same builder for these rows. Era and Anniversary have no modeled amount rows.
 
 ## How it works
 

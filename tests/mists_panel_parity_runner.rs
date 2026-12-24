@@ -271,7 +271,7 @@ fn release_proof_command_validates_required_mists_lanes() {
     );
 
     for expected_lane in [
-        "zero-lua-errors",
+        "baseline-lua-errors",
         "installed-addon-matrix",
         "panel-parity",
         "installed-addon-panel-matrix",
@@ -613,7 +613,7 @@ fn create_release_proof_artifact_fixture(out_dir: &std::path::Path) {
 fn create_required_lane_logs(out_dir: &std::path::Path) {
     for log_name in [
         "build-release.log",
-        "zero-lua-errors.log",
+        "baseline-lua-errors.log",
         "installed-addon-matrix.log",
         "panel-parity-and-visual-comparison.log",
         "installed-addon-panel-matrix.log",

@@ -4,6 +4,8 @@
 
 Cached retail `Blizzard_APIDocumentationGenerated/VoiceChatDocumentation.lua` lines 823–836 declare nonnil `voiceID: number`, `text: cstring` (`ConditionalSecret`), `rate: number`, `volume: number`, and `overlap: bool` (default false), `SecretArguments = "AllowedWhenTainted"`, and no returns. Positions 1/3/4/5 carry `NeverSecret`. Contract context, not native execution evidence.
 
+Published on Retail, PTR, Forever, Mists, Era and Anniversary. The last three declare the same arguments (`VoiceChatDocumentation.lua:761` and `:775` on Mists) and call both functions in `Blizzard_ChatFrame/Shared/TextToSpeechFrame.lua:178,193`. Clean-room answer 148 lists both in native Mists 5.5.4. Wrath 3.3.5 does not have the namespace.
+
 ## What it must do
 
 ### Stored result
@@ -35,6 +37,8 @@ The provider validates original secret wrappers, constructs a public request, th
 ## Tests asserting this spec
 
 - `tests/voice_chat_speak_text.rs` — eight authored cases: exact fields/arity, ordered/defaulted requests, secure NeverSecret denial, tainted NeverSecret denial, conservative secret-text rejection, atomic malformed-input rejection and public recovery, rooted-secret GC, environment isolation.
+
+- `tests/c_system_api.rs` — `classic_clients_record_speech_requests` and the stop counter test on the classic clients.
 
 ## Development proof — 2026-10-03
 

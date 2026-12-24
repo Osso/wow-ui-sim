@@ -434,9 +434,11 @@
     },
     {
       "source_id": "wt-global-api-InActiveBattlefield-76",
-      "status": "audit-pending",
-      "capabilities": [],
-      "note": "No cached consumer; existing inert-global registration and a Mists world-map caller remain. Needs retail-only publication removal with classic preservation, not cross-profile deletion."
+      "status": "bounded-coverage",
+      "capabilities": [
+        "current-retail-absence"
+      ],
+      "note": "Current-retail absence provenance only; the classic clients keep the global. No historical behavior credit."
     },
     {
       "source_id": "wt-global-api-RegisterCVar-77",

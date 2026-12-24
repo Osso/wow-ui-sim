@@ -8,7 +8,7 @@
 - Line order: a header double line with the set name and the formatted
   `ITEMS_VARIABLE_QUANTITY` count, then only the nonzero `ITEMS_EQUIPPED`
   (normal color), `ITEMS_IN_INVENTORY` (highlight color) and `ITEM_SLOTS_IGNORED`
-  (disabled color) counts. PTR retains the WM94 projection of unfilled, non-ignored slots.
+  (disabled color) counts. The other clients list the unfilled, non-ignored slots (WM94 projection).
 - **VERIFIED (Retail R88h243, Forever R88h218):** loss follows the saved instance. Empty slots are not lost, and a new copy of the same template does not replace a lost copy.
 - **INFERRED (Retail R88h243):** the hover and row use the same equipped, carried and lost counts. Only saved unavailable instances produce localized `ITEM_MISSING` rows, in reverse slot order. Ignored slots do not contribute to the counts. The exact native count and `isEquipped` rules are UNKNOWN.
 - **VERIFIED (Forever R88h218):** the title count is the sum of equipped, in-inventory and lost saved instances, excluding ignored slots. `GetEquipmentSetInfo` reports these same categories; the saved identity, not its template ID, determines availability. `isEquipped` separately compares the saved and current slot identifiers. A saved copy in a recognized bag is not lost. The original Camelot row is red only when `numLost > 0`.
@@ -26,19 +26,19 @@
 - **UNKNOWN:** the native line types for this payload and the header's own color.
   They are published as plain lines; the header color is left to the shared
   default.
-- **EMULATED PTR:** counting. "Equipped" counts saved slots whose current equipment
+- **EMULATED PTR and Mists:** counting. "Equipped" counts saved slots whose current equipment
   holds the same item; "in inventory" counts saved items present in the bag map;
   "ignored" counts the set's ignored slot entries.
 - **INFERRED Retail and Forever:** a saved instance equipped in a different slot remains available but the set is not equipped in its exact configuration. Native full swap mutation and exact notification emission timing remain UNKNOWN.
-- The shared named-color lookup reads the raw global table, while the simulator
-  synthesizes color constants through `_G.__index`. Miss lines therefore publish
-  the shared default color instead of the pinned error color; that is a
-  pre-existing simulator limitation shared with every tooltip color lookup.
+- Line colours come from the client's GlobalColor rows
+  ([native text](c-ui-color-get-colors.md#colours-of-native-text)).
 
 ## Profile boundary
 
 Retail, PTR and Forever pinned `TooltipInfoDocumentation.lua:271` declare the
-getter; it is registered only on those profiles.
+getter. The simulator registers it on all profiles; Mists
+`GameTooltip:SetEquipmentSet` shows the same summary
+([classic-tooltip-setters.md](classic-tooltip-setters.md)).
 
 ## Evidence and proof
 

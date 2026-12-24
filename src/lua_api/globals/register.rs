@@ -172,8 +172,13 @@ fn register_bootstrap_unit_aura_queries(lua: &mut rilua::Lua) -> crate::Result<(
 }
 
 fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // Forever 1.60.1 VoiceChatDocumentation declares these with the retail signature.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    // The Forever, Mists, Era and Anniversary VoiceChatDocumentation.lua files declare
+    // these with the retail arguments; Wrath 3.3.5 has no C_VoiceChat.
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     crate::c_api::c_voice_chat_speak::register(lua.state_mut())?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::c_voice_chat_speak::register_combat_audio_alert(lua.state_mut())?;

@@ -13,7 +13,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Remember the Blizzard frames, then load a bundled addon.
 fn load_bundled_addon(env: &WowLuaEnv) {
     remember_frames(env);
-    let toc = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+    let toc = std::path::Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
         .join("Interface/AddOns/SimCommands/SimCommands.toc");
     load_addon(&env.loader_env(), &toc).expect("SimCommands loads");
 }

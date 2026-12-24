@@ -1,7 +1,7 @@
 //! rilua RustFn equivalents of button, anchor, hierarchy, and create methods.
 //!
 //! Submodules:
-//! - `shared`      — opt_f32, opt_string, resolve_anchor_target_id, frame_global_or_ref, etc.
+//! - `shared`      — opt_f32, opt_string, required_anchor_target_id, frame_global_or_ref, etc.
 //! - `anchors`     — SetPoint, GetPoint, ClearAllPoints, line endpoints, etc.
 //! - `buttons`     — button state, enable/disable, click, font objects, pushed text offset
 //! - `textures`    — button texture setters/getters, atlas setters, clear methods
@@ -26,7 +26,7 @@ pub(crate) use hierarchy::{
     warn_unresolved_mask_for_xml,
 };
 pub(crate) use line_xml::finish_line_end_for_xml;
-pub(crate) use shared::publish_region_for_xml;
+pub(crate) use shared::{bind_named_region_global, publish_region_for_xml};
 
 pub(crate) use animations::{
     advance_animation_groups, advance_animation_groups_state,

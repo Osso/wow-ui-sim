@@ -6,6 +6,7 @@ use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
     TooltipColorSegment, tooltip_line_text_and_color,
 };
+use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
     registry_table_or_create, table_get, table_set, val_to_string,
@@ -107,7 +108,7 @@ pub(super) fn push_tooltip_line(
 
 fn publish_modern_line(state: &mut LuaState, line: Val, text: &str, rgb: Option<(f64, f64, f64)>) {
     let rgb = rgb
-        .or_else(|| global_color(state, b"NORMAL_FONT_COLOR"))
+        .or_else(|| client_color(state, b"NORMAL_FONT_COLOR"))
         .unwrap_or((1.0, 0.82, 0.0));
     let color = color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
     crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
@@ -211,7 +212,7 @@ pub(crate) fn build_unresolved_conversion_item_tooltip(state: &mut LuaState) -> 
         let text = create_string(state, &text);
         table_set(state, line, "leftText", text);
 
-        let rgb = global_color(state, b"ERROR_COLOR").unwrap_or((1.0, 0.0, 1.0));
+        let rgb = client_color(state, b"ERROR_COLOR").unwrap_or((1.0, 0.0, 1.0));
         let color = color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
         for (key, value) in [("r", rgb.0), ("g", rgb.1), ("b", rgb.2)] {
             table_set(state, color, key, Val::Num(value));
@@ -458,7 +459,7 @@ pub(super) fn tooltip_for_totem_text(
     name: &str,
     remaining: &str,
 ) -> LuaResult<Val> {
-    let highlight = global_color(state, b"HIGHLIGHT_FONT_COLOR")
+    let highlight = client_color(state, b"HIGHLIGHT_FONT_COLOR")
         .ok_or_else(|| rilua::runtime_error("GetTotem requires HIGHLIGHT_FONT_COLOR"))?;
     let saved_top = state.top;
     let tooltip = empty_tooltip(state, 18.0);
@@ -700,7 +701,7 @@ fn retail_sell_price_gates_allow(
 }
 
 fn tooltip_detail_color(state: &mut LuaState) -> (f64, f64, f64) {
-    global_color_or_fallback(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 0.82, 0.0))
+    client_color_or_fallback(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 0.82, 0.0))
 }
 
 fn push_item_level_line(state: &mut LuaState, lines: Val, item: &items::ItemInfo) {
@@ -827,17 +828,17 @@ fn global_string_or_fallback(state: &mut LuaState, key: &[u8], fallback: &str) -
         .unwrap_or_else(|| fallback.to_string())
 }
 
-pub(super) fn global_color(state: &mut LuaState, key: &[u8]) -> Option<(f64, f64, f64)> {
+pub(super) fn client_color(state: &mut LuaState, key: &[u8]) -> Option<(f64, f64, f64)> {
     let name = std::str::from_utf8(key).ok()?;
-    crate::lua_api::global_colors::global_color_rgb(state, name)
+    crate::lua_api::global_colors::client_color_rgb(state, name)
 }
 
-fn global_color_or_fallback(
+fn client_color_or_fallback(
     state: &mut LuaState,
     key: &[u8],
     fallback: (f64, f64, f64),
 ) -> (f64, f64, f64) {
-    global_color(state, key).unwrap_or(fallback)
+    client_color(state, key).unwrap_or(fallback)
 }
 
 fn push_item_stat_lines(
@@ -846,7 +847,7 @@ fn push_item_stat_lines(
     stats: &[crate::c_api::item_tooltip::ItemTooltipStat],
     next_index: &mut i64,
 ) {
-    let stat_color = global_color_or_fallback(state, b"GREEN_FONT_COLOR", (0.12, 1.0, 0.0));
+    let stat_color = client_color_or_fallback(state, b"GREEN_FONT_COLOR", (0.12, 1.0, 0.0));
     // R80 Q2: ordinary item-mod amounts are not proved by the admitted calculator.
     // Keep the existing position, but publish only final amounts supplied by the host.
     for stat in stats {
@@ -1059,7 +1060,7 @@ fn append_socketed_relic_lines(
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     let mut index = super::spell::tooltip_line_count(state, lines) + 1;
-    let artifact_color = global_color_or_fallback(state, b"ITEM_ARTIFACT_COLOR", (0.9, 0.8, 0.5));
+    let artifact_color = client_color_or_fallback(state, b"ITEM_ARTIFACT_COLOR", (0.9, 0.8, 0.5));
     push_tooltip_line(
         state,
         lines,
@@ -1166,12 +1167,7 @@ const PET_STATE_REGISTRY_KEY: &str = "__wow_C_PetInfo_state";
 /// Return the registry-backed mutable state table for `C_PetInfo` queries.
 pub(super) fn ensure_pet_info_state(state: &mut LuaState) -> Val {
     let pet_state = registry_table_or_create(state, PET_STATE_REGISTRY_KEY);
-    for key in [
-        "spellByPetActionID",
-        "petActionsByID",
-        "petTamersByMapID",
-        "passivePetActionIDs",
-    ] {
+    for key in ["spellByPetActionID", "petActionsByID", "petTamersByMapID"] {
         if !matches!(table_get(state, pet_state, key), Val::Table(_)) {
             let subtable = create_table(state);
             table_set(state, pet_state, key, subtable);
@@ -1293,16 +1289,11 @@ pub(super) fn get_spell_for_pet_action(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn is_pet_action_passive(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(slot) = pet_info_slot_from_stack(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
+    let action = pet_info_slot_from_stack(state, 1);
+    let is_passive = {
+        let sim = borrow_state(state)?;
+        action.is_some_and(|action| pet_spell_book::is_passive_action(&sim, action as u32))
     };
-    let pet_state = ensure_pet_info_state(state);
-    let passive_actions = table_get(state, pet_state, "passivePetActionIDs");
-    let action_map = table_get(state, pet_state, "petActionsByID");
-    let action_entry = table_get_int(state, action_map, slot);
-    let is_passive = matches!(table_get_int(state, passive_actions, slot), Val::Bool(true))
-        || matches!(table_get(state, action_entry, "isPassive"), Val::Bool(true));
     state.push(Val::Bool(is_passive));
     Ok(1)
 }

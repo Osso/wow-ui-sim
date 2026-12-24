@@ -77,6 +77,7 @@ fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
 #[test]
 fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
     let env = WowLuaEnv::new().unwrap();
+    super::load_color_globals(&env);
     let has_full_item_tooltip_colors: bool = env
         .eval(
             r#"

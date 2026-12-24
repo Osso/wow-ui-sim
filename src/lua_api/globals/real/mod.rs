@@ -11,7 +11,11 @@ pub mod action_highlights;
 pub(crate) mod admin_fields;
 pub(crate) mod ambiguate;
 pub(crate) mod bank_reagents;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod battle_net_account;
 #[cfg(any(
     feature = "retail-12-1-5",
@@ -336,6 +340,7 @@ pub(crate) mod reward_packs;
 pub(crate) mod run_binding;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod runes;
+pub(crate) mod screenshot;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod script_bucket_limits;
 pub(crate) mod secure_helpers;

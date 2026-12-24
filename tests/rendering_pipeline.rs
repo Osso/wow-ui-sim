@@ -491,7 +491,7 @@ fn layer5_additive_quads_preserve_destination_color_in_overlap() {
     );
 
     let mut tex_mgr = make_texture_manager();
-    let image = render_to_image(&batch, &mut tex_mgr, 64, 64, None);
+    let image = render_to_image(&batch, &mut tex_mgr, 64, 64, None).expect("headless render");
     let red_only = image.get_pixel(16, 16).0;
     let overlap = image.get_pixel(32, 16).0;
 

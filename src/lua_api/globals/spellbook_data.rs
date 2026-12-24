@@ -12,6 +12,14 @@
 pub struct SpellBookEntry {
     pub spell_id: u32,
     pub is_passive: bool,
+    /// The level of a `FUTURESPELL`; 0 for a `SPELL`. Only the Mists book has future spells.
+    pub available_level: i32,
+}
+
+impl SpellBookEntry {
+    pub(crate) fn is_future(&self) -> bool {
+        self.available_level > 0
+    }
 }
 
 /// A skill line (tab/group) in the spellbook.
@@ -28,6 +36,7 @@ const fn spell(spell_id: u32) -> SpellBookEntry {
     SpellBookEntry {
         spell_id,
         is_passive: false,
+        available_level: 0,
     }
 }
 
@@ -35,6 +44,7 @@ const fn passive(spell_id: u32) -> SpellBookEntry {
     SpellBookEntry {
         spell_id,
         is_passive: true,
+        available_level: 0,
     }
 }
 
@@ -146,10 +156,16 @@ static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(25
 #[cfg(feature = "retail-12-1-5")]
 mod retail;
 
-#[cfg(feature = "client-wowforever")]
-mod forever;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+))]
+mod class_book;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(feature = "retail-12-1-5")]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
     spells: &[spell(6603), spell(8690)],
     ..PALADIN_GENERAL_LINE
@@ -220,26 +236,43 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
         return retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index)
             .unwrap_or(&[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE]);
     }
-    #[cfg(feature = "client-wowforever")]
-    if sim.player.class_index != 2 {
-        return forever::class_catalogue(sim.player.class_index).unwrap_or(&[
-            NEUTRAL_GENERAL_LINE,
-            BLACKSMITHING_LINE,
-            MINING_LINE,
-        ]);
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    ))]
+    {
+        class_book::player_book(sim)
     }
-    let _ = sim;
-    SKILL_LINES
+    // Retail and PTR.
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )))]
+    {
+        let _ = sim;
+        SKILL_LINES
+    }
 }
 
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn starter_class_actions(class_index: i32) -> impl Iterator<Item = u32> {
-    forever::class_catalogue(class_index)
-        .and_then(|lines| lines.get(1))
+/// Active spells of the class tab that the player knows.
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) fn starter_class_actions(
+    sim: &crate::lua_api::state::SimState,
+) -> impl Iterator<Item = u32> + '_ {
+    let lines = retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index);
+    let class_line = lines.and_then(|lines| lines.get(1));
+    class_line
         .into_iter()
         .flat_map(|line| line.spells)
         .filter(|entry| !entry.is_passive)
         .map(|entry| entry.spell_id)
+        .filter(move |&spell_id| player_knows_spell(sim, spell_id))
 }
 
 pub(crate) fn catalogue_for_lua(state: &rilua::vm::state::LuaState) -> &'static [SkillLineData] {
@@ -287,11 +320,25 @@ pub(crate) fn is_known_in_catalogue(lines: &[SkillLineData], spell_id: u32) -> b
         .any(|entry| entry.spell_id == spell_id)
 }
 
+/// Whether the book has the spell as `FUTURESPELL`.
+pub(crate) fn is_future_spell(lines: &[SkillLineData], spell_id: u32) -> bool {
+    let mut entries = lines.iter().flat_map(|line| line.spells);
+    entries.any(|entry| entry.spell_id == spell_id && entry.is_future())
+}
+
+/// A learned spell or a spell of the player's catalogue.
+pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    sim.known_spells.contains(&spell_id) || player_knows_catalogue_spell(sim, spell_id)
+}
+
 pub(crate) fn player_knows_catalogue_spell(
     sim: &crate::lua_api::state::SimState,
     spell_id: u32,
 ) -> bool {
-    if !is_known_in_catalogue(player_catalogue(sim), spell_id) {
+    // Classic and Forever know what they learned from their class data.
+    if crate::client_profile::LEARNS_FROM_CLASS_DATA
+        || !is_known_in_catalogue(player_catalogue(sim), spell_id)
+    {
         return false;
     }
     #[cfg(feature = "retail-12-1-5")]
@@ -314,13 +361,17 @@ pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Opt
         .map(|index| (index as i32 + 1, 0))
 }
 
+/// A `FUTURESPELL` is not found by name.
 pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Option<u32> {
-    lines.iter().flat_map(|line| line.spells).find_map(|entry| {
-        let (entry_name, _, _) = spell_metadata(entry.spell_id)?;
-        entry_name
-            .eq_ignore_ascii_case(name)
-            .then_some(entry.spell_id)
-    })
+    let entries = lines.iter().flat_map(|line| line.spells);
+    entries
+        .filter(|entry| !entry.is_future())
+        .find_map(|entry| {
+            let (entry_name, _, _) = spell_metadata(entry.spell_id)?;
+            entry_name
+                .eq_ignore_ascii_case(name)
+                .then_some(entry.spell_id)
+        })
 }
 
 /// The name and the subtext of `Name(subtext)`. The name keeps a space before the parenthesis.
@@ -334,10 +385,6 @@ pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static st
     if let Some((name, icon)) = retail::metadata(spell_id) {
         let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
         return Some((name, subtext, icon));
-    }
-    #[cfg(feature = "client-wowforever")]
-    if let Some((name, icon)) = forever::metadata(spell_id) {
-        return Some((name, "", icon));
     }
     crate::spells::get_spell(spell_id)
         .map(|spell| (spell.name, spell.subtext, spell.icon_file_data_id))
@@ -369,16 +416,6 @@ pub fn get_spell_at_slot(
 /// Get the slot index offset for a skill line (0-based, for UI itemIndexOffset).
 pub fn skill_line_offset(index: i32) -> i32 {
     line_offset(SKILL_LINES, index)
-}
-
-/// Check if a spell ID is known (exists in any non-offspec skill line).
-pub fn is_spell_known(spell_id: u32) -> bool {
-    is_known_in_catalogue(SKILL_LINES, spell_id)
-}
-
-/// Find a spell ID by name (case-insensitive).
-pub fn find_spell_by_name(name: &str) -> Option<u32> {
-    find_catalogue_spell(SKILL_LINES, name)
 }
 
 /// Find the spellbook slot for a given spell ID.

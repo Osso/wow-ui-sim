@@ -48,19 +48,6 @@ pub struct WarModeState {
     pub toggle_area: bool,
 }
 
-/// Simulator-observable transport submissions, not server acceptance.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PvpRequest {
-    Set(bool),
-    Toggle,
-}
-
-#[derive(Debug, Default)]
-pub struct PvpRequestTransport {
-    pub state: Option<i32>,
-    pub submitted: Vec<PvpRequest>,
-}
-
 /// Supplied inputs for the battleground enlistment query.
 #[derive(Debug, Default)]
 pub struct BattlegroundEnlistmentInputs {
@@ -116,11 +103,19 @@ pub struct RatedMatchDeserterPenalty {
     pub queue_penalty_duration: i32,
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[derive(Debug, Clone, Copy)]
 pub struct CrowdControlWindow {
     pub start_time: f64,
     pub duration: f64,
+}
+
+/// The spell that removes crowd control, and the item that casts it (0: none).
+#[cfg(not(feature = "client-wrath"))]
+#[derive(Debug, Clone, Copy)]
+pub struct CrowdControlRemover {
+    pub spell_id: i32,
+    pub item_id: i32,
 }
 
 #[derive(Debug, Clone)]

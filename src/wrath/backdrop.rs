@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::loader::xml_color::widget_color;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, frame_id_from_stack, table_get,
@@ -64,14 +65,8 @@ fn backdrop_from_xml(element: &BackdropXml) -> Backdrop {
             .and_then(|size| size.abs_value.as_ref()?.val)
             .unwrap_or(0.0)
     };
-    let color = |color: &Option<crate::xml::ColorXml>| {
-        color.as_ref().map(|color| Color {
-            r: color.r.unwrap_or(0.0),
-            g: color.g.unwrap_or(0.0),
-            b: color.b.unwrap_or(0.0),
-            a: color.a.unwrap_or(1.0),
-        })
-    };
+    let color =
+        |color: &Option<crate::xml::ColorXml>| color.as_ref().map(|color| widget_color(color, 0.0));
     let insets = element
         .background_insets
         .as_ref()

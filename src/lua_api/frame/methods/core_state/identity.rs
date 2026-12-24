@@ -166,10 +166,21 @@ pub fn get_debug_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn is_internal_generated_name(name: &str) -> bool {
+pub(crate) fn is_internal_generated_name(name: &str) -> bool {
     INTERNAL_GENERATED_NAME_PREFIXES
         .iter()
         .any(|prefix| name.starts_with(prefix))
+}
+
+/// The result of `GetObjectType`.
+pub(crate) fn object_type_name(frame: &crate::widget::Frame) -> &str {
+    if matches!(frame.widget_type, crate::widget::WidgetType::WorldFrame) {
+        return "Frame";
+    }
+    frame
+        .object_type_name
+        .as_deref()
+        .unwrap_or_else(|| frame.widget_type.as_str())
 }
 
 pub fn get_object_type(state: &mut LuaState) -> LuaResult<u32> {
@@ -178,16 +189,8 @@ pub fn get_object_type(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         sim.widgets
             .get(id)
-            .map(|frame| {
-                if matches!(frame.widget_type, crate::widget::WidgetType::WorldFrame) {
-                    return "Frame".to_string();
-                }
-                frame
-                    .object_type_name
-                    .clone()
-                    .unwrap_or_else(|| frame.widget_type.as_str().to_string())
-            })
-            .unwrap_or_else(|| "Frame".to_string())
+            .map_or("Frame", object_type_name)
+            .to_string()
     };
     let object_type_val = create_string(state, &object_type);
     state.push(object_type_val);

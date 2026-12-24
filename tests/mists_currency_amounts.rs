@@ -131,3 +131,20 @@ fn a_currency_without_an_entry_has_no_amount_lines() {
     update(&env, JUSTICE, |info| info.discovered = false);
     assert_eq!(tooltip_lines(&env, JUSTICE), ["Justice Points"]);
 }
+
+#[test]
+fn the_total_cap_line_is_highlight_below_the_maximum_and_error_at_it() {
+    let env = WowLuaEnv::new().unwrap();
+    let cap_line = || -> String {
+        env.eval(&format!(
+            "return C_TooltipInfo.GetCurrencyByID({JUSTICE}).lines[2].leftText"
+        ))
+        .unwrap()
+    };
+    let below = cap_line();
+    assert!(below.contains("|cffffffff1250/4000"), "{below}");
+    update(&env, JUSTICE, |info| info.quantity = info.max_quantity);
+    let at_maximum = cap_line();
+    assert!(at_maximum.contains("|cffff2020"), "{at_maximum}");
+    assert!(at_maximum.contains("4000/4000"), "{at_maximum}");
+}

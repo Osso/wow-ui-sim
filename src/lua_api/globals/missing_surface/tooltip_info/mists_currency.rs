@@ -1,11 +1,14 @@
 //! The Mists currency tooltip: the name line and the amount lines.
 //!
 //! VERIFIED (clean room answer 110, Mists 5.5.4.70631): the line rules and the divided
-//! amounts. INFERRED from Retail: the line colors and the red amount at a maximum.
+//! amounts. VERIFIED (answers 177 and 178): the amount colors of the capped lines.
+//! INFERRED from Retail: the other line colors.
 //! UNKNOWN: a spacer line and digit grouping; neither is shown here.
 
 use super::sources::tooltip_for_currency_title;
-use crate::c_api::c_tooltip_info_currency::{append_formatted_currency_row, currency_color_prefix};
+use crate::c_api::c_tooltip_info_currency::{
+    append_formatted_currency_row, currency_cap_color_prefix, currency_color_prefix,
+};
 use crate::lua_api::globals::currency_data::mists::{currency_flags, shown_amount};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::CurrencyInfo;
@@ -96,12 +99,10 @@ fn append_amount_line(
     (text, amount, maximum): AmountLine,
     color: (f64, f64, f64),
 ) -> LuaResult<()> {
-    let amount_color = if maximum.is_some_and(|maximum| amount >= maximum) {
-        "RED_FONT_COLOR"
-    } else {
-        "HIGHLIGHT_FONT_COLOR"
+    let prefix = match maximum {
+        Some(maximum) => currency_cap_color_prefix(state, amount, maximum),
+        None => currency_color_prefix(state, "HIGHLIGHT_FONT_COLOR"),
     };
-    let prefix = currency_color_prefix(state, amount_color)?;
     let mut values = vec![prefix, amount.to_string()];
     values.extend(maximum.map(|maximum| maximum.to_string()));
     append_formatted_currency_row(state, tooltip, text, &values, color)

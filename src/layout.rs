@@ -682,9 +682,6 @@ fn frame_anchor_target_rect_status(
     parent: CachedFrameLayout,
     cache: &LayoutCache,
 ) -> (bool, bool) {
-    if anchor.relative_to_id.is_none() && anchor.relative_to.is_some() {
-        return (false, false);
-    }
     let target_id = anchor
         .relative_to_id
         .map(|target_id| target_id as u64)

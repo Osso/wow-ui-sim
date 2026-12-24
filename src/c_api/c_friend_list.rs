@@ -46,12 +46,23 @@ pub(crate) fn set_social_ignore_name(state: &mut LuaState) -> rilua::LuaResult<u
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_player_battle_net_info(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    use crate::c_api::c_battle_net::Presence;
     use crate::lua_api::state_types::PlayerBattleNetInfo;
     let battle_tag = Option::<String>::from_stack(state, 1)?;
     let account_id = Option::<i32>::from_stack(state, 2)?.unwrap_or_default();
     let broadcast_text = Option::<String>::from_stack(state, 3)?.unwrap_or_default();
     let is_afk = Option::<bool>::from_stack(state, 4)?.unwrap_or(false);
     let is_dnd = Option::<bool>::from_stack(state, 5)?.unwrap_or(false);
+    let presence = match (is_afk, is_dnd) {
+        (true, true) => {
+            return Err(rilua::runtime_error(
+                "SetPlayerBattleNetInfo: isAFK and isDND exclude each other",
+            ));
+        }
+        (true, false) => Presence::Afk,
+        (false, true) => Presence::Dnd,
+        (false, false) => Presence::Available,
+    };
     let is_real_id_enabled = Option::<bool>::from_stack(state, 6)?.unwrap_or(false);
     let is_appear_offline = Option::<bool>::from_stack(state, 7)?.unwrap_or(false);
     let connected = Option::<bool>::from_stack(state, 8)?.unwrap_or(false);
@@ -60,12 +71,11 @@ pub(crate) fn set_player_battle_net_info(state: &mut LuaState) -> rilua::LuaResu
     sim.player_bnet_info = PlayerBattleNetInfo {
         battle_tag,
         account_id,
-        broadcast_text,
-        is_afk,
-        is_dnd,
         is_real_id_enabled,
         is_appear_offline,
     };
+    sim.bnet_custom_message = broadcast_text;
+    sim.bnet_presence = presence;
     sim.player_bnet_account_present = true;
     sim.bnet_connection = crate::lua_api::state_types::BattleNetConnectionState {
         features_enabled,

@@ -88,7 +88,6 @@ pub use sim_data::quest_ui_map;
 pub mod render;
 pub mod saved_variables;
 pub mod screen;
-#[cfg(feature = "gui")]
 pub mod screenshot_output;
 pub mod self_test;
 pub mod server_snapshot_import;
@@ -98,6 +97,14 @@ pub use c_api::forever_talents::specializations;
 pub use sim_data::spec_display_spells;
 #[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::specializations;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+))]
+pub(crate) mod class_spellbook;
 pub mod spell_cast_times;
 pub mod spell_channel_times;
 pub mod spell_description_resolver;

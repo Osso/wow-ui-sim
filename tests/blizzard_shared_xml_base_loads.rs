@@ -1001,7 +1001,7 @@ fn forever_original_color_loader_uses_recovered_catalog() {
 #[cfg(feature = "client-wowforever")]
 const RECOVERED_COLORS: &str = r#"
     local colors = C_UIColor.GetColors()
-    assert(#colors == 337, 'missing recovered catalog')
+    assert(#colors == 330, 'one row per name of the recovered catalog')
     local function check(tag, expected)
         local row
         for _, v in ipairs(colors) do if v.baseTag == tag then row=v; break end end
@@ -1013,7 +1013,9 @@ const RECOVERED_COLORS: &str = r#"
     check('RED_FONT_COLOR','ffff2020')
     local red=0
     for _, row in ipairs(colors) do if row.baseTag=='PURE_RED_COLOR' then red=red+1 end end
-    assert(red==2)
+    assert(red==1)
+    check('PURE_RED_COLOR', 'ffcc0000')
+    check('COMPACT_UNIT_FRAME_FRIENDLY_HEALTH_COLOR', 'ff2b9305')
 "#;
 
 #[cfg(feature = "client-wowforever")]

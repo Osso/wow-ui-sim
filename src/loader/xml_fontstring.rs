@@ -6,6 +6,8 @@ use super::helpers::{
     resolve_lua_escapes, resolve_region_name,
 };
 use super::helpers_anim::generate_animation_group_code;
+use super::xml_color::{lua_channels, lua_color_name};
+use super::xml_file::shadow_override_lines;
 use super::xml_lua_args::XmlLuaArgs;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::LoaderEnv;
@@ -64,20 +66,17 @@ fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStr
         ));
     }
     if let Some(color) = &fs.color {
-        if let Some(named) = &color.color {
-            // <Color color="NORMAL_FONT_COLOR"/>: a colour object global.
+        if let Some(named) = lua_color_name(color) {
             code.push_str(&format!(
                 "\n        do local c = _G[\"{named}\"]; if c and c.GetRGBA then fs:SetTextColor(c:GetRGBA()) end end\n        "
             ));
         } else {
-            code.push_str(&format!(
-                "\n        fs:SetTextColor({}, {}, {}, {})\n        ",
-                color.r.unwrap_or(1.0),
-                color.g.unwrap_or(1.0),
-                color.b.unwrap_or(1.0),
-                color.a.unwrap_or(1.0)
-            ));
+            let channels = lua_channels(color, 1.0).join(", ");
+            code.push_str(&format!("\n        fs:SetTextColor({channels})\n        "));
         }
+    }
+    if let Some(shadow) = &fs.shadow {
+        code.push_str(&shadow_override_lines("fs", shadow));
     }
 }
 

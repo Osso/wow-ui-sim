@@ -3,10 +3,13 @@
 use crate::lua_api::LoaderEnv;
 
 use crate::loader::helpers::rand_id;
+use crate::lua_api::globals::create_frame::replace_parent_prefix;
 
 pub(super) struct PreparedFrameCreation {
     pub(super) name: String,
     pub(super) subst_parent: String,
+    /// `$parent` text for the name and the anchors of the frame itself.
+    pub(super) name_parent: String,
     pub(super) explicit_parent: Option<String>,
     pub(super) parent: String,
     pub(super) inherits: String,
@@ -44,9 +47,11 @@ pub(super) fn prepare_frame_creation(
         .unwrap_or(frame.inherits.as_deref().unwrap_or(""))
         .to_string();
 
+    let name_parent = parent_for_name.unwrap_or(&parent).to_string();
     Some(PreparedFrameCreation {
         name,
         subst_parent,
+        name_parent,
         explicit_parent,
         parent,
         inherits,
@@ -159,13 +164,7 @@ fn resolve_frame_name(
     creator: Option<&str>,
 ) -> Option<String> {
     match &frame.name {
-        Some(n) => {
-            if let Some(parent_name) = parent_for_name {
-                Some(n.replace("$parent", parent_name))
-            } else {
-                Some(n.clone())
-            }
-        }
+        Some(n) => Some(replace_parent_prefix(n, parent_for_name.unwrap_or("Top")).into_owned()),
         None if parent_for_name.is_some() || crate::loader::helpers::private_xml_children() => {
             Some(format!("__{}_{}", creator.unwrap_or("anon"), rand_id()))
         }

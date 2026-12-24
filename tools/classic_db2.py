@@ -14,7 +14,7 @@ from pathlib import Path
 
 # The Anniversary client is 1.15.9 and reads the Era files.
 BUILDS = {
-    "era": "1.15.9.70576",
+    "era": "1.15.9.70003",
     "wrath": "3.4.3.53788",
     "mists": "5.5.4.70268",
 }
@@ -39,6 +39,21 @@ CATEGORY_HAS_PROGRESS_BAR = 1
 MINING = 186
 
 csv.field_size_limit(10**8)
+
+
+# Season of Discovery content of the Era tables.
+SEASONAL_LINES = {"Engraving", "Runes"}
+FIRST_SEASONAL_SPELL = 100000
+
+
+def is_seasonal(spell, line_name):
+    return line_name in SEASONAL_LINES or spell >= FIRST_SEASONAL_SPELL
+
+
+def race_mask(ability):
+    """Races of a SkillLineAbility row; 0 is all."""
+    mask = ability.get("RaceMask_0", ability.get("RaceMasks_0", ability.get("RaceMask", 0)))
+    return max(int(mask), 0)
 
 
 class Tables:

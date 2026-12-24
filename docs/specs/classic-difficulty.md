@@ -1,6 +1,6 @@
 # Difficulty selection of Mists, Era and Anniversary
 
-Evidence: clean room answer 112 (Mists 5.5.4.70631 image, 5.5.4.71089 rows). For Era and Anniversary the behavior is INFERRED from their vendor callers (`Blizzard_UnitPopup`, `DifficultyUtil.lua`); their rows are the Era export 1.15.9.70576, because the Anniversary profile is 1.15.9. Known mix of builds: the Mists behavior comes from 5.5.4.70631 and its rows from 5.5.4.71089. Wrath has [its own functions](wrath-unit-menus.md); Retail, PTR and Forever do not use this contract.
+Evidence: clean room answer 112 (Mists 5.5.4.70631 image, 5.5.4.70268 rows). For Era and Anniversary the behavior is INFERRED from their vendor callers (`Blizzard_UnitPopup`, `DifficultyUtil.lua`); their rows are the Era export 1.15.9.70003, because the Anniversary profile is 1.15.9. Known mix of builds: the Mists behavior comes from 5.5.4.70631 and its rows from 5.5.4.70268. Wrath has [its own functions](wrath-unit-menus.md); Retail, PTR and Forever do not use this contract.
 
 ## What it must do
 
@@ -22,7 +22,7 @@ The simulator is also the server. It accepts a valid request at once. INFERRED: 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/classic_difficulty.rs`: selection. `difficulty_info.rs`: rows, shared with Retail.
-- `data/db2/{mists-5.5.4.71089,era-1.15.9.70576}/Difficulty.csv` with `difficulty-provenance.json`.
+- `data/db2/{mists-5.5.4.70268,era-1.15.9.70003}/Difficulty.csv` with `difficulty-provenance.json`.
 
 ## Tests
 

@@ -1,0 +1,11 @@
+{
+  "build": "1.15.9.70003",
+  "fetched": "2026-12-24",
+  "locale": "enUS",
+  "files": {
+    "Difficulty.csv": {
+      "url": "https://wago.tools/db2/Difficulty/csv?build=1.15.9.70003",
+      "sha256": "94bb015673263bef544b35211782aab094b5127cdd7a64a956c1a96f48f51b4f"
+    }
+  }
+}
