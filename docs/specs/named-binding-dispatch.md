@@ -17,7 +17,7 @@ A key bound to `SPELL <name>`, `ITEM <item>` or `MACRO <name or index>` runs tha
 These clients load no vendor binding body, so the simulator's action table runs.
 
 - [ ] `TOGGLESPELLBOOK` calls `ToggleSpellBook(BOOKTYPE_SPELL)` and `TOGGLETALENTS` calls `ToggleTalentFrame()`, as the vendor bindings do.
-- [ ] Mists `TOGGLEPROFESSIONBOOK` calls `ToggleSpellBook(BOOKTYPE_PROFESSION)`. Era and Anniversary have no such binding.
+- [ ] Mists `TOGGLEPROFESSIONBOOK` calls `ToggleSpellBook(BOOKTYPE_PROFESSION)`. Wrath, Era and Anniversary have no such binding and do not list it (vendor `Bindings.xml`, `Bindings_Vanilla.xml`).
 - [ ] `SetBindingSpell/Item/Macro` and their override forms accept a number and store its `%.14g` text (answer 133).
 - [ ] A macro target of digits is a macro index, 1 to 240.
 - [ ] A spell or item target of digits is a name, never an ID (INFERRED).
@@ -26,6 +26,7 @@ These clients load no vendor binding body, so the simulator's action table runs.
 
 - [named_binding_dispatch.rs](../../tests/named_binding_dispatch.rs): Retail
 - [classic_named_bindings.rs](../../tests/classic_named_bindings.rs): Mists, Era, Anniversary, full UI
+- [keybindings.rs](../../tests/keybindings.rs): the professions binding of each client
 
 ## Implementation inventory
 

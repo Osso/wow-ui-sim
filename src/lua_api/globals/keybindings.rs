@@ -242,10 +242,15 @@ pub const BINDING_ACTIONS: &[BindingAction] = &[
             "PlayerSpellsUtil.ToggleSpellBookFrame()",
         ),
     },
+    // The Bindings XML of Wrath, Era and Anniversary has no such binding.
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
     BindingAction {
         action: "TOGGLEPROFESSIONBOOK",
         category: "BINDING_HEADER_INTERFACE",
-        // Era and Anniversary have no such binding.
         lua_code: panel_code(
             "ToggleSpellBook(BOOKTYPE_PROFESSION)",
             "ToggleProfessionsBook()",
