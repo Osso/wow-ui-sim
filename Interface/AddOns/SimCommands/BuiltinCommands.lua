@@ -104,7 +104,14 @@ local GEAR_PRESETS = {
     },
 }
 
-for _, preset in ipairs(GEAR_PRESETS) do
+local function clientHasItems(items)
+    for _, itemId in pairs(items) do
+        if not C_Item.GetItemInfoInstant(itemId) then return false end
+    end
+    return true
+end
+
+local function registerGearPreset(preset)
     SimCommands:Register("Equip: " .. preset.name, preset.description, function()
         -- Clear all slots first
         for slot = 1, 19 do
@@ -115,6 +122,12 @@ for _, preset in ipairs(GEAR_PRESETS) do
             A_Admin.EquipItem(slot, itemId)
         end
     end, "Player State")
+end
+
+for _, preset in ipairs(GEAR_PRESETS) do
+    if clientHasItems(preset.items) then
+        registerGearPreset(preset)
+    end
 end
 
 SimCommands:Register("Join Guild", "Join a guild (prompts for name)", function()

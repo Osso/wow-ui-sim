@@ -596,13 +596,13 @@ fn builtin_equip_gear_presets_registered() {
                 if cmd.name == "Equip: Entombed Seraph (ilvl 571)" then found_seraph = true end
                 if cmd.name == "Equip: Naked (no gear)" then found_naked = true end
             end
-            if not found_seraph then return "missing_seraph" end
-            if not found_naked then return "missing_naked" end
-            return "ok"
+            return tostring(found_seraph) .. ":" .. tostring(found_naked)
             "#,
         )
         .unwrap();
-    assert_eq!(result, "ok", "Gear presets should be registered: {result}");
+    // The items of the Seraph preset are Retail items.
+    let has_seraph = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    assert_eq!(result, format!("{has_seraph}:true"));
 }
 
 #[test]
@@ -612,7 +612,7 @@ fn builtin_equip_naked_clears_gear() {
         .eval(
             r#"
             -- Default gear should have items
-            local before = GetInventoryItemID("player", 1)
+            local before = GetInventoryItemID("player", 16)
             if not before then return "no_default_gear" end
             -- Run naked preset
             for _, cmd in ipairs(SimCommands:GetCommands()) do
@@ -621,8 +621,8 @@ fn builtin_equip_naked_clears_gear() {
                     break
                 end
             end
-            local after = GetInventoryItemID("player", 1)
-            if after then return "slot1_not_cleared=" .. tostring(after) end
+            local after = GetInventoryItemID("player", 16)
+            if after then return "slot16_not_cleared=" .. tostring(after) end
             return "ok"
             "#,
         )
