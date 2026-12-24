@@ -301,6 +301,8 @@ fn a_drop_of_a_staged_item_does_not_double_it() {
             sim.bag_items.get_mut(&(0, 2)).unwrap().owned_identity = Some(41);
             let conversion = OwnedItemEquipInputs {
                 account_conversion: true,
+                // A bound item asks no binding question before the conversion.
+                bound_marker: 1,
                 ..Default::default()
             };
             sim.item_equip.inputs.insert(41, conversion);
