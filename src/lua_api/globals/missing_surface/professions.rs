@@ -205,8 +205,11 @@ fn open_classic_window(state: &mut LuaState, skill_line_id: i32) -> LuaResult<Op
     {
         use crate::lua_api::globals::real::classic_profession_values::open_window;
         if has_classic_window(skill_line_id) {
-            select_profession(state, skill_line_id)?;
-            borrow_state_mut(state)?.crafting.active_base_profession_id = Some(skill_line_id);
+            {
+                let crafting = &mut borrow_state_mut(state)?.crafting;
+                crafting.selected_profession_id = Some(skill_line_id);
+                crafting.active_base_profession_id = Some(skill_line_id);
+            }
             open_window(state, skill_line_id as u32)?;
             return Ok(Some(true));
         }
