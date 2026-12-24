@@ -6,6 +6,8 @@
 //! (clean-room answer 162, points 4 and 5).
 
 use super::*;
+use crate::c_api::c_action_bar_spell_slots::effective_slot_spell;
+use crate::c_api::c_spell::autocast::{pet_slot, update_pet_autocast};
 use crate::c_api::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::pet_spell_book::actions;
@@ -80,4 +82,48 @@ pub(super) fn get_pet_action_pet_bar_indices(state: &mut LuaState) -> LuaResult<
 pub(super) fn has_pet_action_pet_bar_indices(state: &mut LuaState) -> LuaResult<u32> {
     let found = !pet_bar_slots(state)?.is_empty();
     push_bool(state, found)
+}
+
+/// The pet bar slot with the pet spell of the action slot in the first argument.
+///
+/// INFERRED: an action slot with a spell of the pet book is a pet action, and its autocast is the
+/// one of the pet bar. A pet spell on no pet bar slot has no autocast state in the simulator.
+fn pet_action_in_slot(state: &LuaState) -> LuaResult<Option<usize>> {
+    let spell_id = {
+        let sim = borrow_state(state)?;
+        stack_slot(state)
+            .and_then(|slot| effective_slot_spell(&sim, slot))
+            .filter(|&spell_id| sim.pet.spell(spell_id).is_some())
+    };
+    spell_id.map_or(Ok(None), |spell_id| pet_slot(state, spell_id))
+}
+
+/// `(isAutoCast, isEnabled)` of the action slot in the first argument.
+fn autocast_state(state: &LuaState) -> LuaResult<(bool, bool)> {
+    let Some(index) = pet_action_in_slot(state)? else {
+        return Ok((false, false));
+    };
+    let sim = borrow_state(state)?;
+    let slot = &sim.pet_actions[index];
+    let is_auto_cast = slot.auto_cast_allowed;
+    Ok((is_auto_cast, is_auto_cast && slot.auto_cast_enabled))
+}
+
+pub(super) fn is_auto_cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
+    let (is_auto_cast, _) = autocast_state(state)?;
+    push_bool(state, is_auto_cast)
+}
+
+pub(super) fn is_enabled_auto_cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
+    let (_, is_enabled) = autocast_state(state)?;
+    push_bool(state, is_enabled)
+}
+
+/// `ActionButton.lua:1376`: a right-click on a pet action. `PET_BAR_UPDATE` follows.
+pub(super) fn toggle_auto_cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(index) = pet_action_in_slot(state)? {
+        let (_, is_enabled) = autocast_state(state)?;
+        update_pet_autocast(state, index, !is_enabled)?;
+    }
+    Ok(0)
 }

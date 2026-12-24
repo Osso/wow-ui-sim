@@ -7,6 +7,7 @@ use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-mists")]
 use wow_ui_sim::lua_api::state::PetActionSlot;
+use wow_ui_sim::lua_api::state::ShapeshiftForm;
 
 #[cfg(feature = "client-mists")]
 const ROWS: &str = r#"
@@ -213,4 +214,70 @@ fn without_a_pet_there_is_no_pet_book() {
         "#,
     )
     .unwrap();
+}
+
+/// `ActionButton.lua:85` and `SpellBookFrame.lua:425` of Mists read these queries.
+#[test]
+fn the_action_bar_queries_find_a_player_spell() {
+    let env = pet_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.action_bars.clear();
+        sim.shapeshift_forms = vec![ShapeshiftForm {
+            name: "Stance".into(),
+            texture: "icon".into(),
+            spell_id: 2457,
+            is_active: false,
+            is_castable: true,
+        }];
+    }
+    env.exec(
+        r#"
+        A_Admin.SetActionSlot(14, 635)
+        A_Admin.SetActionSlot(3, 635)
+        local slots = C_ActionBar.FindSpellActionButtons(635)
+        assert(#slots == 2 and slots[1] == 3 and slots[2] == 14)
+        assert(C_ActionBar.HasSpellActionButtons(635) == true)
+        assert(C_ActionBar.IsOnBarOrSpecialBar(635) == true)
+        assert(#C_ActionBar.FindSpellActionButtons(133) == 0)
+        assert(C_ActionBar.HasSpellActionButtons(133) == false)
+        assert(C_ActionBar.IsOnBarOrSpecialBar(133) == false)
+        for _, special in ipairs({ 2457, 2649 }) do
+            assert(C_ActionBar.IsOnBarOrSpecialBar(special) == true, 'stance and pet bar')
+            assert(C_ActionBar.HasSpellActionButtons(special) == false, 'no action slot')
+        end
+        UpdateOnBarHighlightMarksBySpell(635)
+        assert(GetOnBarHighlightMark(14) and not GetOnBarHighlightMark(15))
+        "#,
+    )
+    .unwrap();
+}
+
+/// `ActionButton.lua:1320` and the right-click at line 1374.
+#[test]
+fn a_pet_spell_in_an_action_slot_has_the_autocast_of_the_pet_bar() {
+    let env = pet_env();
+    env.state().borrow_mut().pet_actions[0].auto_cast_allowed = true;
+    env.exec(
+        r#"
+        A_Admin.SetActionSlot(3, 2649)
+        A_Admin.SetActionSlot(4, 17253)
+        A_Admin.SetActionSlot(5, 635)
+        updates = 0
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('PET_BAR_UPDATE')
+        watcher:SetScript('OnEvent', function() updates = updates + 1 end)
+        assert(C_ActionBar.IsAutoCastPetAction(3) == true)
+        assert(C_ActionBar.IsEnabledAutoCastPetAction(3) == false)
+        C_ActionBar.ToggleAutoCastPetAction(3)
+        assert(C_ActionBar.IsEnabledAutoCastPetAction(3) == true and updates == 1)
+        for _, slot in ipairs({ 4, 5, 6 }) do
+            assert(C_ActionBar.IsAutoCastPetAction(slot) == false, 'slot ' .. slot)
+            C_ActionBar.ToggleAutoCastPetAction(slot)
+        end
+        assert(updates == 1, 'the other slots change nothing')
+        "#,
+    )
+    .unwrap();
+    assert!(env.state().borrow().pet_actions[0].auto_cast_enabled);
 }
