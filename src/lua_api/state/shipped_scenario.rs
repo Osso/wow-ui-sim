@@ -43,6 +43,12 @@ impl SimState {
             self.seed_scenario_wardrobe();
             self.seed_scenario_honor();
         }
+        // The stock Dungeon Finder fills LFGLockList only from LFG_LOCK_INFO_RECEIVED,
+        // the reply to a request that needs a connection. Retail sets it with its raids.
+        #[cfg(feature = "client-ptr")]
+        {
+            self.lfd_lock_requests.connection_present = true;
+        }
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
         self.learn_wrath_class_spells();
