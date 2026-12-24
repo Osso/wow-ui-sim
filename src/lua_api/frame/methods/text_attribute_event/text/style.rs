@@ -604,17 +604,22 @@ pub(crate) fn get_text_scale(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// A text scale that is not above 2^-23, or that differs from the current one
+/// by less than 2^-22, does nothing (clean-room answer 201).
+const TEXT_SCALE_FLOOR: f64 = f32::EPSILON as f64;
+const TEXT_SCALE_STEP: f64 = 2.0 * TEXT_SCALE_FLOOR;
+
 pub(crate) fn set_text_scale(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let text_scale = match stack_val(state, 2) {
-        Val::Num(value) => value.max(0.0),
+        Val::Num(value) if value > TEXT_SCALE_FLOOR => value,
         _ => return Ok(0),
     };
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
-    if frame.text_scale == text_scale {
+    if (frame.text_scale - text_scale).abs() < TEXT_SCALE_STEP {
         return Ok(0);
     }
     frame.text_scale = text_scale;

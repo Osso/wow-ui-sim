@@ -59,3 +59,21 @@ fn font_setters_measure_an_auto_size_font_string_again() {
     )
     .unwrap();
 }
+
+#[test]
+fn a_scale_or_change_below_the_native_steps_does_nothing() {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetTextScale(0.5)
+        for _, value in ipairs({ 0, -1, 2 ^ -23, 0.5 + 2 ^ -23 }) do
+            fs:SetTextScale(value)
+            assert(fs:GetTextScale() == 0.5, value .. " changed the scale")
+        end
+        fs:SetTextScale(0.5 + 2 ^ -22)
+        assert(fs:GetTextScale() == 0.5 + 2 ^ -22, "a step of 2^-22 did nothing")
+        "#,
+    )
+    .unwrap();
+}
