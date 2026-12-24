@@ -5,7 +5,9 @@ use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, tab
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::state::BnetBlockedEntry;
 use crate::lua_api::state::BnetFriendInvite;
+use crate::lua_api::state::SimState;
 use crate::lua_api::state::SocialFriend;
+use crate::lua_api::state_types::BnetFriend;
 use crate::lua_bridge::FromStack;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -15,6 +17,36 @@ pub(crate) fn friends_in_display_order(friends: &[SocialFriend]) -> Vec<SocialFr
     let mut ordered = friends.to_vec();
     ordered.sort_by_key(|friend| !friend.is_online);
     ordered
+}
+
+/// The Battle.net friends behind the indices of the legacy and `C_BattleNet` readers.
+///
+/// On Wrath, Mists, Era and Anniversary the stock lists take the first `numOnline` indices as
+/// online (`Classic/FriendsFrame.lua:719-733`, Wrath `FriendsFrame.lua:380-400`): friends with
+/// a game online come first, each group in record order, and other records are not listed.
+/// The other clients list the records in their order.
+pub(crate) fn bnet_friends_in_display_order(sim: &SimState) -> Vec<&BnetFriend> {
+    let mut listed: Vec<&BnetFriend> = sim.bnet_friends.iter().collect();
+    if cfg!(any(feature = "client-wrath", classic_client_api)) {
+        listed.retain(|friend| friend.is_friend);
+        listed.sort_by_key(|friend| !friend.game_accounts.iter().any(|a| a.is_online));
+    }
+    listed
+}
+
+/// The friend at a 1-based index of that order.
+pub(crate) fn bnet_friend_at(sim: &SimState, index: i32) -> Option<&BnetFriend> {
+    let offset = usize::try_from(index).ok()?.checked_sub(1)?;
+    bnet_friends_in_display_order(sim).get(offset).copied()
+}
+
+/// The 1-based index of an account in that order.
+pub(crate) fn bnet_friend_display_index(sim: &SimState, account_id: i32) -> Option<i32> {
+    let listed = bnet_friends_in_display_order(sim);
+    let position = listed
+        .iter()
+        .position(|f| f.bnet_account_id == account_id)?;
+    Some(position as i32 + 1)
 }
 
 /// Simulator response policy: enqueue refresh notification over the supplied list.

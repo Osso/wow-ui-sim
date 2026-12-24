@@ -11,6 +11,9 @@ mod wrath;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_conversations;
 
+use crate::c_api::c_friend_list::{
+    bnet_friend_at, bnet_friend_display_index, bnet_friends_in_display_order,
+};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 #[cfg(any(feature = "client-wrath", classic_client_api))]
 use crate::lua_api::state_types::{BnetFriend, BnetGameAccount};
@@ -89,17 +92,14 @@ fn primary_account(friend: &BnetFriend) -> Option<&BnetGameAccount> {
 /// The friend at a one-based list index.
 #[cfg(any(feature = "client-wrath", classic_client_api))]
 fn friend_at(state: &LuaState, index: i32) -> LuaResult<Option<BnetFriend>> {
-    let sim = borrow_state(state)?;
-    let offset = usize::try_from(index)
-        .ok()
-        .and_then(|index| index.checked_sub(1));
-    Ok(offset.and_then(|offset| sim.bnet_friends.get(offset).cloned()))
+    Ok(bnet_friend_at(&*borrow_state(state)?, index).cloned())
 }
 
 fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
     let counts = {
         let sim = borrow_state(state)?;
-        let friends = sim.bnet_friends.iter().filter(|friend| friend.is_friend);
+        let listed = bnet_friends_in_display_order(&sim);
+        let friends = listed.into_iter().filter(|friend| friend.is_friend);
         let mut counts = [0, 0, 0, 0];
         for friend in friends {
             let online = friend.game_accounts.iter().any(|account| account.is_online);
@@ -124,7 +124,9 @@ fn get_num_friend_invites(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.bnet_selected_friend_index = Some(index);
+    let mut sim = borrow_state_mut(state)?;
+    let selected = bnet_friend_at(&sim, index).map(|friend| friend.bnet_account_id);
+    sim.bnet_selected_friend_id = selected;
     Ok(0)
 }
 
@@ -134,7 +136,12 @@ fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     classic_client_api
 ))]
 fn selected_friend(state: &mut LuaState) -> LuaResult<u32> {
-    let index = borrow_state(state)?.bnet_selected_friend_index.unwrap_or(0);
+    let index = {
+        let sim = borrow_state(state)?;
+        let selected = sim.bnet_selected_friend_id;
+        selected.and_then(|id| bnet_friend_display_index(&sim, id))
+    };
+    let index = index.unwrap_or(0);
     state.push(Val::Num(f64::from(index)));
     Ok(1)
 }

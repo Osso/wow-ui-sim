@@ -42,6 +42,27 @@ fn run(env: &WowLuaEnv, script: &str) {
     assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
 }
 
+/// The stock lists take the first `numOnline` indices as online.
+#[test]
+fn friend_indices_put_online_friends_first_and_the_selection_follows() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        BNSetSelectedFriend(1)
+        A_Admin.SetBattleNetFriendState(1, true, false, false)
+        A_Admin.SetBattleNetFriendState(2, true, true, false)
+        assert(BNGetFriendInfo(1) == 100002 and BNGetFriendInfo(2) == 100001)
+        assert(BNGetFriendIndex(100002) == 1 and BNGetFriendIndex(100001) == 2)
+        assert(BNGetSelectedFriend() == 2, "the selection stays on the account")
+        A_Admin.SetBattleNetFriendState(1, false, false, false)
+        local total, online = BNGetNumFriends()
+        assert(total == 1 and online == 1 and BNGetFriendInfo(1) == 100002)
+        assert(BNGetFriendInfo(2) == nil and BNGetSelectedFriend() == 0)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn account_info_returns_the_supplied_local_account() {
     let env = WowLuaEnv::new().expect("Lua environment");

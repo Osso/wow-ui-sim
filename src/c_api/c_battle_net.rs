@@ -19,6 +19,7 @@
 //!   number of game accounts for a 1-based friend index, or 0 when out
 //!   of range.
 
+use crate::c_api::c_friend_list::{bnet_friend_at, bnet_friends_in_display_order};
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -592,7 +593,7 @@ fn c_bnet_are_high_res_textures_installed(state: &mut LuaState) -> LuaResult<u32
 }
 
 fn c_bnet_get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.bnet_friends.len();
+    let count = bnet_friends_in_display_order(&*borrow_state(state)?).len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -679,11 +680,7 @@ fn account_name_from_invite(name: &str) -> String {
 
 fn c_bnet_get_friend_account_info(state: &mut LuaState) -> LuaResult<u32> {
     let friend_index = i32::from_stack(state, 1)?;
-    let entry = {
-        let sim = borrow_state(state)?;
-        let idx = usize::try_from(friend_index - 1).unwrap_or(usize::MAX);
-        sim.bnet_friends.get(idx).cloned()
-    };
+    let entry = bnet_friend_at(&*borrow_state(state)?, friend_index).cloned();
     let Some(friend) = entry else {
         state.push(Val::Nil);
         return Ok(1);
@@ -773,8 +770,7 @@ fn c_bnet_get_friend_game_account_info(state: &mut LuaState) -> LuaResult<u32> {
     let account_index = i32::from_stack(state, 2)?;
     let game_account = {
         let sim = borrow_state(state)?;
-        one_based_index(friend_index)
-            .and_then(|index| sim.bnet_friends.get(index))
+        bnet_friend_at(&sim, friend_index)
             .and_then(|friend| {
                 one_based_index(account_index).and_then(|index| friend.game_accounts.get(index))
             })
@@ -840,9 +836,7 @@ fn c_bnet_get_friend_num_accounts(state: &mut LuaState) -> LuaResult<u32> {
     let friend_index = i32::from_stack(state, 1)?;
     let count = {
         let sim = borrow_state(state)?;
-        usize::try_from(friend_index - 1)
-            .ok()
-            .and_then(|idx| sim.bnet_friends.get(idx))
+        bnet_friend_at(&sim, friend_index)
             .map(|f| f.game_accounts.len())
             .unwrap_or(0)
     };

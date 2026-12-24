@@ -19,7 +19,7 @@ An unknown index or ID returns no values.
 - Given name and surname are the account name split at the first space; the surname of a one-word name is `""`.
 - The toon is the focused online game account, else the first online one. An offline friend has nil toon name, toon ID and client. Only online game accounts are toons.
 - Level is a string, and `""` for a client that is not `WoW`.
-- The list order is the record order. The stock rows expect online friends first.
+- Friend indices list the friends with a game online first, then the others, each in record order; a record that is not a friend has no index. The stock lists take `1..numOnline` as online (`FriendsFrame.lua:380-400`, `BNConversations.lua:181-183`). The selection is an account, so it follows the friend. `A_Admin.SetBattleNetFriendState(index)` addresses the record order.
 
 `BNIsFriend`, `BNIsSelf`, `BNRemoveFriend`, `BNSetFriendNote`, `BNAcceptFriendInvite` and `BNDeclineFriendInvite` follow [bnet-legacy-friend-operations.md](bnet-legacy-friend-operations.md). `A_Admin.SetBattleNetLocalAccountID` supplies the account that `BNIsSelf` reports.
 

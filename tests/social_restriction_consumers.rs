@@ -81,14 +81,24 @@ fn original_guild_benefits_updates_supplied_reward_rows() {
     with_full_game_ui(|env| {
         let (before, errors) = {
             let sim = env.state().borrow();
-            (sim.guild_request_inputs.submitted.len(), sim.lua_errors.len())
+            (
+                sim.guild_request_inputs.submitted.len(),
+                sim.lua_errors.len(),
+            )
         };
         let result = env.exec(GUILD_REWARDS_ROWS);
         let sim = env.state().borrow();
-        assert!(sim.lua_errors[errors..].is_empty(), "{:?}", &sim.lua_errors[errors..]);
+        assert!(
+            sim.lua_errors[errors..].is_empty(),
+            "{:?}",
+            &sim.lua_errors[errors..]
+        );
         result.unwrap();
         let after = sim.guild_request_inputs.submitted.len();
-        assert!(after > before, "opening the original rewards frame must submit a refresh");
+        assert!(
+            after > before,
+            "opening the original rewards frame must submit a refresh"
+        );
     });
 }
 
@@ -149,7 +159,8 @@ fn original_guild_roster_menu_follows_trade_skill_capability() {
 #[test]
 fn trade_skill_globals_preserve_existing_providers_and_tolerance() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(type(C_TradeSkillUI.SetRecipeTracked) == 'function')
         assert(C_TradeSkillUI.GetProfessionSkillLineID(164) == 164)
         assert(not pcall(C_TradeSkillUI.GetProfessionSkillLineID, 'bad'))
@@ -162,7 +173,9 @@ fn trade_skill_globals_preserve_existing_providers_and_tolerance() {
         assert(GetTradeSkillTexture() == C_TradeSkillUI.GetTradeSkillTexture())
         assert(C_TradeSkillUI.GetTradeSkillDisplayName(164) == 'Blacksmithing')
         assert(type(C_TradeSkillUI.OpenTradeSkill) == 'function')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 fn load_original_addon(addon: &str) -> WowLuaEnv {
@@ -176,7 +189,11 @@ fn load_original_addon(addon: &str) -> WowLuaEnv {
 
 fn load_original_friends_frame() -> WowLuaEnv {
     let ui = blizzard_ui_dir();
-    let addons = ["Blizzard_FriendsFrame", "Blizzard_QuickJoin", "Blizzard_SocialUI"];
+    let addons = [
+        "Blizzard_FriendsFrame",
+        "Blizzard_QuickJoin",
+        "Blizzard_SocialUI",
+    ];
     let (env, loaded) = build_blizzard_addon_closure_env(&ui, &addons, &[]);
     for addon in addons {
         assert!(loaded.iter().any(|name| name == addon), "load {addon}");
@@ -205,8 +222,9 @@ assert(menu:ShouldShowBroadcastMenuOption())
 #[test]
 fn original_friends_and_quick_join_consumers_follow_battle_net_connection() {
     let env = load_original_friends_frame();
-    env.exec(FRIENDS_AND_QUICK_JOIN_CONNECTION_TEST)
-        .expect("selected FriendsFrame, QuickJoin, and SocialUI paths follow supplied connection state");
+    env.exec(FRIENDS_AND_QUICK_JOIN_CONNECTION_TEST).expect(
+        "selected FriendsFrame, QuickJoin, and SocialUI paths follow supplied connection state",
+    );
 }
 
 #[test]
@@ -214,11 +232,14 @@ fn original_social_restriction_dialogs_record_acknowledgement_and_choice() {
     with_full_game_ui(|env| {
         verify_age_dialog(env, true, "AGE_VERIFICATION_RESTRICTED_MINOR");
         verify_age_dialog(env, false, "AGE_VERIFICATION_RESTRICTED_UNVERIFIED");
-        env.exec(r#"
+        env.exec(
+            r#"
         GameEvent.HandleAlertRegionalChatDisabled()
         assert(StaticPopup_FindVisible('REGIONAL_CHAT_DISABLED'))
         StaticPopup_Hide('REGIONAL_CHAT_DISABLED')
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
         verify_stream_transitions(env);
         let sim = env.state().borrow();
         assert!(sim.social_restrictions.age_verification_acknowledged);
@@ -253,12 +274,20 @@ fn verify_age_dialog(env: &WowLuaEnv, minor: bool, expected: &str) {
         sim.social_restrictions.age_verification_minor = minor;
         sim.social_restrictions.age_verification_acknowledged = false;
     }
-    env.exec(&format!(r#"
+    env.exec(&format!(
+        r#"
         GameEvent.HandleAlertAgeVerificationRestricted()
         assert(StaticPopup_FindVisible('{expected}'))
         StaticPopup_Hide('{expected}')
-    "#)).unwrap();
-    assert!(env.state().borrow().social_restrictions.age_verification_acknowledged);
+    "#
+    ))
+    .unwrap();
+    assert!(
+        env.state()
+            .borrow()
+            .social_restrictions
+            .age_verification_acknowledged
+    );
 }
 
 fn supply_social_restrictions(env: &WowLuaEnv, muted: bool, age_restricted: bool, disabled: bool) {
@@ -502,7 +531,7 @@ fn original_friends_frame_renders_supplied_battle_net_counts_and_invites() {
     let env = load_original_friends_frame();
     env.exec(FRIENDS_FRAME_BNET_TEST)
         .expect("original FriendsFrame renders supplied Battle.net friends and invites");
-    assert_eq!(env.state().borrow().bnet_selected_friend_index, Some(1));
+    assert_eq!(env.state().borrow().bnet_selected_friend_id, Some(100001));
 }
 
 const BATTLE_NET_CONNECTION_AND_ACCOUNT_TEST: &str = r#"
@@ -546,10 +575,8 @@ fn battle_net_globals_follow_supplied_connection_and_account_state() {
 #[test]
 fn unmatched_community_voice_stream_accepts_numeric_stream_id() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
-    env.exec(
-        r#"assert(C_VoiceChat.GetChannelForCommunityStream("club", 20) == nil)"#,
-    )
-    .expect("unmatched community voice stream returns nil");
+    env.exec(r#"assert(C_VoiceChat.GetChannelForCommunityStream("club", 20) == nil)"#)
+        .expect("unmatched community voice stream returns nil");
 }
 
 fn assert_social_setting(env: &WowLuaEnv, expected: bool) {
@@ -609,7 +636,8 @@ fn original_social_settings_reads_chat_disabled_admin_input() {
 #[test]
 fn original_chat_config_reads_supplied_reception() {
     with_full_game_ui(|env| {
-        env.exec(r#"
+        env.exec(
+            r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrame'))
         local say = CHAT_CONFIG_CHAT_LEFT[1]
         assert(say.type == 'SAY')
@@ -619,7 +647,9 @@ fn original_chat_config_reads_supplied_reception() {
         assert(say.disabled())
         A_Admin.SetCanReceiveChat(true)
         assert(not say.disabled())
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     });
 }
 
@@ -627,7 +657,8 @@ fn original_chat_config_reads_supplied_reception() {
 #[test]
 fn original_chat_config_guild_discord_label_survives_reception_changes() {
     with_full_game_ui(|env| {
-        env.exec(r#"
+        env.exec(
+            r#"
         ShowUIPanel(ChatConfigFrame)
         local discord = ChatConfigChatSettingsLeftCheckbox6Check
         local officer = ChatConfigChatSettingsLeftCheckbox5Check
@@ -638,7 +669,9 @@ fn original_chat_config_guild_discord_label_survives_reception_changes() {
             assert(ChatConfigChatSettingsLeftCheckbox5CheckText:GetText() == OFFICER_CHAT)
             assert(discord:IsEnabled() == canReceive and officer:IsEnabled() == canReceive)
         end
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     });
 }
 
@@ -646,7 +679,8 @@ fn original_chat_config_guild_discord_label_survives_reception_changes() {
 #[test]
 fn original_played_command_displays_supplied_played_seconds() {
     with_full_game_ui(|env| {
-        env.exec(r#"
+        env.exec(
+            r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
         local frame = DEFAULT_CHAT_FRAME
         AddChatWindowMessages(frame:GetID(), "SAY")
@@ -666,7 +700,9 @@ fn original_played_command_displays_supplied_played_seconds() {
             format(TIME_DAYHOURMINUTESECOND, 0, 0, 1, 2))
         check(7265, 125, format(TIME_DAYHOURMINUTESECOND, 0, 2, 1, 5),
             format(TIME_DAYHOURMINUTESECOND, 0, 0, 2, 5))
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     });
 }
 
@@ -674,7 +710,8 @@ fn original_played_command_displays_supplied_played_seconds() {
 #[test]
 fn original_chat_sender_decoration_reads_supplied_timerunning_membership() {
     with_full_game_ui(|env| {
-        env.exec(r#"
+        env.exec(
+            r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
         local guid = 'Player-1-00000001'
         local other = 'Player-1-00000002'
@@ -691,7 +728,9 @@ fn original_chat_sender_decoration_reads_supplied_timerunning_membership() {
         assert(decorated(other) == otherPlain)
         A_Admin.SetChatTimerunningPlayer(guid, false)
         assert(decorated(guid) == plain)
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     });
 }
 
@@ -717,7 +756,8 @@ fn original_newcomer_channel_detects_supplied_ruleset() {
 #[cfg(feature = "client-retail")]
 fn original_graduation_message_uses_server_channel_shortcut() {
     with_full_game_ui(|env| {
-        env.exec(r#"
+        env.exec(
+            r#"
             ChannelLeave('General')
             assert(C_ChatInfo.GetGeneralChannelLocalID() == nil)
             local frame = DEFAULT_CHAT_FRAME
@@ -729,7 +769,9 @@ fn original_graduation_message_uses_server_channel_shortcut() {
                 local expected = ('Join with %s %s'):format(SLASH_JOIN1, shortcut)
                 assert(frame:GetMessageInfo(frame:GetNumMessages()) == expected)
             end
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -737,7 +779,8 @@ fn original_graduation_message_uses_server_channel_shortcut() {
 #[cfg(feature = "client-retail")]
 fn original_unit_popup_targets_only_retained_chat_lines() {
     with_full_game_ui(|env| {
-        env.exec(r#"
+        env.exec(
+            r#"
             local guid = UnitGUID('player')
             for _, line in ipairs({631, 632}) do
                 local context = {lineID = line, guid = guid}
@@ -748,7 +791,9 @@ fn original_unit_popup_targets_only_retained_chat_lines() {
                 location = UnitPopupSharedUtil.TryCreatePlayerLocation(context)
                 assert(location:IsGUID() and location:GetGUID() == guid)
             end
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -756,7 +801,8 @@ fn original_unit_popup_targets_only_retained_chat_lines() {
 #[cfg(feature = "client-retail")]
 fn original_chat_rewrite_restores_retained_text() {
     with_full_game_ui(|env| {
-        env.exec(r#"
+        env.exec(
+            r#"
         assert(LinkUtil.IsLinkHandlerRegistered(LinkTypes.CensoredMessageRewrite))
         A_Admin.SetManualClock(100)
         local frame = DEFAULT_CHAT_FRAME
@@ -771,7 +817,9 @@ fn original_chat_rewrite_restores_retained_text() {
             A_Admin.SetChatLineRetained(id, false)
             assert(C_ChatInfo.GetChatLineText(id) == nil)
         end
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 

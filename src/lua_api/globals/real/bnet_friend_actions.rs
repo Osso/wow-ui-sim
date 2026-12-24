@@ -3,6 +3,7 @@
 use super::bnet_blocked_list::account_id;
 #[cfg(not(feature = "client-wrath"))]
 use super::bnet_blocked_list::is_blocked;
+use crate::c_api::c_friend_list::bnet_friend_display_index;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::create_string;
@@ -105,14 +106,9 @@ fn remove_friend(s: &mut LuaState) -> LuaResult<u32> {
         for (index, friend) in sim.bnet_friends.iter_mut().enumerate() {
             friend.friend_index = (index + 1) as i32;
         }
-        let removed = (offset + 1) as i32;
-        sim.bnet_selected_friend_index = sim.bnet_selected_friend_index.and_then(|index| {
-            if index == removed {
-                None
-            } else {
-                Some(index - i32::from(index > removed))
-            }
-        });
+        if sim.bnet_selected_friend_id == Some(id) {
+            sim.bnet_selected_friend_id = None;
+        }
     }
     dispatch_event_now(s, "BN_FRIEND_LIST_SIZE_CHANGED", &[Val::Num(f64::from(id))])?;
     Ok(0)
@@ -125,15 +121,17 @@ fn update_friend(
 ) -> LuaResult<u32> {
     let index = {
         let mut sim = borrow_state_mut(s)?;
-        let Some(index) = friend_offset(&sim, id) else {
+        let Some(offset) = friend_offset(&sim, id) else {
             return Ok(0);
         };
-        if !update(&mut sim.bnet_friends[index]) {
+        if !update(&mut sim.bnet_friends[offset]) {
             return Ok(0);
         }
-        index + 1
+        bnet_friend_display_index(&sim, id)
     };
-    dispatch_event_now(s, "BN_FRIEND_INFO_CHANGED", &[Val::Num(index as f64)])?;
+    if let Some(index) = index {
+        dispatch_event_now(s, "BN_FRIEND_INFO_CHANGED", &[Val::Num(f64::from(index))])?;
+    }
     Ok(0)
 }
 

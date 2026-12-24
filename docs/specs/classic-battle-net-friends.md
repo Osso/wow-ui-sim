@@ -16,6 +16,7 @@ Wrath uses the older toon and conversation API: [wrath-battle-net-friends.md](wr
 | `BNGetFriendInviteInfo(index)` | invite ID, account name, isBattleTag | `FriendsFrame.lua:642,767` |
 | `C_BattleNet.GetGameAccountInfoByID(gameAccountID)` | the Retail table | `FriendsFrame.lua:1456` |
 
+- Every friend index, also of the `C_BattleNet` queries and `BNGetFriendIndex`, lists the friends with a game online first, then the others, each in record order; a record that is not a friend has no index. The stock lists take `1..numOnline` as online (`Classic/FriendsFrame.lua:719-733`, `Blizzard_BNet/Classic/BNet.lua:15-21`). The selection is an account, so it follows the friend. `A_Admin.SetBattleNetFriendState(index)` addresses the record order. Retail, PTR and Forever still list the records in their order.
 - An unknown index, account ID or GUID returns no values.
 - Character name, game account ID and client come from the focused online game account, else the first online one; an offline friend has nil, nil, nil and `false` (positions 5 to 8) and 0 game accounts.
 - A game account of another client program than `WoW` has `""` at 2, 4, 6 to 11 and 22, 0 at 5 and 21, and nil at 20. Position 20 is nil when no GUID is supplied.

@@ -4,6 +4,7 @@
 //! are toons. See `docs/specs/wrath-battle-net-friends.md`.
 
 use super::{friend_at, online_accounts, primary_account};
+use crate::c_api::c_friend_list::bnet_friends_in_display_order;
 use crate::lua_api::globals::real::bnet_blocked_list::account_id;
 use crate::lua_api::methods::{borrow_state, create_string, table_set_num};
 use crate::lua_api::state_types::{BnetFriend, BnetGameAccount};
@@ -179,16 +180,16 @@ fn push_toon_info(state: &mut LuaState, toon: &BnetGameAccount) -> u32 {
 
 /// Returns (broadcasts by friend index, online count, offline count).
 fn custom_message_table(state: &mut LuaState) -> LuaResult<u32> {
-    let broadcasts: Vec<(usize, String, bool)> = borrow_state(state)?
-        .bnet_friends
-        .iter()
-        .enumerate()
-        .filter(|(_, friend)| !friend.custom_message.is_empty())
-        .map(|(offset, friend)| {
-            let online = primary_account(friend).is_some();
-            (offset + 1, friend.custom_message.clone(), online)
-        })
-        .collect();
+    let broadcasts: Vec<(usize, String, bool)> =
+        bnet_friends_in_display_order(&*borrow_state(state)?)
+            .into_iter()
+            .enumerate()
+            .filter(|(_, friend)| !friend.custom_message.is_empty())
+            .map(|(offset, friend)| {
+                let online = primary_account(friend).is_some();
+                (offset + 1, friend.custom_message.clone(), online)
+            })
+            .collect();
     let table = state.gc.alloc_table(Table::new());
     for (index, message, _) in &broadcasts {
         let message = create_string(state, message);
