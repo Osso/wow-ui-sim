@@ -22,7 +22,7 @@ use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 // Focused sub-modules — each holds one A_Admin section and keeps the
 // entry-point file small. The parent TableBuilder chain wires these up.
@@ -132,7 +132,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = super::real::arena_season::register_admin(builder)?;
     let admin_val = builder.build();
 
-    rilua::LuaApiMut::set_global_val(lua, "A_Admin", admin_val)?;
+    LuaApiMut::set_global_val(lua, "A_Admin", admin_val)?;
     super::group_queries::register_all(lua.state_mut());
     Ok(())
 }
