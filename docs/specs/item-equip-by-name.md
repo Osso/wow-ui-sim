@@ -1,6 +1,6 @@
 # Equipping an item
 
-An accepted request from `EquipItemByName`, the secure `item` action, `/equip`, `/use` or a right click on a bag item moves the item. See [the move](#the-move-all-clients).
+An accepted request from `EquipItemByName`, the secure `item` action, `/equip` or a right click on a bag item moves the item. See [the move](#the-move-all-clients).
 
 ## EquipItemByName
 
@@ -46,9 +46,18 @@ See `tests/api_gaps_83_consumers.rs` for the original popup acceptance, cancella
 
 ## Use by name (all clients)
 
-`/use <name>` of a carried item calls `SecureCmdUseItem`, which calls `C_Item.UseItemByName(name, target)` (VERIFIED: Retail `ChatFrameUtil.lua:1212-1218`, PTR and Forever `:1213-1219`, Mists, Era and Anniversary `:1050-1056`) or, on Wrath, `UseItemByName(name, target)` (VERIFIED: `FrameXML/ChatFrame.lua:1003-1009`).
+`/use <name>`, `/cast <item>` and `/castrandom` call `SecureCmdUseItem`, which calls `C_Item.UseItemByName(name, target)` (VERIFIED: Retail `ChatFrameUtil.lua:1212-1218`, PTR and Forever `:1213-1219`, Mists, Era and Anniversary `:1050-1056`) or, on Wrath, `UseItemByName(name, target)` (VERIFIED: `FrameXML/ChatFrame.lua:1003-1009`). The secure `item` action and `/castsequence` call `EquipItemByName` first for an unworn equippable item. No interface code of a client calls `UseItemByName` to equip.
 
-The call searches the player root slots, then the carried bags. A bag item that an equipment slot takes is equipped as by a right click, so it asks the equip confirmations and not the use prompts. A selected equipped item is used. INFERRED. The client's item table says which items exist.
+The call searches the player root slots, then the carried bags. It never equips a carried item (VERIFIED for Retail and Mists, clean room answer 169). For a carried item with an inventory type other than 0:
+
+| Item | Retail, PTR, Forever | Mists, Era, Anniversary, Wrath |
+|---|---|---|
+| Without a use effect | Nothing: no equip, error or event | The same |
+| With a use effect | The [use path](item-use-confirmation.md) | `ERR_MUST_EQUIP_ITEM`, before any use prompt |
+
+Proof level: the rows without a use effect are INFERRED from verified branches. The must-equip error is VERIFIED for Mists, INFERRED for Era, Anniversary and Wrath. A Retail trinket skips the check (VERIFIED); the final result on the server is UNKNOWN. PTR and Forever follow Retail (INFERRED). The use effect is the on-use spell in the client's item data.
+
+Gaps: the Retail conditions for the must-equip check are known only for trinkets, so other Retail inventory types also use the use path (INFERRED). The Retail item predicate that permits processing without a use effect, and the special case that makes a bag click use an equippable item, are not modeled.
 
 Tests: `tests/equip_moves_item.rs::typed_use_line_*`.
 

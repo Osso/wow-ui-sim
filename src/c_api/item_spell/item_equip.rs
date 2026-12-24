@@ -32,8 +32,9 @@ pub struct OwnedItemEquipInputs {
     pub use_prompts: UsePromptInputs,
 }
 
-/// Supplied outcomes of the item-use prompt predicates, whose conditions are
-/// UNKNOWN (WM68). The dispatcher tests them in field order.
+/// Supplied outcomes of the item-use prompt predicates (WM68). Binding and refund
+/// also follow from the item (clean room answer 164). The dispatcher tests them in
+/// field order.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct UsePromptInputs {
     pub bind: bool,

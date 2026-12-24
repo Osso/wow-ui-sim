@@ -1,6 +1,6 @@
 //! A right click on a weapon in the vendor bag window wears it, and the vendor
-//! character window shows it. A typed `/use` of its name wears it too. Each client
-//! runs its own frames.
+//! character window shows it. A typed `/use` of its name does not wear a carried
+//! item. Each client runs its own frames.
 
 use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -168,29 +168,51 @@ const TYPE_LINE: &str = if cfg!(feature = "client-wrath") {
     "function typeLine(text) DEFAULT_CHAT_FRAME.editBox:SetText(text) DEFAULT_CHAT_FRAME.editBox:SendText() end"
 };
 
-/// The shield keeps the off hand, as in `RIGHT_CLICK_WEAPON`.
-fn assert_use_line_wears(name: &str, item_id: u32) {
-    let env = vendor_env();
+/// Records what the player can see of an item use or an equip.
+const WATCH_USE: &str = r#"
+    seen = {}
+    local listener = CreateFrame("Frame")
+    for _, event in ipairs({"UI_ERROR_MESSAGE", "ITEM_LOCK_CHANGED", "PLAYER_EQUIPMENT_CHANGED",
+            "USE_BIND_CONFIRM", "CONFIRM_BEFORE_USE", "USE_NO_REFUND_CONFIRM"}) do
+        listener:RegisterEvent(event)
+    end
+    listener:SetScript("OnEvent", function(_, event, ...)
+        seen[#seen + 1] = event == "UI_ERROR_MESSAGE" and select(-1, ...) or event
+    end)
+"#;
+
+/// Types `/use <name>` for an item in the first bag slot. Returns what the player sees.
+fn typed_use(env: &WowLuaEnv, name: &str, item_id: u32) -> String {
     env.exec(TYPE_LINE).expect("chat helper");
     env.exec(&format!(
-        "A_Admin.ClearBags() A_Admin.EquipItem(16, 25) A_Admin.EquipItem(17, 876) \
-         A_Admin.AddBagItem(0, 1, {item_id})"
+        "A_Admin.ClearBags() A_Admin.EquipItem(16, 25) A_Admin.AddBagItem(0, 1, {item_id})"
     ))
-    .expect("carried weapon");
-    clear_recorded_lua_errors(&env);
+    .expect("carried item");
+    env.exec(WATCH_USE).expect("listener");
+    clear_recorded_lua_errors(env);
     env.exec(&format!("typeLine('/use {name}')"))
         .unwrap_or_else(|error| panic!("{error}"));
-    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+    assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
     env.exec(&format!(
-        "assert(GetInventoryItemID('player', 16) == {item_id}, 'main hand') \
-         assert(C_Container.GetContainerItemID(0, 1) == 25, 'the old weapon takes the bag slot')"
+        "assert(C_Container.GetContainerItemID(0, 1) == {item_id}, 'the item stays in the bag') \
+         assert(GetInventoryItemID('player', 16) == 25, 'main hand')"
     ))
     .unwrap_or_else(|error| panic!("{error}"));
+    env.eval("return table.concat(seen, ';')").expect("events")
+}
+
+/// A weapon without a use effect: a typed name does not equip it and says nothing.
+fn assert_use_line_ignores(name: &str, item_id: u32) {
+    let env = vendor_env();
+    assert_eq!(typed_use(&env, name, item_id), "");
+    let sim = env.state().borrow();
+    assert!(sim.item_equip.requests.is_empty());
+    assert!(sim.container_actions.use_requests.is_empty());
 }
 
 #[test]
-fn typed_use_line_with_an_item_name_wears_the_weapon() {
-    assert_use_line_wears("Compact Hammer", 1009);
+fn typed_use_line_does_nothing_for_an_unworn_weapon() {
+    assert_use_line_ignores("Compact Hammer", 1009);
 }
 
 /// Shadow Sword (945) has no row in the Retail specialization table.
@@ -201,8 +223,47 @@ fn typed_use_line_with_an_item_name_wears_the_weapon() {
     feature = "client-anniversary"
 ))]
 #[test]
-fn typed_use_line_wears_a_weapon_that_only_classic_data_lists() {
-    assert_use_line_wears("Shadow Sword", 945);
+fn typed_use_line_does_nothing_for_a_weapon_that_only_classic_data_lists() {
+    assert_use_line_ignores("Shadow Sword", 945);
+}
+
+/// Talisman of Ephemeral Power (18820) is a trinket with a use effect. Mainline goes on
+/// to the use; the Classic clients say that it must be equipped. A bag click equips it.
+#[test]
+fn typed_use_line_with_an_unworn_on_use_trinket() {
+    const TRINKET: u32 = 18820;
+    let env = vendor_env();
+    env.state()
+        .borrow_mut()
+        .container_actions
+        .usable_items
+        .insert(TRINKET);
+    let seen = typed_use(&env, "Talisman of Ephemeral Power", TRINKET);
+    let used = env.state().borrow().container_actions.use_requests.clone();
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        assert_eq!(seen, "");
+        assert_eq!(used.len(), 1);
+        assert_eq!(
+            (used[0].bag, used[0].slot, used[0].item_id),
+            (0, 1, TRINKET)
+        );
+    } else {
+        let must_equip: String = env.eval("return ERR_MUST_EQUIP_ITEM").unwrap();
+        assert_eq!(seen, must_equip);
+        assert!(used.is_empty());
+    }
+    assert!(env.state().borrow().item_equip.requests.is_empty());
+
+    env.exec(
+        "C_Container.UseContainerItem(0, 1) \
+         assert(GetInventoryItemID('player', 13) == 18820 \\
+             or GetInventoryItemID('player', 14) == 18820, 'the bag click equips it')",
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
 }
 
 /// Skinning Knife (7005) is one-handed on these clients. It goes beside the sword only

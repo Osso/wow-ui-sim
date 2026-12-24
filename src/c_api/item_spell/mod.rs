@@ -44,7 +44,7 @@ pub(crate) use item_type::equip_location_token;
 mod item_uniqueness;
 mod item_use;
 mod item_use_by_name;
-mod item_use_confirm;
+pub(crate) mod item_use_confirm;
 pub(crate) mod limited_currency;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod spell_item_condition;
