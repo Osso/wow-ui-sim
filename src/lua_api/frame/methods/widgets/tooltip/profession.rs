@@ -13,7 +13,6 @@ use crate::lua_api::globals::real::classic_craft::recipe_at;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::lua_api::globals::real::classic_spellbook::spell_in_slot;
 use crate::lua_api::globals::real::classic_trainer;
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::methods::frame_id_from_stack;
 use crate::lua_api::tooltip::TooltipLine;
@@ -75,17 +74,22 @@ pub(super) fn set_craft_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The spell in the pet book slot of `SetSpellBookItem(slot, "pet")`.
+pub(super) fn set_pet_spell(state: &mut LuaState, tooltip_id: u64) -> LuaResult<u32> {
+    let spell = pet_spell_book::slot_spell(state, 2)?;
+    if let Some(spell) = &spell {
+        show_spell(state, tooltip_id, &spell.name, "", spell.spell_id)?;
+    }
+    state.push(Val::Bool(spell.is_some()));
+    Ok(1)
+}
+
 /// The Vanilla and TBC spellbook lists known spells, not the static catalogue.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(super) fn set_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     if pet_spell_book::is_pet_book(state, 3) {
-        let spell = pet_spell_book::slot_spell(state, 2)?;
-        if let Some(spell) = &spell {
-            show_spell(state, tooltip_id, &spell.name, "", spell.spell_id)?;
-        }
-        state.push(Val::Bool(spell.is_some()));
-        return Ok(1);
+        return set_pet_spell(state, tooltip_id);
     }
     let slot = index_arg(state, 2).max(0) as u32;
     let entry = spell_in_slot(state, slot).and_then(class_trainer::spell);

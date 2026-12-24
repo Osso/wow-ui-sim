@@ -764,6 +764,10 @@ pub(super) fn set_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 pub(super) fn set_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
+    #[cfg(feature = "client-mists")]
+    if crate::lua_api::globals::real::pet_spell_book::is_pet_book(state, 3) {
+        return super::profession::set_pet_spell(state, tooltip_id);
+    }
     let slot = stack_val(state, 2);
     let book_type = stack_val(state, 3);
     let has_lines = populate_tooltip_from_method(
