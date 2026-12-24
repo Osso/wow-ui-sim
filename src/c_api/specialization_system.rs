@@ -1,4 +1,5 @@
 //! Specialization system of Forever, Era and Anniversary, read by the global getter.
+//! INFERRED: the start value is TalentTab.
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder};

@@ -210,6 +210,8 @@ fn copper_from_a_trade_offer_is_not_doubled() {
     assert_eq!(sim.player.money, 1000);
 }
 
+/// Era and Anniversary select no Blizzard_GuildBankUI TOC and register no guild bank globals.
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn a_canceled_guild_bank_split_returns_to_its_slot() {
     let env = supplied_env();

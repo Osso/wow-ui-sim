@@ -11,7 +11,8 @@ use rilua::{LuaResult, Val};
 // four-field ActionBarCooldownInfo payload. This does not date its introduction.
 const HAS_ACTIVE_FIELD: bool = cfg!(any(
     feature = "retail-12-1-0",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    classic_client_api
 ));
 const ACTION_COOLDOWN_HASH_FIELDS: usize = 4 + HAS_ACTIVE_FIELD as usize;
 
