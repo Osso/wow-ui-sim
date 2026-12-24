@@ -759,7 +759,9 @@ fn collect_required_item_ids() -> BTreeSet<u32> {
     }
 
     // Profession data: item_id, output_item_id, reagent item_ids
-    if let Ok(src) = std::fs::read_to_string("src/lua_api/globals/profession_data.rs") {
+    if let Ok(src) =
+        std::fs::read_to_string("src/lua_api/globals/profession_data/retail_recipes.rs")
+    {
         collect_number_literals_after(&src, "item_id: ", &mut ids);
         collect_number_literals_after(&src, "output_item_id: ", &mut ids);
     }

@@ -182,5 +182,5 @@ def generate(client, cache):
 
 
 if __name__ == "__main__":
-    for name in BUILDS:
+    for name in (*BUILDS, "wowforever"):
         generate(name, sys.argv[1])

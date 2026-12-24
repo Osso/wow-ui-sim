@@ -1,8 +1,6 @@
 //! Tests for the SimState-backed crafting surface.
 //!
-//! Recipe 100001 (Khaz Algar Helm) of BLACKSMITHING_RECIPES needs item 210934 ×12 and
-//! item 210937 ×2. Only Retail and PTR have its output item, so the tests that craft use
-//! `CRAFTED_RECIPE`.
+//! Each client has its own recipe list, so the tests use `CRAFTED_RECIPE`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -25,23 +23,28 @@ local function count_item(item_id)
 end
 "#;
 
-/// A recipe whose output the client has, its output item and the item name.
-const CRAFTED_RECIPE: (i32, u32, &str) =
+/// A recipe of the client with two reagents, its output item, the item name and the reagents.
+const CRAFTED_RECIPE: (i32, u32, &str, [(u32, i32); 2]) =
     if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        (100001, 211993, "Entombed Seraph's Casque")
+        (
+            100001,
+            211993,
+            "Entombed Seraph's Casque",
+            [(210934, 12), (210937, 2)],
+        )
     } else {
-        (2662, 2852, "Copper Chain Pants")
+        (3323, 3472, "Runed Copper Gauntlets", [(2840, 8), (3470, 2)])
     };
 
 /// Lua helpers for `CRAFTED_RECIPE`. `add_reagents` puts the reagents of some crafts into the
 /// backpack from slot 1, and `reagents_left` counts them.
 fn crafted_recipe_lua() -> String {
-    let (recipe, output, _) = CRAFTED_RECIPE;
+    let (recipe, output, _, [(first, first_count), (second, second_count)]) = CRAFTED_RECIPE;
     format!(
         r#"
         {COUNT_ITEM}
         local RECIPE, OUTPUT = {recipe}, {output}
-        local REAGENTS = RECIPE == 100001 and {{{{210934, 12}}, {{210937, 2}}}} or {{{{2840, 4}}}}
+        local REAGENTS = {{{{{first}, {first_count}}}, {{{second}, {second_count}}}}}
         local function add_reagents(crafts)
             for slot, reagent in ipairs(REAGENTS) do
                 A_Admin.AddBagItem(0, slot, reagent[1], reagent[2] * crafts)
@@ -81,10 +84,12 @@ fn selected_profession_round_trips_through_admin_and_c_trade_skill_ui() {
 #[test]
 fn learning_a_recipe_makes_it_visible_via_is_recipe_learned() {
     let env = env();
+    let (recipe, ..) = CRAFTED_RECIPE;
+    env.exec(&format!("CRAFTED_RECIPE = {recipe}")).unwrap();
     let result: String = env
         .eval(
             r#"
-            local id = 100001
+            local id = CRAFTED_RECIPE
             if C_TradeSkillUI.IsRecipeLearned(id) ~= false then
                 return "initial_not_false"
             end
@@ -110,12 +115,14 @@ fn learning_a_recipe_makes_it_visible_via_is_recipe_learned() {
 fn is_recipe_craftable_returns_false_when_reagents_missing() {
     let env = env();
     let result: bool = env
-        .eval(
+        .eval(&format!(
             r#"
+            {}
             A_Admin.ClearBags()
-            return C_TradeSkillUI.IsRecipeCraftable(100001)
+            return C_TradeSkillUI.IsRecipeCraftable(RECIPE)
             "#,
-        )
+            crafted_recipe_lua()
+        ))
         .unwrap();
     assert!(!result, "IsRecipeCraftable should be false with empty bags");
 }
@@ -124,15 +131,15 @@ fn is_recipe_craftable_returns_false_when_reagents_missing() {
 fn is_recipe_craftable_returns_true_when_all_reagents_present() {
     let env = env();
     let result: bool = env
-        .eval(
+        .eval(&format!(
             r#"
+            {}
             A_Admin.ClearBags()
-            -- reagents for recipe 100001: 210934 x12, 210937 x2
-            A_Admin.AddBagItem(0, 1, 210934, 12)
-            A_Admin.AddBagItem(0, 2, 210937, 2)
-            return C_TradeSkillUI.IsRecipeCraftable(100001)
+            add_reagents(1)
+            return C_TradeSkillUI.IsRecipeCraftable(RECIPE)
             "#,
-        )
+            crafted_recipe_lua()
+        ))
         .unwrap();
     assert!(
         result,
@@ -144,19 +151,19 @@ fn is_recipe_craftable_returns_true_when_all_reagents_present() {
 fn is_recipe_craftable_handles_count_arg() {
     let env = env();
     let result: String = env
-        .eval(
+        .eval(&format!(
             r#"
+            {}
             A_Admin.ClearBags()
-            -- seed exactly 1 craft worth of reagents
-            A_Admin.AddBagItem(0, 1, 210934, 12)
-            A_Admin.AddBagItem(0, 2, 210937, 2)
-            local one = C_TradeSkillUI.IsRecipeCraftable(100001, 1)
-            local two = C_TradeSkillUI.IsRecipeCraftable(100001, 2)
+            add_reagents(1)
+            local one = C_TradeSkillUI.IsRecipeCraftable(RECIPE, 1)
+            local two = C_TradeSkillUI.IsRecipeCraftable(RECIPE, 2)
             if one ~= true then return "one=" .. tostring(one) end
             if two ~= false then return "two=" .. tostring(two) end
             return "ok"
             "#,
-        )
+            crafted_recipe_lua()
+        ))
         .unwrap();
     assert_eq!(result, "ok", "IsRecipeCraftable with count arg: {result}");
 }
@@ -264,7 +271,7 @@ fn craft_recipe_starts_player_cast_with_output_item_name_for_cast_bar() {
         )
         .unwrap();
 
-    let (recipe, _, name) = CRAFTED_RECIPE;
+    let (recipe, _, name, _) = CRAFTED_RECIPE;
     assert_eq!(result, format!("{name}:{recipe}"));
 }
 
@@ -374,25 +381,44 @@ fn craft_recipe_with_count_consumes_proportionally() {
     );
 }
 
+/// Silver Skeleton Key (19666) makes two items for one craft.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn craft_recipe_adds_the_output_quantity_of_the_recipe() {
+    let env = env();
+    let (crafted, keys): (bool, i32) = env
+        .eval(&format!(
+            r#"
+            {COUNT_ITEM}
+            A_Admin.ClearBags()
+            A_Admin.SeedReagentsForRecipe(19666, 3)
+            return C_TradeSkillUI.CraftRecipe(19666, 3), count_item(15869)
+            "#
+        ))
+        .unwrap();
+    assert!(crafted);
+    assert_eq!(keys, 6);
+}
+
 #[test]
 fn craft_recipe_returns_false_and_no_op_when_reagents_missing() {
     let env = env();
     let result: String = env
         .eval(&format!(
             r#"
-            {COUNT_ITEM}
+            {}
             A_Admin.ClearBags()
-            local ok = C_TradeSkillUI.CraftRecipe(100001, 1)
+            local ok = C_TradeSkillUI.CraftRecipe(RECIPE, 1)
             if ok ~= false then return "expected_false got=" .. tostring(ok) end
             -- bags should still be empty
-            local r1 = count_item(210934)
-            local r2 = count_item(210937)
-            local out = count_item(211993)
-            if r1 ~= 0 or r2 ~= 0 or out ~= 0 then
-                return "bags_changed r1=" .. r1 .. " r2=" .. r2 .. " out=" .. out
+            local left = reagents_left()
+            local out = count_item(OUTPUT)
+            if left ~= 0 or out ~= 0 then
+                return "bags_changed reagents=" .. left .. " out=" .. out
             end
             return "ok"
             "#,
+            crafted_recipe_lua()
         ))
         .unwrap();
     assert_eq!(
@@ -481,18 +507,20 @@ fn seed_reagents_for_recipe_makes_it_craftable_at_count_one() {
     let result: String = env
         .eval(&format!(
             r#"
-            {COUNT_ITEM}
+            {}
             A_Admin.ClearBags()
-            local ok = A_Admin.SeedReagentsForRecipe(100001, 1)
+            local ok = A_Admin.SeedReagentsForRecipe(RECIPE, 1)
             if ok ~= true then return "seed_failed" end
-            if not C_TradeSkillUI.IsRecipeCraftable(100001) then
+            if not C_TradeSkillUI.IsRecipeCraftable(RECIPE) then
                 return "not_craftable"
             end
-            -- Recipe 100001 needs 12 of 210934 + 2 of 210937.
-            if count_item(210934) ~= 12 then return "r1=" .. count_item(210934) end
-            if count_item(210937) ~= 2 then return "r2=" .. count_item(210937) end
+            for index, reagent in ipairs(REAGENTS) do
+                local count = count_item(reagent[1])
+                if count ~= reagent[2] then return "r" .. index .. "=" .. count end
+            end
             return "ok"
-            "#
+            "#,
+            crafted_recipe_lua()
         ))
         .unwrap();
     assert_eq!(
@@ -507,17 +535,19 @@ fn seed_reagents_for_recipe_supports_count_arg() {
     let result: String = env
         .eval(&format!(
             r#"
-            {COUNT_ITEM}
+            {}
             A_Admin.ClearBags()
-            A_Admin.SeedReagentsForRecipe(100001, 4)
-            -- 4 crafts of 12+2 reagents.
-            if count_item(210934) ~= 48 then return "r1=" .. count_item(210934) end
-            if count_item(210937) ~= 8 then return "r2=" .. count_item(210937) end
+            A_Admin.SeedReagentsForRecipe(RECIPE, 4)
+            for index, reagent in ipairs(REAGENTS) do
+                local count = count_item(reagent[1])
+                if count ~= 4 * reagent[2] then return "r" .. index .. "=" .. count end
+            end
             -- And the recipe is craftable 4 times but not 5.
-            if not C_TradeSkillUI.IsRecipeCraftable(100001, 4) then return "not_4" end
-            if C_TradeSkillUI.IsRecipeCraftable(100001, 5) then return "is_5" end
+            if not C_TradeSkillUI.IsRecipeCraftable(RECIPE, 4) then return "not_4" end
+            if C_TradeSkillUI.IsRecipeCraftable(RECIPE, 5) then return "is_5" end
             return "ok"
-            "#
+            "#,
+            crafted_recipe_lua()
         ))
         .unwrap();
     assert_eq!(

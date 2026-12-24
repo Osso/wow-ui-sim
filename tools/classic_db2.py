@@ -146,6 +146,10 @@ class SpellText:
         effect = self.effects.get((spell, index))
         if effect is None:
             return None
+        if "EffectBasePointsF" in effect:
+            base = float(effect["EffectBasePointsF"])
+            spread = abs(base) * float(effect["Variance"]) / 2
+            return (base - spread, base + spread)
         base = float(effect["EffectBasePoints"])
         die = float(effect["EffectDieSides"])
         return (base + min(die, 1), base + die)

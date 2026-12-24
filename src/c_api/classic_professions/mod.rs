@@ -2,11 +2,11 @@
 //!
 //! See `docs/specs/classic-professions.md`.
 
-pub mod catalog;
 pub mod list;
 pub mod trainer;
 
 use crate::c_api::crafting_execution::{add_output_item, consume_item_stacks, free_bag0_slot};
+pub use crate::c_api::profession_catalog as catalog;
 use crate::lua_api::state::SimState;
 use catalog::Recipe;
 use std::collections::{BTreeSet, HashMap};

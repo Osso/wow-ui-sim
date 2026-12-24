@@ -134,7 +134,7 @@ fn craft_plan(state: &mut LuaState, recipe_id: i32, count: i32) -> LuaResult<Opt
         cast_name: crafted_item_name(recipe).into(),
         reagents,
         output_item_id: recipe.output_item_id,
-        output_count: count,
+        output_count: count.saturating_mul(recipe.output_quantity),
         hyperlink: super::item_spell::item_link_for_id(recipe.output_item_id)
             .ok_or_else(|| rilua::runtime_error("crafted output item catalog data unavailable"))?,
     }))

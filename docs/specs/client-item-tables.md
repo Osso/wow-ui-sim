@@ -31,10 +31,12 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
   - Retail and PTR: the Retail items.
   - Era, Anniversary, Wrath, Mists: the Judgement set with items of the same raids. Forever: the level-20 outfit of its scenario.
   - Era, Anniversary, Wrath and Forever have no toys. Mists has the seven Retail toys that have a row. Mists has seven heirlooms, the originals of Retail rows. Era, Anniversary, Wrath and Forever have none.
-- A modeled recipe has no output item on a client that does not have that item. Its reagents stay listed.
+- Blacksmithing recipes of `C_TradeSkillUI`: each listed recipe has reagents, and its items have a row on the client.
+  - Forever, Era, Anniversary, Wrath and Mists list the recipes that the character knows in `data/professions/<client>.tsv` ([classic-professions.md](classic-professions.md)).
+  - Retail and PTR have their own list. The ten recipes 100001 to 100010 are invented: their IDs are not recipes in `SpellName` of 12.1.5.70783. Three of them (100006, 100009, 100010) have no output item.
 - `CLIENT_ITEMS` alone is checked at the start. An ID from a saved state or from the host can have no row: the item then has no values.
 
-Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
+Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_api.rs`, `tests/test_crafting.rs`, `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
 
 ## Known gaps
 
@@ -42,4 +44,6 @@ Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/client_item_ta
 - The tables have no flags, stats or sockets.
 - Set names come from Retail data; set IDs come from the table.
 - `GetItemNameByID`, `GetItemIconByID` and the other queries of one value ignore the item overrides.
+- `C_TradeSkillUI` does not list trainer recipes, puts all recipes of Forever and Classic in one category and gives each recipe the difficulty 1.
+- Forever has no recipe with crafting order data, so the customer order list is empty.
 - Some class and subclass names of Wrath and Forever are Retail names, for example "Tradeskill".

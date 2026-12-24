@@ -403,18 +403,44 @@ fn test_is_trade_skill_ready() {
     assert!(ready);
 }
 
+/// The number of Blacksmithing recipes that the character knows.
+const RECIPE_COUNT: i32 = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    34
+} else if cfg!(feature = "client-wowforever") {
+    29
+} else if cfg!(feature = "client-era") {
+    22
+} else {
+    20
+};
+
+/// A recipe with more than one reagent: its ID, the reagent items and the second quantity.
+const MULTI_REAGENT_RECIPE: (i32, &[i32], i32) =
+    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        (100005, &[210934, 210937, 210935], 4)
+    } else {
+        (3323, &[2840, 3470], 2)
+    };
+
 #[test]
 fn test_all_recipe_ids_count() {
     let env = env();
     let count: i32 = env
         .eval("return #C_TradeSkillUI.GetAllRecipeIDs()")
         .unwrap();
-    assert_eq!(count, 34);
+    assert_eq!(count, RECIPE_COUNT);
 }
 
 #[test]
 fn blacksmithing_recipes_include_wago_db2_examples_for_each_expansion() {
     let env = env();
+    // The other clients have only the first row.
+    let known_rows = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        12
+    } else {
+        1
+    };
+    env.exec(&format!("KNOWN_ROWS = {known_rows}")).unwrap();
     let result: String = env
         .eval(
             r#"
@@ -432,6 +458,13 @@ fn blacksmithing_recipes_include_wago_db2_examples_for_each_expansion() {
                 {438914, "Algari Competitor's Plate Breastplate", "Khaz Algar Blacksmithing"},
                 {1229598, "Sun-Blessed Blacksmith's Hammer", "Midnight Blacksmithing"},
             }
+
+            for row = #expected, KNOWN_ROWS + 1, -1 do
+                local recipeID = table.remove(expected, row)[1]
+                if C_TradeSkillUI.GetRecipeSchematic(recipeID) ~= nil then
+                    return "recipe of another client:" .. recipeID
+                end
+            end
 
             for _, item in ipairs(expected) do
                 local recipe = C_TradeSkillUI.GetRecipeInfo(item[1])
@@ -519,11 +552,9 @@ fn trade_skill_recipes_are_visible_in_blacksmithing_skill_line() {
 #[test]
 fn wago_blacksmithing_recipes_have_output_icons_and_reagents() {
     let env = env();
-    // A client has only the rows whose output item is in its item table.
+    // The other clients have only the first row.
     let known_rows = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
         6
-    } else if cfg!(any(feature = "client-mists", feature = "client-wrath")) {
-        3
     } else {
         1
     };
@@ -539,12 +570,10 @@ fn wago_blacksmithing_recipes_have_output_icons_and_reagents() {
                 {438914, 217143, 222426, 6},
                 {1229598, 238018, 238528, 1},
             }
-            for row = #expected, 1, -1 do
-                if row > KNOWN_ROWS then
-                    local recipeID = table.remove(expected, row)[1]
-                    if C_TradeSkillUI.GetRecipeSchematic(recipeID).outputItemID ~= nil then
-                        return "output of another client:" .. recipeID
-                    end
+            for row = #expected, KNOWN_ROWS + 1, -1 do
+                local recipeID = table.remove(expected, row)[1]
+                if C_TradeSkillUI.GetRecipeSchematic(recipeID) ~= nil then
+                    return "recipe of another client:" .. recipeID
                 end
             end
 
@@ -601,6 +630,7 @@ fn test_filtered_recipe_ids_nonempty() {
 #[test]
 fn test_trade_skill_lists_and_counts_are_seeded() {
     let env = env();
+    env.exec(&format!("RECIPE_COUNT = {RECIPE_COUNT}")).unwrap();
     let result: String = env
         .eval(
             r#"
@@ -614,10 +644,10 @@ fn test_trade_skill_lists_and_counts_are_seeded() {
             if C_TradeSkillUI.GetCraftingOrderCount() ~= 0 then
                 return "orderCount=" .. tostring(C_TradeSkillUI.GetCraftingOrderCount())
             end
-            if C_TradeSkillUI.GetNumRecipes() ~= 34 then
+            if C_TradeSkillUI.GetNumRecipes() ~= RECIPE_COUNT then
                 return "numRecipes=" .. tostring(C_TradeSkillUI.GetNumRecipes())
             end
-            if C_TradeSkillUI.GetNumTradeSkills() ~= 34 then
+            if C_TradeSkillUI.GetNumTradeSkills() ~= RECIPE_COUNT then
                 return "numTradeSkills=" .. tostring(C_TradeSkillUI.GetNumTradeSkills())
             end
             return "ok"
@@ -632,12 +662,12 @@ fn test_recipe_info_valid() {
     let env = env();
     let (id, name, learned, craftable): (i32, String, bool, bool) = env
         .eval(
-            "local r = C_TradeSkillUI.GetRecipeInfo(100001); \
+            "local r = C_TradeSkillUI.GetRecipeInfo(2660); \
              return r.recipeID, r.name, r.learned, r.craftable",
         )
         .unwrap();
-    assert_eq!(id, 100001);
-    assert_eq!(name, "Khaz Algar Helm");
+    assert_eq!(id, 2660);
+    assert_eq!(name, "Rough Sharpening Stone");
     assert!(learned);
     assert!(craftable);
 }
@@ -691,7 +721,7 @@ fn test_recipe_profession_and_item_links_exist() {
     let result: String = env
         .eval(
             r#"
-            local info = C_TradeSkillUI.GetProfessionInfoByRecipeID(100005)
+            local info = C_TradeSkillUI.GetProfessionInfoByRecipeID(2662)
             if info.professionID ~= 164 then return "professionID=" .. tostring(info.professionID) end
             if info.professionName ~= "Blacksmithing" then return "professionName=" .. tostring(info.professionName) end
 
@@ -733,16 +763,23 @@ fn test_recipe_schematic_unknown_short_circuits_before_reagent_construction() {
 #[test]
 fn test_recipe_reagent_info_and_links_are_seeded() {
     let env = env();
+    let (recipe, reagents, quantity) = MULTI_REAGENT_RECIPE;
+    env.exec(&format!(
+        "RECIPE, COUNT, SECOND, QUANTITY = {recipe}, {}, {}, {quantity}",
+        reagents.len(),
+        reagents[1]
+    ))
+    .unwrap();
     let result: String = env
         .eval(
             r#"
-            if C_TradeSkillUI.GetRecipeNumReagents(100005) ~= 3 then
-                return "count=" .. tostring(C_TradeSkillUI.GetRecipeNumReagents(100005))
+            if C_TradeSkillUI.GetRecipeNumReagents(RECIPE) ~= COUNT then
+                return "count=" .. tostring(C_TradeSkillUI.GetRecipeNumReagents(RECIPE))
             end
 
-            local reagent = C_TradeSkillUI.GetRecipeReagentInfo(100005, 2)
-            if reagent.itemID ~= 210937 then return "itemID=" .. tostring(reagent.itemID) end
-            if reagent.numRequired ~= 4 then return "numRequired=" .. tostring(reagent.numRequired) end
+            local reagent = C_TradeSkillUI.GetRecipeReagentInfo(RECIPE, 2)
+            if reagent.itemID ~= SECOND then return "itemID=" .. tostring(reagent.itemID) end
+            if reagent.numRequired ~= QUANTITY then return "numRequired=" .. tostring(reagent.numRequired) end
 
             reagent = C_TradeSkillUI.GetRecipeReagentInfo(2662, 1)
             if reagent.name ~= "Copper Bar" then return "name=" .. tostring(reagent.name) end
@@ -794,12 +831,15 @@ fn test_all_recipes_retrievable() {
 }
 
 #[test]
-fn test_greatsword_recipe_has_three_reagents() {
+fn test_recipe_schematic_has_a_slot_for_each_reagent() {
     let env = env();
+    let (recipe, reagents, _) = MULTI_REAGENT_RECIPE;
     let count: i32 = env
-        .eval("return #C_TradeSkillUI.GetRecipeSchematic(100005).reagentSlotSchematics")
+        .eval(&format!(
+            "return #C_TradeSkillUI.GetRecipeSchematic({recipe}).reagentSlotSchematics"
+        ))
         .unwrap();
-    assert_eq!(count, 3);
+    assert_eq!(count, reagents.len() as i32);
 }
 
 post_wrath_ui_fixture! {
@@ -807,10 +847,12 @@ post_wrath_ui_fixture! {
 fn test_professions_util_resolves_basic_reagents_from_recipe_schematic() {
     test_timeout! {
         let env = env_with_professions_util();
+        let (recipe, reagents, _) = MULTI_REAGENT_RECIPE;
+        env.exec(&format!("RECIPE = {recipe}")).unwrap();
         let (count, reagent_ids): (i32, String) = env
             .eval(
                 r#"
-                local reagents = ProfessionsUtil.CreateRecipeReagentsForAllBasicReagents(100005)
+                local reagents = ProfessionsUtil.CreateRecipeReagentsForAllBasicReagents(RECIPE)
                 local ids = {}
                 for index, reagent in ipairs(reagents) do
                     ids[index] = tostring(reagent.itemID)
@@ -820,8 +862,9 @@ fn test_professions_util_resolves_basic_reagents_from_recipe_schematic() {
             )
             .unwrap();
 
-        assert_eq!(count, 3);
-        assert_eq!(reagent_ids, "210934,210937,210935");
+        let expected: Vec<String> = reagents.iter().map(|item| item.to_string()).collect();
+        assert_eq!(count, reagents.len() as i32);
+        assert_eq!(reagent_ids, expected.join(","));
     }
 }
 }
