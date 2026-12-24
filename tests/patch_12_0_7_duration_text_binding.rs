@@ -6,7 +6,7 @@ const SETUP: &str = r#"
     Clock = C_DurationUtil.CreateManualClock(10)
     Duration = C_DurationUtil.CreateDuration()
     Duration:SetClock(Clock)
-    Duration:SetTimeFromStart(10, 16, 2)
+    Duration:SetTimeFromStart(10, 8, 0.5)
     Label = CreateFrame('Frame'):CreateFontString()
     Formatter = C_StringUtil.CreateSecondsFormatter()
     Formatter:SetDefaultAbbreviation(Enum.SecondsFormatterAbbreviation.OneLetter)
@@ -98,19 +98,19 @@ fn p1207_binding_formats_live_host_clock_rate_zero_and_expiration() {
         Clock:SetTime(12)
         assert(select('#', Binding:GetFormattedText()) == 1 and Binding:GetFormattedText() == '6s')
         Binding:SetTimeModifier(1)
-        assert(Binding:GetFormattedText() == '12s')
+        assert(Binding:GetFormattedText() == '14s')
         Clock:SetTime(18)
         assert(Binding:GetFormattedText() == 'done')
         Clock:RewindTime(1)
-        assert(Binding:GetFormattedText() == '2s')
+        assert(Binding:GetFormattedText() == '9s')
         Duration:SetTimeFromStart(100, 0)
         -- INFERRED: zero text wins even though inherited fully-elapsed rule reports expired.
         assert(Duration:HasExpired() and Binding:GetFormattedText() == 'zero')
-        Duration:SetTimeFromStart(10, 4, 2)
+        Duration:SetTimeFromStart(10, 2, 0.5)
         Clock:SetTime(11)
-        assert(Binding:GetFormattedText() == '2s')
+        assert(Binding:GetFormattedText() == '3s')
         Binding:UpdateFontString()
-        assert(Label:GetText() == '2s')
+        assert(Label:GetText() == '3s')
     "#,
     )
     .unwrap();
@@ -132,13 +132,13 @@ const REPLACED_DURATION_METHODS_LUA: &str = r#"
         assert(Binding:GetFormattedText() == '6s', 'binding sampled replaced remaining method')
         assert(Binding:CanFormatText() and Binding:GetFormattedText() == '6s')
         Binding:SetTimeModifier(1)
-        assert(Binding:GetFormattedText() == '12s')
+        assert(Binding:GetFormattedText() == '14s')
         Binding:UpdateFontString()
-        assert(Label:GetText() == '12s')
+        assert(Label:GetText() == '14s')
         Clock:SetTime(18)
         assert(Binding:GetFormattedText() == 'done')
         Clock:RewindTime(1)
-        assert(Binding:GetFormattedText() == '2s')
+        assert(Binding:GetFormattedText() == '9s')
         Duration:SetTimeFromStart(100, 0)
         assert(Binding:GetFormattedText() == 'zero')
         Binding:SetZeroDurationText(nil)
@@ -190,7 +190,7 @@ fn p1207_binding_configuration_and_clock_are_environment_local() {
         .unwrap();
     let first_text: String = first.eval("return Binding:GetFormattedText()").unwrap();
     let second_text: String = second.eval("return Binding:GetFormattedText()").unwrap();
-    assert_eq!(first_text, "12s");
+    assert_eq!(first_text, "14s");
     assert_eq!(second_text, "7s");
     first.exec("assert(Binding:IsEnabled() and Binding:GetUpdateInterval() == 0 and Binding:GetExpiredText() == 'first')").unwrap();
     second.exec("assert(not Binding:IsEnabled() and Binding:GetUpdateInterval() == 1 and Binding:GetExpiredText() == 'second')").unwrap();
@@ -334,7 +334,7 @@ fn p1207_binding_secret_timing_and_text_stay_opaque_to_tainted_callers() {
     let env = binding_environment();
     env.exec(
         r#"
-        Duration:SetTimeFromStart(secretwrap(10, 16, 2))
+        Duration:SetTimeFromStart(secretwrap(10, 8, 0.5))
         local text = Binding:GetFormattedText()
         -- INFERRED: sampled secret timing yields a VM-owned secret text result.
         assert(issecretvalue(text) and secretunwrap(text) == '8s', 'secret boundary 7')

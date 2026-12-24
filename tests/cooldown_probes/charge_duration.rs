@@ -131,7 +131,7 @@ fn charge_zero_span_core_is_fully_elapsed_even_before_start_and_after_reset() {
         clock:SetTime(200)
         zero()
         d:SetTimeFromStart(190, 40, 2)
-        assert(not d:HasExpired() and d:GetElapsedPercent() == 0.5)
+        assert(not d:HasExpired() and d:GetElapsedPercent() == 0.25)
         d:Reset()
         zero()
         d:SetToDefaults()
@@ -195,15 +195,15 @@ fn charge_duration_active_recharge_uses_shared_interval_rate_and_runtime_clock()
             assert(d ~= nil, 'configured recharge must have a duration')
             assert(d:GetStartTime() == 12)
             assert(d:GetModRate() == 2)
-            assert(d:GetTotalDuration() == 20)
-            assert(d:GetTotalDuration(1) == 40)
-            assert(d:GetEndTime() == 32)
+            assert(d:GetTotalDuration() == 40)
+            assert(d:GetTotalDuration(1) == 20)
+            assert(d:GetEndTime() == 52)
             assert(not d:IsZero() and not d:HasExpired())
             local before = GetTime()
             local elapsed, remaining = d:GetElapsedDuration(), d:GetRemainingDuration()
             local after = GetTime()
             assert(elapsed >= before - 12 - 1e-6 and elapsed <= after - 12 + 1e-6)
-            assert(remaining >= 32 - after - 1e-6 and remaining <= 32 - before + 1e-6)
+            assert(remaining >= 52 - after - 1e-6 and remaining <= 52 - before + 1e-6)
         end
         assert(C_SpellBook.GetSpellBookItemChargeDuration(5, 1) == nil)
         assert(C_ActionBar.GetActionChargeDuration(99) == nil)
@@ -289,7 +289,7 @@ fn charge_duration_snapshots_survive_changed_state_alias_mapping_and_clock() {
     .expect("explicit charge snapshots exist before fixture mutation");
     {
         let mut state = env.state().borrow_mut();
-        state.start_time = Instant::now() - Duration::from_secs(50);
+        state.start_time = Instant::now() - Duration::from_secs(60);
         state.spell_charges.insert(
             54321,
             SpellChargeState {
@@ -307,9 +307,9 @@ fn charge_duration_snapshots_survive_changed_state_alias_mapping_and_clock() {
     env.exec(
         r#"
         for _, old in ipairs({oldSpellCharge, oldActionCharge, oldBookCharge}) do
-            assert(old:GetStartTime() == 12 and old:GetEndTime() == 32)
-            assert(old:GetModRate() == 2 and old:GetTotalDuration() == 20)
-            assert(old:HasExpired() and old:GetElapsedDuration() == 20)
+            assert(old:GetStartTime() == 12 and old:GetEndTime() == 52)
+            assert(old:GetModRate() == 2 and old:GetTotalDuration() == 40)
+            assert(old:HasExpired() and old:GetElapsedDuration() == 40)
             assert(old:GetRemainingDuration() == 0)
         end
         assert(oldChargeInfo.currentCharges == 1 and oldChargeInfo.chargeModRate == 2)
@@ -317,8 +317,8 @@ fn charge_duration_snapshots_survive_changed_state_alias_mapping_and_clock() {
         local action = C_ActionBar.GetActionChargeDuration(17)
         assert(spell ~= nil and action ~= nil, 'remapped charge durations must exist')
         for _, d in ipairs({spell, action}) do
-            assert(d:GetStartTime() == 45 and d:GetEndTime() == 55)
-            assert(d:GetModRate() == 3 and d:GetTotalDuration() == 10)
+            assert(d:GetStartTime() == 45 and d:GetEndTime() == 75)
+            assert(d:GetModRate() == 3 and d:GetTotalDuration() == 30)
             assert(not d:HasExpired())
             local before = GetTime()
             local elapsed = d:GetElapsedDuration()
@@ -333,4 +333,26 @@ fn charge_duration_snapshots_survive_changed_state_alias_mapping_and_clock() {
         "#,
     )
     .expect("new identity/input and clock affect new queries, not existing snapshots");
+}
+
+// Answer 222 B: a charge returns at start + duration for each chargeModRate.
+#[test]
+fn charge_with_rate_two_returns_at_start_plus_duration() {
+    let env = env();
+    seed_charge(&env, 1);
+    {
+        let mut state = env.state().borrow_mut();
+        let charge = state
+            .spell_charges
+            .get_mut(&19750)
+            .expect("fixture charge row");
+        charge.recharge_duration = 20.0;
+    }
+    for (seconds, charges) in [(31, 1), (33, 2)] {
+        env.state().borrow_mut().start_time = Instant::now() - Duration::from_secs(seconds);
+        env.exec(&format!(
+            "assert(C_Spell.GetSpellCharges(19750).currentCharges == {charges})"
+        ))
+        .expect("the recovery runs for the whole duration, not duration / rate");
+    }
 }
