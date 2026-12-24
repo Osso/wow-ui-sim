@@ -9,6 +9,7 @@ use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
 
 const HEARTHSTONE: u32 = 6948;
+const LINEN_CLOTH: u32 = 2589;
 
 #[test]
 fn a_money_offer_is_shown_and_bought_with_a_right_click() {
@@ -37,6 +38,120 @@ fn a_money_offer_is_shown_and_bought_with_a_right_click() {
 
         A_Admin.OpenMerchant(true)
         assert(CanMerchantRepair())
+        "#
+    ))
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+#[test]
+fn a_left_click_holds_the_offer_and_a_bag_slot_buys_it() {
+    let env = classic_env();
+    env.exec(&format!(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.SetMoney(1000)
+        A_Admin.SetMerchantItems({{{HEARTHSTONE}}})
+        A_Admin.SetMerchantOfferCost(1, 100)
+        A_Admin.OpenMerchant()
+        if not shownBag(0) then OpenBackpack() end
+
+        MerchantItem1ItemButton:Click('LeftButton')
+        local kind, index = GetCursorInfo()
+        assert(kind == 'merchant' and index == 1, tostring(kind))
+        assert(GetMoney() == 1000, 'a pickup is free')
+        slotButton(0, 3):Click('LeftButton')
+        assert(GetCursorInfo() == nil)
+        assert(GetMoney() == 900, GetMoney())
+        assert(C_Container.GetContainerItemID(0, 3) == {HEARTHSTONE})
+
+        PickupMerchantItem(1)
+        PickupMerchantItem(0)
+        assert(GetCursorInfo() == nil, 'a drop on the window releases the offer')
+        PickupMerchantItem(2)
+        assert(GetCursorInfo() == nil, 'no offer in this row')
+        PickupMerchantItem(1)
+        CloseMerchant()
+        C_Container.PickupContainerItem(0, 5)
+        assert(GetCursorInfo() == nil and GetMoney() == 900, 'a closed merchant sells nothing')
+        "#
+    ))
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+#[test]
+fn every_drop_target_takes_the_price_and_leaves_the_equipment() {
+    let env = classic_env();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetMerchantItems({{{HEARTHSTONE}}})
+        A_Admin.SetMerchantOfferCost(1, 100)
+        A_Admin.OpenMerchant()
+        local function count() return C_Item.GetItemCount({HEARTHSTONE}) end
+        local head = GetInventoryItemID('player', 1)
+        local targets = {{
+            slot = function() PickupInventoryItem(1) end,
+            equip = function() EquipCursorItem(1) end,
+            backpack = function() PutItemInBackpack() end,
+            bag = function() PutItemInBag(C_Container.ContainerIDToInventoryID(1)) end,
+        }}
+        for name, drop in pairs(targets) do
+            for _, money in ipairs({{ 99, 100 }}) do
+                A_Admin.SetMoney(money)
+                local before = count()
+                PickupMerchantItem(1)
+                drop()
+                local bought = money == 100 and 1 or 0
+                assert(count() == before + bought, name .. ' count at ' .. money)
+                assert(GetMoney() == money - 100 * bought, name .. ' money at ' .. money)
+                assert(GetCursorInfo() == nil, name .. ' cursor')
+                assert(GetInventoryItemID('player', 1) == head, name .. ' equipment')
+            end
+        end
+        "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn a_held_bag_item_is_sold_on_an_offer() {
+    let env = classic_env();
+    env.exec(&format!(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, {LINEN_CLOTH}, 2)
+        A_Admin.SetMoney(0)
+        A_Admin.SetMerchantItems({{{HEARTHSTONE}}})
+        A_Admin.OpenMerchant()
+        C_Container.PickupContainerItem(0, 1)
+        MerchantItem1ItemButton:Click('LeftButton')
+        assert(GetCursorInfo() == nil and GetMoney() > 0, GetMoney())
+        assert(C_Item.GetItemCount({LINEN_CLOTH}) == 0)
+        assert(GetNumBuybackItems() == 1)
+        "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn an_offer_with_an_item_cost_is_bought_once_after_the_confirmation() {
+    let env = classic_env();
+    env.exec(&format!(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, {LINEN_CLOTH}, 5)
+        A_Admin.SetMerchantItems({{{HEARTHSTONE}}})
+        A_Admin.SetMerchantOfferCost(1, 0, {{{{{LINEN_CLOTH}, 2}}}})
+        A_Admin.OpenMerchant()
+        if not shownBag(0) then OpenBackpack() end
+        MerchantItem1ItemButton:Click('LeftButton')
+        slotButton(0, 3):Click('LeftButton')
+        assert(C_Item.GetItemCount({HEARTHSTONE}) == 0, 'not before the confirmation')
+        assert(StaticPopup_FindVisible('CONFIRM_PURCHASE_TOKEN_ITEM')):GetButton1():Click()
+        assert(C_Item.GetItemCount({HEARTHSTONE}) == 1)
+        assert(C_Item.GetItemCount({LINEN_CLOTH}) == 3)
+        assert(GetCursorInfo() == nil, 'the purchase releases the offer')
         "#
     ))
     .unwrap();

@@ -13,7 +13,6 @@
 //! purchase that cannot fit changes nothing. A purchase fires `PLAYER_MONEY`,
 //! `BAG_UPDATE(bag)` and `MERCHANT_UPDATE`.
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
 use super::cursor_model;
 use super::merchant_filter::visible_merchant_item;
 use crate::c_api::container_inventory::matching_stack_room;
@@ -282,6 +281,8 @@ fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     if !cancel_cursor_for_generic_checkout(state)? {
         return Ok(0);
     }
+    #[cfg(not(feature = "retail-12-1-5"))]
+    discard_held_offer(state)?;
     let quantity = Option::<u32>::from_stack(state, 2)?.unwrap_or(1);
     let bought = purchase(&mut *borrow_state_mut(state)?, index, quantity, None);
     if let Some((bag, currency)) = bought {
@@ -306,10 +307,25 @@ fn cancel_cursor_for_generic_checkout(state: &mut LuaState) -> LuaResult<bool> {
     }
 }
 
+/// INFERRED from Retail (R88h234): a purchase also ends the pickup of an offer, so the
+/// next click does not buy it again.
+#[cfg(not(feature = "retail-12-1-5"))]
+fn discard_held_offer(state: &mut LuaState) -> LuaResult<()> {
+    if cursor_model::current_mode(state)? == cursor_model::MODE_MERCHANT {
+        cursor_model::clear(state)?;
+    }
+    Ok(())
+}
+
+/// Buys the held offer; returns whether the cursor held one.
 /// VERIFIED R88h234: request the chosen bag slot before clearing the cursor.
 /// INFERRED: settle locally in an empty carried slot, or leave inventory unchanged.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
-pub(crate) fn checkout_held_offer_at(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
+/// INFERRED: a drop on another target names no slot, and the item goes where a normal
+/// purchase puts it.
+pub(crate) fn checkout_held_offer(
+    state: &mut LuaState,
+    destination: Option<(i32, i32)>,
+) -> LuaResult<bool> {
     let bought = {
         use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
         let mut sim = borrow_state_mut(state)?;
@@ -321,7 +337,7 @@ pub(crate) fn checkout_held_offer_at(state: &mut LuaState, slot: (i32, i32)) -> 
             return Ok(false);
         };
         if sim.merchant_frame_open {
-            purchase(&mut sim, i64::from(index), 1, Some(slot))
+            purchase(&mut sim, i64::from(index), 1, destination)
         } else {
             None
         }

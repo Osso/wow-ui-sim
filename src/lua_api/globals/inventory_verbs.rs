@@ -20,11 +20,14 @@
 
 use crate::c_api::classic_bag_slots;
 use crate::c_api::container_inventory::{
-    equip_cursor_item, pickup_container_item, pickup_inventory_item, split_container_item,
-    use_container_item,
+    equip_cursor_item, pickup_container_item, pickup_inventory_item, read_cursor_bag_item,
+    split_container_item, use_container_item,
 };
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::cursor_model;
+#[cfg(not(modern_retail_api))]
+use crate::lua_api::globals::real::merchant_pickup::pickup_merchant_item;
+use crate::lua_api::globals::real::merchant_purchases::checkout_held_offer;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref, table_get,
 };
@@ -108,7 +111,12 @@ fn action_outfit_id(state: &mut LuaState, slot: u32) -> Option<i64> {
 }
 
 fn place_cursor_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(item) = take_cursor_item(state) else {
+    if checkout_held_offer(state, None)? {
+        state.push(Val::Bool(true));
+        return Ok(1);
+    }
+    let held = read_cursor_bag_item(&*borrow_state(state)?);
+    let Some(item) = held else {
         return Ok(0);
     };
     let Some(slot) = find_first_free_backpack_slot(state) else {
@@ -123,31 +131,6 @@ fn place_cursor_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(true));
     Ok(1)
-}
-
-fn take_cursor_item(state: &mut LuaState) -> Option<sim_inventory::BagItem> {
-    let Ok(st) = borrow_state(state) else {
-        return None;
-    };
-    let cursor = st.cursor_item.clone()?;
-    let CursorInfo::Item {
-        item_id,
-        stack_count,
-        applied_transmog,
-        owned_identity,
-        ..
-    } = cursor
-    else {
-        return None;
-    };
-    Some(sim_inventory::BagItem {
-        item_id,
-        stack_count,
-        hyperlink: None,
-        durability: None,
-        applied_transmog,
-        owned_identity,
-    })
 }
 
 fn find_first_free_backpack_slot(state: &mut LuaState) -> Option<i32> {
@@ -330,6 +313,7 @@ fn push_pet_action_info(state: &mut LuaState, id: &str) -> LuaResult<u32> {
 }
 
 /// `PickupMerchantItem(index)` — move a supplied merchant offer to the cursor (R37).
+#[cfg(modern_retail_api)]
 fn pickup_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     if ACTIVE != ClientProfile::Ptr || cursor_has_owned_item(state)? {
         return pickup_legacy_merchant_item(state);
@@ -367,6 +351,7 @@ fn pickup_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
 fn parse_merchant_index(state: &mut LuaState) -> LuaResult<Option<i32>> {
     let Val::Num(number) = stack_val(state, 1) else {
         return Ok(None);
@@ -379,6 +364,7 @@ fn parse_merchant_index(state: &mut LuaState) -> LuaResult<Option<i32>> {
     Ok(Some(number.trunc() as i32))
 }
 
+#[cfg(modern_retail_api)]
 fn cursor_has_owned_item(state: &LuaState) -> LuaResult<bool> {
     Ok(borrow_state(state)?
         .cursor_item
@@ -394,6 +380,7 @@ fn cursor_has_owned_item(state: &LuaState) -> LuaResult<bool> {
         }))
 }
 
+#[cfg(modern_retail_api)]
 fn cursor_has_item_id(state: &LuaState, item_id: u32) -> LuaResult<bool> {
     Ok(borrow_state(state)?
         .cursor_item
@@ -408,6 +395,7 @@ fn cursor_has_item_id(state: &LuaState, item_id: u32) -> LuaResult<bool> {
 
 /// Keep existing behavior for profiles without R37 evidence and R37 paths
 /// whose native results are UNKNOWN.
+#[cfg(modern_retail_api)]
 fn pickup_legacy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_u32(state, 1) else {
         return Ok(0);

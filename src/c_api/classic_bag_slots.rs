@@ -8,6 +8,7 @@ use crate::c_api::item_upgrade_eligibility::discard_cursor;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items;
 use crate::lua_api::globals::real::cursor_model;
+use crate::lua_api::globals::real::merchant_purchases::checkout_held_offer;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::classic_bag_layout::{
@@ -233,6 +234,9 @@ fn store_held_item(state: &mut LuaState, bag: i32, held: BagItem) -> LuaResult<(
 /// `PutItemInBag(invSlot)`: a held bag goes into the slot, another held item into
 /// the bag of that slot. Returns whether the cursor held an item.
 pub(crate) fn put_in_bag_slot(state: &mut LuaState, inventory_slot: i32) -> LuaResult<bool> {
+    if checkout_held_offer(state, None)? {
+        return Ok(true);
+    }
     let (held, bag, unbought) = {
         let sim = borrow_state(state)?;
         let bag = bag_of_slot(&sim, inventory_slot);

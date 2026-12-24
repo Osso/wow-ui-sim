@@ -89,8 +89,9 @@ pub(crate) fn retail_and_ptr_transitions_modeled() -> bool {
 /// Whether this payload uses a native `GetCursorInfo` projection on this profile.
 pub(crate) fn native_projection_supported(cursor: &CursorInfo) -> bool {
     modeled()
-        // Wrath `ContainerFrame.lua:707` confirms a purchase on a ("merchant", index) cursor.
-        || (ACTIVE == ClientProfile::Wrath
+        // Wrath `ContainerFrame.lua:707` and `Classic/ContainerFrame_Shared.lua:1302` confirm
+        // a purchase on a ("merchant", index) cursor.
+        || (!ACTIVE.shares_retail_12_api()
             && native_mode(cursor) == Some(MODE_MERCHANT))
         || (ACTIVE == ClientProfile::WowForever
             && matches!(

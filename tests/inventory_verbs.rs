@@ -223,7 +223,7 @@ fn fishing_inventory(equipped: bool) -> WowLuaEnv {
 
 // ── PickupMerchantItem ────────────────────────────────────────────────────────
 
-#[cfg(not(feature = "client-ptr"))]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn pickup_merchant_item_synthesizes_item_on_cursor() {
     let env = env();
@@ -239,7 +239,7 @@ fn pickup_merchant_item_synthesizes_item_on_cursor() {
     ));
 }
 
-#[cfg(feature = "client-ptr")]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn pickup_merchant_item_uses_the_supplied_offer() {
     let env = env();
