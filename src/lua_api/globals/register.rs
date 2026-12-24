@@ -109,11 +109,7 @@ fn register_bootstrap_client_globals(
         feature = "client-wowforever"
     ))]
     super::real::instance_legacy::register_all(lua)?;
-    #[cfg(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ))]
+    #[cfg(classic_client_api)]
     super::real::classic_difficulty::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::spell_confirmation_prompts::register_query(lua)?;

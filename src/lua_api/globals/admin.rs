@@ -108,8 +108,6 @@ use super::admin_zone_economy::{
 
 /// Register the `A_Admin` namespace on rilua's global table.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    use rilua::LuaApiMut;
-
     let builder = TableBuilder::new(lua.state_mut());
     let builder = register_admin_player_services(builder)?;
     #[cfg(feature = "client-wowforever")]
@@ -134,7 +132,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = super::real::arena_season::register_admin(builder)?;
     let admin_val = builder.build();
 
-    LuaApiMut::set_global_val(lua, "A_Admin", admin_val)?;
+    rilua::LuaApiMut::set_global_val(lua, "A_Admin", admin_val)?;
     super::group_queries::register_all(lua.state_mut());
     Ok(())
 }
