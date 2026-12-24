@@ -5,7 +5,6 @@
 //!   still unread.
 
 use crate::client_profile::ACTIVE;
-use crate::items;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };

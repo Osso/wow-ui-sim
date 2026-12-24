@@ -20,8 +20,8 @@
 
 use crate::c_api::classic_bag_slots;
 use crate::c_api::container_inventory::{
-    equip_cursor_item, pickup_container_item, pickup_inventory_item, read_cursor_bag_item,
-    split_container_item, use_container_item,
+    equip_cursor_item, pickup_container_item, pickup_inventory_item, split_container_item,
+    use_container_item,
 };
 use crate::c_api::cursor_return;
 use crate::client_profile::{ACTIVE, ClientProfile};

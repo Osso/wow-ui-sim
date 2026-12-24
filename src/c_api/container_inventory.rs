@@ -261,7 +261,7 @@ fn freed_bag_slot(sim: &SimState, item: &BagItem) -> Option<CursorItemOrigin> {
         return None;
     };
     let free = !sim.bag_items.contains_key(&(bag, slot));
-    (free && classic_bag_slots::accepts_item(bag, item.item_id)).then_some(origin)
+    (free && classic_bag_slots::accepts_item(sim, bag, item.item_id)).then_some(origin)
 }
 
 fn refuses_held_item(sim: &SimState, bag: i32) -> bool {
