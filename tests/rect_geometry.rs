@@ -780,6 +780,25 @@ fn fontstring_indented_word_wrap_keeps_the_rect_valid() {
         .unwrap();
 }
 
+// The same flag through a linked Font object.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn font_object_indented_word_wrap_keeps_the_rect_valid() {
+    fontstring_with_pending_wrap()
+        .exec(
+            r#"
+        local Linked = CreateFont('IndentOnlyFont')
+        Linked:SetFont(Text:GetFont())
+        Text:SetFontObject(Linked)
+        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        Linked:SetIndentedWordWrap(true)
+        assert(Text:GetIndentedWordWrap(), 'the linked flag did not arrive')
+        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+    "#,
+        )
+        .unwrap();
+}
+
 // Preservation: FontString dispatches SetMaxLines/GetMaxLines to the shared
 // message-frame methods (pre-existing method-index shadowing).
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -105,15 +105,14 @@ pub(crate) fn set_indented_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
 
 fn store_indented_word_wrap(state: &mut LuaState, id: u64, enabled: bool) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    let Some(frame) = sim.widgets.get_mut_visual(id) else {
+    let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(());
     };
-    let changed = frame.indented_word_wrap != enabled;
-    frame.indented_word_wrap = enabled;
     frame.own_font_property(FontProperties::INDENTED_WORD_WRAP);
-    drop(sim);
-    if changed {
-        refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
+    // Like the other wrap flags: the drawing changes, the stored size stays.
+    if frame.indented_word_wrap != enabled {
+        frame.indented_word_wrap = enabled;
+        sim.widgets.mark_visual_dirty(id);
     }
     Ok(())
 }

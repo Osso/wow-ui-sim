@@ -50,7 +50,6 @@ fn generate_fontstring_visual_code(fs: &crate::xml::FontStringXml) -> String {
     generate_fontstring_size(&mut code, fs);
     generate_fontstring_font(&mut code, fs);
     generate_fontstring_flags(&mut code, fs);
-    generate_fontstring_line_style(&mut code, fs);
     code
 }
 
@@ -255,6 +254,8 @@ fn build_fontstring_extra_code(
 ) -> String {
     let mut code = String::new();
     append_fontstring_font_code(&mut code, fontstring);
+    // Before the text: the first measurement uses the indent.
+    generate_fontstring_line_style(&mut code, fontstring);
     append_fontstring_text_code(&mut code, resolved_text);
     code.push_str(&generate_fontstring_visual_code(fontstring));
     code.push_str(&generate_fontstring_parent_code(fontstring));

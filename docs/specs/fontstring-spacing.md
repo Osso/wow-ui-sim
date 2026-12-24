@@ -31,6 +31,7 @@ The client `UI.xsd` (PTR, Wrath, Classic) declares `spacing` on `<Font>` and `sp
 - [ ] The indent is 15 screen pixels. Font height, text scale and frame scale do not multiply it. In the local units of a FontString it is 15 / (screen pixels per effective UI unit), and a change of scale or screen size measures again.
 - [ ] Every line after the first line of one layout is indented by the same amount, also after `\n` and `|n` (`|n` **INFERRED** on Retail). The indent does not add up line by line.
 - [ ] Those lines wrap 15 pixels narrower, so `GetStringHeight` and `GetNumLines` can grow. `GetStringWidth` and `GetWrappedWidth` do not add the indent.
+- [ ] A changed flag from `SetIndentedWordWrap` or a linked Font rebuilds the drawing only: the stored size and the rectangle stay ([rectangle queries](rectangle-geometry-queries.md), item 47). The next measurement uses the flag, so XML `indented` applies before the XML text.
 - [ ] LEFT: the line starts 15 pixels in. CENTER: no offset, only the narrower wrap. RIGHT: `x = right-aligned x - indent`, that is `x = width - line width - indent`. A line that fills the narrower width `width - indent` therefore starts at 0 and ends 15 pixels before the right edge.
 - [ ] A message frame applies this to each message on its own; the first line of a message is not indented.
 - [ ] A text without the flag is shaped once, as before.
