@@ -80,7 +80,7 @@ fn invented_pvp_names_do_not_exist() {
 
 /// VERIFIED (wowless API dumps): Retail, PTR and Forever do not register these names.
 /// `Blizzard_LFGUtil` defines `IsInLFDBattlefield` in Lua, so it is nil before the UI loads.
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn classic_pvp_names_do_not_exist() {
     assert_names_are_nil(&[

@@ -142,7 +142,7 @@ fn get_faction_info_by_id_fields_match_state() {
 
 /// VERIFIED (wowless API dumps): these clients have none of these globals, and no loaded
 /// vendor file defines or calls one. Addons use `C_Reputation`.
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn the_removed_faction_globals_do_not_exist() {
     let env = env();
