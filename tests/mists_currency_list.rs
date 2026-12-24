@@ -6,10 +6,6 @@ mod blizzard_addon_closure;
 use wow_ui_sim::loader::BlizzardAddonOverride;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn bounded_field(value: &str) -> String {
-    value.chars().take(96).collect()
-}
-
 fn log_error_boundary(case: &str, error: &str) {
     // Inspect only a bounded first line; never emit error text or source excerpts.
     let first_line: String = error
