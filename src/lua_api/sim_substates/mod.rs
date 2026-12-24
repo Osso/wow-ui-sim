@@ -281,8 +281,22 @@ pub enum PetOrder {
     Stay,
 }
 
+/// Level, health and power of the pet.
+#[derive(Debug, Default, Clone)]
+pub struct PetVitals {
+    pub level: i32,
+    pub health: i32,
+    pub health_max: i32,
+    pub power: i32,
+    pub power_max: i32,
+    pub power_type: i32,
+}
+
+/// The one summoned combat pet of the player. It is present when `icon` is set.
 #[derive(Debug, Default, Clone)]
 pub struct PetState {
+    /// `None`: the unit "pet" shows the level, health and power of the player.
+    pub vitals: Option<PetVitals>,
     /// Current commanded activity, including the resolved attack target GUID.
     pub order: Option<PetOrder>,
     /// Independent host-supplied capabilities of the summoned combat pet.
@@ -343,6 +357,17 @@ pub struct PetState {
     pub forever: crate::c_api::c_pet_forever::PetPresentation,
     /// Seconds the pet has been in combat. Drives `GetPetTimeInCombat`.
     pub time_in_combat: i32,
+}
+
+impl PetState {
+    pub fn is_present(&self) -> bool {
+        self.icon.is_some()
+    }
+
+    /// INFERRED: only a hunter pet gains experience or has happiness.
+    pub fn is_hunter_pet(&self) -> bool {
+        self.xp_max > 0 || self.happiness > 0
+    }
 }
 
 /// A single chat / addon message entry in the simulator's outbound log.
