@@ -1,7 +1,6 @@
 //! Integration tests for the `C_MajorFactions` Renown surface
 //! (`src/c_api/c_major_factions.rs`) plus the `C_Reputation.IsMajorFaction`
-//! and `C_Reputation.IsAccountWideReputation` lookups added to
-//! `src/lua_api/globals/faction_probes.rs`.
+//! and `C_Reputation.IsAccountWideReputation` lookups.
 
 use wow_ui_sim::lua_api::{MajorFactionData, RenownLevelInfo, WowLuaEnv};
 
@@ -373,24 +372,27 @@ fn is_account_wide_reputation_is_false_by_default() {
     assert!(!result);
 }
 
-/// Retail and Forever read the host-fed reputation rows instead (8fd3fd2819);
-/// see `is_account_wide_reputation_reads_supplied_rows`.
+/// The other clients read the rows of the Lua reputation state
+/// (`workarounds/temporary/reputation_state.rs`); Retail and Forever have
+/// `is_account_wide_reputation_reads_supplied_rows`.
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
-fn is_account_wide_reputation_reads_state_set() {
+fn is_account_wide_reputation_reads_faction_rows() {
     let env = WowLuaEnv::new().expect("env");
-    env.state()
-        .borrow_mut()
-        .account_wide_reputation_factions
-        .insert(2507);
-    let listed: bool = env
-        .eval("return C_Reputation.IsAccountWideReputation(2507)")
+    let flags: (bool, bool, bool) = env
+        .eval(
+            r#"
+            __wow_reputation_state.factions = {
+                { factionID = 2507, name = "Dragonscale Expedition", isAccountWide = true },
+                { factionID = 2511, name = "Iskaara Tuskarr", isAccountWide = false },
+            }
+            return C_Reputation.IsAccountWideReputation(2507),
+                C_Reputation.IsAccountWideReputation(2511),
+                C_Reputation.IsAccountWideReputation(9999)
+            "#,
+        )
         .unwrap();
-    let unlisted: bool = env
-        .eval("return C_Reputation.IsAccountWideReputation(2511)")
-        .unwrap();
-    assert!(listed);
-    assert!(!unlisted);
+    assert_eq!(flags, (true, false, false));
 }
 
 #[test]

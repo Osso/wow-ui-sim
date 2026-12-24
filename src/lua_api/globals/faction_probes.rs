@@ -18,6 +18,7 @@
 
 use crate::c_api::c_reputation;
 use crate::event::Event;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 use crate::lua_api::globals::reputation_data;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -199,6 +200,7 @@ fn watched_faction_entry(
     Ok(entry)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn reputation_entry_table(
     state: &mut LuaState,
     entry: &reputation_data::FactionEntry,
@@ -211,6 +213,7 @@ fn reputation_entry_table(
     table
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn set_reputation_entry_text_fields(
     state: &mut LuaState,
     table: Val,
@@ -222,6 +225,7 @@ fn set_reputation_entry_text_fields(
     table_set(state, table, "description", description);
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn set_reputation_entry_numeric_fields(
     state: &mut LuaState,
     table: Val,
@@ -246,6 +250,7 @@ fn set_reputation_entry_numeric_fields(
     table_set(state, table, "topValue", Val::Num(entry.top_value as f64));
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn set_reputation_entry_flags(
     state: &mut LuaState,
     table: Val,
@@ -263,7 +268,6 @@ fn set_reputation_entry_flags(
 }
 
 const REPUTATION_METHODS: &[(&str, RustFn)] = &[
-    ("GetFactionDataByID", reputation_get_faction_data_by_id),
     ("IsFactionParagon", c_reputation::is_faction_paragon),
     (
         "IsFactionParagonForCurrentPlayer",
@@ -273,19 +277,9 @@ const REPUTATION_METHODS: &[(&str, RustFn)] = &[
         "GetFactionParagonInfo",
         c_reputation::get_faction_paragon_info,
     ),
-    ("GetNumFactions", reputation_get_num_factions),
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     ("GetFactionInfo", reputation_get_faction_info),
-    ("GetWatchedFactionData", reputation_get_watched_faction_data),
-    (
-        "SetWatchedFactionByID",
-        reputation_set_watched_faction_by_id,
-    ),
     ("IsMajorFaction", c_reputation::is_major_faction),
-    (
-        "IsAccountWideReputation",
-        reputation_is_account_wide_reputation,
-    ),
 ];
 
 fn register_reputation_namespace(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -320,15 +314,6 @@ fn install_static_methods(
     Ok(())
 }
 
-fn reputation_get_faction_data_by_id(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
-fn reputation_get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(reputation_data::num_factions() as f64));
-    Ok(1)
-}
-
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn reputation_get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
@@ -338,33 +323,6 @@ fn reputation_get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     let table = reputation_entry_table(state, entry, index);
     state.push(table);
     Ok(1)
-}
-
-fn reputation_get_watched_faction_data(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(entry) = reputation_data::watched_faction() else {
-        return Ok(0);
-    };
-    let table = reputation_entry_table(state, entry, entry.faction_id);
-    state.push(table);
-    Ok(1)
-}
-
-fn reputation_set_watched_faction_by_id(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
-fn reputation_is_account_wide_reputation(state: &mut LuaState) -> LuaResult<u32> {
-    let is_account_wide = match stack_i32(state, 1) {
-        Some(id) => is_account_wide_reputation_id(state, id)?,
-        None => false,
-    };
-    state.push(Val::Bool(is_account_wide));
-    Ok(1)
-}
-
-fn is_account_wide_reputation_id(state: &mut LuaState, id: i32) -> LuaResult<bool> {
-    let sim = borrow_state(state)?;
-    Ok(sim.account_wide_reputation_factions.contains(&(id as i64)))
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
