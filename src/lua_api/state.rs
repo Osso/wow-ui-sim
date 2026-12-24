@@ -1350,7 +1350,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
             quest_hub_dragonriding_races: ::std::collections::HashMap::new(),
             bnet_friends: default_bnet_friends(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             bnet_selected_friend_index: None,
             #[cfg(modern_retail_api)]
             player_bnet_info: Default::default(),
