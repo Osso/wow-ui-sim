@@ -180,6 +180,14 @@ fn hidden_message_frame_method(name: &str) -> bool {
     )
 }
 
+/// Regions have no frame-only methods.
+fn is_region(widget_type: WidgetType) -> bool {
+    matches!(
+        widget_type,
+        WidgetType::Texture | WidgetType::FontString | WidgetType::Line
+    )
+}
+
 fn hidden_method_for_widget(widget_type: WidgetType, variant: MethodVariant, name: &str) -> bool {
     if matches!(name, "NavigateHome" | "NavigateTo") {
         return variant != MethodVariant::Browser;
@@ -190,6 +198,9 @@ fn hidden_method_for_widget(widget_type: WidgetType, variant: MethodVariant, nam
     }
     if matches!(name, "GetFileWidth" | "GetFileHeight") {
         return widget_type != WidgetType::Texture;
+    }
+    if name == "AllowAttributeChanges" {
+        return is_region(widget_type);
     }
     if matches!(name, "GetScaleAnimationMode" | "SetScaleAnimationMode") {
         return widget_type != WidgetType::FontString;

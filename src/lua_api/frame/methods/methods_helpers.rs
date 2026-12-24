@@ -53,6 +53,7 @@ pub fn get_or_create_button_texture(
     create_button_texture_child(state, button_id, key)
 }
 
+/// Whether a protected frame method runs: lockdown refuses only tainted callers.
 pub fn can_change_protected_state_for(state: &mut LuaState, id: u64) -> bool {
     if rilua::api::state_is_secure(state) {
         return true;
@@ -60,7 +61,21 @@ pub fn can_change_protected_state_for(state: &mut LuaState, id: u64) -> bool {
     let Ok(sim) = borrow_state(state) else {
         return true;
     };
-    !sim.in_combat_lockdown() || !frame_blocks_protected_state(&sim.widgets, id)
+    !lockdown_covers_frame(&sim, id)
+}
+
+/// Combat lockdown on a protected frame, whoever the caller is.
+pub(crate) fn lockdown_covers_frame(sim: &crate::lua_api::SimState, id: u64) -> bool {
+    sim.in_combat_lockdown() && frame_blocks_protected_state(&sim.widgets, id)
+}
+
+/// The one decision behind `SetAttribute`, `SetAttributeNoHandler` and
+/// `CanChangeAttribute`: only lockdown on a protected frame refuses a tainted
+/// caller (VERIFIED on Mists, clean-room 103). A Wrath grant from
+/// `AllowAttributeChanges` lifts that refusal for one frame.
+pub fn can_change_attribute_for(state: &mut LuaState, id: u64) -> bool {
+    can_change_protected_state_for(state, id)
+        || borrow_state(state).is_ok_and(|sim| sim.attribute_permissions.allows(id))
 }
 
 pub fn frame_blocks_protected_state(widgets: &WidgetRegistry, id: u64) -> bool {
