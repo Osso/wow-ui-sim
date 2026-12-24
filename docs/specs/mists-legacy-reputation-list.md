@@ -20,11 +20,11 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 - [ ] VERIFIED (clean room answer 116): a `FactionToggleAtWar` that changes the flag fires `UNIT_FACTION` with `player` before it returns, and not `UPDATE_FACTION`. A blocked call fires neither.
 - [ ] VERIFIED: `SetSelectedFaction(index)` stores the faction ID of the row, also of a hidden row; index 0, a negative index and an index above all rows + 1 store ID 0. An argument that is not a number or a numeric string raises `Usage: SetSelectedFaction(index)`. It fires no event.
 - [ ] VERIFIED: `GetSelectedFaction()` returns the position of the first visible row with the stored ID, else 0. The ID stays while its row is hidden. The reset state stores ID 0, thus the "Other" header is selected when it is visible.
-- [x] `SetWatchedFactionIndex(index)` uses the full backing array's one-based positions and records the selected row's signed-16-bit `reputationIndex` as a request. Index 0 and indices at least `N+2` request `-1`; native behavior at `N+1` is UNKNOWN and is not asserted. The field identity as `ReputationIndex` is INFERRED.
-- [ ] INFERRED: a request that changes the watched index fires `UPDATE_FACTION`, which the reputation bar listens for. A request without a change fires nothing.
+- [ ] VERIFIED (clean room answer 175): `SetWatchedFactionIndex(index)` uses the one-based positions of the full list. It compares the signed 16-bit reputation slot of the row with the slot that the player watches. For another slot it sends a request; for the same slot it does nothing. It changes no state, fires no event before it returns, and returns no values. Index 0, an index outside the list, and a row without a faction record or reputation slot request `-1`, which clears the watch (INFERRED meaning). An argument that is not a number or a numeric string raises `Usage: SetWatchedFactionIndex(index)`. UNKNOWN: index `N+1`; tests must not assert it.
+- [ ] VERIFIED (answer 175): the change of the player's watched slot fires one `UPDATE_FACTION`; an equal slot fires nothing. Two equal requests before the change are possible. INFERRED: the server supplies the change. In the simulator the next timer pass changes the slot and then fires the event.
 - [ ] VERIFIED (clean room answer 174): the list, `GetFactionInfoByID`, `SetWatchedFactionIndex` and `C_Reputation` use one state.
-- [ ] `GetFactionInfoByID(factionID)` returns the 16 results of `GetFactionInfo` for a faction of the list, also when its row is hidden. VERIFIED (answer 108): `isWatched` has the same rule. `Blizzard_QuestChoice.lua:144` uses the name.
-- [ ] VERIFIED (wowless `wow_classic`, build 5.5.4.71317): the client has no `GetWatchedFactionInfo` and no `SetWatchedFaction` global.
+- [ ] VERIFIED (answer 175): the client has `GetFactionInfoByID(factionID)`, and it uses the result builder of `GetFactionInfo`, also for a faction whose row is hidden. `Blizzard_QuestChoice.lua:144` uses the name.
+- [ ] VERIFIED (answer 175; wowless `wow_classic`, build 5.5.4.71317): the client has no `GetWatchedFactionInfo` and no `SetWatchedFaction` global.
 
 ## How it works
 
@@ -35,7 +35,7 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 
 - `src/c_api/mists_reputation_list.rs` — Mists legacy list globals over `SimState.reputation`; one sorted list carries the visible prefix and hidden tail.
 - `src/lua_api/globals/real/reputation_placeholder_rows.rs` — values of a header without a record and of a missing row, for all classic clients.
-- `SimState.last_watched_reputation_slot_request` — records the last mapped slot request, which `isWatched` reads as the player's watched index; the simulator does not model native player/connection checks.
+- `SimState.watched_reputation_slot` — the slot that the player watches; each getter reads it. `SimState.watched_faction_requests` — the requests without an answer.
 - `src/lua_api/env_init/mod.rs` — registers the Mists globals after profile bootstrap.
 
 ## Tests asserting this spec
@@ -47,6 +47,7 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 - Native behavior at index `N+1` (`N` is all rows) is UNKNOWN; the regression does not assert it. The simulator leaves this case without a new request.
 - `FactionToggleAtWar` in combat can fire `UI_ERROR_MESSAGE` (VERIFIED, answer 116); the simulator does not model this restriction. Events from a later server response are UNKNOWN.
 - Player/connection availability is not modeled; the simulator accepts each request.
+- `GetFactionInfoByID` gives nothing for a faction that is not in the list. The native result is UNKNOWN.
 
 ## Out of scope
 

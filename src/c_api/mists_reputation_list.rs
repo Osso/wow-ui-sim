@@ -7,6 +7,7 @@ use crate::lua_api::globals::real::reputation_placeholder_rows::{
 };
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
@@ -195,7 +196,7 @@ fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
             .row(index)
             .map(|row| row_data(model, row))
             .or_else(|| model.factions.iter().find(|row| is_other(row)).cloned());
-        (row, watched_index(sim.last_watched_reputation_slot_request))
+        (row, watched_index(sim.watched_reputation_slot))
     };
     Ok(match row {
         None => push_missing_row(state),
@@ -210,18 +211,15 @@ fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-/// VERIFIED (clean room answer 108): the watched flag is that of `GetFactionInfo`. INFERRED:
-/// the other results too, and no result for a faction that is not in the list.
+/// VERIFIED (clean room answer 175): the client has the global, and it uses the result builder
+/// of `GetFactionInfo`. INFERRED: no result for a faction that is not in the list.
 fn get_faction_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_faction_number(state, "Usage: GetFactionInfoByID(factionID)")?;
     let (row, watched_index) = {
         let sim = borrow_state(state)?;
         let mut rows = sim.reputation.factions.iter();
         let row = rows.find(|row| has_record(row) && row.faction_id == id);
-        (
-            row.cloned(),
-            watched_index(sim.last_watched_reputation_slot_request),
-        )
+        (row.cloned(), watched_index(sim.watched_reputation_slot))
     };
     Ok(row.map_or(0, |row| {
         let is_watched = is_watched(&row, watched_index);
@@ -234,8 +232,8 @@ fn is_watched(row: &ReputationFaction, watched_index: i16) -> bool {
     row.reputation_index == Some(i32::from(watched_index))
 }
 
-fn watched_index(request: Option<i16>) -> i16 {
-    request.unwrap_or(NO_WATCHED_REPUTATION)
+fn watched_index(slot: Option<i16>) -> i16 {
+    slot.unwrap_or(NO_WATCHED_REPUTATION)
 }
 
 fn is_header_without_record(row: &ReputationFaction) -> bool {
@@ -440,16 +438,33 @@ fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// INFERRED: the server accepts the request, and the changed watch fires `UPDATE_FACTION`,
-/// which the reputation bar listens for.
+/// VERIFIED (clean room answer 175): the setter only sends a request for another slot. The
+/// changed player field fires `UPDATE_FACTION` later, and the setter returns nothing.
+/// INFERRED: the server supplies the change; the next timer pass stands for it.
 fn set_watched_faction_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
-    let changed = {
+    let index = read_faction_number(state, "Usage: SetWatchedFactionIndex(index)")?;
+    {
         let mut sim = borrow_state_mut(state)?;
-        let Some(slot) = requested_slot(&sim.reputation, index) else {
+        let requested = requested_slot(&sim.reputation, index);
+        let watched = watched_index(sim.watched_reputation_slot);
+        let Some(slot) = requested.filter(|&slot| slot != watched) else {
             return Ok(0);
         };
-        let previous = sim.last_watched_reputation_slot_request.replace(slot);
+        sim.watched_faction_requests.push_back(slot.into());
+    }
+    defer_rust_event(state, change_watched_faction, "UPDATE_FACTION")?;
+    Ok(0)
+}
+
+/// The answer to the oldest request. An equal slot is no change and fires no event.
+fn change_watched_faction(state: &mut LuaState) -> LuaResult<u32> {
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(request) = sim.watched_faction_requests.pop_front() else {
+            return Ok(0);
+        };
+        let slot = request as i16;
+        let previous = sim.watched_reputation_slot.replace(slot);
         watched_index(previous) != slot
     };
     if changed {
@@ -458,11 +473,15 @@ fn set_watched_faction_index(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// A row without a reputation slot and an index outside the list clear the watch. The native
+/// result for exactly one row above all rows is UNKNOWN: no request.
 fn requested_slot(model: &ReputationModel, index: i32) -> Option<i16> {
     let list = ReputationList::read(model);
-    if index == 0 || i64::from(index) >= list.rows.len() as i64 + 2 {
-        return Some(NO_WATCHED_REPUTATION);
+    if i64::from(index) == list.rows.len() as i64 + 1 {
+        return None;
     }
-    let row = &model.factions[list.position(index)?];
-    row.reputation_index.map(|slot| slot as i16)
+    let slot = list
+        .position(index)
+        .and_then(|position| model.factions[position].reputation_index);
+    Some(slot.map_or(NO_WATCHED_REPUTATION, |slot| slot as i16))
 }

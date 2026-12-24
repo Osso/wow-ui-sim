@@ -25,6 +25,8 @@ pub(crate) mod prefork_process;
 pub mod store_catalog_fixture;
 #[cfg(target_os = "linux")]
 mod timeout_reexec;
+#[cfg(classic_client_api)]
+pub mod watched_faction;
 pub(crate) mod workload_gate;
 mod workload_gate_core;
 pub mod wowless_loader_fixture;
@@ -650,6 +652,7 @@ fn supply_mists_watched_reputation(env: &WowLuaEnv) {
     }];
     env.exec("SetWatchedFactionIndex(1)")
         .expect("the reputation bar shows the first row");
+    env.process_timers().expect("the watch changes");
 }
 
 /// The seeded Forever player is at the level cap, where the XP bar is hidden

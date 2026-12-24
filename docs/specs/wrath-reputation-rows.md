@@ -15,6 +15,9 @@ INFERRED from Mists 5.5.4 (clean room requests 102 and 104), on all three client
 - An index outside the list returns the "Other" header if the list has it, else `nil, nil, 1, 0, 0, 0` and seven nils. A non-number is a usage error.
 - `SetSelectedFaction` outside the list clears the selection, and it fires no event. The panel refreshes itself.
 - `IsFactionInactive` returns one boolean.
+- `SetWatchedFactionIndex` (answer 175) changes nothing before it returns, and returns no values. The next timer pass changes the watch and then fires one `UPDATE_FACTION`. The watched faction again: no change and no event. Index 0, an index outside the list and a header without reputation clear the watch. A non-number is a usage error.
+
+The original panels do not need the change before the setter returns. Wrath `ReputationFrame.xml:758-763` updates the watch bar directly after the setter, and `:911-923` updates it again on `UPDATE_FACTION`. Era and Anniversary `Vanilla/ReputationFrame.xml:822-825` only call the setter; `Vanilla/ReputationFrame.lua:17-20` and `Blizzard_ActionBar/Classic/StatusTrackingManagerOverrides.lua:3` listen for the event.
 
 Tests: `tests/wrath_character_pane.rs`, `tests/classic_reputation_pane.rs`, `tests/faction_probes.rs`.
 

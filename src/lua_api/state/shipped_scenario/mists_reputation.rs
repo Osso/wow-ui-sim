@@ -71,7 +71,6 @@ impl SimState {
             .into_iter()
             .flat_map(group)
             .collect();
-        self.last_watched_reputation_slot_request =
-            record(WATCHED).map(|record| record.reputation_index as i16);
+        self.watched_reputation_slot = record(WATCHED).map(|record| record.reputation_index as i16);
     }
 }

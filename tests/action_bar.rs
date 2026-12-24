@@ -552,7 +552,10 @@ fn supply_distinct_reputation_row(env: &WowLuaEnv, row: &str, watched_id: i32) {
         ..Default::default()
     };
     env.state().borrow_mut().reputation.factions = vec![faction];
-    env.exec("SetWatchedFactionIndex(1); StatusTrackingBarManager:UpdateBarsShown()")
+    env.exec("SetWatchedFactionIndex(1)")
+        .expect("watch the row");
+    env.process_timers().expect("the watch changes");
+    env.exec("StatusTrackingBarManager:UpdateBarsShown()")
         .expect("original status tracking update should run");
 }
 

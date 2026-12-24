@@ -1,6 +1,7 @@
 #![cfg(feature = "client-mists")]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
+use crate::common::watched_faction;
 use wow_ui_sim::c_api::reputation_model::ReputationFaction;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -62,6 +63,13 @@ fn supply_rows(env: &WowLuaEnv) {
         ),
     ];
     supply(env, rows);
+}
+
+/// Watch the row, and let the server answer.
+fn watch(env: &WowLuaEnv, index: &str) {
+    env.exec(&format!("SetWatchedFactionIndex({index})"))
+        .unwrap();
+    env.process_timers().unwrap();
 }
 
 fn allow_war_with_stormwind(env: &WowLuaEnv) {
@@ -391,20 +399,20 @@ fn watched_flag_compares_the_reputation_index_with_the_player() {
     supply(&env, rows);
     env.exec(
         r#"
-        local function check(classic, ironforge, stormwind)
+        function check(classic, ironforge, stormwind)
             for index, expected in ipairs({classic, ironforge, stormwind}) do
                 assert(select(12, GetFactionInfo(index)) == expected, index)
             end
             assert(select(12, GetFactionInfo(4)) == nil, 'the Other header has no flag')
         end
         check(true, false, false)
-        SetWatchedFactionIndex(3)
-        check(false, false, true)
-        SetWatchedFactionIndex(0)
-        check(true, false, false)
         "#,
     )
     .unwrap();
+    watch(&env, "3");
+    env.exec("check(false, false, true)").unwrap();
+    watch(&env, "0");
+    env.exec("check(true, false, false)").unwrap();
 }
 
 #[test]
@@ -428,20 +436,18 @@ fn mists_r21_watched_faction_setter_uses_backing_row_slots() {
 
     // Stormwind is visible; the other two are below the collapsed header.
     for (index, expected_slot) in [(3, 92), (4, 412), (5, 413)] {
-        env.exec(&format!("SetWatchedFactionIndex({index})"))
-            .unwrap();
+        watch(&env, &index.to_string());
         assert_eq!(
-            env.state().borrow().last_watched_reputation_slot_request,
+            env.state().borrow().watched_reputation_slot,
             Some(expected_slot),
             "backing-list index {index} must request its row's reputation slot"
         );
     }
 
     for index in [0, 7] {
-        env.exec(&format!("SetWatchedFactionIndex({index})"))
-            .unwrap();
+        watch(&env, &index.to_string());
         assert_eq!(
-            env.state().borrow().last_watched_reputation_slot_request,
+            env.state().borrow().watched_reputation_slot,
             Some(-1),
             "index {index} must clear the watched reputation"
         );
@@ -490,11 +496,22 @@ fn original_detail_checkboxes_move_a_faction_to_the_inactive_header() {
 
             assert(C_Reputation.GetWatchedFactionData() == nil)
             ReputationDetailMainScreenCheckbox:Click()
+            "#,
+        )
+        .unwrap();
+        env.process_timers().unwrap();
+        env.exec(
+            r#"
             assert(C_Reputation.GetWatchedFactionData().name == 'Stormwind')
             assert(C_Reputation.GetWatchedFactionData().isWatched == true)
             ReputationDetailMainScreenCheckbox:Click()
+            "#,
+        )
+        .unwrap();
+        env.process_timers().unwrap();
+        env.exec(
+            r#"
             assert(C_Reputation.GetWatchedFactionData() == nil)
-
             ReputationDetailInactiveCheckbox:Click()
             assert(GetNumFactions() == 6)
             assert(ReputationBar5FactionName:GetText() == FACTION_INACTIVE)
@@ -516,19 +533,13 @@ fn original_detail_checkboxes_move_a_faction_to_the_inactive_header() {
     });
 }
 
-/// INFERRED: the reputation bar listens for the event.
+/// Clean room answer 175, points 1 to 4.
 #[test]
-fn a_changed_watch_fires_update_faction() {
-    let env = event_env();
-    env.exec(
-        r#"
-        check('SetWatchedFactionIndex', index_of('Stormwind'), 'UPDATE_FACTION')
-        check('SetWatchedFactionIndex', index_of('Stormwind'), '')
-        check('SetWatchedFactionIndex', 0, 'UPDATE_FACTION')
-        check('SetWatchedFactionIndex', 0, '')
-        "#,
-    )
-    .unwrap();
+fn the_watch_and_its_event_change_after_the_setter_returned() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_rows(&env);
+    watched_faction::assert_the_watch_changes_after_the_setter(&env);
+    watched_faction::assert_the_setter_checks_its_argument(&env);
 }
 
 /// Clean room answer 174, points 1, 3 and 4, and the client's Faction table.
@@ -544,7 +555,12 @@ fn namespace_reads_the_watched_row_and_the_account_wide_flags_of_the_table() {
         r#"
         assert(select('#', C_Reputation.GetWatchedFactionData()) == 1, 'one explicit nil')
         assert(C_Reputation.GetWatchedFactionData() == nil)
-        SetWatchedFactionIndex(1)
+        "#,
+    )
+    .unwrap();
+    watch(&env, "1");
+    env.exec(
+        r#"
         local watched = C_Reputation.GetWatchedFactionData()
         assert(watched.factionID == 72 and watched.isWatched == true)
         assert(watched.isAccountWide == false, 'the table decides, not the row')
@@ -568,9 +584,8 @@ fn every_getter_shows_one_watch_change() {
     let env = event_env();
     env.exec(
         r#"
-        local ids = {72, 1269, 1270}
-        local function assert_watched(expected)
-            for _, id in ipairs(ids) do
+        function assert_watched(expected)
+            for _, id in ipairs({72, 1269, 1270}) do
                 local name = GetFactionInfoByID(id)
                 local by_index = {GetFactionInfo(index_of(name))}
                 local by_id = {GetFactionInfoByID(id)}
@@ -584,20 +599,23 @@ fn every_getter_shows_one_watch_change() {
             assert((data and data.factionID) == expected, 'C_Reputation')
         end
         assert_watched(nil)
-        SetWatchedFactionIndex(index_of('Golden Lotus'))
-        assert_watched(1269)
-        SetWatchedFactionIndex(index_of('Stormwind'))
-        assert_watched(72)
-        SetWatchedFactionIndex(0)
-        assert_watched(nil)
         assert(select('#', GetFactionInfoByID(999999)) == 0, 'not in the list')
         assert(select('#', GetFactionInfoByID(0)) == 0, 'a header without a record')
         "#,
     )
     .unwrap();
+    for (index, watched_id) in [
+        ("index_of('Golden Lotus')", "1269"),
+        ("index_of('Stormwind')", "72"),
+        ("0", "nil"),
+    ] {
+        watch(&env, index);
+        env.exec(&format!("assert_watched({watched_id})")).unwrap();
+    }
 }
 
-/// VERIFIED (wowless `wow_classic`, 5.5.4.71317): the client has neither global.
+/// VERIFIED (clean room answer 175; wowless `wow_classic`, 5.5.4.71317): the client has neither
+/// global.
 #[test]
 fn globals_that_the_client_lacks_do_not_exist() {
     WowLuaEnv::new()

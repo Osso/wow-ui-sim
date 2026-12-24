@@ -1858,10 +1858,13 @@ pub struct SimState {
     pub factions: Vec<FactionEntry>,
     pub selected_faction_index: i32,
     pub watched_faction_index: i32,
-    /// Last Mists legacy watched-faction reputation slot request, which is also the player's
-    /// watched index in `GetFactionInfo`. There are no native player or connection checks.
+    /// The reputation slot that the Mists player watches.
     #[cfg(feature = "client-mists")]
-    pub last_watched_reputation_slot_request: Option<i16>,
+    pub watched_reputation_slot: Option<i16>,
+    /// Requests of `SetWatchedFactionIndex` that the server did not answer yet, oldest first:
+    /// a reputation slot on Mists (-1 clears), a faction ID on the other clients (0 clears).
+    #[cfg(classic_client_api)]
+    pub(crate) watched_faction_requests: VecDeque<i32>,
     /// Explicit map observations, visible only while is_active_battlefield is true.
     pub battlefield_vehicles: ::std::collections::HashMap<
         i32,

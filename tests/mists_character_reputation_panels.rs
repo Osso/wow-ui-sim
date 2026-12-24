@@ -54,22 +54,28 @@ fn mists_reputation_bar_follows_the_watched_row_of_the_legacy_list() {
     ];
     env.exec(
         r#"
-        local bar = CreateFrame('Frame', nil, UIParent, 'ReputationStatusBarTemplate')
+        bar = CreateFrame('Frame', nil, UIParent, 'ReputationStatusBarTemplate')
         local info = debug.getinfo(bar.Update, 'S')
         assert(info.source:gsub('\\', '/'):match('Blizzard_ActionBar/Shared/ReputationBar.lua$'))
         assert(REPUTATION_STATUS_BAR_LABEL_ACCOUNT_WIDE == nil, 'Mists has no such label')
-        local function check(index, id, value, text)
-            SetWatchedFactionIndex(index)
+        function check(id, value, text)
             bar:Update()
             assert(bar.factionID == id and bar.value == value and bar.max == 6000,
                 ('id=%s value=%s max=%s'):format(tostring(bar.factionID), tostring(bar.value), tostring(bar.max)))
             assert(bar.name == text .. ' %d / %d', tostring(bar.name))
         end
-        check(1, 1269, 1250, 'Golden Lotus')
-        check(2, 1270, 5100, 'Shado-Pan')
         "#,
     )
     .unwrap();
+    for (index, shown) in [
+        (1, "1269, 1250, 'Golden Lotus'"),
+        (2, "1270, 5100, 'Shado-Pan'"),
+    ] {
+        env.exec(&format!("SetWatchedFactionIndex({index})"))
+            .unwrap();
+        env.process_timers().unwrap();
+        env.exec(&format!("check({shown})")).unwrap();
+    }
 }
 
 #[test]

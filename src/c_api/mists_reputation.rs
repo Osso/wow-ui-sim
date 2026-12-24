@@ -55,7 +55,7 @@ fn watched_row(model: &ReputationModel, slot: i16) -> Option<ReputationFaction> 
 fn get_watched_faction_data(state: &mut LuaState) -> LuaResult<u32> {
     let row = {
         let sim = borrow_state(state)?;
-        sim.last_watched_reputation_slot_request
+        sim.watched_reputation_slot
             .filter(|&slot| slot >= 0)
             .and_then(|slot| watched_row(&sim.reputation, slot))
     };

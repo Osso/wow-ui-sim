@@ -214,7 +214,7 @@ fn seed_watched_faction(env: &WowLuaEnv) {
     // The Mists player watches a reputation index, not a faction ID.
     #[cfg(feature = "client-mists")]
     {
-        state.last_watched_reputation_slot_request = Some(WATCHED_FACTION_ID as i16);
+        state.watched_reputation_slot = Some(WATCHED_FACTION_ID as i16);
     }
 }
 

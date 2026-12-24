@@ -897,5 +897,5 @@ fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         reputation_index: Some(1),
         ..Default::default()
     });
-    state.last_watched_reputation_slot_request = Some(1);
+    state.watched_reputation_slot = Some(1);
 }
