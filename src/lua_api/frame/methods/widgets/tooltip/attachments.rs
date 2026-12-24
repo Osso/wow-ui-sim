@@ -352,7 +352,6 @@ fn anchor_texture(sim: &mut SimState, attachment: &TooltipAttachment, target: Op
             .into_iter()
             .map(|(point, relative_point, x_offset)| Anchor {
                 point,
-                relative_to: None,
                 relative_to_id: Some(target as usize),
                 relative_point,
                 x_offset,

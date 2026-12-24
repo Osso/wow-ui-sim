@@ -313,7 +313,7 @@ fn fire_deferred_child_on_loads(state: &mut LuaState, child_ids: &[u64]) -> LuaR
     for child_id in child_ids {
         runtime::fire_frame_on_load(state, *child_id)?;
         runtime::fire_frame_on_show(state, *child_id)?;
-        resolve_runtime_template_named_anchors(state, *child_id)?;
+        reindex_runtime_template_anchors(state, *child_id)?;
     }
     Ok(())
 }
@@ -457,7 +457,7 @@ fn finalize_template_frame(
         flags.apply_forbidden(state, frame_id)?;
     }
     repair_template_frame_aliases(state, frame_id)?;
-    resolve_runtime_template_named_anchors(state, frame_id)?;
+    reindex_runtime_template_anchors(state, frame_id)?;
     if fire_on_load {
         runtime::fire_frame_on_load_reporting_errors(state, frame_id)?;
         if !dispatches_initial_show_separately(overrides) {
@@ -465,10 +465,8 @@ fn finalize_template_frame(
         }
     }
 
-    // `OnLoad` handlers can re-anchor using named keys (for example after
-    // reading runtime state). Re-resolve one more time after hooks run so late
-    // named-key anchors are still fixed against freshly created sibling layers.
-    resolve_runtime_template_named_anchors(state, frame_id)?;
+    // `OnLoad` handlers can change anchors.
+    reindex_runtime_template_anchors(state, frame_id)?;
     Ok(())
 }
 
@@ -485,10 +483,9 @@ fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -
         || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
 }
 
-/// Re-resolve `$parent` strings that Lua handlers of a runtime template
-/// subtree passed to `SetPoint`, and index the anchor dependents of the
-/// subtree. XML anchors have their final target already.
-pub(crate) fn resolve_runtime_template_named_anchors(
+/// Index the anchor dependents of a runtime template subtree and mark its
+/// rectangles dirty. Each anchor has its final target already.
+pub(crate) fn reindex_runtime_template_anchors(
     state: &mut LuaState,
     frame_id: u64,
 ) -> LuaResult<()> {
@@ -500,8 +497,7 @@ pub(crate) fn resolve_runtime_template_named_anchors(
         if !seen.insert(current_id) {
             continue;
         }
-        sim.widgets
-            .resolve_named_anchor_targets_for_frame(current_id);
+        sim.widgets.reindex_anchor_dependents_for_frame(current_id);
         sim.widgets.mark_rect_dirty(current_id);
         let child_ids = sim
             .widgets

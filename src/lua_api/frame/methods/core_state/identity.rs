@@ -166,7 +166,7 @@ pub fn get_debug_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn is_internal_generated_name(name: &str) -> bool {
+pub(crate) fn is_internal_generated_name(name: &str) -> bool {
     INTERNAL_GENERATED_NAME_PREFIXES
         .iter()
         .any(|prefix| name.starts_with(prefix))

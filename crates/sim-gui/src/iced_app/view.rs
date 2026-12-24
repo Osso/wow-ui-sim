@@ -594,7 +594,9 @@ impl App {
                     .anchors
                     .iter()
                     .map(|a| {
-                        let rel = a.relative_to.as_deref().unwrap_or("$parent");
+                        let rel = a
+                            .relative_to_id
+                            .map_or_else(|| "$parent".to_string(), |id| format!("#{id}"));
                         format!(
                             "{:?}->{} {:?} ({:.0},{:.0})",
                             a.point, rel, a.relative_point, a.x_offset, a.y_offset

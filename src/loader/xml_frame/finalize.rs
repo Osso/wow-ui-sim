@@ -76,9 +76,9 @@ fn resolve_child_references(env: &LoaderEnv<'_>, frame_id: u64) -> Result<(), Lo
             .get(frame_id)
             .map(|frame| frame.children.clone())
             .unwrap_or_default();
-        sim.widgets.resolve_named_anchor_targets_for_frame(frame_id);
+        sim.widgets.reindex_anchor_dependents_for_frame(frame_id);
         for child_id in child_ids {
-            sim.widgets.resolve_named_anchor_targets_for_frame(child_id);
+            sim.widgets.reindex_anchor_dependents_for_frame(child_id);
         }
         Ok::<(), LoadError>(())
     })

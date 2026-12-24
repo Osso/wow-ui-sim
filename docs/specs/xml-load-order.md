@@ -20,7 +20,7 @@ Evidence: file order is VERIFIED for Forever, INFERRED for Retail and UNKNOWN fo
   - An unnamed object is `Unknown` in the warning. A target that the file creates later does not change the anchor.
 - The points of a template (`setAllPoints` and anchors) are applied once to each frame, thus an anchor without a target warns once. The template chain applies them; for a frame that the loader makes, and its template children, the step after the chain does.
 - One text replaces `$parent` in the name of a frame and in the `relativeTo` of its anchors. The code that names the frame hands the text to the anchor code.
-- The late lookup of `$parent` strings serves only `SetPoint` calls from Lua. Its native behaviour is UNKNOWN.
+- String targets of `SetPoint` calls from Lua have [their own rule](string-anchor-targets.md).
 
 ## Known differences from the client
 

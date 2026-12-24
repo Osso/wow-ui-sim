@@ -451,7 +451,6 @@ fn build_legacy_cursor_anchor(mx: f32, my: f32, x_offset: f32, y_offset: f32) ->
     };
     Anchor {
         point: AnchorPoint::TopLeft,
-        relative_to: None,
         relative_to_id: None,
         relative_point: AnchorPoint::TopLeft,
         x_offset: mx + x_offset,
@@ -480,7 +479,6 @@ fn build_modern_cursor_anchor(
     };
     Anchor {
         point,
-        relative_to: None,
         relative_to_id: crate::widget::clamp_geometry::uses_retail_clamp_producers()
             .then_some(crate::widget::clamp_geometry::COORDINATE_ROOT),
         relative_point: AnchorPoint::BottomLeft,

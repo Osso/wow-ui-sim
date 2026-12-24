@@ -872,26 +872,7 @@ impl Frame {
     ) {
         self.upsert_anchor(Anchor {
             point,
-            relative_to: None,
             relative_to_id,
-            relative_point,
-            x_offset,
-            y_offset,
-        });
-    }
-
-    pub fn set_point_with_name(
-        &mut self,
-        point: AnchorPoint,
-        relative_to: Option<String>,
-        relative_point: AnchorPoint,
-        x_offset: f32,
-        y_offset: f32,
-    ) {
-        self.upsert_anchor(Anchor {
-            point,
-            relative_to,
-            relative_to_id: None,
             relative_point,
             x_offset,
             y_offset,
