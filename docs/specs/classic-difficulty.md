@@ -1,6 +1,6 @@
 # Difficulty selection of Mists, Era and Anniversary
 
-Evidence: clean room answer 112 (Mists 5.5.4.70631 image, 5.5.4.71089 rows). For Era and Anniversary the behavior is INFERRED from their vendor callers (`Blizzard_UnitPopup`, `DifficultyUtil.lua`); their rows are their own exports. Wrath has [its own functions](wrath-unit-menus.md); Retail, PTR and Forever do not use this contract.
+Evidence: clean room answer 112 (Mists 5.5.4.70631 image, 5.5.4.71089 rows). For Era and Anniversary the behavior is INFERRED from their vendor callers (`Blizzard_UnitPopup`, `DifficultyUtil.lua`); their rows are their own exports. Known mix of builds: the Mists behavior comes from 5.5.4.70631 and its rows from 5.5.4.71089; the Anniversary rows come from 2.5.6.70577, while the Anniversary profile reports 1.15.9. Wrath has [its own functions](wrath-unit-menus.md); Retail, PTR and Forever do not use this contract.
 
 ## What it must do
 
