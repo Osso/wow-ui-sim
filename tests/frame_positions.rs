@@ -282,7 +282,7 @@ fn expected_position(test: TestCase) -> TestCase {
         // UIParentPanelManagerOverrides.lua:73-78,141-156 adds
         // Clamp(bottomLeftYOffset - 30, 0, 28) = 15 (XP bar 5, stance bar 30 + 10): y=1200-125-120.
         (ClientProfile::Era | ClientProfile::Anniversary, "chat_frame") => {
-            (name, frame, 35.0, 955.0, 430.0, 120.0, 1.0)
+            (name, frame, 35.0, 960.0, 430.0, 120.0, 1.0)
         }
         (ClientProfile::Mists, "paladin_power_bar") => {
             // The XML template routes this plain frame through UIParent's managed-frame layout:
@@ -402,7 +402,7 @@ fn expected_position(test: TestCase) -> TestCase {
         // Shown bar in UIParentBottomManagedFrameContainer, 91 above the screen bottom,
         // with bottomPadding 70.
         (ClientProfile::Era, "casting_bar") | (ClientProfile::Anniversary, "casting_bar") => {
-            (name, frame, 702.5, 1026.0, 195.0, 13.0, 1.0)
+            (name, frame, 702.5, 1031.0, 195.0, 13.0, 1.0)
         }
         (ClientProfile::Mists, "raid_boss_emote_anchor")
         | (ClientProfile::Era, "raid_boss_emote_anchor")

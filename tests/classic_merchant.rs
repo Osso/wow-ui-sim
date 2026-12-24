@@ -131,15 +131,17 @@ fn a_held_bag_item_is_sold_on_an_offer() {
     .unwrap();
 }
 
+/// `MerchantFrame_ConfirmExtendedItemCost` buys at once when no cost item is above Uncommon.
 #[test]
 fn an_offer_with_an_item_cost_is_bought_once_after_the_confirmation() {
     let env = classic_env();
     env.exec(&format!(
         r#"
         A_Admin.ClearBags()
-        A_Admin.AddBagItem(0, 1, {BREAD}, 5)
+        A_Admin.AddBagItem(0, 1, {LONGSWORD}, 1)
+        A_Admin.AddBagItem(0, 2, {LONGSWORD}, 1)
         A_Admin.SetMerchantItems({{{HEARTHSTONE}}})
-        A_Admin.SetMerchantOfferCost(1, 0, {{{{{BREAD}, 2}}}})
+        A_Admin.SetMerchantOfferCost(1, 0, {{{{{LONGSWORD}, 1}}}})
         A_Admin.OpenMerchant()
         if not shownBag(0) then OpenBackpack() end
         MerchantItem1ItemButton:Click('LeftButton')
@@ -147,7 +149,7 @@ fn an_offer_with_an_item_cost_is_bought_once_after_the_confirmation() {
         assert(C_Item.GetItemCount({HEARTHSTONE}) == 0, 'not before the confirmation')
         assert(StaticPopup_FindVisible('CONFIRM_PURCHASE_TOKEN_ITEM')):GetButton1():Click()
         assert(C_Item.GetItemCount({HEARTHSTONE}) == 1)
-        assert(C_Item.GetItemCount({BREAD}) == 3)
+        assert(C_Item.GetItemCount({LONGSWORD}) == 1)
         assert(GetCursorInfo() == nil, 'the purchase releases the offer')
         "#
     ))
@@ -277,6 +279,7 @@ fn repair_all_applies_the_discount_once_to_the_sum() {
 #[test]
 fn a_repair_needs_the_full_price() {
     let env = repair_env();
+    set_sword(&env, |sword| sword.item_level = 29);
     env.exec(
         r#"
         A_Admin.OpenMerchant(true)

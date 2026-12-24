@@ -2,7 +2,8 @@
 //!
 //! Implements modeled combat-stat probes:
 //!
-//! - `UnitArmor`, `UnitAttackPower`, `UnitCriticalStrike`, `UnitDamage`,
+//! - `UnitArmor`, `UnitAttackBothHands` (Classic clients), `UnitAttackPower`,
+//!   `UnitCriticalStrike`, `UnitDamage`,
 //!   `UnitDefense`, `UnitDodge`, `UnitParry`, `UnitSpellHaste`, `UnitStat`,
 //!   `UnitResistance`, `UnitRangedAttackPower`, `UnitRangedCriticalStrike`,
 //!   `UnitRangedDamage`, `UnitReaction`, `UnitXP`, `UnitXPMax`.
@@ -32,6 +33,9 @@ use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
+
+#[cfg(not(modern_retail_api))]
+mod weapon_skill;
 
 /// Snapshot of the stats we expose for a unit. Every field is derivable
 /// from `PlayerState` / `TargetInfo` / `PartyMember`; callers pick out
@@ -113,6 +117,13 @@ fn player_stats(player: &PlayerState) -> UnitStats {
     }
 }
 
+/// The stats of the player at the level that `UnitLevel("pet")` returns.
+fn pet_stats(sim: &SimState) -> UnitStats {
+    let stats = player_stats(&sim.player);
+    let level = sim.pet.vitals.as_ref().map_or(stats.level, |pet| pet.level);
+    UnitStats { level, ..stats }
+}
+
 fn target_stats(target: &TargetInfo) -> UnitStats {
     let level_f = target.level.max(1) as f64;
     let ap = level_f * 80.0;
@@ -163,7 +174,8 @@ fn party_stats(member: &PartyMember) -> UnitStats {
 
 fn lookup_unit_stats(sim: &SimState, unit: &str) -> UnitStats {
     match unit {
-        "player" | "pet" => player_stats(&sim.player),
+        "player" => player_stats(&sim.player),
+        "pet" => pet_stats(sim),
         "target" => sim
             .current_target
             .as_ref()
@@ -452,7 +464,8 @@ fn unit_ranged_attack(state: &mut LuaState) -> LuaResult<u32> {
 /// approximate as `level * 5` (the pre-MoP formula).
 fn unit_defense(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(defense_skill(stats_for(state))));
-    if cfg!(feature = "client-wrath") {
+    if cfg!(not(modern_retail_api)) {
+        // VERIFIED: PaperDollFrame.lua of Wrath, Era and Anniversary reads a modifier.
         // The simulator has no defense rating, so nothing modifies the skill.
         state.push(Val::Num(0.0));
         return Ok(2);
@@ -721,6 +734,8 @@ const UNIT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("UnitSpellHaste", unit_spell_haste),
     ("UnitDamage", unit_damage),
     ("UnitRangedDamage", unit_ranged_damage),
+    #[cfg(not(modern_retail_api))]
+    ("UnitAttackBothHands", weapon_skill::unit_attack_both_hands),
     ("UnitAttackSpeed", unit_attack_speed),
     ("UnitRangedAttack", unit_ranged_attack),
     ("UnitDefense", unit_defense),

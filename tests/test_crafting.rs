@@ -394,7 +394,7 @@ fn craft_recipe_with_count_consumes_proportionally() {
 }
 
 /// Silver Skeleton Key (19666) makes two items for one craft.
-#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[cfg(all(trade_skill_ui_api, not(feature = "retail-12-1-5")))]
 #[test]
 fn craft_recipe_adds_the_output_quantity_of_the_recipe() {
     let env = env();

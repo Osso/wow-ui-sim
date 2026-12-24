@@ -279,6 +279,7 @@ fn members_that_the_clients_lack_do_not_exist() {
 fn c_reputation_reads_the_supplied_factions() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().factions = vec![header(469, "Alliance"), faction(72, "Stormwind")];
+    env.state().borrow_mut().world.guild_name = None;
     env.exec(
         r##"
         assert(C_Reputation.GetWatchedFactionData() == nil)

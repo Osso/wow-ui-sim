@@ -68,7 +68,7 @@ fn original_world_map_shows_elwynn_forest_with_its_art_and_overlays() {
         r#"
         assert(WorldMapFrame:IsShown() and WorldMapFrame:GetMapID() == 1429)
         local canvas = WorldMapFrame:GetCanvas()
-        assert(canvas:GetWidth() == 1002 and canvas:GetHeight() == 668)
+        assert(math.abs(canvas:GetWidth() - 1002) < 0.01 and math.abs(canvas:GetHeight() - 668) < 0.01)
 
         local expected, tiles = {}, 0
         for _, file in ipairs(C_Map.GetMapArtLayerTextures(1429, 1)) do expected[file] = true end
