@@ -1268,6 +1268,19 @@ pub(super) fn is_secure_replay_library_addon(folder_name: &str) -> bool {
         return true;
     }
 
+    // The Classic Blizzard_StoreUI declares FrameXMLBase as a dependency and
+    // reads its NUM_BAG_SLOTS in secureenv.
+    if folder_name == "Blizzard_FrameXMLBase"
+        && matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Mists
+                | crate::client_profile::ClientProfile::Era
+                | crate::client_profile::ClientProfile::Anniversary
+        )
+    {
+        return true;
+    }
+
     // These Classic colors consume public FrameXML masks, absent in secureenv.
     if folder_name == "Blizzard_CombatLogBase"
         && matches!(

@@ -613,21 +613,42 @@ fn test_spell_count_missing_data_matches_epoch_domains() {
     let env = env();
     let cast_count: i64 = env.eval("return C_Spell.GetSpellCastCount(116)").unwrap();
     assert_eq!(cast_count, 0);
-    // Forever display returns the documented string since a430b9ffb1.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    // Every client that declares the display count returns the documented string.
+    #[cfg(not(feature = "client-wrath"))]
     {
         let display_count: String = env
             .eval("return C_Spell.GetSpellDisplayCount(116, 99)")
             .unwrap();
         assert_eq!(display_count, "");
     }
-    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+    #[cfg(feature = "client-wrath")]
     {
         let display_count: i64 = env
             .eval("return C_Spell.GetSpellDisplayCount(116, 99)")
             .unwrap();
         assert_eq!(display_count, 0);
     }
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn classic_spell_counts_read_the_modeled_values() {
+    let env = env();
+    {
+        let mut state = env.state().borrow_mut();
+        state.spell_cast_counts.insert(116, 3);
+        state.spell_max_cumulative_aura_applications.insert(116, 5);
+    }
+    let counts: (i64, String, i64, i64) = env
+        .eval(
+            r#"
+            return C_Spell.GetSpellCastCount(116), C_Spell.GetSpellDisplayCount(116),
+                C_Spell.GetSpellMaxCumulativeAuraApplications(116),
+                C_Spell.GetSpellMaxCumulativeAuraApplications(133)
+            "#,
+        )
+        .unwrap();
+    assert_eq!(counts, (3, "3".to_string(), 5, 0));
 }
 
 // ── GetMountFromSpell ─────────────────────────────────────────────────────────

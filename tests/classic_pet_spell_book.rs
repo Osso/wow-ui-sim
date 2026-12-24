@@ -354,3 +354,37 @@ fn the_book_changes_when_the_pet_goes_away() {
     assert!(position("SPELLS_CHANGED") > position("PET_BAR_UPDATE"));
     assert!(env.eval::<bool>("return HasPetSpells() == nil").unwrap());
 }
+
+#[test]
+fn a_pet_with_spells_has_a_book_without_an_action_on_the_bar() {
+    let env = pet_env();
+    env.state()
+        .borrow_mut()
+        .pet_actions
+        .fill(Default::default());
+    env.exec(
+        r#"
+        assert(not PetHasActionBar() and PetHasSpellbook() == true)
+        ToggleSpellBook(BOOKTYPE_PET)
+        assert(SpellBookFrame:IsShown() and PET_TAB:IsShown())
+        "#,
+    )
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+/// Only the pet book of Mists has the commands.
+#[test]
+fn a_pet_without_spells_has_a_book_only_for_its_commands() {
+    let env = classic_env();
+    env.exec("assert(PetHasSpellbook() == false)").unwrap();
+    env.exec(
+        "A_Admin.SetPet({icon = 'Pet', name = 'Wolf', level = 10, health = 1, healthMax = 1})",
+    )
+    .unwrap();
+    let (has_bar, has_book): (bool, bool) = env
+        .eval("return PetHasActionBar(), PetHasSpellbook()")
+        .unwrap();
+    assert!(has_bar);
+    assert_eq!(has_book, cfg!(feature = "client-mists"));
+}

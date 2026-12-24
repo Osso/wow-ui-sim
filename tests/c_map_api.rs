@@ -1615,6 +1615,9 @@ fn test_get_explored_area_ids_follow_real_overlay_positions() {
     );
 }
 
+// `map_exploration.rs` seeds an unexplored pocket only on the start maps of these clients
+// (2248 and 1436).
+#[cfg(modern_retail_api)]
 #[test]
 fn test_get_explored_area_ids_leave_one_current_map_sub_zone_unexplored() {
     let env = env();

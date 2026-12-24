@@ -135,12 +135,27 @@ found.
   a translated region, a line end included, stays at its layout place.
 - [ ] VERIFIED (clean-room 132): a mask of `AddMaskTexture` works on a line in
   screen space, as on a texture, and is not stretched along the line.
-- [ ] VERIFIED (clean-room 132, 136): a region takes at most three masks. A
-  fourth `AddMaskTexture` is the Lua error `Texture already has the maximum
-  number of mask textures (3)`. The count is checked before a duplicate.
-- [ ] UNKNOWN: a fourth mask from XML `MaskedTextures`; the simulator stores it.
+- [ ] VERIFIED (clean-room 132, 136; 188 for Retail and Mists, INFERRED for the
+  other clients): a region takes at most three masks, hidden ones included. The
+  count is checked before a duplicate.
+- [ ] INFERRED (clean-room 188): a fourth `AddMaskTexture` is the Lua error
+  `Texture already has the maximum number of mask textures (3)` and attaches
+  nothing. A successful call returns nothing.
+- [ ] INFERRED: XML `MaskedTextures` attaches with `AddMaskTexture`, so the same
+  limit applies. No XML of the Retail, PTR, Mists, Era, Anniversary and WoW
+  Forever caches gives a texture more than two masks (checked 2026-12-24).
+- [ ] UNKNOWN: the native result of a fourth XML mask.
 - [ ] INFERRED: the renderer applies each of the three masks of a line or texture,
-  and their coverages multiply. A fourth stored mask does not cut.
+  and their coverages multiply.
+- [ ] VERIFIED (clean-room 188, Retail and Mists; INFERRED for the other
+  clients): a mask after its own `Hide()` does not cut, at any position in the
+  list. The masks after it still cut.
+- [ ] INFERRED (clean-room 188): a shown mask cuts when its parent is hidden.
+  Its own and inherited alpha, zero included, do not change the cut.
+- [ ] INFERRED: a change of a mask redraws the regions that it cuts.
+- [ ] INFERRED: a parent that clips keeps the part of a masked region that is
+  inside its rect. That part is drawn once, with the mask coordinates of each
+  screen position, after any number of masks and after an animated mask.
 
 ## How it works
 
@@ -175,10 +190,15 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 - `crates/sim-gui/src/iced_app/quad_builders.rs`,
   `quad_builders_clipping.rs`: the triangle clip.
 - `crates/sim-gui/src/iced_app/masking.rs`, `src/render/shader/quad.wgsl`: masks.
+- `crates/sim-gui/src/iced_app/render/rebuild.rs`: redraw after a mask change.
+  Limit: a mask in another strata than its region marks only its own strata.
 
 ## Tests asserting this spec
 
 - `crates/sim-gui/src/iced_app/issue90_line_tests.rs`
+- `crates/sim-gui/src/iced_app/mask_draw_tests.rs`: which masks cut, and clips.
+- `crates/sim-gui/src/iced_app/render_tests.rs`: redraw after a mask change.
+- `tests/methods_texture/masks_and_misc.rs`: the mask limit.
 - `crates/sim-gui/src/iced_app/mouse_line_tests.rs`: the pointer area.
 - `crates/sim-gui/src/iced_app/line_scale_clip_tests.rs` (from PR #91): clip of a
   line, its texture mapping, rebuilds that reuse quads, and the layout rect.
@@ -196,3 +216,7 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
   area, and event delivery to a covered line.
 - `ClearPoint`, `GetPointByName` and the other anchor offset methods still act on
   a Line as on a texture.
+- VERIFIED (clean-room 188, Retail): the client takes two three-bit settings
+  from the mask list without skipping hidden masks, so a hidden first mask is not
+  the same as a removed one. The visual effect is UNKNOWN. The simulator takes
+  nothing from a hidden mask.

@@ -1,4 +1,5 @@
 //! Macro action associations; directive recognition is a simulator assumption.
+use crate::lua_api::globals::security::resolve_cmd_option;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::MacroInfo;
@@ -43,6 +44,24 @@ pub(crate) fn macro_tooltip_directive(body: &str) -> Option<&str> {
         let rest = line.trim_start().strip_prefix("#showtooltip")?;
         rest.starts_with([' ', '\t']).then_some(rest.trim())
     })
+}
+
+/// The name that a macro casts or uses now.
+///
+/// INFERRED: the argument of `#showtooltip` names the action, else the first cast line does.
+pub(crate) fn macro_cast_name(body: &str, sim: &SimState) -> Option<String> {
+    let options = macro_tooltip_directive(body)
+        .filter(|options| !options.is_empty())
+        .or_else(|| body.lines().find_map(cast_arguments))?;
+    resolve_cmd_option(options, sim).map(|name| name.trim_start_matches('!').to_owned())
+}
+
+fn cast_arguments(line: &str) -> Option<&str> {
+    let (command, arguments) = line.trim().split_once(char::is_whitespace)?;
+    ["/cast", "/spell", "/use"]
+        .iter()
+        .any(|cast| command.eq_ignore_ascii_case(cast))
+        .then_some(arguments.trim())
 }
 
 pub(crate) fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {

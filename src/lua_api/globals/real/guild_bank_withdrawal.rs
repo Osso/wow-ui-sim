@@ -60,6 +60,7 @@ pub(crate) fn split_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
             item,
             CursorItemOrigin::GuildBank { tab, slot },
         )?;
+        super::cursor_model::legacy_changed(state);
         dispatch_event_now(state, "GUILDBANKBAGSLOTS_CHANGED", &[])?;
     }
     Ok(0)

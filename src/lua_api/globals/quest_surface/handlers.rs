@@ -425,6 +425,23 @@ pub fn get_abandon_quest_items(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `GetQuestLogIsAutoComplete(questLogIndex)`: the quest completes without a quest giver.
+/// INFERRED: false for a header and for an index without a row.
+#[cfg(classic_client_api)]
+pub fn get_quest_log_is_auto_complete(state: &mut LuaState) -> LuaResult<u32> {
+    let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
+    let auto_complete = match entry_at(index) {
+        Some(QuestLogEntry::Quest { quest_id, .. }) => borrow_state(state)?
+            .quest_log_entries
+            .readiness
+            .auto_complete
+            .contains(quest_id),
+        _ => false,
+    };
+    state.push(Val::Bool(auto_complete));
+    Ok(1)
+}
+
 pub fn get_quest_log_pushable(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let pushable = crate::c_api::c_quest_log::share::selected_quest_is_pushable(state)?;

@@ -144,6 +144,9 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetAbandonQuestItems", get_abandon_quest_items),
     ("GetAbandonQuestName", get_abandon_quest_name),
     ("GetQuestLogIndexByID", get_quest_log_index_by_id),
+    // The Classic `WatchFrame.lua` passes a quest log index.
+    #[cfg(classic_client_api)]
+    ("GetQuestLogIsAutoComplete", get_quest_log_is_auto_complete),
     ("GetQuestLogPushable", get_quest_log_pushable),
     ("GetQuestLogRequiredMoney", get_required_money),
     ("GetQuestLogSelection", get_quest_log_selection),
@@ -361,7 +364,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         }
     } else if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Era
+        crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {
         LuaApiMut::register_function(

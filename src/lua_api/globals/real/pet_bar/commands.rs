@@ -63,6 +63,8 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetAbandon", abandon)?;
     if ACTIVE != ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "PetUsesPetFrame", uses_pet_frame)?;
+        let has_spellbook = crate::lua_api::globals::real::pet_spell_book::pet_has_spellbook;
+        LuaApiMut::register_function(lua, "PetHasSpellbook", has_spellbook)?;
         LuaApiMut::register_function(lua, "IsPetAttackAction", super::is_pet_attack_action)?;
         LuaApiMut::register_function(lua, "PetDefensiveAssistMode", defensive_assist)?;
         LuaApiMut::register_function(lua, "IsPetAssistAvailable", is_assist_available)?;

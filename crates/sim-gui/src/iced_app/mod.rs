@@ -30,6 +30,9 @@ mod line_scale_clip_tests;
 #[cfg(all(test, feature = "gui"))]
 mod animation_draw_tests;
 
+#[cfg(all(test, feature = "gui"))]
+mod mask_draw_tests;
+
 // GUI-only submodules
 #[cfg(feature = "gui")]
 mod app;

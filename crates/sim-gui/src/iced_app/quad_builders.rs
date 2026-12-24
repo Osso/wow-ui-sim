@@ -473,8 +473,9 @@ pub fn emit_frame_quads(
     if let Some(map) = &map {
         transform_vertices(&mut batch.vertices[vert_before..], map);
     }
-    apply_region_masks(batch, &frame, map.as_ref(), vert_before);
-    clip_region_quads(batch, &frame, map.as_ref(), vert_before);
+    let cut = apply_region_masks(batch, &frame, map.as_ref(), vert_before);
+    let triangles = cut || draws_deformed(frame.widget, map.as_ref());
+    clip_region_quads(batch, &frame, triangles, vert_before);
 
     let blob_start = batch.vertices.len();
     emit_quest_blob_quads(batch, &frame);
@@ -488,16 +489,17 @@ pub(super) fn draws_deformed(widget: &wow_ui_sim::widget::Frame, map: Option<&Af
     needs_triangle_clip(widget) || map.is_some_and(|map| !map.keeps_upright())
 }
 
+/// `triangles` says that the region is not drawn as upright quads.
 fn clip_region_quads(
     batch: &mut QuadBatch,
     frame: &FrameQuadEmit<'_>,
-    map: Option<&Affine2>,
+    triangles: bool,
     vert_before: usize,
 ) {
     let Some(clip_bounds) = frame.clip_bounds else {
         return;
     };
-    if draws_deformed(frame.widget, map) {
+    if triangles {
         clip_deformed_texture(batch, vert_before, clip_bounds);
     } else {
         clip_recent_quads(batch, vert_before, clip_bounds);
@@ -605,7 +607,8 @@ fn emit_texture_region_quads(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
     );
 }
 
-/// Cut a drawn texture or line by its masks.
+/// Cut a drawn texture or line by its masks. Returns whether a mask cut
+/// triangles, so that the drawn vertices are no longer upright quads.
 ///
 /// INFERRED: a mask cuts a line at its screen rect, as it cuts a texture.
 fn apply_region_masks(
@@ -613,23 +616,31 @@ fn apply_region_masks(
     frame: &FrameQuadEmit<'_>,
     map: Option<&Affine2>,
     vert_before: usize,
-) {
+) -> bool {
     let maskable = matches!(
         frame.widget.widget_type,
         WidgetType::Texture | WidgetType::Line
     );
     let drawn = batch.vertices.len() > vert_before;
     if !maskable || !drawn || frame.widget.mask_textures.is_empty() {
-        return;
+        return false;
     }
-    // INFERRED: every mask of the region cuts it, and their coverages multiply.
+    // Every shown mask of the region cuts it (clean-room 188), and their
+    // coverages multiply (INFERRED). Only the own shown flag of a mask counts:
+    // a hidden parent and alpha do not. A hidden mask takes no slot.
     let masks = frame.widget.mask_textures.iter().take(MASK_TEXTURE_LIMIT);
-    for mask in masks.copied().enumerate() {
-        match mask_transform(frame.registry, mask.1) {
+    let shown = |id: &u64| frame.registry.get(*id).is_some_and(|mask| mask.visible);
+    let mut triangles = false;
+    for mask in masks.copied().filter(shown).enumerate() {
+        let animated = mask_transform(frame.registry, mask.1);
+        // Only the first still mask keeps upright quads.
+        triangles |= mask.0 > 0 || animated.is_some();
+        match animated {
             Some(mask_map) => apply_animated_mask(batch, frame, mask, mask_map, vert_before),
             None => apply_still_mask(batch, frame, map, mask, vert_before),
         }
     }
+    triangles
 }
 
 fn apply_still_mask(

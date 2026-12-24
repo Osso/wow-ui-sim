@@ -17,7 +17,11 @@ pub(crate) mod bank_reagents;
     classic_client_api
 ))]
 pub(crate) mod battle_net_account;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub(crate) mod battle_net_friends;
 pub(crate) mod bit_library;
 pub(crate) mod bnet_blocked_list;

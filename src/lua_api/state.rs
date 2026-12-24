@@ -947,7 +947,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "retail-12-1-5")]
             spell_identifier_metadata_source: None,
             spell_learn_levels: ::std::collections::HashMap::new(),
-            #[cfg(feature = "retail-12-0-0")]
+            #[cfg(any(feature = "retail-12-0-0", spell_display_api))]
             spell_cast_counts: ::std::collections::HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             spell_reagent_pairs: ::std::collections::HashMap::new(),
@@ -955,7 +955,7 @@ macro_rules! build_empty_sim_state {
             spell_reagent_inventory: Default::default(),
             spell_visibility_results: None,
             cooldowns_restricted: false,
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(spell_display_api)]
             spell_max_cumulative_aura_applications: ::std::collections::HashMap::new(),
             pvp_match_active: false,
             pvp_match_winner: None,
