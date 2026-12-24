@@ -94,7 +94,8 @@ mod published {
                 checkError(usage, 100, {})
                 local overflow = 'integer overflow attempting to store '
                 checkError(overflow .. '3000000000.000000', 100, 3000000000)
-                checkError(overflow, 100, 0/0)
+                checkError(overflow .. 'nan', 100, math.abs(0/0))
+                checkError(overflow .. '-nan', 100, -math.abs(0/0))
                 checkError(overflow, 100, math.huge)
                 checkPercent(math.huge, 60, 75)
                 checkPercent(0/0, 60, 75)

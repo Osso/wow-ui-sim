@@ -55,10 +55,21 @@ fn read_arguments(state: &LuaState) -> LuaResult<(f32, i32)> {
     };
     if !INT32.contains(&level.trunc()) {
         return Err(runtime_error(format!(
-            "integer overflow attempting to store {level:.6}"
+            "integer overflow attempting to store {}",
+            c_float_text(level)
         )));
     }
     Ok((resistance as f32, level as i32))
+}
+
+/// C `%f`. INFERRED: a NaN reads `nan` or `-nan` by its sign bit.
+#[cfg(classic_client_api)]
+fn c_float_text(number: f64) -> String {
+    match (number.is_nan(), number.is_sign_negative()) {
+        (true, true) => "-nan".into(),
+        (true, false) => "nan".into(),
+        (false, _) => format!("{number:.6}"),
+    }
 }
 
 #[cfg(modern_retail_api)]

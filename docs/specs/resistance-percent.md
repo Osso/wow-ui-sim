@@ -16,6 +16,7 @@ VERIFIED for Mists and Retail (clean-room answer 215; that the Retail code is th
 
 - [ ] A missing or non-numeric argument raises `Usage: ResistancePercent(resistance, casterLevel)`.
 - [ ] A level that is NaN or outside int32 raises `integer overflow attempting to store %f`.
+- [ ] A NaN level reads `nan`, or `-nan` if its sign bit is set (INFERRED). The sign bit of a NaN such as `0/0` comes from the host CPU; the native text for it is UNKNOWN.
 - [ ] A resistance that is NaN or infinite gives 75 (INFERRED).
 
 ## Errors on Retail, PTR and Forever
