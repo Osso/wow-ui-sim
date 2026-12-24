@@ -727,7 +727,8 @@ fn test_tooltip_sizing_includes_padding() {
     } else {
         30.0
     };
-    let expected_height = (14.0_f32 * 1.2).ceil() + outer_padding;
+    // One header line of 14 pt is 14 pixels high at 1 pixel per unit.
+    let expected_height = 14.0_f32 + outer_padding;
     assert!(
         (frame.height - expected_height).abs() < 1.0,
         "Expected height ~{}, got {}",
