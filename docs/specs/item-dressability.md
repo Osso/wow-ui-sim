@@ -2,6 +2,15 @@
 
 Retail/PTR `C_Item.IsDressableItemByID(itemInfo)` projects an explicit host-supplied per-item boolean. Its C API home is `src/c_api/item_spell/c_item.rs`; the historical test/spec checkpoint `13a818ba5` added no producer. After reached supplied-data/original-consumer RED in both profiles, native predicate source now authenticates the original argument, uses existing numeric/item-link identity parsing and projects only the explicit boolean map. GREEN remains pending. Profile-scoped native declarations establish a required `ItemInfo`, `AllowedWhenUntainted`, and one non-nil boolean result. Empty defaults and supplied classification are user-approved simulator policy, not a native item catalog claim.
 
+## Classic clients
+
+VERIFIED declaration: `C_Item.IsDressableItem(itemInfo) -> bool`, `ItemDocumentation.lua:811` of Mists, Era and Anniversary. Wrath `FrameXML/DressUpFrame.lua:3` calls the global `IsDressableItem`. Retail, PTR and Forever do not declare it.
+
+- [x] INFERRED: the result comes from the inventory type of the item row of that client. Head, shoulder, shirt, chest, robe, waist, legs, feet, wrist, hands, back, tabard, weapons, shield, held in off-hand and ranged are dressable. Neck, finger, trinket, bag, ammo, quiver, relic, items without a type and unknown items are not.
+- [x] `DressUpItemLink` opens the dressing room only for a dressable item.
+
+Source: `src/c_api/item_spell/dressable_item.rs`. Tests: `tests/classic_dress_up.rs` and the unit test in the source file.
+
 ## What it must do
 
 ### API and security

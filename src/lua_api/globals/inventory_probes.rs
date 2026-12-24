@@ -415,6 +415,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "IsEquippableItem", c_item_is_equippable_item)?;
         LuaApiMut::register_function(lua, "IsConsumableItem", c_item_is_consumable_item)?;
     }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        let dressable = crate::c_api::item_spell::dressable_item::is_dressable_item;
+        LuaApiMut::register_function(lua, "IsDressableItem", dressable)?;
+    }
     LuaApiMut::register_function(lua, "CanLootUnit", can_loot_unit)?;
     LuaApiMut::register_function(lua, "CanMerchant", can_merchant)?;
     LuaApiMut::register_function(lua, "CanInspect", can_inspect)?;
