@@ -941,10 +941,21 @@ The character screens of the same clients also call these:
 
 - [ ] **INFERRED (simulator tests):** `tests/glue_login.rs::classic_login_boot_has_no_lua_errors`, `classic_glue_character_members_follow_the_screen`, `classic_cursor_and_cinematic_globals_follow_the_screen`, `classic_movie_missing_record_returns_false_and_code`, `login_boot_hides_non_login_frontend_frames`, `login_editboxes_gain_focus_when_clicking_their_visible_centers`.
 
-### Known errors after the login screen
+### Character select and character create
 
-- [ ] Character create raises at `CharacterCreate_Shared.lua:773`: `GetAvailableRaces` returns the Retail-shaped catalogue.
-- [ ] Character select with a character list needs `CanCreateCharacter`, `GetCharacterInfo` and `IsNameReservationOnly`; no character-list model exists.
+Both screens work on the simulator roster (two default characters). 3D models and backgrounds are a permanent gap.
+
+- **VERIFIED (DB2 builds Mists 5.5.4.70268, Era 1.15.9.70003):** races, classes, their combinations, customization options and name lists come from `tools/gen_classic_character_catalog.py`. Mists uses the Mists rows; Era and Anniversary use the Era rows.
+- **INFERRED (vendor consumers):** return shapes of `C_CharacterCreation`, `GetCharacterInfo` (35 values) and the connection and character-list queries.
+- **INFERRED:** `CreateCharacter` appends to the roster and sends `CHARACTER_CREATION_RESULT` on the next timer pass. It rejects an empty, too short, too long, taken or reserved name, and a full roster.
+- **INFERRED:** `DeleteCharacter` removes the row and sends `CHARACTER_LIST_UPDATE` and `CHARACTER_DELETION_RESULT` on the next timer pass.
+- **INFERRED:** the character limit is 11 on Mists and 9 on Era and Anniversary.
+- **INFERRED:** the server is the roster's realm, with no PvP or RP rules. No server population is modeled.
+- **INFERRED:** no character lock, boost, rename or other paid service is active. Name reservation mode is off.
+- **UNKNOWN:** native rejection order and native event timing.
+- Not registered (no start or create/select path calls them without a guard): boost, paid services, store, undelete and character copy calls; `Screenshot`, `SetLastCharacterGuid`, `ToggleSelfFoundMode`, `HideGMOnly`.
+
+- [ ] **INFERRED (simulator tests):** `tests/glue_login_classic_characters.rs` (list and select, delete dialog, empty roster, create, create Back, enter-world request, disconnect).
 
 ## Forever realm-mode selection and promo text
 
