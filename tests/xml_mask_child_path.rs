@@ -119,10 +119,10 @@ fn a_key_that_names_no_texture_is_reported_and_the_others_still_apply() {
     assert_eq!(warnings.matches("childKey").count(), missing.len());
 }
 
+// Consumers: `Blizzard_UnitFrame/Mainline/PlayerFrame.xml:217-233` and
+// `TargetFrame.xml`, whose masks name the bars under `HealthBar`.
 #[cfg(modern_retail_api)]
 prefork_full_ui_case! {
-/// Consumers: `Blizzard_UnitFrame/Mainline/PlayerFrame.xml:217-233` and
-/// `TargetFrame.xml`, whose masks name the bars under `HealthBar`.
 fn player_and_target_masks_cover_the_health_prediction_bars(env: &WowLuaEnv) {
     env.exec(
         r#"

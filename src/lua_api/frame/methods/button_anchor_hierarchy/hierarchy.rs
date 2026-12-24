@@ -666,7 +666,7 @@ pub(crate) fn warn_unresolved_mask_for_xml(state: &mut LuaState) -> LuaResult<u3
         .and_then(|id| sim.widgets.get(id));
     let label = |frame: Option<&crate::widget::Frame>| {
         frame
-            .and_then(|frame| frame.name.clone().or_else(|| frame.parent_key.clone()))
+            .and_then(|frame| frame.parent_key.clone().or_else(|| frame.name.clone()))
             .unwrap_or_else(|| "unnamed".into())
     };
     tracing::warn!(
