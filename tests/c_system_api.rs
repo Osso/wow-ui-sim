@@ -500,6 +500,7 @@ fn test_c_creature_info_get_class_info_warrior() {
     assert_eq!(class_id, 1);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_creature_info_get_class_info_evoker() {
     let env = env();
@@ -509,6 +510,7 @@ fn test_c_creature_info_get_class_info_evoker() {
     assert_eq!(class_name, "Evoker");
 }
 
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 #[test]
 fn test_c_creature_info_get_class_info_unknown() {
     let env = env();
