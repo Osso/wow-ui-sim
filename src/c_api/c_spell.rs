@@ -135,12 +135,13 @@ fn register_optional_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> Lu
 pub(crate) mod range_check;
 
 fn register_spell_range_and_load_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    // Mists, Era and Anniversary SpellDocumentation.lua:656.
+    #[cfg(spell_display_api)]
+    table_set_rust_fn_static(state, ns, "RequestLoadSpellData", request_load_spell_data)?;
     // Retail SpellDocumentation.lua:879-892; Forever :948-961.
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, ns, "IsSpellInRange", is_spell_in_range)?;
         autocast::register(state, ns)?;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        table_set_rust_fn_static(state, ns, "RequestLoadSpellData", request_load_spell_data)?;
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         range_check::register(state, ns)?;
     }
@@ -1184,14 +1185,15 @@ fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
 fn does_spell_exist(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_spell_existence_id(state)?;
     let exists = match id {
-        Some(id) => {
-            spells::get_spell_name(id).is_some()
-                || is_supplied_pet_spell(&*borrow_state(state)?, id)
-        }
+        Some(id) => has_spell_data(state, id)?,
         None => false,
     };
     state.push(Val::Bool(exists));
     Ok(1)
+}
+
+fn has_spell_data(state: &LuaState, id: u32) -> LuaResult<bool> {
+    Ok(spells::get_spell_name(id).is_some() || is_supplied_pet_spell(&*borrow_state(state)?, id))
 }
 
 /// The vendor pet bar loads the data of each spell on it, so a spell that the
@@ -1621,7 +1623,7 @@ fn effective_spell_for_name(state: &LuaState) -> LuaResult<Option<u32>> {
 /// Retail SpellDocumentation.lua:938,1044; Forever :1012,1118.
 /// The simulator catalog is its loaded spell data; publish the documented
 /// synchronous result rather than calling the consumer's listener directly.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 fn request_load_spell_data(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = read_public_spell_identifier_at(state, 1, "C_Spell.RequestLoadSpellData")?
     else {
@@ -1629,7 +1631,7 @@ fn request_load_spell_data(state: &mut LuaState) -> LuaResult<u32> {
     };
     // Include the complete profile spell-name catalog, not only the compact
     // combat spell records: profession recipe loaders also request these IDs.
-    let success = spells::get_spell_name(id).is_some();
+    let success = has_spell_data(state, id)?;
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,
         "SPELL_DATA_LOAD_RESULT",
