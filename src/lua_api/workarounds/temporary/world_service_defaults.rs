@@ -30,16 +30,10 @@ end
 
 const CLASSIC: &str = r#"
 C_PvP = C_PvP or {}
-C_QuestInfoSystem = C_QuestInfoSystem or {}
 -- VERIFIED: this exact name is absent from the incomplete Retail C_PvP census.
 -- Mists behavior is unknown; no estimated wait is supplied.
 if rawget(C_PvP, "GetWorldPvPWaitTime") == nil then
     function C_PvP.GetWorldPvPWaitTime(index) return 0 end
-end
--- VERIFIED: the Retail C_QuestInfoSystem member census lists this API; Mists behavior is unknown.
--- Existing legacy reward presentation has no spell ID, so do not infer IDs from names.
-if rawget(C_QuestInfoSystem, "GetQuestRewardSpells") == nil then
-    function C_QuestInfoSystem.GetQuestRewardSpells(questID) return {} end
 end
 "#;
 

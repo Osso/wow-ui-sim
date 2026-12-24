@@ -8,11 +8,15 @@ Report eligibility is an explicit scenario input, `SimState.report_player_eligib
 
 Forever 70707 `ReportSystemDocumentation.lua:11–22` has the same declaration. On Forever, `A_Admin.SetReportPlayerEligibility(bool)` replaces the same simulator scenario input. Native per-player eligibility is unknown.
 
+Mists, Era and Anniversary (`ReportSystemDocumentation.lua:11,39,53,67,82,104,119`) declare the query, the categories and `SendReport` with the same shape; the unit menu and `ReportFrame` use them. `TakeReportScreenshot` and `SetScreenshotPreviewTexture` are not modeled on any client.
+
 ## Test
 
 `report_system::report_button_respects_supplied_eligibility` calls the original unit-popup consumer with a valid player location and checks both supplied values and invalid input.
 
 `forever_supplied_queries::report_player_query_reads_supplied_eligibility` reads the two supplied states through a valid PlayerLocation obtained after selected game UI load.
+
+`classic_friends_who::the_unit_menu_reports_a_player` sends a report from the original menu entry and window on the three Classic clients (not run yet).
 
 ## Known gaps
 

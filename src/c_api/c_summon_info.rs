@@ -33,7 +33,7 @@ fn register_summon_info_methods(state: &mut LuaState) -> LuaResult<()> {
         "IsSummonSkippingStartExperience",
         c_summon_info_is_skipping_start_experience,
     )?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
         register_confirmation_methods(state, summon_info)?;
     }
     Ok(())
@@ -43,7 +43,7 @@ fn register_confirmation_methods(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    // Retail and Forever SummonInfoDocumentation.lua:11,15,19,28.
+    // SummonInfoDocumentation.lua:11,15,19,28, the same on every client that ships it.
     table_set_rust_fn_static(state, ns, "CancelSummon", cancel_summon)?;
     table_set_rust_fn_static(state, ns, "ConfirmSummon", confirm_summon)?;
     table_set_rust_fn_static(state, ns, "GetSummonConfirmAreaName", summon_area)?;
@@ -87,7 +87,7 @@ fn resolve_summon(state: &mut LuaState, accepted: bool) -> LuaResult<u32> {
     let request = &mut sim.summon_request;
     if request.active {
         request.active = false;
-        request.time_left_ms = 0;
+        request.time_left_seconds = 0;
         request.response = Some(accepted);
     }
     Ok(0)
@@ -126,8 +126,9 @@ fn c_summon_info_get_reason(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_summon_info_get_confirm_time_left(state: &mut LuaState) -> LuaResult<u32> {
-    let ms = borrow_state(state)?.summon_request.time_left_ms;
-    state.push(Val::Num(ms as f64));
+    // GameDialogDefs.lua uses the value as seconds: `timeleft < 60` shows SECONDS.
+    let seconds = borrow_state(state)?.summon_request.time_left_seconds;
+    state.push(Val::Num(f64::from(seconds)));
     Ok(1)
 }
 

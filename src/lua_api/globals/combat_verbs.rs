@@ -716,6 +716,9 @@ fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
 
+    if super::real::pet_spell_book::is_pet_book(state, 2) {
+        return super::real::pet_spell_book::cast_from_book(state);
+    }
     if let Some(book_type) = Option::<String>::from_stack(state, 2)?
         && is_spellbook_book_type(&book_type)
     {
@@ -732,7 +735,7 @@ fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(not(feature = "client-wrath"))]
 fn is_spellbook_book_type(book_type: &str) -> bool {
-    matches!(book_type, "spell" | "pet" | "professions")
+    matches!(book_type, "spell" | "professions")
 }
 
 #[cfg(not(feature = "client-wrath"))]

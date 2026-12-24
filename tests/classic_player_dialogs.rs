@@ -1,0 +1,144 @@
+//! Quest spell rewards, the summon dialog and the death dialog at the original
+//! windows of Mists, Era and Anniversary.
+#![cfg(classic_client_api)]
+
+use crate::classic_bags_bank::classic_env;
+use crate::common::panel_fixtures::recorded_lua_errors;
+use wow_ui_sim::c_api::quest_reward_spells::QuestRewardSpellInfo;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const QUEST: u32 = 60;
+const SPELL: u32 = 990_001;
+
+fn assert_no_lua_errors(env: &WowLuaEnv) {
+    assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
+}
+
+fn supply_spell_reward(env: &WowLuaEnv) {
+    let info = QuestRewardSpellInfo {
+        texture: 132261,
+        name: "Supplied lesson".into(),
+        garrison_follower_id: None,
+        is_trade_skill: false,
+        is_spell_learned: true,
+        hide_spell_learn_text: false,
+        is_boost_spell: false,
+        generic_unlock: false,
+        reward_type: 0,
+    };
+    let mut sim = env.state().borrow_mut();
+    sim.quest_reward_spell_cache.insert(QUEST, vec![SPELL]);
+    sim.quest_reward_spell_info.insert((QUEST, SPELL), info);
+}
+
+#[test]
+fn a_quest_offer_shows_its_spell_reward() {
+    let env = classic_env();
+    supply_spell_reward(&env);
+    env.exec(
+        r#"
+        assert(C_QuestInfoSystem.HasQuestRewardSpells(60))
+        assert(not C_QuestInfoSystem.HasQuestRewardSpells(61))
+        A_Admin.OpenQuestNpc(60, 'Kobold Candles')
+        C_GossipInfo.SelectAvailableQuest(60)
+        assert(QuestFrameDetailPanel:IsVisible() and GetQuestID() == 60)
+        local names = {}
+        for row in QuestInfoRewardsFrame.spellRewardPool:EnumerateActive() do
+            assert(row:IsVisible(), 'the reward row is visible')
+            table.insert(names, row.Name:GetText())
+        end
+        assert(#names == 1 and names[1] == 'Supplied lesson', table.concat(names, ','))
+        local header
+        for text in QuestInfoRewardsFrame.spellHeaderPool:EnumerateActive() do
+            header = text:GetText()
+        end
+        assert(header == REWARD_SPELL, tostring(header))
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+fn show_summon(env: &WowLuaEnv) {
+    {
+        let mut sim = env.state().borrow_mut();
+        let request = &mut sim.summon_request;
+        request.active = true;
+        request.time_left_seconds = 120;
+        request.target_name = "Arlen".into();
+        request.area_name = "Westfall".into();
+        request.response = None;
+    }
+    // The decline button is locked for half a second.
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(100)
+        A_Admin.FireEvent('CONFIRM_SUMMON', Enum.SummonReason.Spell, false)
+        for _ = 1, 4 do A_Admin.AdvanceTime(.3) end
+        local dialog = assert(StaticPopup_FindVisible('CONFIRM_SUMMON'), 'the summon dialog opens')
+        local text = dialog:GetTextFontString():GetText()
+        assert(text == CONFIRM_SUMMON:format('Arlen', 'Westfall', 2, MINUTES), text)
+        assert(dialog:GetButton1():IsEnabled() and dialog:GetButton2():IsEnabled())
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_summon_dialog_accepts_and_declines_the_request() {
+    for (button, accepted) in [(1, true), (2, false)] {
+        let env = classic_env();
+        show_summon(&env);
+        env.exec(&format!(
+            "StaticPopup_FindVisible('CONFIRM_SUMMON'):GetButton{button}():Click()
+             assert(not StaticPopup_FindVisible('CONFIRM_SUMMON'))
+             assert(C_SummonInfo.GetSummonConfirmSummoner() == nil)
+             assert(C_SummonInfo.GetSummonConfirmTimeLeft() == 0)"
+        ))
+        .unwrap();
+        assert_eq!(env.state().borrow().summon_request.response, Some(accepted));
+        assert_no_lua_errors(&env);
+    }
+}
+
+#[test]
+fn the_death_dialog_revives_only_with_a_usable_option() {
+    let env = classic_env();
+    env.exec(include_str!("fixtures/visible_ui_self_resurrect.lua"))
+        .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+const SHOW_DEATH: &str = r#"
+A_Admin.SetManualClock(100)
+A_Admin.SetPlayerHealth(0, 650)
+A_Admin.SetReleaseTimeRemaining(360)
+A_Admin.FireEvent('PLAYER_DEAD')
+A_Admin.AdvanceTime(.2)
+"#;
+
+#[test]
+fn an_encounter_can_block_the_release_and_offer_a_second_option() {
+    let env = classic_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.encounter_policy.limiting_resurrections = true;
+        sim.encounter_policy.suppressing_release = true;
+    }
+    env.exec(
+        "A_Admin.AddSelfResurrectOption('Soulstone', Enum.SelfResurrectOptionType.Spell, 20707, true, false, 1)
+         A_Admin.AddSelfResurrectOption('Reincarnation', Enum.SelfResurrectOptionType.Spell, 20608, true, true, 2)",
+    )
+    .unwrap();
+    env.exec(SHOW_DEATH).unwrap();
+    env.exec(
+        r#"
+        local dialog = assert(StaticPopup_FindVisible('DEATH'), 'the death dialog opens')
+        assert(not dialog:GetButton1():IsEnabled(), 'the encounter blocks the release')
+        assert(dialog:GetButton2():GetText() == 'Soulstone')
+        assert(dialog:GetButton3():IsVisible() and dialog:GetButton3():GetText() == 'Reincarnation')
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}

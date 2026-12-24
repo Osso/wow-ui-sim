@@ -143,13 +143,13 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         feature = "client-mists"
     ))]
     let builder = super::rating_observations::register_admin(builder)?;
+    let builder = if crate::client_profile::ACTIVE.ships_api_documentation() {
+        super::rated_rewards::register_admin(builder)?
+    } else {
+        builder
+    };
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        let builder = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-            let builder = super::rated_rewards::register_admin(builder)?;
-            super::rated_season::register_admin(builder)?
-        } else {
-            builder
-        };
+        let builder = super::rated_season::register_admin(builder)?;
         builder.set_function("SetHonorReward", set_honor_reward)
     } else {
         Ok(builder)

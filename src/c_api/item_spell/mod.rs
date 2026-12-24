@@ -13,6 +13,7 @@ pub(crate) use c_equipment_set::{
 };
 mod c_item;
 pub(crate) mod cursor_slot_compatibility;
+pub(crate) mod dressable_item;
 mod gem_link_field;
 pub(crate) mod helpers;
 mod item_attachments;

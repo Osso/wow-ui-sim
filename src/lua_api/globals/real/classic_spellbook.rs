@@ -1,6 +1,7 @@
 //! Spellbook globals of Vanilla and TBC: one class tab that lists the known
 //! spells by name and rank.
 
+use super::pet_spell_book::{book_items, is_pet_book};
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::SimState;
@@ -91,6 +92,9 @@ pub(crate) fn get_spell_tab_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `name, subText, spellID`.
 fn get_item_name(state: &mut LuaState) -> LuaResult<u32> {
+    if is_pet_book(state, 2) {
+        return book_items::name(state);
+    }
     let Some(entry) = slot_spell(state)? else {
         state.push(Val::Nil);
         return Ok(1);
@@ -104,6 +108,9 @@ fn get_item_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
+    if is_pet_book(state, 2) {
+        return book_items::info(state);
+    }
     let Some(entry) = slot_spell(state)? else {
         state.push(Val::Nil);
         return Ok(1);
@@ -115,6 +122,9 @@ fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_item_texture(state: &mut LuaState) -> LuaResult<u32> {
+    if is_pet_book(state, 2) {
+        return book_items::texture(state);
+    }
     let icon = slot_spell(state)?.map(|entry| entry.icon);
     state.push(icon.map_or(Val::Nil, |icon| Val::Num(f64::from(icon))));
     Ok(1)
@@ -139,8 +149,11 @@ fn is_hidden(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// The class trainer data names no passive spell.
+/// The class trainer data names no passive spell; the rows of the pet book do.
 fn is_passive(state: &mut LuaState) -> LuaResult<u32> {
+    if is_pet_book(state, 2) {
+        return book_items::is_passive(state);
+    }
     state.push(Val::Bool(false));
     Ok(1)
 }

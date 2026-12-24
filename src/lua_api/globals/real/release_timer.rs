@@ -1,5 +1,6 @@
 //! Spirit-release timer (`GetReleaseTimeRemaining`, PlayerScriptDocumentation.lua:
-//! Retail :766, PTR :965, Forever :955; one non-nilable number).
+//! Retail :766, PTR :965, Forever :955, Mists/Era/Anniversary :378; one
+//! non-nilable number).
 //!
 //! `A_Admin.SetReleaseTimeRemaining(seconds)` supplies the timer the server
 //! starts at death: a positive number of seconds, `-1` for a death without a
@@ -10,7 +11,7 @@
 //! reported before this model.
 //!
 //! `HasNoReleaseAura` (PlayerScriptDocumentation.lua: Retail :1015, Forever
-//! :1222; `hasCannotReleaseEffect`, `longestDuration`,
+//! :1222, Mists/Era/Anniversary :455; `hasCannotReleaseEffect`, `longestDuration`,
 //! `hasUntilCancelledDuration`) reads the cannot-release effect supplied by
 //! `A_Admin.SetNoReleaseAura(seconds)`: positive seconds, `-1` for an
 //! until-cancelled effect, or `0` to clear it. INFERRED R88g9 (native evidence
@@ -19,7 +20,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
@@ -35,10 +36,7 @@ pub enum ReleaseTimer {
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if ACTIVE.ships_api_documentation() {
         LuaApiMut::register_function(lua, "GetReleaseTimeRemaining", get_release_time_remaining)?;
         LuaApiMut::register_function(lua, "HasNoReleaseAura", has_no_release_aura)?;
     }

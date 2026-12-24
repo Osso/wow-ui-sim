@@ -116,12 +116,8 @@ fn register_optional_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> Lu
     if item_cooldown_api_enabled() {
         table_set_rust_fn_static(state, ns, "GetItemCooldown", get_item_cooldown)?;
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    // SpellDocumentation.lua:341 of Mists, Era and Anniversary.
+    if crate::client_profile::ACTIVE.ships_api_documentation() {
         table_set_rust_fn_static(state, ns, "GetSpellSubtext", get_spell_subtext)?;
     }
     // Forever SpellDocumentation.lua:467.
@@ -885,12 +881,34 @@ fn get_spell_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_spell_subtext(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_catalogue_spell_identifier(state, "C_Spell.GetSpellSubtext")?;
+    let sim = borrow_state(state)?;
+    let pet_spell = spell_id.and_then(|id| sim.pet.spell(id)).cloned();
+    drop(sim);
+    if let Some(pet_spell) = pet_spell {
+        let subtext = create_string(state, &pet_spell.subtext);
+        state.push(subtext);
+        return Ok(1);
+    }
     let Some(spell) = spell_id.and_then(spells::get_spell) else {
         return Ok(0);
     };
-    let subtext = create_string_static(state, spell.subtext);
+    let subtext = create_string_static(state, own_subtext(spell_id, spell));
     state.push(subtext);
     Ok(1)
+}
+
+#[cfg(not(classic_client_api))]
+fn own_subtext(_spell_id: Option<u32>, spell: &'static spells::SpellInfo) -> &'static str {
+    spell.subtext
+}
+
+/// The shared spell rows are those of Retail. Only the class spells of Era and Anniversary have
+/// rows of their client; the subtext of all other spells is empty.
+#[cfg(classic_client_api)]
+fn own_subtext(spell_id: Option<u32>, _spell: &'static spells::SpellInfo) -> &'static str {
+    spell_id
+        .and_then(super::classic_class_trainer::spell_info)
+        .map_or("", |spell| spell.subtext)
 }
 
 /// `C_Spell.GetSpellCooldown(spellID)` → `SpellCooldownInfo` table.

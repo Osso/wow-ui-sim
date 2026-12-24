@@ -21,7 +21,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "InChatMessagingLockdown",
         in_chat_messaging_lockdown,
     )?;
-    register_window_queries(state, namespace)?;
+    table_set_rust_fn_static(state, namespace, "GetColorForChatType", chat_type_color)?;
     register_channel_queries(state, namespace)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_modern_chat_members(state, namespace)?;
@@ -323,34 +323,6 @@ fn community_stream_ids(state: &mut LuaState) -> LuaResult<u32> {
 fn in_chat_messaging_lockdown(state: &mut LuaState) -> LuaResult<u32> {
     let restricted = borrow_state(state)?.chat_messaging_lockdown;
     state.push(Val::Bool(restricted));
-    Ok(1)
-}
-
-// Both 70707 and 70783 ChatInfoDocumentation.lua:224,275 declare the queries.
-fn register_window_queries(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetNumReservedChatWindows",
-        reserved_chat_windows,
-    )?;
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(state, namespace, "GetColorForChatType", chat_type_color)?;
-    }
-    Ok(())
-}
-
-// INFERRED: the supplied count reserves the initial contiguous window indices.
-fn reserved_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.chat_reserved_windows;
-    state.push(Val::Num(f64::from(count)));
     Ok(1)
 }
 

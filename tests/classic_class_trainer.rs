@@ -152,6 +152,7 @@ fn the_spellbook_shows_the_learned_spell() {
         HideUIPanel(ClassTrainerFrame)
         ToggleSpellBook("spell")
         assert(SpellButton1SpellName:GetText() == "Holy Light")
+        assert(SpellButton1SubSpellName:GetText() == "Rank 2")
         local name, rank, spell = GetSpellBookItemName(1, "spell")
         assert(name == "Holy Light" and rank == "Rank 2" and spell == 639)
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")

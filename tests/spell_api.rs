@@ -250,8 +250,11 @@ fn test_spellbook_get_item_power_cost_has_expected_fields() {
 #[test]
 fn test_spellbook_has_pet_spells() {
     let env = env();
-    let has: bool = env.eval("return C_SpellBook.HasPetSpells()").unwrap();
-    assert!(!has);
+    // SpellBookDocumentation: "Returns nothing if player has no pet spells".
+    let results: i64 = env
+        .eval("return select('#', C_SpellBook.HasPetSpells())")
+        .unwrap();
+    assert_eq!(results, 0);
 }
 
 #[cfg(feature = "client-retail")]

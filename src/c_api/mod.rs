@@ -877,6 +877,7 @@ pub(crate) use patch_retired_members::RETIRED_4_0_1_GLOBALS;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use patch_retired_members::mark_retail_table_util_retirement;
 mod registration;
+mod reserved_chat_windows;
 pub(crate) mod restricted_actions;
 
 #[cfg(feature = "aura-instance-enumeration")]
@@ -965,6 +966,7 @@ fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     c_chat_info::register(state)?;
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
     chat_channel_observations::register(state, namespace)?;
+    reserved_chat_windows::register(state, namespace)?;
     retained_chat_lines::register(state, namespace)?;
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         addon_message_prefixes::register(state)?;

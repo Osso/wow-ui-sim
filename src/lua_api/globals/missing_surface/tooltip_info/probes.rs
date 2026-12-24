@@ -680,20 +680,16 @@ pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u
         _ => false,
     };
     let entry = if is_pet_bank {
-        None
+        crate::lua_api::globals::real::pet_spell_book::slot_spell(state, 1)?
+            .map(|spell| spell.spell_id)
     } else {
         spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
     };
-    match entry {
-        Some(spell_id) => {
-            let tooltip = tooltip_for_spell_id(state, spell_id);
-            state.push(tooltip);
-        }
-        None => {
-            let tooltip = empty_tooltip(state, TOOLTIP_TYPE_SPELL);
-            state.push(tooltip);
-        }
-    }
+    let tooltip = match entry {
+        Some(spell_id) => tooltip_for_spell_id(state, spell_id),
+        None => empty_tooltip(state, TOOLTIP_TYPE_SPELL),
+    };
+    state.push(tooltip);
     Ok(1)
 }
 

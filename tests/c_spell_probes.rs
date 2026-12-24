@@ -29,6 +29,20 @@ fn spell_subtext_returns_catalog_text_and_distinguishes_empty_from_unknown() {
     .unwrap();
 }
 
+/// 395296 is a Retail row with the subtext "Black"; no Classic client has it.
+#[cfg(classic_client_api)]
+#[test]
+fn spell_subtext_does_not_show_a_retail_row_on_classic() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(C_Spell.GetSpellSubtext(395296) == "")
+        assert(select('#', C_Spell.GetSpellSubtext(999999999)) == 0)
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn spell_subtext_returns_rank_from_forever_spell_data() {

@@ -1,7 +1,7 @@
 //! `C_InstanceEncounter` state-backed encounter probes.
 
 use crate::c_api::ensure_namespace;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -16,10 +16,7 @@ pub struct EncounterPolicy {
 }
 
 pub(crate) fn register_c_instance_encounter_surface(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if !ACTIVE.ships_api_documentation() {
         return Ok(());
     }
 
@@ -30,24 +27,21 @@ pub(crate) fn register_c_instance_encounter_surface(state: &mut LuaState) -> Lua
         "IsEncounterInProgress",
         is_encounter_in_progress,
     )?;
-    if cfg!(feature = "retail-12-0-0") || ACTIVE == ClientProfile::WowForever {
-        table_set_rust_fn_static(state, namespace, "IsEncounterLimitingResurrections", |s| {
-            let value = borrow_state(s)?.encounter_policy.limiting_resurrections;
-            s.push(Val::Bool(value));
-            Ok(1)
-        })?;
-        table_set_rust_fn_static(state, namespace, "IsEncounterSuppressingRelease", |s| {
-            let value = borrow_state(s)?.encounter_policy.suppressing_release;
-            s.push(Val::Bool(value));
-            Ok(1)
-        })?;
-        table_set_rust_fn_static(state, namespace, "ShouldShowTimelineForEncounter", |s| {
-            let value = borrow_state(s)?.encounter_policy.show_timeline;
-            s.push(Val::Bool(value));
-            Ok(1)
-        })?;
-    }
-    Ok(())
+    table_set_rust_fn_static(state, namespace, "IsEncounterLimitingResurrections", |s| {
+        let value = borrow_state(s)?.encounter_policy.limiting_resurrections;
+        s.push(Val::Bool(value));
+        Ok(1)
+    })?;
+    table_set_rust_fn_static(state, namespace, "IsEncounterSuppressingRelease", |s| {
+        let value = borrow_state(s)?.encounter_policy.suppressing_release;
+        s.push(Val::Bool(value));
+        Ok(1)
+    })?;
+    table_set_rust_fn_static(state, namespace, "ShouldShowTimelineForEncounter", |s| {
+        let value = borrow_state(s)?.encounter_policy.show_timeline;
+        s.push(Val::Bool(value));
+        Ok(1)
+    })
 }
 
 pub(crate) fn is_encounter_in_progress(state: &mut LuaState) -> LuaResult<u32> {

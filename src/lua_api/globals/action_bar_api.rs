@@ -1,5 +1,6 @@
 //! Native action-bar namespace and helpers kept alive on the rilua path.
 
+mod pet_actions;
 mod registration;
 pub use registration::register_all;
 
@@ -352,16 +353,6 @@ fn get_item_action_on_equip_spell_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn find_flyout_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_empty_table(state)
-}
-
-fn find_pet_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_empty_table(state)
-}
-
-fn get_pet_action_pet_bar_indices(state: &mut LuaState) -> LuaResult<u32> {
     let _ = stack_val(state, 1);
     push_empty_table(state)
 }

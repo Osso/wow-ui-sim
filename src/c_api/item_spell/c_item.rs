@@ -306,6 +306,14 @@ fn register_c_item_dressability_query(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
+    if ACTIVE.is_classic() && ACTIVE.ships_api_documentation() {
+        return table_set_rust_fn_static(
+            state,
+            table_ref,
+            "IsDressableItem",
+            super::dressable_item::is_dressable_item,
+        );
+    }
     // Forever 70707 ItemDocumentation.lua:1309. INFERRED supplied dressability.
     if !matches!(
         ACTIVE,

@@ -117,6 +117,9 @@ fn register_match_status(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()
 /// reads supplied SimState inputs, so both profiles share the model.
 fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
+    if ACTIVE.ships_api_documentation() {
+        rated_rewards::register_rated_queues(state, ns)?;
+    }
     register_match_observations(state, ns)?;
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());

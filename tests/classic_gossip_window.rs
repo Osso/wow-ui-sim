@@ -1,0 +1,217 @@
+//! NPC gossip at the original GossipFrame of Mists, Era and Anniversary.
+#![cfg(classic_client_api)]
+
+use crate::classic_bags_bank::classic_env;
+use crate::common::panel_fixtures::recorded_lua_errors;
+use wow_ui_sim::c_api::c_gossip_dialog::{GossipOptionConfirmation, GossipOptionRequest};
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::{GossipOption, GossipQuestRow};
+
+const HELPERS: &str = r#"
+function gossipButton(text)
+    local found
+    GossipFrame.GreetingPanel.ScrollBox:ForEachFrame(function(frame)
+        local label = frame.GetText and frame:GetText()
+        if label and label:find(text, 1, true) then found = frame end
+    end)
+    return assert(found, 'no gossip row: '..text)
+end
+"#;
+
+fn option(id: u32, order_index: u32, name: &str) -> GossipOption {
+    GossipOption {
+        gossip_option_id: id,
+        order_index,
+        name: name.into(),
+        icon: 132053,
+        select_option_when_only_option: true,
+        ..Default::default()
+    }
+}
+
+fn quest(quest_id: u32, title: &str) -> GossipQuestRow {
+    GossipQuestRow {
+        quest_id,
+        quest_level: 5,
+        title: title.into(),
+        ..Default::default()
+    }
+}
+
+/// The dialog that the NPC sends, before `GOSSIP_SHOW`.
+fn supply_dialog(env: &WowLuaEnv, options: Vec<GossipOption>, available: Vec<GossipQuestRow>) {
+    env.exec(HELPERS).unwrap();
+    let mut sim = env.state().borrow_mut();
+    sim.gossip.active = true;
+    sim.gossip.text = "Greetings.".into();
+    sim.gossip.options = options;
+    sim.gossip.available_quests = available;
+}
+
+fn selected_options(env: &WowLuaEnv) -> Vec<(u32, Option<bool>)> {
+    let sim = env.state().borrow();
+    let requests = &sim.gossip.option_actions.requests;
+    requests
+        .iter()
+        .filter_map(|request| match request {
+            GossipOptionRequest::Select {
+                option_id,
+                confirmed,
+                ..
+            } => Some((*option_id, *confirmed)),
+            GossipOptionRequest::Refresh => None,
+        })
+        .collect()
+}
+
+fn assert_no_lua_errors(env: &WowLuaEnv) {
+    assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
+}
+
+#[test]
+fn quests_and_options_open_the_window_and_a_click_selects_the_option() {
+    let env = classic_env();
+    let options = vec![option(82, 9, "Archive"), option(17, 6, "Docks")];
+    supply_dialog(&env, options, vec![quest(60, "Kobold Candles")]);
+    env.fire_event("GOSSIP_SHOW").unwrap();
+    env.exec(
+        r#"
+        assert(GossipFrame:IsShown(), 'the gossip window opens')
+        assert(C_GossipInfo.GetNumAvailableQuests() == 1)
+        assert(C_GossipInfo.GetNumActiveQuests() == 0)
+        assert(GossipFrame.gossipOptions[1].name == 'Docks', 'options follow orderIndex')
+        assert(gossipButton('Archive'):GetID() == 9)
+        gossipButton('Docks'):Click()
+        "#,
+    )
+    .unwrap();
+    assert_eq!(selected_options(&env), [(17, None)]);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_sole_option_is_selected_without_a_window() {
+    let env = classic_env();
+    supply_dialog(&env, vec![option(82, 9, "Archive")], Vec::new());
+    env.fire_event("GOSSIP_SHOW").unwrap();
+    env.exec("assert(not GossipFrame:IsShown())").unwrap();
+    assert_eq!(selected_options(&env), [(82, None)]);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_forced_gossip_shows_its_sole_option() {
+    let env = classic_env();
+    supply_dialog(&env, vec![option(82, 9, "Archive")], Vec::new());
+    env.exec("A_Admin.SetGossipDialogPresentation(true)")
+        .unwrap();
+    env.fire_event("GOSSIP_SHOW").unwrap();
+    env.exec("assert(GossipFrame:IsShown()); gossipButton('Archive')")
+        .unwrap();
+    assert!(selected_options(&env).is_empty());
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn an_option_with_a_price_asks_for_confirmation() {
+    let env = classic_env();
+    let options = vec![option(82, 9, "Archive"), option(17, 6, "Docks")];
+    supply_dialog(&env, options, Vec::new());
+    env.state()
+        .borrow_mut()
+        .gossip
+        .option_actions
+        .confirmations
+        .insert(
+            17,
+            GossipOptionConfirmation {
+                text: "Pay the ferry?".into(),
+                cost: 170,
+            },
+        );
+    env.fire_event("GOSSIP_SHOW").unwrap();
+    env.exec("gossipButton('Docks'):Click()").unwrap();
+    assert!(selected_options(&env).is_empty());
+    env.exec(
+        r#"
+        local _, dialog = StaticPopup_Visible('GOSSIP_CONFIRM')
+        assert(dialog, 'the confirmation dialog opens')
+        assert(dialog.data == 17 and dialog.MoneyFrame:IsShown())
+        StaticPopup_OnClick(dialog, 1)
+        assert(not StaticPopup_Visible('GOSSIP_CONFIRM'))
+        "#,
+    )
+    .unwrap();
+    assert_eq!(selected_options(&env), [(17, Some(true))]);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_gossip_quest_opens_its_offer() {
+    let env = classic_env();
+    supply_dialog(&env, Vec::new(), vec![quest(60, "Kobold Candles")]);
+    env.fire_event("GOSSIP_SHOW").unwrap();
+    env.exec(
+        r#"
+        gossipButton('Kobold Candles'):Click()
+        assert(QuestFrameDetailPanel:IsVisible() and GetQuestID() == 60)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_quest_giver_without_gossip_opens_the_quest_window() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.OpenMultiQuestNpc()
+        assert(QuestFrameGreetingPanel:IsVisible() and not GossipFrame:IsShown())
+        assert(GetNumActiveQuests() == 2 and GetNumAvailableQuests() == 1)
+        QuestTitleButton3:Click()
+        assert(QuestFrameDetailPanel:IsVisible() and not QuestFrameGreetingPanel:IsShown())
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn an_option_row_has_the_declared_fields() {
+    let env = WowLuaEnv::new().unwrap();
+    let locked = GossipOption {
+        status: 2,
+        override_icon_id: Some(132060),
+        failure_description: Some("Come back later.".into()),
+        ..option(17, 6, "Docks")
+    };
+    supply_dialog(&env, vec![locked, option(82, 9, "Archive")], Vec::new());
+    env.exec(
+        r#"
+        local locked, open = unpack(C_GossipInfo.GetOptions())
+        assert(locked.status == Enum.GossipOptionStatus.Locked and locked.overrideIconID == 132060)
+        assert(locked.failureDescription == 'Come back later.')
+        assert(open.status == Enum.GossipOptionStatus.Available)
+        assert(open.overrideIconID == nil and open.failureDescription == nil)
+        assert(open.rewards == nil, 'GossipInfoDocumentation.lua:295 has no rewards')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn only_declared_gossip_functions_are_published() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, name in ipairs({'ForceGossip', 'GetNumActiveQuests', 'GetNumAvailableQuests',
+            'GetCustomGossipDescriptionString', 'GetCompletedOptionDescriptionString',
+            'SelectOption', 'SelectOptionByIndex'}) do
+            assert(type(rawget(C_GossipInfo, name)) == 'function', name)
+        end
+        assert(rawget(C_GossipInfo, 'RefreshOptions') == nil)
+        "#,
+    )
+    .unwrap();
+}

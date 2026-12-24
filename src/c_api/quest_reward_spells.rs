@@ -21,31 +21,20 @@ pub struct QuestRewardSpellInfo {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.ships_api_documentation() {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_QuestInfoSystem")?;
-    // Retail/Forever QuestInfoSystemDocumentation.lua:90-104.
+    // QuestInfoSystemDocumentation.lua:74,90,136 (Retail, Forever); :11,26,69 (Mists);
+    // :25,40,83 (Era, Anniversary). QuestRewardsDocumentation.lua:30-43 on all of them.
     table_set_rust_fn_static(state, namespace, "GetQuestRewardSpells", get_reward_spells)?;
-    use crate::client_profile::ACTIVE;
-    if ACTIVE.shares_retail_12_api() {
-        // Retail/Forever QuestInfoSystemDocumentation.lua:136-148.
-        table_set_rust_fn_static(state, namespace, "HasQuestRewardSpells", has_reward_spells)?;
-        // Retail/Forever QuestInfoSystemDocumentation.lua:74-87;
-        // QuestRewardsDocumentation.lua:30-43.
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetQuestRewardSpellInfo",
-            get_reward_spell_info,
-        )?;
-    }
-    Ok(())
+    table_set_rust_fn_static(state, namespace, "HasQuestRewardSpells", has_reward_spells)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetQuestRewardSpellInfo",
+        get_reward_spell_info,
+    )
 }
 
 fn read_quest_id(state: &LuaState) -> LuaResult<Option<u32>> {
