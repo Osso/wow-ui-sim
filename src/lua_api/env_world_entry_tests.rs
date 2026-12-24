@@ -242,12 +242,12 @@ fn keys_at_world_entry_and_after_reload(lines: &str) -> [String; 2] {
 }
 
 /// Answer 189 (INFERRED from the VERIFIED load order, Retail and Mists): a key that
-/// the saved set omits is not unbound.
+/// the saved set omits is not unbound. The saved key has no default record.
 #[test]
 fn a_saved_second_key_joins_the_xml_default() {
     assert_eq!(
-        keys_at_world_entry_and_after_reload("bind F10 MYACTION\n"),
-        ["ALT-F9 F10", "ALT-F9 F10"]
+        keys_at_world_entry_and_after_reload("bind CTRL-F10 MYACTION\n"),
+        ["ALT-F9 CTRL-F10", "ALT-F9 CTRL-F10"]
     );
 }
 

@@ -345,6 +345,7 @@ fn a_later_default_replaces_an_unsaved_binding_but_not_a_saved_one() {
 }
 
 /// A saved `NONE` and the saved keys of the user, over a reload (request 185).
+/// `CTRL-F10` has no default record, so it comes after the XML default (answer 189).
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn a_reload_keeps_a_saved_none_and_the_saved_keys() {
@@ -352,7 +353,7 @@ fn a_reload_keeps_a_saved_none_and_the_saved_keys() {
         <Binding name="MYACTION" default="ALT-F9">MyRuns = (MyRuns or 0) + 1</Binding>"#;
     let mut env = WowLuaEnv::new().expect("WowLuaEnv init");
     crate::common::declare_bindings(&env, FILE);
-    env.exec("SetBinding('F1', 'NONE'); SetBinding('F10', 'MYACTION'); SaveBindings(1)")
+    env.exec("SetBinding('F1', 'NONE'); SetBinding('CTRL-F10', 'MYACTION'); SaveBindings(1)")
         .expect("unbind F1, add a second key and save");
 
     // The reloaded UI reads its files before the saved sets are loaded (answer 189).
@@ -364,7 +365,8 @@ fn a_reload_keeps_a_saved_none_and_the_saved_keys() {
     assert!(env.service_reload(&mut None).expect("reload"));
 
     env.send_key_press("F1", None).expect("press F1");
-    env.send_key_press("F10", None).expect("press F10");
+    env.send_key_press("CTRL-F10", None)
+        .expect("press CTRL-F10");
     env.send_key_press("ALT-F9", None).expect("press ALT-F9");
     env.exec(
         r#"
@@ -373,7 +375,7 @@ fn a_reload_keeps_a_saved_none_and_the_saved_keys() {
         assert(GetBindingAction('F1') == '' and GetBindingKey('NONE') == nil)
         assert(not SetBinding('F1', 'ABSENT'), 'the saved NONE keeps its flag')
         local first, second = GetBindingKey('MYACTION')
-        assert(first == 'ALT-F9' and second == 'F10', tostring(first) .. tostring(second))
+        assert(first == 'ALT-F9' and second == 'CTRL-F10', tostring(first) .. tostring(second))
         "#,
     )
     .expect("the saved set survives the reload");
