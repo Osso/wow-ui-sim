@@ -444,7 +444,8 @@ const ACTION_HOVER_SETUP: &str = r#"
 const MACRO_HOVER: &str = r#"
     -- R88h271 VERIFIED (70707): a macro resolving to a spell returns
     -- ("macro", spellID, "spell"); only an unresolved macro returns its index.
-    for _, row in ipairs({{'Heal Audit','#showtooltip Flash of Light\n/cast Flash of Light','Flash of Light',19750},
+    -- The name selects the highest known rank: Flash of Light Rank 6 at level 60.
+    for _, row in ipairs({{'Heal Audit','#showtooltip Flash of Light\n/cast Flash of Light','Flash of Light',19943},
         {'Judge Audit','#showtooltip Judgement\n/cast Judgement','Judgement',20271},
         {'Hello Audit','/say Hello','Hello Audit'}}) do
         local id = CreateMacro(row[1],134400,row[2],false)

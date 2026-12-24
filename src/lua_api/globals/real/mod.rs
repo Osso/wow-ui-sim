@@ -200,7 +200,8 @@ pub mod item_legacy;
 #[cfg(any(
     feature = "client-mists",
     feature = "client-era",
-    feature = "client-anniversary"
+    feature = "client-anniversary",
+    feature = "client-wowforever"
 ))]
 pub(crate) mod known_spell_names;
 pub(crate) mod legacy_auction;
@@ -221,6 +222,8 @@ pub(crate) mod legacy_reputation;
 pub mod legacy_skills;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_sound;
+#[cfg(classic_client_api)]
+mod legacy_spell_book_verbs;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-era",

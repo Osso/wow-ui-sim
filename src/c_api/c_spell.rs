@@ -39,6 +39,7 @@ use super::action_usability::{push_usability, spell_usability};
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::c_api::spell_affordability::{min_cost_points, total_cost_points};
+use crate::lua_api::globals::combat_verbs::{known_rank_argument, known_rank_by_name};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, create_table, create_table_with_capacity,
@@ -948,6 +949,9 @@ fn own_subtext(spell_id: Option<u32>, _spell: &'static crate::spells::SpellInfo)
 ///
 /// Retail fields: `startTime, duration, isEnabled, isActive, modRate`.
 fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(spell_id) = known_rank_argument(state, 1) {
+        return push_spell_cooldown_info(state, spell_id);
+    }
     let spell_id = match inspect_modeled_spell_selector(state, |number| {
         // Match the existing typed u32 reader without interpolating private input.
         let integer = number as i64;
@@ -1093,7 +1097,7 @@ fn read_duration_spell_identifier(state: &LuaState) -> LuaResult<Option<u32>> {
                 .ok()
                 .map(|number| number as u32)
                 .or_else(|| parse_prefixed_id(&text, "spell"))
-                .or_else(|| spell_id_by_name(&text, None));
+                .or_else(|| queried_spell_by_name(state, &text));
             Ok(spell_id)
         }
         _ => Err(rilua::runtime_error(
@@ -1245,14 +1249,22 @@ pub(super) fn read_catalogue_spell_identifier(
     let id = read_public_spell_identifier_at(state, 1, api)?;
     Ok(id.or_else(|| {
         let text = val_to_string(state, stack_val(state, 1))?;
-        resolve_spell_text(&text)
+        if !crate::client_profile::ACTIVE.has_spell_ranks() {
+            return resolve_spell_text(&text);
+        }
+        parse_spell_id_text(&text).or_else(|| queried_spell_by_name(state, &text))
     }))
 }
 
-fn resolve_spell_text(text: &str) -> Option<u32> {
+fn parse_spell_id_text(text: &str) -> Option<u32> {
     text.parse::<u32>()
         .ok()
         .or_else(|| parse_prefixed_id(text, "spell"))
+}
+
+/// The spell of an ID, link or name text in all spell records.
+fn resolve_spell_text(text: &str) -> Option<u32> {
+    parse_spell_id_text(text)
         .or_else(|| spell_id_by_name(text, None))
         .or_else(|| {
             let (name, subtext) = text.strip_suffix(')')?.rsplit_once('(')?;
@@ -1505,6 +1517,9 @@ fn is_spell_usable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_usability_id(state: &LuaState) -> LuaResult<u32> {
+    if let Some(spell_id) = known_rank_argument(state, 1) {
+        return Ok(spell_id);
+    }
     let value = stack_val(state, 1);
     let enabled = cfg!(all(
         feature = "retail-12-0-5",
@@ -1528,7 +1543,7 @@ fn read_usability_id(state: &LuaState) -> LuaResult<u32> {
     u32::from_stack(state, 1)
 }
 
-pub(super) fn numeric_spell_id(state: &LuaState, index: i32) -> Option<u32> {
+pub(crate) fn numeric_spell_id(state: &LuaState, index: i32) -> Option<u32> {
     numeric_spell_id_value(state, stack_val(state, index))
 }
 
@@ -1540,10 +1555,20 @@ pub(super) fn numeric_spell_id_value(state: &LuaState, value: Val) -> Option<u32
             input
                 .parse::<u32>()
                 .ok()
-                .or_else(|| spell_id_by_name(&input, None))
+                .or_else(|| queried_spell_by_name(state, &input))
         }
         _ => None,
     }
+}
+
+/// The spell that a query by name asks for. A client with spell ranks reads the spells
+/// of the player only: the highest known rank, or the rank of `Name(Rank N)`, and nothing
+/// for another name (INFERRED). Other clients read all spell records.
+fn queried_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    if crate::client_profile::ACTIVE.has_spell_ranks() {
+        return known_rank_by_name(state, name);
+    }
+    spell_id_by_name(name, None)
 }
 
 pub(crate) fn spell_id_by_name(name: &str, subtext: Option<&str>) -> Option<u32> {
@@ -1614,7 +1639,9 @@ fn effective_spell_for_name(state: &LuaState) -> LuaResult<Option<u32>> {
         return Ok(None);
     }
     let known = val_to_string(state, name).and_then(|name| {
-        crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
+        known_rank_by_name(state, &name).or_else(|| {
+            crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
+        })
     });
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let known = {

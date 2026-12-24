@@ -164,6 +164,8 @@ mod retail;
     feature = "client-wowforever"
 ))]
 mod class_book;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(crate) use class_book::PROFESSION_LINES;
 
 #[cfg(feature = "retail-12-1-5")]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
@@ -359,6 +361,38 @@ pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Opt
         .flat_map(|line| line.spells)
         .position(|entry| entry.spell_id == spell_id)
         .map(|index| (index as i32 + 1, 0))
+}
+
+/// The spells that the player's book shows as his: no `FUTURESPELL` and no off-spec line.
+/// The name lookups of the clients with `known_spells` read this.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+))]
+pub(crate) fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
+    let lines = player_catalogue(sim).iter();
+    lines
+        .filter(|line| line.off_spec_id.is_none())
+        .flat_map(|line| line.spells)
+        .filter(|entry| !entry.is_future())
+        .map(|entry| entry.spell_id)
+}
+
+/// The one-based skill line of the player's book that holds the spell as his.
+#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+pub(crate) fn held_skill_line(
+    sim: &crate::lua_api::state::SimState,
+    spell_id: u32,
+) -> Option<usize> {
+    let holds = |line: &SkillLineData| {
+        let mut entries = line.spells.iter();
+        line.off_spec_id.is_none()
+            && entries.any(|entry| entry.spell_id == spell_id && !entry.is_future())
+    };
+    let index = player_catalogue(sim).iter().position(holds)?;
+    Some(index + 1)
 }
 
 /// A `FUTURESPELL` is not found by name.

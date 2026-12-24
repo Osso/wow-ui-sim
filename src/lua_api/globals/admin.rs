@@ -1425,22 +1425,31 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
             &[player_unit],
         )?;
     }
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) && changed
-    {
-        // INFERRED host notifications: refresh the original spellbook and stance bar.
-        super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
-        publish_class_bar_updates(state)?;
-    }
-    publish_slot_changes(state, &slots)?;
-    notify_classic_spells_changed(state)?;
+    publish_class_change(state, changed, &slots)?;
     Ok(0)
 }
 
+/// INFERRED host notifications of a class change: the spellbook, the stance bar and the
+/// action slots. `SPELLS_CHANGED` is sent once.
+fn publish_class_change(state: &mut LuaState, changed: bool, slots: &[u32]) -> LuaResult<()> {
+    let refreshes_bars = changed
+        && cfg!(any(
+            feature = "retail-12-1-5",
+            feature = "client-wowforever"
+        ));
+    if refreshes_bars {
+        super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
+        publish_class_bar_updates(state)?;
+    }
+    publish_slot_changes(state, slots)?;
+    if !refreshes_bars {
+        notify_classic_spells_changed(state)?;
+    }
+    Ok(())
+}
+
 /// Apply `change` and return its result and the action slots whose content it changed.
-pub(super) fn change_and_compare_bar<T>(
+pub(crate) fn change_and_compare_bar<T>(
     state: &mut LuaState,
     change: impl FnOnce(&mut SimState) -> T,
 ) -> LuaResult<(T, Vec<u32>)> {
@@ -1483,7 +1492,8 @@ pub(crate) fn change_specialization(state: &mut LuaState, spec_index: i32) -> Lu
     super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])
 }
 
-/// INFERRED: a host change of class, race or level refreshes an open Classic spellbook.
+/// INFERRED: a host change of class, race, level or known spells refreshes an open Classic
+/// or Forever spellbook.
 fn notify_classic_spells_changed(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::LEARNS_FROM_CLASS_DATA {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
@@ -1695,28 +1705,89 @@ fn set_spell_targeting(state: &mut LuaState) -> LuaResult<u32> {
 
 fn learn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.known_spells.insert(id);
-    sim.usability_watch.mark_dirty();
-    #[cfg(feature = "retail-12-1-5")]
-    if crate::client_profile::ACTIVE.uses_retail_model() {
-        // INFERRED host wiring: LearnSpell supplies a ranged-ID update input.
-        crate::c_api::c_spell::record_ranged_auto_attack_spell(&mut sim, id);
+    let (is_new, slots) = change_and_compare_bar(state, |sim| {
+        let is_new = sim.learn_spell(id);
+        #[cfg(feature = "retail-12-1-5")]
+        if crate::client_profile::ACTIVE.uses_retail_model() {
+            // INFERRED host wiring: LearnSpell supplies a ranged-ID update input.
+            crate::c_api::c_spell::record_ranged_auto_attack_spell(sim, id);
+            sim.usability_watch.mark_dirty();
+        }
+        is_new
+    })?;
+    if is_new {
+        publish_learned_spell(state, id, &slots)?;
     }
     Ok(0)
 }
 
+/// The notifications of a learned spell, for a trainer and `A_Admin.LearnSpell`. INFERRED
+/// order: the learned event, the action slots, `SPELLS_CHANGED`.
+pub(crate) fn publish_learned_spell(state: &mut LuaState, id: u32, slots: &[u32]) -> LuaResult<()> {
+    announce_learned_spell(state, id)?;
+    publish_slot_changes(state, slots)?;
+    notify_classic_spells_changed(state)
+}
+
 fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.known_spells.remove(&id);
-    sim.usability_watch.mark_dirty();
-    #[cfg(feature = "retail-12-1-5")]
-    if crate::client_profile::ACTIVE.uses_retail_model() {
-        // INFERRED host wiring: UnlearnSpell supplies a ranged-ID removal input.
-        crate::c_api::c_spell::clear_ranged_auto_attack_spell(&mut sim, id);
+    let was_known = {
+        let mut sim = borrow_state_mut(state)?;
+        let was_known = sim.known_spells.remove(&id);
+        sim.usability_watch.mark_dirty();
+        #[cfg(feature = "retail-12-1-5")]
+        if crate::client_profile::ACTIVE.uses_retail_model() {
+            // INFERRED host wiring: UnlearnSpell supplies a ranged-ID removal input.
+            crate::c_api::c_spell::clear_ranged_auto_attack_spell(&mut sim, id);
+        }
+        was_known
+    };
+    if was_known {
+        notify_classic_spells_changed(state)?;
     }
     Ok(0)
+}
+
+/// The learned event of the spellbook, sent before `SPELLS_CHANGED` as for a bought spell
+/// (INFERRED order). Wrath's `FrameXML/SpellBookFrame.lua:36,62` reads
+/// `LEARNED_SPELL_IN_TAB(tab)`. `SpellBookDocumentation.lua` of the other clients has
+/// `LEARNED_SPELL_IN_SKILL_LINE(spellID, skillLineIndex, isGuildPerkSpell)`. No vendor file
+/// names an event for an unlearned spell.
+fn announce_learned_spell(state: &mut LuaState, id: u32) -> LuaResult<()> {
+    let Some(tab) = learned_book_tab(&*borrow_state(state)?, id) else {
+        return Ok(());
+    };
+    let tab = Val::Num(tab as f64);
+    let (event, payload) = if cfg!(feature = "client-wrath") {
+        ("LEARNED_SPELL_IN_TAB", vec![tab])
+    } else {
+        let spell = Val::Num(f64::from(id));
+        let payload = vec![spell, tab, Val::Bool(false)];
+        ("LEARNED_SPELL_IN_SKILL_LINE", payload)
+    };
+    super::state_backed_queries::dispatch_event_now(state, event, &payload)
+}
+
+/// The one-based tab of the player's book that holds the spell. `None` on Retail and PTR,
+/// whose book does not follow `known_spells`.
+fn learned_book_tab(sim: &SimState, id: u32) -> Option<usize> {
+    #[cfg(feature = "client-wrath")]
+    return super::real::wrath_spellbook::tab_of_known_spell(sim, id);
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    return super::real::classic_spellbook::tab_of_known_spell(sim, id);
+    #[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+    return super::spellbook_data::held_skill_line(sim, id);
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )))]
+    {
+        let _ = (sim, id);
+        None
+    }
 }
 
 fn set_in_combat(state: &mut LuaState) -> LuaResult<u32> {

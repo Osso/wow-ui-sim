@@ -68,7 +68,7 @@ fn a_description_conditional_reads_the_spells_of_the_active_class() {
 
 #[cfg(not(feature = "client-mists"))]
 mod class_table_book {
-    use super::{MAGE, env, run};
+    use super::{MAGE, WARRIOR, env, run};
 
     /// The legacy spell name of a book slot.
     const LEGACY_NAME: &str = if cfg!(feature = "client-wrath") {
@@ -97,6 +97,82 @@ mod class_table_book {
             local slot = C_SpellBook.FindSpellBookSlotForSpell(133)
             assert(C_SpellBook.GetSpellBookItemName(slot, bank) == "Fireball")
             assert(legacyName(slot, "spell") == "Fireball", legacyName(slot, "spell"))
+        "#,
+        );
+    }
+
+    /// The event that the stock spellbook flashes a tab for.
+    const LEARNED_EVENT: &str = if cfg!(feature = "client-wrath") {
+        "learnedEvent = 'LEARNED_SPELL_IN_TAB'"
+    } else {
+        "learnedEvent = 'LEARNED_SPELL_IN_SKILL_LINE'"
+    };
+
+    /// The tab names, the offset of each tab and its slot count. The offsets have no gap.
+    const TABS: &str = r#"
+        function tabs()
+            local names, offsets, counts, total = {}, {}, {}, 0
+            for index = 1, GetNumSpellTabs() do
+                local name, _, offset, count = GetSpellTabInfo(index)
+                assert(offset == total, name .. " " .. offset)
+                names[index], offsets[name], counts[name] = name, offset, count
+                total = total + count
+            end
+            return table.concat(names, ","), offsets, counts
+        end
+        learnedTab = nil
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent(learnedEvent)
+        frame:SetScript("OnEvent", function(_, _, first, second)
+            learnedTab = second or first
+        end)
+    "#;
+
+    /// INFERRED rule of Wrath, Era and Anniversary: General, then each class line with a
+    /// known spell. 71 is in Protection, 78 in Arms and 6673 in Fury.
+    #[test]
+    fn a_class_line_has_a_tab_from_its_first_known_spell() {
+        let env = env(WARRIOR);
+        run(&env, LEARNED_EVENT);
+        run(&env, TABS);
+        env.state().borrow_mut().known_spells.clear();
+        run(
+            &env,
+            r#"
+            assert(tabs() == "General", tabs())
+            assert(select(3, GetSpellTabInfo(2)) == 0 and select(4, GetSpellTabInfo(2)) == 0)
+            A_Admin.LearnSpell(71)
+            local names, before = tabs()
+            assert(names == "General,Protection" and learnedTab == 2, names)
+            A_Admin.LearnSpell(78)
+            local names, after = tabs()
+            assert(names == "General,Arms,Protection" and learnedTab == 2, names)
+            assert(after.Protection == before.Protection + 1)
+            A_Admin.LearnSpell(6673)
+            assert(tabs() == "General,Arms,Fury,Protection" and learnedTab == 3, tabs())
+            A_Admin.UnlearnSpell(78)
+            assert(tabs() == "General,Fury,Protection", tabs())
+        "#,
+        );
+    }
+
+    /// Mining is a profession spell; the legacy book has no profession tab.
+    #[test]
+    fn a_class_change_rebuilds_the_tabs_and_general_holds_professions() {
+        let env = env(WARRIOR);
+        run(&env, LEARNED_EVENT);
+        run(&env, TABS);
+        run(
+            &env,
+            r#"
+            local names, _, before = tabs()
+            assert(names == "General,Arms,Fury,Protection", names)
+            A_Admin.LearnSpell(2575)
+            local _, _, after = tabs()
+            assert(after.General == before.General + 1 and after.Arms == before.Arms)
+            assert(learnedTab == 1, learnedTab)
+            A_Admin.SetPlayerClass(8)
+            assert(tabs() == "General,Arcane,Fire,Frost", tabs())
         "#,
         );
     }
@@ -353,6 +429,42 @@ mod mists {
             assert(IsSpellKnown(2136) and not IsSpellKnown(108853))
             A_Admin.SetSpec(2)
             assert(IsSpellKnown(108853) and not IsSpellKnown(2136))
+        "#,
+        );
+    }
+
+    /// `A_Admin.LearnSpell` removes a replaced spell, as the class kit does.
+    #[test]
+    fn a_learned_spell_removes_the_spell_that_it_overrides() {
+        run(
+            &mage(2),
+            r#"
+            A_Admin.SetPlayerLevel(23)
+            assert(IsSpellKnown(2136) and not IsSpellKnown(108853))
+            A_Admin.LearnSpell(108853)
+            assert(IsSpellKnown(108853) and not IsSpellKnown(2136))
+        "#,
+        );
+    }
+
+    /// 108853 (Inferno Blast) replaces 2136 (Fire Blast). No other slot changes.
+    #[test]
+    fn a_learned_replacement_takes_the_slot_of_the_replaced_spell() {
+        run(
+            &mage(2),
+            r#"
+            A_Admin.SetPlayerLevel(23)
+            PickupSpell(2136)
+            PlaceAction(30)
+            local before = {}
+            for slot = 1, 120 do before[slot] = select(2, GetActionInfo(slot)) end
+            assert(before[30] == 2136, tostring(before[30]))
+            A_Admin.LearnSpell(108853)
+            for slot = 1, 120 do
+                local expected = before[slot]
+                if expected == 2136 then expected = 108853 end
+                assert(select(2, GetActionInfo(slot)) == expected, slot)
+            end
         "#,
         );
     }

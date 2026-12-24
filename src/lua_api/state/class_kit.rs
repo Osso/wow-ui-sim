@@ -12,6 +12,21 @@ impl SimState {
         self.usability_watch.mark_dirty();
     }
 
+    /// A trainer and `A_Admin.LearnSpell` add one spell here. No action moves and no empty
+    /// slot is filled: the new spell takes the slots of the spells that it replaces.
+    /// Returns false for a known spell.
+    pub(crate) fn learn_spell(&mut self, spell_id: u32) -> bool {
+        if !self.known_spells.insert(spell_id) {
+            return false;
+        }
+        let replaced = source::remove_replaced_by(self, spell_id);
+        replace_on_bar(&mut self.action_bars, &replaced, spell_id);
+        // The seeded copy too, so that a seeded bar stays one.
+        replace_on_bar(&mut self.player.seeded_action_bars, &replaced, spell_id);
+        self.usability_watch.mark_dirty();
+        true
+    }
+
     /// A bar that differs from the last seeded bar is the user's and stays.
     fn reseed_action_bar(&mut self) {
         if self.action_bars != self.player.seeded_action_bars {
@@ -19,6 +34,12 @@ impl SimState {
         }
         self.action_bars = source::starter_bar(self);
         self.player.seeded_action_bars.clone_from(&self.action_bars);
+    }
+}
+
+fn replace_on_bar(bar: &mut HashMap<u32, u32>, replaced: &[u32], new_spell: u32) {
+    for spell in bar.values_mut().filter(|spell| replaced.contains(spell)) {
+        *spell = new_spell;
     }
 }
 
@@ -42,7 +63,7 @@ mod source {
     use crate::class_spellbook as class_data;
     use std::collections::HashSet;
 
-    pub(super) use class_data::learn_class_spells;
+    pub(super) use class_data::{learn_class_spells, remove_replaced_by};
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
         #[cfg(feature = "client-wowforever")]
@@ -72,6 +93,10 @@ mod source {
     use crate::lua_api::game_data::default_action_bars;
 
     pub(super) fn learn_class_spells(_sim: &mut SimState) {}
+
+    pub(super) fn remove_replaced_by(_sim: &mut SimState, _spell_id: u32) -> Vec<u32> {
+        Vec::new()
+    }
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
         #[cfg(feature = "retail-12-1-5")]

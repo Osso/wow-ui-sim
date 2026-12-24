@@ -87,7 +87,9 @@ fn id_for_identifier_finds_only_spellbook_names() {
     const FLASH_OF_LIGHT: u32 = 19750;
     let env = env();
     env.exec("A_Admin.SetPlayerClass(2)").unwrap();
-    env.state().borrow_mut().known_spells.insert(FLASH_OF_LIGHT);
+    // A name selects the highest known rank (spec spell-cast-times). Forever's paladin knows
+    // ranks up to 19943 (data/spellbook/wowforever.tsv); here he knows Rank 1 only.
+    env.state().borrow_mut().known_spells = [FLASH_OF_LIGHT].into();
     env.exec(
         r#"
         local resolve = C_Spell.GetSpellIDForSpellIdentifier

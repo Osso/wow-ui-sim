@@ -118,7 +118,8 @@ fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResul
     }
     if matches!(stack_val(state, 1), Val::Str(_)) {
         let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-        return Ok(find_known_range_spell(sim, &name));
+        let ranked = super::combat_verbs::known_rank_by_name(state, &name);
+        return Ok(ranked.or_else(|| find_known_range_spell(sim, &name)));
     }
     Ok(stack_u32(state, 1).filter(|id| player_knows_spell(sim, *id)))
 }
@@ -142,7 +143,8 @@ fn find_known_range_spell(sim: &SimState, name: &str) -> Option<u32> {
 #[cfg(not(feature = "retail-12-0-0"))]
 fn is_usable_spell(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::action_usability::{ActionUsability, push_usability, spell_usability};
-    let usability = match stack_u32(state, 1) {
+    let ranked = super::combat_verbs::known_rank_argument(state, 1);
+    let usability = match ranked.or_else(|| stack_u32(state, 1)) {
         Some(id) => spell_usability(&*borrow_state(state)?, id),
         None => ActionUsability::Unusable,
     };

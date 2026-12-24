@@ -178,13 +178,23 @@ fn test_spellbook_get_item_info_nil_invalid() {
 #[test]
 fn test_c_spell_get_spell_info_accepts_spell_name() {
     let env = env();
+    // The class data of Era, Anniversary and Forever names spell 6603 `Attack`.
+    let name = if cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )) {
+        "Attack"
+    } else {
+        "Auto Attack"
+    };
     let spell_id: i32 = env
-        .eval(
+        .eval(&format!(
             r#"
-            local info = C_Spell.GetSpellInfo("Auto Attack")
+            local info = C_Spell.GetSpellInfo("{name}")
             return info and info.spellID or 0
-            "#,
-        )
+            "#
+        ))
         .unwrap();
     assert_eq!(spell_id, 6603);
 }

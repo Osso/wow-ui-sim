@@ -8,7 +8,7 @@ use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-mists")]
 use wow_ui_sim::lua_api::state::PetActionSlot;
-use wow_ui_sim::lua_api::state::{ShapeshiftForm, SpellCooldownState};
+use wow_ui_sim::lua_api::state::{CursorInfo, ShapeshiftForm, SpellCooldownState};
 
 #[cfg(feature = "client-mists")]
 const ROWS: &str = r#"
@@ -95,6 +95,31 @@ fn a_pet_spell_button_uses_the_action_on_the_pet_bar() {
 
     env.exec("petButton(1):Click('RightButton')").unwrap();
     assert!(env.state().borrow().pet_actions[0].auto_cast_enabled);
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+/// Growl is spell 2649, in the pet book only.
+#[test]
+fn a_dragged_pet_spell_button_puts_the_spell_on_the_cursor() {
+    let env = pet_env();
+    env.exec(
+        r#"
+        ToggleSpellBook(BOOKTYPE_PET)
+        for slot = 1, BOOK_COUNT do
+            if GetSpellBookItemName(slot, BOOKTYPE_PET) == 'Growl' then
+                local button = petButton(slot)
+                button:GetScript('OnDragStart')(button)
+            end
+        end
+        assert(GetCursorInfo() == 'spell', tostring(GetCursorInfo()))
+        "#,
+    )
+    .unwrap();
+    let cursor = env.state().borrow().cursor_item.clone();
+    assert!(
+        matches!(cursor, Some(CursorInfo::Spell { spell_id: 2649 })),
+        "{cursor:?}"
+    );
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 

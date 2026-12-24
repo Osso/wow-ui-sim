@@ -69,7 +69,10 @@ fn cooldown_spell_argument(state: &LuaState) -> LuaResult<Option<u32>> {
 /// Wrath has its own function (`real/wrath_globals/spellbook.rs`).
 #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wrath")))]
 fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = cooldown_spell_argument(state)?.unwrap_or(0);
+    let spell_id = match crate::lua_api::globals::combat_verbs::known_rank_argument(state, 1) {
+        Some(id) => id,
+        None => cooldown_spell_argument(state)?.unwrap_or(0),
+    };
     let (start, duration) = {
         let sim = borrow_state(state)?;
         let now = sim.clock_elapsed().as_secs_f64();

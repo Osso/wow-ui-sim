@@ -57,6 +57,10 @@ fn slot_queries_and_tooltip_use_the_same_spell() {
             local name, rank, icon = GetSpellInfo(635)
             assert(name == "Holy Light" and rank == "Rank 1" and icon == GetSpellTexture(slot, "spell"))
             assert(select(2, GetSpellInfo("Holy Light")) == "Rank 11", "a name gives the highest rank")
+            local highest = C_Spell.GetSpellInfo("Holy Light").spellID
+            assert(select(2, GetSpellInfo(highest)) == "Rank 11", highest)
+            assert(C_Spell.GetSpellInfo("Holy Light(Rank 1)").spellID == 635)
+            assert(C_Spell.GetSpellInfo("Frostbolt") == nil)
 
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
             GameTooltip:SetSpell(slot, "spell")
