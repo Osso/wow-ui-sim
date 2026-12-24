@@ -60,14 +60,22 @@ fn return_payload(sim: &mut SimState) -> Option<Returned> {
     let returned = if let Some((origin, item)) = extracted_item(sim) {
         return_item(sim, origin, item);
         Returned::Item(origin)
-    } else if let Some(CursorInfo::Money { copper }) = sim.cursor_item {
-        sim.player.money += copper as i64;
+    } else if return_copper(sim) {
         Returned::Money
     } else {
         Returned::Nothing
     };
     item_upgrade_eligibility::discard_cursor(sim);
     Some(returned)
+}
+
+/// Put held copper in the wallet. The caller clears or replaces the cursor.
+fn return_copper(sim: &mut SimState) -> bool {
+    let Some(CursorInfo::Money { copper }) = sim.cursor_item else {
+        return false;
+    };
+    sim.player.money += copper as i64;
+    true
 }
 
 fn return_item(sim: &mut SimState, origin: CursorItemOrigin, item: BagItem) {
@@ -123,6 +131,20 @@ fn publish(state: &mut LuaState, returned: Returned) -> LuaResult<()> {
         }
         Returned::Item(_) => dispatch_event_now(state, "GUILDBANKBAGSLOTS_CHANGED", &[]),
     }
+}
+
+/// Return held copper, let `change` replace the cursor, then announce the return.
+/// The source of `change` already stored a held item, so only copper can be lost.
+pub(crate) fn return_copper_then(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut LuaState) -> LuaResult<()>,
+) -> LuaResult<()> {
+    let returned = return_copper(&mut *borrow_state_mut(state)?);
+    change(state)?;
+    if returned {
+        publish(state, Returned::Money)?;
+    }
+    Ok(())
 }
 
 /// Return the payload, let `change` clear or replace the cursor, then announce the

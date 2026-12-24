@@ -310,7 +310,9 @@ pub(crate) fn place_owned_item(
         applied_transmog: item.applied_transmog,
     };
     let details = BagCursorDetails::new(origin, &item);
-    place_with_staged(state, cursor, None, modeled(), Some(details))
+    cursor_return::return_copper_then(state, |state| {
+        place_with_staged(state, cursor, None, modeled(), Some(details))
+    })
 }
 
 /// Place a cursor payload through the ActionBar native transition path.
