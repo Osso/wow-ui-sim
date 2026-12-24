@@ -2214,8 +2214,14 @@ fn original_equipment_action_second_hover() {
 
 fn assert_required_item_hover(index: u32) {
     let env = item_consumer_env();
+    // A required row has only a name, and the tooltip finds a name in the detailed item rows.
+    let weapon = if cfg!(feature = "client-retail") {
+        1728 // Teebu's Blazing Longsword
+    } else {
+        2848 // Bronze Mace
+    };
     env.exec(&format!(
-        "local INDEX={index}\n{}",
+        "local INDEX, WEAPON = {index}, {weapon}\n{}",
         include_str!("fixtures/quest_required_item_hover.lua")
     ))
     .unwrap();
