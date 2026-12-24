@@ -278,6 +278,31 @@ fn equipment_set_observations_replace_the_derived_lock() {
 }
 
 #[test]
+fn equipment_set_ignored_slots_and_missing_items_are_not_locked() {
+    let env = load_equipment_consumer();
+    env.exec(
+        r#"
+        local contains = C_EquipmentSet.EquipmentSetContainsLockedItems
+        C_EquipmentSet.IgnoreSlotForSave(2)
+        C_EquipmentSet.SaveEquipmentSet(lockSetID)
+        C_EquipmentSet.ClearIgnoredSlotsForSave()
+        PickupInventoryItem(2)
+        assert(select(2, GetCursorInfo()) == 211996)
+        assert(contains(lockSetID) == false, 'the locked item is in an ignored slot')
+        PickupInventoryItem(2)
+
+        C_EquipmentSet.SaveEquipmentSet(lockSetID)
+        PickupInventoryItem(2)
+        assert(contains(lockSetID) == true, 'one locked item is enough')
+        DeleteCursorItem()
+        assert(GetCursorInfo() == nil and GetInventoryItemID('player', 2) == nil)
+        assert(contains(lockSetID) == false, 'a missing item is not locked')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn equipment_set_unknown_set_has_no_locked_item() {
     let env = load_equipment_consumer();
     env.exec(

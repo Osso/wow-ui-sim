@@ -5,7 +5,7 @@
 ## What it must do
 
 - [x] Publish the numeric saved-set-ID query on Retail/PTR/Forever/Mists. Preserve excluded Wrath/Era/Anniversary behavior.
-- [ ] Return exactly one boolean and never raise an error for a numeric set ID. INFERRED (native rule not known): a saved item is locked while it is on the cursor, in the mail draft or in the player's trade offer, or while its inventory slot is locked. Otherwise it is not locked.
+- [ ] Return exactly one boolean and never raise an error for a numeric set ID. VERIFIED (clean room request 118; Mists and Retail use the same native helper): the lock test is that of `IsInventoryItemLocked` and the container `isLocked`; one locked item is enough; ignored slots and missing items do not count; an empty set gives false; combat has no effect. The simulator reads the lock from the cursor, the mail draft, the player's trade offer and the inventory slot. UNKNOWN: items in the bank while it is closed.
 - [ ] INFERRED: an unknown set ID gives false.
 - [ ] The original "Equip Set" button equips the set without any admin call, and refuses while an item of the set is on the cursor.
 - [x] `A_Admin.SetEquipmentItemLock(itemID, locked)` supplies or replaces one explicit boolean observation, which wins over the derived state; missing/nil/non-boolean inputs error without mutation. `A_Admin.ClearEquipmentItemLock(itemID)` removes only that observation and returns to the derived state. Neither operation equips gear or sends events.
@@ -40,7 +40,7 @@ The derived lock state (2026-12-23) is not compiled or tested yet. The proof bel
 
 ## Out of scope
 
-Wrath/Era/Anniversary contracts, item upgrades and `C_ItemUpgrade`, item-instance identity, native lock criteria, ignored-slot lock policy, missing-item policy, combat/casting restrictions beyond the unchanged original consumer, native invalid-input wording, native secrecy and event-timing parity. Existing saved-set equip transitions are reused, not redesigned.
+Wrath/Era/Anniversary contracts, item upgrades and `C_ItemUpgrade`, item-instance identity, combat/casting restrictions beyond the unchanged original consumer, native invalid-input wording, native secrecy and event-timing parity. Existing saved-set equip transitions are reused, not redesigned.
 
 ## Bounded proof — 2026-10-26
 

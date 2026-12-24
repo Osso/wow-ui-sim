@@ -44,13 +44,19 @@ fn contains_locked_items(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// INFERRED: an unknown set has no locked item.
+/// VERIFIED (clean room request 118, Mists and Retail): the lock test is that of
+/// `IsInventoryItemLocked`; ignored slots and missing items do not count, and combat has no
+/// effect. INFERRED: an unknown set has no locked item.
 fn set_contains_locked_items(sim: &SimState, set_id: i32) -> bool {
     let manager = &sim.equipment_manager;
     let Some(set) = manager.sets.iter().find(|set| set.id == set_id) else {
         return false;
     };
-    set.item_ids.iter().any(|(slot, &item_id)| {
+    let mut managed_items = set
+        .item_ids
+        .iter()
+        .filter(|(slot, _)| !set.ignored_slots.contains(slot));
+    managed_items.any(|(slot, &item_id)| {
         let observed = manager.item_lock_observations.get(&item_id).copied();
         observed.unwrap_or_else(|| {
             let identity = set.item_identities.get(slot).copied();
@@ -59,8 +65,8 @@ fn set_contains_locked_items(sim: &SimState, set_id: i32) -> bool {
     })
 }
 
-/// INFERRED: an item is locked while the cursor, the mail draft or the trade holds it, or
-/// while its inventory slot is locked. Clients that save no item instance compare item IDs.
+/// An item is locked while the cursor, the mail draft or the trade holds it, or while its
+/// inventory slot is locked. Clients that save no item instance compare item IDs.
 fn saved_item_is_locked(sim: &SimState, item_id: u32, identity: Option<u64>) -> bool {
     let is_saved_item = |(held_id, held_identity): (u32, Option<u64>)| match identity {
         Some(_) => held_identity == identity,
