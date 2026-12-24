@@ -47,6 +47,8 @@ The `GetQuestLog*` readers use their optional quest ID, else the selected quest.
 
 `A_Admin.OpenQuestNpc(questID, title, greeting)` and `A_Admin.OpenMultiQuestNpc(questID, title, greeting)` take an optional greeting. `GetGreetingText` and `C_GossipInfo.GetText` read it. Without it, the text is "How can I help you, adventurer?".
 
+These two openers and `A_Admin.CloseQuestNpc()` first close an open quest giver: `QUEST_FINISHED` comes before the event of the new NPC.
+
 ## SetQuestRecordFlags
 
 Every client: `A_Admin.SetQuestRecordFlags(questID, flags)` supplies the flags of a quest record. Mask 8192 makes `QuestFlagsPVP` true for an offer of that quest when the player PvP gate is clear (VERIFIED for Retail, INFERRED for Wrath and Classic).

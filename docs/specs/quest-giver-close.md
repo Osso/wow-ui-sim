@@ -7,7 +7,8 @@
 ### Open quest giver
 
 - [ ] A quest giver is open while its greeting, offer, progress or reward panel is open.
-- [ ] A new NPC from `A_Admin.OpenQuestNpc` or `OpenMultiQuestNpc` replaces the old quest giver.
+- [ ] A new NPC from `A_Admin.OpenQuestNpc` or `OpenMultiQuestNpc` replaces the old quest giver. An open quest giver first closes with the `CloseQuest` events, then the new NPC sends its event (order INFERRED).
+- [ ] `A_Admin.CloseQuestNpc` closes an open quest giver in the same way, then sends `GOSSIP_CLOSED`.
 
 ### CloseQuest
 

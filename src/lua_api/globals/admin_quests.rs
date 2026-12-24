@@ -419,11 +419,9 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     let title = Option::<String>::from_stack(state, 2)?
         .filter(|title| !title.is_empty())
         .unwrap_or_else(|| quest_title(quest_id));
-    let greeting = read_greeting(state)?;
-
+    open_npc_gossip(state, read_greeting(state)?)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        open_npc_gossip(&mut sim, greeting);
         sim.gossip.active_quests.clear();
         sim.quest_log_entries.readiness.dialog = None;
         sim.gossip.available_quests = vec![GossipQuestRow {
@@ -459,9 +457,9 @@ fn read_multi_quest_offer(state: &LuaState) -> LuaResult<GossipQuestRow> {
 pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     let available = read_multi_quest_offer(state)?;
     let greeting = read_greeting(state)?;
+    open_npc_gossip(state, greeting)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        open_npc_gossip(&mut sim, greeting);
         // The greeting has no offer or dialog, only the quest-giver interaction.
         #[cfg(not(feature = "client-wrath"))]
         sim.active_player_interactions
@@ -488,12 +486,11 @@ pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn close_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
+    close_quest_giver(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.end_npc();
         sim.quest_log_entries.readiness.dialog = None;
-        #[cfg(not(feature = "client-wrath"))]
-        super::real::quest_giver::forget(&mut sim);
     }
 
     dispatch_event_now(state, "GOSSIP_CLOSED", &[])?;
@@ -604,15 +601,23 @@ fn quest_row(quest_id: u32, is_complete: bool) -> GossipQuestRow {
     }
 }
 
-fn open_npc_gossip(sim: &mut crate::lua_api::SimState, greeting: String) {
+/// Closes an open quest giver before the player leaves it for another NPC, or none.
+fn close_quest_giver(_state: &mut LuaState) -> LuaResult<()> {
     #[cfg(not(feature = "client-wrath"))]
-    super::real::quest_giver::forget(sim);
+    super::real::quest_giver::close(_state)?;
+    Ok(())
+}
+
+fn open_npc_gossip(state: &mut LuaState, greeting: String) -> LuaResult<()> {
+    close_quest_giver(state)?;
+    let mut sim = borrow_state_mut(state)?;
     let gossip = &mut sim.gossip;
     gossip.active = true;
     gossip.presentation = Default::default();
     gossip.option_actions.reset_dialog();
     gossip.text = greeting;
     gossip.options.clear();
+    Ok(())
 }
 
 fn refresh_gossip_counts(gossip: &mut GossipState) {

@@ -11,7 +11,8 @@ const CLOSED: &str = "QUEST_FINISHED PLAYER_INTERACTION_MANAGER_FRAME_HIDE:4";
 const LISTEN: &str = r#"
 local seen = {}
 local listener = CreateFrame('Frame')
-for _, event in ipairs({'QUEST_FINISHED', 'QUEST_GREETING', 'PLAYER_INTERACTION_MANAGER_FRAME_HIDE'}) do
+for _, event in ipairs({'QUEST_FINISHED', 'QUEST_GREETING', 'PLAYER_INTERACTION_MANAGER_FRAME_HIDE',
+    'GOSSIP_SHOW', 'GOSSIP_CLOSED'}) do
     listener:RegisterEvent(event)
 end
 listener:SetScript('OnEvent', function(_, event, kind)
@@ -122,7 +123,26 @@ fn close_quest_cancels_a_pending_decline() {
 #[test]
 fn a_new_gossip_npc_is_not_a_quest_giver() {
     let env = greeting_env();
-    env.exec("A_Admin.OpenQuestNpc(80003, 'Gossip offer') CloseQuest()")
+    env.exec("A_Admin.OpenQuestNpc(80003, 'Gossip offer') TakeEvents() CloseQuest()")
         .unwrap();
     assert_events(&env, "", true);
+}
+
+#[test]
+fn a_new_npc_closes_an_open_offer_before_its_own_event() {
+    let env = greeting_env();
+    select_offer(&env);
+    env.exec("A_Admin.OpenQuestNpc(80003, 'Other')").unwrap();
+    assert_events(&env, &format!("{CLOSED} GOSSIP_SHOW"), true);
+    assert!(env.state().borrow().pending_quest_offer.is_none());
+}
+
+#[test]
+fn close_quest_npc_closes_an_open_offer_once() {
+    let env = greeting_env();
+    select_offer(&env);
+    env.exec("A_Admin.CloseQuestNpc()").unwrap();
+    assert_events(&env, &format!("{CLOSED} GOSSIP_CLOSED"), false);
+    env.exec("A_Admin.CloseQuestNpc()").unwrap();
+    assert_events(&env, "GOSSIP_CLOSED", false);
 }

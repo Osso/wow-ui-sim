@@ -22,8 +22,8 @@ fn is_open(sim: &SimState) -> bool {
             .contains(&QUEST_GIVER_INTERACTION)
 }
 
-/// Drops the quest giver's panels and interaction. Another NPC can replace it this way.
-pub(crate) fn forget(sim: &mut SimState) {
+/// Drops the quest giver's panels and interaction.
+fn forget(sim: &mut SimState) {
     sim.pending_quest_offer = None;
     sim.quest_log_entries.readiness.dialog = None;
     sim.gossip.pending_decline = None;
@@ -45,7 +45,8 @@ pub(crate) fn announce(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn close(state: &mut LuaState) -> LuaResult<()> {
+/// Closes an open quest giver, for `CloseQuest` and for a player who walks away.
+pub(crate) fn close(state: &mut LuaState) -> LuaResult<()> {
     if !is_open(&*borrow_state(state)?) {
         return Ok(());
     }
