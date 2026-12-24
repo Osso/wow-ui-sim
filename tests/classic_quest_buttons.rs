@@ -62,6 +62,68 @@ fn accept_reports_the_log_row_and_the_quest_id() {
     );
 }
 
+/// `trackerShows(text)`: a visible text of the stock quest tracker has this substring.
+/// `drawTracker()` draws it as the stock log does after a change of the watches.
+const TRACKER: &str = r#"
+    local function shows(frame, text)
+        if not frame:IsVisible() then return false end
+        for _, region in ipairs({ frame:GetRegions() }) do
+            local drawn = region:IsVisible() and region.GetText and region:GetText()
+            if drawn and drawn:find(text, 1, true) then return true end
+        end
+        for _, child in ipairs({ frame:GetChildren() }) do
+            if shows(child, text) then return true end
+        end
+        return false
+    end
+    function trackerShows(text)
+        return shows(WatchFrame or QuestWatchFrame, text)
+    end
+    function drawTracker()
+        AddQuestWatch(GetQuestLogIndexByID(80001))
+        if WatchFrame then WatchFrame_Update() else QuestWatch_Update() end
+    end
+"#;
+
+fn tracker_env() -> WowLuaEnv {
+    let env = classic_env();
+    run(&env, TRACKER);
+    run(&env, "drawTracker() assert(trackerShows('Defending the Gates'))");
+    env
+}
+
+#[test]
+fn the_tracker_is_drawn_again_after_an_accept() {
+    let env = tracker_env();
+    // A change without an event: only a redraw can show it.
+    {
+        let mut sim = env.state().borrow_mut();
+        let mut entries = sim.quest_log_entries.entries.iter_mut();
+        let entry = entries.find(|entry| entry.quest_id == 80_001).unwrap();
+        entry.title = "Holding the Gates".into();
+    }
+    open_offer_panel(&env);
+    run(&env, "QuestFrameAcceptButton:Click()");
+    env.process_timers().unwrap();
+    run(&env, "assert(trackerShows('Holding the Gates'))");
+}
+
+#[test]
+fn the_tracker_drops_a_turned_in_quest() {
+    let env = tracker_env();
+    run(
+        &env,
+        r#"
+        A_Admin.OpenMultiQuestNpc()
+        QuestTitleButton1:Click()
+        QuestFrameCompleteQuestButton:Click()
+        assert(not QuestFrame:IsShown())
+        "#,
+    );
+    env.process_timers().unwrap();
+    run(&env, "assert(not trackerShows('Defending the Gates'))");
+}
+
 #[test]
 fn a_pvp_quest_is_confirmed_before_it_is_added() {
     let env = classic_env();

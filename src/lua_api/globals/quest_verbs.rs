@@ -84,7 +84,18 @@ fn confirm_accept_quest(state: &mut LuaState) -> LuaResult<u32> {
         name: "QUEST_ACCEPTED".to_string(),
         args,
     });
+    #[cfg(classic_client_api)]
+    queue_log_change(&mut st.events);
     Ok(0)
+}
+
+#[cfg(classic_client_api)]
+fn queue_log_change(events: &mut crate::event::EventQueue) {
+    events.push(Event {
+        name: "UNIT_QUEST_LOG_CHANGED".to_string(),
+        args: vec![EventArg::String("player".to_string())],
+    });
+    events.push_unique("QUEST_LOG_UPDATE");
 }
 
 /// `QUEST_ACCEPTED` payload: the retail line sends the quest ID, Mists, Era and

@@ -26,6 +26,14 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+/// The stock Era and Anniversary tracker, and the Mists tracker after a turn-in,
+/// draw again only on the quest log events.
+fn announce_log_change(_state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(classic_client_api)]
+    crate::lua_api::globals::quest_verbs::notify_quest_log_changed(_state)?;
+    Ok(())
+}
+
 fn take_offer_into_log(sim: &mut SimState) -> Option<i32> {
     let offer = sim.pending_quest_offer.take()?;
     let quest_id = offer.quest_id;
@@ -49,6 +57,7 @@ fn accept_quest(state: &mut LuaState) -> LuaResult<u32> {
     let values = quest_accepted_values(&borrow_state(state)?.quest_log_entries, quest_id);
     let args: Vec<Val> = values.into_iter().map(Val::Num).collect();
     dispatch_event_now(state, "QUEST_ACCEPTED", &args)?;
+    announce_log_change(state)?;
     quest_giver::announce(state)?;
     Ok(0)
 }
@@ -95,6 +104,7 @@ fn get_quest_reward(state: &mut LuaState) -> LuaResult<u32> {
         "QUEST_TURNED_IN",
         &[id, Val::Num(0.0), Val::Num(0.0)],
     )?;
+    announce_log_change(state)?;
     quest_giver::announce(state)?;
     Ok(0)
 }

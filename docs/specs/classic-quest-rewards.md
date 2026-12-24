@@ -46,6 +46,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 ### Accept and turn-in (Mists, Era, Anniversary)
 
 - [ ] `AcceptQuest` sends `QUEST_ACCEPTED(logRow, questID)`; the row is the row of the quest in the log.
+- [ ] Accept and turn-in then send `UNIT_QUEST_LOG_CHANGED("player")` and `QUEST_LOG_UPDATE`, so that the stock tracker draws the current log (INFERRED order).
 
 ### Currency rewards
 
