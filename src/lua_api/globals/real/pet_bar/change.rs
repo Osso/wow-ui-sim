@@ -70,15 +70,20 @@ fn set_pet(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn clear_pet(state: &mut LuaState) -> LuaResult<u32> {
+    dismiss_pet(state)?;
+    Ok(0)
+}
+
+/// The unit "pet" leaves and the pet events follow. Nothing without a pet.
+pub(crate) fn dismiss_pet(state: &mut LuaState) -> LuaResult<()> {
     let is_new_book = {
         let mut sim = borrow_state_mut(state)?;
         if !sim.pet.is_present() {
-            return Ok(0);
+            return Ok(());
         }
         replace_pet(&mut sim, PetState::default())
     };
-    publish_pet_change(state, is_new_book)?;
-    Ok(0)
+    publish_pet_change(state, is_new_book)
 }
 
 /// Empties the pet bar. The companion pet is a different unit and stays. The result: are the

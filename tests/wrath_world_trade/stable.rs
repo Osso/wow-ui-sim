@@ -37,3 +37,27 @@ fn stable_window_lists_pets_and_sells_a_slot() {
         "#,
     );
 }
+
+#[test]
+fn stabling_the_current_pet_dismisses_it() {
+    let env = open_env();
+    run(&env, SUPPLY_PETS);
+    run(
+        &env,
+        r#"
+        A_Admin.SetPet({ icon = "icon", name = "Fang", level = 80, healthMax = 100 })
+        A_Admin.SetMoney(1000000)
+        A_Admin.OpenPetStable()
+        PetStablePurchaseButton:Click()
+        StaticPopup1Button1:Click()
+        PetStablePurchaseButton:Click()
+        StaticPopup1Button1:Click()
+        assert(UnitExists("pet"))
+        PickupStablePet(0)
+        ClickStablePet(2)
+        assert(not UnitExists("pet"), "a stabled pet is not out")
+        assert(PetStableStabledPet2.tooltip == "Fang", PetStableStabledPet2.tooltip)
+        assert(PetStableCurrentPet.tooltip == EMPTY_STABLE_SLOT, PetStableCurrentPet.tooltip)
+        "#,
+    );
+}

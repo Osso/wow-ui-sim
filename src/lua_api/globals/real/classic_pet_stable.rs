@@ -9,7 +9,7 @@
 
 use crate::c_api::c_stable_info::active_list::PetInfo;
 use crate::c_api::c_stable_info::food_catalog::family_foods;
-use crate::lua_api::globals::real::cursor_model;
+use crate::lua_api::globals::real::{cursor_model, pet_bar::change};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{CursorInfo, SimState};
@@ -299,6 +299,20 @@ fn swap_pets_and_selection(sim: &mut SimState, origin: u32, destination: u32) {
     }
 }
 
+/// Ends a swap. One that leaves the current slot empty has stabled the summoned pet, so
+/// the unit "pet" leaves (INFERRED). Mists has five active slots and no record of which
+/// one is summoned, so its pet stays.
+fn finish_swap(state: &mut LuaState, origin: u32, destination: u32) -> LuaResult<()> {
+    let has_current_slot = !cfg!(feature = "client-mists");
+    if has_current_slot
+        && [origin, destination].contains(&CURRENT_PET)
+        && pet_in(state, CURRENT_PET)?.is_none()
+    {
+        change::dismiss_pet(state)?;
+    }
+    dispatch_event_now(state, "PET_STABLE_UPDATE", &[])
+}
+
 /// Wrath: selects a slot, or drops the held pet there. 1 when the slot can be used
 /// (`PetStable.xml:43` tests the value).
 #[cfg(not(classic_client_api))]
@@ -315,10 +329,10 @@ pub(crate) fn click_stable_pet(state: &mut LuaState) -> LuaResult<u32> {
             swap_pets(&mut sim, origin, slot);
         }
     }
-    if held.is_some() {
+    if let Some(origin) = held {
         cursor_model::clear(state)?;
         cursor_model::legacy_changed(state);
-        dispatch_event_now(state, "PET_STABLE_UPDATE", &[])?;
+        finish_swap(state, origin, slot)?;
     }
     push_number(state, 1.0)
 }
@@ -357,7 +371,7 @@ fn drop_held_pet(state: &mut LuaState, origin: u32, destination: u32) -> LuaResu
         usable
     };
     if moved {
-        dispatch_event_now(state, "PET_STABLE_UPDATE", &[])?;
+        finish_swap(state, origin, destination)?;
     }
     state.push(Val::Bool(true));
     Ok(1)

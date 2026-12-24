@@ -133,6 +133,23 @@ fn stable_window_lists_selects_and_swaps() {
     );
 }
 
+#[test]
+#[cfg(not(feature = "client-mists"))]
+fn stabling_the_current_pet_dismisses_it() {
+    let env = open_stable(3);
+    run(
+        &env,
+        r#"
+        A_Admin.SetPet({ icon = "icon", name = "Fang", level = 42, healthMax = 100 })
+        BuyStableSlot()
+        assert(UnitExists("pet"))
+        PickupStablePet(1)
+        ClickStablePet(2)
+        assert(not UnitExists("pet"), "a stabled pet is not out")
+        "#,
+    );
+}
+
 /// Return shapes of clean-room answer 197, on a stable with pets in slots 1 and `stabled`.
 #[test]
 fn stable_functions_return_the_native_shapes() {
