@@ -6,7 +6,9 @@ mod keybindings_c_api;
 #[path = "keybindings_named_actions.rs"]
 mod named_actions;
 
-use crate::lua_api::frame::methods::button_anchor_hierarchy::click_from_key_binding;
+use crate::lua_api::frame::methods::button_anchor_hierarchy::{
+    click_from_key_binding, find_bound_button,
+};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, extract_frame_id, pcall_function, table_get,
     table_set_static,
@@ -508,8 +510,7 @@ pub fn dispatch_key_binding(
         return Ok(false);
     }
     if let Some(click) = ClickBinding::parse(&action) {
-        press_click_binding(lua, release_key, click)?;
-        return Ok(true);
+        return press_click_binding(lua, release_key, click);
     }
     if press_body_binding(lua, release_key, &action)?
         || named_actions::dispatch_named_action(lua, &action)
@@ -520,15 +521,19 @@ pub fn dispatch_key_binding(
 }
 
 /// Keeps the clicked target for the release: the binding can change while the
-/// key is held.
+/// key is held. A binding that names no button is unhandled, and the key goes on.
 fn press_click_binding(
     lua: &mut rilua::Lua,
     release_key: &str,
     click: ClickBinding,
-) -> crate::Result<()> {
+) -> crate::Result<bool> {
+    let exists = find_bound_button(&*borrow_state(lua.state_mut())?, &click.button_name).is_some();
+    if !exists {
+        return Ok(false);
+    }
     hold_release(lua, release_key, PendingRelease::Click(click.clone()))?;
     click_from_key_binding(lua.state_mut(), &click, true)?;
-    Ok(())
+    Ok(true)
 }
 
 fn press_body_binding(

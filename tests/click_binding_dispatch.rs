@@ -159,3 +159,59 @@ fn focused_editbox_keeps_the_key_from_a_click_binding() {
 
     assert_eq!(press_and_release(&env), (none(), none()));
 }
+
+/// A keyboard frame that records the keys which reach `OnKeyDown`.
+fn listen_for_keys(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        keys = {}
+        local listener = CreateFrame("Frame", "KeyListener", UIParent)
+        listener:EnableKeyboard(true)
+        listener:SetScript("OnKeyDown", function(_, key) table.insert(keys, key) end)
+        "#,
+    )
+    .expect("create the listener");
+}
+
+fn keys_seen(env: &WowLuaEnv) -> String {
+    env.send_key_press("F9", None).expect("press F9");
+    env.eval("local seen = table.concat(keys, ','); keys = {}; return seen")
+        .expect("read key log")
+}
+
+#[test]
+fn a_binding_without_a_button_to_click_lets_the_key_go_on() {
+    let env = env_with_button("Button");
+    listen_for_keys(&env);
+    for setter in [
+        "SetBinding('F9', 'CLICK NoSuchButton:LeftButton')",
+        "SetBindingClick('F9', 'KeyListener')",
+        "assert(SetBinding('F9', 'CLICK BoundButton'))",
+    ] {
+        env.exec(setter).unwrap();
+
+        assert_eq!(keys_seen(&env), "F9", "{setter}");
+        assert_eq!(take_clicks(&env), "", "{setter}");
+    }
+
+    env.exec("SetBindingClick('F9', 'BoundButton')").unwrap();
+    assert_eq!(keys_seen(&env), "", "a clicked button keeps the key");
+    let action: String = env.eval("return GetBindingAction('F9')").unwrap();
+    assert_eq!(action, "CLICK BoundButton:LeftButton");
+}
+
+#[test]
+fn a_missing_override_target_does_not_try_the_binding_below() {
+    let env = env_with_button("Button");
+    listen_for_keys(&env);
+    env.exec(
+        r#"
+        SetBindingClick('F9', 'BoundButton')
+        SetOverrideBindingClick(UIParent, false, 'F9', 'NoSuchButton')
+        "#,
+    )
+    .unwrap();
+
+    assert_eq!(keys_seen(&env), "F9");
+    assert_eq!(take_clicks(&env), "");
+}

@@ -12,7 +12,7 @@ Clean-room answers 125 and 127 (Retail 70688, Mists 70631) VERIFY the edge, miss
 - [ ] A hidden button clicks. A disabled button does not click or toggle.
 - [ ] The release clicks the target of the press, also when the binding changed while the key was held.
 - [ ] A focused EditBox that accepts the key keeps it from the binding.
-- [ ] A click binding whose button does not exist consumes the key.
+- [ ] A click binding that names no existing button, or has no `:`, is accepted and unhandled: the key goes on to `OnKeyDown`, and no lower binding is tried. A frame that is not a Button or CheckButton counts as no button (INFERRED).
 
 ## Tests asserting this spec
 

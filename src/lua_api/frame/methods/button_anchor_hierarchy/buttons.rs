@@ -15,7 +15,7 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_api::sim_substates::ClickBinding;
 use crate::lua_bridge::{FromStack, stack_val};
-use crate::widget::frame_key_click_registration_matches;
+use crate::widget::{frame_is_button, frame_key_click_registration_matches};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -375,6 +375,13 @@ pub(super) fn click(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The Button or CheckButton that a click binding names, if it exists.
+pub(crate) fn find_bound_button(sim: &crate::lua_api::SimState, name: &str) -> Option<u64> {
+    sim.widgets
+        .get_id_by_name(name)
+        .filter(|id| sim.widgets.get(*id).is_some_and(frame_is_button))
+}
+
 /// A key press (`down`) or release on a click binding. The key is a hardware
 /// input: the button clicks only on an edge that it registered for some mouse
 /// button, and a hidden button still clicks.
@@ -385,13 +392,11 @@ pub(crate) fn click_from_key_binding(
 ) -> LuaResult<()> {
     let target = {
         let sim = borrow_state(state)?;
-        sim.widgets
-            .get_id_by_name(&binding.button_name)
-            .filter(|id| {
-                sim.widgets.get(*id).is_some_and(|frame| {
-                    button_enabled(frame) && frame_key_click_registration_matches(frame, down)
-                })
+        find_bound_button(&sim, &binding.button_name).filter(|id| {
+            sim.widgets.get(*id).is_some_and(|frame| {
+                button_enabled(frame) && frame_key_click_registration_matches(frame, down)
             })
+        })
     };
     match target {
         Some(id) => perform_click(state, id, &binding.mouse_button, down),
