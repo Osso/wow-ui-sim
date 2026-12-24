@@ -883,6 +883,8 @@ pub enum PendingRelease {
     Click(ClickBinding),
     /// A `SPELL`, `ITEM` or `MACRO` action; it runs on the release only.
     Named(String),
+    /// The EditBox that took the key down: it gets `OnKeyUp` and no binding runs.
+    EditBox(u64),
 }
 
 /// One binding of `SetOverrideBinding`.

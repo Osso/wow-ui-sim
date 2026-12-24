@@ -329,8 +329,10 @@ fn test_editbox_on_escape_pressed() {
     );
 }
 
+/// A focused EditBox takes Escape whatever its handler returns (clean-room
+/// answer 131). This test expected the game menu before, which was wrong.
 #[test]
-fn test_editbox_escape_not_consumed_falls_through() {
+fn test_editbox_escape_handler_without_return_consumes() {
     let env = setup_game_menu_env();
 
     env.exec(
@@ -341,7 +343,7 @@ fn test_editbox_escape_not_consumed_falls_through() {
         eb:SetFocus()
         eb:SetScript("OnEscapePressed", function(self)
             _G.escape_fired = true
-            -- return nil/false → does not consume
+            self:ClearFocus()
         end)
     "#,
     )
@@ -350,13 +352,14 @@ fn test_editbox_escape_not_consumed_falls_through() {
     env.send_key_press("ESCAPE", None).unwrap();
 
     let fired: bool = env.eval("return _G.escape_fired").unwrap();
-    assert!(fired, "OnEscapePressed should still fire");
+    assert!(fired, "OnEscapePressed should fire");
 
     let menu_shown: bool = env.eval("return GameMenuFrame:IsShown()").unwrap();
-    assert!(
-        menu_shown,
-        "GameMenuFrame should toggle when EditBox doesn't consume Escape"
-    );
+    assert!(!menu_shown, "the EditBox takes the first Escape");
+
+    env.send_key_press("ESCAPE", None).unwrap();
+    let menu_shown: bool = env.eval("return GameMenuFrame:IsShown()").unwrap();
+    assert!(menu_shown, "Escape without focus opens the game menu");
 }
 
 #[test]

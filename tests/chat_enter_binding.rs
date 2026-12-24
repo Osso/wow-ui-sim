@@ -99,6 +99,23 @@ fn spectating_state_changes_original_game_menu_escape(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn chat_escape_does_not_open_the_game_menu(env: &WowLuaEnv) {
+    clear_chat_focus(env);
+    env.exec("GameMenuFrame:Hide()").expect("closed menu");
+    env.send_key_press("ENTER", None).expect("open chat");
+    env.send_key_press("ESCAPE", None).expect("original chat Escape handler");
+    env.exec(
+        "assert(not ChatFrame1EditBox:HasFocus(), 'Escape releases the chat editor'); \
+         assert(not GameMenuFrame:IsShown(), 'the chat editor takes this Escape')",
+    ).expect("first Escape");
+    env.send_key_press("ESCAPE", None).expect("Escape without focus");
+    env.exec("assert(GameMenuFrame:IsShown(), 'the second Escape opens the menu')")
+        .expect("second Escape");
+}
+}
+
 prefork_full_ui_case! {
 fn explicitly_cleared_enter_binding_stays_unbound(env: &WowLuaEnv) {
     clear_chat_focus(env);

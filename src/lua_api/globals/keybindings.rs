@@ -10,10 +10,12 @@ use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     click_from_key_binding, find_bound_button,
 };
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, extract_frame_id, pcall_function, table_get,
-    table_set_static,
+    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
+    frame_ref, pcall_function, table_get, table_set_static,
 };
-use crate::lua_api::script_helpers::call_error_handler_state;
+use crate::lua_api::script_helpers::{
+    call_error_handler_state, get_dispatch_script, run_script_entry,
+};
 use crate::lua_api::sim_substates::{ClickBinding, OverrideBinding, PendingRelease};
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -602,8 +604,24 @@ pub(crate) fn dispatch_key_binding_release(lua: &mut rilua::Lua, key: &str) -> c
             click_from_key_binding(lua.state_mut(), &click, false)?;
         }
         Some(PendingRelease::Named(action)) => named_actions::run_named_action(lua, &action),
+        Some(PendingRelease::EditBox(editbox)) => {
+            fire_editbox_key_up(lua.state_mut(), editbox, key)?;
+        }
         None => {}
     }
+    Ok(())
+}
+
+/// The result of `OnKeyUp` is ignored.
+fn fire_editbox_key_up(state: &mut LuaState, editbox: u64, key: &str) -> crate::Result<()> {
+    let Some(handler) = get_dispatch_script(state, editbox, "OnKeyUp") else {
+        return Ok(());
+    };
+    let frame = frame_ref(state, editbox)?;
+    let key = create_string(state, key);
+    run_script_entry(state, &handler, |state, handler| {
+        call_function_state(state, handler, &[frame, key])
+    })?;
     Ok(())
 }
 

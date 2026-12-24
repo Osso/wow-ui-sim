@@ -815,3 +815,79 @@ fn enter_types_a_newline_only_in_a_multiline_box_without_a_handler() {
     env.send_key_press("ENTER", Some("\r")).unwrap();
     assert_eq!(text(), "a\n", "a single-line box types nothing");
 }
+
+/// Clean-room answer 131: a focused EditBox takes ENTER, ESCAPE and TAB,
+/// whatever its handler returns or does with the focus, and without a handler.
+#[test]
+fn focused_editbox_takes_enter_escape_and_tab() {
+    let env = env();
+    env.exec(
+        r#"
+        ran = 0
+        local button = CreateFrame("Button", "BoundButton", UIParent)
+        button:RegisterForClicks("AnyDown", "AnyUp")
+        button:SetScript("OnClick", function() ran = ran + 1 end)
+        box = CreateFrame("EditBox", nil, UIParent)
+        "#,
+    )
+    .unwrap();
+    for (key, script) in [
+        ("ENTER", "OnEnterPressed"),
+        ("ESCAPE", "OnEscapePressed"),
+        ("TAB", "OnTabPressed"),
+    ] {
+        env.exec(&format!("SetBindingClick('{key}', 'BoundButton')"))
+            .unwrap();
+        for handler in [
+            "nil",
+            "function() end",
+            "function() return false end",
+            "function() return true end",
+            "function(self) self:ClearFocus() end",
+            "function(self) self:Hide() end",
+        ] {
+            env.exec(&format!(
+                "ran = 0; box:Show(); box:SetFocus(); box:SetScript('{script}', {handler})"
+            ))
+            .unwrap();
+            env.send_key_press(key, None).unwrap();
+            let ran: i32 = env.eval("return ran").unwrap();
+            assert_eq!(ran, 0, "{key} with {handler}");
+        }
+
+        env.exec("box:ClearFocus(); ran = 0").unwrap();
+        env.send_key_press(key, None).unwrap();
+        let ran: i32 = env.eval("return ran").unwrap();
+        assert_eq!(ran, 2, "{key} without focus runs the binding");
+    }
+}
+
+#[test]
+fn release_goes_to_the_editbox_that_took_the_key() {
+    let env = env();
+    env.exec(
+        r#"
+        seen, leaked = {}, {}
+        box = CreateFrame("EditBox", nil, UIParent)
+        box:SetScript("OnKeyUp", function(_, key) table.insert(seen, key) end)
+        local other = CreateFrame("Frame", nil, UIParent)
+        other:EnableKeyboard(true)
+        other:SetScript("OnKeyDown", function(_, key) table.insert(leaked, key) end)
+        for _, script in ipairs({ "OnEnterPressed", "OnEscapePressed", "OnTabPressed" }) do
+            box:SetScript(script, function(self) self:ClearFocus() end)
+        end
+        "#,
+    )
+    .unwrap();
+    for key in ["ENTER", "ESCAPE", "TAB"] {
+        env.exec("seen = {}; box:SetFocus()").unwrap();
+        env.send_key_down(key, None).unwrap();
+        assert!(!env.eval::<bool>("return box:HasFocus()").unwrap(), "{key}");
+
+        env.send_key_up(key);
+        let seen: String = env.eval("return table.concat(seen, ',')").unwrap();
+        assert_eq!(seen, key);
+    }
+    let leaked: i32 = env.eval("return #leaked").unwrap();
+    assert_eq!(leaked, 0, "another frame must not get a key that was taken");
+}

@@ -19,6 +19,7 @@ use std::ops::Range;
 use crate::Result;
 use crate::lua_api::methods::{call_function_state, create_string, frame_ref};
 use crate::lua_api::script_helpers::{get_dispatch_script, run_script_entry};
+use crate::lua_api::sim_substates::PendingRelease;
 use rilua::{LuaApiMut, Val};
 
 use super::env::WowLuaEnv;
@@ -206,22 +207,46 @@ impl WowLuaEnv {
 
     // ── Escape ────────────────────────────────────────────────────────────────
 
-    /// Priority: focused EditBox OnEscapePressed → keybinding dispatch.
+    /// A focused EditBox takes Escape, whatever `OnEscapePressed` returns or
+    /// does with the focus. Without one the ESCAPE binding runs.
     ///
     /// The default ESCAPE binding runs Blizzard's `ToggleGameMenu()`, whose
     /// retail ordering closes Settings, static popups, menus, spell targeting,
     /// and the game menu itself. Duplicating that close stack here causes drift.
     fn dispatch_escape(&self, repeat: bool) -> Result<()> {
-        let focused = self.state.borrow().focused_frame_id;
-        if let Some(fid) = focused {
-            if self.fire_handler_returns_truthy(fid, "OnEscapePressed")? {
-                return Ok(());
-            }
-        }
         if !repeat {
+            self.hold_focused_editbox_release("ESCAPE");
+        }
+        if let Some(fid) = self.focused_editbox() {
+            self.fire_handler_returns_truthy(fid, "OnEscapePressed")?;
+        } else if !repeat {
             self.run_key_binding("ESCAPE")?;
         }
         Ok(())
+    }
+
+    /// The focused frame, if it is an EditBox.
+    fn focused_editbox(&self) -> Option<u64> {
+        let state = self.state.borrow();
+        state.focused_frame_id.filter(|&id| {
+            state
+                .widgets
+                .get(id)
+                .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::EditBox)
+        })
+    }
+
+    /// The release of `key` goes to the EditBox that has the focus now, also
+    /// after it loses the focus.
+    fn hold_focused_editbox_release(&self, key: &str) {
+        let Some(editbox) = self.focused_editbox() else {
+            return;
+        };
+        self.state
+            .borrow_mut()
+            .keybindings
+            .pending_releases
+            .insert(key.to_string(), PendingRelease::EditBox(editbox));
     }
 
     /// Run the binding of `key`; `false` when the key has none that handles it.
@@ -236,6 +261,9 @@ impl WowLuaEnv {
     /// OnKeyDown propagation → EditBox text input.
     fn dispatch_key(&self, key: &str, text: Option<&str>, repeat: bool) -> Result<()> {
         let focused = self.state.borrow().focused_frame_id;
+        if !repeat && matches!(key, "ENTER" | "TAB") {
+            self.hold_focused_editbox_release(key);
+        }
         if self.editbox_handler_consumes(focused, key)? {
             return Ok(());
         }
@@ -246,7 +274,7 @@ impl WowLuaEnv {
             return Ok(());
         }
 
-        self.dispatch_on_key_down(key)?;
+        self.dispatch_on_key_down(key, focused.filter(|_| editbox_input))?;
 
         if let Some(fid) = focused.filter(|_| editbox_input) {
             self.dispatch_editbox_key(fid, key, text)?;
@@ -350,12 +378,12 @@ impl WowLuaEnv {
 
     // ── OnKeyDown propagation ─────────────────────────────────────────────────
 
-    /// Fire OnKeyDown starting from the focused frame (or the first
-    /// keyboard-enabled visible frame if nothing is focused).
-    fn dispatch_on_key_down(&self, key: &str) -> Result<()> {
+    /// Fire OnKeyDown starting from the EditBox that takes the key, else from the
+    /// focused frame or the first keyboard-enabled visible frame.
+    fn dispatch_on_key_down(&self, key: &str, editbox: Option<u64>) -> Result<()> {
         let start_id = {
             let state = self.state.borrow();
-            state.focused_frame_id.or_else(|| {
+            editbox.or(state.focused_frame_id).or_else(|| {
                 state.widgets.iter_ids().find(|&id| {
                     state
                         .widgets
