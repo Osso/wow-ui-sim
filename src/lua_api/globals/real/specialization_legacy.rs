@@ -294,6 +294,7 @@ fn activate_specialization_now(state: &mut LuaState, target_index: i32) -> LuaRe
     {
         let mut sim = borrow_state_mut(state)?;
         sim.player.active_spec_index = target_index;
+        sim.learn_specialization_spells();
         sim.player.pending_spec_change = None;
         sim.casting = None;
     }

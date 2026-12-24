@@ -160,8 +160,10 @@ mod mists {
             A_Admin.SetPlayerLevel(24)
             assert(IsSpellKnown(108853) and not IsSpellKnown(2136))
             assert(C_SpellBook.FindSpellBookSlotForSpell(2136) == nil)
-            A_Admin.SetSpec(3)
+            SetSpecialization(3)
             assert(IsSpellKnown(2136) and not IsSpellKnown(108853))
+            A_Admin.SetSpec(2)
+            assert(IsSpellKnown(108853) and not IsSpellKnown(2136))
         "#,
         );
     }

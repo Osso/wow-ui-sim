@@ -12,6 +12,13 @@ impl SimState {
         self.usability_watch.mark_dirty();
     }
 
+    /// Call when the player changes specialization in game: a Mists specialization has
+    /// its own spells. The action bar stays.
+    pub(crate) fn learn_specialization_spells(&mut self) {
+        source::learn_class_spells(self);
+        self.usability_watch.mark_dirty();
+    }
+
     /// A bar that differs from the last seeded bar is the user's and stays.
     fn reseed_action_bar(&mut self) {
         if self.action_bars != self.player.seeded_action_bars {
