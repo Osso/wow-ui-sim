@@ -105,6 +105,9 @@ pub struct AnimState {
     pub anim_type: AnimationType,
     pub name: Option<String>,
     pub target: AnimationTarget,
+    /// The region of the last resolve at `Play`, `Restart` or a new order;
+    /// playback of a key path uses it.
+    pub path_target: Option<Option<u64>>,
     pub order: u32,
     pub duration: f64,
     pub start_delay: f64,
@@ -142,6 +145,7 @@ impl AnimState {
             anim_type,
             name: None,
             target: AnimationTarget::Owner,
+            path_target: None,
             order: 1,
             duration: 0.0,
             start_delay: 0.0,

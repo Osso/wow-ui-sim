@@ -1,7 +1,7 @@
 //! RGBA endpoint snapshots and texture application. Lifecycle and smoothing
 //! policies are modeled inferences; native parity beyond the literal example is unknown.
 use super::fields::with_animation_state_mut;
-use super::resolve_anim_target_id;
+use super::sampled_target_id;
 use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType};
 use crate::lua_api::frame::methods::widgets::texture::store_texture_vertex_color_bytes;
 use crate::lua_api::globals::font_strings_collection::colors::make_rilua_color_table;
@@ -114,7 +114,7 @@ fn resolve_vertex_color_update(
         return None;
     }
     let group = timeline.group;
-    let target_id = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)?;
+    let target_id = sampled_target_id(sim, group.owner_frame_id, animation)?;
     let frame = sim.widgets.get(target_id)?;
     if frame.widget_type != WidgetType::Texture {
         return None;

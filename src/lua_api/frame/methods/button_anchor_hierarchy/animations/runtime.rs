@@ -1,4 +1,7 @@
-use super::{animation_group_frame_id, current_group_total_duration, resolve_anim_target_id};
+use super::{
+    animation_group_frame_id, current_group_total_duration, resolve_anim_target_id,
+    sampled_target_id,
+};
 use crate::lua_api::animation::LoopType;
 
 fn finish_group_now(
@@ -31,6 +34,7 @@ pub(crate) fn advance_animation_groups_state(
     let mut loop_scripts = Vec::new();
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     let group_ids: Vec<u64> = sim.active_animation_groups.iter().copied().collect();
+    let mut new_orders = Vec::new();
     for group_id in group_ids {
         let Some(result) = advance_animation_group(
             &mut sim,
@@ -41,14 +45,36 @@ pub(crate) fn advance_animation_groups_state(
         ) else {
             continue;
         };
+        new_orders.extend(result.new_order.then_some((group_id, result.frame_id)));
         apply_group_tick_outcome(&mut sim, group_id, &result, &mut loop_scripts);
     }
     drop(sim);
+    resolve_new_order_targets(state, new_orders)?;
 
     fire_animation_group_scripts(state, "OnLoop", loop_scripts)?;
     fire_animation_group_scripts(state, "OnFinished", finished_animation_scripts)?;
     fire_animation_group_scripts(state, "OnFinished", finished_scripts)?;
     Ok(())
+}
+
+/// A new order reads the key paths again. Its first sample still has the
+/// regions of the earlier resolve.
+fn resolve_new_order_targets(
+    state: &mut rilua::vm::state::LuaState,
+    groups: Vec<(u64, u64)>,
+) -> crate::Result<()> {
+    for (group_id, frame_id) in groups {
+        super::refresh_target_paths(state, frame_id)?;
+        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+        super::cache_path_targets(&mut sim, group_id);
+    }
+    Ok(())
+}
+
+/// The number of animations that playback has reached; it changes with the order.
+fn started_count(group: &crate::lua_api::animation::AnimGroupState) -> usize {
+    let timeline = super::vertex_color::GroupTimeline::new(group);
+    timeline.started_animations().len()
 }
 
 fn apply_group_tick_outcome(
@@ -128,6 +154,7 @@ struct AnimationGroupAdvance {
     flipbook_updates: Vec<FlipbookUpdate>,
     loop_count: u32,
     frame_id: u64,
+    new_order: bool,
 }
 
 struct AnimationGroupTargets {
@@ -158,6 +185,7 @@ fn advance_animation_group(
     let targets = active_group_targets(sim, group_id)?;
     let saved_alphas = saved_alphas_for_targets(sim, &targets.unique_alpha_target_ids);
     let mut loop_count = 0u32;
+    let started_before = started_count(sim.animation_groups.get(&group_id)?);
     let (group_finished, alpha_updates, flipbook_updates, frame_id) = {
         let group = sim.animation_groups.get_mut(&group_id)?;
         advance_group_state(
@@ -175,7 +203,10 @@ fn advance_animation_group(
         finished_animation_scripts.extend(animation_frame_ids_for_group(sim, group_id));
     }
 
+    let group = sim.animation_groups.get(&group_id)?;
+    let new_order = group.playing && started_count(group) != started_before;
     Some(AnimationGroupAdvance {
+        new_order,
         owner_id: targets.owner_id,
         alpha_updates,
         flipbook_updates,
@@ -496,7 +527,7 @@ fn resolve_group_alpha_targets(
             ) {
                 return None;
             }
-            resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)
+            sampled_target_id(sim, group.owner_frame_id, animation)
         })
         .collect()
 }
@@ -626,8 +657,12 @@ fn collect_group_flipbook_updates(
         .started_animations()
         .into_iter()
         .filter_map(|animation| {
+            let target = match super::kept_path_target(animation) {
+                Some(kept) => crate::lua_api::animation::AnimationTarget::Object(kept?),
+                None => animation.target.clone(),
+            };
             flipbook_frame_index(animation).map(|frame_index| FlipbookUpdate {
-                target: animation.target.clone(),
+                target,
                 frame_index,
                 grid: animation.flipbook,
             })

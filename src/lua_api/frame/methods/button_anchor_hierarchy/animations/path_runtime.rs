@@ -4,7 +4,7 @@
 use super::line_runtime::{
     origin_fraction, reset_group_line_presentation, scale_at, write_group_line_presentation,
 };
-use super::resolve_anim_target_id;
+use super::sampled_target_id;
 use super::vertex_color::{GroupTimeline, animation_progress};
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimState, AnimationType};
@@ -54,7 +54,7 @@ fn collect_region_transforms(sim: &SimState, group_id: u64) -> Vec<(u64, RegionT
         let Some(change) = sampled_change(animation, &timeline) else {
             continue;
         };
-        let target = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target);
+        let target = sampled_target_id(sim, group.owner_frame_id, animation);
         let Some(target) = target.filter(|id| sim.widgets.get(*id).is_some()) else {
             continue;
         };
