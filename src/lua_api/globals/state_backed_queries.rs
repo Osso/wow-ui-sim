@@ -34,22 +34,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitSexBase", unit_sex)?;
     LuaApiMut::register_function(lua, "UnitHonorLevel", unit_honor_level)?;
     LuaApiMut::register_function(lua, "UnitPowerBarTimerInfo", unit_power_bar_timer_info)?;
-    register_cursor_globals(lua)?;
+    super::real::cursor_presentation::register_all(lua)?;
     register_legacy_guild_globals(lua)?;
-    Ok(())
-}
-
-fn register_cursor_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;
-    LuaApiMut::register_function(lua, "ResetCursor", reset_cursor)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        super::real::cursor_presentation::register_all(lua)?;
-    }
     Ok(())
 }
 
@@ -475,15 +461,6 @@ fn unit_power_bar_timer_info(state: &mut LuaState) -> LuaResult<u32> {
     let _ = Option::<f64>::from_stack(state, 2)?;
     state.push(Val::Nil);
     Ok(1)
-}
-
-fn set_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    Ok(1)
-}
-
-fn reset_cursor(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 fn get_specialization(state: &mut LuaState) -> LuaResult<u32> {

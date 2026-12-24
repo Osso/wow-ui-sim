@@ -260,6 +260,53 @@ fn an_unpaid_repair_shows_an_error_and_the_repair_cursor_ends_with_the_merchant(
     .unwrap();
 }
 
+fn displayed_cursor(env: &wow_ui_sim::lua_api::WowLuaEnv) -> u8 {
+    env.state().borrow().cursor_storage.presentation_display
+}
+
+fn hold_dress_up_key(env: &wow_ui_sim::lua_api::WowLuaEnv, held: bool) {
+    env.state().borrow_mut().modifier_keys.control = held;
+}
+
+const HOVER_SWORD: &str = "slotButton(0, 1):GetScript('OnEnter')(slotButton(0, 1))";
+const LEAVE_SWORD: &str = "slotButton(0, 1):GetScript('OnLeave')(slotButton(0, 1))";
+
+/// `ContainerFrame_Shared.lua:1455` calls `ShowInspectCursor`, `OnLeave` calls `ResetCursor`.
+#[test]
+fn the_dress_up_key_over_a_bag_item_shows_the_inspect_cursor() {
+    let env = repair_env();
+    env.exec("if not shownBag(0) then OpenBackpack() end")
+        .unwrap();
+    env.exec(HOVER_SWORD).unwrap();
+    assert_eq!(displayed_cursor(&env), 1, "no key: pointer");
+    hold_dress_up_key(&env, true);
+    env.exec(HOVER_SWORD).unwrap();
+    assert_eq!(displayed_cursor(&env), 7, "inspect");
+    env.exec(LEAVE_SWORD).unwrap();
+    assert_eq!(displayed_cursor(&env), 1, "pointer after leave");
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+#[test]
+fn the_inspect_cursor_returns_to_the_repair_cursor() {
+    let env = repair_env();
+    env.exec(
+        r#"
+        A_Admin.OpenMerchant(true)
+        if not shownBag(0) then OpenBackpack() end
+        MerchantRepairItemButton:Click()
+        "#,
+    )
+    .unwrap();
+    hold_dress_up_key(&env, true);
+    env.exec(HOVER_SWORD).unwrap();
+    assert_eq!(displayed_cursor(&env), 7, "inspect");
+    env.exec(LEAVE_SWORD).unwrap();
+    assert_eq!(displayed_cursor(&env), 17, "repair");
+    env.exec("assert(InRepairMode())").unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
 #[test]
 fn the_buyback_tab_shows_its_cursor() {
     let env = classic_env();

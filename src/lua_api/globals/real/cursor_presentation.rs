@@ -1,6 +1,6 @@
 //! Merchant cursor presentation (WM86). Held cursor content remains separate.
 //!
-//! Retail, PTR and Forever register this surface. Forever's pinned
+//! All clients register `SetCursor` and `ResetCursor`. Forever's pinned
 //! `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:767` consumes
 //! `ShowBuybackSellCursor`; no pinned Forever `Blizzard_APIDocumentationGenerated`
 //! file declares that name, so the contract follows the Retail 12.1.5/70688
@@ -22,14 +22,17 @@ pub(crate) const UNABLE_BUY: u8 = 49;
 const CUSTOM: u8 = 91;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    register_merchant_cursors(lua)?;
     LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;
     LuaApiMut::register_function(lua, "ResetCursor", reset_cursor)?;
-    register_item_hover(lua)
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        register_merchant_cursors(lua)?;
+        register_item_hover(lua)?;
+    }
+    Ok(())
 }
 
-/// The cursors that the original merchant window of each client shows. Wrath registers
-/// them in its own table.
+/// The cursors that the original merchant window of each client shows. Mists, Era and
+/// Anniversary register them with their merchant globals, Wrath in its own table.
 pub(crate) fn register_merchant_cursors(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "ShowBuybackSellCursor", show_buyback_sell_cursor)?;
     LuaApiMut::register_function(lua, "ShowRepairCursor", show_repair_cursor)?;
