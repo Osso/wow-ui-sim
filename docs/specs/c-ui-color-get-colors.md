@@ -73,7 +73,8 @@
 
 - **VERIFIED:** each `UIColorDocumentation.lua` declares `GetColors` as Retail does, and `Blizzard_SharedXMLBase/Color.lua` publishes `<tag>` and `<tag>_CODE` from it.
 - **VERIFIED (wago.tools exports of the builds of the UI caches):** Mists 5.5.4.70268 has 219 rows and 214 tags. Era 1.15.9.70003 has 206 rows and 201 tags; Anniversary uses the Era table. The exports of 5.5.4.71089 and 5.5.4.71317, and of 1.15.9.70576 and 1.15.9.71313, have the same bytes.
-- **INFERRED:** the Retail first-tag rule, tag order and byte conversion apply. The first-tag rule changes one value: `PURE_RED_COLOR` is row 30 (`ffcc0000`), not row 98 (`ffff0000`).
+- **VERIFIED (clean-room answer 171, native Mists 5.5.4.70631 and Retail 12.1.5.70688):** one record for each tag, from the first row that the native iterator meets; ascending order by the bytes of the tag; conversion by the `f32` reciprocal of 255. `GetColors` creates no globals. **UNKNOWN:** the same rules on Era; the simulator applies them (INFERRED from Mists).
+- **INFERRED:** the iterator goes by ascending ID, so `PURE_RED_COLOR` is row 30 (`ffcc0000`), not row 98 (`ffff0000`).
 - Vendor files read names without a row, for example `DELVES_SCENARIO_NAME_COLOR` and `DRAGONFLIGHT_RED_COLOR`. They are nil.
 - [ ] Wrath 3.3.5a has no `C_UIColor`. Its `FrameXML/Constants.lua` defines its color constants.
 
