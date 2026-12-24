@@ -38,6 +38,20 @@ TREE_CLIENTS = ("era", "wrath")
 csv.field_size_limit(10**8)
 
 
+# Season of Discovery content of the Era tables.
+SEASONAL_LINES = {"Engraving", "Runes"}
+FIRST_SEASONAL_SPELL = 100000
+
+
+def is_seasonal(spell, line_name):
+    return line_name in SEASONAL_LINES or spell >= FIRST_SEASONAL_SPELL
+
+
+def race_mask(ability):
+    """Races of a SkillLineAbility row; 0 is all."""
+    return max(int(ability.get("RaceMask_0", ability.get("RaceMask", 0))), 0)
+
+
 class Tables:
     """CSV tables of one build, downloaded on first use."""
 

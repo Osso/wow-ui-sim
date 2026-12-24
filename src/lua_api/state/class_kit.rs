@@ -21,25 +21,22 @@ impl SimState {
     }
 }
 
-#[cfg(not(feature = "client-mists"))]
 fn numbered(spells: impl Iterator<Item = u32>) -> HashMap<u32, u32> {
     // The main action bar has twelve slots.
     (1..).zip(spells.take(12)).collect()
 }
 
-/// Vanilla and Wrath: the class spells of the level are learned. The bar holds the
-/// first learned active spells, one rank for each name.
+/// Classic: the class spells of the level are learned. The bar holds the first
+/// learned active spells, one rank for each name.
 #[cfg(any(
     feature = "client-wrath",
+    feature = "client-mists",
     feature = "client-era",
     feature = "client-anniversary"
 ))]
 mod source {
     use super::{HashMap, SimState, numbered};
-    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-    use crate::c_api::classic_class_trainer as class_data;
-    #[cfg(feature = "client-wrath")]
-    use crate::lua_api::globals::real::wrath_spellbook::catalog as class_data;
+    use crate::class_spellbook as class_data;
     use std::collections::HashSet;
 
     pub(super) use class_data::learn_class_spells;
@@ -53,10 +50,10 @@ mod source {
     }
 }
 
-/// Retail, PTR and Forever know the spells of their class catalogue. Mists has no
-/// class data, so it keeps the seeded paladin bar.
+/// Retail, PTR and Forever know the spells of their class catalogue.
 #[cfg(not(any(
     feature = "client-wrath",
+    feature = "client-mists",
     feature = "client-era",
     feature = "client-anniversary"
 )))]

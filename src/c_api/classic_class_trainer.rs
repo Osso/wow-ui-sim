@@ -138,30 +138,6 @@ fn services(sim: &SimState) -> impl Iterator<Item = &'static ClassSpell> {
     })
 }
 
-/// Vanilla has no spellbook table, so the trainer spells of the level are the known
-/// class spells. Talent ranks bought from the trainer stay.
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-pub(crate) fn learn_class_spells(sim: &mut SimState) {
-    sim.known_spells
-        .retain(|&id| spell(id).is_none_or(|entry| entry.requires_talent));
-    let learned: Vec<_> = services(sim)
-        .filter(|entry| !entry.requires_talent && entry.level <= sim.player.level)
-        .map(|entry| entry.spell)
-        .collect();
-    sim.known_spells.extend(learned);
-}
-
-/// `(level, spell, name)` of the known trainer spells. The table has no passive flag;
-/// the name of an internal passive spell says so.
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-pub(crate) fn bar_candidates(sim: &SimState) -> Vec<(i32, u32, &'static str)> {
-    services(sim)
-        .filter(|entry| sim.known_spells.contains(&entry.spell))
-        .filter(|entry| !entry.name.ends_with(" Passive"))
-        .map(|entry| (entry.level, entry.spell, entry.name))
-        .collect()
-}
-
 type Groups = BTreeMap<&'static str, Vec<&'static ClassSpell>>;
 
 fn shown_groups(sim: &SimState, filters: Filters) -> Groups {

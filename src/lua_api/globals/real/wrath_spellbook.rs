@@ -1,12 +1,11 @@
 //! Wrath's spellbook: known-spell membership, in the tabs of the spell catalog.
 
-pub(crate) mod catalog;
-
 use std::collections::BTreeSet;
 use std::ffi::{CStr, CString};
 use std::sync::OnceLock;
 
 use super::wrath_spell_slots::{SpellSlot, has_supplied_book};
+pub(crate) use crate::class_spellbook as catalog;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
