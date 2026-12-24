@@ -23,7 +23,7 @@ const LEARNED: (&str, &str) = if cfg!(feature = "client-wrath") {
 /// `trace(expected)` compares and clears the events since the last call.
 fn watch(env: &WowLuaEnv, learned_event: &str) {
     env.exec(&format!(
-        r#"
+        r##"
         local seen = {{}}
         local frame = CreateFrame("Frame")
         frame:RegisterEvent("SPELLS_CHANGED")
@@ -40,7 +40,7 @@ fn watch(env: &WowLuaEnv, learned_event: &str) {
             assert(found == expected, found)
             seen = {{}}
         end
-        "#
+        "##
     ))
     .expect("event watch");
 }
