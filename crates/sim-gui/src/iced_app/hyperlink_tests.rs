@@ -121,8 +121,9 @@ fn a_link_in_a_child_font_string_takes_the_pointer_of_a_frame_without_mouse() {
     ));
 }
 
+// Answer 206 (3): the dots belong to a cut link, and its click has no text.
 #[test]
-fn a_link_that_the_dots_cut_is_clickable_on_its_drawn_part_only() {
+fn a_link_that_the_dots_cut_includes_the_dots_and_sends_no_text() {
     let mut app = app_with(
         r#"
         Owner = make("Frame")
@@ -135,16 +136,22 @@ fn a_link_that_the_dots_cut_is_clickable_on_its_drawn_part_only() {
         Text:SetText("|Hitem:1|h[Item of the Northrend]|h")
         Text:SetWidth(width)
         DotsAt = 20 + width - 2
+        function cutClicks()
+            local count = 0
+            for _, call in ipairs(calls) do
+                if call.name == "OnHyperlinkClick" and call[1] == "item:1" and call[2] == "" then
+                    count = count + 1
+                end
+            end
+            return count
+        end
     "#,
     );
     click(&mut app, ON_LINK);
     let dots: f64 = app.env.borrow().eval("return DotsAt").unwrap();
     click(&mut app, Point::new(dots as f32, ON_LINK.y));
     assert!(
-        holds(
-            &app,
-            "times('OnHyperlinkClick') == 1 and times('Below') == 1"
-        ),
+        holds(&app, "cutClicks() == 2 and times('Below') == 0"),
         "{}",
         log(&app)
     );

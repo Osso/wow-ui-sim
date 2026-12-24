@@ -77,10 +77,20 @@ fn glyphs(env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
         .collect()
 }
 
-/// Every drawn line holds one `A`, so each line adds one top and one bottom edge.
+/// Every drawn line holds one `A`, which is higher than a dot, so the tops of
+/// the highest quads count the lines.
 fn drawn_lines(env: &WowLuaEnv, owner: &str) -> usize {
-    let edges: BTreeSet<i64> = glyphs(env, owner).iter().map(|at| at[1]).collect();
-    edges.len() / 2
+    let quads: Vec<(i64, i64)> = glyphs(env, owner)
+        .chunks(4)
+        .map(|quad| {
+            let top = quad.iter().map(|at| at[1]).min().unwrap_or_default();
+            let bottom = quad.iter().map(|at| at[1]).max().unwrap_or_default();
+            (top, bottom - top)
+        })
+        .collect();
+    let highest = quads.iter().map(|&(_, height)| height).max();
+    let tops = quads.iter().filter(|&&(_, height)| Some(height) == highest);
+    tops.map(|&(top, _)| top).collect::<BTreeSet<_>>().len()
 }
 
 fn max_lines(env: &WowLuaEnv, name: &str) -> i64 {
@@ -496,33 +506,52 @@ fn a_too_wide_line_ends_in_dots_exactly_when_it_is_truncated() {
     assert_as_control(&env, "Automatic");
 }
 
-/// What `text` draws in the width of the visible text of `fits` plus `more`,
-/// and the characters it keeps before "...".
-fn cut(text: &str, fits: &str, more: f32) -> (String, Option<usize>) {
-    let mut fonts = WowFontSystem::new_without_casc();
-    let font = Some("Fonts\\FRIZQT__.TTF");
-    let width = fonts.measure_text_width(fits, font, 14.0) + more;
+const FONT: Option<&str> = Some("Fonts\\FRIZQT__.TTF");
+
+fn text_width(text: &str) -> f32 {
+    WowFontSystem::new_without_casc().measure_text_width(text, FONT, 14.0)
+}
+
+/// What `text` draws in `width` with `lines` permitted lines, and the
+/// characters it keeps before the dots.
+fn drawn(
+    text: &str,
+    width: f32,
+    (lines, word_wrap, non_space_wrap): (u32, bool, bool),
+) -> (String, Option<usize>) {
     let line = Line {
         text,
-        font,
+        font: FONT,
         font_size: 14.0,
         width: Some(width),
-        lines: 1,
+        lines,
+        word_wrap,
+        non_space_wrap,
+        indent: 0.0,
     };
-    let drawn = drawn_line(&mut fonts, &line);
-    (drawn.text, drawn.kept)
+    let drawn = drawn_line(&mut WowFontSystem::new_without_casc(), &line);
+    (drawn.text, drawn.cut.map(|cut| cut.kept))
+}
+
+/// One line with word wrap off, in the width of the visible text of `fits`
+/// plus `more`.
+fn cut(text: &str, fits: &str, more: f32) -> (String, Option<usize>) {
+    drawn(text, text_width(fits) + more, (1, false, false))
+}
+
+fn dots(text: &str, kept: usize) -> (String, Option<usize>) {
+    (text.to_string(), Some(kept))
 }
 
 #[test]
 fn the_cut_falls_between_whole_characters_and_escapes() {
-    let dots = |text: &str, kept| (text.to_string(), Some(kept));
     assert_eq!(
         cut("|cffff0000Questing|r in Northrend", "Quest...", 0.0),
-        dots("|cffff0000Quest|r...", 5)
+        dots("|cffff0000Quest...|r", 5)
     );
     assert_eq!(
         cut("|cffff0000|Hquest:1|h[Questing]|h|r", "[Que...", 0.0),
-        dots("|cffff0000|Hquest:1|h[Que|h|r...", 4)
+        dots("|cffff0000|Hquest:1|h[Que...|h|r", 4)
     );
     assert_eq!(cut("éééééééééé", "ééé...", 0.0), dots("ééé...", 3));
     // The icon is 14 units wide: two units do not hold the "Q" after it.
@@ -531,8 +560,86 @@ fn the_cut_falls_between_whole_characters_and_escapes() {
         cut(&format!("{icon}Questing in Northrend"), "...", 16.0),
         dots(&format!("{icon}..."), 0)
     );
-    // Narrower than "...": the dots alone, which the FontString clips.
-    assert_eq!(cut("Questing", "", 1.0), dots("...", 0));
     // A lost newline line removes characters until "..." fits.
     assert_eq!(cut("first\nsecond", "fir...", 0.0), dots("fir...", 3));
+}
+
+// Answer 206 (5b): the dots take the color of their position in the source.
+#[test]
+fn the_dots_have_the_color_of_their_position() {
+    assert_eq!(
+        cut("|cffff0000Quest|ring in Northrend", "Quest...", 0.0),
+        dots("|cffff0000Quest|r...", 5)
+    );
+    assert_eq!(
+        cut("Quest |cffff0000Northrend|r", "Quest No...", 0.0),
+        dots("Quest |cffff0000No...|r", 8)
+    );
+}
+
+// Answer 206 (6).
+#[test]
+fn a_width_below_the_dots_draws_as_many_dots_as_fit() {
+    let two = text_width("..") + 0.5;
+    assert_eq!(drawn("Questing", two, (1, false, false)), dots("..", 0));
+    assert_eq!(drawn("Questing", two, (0, true, false)), dots("..\n.", 0));
+    assert_eq!(drawn("Questing", 1.0, (1, false, false)), dots("", 0));
+}
+
+// Answer 206 (3) and (4).
+#[test]
+fn a_word_wider_than_the_width_ends_the_text_without_non_space_wrap() {
+    let width = text_width("Quest...");
+    let text = "ok Questing on";
+    assert_eq!(drawn(text, width, (0, true, false)), dots("ok Quest...", 8));
+    assert_eq!(
+        drawn(text, width, (0, true, true)),
+        (text.to_string(), None)
+    );
+}
+
+// Answer 206 (1) and (2): with word wrap on, the line limit or the height ends
+// the text with "...".
+#[test]
+fn wrapped_text_beyond_the_permitted_lines_ends_in_dots() {
+    let env = one_line_env();
+    let text = r"first\nsecond\nthird";
+    let kept = r"first\nsecond...";
+    let limited = "function(fs) two(fs); fs:SetWordWrap(true); fs:SetMaxLines(2) end";
+    assert_draws(&env, "LineLimit", (text, kept), limited);
+    let high = "function(fs) two(fs); fs:SetWordWrap(true) end";
+    assert_draws(&env, "Height", (text, kept), high);
+}
+
+// Answer 206 (7a): the Button gives its own text one anchor and no size.
+#[test]
+fn default_button_text_has_one_anchor_and_is_not_cut() {
+    let env = one_line_env();
+    env.exec(
+        r#"
+        local button = CreateFrame("Button", "Narrow", UIParent)
+        button:SetSize(20, 20)
+        button:SetPoint("CENTER")
+        button:SetText("Questing")
+        local fs = button:GetFontString()
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        assert(fs:GetNumPoints() == 1 and fs:GetPoint(1) == "CENTER", "anchor")
+        assert(fs:GetWidth() > 20 and not fs:IsTruncated(), fs:GetWidth())
+
+        local font = CreateFont("LeftButtonFont")
+        font:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        font:SetJustifyH("LEFT")
+        local left = CreateFrame("Button", nil, UIParent)
+        left:SetNormalFontObject(font)
+        left:SetText("Questing")
+        local text = left:GetFontString()
+        assert(text:GetNumPoints() == 1 and text:GetPoint(1) == "LEFT", "justified anchor")
+        "#,
+    )
+    .unwrap();
+    let drawn = glyphs(&env, "Narrow");
+    assert_eq!(drawn.len(), "Questing".len() * 4, "one quad for each glyph");
+    let left = drawn.iter().map(|at| at[0]).min().unwrap_or_default();
+    let right = drawn.iter().map(|at| at[0]).max().unwrap_or_default();
+    assert!(right - left > 200, "cut at the button: {left}..{right}");
 }
