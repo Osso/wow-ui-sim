@@ -728,16 +728,8 @@ fn is_item_keystone_by_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn item_id_is_keystone(sim: &crate::lua_api::SimState, item_id: u32) -> bool {
-    if ACTIVE == ClientProfile::WowForever {
-        return sim
-            .item_info(item_id)
-            .is_some_and(|item| item.item_class == Some(5) && item.item_subclass == Some(1));
-    }
-    let items = sim_data::item_categories::ITEMS;
-    items
-        .binary_search_by_key(&item_id, |entry| entry.0)
-        .ok()
-        .is_some_and(|index| items[index].1 == 5 && items[index].2 == 1)
+    sim.item_info(item_id)
+        .is_some_and(|item| item.item_class == Some(5) && item.item_subclass == Some(1))
 }
 
 pub(crate) fn c_item_is_item_in_range(state: &mut LuaState) -> LuaResult<u32> {

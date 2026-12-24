@@ -77,7 +77,7 @@ fn select_socket(state: &LuaState, slot: i64) -> LuaResult<Option<ItemDescriptor
     let Ok(artifact_item_id) = u32::try_from(info.item_id) else {
         return Ok(None);
     };
-    let Some(artifact) = crate::items::get_item(artifact_item_id) else {
+    let Some(artifact) = model.item_info(artifact_item_id) else {
         return Ok(None);
     };
     if artifact.artifact_id == 0 {
