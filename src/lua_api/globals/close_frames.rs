@@ -28,6 +28,7 @@
 //! Registered from `register_tail_globals` after `missing_surface`.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::SimState;
 use crate::lua_api::client_events;
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
@@ -79,6 +80,19 @@ define_queued_close_verb!(
     "PETITION_CLOSED"
 );
 
+/// Returns the `Enum.PlayerInteractionType` of the vendor that closes.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn end_tabard_selection(sim: &mut SimState) -> i32 {
+    sim.tabard_vendor.reset_selection();
+    sim.tabard_vendor.interaction_type()
+}
+
+/// These clients have no tabard vendor model. INFERRED: the vendor is `GuildTabardVendor`.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn end_tabard_selection(_sim: &mut SimState) -> i32 {
+    14
+}
+
 /// VERIFIED for Retail, Forever, PTR and Mists: a call without an open frame does nothing, and a
 /// real close sends one interaction hide event with the open type. INFERRED for Era and
 /// Anniversary: their vendor `Shared/PlayerInteractionFrameManager.lua` closes the frame from
@@ -91,8 +105,7 @@ fn close_tabard_creation(state: &mut LuaState) -> LuaResult<u32> {
         if !std::mem::take(&mut sim.tabard_frame_open) {
             return Ok(0);
         }
-        sim.tabard_vendor.reset_selection();
-        sim.tabard_vendor.interaction_type()
+        end_tabard_selection(&mut sim)
     };
     if ACTIVE == ClientProfile::Wrath {
         client_events::signal(state, "CLOSE_TABARD_FRAME", &[])?;
