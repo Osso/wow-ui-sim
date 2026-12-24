@@ -1629,7 +1629,9 @@ fn effective_spell_for_name(state: &LuaState) -> LuaResult<Option<u32>> {
         return Ok(None);
     }
     let known = val_to_string(state, name).and_then(|name| {
-        crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
+        known_rank_by_name(state, &name).or_else(|| {
+            crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
+        })
     });
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let known = {

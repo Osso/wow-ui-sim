@@ -361,6 +361,23 @@ pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Opt
         .map(|index| (index as i32 + 1, 0))
 }
 
+/// The spells that the player's book shows as his: no `FUTURESPELL` and no off-spec line.
+/// The name lookups of the clients with `known_spells` read this.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+))]
+pub(crate) fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
+    let lines = player_catalogue(sim).iter();
+    lines
+        .filter(|line| line.off_spec_id.is_none())
+        .flat_map(|line| line.spells)
+        .filter(|entry| !entry.is_future())
+        .map(|entry| entry.spell_id)
+}
+
 /// A `FUTURESPELL` is not found by name.
 pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Option<u32> {
     let entries = lines.iter().flat_map(|line| line.spells);

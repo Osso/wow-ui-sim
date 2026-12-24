@@ -136,3 +136,24 @@ fn a_name_that_the_player_does_not_know_gives_nil() {
         )
         .expect("unknown names");
 }
+
+/// 2575 is Mining and 2018 Blacksmithing, the profession lines of the book. Growl is a row
+/// that the host gives to the pet book.
+#[test]
+fn a_query_by_name_finds_the_profession_and_pet_spells_of_the_books() {
+    let env = paladin();
+    env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+    env.exec(
+        r#"
+        A_Admin.SetPetSpells('[{"spellId": 2649, "name": "Growl", "subtext": "Rank 1", "icon": 132270}]')
+        assert(C_Spell.GetSpellInfo("Mining").spellID == 2575)
+        assert(select(7, GetSpellInfo("Blacksmithing")) == 2018)
+        assert(C_Spell.GetSpellInfo("Growl(Rank 1)").spellID == 2649)
+        assert(C_Spell.GetSpellIDForSpellIdentifier("growl") == 2649)
+        assert(C_Spell.GetSpellInfo("Growl(Rank 2)") == nil)
+        "#,
+    )
+    .expect("book names");
+    // The player does not cast a pet spell by its name.
+    assert_ne!(cast(&env, "Growl"), Some(2649));
+}

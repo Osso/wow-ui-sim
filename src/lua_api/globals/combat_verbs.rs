@@ -213,7 +213,7 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
 }
 
 /// The spell that the text of a cast names. Mists, Wrath, Era and Anniversary find only
-/// known spells. Forever, Retail and PTR also search the catalogue, which names spells
+/// spells of the player's book. Forever, Retail and PTR also search the catalogue, which names spells
 /// outside `known_spells`.
 pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
     let known = known_spell_by_name(state, name);
@@ -250,12 +250,33 @@ fn known_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
 }
 
 /// The one rank rule of the clients with spell ranks: a name gives the highest known rank,
-/// `Name(Rank N)` gives that rank if it is known.
+/// `Name(Rank N)` gives that rank if it is known. The spell queries by name use this: the
+/// player's book, then the pet book.
 pub(crate) fn known_rank_by_name(state: &LuaState, name: &str) -> Option<u32> {
     if !crate::client_profile::ACTIVE.has_spell_ranks() {
         return None;
     }
-    known_spell_by_name(state, name)
+    known_spell_by_name(state, name).or_else(|| pet_spell_by_name(state, name))
+}
+
+/// A cast does not read the pet book, because the player does not cast a pet spell. On Wrath
+/// the slot records of [`known_spell_by_name`] hold the pet book.
+fn pet_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    #[cfg(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    ))]
+    return super::real::known_spell_names::pet_spell_for_text(state, name);
+    #[cfg(not(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )))]
+    {
+        let _ = (state, name);
+        None
+    }
 }
 
 /// [`known_rank_by_name`] for a Lua argument. A number or another client gives `None`.
