@@ -246,7 +246,6 @@ pub(crate) fn push_charge_duration(state: &mut LuaState, spell_id: Option<u32>) 
 }
 
 /// The global `GetSpellCharges` of the Classic clients: the fields of `C_Spell.GetSpellCharges`.
-#[cfg(feature = "client-mists")]
 pub(crate) fn push_legacy_charges(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
     let charge = read_charge_state(&borrow_state(state)?, spell_id);
     let Some(charge) = charge else {

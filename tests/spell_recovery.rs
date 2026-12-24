@@ -431,3 +431,35 @@ fn a_cast_spends_a_supplied_charge() {
     "#,
     );
 }
+
+/// The global of the Classic clients gives the fields of `C_Spell.GetSpellCharges`.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn the_global_query_reads_the_same_charges() {
+    let env = caster(0);
+    run(&env, "assert(GetSpellCharges(642) == nil)");
+    env.state().borrow_mut().spell_charges.insert(
+        642,
+        SpellChargeState {
+            current_charges: 2,
+            max_charges: 3,
+            recharge_start: 990.0,
+            recharge_duration: 20.0,
+            charge_mod_rate: 1.0,
+        },
+    );
+    run(
+        &env,
+        r#"
+        CastSpellByID(642)
+        local current, maximum, start, duration, rate = GetSpellCharges(642)
+        assert(current == 1 and maximum == 3 and rate == 1)
+        near(start, 990)
+        near(duration, 20)
+    "#,
+    );
+}

@@ -27,7 +27,7 @@ Item numbers are those of clean room answer 147.
   VERIFIED on Retail (item 5): when all charges are spent, the cooldown query gives the recovery of
   the next charge, also if the maximum is 1.
 - [ ] `C_Spell.GetSpellCharges`, `C_ActionBar.GetActionCharges`, `GetSpellBookItemCharges`, the charge
-  durations, `GetRecipeCooldown`, the display counts and, on Mists, the global `GetSpellCharges` read
+  durations, `GetRecipeCooldown`, the display counts and, on Mists, Era and Anniversary, the global `GetSpellCharges` read
   the same charges as the cooldown query and the refusal. A state in `SimState.spell_charges` that
   the host supplies is the start of the model: casts spend it and time gives it back.
 - [ ] INFERRED: a spell of a charge category always gives charge information, also with a maximum of
@@ -68,7 +68,6 @@ Item numbers are those of clean room answer 147.
 - [ ] A cast that spends no charge does not send `ACTIONBAR_UPDATE_COOLDOWN`, so the action button
   does not show its cooldown until another update.
 - [ ] `tick_casting` finds the charges that came back. `A_Admin.AdvanceTime` alone sends no event.
-- [ ] Era and Anniversary do not have the global `GetSpellCharges`.
 - [ ] A cast during another cast does not wait; it gives `UNIT_SPELLCAST_FAILED_QUIET`.
 - [ ] Haste does not change the global cooldown on Wrath, Era and Anniversary; those clients are
   UNKNOWN.
