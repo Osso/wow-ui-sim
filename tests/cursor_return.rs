@@ -163,6 +163,34 @@ fn delete_cursor_item_still_destroys_the_held_part() {
 
 /// INFERRED: `SetTradeCurrency` leaves the copper in the wallet until the trade.
 #[test]
+fn delete_cursor_item_keeps_held_copper() {
+    let env = supplied_env();
+    let before = property(&env);
+    env.exec("PickupPlayerMoney(400); DeleteCursorItem()")
+        .unwrap();
+    assert!(holds_something(&env));
+    assert_eq!(property(&env), before);
+}
+
+#[test]
+fn each_copper_pickup_sends_one_money_event() {
+    let env = supplied_env();
+    env.exec(
+        r#"
+        local events = 0
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("PLAYER_MONEY")
+        watcher:SetScript("OnEvent", function() events = events + 1 end)
+        PickupPlayerMoney(400)
+        assert(events == 1 and GetMoney() == 600, events)
+        PickupPlayerMoney(100)
+        assert(events == 2 and GetMoney() == 900, events)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn copper_from_a_trade_offer_is_not_doubled() {
     let env = supplied_env();
     {

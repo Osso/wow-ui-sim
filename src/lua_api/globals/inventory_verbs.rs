@@ -338,7 +338,14 @@ fn put_item_in_bag(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `DeleteCursorItem()` — clear the cursor. If the cursor was carrying a
 /// bag item, it is NOT returned to the bag (deletion semantics).
+/// INFERRED: held copper is not an item, so it stays on the cursor.
 fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    if matches!(
+        borrow_state(state)?.cursor_item,
+        Some(CursorInfo::Money { .. })
+    ) {
+        return Ok(0);
+    }
     crate::c_api::c_challenge_mode::lift_cursor_keystone(state)?;
     clear_cursor_payload(state)
 }
@@ -856,7 +863,10 @@ fn pickup_player_money(state: &mut LuaState) -> LuaResult<u32> {
     drop(st);
     cursor_model::place(state, CursorInfo::Money { copper: amount })?;
     cursor_model::legacy_changed(state);
-    fire_named_event_state(state, "PLAYER_MONEY", &[]);
+    // The return of held copper already sent the event.
+    if held == 0 {
+        fire_named_event_state(state, "PLAYER_MONEY", &[]);
+    }
     Ok(0)
 }
 

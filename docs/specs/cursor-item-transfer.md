@@ -72,7 +72,8 @@ The rules hold on all clients.
 - [ ] INFERRED: a new pickup first returns the held payload in the same way.
 - [ ] INFERRED: an item that a drop displaces belongs in the bag slot that the dropped item left; `ClearCursor()` puts it there.
 - [ ] If another item has the source slot, the cursor keeps its item and a new pickup is refused.
-- [ ] `DeleteCursorItem()` destroys only the held units (VERIFIED for the Retail delete dialog, R88h237).
+- [ ] `DeleteCursorItem()` destroys only the held units (VERIFIED for the Retail delete dialog, R88h237). INFERRED: held copper stays on the cursor.
+- [ ] INFERRED: `PickupPlayerMoney()` sends `PLAYER_MONEY` once, also when it replaces held copper.
 - [ ] INFERRED: copper that `SetTradeCurrency` offered leaves the wallet when `PickupTradeMoney` takes it.
 - [ ] A stack does not go into an equipment slot, because the slot holds one item.
 - [ ] INFERRED: a merchant offer is not paid and an item that waits for the equip confirmation is still in its slot. So a drop into a bag, a bag slot, an equipment slot, a trade or a guild bank stores no copy. `PutItemInBackpack()` and `PutItemInBag()` do not buy a held offer (native behavior UNKNOWN).
