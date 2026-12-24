@@ -1,14 +1,14 @@
 {
-  "build": "1.15.9.70576",
-  "fetched": "2026-12-23",
+  "build": "1.15.9.70003",
+  "fetched": "2026-12-24",
   "locale": "enUS",
   "files": {
     "ItemClass.csv": {
-      "url": "https://wago.tools/db2/ItemClass/csv?build=1.15.9.70576",
+      "url": "https://wago.tools/db2/ItemClass/csv?build=1.15.9.70003",
       "sha256": "f1fc0772fa4e98bfa53aaef6efbb390d46b2d96cdb2cd85a064254b4b243b1fb"
     },
     "ItemSubClass.csv": {
-      "url": "https://wago.tools/db2/ItemSubClass/csv?build=1.15.9.70576",
+      "url": "https://wago.tools/db2/ItemSubClass/csv?build=1.15.9.70003",
       "sha256": "dbea588f9f6b5e2a4b6e14c6b7c7af2fb8c7cf0f8f8ef56c49668b297a501014"
     }
   }

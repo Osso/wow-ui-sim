@@ -20,7 +20,7 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 - [ ] VERIFIED (Mists): `C_Container.ContainerIDToInventoryID` returns nothing for a container without an inventory slot.
 - [ ] VERIFIED (Mists): `BankButtonIDToInvSlotID(id, isBag)` reads a bank bag only when `isBag` is a number.
 - [ ] VERIFIED (Mists): `GetFirstBagBankSlotIndex()` is 28. `GetNumBankSlots()` returns the bought count and whether no slot is left.
-- [ ] Bank bag slot prices come from `BankBagSlotPrices` (wago.tools: Era 1.15.9.71313, Mists 5.5.4.71317, 3.4.3.54261 for Wrath, INFERRED).
+- [ ] Bank bag slot prices come from `BankBagSlotPrices` (wago.tools: Era 1.15.9.70003, Mists 5.5.4.70268, 3.4.3.54261 for Wrath, INFERRED).
 - [ ] VERIFIED (Mists): `PurchaseSlot()` sends a request and fires no event. The answer takes the money, adds the slot and fires `PLAYERBANKBAGSLOTS_CHANGED` (no argument) and `PLAYER_MONEY` on the next timer pass (order INFERRED). Too little money raises `UI_ERROR_MESSAGE` with `ERR_BANKSLOT_INSUFFICIENT_FUNDS`, Lua value 306 (clean room request 109). INFERRED: the same error on Wrath, Era and Anniversary; its number there is UNKNOWN.
 - [ ] VERIFIED (Mists): a change of bank item slot `s` fires `PLAYERBANKSLOTS_CHANGED(s)` and no `BAG_UPDATE(-1)`; a change of bank bag slot `k` fires it with `28 + k`; a change inside a bank bag fires `BAG_UPDATE(container)`.
 - [ ] VERIFIED (Mists): a change of a bag slot fires `BAG_CLOSED` if a bag left, `BAG_UPDATE` if a bag entered, then `BAG_CONTAINER_UPDATE` (not on Wrath). INFERRED: `BAG_UPDATE_DELAYED` follows.
