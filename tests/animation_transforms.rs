@@ -336,6 +336,34 @@ fn translation_moves_up_at_the_effective_scale_of_each_region() {
     assert_shift(&env, "A1Big", before[2], 10.0, 20.0);
 }
 
+/// `Free` is anchored to UIParent, so it does not follow the owner. Its rescaled
+/// child follows `Free` only.
+#[test]
+fn translation_stops_at_an_ancestor_anchored_elsewhere() {
+    let env = new_env();
+    env.exec(
+        r#"
+        local free = CreateFrame('Frame', 'A1Free', owner)
+        free:SetSize(10, 10)
+        free:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 300, -300)
+        local child = CreateFrame('Frame', 'A1FreeChild', free)
+        child:SetSize(10, 10)
+        child:SetScale(2)
+        child:SetPoint('TOPLEFT', free, 'TOPLEFT', 0, 0)
+        local move = group:CreateAnimation('Translation')
+        move:SetOffset(10, 20)
+        move:SetDuration(2)
+        "#,
+    )
+    .unwrap();
+    let names = ["A1Free", "A1FreeChild"];
+    let before = names.map(|name| frame_rect(&env, name));
+    env.exec("group:Play()").unwrap();
+    env.fire_on_update(1.0).unwrap();
+    assert_shift(&env, "A1Free", before[0], 0.0, 0.0);
+    assert_shift(&env, "A1FreeChild", before[1], 0.0, 0.0);
+}
+
 /// VERIFIED (clean-room 132): a later order applies nothing while an earlier one
 /// plays, and a finished order keeps its final values.
 #[test]

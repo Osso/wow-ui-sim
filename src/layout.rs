@@ -17,8 +17,8 @@ mod layout_slider_thumb;
 
 use crate::LayoutRect;
 use crate::widget::{Anchor, AnchorPoint, WidgetRegistry, WidgetType};
-pub use layout_line::line_endpoint;
 use layout_line::resolve_line_frame_rect;
+pub use layout_line::{line_anchor_targets, line_endpoint};
 pub use layout_render_eligibility::{frame_has_layout_anchor, frame_has_render_layout};
 pub(crate) use layout_slider_thumb::has_sized_slider_thumb_binding;
 pub use layout_slider_thumb::resolved_slider_thumb_rect;
@@ -578,15 +578,8 @@ fn resolve_adjusted_rect(
         screen_height,
         cache,
     );
-    let mut rect = apply_frame_layout_adjustments(
-        base,
-        registry,
-        frame,
-        frame.effective_scale,
-        screen_width,
-        screen_height,
-        cache,
-    );
+    let mut rect =
+        apply_frame_layout_adjustments(base, registry, frame, screen_width, screen_height, cache);
     maybe_clamp_frame_rect(frame, &mut rect, screen_width, screen_height);
     rect
 }
@@ -661,6 +654,9 @@ fn read_frame_anchor_target_status(
     cache: &LayoutCache,
 ) -> (bool, bool, bool) {
     if frame.anchors.is_empty() {
+        if let Some(targets) = line_anchor_targets(frame) {
+            return line_target_status(registry, frame, targets, parent, cache);
+        }
         let Some(parent_id) = frame.parent_id else {
             return (false, true, false);
         };
@@ -696,6 +692,29 @@ fn frame_anchor_target_rect_status(
     let Some(target_id) = target_id else {
         return (true, false);
     };
+    target_rect_status(registry, frame, target_id, parent, cache)
+}
+
+/// The status of a line without `SetPoint`: it depends on its two targets.
+fn line_target_status(
+    registry: &WidgetRegistry,
+    frame: &crate::widget::Frame,
+    targets: [u64; 2],
+    parent: CachedFrameLayout,
+    cache: &LayoutCache,
+) -> (bool, bool, bool) {
+    let [start, end] =
+        targets.map(|target_id| target_rect_status(registry, frame, target_id, parent, cache));
+    (true, start.0 && end.0, start.1 || end.1)
+}
+
+fn target_rect_status(
+    registry: &WidgetRegistry,
+    frame: &crate::widget::Frame,
+    target_id: u64,
+    parent: CachedFrameLayout,
+    cache: &LayoutCache,
+) -> (bool, bool) {
     if Some(target_id) == frame.parent_id {
         return resolved_target_rect_status(registry, target_id, parent);
     }
@@ -915,19 +934,22 @@ fn is_anchored_to_parent(frame: &crate::widget::Frame) -> bool {
             .all(|end| to_parent(end.target_id))
 }
 
-/// Sum of the offsets of `frame` and of its ancestors.
+/// Sum of the offsets of `frame` and of the ancestors it follows: an ancestor
+/// that is not anchored to its own parent passes nothing on from above it.
 fn inherited_offsets(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
-    std::iter::successors(Some(frame), |frame| registry.get(frame.parent_id?))
-        .fold((0.0, 0.0), |(x, y), frame| {
-            (x + frame.anim_offset_x, y + frame.anim_offset_y)
-        })
+    let followed = |frame: &&crate::widget::Frame| is_anchored_to_parent(frame);
+    std::iter::successors(Some(frame), |frame| {
+        registry.get(Some(*frame).filter(followed)?.parent_id?)
+    })
+    .fold((0.0, 0.0), |(x, y), frame| {
+        (x + frame.anim_offset_x, y + frame.anim_offset_y)
+    })
 }
 
 fn apply_frame_layout_adjustments(
     mut rect: LayoutRect,
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
-    scale: f32,
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
@@ -936,7 +958,7 @@ fn apply_frame_layout_adjustments(
     rect.x += shift_x;
     rect.y += shift_y;
     if let Some(line_rect) =
-        resolve_line_frame_rect(frame, registry, scale, screen_width, screen_height, cache)
+        resolve_line_frame_rect(frame, registry, screen_width, screen_height, cache)
     {
         return line_rect;
     }

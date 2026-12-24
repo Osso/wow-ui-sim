@@ -2,7 +2,7 @@
 //! `Translation` uses the region offsets of `path_runtime`.
 //! Labels of the rules are in `docs/specs/line-geometry.md`.
 use super::resolve_anim_target_id;
-use super::vertex_color::{animation_progress, elapsed_within_order, started_animations};
+use super::vertex_color::{GroupTimeline, animation_progress};
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType};
 use crate::widget::{Frame, LinePresentation, WidgetType};
@@ -23,6 +23,20 @@ fn present_group_lines(sim: &mut SimState, group_id: u64, apply: bool) {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
     };
+    let mut updates = cleared_presentations(sim, group);
+    if updates.is_empty() {
+        return;
+    }
+    if apply {
+        compose_started(sim, group, &mut updates);
+    }
+    for (id, presentation) in updates {
+        write_presentation(sim, id, presentation);
+    }
+}
+
+/// Each Line the group animates, without what the group animates on it.
+fn cleared_presentations(sim: &SimState, group: &AnimGroupState) -> Vec<(u64, LinePresentation)> {
     let mut updates: Vec<(u64, LinePresentation)> = Vec::new();
     for animation in group.animations.iter().filter(|a| is_line_animation(a)) {
         let Some(line) = target_line(sim, group, animation) else {
@@ -35,15 +49,21 @@ fn present_group_lines(sim: &mut SimState, group_id: u64, apply: bool) {
         });
         clear_animated(animation.anim_type, &mut updates[index].1);
     }
-    for animation in started_animations(group).into_iter().filter(|_| apply) {
+    updates
+}
+
+fn compose_started(
+    sim: &SimState,
+    group: &AnimGroupState,
+    updates: &mut [(u64, LinePresentation)],
+) {
+    let timeline = GroupTimeline::new(group);
+    for animation in timeline.started_animations() {
         let line_id = target_line(sim, group, animation).map(|line| line.id);
         let update = updates.iter_mut().find(|(id, _)| Some(*id) == line_id);
         if let Some((_, presentation)) = update.filter(|_| is_line_animation(animation)) {
-            compose_animation(group, animation, presentation);
+            compose_animation(&timeline, animation, presentation);
         }
-    }
-    for (id, presentation) in updates {
-        write_presentation(sim, id, presentation);
     }
 }
 
@@ -74,8 +94,9 @@ fn clear_animated(anim_type: AnimationType, line: &mut LinePresentation) {
 }
 
 /// Successive scales multiply and successive offsets add.
-fn compose_animation(group: &AnimGroupState, animation: &AnimState, line: &mut LinePresentation) {
-    let progress = animation_progress(animation, elapsed_within_order(group, animation.order));
+fn compose_animation(timeline: &GroupTimeline, animation: &AnimState, line: &mut LinePresentation) {
+    let elapsed = timeline.elapsed_within_order(animation.order);
+    let progress = animation_progress(animation, elapsed);
     let origin_offset = animation.origin_offset.map(|v| v as f32);
     match animation.anim_type {
         AnimationType::LineScale => {

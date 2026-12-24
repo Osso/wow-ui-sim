@@ -2,7 +2,9 @@
 //! animations (issue #90).
 #![cfg(feature = "gui")]
 
+use super::render::{DirtyStrataRebuildParams, rebuild_dirty_strata_batches_for_registry};
 use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use std::collections::HashMap;
 use wow_ui_sim::LayoutRect;
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -108,12 +110,12 @@ fn issue90_scaled_lines_have_equal_screen_geometry() {
         ];
         assert_close(&bounds(&drawn(&batch, red)), &edges);
 
-        // The layout rect feeds GetRect, hit tests and the dump.
+        // The layout rect feeds GetRect, hit tests and the dump: the bounds of
+        // the two ends, without the thickness (VERIFIED, clean-room 152).
         let rect = layout_rect(&env, &format!("Issue90Line{}", index + 1));
-        let size = [edges[2] - edges[0], edges[3] - edges[1]];
         assert_close(
             &[rect.x, rect.y, rect.width, rect.height],
-            &[edges[0], edges[1], size[0], size[1]],
+            &[start, 324.0, 120.0, 220.0],
         );
     }
 }
@@ -212,7 +214,7 @@ fn issue90_offsets_skip_the_own_scale_of_the_line() {
     let rect = layout_rect(&env, "Issue90Scaled");
     assert_close(
         &[rect.x, rect.y, rect.width, rect.height],
-        &[140.0, 138.0, 100.0, 4.0],
+        &[140.0, 140.0, 100.0, 0.0],
     );
 }
 
@@ -222,7 +224,6 @@ fn issue90_thin_line_is_not_raised_to_one_pixel() {
     let env = env_with(LINE_SCALE_IN_SCALED_PARENT);
     let drawn_bounds = bounds(&drawn(&build_batch(&env), 0.5));
     assert_close(&drawn_bounds, &[140.0, 159.875, 240.0, 160.125]);
-    assert_close(&[layout_rect(&env, "Issue90Thin").height], &[0.25]);
 }
 
 /// Each line of the report's example is cut where its edges cross the clip
@@ -268,6 +269,50 @@ fn issue90_clip_cuts_by_the_stroke_not_by_the_endpoints() {
     assert!(drawn(&batch, 0.25).is_empty(), "line below the clip");
     // Both ends are below the clip; the upper half of the stroke reaches in.
     assert_close(&bounds(&drawn(&batch, 0.5)), &[252.0, 474.0, 412.0, 484.0]);
+}
+
+/// One vertical line, 2 thick, in a clip whose bottom is at y = 300. Its ends
+/// are at x = 150, from y = 350 up to `top`.
+fn draw_below_clip(texture: &str, top: f32) -> QuadBatch {
+    let env = env_with(&format!(
+        r#"
+        local root = CreateFrame("Frame", "Issue90Root", UIParent)
+        root:SetAllPoints(UIParent)
+        local clip = CreateFrame("Frame", nil, root)
+        clip:SetSize(200, 200)
+        clip:SetPoint("TOPLEFT", root, "TOPLEFT", 100, -100)
+        clip:SetClipsChildren(true)
+        local line = clip:CreateLine(nil, "ARTWORK")
+        line:{texture}
+        line:SetThickness(2)
+        line:SetStartPoint("TOPLEFT", clip, 50, -250)
+        line:SetEndPoint("TOPLEFT", clip, 50, {end_y})
+        "#,
+        end_y = 100.0 - top,
+    ));
+    build_batch(&env)
+}
+
+#[test]
+fn issue90_line_outside_the_clip_asks_for_no_texture() {
+    let batch = draw_below_clip("SetTexture('Interface/AddOns/Issue90/line')", 320.0);
+    assert!(batch.texture_requests.is_empty());
+    assert!(batch.vertices.iter().all(|vertex| vertex.tex_index != -2));
+}
+
+/// The end cap of a talent arrow reaches 2.5 past the end at y = 301.2, so the
+/// line is drawn although both ends are below the clip.
+#[test]
+fn issue90_arrow_cap_keeps_a_line_that_reaches_the_clip() {
+    let batch = draw_below_clip("SetAtlas('talents-arrow-line-gray')", 301.2);
+    assert_eq!(batch.texture_requests.len(), 1);
+    let cap: Vec<QuadVertex> = batch
+        .indices
+        .iter()
+        .map(|&index| batch.vertices[index as usize])
+        .filter(|vertex| vertex.tex_index == -2)
+        .collect();
+    assert_close(&bounds(&cap), &[149.0, 298.7, 151.0, 300.0]);
 }
 
 /// The owner TOPLEFT is at (100, 100). The line runs from (120, 150) to
@@ -604,14 +649,15 @@ fn issue90_diagonal_line_mask_is_in_screen_space_and_limited_to_three() {
 #[test]
 fn issue90_line_getters_keep_set_values_and_finish_restores() {
     let env = env_with(ANIMATED_LINE);
+    env.exec(NEAR).unwrap();
     env.exec(
         r#"
-        function Values()
+        function AssertSetValues()
             local _, _, x, y = Owner.Fill:GetStartPoint()
-            local left, bottom, width, height = Owner.Fill:GetRect()
-            return table.concat({ x, y, Owner.Fill:GetThickness(), left, bottom, width, height }, " ")
+            Near({ 20, -50, 10 }, x, y, Owner.Fill:GetThickness())
+            Near({ 120, 618, 200, 0 }, Owner.Fill:GetRect())
         end
-        SetValues = Values()
+        AssertSetValues()
         local scale = Group:CreateAnimation("LineScale")
         scale:SetScaleFrom(0.2, 4)
         scale:SetScaleTo(0.5, 2)
@@ -627,9 +673,494 @@ fn issue90_line_getters_keep_set_values_and_finish_restores() {
     )
     .unwrap();
     env.fire_on_update(1.0).unwrap();
-    env.exec("assert(Values() == SetValues, Values())").unwrap();
+    env.exec("AssertSetValues()").unwrap();
     env.fire_on_update(1.5).unwrap();
-    env.exec("assert(Group:IsDone() and Values() == SetValues, Values())")
+    env.exec("assert(Group:IsDone()) AssertSetValues()")
         .unwrap();
     assert_close(&line_bounds(&env), &AS_SET);
+}
+
+/// `Near(expected, ...)`: the results are these numbers, no more and no fewer.
+const NEAR: &str = r##"
+    function Near(expected, ...)
+        local count = select("#", ...)
+        assert(count == #expected, "result count " .. count)
+        for i, value in ipairs(expected) do
+            local actual = select(i, ...)
+            assert(math.abs(actual - value) < 0.01, i .. ": " .. actual .. " != " .. value)
+        end
+    end
+"##;
+
+/// The ends are offsets from the anchor TOPLEFT at (100, 100). The line's
+/// parent has scale 2.
+const LINE_ON_ANCHOR: &str = r#"
+    local root = CreateFrame("Frame", "Issue90Root", UIParent)
+    root:SetAllPoints(UIParent)
+    Anchor = CreateFrame("Frame", "Issue90Anchor", root)
+    Anchor:SetSize(400, 200)
+    Anchor:SetPoint("TOPLEFT", root, "TOPLEFT", 100, -100)
+    local owner = CreateFrame("Frame", "Issue90Owner", root)
+    owner:SetScale(2)
+    owner:SetSize(10, 10)
+    owner:SetPoint("CENTER")
+    Line = owner:CreateLine("Issue90Line", "ARTWORK")
+    Line:SetColorTexture(0.25, 0.6, 1, 1)
+    Line:SetThickness(4)
+"#;
+
+fn line_on_anchor(lua: &str) -> WowLuaEnv {
+    let env = env_with(LINE_ON_ANCHOR);
+    env.exec(NEAR).unwrap();
+    env.exec(lua).unwrap();
+    env
+}
+
+/// VERIFIED (clean-room 152): a line that ignores its parent's scale has
+/// unscaled offsets, its own scale still applies to the thickness, and the
+/// getters divide by its effective scale. The rect has no thickness.
+#[test]
+fn issue90_line_rect_follows_the_ignore_parent_scale_flag() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)
+        "#,
+    );
+    // Screen ends (140, 200) and (540, 300), effective scale 2.
+    env.exec(
+        r#"
+        Near({ 70, 234, 200, 50 }, Line:GetRect())
+        Near({ 70 }, Line:GetLeft())
+        Near({ 270 }, Line:GetRight())
+        Near({ 284 }, Line:GetTop())
+        Near({ 234 }, Line:GetBottom())
+        Near({ 170, 259 }, Line:GetCenter())
+        Near({ 200, 50 }, Line:GetSize())
+        Line:SetIgnoreParentScale(true)
+        "#,
+    )
+    .unwrap();
+    // Screen ends (120, 150) and (320, 200), effective scale 1.
+    env.exec(
+        r#"
+        Near({ 120, 568, 200, 50 }, Line:GetRect())
+        Near({ 220, 593 }, Line:GetCenter())
+        Line:SetScale(0.5)
+        Near({ 240, 1136, 400, 100 }, Line:GetRect())
+        "#,
+    )
+    .unwrap();
+    let rect = layout_rect(&env, "Issue90Line");
+    assert_close(
+        &[rect.x, rect.y, rect.width, rect.height],
+        &[120.0, 150.0, 200.0, 50.0],
+    );
+    env.exec("Line:SetIgnoreParentScale(false)").unwrap();
+    // Own scale 0.5 in a parent of scale 2: offsets x 2, effective scale 1.
+    env.exec("Near({ 140, 468, 400, 100 }, Line:GetRect())")
+        .unwrap();
+}
+
+/// VERIFIED (clean-room 152): horizontal and vertical lines have a zero height
+/// or width, and the thickness only shows in the drawn stroke.
+#[test]
+fn issue90_axis_line_has_a_rect_of_zero_thickness() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetIgnoreParentScale(true)
+        Line:SetScale(0.5)
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -50)
+        "#,
+    );
+    env.exec("Near({ 240, 1236, 400, 0 }, Line:GetRect()) assert(Line:IsRectValid())")
+        .unwrap();
+    assert_close(
+        &bounds(&drawn(&build_batch(&env), 0.25)),
+        &[120.0, 149.0, 320.0, 151.0],
+    );
+    env.exec(r#"Line:SetEndPoint("TOPLEFT", Anchor, 20, -150)"#)
+        .unwrap();
+    env.exec("Near({ 240, 1036, 0, 200 }, Line:GetRect())")
+        .unwrap();
+}
+
+/// A line without `SetPoint` follows its anchor targets, also after a tick has
+/// resolved the moved target, and a region anchored to the line moves with it.
+#[test]
+fn issue90_line_rect_follows_its_anchor_target() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)
+        Near({ 70 }, Line:GetLeft())
+        Mark = CreateFrame("Frame", "Issue90Mark", Issue90Root)
+        Mark:SetSize(10, 10)
+        Mark:SetPoint("CENTER", Line, "CENTER")
+        Near({ 335, 513, 10, 10 }, Mark:GetRect())
+        Anchor:SetPoint("TOPLEFT", Issue90Root, "TOPLEFT", 200, -100)
+        "#,
+    );
+    env.fire_on_update(0.1).unwrap();
+    // The mark first: a query of the line would resolve the line.
+    env.exec("Near({ 435, 513, 10, 10 }, Mark:GetRect())")
+        .unwrap();
+    env.exec("Near({ 120, 234, 200, 50 }, Line:GetRect())")
+        .unwrap();
+}
+
+/// The window reuses the quads of clean frames, so a moved target must re-emit
+/// its line.
+#[test]
+fn issue90_drawn_line_follows_its_anchor_target() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)
+        "#,
+    );
+    let mut batches = std::array::from_fn(|_| None);
+    let mut snapshots = std::array::from_fn(|_| None);
+    let mut window_bounds = |first_frame: bool| {
+        let buckets = {
+            let mut state = env.state().borrow_mut();
+            state.ensure_layout_rects();
+            state.get_strata_buckets().unwrap().clone()
+        };
+        let state = env.state().borrow();
+        let (mask, ids) = state.widgets.take_render_dirty_with_ids();
+        assert!(first_frame || ids.is_some(), "an incremental rebuild");
+        rebuild_dirty_strata_batches_for_registry(
+            &mut batches,
+            &mut snapshots,
+            &mut None,
+            DirtyStrataRebuildParams {
+                dirty: if first_frame { u16::MAX } else { mask },
+                dirty_ids: ids.as_ref().filter(|_| !first_frame),
+                size: iced::Size::new(SCREEN.0, SCREEN.1),
+                strata_buckets: &buckets,
+                widgets: &state.widgets,
+                pressed_frame: None,
+                hovered_frame: None,
+                message_frames: &HashMap::new(),
+                tooltip_data: &HashMap::new(),
+                quest_blobs: &HashMap::new(),
+                elapsed_secs: 0.0,
+            },
+        );
+        let vertices: Vec<QuadVertex> = batches
+            .iter()
+            .flatten()
+            .flat_map(|batch| drawn(batch, 0.25))
+            .collect();
+        bounds(&vertices)
+    };
+    assert_close(&window_bounds(true), &[139.03, 196.12, 540.97, 303.88]);
+    env.exec(r#"Anchor:SetPoint("TOPLEFT", Issue90Root, "TOPLEFT", 200, -100)"#)
+        .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    assert_close(&window_bounds(false), &[239.03, 196.12, 640.97, 303.88]);
+}
+
+/// VERIFIED (clean-room 152): with one end the position getters return no
+/// values, the size getters 0, and nothing is drawn.
+#[test]
+fn issue90_line_with_one_end_has_no_rect() {
+    for setter in ["SetStartPoint", "SetEndPoint"] {
+        let env = line_on_anchor(&format!(r#"Line:{setter}("TOPLEFT", Anchor, 20, -50)"#));
+        env.exec(
+            r#"
+            Near({}, Line:GetRect())
+            Near({}, Line:GetLeft())
+            Near({}, Line:GetRight())
+            Near({}, Line:GetTop())
+            Near({}, Line:GetBottom())
+            Near({}, Line:GetCenter())
+            Near({ 0 }, Line:GetWidth())
+            Near({ 0 }, Line:GetHeight())
+            "#,
+        )
+        .unwrap();
+        assert!(drawn(&build_batch(&env), 0.25).is_empty(), "{setter}");
+    }
+}
+
+/// VERIFIED (clean-room 154): with one end and both dimensions, a start is the
+/// top-left corner of the rect and an end its bottom-right corner. One dimension
+/// gives no rect, and the missing end draws nothing.
+#[test]
+fn issue90_line_with_one_end_and_a_size_has_a_rect() {
+    // The end is at screen (140, 200), effective scale 2.
+    let cases = [
+        ("SetStartPoint", "70, 274, 30, 10", "85, 279"),
+        ("SetEndPoint", "40, 284, 30, 10", "55, 289"),
+    ];
+    for (setter, rect, center) in cases {
+        for size in [
+            "Line:SetSize(30, 10)",
+            "Line:SetWidth(30) Line:SetHeight(10)",
+        ] {
+            let env = line_on_anchor(&format!(
+                r#"Line:{setter}("TOPLEFT", Anchor, 20, -50) {size}"#
+            ));
+            env.exec(&format!(
+                "Near({{ {rect} }}, Line:GetRect()) Near({{ {center} }}, Line:GetCenter())"
+            ))
+            .unwrap();
+            assert!(drawn(&build_batch(&env), 0.25).is_empty(), "{setter}");
+        }
+    }
+    for size in ["Line:SetWidth(30)", "Line:SetHeight(10)"] {
+        let env = line_on_anchor(&format!(
+            r#"Line:SetStartPoint("TOPLEFT", Anchor, 20, -50) {size}"#
+        ));
+        env.exec("Near({}, Line:GetRect()) Near({}, Line:GetCenter())")
+            .unwrap();
+    }
+}
+
+/// An atlas with its size and a texture file give both dimensions.
+#[test]
+fn issue90_line_with_one_end_takes_its_size_from_atlas_or_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let addon = directory.path().join("Issue90");
+    std::fs::create_dir(&addon).unwrap();
+    image::RgbaImage::new(16, 8)
+        .save(addon.join("line.png"))
+        .unwrap();
+    let env = line_on_anchor(r#"Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)"#);
+    env.state().borrow_mut().addon_base_paths = vec![directory.path().to_path_buf()];
+    env.exec(
+        r#"
+        Line:SetTexture("Interface/AddOns/Issue90/line.png")
+        Near({ 70, 276, 16, 8 }, Line:GetRect())
+        Line:SetColorTexture(0.25, 0.6, 1, 1)
+        Near({}, Line:GetRect())
+        Line:SetAtlas("talents-arrow-line-gray", true)
+        local info = C_Texture.GetAtlasInfo("talents-arrow-line-gray")
+        Near({ 70, 284 - info.height, info.width, info.height }, Line:GetRect())
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 154): the `SetPoint` family refuses a Line.
+#[test]
+fn issue90_line_refuses_point_methods() {
+    let env = line_on_anchor("");
+    env.exec(
+        r#"
+        for _, name in ipairs({ "SetPoint", "SetAllPoints", "GetPoint", "GetNumPoints" }) do
+            local ok, message = pcall(Line[name], Line, "CENTER")
+            assert(not ok, name)
+            assert(message:find("Wrong object type for function", 1, true), message)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 154): `ClearAllPoints` clears both ends of a Line and
+/// keeps its size.
+#[test]
+fn issue90_clear_all_points_clears_the_ends_of_a_line() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetSize(30, 10)
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)
+        "#,
+    );
+    assert!(!drawn(&build_batch(&env), 0.25).is_empty());
+    env.exec(
+        r##"
+        Line:ClearAllPoints()
+        assert(select("#", Line:GetStartPoint()) == 0)
+        assert(select("#", Line:GetEndPoint()) == 0)
+        assert(Line:GetWidth() == 30 and Line:GetHeight() == 10)
+        Near({}, Line:GetRect())
+        "##,
+    )
+    .unwrap();
+    assert!(drawn(&build_batch(&env), 0.25).is_empty());
+}
+
+const LINE_ENDS_XML: &str = r#"<Ui><Frame name="Issue90EndsTemplate" virtual="true">
+    <Size x="200" y="100"/>
+    <Layers><Layer level="ARTWORK">
+        <Texture parentKey="Mark">
+            <Size x="10" y="10"/><Anchors><Anchor point="TOPLEFT"/></Anchors>
+        </Texture>
+        <Line parentKey="Plain"/>
+        <Line parentKey="Authored">
+            <StartAnchor point="TOP" relativeKey="$parent.Mark" relativePoint="BOTTOM" x="4" y="-2"/>
+            <EndAnchor point="LEFT" relativeTo="$parent"><Offset x="1" y="3"/></EndAnchor>
+        </Line>
+        <Line parentKey="Anchored">
+            <Size x="30" y="20"/>
+            <Anchors><Anchor point="TOPLEFT" x="5" y="-5"/></Anchors>
+        </Line>
+        <Line parentKey="All" setAllPoints="true"/>
+        <Line parentKey="Unresolved">
+            <StartAnchor point="CENTER" relativeTo="Issue90Nothing" x="9"/>
+            <EndAnchor point="CENTER" relativeTo="$parent" relativeKey="$parent"/>
+        </Line>
+        <Line parentKey="Itself"><StartAnchor point="CENTER" relativeKey="Nothing"/></Line>
+    </Layer></Layers></Frame></Ui>"#;
+
+fn line_ends_env() -> WowLuaEnv {
+    let env = line_on_anchor("");
+    let addon = tempfile::tempdir().unwrap();
+    let toc = addon.path().join("Issue90.toc");
+    std::fs::write(&toc, "## Title: Issue90\nIssue90.xml\n").unwrap();
+    std::fs::write(addon.path().join("Issue90.xml"), LINE_ENDS_XML).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        Warnings = {}
+        local collector = CreateFrame("Frame")
+        collector:RegisterEvent("LUA_WARNING")
+        collector:SetScript("OnEvent", function(_, _, message)
+            table.insert(Warnings, message)
+        end)
+        Path = CreateFrame("Frame", nil, Anchor, "Issue90EndsTemplate")
+        Path:SetPoint("TOPLEFT")
+        function Ends(line, startPoint, startTarget, sx, sy, endPoint, endTarget, ex, ey)
+            local point, target, x, y = line:GetStartPoint()
+            assert(point == startPoint and target == startTarget and x == sx and y == sy,
+                "start " .. tostring(point))
+            point, target, x, y = line:GetEndPoint()
+            assert(point == endPoint and target == endTarget and x == ex and y == ey,
+                "end " .. tostring(point))
+        end
+        "#,
+    )
+    .unwrap();
+    env
+}
+
+/// VERIFIED (clean-room 157): an XML end without an element goes to a corner of
+/// the parent. An element anchors to `relativePoint`, or to `point` without it.
+#[test]
+fn issue90_xml_line_ends() {
+    let env = line_ends_env();
+    env.exec(
+        r#"
+        for _, line in ipairs({ Path.Plain, Path.Anchored, Path.All }) do
+            Ends(line, "TOPLEFT", Path, 0, 0, "BOTTOMRIGHT", Path, 0, 0)
+        end
+        Ends(Path.Authored, "BOTTOM", Path.Mark, 4, -2, "LEFT", Path, 1, 3)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 157): a failed assignment reports and is not retried;
+/// the default corner follows, without the offsets.
+#[test]
+fn issue90_xml_line_end_failures() {
+    let env = line_ends_env();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"
+        for _, line in ipairs({ Path.Unresolved, Path.Itself }) do
+            Ends(line, "TOPLEFT", Path, 0, 0, "BOTTOMRIGHT", Path, 0, 0)
+        end
+        local all = table.concat(Warnings, "\n")
+        for _, text in ipairs({
+            ": Couldn't find relative frame: Issue90Nothing",
+            ": has relativeTo AND relativeKey (bad dog, no biscuit!)",
+            ": anchored to itself: Nothing",
+        }) do
+            assert(all:find(text, 1, true), all)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 157): `<Anchors>` and `setAllPoints` anchor the main
+/// layout, which places the line once its ends are cleared.
+#[test]
+fn issue90_xml_line_keeps_its_main_anchors() {
+    let env = line_ends_env();
+    // `Path` is 200x100 at screen (100, 100), 568 above the bottom.
+    env.exec(
+        r#"
+        Path.Anchored:ClearAllPoints()
+        Path.All:ClearAllPoints()
+        Path.Plain:ClearAllPoints()
+        Near({ 105, 643, 30, 20 }, Path.Anchored:GetRect())
+        Near({ 100, 568, 200, 100 }, Path.All:GetRect())
+        Near({}, Path.Plain:GetRect())
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 154): `IsMouseOver` compares strictly with the layout
+/// rect of a line, so a horizontal line is never under the pointer. Another
+/// region includes its edges.
+#[test]
+fn issue90_line_is_mouse_over_compares_strictly() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -50)
+        -- The other clients answer only for a region with mouse input.
+        Line:EnableMouse(true)
+        Anchor:EnableMouse(true)
+        "#,
+    );
+    let over = |mouse: (f32, f32), name: &str| {
+        env.state().borrow_mut().mouse_position = Some(mouse);
+        env.eval::<bool>(&format!("return {name}:IsMouseOver()"))
+            .unwrap()
+    };
+    // Screen ends (140, 200) and (540, 200): on the center line.
+    assert!(!over((300.0, 200.0), "Line"));
+    env.exec(r#"Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)"#)
+        .unwrap();
+    // Rect x 140..540, y 200..300.
+    assert!(over((300.0, 250.0), "Line"));
+    assert!(!over((140.0, 250.0), "Line"), "left edge of a line");
+    assert!(!over((300.0, 300.0), "Line"), "bottom edge of a line");
+    assert!(over((100.0, 250.0), "Anchor"), "left edge of a frame");
+}
+
+#[test]
+fn issue90_only_a_line_has_a_hit_rect_thickness() {
+    let env = line_on_anchor("");
+    env.exec(
+        r#"
+        assert(Line:GetHitRectThickness() == 0)
+        Line:SetHitRectThickness(6)
+        assert(Line:GetHitRectThickness() == 6)
+        assert(Anchor.SetHitRectThickness == nil and Anchor.GetHitRectThickness == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 154): the bounds of the parent hold the layout rect of a
+/// horizontal line, without its thickness.
+#[test]
+fn issue90_parent_bounds_include_a_horizontal_line() {
+    let env = line_on_anchor(
+        r#"
+        Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)
+        Line:SetEndPoint("TOPLEFT", Anchor, 220, -50)
+        "#,
+    );
+    // Screen: the line at x 140..540, y 200; its parent at x 502..522,
+    // y 374..394, with effective scale 2.
+    env.exec(
+        r#"
+        Near({ 70, 187, 200, 97 }, Line:GetParent():GetBoundsRect())
+        Line:Hide()
+        Near({ 251, 187, 10, 10 }, Line:GetParent():GetBoundsRect())
+        "#,
+    )
+    .unwrap();
 }

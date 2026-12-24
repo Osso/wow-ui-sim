@@ -10,6 +10,7 @@ use crate::lua_bridge::stack_val;
 use crate::widget::{WidgetType, texture_alpha_byte};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::collections::BTreeMap;
 
 pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set_start_color(
     state: &mut LuaState,
@@ -93,9 +94,11 @@ pub(super) fn write_group_vertex_color_sample(sim: &mut crate::lua_api::SimState
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
     };
-    let updates: Vec<_> = started_animations(group)
+    let timeline = GroupTimeline::new(group);
+    let updates: Vec<_> = timeline
+        .started_animations()
         .into_iter()
-        .filter_map(|animation| resolve_vertex_color_update(sim, group, animation))
+        .filter_map(|animation| resolve_vertex_color_update(sim, &timeline, animation))
         .collect();
     for (target_id, [r, g, b, a]) in updates {
         store_texture_vertex_color_bytes(sim, target_id, [r, g, b], Some(a));
@@ -104,12 +107,13 @@ pub(super) fn write_group_vertex_color_sample(sim: &mut crate::lua_api::SimState
 
 fn resolve_vertex_color_update(
     sim: &crate::lua_api::SimState,
-    group: &AnimGroupState,
+    timeline: &GroupTimeline,
     animation: &AnimState,
 ) -> Option<(u64, [u8; 4])> {
     if animation.anim_type != AnimationType::VertexColor {
         return None;
     }
+    let group = timeline.group;
     let target_id = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)?;
     let frame = sim.widgets.get(target_id)?;
     if frame.widget_type != WidgetType::Texture {
@@ -119,45 +123,64 @@ fn resolve_vertex_color_update(
     let bytes = if forward_completion {
         color_bytes(animation.end_color)
     } else {
-        let within_order = elapsed_within_order(group, animation.order);
+        let within_order = timeline.elapsed_within_order(animation.order);
         interpolate_rgba_bytes(animation, within_order)
     };
     Some((target_id, bytes))
 }
 
-pub(super) fn elapsed_within_order(group: &AnimGroupState, order: u32) -> f64 {
-    (group.elapsed - order_start(group, order)).max(0.0)
+/// The times of a group's orders. They are built once for a pass over the group,
+/// not once for each of its animations.
+pub(super) struct GroupTimeline<'a> {
+    pub(super) group: &'a AnimGroupState,
+    /// Group time at which the animations of each order begin.
+    order_starts: BTreeMap<u32, f64>,
 }
 
-/// Animations whose order has begun, earlier orders first.
-///
-/// VERIFIED (clean-room 132): a later order applies nothing while an earlier one
-/// plays, and finished orders keep their final values.
-pub(super) fn started_animations(group: &AnimGroupState) -> Vec<&AnimState> {
-    let mut started: Vec<&AnimState> = group
-        .animations
-        .iter()
-        .filter(|animation| has_started(group, animation))
-        .collect();
-    started.sort_by_key(|animation| animation.order);
-    started
-}
-
-/// Reverse play is not covered by the finding: there every order applies.
-pub(super) fn has_started(group: &AnimGroupState, animation: &AnimState) -> bool {
-    group.reverse || group.elapsed >= order_start(group, animation.order)
-}
-
-/// Group time at which animations of this order begin.
-pub(super) fn order_start(group: &AnimGroupState, order: u32) -> f64 {
-    let mut durations = std::collections::BTreeMap::<u32, f64>::new();
-    for animation in &group.animations {
-        durations
-            .entry(animation.order)
-            .and_modify(|duration| *duration = duration.max(animation.total_time()))
-            .or_insert(animation.total_time());
+impl<'a> GroupTimeline<'a> {
+    pub(super) fn new(group: &'a AnimGroupState) -> Self {
+        let mut times = BTreeMap::<u32, f64>::new();
+        for animation in &group.animations {
+            times
+                .entry(animation.order)
+                .and_modify(|longest| *longest = longest.max(animation.total_time()))
+                .or_insert(animation.total_time());
+        }
+        // Replace the longest duration of each order with its start.
+        let mut start = 0.0;
+        for time in times.values_mut() {
+            (start, *time) = (start + *time, start);
+        }
+        Self {
+            group,
+            order_starts: times,
+        }
     }
-    durations.range(..order).map(|(_, duration)| duration).sum()
+
+    /// `order` is the order of an animation of the group.
+    pub(super) fn elapsed_within_order(&self, order: u32) -> f64 {
+        (self.group.elapsed - self.order_starts[&order]).max(0.0)
+    }
+
+    /// Reverse play is not covered by the finding: there every order applies.
+    pub(super) fn has_started(&self, animation: &AnimState) -> bool {
+        self.group.reverse || self.group.elapsed >= self.order_starts[&animation.order]
+    }
+
+    /// Animations whose order has begun, earlier orders first.
+    ///
+    /// VERIFIED (clean-room 132): a later order applies nothing while an earlier
+    /// one plays, and finished orders keep their final values.
+    pub(super) fn started_animations(&self) -> Vec<&'a AnimState> {
+        let mut started: Vec<&AnimState> = self
+            .group
+            .animations
+            .iter()
+            .filter(|animation| self.has_started(animation))
+            .collect();
+        started.sort_by_key(|animation| animation.order);
+        started
+    }
 }
 
 fn interpolate_rgba_bytes(animation: &AnimState, elapsed: f64) -> [u8; 4] {

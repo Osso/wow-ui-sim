@@ -465,7 +465,7 @@ pub fn generate_set_point_code(
 ) -> String {
     generate_set_point_code_with_refs(
         anchors,
-        target_var,
+        &format!("{target_var}:SetPoint("),
         parent_expr,
         parent_name,
         default_relative,
@@ -473,9 +473,10 @@ pub fn generate_set_point_code(
     )
 }
 
+/// `call` is a `SetPoint` call up to its first argument.
 pub(super) fn generate_set_point_code_with_refs(
     anchors: &crate::xml::AnchorsXml,
-    target_var: &str,
+    call: &str,
     parent_expr: &str,
     parent_name: &str,
     default_relative: &str,
@@ -498,9 +499,8 @@ pub(super) fn generate_set_point_code_with_refs(
             let key = anchor.relative_key.as_deref().unwrap_or_default();
             code.push_str(&format!(
                 r#"
-        {}:SetPoint("{}", "{}", "{}", {}, {})
+        {call}"{}", "{}", "{}", {}, {})
         "#,
-                target_var,
                 point,
                 escape_lua_string(key),
                 relative_point,
@@ -510,9 +510,9 @@ pub(super) fn generate_set_point_code_with_refs(
         } else {
             code.push_str(&format!(
                 r#"
-        {}:SetPoint("{}", {}, "{}", {}, {})
+        {call}"{}", {}, "{}", {}, {})
         "#,
-                target_var, point, rel, relative_point, x, y
+                point, rel, relative_point, x, y
             ));
         }
     }

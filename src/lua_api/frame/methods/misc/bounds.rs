@@ -29,7 +29,8 @@ pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
 pub fn get_bounds_rect(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, id)?;
-    let (left, bottom, width, height) = read_bounds_rect(state, id, fresh)?;
+    let regions = shown_region_rects(state, id)?;
+    let (left, bottom, width, height) = read_bounds_rect(state, id, fresh, regions)?;
     (left, bottom, width, height).into_stack(state)
 }
 
@@ -37,12 +38,14 @@ fn read_bounds_rect(
     state: &mut LuaState,
     id: u64,
     fresh: Option<crate::LayoutRect>,
+    regions: Vec<crate::LayoutRect>,
 ) -> LuaResult<(f64, f64, f64, f64)> {
     let sim = borrow_state(state)?;
     let Some(frame) = sim.widgets.get(id) else {
         return Ok((0.0, 0.0, 0.0, 0.0));
     };
-    let Some(rect) = fresh.or(frame.layout_rect) else {
+    let own = fresh.or(frame.layout_rect);
+    let Some(rect) = own.into_iter().chain(regions).reduce(enclosing) else {
         return Ok((0.0, 0.0, 0.0, 0.0));
     };
     let eff_scale = frame.effective_scale.max(1e-6);
@@ -52,6 +55,56 @@ fn read_bounds_rect(
         (rect.width / eff_scale) as f64,
         (rect.height / eff_scale) as f64,
     ))
+}
+
+/// The layout rects of the shown regions of `id` that are valid.
+///
+/// VERIFIED (clean-room 154): each counts with its layout rect, so a Line adds
+/// no thickness and a zero height does not reject it. UNKNOWN: child frames and
+/// hidden regions (neither counts here).
+fn shown_region_rects(state: &mut LuaState, id: u64) -> LuaResult<Vec<crate::LayoutRect>> {
+    let regions = shown_regions(&borrow_state(state)?.widgets, id);
+    let mut rects = Vec::with_capacity(regions.len());
+    for region in regions {
+        let fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, region)?;
+        let sim = borrow_state(state)?;
+        if let Some(frame) = sim.widgets.get(region).filter(|frame| frame.rect_valid) {
+            rects.extend(fresh.or(frame.layout_rect));
+        }
+    }
+    Ok(rects)
+}
+
+fn shown_regions(widgets: &crate::widget::WidgetRegistry, id: u64) -> Vec<u64> {
+    use crate::widget::WidgetType;
+    let is_shown_region = |child: &u64| {
+        widgets.get(*child).is_some_and(|region| {
+            region.visible
+                && matches!(
+                    region.widget_type,
+                    WidgetType::Texture | WidgetType::FontString | WidgetType::Line
+                )
+        })
+    };
+    let children = widgets.get(id).map(|frame| frame.children.as_slice());
+    children
+        .unwrap_or_default()
+        .iter()
+        .copied()
+        .filter(is_shown_region)
+        .collect()
+}
+
+/// The smallest rect that holds both.
+fn enclosing(a: crate::LayoutRect, b: crate::LayoutRect) -> crate::LayoutRect {
+    let x = a.x.min(b.x);
+    let y = a.y.min(b.y);
+    crate::LayoutRect {
+        x,
+        y,
+        width: (a.x + a.width).max(b.x + b.width) - x,
+        height: (a.y + a.height).max(b.y + b.height) - y,
+    }
 }
 
 pub fn get_clamp_rect_insets(state: &mut LuaState) -> LuaResult<u32> {

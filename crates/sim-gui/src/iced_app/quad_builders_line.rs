@@ -33,7 +33,7 @@ pub(super) fn drawn_line_ends(
     Some((moved(start, shift), moved(end, shift), thickness))
 }
 
-fn set_line_ends(
+pub(super) fn set_line_ends(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<((f32, f32), (f32, f32))> {
@@ -42,7 +42,7 @@ fn set_line_ends(
     Some((start, end))
 }
 
-fn set_thickness(f: &wow_ui_sim::widget::Frame) -> f32 {
+pub(super) fn set_thickness(f: &wow_ui_sim::widget::Frame) -> f32 {
     f.line_thickness * f.effective_scale * wow_ui_sim::render::texture::UI_SCALE
 }
 
@@ -87,15 +87,24 @@ fn screen_scale_origin(
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<[f32; 2]> {
     let (start, end) = set_line_ends(f, registry)?;
-    let corners = line_quad_positions(start, end, set_thickness(f))?;
-    let min = |axis: usize| corners.iter().map(|c| c[axis]).fold(f32::MAX, f32::min);
-    let max = |axis: usize| corners.iter().map(|c| c[axis]).fold(f32::MIN, f32::max);
+    let (min, max) = corner_bounds(&line_quad_positions(start, end, set_thickness(f))?);
     let line = f.line_presentation;
     let scale = f.effective_scale * wow_ui_sim::render::texture::UI_SCALE;
     let [x, y] = line.screen_origin_offset;
     let shift = line_movement(f, registry, (start, end));
-    let at = |axis: usize| min(axis) + (max(axis) - min(axis)) * line.screen_origin[axis];
+    let at = |axis: usize| min[axis] + (max[axis] - min[axis]) * line.screen_origin[axis];
     Some([at(0) + x * scale + shift.0, at(1) - y * scale + shift.1])
+}
+
+/// Smallest and largest x and y of the four corners.
+fn corner_bounds(corners: &[[f32; 2]; 4]) -> ([f32; 2], [f32; 2]) {
+    let edge = |axis: usize, pick: fn(f32, f32) -> f32| {
+        corners.iter().map(|c| c[axis]).fold(corners[0][axis], pick)
+    };
+    (
+        [edge(0, f32::min), edge(1, f32::min)],
+        [edge(0, f32::max), edge(1, f32::max)],
+    )
 }
 
 fn moved(point: (f32, f32), by: (f32, f32)) -> (f32, f32) {
@@ -212,17 +221,34 @@ pub(super) fn build_line_quads(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     alpha: f32,
 ) {
-    let Some((positions, uvs, tint)) = resolve_line_quad_inputs(f, registry, alpha) else {
+    let Some(positions) = line_screen_corners(f, registry) else {
         return;
     };
+    let (uvs, tint) = (line_uvs(f), line_tint(f, alpha));
     emit_resolved_line_quad(batch, f, alpha, &positions, &uvs, tint);
 }
 
-fn resolve_line_quad_inputs(
+/// The layout-space bounds of everything the line draws: its thickness, arrow
+/// caps, `Scale` and scroll offsets included.
+pub(super) fn drawn_line_bounds(
     f: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
-    alpha: f32,
-) -> Option<([[f32; 2]; 4], [[f32; 2]; 4], [f32; 4])> {
+) -> Option<wow_ui_sim::LayoutRect> {
+    let (min, max) = corner_bounds(&line_screen_corners(f, registry)?);
+    let scale = wow_ui_sim::render::texture::UI_SCALE;
+    Some(wow_ui_sim::LayoutRect {
+        x: min[0] / scale,
+        y: min[1] / scale,
+        width: (max[0] - min[0]) / scale,
+        height: (max[1] - min[1]) / scale,
+    })
+}
+
+/// The four corners the line is drawn with, in screen pixels.
+fn line_screen_corners(
+    f: &wow_ui_sim::widget::Frame,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> Option<[[f32; 2]; 4]> {
     let (sp, ep, thickness) = drawn_line_ends(f, registry)?;
     // Endpoints anchor to logical geometry, but the line moves with its own subtree.
     let offset = wow_ui_sim::layout::apply_scroll_offsets(
@@ -238,8 +264,7 @@ fn resolve_line_quad_inputs(
     let scale = wow_ui_sim::render::texture::UI_SCALE;
     let (sp, ep) = adjust_talent_arrow_line_caps(f, sp, ep, thickness);
     let positions = scale_on_screen(line_quad_positions(sp, ep, thickness)?, f, registry)?;
-    let positions = positions.map(|[x, y]| [x + offset.x * scale, y + offset.y * scale]);
-    Some((positions, line_uvs(f), line_tint(f, alpha)))
+    Some(positions.map(|[x, y]| [x + offset.x * scale, y + offset.y * scale]))
 }
 
 fn line_uvs(f: &wow_ui_sim::widget::Frame) -> [[f32; 2]; 4] {

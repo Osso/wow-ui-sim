@@ -202,6 +202,9 @@ fn hidden_method_for_widget(widget_type: WidgetType, variant: MethodVariant, nam
     if name == "AllowAttributeChanges" {
         return is_region(widget_type);
     }
+    if matches!(name, "GetHitRectThickness" | "SetHitRectThickness") {
+        return widget_type != WidgetType::Line;
+    }
     if matches!(name, "GetScaleAnimationMode" | "SetScaleAnimationMode") {
         return widget_type != WidgetType::FontString;
     }

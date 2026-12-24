@@ -11,6 +11,7 @@ use wow_ui_sim::widget::WidgetRegistry;
 use wow_ui_sim::widget::WidgetType;
 
 use super::frame_collect::{CollectedFrames, collect_subtree_ids};
+use super::hit_area::hit_grid_rect;
 use super::quad_builders::{
     FrameQuadEmit, build_texture_quads, emit_button_highlight, emit_frame_quads,
 };
@@ -181,7 +182,7 @@ pub(super) fn build_render_list(
         if eff_alpha <= 0.0 {
             continue;
         }
-        if clip_hides_frame(f, rect, clip_rect) {
+        if clip_hides_frame(registry, f, rect, clip_rect) {
             continue;
         }
         list.push((id, rect, clip_rect, eff_alpha));
@@ -189,14 +190,22 @@ pub(super) fn build_render_list(
     list
 }
 
-/// Lines and deformed textures can reach a clip that their rect misses.
+/// Lines and deformed textures can reach a clip that their rect misses. A line
+/// is culled by the corners it is drawn with.
 fn clip_hides_frame(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
     frame: &wow_ui_sim::widget::Frame,
     rect: wow_ui_sim::LayoutRect,
     clip_rect: Option<wow_ui_sim::LayoutRect>,
 ) -> bool {
-    let outside = clip_rect.is_some_and(|clip| intersect_rects(rect, clip).is_none());
-    outside && !super::quad_builders::needs_triangle_clip(frame)
+    let Some(clip) = clip_rect else {
+        return false;
+    };
+    if matches!(frame.widget_type, WidgetType::Line) {
+        return super::quad_builders_line::drawn_line_bounds(frame, registry)
+            .is_none_or(|drawn| intersect_rects(drawn, clip).is_none());
+    }
+    intersect_rects(rect, clip).is_none() && !super::quad_builders::needs_triangle_clip(frame)
 }
 
 fn render_rect_for_frame(
@@ -281,22 +290,10 @@ fn has_own_renderable_rect(
 ) -> bool {
     wow_ui_sim::layout::resolved_slider_thumb_rect(registry, frame).is_some()
         || !frame.anchors.is_empty()
-        || has_line_endpoint_geometry(frame)
+        || wow_ui_sim::layout::line_anchor_targets(frame).is_some()
         || frame.name.as_deref() == Some("UIParent")
         || id == 1
         || is_statusbar_bar_child(registry, frame)
-}
-
-fn has_line_endpoint_geometry(frame: &wow_ui_sim::widget::Frame) -> bool {
-    matches!(frame.widget_type, WidgetType::Line)
-        && frame
-            .line_start
-            .as_ref()
-            .is_some_and(|anchor| anchor.target_id.is_some())
-        && frame
-            .line_end
-            .as_ref()
-            .is_some_and(|anchor| anchor.target_id.is_some())
 }
 
 // An anchor to a sibling is not independent if that sibling also relies
@@ -308,10 +305,8 @@ fn has_parent_independent_geometry(
 ) -> bool {
     let renderable =
         |target| independent_target_is_renderable(registry, target, frame.parent_id, remaining);
-    if has_line_endpoint_geometry(frame)
-        && [&frame.line_start, &frame.line_end]
-            .into_iter()
-            .all(|anchor| renderable(anchor.as_ref().and_then(|a| a.target_id)))
+    if wow_ui_sim::layout::line_anchor_targets(frame)
+        .is_some_and(|targets| targets.into_iter().all(|target| renderable(Some(target))))
     {
         return true;
     }
@@ -513,23 +508,8 @@ pub fn build_hittable_rects(
     collected
         .hittable
         .iter()
-        .map(|&(id, key, r)| {
-            let r = offsets.apply(registry, id, r);
-            let (il, ir, it, ib) = registry
-                .get(id)
-                .map(super::frame_collect::scaled_hit_rect_insets)
-                .unwrap_or((0.0, 0.0, 0.0, 0.0));
-            (
-                id,
-                Rectangle::new(
-                    Point::new((r.x + il) * UI_SCALE, (r.y + it) * UI_SCALE),
-                    Size::new(
-                        (r.width - il - ir).max(0.0) * UI_SCALE,
-                        (r.height - it - ib).max(0.0) * UI_SCALE,
-                    ),
-                ),
-                key,
-            )
+        .filter_map(|&(id, key, rect)| {
+            hit_grid_rect(registry, id, rect, &mut offsets).map(|rect| (id, rect, key))
         })
         .collect()
 }

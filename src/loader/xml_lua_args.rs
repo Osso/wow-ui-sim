@@ -103,13 +103,36 @@ impl XmlLuaArgs {
         target: &str,
         parent_name: &str,
     ) -> String {
-        generate_set_point_code_with_refs(
-            anchors,
-            target,
-            "parent",
-            parent_name,
-            "parent",
-            |name| self.bind_frame_ref(name),
-        )
+        self.set_point_code(anchors, &format!("{target}:SetPoint("), parent_name)
+    }
+
+    /// Anchors of a `<Line>`, whose public `SetPoint` refuses it.
+    pub fn line_anchor_code(
+        &mut self,
+        anchors: &crate::xml::AnchorsXml,
+        target: &str,
+        parent_name: &str,
+    ) -> String {
+        let set_point = self.bind_native_function("__setLinePoint", regions::set_point_for_xml);
+        self.set_point_code(anchors, &format!("{set_point}({target}, "), parent_name)
+    }
+
+    pub fn bind_line_all_points(&mut self) -> String {
+        self.bind_native_function("__setLineAllPoints", regions::set_all_points_for_xml)
+    }
+
+    pub fn bind_line_end(&mut self) -> String {
+        self.bind_native_function("__finishLineEnd", regions::finish_line_end_for_xml)
+    }
+
+    fn set_point_code(
+        &mut self,
+        anchors: &crate::xml::AnchorsXml,
+        call: &str,
+        parent_name: &str,
+    ) -> String {
+        generate_set_point_code_with_refs(anchors, call, "parent", parent_name, "parent", |name| {
+            self.bind_frame_ref(name)
+        })
     }
 }

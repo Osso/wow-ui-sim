@@ -539,9 +539,40 @@ fn test_is_mouse_over_uses_mouse_position_and_optional_offsets() {
     assert!(!without_offsets, "mouse left of frame should return false");
 
     t.assert_lua_true(
-        "return MouseOverFrame:IsMouseOver(10, 0, 0, 0)",
-        "left offset should expand the mouse-over area",
+        "return MouseOverFrame:IsMouseOver(0, 0, -10, 0)",
+        "negative left offset should expand the mouse-over area",
     );
+}
+
+/// Vendor call `IsMouseOver(10, -10, 0, 10)` (FloatingChatFrame.lua:1222): top,
+/// bottom and right grow by 10, left does not grow.
+#[test]
+fn test_is_mouse_over_offsets_are_top_bottom_left_right() {
+    let (t, _) = load_test_lua(
+        "test-is-mouse-over-offset-order",
+        r#"
+        local f = CreateFrame("Frame", "MouseOverEdges", UIParent)
+        f:SetSize(100, 100)
+        f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+        f:EnableMouse(true)
+    "#,
+    );
+    for (position, expected) in [
+        ((150.0, 99.0), true),
+        ((150.0, 89.0), false),
+        ((150.0, 201.0), true),
+        ((150.0, 211.0), false),
+        ((99.0, 150.0), false),
+        ((201.0, 150.0), true),
+        ((211.0, 150.0), false),
+    ] {
+        t.env.state().borrow_mut().mouse_position = Some(position);
+        let over: bool = t
+            .env
+            .eval("return MouseOverEdges:IsMouseOver(10, -10, 0, 10)")
+            .unwrap();
+        assert_eq!(over, expected, "cursor at {position:?}");
+    }
 }
 
 #[test]
