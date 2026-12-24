@@ -575,6 +575,67 @@ fn test_is_mouse_over_offsets_are_top_bottom_left_right() {
     }
 }
 
+/// Clean-room 165: the offsets are in the region's own units. At scale 2 the
+/// frame covers 200..400 and each offset of 10 moves its edge by 20.
+#[test]
+fn test_is_mouse_over_offsets_are_in_region_units() {
+    let (t, _) = load_test_lua(
+        "test-is-mouse-over-offset-scale",
+        r#"
+        local f = CreateFrame("Frame", "MouseOverScaled", UIParent)
+        f:SetScale(2)
+        f:SetSize(100, 100)
+        f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+        f:EnableMouse(true)
+    "#,
+    );
+    for (position, expected) in [
+        ((181.0, 300.0), true),
+        ((179.0, 300.0), false),
+        ((419.0, 300.0), true),
+        ((421.0, 300.0), false),
+        ((300.0, 181.0), true),
+        ((300.0, 179.0), false),
+        ((300.0, 419.0), true),
+        ((300.0, 421.0), false),
+    ] {
+        t.env.state().borrow_mut().mouse_position = Some(position);
+        let over: bool = t
+            .env
+            .eval("return MouseOverScaled:IsMouseOver(10, -10, -10, 10)")
+            .unwrap();
+        assert_eq!(over, expected, "cursor at {position:?}");
+    }
+}
+
+/// Clean-room 165: all four comparisons are strict.
+#[test]
+fn test_is_mouse_over_excludes_the_edges() {
+    let (t, _) = load_test_lua(
+        "test-is-mouse-over-edges",
+        r#"
+        local f = CreateFrame("Frame", "MouseOverStrict", UIParent)
+        f:SetSize(100, 100)
+        f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+        f:EnableMouse(true)
+    "#,
+    );
+    for (position, expected) in [
+        ((100.0, 150.0), false),
+        ((100.5, 150.0), true),
+        ((200.0, 150.0), false),
+        ((199.5, 150.0), true),
+        ((150.0, 100.0), false),
+        ((150.0, 100.5), true),
+        ((150.0, 200.0), false),
+        ((150.0, 199.5), true),
+    ] {
+        t.env.state().borrow_mut().mouse_position = Some(position);
+        let over: bool = t.env.eval("return MouseOverStrict:IsMouseOver()").unwrap();
+        assert_eq!(over, expected, "cursor at {position:?}");
+    }
+}
+
 #[test]
 fn test_is_mouse_over_false_when_mouse_position_unknown() {
     let (t, _) = load_test_lua(
