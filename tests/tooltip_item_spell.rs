@@ -29,8 +29,8 @@ fn assert_color_close(actual: (f32, f32, f32), expected: (f32, f32, f32), label:
 fn test_set_item_by_id_populates_lines() {
     let env = WowLuaEnv::new().unwrap();
 
-    // Item 229181: Ordained Forge Maul, epic (quality 4), ilvl 610, Two-Hand
-    env.exec("GameTooltip:SetItemByID(229181)").unwrap();
+    // Item 17193: Sulfuron Hammer, epic (quality 4), Two-Hand
+    env.exec("GameTooltip:SetItemByID(17193)").unwrap();
 
     let num_lines: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
     assert!(num_lines > 0, "SetItemByID should populate tooltip lines");
@@ -38,10 +38,11 @@ fn test_set_item_by_id_populates_lines() {
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
-    assert_eq!(td.lines[0].left_text, "Ordained Forge Maul");
+    assert_eq!(td.lines[0].left_text, "Sulfuron Hammer");
     // Epic quality is purple (0.64, 0.21, 0.93)
     assert!((td.lines[0].left_color.0 - 0.64).abs() < 0.01);
-    assert_eq!(td.lines[1].left_text, "Item Level 610");
+    let level = wow_ui_sim::items::get_item(17193).unwrap().item_level;
+    assert_eq!(td.lines[1].left_text, format!("Item Level {level}"));
     assert_eq!(td.lines[2].left_text, "Two-Hand");
 }
 
@@ -79,7 +80,7 @@ fn test_set_item_by_id_makes_tooltip_visible() {
     let initially_visible: bool = env.eval("return GameTooltip:IsVisible()").unwrap();
     assert!(!initially_visible);
 
-    env.exec("GameTooltip:SetItemByID(229181)").unwrap();
+    env.exec("GameTooltip:SetItemByID(17193)").unwrap();
 
     let visible: bool = env.eval("return GameTooltip:IsVisible()").unwrap();
     assert!(visible, "SetItemByID should make tooltip visible");
@@ -90,10 +91,8 @@ fn test_set_hyperlink_populates_lines() {
     let env = WowLuaEnv::new().unwrap();
 
     // Standard WoW hyperlink format
-    env.exec(
-        r#"GameTooltip:SetHyperlink("|Hitem:229181:0:0:0:0:0:0:0:0:0|h[Ordained Forge Maul]|h")"#,
-    )
-    .unwrap();
+    env.exec(r#"GameTooltip:SetHyperlink("|Hitem:17193:0:0:0:0:0:0:0:0:0|h[Sulfuron Hammer]|h")"#)
+        .unwrap();
 
     let num_lines: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
     assert!(num_lines > 0, "SetHyperlink should populate tooltip lines");
@@ -101,14 +100,14 @@ fn test_set_hyperlink_populates_lines() {
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
-    assert_eq!(td.lines[0].left_text, "Ordained Forge Maul");
+    assert_eq!(td.lines[0].left_text, "Sulfuron Hammer");
 }
 
 #[test]
 fn test_set_hyperlink_short_format() {
     let env = WowLuaEnv::new().unwrap();
 
-    env.exec(r#"GameTooltip:SetHyperlink("item:229181")"#)
+    env.exec(r#"GameTooltip:SetHyperlink("item:17193")"#)
         .unwrap();
 
     let num_lines: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
@@ -148,7 +147,7 @@ fn test_get_num_lines_returns_actual_count() {
     let zero: i32 = env.eval("return GameTooltip:GetNumLines()").unwrap();
     assert_eq!(zero, 0, "GetNumLines should return 0 when no lines");
 
-    env.exec("GameTooltip:SetItemByID(229181)").unwrap();
+    env.exec("GameTooltip:SetItemByID(17193)").unwrap();
 
     let count: i32 = env.eval("return GameTooltip:GetNumLines()").unwrap();
     let num_lines: i32 = env.eval("return GameTooltip:NumLines()").unwrap();

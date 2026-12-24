@@ -14,7 +14,7 @@ fn use_saved_set(body: &str) {
     common::panel_fixtures::setup_env()
         .exec(&format!(
             r#"
-            local HEAD, NECK, SAVED, OTHER_HEAD, OTHER_NECK = 1, 2, 211993, 229181, 211996
+            local HEAD, NECK, SAVED, OTHER_HEAD, OTHER_NECK = 1, 2, 12640, 17193, 18404
             local HEARTHSTONE = 6948
             local bagItem = C_Container.GetContainerItemID
             local function worn(slot) return GetInventoryItemID("player", slot) end

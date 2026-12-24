@@ -7,7 +7,7 @@ use wow_ui_sim::lua_api::state::EquippedItem;
 #[test]
 fn cfactory_m2_offhand_weapon_uses_equipment_identity() {
     let env = documented_env("PaperDollInfoDocumentation.lua", "OffhandHasWeapon");
-    for (item_id, expected) in [(None, false), (Some(221165), true), (Some(133503), false)] {
+    for (item_id, expected) in [(None, false), (Some(935), true), (Some(2217), false)] {
         let state = env.state();
         let mut sim = state.borrow_mut();
         sim.player.equipped_items.remove(&17);

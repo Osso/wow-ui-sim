@@ -11,10 +11,10 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r#"
-            A_Admin.EquipItem(16, 231268)
-            A_Admin.AddBagItem(0, 1, 1728, 1)
-            A_Admin.AddBagItem(1, 1, 128934, 1)
-            for _, case in ipairs({{1728, 'Teebu\'s Blazing Longsword'}, {128934, 'Shield of the Sea Queen'}}) do
+            A_Admin.EquipItem(16, 19019)
+            A_Admin.AddBagItem(0, 1, 19168, 1)
+            A_Admin.AddBagItem(1, 1, 17193, 1)
+            for _, case in ipairs({{19168, 'Blackguard'}, {17193, 'Sulfuron Hammer'}}) do
                 local item_id, name = case[1], case[2]
                 GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
                 GameTooltip:SetInventoryItemByID(item_id)
@@ -37,13 +37,13 @@ tooltip_selection_getters_fixture! {
         // Equipped copies resolve too: the search reaches the equipment range.
         env.exec(
             r#"
-            A_Admin.EquipItem(16, 231268)
-            A_Admin.AddBagItem(0, 1, 1728, 1)
+            A_Admin.EquipItem(16, 19019)
+            A_Admin.AddBagItem(0, 1, 19168, 1)
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-            GameTooltip:SetInventoryItemByID(231268)
+            GameTooltip:SetInventoryItemByID(19019)
             local data = GameTooltip:GetPrimaryTooltipData()
-            assert(data and data.id == 231268, 'equipped-only item must resolve')
-            assert(data.lines[1].leftText == 'Blastfurious Machete')
+            assert(data and data.id == 19019, 'equipped-only item must resolve')
+            assert(data.lines[1].leftText == 'Thunderfury, Blessed Blade of the Windseeker')
             "#,
         )
         .unwrap();
@@ -54,8 +54,8 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r#"
-            A_Admin.AddBagItem(0, 1, 1728, 1)
-            A_Admin.EquipItem(16, 231268)
+            A_Admin.AddBagItem(0, 1, 19168, 1)
+            A_Admin.EquipItem(16, 19019)
             assert(select('#', C_TooltipInfo.GetInventoryItemByID(6948)) == 0,
                 'unowned item must take the missing route')
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
@@ -74,11 +74,11 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r#"
-            A_Admin.AddBagItem(0, 3, 1728, 1)
+            A_Admin.AddBagItem(0, 3, 19168, 1)
             local expected = C_Item.GetItemGUID({ bagID = 0, slotIndex = 3 })
-            assert(expected == 'Item-0-3-1728', 'fixture GUID shape changed: ' .. tostring(expected))
+            assert(expected == 'Item-0-3-19168', 'fixture GUID shape changed: ' .. tostring(expected))
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-            GameTooltip:SetInventoryItemByID(1728)
+            GameTooltip:SetInventoryItemByID(19168)
             local data = GameTooltip:GetPrimaryTooltipData()
             assert(data and data.guid == expected,
                 'resolved instance must publish its own GUID, got ' .. tostring(data and data.guid))
@@ -95,12 +95,12 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r#"
-            A_Admin.EquipItem(16, 231268)
-            A_Admin.AddBagItem(0, 2, 231268, 1)
+            A_Admin.EquipItem(16, 19019)
+            A_Admin.AddBagItem(0, 2, 19019, 1)
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-            GameTooltip:SetInventoryItemByID(231268)
+            GameTooltip:SetInventoryItemByID(19019)
             local data = GameTooltip:GetPrimaryTooltipData()
-            assert(data and data.guid == 'Item-0-2-231268',
+            assert(data and data.guid == 'Item-0-2-19019',
                 'backpack copy must win over the equipped copy, got ' .. tostring(data and data.guid))
             "#,
         )
@@ -114,13 +114,13 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r#"
-            A_Admin.AddBagItem(1, 4, 1728, 1)
-            A_Admin.AddBagItem(0, 6, 1728, 1)
-            A_Admin.AddBagItem(0, 5, 1728, 1)
+            A_Admin.AddBagItem(1, 4, 19168, 1)
+            A_Admin.AddBagItem(0, 6, 19168, 1)
+            A_Admin.AddBagItem(0, 5, 19168, 1)
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-            GameTooltip:SetInventoryItemByID(1728)
+            GameTooltip:SetInventoryItemByID(19168)
             local data = GameTooltip:GetPrimaryTooltipData()
-            assert(data and data.guid == 'Item-0-5-1728',
+            assert(data and data.guid == 'Item-0-5-19168',
                 'backpack lowest slot must win, got ' .. tostring(data and data.guid))
             "#,
         )
@@ -136,7 +136,7 @@ tooltip_selection_getters_fixture! {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r#"
-            A_Admin.AddBagItem(0, 1, 1728, 1)
+            A_Admin.AddBagItem(0, 1, 19168, 1)
             assert(select('#', C_TooltipInfo.GetInventoryItemByID(-1)) == 0,
                 'a negative id passes the signed reader and misses')
             assert(select('#', C_TooltipInfo.GetInventoryItemByID(-2147483648)) == 0,
@@ -157,17 +157,17 @@ fn forever_inventory_item_by_id_publishes_supplied_equipped_guid() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
     env.exec(
         r#"
-        A_Admin.EquipItem(16, 231268)
+        A_Admin.EquipItem(16, 19019)
         A_Admin.SetEquippedItemGUID(16, 'supplied-forever-equipped-guid')
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-        GameTooltip:SetInventoryItemByID(231268)
+        GameTooltip:SetInventoryItemByID(19019)
         local info = GameTooltip:GetPrimaryTooltipInfo()
         local data = GameTooltip:GetPrimaryTooltipData()
         assert(info and info.getterName == 'GetInventoryItemByID',
             'the original inventory accessor must select GetInventoryItemByID')
-        assert(data and data.id == 231268 and data.guid == 'supplied-forever-equipped-guid',
+        assert(data and data.id == 19019 and data.guid == 'supplied-forever-equipped-guid',
             'an equipped copy must publish its supplied instance GUID')
-        assert(GameTooltip:GetLeftLine(1):GetText() == 'Blastfurious Machete',
+        assert(GameTooltip:GetLeftLine(1):GetText() == 'Thunderfury, Blessed Blade of the Windseeker',
             'the equipped copy must retain its ordinary item tooltip')
         "#,
     )

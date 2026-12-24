@@ -9,7 +9,7 @@
 //! `SetQuestLogItem` to the getter `GetQuestLogItem`, and a nil questID means
 //! the selected quest-log entry (`selected_quest_log_id`).
 //! The existing Retail/Forever control at `tooltip_quest_items.rs:93` uses a
-//! pooled reward button with ids 6948/229181 and no owner, hide, explicit-id,
+//! pooled reward button with ids 6948/17193 and no owner, hide, explicit-id,
 //! or missing-row checks; this PTR file creates a fresh template button
 //! (SetID 1, 2, 1) and checks the exact titles for 6948 and 2840.
 //!

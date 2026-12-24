@@ -39,18 +39,30 @@ fn publish_secret_number(env: &WowLuaEnv, name: &str, value: f64) {
 
 // ── 1. C_Item.GetItemNumAddedSockets ───────────────────────────────────
 
-/// Strom'kar (128910) carries two fixed sockets; the added half stays 0
+/// No item with fixed sockets is on every client, so the test supplies two for Blackguard.
+#[cfg(not(feature = "client-wrath"))]
+fn supply_two_sockets(env: &WowLuaEnv) {
+    let row = wow_ui_sim::items::get_item(19168).expect("every client has Blackguard");
+    let item = wow_ui_sim::items::ItemInfo {
+        socket_types: [8, 9, 0],
+        ..row.clone()
+    };
+    env.state().borrow_mut().item_overrides.insert(19168, item);
+}
+
+/// The item carries two fixed sockets; the added half stays 0
 /// because nothing writes the selector key in the evidenced builds (Q2.d).
 /// Registration is every profile except Wrath.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_item_num_added_sockets_publishes_zero_for_socketed_item() {
     let env = env();
+    supply_two_sockets(&env);
     let (added, total): (i32, i32) = env
         .eval(
             r#"
-            local link = "|cnIQ4:|Hitem:128910::::::::90:::::::::1:1234|h[x]|h|r"
-            return C_Item.GetItemNumAddedSockets(128910),
+            local link = "|cnIQ4:|Hitem:19168::::::::90:::::::::1:1234|h[x]|h|r"
+            return C_Item.GetItemNumAddedSockets(19168),
                    C_Item.GetItemNumSockets(link)
             "#,
         )
@@ -95,7 +107,7 @@ fn get_item_num_added_sockets_publishes_zero_for_unknown_item() {
 #[test]
 fn get_item_num_added_sockets_rejects_secret_from_tainted_execution() {
     let env = env();
-    publish_secret_number(&env, "KM85Secret", 128910.0);
+    publish_secret_number(&env, "KM85Secret", 19168.0);
     env.exec(
         r#"
         local function tainted()
@@ -104,7 +116,7 @@ fn get_item_num_added_sockets_rejects_secret_from_tainted_execution() {
                 'Secret values are only allowed during untainted execution for this argument.',
                 1, true)
             assert(not ok and has_secret_error, tostring(message))
-            assert(C_Item.GetItemNumAddedSockets(128910) == 0, 'plain input still works')
+            assert(C_Item.GetItemNumAddedSockets(19168) == 0, 'plain input still works')
         end
         debug.setobjecttaint(tainted, 'KeepModels85Probe')
         tainted()

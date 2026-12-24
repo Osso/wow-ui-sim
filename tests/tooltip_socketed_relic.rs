@@ -264,14 +264,22 @@ fn tooltip_socketed_relic_forever_keeps_the_catalog_item() {
     )
     .unwrap();
     {
+        let artifact = wow_ui_sim::items::ItemInfo {
+            artifact_id: 36,
+            socket_types: [8, 9, 0],
+            ..wow_ui_sim::items::get_item(19168).unwrap().clone()
+        };
         let mut state = env.state().borrow_mut();
+        // Forever has no artifact and no relic, so the test supplies the artifact row and
+        // puts an ordinary item into the socket.
+        state.item_overrides.insert(ARTIFACT_ITEM as u32, artifact);
         state.viewed_artifact.info = Some(seeded_artifact());
         state
             .viewed_artifact
             .relic_slots
-            .push(socket(LIFE_RELIC, Some(LEVEL_BONUS_LIST)));
+            .push(socket(19168, Some(LEVEL_BONUS_LIST)));
     }
-    // A supplied socket resolves the shared catalog item; Retail 70391 relic and
+    // A supplied socket resolves the client item; Retail 70391 relic and
     // bonus records must not reach this profile.
     env.exec(
         r#"
@@ -288,8 +296,8 @@ fn tooltip_socketed_relic_forever_keeps_the_catalog_item() {
         local info = GameTooltip:GetPrimaryTooltipInfo()
         local data = GameTooltip:GetPrimaryTooltipData()
         assert(info and info.getterName == 'GetSocketedRelic', 'socketed-relic accessor missing')
-        assert(data and data.id == 132300, 'must resolve the socket descriptor item ID')
-        assert(data.lines[2].leftText == 'Item Level 44', 'Forever keeps the catalog level; Retail bonus 708 must not apply')
+        assert(data and data.id == 19168, 'must resolve the socket descriptor item ID')
+        assert(data.lines[2].leftText == 'Item Level 70', 'Forever keeps the catalog level; Retail bonus 708 must not apply')
         for _, line in ipairs(data.lines) do
             local text = line.leftText
             assert(not (type(text) == 'string' and text:find('Artifact Relic', 1, true)),

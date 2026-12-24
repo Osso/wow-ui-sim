@@ -233,11 +233,11 @@ fn profession_recipe_source_button_displays_supplied_tooltip_text() {
     env.state()
         .borrow_mut()
         .recipe_source_text
-        .insert(100001, "Found in a weathered journal".into());
+        .insert(2662, "Found in a weathered journal".into());
     env.exec(
         r#"
         local form = CreateFrame("Frame", "RecipeSourceTimingForm", UIParent, "ProfessionsRecipeSchematicFormTemplate")
-        local recipe = C_TradeSkillUI.GetRecipeInfo(100001)
+        local recipe = C_TradeSkillUI.GetRecipeInfo(2662)
         assert(recipe, "fixture recipe must exist")
         recipe.learned = false
         recipe.disabled = true

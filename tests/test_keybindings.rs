@@ -470,7 +470,7 @@ fn character_panel_inventory_tooltip_has_lines_and_closes_without_errors() {
                     return "character_not_open"
                 end
 
-                local hasItem = GameTooltip:SetInventoryItem("player", 1)
+                local hasItem = GameTooltip:SetInventoryItem("player", 16)
                 if not hasItem then
                     return "no_inventory_item"
                 end

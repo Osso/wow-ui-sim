@@ -236,12 +236,12 @@ fn item_use_spell_keeps_equipped_enchantment_fallback_scoped_to_retail() {
     use wow_ui_sim::lua_api::state::EquippedItem;
 
     let env = WowLuaEnv::new().unwrap();
-    env.exec("assert(select('#', C_Item.GetItemSpell(211993)) == 0)")
+    env.exec("assert(select('#', C_Item.GetItemSpell(12640)) == 0)")
         .unwrap();
     env.state().borrow_mut().player.equipped_items.insert(
         1,
         EquippedItem {
-            item_id: 211993,
+            item_id: 12640,
             owned_identity: None,
             enchant_id: 3290,
             gem_ids: [0; 3],
@@ -249,15 +249,15 @@ fn item_use_spell_keeps_equipped_enchantment_fallback_scoped_to_retail() {
         },
     );
     if cfg!(feature = "profile-retail") {
-        let (name, id): (String, i64) = env.eval("return C_Item.GetItemSpell(211993)").unwrap();
+        let (name, id): (String, i64) = env.eval("return C_Item.GetItemSpell(12640)").unwrap();
         assert_eq!(name, "Spring Loaded Cape");
         assert_eq!(id, 52641);
     } else {
-        env.exec("assert(select('#', C_Item.GetItemSpell(211993)) == 0)")
+        env.exec("assert(select('#', C_Item.GetItemSpell(12640)) == 0)")
             .unwrap();
     }
     env.state().borrow_mut().player.equipped_items.clear();
-    env.exec("assert(select('#', C_Item.GetItemSpell(211993)) == 0)")
+    env.exec("assert(select('#', C_Item.GetItemSpell(12640)) == 0)")
         .unwrap();
 }
 

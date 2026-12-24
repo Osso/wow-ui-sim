@@ -36,12 +36,12 @@ fn assert_merchant_hover(excluded: u32, excluded_name: &str, visible: u32, visib
 
 #[test]
 fn merchant_filtered_hover_selects_sword() {
-    assert_merchant_hover(6948, "Hearthstone", 1728, "Teebu's Blazing Longsword");
+    assert_merchant_hover(6948, "Hearthstone", 19168, "Blackguard");
 }
 
 #[test]
-fn merchant_filtered_hover_selects_gloves() {
-    assert_merchant_hover(159, "Refreshing Spring Water", 892, "Gnoll Casting Gloves");
+fn merchant_filtered_hover_selects_helm() {
+    assert_merchant_hover(159, "Refreshing Spring Water", 12640, "Lionheart Helm");
 }
 
 const MERCHANT: &str = r#"

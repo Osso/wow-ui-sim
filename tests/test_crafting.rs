@@ -1,8 +1,8 @@
 //! Tests for the SimState-backed crafting surface.
 //!
-//! Uses recipe 100001 (Khaz Algar Helm) from BLACKSMITHING_RECIPES:
-//!   reagents: item_id=210934 qty=12, item_id=210937 qty=2
-//!   output_item_id: 211993 (Entombed Seraph's Casque)
+//! Recipe 100001 (Khaz Algar Helm) of BLACKSMITHING_RECIPES needs item 210934 ×12 and
+//! item 210937 ×2. Only Retail and PTR have its output item, so the tests that craft use
+//! `CRAFTED_RECIPE`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -24,6 +24,37 @@ local function count_item(item_id)
     return total
 end
 "#;
+
+/// A recipe whose output the client has, its output item and the item name.
+const CRAFTED_RECIPE: (i32, u32, &str) =
+    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        (100001, 211993, "Entombed Seraph's Casque")
+    } else {
+        (2662, 2852, "Copper Chain Pants")
+    };
+
+/// Lua helpers for `CRAFTED_RECIPE`. `add_reagents` puts the reagents of some crafts into the
+/// backpack from slot 1, and `reagents_left` counts them.
+fn crafted_recipe_lua() -> String {
+    let (recipe, output, _) = CRAFTED_RECIPE;
+    format!(
+        r#"
+        {COUNT_ITEM}
+        local RECIPE, OUTPUT = {recipe}, {output}
+        local REAGENTS = RECIPE == 100001 and {{{{210934, 12}}, {{210937, 2}}}} or {{{{2840, 4}}}}
+        local function add_reagents(crafts)
+            for slot, reagent in ipairs(REAGENTS) do
+                A_Admin.AddBagItem(0, slot, reagent[1], reagent[2] * crafts)
+            end
+        end
+        local function reagents_left()
+            local total = 0
+            for _, reagent in ipairs(REAGENTS) do total = total + count_item(reagent[1]) end
+            return total
+        end
+        "#
+    )
+}
 
 #[test]
 fn selected_profession_round_trips_through_admin_and_c_trade_skill_ui() {
@@ -136,24 +167,19 @@ fn craft_recipe_consumes_reagents_and_adds_output() {
     let result: String = env
         .eval(&format!(
             r#"
-            {COUNT_ITEM}
+            {}
             A_Admin.ClearBags()
-            A_Admin.AddBagItem(0, 1, 210934, 12)
-            A_Admin.AddBagItem(0, 2, 210937, 2)
-            local ok = C_TradeSkillUI.CraftRecipe(100001, 1)
+            add_reagents(1)
+            local ok = C_TradeSkillUI.CraftRecipe(RECIPE, 1)
             if ok ~= true then return "craft_failed" end
 
-            -- reagent 210934 should be gone
-            local r1 = count_item(210934)
-            if r1 ~= 0 then return "reagent_210934=" .. tostring(r1) end
-            local r2 = count_item(210937)
-            if r2 ~= 0 then return "reagent_210937=" .. tostring(r2) end
-
-            -- output 211993 should be in bags (synthetic slot 99)
-            local out = count_item(211993)
+            local left = reagents_left()
+            if left ~= 0 then return "reagents=" .. tostring(left) end
+            local out = count_item(OUTPUT)
             if out < 1 then return "output=" .. tostring(out) end
             return "ok"
             "#,
+            crafted_recipe_lua()
         ))
         .unwrap();
     assert_eq!(
@@ -183,34 +209,34 @@ fn craft_recipe_respects_modeled_backpack_capacity_without_invalid_overflow_slot
         );
     }
     let result: String = env
-        .eval(
+        .eval(&format!(
             r#"
+        {}
         A_Admin.ClearBags()
-        A_Admin.AddBagItem(0, 1, 210934, 12)
-        A_Admin.AddBagItem(0, 2, 210937, 2)
-        return tostring(C_TradeSkillUI.CraftRecipe(100001, 1))
+        add_reagents(1)
+        return tostring(C_TradeSkillUI.CraftRecipe(RECIPE, 1)) .. ":" .. REAGENTS[1][2]
         "#,
-        )
+            crafted_recipe_lua()
+        ))
         .unwrap();
-    assert_eq!(result, "false");
     let sim = env.state().borrow();
-    assert_eq!(
-        sim.bag_items.get(&(0, 1)).map(|item| item.stack_count),
-        Some(12)
-    );
+    let left = sim.bag_items[&(0, 1)].stack_count;
+    assert_eq!(result, format!("false:{left}"));
     assert!(!sim.bag_items.keys().any(|(_, slot)| *slot < 1));
 }
 
 #[test]
 fn craft_recipe_starts_player_cast_with_output_item_name_for_cast_bar() {
     let env = env();
-    env.exec(
+    let (recipe, ..) = CRAFTED_RECIPE;
+    env.exec(&format!(
         r#"
         A_Admin.SetSelectedProfession(164)
-        A_Admin.LearnRecipe(100001)
-        A_Admin.SeedReagentsForRecipe(100001, 1)
+        A_Admin.LearnRecipe({recipe})
+        A_Admin.SeedReagentsForRecipe({recipe}, 1)
+        CRAFTED_RECIPE = {recipe}
         "#,
-    )
+    ))
     .unwrap();
 
     let before: bool = env.eval("return UnitCastingInfo('player') ~= nil").unwrap();
@@ -226,7 +252,7 @@ fn craft_recipe_starts_player_cast_with_output_item_name_for_cast_bar() {
                 table.insert(events, event .. ":" .. tostring(unit))
             end)
 
-            C_TradeSkillUI.CraftRecipe(100001, 1)
+            C_TradeSkillUI.CraftRecipe(CRAFTED_RECIPE, 1)
             local name, _, _, startTime, endTime, _, _, _, spellID = UnitCastingInfo("player")
             if not name then return "not_casting" end
             if events[1] ~= "UNIT_SPELLCAST_START:player" then
@@ -238,25 +264,28 @@ fn craft_recipe_starts_player_cast_with_output_item_name_for_cast_bar() {
         )
         .unwrap();
 
-    assert_eq!(result, "Entombed Seraph's Casque:100001");
+    let (recipe, _, name) = CRAFTED_RECIPE;
+    assert_eq!(result, format!("{name}:{recipe}"));
 }
 
 #[test]
 fn craft_recipe_uses_profession_cast_duration() {
     let env = env();
-    env.exec(
+    let (recipe, ..) = CRAFTED_RECIPE;
+    env.exec(&format!(
         r#"
         A_Admin.SetSelectedProfession(164)
-        A_Admin.LearnRecipe(100001)
-        A_Admin.SeedReagentsForRecipe(100001, 1)
+        A_Admin.LearnRecipe({recipe})
+        A_Admin.SeedReagentsForRecipe({recipe}, 1)
+        CRAFTED_RECIPE = {recipe}
         "#,
-    )
+    ))
     .unwrap();
 
     let duration_ms: f64 = env
         .eval(
             r#"
-            C_TradeSkillUI.CraftRecipe(100001, 1)
+            C_TradeSkillUI.CraftRecipe(CRAFTED_RECIPE, 1)
             local _, _, _, startTime, endTime = UnitCastingInfo("player")
             return endTime - startTime
             "#,
@@ -274,10 +303,10 @@ fn craft_recipe_fires_bag_update_events() {
     let env = env();
     let result: String = env
         .eval(
-            r#"
+            &(crafted_recipe_lua()
+                + r#"
             A_Admin.ClearBags()
-            A_Admin.AddBagItem(0, 1, 210934, 12)
-            A_Admin.AddBagItem(0, 2, 210937, 2)
+            add_reagents(1)
 
             local listener = CreateFrame("Frame")
             listener:RegisterEvent("BAG_UPDATE")
@@ -292,11 +321,11 @@ fn craft_recipe_fires_bag_update_events() {
                 end
             end)
 
-            if not C_TradeSkillUI.CraftRecipe(100001, 1) then return "craft_failed" end
+            if not C_TradeSkillUI.CraftRecipe(RECIPE, 1) then return "craft_failed" end
             if bag_update_count < 1 then return "bag_update=" .. bag_update_count end
             if bag_delayed_count ~= 1 then return "bag_delayed=" .. bag_delayed_count end
             return "ok"
-            "#,
+            "#),
         )
         .unwrap();
     assert_eq!(
@@ -324,23 +353,19 @@ fn craft_recipe_with_count_consumes_proportionally() {
     let result: String = env
         .eval(&format!(
             r#"
-            {COUNT_ITEM}
+            {}
             A_Admin.ClearBags()
-            -- 3× reagents
-            A_Admin.AddBagItem(0, 1, 210934, 36)
-            A_Admin.AddBagItem(0, 2, 210937, 6)
-            local ok = C_TradeSkillUI.CraftRecipe(100001, 3)
+            add_reagents(3)
+            local ok = C_TradeSkillUI.CraftRecipe(RECIPE, 3)
             if ok ~= true then return "craft_failed" end
 
-            local r1 = count_item(210934)
-            if r1 ~= 0 then return "reagent_210934=" .. tostring(r1) end
-            local r2 = count_item(210937)
-            if r2 ~= 0 then return "reagent_210937=" .. tostring(r2) end
-
-            local out = count_item(211993)
+            local left = reagents_left()
+            if left ~= 0 then return "reagents=" .. tostring(left) end
+            local out = count_item(OUTPUT)
             if out ~= 3 then return "output=" .. tostring(out) end
             return "ok"
             "#,
+            crafted_recipe_lua()
         ))
         .unwrap();
     assert_eq!(

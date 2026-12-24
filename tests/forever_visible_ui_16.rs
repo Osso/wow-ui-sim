@@ -379,12 +379,13 @@ fn original_reset_instances_confirmation_records_only_acceptance() {
 
 #[test]
 fn original_toy_favorite_menu_refreshes_both_star_states() {
-    startup()
-        .exec(concat!(
-            include_str!("fixtures/forever_visible_ui_20/menu.lua"),
-            include_str!("fixtures/forever_visible_ui_20/toy.lua"),
-        ))
-        .unwrap();
+    let env = startup();
+    crate::common::collection_rows::supply_toys(&env);
+    env.exec(concat!(
+        include_str!("fixtures/forever_visible_ui_20/menu.lua"),
+        include_str!("fixtures/forever_visible_ui_20/toy.lua"),
+    ))
+    .unwrap();
 }
 
 #[test]
@@ -438,12 +439,13 @@ fn original_targetraid_cycles_two_members() {
 #[test]
 fn original_usetoy_submits_two_owned_names() {
     let env = startup();
+    crate::common::collection_rows::supply_toys(&env);
     env.exec(concat!(
         include_str!("fixtures/forever_visible_ui_22/chat.lua"),
         include_str!("fixtures/forever_visible_ui_22/toy.lua"),
     ))
     .unwrap();
-    for id in [166779, 13379] {
+    for id in [18660, 18639] {
         env.exec(&format!("AuditUseToy({id})")).unwrap();
         assert_eq!(env.state().borrow().world.last_toy_use_request, Some(id));
     }
@@ -452,20 +454,31 @@ fn original_usetoy_submits_two_owned_names() {
         .world
         .toys
         .iter_mut()
-        .find(|toy| toy.item_id == 166779)
+        .find(|toy| toy.item_id == 18660)
         .unwrap()
         .is_usable = false;
-    env.exec("AuditTryToy('Transmorpher Beacon'); AuditTryToy('Missing Audit Toy')")
+    env.exec("AuditTryToy('World Enlarger'); AuditTryToy('Missing Audit Toy')")
         .unwrap();
-    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(13379));
+    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(18639));
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_equipment_click_opens_two_socketed_items() {
-    startup()
-        .exec(include_str!("fixtures/forever_visible_ui_22/socket.lua"))
-        .unwrap();
+    let env = startup();
+    // The Forever client table has no item with sockets.
+    for id in [2933, 18404] {
+        let item = wow_ui_sim::items::ItemInfo {
+            socket_types: [7, 0, 0],
+            ..wow_ui_sim::items::get_item(id).unwrap().clone()
+        };
+        env.state().borrow_mut().item_overrides.insert(id, item);
+    }
+    env.exec(concat!(
+        "local auditForever = true\n",
+        include_str!("fixtures/forever_visible_ui_22/socket.lua")
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -656,22 +669,23 @@ fn supply_map_hover_rows(env: &WowLuaEnv, ids: [i32; 2], map: i32) {
 }
 
 fn toy_action_hover(item: u32, title: &str) {
-    startup()
-        .exec(&format!(
-            "local id={item}; local title={title:?}\n{}",
-            include_str!("fixtures/forever_visible_ui_30/toy_action.lua")
-        ))
-        .unwrap();
+    let env = startup();
+    crate::common::collection_rows::supply_toys(&env);
+    env.exec(&format!(
+        "local id={item}; local title={title:?}\n{}",
+        include_str!("fixtures/forever_visible_ui_30/toy_action.lua")
+    ))
+    .unwrap();
 }
 
 #[test]
-fn original_piccolo_action_tooltip() {
-    toy_action_hover(13379, "Piccolo of the Flaming Fire");
+fn original_reflector_action_tooltip() {
+    toy_action_hover(18639, "Ultra-Flash Shadow Reflector");
 }
 
 #[test]
-fn original_beacon_action_tooltip() {
-    toy_action_hover(166779, "Transmorpher Beacon");
+fn original_enlarger_action_tooltip() {
+    toy_action_hover(18660, "World Enlarger");
 }
 
 fn quest_special_hover(item: u32, title: &str) {
@@ -691,7 +705,7 @@ fn original_tracker_hearthstone_tooltip() {
 
 #[test]
 fn original_tracker_sword_tooltip() {
-    quest_special_hover(1728, "Teebu's Blazing Longsword");
+    quest_special_hover(19168, "Blackguard");
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -756,7 +770,7 @@ fn original_upgrade_equipped_sword() {
         .r88s_inventory_inputs
         .inventory_mode_active = Some(false);
     env.exec(concat!(
-        "local id, slot, level, name, icon, itemName = 1728, 16, 201, 'Teebu', 135350, 'Teebu'\n",
+        "local id, slot, level, name, icon, itemName = 19168, 16, 201, 'Teebu', 135349, 'Blackguard'\n",
         include_str!("fixtures/retail_visible_ui_34/upgrade.lua")
     ))
     .unwrap();
@@ -776,7 +790,7 @@ fn original_upgrade_equipped_helm() {
         .r88s_inventory_inputs
         .inventory_mode_active = Some(false);
     env.exec(concat!(
-        "local id, slot, level, name, icon, itemName = 221125, 1, 201, 'Audit Helm', 133188, 'Helm of the Righteous Crusade'\n",
+        "local id, slot, level, name, icon, itemName = 12633, 1, 201, 'Audit Helm', 133111, 'Whitesoul Helm'\n",
         include_str!("fixtures/retail_visible_ui_34/upgrade.lua")
     )).unwrap();
 }

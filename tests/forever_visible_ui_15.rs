@@ -98,7 +98,7 @@ fn replay_repair(script: &str) {
         if cfg!(feature = "client-retail") {
             use wow_ui_sim::c_api::merchant_repair::{RepairCostRow, RepairItemKeys, RepairPricing};
             let mut pricing = RepairPricing::default();
-            pricing.item_keys.insert(1728, RepairItemKeys { cost: 10, stored_cost: 20, quality: 30 });
+            pricing.item_keys.insert(19168, RepairItemKeys { cost: 10, stored_cost: 20, quality: 30 });
             let mut row = RepairCostRow::default();
             row.weapon[7] = 0.5;
             pricing.costs.insert(20, row);
@@ -114,7 +114,7 @@ fn original_repair_all_enables_and_settles_distinct_damage() {
 }
 
 const REPAIR_ALL: &str = r#"
-A_Admin.ClearBags(); A_Admin.SetMoney(1000000); A_Admin.EquipItem(16,1728)
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000); A_Admin.EquipItem(16,19168)
 local prev
 for _, current in ipairs({25,80}) do
     A_Admin.SetEquippedItemDurability(16,current,100)
@@ -138,7 +138,7 @@ fn original_repair_hammer_repairs_bag_items_without_pickup() {
 
 const REPAIR_ITEM: &str = r#"
 A_Admin.SetMoney(1000000); A_Admin.ClearBags()
-A_Admin.AddBagItem(0,5,1728,1); A_Admin.AddBagItem(0,6,1728,1)
+A_Admin.AddBagItem(0,5,19168,1); A_Admin.AddBagItem(0,6,19168,1)
 A_Admin.SetBagItemDurability(0,5,25,100); A_Admin.SetBagItemDurability(0,6,80,100)
 A_Admin.OpenMerchant(true); OpenBackpack(); A_Admin.AdvanceTime(.6)
 local function button(slot)
@@ -160,7 +160,7 @@ for _, slot in ipairs({5,6}) do
     assert(cost>0 and (not previous or cost<previous)); previous=cost
     assert(GetRepairAllCost()==quote-cost)
     assert(C_Container.GetContainerItemDurability(0,slot)==100)
-    assert(C_Container.GetContainerItemInfo(0,slot).itemID==1728 and GetCursorInfo()==nil and InRepairMode())
+    assert(C_Container.GetContainerItemInfo(0,slot).itemID==19168 and GetCursorInfo()==nil and InRepairMode())
 end
 b:Click(); assert(not InRepairMode())
 button(5):Click('LeftButton'); assert(GetCursorInfo()=='item')
@@ -218,9 +218,9 @@ const BAG_CANDIDATES: &str = r#"
         for _, case in ipairs({{1,3},{2,4},{4,5},{0,2}}) do
             local bag, slot = unpack(case)
             A_Admin.ClearBags(); A_Admin.UnequipItem(16)
-            A_Admin.AddBagItem(bag,slot,1728,1)
+            A_Admin.AddBagItem(bag,slot,19168,1)
             A_Admin.SetInventorySlotCandidates(16,false,{
-                {bagID=bag,bagSlot=slot,link=select(2,C_Item.GetItemInfo(1728))}
+                {bagID=bag,bagSlot=slot,link=select(2,C_Item.GetItemInfo(19168))}
             },{slotNames={MainHandSlot=16},carriedEnabled=true,carriedCount=4})
             A_Admin.SetMouseOverFrame(f)
             f:GetScript('OnEnter')(f)
@@ -230,7 +230,7 @@ const BAG_CANDIDATES: &str = r#"
                 if button:IsShown() then
                     local d = EquipmentManager_GetLocationData(button.location)
                     if d.bag == bag and d.slot == slot then
-                        assert(button.icon:GetTexture() == C_Item.GetItemIconByID(1728))
+                        assert(button.icon:GetTexture() == C_Item.GetItemIconByID(19168))
                         found = true
                     end
                 end
@@ -247,7 +247,7 @@ fn original_bag_tooltip_displays_modeled_repair_quote() {
 
 const REPAIR_QUOTE: &str = r#"
         A_Admin.ClearBags(); for i=1,19 do A_Admin.UnequipItem(i) end
-        A_Admin.AddBagItem(0,2,1728,1); A_Admin.SetMoney(1000000)
+        A_Admin.AddBagItem(0,2,19168,1); A_Admin.SetMoney(1000000)
         A_Admin.SetBagItemDurability(0,2,25,100)
         A_Admin.OpenMerchant(true); OpenBackpack(); A_Admin.AdvanceTime(.9)
         assert(MerchantRepairItemButton:IsVisible() and MerchantRepairItemButton:IsEnabled())
@@ -260,7 +260,7 @@ const REPAIR_QUOTE: &str = r#"
             GameTooltip:SetOwner(UIParent,'ANCHOR_NONE')
             GameTooltip:SetBagItem(0,2)
             local data = GameTooltip:GetPrimaryTooltipData()
-            assert(data.id == 1728 and data.repairCost == (cost > 0 and cost or nil), 'wrong individual repair quote')
+            assert(data.id == 19168 and data.repairCost == (cost > 0 and cost or nil), 'wrong individual repair quote')
             local found = false
             for i=1,GameTooltip:NumLines() do
                 local line = GameTooltip:GetLeftLine(i)
@@ -297,7 +297,7 @@ fn original_backpack_move_refreshes_both_slots() {
     replay(&format!(
         "{TRANSFER_HELPERS}{}",
         r#"
-        for _, v in ipairs({{1728,1},{2840,8}}) do
+        for _, v in ipairs({{19168,1},{2840,8}}) do
             CloseBackpack(); A_Admin.ClearBags(); A_Admin.AddBagItem(0,2,v[1],v[2])
             OpenBackpack(); tick()
             local a,b=bag(2),bag(3)
@@ -363,22 +363,24 @@ fn replay_fix_44(inputs: &str, script: &str) {
 
 #[cfg(feature = "client-wowforever")]
 fn toy_expiry(item: u32, seconds: u32) {
-    replay_fix_44(
-        &format!("local item, seconds = {item}, {seconds}"),
-        include_str!("fixtures/forever_fix_44/toy.lua"),
+    let inputs = format!("local item, seconds = {item}, {seconds}");
+    let script = include_str!("fixtures/forever_fix_44/toy.lua");
+    replay_with_setup(
+        crate::common::collection_rows::supply_toys,
+        &format!("{TRANSFER_HELPERS}{inputs}\n{script}"),
     );
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn original_toy_box_omits_expired_piccolo_cooldown() {
-    toy_expiry(13379, 11);
+fn original_toy_box_omits_expired_reflector_cooldown() {
+    toy_expiry(18639, 11);
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn original_toy_box_omits_expired_beacon_cooldown() {
-    toy_expiry(166779, 17);
+fn original_toy_box_omits_expired_enlarger_cooldown() {
+    toy_expiry(18660, 17);
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -529,19 +531,20 @@ fn original_mount_button_tooltip_has_no_spurious_error_line() {
 
 #[test]
 fn boolean_toy_collection_changes_original_icon() {
-    replay(&format!(
+    let script = format!(
         "{TRANSFER_HELPERS}{}",
         r#"
-        A_Admin.SetToyCollected(13379,false); A_Admin.SetToyCollected(211946,true)
-        C_ToyBoxInfo.ClearFanfare(211946)
+        A_Admin.SetToyCollected(18639,false); A_Admin.SetToyCollected(10645,true)
+        C_ToyBoxInfo.ClearFanfare(10645)
         ToggleCollectionsJournal(3); tick()
-        for _,v in ipairs({{13379,false},{211946,true}}) do
+        for _,v in ipairs({{18639,false},{10645,true}}) do
             ToyBox.searchBox:SetText(C_Item.GetItemNameByID(v[1])); tick()
             local button=find(function(f) return f.itemID==v[1] and f:GetParent()==ToyBox.iconsFrame end)
             assert(button.iconTexture:IsShown()==v[2] and button.iconTextureUncollected:IsShown()~=v[2], 'wrong toy ownership icon '..v[1])
         end
     "#
-    ));
+    );
+    replay_with_setup(crate::common::collection_rows::supply_toys, &script);
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -587,7 +590,7 @@ fn original_repair_all_clears_broken_equipment_warning() {
 #[cfg(feature = "client-wowforever")]
 const REPAIR_ALL_ALERT: &str = r#"
 A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
-for _, case in ipairs({{16,1728,9,DurabilityWeapon}, {1,211993,1,DurabilityHead}}) do
+for _, case in ipairs({{16,19168,9,DurabilityWeapon}, {1,12640,1,DurabilityHead}}) do
     local slot, item, alertIndex, icon = unpack(case)
     A_Admin.EquipItem(slot,item); A_Admin.SetEquippedItemDurability(slot,0,100)
     A_Admin.OpenMerchant(true); A_Admin.AdvanceTime(.9)
@@ -613,7 +616,7 @@ const REPAIR_SLOT_DURABILITY: &str = r#"
 A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
 A_Admin.OpenMerchant(true); ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.9)
 MerchantRepairItemButton:Click(); assert(InRepairMode())
-for _, case in ipairs({{16,1728,CharacterMainHandSlot}, {1,12640,CharacterHeadSlot}}) do
+for _, case in ipairs({{16,19168,CharacterMainHandSlot}, {1,12640,CharacterHeadSlot}}) do
     local slot, item, button = unpack(case)
     A_Admin.EquipItem(slot,item); A_Admin.SetEquippedItemDurability(slot,0,100)
     local current, maximum = GetInventoryItemDurability(slot)
@@ -640,13 +643,13 @@ fn original_repair_hammer_repairs_equipped_items_without_pickup() {
 #[cfg(feature = "client-wowforever")]
 const REPAIR_EQUIPPED: &str = r#"
 A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
-A_Admin.EquipItem(16,1728); A_Admin.SetEquippedItemDurability(16,0,100)
+A_Admin.EquipItem(16,19168); A_Admin.SetEquippedItemDurability(16,0,100)
 A_Admin.OpenMerchant(true); ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.9)
 local f,b=CharacterMainHandSlot,MerchantRepairItemButton
 assert(f:IsVisible() and b:IsVisible() and b:IsEnabled())
 b:Click(); assert(InRepairMode())
 local previous
-for _, item in ipairs({1728,7005}) do
+for _, item in ipairs({19168,7005}) do
     A_Admin.EquipItem(16,item); A_Admin.SetEquippedItemDurability(16,0,100)
     local money,cost=GetMoney(),GetRepairAllCost()
     assert(cost>0 and (not previous or cost~=previous)); previous=cost

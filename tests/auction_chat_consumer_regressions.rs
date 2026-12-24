@@ -43,9 +43,9 @@ end
 const BROWSE: &str = r#"
 A_Admin.ClearAuctionBrowseResults()
 A_Admin.ClearAuctionItemSearchResults()
-A_Admin.AddAuctionBrowseResult(1728,29,price1,1,false,7001)
+A_Admin.AddAuctionBrowseResult(19168,29,price1,1,false,7001)
 A_Admin.AddAuctionBrowseResult(2840,1,price2,8,true,7002)
-A_Admin.AddAuctionBrowseResult(221125,610,price3,1,false,7003)
+A_Admin.AddAuctionBrowseResult(2852,610,price3,1,false,7003)
 ShowAuctionHouseFrame()
 AuctionHouseFrame.SearchBar.SearchButton:Click()
 tick()
@@ -88,7 +88,7 @@ check(C_AuctionHouse.GetBrowseResults(), ascending)
 
 #[test]
 fn original_favorite_button_enables_and_filters_search() {
-    for item in [1728, 2840] {
+    for item in [19168, 2840] {
         replay(&format!(
             "{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\nlocal item={item}\n{FAVORITES}"
         ));
@@ -206,10 +206,10 @@ local function check(minimum, maximum, expected)
     assert(ids(C_AuctionHouse.GetBrowseResults()) == expected, 'API range '..minimum..'-'..maximum..': '..ids(C_AuctionHouse.GetBrowseResults()))
     assert(ids(root.browseResults) == expected, 'visible level range')
 end
-check('1', '10', '2840')
-check('20', '30', '1728')
-check('60', '80', '221125')
-check('', '', '1728,2840,221125')
+-- Copper Bar needs no level, so a lower bound of 1 excludes it.
+check('1', '10', '2852')
+check('20', '80', '19168')
+check('', '', '2840,2852,19168')
 "#;
 
 #[test]
@@ -224,9 +224,9 @@ fn original_buyout_header_sorts_individual_listings() {
 
 const ITEM_BUYOUT: &str = r#"
 A_Admin.ClearAuctionBrowseResults(); A_Admin.ClearAuctionItemSearchResults()
-A_Admin.AddAuctionBrowseResult(1728,29,200,3,false,7001)
+A_Admin.AddAuctionBrowseResult(19168,29,200,3,false,7001)
 for i, price in ipairs(prices) do
-    A_Admin.AddAuctionItemSearchResult(1728,29,100+i,1,price-10,price-5,price,1,1800,'Seller'..i)
+    A_Admin.AddAuctionItemSearchResult(19168,29,100+i,1,price-10,price-5,price,1,1800,'Seller'..i)
 end
 ShowAuctionHouseFrame(); AuctionHouseFrame.SearchBar.SearchButton:Click(); tick()
 local row = assert(C_AuctionHouse.GetBrowseResults()[1])
@@ -304,12 +304,12 @@ for _, sample in ipairs(samples) do selectRecipe(sample); first(sample, false) e
 
 #[test]
 fn original_category_filter_weapons() {
-    category_filter("weapon", 1728);
+    category_filter("weapon", 19168);
 }
 
 #[test]
 fn original_category_filter_armor() {
-    category_filter("armor", 221125);
+    category_filter("armor", 2852);
 }
 
 fn category_filter(category: &str, item: i32) {
@@ -339,8 +339,8 @@ check(root.browseResults, tostring(item))
 button():Click(); tick()
 assert(panel:GetCategoriesList():GetSelectedCategory() == nil)
 panel.SearchBar.SearchButton:Click(); tick()
-check(C_AuctionHouse.GetBrowseResults(), '1728,2840,221125')
-check(root.browseResults, '1728,2840,221125')
+check(C_AuctionHouse.GetBrowseResults(), '2840,2852,19168')
+check(root.browseResults, '2840,2852,19168')
 "#;
 
 #[test]

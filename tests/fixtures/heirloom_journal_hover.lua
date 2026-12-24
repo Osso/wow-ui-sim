@@ -19,12 +19,12 @@ local function findButton(id)
 end
 
 for _, entry in ipairs({
-    {122245, 'Polished Helm of Valor'},
-    {122663, 'Eternal Amulet of the Redeemed'},
-    {122384, 'Tattered Dreadmist Robe'},
-    {122355, 'Polished Spaulders of Valor'},
-    {122359, 'Preened Ironfeather Shoulders'},
-    {122381, 'Polished Breastplate of Valor'},
+    {12640, 'Lionheart Helm'},
+    {12633, 'Whitesoul Helm'},
+    {12624, 'Wildthorn Mail'},
+    {12618, 'Enchanted Thorium Breastplate'},
+    {12614, 'Runic Plate Leggings'},
+    {19168, 'Blackguard'},
 }) do
     local id, name = unpack(entry)
     assert(C_Heirloom.PlayerHasHeirloom(id), 'not collected: '..id)

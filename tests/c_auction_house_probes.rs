@@ -4,7 +4,8 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{AuctionBrowseResult, OwnedAuction};
 
-const AQIRITE_ITEM_ID: i32 = 210935;
+/// Mooncloth, a stackable trade good that every client has.
+const MOONCLOTH_ITEM_ID: i32 = 14342;
 const COMMODITY_STATUS_UNKNOWN: i32 = 0;
 const COMMODITY_STATUS_ITEM: i32 = 1;
 const COMMODITY_STATUS_COMMODITY: i32 = 2;
@@ -118,10 +119,16 @@ fn get_browse_results_returns_seeded_rows_with_retail_fields() {
         )
         .unwrap();
     assert_eq!(count, 2);
-    assert_eq!(first_item_id, 210935, "Aqirite");
-    assert_eq!(first_min_price, 25_000);
-    assert_eq!(first_qty, 400);
-    assert!(second_owner, "Burnished Helm is the owner's own listing");
+    let retail = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    let classic = !cfg!(modern_retail_api);
+    // Aqirite on Retail and PTR, Refreshing Spring Water elsewhere.
+    assert_eq!(first_item_id, if retail { 210935 } else { 159 });
+    assert_eq!(first_min_price, if classic { 500 } else { 25_000 });
+    assert_eq!(first_qty, if classic { 20 } else { 400 });
+    assert_eq!(
+        second_owner, !classic,
+        "the second row is the owner's own listing"
+    );
 }
 
 #[test]
@@ -179,10 +186,13 @@ fn browse_results_reflect_sim_state_mutation() {
 #[test]
 fn replicate_items_reflect_sim_state_mutation() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.ClearAuctionReplicateItems()
         A_Admin.AddAuctionReplicateItem('Custom Stone', 999, 3, 4, false, 50, 'Item Level')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     let (name, texture, quality, usable): (String, i32, i32, bool) = env
         .eval(
             r#"
@@ -237,13 +247,13 @@ fn get_item_key_info_resolves_make_item_key_result() {
     let (name, icon, quality): (String, i32, i32) = env
         .eval(
             r#"
-            local key = C_AuctionHouse.MakeItemKey(210935, 70)
+            local key = C_AuctionHouse.MakeItemKey(14342, 70)
             local info = C_AuctionHouse.GetItemKeyInfo(key)
             return info.itemName, info.iconFileID, info.quality
             "#,
         )
         .unwrap();
-    assert_eq!(name, "Aqirite");
+    assert_eq!(name, "Mooncloth");
     assert!(icon > 0, "iconFileID should be populated");
     assert!(quality >= 0, "quality should be populated");
 }
@@ -254,13 +264,13 @@ fn get_item_key_from_item_resolves_item_id_to_full_key() {
     let (item_id, item_level): (i32, i32) = env
         .eval(
             r#"
-            local key = C_AuctionHouse.GetItemKeyFromItem({ itemID = 210935 })
+            local key = C_AuctionHouse.GetItemKeyFromItem({ itemID = 6451 })
             return key.itemID, key.itemLevel
             "#,
         )
         .unwrap();
-    assert_eq!(item_id, AQIRITE_ITEM_ID);
-    assert_eq!(item_level, 70, "itemLevel filled in from items DB");
+    assert_eq!(item_id, 6451, "Heavy Silk Bandage");
+    assert_eq!(item_level, 1, "itemLevel filled in from items DB");
 }
 
 #[test]
@@ -355,9 +365,9 @@ fn is_sell_item_valid_blocks_soulbound_items() {
         .unwrap();
     assert!(!bop_valid);
 
-    // Aqirite: bonding=0 → sellable.
+    // Mooncloth: bonding=0 → sellable.
     let commodity_valid: bool = env
-        .eval("return C_AuctionHouse.IsSellItemValid({ itemID = 210935 })")
+        .eval("return C_AuctionHouse.IsSellItemValid({ itemID = 14342 })")
         .unwrap();
     assert!(commodity_valid);
 }
@@ -378,7 +388,7 @@ fn get_cancel_cost_returns_5_percent_of_buyout() {
         let mut state = env.state().borrow_mut();
         state.auction_owned.push(OwnedAuction {
             auction_id: 4242,
-            item_id: AQIRITE_ITEM_ID,
+            item_id: MOONCLOTH_ITEM_ID,
             item_level: 70,
             quantity: 5,
             bid_amount: 1_000,
@@ -409,12 +419,11 @@ fn get_available_post_count_returns_max_stack_minus_listed_quantity() {
     let env = env();
     {
         let mut state = env.state().borrow_mut();
-        // Aqirite max stack = 1000. List 250, expect 750 available.
         state.auction_owned.push(OwnedAuction {
             auction_id: 1,
-            item_id: AQIRITE_ITEM_ID,
+            item_id: MOONCLOTH_ITEM_ID,
             item_level: 70,
-            quantity: 250,
+            quantity: 5,
             bid_amount: 0,
             buyout_amount: 0,
             status: 0,
@@ -423,16 +432,22 @@ fn get_available_post_count_returns_max_stack_minus_listed_quantity() {
         });
     }
     let available: i32 = env
-        .eval("return C_AuctionHouse.GetAvailablePostCount({ itemID = 210935 })")
+        .eval("return C_AuctionHouse.GetAvailablePostCount({ itemID = 14342 })")
         .unwrap();
-    assert_eq!(available, 750);
+    let max_stack = if cfg!(feature = "client-ptr") {
+        1000
+    } else {
+        20
+    };
+    assert_eq!(available, max_stack - 5);
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn get_available_post_count_reads_carried_stack_not_listings() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.ClearBags()
         A_Admin.ClearOwnedAuctions()
         A_Admin.AddBagItem(0, 2, 2840, 3)
@@ -454,7 +469,9 @@ fn get_available_post_count_reads_carried_stack_not_listings() {
             assert(C_AuctionHouse.GetAvailablePostCount(location) == 0)
             assert(C_AuctionHouse.GetOwnedAuctionInfo(before + 1).quantity == sample[2])
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -472,19 +489,16 @@ fn get_item_commodity_status_classifies_item_vs_commodity() {
     let (commodity, item, unknown): (i32, i32, i32) = env
         .eval(
             r#"
-            return C_AuctionHouse.GetItemCommodityStatus({ itemID = 210935 }),
-                   C_AuctionHouse.GetItemCommodityStatus({ itemID = 211988 }),
+            return C_AuctionHouse.GetItemCommodityStatus({ itemID = 14342 }),
+                   C_AuctionHouse.GetItemCommodityStatus({ itemID = 12640 }),
                    C_AuctionHouse.GetItemCommodityStatus({})
             "#,
         )
         .unwrap();
-    assert_eq!(
-        commodity, COMMODITY_STATUS_COMMODITY,
-        "Aqirite stacks to 1000"
-    );
+    assert_eq!(commodity, COMMODITY_STATUS_COMMODITY, "Mooncloth stacks");
     assert_eq!(
         item, COMMODITY_STATUS_ITEM,
-        "Greatcloak is gear, not a commodity"
+        "Lionheart Helm is gear, not a commodity"
     );
     assert_eq!(unknown, COMMODITY_STATUS_UNKNOWN);
 }

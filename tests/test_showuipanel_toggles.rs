@@ -1433,6 +1433,7 @@ fn set_journal_collection_counts(
     toys: usize,
     appearances: usize,
 ) {
+    crate::common::collection_rows::supply_toys(env);
     let mut state = env.state().borrow_mut();
     for (index, mount) in state.world.mounts.iter_mut().enumerate() {
         mount.is_collected = index < mounts;

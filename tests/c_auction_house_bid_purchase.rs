@@ -14,7 +14,7 @@ use wow_ui_sim::lua_api::state::{
     ItemSearchResults,
 };
 
-const AQIRITE_ID: i32 = 210934;
+const MOONCLOTH_ID: i32 = 14342;
 const STARTING_MONEY: i64 = 1_000_000;
 const BAG_INDEX: i32 = 4;
 const BAG_SLOT: i32 = 0;
@@ -26,14 +26,14 @@ fn env_with_money() -> WowLuaEnv {
 }
 
 fn seed_searchable_auction(env: &WowLuaEnv, auction_id: i64, bid: i64, buyout: i64) {
-    let key = (AQIRITE_ID, 0, 0, 0);
+    let key = (MOONCLOTH_ID, 0, 0, 0);
     let mut results = ItemSearchResults::default();
     results.entries.push(ItemSearchResultInfo {
         owners: vec!["Bob".to_string()],
         time_left: 3,
         auction_id,
         quantity: 1,
-        item_link: Some(format!("|cff9d9d9d|Hitem:{AQIRITE_ID}::::|h[item]|h|r")),
+        item_link: Some(format!("|cff9d9d9d|Hitem:{MOONCLOTH_ID}::::|h[item]|h|r")),
         contains_owner_item: false,
         contains_account_item: false,
         contains_socketed_item: false,
@@ -54,7 +54,7 @@ fn seed_commodity_listings(env: &WowLuaEnv, listings: &[(i32, i64)]) {
     let entries: Vec<CommoditySearchResultInfo> = listings
         .iter()
         .map(|(qty, price)| CommoditySearchResultInfo {
-            item_id: AQIRITE_ID,
+            item_id: MOONCLOTH_ID,
             quantity: *qty,
             unit_price: *price,
             auction_id: 0,
@@ -71,7 +71,7 @@ fn seed_commodity_listings(env: &WowLuaEnv, listings: &[(i32, i64)]) {
     env.state()
         .borrow_mut()
         .auction_commodity_searches
-        .insert(AQIRITE_ID, results);
+        .insert(MOONCLOTH_ID, results);
 }
 
 fn seed_auction_index(env: &WowLuaEnv, auction_id: i64, info: AuctionRowInfo) {
@@ -161,7 +161,7 @@ fn place_bid_resolves_auction_via_owned_listing() {
     use wow_ui_sim::lua_api::state::OwnedAuction;
     env.state().borrow_mut().auction_owned.push(OwnedAuction {
         auction_id: 77,
-        item_id: AQIRITE_ID,
+        item_id: MOONCLOTH_ID,
         item_level: 70,
         quantity: 1,
         bid_amount: 0,
@@ -215,7 +215,7 @@ fn post_item_populates_auction_index_with_bid_buyout_deposit() {
     let auction_id: i32 = env
         .eval(
             r#"
-            A_Admin.AddBagItem(0, 1, 210934, 1)
+            A_Admin.AddBagItem(0, 1, 14342, 1)
             C_AuctionHouse.PostItem({ bagID = 0, slotIndex = 1 }, 1, 1, 100, 500)
             return C_AuctionHouse.GetNumOwnedAuctions() > 0 and 1 or 0
             "#,
@@ -230,7 +230,7 @@ fn post_item_populates_auction_index_with_bid_buyout_deposit() {
         .expect("PostItem must populate auction_index");
     assert_eq!(info.bid_amount, 100);
     assert_eq!(info.buyout_amount, 500);
-    let expected_deposit = (1500_i64 * 1 * 15 * 1) / 100;
+    let expected_deposit = (4000_i64 * 1 * 15 * 1) / 100;
     assert_eq!(info.deposit, expected_deposit);
 }
 
@@ -261,7 +261,7 @@ fn start_commodities_purchase_writes_quote_and_fires_price_update() {
     let script = format!(
         r#"
         {listener}
-        C_AuctionHouse.StartCommoditiesPurchase(210934, 12)
+        C_AuctionHouse.StartCommoditiesPurchase(14342, 12)
         return price_count, unavailable_count
         "#,
         listener = PURCHASE_LISTENER,
@@ -274,7 +274,7 @@ fn start_commodities_purchase_writes_quote_and_fires_price_update() {
         .commodity_purchase_quote
         .as_ref()
         .expect("Start writes the quote");
-    assert_eq!(quote.item_id, AQIRITE_ID);
+    assert_eq!(quote.item_id, MOONCLOTH_ID);
     assert_eq!(quote.quantity, 12);
     let expected_total = 5 * 100 + 7 * 150;
     assert_eq!(quote.total_price, expected_total);
@@ -286,7 +286,7 @@ fn start_commodities_purchase_with_empty_listings_reports_unavailable() {
     let script = format!(
         r#"
         {listener}
-        C_AuctionHouse.StartCommoditiesPurchase(210934, 5)
+        C_AuctionHouse.StartCommoditiesPurchase(14342, 5)
         return price_count, unavailable_count
         "#,
         listener = PURCHASE_LISTENER,
@@ -303,15 +303,15 @@ fn start_commodities_purchase_with_empty_listings_reports_unavailable() {
 fn confirm_commodities_purchase_drains_listings_cheapest_first() {
     let env = env_with_money();
     seed_commodity_listings(&env, &[(5, 100), (10, 150), (20, 200)]);
-    env.eval::<()>("C_AuctionHouse.StartCommoditiesPurchase(210934, 12)")
+    env.eval::<()>("C_AuctionHouse.StartCommoditiesPurchase(14342, 12)")
         .unwrap();
-    env.eval::<()>("C_AuctionHouse.ConfirmCommoditiesPurchase(210934, 12)")
+    env.eval::<()>("C_AuctionHouse.ConfirmCommoditiesPurchase(14342, 12)")
         .unwrap();
 
     let state = env.state().borrow();
     let bucket = state
         .auction_commodity_searches
-        .get(&AQIRITE_ID)
+        .get(&MOONCLOTH_ID)
         .expect("bucket survives drain");
     assert_eq!(
         bucket.entries.len(),
@@ -331,8 +331,8 @@ fn confirm_commodities_purchase_deducts_money_and_fires_succeeded_purchased_even
     let script = format!(
         r#"
         {listener}
-        C_AuctionHouse.StartCommoditiesPurchase(210934, 12)
-        C_AuctionHouse.ConfirmCommoditiesPurchase(210934, 12)
+        C_AuctionHouse.StartCommoditiesPurchase(14342, 12)
+        C_AuctionHouse.ConfirmCommoditiesPurchase(14342, 12)
         return succeeded_count, purchased_count
         "#,
         listener = PURCHASE_LISTENER,
@@ -354,9 +354,9 @@ fn confirm_commodities_purchase_deducts_money_and_fires_succeeded_purchased_even
 fn confirm_commodities_purchase_deposits_into_player_bag() {
     let env = env_with_money();
     seed_commodity_listings(&env, &[(20, 50)]);
-    env.eval::<()>("C_AuctionHouse.StartCommoditiesPurchase(210934, 7)")
+    env.eval::<()>("C_AuctionHouse.StartCommoditiesPurchase(14342, 7)")
         .unwrap();
-    env.eval::<()>("C_AuctionHouse.ConfirmCommoditiesPurchase(210934, 7)")
+    env.eval::<()>("C_AuctionHouse.ConfirmCommoditiesPurchase(14342, 7)")
         .unwrap();
 
     let state = env.state().borrow();
@@ -364,7 +364,7 @@ fn confirm_commodities_purchase_deposits_into_player_bag() {
         .bag_items
         .get(&(BAG_INDEX, BAG_SLOT))
         .expect("commodity lands in deterministic deposit slot");
-    assert_eq!(slot.item_id, AQIRITE_ID as u32);
+    assert_eq!(slot.item_id, MOONCLOTH_ID as u32);
     assert_eq!(slot.stack_count, 7);
 }
 
@@ -375,7 +375,7 @@ fn cancel_commodities_purchase_clears_quote_without_firing_events() {
     let script = format!(
         r#"
         {listener}
-        C_AuctionHouse.StartCommoditiesPurchase(210934, 5)
+        C_AuctionHouse.StartCommoditiesPurchase(14342, 5)
         local before_succeeded = succeeded_count
         local before_purchased = purchased_count
         C_AuctionHouse.CancelCommoditiesPurchase()
@@ -391,7 +391,7 @@ fn cancel_commodities_purchase_clears_quote_without_firing_events() {
 
     let state = env.state().borrow();
     assert!(state.commodity_purchase_quote.is_none());
-    let bucket = state.auction_commodity_searches.get(&AQIRITE_ID).unwrap();
+    let bucket = state.auction_commodity_searches.get(&MOONCLOTH_ID).unwrap();
     assert_eq!(
         bucket.entries.len(),
         1,

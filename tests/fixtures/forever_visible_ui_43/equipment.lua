@@ -48,7 +48,7 @@ function verifyEquipment(tooltip)
     ToggleCharacter('PaperDollFrame'); tick()
     PaperDollSidebarTab2:Click(); tick()
     local pane = PaperDollFrame.EquipmentManagerPane
-    for _, case in ipairs({{16,1728,MAINHANDSLOT},{17,1204,SECONDARYHANDSLOT}}) do
+    for _, case in ipairs({{16,19168,MAINHANDSLOT},{17,1204,SECONDARYHANDSLOT}}) do
         local slot, item, label = unpack(case)
         A_Admin.EquipItem(slot,item); tick()
         local id = newSet(pane,'Audit '..slot)

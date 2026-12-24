@@ -19,7 +19,7 @@ use wow_ui_sim::lua_api::state::{ArtifactInfo, BagItem, RelicSlotInfo};
 const SOCKET_ASSERTIONS: &str = r#"
 local sockets = debug.getregistry().__wow_C_ItemSocketInfo_state
 sockets.newSockets = {{itemID=6948}, {itemID=159}}
-sockets.existingSockets = {{itemID=1728}, {itemID=127830}}
+sockets.existingSockets = {{itemID=19168}, {itemID=17193}}
 for _, case in ipairs({
     {C_TooltipInfo.GetSocketGem, GameTooltip.SetSocketGem, sockets.newSockets},
     {C_TooltipInfo.GetExistingSocketGem, GameTooltip.SetExistingSocketGem, sockets.existingSockets},
@@ -65,9 +65,9 @@ assert(shown and shown.lines[1].leftText == 'Second supplied cleansing row')
 
 const WEEKLY_ASSERTIONS: &str = r#"
 A_Admin.SetWeeklyRewardsReady(true)
-A_Admin.SetWeeklyRewardEntry(41, 'item:1728')
-A_Admin.SetWeeklyRewardEntry(42, 'item:127830')
-for _, case in ipairs({{41,1728}, {42,127830}}) do
+A_Admin.SetWeeklyRewardEntry(41, 'item:19168')
+A_Admin.SetWeeklyRewardEntry(42, 'item:17193')
+for _, case in ipairs({{41,19168}, {42,17193}}) do
     local direct = C_TooltipInfo.GetWeeklyReward(case[1])
     assert(direct and direct.id == case[2], 'getter selects supplied reward')
     GameTooltip:SetWeeklyReward(case[1])
@@ -98,10 +98,11 @@ end
 
 const RECIPE_REAGENT_ASSERTIONS: &str = r#"
 local previous
-for index = 1, 2 do
-    local direct = C_TooltipInfo.GetRecipeReagentItem(100005, index)
+for _, case in ipairs({{2660, 1}, {2662, 1}}) do
+    local recipeID, index = unpack(case)
+    local direct = C_TooltipInfo.GetRecipeReagentItem(recipeID, index)
     assert(direct and direct.id, 'getter publishes supplied recipe reagent')
-    GameTooltip:SetRecipeReagentItem(100005, index)
+    GameTooltip:SetRecipeReagentItem(recipeID, index)
     local shown = GameTooltip:GetPrimaryTooltipData()
     assert(shown and shown.id == direct.id, 'setter publishes getter item')
     assert(not previous or previous ~= shown.id, 'reagent entries must differ')
@@ -122,7 +123,7 @@ end
 "#;
 
 const APPEARANCE_ASSERTIONS: &str = r#"
-for _, case in ipairs({{90001,1728}, {90002,127830}}) do
+for _, case in ipairs({{90001,19168}, {90002,17193}}) do
     local direct = C_TooltipInfo.GetItemByItemModifiedAppearanceID(case[1])
     assert(direct and direct.id == case[2], 'getter selects supplied appearance item')
     GameTooltip:SetItemByItemModifiedAppearanceID(case[1])
@@ -132,7 +133,7 @@ end
 "#;
 
 const RELIC_ASSERTIONS: &str = r#"
-for index, expected in ipairs({132300,130162}) do
+for index, expected in ipairs({19168,17193}) do
     local direct = C_TooltipInfo.GetSocketedRelic(index)
     assert(direct and direct.id == expected, 'getter selects supplied viewed relic')
     GameTooltip:SetSocketedRelic(index)
@@ -267,12 +268,12 @@ fn seed_appearance_sources(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     env.state()
         .borrow_mut()
         .forever_appearance_item_ids
-        .extend([(90001, 1728), (90002, 127830)]);
+        .extend([(90001, 19168), (90002, 17193)]);
 }
 
 #[cfg(feature = "client-retail")]
 fn seed_appearance_sources(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    for (source_id, item_id) in [(90001, 1728), (90002, 127830)] {
+    for (source_id, item_id) in [(90001, 19168), (90002, 17193)] {
         env.state().borrow_mut().transmog_appearance_sources.insert(
             source_id,
             AppearanceSourceInfo {
@@ -394,7 +395,7 @@ fn selected_socketed_relic_getter_publishes_two_viewed_slots() {
     state
         .viewed_artifact
         .relic_slots
-        .extend([relic_slot(132300), relic_slot(130162)]);
+        .extend([relic_slot(19168), relic_slot(17193)]);
     drop(state);
     env.exec(RELIC_ASSERTIONS).unwrap();
 }

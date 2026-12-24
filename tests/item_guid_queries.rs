@@ -101,6 +101,16 @@ fn forever_item_metadata_and_actions_read_owned_records() {
     env.exec(SETUP).unwrap();
     env.state().borrow_mut().item_set_names =
         [(91, "Set Alpha".into()), (92, "Set Beta".into())].into();
+    // Forever has no keystone, so the test supplies one.
+    let keystone = wow_ui_sim::items::ItemInfo {
+        item_class: Some(5),
+        item_subclass: Some(1),
+        ..wow_ui_sim::items::get_item(6948).unwrap().clone()
+    };
+    env.state()
+        .borrow_mut()
+        .item_overrides
+        .insert(180653, keystone);
     env.exec(
         r#"
         assert(C_Item.GetItemSetInfo(91) == 'Set Alpha')
@@ -129,10 +139,10 @@ fn forever_item_metadata_and_actions_read_owned_records() {
 fn forever_item_equips_and_binding_follow_two_item_records() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
-        "A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 7005, 1); A_Admin.AddBagItem(0, 2, 1728, 1)",
+        "A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 7005, 1); A_Admin.AddBagItem(0, 2, 19168, 1)",
     )
     .unwrap();
-    for (item_id, bonding, slot) in [(7005, 9, 1), (1728, 0, 2)] {
+    for (item_id, bonding, slot) in [(7005, 9, 1), (19168, 0, 2)] {
         let mut item = wow_ui_sim::items::get_item(item_id).unwrap().clone();
         item.bonding = bonding;
         env.state()
@@ -155,5 +165,5 @@ fn forever_item_equips_and_binding_follow_two_item_records() {
         .iter()
         .map(|r| (r.item_id, r.destination))
         .collect();
-    assert_eq!(requests, [(7005, None), (1728, Some(16))]);
+    assert_eq!(requests, [(7005, None), (19168, Some(16))]);
 }

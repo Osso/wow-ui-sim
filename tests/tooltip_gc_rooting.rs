@@ -116,7 +116,7 @@ fn currency_parent_survives_color_collection() {
 fn toy_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
     collect_in_colors(&env);
-    env.exec("local t = C_TooltipInfo.GetToyByItemID(166779); CheckTip(t, 'Transmorpher Beacon'); assert(t.id == 166779)").unwrap();
+    env.exec("local t = C_TooltipInfo.GetToyByItemID(18660); CheckTip(t, 'World Enlarger'); assert(t.id == 18660)").unwrap();
 }
 
 #[test]

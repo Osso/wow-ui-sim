@@ -32,7 +32,7 @@ fn merchant_game_env() -> WowLuaEnv {
 
 fn supply_merchant_offers(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
-    sim.merchant_items = vec![6948, 1728];
+    sim.merchant_items = vec![6948, 19168];
     sim.merchant_item_refundable.insert(1, true);
     sim.merchant_offer_costs.insert(
         0,
@@ -55,7 +55,7 @@ fn supply_merchant_offers(env: &WowLuaEnv) {
 #[test]
 fn original_merchant_dropdown_filters_admin_supplied_offers() {
     let env = merchant_game_env();
-    env.exec("A_Admin.SetMerchantItems({ 6948, 1728 })")
+    env.exec("A_Admin.SetMerchantItems({ 6948, 19168 })")
         .expect("host supplies distinct merchant offers");
     env.exec(
         r##"
@@ -76,7 +76,7 @@ fn original_merchant_dropdown_filters_admin_supplied_offers() {
         assert(selected, "selected Blizzard merchant menu includes the BoE filter")
         selected:Click()
         assert(GetMerchantNumItems() == 1)
-        assert(GetMerchantItemID(1) == 1728 and GetMerchantItemID(2) == nil)
+        assert(GetMerchantItemID(1) == 19168 and GetMerchantItemID(2) == nil)
         "##,
     )
     .expect("selected Blizzard merchant consumer should filter supplied offers");
@@ -101,10 +101,10 @@ fn merchant_dropdown_filters_rendered_rows_by_boe() {
         assert(MerchantItem1ItemButton.price == 123)
         assert(MerchantItem1ItemButton.link == GetMerchantItemLink(1))
         assert(MerchantItem1ItemButton.link:find("|Hitem:6948:", 1, true))
-        assert(MerchantItem2Name:GetText() == "Teebu's Blazing Longsword")
+        assert(MerchantItem2Name:GetText() == "Blackguard")
         assert(MerchantItem2ItemButton.price == 456)
         assert(MerchantItem2ItemButton.link == GetMerchantItemLink(2))
-        assert(MerchantItem2ItemButton.link:find("|Hitem:1728:", 1, true))
+        assert(MerchantItem2ItemButton.link:find("|Hitem:19168:", 1, true))
         assert(C_MerchantFrame.IsMerchantItemRefundable(1) == false)
         MerchantFrame.FilterDropdown:Show()
         MerchantFrame.FilterDropdown:GenerateMenu()
@@ -120,13 +120,13 @@ fn merchant_dropdown_filters_rendered_rows_by_boe() {
         selected:Click()
         assert(GetMerchantFilter() == LE_LOOT_FILTER_BOE, "dropdown must select BoE")
         assert(GetMerchantNumItems() == 1, "BoE filter must reduce the visible row count")
-        assert(C_MerchantFrame.GetItemInfo(1).name == "Teebu's Blazing Longsword")
+        assert(C_MerchantFrame.GetItemInfo(1).name == "Blackguard")
         assert(C_MerchantFrame.GetItemInfo(1).price == 456)
-        assert(GetMerchantItemID(1) == 1728)
-        assert(GetMerchantItemLink(1):find("|Hitem:1728:", 1, true))
+        assert(GetMerchantItemID(1) == 19168)
+        assert(GetMerchantItemLink(1):find("|Hitem:19168:", 1, true))
         assert(C_MerchantFrame.IsMerchantItemRefundable(1) == true)
-        assert(MerchantItem1Name:GetText() == "Teebu's Blazing Longsword")
-        assert(MerchantItem1ItemButton.name == "Teebu's Blazing Longsword")
+        assert(MerchantItem1Name:GetText() == "Blackguard")
+        assert(MerchantItem1ItemButton.name == "Blackguard")
         assert(MerchantItem1ItemButton.price == 456)
         assert(MerchantItem1ItemButton.link == GetMerchantItemLink(1))
         "##,
@@ -136,7 +136,7 @@ fn merchant_dropdown_filters_rendered_rows_by_boe() {
 
 const RETAIL_FILTERED_HOVER_LUA: &str = r##"
         A_Admin.SetMoney(100000)
-        A_Admin.SetMerchantItems({ 6948, 1728 })
+        A_Admin.SetMerchantItems({ 6948, 19168 })
         A_Admin.SetMerchantOfferCost(1, 1, { { 6948, 1 } })
         A_Admin.SetMerchantOfferCost(2, 99999999, { { 159, 1 } })
         A_Admin.OpenMerchant()
@@ -151,8 +151,8 @@ const RETAIL_FILTERED_HOVER_LUA: &str = r##"
         end
         assert(selected, "dropdown includes the BoE filter")
         selected:Click()
-        assert(GetMerchantNumItems() == 1 and GetMerchantItemID(1) == 1728)
-        assert(MerchantItem1Name:GetText() == "Teebu's Blazing Longsword")
+        assert(GetMerchantNumItems() == 1 and GetMerchantItemID(1) == 19168)
+        assert(MerchantItem1Name:GetText() == "Blackguard")
         local itemButton = MerchantItem1ItemButton
         assert(itemButton:IsVisible() and itemButton:GetID() == 1)
         GameTooltip:Hide()
@@ -161,8 +161,8 @@ const RETAIL_FILTERED_HOVER_LUA: &str = r##"
         A_Admin.SetMouseOverFrame(itemButton)
         assert(itemButton:GetScript("OnEnter"))(itemButton, true)
         local itemData = assert(GameTooltip:GetPrimaryTooltipData())
-        assert(itemData.id == 1728, "item hover must name the visible offer")
-        assert(GameTooltip:GetLeftLine(1):GetText() == "Teebu's Blazing Longsword")
+        assert(itemData.id == 19168, "item hover must name the visible offer")
+        assert(GameTooltip:GetLeftLine(1):GetText() == "Blackguard")
         local costButton = MerchantItem1AltCurrencyFrameItem1
         assert(costButton:IsShown(), "extended-cost button must be rendered")
         assert(costButton.index == 1 and costButton.index == itemButton:GetID(),
@@ -184,7 +184,7 @@ const RETAIL_FILTERED_HOVER_LUA: &str = r##"
 /// the rendered cost button's hover
 /// (`SmallDenominationTemplate_OnEnter` →
 /// `GameTooltip:SetMerchantCostItem(self.index, self.item)`) agree on
-/// the filtered visible row: item 1728 at index 1, cost item 159.
+/// the filtered visible row: item 19168 at index 1, cost item 159.
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_filtered_hover_agrees_with_cost() {

@@ -161,12 +161,12 @@ fn test_tooltip_fontstring_globals_exist() {
 fn test_get_left_line_after_set_item_by_id() {
     let env = WowLuaEnv::new().unwrap();
 
-    env.exec("GameTooltip:SetItemByID(229181)").unwrap();
+    env.exec("GameTooltip:SetItemByID(17193)").unwrap();
 
     let text: String = env
         .eval("return GameTooltip:GetLeftLine(1):GetText()")
         .unwrap();
-    assert_eq!(text, "Ordained Forge Maul");
+    assert_eq!(text, "Sulfuron Hammer");
 }
 
 #[test]

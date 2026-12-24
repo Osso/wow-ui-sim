@@ -1,7 +1,9 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().unwrap()
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::collection_rows::supply_toys(&env);
+    env
 }
 
 fn show_all_mounts(env: &WowLuaEnv) {
@@ -332,7 +334,7 @@ fn toy_box_num_learned_displayed() {
 fn toy_box_get_toy_from_index() {
     let env = env();
     let id: i32 = env.eval("return C_ToyBox.GetToyFromIndex(1)").unwrap();
-    assert_eq!(id, 166779, "First toy should be Transmorpher Beacon");
+    assert_eq!(id, 18660, "First toy should be World Enlarger");
 }
 
 #[test]
@@ -341,9 +343,9 @@ fn toy_box_get_toy_info() {
     let result: String = env
         .eval(
             r#"
-            local itemID, name, icon = C_ToyBox.GetToyInfo(13379)
-            if name ~= "Piccolo of the Flaming Fire" then return "name=" .. tostring(name) end
-            if itemID ~= 13379 then return "id=" .. tostring(itemID) end
+            local itemID, name, icon = C_ToyBox.GetToyInfo(18639)
+            if name ~= "Ultra-Flash Shadow Reflector" then return "name=" .. tostring(name) end
+            if itemID ~= 18639 then return "id=" .. tostring(itemID) end
             return "ok"
             "#,
         )
@@ -408,11 +410,11 @@ fn admin_collect_uncollect_toy() {
     let result: String = env
         .eval(
             r#"
-            -- Hearthstone Game Table (211946) is not collected by default
-            A_Admin.CollectToy(211946)
+            -- Hearthstone Game Table (10645) is not collected by default
+            A_Admin.CollectToy(10645)
             local learned = C_ToyBox.GetNumLearnedDisplayedToys()
             if learned ~= 10 then return "learned=" .. tostring(learned) end
-            A_Admin.UncollectToy(211946)
+            A_Admin.UncollectToy(10645)
             local learned2 = C_ToyBox.GetNumLearnedDisplayedToys()
             if learned2 ~= 9 then return "learned2=" .. tostring(learned2) end
             return "ok"

@@ -4,7 +4,9 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    crate::common::collection_rows::supply_toys(&env);
+    env
 }
 
 // ============================================================================
@@ -244,14 +246,14 @@ fn test_toy_box_is_toy_usable_unknown() {
 #[test]
 fn test_toy_box_is_toy_usable_collected() {
     let env = env();
-    let usable: bool = env.eval("return C_ToyBox.IsToyUsable(166779)").unwrap();
+    let usable: bool = env.eval("return C_ToyBox.IsToyUsable(18660)").unwrap();
     assert!(usable, "collected toy should be usable");
 }
 
 #[test]
 fn test_toy_box_is_toy_usable_uncollected() {
     let env = env();
-    let usable: bool = env.eval("return C_ToyBox.IsToyUsable(211946)").unwrap();
+    let usable: bool = env.eval("return C_ToyBox.IsToyUsable(10645)").unwrap();
     assert!(!usable, "uncollected toy should not be usable");
 }
 
@@ -276,8 +278,8 @@ fn test_player_has_toy_reads_collected_toy_state() {
     let result: String = env
         .eval(
             r#"
-            if not PlayerHasToy(166779) then return "missing_collected" end
-            if PlayerHasToy(211946) then return "uncollected_present" end
+            if not PlayerHasToy(18660) then return "missing_collected" end
+            if PlayerHasToy(10645) then return "uncollected_present" end
             if PlayerHasToy(1) then return "unknown_present" end
             return "ok"
             "#,
@@ -292,11 +294,11 @@ fn test_toy_box_get_set_is_favorite() {
     let result: String = env
         .eval(
             r#"
-            if C_ToyBox.GetIsFavorite(166779) then return "already fav" end
-            C_ToyBox.SetIsFavorite(166779, true)
-            if not C_ToyBox.GetIsFavorite(166779) then return "not fav after set" end
-            C_ToyBox.SetIsFavorite(166779, false)
-            if C_ToyBox.GetIsFavorite(166779) then return "still fav after unset" end
+            if C_ToyBox.GetIsFavorite(18660) then return "already fav" end
+            C_ToyBox.SetIsFavorite(18660, true)
+            if not C_ToyBox.GetIsFavorite(18660) then return "not fav after set" end
+            C_ToyBox.SetIsFavorite(18660, false)
+            if C_ToyBox.GetIsFavorite(18660) then return "still fav after unset" end
             return "ok"
             "#,
         )
@@ -330,9 +332,9 @@ fn test_toy_box_filter_stubs() {
 #[test]
 fn test_toy_box_get_toy_link() {
     let env = env();
-    let link: String = env.eval("return C_ToyBox.GetToyLink(166779)").unwrap();
-    assert!(link.contains("Transmorpher Beacon"));
-    assert!(link.contains("|Hitem:166779"));
+    let link: String = env.eval("return C_ToyBox.GetToyLink(18660)").unwrap();
+    assert!(link.contains("World Enlarger"));
+    assert!(link.contains("|Hitem:18660"));
 }
 
 #[test]
@@ -355,9 +357,9 @@ fn test_toy_box_has_favorites() {
         .eval(
             r#"
             if C_ToyBox.HasFavorites() then return "has favs initially" end
-            C_ToyBox.SetIsFavorite(166779, true)
+            C_ToyBox.SetIsFavorite(18660, true)
             if not C_ToyBox.HasFavorites() then return "no favs after set" end
-            C_ToyBox.SetIsFavorite(166779, false)
+            C_ToyBox.SetIsFavorite(18660, false)
             if C_ToyBox.HasFavorites() then return "has favs after unset" end
             return "ok"
             "#,
@@ -377,7 +379,7 @@ fn test_toy_box_get_num_toys() {
 fn test_toy_box_get_toy_from_index() {
     let env = env();
     let id: i32 = env.eval("return C_ToyBox.GetToyFromIndex(1)").unwrap();
-    assert_eq!(id, 166779);
+    assert_eq!(id, 18660);
 }
 
 #[test]

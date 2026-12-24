@@ -59,6 +59,7 @@ fn load_and_startup_env() -> WowLuaEnv {
 prefork_full_ui_case! {
 fn startup_collection_secondary_transmog_reads_equipped_item(env: &WowLuaEnv) {
     env.exec(r#"
+        A_Admin.EquipItem(1, 12640)
         local location = ItemLocation:CreateFromEquipmentSlot(1)
         assert(C_Item.DoesItemExist(location))
         assert(TransmogUtil.IsSecondaryTransmoggedForItemLocation(location) == false)
@@ -73,7 +74,7 @@ fn startup_collection_secondary_transmog_reads_equipped_item(env: &WowLuaEnv) {
             appearance_id: 111, secondary_appearance_id: 222, illusion_id: 333,
         });
         sim.bag_items.insert((0, 1), BagItem {
-            item_id: 211993, stack_count: 1, hyperlink: None, durability: None,
+            item_id: 12633, stack_count: 1, hyperlink: None, durability: None,
             applied_transmog: Some(AppliedTransmog { appearance_id: 444, secondary_appearance_id: 0, illusion_id: 555 }),
             owned_identity: None,
         });
@@ -489,7 +490,7 @@ fn wardrobe_set_flash_tracks_latest_collected_source(env: &WowLuaEnv) {
     for source in [8101, 8102] {
         env.exec(&format!(r#"
             SetCollectionsJournalShown(false)
-            A_Admin.AddTransmogAppearance({source}, 1, 211993)
+            A_Admin.AddTransmogAppearance({source}, 1, 12640)
             SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_APPEARANCES)
             assert(WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
             assert(C_TransmogSets.GetLatestSource() == {source})
@@ -638,6 +639,7 @@ fn forever_original_consumer(case: &str, script: &str) {
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
+    crate::common::collection_rows::supply_toys(&env);
     env.exec(&format!("FOREVER_CASE = {case:?}")).unwrap();
     env.exec(script).unwrap();
 }

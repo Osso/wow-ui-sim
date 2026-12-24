@@ -45,8 +45,8 @@ fn weekly_reward_hyperlinks_share_cached_reward_identity_and_readiness() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        local first = 'item:1728:0:0:0:0:0:0:0:0:0:0:0:1:591:0:0:0:0::0'
-        local second = '|cnIQ1:|Hitem:127830:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0::0|h[Reward]|h|r'
+        local first = 'item:19168:0:0:0:0:0:0:0:0:0:0:0:1:591:0:0:0:0::0'
+        local second = '|cnIQ1:|Hitem:17193:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0::0|h[Reward]|h|r'
         A_Admin.SetWeeklyRewardEntry(102, first)
         A_Admin.SetWeeklyRewardEntry('0x0020000000000000', second)
         assert(C_WeeklyRewards.GetItemHyperlink(102) == nil)

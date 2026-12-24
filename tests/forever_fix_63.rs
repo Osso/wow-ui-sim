@@ -167,7 +167,7 @@ const HEALING_POTION: &str = r#"
     local hearth = item_lines(6948)
     assert(hearth:find('Use: Returns you to Stormwind City', 1, true),
         'Hearthstone control Use line: ' .. hearth)
-    local sword = item_lines(1728)
+    local sword = item_lines(19168)
     assert(not sword:find('Use:', 1, true), 'sword must have no Use line: ' .. sword)
 "#;
 

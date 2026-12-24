@@ -7,13 +7,13 @@ fn env() -> WowLuaEnv {
 #[test]
 fn c_tooltip_info_merchant_item_reuses_item_tooltips() {
     let env = env();
-    env.state().borrow_mut().merchant_items = vec![6948, 229181];
+    env.state().borrow_mut().merchant_items = vec![6948, 17193];
 
     let result: String = env
         .eval(
             r#"
             local baselineOne = C_TooltipInfo.GetItemByID(6948)
-            local baselineTwo = C_TooltipInfo.GetItemByID(229181)
+            local baselineTwo = C_TooltipInfo.GetItemByID(17193)
             local merchantOne = C_TooltipInfo.GetMerchantItem(1)
             local merchantTwo = C_TooltipInfo.GetMerchantItem(2)
 

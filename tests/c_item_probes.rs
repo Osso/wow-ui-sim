@@ -12,16 +12,14 @@
 //! implementations already ran (the stub registrar skips non-nil
 //! namespace methods). Drop the dead entries.
 
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-/// An item id known to be present in `crates/sim-data/data/items.rs` (Aqirite, seeded
-/// at the top of the db).
-const KNOWN_ITEM_ID: u32 = 210935;
+/// Copper Bar, which has a row on every client.
+const KNOWN_ITEM_ID: u32 = 2840;
 
 #[test]
 fn get_item_name_by_id_returns_db_name_for_known_item() {
@@ -29,7 +27,7 @@ fn get_item_name_by_id_returns_db_name_for_known_item() {
     let name: String = env
         .eval(&format!("return C_Item.GetItemNameByID({KNOWN_ITEM_ID})"))
         .unwrap();
-    assert_eq!(name, "Aqirite");
+    assert_eq!(name, "Copper Bar");
 }
 
 #[test]
@@ -66,8 +64,7 @@ fn item_data_cached_by_id_matches_seeded_item_database() {
         .eval("return C_Item.IsItemDataCachedByID(999999999)")
         .unwrap();
     assert!(cached);
-    // Anniversary has no item table yet and gives placeholder data.
-    assert_eq!(missing_cached, ACTIVE == ClientProfile::Anniversary);
+    assert!(!missing_cached);
 }
 
 /// Clean room answer 113, item 14: the request has its own event, also for a missing item.
@@ -105,8 +102,7 @@ fn get_item_quality_by_id_returns_db_quality() {
             "return C_Item.GetItemQualityByID({KNOWN_ITEM_ID})"
         ))
         .unwrap();
-    // Aqirite is quality 3 (Rare) in the seeded item database.
-    assert_eq!(quality, 3);
+    assert_eq!(quality, 1, "Copper Bar is Common");
 }
 
 #[test]
@@ -121,11 +117,10 @@ fn get_item_quality_by_id_returns_zero_for_missing_item() {
 #[test]
 fn get_item_icon_by_id_returns_seeded_icon() {
     let env = env();
-    // Aqirite uses its seeded icon fileDataID.
     let icon: i32 = env
         .eval(&format!("return C_Item.GetItemIconByID({KNOWN_ITEM_ID})"))
         .unwrap();
-    assert_eq!(icon, 134573);
+    assert_eq!(icon, 133216);
 }
 
 #[test]
@@ -143,13 +138,38 @@ fn c_item_probes_accept_item_hyperlinks() {
     let (name, quality): (String, i32) = env
         .eval(&format!(
             r#"
-            local link = "|cff1eff00|Hitem:{KNOWN_ITEM_ID}::::::::80:::::|h[Aqirite]|h|r"
+            local link = "|cffffffff|Hitem:{KNOWN_ITEM_ID}::::::::80:::::|h[Copper Bar]|h|r"
             return C_Item.GetItemNameByID(link), C_Item.GetItemQualityByID(link)
             "#
         ))
         .unwrap();
-    assert_eq!(name, "Aqirite");
-    assert_eq!(quality, 3);
+    assert_eq!(name, "Copper Bar");
+    assert_eq!(quality, 1);
+}
+
+/// Supplies sockets for an item that every client has. Only the Retail and PTR tables have an
+/// item whose detailed row has sockets.
+#[cfg(not(feature = "client-wrath"))]
+fn supply_sockets(env: &WowLuaEnv, item_id: u32, socket_types: [u8; 3]) {
+    let row = wow_ui_sim::items::get_item(item_id).expect("every client has the item");
+    let item = wow_ui_sim::items::ItemInfo {
+        socket_types,
+        ..row.clone()
+    };
+    env.state()
+        .borrow_mut()
+        .item_overrides
+        .insert(item_id, item);
+}
+
+/// Strom'kar and Ashbringer declare two relic sockets each.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn get_item_num_sockets_reads_the_detailed_row() {
+    let counts: (i32, i32) = env()
+        .eval("return C_Item.GetItemNumSockets(128910), C_Item.GetItemNumSockets(120978)")
+        .unwrap();
+    assert_eq!(counts, (2, 2));
 }
 
 // Wrath pins no generated documentation; the reader is unpublished there.
@@ -157,21 +177,23 @@ fn c_item_probes_accept_item_hyperlinks() {
 #[test]
 fn get_item_num_sockets_counts_the_record_sockets() {
     let env = env();
+    supply_sockets(&env, 19168, [8, 9, 0]);
+    supply_sockets(&env, 17193, [0, 7, 0]);
     // The client searches a name in the items of the player only.
-    env.exec("A_Admin.AddBagItem(0, 10, 268265, 1)").unwrap();
+    env.exec("A_Admin.AddBagItem(0, 10, 17193, 1)").unwrap();
     let (by_id, by_link, by_name, plain, unknown): (i32, i32, i32, i32, i32) = env
         .eval(
             r#"
-            local link = "|cnIQ4:|Hitem:268265::::::::90:::::::::|h[Aqirbane Reliquary]|h|r"
-            return C_Item.GetItemNumSockets(128910),
+            local link = "|cnIQ4:|Hitem:17193::::::::60:::::::::|h[Sulfuron Hammer]|h|r"
+            return C_Item.GetItemNumSockets(19168),
                    C_Item.GetItemNumSockets(link),
-                   C_Item.GetItemNumSockets("Aqirbane Reliquary"),
-                   C_Item.GetItemNumSockets(212440),
+                   C_Item.GetItemNumSockets("Sulfuron Hammer"),
+                   C_Item.GetItemNumSockets(12640),
                    C_Item.GetItemNumSockets(999999999)
             "#,
         )
         .unwrap();
-    assert_eq!(by_id, 2, "Strom'kar declares two relic sockets");
+    assert_eq!(by_id, 2, "two of the three slots have a socket");
     assert_eq!(by_link, 1);
     assert_eq!(by_name, 1);
     assert_eq!(plain, 0);
@@ -188,16 +210,17 @@ fn get_item_num_sockets_counts_the_record_sockets() {
 fn get_item_num_sockets_caps_at_the_three_fixed_slots() {
     const FIXED_SLOTS: i32 = 3;
     let env = env();
+    supply_sockets(&env, 19168, [8, 9, 10]);
     let (kind, count): (String, i32) = env
         .eval(
             r#"
-            local count = C_Item.GetItemNumSockets(120978)
+            local count = C_Item.GetItemNumSockets(19168)
             return type(count), count
             "#,
         )
         .unwrap();
     assert_eq!(kind, "number");
-    assert_eq!(count, 2, "Ashbringer declares two non-zero socket slots");
+    assert_eq!(count, 3, "all three slots have a socket");
     assert!(count <= FIXED_SLOTS);
 }
 
@@ -209,11 +232,12 @@ fn get_item_num_sockets_caps_at_the_three_fixed_slots() {
 #[test]
 fn get_item_num_sockets_ignores_the_unwritten_bonus_fields() {
     let env = env();
+    supply_sockets(&env, 19168, [8, 9, 0]);
     let (without_bonus, with_bonus): (i32, i32) = env
         .eval(
             r#"
-            local plain = "|cnIQ4:|Hitem:128910::::::::90:::::::::|h[Strom'kar, the Warbreaker]|h|r"
-            local bonus = "|cnIQ4:|Hitem:128910::::::::90::::::::1:1234:5678|h[Strom'kar, the Warbreaker]|h|r"
+            local plain = "|cnIQ4:|Hitem:19168::::::::60:::::::::|h[Blackguard]|h|r"
+            local bonus = "|cnIQ4:|Hitem:19168::::::::60::::::::1:1234:5678|h[Blackguard]|h|r"
             return C_Item.GetItemNumSockets(plain), C_Item.GetItemNumSockets(bonus)
             "#,
         )

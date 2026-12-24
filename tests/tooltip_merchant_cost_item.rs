@@ -20,7 +20,7 @@ mod tooltip_full_env_helpers;
 /// identity between them must not consume an ordinal) and two currency costs.
 fn seed_offer_costs(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
-    state.merchant_items = vec![229181];
+    state.merchant_items = vec![17193];
     state.merchant_offer_costs.insert(
         0,
         MerchantCostRecord {
@@ -70,7 +70,7 @@ fn original_money_frame_cost_hover_publishes_the_cost_ordinal() {
 fn merchant_cost_ordinals_skip_absent_and_unresolvable_entries() {
     let env = tooltip_full_env_helpers::setup_full_env();
     let mut state = env.state().borrow_mut();
-    state.merchant_items = vec![229181];
+    state.merchant_items = vec![17193];
     state.merchant_offer_costs.insert(
         0,
         MerchantCostRecord {
@@ -109,7 +109,7 @@ fn merchant_cost_ordinals_skip_absent_and_unresolvable_entries() {
 fn merchant_cost_misses_produce_no_tooltip_data() {
     let env = tooltip_full_env_helpers::setup_full_env();
     let mut state = env.state().borrow_mut();
-    state.merchant_items = vec![229181, 229181, 229181];
+    state.merchant_items = vec![17193, 17193, 17193];
     state.merchant_offer_costs.insert(
         0,
         MerchantCostRecord {

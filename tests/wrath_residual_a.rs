@@ -223,7 +223,7 @@ fn original_wrath_durability_selects_offhand_weapon_or_shield() {
         DurabilityFrame:CreateTexture('DurabilityOffWeapon')
     "#,
     );
-    for (item, weapon) in [(Some(221165), true), (Some(133503), false), (None, false)] {
+    for (item, weapon) in [(Some(935), true), (Some(2217), false), (None, false)] {
         seed_wrath_offhand(&env, item);
         assert_wrath_offhand_alert(&env, weapon);
     }
