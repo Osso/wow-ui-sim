@@ -15,6 +15,11 @@ const HELPERS: &str = r#"
         pair(usable, short, "spell query", C_Spell.IsSpellUsable(spell))
         pair(usable, short, "action query", C_ActionBar.IsUsableAction(slot))
     end
+    -- The spell query has no membership check; the action query has one.
+    function expectNotKnown(spell, slot, short)
+        pair(not short, short, "spell query", C_Spell.IsSpellUsable(spell))
+        pair(false, false, "action query", C_ActionBar.IsUsableAction(slot))
+    end
     function cooldownDuration(spell)
         if C_Spell.GetSpellCooldown then
             return C_Spell.GetSpellCooldown(spell).duration
@@ -48,13 +53,13 @@ fn power_decides_the_result_of_an_eligible_spell() {
 }
 
 #[test]
-fn a_spell_that_is_not_known_is_unusable_and_never_short_of_power() {
+fn an_action_of_an_unknown_spell_is_unusable_but_the_spell_query_checks_power() {
     run(
         &env(),
         r#"
-        expectSpell(133, 2, false, false)
+        expectNotKnown(133, 2, false)
         A_Admin.SetPlayerPower(0, 100000, 0)
-        expectSpell(133, 2, false, false)
+        expectNotKnown(133, 2, true)
         A_Admin.SetPlayerPower(100000, 100000, 0)
         A_Admin.LearnSpell(133)
         expectSpell(133, 2, true, false)
@@ -103,10 +108,11 @@ fn the_legacy_spell_query_has_the_same_three_results() {
         end
         A_Admin.SetSpellCooldown(853, 30)
         expectLegacy(853, true, false)
-        expectLegacy(133, false, false)
+        expectLegacy(133, true, false)
+        expectLegacy(999999999, false, false) -- no spell data
         A_Admin.SetPlayerPower(0, 100000, 0)
         expectLegacy(853, false, true)
-        expectLegacy(133, false, false)
+        expectLegacy(133, false, true)
     "#,
     );
 }
@@ -123,6 +129,20 @@ fn the_legacy_action_query_follows_the_namespace_query() {
         A_Admin.SetPlayerPower(0, 100000, 0)
         u, p = IsUsableAction(1)
         assert(u == false and p == true)
+    "#,
+    );
+}
+
+/// The clients with a supplied spell replacement.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn a_known_replacement_makes_the_action_of_an_unknown_spell_usable() {
+    run(
+        &env(),
+        r#"
+        expectNotKnown(133, 2, false)
+        A_Admin.SetSpellOverrideObservation(133, 0, true, 0, 853)
+        expectSpell(133, 2, true, false)
     "#,
     );
 }
@@ -186,7 +206,7 @@ fn a_bar_that_the_user_changed_stays_and_its_unknown_spell_is_unusable() {
         r#"
         A_Admin.SetPlayerClass(1)
         assert(select(2, GetActionInfo(1)) == 853 and select(2, GetActionInfo(2)) == 133)
-        expectSpell(133, 2, false, false)
+        expectNotKnown(133, 2, false)
     "#,
     );
 }

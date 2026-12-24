@@ -3,7 +3,7 @@
 //! Forever:33,120,146,531,548,565,616,702,807.
 
 use super::{catalog_entry, catalog_spell_id};
-use crate::c_api::action_usability::{ActionUsability, push_usability, spell_usability};
+use crate::c_api::action_usability::{ActionUsability, member_spell_usability, push_usability};
 use crate::c_api::helpers::set_table_array;
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
@@ -160,7 +160,7 @@ fn is_usable(state: &mut LuaState) -> LuaResult<u32> {
     let entry = catalog_entry(state)?;
     let usability = match entry {
         Some((_, entry, line)) if !entry.is_passive && line.off_spec_id.is_none() => {
-            spell_usability(&*borrow_state(state)?, entry.spell_id)
+            member_spell_usability(&*borrow_state(state)?, entry.spell_id)
         }
         _ => ActionUsability::Unusable,
     };

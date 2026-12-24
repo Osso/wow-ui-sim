@@ -1,16 +1,18 @@
 # Spell and action usability
 
-The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookItemUsable`, `IsUsableAction` and `C_ActionBar.IsUsableAction` use one rule. They return `(isUsable, insufficientPower)`. Evidence: clean room answer 181.
+The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookItemUsable`, `IsUsableAction` and `C_ActionBar.IsUsableAction` return `(isUsable, insufficientPower)`. Evidence: clean room answers 181 and 186.
 
 ## What it must do
 
 - [ ] Return `(false,false)` for a spell that is not eligible, `(true,false)` for an eligible spell with enough power and `(false,true)` for an eligible spell without enough power. Check power only after eligibility. Order: VERIFIED on Retail and Mists.
-- [ ] Eligible: the player knows the spell (learned, a pet spell, or, on Retail, PTR and Forever, in the class catalogue) and no supplied reagent is short (Retail, PTR, Forever; INFERRED). The knowledge requirement is a simulator rule; a universal native requirement is UNKNOWN.
+- [ ] Spell queries (`IsUsableSpell`, `C_Spell.IsSpellUsable`): no check that the player knows the spell. A spell is eligible if it has spell data and no supplied reagent is short (Retail, PTR, Forever). INFERRED.
+- [ ] Action slots and spell book items: a spell that the player does not know, without a known replacement, is `(false,false)`, before the power check. The membership gate of actions is VERIFIED on Retail and Mists, the result INFERRED. Known: learned, a pet spell, or, on Retail, PTR and Forever, in the class catalogue. Replacement: the supplied `C_Spell.GetOverrideSpell` observation (Retail 12.1.5 and Forever). The power check reads the spell of the slot.
+- [ ] Spell book: `C_SpellBook.IsSpellBookItemUsable` has no vendor caller. INFERRED: a catalogue spell above the level of the player (a future spell) is `(false,false)`, because the player cannot cast it from the book.
 - [ ] Power: a current pool holds less than the lowest price of an applicable cost. A power type without a pool (Holy Power) is never short.
 - [ ] A running spell, category or global cooldown does not change the result. INFERRED on Retail and Mists; PTR and Forever follow Retail.
 - [ ] Era, Anniversary and Wrath use the same rule. Native behaviour is UNKNOWN; INFERRED from vendor code: `ActionButton.lua` draws the result as icon color and the cooldown as a separate sweep, and the Wrath spell book grays an icon only for a disabled cooldown record.
 - [ ] A [supplied classification](action-usability-supplied.md) replaces the rule.
-- [ ] An action slot with a spell has the result of that spell. A passive or off-spec spell book item is `(false,false)`.
+- [ ] A passive or off-spec spell book item is `(false,false)`.
 
 ## Seeded class spells and action bar
 

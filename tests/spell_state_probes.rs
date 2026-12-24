@@ -167,10 +167,10 @@ fn spell_readiness_false_on_cooldown() {
     {
         use wow_ui_sim::lua_api::state::SpellCooldownState;
         let mut st = env.state().borrow_mut();
-        st.known_spells.insert(10);
+        st.known_spells.insert(642); // has spell data
         let start = st.start_time.elapsed().as_secs_f64();
         st.spell_cooldowns.insert(
-            10,
+            642,
             SpellCooldownState {
                 start,
                 duration: 3.0,
@@ -179,7 +179,7 @@ fn spell_readiness_false_on_cooldown() {
     }
     // Usability and cooldown readiness are separate successor observables.
     let (usable, active): (bool, bool) = env
-        .eval("return C_Spell.IsSpellUsable(10), C_Spell.GetSpellCooldown(10).isActive")
+        .eval("return C_Spell.IsSpellUsable(642), C_Spell.GetSpellCooldown(642).isActive")
         .unwrap();
     assert!(usable);
     assert!(active);
