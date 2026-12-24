@@ -8,7 +8,6 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-use sim_inventory::CARRIED_BAG_IDS;
 
 /// Item 6948, Hearthstone. INFERRED R88g9 (native evidence pending): only this
 /// carried item answers; toy hearthstones are not bag items.
@@ -79,7 +78,7 @@ fn carried_hearthstone_slot(sim: &SimState) -> Option<(i32, i32)> {
     sim.bag_items
         .iter()
         .filter_map(|(&(bag, slot), item)| {
-            let carried = CARRIED_BAG_IDS.contains(&bag)
+            let carried = sim_inventory::CARRIED_BAG_IDS.contains(&bag)
                 && (1..=sim.inventory().bag_num_slots(bag)).contains(&slot);
             let hearthstone = item.item_id == HEARTHSTONE_ITEM_ID && item.stack_count > 0;
             (carried && hearthstone).then_some((bag, slot))
