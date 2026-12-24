@@ -323,18 +323,39 @@ fn execute_spell(
         crate::logging::eprintln_elapsed(&format!(
             "[spellcast] BLOCKED spell_id={spell_id} reason=spell_can_execute_now_false"
         ));
-        return Ok(());
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     }
 
     #[cfg(feature = "client-wowforever")]
     if crate::c_api::c_spell::auto_repeat::start_auto_repeat_if_capable(state, spell_id)? {
         return Ok(());
     }
+    // UNKNOWN: native can also queue the cast (clean room answer 119, item 1). INFERRED: the player
+    // sees "Another action is in progress", and the running cast continues.
+    if spell_cast_in_progress(&borrow_state(state)?) {
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED_QUIET");
+    }
     let cast_id = send_cast(state, spell_id, recipient)?;
     if start_timed_spell_cast(state, cast_id, spell_id, recipient) {
         return Ok(());
     }
     execute_instant_spell(state, cast_id, spell_id, recipient)
+}
+
+/// A channel does not count: a new cast ends it. The Auto Attack marker is not a spell.
+fn spell_cast_in_progress(sim: &SimState) -> bool {
+    let now = sim.clock_elapsed().as_secs_f64();
+    sim.casting
+        .as_ref()
+        .is_some_and(|cast| cast.spell_id != 0 && now < cast.end_time())
+}
+
+/// A local refusal sends no SENT. VERIFIED (clean room answer 119): a spell in progress gives
+/// FAILED_QUIET, an ordinary failure FAILED. INFERRED: the event has the ID of the refused attempt.
+fn refuse_cast(state: &mut LuaState, spell_id: u32, event: &str) -> LuaResult<()> {
+    let cast_id = reserve_cast_id(state)?;
+    crate::lua_api::spellcast_events::fire_player_cast_event(state, event, cast_id, spell_id);
+    Ok(())
 }
 
 fn execute_instant_spell(
@@ -364,25 +385,30 @@ fn send_cast(
 ) -> LuaResult<u32> {
     let cast_id = reserve_cast_id(state)?;
     let target_name = match recipient {
-        Some(unit) => unit.name.clone(),
+        Some(unit) => Some(unit.name.clone()),
         None => current_target_name_for(&borrow_state(state)?, spell_id),
     };
-    crate::lua_api::spellcast_events::fire_player_cast_sent(state, cast_id, spell_id, &target_name);
+    crate::lua_api::spellcast_events::fire_player_cast_sent(
+        state,
+        cast_id,
+        spell_id,
+        target_name.as_deref(),
+    );
     Ok(cast_id)
 }
 
-/// The name of the current target if the spell can reach it; otherwise empty.
-fn current_target_name_for(sim: &SimState, spell_id: u32) -> String {
+/// The name of the current target if the spell can reach it. UNKNOWN: the native name for a helpful
+/// spell that falls back to the player.
+fn current_target_name_for(sim: &SimState, spell_id: u32) -> Option<String> {
     let wants_enemy = match game_data::spell_target_type(spell_id) {
         SpellTargetType::Harmful => true,
         SpellTargetType::Helpful => false,
-        SpellTargetType::SelfOnly => return String::new(),
+        SpellTargetType::SelfOnly => return None,
     };
     sim.current_target
         .as_ref()
         .filter(|unit| unit.is_enemy == wants_enemy)
         .map(|unit| unit.name.clone())
-        .unwrap_or_default()
 }
 
 fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -> LuaResult<()> {

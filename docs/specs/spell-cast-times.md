@@ -15,9 +15,25 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [ ] Each accepted cast sends `UNIT_SPELLCAST_SENT` first, with the ID of its START and
   SUCCEEDED. The payload is unit, target name, cast GUID, spell ID (VERIFIED,
   `UnitDocumentation.lua` of six clients). INFERRED: Wrath sends unit, name, rank, target
-  name, cast count, and a cast without a target gives an empty name.
-- [ ] A spell without a cast time sends SENT, then `UNIT_SPELLCAST_SUCCEEDED`, then its channel
-  (order INFERRED from a cast with a channel). `/castsequence` advances on SUCCEEDED.
+  name, cast count. Without a target GUID the name is nil (clean room answer 117: VERIFIED on
+  Mists and Retail, INFERRED elsewhere). INFERRED: an explicit cast on the player gives the
+  player name. UNKNOWN: the name for a helpful spell that falls back to the player; nil here.
+- [ ] Native SENT is a reply of the server (clean room answer 113, item 15): it needs no cast
+  time, and its place before START and SUCCEEDED is INFERRED.
+- [ ] A refused cast sends no SENT, no START and no STOP. It sends one event with the ID of the
+  refused attempt (INFERRED). VERIFIED on Retail and Mists (clean room answer 119): a missing or
+  wrong target gives `UNIT_SPELLCAST_FAILED`, a spell in progress `UNIT_SPELLCAST_FAILED_QUIET`.
+- [ ] A cast during a cast is refused, and the running cast continues. Best guess, not VERIFIED:
+  the client has the refusal (`SPELL_FAILED_SPELL_IN_PROGRESS`, answer 119), and players see
+  "Another action is in progress". UNKNOWN: when the client queues or replaces the cast instead.
+  The simulator has no spell queue.
+- [ ] A cast during a channel ends the channel: SENT, `UNIT_SPELLCAST_CHANNEL_STOP`, START. The
+  place of SENT is a best guess (UNKNOWN, clean room answer 117, item 4).
+- [ ] An interrupted cast sends `UNIT_SPELLCAST_INTERRUPTED`, then STOP, both with its own GUID
+  (VERIFIED, clean room answer 117).
+- [ ] A spell without a cast time sends SENT, then `UNIT_SPELLCAST_SUCCEEDED`, then its channel,
+  without START and STOP (INFERRED, clean room answer 117, item 3; the order of the channel is a
+  best guess). `/castsequence` advances on SUCCEEDED.
 - [ ] `C_Spell.GetSpellIDForSpellIdentifier` with a name gives the spell that
   `CastSpellByName` casts (INFERRED). `CastSequenceManager.lua:27` compares it with the events.
 - [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
@@ -85,13 +101,14 @@ prove the native events.
 
 ## Known gaps
 
-- [ ] A cast during another cast replaces it without an end event for the old one. UNKNOWN:
-  whether the native client replaces the cast or refuses the new one; the text
-  `SPELL_FAILED_SPELL_IN_PROGRESS` suggests the refusal. Until then `/castsequence` waits for the
-  old cast until its reset, and the action button of the old spell keeps its cast animation.
-- [ ] A refused cast sends neither SENT nor `UNIT_SPELLCAST_FAILED` (native events UNKNOWN).
-  `/castsequence` needs FAILED only after SENT. On Wrath it compares only the unit and the spell
-  name, so a FAILED for the same spell also ends the wait for a running cast.
+- [ ] No refusal for cooldown, power or range: such a cast starts here. Native sends FAILED
+  (VERIFIED, clean room answer 119). On Wrath a FAILED for the spell of a sequence ends its wait,
+  because `ChatFrame.lua:722-752` compares only the unit and the name.
+- [ ] Some native refusals bypass the events or have no GUID (VERIFIED, clean room answer 119).
+- [ ] `CastSpellByID`, `CastSpellByName` and `CastSpell` ignore their unit argument, so SENT has
+  the name of the current target. Click bindings use the clicked unit.
+- [ ] `A_Admin.SetCasting`, a specialization change, crafting and Auto Attack still replace a
+  running cast.
 - [ ] No `UNIT_SPELLCAST_SENT`: pet spells, crafting, specialization changes, `A_Admin` casts
   and the auto repeat of Forever. Only `/castsequence` reads SENT of the pet.
 - [ ] `SpellStopCasting` does not read the attributes of spells that the player cannot stop

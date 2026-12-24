@@ -307,6 +307,7 @@ fn successive_casts_advance_cast_id() {
             r#"
             CastSpellByID({first})
             local castId1 = select({identity_slot}, UnitCastingInfo("player"))
+            assert(SpellStopCasting())
             CastSpellByID({second})
             local castId2 = select({identity_slot}, UnitCastingInfo("player"))
             return castId1, castId2
@@ -314,4 +315,92 @@ fn successive_casts_advance_cast_id() {
         ))
         .unwrap();
     assert!(id2 > id1, "cast id must advance between casts");
+}
+
+// ── Cast events ───────────────────────────────────────────────────────────────
+
+/// The number of the event value that identifies the cast: the cast count on Wrath, else the
+/// cast GUID. SENT has the target name before it.
+const CAST_IDENTITY: u32 = if cfg!(feature = "client-wrath") { 4 } else { 2 };
+
+const CAST_EVENT_LOG: &str = r##"
+    castEvents = {}
+    local names = {"SENT", "START", "STOP", "SUCCEEDED", "FAILED", "FAILED_QUIET", "INTERRUPTED"}
+    local watcher = CreateFrame("Frame")
+    for _, name in ipairs(names) do watcher:RegisterEvent("UNIT_SPELLCAST_" .. name) end
+    watcher:SetScript("OnEvent", function(_, event, ...)
+        local row = { count = select("#", ...), ... }
+        row.name = event:gsub("UNIT_SPELLCAST_", "")
+        castEvents[#castEvents + 1] = row
+    end)
+    function eventNames()
+        local seen = {}
+        for index, row in ipairs(castEvents) do seen[index] = row.name end
+        return table.concat(seen, ",")
+    end
+"##;
+
+/// Clean room answer 119: a spell in progress gives FAILED_QUIET. The refusal instead of a queue
+/// is the best guess of docs/specs/spell-cast-times.md.
+#[test]
+fn a_cast_during_a_cast_is_refused_and_the_first_cast_continues() {
+    let env = env();
+    env.exec(CAST_EVENT_LOG).unwrap();
+    env.exec(&format!(
+        r#"
+        ClearTarget()
+        CastSpellByID(19750)
+        CastSpellByID(19750)
+        CastSpellByID(642)
+        assert(eventNames() == "SENT,START,FAILED_QUIET,FAILED_QUIET", eventNames())
+        local running = castEvents[2][{CAST_IDENTITY}]
+        local second, third = castEvents[3][{CAST_IDENTITY}], castEvents[4][{CAST_IDENTITY}]
+        assert(running and second and third)
+        assert(second ~= running and third ~= running and second ~= third)
+        "#
+    ))
+    .unwrap();
+    assert_eq!(cast_marker(&env).as_deref(), Some("Flash of Light"));
+}
+
+#[test]
+fn a_cast_without_its_enemy_sends_failed_only() {
+    let env = env();
+    env.exec(CAST_EVENT_LOG).unwrap();
+    env.exec(
+        r#"
+        ClearTarget()
+        CastSpellByID(35395)
+        assert(eventNames() == "FAILED" and castEvents[1][1] == "player", eventNames())
+        "#,
+    )
+    .unwrap();
+    assert_eq!(cast_marker(&env), None);
+}
+
+/// Clean room answer 117, item 1.
+#[test]
+fn the_sent_event_has_no_target_name_without_a_target() {
+    let env = env();
+    env.exec(CAST_EVENT_LOG).unwrap();
+    let (count, target) = if cfg!(feature = "client-wrath") {
+        (5, 4)
+    } else {
+        (4, 2)
+    };
+    env.exec(&format!(
+        r#"
+        ClearTarget()
+        CastSpellByID(19750)
+        local sent = castEvents[1]
+        assert(sent.name == "SENT" and sent.count == {count} and sent[{target}] == nil)
+        assert(SpellStopCasting())
+        TargetUnit("party1")
+        assert(UnitName("target"))
+        CastSpellByID(19750)
+        sent = castEvents[#castEvents - 1]
+        assert(sent.name == "SENT" and sent[{target}] == UnitName("target"), sent[{target}])
+        "#
+    ))
+    .unwrap();
 }

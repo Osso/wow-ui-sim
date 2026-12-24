@@ -59,17 +59,18 @@ pub(crate) fn build_player_cast_event_args(
 
 /// The client asks the server for a cast. The payload of the six clients with a documentation is
 /// unit, target name, cast GUID, spell ID (VERIFIED, `UnitDocumentation.lua`). INFERRED: Wrath
-/// sends unit, name, rank, target name, cast count, and no target gives an empty name.
+/// sends unit, name, rank, target name, cast count. A cast without a target GUID gives nil
+/// (VERIFIED on Mists and Retail, clean room answer 117; INFERRED elsewhere).
 pub(crate) fn fire_player_cast_sent(
     state: &mut LuaState,
     cast_id: u32,
     spell_id: u32,
-    target_name: &str,
+    target_name: Option<&str>,
 ) {
     let event = "UNIT_SPELLCAST_SENT";
     let mut args =
         build_player_cast_event_args(event, cast_id, spell_id, |text| create_string(state, text));
-    let target = create_string(state, target_name);
+    let target = target_name.map_or(Val::Nil, |name| create_string(state, name));
     if ACTIVE != ClientProfile::Wrath {
         args = vec![args[0], target, args[1], args[2]];
     } else if args.len() > 1 {

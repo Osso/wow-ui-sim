@@ -79,7 +79,7 @@ fn castsequence_line_advances_after_the_cast() {
         click("/castsequence " .. sequence)
         click("/castsequence " .. sequence)
         assert(#sent == 1, "a pending spell is not cast again")
-        assert(sent[1][1] == "player" and sent[1][2] == "Flash of Light" and sent[1][4] == "")
+        assert(sent[1][1] == "player" and sent[1][2] == "Flash of Light" and sent[1][4] == nil)
         assert(QueryCastSequence(sequence) == 1)
         A_Admin.AdvanceTime(2)
         "#,
