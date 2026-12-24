@@ -124,6 +124,7 @@ fn apply_driver(state: &mut LuaState, id: u64, attribute: &str, values: &str) ->
             }
         }
     }
+    sim.mouseover.note_attribute_change();
     drop(sim);
 
     run_state_driver_snippet(state, id, attribute, &resolved)?;

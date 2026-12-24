@@ -710,37 +710,108 @@ fn drain_mouse_move_dirty(app: &App) -> (u16, Option<rustc_hash::FxHashSet<u64>>
         .take_render_dirty_with_ids()
 }
 
+/// Two protected unit frames, side by side, and a log of their scripts and of the event.
+/// Without the vendor UI, `SecureButton_GetModifiedUnit` is a stand-in.
+const MOUSEOVER_PROBES: &str = r#"
+function SecureButton_GetModifiedUnit(frame) return frame:GetAttribute("unit") end
+A_Admin.SetPartySize(1)
+A_Admin.SetPartyMember(1, "Thrynn", 1, 20)
+__mouseover_log = {}
+local function log(text) table.insert(__mouseover_log, text) end
+local function probe(name, x, unit)
+    local frame = CreateFrame("Button", name, UIParent)
+    frame:SetSize(100, 100)
+    frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, -100)
+    frame:EnableMouse(true)
+    frame:SetAttribute("unit", unit)
+    A_Admin.SetFrameProtected(name, true)
+    frame:SetScript("OnEnter", function() log("enter " .. name) end)
+    frame:SetScript("OnLeave", function() log("leave " .. name) end)
+    return frame
+end
+probe("First", 100, "player")
+probe("Second", 300, "party1")
+local watcher = CreateFrame("Frame")
+watcher:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+watcher:SetScript("OnEvent", function()
+    local unit = UnitIsUnit("mouseover", "player") and "player" or "party1"
+    log("unit " .. unit)
+end)
+"#;
+
+fn mouseover_log(app: &crate::iced_app::App) -> String {
+    app.env
+        .borrow()
+        .eval(r#"return table.concat(__mouseover_log, ",")"#)
+        .expect("mouseover log")
+}
+
 #[test]
-fn pointer_movement_moves_the_mouseover_unit_and_sends_its_event() {
+fn a_pointer_movement_sends_on_leave_on_enter_and_then_the_unit_event() {
     let mut app = build_test_app(ScreenKind::Game);
     app.env
         .borrow()
-        .exec(
-            r#"
-            local frame = CreateFrame("Button", "MouseoverUnitProbe", UIParent)
-            frame:SetSize(100, 100)
-            frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
-            frame:EnableMouse(true)
-            frame:SetAttribute("unit", "player")
-            __mouseover_events = {}
-            local watcher = CreateFrame("Frame")
-            watcher:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
-            watcher:SetScript("OnEvent", function()
-                table.insert(__mouseover_events, tostring(UnitExists("mouseover")))
-            end)
-            "#,
-        )
+        .exec(MOUSEOVER_PROBES)
         .expect("unit frame setup should succeed");
     rebuild_hittable_cache(&app);
 
     app.handle_mouse_move(Point::new(150.0, 150.0));
     app.handle_mouse_move(Point::new(170.0, 170.0));
-    app.handle_mouse_leave();
+    app.handle_mouse_move(Point::new(350.0, 150.0));
 
-    let events: String = app
-        .env
+    assert_eq!(
+        mouseover_log(&app),
+        "enter First,unit player,leave First,enter Second,unit party1"
+    );
+}
+
+#[test]
+fn a_frame_hidden_under_a_resting_pointer_gives_the_focus_to_the_frame_below() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
         .borrow()
-        .eval(r#"return table.concat(__mouseover_events, ",")"#)
-        .unwrap();
-    assert_eq!(events, "true,false");
+        .exec(MOUSEOVER_PROBES)
+        .expect("unit frame setup should succeed");
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            Second:ClearAllPoints()
+            Second:SetPoint("TOPLEFT", First, "TOPLEFT")
+            First:SetFrameLevel(10)
+            Second:SetFrameLevel(1)
+            "#,
+        )
+        .expect("stacked frames");
+    finish_gui_startup(&mut app);
+    rebuild_hittable_cache(&app);
+    app.handle_mouse_move(Point::new(150.0, 150.0));
+    app.env
+        .borrow()
+        .exec("__mouseover_log = {}; First:Hide()")
+        .expect("hide the focused frame");
+
+    let _ = app.update(crate::iced_app::Message::ProcessTimers(
+        std::time::Instant::now(),
+    ));
+
+    assert_eq!(mouseover_log(&app), "leave First,enter Second,unit party1");
+}
+
+fn finish_gui_startup(app: &mut crate::iced_app::App) {
+    let _primitive = <&crate::iced_app::App as Program<crate::iced_app::Message>>::draw(
+        &&*app,
+        &(),
+        iced::mouse::Cursor::Unavailable,
+        iced::Rectangle::new(Point::ORIGIN, iced::Size::new(800.0, 600.0)),
+    );
+    for _ in 0..200 {
+        if app.gui_startup_complete.get() {
+            break;
+        }
+        let _ = app.update(crate::iced_app::Message::ProcessTimers(
+            std::time::Instant::now(),
+        ));
+    }
+    assert!(app.gui_startup_complete.get(), "GUI startup must complete");
 }

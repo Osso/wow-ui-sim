@@ -34,6 +34,7 @@ impl App {
         if self.exit_requested() || !self.env.borrow().is_ui_environment_usable() {
             return;
         }
+        self.drop_hidden_pointer_focus();
         self.env.borrow().state().borrow_mut().ensure_layout_rects();
         if let Err(e) = self.env.borrow().fire_on_update(0.016) {
             wow_ui_sim::logging::eprintln_elapsed(&format!(

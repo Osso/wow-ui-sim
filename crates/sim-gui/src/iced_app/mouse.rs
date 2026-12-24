@@ -181,23 +181,37 @@ impl App {
         self.hovered_frame = new_hovered;
         {
             let env = self.env.borrow();
-            let mouseover_changed = {
+            {
                 let mut state = env.state().borrow_mut();
-                let changed = state.set_hovered_frame(new_hovered);
+                state.hovered_frame = new_hovered;
                 mark_button_state_visuals_dirty(&mut state, old_hovered);
                 mark_button_state_visuals_dirty(&mut state, new_hovered);
-                changed
-            };
-            refresh_hovered_button_fonts(&env, [old_hovered, new_hovered]);
-            if mouseover_changed && let Err(error) = env.fire_event("UPDATE_MOUSEOVER_UNIT") {
-                self.log_messages.push(format!("Event error: {error}"));
             }
+            refresh_hovered_button_fonts(&env, [old_hovered, new_hovered]);
             if let Some(old_id) = old_hovered.filter(|id| self.motion_scripts_allowed(*id)) {
                 let _ = env.fire_script_handler(old_id, "OnLeave", vec![]);
             }
             if let Some(new_id) = new_hovered.filter(|id| self.motion_scripts_allowed(*id)) {
                 let _ = env.fire_script_handler(new_id, "OnEnter", vec![]);
             }
+            if let Err(error) = env.update_mouseover_unit() {
+                self.log_messages.push(format!("Event error: {error}"));
+            }
+        }
+    }
+
+    /// A hidden frame loses the pointer focus: the pointer at rest gets a new hit test.
+    pub(super) fn drop_hidden_pointer_focus(&mut self) {
+        let Some(pos) = self.mouse_position else {
+            return;
+        };
+        let hidden = self.hovered_frame.is_some_and(|id| {
+            let env = self.env.borrow();
+            let state = env.state().borrow();
+            !state.widgets.is_ancestor_visible(id)
+        });
+        if hidden {
+            self.update_hovered_frame(pos);
         }
     }
 
