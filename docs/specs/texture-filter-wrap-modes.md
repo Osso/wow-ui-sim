@@ -4,28 +4,28 @@
 
 ## What it must do
 
-A `[x]` item has a test. The tests of this spec were written without a build and have not run.
+The tests of this spec were written without a build and have not run, so no item is checked.
 
 ### Arguments
 
-- [x] Filter names are `NEAREST`, `LINEAR` and `TRILINEAR` in any case. Another value selects `LINEAR` without an error.
-- [x] Wrap names are `CLAMP`, `REPEAT`, `CLAMPTOBLACK`, `CLAMPTOBLACKADDITIVE`, `CLAMPTOWHITE` and `MIRROR`. `true` selects `REPEAT`, `false` and unknown names select `CLAMP`.
-- [x] `SetTexture` requests `CLAMP`, `CLAMP`, `LINEAR` for absent arguments.
-- [x] For the same file and wrap modes, `SetTexture` keeps the stored filter. A region that shows an atlas member or a colour takes the new filter (INFERRED).
-- [x] `SetTexture(nil)` keeps the wrap modes and the filter.
-- [x] `SetAtlas` keeps the stored wrap mode of an absent argument and requests `LINEAR`. An atlas that tiles selects `REPEAT` on that axis, and that mode stays. For the same atlas and wrap modes it keeps the filter (INFERRED).
-- [x] `SetAtlas` with an unresolved name changes nothing.
+- [ ] Filter names are `NEAREST`, `LINEAR` and `TRILINEAR` in any case. Another value selects `LINEAR` without an error.
+- [ ] Wrap names are `CLAMP`, `REPEAT`, `CLAMPTOBLACK`, `CLAMPTOBLACKADDITIVE`, `CLAMPTOWHITE` and `MIRROR`. `true` selects `REPEAT`, `false` and unknown names select `CLAMP`.
+- [ ] `SetTexture` requests `CLAMP`, `CLAMP`, `LINEAR` for absent arguments.
+- [ ] For the same file and wrap modes, `SetTexture` keeps the stored filter. A region that shows an atlas member or a colour takes the new filter (INFERRED).
+- [ ] `SetTexture(nil)` keeps the wrap modes and the filter.
+- [ ] `SetAtlas` keeps the stored wrap mode of an absent argument and requests `LINEAR`. An atlas that tiles selects `REPEAT` on that axis, and that mode stays. For the same atlas and wrap modes it keeps the filter (INFERRED).
+- [ ] `SetAtlas` with an unresolved name changes nothing.
 
 ### XML
 
-- [x] Precedence on one axis: `TexCoords` outside 0..1 (`REPEAT`), then `hWrapMode`/`vWrapMode`, then `horizTile`/`vertTile`, then `CLAMP`.
-- [x] XML has no `filterMode`.
+- [ ] Precedence on one axis: `TexCoords` outside 0..1 (`REPEAT`), then `hWrapMode`/`vWrapMode`, then `horizTile`/`vertTile`, then `CLAMP`.
+- [ ] XML has no `filterMode`.
 
 ### Rendering
 
-- [x] A `CLAMP` + `LINEAR` quad has no sampling flag, and its vertices do not change.
-- [x] `NEAREST` draws the colour of the texel that holds the sample point.
-- [x] `CLAMPTOBLACK` draws (0,0,0,1), `CLAMPTOBLACKADDITIVE` (0,0,0,0) and `CLAMPTOWHITE` white outside the file.
+- [ ] A `CLAMP` + `LINEAR` quad has no sampling flag, and its vertices do not change.
+- [ ] `NEAREST` draws the colour of the texel that holds the sample point.
+- [ ] `CLAMPTOBLACK` draws (0,0,0,1), `CLAMPTOBLACKADDITIVE` (0,0,0,0) and `CLAMPTOWHITE` white outside the file.
 
 ## Implementation inventory
 
@@ -59,7 +59,7 @@ A `[x]` item has a test. The tests of this spec were written without a build and
 
 ### Mists mask candidates
 
-Masks of Mists vendor XML without a `CLAMPTOBLACK*` mode that are smaller than a texture they mask. The alpha of their edge texels is UNKNOWN: no extracted mask file was available. The sizes are VERIFIED from XML and atlas data; the effect of anchors and scale is INFERRED.
+Masks of Mists vendor XML without `CLAMPTOBLACKADDITIVE` that are smaller than a texture they mask. The alpha of their edge texels is UNKNOWN: no extracted mask file was available. The sizes are VERIFIED from XML and atlas data; the effect of anchors and scale is INFERRED.
 
 | Mask | Size | Masked texture |
 |---|---|---|
