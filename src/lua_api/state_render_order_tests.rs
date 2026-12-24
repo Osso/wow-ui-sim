@@ -1,0 +1,123 @@
+use super::{build_buckets, merge_into_buckets};
+use crate::widget::{DrawLayer, Frame, FrameStrata, WidgetRegistry, WidgetType};
+
+fn add(
+    widgets: &mut WidgetRegistry,
+    id: u64,
+    widget_type: WidgetType,
+    parent: Option<u64>,
+    level: i32,
+) {
+    widgets.register(Frame {
+        id,
+        widget_type,
+        parent_id: parent,
+        frame_level: level,
+        visible: true,
+        ..Default::default()
+    });
+    if let Some(parent) = parent {
+        widgets.add_child(parent, id);
+    }
+}
+
+fn frame(widgets: &mut WidgetRegistry, id: u64, parent: Option<u64>, level: i32) {
+    add(widgets, id, WidgetType::Frame, parent, level);
+}
+
+fn region(widgets: &mut WidgetRegistry, id: u64, parent: u64, layer: DrawLayer) {
+    add(widgets, id, WidgetType::Texture, Some(parent), 0);
+    widgets.get_mut(id).unwrap().draw_layer = layer;
+}
+
+fn medium(widgets: &WidgetRegistry, listed: &[u64]) -> Vec<u64> {
+    build_buckets(widgets, listed.to_vec()).swap_remove(FrameStrata::Medium.as_index())
+}
+
+#[test]
+fn a_higher_level_stays_above_across_subtrees_and_groups() {
+    let mut widgets = WidgetRegistry::default();
+    frame(&mut widgets, 2, None, 0);
+    frame(&mut widgets, 3, Some(2), 500);
+    region(&mut widgets, 4, 3, DrawLayer::Artwork);
+    frame(&mut widgets, 5, None, 1);
+    widgets.get_mut(5).unwrap().flattens_render_layers = true;
+    frame(&mut widgets, 6, None, 5);
+    region(&mut widgets, 7, 6, DrawLayer::Overlay);
+
+    assert_eq!(medium(&widgets, &[2, 3, 4, 5, 6, 7]), [2, 5, 6, 7, 3, 4]);
+}
+
+#[test]
+fn regions_of_frames_at_one_level_mix_by_draw_layer() {
+    let mut widgets = WidgetRegistry::default();
+    frame(&mut widgets, 2, None, 1);
+    region(&mut widgets, 3, 2, DrawLayer::Overlay);
+    frame(&mut widgets, 4, None, 1);
+    region(&mut widgets, 5, 4, DrawLayer::Artwork);
+
+    assert_eq!(medium(&widgets, &[2, 3, 4, 5]), [2, 4, 5, 3]);
+}
+
+#[test]
+fn a_group_is_below_other_frames_at_an_equal_key() {
+    let mut widgets = WidgetRegistry::default();
+    frame(&mut widgets, 2, None, 1);
+    region(&mut widgets, 3, 2, DrawLayer::Background);
+    frame(&mut widgets, 4, None, 1);
+    widgets.get_mut(4).unwrap().clips_children = true;
+    region(&mut widgets, 5, 4, DrawLayer::Overlay);
+
+    assert_eq!(medium(&widgets, &[2, 3, 4, 5]), [4, 5, 2, 3]);
+}
+
+#[test]
+fn editbox_text_is_between_its_artwork_and_overlay_regions() {
+    let mut widgets = WidgetRegistry::default();
+    add(&mut widgets, 2, WidgetType::EditBox, None, 1);
+    region(&mut widgets, 3, 2, DrawLayer::Artwork);
+    region(&mut widgets, 4, 2, DrawLayer::Overlay);
+
+    assert_eq!(medium(&widgets, &[2, 3, 4]), [3, 2, 4]);
+}
+
+#[test]
+fn tooltip_nineslice_at_the_tooltip_level_is_below_its_text() {
+    let mut widgets = WidgetRegistry::default();
+    add(&mut widgets, 2, WidgetType::GameTooltip, None, 1);
+    frame(&mut widgets, 3, Some(2), 1);
+    region(&mut widgets, 4, 3, DrawLayer::Border);
+    add(&mut widgets, 5, WidgetType::FontString, Some(2), 0);
+
+    assert_eq!(medium(&widgets, &[2, 3, 4, 5]), [3, 4, 2, 5]);
+}
+
+#[test]
+fn a_member_of_another_strata_stays_in_the_bucket_of_its_group() {
+    let mut widgets = WidgetRegistry::default();
+    frame(&mut widgets, 2, None, 0);
+    widgets.get_mut(2).unwrap().toplevel = true;
+    frame(&mut widgets, 3, Some(2), 1);
+    widgets.get_mut(3).unwrap().frame_strata = FrameStrata::High;
+    region(&mut widgets, 4, 3, DrawLayer::Artwork);
+    frame(&mut widgets, 5, None, 10);
+
+    assert_eq!(medium(&widgets, &[2, 3, 4, 5]), [2, 3, 4, 5]);
+    assert_eq!(widgets.draw_strata(4), Some(FrameStrata::Medium));
+}
+
+#[test]
+fn merged_ids_take_the_places_of_a_full_build() {
+    let mut widgets = WidgetRegistry::default();
+    frame(&mut widgets, 2, None, 1);
+    region(&mut widgets, 3, 2, DrawLayer::Overlay);
+    frame(&mut widgets, 4, None, 1);
+    region(&mut widgets, 5, 4, DrawLayer::Artwork);
+    frame(&mut widgets, 6, Some(4), 2);
+    let all = vec![2, 3, 4, 5, 6];
+
+    let mut buckets = build_buckets(&widgets, vec![2, 3]);
+    merge_into_buckets(&widgets, &mut buckets, vec![6, 4, 5]);
+
+    assert_eq!(buckets, build_buckets(&widgets, all));
+}

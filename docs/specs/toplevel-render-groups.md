@@ -1,12 +1,15 @@
 # Top-level render groups and raised levels
 
-Top-level frame subtrees render in their top-level owner's strata group without changing Lua-visible raw strata or frame levels. An unraised owner still groups its descendants. Core ordering lives in `src/lua_api/state_render.rs` and `state_render_groups.rs`; see [rendering](../rendering-pipeline.md).
+One sort key per frame and region gives the draw order of a strata. A render group draws as one block at the place of its root, without a change of Lua-visible strata or frame levels. See [rendering](../rendering-pipeline.md).
 
 ## What it must do
 
 - [x] Keep a HIGH child of an unraised LOW top-level parent behind an independent MEDIUM panel, including after that panel is shown or raised.
 - [x] Preserve independent HIGH, DIALOG, plain TOOLTIP and UIParent-parented GameTooltip controls above MEDIUM panels. Tooltip ownership is not parenting or raised-level inheritance.
-- [x] Retain local strata, frame-level and region order inside an owner group; emit its visible members once after child hide/show changes.
+- [ ] Toplevel, flattened, frame-buffer, clipping and scroll-child frames make render groups. A member of another strata stays in the group; members sort by strata, raised value, level, layer and sublevel.
+- [ ] Outside a group, strata, then raised value, then frame level, then layer and sublevel decide, across frame subtrees. A higher level is above a lower one wherever the two frames are in the tree.
+- [ ] A group is below the regions of other frames with its strata, raised value and level.
+- [ ] Show and hide give the same order as a new sort, with each visible member once.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.
 - [ ] Every frame has a raised value; a new frame and a newly toplevel frame have zero. The raise operation (`Raise`, mouse down before `OnMouseDown`, show of a toplevel frame, `StartMoving`, `StartSizing`, size change of a held resize) writes a new value of one counter into the nearest toplevel frame at or above the target, and does nothing without one or when that frame holds the current value. `Lower` writes zero the same way. Neither changes strata or frame level.
 - [ ] A raise goes down through children. A child whose strata differs from its immediate parent is skipped with its subtree, and a frame that holds the value already ends the walk there.
@@ -22,9 +25,10 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 
 ## Implementation inventory
 
-- `src/lua_api/state_render.rs` — raw buckets, top-level ownership and visibility.
+- `src/lua_api/state_render.rs` — listed IDs, buckets and visibility.
+- `src/lua_api/state_render_order.rs` — draw key, sort and merge.
+- `src/widget/registry/render_groups.rs` — which frames are groups; strata of the drawing bucket.
 - `src/lua_api/state_raise.rs` — raise operation and raised value; `widget/registry` copies it.
-- `src/lua_api/state_render_groups.rs` — assemble owner-strata groups while retaining their local ordering.
 - `src/lua_api/frame/methods/misc/frame_level.rs` — parent-derived GetRaisedFrameLevel.
 - `src/iced_app/frame_collect.rs`, `hit_grid.rs`, `update_helpers.rs`, `update_runtime.rs` — flattened render-bucket rank drives hit order.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs` — `SetParent` invalidates stale owner groups and hit eligibility.
@@ -35,7 +39,8 @@ Top-level frame subtrees render in their top-level owner's strata group without 
 - `tests/raised_value.rs` — raise target, strata skip, end of walk, no-op, `Lower`, construction and `SetParent` copy, strata change and show order.
 - `tests/xml_render_groups.rs` — XML and Lua render-group flags, template inheritance and stock frames.
 - `tests/spellbook.rs` — actual Blizzard panel and reproduced addon overlay render boundary.
-- `src/lua_api/state_render_tests.rs` — existing active show-order, nested selection and ordinary Raise boundaries.
+- `src/lua_api/state_render_order_tests.rs` — key order, groups and merge.
+- `src/lua_api/state_render_tests.rs` — raise, nested groups and show/hide boundaries.
 - `tests/frame_level.rs` — existing ordinary Raise/Lower and raw-level behavior.
 - `src/iced_app/render_hit_grid_tests.rs` — incremental reparenting retains render-consistent hit order without resize.
 
@@ -51,4 +56,4 @@ Private actual-addon/SavedVariables proof `/tmp/pi-layering-fixed-fullscene.webp
 
 ## Out of scope
 
-No global promotion across independent strata, raw strata overrides, or vendor/addon changes. Existing nested active-owner selection and Lower behavior are preserved; the probe does not establish new policies for those cases. Fixed-strata getter discrepancies are not changed by this slice.
+No promotion of a group across strata, raw strata overrides, or vendor/addon changes. Fixed-strata getter discrepancies are not changed by this slice.

@@ -463,8 +463,6 @@ pub struct SimState {
     pub(crate) pending_scroll_range_updates: HashSet<u64>,
     pub visible_on_update_cache: Option<Vec<u64>>,
     pub strata_buckets: Option<Vec<Vec<u64>>>,
-    /// DFS order before same-level region interleaving, for subtree repairs.
-    pub(crate) strata_tree_buckets: Option<Vec<Vec<u64>>>,
     /// Last value the raise operation wrote.
     pub(crate) raise_counter: u64,
     pub pending_hit_grid_changes: Vec<(u64, bool)>,

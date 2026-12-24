@@ -461,7 +461,8 @@ pub(super) fn set_flattens_render_layers(state: &mut LuaState) -> LuaResult<u32>
         && frame.flattens_render_layers != flatten
     {
         frame.flattens_render_layers = flatten;
-        sim.widgets.mark_visual_dirty(id);
+        // Members of another strata change their bucket, so all batches rebuild.
+        sim.widgets.mark_all_visual_dirty();
         sim.invalidate_strata_buckets();
     }
     Ok(0)
@@ -498,7 +499,8 @@ pub(super) fn set_clips_children(state: &mut LuaState) -> LuaResult<u32> {
         && frame.clips_children != clips
     {
         frame.clips_children = clips;
-        sim.widgets.mark_visual_dirty(id);
+        // Members of another strata change their bucket, so all batches rebuild.
+        sim.widgets.mark_all_visual_dirty();
         sim.invalidate_strata_buckets();
     }
     Ok(0)

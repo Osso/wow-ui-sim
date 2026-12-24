@@ -6,6 +6,7 @@ mod anchor_edits;
 mod frame_storage;
 mod pixel_scale;
 mod region_animation;
+mod render_groups;
 mod screen_clamp;
 mod size_changes;
 
@@ -16,6 +17,7 @@ mod storage;
 use super::Frame;
 pub use anchor::AnchorCyclePath;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
+pub(crate) use render_groups::{is_region, is_strata_root_boundary, starts_render_group};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 
@@ -714,24 +716,10 @@ impl WidgetRegistry {
         std::mem::take(&mut *self.render_dirty_sources.borrow_mut())
     }
 
-    /// Return the strata bitmask for a single frame ID.
-    ///
-    /// Regions (Texture, FontString, Line) use their parent's strata.
+    /// Return the bit of the strata bucket that draws a frame ID.
     fn strata_bit_for(&self, id: u64) -> u16 {
-        let Some(f) = self.widgets.get(&id) else {
-            return 0;
-        };
-        let strata = match f.widget_type {
-            super::WidgetType::Texture
-            | super::WidgetType::FontString
-            | super::WidgetType::Line => f
-                .parent_id
-                .and_then(|pid| self.widgets.get(&pid))
-                .map(|p| p.frame_strata)
-                .unwrap_or(f.frame_strata),
-            _ => f.frame_strata,
-        };
-        1u16 << strata.as_index()
+        self.draw_strata(id)
+            .map_or(0, |strata| 1u16 << strata.as_index())
     }
 
     /// Set a widget's visibility flag and mark it visually dirty.

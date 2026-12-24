@@ -71,7 +71,8 @@ pub fn set_is_frame_buffer(state: &mut LuaState) -> LuaResult<u32> {
         && frame.is_frame_buffer != enabled
     {
         frame.is_frame_buffer = enabled;
-        sim.widgets.mark_visual_dirty(id);
+        // Members of another strata change their bucket, so all batches rebuild.
+        sim.widgets.mark_all_visual_dirty();
         sim.invalidate_strata_buckets();
     }
     Ok(0)

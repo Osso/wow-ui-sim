@@ -41,6 +41,7 @@ pub use registry::{
     AnchorCyclePath, PivotChange, PivotTransform, RegionTransform, RenderDirtyBatch,
     RenderDirtySource, WidgetRegistry,
 };
+pub(crate) use registry::{is_region, is_strata_root_boundary, starts_render_group};
 pub use vertex_color::VertexColor;
 pub(crate) use vertex_color::decode_vertex_color_byte;
 pub use wrap_mode::WrapMode;

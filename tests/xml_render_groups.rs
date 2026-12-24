@@ -6,8 +6,10 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// The child uses the parent level, so only a group keeps its texture apart.
 const UNGROUPED: [&str; 3] = ["Low", "ChildMid", "High"];
+/// At an equal strata, raised value and level a group is below the regions of
+/// all other frames.
 #[cfg(not(feature = "client-wrath"))]
-const GROUPED: [&str; 3] = ["Low", "High", "ChildMid"];
+const GROUPED: [&str; 3] = ["ChildMid", "Low", "High"];
 
 fn xml_tree(name: &str, child_attributes: &str) -> String {
     format!(

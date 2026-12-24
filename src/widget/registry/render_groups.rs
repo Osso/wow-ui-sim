@@ -1,0 +1,46 @@
+//! Render groups: subtrees that draw as one block (clean-room answer 208).
+//! The draw order and the dirty strata mask use these rules.
+
+use super::WidgetRegistry;
+use crate::widget::{Frame, FrameStrata, WidgetType};
+
+pub(crate) fn is_region(widget_type: WidgetType) -> bool {
+    matches!(
+        widget_type,
+        WidgetType::Texture | WidgetType::FontString | WidgetType::Line
+    )
+}
+
+/// UIParent and WorldFrame: their children are roots of the strata.
+pub(crate) fn is_strata_root_boundary(frame: &Frame) -> bool {
+    matches!(frame.name.as_deref(), Some("UIParent" | "WorldFrame"))
+}
+
+/// UIParent and WorldFrame are never groups (simulator choice).
+pub(crate) fn starts_render_group(frame: &Frame, parent: Option<&Frame>) -> bool {
+    !is_strata_root_boundary(frame)
+        && (frame.toplevel
+            || frame.flattens_render_layers
+            || frame.is_frame_buffer
+            || frame.clips_children
+            || parent.is_some_and(|parent| parent.scroll_child_id == Some(frame.id)))
+}
+
+impl WidgetRegistry {
+    /// The strata whose bucket draws a frame or region: that of its outermost
+    /// render group. Without a group: of the frame, or of a region's parent.
+    pub(crate) fn draw_strata(&self, id: u64) -> Option<FrameStrata> {
+        let item = self.get(id)?;
+        let parent = item.parent_id.and_then(|parent| self.get(parent));
+        let owner = parent.filter(|_| is_region(item.widget_type));
+        let mut current = Some(owner.unwrap_or(item));
+        let mut strata = current?.frame_strata;
+        while let Some(frame) = current {
+            current = frame.parent_id.and_then(|parent| self.get(parent));
+            if starts_render_group(frame, current) {
+                strata = frame.frame_strata;
+            }
+        }
+        Some(strata)
+    }
+}
