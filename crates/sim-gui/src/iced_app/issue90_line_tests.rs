@@ -301,20 +301,21 @@ fn is_on_test_line(vertex: &QuadVertex) -> bool {
     (148.0..=152.0).contains(&vertex.position[0])
 }
 
-fn line_requests(batch: &QuadBatch) -> usize {
-    let starts = batch
+/// The textures the line asks for. The clip cuts a stroke in pieces, and each piece repeats
+/// the request.
+fn line_textures(batch: &QuadBatch) -> std::collections::HashSet<&str> {
+    batch
         .texture_requests
         .iter()
-        .map(|r| r.vertex_start as usize);
-    starts
-        .filter(|&start| is_on_test_line(&batch.vertices[start]))
-        .count()
+        .filter(|r| is_on_test_line(&batch.vertices[r.vertex_start as usize]))
+        .map(|r| r.path.as_str())
+        .collect()
 }
 
 #[test]
 fn issue90_line_outside_the_clip_asks_for_no_texture() {
     let batch = draw_below_clip("SetTexture('Interface/AddOns/Issue90/line')", 320.0);
-    assert_eq!(line_requests(&batch), 0);
+    assert!(line_textures(&batch).is_empty());
 }
 
 /// The end cap of a talent arrow reaches 2.5 past the end at y = 301.2, so the
@@ -322,7 +323,7 @@ fn issue90_line_outside_the_clip_asks_for_no_texture() {
 #[test]
 fn issue90_arrow_cap_keeps_a_line_that_reaches_the_clip() {
     let batch = draw_below_clip("SetAtlas('talents-arrow-line-gray')", 301.2);
-    assert_eq!(line_requests(&batch), 1);
+    assert_eq!(line_textures(&batch).len(), 1);
     let cap: Vec<QuadVertex> = batch
         .indices
         .iter()
