@@ -134,16 +134,23 @@ fn hidden_button_clicks_and_disabled_button_does_not() {
     assert!(checked, "a disabled CheckButton does not toggle");
 }
 
+/// The release does not reuse the target of the press (clean-room answer 173).
 #[test]
-fn release_clicks_the_target_of_the_press() {
+fn release_looks_the_binding_of_the_press_up_again() {
     let env = env_with_button("Button");
     env.exec("SetBindingClick('F9', 'BoundButton')").unwrap();
 
     env.send_key_down("F9", None).unwrap();
     env.exec("SetBinding('F9')").unwrap();
     env.send_key_up("F9");
+    assert_eq!(take_clicks(&env), "");
 
-    assert_eq!(take_clicks(&env), click_of("LeftButton", false));
+    env.exec("SetBindingClick('F9', 'BoundButton')").unwrap();
+    env.send_key_down("F9", None).unwrap();
+    env.exec("SetBindingClick('F9', 'BoundButton', 'RightButton')")
+        .unwrap();
+    env.send_key_up("F9");
+    assert_eq!(take_clicks(&env), click_of("RightButton", false));
 }
 
 #[test]

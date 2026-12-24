@@ -93,6 +93,10 @@ fn esc_does_not_error_with_no_focus() {
 #[test]
 fn esc_dispatches_blizzard_toggle_game_menu_binding() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLEGAMEMENU">ToggleGameMenu()</Binding>"#,
+    );
     env.exec(
         r#"
         _G.escape_count = 0
@@ -143,6 +147,10 @@ fn spell_stop_casting_clears_active_cast() {
 #[test]
 fn bound_key_dispatches_lua_code() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLEBACKPACK">ToggleBackpack()</Binding>"#,
+    );
     // Set a custom binding whose Lua code sets a global flag.
     env.exec(
         r#"
@@ -171,6 +179,10 @@ fn unbound_key_is_silent_no_op() {
 #[test]
 fn default_keybindings_dispatch_on_init() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="OPENALLBAGS">ToggleAllBags()</Binding>"#,
+    );
     env.exec(
         r#"
         _G.open_all_bags_fired = false
@@ -229,6 +241,12 @@ fn quit_game_global_requests_simulator_exit() {
 #[test]
 fn action_button_key_dispatch_casts_once_through_button_down() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="ACTIONBUTTON1" runOnUp="true">
+            if keystate == "down" then ActionButtonDown(1) else ActionButtonUp(1) end
+        </Binding>"#,
+    );
     env.exec(
         r#"
         A_Admin.SetActionSlot(1, 19750)
@@ -966,8 +984,8 @@ fn an_error_of_a_table_binding_function_is_reported() {
     let env = env();
     env.exec(
         r#"
-        ToggleGameMenu = function() error("binding function failed") end
-        SetBinding("F9", "TOGGLEGAMEMENU")
+        ToggleAchievementFrame = function() error("binding function failed") end
+        SetBinding("F9", "TOGGLEACHIEVEMENT")
         "#,
     )
     .unwrap();

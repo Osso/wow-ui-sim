@@ -56,18 +56,21 @@ fn message_from_keyboard_event(
         return Some(Message::ModifiersChanged(*modifiers));
     }
     if let keyboard::Event::KeyReleased {
-        key, physical_key, ..
+        key,
+        physical_key,
+        location,
+        ..
     } = keyboard_event
     {
         let modifiers = keyboard::Modifiers::empty();
-        let key = super::keybinds::iced_key_to_wow(key, modifiers)
-            .or_else(|| super::keybinds::iced_physical_key_to_wow(physical_key, modifiers))?;
+        let key = super::keybinds::iced_event_key_to_wow(key, physical_key, *location, modifiers)?;
         return Some(Message::KeyRelease(key));
     }
     let keyboard::Event::KeyPressed {
         key,
         modifiers,
         physical_key,
+        location,
         text,
         repeat,
         ..
@@ -81,8 +84,7 @@ fn message_from_keyboard_event(
         return Some(Message::ReloadUI);
     }
 
-    let wow_key = super::keybinds::iced_key_to_wow(key, *modifiers)
-        .or_else(|| super::keybinds::iced_physical_key_to_wow(physical_key, *modifiers))?;
+    let wow_key = super::keybinds::iced_event_key_to_wow(key, physical_key, *location, *modifiers)?;
     if !should_dispatch_wow_key(status, &wow_key) {
         return None;
     }

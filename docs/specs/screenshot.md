@@ -35,5 +35,4 @@ Labels are for native behaviour. VERIFIED and INFERRED come from the decompilati
 ## Gaps
 
 - CVar `screenshotSizeOverride` has no effect.
-- PTR does not load its world binding file; the simulator's own `SCREENSHOT` action applies there.
 - Wrath follows the Mists rules. (INFERRED)

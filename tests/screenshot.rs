@@ -234,6 +234,7 @@ fn a_glue_screen_sends_only_glue_events() {
 #[test]
 fn print_screen_is_bound_to_screenshot() {
     let env = hosted_env();
+    crate::common::declare_bindings(&env, r#"<Binding name="SCREENSHOT">Screenshot()</Binding>"#);
     let key: String = env
         .eval("return (GetBindingKey('SCREENSHOT'))")
         .expect("read the binding");

@@ -9,9 +9,10 @@ mod wrath;
 use std::ops::Range;
 
 use crate::Result;
+use crate::event::EventArg;
 use crate::lua_api::methods::{call_function_state, create_string, frame_ref};
 use crate::lua_api::script_helpers::{get_dispatch_script, run_script_entry};
-use crate::lua_api::sim_substates::ModifierKeys;
+use crate::lua_api::sim_substates::{BindingChord, ModifierKeys};
 use rilua::{LuaApiMut, Val};
 
 use super::env::WowLuaEnv;
@@ -176,6 +177,9 @@ impl WowLuaEnv {
                 .borrow_mut()
                 .pressed_keys
                 .insert(press.name().to_string());
+            if !repeat {
+                self.change_modifier(press.name())?;
+            }
             if press.name() != press.key {
                 self.with_named_modifiers(press.key, || self.route_key(&press))
             } else {
@@ -200,21 +204,45 @@ impl WowLuaEnv {
         result
     }
 
+    /// A modifier key changes its modifier before its press or release is
+    /// dispatched, and signals `MODIFIER_STATE_CHANGED` (order INFERRED).
+    fn change_modifier(&self, key: &str) -> Result<()> {
+        let down = {
+            let state = &mut *self.state.borrow_mut();
+            if !state.modifier_keys.follow_key(key, &state.pressed_keys) {
+                return Ok(());
+            }
+            state.pressed_keys.contains(key)
+        };
+        let args = [
+            EventArg::String(key.to_string()),
+            EventArg::Number(f64::from(u8::from(down))),
+        ];
+        let mut lua = self.lua.borrow_mut();
+        super::client_events::signal(lua.state_mut(), "MODIFIER_STATE_CHANGED", &args)?;
+        Ok(())
+    }
+
     /// Release a physical key without dispatching another key-down event.
     pub fn send_key_up(&self, key: &str) {
         let normalized = normalized_key_name(key);
         let key = unmodified_key_name(&normalized);
         let was_pressed = self.state.borrow_mut().pressed_keys.remove(key);
-        if was_pressed {
+        if !was_pressed {
+            return;
+        }
+        self.report_key_error(self.change_modifier(key));
+        let released = {
             let mut lua = self.lua.borrow_mut();
-            if let Err(error) =
-                super::globals::keybindings::dispatch_key_binding_release(&mut lua, key)
-            {
-                super::script_helpers::call_error_handler_state(
-                    lua.state_mut(),
-                    &error.to_string(),
-                );
-            }
+            super::globals::keybindings::dispatch_key_binding_release(&mut lua, key)
+        };
+        self.report_key_error(released);
+    }
+
+    fn report_key_error(&self, result: Result<()>) {
+        if let Err(error) = result {
+            let mut lua = self.lua.borrow_mut();
+            super::script_helpers::call_error_handler_state(lua.state_mut(), &error.to_string());
         }
     }
 
@@ -229,10 +257,15 @@ impl WowLuaEnv {
         })
     }
 
-    /// Run the binding of `key`; `false` when the key has none that handles it.
+    /// Run the binding of `key` with the modifiers that are held now; `false`
+    /// when no chord of them has an action that can run.
     fn run_key_binding(&self, key: &str) -> Result<bool> {
+        let chord = {
+            let state = self.state.borrow();
+            BindingChord::new(key, state.modifier_keys, &state.pressed_keys)
+        };
         let mut lua = self.lua.borrow_mut();
-        super::globals::keybindings::dispatch_key_binding(&mut lua, key, unmodified_key_name(key))
+        super::globals::keybindings::dispatch_key_binding(&mut lua, chord)
     }
 
     /// Arrow scripts receive the direction, not the modifier-prefixed binding key.

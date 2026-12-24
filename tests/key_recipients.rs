@@ -241,8 +241,11 @@ fn a_binding_is_looked_up_with_the_modifiers() {
     env.send_key_up("A");
     assert_eq!(take_log(&env), "bind:up");
 
-    // ESCAPE is bound; SHIFT-ESCAPE is not, and the script gets ESCAPE.
-    assert_eq!(press(&env, "SHIFT-ESCAPE"), "OnKeyDown:ESCAPE:false:true");
+    // ESCAPE is bound; SHIFT-ESCAPE is not and falls back to it.
+    assert_eq!(
+        press(&env, "SHIFT-ESCAPE"),
+        "OnKeyDown:ESCAPE:false:true,bind:down,bind:up"
+    );
     assert_eq!(
         press(&env, "ESCAPE"),
         "OnKeyDown:ESCAPE:false:false,bind:down,bind:up"
@@ -255,4 +258,138 @@ fn a_focused_editbox_gets_the_key_alone() {
     env.exec("box:SetScript('OnKeyDown', function(_, key) table.insert(log, key) end)")
         .unwrap();
     assert_eq!(press(&env, "CTRL-A"), "A,box:up");
+}
+
+/// `BoundButton` logs the mouse button and the edge of each click.
+fn env_with_named_clicks() -> WowLuaEnv {
+    let env = env_with_bound_key();
+    env.exec(
+        r#"
+        BoundButton:SetScript("OnClick", function(_, name, down)
+            table.insert(log, name .. (down and ":down" or ":up"))
+        end)
+        "#,
+    )
+    .expect("log the mouse button");
+    env
+}
+
+fn hold(env: &WowLuaEnv, keys: &[&str]) {
+    for key in keys {
+        env.send_key_down(key, None).expect("hold the key");
+    }
+}
+
+#[test]
+fn a_binding_falls_back_over_the_modifier_subsets_and_sides() {
+    let env = env_with_named_clicks();
+    let order = [
+        "LALT-LCTRL-LSHIFT-W",
+        "ALT-CTRL-SHIFT-W",
+        "LCTRL-LSHIFT-W",
+        "CTRL-SHIFT-W",
+        "LALT-LSHIFT-W",
+        "ALT-SHIFT-W",
+        "LALT-LCTRL-W",
+        "ALT-CTRL-W",
+        "LSHIFT-W",
+        "SHIFT-W",
+        "LCTRL-W",
+        "CTRL-W",
+        "LALT-W",
+        "ALT-W",
+        "W",
+    ];
+    for chord in order {
+        env.exec(&format!(
+            "SetBindingClick('{chord}', 'BoundButton', '{chord}')"
+        ))
+        .unwrap();
+    }
+    hold(&env, &["LALT", "LCTRL", "LSHIFT"]);
+    take_log(&env);
+
+    for chord in order {
+        assert_eq!(press(&env, "W"), format!("{chord}:down,{chord}:up"));
+        env.exec(&format!("SetBinding('{chord}')")).unwrap();
+    }
+    assert_eq!(press(&env, "W"), "");
+}
+
+#[test]
+fn a_chord_binding_beats_the_override_of_a_smaller_chord() {
+    let env = env_with_named_clicks();
+    env.exec(
+        r#"
+        SetBindingClick("SHIFT-W", "BoundButton", "shift")
+        SetBindingClick("W", "BoundButton", "plain")
+        SetOverrideBindingClick(UIParent, false, "W", "BoundButton", "override")
+        "#,
+    )
+    .unwrap();
+
+    assert_eq!(press(&env, "SHIFT-W"), "shift:down,shift:up");
+    assert_eq!(press(&env, "CTRL-W"), "override:down,override:up");
+}
+
+#[test]
+fn the_release_looks_the_chord_of_the_press_up_again() {
+    let env = env_with_named_clicks();
+    env.exec(
+        r#"
+        SetBindingClick("SHIFT-W", "BoundButton", "shift")
+        SetBindingClick("W", "BoundButton", "plain")
+        "#,
+    )
+    .unwrap();
+
+    // SHIFT is up before W: the chord of the press still has it.
+    hold(&env, &["LSHIFT", "W"]);
+    env.send_key_up("LSHIFT");
+    env.send_key_up("W");
+    assert_eq!(take_log(&env), "shift:down,shift:up");
+
+    hold(&env, &["LSHIFT", "W"]);
+    env.exec("SetBinding('SHIFT-W')").unwrap();
+    env.send_key_up("W");
+    assert_eq!(take_log(&env), "shift:down,plain:up");
+}
+
+#[test]
+fn a_modifier_key_changes_its_modifier_and_signals_before_the_script() {
+    let env = env_with_bound_key();
+    env.exec(
+        r#"
+        local function record(script, key, ...)
+            table.insert(log, strjoin(":", script, key, tostring(IsShiftKeyDown()), ...))
+        end
+        local frame = Listen("A")
+        frame:SetScript("OnKeyDown", function(_, key) record("down", key) end)
+        frame:SetScript("OnKeyUp", function(_, key) record("up", key) end)
+        frame:RegisterEvent("MODIFIER_STATE_CHANGED")
+        frame:SetScript("OnEvent", function(_, _, key, down) record("event", key, down) end)
+        "#,
+    )
+    .unwrap();
+
+    env.send_key_down("LSHIFT", None).unwrap();
+    assert_eq!(take_log(&env), "event:LSHIFT:true:1,down:LSHIFT:true");
+    env.send_key_repeat("LSHIFT", None).unwrap();
+    assert_eq!(take_log(&env), "down:LSHIFT:true");
+    env.send_key_down("RSHIFT", None).unwrap();
+    assert_eq!(take_log(&env), "event:RSHIFT:true:1,down:RSHIFT:true");
+    env.send_key_up("LSHIFT");
+    assert_eq!(take_log(&env), "event:LSHIFT:true:0,up:LSHIFT:true");
+    env.send_key_up("RSHIFT");
+    assert_eq!(take_log(&env), "event:RSHIFT:false:0,up:RSHIFT:false");
+    assert_eq!(press(&env, "F9"), "down:F9:false,up:F9:false");
+}
+
+#[test]
+fn a_modifier_key_is_looked_up_without_its_own_modifier() {
+    let env = env_with_bound_key();
+    env.exec("SetBindingClick('LSHIFT', 'BoundButton')")
+        .unwrap();
+
+    assert_eq!(press(&env, "LSHIFT"), "bind:down,bind:up");
 }

@@ -37,6 +37,20 @@ use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Declare bindings as a client's binding file does, for a test that does not
+/// load the Blizzard UI: load a `Bindings.xml` that holds `declarations`.
+pub fn declare_bindings(env: &WowLuaEnv, declarations: &str) {
+    let directory = tempfile::tempdir().expect("temporary addon directory");
+    let toc = directory.path().join("DeclaredBindings.toc");
+    std::fs::write(
+        directory.path().join("Bindings.xml"),
+        format!("<Bindings>{declarations}</Bindings>"),
+    )
+    .expect("write binding file");
+    std::fs::write(&toc, "## AllowLoad: 1\nBindings.xml\n").expect("write TOC");
+    load_addon(&env.loader_env(), &toc).expect("load bindings");
+}
+
 /// Construct the headless environment used by cursor consumer fixtures.
 pub fn new_headless_cursor_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create headless cursor environment");
