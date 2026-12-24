@@ -7,8 +7,8 @@
 - [ ] INFERRED: Resolve `SelectOption` by gossip option ID and `SelectOptionByIndex` by the displayed row's `orderIndex`, not the position in the host list. A missing option or a closed dialog must not submit a selection.
 - [ ] INFERRED: If the host supplies a confirmation for a row, send its ID, text and cost to `GOSSIP_CONFIRM` on an unconfirmed selection. A confirmed selection submits the canonical option ID, the optional text, and its optional confirmed flag as a host request.
 - [ ] INFERRED: For the active dialog, record a refresh request. A supplied reply replaces the visible rows before `GOSSIP_OPTIONS_REFRESHED`. No reply must not replace the list or fire the event. Closing or opening another dialog discards any staged reply and confirmation data.
-
 - [ ] INFERRED: On Mists, Era and Anniversary, `GOSSIP_SHOW` opens `GossipFrame` for quests, several options or a forced dialog. A sole option with `selectOptionWhenOnlyOption` is selected without a window. `RefreshOptions` is absent.
+- [ ] A `GetOptions` row has `status`, `overrideIconID` and `failureDescription`; `rewards` exists on Retail, PTR and Forever only (`GossipInfoDocumentation.lua:365`; `:295` on the Classic clients).
 
 ## How it works
 
@@ -29,7 +29,7 @@
 
 - [ ] UNKNOWN: native network timing, invalid option policy, confirmation lifetime, and input-code prompts.
 
-- [ ] `GetOptions` rows have no `status`, `overrideIconID` or `failureDescription`, and they have the Retail field `rewards` on the Classic clients too.
+- [ ] UNKNOWN: which conditions set `status` and `failureDescription`; the host supplies them per option.
 
 ## Out of scope
 

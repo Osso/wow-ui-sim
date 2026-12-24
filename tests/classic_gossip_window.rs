@@ -178,6 +178,29 @@ fn a_quest_giver_without_gossip_opens_the_quest_window() {
 }
 
 #[test]
+fn an_option_row_has_the_declared_fields() {
+    let env = WowLuaEnv::new().unwrap();
+    let locked = GossipOption {
+        status: 2,
+        override_icon_id: Some(132060),
+        failure_description: Some("Come back later.".into()),
+        ..option(17, 6, "Docks")
+    };
+    supply_dialog(&env, vec![locked, option(82, 9, "Archive")], Vec::new());
+    env.exec(
+        r#"
+        local locked, open = unpack(C_GossipInfo.GetOptions())
+        assert(locked.status == Enum.GossipOptionStatus.Locked and locked.overrideIconID == 132060)
+        assert(locked.failureDescription == 'Come back later.')
+        assert(open.status == Enum.GossipOptionStatus.Available)
+        assert(open.overrideIconID == nil and open.failureDescription == nil)
+        assert(open.rewards == nil, 'GossipInfoDocumentation.lua:295 has no rewards')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn only_declared_gossip_functions_are_published() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(

@@ -513,8 +513,7 @@ fn seeded_voice_members() -> Vec<VoiceMember> {
 }
 
 /// Single gossip option row matching `C_GossipInfo.GossipOptionUIInfo`.
-/// Only the fields most commonly used by retail addons are carried here;
-/// `rewards` is omitted (always empty array in the sim).
+/// `rewards` (Retail, PTR, Forever) is omitted: always an empty array in the sim.
 #[derive(Debug, Default, Clone)]
 pub struct GossipOption {
     pub gossip_option_id: u32,
@@ -524,6 +523,10 @@ pub struct GossipOption {
     pub icon: u32,
     pub spell_id: Option<u32>,
     pub select_option_when_only_option: bool,
+    /// `Enum.GossipOptionStatus`; 0 is `Available`.
+    pub status: u32,
+    pub override_icon_id: Option<u32>,
+    pub failure_description: Option<String>,
 }
 
 /// Single quest row used by both `GetActiveQuests` and `GetAvailableQuests`.
