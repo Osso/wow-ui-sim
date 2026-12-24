@@ -1,0 +1,20 @@
+DisplayName_lang,AlternateVerb_lang,Description_lang,HordeDisplayName_lang,NeutralDisplayName,ID,CategoryID,SpellIconFileID,CanLink,ParentSkillLineID,ParentTierIndex,Flags,SpellBookSpellID
+Swords,,"Higher weapon skill increases your chance to hit.",,,43,6,136235,0,0,0,128,0
+Axes,,"Higher weapon skill increases your chance to hit.",,,44,6,136235,0,0,0,128,0
+Bows,,"Higher weapon skill increases your chance to hit.",,,45,6,136235,0,0,0,128,0
+Guns,,"Higher weapon skill increases your chance to hit.",,,46,6,136235,0,0,0,128,0
+Maces,,"Higher weapon skill increases your chance to hit.",,,54,6,136235,0,0,0,128,0
+"Two-Handed Swords",,"Higher weapon skill increases your chance to hit.",,,55,6,136235,0,0,0,128,0
+Defense,,"Higher defense makes you harder to hit and makes monsters less likely to land a crushing blow.",,,95,6,136235,0,0,0,128,0
+"Dual Wield",,,,,118,6,136235,0,0,0,146,0
+Staves,,"Higher weapon skill increases your chance to hit.",,,136,6,136235,0,0,0,128,0
+"Two-Handed Maces",,"Higher weapon skill increases your chance to hit.",,,160,6,136235,0,0,0,128,0
+Unarmed,,"Higher skill increases your chance to hit.",,,162,6,136235,0,0,0,128,0
+"Two-Handed Axes",,"Higher weapon skill increases your chance to hit.",,,172,6,136235,0,0,0,128,0
+Daggers,,"Higher weapon skill increases your chance to hit.",,,173,6,136235,0,0,0,128,0
+Thrown,,"Higher weapon skill increases your chance to hit.",,,176,6,136235,0,0,0,128,0
+Crossbows,,"Higher weapon skill increases your chance to hit.",,,226,6,136235,0,0,0,128,0
+Wands,,"Higher weapon skill increases your chance to hit.",,,228,6,136235,0,0,0,128,0
+Polearms,,"Higher weapon skill increases your chance to hit.",,,229,6,136235,0,0,0,128,0
+Fishing,,"Higher fishing skill increases your chance of catching fish in bodies of water around the world.  If you are having trouble catching fish in a given area, move to a lower level area or purchase a fishing lure and try again.",,,356,9,136235,0,0,0,128,0
+"Fist Weapons",,"Allows for the use of fist weapons.  Chance to hit is determined by the Unarmed skill.",,,473,6,136235,0,0,0,130,0

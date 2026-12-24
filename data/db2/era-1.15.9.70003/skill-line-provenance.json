@@ -1,0 +1,34 @@
+{
+  "build": "1.15.9.70003",
+  "fetched": "2026-12-24",
+  "locale": "enUS",
+  "files": {
+    "SkillLine.csv": {
+      "url": "https://wago.tools/db2/SkillLine/csv?build=1.15.9.70003",
+      "sha256": "34174f71609dc0d2236b34613bcc5b5d551c74e3f3a5a70994b825545c28baaf",
+      "extract_sha256": "4072e9212f40e9d541068337832e05a9aa22ef69b962356a7774ea1bb1d7dc21",
+      "selection": "Header and the rows, unchanged and in table order, with CategoryID 6 (weapon skills, Defense, Unarmed, Dual Wield) or ID 356 (Fishing, weapon subclass 20).",
+      "ids": [
+        43,
+        44,
+        45,
+        46,
+        54,
+        55,
+        95,
+        118,
+        136,
+        160,
+        162,
+        172,
+        173,
+        176,
+        226,
+        228,
+        229,
+        356,
+        473
+      ]
+    }
+  }
+}
