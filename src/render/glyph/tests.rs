@@ -125,6 +125,8 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
         },
     );
     let logical_run = shaped.head.layout_runs().next().unwrap();
+    let baseline = fonts.line_baseline(&shaped.head, LineRule::Exact).unwrap();
+    let line_y = logical_run.line_top + baseline;
 
     let [base_span, native_span] = [1.0, 2.75].map(|scale| {
         let mut glyphs = GlyphAtlas::with_raster_scale(scale);
@@ -161,7 +163,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
 
         let layout = glyphs.shape_cache.values().next().unwrap();
         assert_eq!(layout.total_height, expected_height);
-        assert_eq!(layout.runs[0].line_y, logical_run.line_y);
+        assert_eq!(layout.runs[0].line_y, line_y);
         assert_eq!(layout.runs[0].line_w, logical_run.line_w);
         let (key, glyph) = glyphs.entries.iter().next().unwrap();
         assert_eq!(f32::from_bits(key.font_size_bits), 16.0 * scale);
@@ -193,6 +195,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                 buffer: &shaped.head,
                 bounds,
                 spacing: 0.0,
+                rule: LineRule::Exact,
                 justify_h: TextJustify::Left,
                 justify_v: TextJustify::Left,
                 color: [1.0; 4],

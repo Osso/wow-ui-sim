@@ -20,7 +20,7 @@ const WOW_FONT_ARIAL_NARROW: &str = "Fonts\\ARIALN.TTF";
 pub const DEFAULT_WOW_FONT: &str = WOW_FONT_FRIZ;
 
 pub(crate) use sim_render::font::spaced_text_height;
-pub use sim_render::font::{LineMetrics, LineRule, line_height, line_metrics};
+pub use sim_render::font::{LineMetrics, LineRule, baseline_offset, line_height, line_metrics};
 
 /// Font entry mapping a WoW path to a fontdb family name.
 #[derive(Debug, Clone)]
@@ -509,6 +509,24 @@ impl WowFontSystem {
             self.ensure_addon_font(path);
         }
         cosmic_text::AttrsOwned::new(&self.attrs(wow_path))
+    }
+
+    /// [`baseline_offset`] of the lines of `buffer` in the face of its font.
+    pub(crate) fn line_baseline(
+        &self,
+        buffer: &cosmic_text::Buffer,
+        rule: LineRule,
+    ) -> Option<f32> {
+        let attrs = buffer.lines.first()?.attrs_list().defaults();
+        let db = self.font_system.db();
+        let face = db.query(&fontdb::Query {
+            families: &[attrs.family],
+            weight: attrs.weight,
+            stretch: attrs.stretch,
+            style: attrs.style,
+        })?;
+        let share = db.with_face_data(face, face_ascender_share).flatten()?;
+        Some(baseline_offset(buffer.metrics().line_height, share, rule))
     }
 
     /// Load the font file an addon path names into the font database.
@@ -1081,6 +1099,16 @@ fn resolve_case_insensitive(root: &Path, relative: &Path) -> Option<PathBuf> {
     let root = root.canonicalize().ok()?;
     let path = path.canonicalize().ok()?;
     (path.starts_with(root) && path.is_file()).then_some(path)
+}
+
+/// ascender / (ascender + |descender|) of the values of the face, as FreeType
+/// reads them from `hhea`.
+fn face_ascender_share(data: &[u8], index: u32) -> Option<f32> {
+    use cosmic_text::skrifa::raw::{FontRef, TableProvider};
+    let hhea = FontRef::from_index(data, index).ok()?.hhea().ok()?;
+    let ascender = f32::from(hhea.ascender().to_i16());
+    let height = ascender + f32::from(hhea.descender().to_i16()).abs();
+    (height > 0.0).then(|| ascender / height)
 }
 
 /// Family name plus weight, style and stretch of the first face in a font file.

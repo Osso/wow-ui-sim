@@ -595,7 +595,9 @@ fn extract_layout_runs(
     max_lines: u32,
     spacing: f32,
     raster_scale: f32,
+    rule: LineRule,
 ) -> Vec<CachedLayoutRun> {
+    let baseline = font_system.line_baseline(head, rule);
     let scalar_positions = ScalarPositions::new(head, tail);
     let mut runs = placed_runs(head, tail);
     runs.truncate(drawn_line_count(runs.len(), max_lines));
@@ -604,9 +606,10 @@ fn extract_layout_runs(
         .map(|(line_index, placed)| {
             let (run, line_y, indent) = placed;
             let spaced = line_index as f32 * spacing;
+            let line_top = run.line_top + (line_y - run.line_y) + spaced;
             CachedLayoutRun {
-                line_y: line_y + spaced,
-                line_top: run.line_top + (line_y - run.line_y) + spaced,
+                line_y: line_top + baseline.unwrap_or(run.line_y - run.line_top),
+                line_top,
                 line_w: font_system.natural_line_width(run),
                 indent: *indent,
                 glyphs: cached_glyphs(&scalar_positions, placed, raster_scale),
@@ -845,11 +848,11 @@ pub fn measure_text_height(
         entry.last_used = glyph_atlas.shape_cache_generation;
         return entry.total_height;
     }
-    let spacing = shape.spacing;
+    let (spacing, rule) = (shape.spacing, shape.rule);
     let (shaped, total_height) = shape_text_to_runs(font_system, shape);
     let scale = glyph_atlas.raster_scale;
     let tail = shaped.tail.as_ref();
-    let runs = extract_layout_runs(font_system, &shaped.head, tail, 0, spacing, scale);
+    let runs = extract_layout_runs(font_system, &shaped.head, tail, 0, spacing, scale, rule);
     glyph_atlas.insert_shape_cache_entry(key, runs, total_height);
     total_height
 }

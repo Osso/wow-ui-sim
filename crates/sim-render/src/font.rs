@@ -61,6 +61,18 @@ pub fn line_height(size: f32, rule: LineRule) -> Option<f32> {
     line_metrics(size, 0.0, rule).map(|metrics| metrics.height)
 }
 
+/// The baseline below the top of a line of `line_height`: the share of the
+/// ascender in the ascender and descender of the face, rounded to a pixel,
+/// without a line gap (answer 213). INFERRED: not rounded in exact mode.
+pub fn baseline_offset(line_height: f32, ascender_share: f32, rule: LineRule) -> f32 {
+    match rule {
+        LineRule::Exact => line_height * ascender_share,
+        LineRule::Pixel { px_per_unit } => {
+            (line_height * px_per_unit * ascender_share + 0.5).floor() / px_per_unit
+        }
+    }
+}
+
 fn pixel_metrics(size: f32, spacing: f32, px_per_unit: f32) -> Option<LineMetrics> {
     if !px_per_unit.is_finite() || px_per_unit <= 0.0 {
         return None;

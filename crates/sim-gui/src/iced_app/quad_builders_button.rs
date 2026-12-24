@@ -567,6 +567,7 @@ fn editbox_text_request<'a>(
         buffer,
         bounds: text_bounds,
         spacing: settings.spacing,
+        rule: settings.rule,
         justify_h: settings.justify_h,
         justify_v: settings.justify_v,
         color: color_with_alpha(&f.text_color, alpha),

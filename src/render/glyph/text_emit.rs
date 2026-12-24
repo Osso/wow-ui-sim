@@ -54,7 +54,7 @@ pub(super) fn emit_colored_text_quads(
     let layout = cached_text_layout(glyph_atlas, font_system, shape);
     let pass = TextPassContext {
         glyph_tex_index,
-        ..styled_text_pass(bounds, &layout, &request.style)
+        ..styled_text_pass(bounds, &layout, &request.style, glyph_atlas.raster_scale)
     };
     paint_styled_text(
         batch,
@@ -95,7 +95,7 @@ pub fn emit_styled_text_quads(
     else {
         return;
     };
-    let pass = styled_text_pass(bounds, &layout, &style);
+    let pass = styled_text_pass(bounds, &layout, &style, glyph_atlas.raster_scale);
     paint_styled_text(batch, glyph_atlas, font_system, &pass, &style, &colors);
 }
 
@@ -146,11 +146,13 @@ fn styled_text_pass<'a>(
     bounds: Rectangle,
     layout: &'a CachedTextLayout,
     style: &TextStyle,
+    raster_scale: f32,
 ) -> TextPassContext<'a> {
     TextPassContext {
         runs: &layout.runs,
         bounds,
-        y_offset: vertical_text_offset(style.justify_v, bounds.height, layout.total_height),
+        y_offset: vertical_text_offset(style.justify_v, bounds.height, layout.total_height)
+            + outline_drop(style.outline) / raster_scale,
         justify_h: style.justify_h,
         glyph_tex_index: crate::render::shader::GLYPH_ATLAS_TEX_INDEX,
         alpha_gradient: style.alpha_gradient,
@@ -190,6 +192,8 @@ pub struct PreparedBufferTextRequest<'a> {
     pub buffer: &'a cosmic_text::Buffer,
     pub bounds: Rectangle,
     pub spacing: f32,
+    /// The line rule `buffer` was shaped with.
+    pub rule: LineRule,
     pub justify_h: TextJustify,
     pub justify_v: TextJustify,
     pub color: [f32; 4],
@@ -219,12 +223,14 @@ pub fn emit_prepared_buffer_text_quads(
         0,
         request.spacing,
         glyph_atlas.raster_scale,
+        request.rule,
     );
     let total_height = prepared_total_height(&request);
     let pass = TextPassContext {
         runs: &runs,
         bounds: request.bounds,
-        y_offset: vertical_text_offset(request.justify_v, request.bounds.height, total_height),
+        y_offset: vertical_text_offset(request.justify_v, request.bounds.height, total_height)
+            + outline_drop(request.outline) / glyph_atlas.raster_scale,
         justify_h: request.justify_h,
         glyph_tex_index: request.glyph_tex_index,
         alpha_gradient: None,
@@ -351,7 +357,7 @@ fn populate_text_layout_cache(
     let Entry::Vacant(entry) = glyph_atlas.shape_cache.entry(key) else {
         return;
     };
-    let (max_lines, spacing) = (shape.max_lines, shape.spacing);
+    let (max_lines, spacing, rule) = (shape.max_lines, shape.spacing, shape.rule);
     let (shaped, total_height) = shape_text_to_runs(font_system, shape);
     let runs = extract_layout_runs(
         font_system,
@@ -360,6 +366,7 @@ fn populate_text_layout_cache(
         max_lines,
         spacing,
         glyph_atlas.raster_scale,
+        rule,
     );
     entry.insert(ShapeCacheEntry {
         runs,
@@ -387,6 +394,16 @@ struct TextPassContext<'a> {
     justify_h: TextJustify,
     glyph_tex_index: i32,
     alpha_gradient: Option<crate::widget::AlphaGradient>,
+}
+
+/// The screen pixels the quads of outlined text move down (answer 213). The
+/// shadow and the outline passes are placed from the moved quads.
+fn outline_drop(outline: crate::widget::TextOutline) -> f32 {
+    match outline {
+        crate::widget::TextOutline::None => 0.0,
+        crate::widget::TextOutline::Outline => 1.0,
+        crate::widget::TextOutline::ThickOutline => 2.0,
+    }
 }
 
 fn emit_outline_text_pass(
