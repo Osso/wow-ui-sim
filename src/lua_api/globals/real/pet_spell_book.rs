@@ -7,6 +7,8 @@
 pub(crate) mod actions;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::globals::combat_verbs::pet_cast::execute_pet_spell;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::{PetSpell, SimState};
@@ -114,10 +116,12 @@ fn slot_command(
     Ok(index.and_then(|index| book_commands(&sim).get(index)))
 }
 
-/// `CastSpell(slot, "pet")` uses the action of the book entry on the pet bar.
+/// `CastSpell(slot, "pet")` uses the action of the book entry on the pet bar. A spell without a slot
+/// there is cast by the pet (`SpellBookFrame.lua`: Mists 243, Cata 213, Vanilla 191).
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn cast_from_book(state: &mut LuaState) -> LuaResult<u32> {
-    let action = match slot_spell(state, 1)? {
+    let spell = slot_spell(state, 1)?;
+    let action = match &spell {
         Some(spell) => Some(actions::ability_action(spell.spell_id)),
         None => slot_command(state, 1)?.map(|command| command.action),
     };
@@ -128,10 +132,13 @@ pub(crate) fn cast_from_book(state: &mut LuaState) -> LuaResult<u32> {
         .pet_actions
         .iter()
         .position(|slot| slot.has_action && actions::holds_action(slot, action));
-    match index {
-        Some(index) => super::pet_bar::use_pet_action(state, index),
-        None => Ok(0),
+    if let Some(index) = index {
+        return super::pet_bar::use_pet_action(state, index);
     }
+    if let Some(spell) = spell.filter(|spell| !spell.passive) {
+        execute_pet_spell(state, spell.spell_id)?;
+    }
+    Ok(0)
 }
 
 /// The spellbook item globals of Mists, Era and Anniversary with the pet book.

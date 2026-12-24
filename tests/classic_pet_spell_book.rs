@@ -98,6 +98,33 @@ fn a_pet_spell_button_uses_the_action_on_the_pet_bar() {
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
+/// Bite has a cooldown of its own (Mists) or of its category (Era), so the second cast fails.
+#[test]
+fn the_pet_casts_a_book_spell_that_is_on_no_bar() {
+    let env = pet_env();
+    env.exec("ToggleSpellBook(BOOKTYPE_PET)").unwrap();
+    event_log::install(&env);
+    let casts = || -> Vec<String> {
+        let events = event_log::take(&env);
+        let fields = events.iter().map(|event| event.split('|').collect());
+        fields
+            .filter(|fields: &Vec<&str>| fields[0].starts_with("UNIT_SPELLCAST_"))
+            .map(|fields| format!("{} {} {}", fields[0], fields[1], fields[3]))
+            .collect()
+    };
+    env.exec("petButton(2):Click('LeftButton')").unwrap();
+    assert_eq!(casts(), ["UNIT_SPELLCAST_SUCCEEDED pet 17253"]);
+    assert!(env.state().borrow().casting.is_none());
+    assert!(env.state().borrow().gcd.is_none());
+
+    env.exec("petButton(2):Click('LeftButton')").unwrap();
+    assert_eq!(casts(), ["UNIT_SPELLCAST_FAILED pet 17253"]);
+
+    env.exec("CastSpell(3, BOOKTYPE_PET)").unwrap();
+    assert_eq!(casts(), Vec::<String>::new(), "a passive spell");
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
 #[test]
 fn the_action_bar_queries_find_a_pet_spell() {
     let env = pet_env();

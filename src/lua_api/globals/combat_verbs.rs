@@ -48,6 +48,8 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
 
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod pet_cast;
 pub(crate) mod recovery;
 mod refusal;
 

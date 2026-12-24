@@ -11,6 +11,7 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 - [x] VERIFIED on Mists: the action ID is the packed action, tag in bits 24-29 and ID in the low 24 bits. INFERRED: the tag of an ordinary ability is 1. UNKNOWN on Era and Anniversary: the simulator gives the spell ID.
 - [x] VERIFIED on Mists: after the spells come Attack, Follow, Move To, Stay, Assist, Defensive and Passive, and `HasPetSpells` counts them. INFERRED: only with a summoned pet. UNKNOWN on Era: the simulator has no commands in the book.
 - [x] `CastSpell(slot, "pet")` does the same as `CastPetAction` on the pet bar slot of that spell, and never casts the player spell with that number.
+- [ ] Mists, Era and Anniversary: `CastSpell(slot, "pet")` for an active spell on no pet bar slot (VERIFIED caller: `SpellBookFrame.lua`, Mists 243, Vanilla 191) sends `UNIT_SPELLCAST_SUCCEEDED` with the unit `pet` and starts the cooldown of the spell. During that cooldown it sends `UNIT_SPELLCAST_FAILED`. INFERRED: the cast is instant, and the global cooldown of the player has no part in it. A command or mode on no slot does nothing.
 - [x] VERIFIED (`SpellDocumentation.lua:341`): Mists, Era and Anniversary have `C_Spell.GetSpellSubtext`; the spellbook and the pet bar tooltip read it. It gives the subtext of the pet row, then the rank of a class spell of that client (Era, Anniversary), else an empty string.
 - [x] VERIFIED (`ActionBarFrameDocumentation.lua` of each client with API documentation): `C_ActionBar.FindPetActionButtons` and `GetPetActionPetBarIndices` return a slot list, or nothing without a match; `HasPetActionButtons` and `HasPetActionPetBarIndices` return a boolean. VERIFIED on Mists: the two player-bar functions find nothing. VERIFIED on Mists and Retail: the comparison uses the mask `0x3FFFFFFF`, commands and modes included, and the pet bar search needs a pet. UNKNOWN on the other clients: the comparison uses the low 24 bits.
 - [x] `C_PetInfo.IsPetActionPassive(petActionID)` reads the passive rows of the pet book and the passive slots of the pet bar. VERIFIED (`ActionButtonUtil.lua:319`): the argument is a pet action.
@@ -20,11 +21,11 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 
 - Mists has no subtext rows for the player spells; the shared rows are those of Retail and are not shown.
 - The simulator has no spell list for each pet family; without supplied rows the book is empty.
-- A pet spell that is on no pet bar slot cannot be cast from the book.
+- The cast of a pet spell from the book uses no focus, needs no target and has no effect on it.
 - Mists: `GameTooltip:SetSpellBookItem` and `GetSpellBookItemCooldown` have no data for a command.
 - Wrath keeps its own slot records for the pet book.
 
 ## Source and tests
 
-- `src/lua_api/globals/real/pet_spell_book.rs`, `src/lua_api/globals/action_bar_api/pet_actions.rs`, `src/c_api/legacy_spell_book.rs` (Mists), `src/lua_api/globals/real/classic_spellbook.rs` (Era, Anniversary).
+- `src/lua_api/globals/real/pet_spell_book.rs`, `src/lua_api/globals/combat_verbs/pet_cast.rs`, `src/lua_api/globals/action_bar_api/pet_actions.rs`, `src/c_api/legacy_spell_book.rs` (Mists), `src/lua_api/globals/real/classic_spellbook.rs` (Era, Anniversary).
 - `tests/classic_pet_spell_book.rs`, `tests/pet_assist_consumer.rs` (Retail), `tests/spell_state_probes.rs`.
