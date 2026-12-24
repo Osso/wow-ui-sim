@@ -27,6 +27,11 @@ pub(super) struct UnitVitals {
 pub(super) fn lookup_unit_vitals(state: &LuaState, unit: &str) -> UnitVitals {
     let sim = borrow_state(state).expect("sim state should exist");
     let unit = crate::lua_api::globals::unit_api::canonical_unit(&sim, unit);
+    if unit == "pet"
+        && let Some(vitals) = &sim.pet.vitals
+    {
+        return pet_vitals(vitals);
+    }
     if matches!(unit, "player" | "self" | "pet" | "vehicle") {
         return player_vitals(&sim.player);
     }
@@ -50,6 +55,18 @@ fn player_vitals(player: &crate::lua_api::state::PlayerState) -> UnitVitals {
         power_max: player.power_max,
         power_type: player.power_type,
         power_type_name: power_type_name(player.power_type).to_string(),
+        present: true,
+    }
+}
+
+fn pet_vitals(pet: &crate::lua_api::state::PetVitals) -> UnitVitals {
+    UnitVitals {
+        health: pet.health,
+        health_max: pet.health_max,
+        power: pet.power,
+        power_max: pet.power_max,
+        power_type: pet.power_type,
+        power_type_name: power_type_name(pet.power_type).to_string(),
         present: true,
     }
 }

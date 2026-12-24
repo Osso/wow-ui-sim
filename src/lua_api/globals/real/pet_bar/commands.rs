@@ -13,7 +13,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 // VERIFIED: R88h191 cached reaction values and ordinary dismissal delay.
 const PASSIVE: u8 = 0;
 // INFERRED: the original order of the two stances that Retail removed.
-const DEFENSIVE: u8 = 1;
+pub(super) const DEFENSIVE: u8 = 1;
 const AGGRESSIVE: u8 = 2;
 const ASSIST: u8 = 3;
 const DEFENSIVE_ASSIST: u8 = 4;
@@ -59,6 +59,8 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetRename", rename)?;
     LuaApiMut::register_function(lua, "PetAbandon", abandon)?;
     if ACTIVE != ClientProfile::Wrath {
+        LuaApiMut::register_function(lua, "PetUsesPetFrame", uses_pet_frame)?;
+        LuaApiMut::register_function(lua, "IsPetAttackAction", super::is_pet_attack_action)?;
         LuaApiMut::register_function(lua, "PetDefensiveAssistMode", defensive_assist)?;
         LuaApiMut::register_function(lua, "IsPetAssistAvailable", is_assist_available)?;
     }
@@ -70,6 +72,14 @@ pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
 /// INFERRED: false on the others.
 fn is_assist_available(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(ACTIVE == ClientProfile::Mists));
+    Ok(1)
+}
+
+/// `Classic/PetFrame.lua:165` shows the frame of a visible pet only after a true result.
+/// INFERRED: true for each summoned pet; a pet that has another frame has no model.
+fn uses_pet_frame(state: &mut LuaState) -> LuaResult<u32> {
+    let present = borrow_state(state)?.pet.is_present();
+    state.push(Val::Bool(present));
     Ok(1)
 }
 
@@ -267,7 +277,7 @@ fn in_arena(world: &WorldState) -> bool {
 /// The dialog `ABANDON_PET` calls this: Wrath `StaticPopup.lua:1676`, others
 /// `Classic/GameDialogDefs.lua:745`. VERIFIED on Mists (clean room answer 119):
 /// no test of the rename permission or the owner, and a refusal on one map type (INFERRED: arena).
-/// INFERRED: the events, those of a supplied pet action.
+/// INFERRED: the events, those of each pet change.
 fn abandon(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
@@ -275,14 +285,8 @@ fn abandon(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
         sim.stable_pet_slots.remove(&CURRENT_PET_SLOT);
-        sim.pet_actions.fill(PetActionSlot::default());
-        // The companion pet is a different unit and stays.
-        sim.pet = PetState {
-            summoned_battle_pet_guid: sim.pet.summoned_battle_pet_guid.take(),
-            ..PetState::default()
-        };
+        super::change::replace_pet(&mut sim, PetState::default());
     }
-    fire_named_event_state(state, "PET_UI_UPDATE", &[]);
-    fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
+    super::change::publish_pet_change(state);
     Ok(0)
 }

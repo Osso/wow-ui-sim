@@ -23,13 +23,13 @@
 //!   `PET_BAR_UPDATE`. Possession state itself is not modeled.
 //! - `PetHasActionBar()` → true when any slot has `has_action = true`.
 //! - `GetPetIcon()` → the current summoned pet portrait texture, or nil.
-//! - `HasPetUI()` → `(hasPetUI, canGainXP)` from action slots / pet XP state.
+//! - `HasPetUI()` → `(hasPetUI, isHunterPet)` from the pet and its action slots.
 //!
 //! The `runtime_surface_bootstrap.lua` `if ... == nil` guards on
-//! `GetPetActionInfo`, `GetPetActionCooldown`, `PetHasActionBar`, and
-//! per-profile `HasPetUI` bootstrap guards are
+//! `GetPetActionInfo`, `GetPetActionCooldown` and `PetHasActionBar` are
 //! now no-ops — registration here runs before the bootstrap script.
 
+pub(crate) mod change;
 mod commands;
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
@@ -309,14 +309,14 @@ fn get_pet_icon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `HasPetUI()` — `(hasPetUI, canGainXP)`. The first return controls
-/// CharacterFrame's pet tab visibility; the second controls XP/info widgets
-/// in Cataclysm/Mists pet paper-doll code.
+/// `HasPetUI()` — `(hasPetUI, isHunterPet)`. The first return controls
+/// CharacterFrame's pet tab visibility; the second controls the experience of the
+/// pet window and the happiness of `PetFrame`. INFERRED: true for a pet without actions.
 fn has_pet_ui(state: &mut LuaState) -> LuaResult<u32> {
     let (has_pet_ui, can_gain_xp) = {
         let sim = borrow_state(state)?;
-        let has_pet_ui = sim.pet_actions.iter().any(|slot| slot.has_action);
-        (has_pet_ui, has_pet_ui && sim.pet.xp_max > 0)
+        let has_pet_ui = sim.pet.is_present() || sim.pet_actions.iter().any(|slot| slot.has_action);
+        (has_pet_ui, has_pet_ui && sim.pet.is_hunter_pet())
     };
     state.push(Val::Bool(has_pet_ui));
     state.push(Val::Bool(can_gain_xp));

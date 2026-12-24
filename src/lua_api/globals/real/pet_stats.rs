@@ -4,7 +4,7 @@
 //!
 //! - `GetPetExperience()`    → `(pet.xp, pet.xp_max)`
 //! - `GetPetHappiness()`     → `(pet.happiness, pet.damage_percent,
-//!   pet.loyalty_rate)`
+//!   pet.loyalty_rate)`, or nothing (Mists, or no happiness)
 //! - `GetPetLoyalty()`       → `pet.loyalty_label` (string, or nil
 //!   when empty)
 //! - `GetPetTimeInCombat()`  → `pet.time_in_combat`
@@ -27,8 +27,14 @@ fn get_pet_experience(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]
+/// `Classic/PetFrame.lua:171`: nil when the client has no happiness ("e.g., Cata+").
+/// Without a happy or unhappy pet there is no value either.
 fn get_pet_happiness(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
     let pet = borrow_state(state)?.pet.clone();
+    if ACTIVE == ClientProfile::Mists || pet.happiness == 0 {
+        return Ok(0);
+    }
     state.push(Val::Num(pet.happiness as f64));
     state.push(Val::Num(pet.damage_percent as f64));
     state.push(Val::Num(pet.loyalty_rate as f64));

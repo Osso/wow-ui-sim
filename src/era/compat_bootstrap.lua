@@ -84,12 +84,6 @@ if rawget(_G, "GuildControlGetRank") == nil then
   function GuildControlGetRank(_index) return nil end
 end
 
--- ─── Keyring / pet UI (vanilla-only features) ──────────────────────────────
-
-if rawget(_G, "HasPetUI") == nil then
-  function HasPetUI() return false, false end
-end
-
 -- ─── Skills (vanilla-only trade-skills frame) ──────────────────────────────
 
 if rawget(_G, "SetSelectedSkill") == nil then

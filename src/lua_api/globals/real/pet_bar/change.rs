@@ -1,0 +1,143 @@
+//! The arrival and the departure of the pet: one place that sends the pet events.
+//! See `docs/specs/classic-command-globals.md`.
+
+use super::commands::DEFENSIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::methods::{borrow_state_mut, create_string, table_get, val_to_string};
+use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::{PetActionSlot, PetOrder, PetState, PetVitals, SimState};
+use crate::lua_bridge::{TableBuilder, stack_val};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val, runtime_error};
+
+/// (slot index, name token, texture token) of the bar of a new pet. INFERRED: the slots.
+const COMMAND_SLOTS: [(usize, &str, &str); 6] = [
+    (0, "PET_ACTION_ATTACK", "PET_ATTACK_TEXTURE"),
+    (1, "PET_ACTION_FOLLOW", "PET_FOLLOW_TEXTURE"),
+    (2, "PET_ACTION_WAIT", "PET_WAIT_TEXTURE"),
+    THIRD_STANCE,
+    (8, "PET_MODE_DEFENSIVE", "PET_DEFENSIVE_TEXTURE"),
+    (9, "PET_MODE_PASSIVE", "PET_PASSIVE_TEXTURE"),
+];
+
+/// Mists has the assist stance; the aggressive one does nothing there (answer 113).
+const THIRD_STANCE: (usize, &str, &str) = match ACTIVE {
+    ClientProfile::Mists => (7, "PET_MODE_ASSIST", "PET_ASSIST_TEXTURE"),
+    _ => (7, "PET_MODE_AGGRESSIVE", "PET_AGGRESSIVE_TEXTURE"),
+};
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder
+        .set_function("SetPet", set_pet)?
+        .set_function("ClearPet", clear_pet)
+}
+
+/// `A_Admin.SetPet({ icon, name, level, health, ... })` gives the player a new pet.
+fn set_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let record = stack_val(state, 1);
+    if !matches!(record, Val::Table(_)) {
+        return Err(runtime_error("SetPet: expected a table"));
+    }
+    let pet = read_pet(state, record)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        replace_pet(&mut sim, pet);
+        fill_command_slots(&mut sim.pet_actions);
+    }
+    publish_pet_change(state);
+    Ok(0)
+}
+
+fn clear_pet(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.pet.is_present() {
+            return Ok(0);
+        }
+        replace_pet(&mut sim, PetState::default());
+    }
+    publish_pet_change(state);
+    Ok(0)
+}
+
+/// Empties the pet bar. The companion pet is a different unit and stays.
+pub(super) fn replace_pet(sim: &mut SimState, pet: PetState) {
+    sim.pet_actions.fill(PetActionSlot::default());
+    sim.pet = PetState {
+        summoned_battle_pet_guid: sim.pet.summoned_battle_pet_guid.take(),
+        ..pet
+    };
+}
+
+/// INFERRED: these three events, in this order.
+pub(super) fn publish_pet_change(state: &mut LuaState) {
+    let owner = create_string(state, "player");
+    fire_named_event_state(state, "UNIT_PET", &[owner]);
+    fire_named_event_state(state, "PET_UI_UPDATE", &[]);
+    fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
+}
+
+fn fill_command_slots(slots: &mut [PetActionSlot]) {
+    for (index, name, texture) in COMMAND_SLOTS {
+        if let Some(slot) = slots.get_mut(index) {
+            *slot = PetActionSlot {
+                has_action: true,
+                name: Some(name.into()),
+                texture: Some(texture.into()),
+                is_token: true,
+                is_attack: name == "PET_ACTION_ATTACK",
+                ..PetActionSlot::default()
+            };
+        }
+    }
+}
+
+fn read_pet(state: &mut LuaState, record: Val) -> LuaResult<PetState> {
+    Ok(PetState {
+        icon: Some(required_text(state, record, "icon")?),
+        name: Some(required_text(state, record, "name")?),
+        vitals: Some(read_vitals(state, record)?),
+        happiness: number(state, record, "happiness"),
+        damage_percent: number(state, record, "damagePercent"),
+        loyalty_rate: number(state, record, "loyaltyRate"),
+        xp: number(state, record, "xp"),
+        xp_max: number(state, record, "xpMax"),
+        can_abandon: flag(state, record, "canAbandon"),
+        can_rename: flag(state, record, "canRename"),
+        reaction: DEFENSIVE,
+        order: Some(PetOrder::Follow),
+        ..PetState::default()
+    })
+}
+
+fn read_vitals(state: &mut LuaState, record: Val) -> LuaResult<PetVitals> {
+    let vitals = PetVitals {
+        level: number(state, record, "level"),
+        health: number(state, record, "health"),
+        health_max: number(state, record, "healthMax"),
+        power: number(state, record, "power"),
+        power_max: number(state, record, "powerMax"),
+        power_type: number(state, record, "powerType"),
+    };
+    if vitals.level < 1 || vitals.health_max < 1 {
+        return Err(runtime_error("SetPet: expected level and healthMax"));
+    }
+    Ok(vitals)
+}
+
+fn required_text(state: &mut LuaState, record: Val, key: &str) -> LuaResult<String> {
+    let value = table_get(state, record, key);
+    val_to_string(state, value).ok_or_else(|| runtime_error(format!("SetPet: expected {key}")))
+}
+
+/// An absent field is 0.
+fn number(state: &mut LuaState, record: Val, key: &str) -> i32 {
+    match table_get(state, record, key) {
+        Val::Num(value) => value as i32,
+        _ => 0,
+    }
+}
+
+fn flag(state: &mut LuaState, record: Val, key: &str) -> bool {
+    matches!(table_get(state, record, key), Val::Bool(true))
+}

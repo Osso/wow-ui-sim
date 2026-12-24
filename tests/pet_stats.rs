@@ -49,13 +49,10 @@ fn get_pet_happiness_absent_after_4_1_0() {
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
-fn get_pet_happiness_defaults_zero() {
+fn get_pet_happiness_is_nil_without_happiness() {
     let env = env();
-    let (happiness, damage_pct, loyalty_rate): (i32, i32, i32) =
-        env.eval("return GetPetHappiness()").unwrap();
-    assert_eq!(happiness, 0);
-    assert_eq!(damage_pct, 0);
-    assert_eq!(loyalty_rate, 0);
+    let happiness: Option<i32> = env.eval("return (GetPetHappiness())").unwrap();
+    assert_eq!(happiness, None);
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]
@@ -67,6 +64,11 @@ fn get_pet_happiness_reads_pet_state() {
         st.pet.happiness = 3; // Happy
         st.pet.damage_percent = 125;
         st.pet.loyalty_rate = 5;
+    }
+    if cfg!(feature = "client-mists") {
+        // `Classic/PetFrame.lua:171`: "disabled (e.g., Cata+), then happiness should be nil".
+        env.exec("assert(GetPetHappiness() == nil)").unwrap();
+        return;
     }
     let (happiness, damage_pct, loyalty_rate): (i32, i32, i32) =
         env.eval("return GetPetHappiness()").unwrap();
