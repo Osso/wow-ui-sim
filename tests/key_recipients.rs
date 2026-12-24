@@ -184,3 +184,75 @@ fn a_higher_frame_takes_the_key_before_the_focused_editbox() {
     let text: String = env.eval("return box:GetText()").unwrap();
     assert_eq!(text, "x");
 }
+
+/// The frame `A` logs each script with its key, CTRL and SHIFT.
+fn env_with_recorder() -> WowLuaEnv {
+    let env = env_with_bound_key();
+    env.exec(
+        r#"
+        frame = Listen("A")
+        for _, script in ipairs({ "OnKeyDown", "OnKeyUp" }) do
+            frame:SetScript(script, function(_, key)
+                local control, shift = tostring(IsControlKeyDown()), tostring(IsShiftKeyDown())
+                table.insert(log, strjoin(":", script, key, control, shift))
+            end)
+        end
+        "#,
+    )
+    .expect("create the recording frame");
+    env
+}
+
+#[test]
+fn a_script_gets_the_key_alone_and_reads_the_modifiers() {
+    let env = env_with_recorder();
+    env.send_key_down("CTRL-A", None).unwrap();
+    assert_eq!(take_log(&env), "OnKeyDown:A:true:false");
+
+    // CTRL is up before A: the release carries the key alone.
+    env.send_key_up("A");
+    assert_eq!(take_log(&env), "OnKeyUp:A:false:false");
+}
+
+#[test]
+fn a_modifier_key_is_a_key_of_its_own() {
+    let env = env_with_bound_key();
+    env.exec(
+        r#"
+        local frame = Listen("A")
+        frame:SetScript("OnKeyDown", function(_, key) table.insert(log, "down:" .. key) end)
+        frame:SetScript("OnKeyUp", function(_, key) table.insert(log, "up:" .. key) end)
+        "#,
+    )
+    .unwrap();
+    for key in ["LCTRL", "LSHIFT"] {
+        assert_eq!(press(&env, key), format!("down:{key},up:{key}"));
+    }
+}
+
+#[test]
+fn a_binding_is_looked_up_with_the_modifiers() {
+    let env = env_with_recorder();
+    env.exec("SetBindingClick('CTRL-A', 'BoundButton'); frame:SetPropagateKeyboardInput(true)")
+        .unwrap();
+    env.send_key_down("CTRL-A", None).unwrap();
+    assert_eq!(take_log(&env), "OnKeyDown:A:true:false,bind:down");
+
+    env.send_key_up("A");
+    assert_eq!(take_log(&env), "bind:up");
+
+    // ESCAPE is bound; SHIFT-ESCAPE is not, and the script gets ESCAPE.
+    assert_eq!(press(&env, "SHIFT-ESCAPE"), "OnKeyDown:ESCAPE:false:true");
+    assert_eq!(
+        press(&env, "ESCAPE"),
+        "OnKeyDown:ESCAPE:false:false,bind:down,bind:up"
+    );
+}
+
+#[test]
+fn a_focused_editbox_gets_the_key_alone() {
+    let env = env_with_focused_editbox();
+    env.exec("box:SetScript('OnKeyDown', function(_, key) table.insert(log, key) end)")
+        .unwrap();
+    assert_eq!(press(&env, "CTRL-A"), "A,box:up");
+}

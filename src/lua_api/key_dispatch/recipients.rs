@@ -14,14 +14,15 @@ use crate::lua_api::sim_substates::PendingRelease;
 use crate::widget::WidgetType;
 
 pub(super) struct KeyPress<'a> {
-    /// The key with its modifier prefix.
+    /// The key with its modifier prefix, as bindings name it. Scripts get
+    /// `name()` and read the modifiers with `IsControlKeyDown` and the others.
     pub(super) key: &'a str,
     pub(super) text: Option<&'a str>,
     pub(super) repeat: bool,
 }
 
 impl KeyPress<'_> {
-    /// The key without modifiers; the release is stored under it.
+    /// The key alone: the script argument, and what the release is stored under.
     pub(super) fn name(&self) -> &str {
         unmodified_key_name(self.key)
     }
@@ -147,7 +148,7 @@ impl WowLuaEnv {
     }
 
     fn offer_to_frame(&self, fid: u64, press: &KeyPress) -> Result<Offer> {
-        if self.on_key_down_forwards(fid, press.key)? {
+        if self.on_key_down_forwards(fid, press.name())? {
             return Ok(Offer::Forwarded);
         }
         self.save_release(press, PendingRelease::Frame(fid));
@@ -155,12 +156,11 @@ impl WowLuaEnv {
     }
 
     fn offer_to_editbox(&self, fid: u64, press: &KeyPress) -> Result<Offer> {
-        let key = press.editbox_key();
-        if self.on_key_down_forwards(fid, key)? {
+        if self.on_key_down_forwards(fid, press.name())? {
             return Ok(Offer::Forwarded);
         }
         self.save_release(press, PendingRelease::EditBox(fid));
-        self.run_editbox_key(fid, key)
+        self.run_editbox_key(fid, press.editbox_key())
     }
 
     /// No binding runs for a repeat. The binding stores its own release.

@@ -176,7 +176,7 @@ impl WowLuaEnv {
                 .borrow_mut()
                 .pressed_keys
                 .insert(press.name().to_string());
-            if press.editbox_key() != press.key && self.focused_editbox().is_some() {
+            if press.name() != press.key {
                 self.with_named_modifiers(press.key, || self.route_key(&press))
             } else {
                 self.route_key(&press)
