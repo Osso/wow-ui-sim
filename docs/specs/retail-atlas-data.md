@@ -2,6 +2,8 @@
 
 ## Contract
 
+`client-ptr` and `client-wowforever` have their own tables ([PTR](ptr-atlas-data.md), [Forever](forever-atlas-data.md)); the other profiles use this one.
+
 The shared atlas data uses Wago DB2CSV exports for Retail build 12.1.5.70448. The older local 70575 export is retained as historical evidence, not used for generation. Retail `UiTextureAtlas` contains `ID,FileDataID,AtlasWidth,AtlasHeight,UiCanvasID`; it has no atlas-set column. `--no-atlas-sets` skips set filtering and does not require that column. Without the option the column remains mandatory. `UiCanvasID` is present and remains required.
 
 Element 35032, member 38450, atlas 3956 provide `common-sidetab`: 45×60, atlas 128×128, FDID 8033669 (`interface/common/commonsidetab.blp`), bounds 48,93,1,61. PTR 12.1.7.70493 has identical element, member and common atlas fields. PTR adds `UiTextureAtlasSetID=0` to atlas 3956; Retail has no set column.

@@ -20,6 +20,21 @@ fn atlas_elements_and_geometry_select_the_same_client() {
 }
 
 #[test]
+fn ptr_atlas_rows_come_from_the_ptr_export() {
+    let eye = get_atlas_info("friends-icon-eye").map(|row| row.info.left_tex_coord);
+    let mask = get_atlas_name_by_element_id(36408);
+    if cfg!(feature = "client-ptr") {
+        assert_eq!(eye, Some(0.442383));
+        assert_eq!(mask, Some("common-sidetab-mask"));
+        let geometry = get_atlas_info("common-sidetab-mask").unwrap().info;
+        assert_eq!((geometry.width, geometry.height), (45, 60));
+    } else {
+        assert_eq!(eye, Some(0.969727));
+        assert_eq!(mask, None);
+    }
+}
+
+#[test]
 fn map_and_stat_labels_distinguish_the_selected_language_table() {
     let labels = (
         get_global_string("WORLD_MAP"),
