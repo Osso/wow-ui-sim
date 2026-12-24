@@ -164,18 +164,12 @@ fn scale_then_center_distance_then_table_order_break_a_tie() {
     );
 }
 
-/// `UiMapAssignment` row 45033 of Mists, Retail and PTR: map 160 on continent 600, with a UI
-/// rectangle from (-32.76, -48.83) to (31.77, 47.95) for the region of +-20000 yards.
-fn is_row_45033(row: &Assignment) -> bool {
-    (row.ui_map, row.continent, row.region_max.0) == (160, 600, 20000.0) && row.ui_min.0 < -32.0
-}
-
-/// So the UI position of a containing row is on its map, with one row as the exception.
+/// The conversion divides by both extents. A UI rectangle can leave its map: 19 rows do on
+/// Mists and 60 on Retail and PTR, for example row 45034 (map 149) from -0.51 to 0.66.
 #[test]
-fn ui_rectangles_are_inside_their_map() {
-    assert!(assignments().iter().filter(|row| is_row_45033(row)).count() <= 1);
-    for row in assignments().iter().filter(|row| !is_row_45033(row)) {
-        assert!(row.ui_min.0 >= 0.0 && row.ui_min.1 >= 0.0, "{}", row.ui_map);
-        assert!(row.ui_max.0 <= 1.0 && row.ui_max.1 <= 1.0, "{}", row.ui_map);
+fn ui_rectangles_have_an_extent() {
+    for row in assignments() {
+        assert!(row.ui_min.0 < row.ui_max.0, "{}", row.ui_map);
+        assert!(row.ui_min.1 < row.ui_max.1, "{}", row.ui_map);
     }
 }
