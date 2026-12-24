@@ -306,3 +306,21 @@ fn a_part_of_a_stack_is_not_sold() {
     ))
     .unwrap();
 }
+
+#[test]
+fn the_repair_mode_ends_after_the_close_event() {
+    let env = open_merchant(&[HEARTHSTONE]);
+    env.exec(
+        r#"
+        local seen = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('MERCHANT_CLOSED')
+        listener:SetScript('OnEvent', function() table.insert(seen, InRepairMode() and true or false) end)
+        ShowRepairCursor()
+        CloseMerchant()
+        assert(#seen == 1 and seen[1] == true, 'repair mode is on during the event')
+        assert(not InRepairMode())
+        "#,
+    )
+    .unwrap();
+}

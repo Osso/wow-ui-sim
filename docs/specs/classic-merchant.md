@@ -30,7 +30,7 @@ The repair buttons of the original `MerchantFrame.xml:217-275` use the repair mo
 
 - [ ] `GetRepairAllCost()` returns the cost and whether a repair is possible. The cost includes the damaged equipment and the damaged items in the carried bags. Without an open repair merchant it returns 0.
 - [ ] `RepairAllItems()` takes that cost and restores the durability.
-- [ ] `ShowRepairCursor()` starts the repair mode at a repair merchant. A click on a bag item or an equipped item then repairs only that item, and the mode stays on. `HideRepairCursor()` ends the mode. INFERRED: `CloseMerchant()` ends it too, on all clients.
+- [ ] `ShowRepairCursor()` starts the repair mode at a repair merchant. A click on a bag item or an equipped item then repairs only that item, and the mode stays on. `HideRepairCursor()` ends the mode. `CloseMerchant()` sends `MERCHANT_CLOSED` first and then ends the mode: VERIFIED (answer 130) for Retail and Mists, INFERRED for the other clients.
 - [ ] `SetBagItem` returns `hasCooldown, repairCost`, and `SetInventoryItem` returns `hasItem, hasCooldown, repairCost`. The result order is VERIFIED from `ContainerFrame_Shared.lua:1430` and `PaperDollFrame.lua:871`. The cost is nil without an open repair merchant. Wrath uses the same results.
 - [ ] `ShowBuybackSellCursor(index)` shows the buy cursor for a buyback item.
 
