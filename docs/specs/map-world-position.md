@@ -22,7 +22,7 @@
 - [x] **VERIFIED (Retail 12.1.5.70688):** accept a numeric continent ID and optional override UI-map ID in signed 32-bit range, truncating fractions toward zero. An absent or nil override is equivalent to zero. Accept a plain table with readable numeric `x` and `y` fields.
 - [x] **VERIFIED:** include this byte-exact argument Usage string: `Usage: local uiMapID, mapPosition = C_Map.GetMapPosFromWorldPos(continentID, worldPosition [, overrideUiMapID])`.
 - [x] **VERIFIED:** choose between the rows of the world map with the comparison of [map art data](map-art-data.md), without height, area or WMO input. UI-map types 0 and 1, systems above 3 and maps of another system are no candidates.
-- [x] **VERIFIED (answer 155):** the candidates are the rows of the world map without `AreaID`, `WMOGroupID` and `WMODoodadPlacementID`. A world map without such a row has one representative: a row without `WMOGroupID` goes first, then without `WMODoodadPlacementID`, then without `AreaID`, then the larger world rectangle; the first row wins a tie. `GetMapInfoAtPosition` uses the same rows for the world map. That these two columns are native selectors 9 and 8 is **INFERRED** from the column order.
+- [x] **VERIFIED (answer 155):** the candidates are the rows of the world map without `AreaID`, `WMOGroupID` and `WMODoodadPlacementID`. A world map without such a row has one representative: a row without `WMOGroupID` goes first, then without `WMODoodadPlacementID`, then without `AreaID`, then the larger world rectangle; the first row wins a tie. `GetMapInfoAtPosition` uses the same rows for the world map. That these two columns are native selectors 9 and 8 is **INFERRED** from the column order of WoWDBDefs `definitions/UiMapAssignment.dbd` (tag 202611101512 for the Retail export), which names the export columns.
 - [x] **VERIFIED:** when no region contains the position, compare the squared XY penalty. An axis counts `low - p` below the region and `p - low` above it. Keep the winner; do not try another row.
 - [x] **VERIFIED:** project into the UI rectangle of the winner in single precision, with both axes reversed and swapped. A world span of at most 2^-23 gives the fraction 0.5. Extrapolate outside the region; do not clamp.
 - [x] **VERIFIED:** return the UI map of the winner. No parent map replaces it.
@@ -52,15 +52,15 @@
 - `src/c_api/c_map/assignment_choice.rs`: the rows that stand for a world map, and the choice between them.
 - `src/c_api/c_map/map_conversion.rs`: the conversion of a position between two maps.
 - `src/c_api/c_map/assignments.rs`: the assignment rows and map systems of the client.
-- `src/bin/wow_cli/gen_ui_maps.rs`: repository-CSV assignment generator, including `AreaID`.
+- `src/bin/wow_cli/gen_ui_maps.rs`: repository-CSV assignment generator for Retail and PTR, including `AreaID` and the two WMO keys. Command: `cargo run --bin wow-cli --features tools -- generate ui-map-assignments`.
 - `src/bin/wow_cli/gen_area_table.rs`: reduced Retail AreaTable generator.
-- `crates/sim-data-profile/data/ui_map_assignments_retail.rs`: generated assignment rows.
+- `crates/sim-data-profile/data/ui_map_assignments_{retail,ptr}.rs`: generated assignment rows. The present files come from a Python copy of the generator that first reproduced the former files byte for byte; the command above must confirm them without a diff.
 - `crates/sim-data-profile/data/area_table_retail.rs`: generated AreaTable ID/u16 lookup.
 
 ## Tests asserting this spec
 
 - `tests/c_map_api.rs`: Mulgore point, off-center transform, overlap selection, outside extrapolation, signed-ID truncation, Usage errors, negative-MapID resolution, unresolved AreaID 0, and catalog-derived no-world Zones.
-- `tests/patch_8_0_1_map_coordinates.rs`: the continent of a zone position, a world map without a generic row, both extrapolations, the round trip, override maps and calls without a result. Wrath runs only the cases that need neither WMO keys nor rectangles between maps.
+- `tests/patch_8_0_1_map_coordinates.rs`: the continent of a zone position, a world map without a generic row, both extrapolations, the round trip, override maps and calls without a result. A Retail and PTR case covers a row with a WMO key. Wrath does not run the cases that need rectangles between maps.
 - `src/c_api/c_map/map_conversion_tests.rs`: conversions to a parent, a child, a sibling and a zone of another parent, the bit 21 rule, and maps without a conversion.
 - `src/c_api/c_map/world_position_tests.rs`: the projection, a region without a span and the world map of a negative row.
 - `src/c_api/c_map/assignment_choice_tests.rs`: the choice, with and without a region that contains the position, and the representative.
@@ -70,8 +70,8 @@
 - **INFERRED:** exact row parity between builds 12.1.5.70783 and 12.1.5.70575 is not verified.
 - Native iterator row order is unknown. CSV order is only an **INFERRED** tie choice.
 - **INFERRED from R88x and the committed build data:** negative assignments with AreaID 0 cannot resolve from this AreaTable export. Native runtime data for build 12.1.5.70688 was not measured against the 70783 export.
-- The generated Retail and PTR rows do not have `WMOGroupID` and `WMODoodadPlacementID`, so rows with these keys count as rows without them. On a grid of 64 points for each world map, 8,827 of 39,296 Retail points have another winner than with the keys, on 201 of 614 world maps; for `GetMapInfoAtPosition` it is 2 of 40,813 points, on Broken Shore.
-- Wrath reads the same rows and does not list Kalimdor. Without the WMO keys, a position in Durotar gives Caverns of Time (75), and the override Durotar returns nothing.
+- Wrath reads the Retail rows and does not list Kalimdor, so world map 1 has no generic row there and its representative would be the Uldum of Retail. Until Wrath has its own `UiMapAssignment` export, all its rows count, with or without keys, and a position in Durotar gives Durotar.
+- The generated Retail and PTR rows are sorted by UI map, not in CSV order. On a grid of 64 points for each world map, ties give another winner on 192 of 39,296 Retail points, on world maps 1706, 1707 and 2164; for `GetMapInfoAtPosition` on none of 40,813 points.
 - `UiMapLink` rows are not used. Natively such a row makes the computed rectangle unusable for the conversion. In the Mists and Retail exports it changes one map: Dalaran (125) in Crystalsong Forest (127) on Retail.
 - On Wrath the override works only for the winner itself, because Wrath has no rectangles between maps.
 - Rows of related world maps are not candidates, and player conditions of Retail rows are not checked.

@@ -40,6 +40,9 @@ pub(super) fn is_candidate_map(sim: &SimState, ui_map: i32, system: i32) -> bool
 
 /// The rows that stand for a whole world map: those without an area and without WMO keys.
 /// A world map without such a row has one representative.
+///
+/// Gap: on Wrath all rows count. It reads Retail rows and does not list Kalimdor, so the
+/// representative of that world map would be the Uldum of Retail.
 pub(super) fn world_map_rows(
     sim: &SimState,
     world_map: i32,
@@ -53,7 +56,7 @@ pub(super) fn world_map_rows(
     let (keyed, generic): (Vec<_>, Vec<_>) = assignments()
         .iter()
         .filter(is_eligible)
-        .partition(|row| keys(row).contains(&true));
+        .partition(|row| !cfg!(feature = "client-wrath") && keys(row).contains(&true));
     let rows = if generic.is_empty() {
         representative(keyed).into_iter().collect()
     } else {

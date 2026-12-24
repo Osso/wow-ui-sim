@@ -43,9 +43,7 @@ fn assert_position((x, y): (f64, f64), expected: (f64, f64), tolerance: f64) {
     );
 }
 
-/// The row of a zone has an area, so it does not stand for the world map. Gap: Wrath does
-/// not list Kalimdor, and its rows do not have the WMO keys that leave Durotar as the
-/// representative.
+/// The row of a zone has an area, so it does not stand for the world map.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn world_position_in_a_zone_gives_the_continent() {
@@ -53,6 +51,24 @@ fn world_position_in_a_zone_gives_the_continent() {
     let (id, x, y) = map_position(&env(), "1, DUROTAR_POINT");
     assert_eq!(id, KALIMDOR);
     assert_position((x, y), (0.55302, y_on_kalimdor), 0.0001);
+}
+
+/// Gap: all rows count on Wrath, which reads Retail rows and does not list Kalimdor.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn world_position_in_a_zone_gives_the_zone() {
+    let (id, x, y) = map_position(&env(), "1, DUROTAR_POINT");
+    assert_eq!(id, DUROTAR);
+    assert_position((x, y), (0.25, 0.75), 0.0001);
+}
+
+/// The rows of Burning Blade Coven (2) contain the point and have no area, but have WMO keys.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn row_with_a_wmo_key_does_not_stand_for_the_world_map() {
+    let (id, x, y) = map_position(&env(), "1, {x=-83, y=-4300}");
+    assert_eq!(id, KALIMDOR);
+    assert_position((x, y), (0.58062, 0.50512), 0.0001);
 }
 
 /// All rows of the battleground have an area, so the largest one stands for the world map.
@@ -78,8 +94,6 @@ fn map_position_gives_the_world_map_and_the_world_position() {
     assert_position((x, y), (-835.417, -3284.375), 0.01);
 }
 
-/// Wrath has no rectangles between maps.
-#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn map_position_survives_the_round_trip() {
     env()
@@ -127,8 +141,7 @@ fn map_position_outside_the_map_is_extrapolated() {
     assert_position((x, y), (0.0, 0.0), 0.01);
 }
 
-/// The winner is Kalimdor. Wrath has no rectangles between maps.
-#[cfg(not(feature = "client-wrath"))]
+/// The winner is Kalimdor, on Wrath Durotar itself.
 #[test]
 fn override_zone_gets_the_converted_position() {
     let (id, x, y) = map_position(&env(), "1, DUROTAR_POINT, DUROTAR");

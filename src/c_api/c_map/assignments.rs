@@ -13,9 +13,8 @@ pub(super) struct Assignment {
     pub(super) continent: i32,
     /// `AreaTable` ID; 0 for a map of the whole world map.
     pub(super) area: i32,
-    /// `WMOGroupID` and `WMODoodadPlacementID`. INFERRED from the column order as native
-    /// selectors 9 and 8. Gap: 0 on Retail, PTR and Wrath, where the generated rows do not
-    /// have them.
+    /// `WMOGroupID` and `WMODoodadPlacementID`. INFERRED as native selectors 9 and 8 from
+    /// the column order of WoWDBDefs `UiMapAssignment.dbd`, which names the export columns.
     pub(super) wmo_group: i32,
     pub(super) wmo_doodad: i32,
     pub(super) ui_min: Point,
@@ -57,8 +56,8 @@ fn client_rows() -> impl Iterator<Item = Assignment> {
             order_index: 0,
             continent: row.map_id,
             area: row.area_id as i32,
-            wmo_group: 0,
-            wmo_doodad: 0,
+            wmo_group: row.wmo_group_id as i32,
+            wmo_doodad: row.wmo_doodad_placement_id as i32,
             ui_min: point(row.ui_min),
             ui_max: point(row.ui_max),
             region_min: point(row.region_min),
