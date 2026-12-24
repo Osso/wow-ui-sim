@@ -1,5 +1,6 @@
 //! A right click on a weapon in the vendor bag window wears it, and the vendor
-//! character window shows it. Each client runs its own frames.
+//! character window shows it. A typed `/use` of its name wears it too. Each client
+//! runs its own frames.
 
 use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -86,4 +87,48 @@ fn right_click_on_a_bag_weapon_shows_it_in_the_character_window() {
     env.exec(RIGHT_CLICK_WEAPON)
         .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+/// The chat edit box of the client. Wrath sends it through `ChatEdit_SendText`.
+const TYPE_LINE: &str = if cfg!(feature = "client-wrath") {
+    "function typeLine(text) ChatFrame1EditBox:SetText(text) ChatEdit_SendText(ChatFrame1EditBox) end"
+} else {
+    "function typeLine(text) DEFAULT_CHAT_FRAME.editBox:SetText(text) DEFAULT_CHAT_FRAME.editBox:SendText() end"
+};
+
+/// The shield keeps the off hand, as in `RIGHT_CLICK_WEAPON`.
+fn assert_use_line_wears(name: &str, item_id: u32) {
+    let env = vendor_env();
+    env.exec(TYPE_LINE).expect("chat helper");
+    env.exec(&format!(
+        "A_Admin.ClearBags() A_Admin.EquipItem(16, 25) A_Admin.EquipItem(17, 876) \
+         A_Admin.AddBagItem(0, 1, {item_id})"
+    ))
+    .expect("carried weapon");
+    clear_recorded_lua_errors(&env);
+    env.exec(&format!("typeLine('/use {name}')"))
+        .unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+    env.exec(&format!(
+        "assert(GetInventoryItemID('player', 16) == {item_id}, 'main hand') \
+         assert(C_Container.GetContainerItemID(0, 1) == 25, 'the old weapon takes the bag slot')"
+    ))
+    .unwrap_or_else(|error| panic!("{error}"));
+}
+
+#[test]
+fn typed_use_line_with_an_item_name_wears_the_weapon() {
+    assert_use_line_wears("Compact Hammer", 1009);
+}
+
+/// Shadow Sword (945) has no row in the Retail specialization table.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn typed_use_line_wears_a_weapon_that_only_classic_data_lists() {
+    assert_use_line_wears("Shadow Sword", 945);
 }

@@ -1,6 +1,6 @@
 # Equipping an item
 
-An accepted request from `EquipItemByName`, the secure `item` action, `/equip` or a right click on a bag item moves the item. See [the move](#the-move-all-clients).
+An accepted request from `EquipItemByName`, the secure `item` action, `/equip`, `/use` or a right click on a bag item moves the item. See [the move](#the-move-all-clients).
 
 ## EquipItemByName
 
@@ -33,6 +33,14 @@ INFERRED: The simulator accepts an equip or conversion answer only for the curre
 VERIFIED (R88h240): `IsItemPreferredArmorType(location)` returns false for missing and non-armor items. Generic armor, cloth cloaks and the armor subclass selected by the cached preference mask are accepted. The original popup does not ask about shields. INFERRED: The simulator derives the preference from the current player's class training. The native producer of the mask is UNKNOWN.
 
 See `tests/api_gaps_83_consumers.rs` for the original popup acceptance, cancellation, and warning cases.
+
+## Use by name (all clients)
+
+`/use <name>` of a carried item calls `SecureCmdUseItem`, which calls `C_Item.UseItemByName(name, target)` (VERIFIED: Retail `ChatFrameUtil.lua:1212-1218`, PTR and Forever `:1213-1219`, Mists, Era and Anniversary `:1050-1056`) or, on Wrath, `UseItemByName(name, target)` (VERIFIED: `FrameXML/ChatFrame.lua:1003-1009`).
+
+The call searches the player root slots, then the carried bags. A bag item that an equipment slot takes is equipped as by a right click, so it asks the equip confirmations and not the use prompts. A selected equipped item is used. INFERRED. The client's item table says which items exist.
+
+Tests: `tests/equip_moves_item.rs::typed_use_line_*`.
 
 ## The move (all clients)
 
