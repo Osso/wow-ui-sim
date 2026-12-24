@@ -525,7 +525,7 @@ pub(crate) mod c_spell_activation_overlay;
 pub mod c_spell_book;
 #[cfg(feature = "spell-classification-queries")]
 pub mod c_spell_classification;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-0", spell_display_api))]
 pub(crate) mod c_spell_counts;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_spell_deadly_debuff;

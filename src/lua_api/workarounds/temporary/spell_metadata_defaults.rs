@@ -5,8 +5,8 @@
 //! UNKNOWN (R88i.14): its table and field; Retail receives an empty-default host mask input.
 //! VERIFIED: Retail IsPriorityAura is false for identifier zero or a missing record.
 //! Its positive-record flag, ranged-auto shared ID, and press-hold status remain UNKNOWN.
-//! Cast counts before 12.0.0 retain numeric zero, except Forever; display counts retain it
-//! only on clients that do not declare the function (`spell_display_api`).
+//! Cast and display counts retain numeric zero only on clients that do not declare them
+//! (`spell_display_api`).
 //! Forever uses inferred modeled counts; neither count compatibility default is installed.
 
 const SPELL_METADATA_DEFAULTS_LUA: &str = r#"
@@ -27,7 +27,7 @@ installSpellDefault("IsPressHoldReleaseSpell", returnFalse)
 installSpellDefault("IsPriorityAura", returnFalse)
 "#;
 
-#[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-0-0", spell_display_api)))]
 const SPELL_CAST_COUNT_DEFAULT_LUA: &str = r#"
 local function installSpellDefault(name, fn)
     if rawget(C_Spell, name) == nil then
@@ -60,7 +60,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_count_defaults(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-0-0", spell_display_api)))]
     _lua.exec(SPELL_CAST_COUNT_DEFAULT_LUA)?;
     #[cfg(not(spell_display_api))]
     _lua.exec(SPELL_DISPLAY_COUNT_DEFAULT_LUA)?;

@@ -195,13 +195,13 @@ fn cast_count_number(sim: &crate::lua_api::SimState, spell_id: Option<u32>) -> f
     if native_count_contract_enabled() {
         return spell_id.map_or(0.0, |id| retail_spell_cast_count(sim, id) as f64);
     }
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(not(feature = "client-wowforever"))]
     return f64::from(
         spell_id
             .and_then(|id| sim.spell_cast_counts.get(&id).copied())
             .unwrap_or(0),
     );
-    #[cfg(not(feature = "retail-12-0-0"))]
+    #[cfg(feature = "client-wowforever")]
     unreachable!("Forever must select the native count contract")
 }
 
@@ -230,12 +230,12 @@ pub(super) fn push_resolved_cast_count(
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 const MAX_APPLICATIONS_API: &str = "C_Spell.GetSpellMaxCumulativeAuraApplications";
 
 /// Explicit spell-keyed maximum aura stacks; zero for an undeclared spell (INFERRED).
 /// Secret only under the explicit unit-aura restriction input.
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(spell_display_api)]
 pub(crate) fn get_spell_max_cumulative_aura_applications(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_count_identifier(state, MAX_APPLICATIONS_API)?;
     let (maximum, restricted) = {

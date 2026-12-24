@@ -234,7 +234,7 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
     ("GetSpellName", get_spell_name),
     ("GetSpellCooldown", get_spell_cooldown),
     ("GetSpellCharges", get_spell_charges),
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-0-0", spell_display_api))]
     (
         "GetSpellCastCount",
         super::c_spell_counts::get_spell_cast_count,
@@ -244,8 +244,8 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
         "GetSpellDisplayCount",
         super::c_spell_counts::get_spell_display_count,
     ),
-    // Forever 70707 SpellDocumentation.lua:501.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    // Forever 70707 SpellDocumentation.lua:501; Mists, Era and Anniversary line 270.
+    #[cfg(spell_display_api)]
     (
         "GetSpellMaxCumulativeAuraApplications",
         super::c_spell_counts::get_spell_max_cumulative_aura_applications,
