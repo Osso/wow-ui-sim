@@ -8,7 +8,7 @@
 
 ### A_Admin.SetGuildEventsEnabled(enabled)
 
-Sets the Boolean returned by `C_GuildInfo.AreGuildEventsEnabled()` on Retail and WoW Forever. It defaults to `false` until the host supplies availability.
+Sets the Boolean returned by `C_GuildInfo.AreGuildEventsEnabled()` on every client except Wrath. It defaults to `false` until the host supplies availability.
 
 This default is INFERRED R88fq (native evidence pending).
 
@@ -20,7 +20,7 @@ This default is INFERRED R88fq (native evidence pending).
 
 ### A_Admin.SetGuildReputationEnabled(enabled)
 
-Sets the Boolean returned by `C_GuildInfo.IsGuildReputationEnabled()` on Retail and WoW Forever. It defaults to `false` until the host supplies availability.
+Sets the Boolean returned by `C_GuildInfo.IsGuildReputationEnabled()` on every client except Wrath. It defaults to `false` until the host supplies availability.
 
 This default is INFERRED R88fq (native evidence pending).
 

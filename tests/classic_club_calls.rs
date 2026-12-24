@@ -55,3 +55,22 @@ fn selecting_a_stream_requests_automatic_view_marker_advance() {
     assert_eq!(state.clubs.auto_advance_stream, expected);
     assert_eq!(state.lua_errors, Vec::<String>::new());
 }
+
+#[test]
+fn the_guild_window_opens_and_closes_without_a_lua_error() {
+    let env = load_game_ui();
+    env.exec(
+        r#"
+        A_Admin.SetGuildInfo("Vault Keepers", "Officer", 3)
+        ToggleGuildFrame()
+        assert(CommunitiesFrame:IsShown(), "opened")
+        "#,
+    )
+    .unwrap();
+    // The window reads its club and stream in the next frame.
+    env.fire_on_update(0.1).unwrap();
+    env.process_timers().unwrap();
+    env.exec("ToggleGuildFrame() assert(not CommunitiesFrame:IsShown(), 'closed')")
+        .unwrap();
+    assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+}
