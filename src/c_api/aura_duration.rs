@@ -4,7 +4,7 @@
 use super::unit_aura_access::require_unit_aura_access;
 use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::globals::auras::collect_filtered_unit_auras;
-use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
+use crate::lua_api::globals::lua_duration_object::push_duration_object_from_end;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::val_to_string;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -84,7 +84,8 @@ fn get_aura_duration(state: &mut LuaState) -> LuaResult<u32> {
         .as_deref()
         .and_then(|unit| find_public_aura(state, unit, instance_id))
         .ok_or_else(|| runtime_error("C_UnitAuras.GetAuraDuration: no such aura instance"))?;
-    push_timed_duration_object(state, aura.expiration_time - aura.duration, aura.duration)
+    // Native builds the object from the end (answer 222 A1). `AuraInfo` has no `timeMod`.
+    push_duration_object_from_end(state, aura.expiration_time, aura.duration)
 }
 
 fn does_aura_have_expiration_time(state: &mut LuaState) -> LuaResult<u32> {
