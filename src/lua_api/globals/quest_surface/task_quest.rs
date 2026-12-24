@@ -88,6 +88,7 @@ pub fn quest_map_frame_get_focused_quest_id(state: &mut LuaState) -> LuaResult<u
 /// were found on the current world map. The sim mirrors the total quest-log
 /// entry count so the seeded quest-map tests stay aligned with the same
 /// surface that backs `C_QuestLog.GetNumQuestLogEntries()`.
+#[cfg(not(feature = "client-wrath"))]
 pub fn quest_map_update_all_quests(state: &mut LuaState) -> LuaResult<u32> {
     let entry_count = borrow_state(state)?.quest_log_entries.entries.len() as f64;
     state.push(Val::Num(entry_count));
