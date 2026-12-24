@@ -37,4 +37,4 @@ A library environment starts with an empty list. `SimState.reputation.factions` 
 ## Known gaps (current cycle)
 
 - Answer 174: `GetGuildFactionData` is nil if the record is missing, or if it has flag `0x04` and is not in the header list. Record 1168 has flags 0, so the second condition is not coded.
-- `GetFactionInfoByID`, `GetWatchedFactionInfo` and `SetWatchedFaction` read `SimState.factions`, which is empty on Mists.
+- `GetFactionInfoByID` gives nothing for a faction that is not in the list. The native result is UNKNOWN.

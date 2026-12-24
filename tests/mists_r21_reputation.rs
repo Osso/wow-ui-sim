@@ -562,6 +562,74 @@ fn namespace_reads_the_watched_row_and_the_account_wide_flags_of_the_table() {
     .unwrap();
 }
 
+/// Clean room answer 174, point 5: one native state.
+#[test]
+fn every_getter_shows_one_watch_change() {
+    let env = event_env();
+    env.exec(
+        r#"
+        local ids = {72, 1269, 1270}
+        local function assert_watched(expected)
+            for _, id in ipairs(ids) do
+                local name = GetFactionInfoByID(id)
+                local by_index = {GetFactionInfo(index_of(name))}
+                local by_id = {GetFactionInfoByID(id)}
+                assert(select('#', GetFactionInfoByID(id)) == 16, name)
+                for result = 1, 16 do
+                    assert(by_id[result] == by_index[result], name .. ' result ' .. result)
+                end
+                assert(by_id[12] == (id == expected), name .. ' watched')
+            end
+            local data = C_Reputation.GetWatchedFactionData()
+            assert((data and data.factionID) == expected, 'C_Reputation')
+        end
+        assert_watched(nil)
+        SetWatchedFactionIndex(index_of('Golden Lotus'))
+        assert_watched(1269)
+        SetWatchedFactionIndex(index_of('Stormwind'))
+        assert_watched(72)
+        SetWatchedFactionIndex(0)
+        assert_watched(nil)
+        assert(select('#', GetFactionInfoByID(999999)) == 0, 'not in the list')
+        assert(select('#', GetFactionInfoByID(0)) == 0, 'a header without a record')
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (wowless `wow_classic`, 5.5.4.71317): the client has neither global.
+#[test]
+fn globals_that_the_client_lacks_do_not_exist() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec("assert(GetWatchedFactionInfo == nil and SetWatchedFaction == nil)")
+        .unwrap();
+}
+
+/// `Blizzard_QuestChoice.lua:144`. The supplied choice gives reputation; the sample choice of
+/// the simulator gives none.
+#[test]
+fn original_quest_choice_names_the_faction_of_the_reputation_reward() {
+    with_blizzard_addon_startup_shape(&["Blizzard_QuestChoice"], &[], |env, _| {
+        supply_rows(env);
+        env.exec(
+            r#"
+            C_QuestChoice.GetQuestChoiceRewardInfo = function()
+                return 'Reward', 0, 0, 0, 0, 0, 0, 0, 1
+            end
+            C_QuestChoice.GetQuestChoiceRewardFaction = function() return 1269, 250 end
+            QuestChoiceFrame:Update()
+            local rewards = QuestChoiceFrame.Option1.Rewards.ReputationsFrame
+            assert(rewards:IsShown())
+            local text = rewards.Reputation1.Faction:GetText()
+            assert(text == format(REWARD_REPUTATION, 'Golden Lotus'), text)
+            assert(rewards.Reputation1.Amount:GetText() == '250')
+            "#,
+        )
+        .unwrap();
+    });
+}
+
 /// Clean room answer 174, point 2: the record of faction 1168 qualifies.
 #[test]
 fn guild_faction_data_exists_without_a_guild() {

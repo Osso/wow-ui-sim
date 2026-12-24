@@ -3,17 +3,18 @@
 //! Migrates 5 entries off stubs:
 //!
 //! - `GetFactionInfoByID(factionID)` → 16-value retail shape from a
-//!   matching `SimState.factions` entry, or nil when unknown.
+//!   matching `SimState.factions` entry, or nil when unknown. Mists replaces it with
+//!   `c_api::mists_reputation_list`, over its own state.
 //! - `GetGuildFactionInfo()`         → 6-value shape for the synthetic
 //!   guild faction: name from `world.guild_name`, other fields fixed
 //!   to Exalted / Friendly defaults until the sim models guild rep.
 //! - `GetSelectedFaction()`          → `SimState.selected_faction_index`.
 //! - `SetSelectedFaction(index)`     → write it back, or clear it outside
 //!   the list; no event.
-//! - `SetWatchedFaction(index)`      → (not on Era and Anniversary) write
+//! - `SetWatchedFaction(index)`      → (not on Mists, Era and Anniversary) write
 //!   `SimState.watched_faction_index` and flip the matching entry's
 //!   `is_watched` flag; fires `UPDATE_FACTION`.
-//! - `GetWatchedFactionInfo()`       → (not on Era and Anniversary) legacy status-bar tuple for the
+//! - `GetWatchedFactionInfo()`       → (not on Mists, Era and Anniversary) legacy status-bar tuple for the
 //!   currently watched faction, or nil when no faction is watched.
 
 use crate::c_api::c_reputation;
@@ -120,9 +121,10 @@ fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// The Vanilla clients watch with `SetWatchedFactionIndex` and read
-/// `C_Reputation.GetWatchedFactionData`; they have neither of these globals.
-#[cfg(not(vanilla_client_api))]
+/// Mists and the Vanilla clients watch with `SetWatchedFactionIndex` and read
+/// `C_Reputation.GetWatchedFactionData`; they have neither of these globals
+/// (VERIFIED: wowless API dumps).
+#[cfg(not(any(vanilla_client_api, feature = "client-mists")))]
 mod watched_faction {
     use super::stack_i32;
     use crate::event::Event;
@@ -249,7 +251,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildFactionInfo", get_guild_faction_info)?;
     LuaApiMut::register_function(lua, "GetSelectedFaction", get_selected_faction)?;
     LuaApiMut::register_function(lua, "SetSelectedFaction", set_selected_faction)?;
-    #[cfg(not(vanilla_client_api))]
+    #[cfg(not(any(vanilla_client_api, feature = "client-mists")))]
     watched_faction::register(lua)?;
     register_reputation_namespace(lua)?;
     Ok(())

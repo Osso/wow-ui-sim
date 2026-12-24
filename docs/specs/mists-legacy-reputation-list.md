@@ -22,7 +22,9 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 - [ ] VERIFIED: `GetSelectedFaction()` returns the position of the first visible row with the stored ID, else 0. The ID stays while its row is hidden. The reset state stores ID 0, thus the "Other" header is selected when it is visible.
 - [x] `SetWatchedFactionIndex(index)` uses the full backing array's one-based positions and records the selected row's signed-16-bit `reputationIndex` as a request. Index 0 and indices at least `N+2` request `-1`; native behavior at `N+1` is UNKNOWN and is not asserted. The field identity as `ReputationIndex` is INFERRED.
 - [ ] INFERRED: a request that changes the watched index fires `UPDATE_FACTION`, which the reputation bar listens for. A request without a change fires nothing.
-- [ ] The list, `SetWatchedFactionIndex` and `C_Reputation.GetWatchedFactionData` use one state.
+- [ ] VERIFIED (clean room answer 174): the list, `GetFactionInfoByID`, `SetWatchedFactionIndex` and `C_Reputation` use one state.
+- [ ] `GetFactionInfoByID(factionID)` returns the 16 results of `GetFactionInfo` for a faction of the list, also when its row is hidden. VERIFIED (answer 108): `isWatched` has the same rule. `Blizzard_QuestChoice.lua:144` uses the name.
+- [ ] VERIFIED (wowless `wow_classic`, build 5.5.4.71317): the client has no `GetWatchedFactionInfo` and no `SetWatchedFaction` global.
 
 ## How it works
 
@@ -38,7 +40,7 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 
 ## Tests asserting this spec
 
-- `tests/mists_r21_reputation.rs` — original Mists `ReputationFrame.lua`, visibility, lookup of hidden rows and outside the list, tuple counts, fallback, selection, the watched flag, all-header behavior, header values, the detail checkboxes and watched-slot mapping.
+- `tests/mists_r21_reputation.rs` — original Mists `ReputationFrame.lua`, visibility, lookup of hidden rows and outside the list, tuple counts, fallback, selection, the watched flag in each getter, the reputation reward of the original quest choice, all-header behavior, header values, the detail checkboxes and watched-slot mapping.
 
 ## Known gaps (current cycle)
 

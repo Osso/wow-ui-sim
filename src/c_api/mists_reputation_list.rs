@@ -19,6 +19,7 @@ const FUNCTIONS: &[(&str, RustFn)] = &[
     ("SetFactionInactive", set_faction_inactive),
     ("GetNumFactions", get_num_factions),
     ("GetFactionInfo", get_faction_info),
+    ("GetFactionInfoByID", get_faction_info_by_id),
     ("CollapseFactionHeader", collapse_faction_header),
     ("ExpandFactionHeader", expand_faction_header),
     ("CollapseAllFactionHeaders", collapse_all_faction_headers),
@@ -175,8 +176,8 @@ fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// A number or a numeric string; the fraction is cut.
-fn read_faction_index(state: &LuaState, usage: &str) -> LuaResult<i32> {
+/// An index or an ID: a number or a numeric string; the fraction is cut.
+fn read_faction_number(state: &LuaState, usage: &str) -> LuaResult<i32> {
     numeric_f64(state, stack_val(state, 1))
         .map(|index| index as i32)
         .ok_or_else(|| runtime_error(usage))
@@ -186,7 +187,7 @@ fn read_faction_index(state: &LuaState, usage: &str) -> LuaResult<i32> {
 /// index outside all rows reads faction ID 0: the "Other" header, if the list has it. The
 /// native result for exactly one row above all rows is UNKNOWN.
 fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_index(state, "Usage: GetFactionInfo(index)")?;
+    let index = read_faction_number(state, "Usage: GetFactionInfo(index)")?;
     let (row, watched_index) = {
         let sim = borrow_state(state)?;
         let model = &sim.reputation;
@@ -202,12 +203,35 @@ fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
             let name = optional_string(state, row.name.as_deref());
             push_header_without_record(state, name, row.is_collapsed)
         }
-        // Index -1 also matches: it has no guard.
         Some(row) => {
-            let is_watched = row.reputation_index == Some(i32::from(watched_index));
+            let is_watched = is_watched(&row, watched_index);
             push_faction_info(state, &row, is_watched)
         }
     })
+}
+
+/// VERIFIED (clean room answer 108): the watched flag is that of `GetFactionInfo`. INFERRED:
+/// the other results too, and no result for a faction that is not in the list.
+fn get_faction_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_faction_number(state, "Usage: GetFactionInfoByID(factionID)")?;
+    let (row, watched_index) = {
+        let sim = borrow_state(state)?;
+        let mut rows = sim.reputation.factions.iter();
+        let row = rows.find(|row| has_record(row) && row.faction_id == id);
+        (
+            row.cloned(),
+            watched_index(sim.last_watched_reputation_slot_request),
+        )
+    };
+    Ok(row.map_or(0, |row| {
+        let is_watched = is_watched(&row, watched_index);
+        push_faction_info(state, &row, is_watched)
+    }))
+}
+
+/// Index -1 also matches: it has no guard.
+fn is_watched(row: &ReputationFaction, watched_index: i16) -> bool {
+    row.reputation_index == Some(i32::from(watched_index))
 }
 
 fn watched_index(request: Option<i16>) -> i16 {
@@ -409,7 +433,7 @@ fn get_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
 /// Store the faction ID of the row, also of a hidden row. An index outside all rows stores
 /// ID 0. No event fires.
 fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_faction_index(state, "Usage: SetSelectedFaction(index)")?;
+    let index = read_faction_number(state, "Usage: SetSelectedFaction(index)")?;
     let model = &mut borrow_state_mut(state)?.reputation;
     let row = ReputationList::read(model).row(index);
     model.selected_faction_id = row.map(|row| row_data(model, row).faction_id);
