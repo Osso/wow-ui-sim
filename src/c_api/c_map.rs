@@ -7,8 +7,8 @@
 //!   map-art data for known maps, or nothing for an unknown map.
 //! - `C_Map.GetMapInfo(uiMapID)` — returns a `UiMapDetails`-shaped
 //!   table for seeded maps and unseeded Retail UiMap records. Unknown
-//!   Retail IDs return nothing; other profiles retain generic details for
-//!   positive unseeded IDs.
+//!   IDs return nothing on Retail, Forever and Era (INFERRED for the last two);
+//!   other profiles retain generic details for positive unseeded IDs.
 //! - `C_Map.GetMapInfoAtPosition(uiMapID, normalizedX, normalizedY)`
 //!   — the child map at a normalized point of a parent map, or nothing.
 //! - `C_Map.GetMapRectOnMap(uiMapID, topMapID)` — the rect of `uiMapID` in
@@ -638,6 +638,7 @@ fn is_nav_bar_dropdown_map(map_type: i32, flags: i32) -> bool {
 
 fn should_return_generic_map_info(ui_map_id: i32) -> bool {
     !crate::client_profile::ACTIVE.uses_retail_model()
+        && !cfg!(client_map_tables)
         && (1..=MAX_GENERIC_UI_MAP_ID).contains(&ui_map_id)
 }
 

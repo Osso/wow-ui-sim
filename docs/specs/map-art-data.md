@@ -8,6 +8,7 @@
 - [x] Return layer dimensions and tile IDs from the same generated map-art record.
 - [x] Return `0` for a known map without generated art data, and no values for an unknown map.
 - [ ] Era: 54 maps from build 1.15.9.70576; no art, and `MapHasArt` false, for a map that is not in the export.
+- [ ] Era and Forever: `C_Map.GetMapInfo` returns nothing for an ID that is not in the export (INFERRED).
 - [ ] Era and Forever: `GetMapRectOnMap` and `GetMapInfoAtPosition` use the `UiMapAssignment` world regions. The rect is calculated directly from the rows of the two maps, also over several levels. INFERRED: a region is cut at the edge of the region that the upper map shows, and the smaller map wins where regions overlap.
 - [ ] Era: the player starts on map 1429 at (0.42, 0.65), in Elwynn Forest, Goldshire. The position is INFERRED from the example quests.
 - [x] Keep the ID, layer dimensions, and tile count consistent for maps 947 and 2248 on Retail and WoW Forever.
@@ -42,7 +43,6 @@
 
 - Forever still falls back to the shared catalog for a map that is not in its export.
 - Anniversary, Mists and Wrath use the shared map list and art.
-- `C_Map.GetMapInfo` still answers a generic "Map N" for an unknown ID on Era.
 
 ## Out of scope
 

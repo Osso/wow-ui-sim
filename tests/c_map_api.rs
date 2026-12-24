@@ -59,7 +59,7 @@ fn test_get_area_info_nil_for_unknown() {
 fn test_get_map_info() {
     let env = env();
     let is_table: bool = env
-        .eval("return type(C_Map.GetMapInfo(1)) == 'table'")
+        .eval("return type(C_Map.GetMapInfo(FIXTURE_DUN_MOROGH)) == 'table'")
         .unwrap();
     assert!(is_table);
 }
@@ -67,7 +67,9 @@ fn test_get_map_info() {
 #[test]
 fn test_get_map_info_has_name_field() {
     let env = env();
-    let name: String = env.eval("return C_Map.GetMapInfo(1).name").unwrap();
+    let name: String = env
+        .eval("return C_Map.GetMapInfo(FIXTURE_DUN_MOROGH).name")
+        .unwrap();
     assert!(!name.is_empty());
 }
 
@@ -133,6 +135,7 @@ fn test_get_map_info_world_roots_have_correct_identity() {
     assert_eq!(roots, ("Cosmic".into(), 0, 0, "Azeroth".into(), 1, 946));
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn test_get_map_info_answers_unseeded_retail_maps_from_the_ui_map_table() {
     let env = env();
@@ -155,6 +158,7 @@ fn test_get_map_info_answers_unseeded_retail_maps_from_the_ui_map_table() {
     }
 }
 
+#[cfg(not(client_map_tables))]
 #[test]
 fn test_map_util_finds_unseeded_continent_parent() {
     let env = env();
@@ -181,7 +185,7 @@ fn test_map_util_finds_unseeded_continent_parent() {
     assert_eq!(maps, (619, "Broken Isles".into(), 2339, "Dornogal".into()));
 }
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", not(client_map_tables)))]
 #[test]
 fn test_get_map_info_respects_profile_specific_unknown_map_behavior() {
     let env = env();
@@ -203,6 +207,17 @@ fn test_get_map_info_respects_profile_specific_unknown_map_behavior() {
         )
         .unwrap();
     assert_eq!((map_id, name.as_str(), parent_id), (9999, "Map 9999", 0));
+}
+
+/// INFERRED: an ID without a `UiMap` row has no map info, as on Retail.
+#[cfg(client_map_tables)]
+#[test]
+fn test_get_map_info_returns_nothing_for_a_map_of_another_client() {
+    let env = env();
+    let results: (i32, i32) = env
+        .eval("return select('#', C_Map.GetMapInfo(630)), select('#', C_Map.GetMapInfo(9999))")
+        .unwrap();
+    assert_eq!(results, (0, 0));
 }
 
 #[test]

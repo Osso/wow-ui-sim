@@ -3,6 +3,9 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// `UiMapXMapArt` rows of maps 1453 and 1436 in the export of each client.
+const STORMWIND_ART: i32 = if cfg!(feature = "client-wowforever") { 2146 } else { 1267 };
+const WESTFALL_ART: i32 = if cfg!(feature = "client-wowforever") { 2165 } else { 1240 };
 const ART_RESULT: &str = "assert(type(value) == 'number' and value == 89, 'generated art ID')";
 const INFO_RESULT: &str = r#"
     assert(type(value) == 'table', 'map details table')
@@ -142,15 +145,15 @@ fn assert_ordinary_selector_rejections(env: &WowLuaEnv, api: &str) {
 #[test]
 fn get_map_art_id_ordinary_fixture_absence_and_selector_compatibility() {
     let env = seed_scalar_map_env();
-    if cfg!(feature = "client-wowforever") {
-        env.exec(r#"
-            for _,row in ipairs({{1453,2146},{1436,2165}}) do
+    if cfg!(client_map_tables) {
+        env.exec(&format!(r#"
+            for _,row in ipairs({{{{1453,{STORMWIND_ART}}},{{1436,{WESTFALL_ART}}}}}) do
                 assert(select('#', C_Map.GetMapArtID(row[1]))==1)
                 local value=C_Map.GetMapArtID(row[1]); assert(type(value)=='number' and value==row[2])
             end
             assert(select('#',C_Map.GetMapArtID(9999))==0)
             assert(select('#',C_Map.GetMapArtID(999999))==0)
-        "#).unwrap();
+        "#)).unwrap();
         assert_ordinary_selector_rejections(&env,"GetMapArtID");
         return;
     }
@@ -173,16 +176,13 @@ fn get_map_art_id_ordinary_fixture_absence_and_selector_compatibility() {
 #[test]
 fn get_map_info_ordinary_fixture_generic_and_selector_compatibility() {
     let env = seed_scalar_map_env();
-    if cfg!(feature = "client-wowforever") {
+    if cfg!(client_map_tables) {
         env.exec(r#"
             for _,row in ipairs({{1453,'Stormwind City'},{1436,'Westfall'}}) do
                 assert(select('#',C_Map.GetMapInfo(row[1]))==1)
                 local value=C_Map.GetMapInfo(row[1]); assert(type(value)=='table' and value.mapID==row[1] and value.name==row[2])
             end
-            assert(select('#',C_Map.GetMapInfo(9999))==1)
-            local generic=C_Map.GetMapInfo(9999)
-            assert(type(generic)=='table' and generic.mapID==9999 and generic.name=='Map 9999')
-            assert(generic.mapType==3 and generic.parentMapID==0 and generic.flags==0)
+            assert(select('#',C_Map.GetMapInfo(9999))==0)
             assert(select('#',C_Map.GetMapInfo(999999))==0)
         "#).unwrap();
         assert_ordinary_selector_rejections(&env,"GetMapInfo");
