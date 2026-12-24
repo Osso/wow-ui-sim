@@ -2,6 +2,7 @@
 //!
 //! Bag payloads retain links and durability. Equipment enchants and gems are outside this transfer model.
 
+use crate::c_api::c_challenge_mode::KeystoneLocation;
 use crate::c_api::classic_bag_slots;
 use crate::c_api::container_actions::ContainerUseRequest;
 use crate::c_api::item_location::ItemSlot;
@@ -165,6 +166,7 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     if is_selected_for_mail(&*borrow_state(state)?, ItemSlot::Bag(bag, slot)) {
         return Ok(0);
     }
+    super::c_challenge_mode::lift_cursor_keystone(state)?;
     #[cfg(feature = "client-retail")]
     if super::scenario_observations::mount_equipment::locked_at_source(
         &*borrow_state(state)?,
@@ -334,7 +336,8 @@ pub(crate) fn bag_item_on_cursor_at(sim: &SimState, bag: i32, slot: i32) -> Opti
 }
 
 /// The held item that a drop may store. A merchant offer still belongs to the
-/// merchant and a staged item is still in its slot, so a drop would double them.
+/// merchant, and a staged item or a removed keystone is still in its slot, so a drop
+/// would double them.
 pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
     if sim.item_equip.staged.is_some() {
         return None;
@@ -353,7 +356,8 @@ pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
     match *origin {
         CursorItemOrigin::Merchant { .. } => return None,
         CursorItemOrigin::Bag { bag, slot }
-            if is_selected_for_mail(sim, ItemSlot::Bag(bag, slot)) =>
+            if is_selected_for_mail(sim, ItemSlot::Bag(bag, slot))
+                || sim.keystone.cursor_location == Some(KeystoneLocation::Bag(bag, slot)) =>
         {
             return None;
         }

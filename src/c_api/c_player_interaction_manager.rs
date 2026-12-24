@@ -13,6 +13,7 @@
 //! is wired up. New interaction types should add a row to
 //! [`close_event_for_interaction`] when their addon code lands.
 
+use crate::c_api::c_item_interaction::{ITEM_INTERACTION_CLOSE_SELECTOR, release_pending_item};
 use crate::c_api::helpers::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -186,6 +187,9 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
     if was_active {
         if interaction_type == MAIL_INTERACTION {
             crate::lua_api::globals::mail_verbs::cancel_mail_work(state)?;
+        }
+        if interaction_type == ITEM_INTERACTION_CLOSE_SELECTOR {
+            release_pending_item(state)?;
         }
         if let Some(event) = close_event_for_interaction(interaction_type) {
             fire_named_event_state(state, event, &[]);

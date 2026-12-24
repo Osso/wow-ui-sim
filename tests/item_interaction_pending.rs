@@ -491,7 +491,7 @@ fn pending_item_reset_clears_identifiers_without_selection_event() {
 }
 
 #[test]
-fn pending_item_close_ui_leaves_selection_unchanged() {
+fn pending_item_close_ui_clears_the_selection_and_its_lock() {
     let env = pending_env(&[ITEM_A, ITEM_B]);
     set_identifiers(&env, 31, 41);
     select_from_original_flyout(&env, 1);
@@ -503,8 +503,12 @@ fn pending_item_close_ui_leaves_selection_unchanged() {
     clear_event_history(&env);
     env.exec("C_ItemInteraction.CloseUI()")
         .expect("original OnHide calls CloseUI");
-    assert_item_locked(&env, 2, true);
-    assert_selected_tooltip(&env, 2);
+    assert_item_locked(&env, 2, false);
+    assert_no_selected_tooltip(&env);
+    env.exec(&format!(
+        "assert(not CursorHasItem() and C_Container.GetContainerItemInfo(0, 2).itemID == {ITEM_B})"
+    ))
+    .expect("the pending item stays in its bag slot");
     assert_identifiers(&env, 31, 41);
     {
         let state = env.state().borrow();
@@ -515,8 +519,6 @@ fn pending_item_close_ui_leaves_selection_unchanged() {
         "assert(#PendingSelectionEvents == 0 and #PendingHideEvents == 1 and PendingHideEvents[1] == 44)",
     )
     .unwrap();
-    clear_from_original_slot(&env);
-    assert_no_selected_tooltip(&env);
 }
 
 #[test]

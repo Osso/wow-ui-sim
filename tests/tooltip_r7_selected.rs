@@ -1561,8 +1561,9 @@ fn slot_keystone_notifies_after_selection_state() {
             local removed = C_ChallengeMode.RemoveKeystone()
             assert(removed == true and not C_ChallengeMode.HasSlottedKeystone())
             assert(select("#", C_TooltipInfo.GetSlottedKeystone()) == 0)
+            assert(#R7KeystoneSlottedState == 1, "a removal is not a slotting")
             assert(select("#", C_ChallengeMode.SlotKeystone()) == 0)
-            assert(#R7KeystoneSlottedState == 1)
+            assert(#R7KeystoneSlottedState == 2 and C_ChallengeMode.HasSlottedKeystone())
             "##
         ))
         .unwrap();
@@ -1692,24 +1693,62 @@ fn slot_keystone_rejects_unmatched_or_missing_inputs_before_publication() {
     }
 }
 
-// SUPPLEMENTARY, INFERRED model coverage: one positive case cannot reject fixed staged output.
+/// VERIFIED (clean room 126, Retail 70688): the keystone is on the cursor and stays locked in
+/// its bag slot until the cursor lets it go. No lock event; no bag event is INFERRED.
 #[test]
-fn remove_keystone_stages_item_for_nonzero_guid_category() {
+fn remove_keystone_holds_the_locked_item_until_the_cursor_clears() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
     slot_keystone_from_bag(&env, 3, 158_923);
-    env.state().borrow_mut().keystone.cursor_stage_permission = Some(true);
     env.exec(
         r##"
+        R7RemovalEvents = {}
+        local probe = CreateFrame("Frame")
+        for _, event in ipairs({"CURSOR_CHANGED", "ITEM_LOCK_CHANGED", "ITEM_LOCKED",
+            "ITEM_UNLOCKED", "BAG_UPDATE", "CHALLENGE_MODE_KEYSTONE_SLOTTED"}) do
+            probe:RegisterEvent(event)
+        end
+        probe:SetScript("OnEvent", function(_, event) table.insert(R7RemovalEvents, event) end)
         assert(C_ChallengeMode.RemoveKeystone())
+        assert(table.concat(R7RemovalEvents, ",") == "CURSOR_CHANGED")
         assert(not C_ChallengeMode.HasSlottedKeystone())
         local kind, cursorItemID = GetCursorInfo()
         assert(kind == "item" and cursorItemID == 158923)
-        assert(not C_Container.GetContainerItemInfo(0, 3), "the keystone is not doubled")
+        assert(C_Container.GetContainerItemInfo(0, 3).isLocked)
         ClearCursor()
-        assert(C_Container.GetContainerItemInfo(0, 3).itemID == 158923)
+        assert(not CursorHasItem())
+        local info = C_Container.GetContainerItemInfo(0, 3)
+        assert(info.itemID == 158923 and not info.isLocked)
         "##,
     )
     .unwrap();
+}
+
+/// INFERRED: a drop moves the removed keystone, so there is one keystone, or none after a delete.
+#[test]
+fn a_removed_keystone_moves_once() {
+    for (drop, left) in [
+        ("C_Container.PickupContainerItem(0, 3)", 1),
+        ("C_Container.PickupContainerItem(0, 5)", 1),
+        ("PutItemInBackpack()", 1),
+        ("PickupInventoryItem(16); ClearCursor()", 1),
+        ("PickupSpell(6603); ClearCursor()", 1),
+        ("DeleteCursorItem()", 0),
+    ] {
+        let env = tooltip_full_env_helpers::load_full_env_without_post_load();
+        env.exec("A_Admin.ClearBags()").unwrap();
+        slot_keystone_from_bag(&env, 3, 158_923);
+        env.exec("assert(C_ChallengeMode.RemoveKeystone())")
+            .unwrap();
+        env.exec(drop).unwrap();
+        let sim = env.state().borrow();
+        assert!(sim.cursor_item.is_none(), "{drop}");
+        assert!(sim.keystone.reason_one_locks.is_empty(), "{drop}");
+        let keys = sim
+            .bag_items
+            .values()
+            .filter(|item| item.item_id == 158_923);
+        assert_eq!(keys.count(), left, "{drop}");
+    }
 }
 
 /// INFERRED: a removal first returns the item that the cursor holds.
@@ -1794,7 +1833,7 @@ fn remove_keystone_returns_true_and_clears_nonempty_selection() {
 // SUPPLEMENTARY, INFERRED model coverage: all combinations deny through the context/permission proxies.
 #[test]
 fn remove_keystone_stage_gate_denial_preserves_cursor_and_clears_selection() {
-    for (permission, context_present) in [(None, true), (Some(false), true), (Some(true), false)] {
+    for (permission, context_present) in [(Some(false), true), (Some(true), false)] {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(
             r##"

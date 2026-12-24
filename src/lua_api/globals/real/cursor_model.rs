@@ -4,11 +4,12 @@
 //! `PickupAction` and `PlaceAction`; other PTR producers keep their prior path.
 
 use crate::c_api::cursor_return;
+use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
+use crate::lua_api::state::{CursorInfo, CursorItemOrigin, SimState};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_inventory::BagItem;
@@ -34,6 +35,17 @@ pub(crate) struct BagCursorDetails {
     pub item_id: u32,
     pub hyperlink: Option<String>,
     pub durability: Option<(u32, u32)>,
+}
+
+impl BagCursorDetails {
+    pub(crate) fn new(origin: CursorItemOrigin, item: &BagItem) -> Self {
+        Self {
+            origin,
+            item_id: item.item_id,
+            hyperlink: item.hyperlink.clone(),
+            durability: item.durability,
+        }
+    }
 }
 
 /// Native cursor storage and the retained details of its current bag payload.
@@ -194,6 +206,19 @@ pub(crate) fn clear_retaining_equip_lock(state: &mut LuaState) -> LuaResult<()> 
     clear_with_restoration(state, false, modeled())
 }
 
+/// End the lock of a held item that is still in its slot. Without `restore`, an equip
+/// request keeps its lock. Returns the slot that this unlocks.
+fn settle_cursor_lock(sim: &mut SimState, restore: bool) -> Option<ItemSlot> {
+    let equip = if restore {
+        crate::c_api::item_spell::item_equip::restore_staged_lock(sim)
+    } else {
+        sim.item_equip.staged = None;
+        None
+    };
+    // One cursor holds a staged item or a removed keystone, never both.
+    equip.or_else(|| crate::c_api::c_challenge_mode::release_cursor_keystone(sim))
+}
+
 fn clear_with_restoration(
     state: &mut LuaState,
     restore: bool,
@@ -205,12 +230,7 @@ fn clear_with_restoration(
     let (old, saved_id, grid_shown, unlocked) = {
         let mut sim = borrow_state_mut(state)?;
         let old = sim.cursor_item.take();
-        let unlocked = if restore {
-            crate::c_api::item_spell::item_equip::restore_staged_lock(&mut sim)
-        } else {
-            sim.item_equip.staged = None;
-            None
-        };
+        let unlocked = settle_cursor_lock(&mut sim, restore);
         let storage = &mut sim.cursor_storage;
         let saved_id = storage.stored_item_id;
         let old = old.map(|cursor| native_mode(&cursor));
@@ -246,12 +266,7 @@ fn clear_legacy_cursor(state: &mut LuaState, restore: bool) -> LuaResult<()> {
         if ACTIVE != ClientProfile::WowForever {
             return Ok(());
         }
-        if restore {
-            crate::c_api::item_spell::item_equip::restore_staged_lock(&mut sim)
-        } else {
-            sim.item_equip.staged = None;
-            None
-        }
+        settle_cursor_lock(&mut sim, restore)
     };
     if let Some(slot) = unlocked {
         crate::c_api::item_spell::item_equip::dispatch_lock_transition(state, slot, false)?;
@@ -299,12 +314,7 @@ pub(crate) fn place_owned_item(
         origin,
         applied_transmog: item.applied_transmog,
     };
-    let details = BagCursorDetails {
-        origin,
-        item_id: item.item_id,
-        hyperlink: item.hyperlink,
-        durability: item.durability,
-    };
+    let details = BagCursorDetails::new(origin, &item);
     place_with_staged(state, cursor, None, modeled(), Some(details))
 }
 
@@ -325,14 +335,14 @@ pub(crate) fn place_merchant(state: &mut LuaState, cursor: CursorInfo) -> LuaRes
     Ok(())
 }
 
-/// Install an owned item after the caller cleared and re-resolved its identity.
-pub(crate) fn place_staged_after_clear(
+/// Install an owned item that is still in its slot, after the caller cleared the cursor.
+pub(crate) fn place_after_clear(
     state: &mut LuaState,
     cursor: CursorInfo,
-    staged: crate::c_api::item_spell::item_equip::StagedEquip,
+    staged: Option<crate::c_api::item_spell::item_equip::StagedEquip>,
 ) -> LuaResult<()> {
     let post_clear_mode = current_mode(state)?;
-    install_cursor(state, cursor, Some(staged), post_clear_mode, None)
+    install_cursor(state, cursor, staged, post_clear_mode, None)
 }
 
 fn place_with_staged(

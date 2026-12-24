@@ -109,6 +109,7 @@ fn action_outfit_id(state: &mut LuaState, slot: u32) -> Option<i64> {
 }
 
 fn place_cursor_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
+    crate::c_api::c_challenge_mode::lift_cursor_keystone(state)?;
     let held = crate::c_api::container_inventory::read_cursor_bag_item(&*borrow_state(state)?);
     let Some(item) = held else {
         return Ok(0);
@@ -429,6 +430,7 @@ fn put_item_in_bag(state: &mut LuaState) -> LuaResult<u32> {
 /// `DeleteCursorItem()` — clear the cursor. If the cursor was carrying a
 /// bag item, it is NOT returned to the bag (deletion semantics).
 fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    crate::c_api::c_challenge_mode::lift_cursor_keystone(state)?;
     clear_cursor_payload(state)
 }
 

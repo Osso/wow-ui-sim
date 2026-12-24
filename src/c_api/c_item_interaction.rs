@@ -14,7 +14,7 @@ use rilua::{LuaResult, Val};
 
 const SET_PENDING_ITEM_USAGE: &str =
     "Usage: local success = C_ItemInteraction.SetPendingItem([item])";
-const ITEM_INTERACTION_CLOSE_SELECTOR: i32 = 44;
+pub(super) const ITEM_INTERACTION_CLOSE_SELECTOR: i32 = 44;
 // INFERRED (simulator representation): this dedicated bit is not a native reason value.
 const ITEM_INTERACTION_SELECTION_LOCK_REASON: u32 = 2;
 
@@ -404,6 +404,17 @@ fn update_pending_selection(
     set_selection_lock(state, &candidate, true)?;
     fire_selection_updated(state, event_location)?;
     crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)
+}
+
+/// VERIFIED (clean room 126, Retail 70688): a closed interaction forgets the pending item and
+/// releases its lock. The item does not go on the cursor. INFERRED: no selection event.
+pub(super) fn release_pending_item(state: &mut LuaState) -> LuaResult<()> {
+    let pending = selected_pending_item(state)?;
+    clear_selected_object(state)?;
+    match pending {
+        Some(pending) => set_selection_lock(state, &pending, false),
+        None => Ok(()),
+    }
 }
 
 fn is_selected_item(state: &LuaState, item: &PendingItem) -> LuaResult<bool> {

@@ -487,7 +487,7 @@ fn stage_item(state: &mut rilua::vm::state::LuaState, staged: StagedEquip) -> ri
         cursor_for_item(&sim, staged)
     };
     if let Some(cursor) = cursor {
-        cursor_model::place_staged_after_clear(state, cursor, staged)?;
+        cursor_model::place_after_clear(state, cursor, Some(staged))?;
     }
     Ok(())
 }
