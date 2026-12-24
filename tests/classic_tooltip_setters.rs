@@ -5,6 +5,7 @@
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
 
+use std::collections::HashMap;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -106,6 +107,29 @@ fn a_saved_item_that_is_gone_is_a_missing_slot() {
         assert(last == format(ITEM_MISSING, HEADSLOT), tostring(last))
         "#,
     );
+    assert_no_lua_errors(&env);
+}
+
+/// Both weapon slots save one item ID and one such item is worn. The main hand takes it
+/// (INFERRED order). Each round builds a new map, so a map order cannot pass by chance.
+#[test]
+fn one_owned_item_fills_the_first_of_two_slots_that_save_it() {
+    let env = env();
+    run(&env, SAVED_SET);
+    for _ in 0..16 {
+        let saved = HashMap::from([(16, 12640), (17, 12640)]);
+        env.state().borrow_mut().equipment_manager.sets[0].item_ids = saved;
+        run(
+            &env,
+            r#"
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip:SetEquipmentSet(SetID)
+            assert(GameTooltipTextRight1:GetText() == format(ITEMS_VARIABLE_QUANTITY, 2))
+            local last = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]:GetText()
+            assert(last == format(ITEM_MISSING, SECONDARYHANDSLOT), tostring(last))
+            "#,
+        );
+    }
     assert_no_lua_errors(&env);
 }
 

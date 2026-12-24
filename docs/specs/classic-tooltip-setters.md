@@ -20,7 +20,7 @@ The native facts are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 
 - [ ] `SetEquipmentSet` takes a set ID, a numeric string or an exact, case-sensitive set name. Another argument type raises a usage error (the usage text of the simulator is UNVERIFIED).
 - [ ] The rows of a saved set, without wrap: the name (`HIGHLIGHT_FONT_COLOR`) with `ITEMS_VARIABLE_QUANTITY` (`NORMAL_FONT_COLOR`) on the right, then `ITEMS_EQUIPPED`, `ITEMS_IN_INVENTORY` and `ITEM_SLOTS_IGNORED`, each only with a nonzero count, then one `ITEM_MISSING` per missing slot in reverse slot order.
-- [ ] The total is equipped plus inventory plus missing. A saved item that is worn in any slot counts as equipped. An empty saved slot is not missing, and the ranged slot is skipped. Rings and trinkets use the `*_UNIQUE` slot labels.
+- [ ] The total is equipped plus inventory plus missing. A saved item that is worn in any slot counts as equipped. An empty saved slot is not missing, and the ranged slot is skipped. When fewer copies are owned than slots save, the lower slot number takes the item (INFERRED). Rings and trinkets use the `*_UNIQUE` slot labels.
 - [ ] An unknown set keeps the old content and runs no script.
 - [ ] `SetAchievementByID` takes a number or a numeric string. Another argument does nothing. An unknown ID raises `Achievement ID %d not found` and keeps the old content.
 - [ ] The rows of an achievement: name, blank, status, blank, wrapped description, with the colors `HIGHLIGHT_FONT_COLOR`, `NORMAL_FONT_COLOR`, `FRIENDLY_STATUS_COLOR`, `NORMAL_FONT_COLOR`, `HIGHLIGHT_FONT_COLOR`.

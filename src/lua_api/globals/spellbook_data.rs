@@ -413,17 +413,6 @@ pub fn get_spell_at_slot(
     slot_at(SKILL_LINES, slot)
 }
 
-/// Get the slot index offset for a skill line (0-based, for UI itemIndexOffset).
-pub fn skill_line_offset(index: i32) -> i32 {
-    line_offset(SKILL_LINES, index)
-}
-
-/// Find the spellbook slot for a given spell ID.
-/// Returns (slot_index, spell_bank) where spell_bank is 0 for player.
-pub fn find_spell_slot(spell_id: u32) -> Option<(i32, i32)> {
-    find_catalogue_slot(SKILL_LINES, spell_id)
-}
-
 pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {
     match spell_id {
         2018 => Some(164),

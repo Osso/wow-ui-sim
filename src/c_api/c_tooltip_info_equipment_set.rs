@@ -10,7 +10,7 @@
 //! availability with the set row; the original clients count saved item IDs.
 //! Native line types are UNKNOWN. The header's own color is UNKNOWN on Retail.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::c_api::item_spell::{SetAvailability, owned_set_availability};
 use crate::c_api::tooltip_getter_args::signed;
@@ -99,7 +99,8 @@ fn summarize_set(sim: &SimState, set_id: i32) -> Option<SetSummary> {
 
 /// The original clients (Mists 5.5.4, clean room answer 195; INFERRED for the others): a
 /// saved item that is worn in any slot counts as equipped, an empty or ignored saved slot
-/// is not missing, and the ranged slot is skipped. UNKNOWN: where the client searches; the
+/// is not missing, and the ranged slot is skipped. Slots take items in ascending order
+/// (INFERRED). UNKNOWN: where the client searches; the
 /// simulator searches the modeled bags.
 fn summarize_legacy_set(sim: &SimState, set: &EquipmentSet) -> SetSummary {
     let ignored_slots: BTreeSet<i32> = set.ignored_slots.iter().copied().collect();
@@ -108,7 +109,8 @@ fn summarize_legacy_set(sim: &SimState, set: &EquipmentSet) -> SetSummary {
     let carried = sim.bag_items.values();
     let mut carried: Vec<u32> = carried.map(|item| item.item_id).collect();
     let (mut equipped, mut in_bags, mut missing_slots) = (0, 0, BTreeSet::new());
-    for (&slot, &item_id) in &set.item_ids {
+    let saved: BTreeMap<_, _> = set.item_ids.iter().collect();
+    for (&slot, &item_id) in saved {
         if item_id == 0 || slot == RANGED_SLOT || ignored_slots.contains(&slot) {
             continue;
         }
