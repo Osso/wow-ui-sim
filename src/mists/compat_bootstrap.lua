@@ -850,9 +850,6 @@ end
 if rawget(_G, "GetCooldownDuration") == nil then
   function GetCooldownDuration() return 0 end
 end
-if rawget(_G, "GetMacroSpell") == nil then
-  function GetMacroSpell(idx) return nil end
-end
 if rawget(_G, "GetSpellCharges") == nil then
   function GetSpellCharges(spell) return nil end
 end

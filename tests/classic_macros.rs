@@ -153,3 +153,24 @@ fn icon_count_is_the_list_of_the_macro_window() {
     );
     assert_no_lua_errors(&env);
 }
+
+#[test]
+fn get_macro_spell_reads_the_macro_body() {
+    let env = env();
+
+    run(
+        &env,
+        r##"
+        CreateMacro("Cast", 134400, "/say a\n/cast [nocombat] Flash of Light; Holy Light")
+        CreateMacro("Shown", 134400, "#showtooltip Flash of Light\n/cast Holy Light")
+        CreateMacro("Say", 134400, "/say hello")
+        CreateMacro("Unknown", 134400, "/cast Pyroblast")
+        assert(GetMacroSpell("Cast") == 19750, tostring(GetMacroSpell("Cast")))
+        assert(GetMacroSpell("Shown") == 19750)
+        assert(GetMacroSpell("Say") == nil)
+        assert(GetMacroSpell("Unknown") == nil)
+        assert(GetMacroSpell(99) == nil)
+        "##,
+    );
+    assert_no_lua_errors(&env);
+}

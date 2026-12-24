@@ -10,6 +10,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 mod inferred_selection;
+#[cfg(classic_client_api)]
+mod macro_spell;
 
 use inferred_selection::by_name;
 pub(crate) use inferred_selection::is_occupied;
@@ -42,6 +44,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumMacros", get_num_macros)?;
     LuaApiMut::register_function(lua, "GetMacroInfo", get_macro_info)?;
     LuaApiMut::register_function(lua, "GetMacroBody", get_macro_body)?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "GetMacroSpell", macro_spell::get_macro_spell)?;
     for (name, handler) in [
         ("GetLooseMacroIcons", get_loose_spell_icons as rilua::RustFn),
         ("GetLooseMacroItemIcons", get_loose_item_icons),
