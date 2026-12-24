@@ -8,6 +8,7 @@ Every declaring profile starts with false. Native evidence for PTR 12.1.7, Retai
 
 - [x] Publish on Retail, PTR, Forever, Mists, Era and Anniversary; keep the member absent on Wrath.
 - [x] Return exactly one nonnil boolean equal to the current supplied observation. `None` raises `C_VoiceChat.CanAccessSettings: settings access has not been supplied` rather than selecting a readiness default.
+- [ ] `C_VoiceChat.CanPlayerUseVoiceChat()` returns false on Mists, Era and Anniversary, because no voice service is modeled there: the stock unit menu then has no voice entries (`UnitPopupSharedButtonMixins.lua:2758`). INFERRED: a live client with a voice service returns true. `A_Admin.SetCanPlayerUseVoiceChat` stays on Retail, PTR and Forever.
 - [x] Start false on every declaring profile. PTR/Retail/Forever are VERIFIED by the native evidence file above; Mists/Era/Anniversary are UNVERIFIED (no binary) but share the same pre-ready behaviour.
 - [x] Preserve false/true transitions, unset recovery and independent environments through the original Audio.lua polling callback. Settings access is not derived from connection, permission, channel or host sound state.
 - [x] Keep the five-second polling ticker free of Lua errors on profiles whose voice proxy never initializes. The ticker must observe false and continue polling; it must not hit the unset error.

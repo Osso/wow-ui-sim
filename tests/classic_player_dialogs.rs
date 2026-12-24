@@ -142,3 +142,37 @@ fn an_encounter_can_block_the_release_and_offer_a_second_option() {
     .unwrap();
     assert_no_lua_errors(&env);
 }
+
+#[test]
+fn the_relationship_of_a_guild_member_follows_the_roster() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.JoinGuild('Heroes', 'Officer', 3)
+        A_Admin.SetGuildRoster([[ [{"name":"Ally","guid":"Player-1-0A","rankIndex":2,"online":true}] ]])
+        local function relationship(guid)
+            return (select(3, SocialQueueUtil_GetRelationshipInfo(guid)))
+        end
+        assert(relationship('Player-1-0A') == 'guild')
+        assert(relationship('Player-1-0B') == nil, 'not in the roster')
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+/// No voice service: the stock unit menu has no voice entries.
+#[test]
+fn the_unit_menu_has_no_voice_entries() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        local own = { unit = 'player' }
+        assert(C_VoiceChat.CanPlayerUseVoiceChat() == false)
+        assert(not UnitPopupVoiceChatButtonMixin:CanShow(own))
+        assert(not UnitPopupVoiceChatSettingsButtonMixin:CanShow(own))
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
