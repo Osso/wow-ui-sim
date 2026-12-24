@@ -96,12 +96,6 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "src/lua_api/globals/unit_stats.rs:631",
     ),
     unit_global(
-        "UnitAttackBothHands",
-        ALL_PROFILES,
-        ALL_PROFILES,
-        "src/lua_api/globals/stubs/global_stubs.rs:233",
-    ),
-    unit_global(
         "UnitAttackPower",
         ALL_PROFILES,
         ALL_PROFILES,
