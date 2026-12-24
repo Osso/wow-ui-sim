@@ -25,11 +25,11 @@ const ICONS: &str = if cfg!(feature = "client-wrath") {
     r"
 BAG_ICON = [[Interface\ICONS\inv_misc_bag_08]]
 HEARTHSTONE_ICON = [[Interface\ICONS\INV_MISC_RUNE_01]]
-WATER_ICON = [[Interface\ICONS\INV_Drink_01]]
+WATER_ICON = [[Interface\ICONS\INV_DRINK_07]]
 KEY_ICON = [[Interface\ICONS\INV_Relics_Warpring]]
 "
 } else {
-    "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON, KEY_ICON = 133633, 134414, 132788, 526765"
+    "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON, KEY_ICON = 133633, 134414, 132794, 526765"
 };
 
 const HELPERS: &str = r#"

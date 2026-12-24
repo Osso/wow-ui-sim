@@ -2,7 +2,7 @@
 use super::runtime::sync_animation_elapsed;
 use super::{
     apply_group_flipbook_state, apply_group_vertex_color_state, refresh_active_animation_group,
-    resolve_animation_group_id, sync_action_bar_busy_for_group,
+    refresh_target_paths, resolve_animation_group_id, sync_action_bar_busy_for_group,
 };
 use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack, frame_ref};
 use crate::lua_api::script_helpers::{
@@ -22,6 +22,7 @@ pub(crate) fn animation_group_play(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(value) => value,
         _ => 0.0,
     };
+    refresh_target_paths(state, caller_id)?;
     let notification = start_group(state, caller_id, reverse, offset)?;
     if let Some(frame_id) = notification {
         let frame = frame_ref(state, frame_id)?;
