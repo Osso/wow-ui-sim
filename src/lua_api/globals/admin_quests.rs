@@ -74,7 +74,7 @@ fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = b.set_function("SetQuestLogEntry", set_quest_log_entry)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetQuestLogRewardItems", set_quest_log_reward_items)?;
-    #[cfg(feature = "quest-giver-requests")]
+    #[cfg(all(feature = "quest-giver-requests", not(classic_client_api)))]
     let b = b.set_function("SetQuestRewardChoices", set_quest_reward_choices)?;
     #[cfg(feature = "retail-12-1-5")]
     let b = b.set_function(
@@ -194,7 +194,7 @@ fn set_quest_log_reward_items(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Same rows as `SetQuestLogRewardItems`, stored as the choices `GetQuestReward` claims.
-#[cfg(feature = "quest-giver-requests")]
+#[cfg(all(feature = "quest-giver-requests", not(classic_client_api)))]
 fn set_quest_reward_choices(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let items = decode_quest_reward_items(state)?;

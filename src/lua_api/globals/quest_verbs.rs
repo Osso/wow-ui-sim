@@ -466,6 +466,9 @@ fn register_quest_state_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "QuestFlagsPVP", pvp_offer)?;
     #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(lua, "CloseQuest", close_wrath_quest)?;
+    // Stock `QuestFrame_OnHide` calls it.
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "CloseQuest", close_quest_frame)?;
     if crate::c_api::quest_objectives::ENABLED {
         LuaApiMut::register_function(lua, "CloseQuest", close_quest_frame)?;
     }

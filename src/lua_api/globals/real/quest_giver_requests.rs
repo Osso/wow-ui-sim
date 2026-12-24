@@ -44,9 +44,25 @@ fn accept_quest(state: &mut LuaState) -> LuaResult<u32> {
     let Some(quest_id) = take_offer_into_log(&mut *borrow_state_mut(state)?) else {
         return Ok(0);
     };
+    #[cfg(not(classic_client_api))]
     dispatch_event_now(state, "QUEST_ACCEPTED", &[Val::Num(f64::from(quest_id))])?;
+    #[cfg(classic_client_api)]
+    dispatch_accepted_row(state, quest_id)?;
     dispatch_event_now(state, "QUEST_FINISHED", &[])?;
     Ok(0)
+}
+
+/// Mists, Era and Anniversary send the log row and the quest ID, as
+/// `quest_verbs::quest_accepted_args`.
+#[cfg(classic_client_api)]
+fn dispatch_accepted_row(state: &mut LuaState, quest_id: i32) -> LuaResult<()> {
+    let row = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        crate::c_api::c_quest_log::quest_log_row(&sim.quest_log_entries, quest_id)
+    };
+    let row = Val::Num(row.unwrap_or_default() as f64);
+    let quest_id = Val::Num(f64::from(quest_id));
+    dispatch_event_now(state, "QUEST_ACCEPTED", &[row, quest_id])
 }
 
 fn decline_quest(state: &mut LuaState) -> LuaResult<u32> {

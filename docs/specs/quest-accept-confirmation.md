@@ -21,7 +21,10 @@ Bounded Retail 12.0.5 `QUEST_ACCEPT_CONFIRM` input tied to the existing pending 
 
 - [x] `GetQuestPortraitGiver()` returns the portrait that `A_Admin.SetQuestPortraitGiver` supplied for the offered quest, else `0`. VERIFIED consumer: `Classic/QuestFrame.lua:763-768` hides the portrait only for `0`. INFERRED: the native value without a portrait is `0`.
 - [x] `QuestFlagsPVP()` exists on the three clients. The Accept button of Mists calls it (`Classic/QuestFrame.lua:817`). INFERRED: the same predicate as Retail.
-- [x] The offer window opens without a Lua error, and its Accept button adds the quest to the log.
+- [ ] The offer window opens without a Lua error. Its Accept button adds the quest to the log, sends `QUEST_ACCEPTED(logRow, questID)` and closes the window.
+- [ ] Decline, the X and Escape close the offer window, send one `QUEST_FINISHED` and add no quest (`DeclineQuest`, `CloseQuest`).
+- [ ] The greeting draws a complete active quest (`IsActiveQuestLegendary`), and a click on an offered quest opens its offer.
+- [ ] Known gap: the progress and reward panels need the progress and reward reads (`IsQuestCompletable`, `GetNumQuestItems`, `GetQuestLogRewardCurrencyInfo` and others).
 
 ### Grounding and policy limits
 

@@ -187,12 +187,87 @@ fn the_accept_button_of_an_offer_adds_the_quest() {
     env.fire_on_update(0.1).unwrap();
     env.exec(
         r#"
+        local listener, accepted = CreateFrame('Frame')
+        listener:RegisterEvent('QUEST_ACCEPTED')
+        listener:SetScript('OnEvent', function(_, _, ...) accepted = { ... } end)
         assert(QuestFrameAcceptButton:IsEnabled(), 'the text is complete')
         QuestFrameAcceptButton:Click()
+        assert(accepted[2] == 60 and select(8, GetQuestLogTitle(accepted[1])) == 60)
+        assert(not QuestFrame:IsShown(), 'the window closes')
         "#,
     )
     .unwrap();
     assert!(env.state().borrow().quest_log.contains(&60));
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_decline_button_of_an_offer_adds_nothing() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.OpenQuestNpc(60, 'Kobold Candles')
+        C_GossipInfo.SelectAvailableQuest(60)
+        assert(QuestFrameDetailPanel:IsVisible())
+        QuestFrameDeclineButton:Click()
+        assert(not QuestFrame:IsShown(), 'the window closes')
+        "#,
+    )
+    .unwrap();
+    assert!(!env.state().borrow().quest_log.contains(&60));
+    assert_no_lua_errors(&env);
+}
+
+/// Opens the offer of quest 60, closes the window with `close`, and requires one
+/// `QUEST_FINISHED`, no accepted quest and no pending offer.
+fn assert_closes_the_offer(close: impl Fn(&WowLuaEnv)) {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.OpenQuestNpc(60, 'Kobold Candles')
+        C_GossipInfo.SelectAvailableQuest(60)
+        assert(QuestFrameDetailPanel:IsVisible())
+        finished = 0
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('QUEST_FINISHED')
+        listener:SetScript('OnEvent', function() finished = finished + 1 end)
+        "#,
+    )
+    .unwrap();
+    close(&env);
+    env.exec("assert(not QuestFrame:IsShown() and finished == 1, finished)")
+        .unwrap();
+    let sim = env.state().borrow();
+    assert!(sim.pending_quest_offer.is_none());
+    assert!(!sim.quest_log.contains(&60));
+    drop(sim);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn the_close_button_drops_the_offer() {
+    assert_closes_the_offer(|env| env.exec("QuestFrameCloseButton:Click()").unwrap());
+}
+
+#[test]
+fn the_escape_key_drops_the_offer() {
+    assert_closes_the_offer(|env| env.send_key_press("ESCAPE", None).unwrap());
+}
+
+/// The greeting draws a complete active quest (`Classic/QuestFrame.lua:342`).
+#[test]
+fn the_greeting_of_a_quest_giver_opens_the_offer() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        A_Admin.OpenMultiQuestNpc()
+        assert(QuestFrameGreetingPanel:IsVisible())
+        assert(IsActiveQuestLegendary(1) == false)
+        QuestTitleButton3:Click()
+        assert(QuestFrameDetailPanel:IsVisible())
+        "#,
+    )
+    .unwrap();
     assert_no_lua_errors(&env);
 }
 
