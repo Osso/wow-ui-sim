@@ -170,14 +170,8 @@ fn the_first_declaration_of_an_action_wins() {
     let rows_before: i32 = env.eval("return GetNumBindings()").unwrap();
     load_addon(&env.loader_env(), &first).expect("load the first addon");
 
-    let result = load_addon(&env.loader_env(), &second).expect("load the second addon");
+    load_addon(&env.loader_env(), &second).expect("load the second addon");
 
-    let source = second.with_file_name("Bindings.xml");
-    let message = format!(
-        "Binding TARGETSELF was attempted to be loaded more than once. Source: {}",
-        source.display()
-    );
-    assert_eq!(result.warnings, [message]);
     assert_eq!(
         env.eval::<i32>("return GetNumBindings()").unwrap(),
         rows_before + 1
@@ -185,6 +179,43 @@ fn the_first_declaration_of_an_action_wins() {
     env.send_key_press("F1", None).expect("F1 key press");
     assert_eq!(env.eval::<i32>("return FirstRuns").unwrap(), 1);
     assert!(env.state().borrow().lua_errors.is_empty());
+}
+
+#[cfg(not(feature = "client-wrath"))]
+const COLLECT_BINDING_WARNINGS: &str = r#"
+    BINDING_WARNINGS = {}
+    local listener = CreateFrame('Frame')
+    listener:RegisterEvent('LUA_WARNING')
+    listener:SetScript('OnEvent', function(_, _, ...)
+        if tostring((...)):find('^Binding ') then
+            BINDING_WARNINGS[#BINDING_WARNINGS + 1] = { n = select('#', ...), ... }
+        end
+    end)
+"#;
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_second_declaration_queues_one_lua_warning() {
+    let root = tempfile::tempdir().expect("temporary addon directory");
+    let (first, second) = declare_one_action_twice(root.path());
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec(COLLECT_BINDING_WARNINGS).expect("listener");
+
+    load_addon(&env.loader_env(), &first).expect("load the first addon");
+    load_addon(&env.loader_env(), &second).expect("load the second addon");
+    env.exec("assert(#BINDING_WARNINGS == 0, 'the warning is queued')")
+        .expect("no delivery at the check");
+    env.fire_on_update(0.01).expect("deliver the warnings");
+
+    let message = format!(
+        "Binding TARGETSELF was attempted to be loaded more than once. Source: {}",
+        second.with_file_name("Bindings.xml").display()
+    );
+    env.exec(&format!(
+        "local w = BINDING_WARNINGS
+         assert(#w == 1 and w[1].n == 1 and w[1][1] == [==[{message}]==], w[1] and w[1][1])"
+    ))
+    .expect("one LUA_WARNING with one string");
 }
 
 #[cfg(not(feature = "client-wrath"))]

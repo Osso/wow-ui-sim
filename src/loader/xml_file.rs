@@ -263,7 +263,6 @@ fn process_element(
         XmlElement::ScopedModifier(scoped) => {
             process_scoped_modifier(env, scoped, xml_dir, declared_path, ctx, timing, warnings)
         }
-        XmlElement::Binding(binding) => apply_xml_binding(env, binding, ctx, warnings).map(|()| 0),
         _ => apply_xml_declaration(env, element, ctx, timing).map(|()| 0),
     }
 }
@@ -290,6 +289,7 @@ fn apply_xml_declaration(
         XmlElement::Texture(texture) => register_virtual_texture(texture),
         XmlElement::FontString(text) => register_virtual_font_string(text),
         XmlElement::AnimationGroup(group) => register_virtual_anim_group(group),
+        XmlElement::Binding(binding) => apply_xml_binding(env, binding, ctx)?,
         XmlElement::ModifiedClick(_) => (),
         _ => {
             process_timed_frame(env, element, ctx, timing)?;
@@ -302,14 +302,15 @@ fn apply_xml_binding(
     env: &LoaderEnv<'_>,
     binding: &crate::xml::BindingXml,
     ctx: &AddonContext<'_>,
-    warnings: &mut Vec<String>,
 ) -> Result<(), LoadError> {
     let Some(name) = &binding.name else {
         return Ok(());
     };
     mark_addon_has_bindings(env, ctx.name);
     if !env.state().borrow_mut().keybindings.declare_command(name) {
-        warnings.push(duplicate_binding_warning(name, binding));
+        env.state()
+            .borrow_mut()
+            .queue_operation_warning(duplicate_binding_warning(name, binding));
         return Ok(());
     }
     install_binding_body(env, binding, name, ctx)?;
@@ -323,8 +324,7 @@ fn apply_xml_binding(
     Ok(())
 }
 
-/// The text of the client. The channel that the client uses is UNKNOWN: the sim adds it to the
-/// load warnings of the addon.
+/// The text of the one `LUA_WARNING` argument. The client can put a location before it.
 fn duplicate_binding_warning(name: &str, binding: &crate::xml::BindingXml) -> String {
     let source = binding
         .source_path

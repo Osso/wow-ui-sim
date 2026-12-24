@@ -9,7 +9,7 @@ A key runs the body that the client's own binding file declares for its action.
 - [ ] On Mists, Era and Anniversary, S, N and O open and close `SpellBookFrame`, `PlayerTalentFrame` and `FriendsFrame` through `ToggleSpellBook`, `ToggleTalentFrame` and `ToggleFriendsFrame`. These clients have no `PlayerSpellsUtil`.
 - [ ] TARGETNEARESTENEMY starts the priority highlight on key-down and ends it on key-up. VERIFIED callers: the TARGETNEARESTENEMY body of the files; the functions are in each client's `TargetScriptDocumentation.lua`.
 - [ ] The `Bindings.xml` in an addon directory loads with the addon, on every client and also for third-party addons. No TOC lists it and no flavor subfolder has a copy (VERIFIED in the client file manifests). A load-on-demand addon declares its actions when it loads. It loads after the files of the TOC and before `ADDON_LOADED`. `Keybindings.xml` of the Settings addons is not a binding file.
-- [ ] When two loaded files declare one action, the first declaration wins: the later body is not compiled and the load adds the warning `Binding %s was attempted to be loaded more than once. Source: %s`. UNKNOWN: the channel of the client. ReloadUI and world entry discard all declarations.
+- [ ] When two loaded files declare one action, the first declaration wins: the later body is not compiled and one `LUA_WARNING` with one string, `Binding %s was attempted to be loaded more than once. Source: %s`, is queued. It is not delivered at the check. The client can put a location before the text; the sim does not. ReloadUI and world entry discard all declarations.
 - [ ] `GetNumBindings`, `GetBinding` and `C_KeyBindings.GetBindingIndex` list the visible declared entries in XML order, with their `category`, then the simulator actions TOGGLESIMCOMMANDS and QUIT. An addon that is not loaded and a key of an undeclared action add no row.
 - [ ] For a default key of an undeclared action, `GetBindingKey(action)` returns the key and `GetBindingAction(key)` returns `""`. The key runs nothing and raises no error. SPELL, ITEM, MACRO and CLICK commands need no declaration. INFERRED: a `SetBinding` of another undeclared command behaves as the default key.
 - [ ] `<Binding default="KEY">` puts the key in the default table only if the table does not have it. The active bindings get the key only if the action has no key, also when another action has it. Loading a binding file fires no `UPDATE_BINDINGS` (INFERRED).
@@ -19,7 +19,7 @@ A key runs the body that the client's own binding file declares for its action.
 
 ## Evidence
 
-The first-declaration, row, default-key and `default` rules have evidence for Retail and Mists. They are INFERRED for PTR, Forever, Era and Anniversary. Wrath 3.3.5a is UNKNOWN: it keeps the later body, binds a default key only for a declared action, reports each bound command and ignores `default`.
+The first-declaration, row, default-key and `default` rules have evidence for Retail and Mists. They are INFERRED for PTR, Forever, Era and Anniversary. Wrath 3.3.5a is UNKNOWN: it keeps the later body without a warning, binds a default key only for a declared action, reports each bound command and ignores `default`.
 
 ## Known gaps
 
