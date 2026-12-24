@@ -114,7 +114,7 @@ fn a_reload_returns_a_held_item_to_its_slot() {
 fn a_reload_drops_a_held_spell_or_macro_and_returns_held_money() {
     for pickup in [
         "local pickup = (C_Spell and C_Spell.PickupSpell) or PickupSpell; pickup(853)",
-        "PickupMacro(CreateMacro('Greet', 134400, '/wave'))",
+        "PickupMacro(CreateMacro('Greet', 1, '/wave'))",
         "PickupPlayerMoney(10)",
     ] {
         let mut env = WowLuaEnv::new().expect("WowLuaEnv init");
