@@ -82,6 +82,7 @@ fn build_action_bar_env() -> WowLuaEnv {
     }
 
     env.apply_post_load_workarounds();
+    common::supply_levelling_forever_player(&env);
     common::supply_watched_reputation(&env);
     fire_startup_events(&env);
     env

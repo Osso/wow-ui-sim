@@ -455,7 +455,7 @@ fn threat_warning_enabled_by_default() -> bool {
     ))
 }
 
-/// Server, client display and account expansion. Forever keeps a compatibility value.
+/// Client display and account expansion. Forever keeps a compatibility value here.
 fn client_expansion_level() -> f64 {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     match ACTIVE {
@@ -491,12 +491,17 @@ fn startup_expansion_and_threat_stubs_return_safe_values() {
     let display = client_expansion_level();
     let cap = if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
         90.0
-    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    } else if cfg!(any(
+        feature = "client-wowforever",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
         60.0
     } else {
         80.0
     };
-    assert_eq!(result.1, display);
+    let server = f64::from(wow_ui_sim::client_profile::ACTIVE.current_expansion_level());
+    assert_eq!(result.1, server);
     assert_eq!(result.2, display);
     assert_eq!(result.3, display);
     assert_eq!(result.4, 60.0, "Classic cap");

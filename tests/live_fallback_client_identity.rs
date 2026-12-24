@@ -42,11 +42,13 @@ fn assert_client_identity(identity: (String, String, i32, i32, i32, i32, i32, i3
     let expected = if cfg!(feature = "client-retail") {
         ("12.1.5", "70783", 120105, 11, 11, 90)
     } else {
-        ("1.60.1", "70707", 16001, 0, 10, 80)
+        ("1.60.1", "70707", 16001, 0, 10, 60)
     };
     assert_eq!((identity.0.as_str(), identity.1.as_str(), identity.2), (expected.0, expected.1, expected.2));
     assert_eq!((identity.3, identity.4, identity.5), (expected.3, expected.4, expected.4));
-    assert_eq!((identity.6, identity.7, identity.8), (60, 85, expected.5));
+    // Forever has no expansion above Classic, so index 3 has no level cap.
+    let wrath_cap = if cfg!(feature = "client-retail") { 85 } else { 0 };
+    assert_eq!((identity.6, identity.7, identity.8), (60, wrath_cap, expected.5));
     assert_eq!(identity.9, "enUS");
     assert_eq!(identity.10, cfg!(target_os = "macos"));
     assert_eq!(identity.11, cfg!(target_os = "windows"));
@@ -68,6 +70,10 @@ fn retail_owned_expansion_does_not_change_server_expansion() {
 
 fn assert_expansion_caps(env: &WowLuaEnv) {
     let caps: (i32, i32, i32, i32, i32) = env.eval("return MAX_PLAYER_LEVEL, GetMaxLevelForLatestExpansion(), GetMaxLevelForPlayerExpansion(), GetMaxLevelForExpansionLevel(10), GetMaxLevelForExpansionLevel(11)").unwrap();
-    let cap = if cfg!(feature = "client-retail") { 90 } else { 80 };
-    assert_eq!(caps, (cap, cap, cap, 80, cap));
+    let expected = if cfg!(feature = "client-retail") {
+        (90, 90, 90, 80, 90)
+    } else {
+        (60, 60, 60, 0, 0)
+    };
+    assert_eq!(caps, expected);
 }

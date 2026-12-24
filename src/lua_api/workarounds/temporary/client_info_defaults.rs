@@ -6,10 +6,11 @@
 
 /// `GetClassicExpansionLevel` and its two comparisons. Classic clients report
 /// their own expansion (Wrath 2, Mists 4, Era and Anniversary 0: the loaded data
-/// is 1.15.9 Vanilla). The Retail family keeps 10: no source gives its value.
+/// is 1.15.9 Vanilla). Forever 0: same source as `GetExpansionLevel` (clean-room
+/// request 139). Retail and PTR keep 10: no source gives their value.
 pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = {
     let profile = crate::client_profile::ACTIVE;
-    if profile.shares_retail_12_api() {
+    if profile.uses_retail_model() {
         10.0
     } else {
         profile.current_expansion_level() as f64
@@ -275,7 +276,11 @@ mod tests {
     fn expected_player_cap() -> &'static str {
         if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
             "90"
-        } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        } else if cfg!(any(
+            feature = "client-era",
+            feature = "client-anniversary",
+            feature = "client-wowforever"
+        )) {
             "60"
         } else {
             "80"

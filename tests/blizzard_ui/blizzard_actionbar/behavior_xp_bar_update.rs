@@ -355,7 +355,7 @@ fn assert_cold_exhaustion_state(env: &WowLuaEnv) {
 fn seed_player_xp(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     // The exhaustion tick is hidden at the level cap (ExpBar.lua:135), where the
-    // seeded Era and Anniversary player is.
+    // seeded Forever, Era and Anniversary player is.
     state.player.level = state.player.level.min(DEFAULT_MAX_PLAYER_LEVEL - 1);
     state.player_xp.is_max_level = false;
     state.player.xp = NEW_XP;

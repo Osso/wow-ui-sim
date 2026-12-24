@@ -7,17 +7,16 @@ fn classic_expansion_comparison_preserves_distinct_current_level() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        assert(GetClassicExpansionLevel() == 10)
+        assert(GetClassicExpansionLevel() == 0)
         assert(GetExpansionLevel() == 0)
         assert(LE_EXPANSION_LEVEL_CURRENT == 0)
-        for _, level in ipairs({4, 8, 9, 9.5}) do
-            assert(ClassicExpansionAtMost(level) == false)
-            assert(ClassicExpansionAtLeast(level) == true)
-        end
-        for _, level in ipairs({10, 10.5, 11}) do
+        assert(ClassicExpansionAtLeast(0) == true)
+        assert(ClassicExpansionAtMost(0) == true)
+        for _, level in ipairs({0.5, 1, 4, 10.5, 11}) do
             assert(ClassicExpansionAtMost(level) == true)
+            assert(ClassicExpansionAtLeast(level) == false)
         end
-        assert(ClassicExpansionAtLeast(11) == false)
+        assert(ClassicExpansionAtMost(-1) == false)
         assert(select('#', ClassicExpansionAtMost(8)) == 1)
         assert(type(ClassicExpansionAtMost(8)) == 'boolean')
     "#,
@@ -31,16 +30,16 @@ fn classic_expansion_predicate_matches_bigwigs_forever_branch() {
     env.exec(
         r#"
         local isSpecBased = ClassicExpansionAtLeast(LE_EXPANSION_MISTS_OF_PANDARIA)
-        assert(isSpecBased == true)
+        assert(isSpecBased == false)
         local version = select(4, GetBuildInfo())
         if version > 16000 and version < 20000 then
             isSpecBased = false
         end
         assert(isSpecBased == false)
-        assert(ClassicExpansionAtMost(LE_EXPANSION_SHADOWLANDS) == false)
-        assert(ClassicExpansionAtMost(LE_EXPANSION_CATACLYSM) == false)
+        assert(ClassicExpansionAtMost(LE_EXPANSION_SHADOWLANDS) == true)
+        assert(ClassicExpansionAtMost(LE_EXPANSION_CATACLYSM) == true)
         local branch = ClassicExpansionAtMost(LE_EXPANSION_CATACLYSM) and 'pre-cata' or 'forever'
-        assert(branch == 'forever')
+        assert(branch == 'pre-cata')
     "#,
     )
     .unwrap();
@@ -71,7 +70,7 @@ fn classic_expansion_at_most_retains_existing_bootstrap_and_rejects_bad_argument
     .unwrap();
     env.loader_env().restore_post_cleanup_globals().unwrap();
     env.exec(
-        "assert(GetClassicExpansionLevel() == 10 and ClassicExpansionAtLeast(8) and ClassicExpansionAtMost(10))",
+        "assert(GetClassicExpansionLevel() == 0 and ClassicExpansionAtLeast(0) and ClassicExpansionAtMost(10))",
     )
     .unwrap();
 }

@@ -256,7 +256,7 @@ fn forever_expansion_for_level_reads_pinned_caps() {
         r#"
         assert(GetExpansionForLevel(20) == LE_EXPANSION_CLASSIC)
         assert(GetExpansionForLevel(60) == LE_EXPANSION_CLASSIC)
-        assert(GetExpansionForLevel(68) == LE_EXPANSION_BURNING_CRUSADE)
+        assert(select('#', GetExpansionForLevel(68)) == 0)
         assert(select('#', GetExpansionForLevel(0)) == 0)
     "#,
     )

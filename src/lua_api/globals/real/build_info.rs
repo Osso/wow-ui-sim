@@ -81,7 +81,7 @@ mod tests {
     fn expected_expansion() -> &'static str {
         match ACTIVE {
             ClientProfile::Retail | ClientProfile::Ptr => "11 11 10 true false",
-            ClientProfile::WowForever => "0 0 10 true false",
+            ClientProfile::WowForever => "0 0 0 false true",
             ClientProfile::Wrath => "2 2 2 false true",
             ClientProfile::Mists => "4 4 4 true false",
             ClientProfile::Era | ClientProfile::Anniversary => "0 0 0 false true",
@@ -102,8 +102,6 @@ mod tests {
     }
 
     /// `ReputationFrame.lua` offers "Show Legacy Reputations" only if both are equal.
-    /// Forever keeps its earlier server value.
-    #[cfg(not(feature = "client-wowforever"))]
     #[test]
     fn the_player_owns_the_expansion_of_the_server() {
         let env = crate::lua_api::WowLuaEnv::new().unwrap();

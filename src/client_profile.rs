@@ -100,11 +100,11 @@ pub const SIMULATOR_LOCALE: &str = "enUS";
 /// Classic clients use the cap of the expansion that they run
 /// (`Blizzard_FrameXMLBase/{Vanilla,Wrath,Mists}/Constants.lua`).
 /// PTR 12.1.7.70668: VERIFIED native constant 90 (clean-room request 104).
-/// Forever keeps the existing compatibility cap.
+/// Forever 1.60.1: VERIFIED native constant 60 (clean-room request 139).
 pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = match ACTIVE {
     ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => 90,
-    ClientProfile::Wrath | ClientProfile::WowForever => 80,
-    ClientProfile::Era | ClientProfile::Anniversary => 60,
+    ClientProfile::Wrath => 80,
+    ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever => 60,
 };
 
 /// Character level of a seeded row, lowered to the cap of the active client.
@@ -116,8 +116,15 @@ pub(crate) const fn capped_character_level(level: i32) -> i32 {
     }
 }
 
+/// Player level cap of each expansion index. Forever has a level at index 0 only:
+/// every other index has cap 0 (clean-room request 139).
+pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = match ACTIVE {
+    ClientProfile::WowForever => &[(0, DEFAULT_MAX_PLAYER_LEVEL)],
+    _ => PINNED_EXPANSION_LEVEL_CAPS,
+};
+
 /// Pinned Classic FrameXMLBase caps; Retail and PTR also supply the last two expansion caps.
-pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[
+const PINNED_EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[
     (0, 60),
     (1, 70),
     (2, 80),
@@ -173,7 +180,8 @@ pub(crate) const CLIENT_BUILD: &str = if cfg!(feature = "client-wowforever") {
     "68256"
 };
 
-/// Forever keeps its earlier compatibility value; no source gives the native one.
+/// Display expansion, and the default account expansion. Forever: 10 has no
+/// evidence; clean-room request 141 asks for the native value.
 pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 =
     if matches!(ACTIVE, ClientProfile::WowForever) {
         10

@@ -418,8 +418,9 @@ fn test_unit_creature_id_target_from_guid() {
 // UnitLevel / UnitEffectiveLevel
 // ============================================================================
 
-/// Era and Anniversary end at level 60, below the usual seeded level.
+/// Forever, Era and Anniversary end at level 60, below the usual seeded level.
 const SEEDED_PLAYER_LEVEL: i32 = if cfg!(any(
+    feature = "client-wowforever",
     feature = "client-era",
     feature = "client-anniversary"
 )) {
