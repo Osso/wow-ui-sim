@@ -568,7 +568,7 @@ pub(crate) fn spell_queue_window_ms(sim: &crate::lua_api::SimState) -> Option<f6
 }
 
 fn get_spell_queue_window(state: &mut LuaState) -> LuaResult<u32> {
-    let queue_window = spell_queue_window_ms(&borrow_state(state)?);
+    let queue_window = spell_queue_window_ms(&*borrow_state(state)?);
     state.push(queue_window.map_or(Val::Nil, Val::Num));
     Ok(1)
 }

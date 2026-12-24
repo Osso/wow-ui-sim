@@ -473,7 +473,7 @@ fn start_timed_spell_cast(
     let spell_name = spell_name(spell_id);
     let mut cast = timed_cast_payload(spell_id, &spell_name, cast_time_ms, recipient);
     cast.cast_id = cast_id;
-    recovery::start_global_cooldown(&mut borrow_state_mut(state)?, spell_id);
+    recovery::start_global_cooldown(&mut *borrow_state_mut(state)?, spell_id);
     let Some(cast_id) = publish_cast(state, cast) else {
         return Ok(false);
     };
