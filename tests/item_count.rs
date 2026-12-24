@@ -113,13 +113,14 @@ fn charges_of_a_bank_item_do_not_count() {
     assert_eq!(count(&env, "4386, true, true"), 5);
 }
 
-/// The default character wears Traveler's Backpacks: four on the classic clients,
-/// two on the modern ones.
+/// The default character wears Traveler's Backpacks: two on Retail and PTR, four on
+/// the other clients.
 #[test]
 fn equipped_bags_count_as_carried() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().bag_items.clear();
-    assert_eq!(count(&env, "4500"), if MODERN { 2 } else { 4 });
+    let two = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    assert_eq!(count(&env, "4500"), if two { 2 } else { 4 });
 }
 
 #[test]
