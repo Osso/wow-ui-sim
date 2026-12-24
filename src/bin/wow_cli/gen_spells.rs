@@ -1,20 +1,17 @@
-//! Generator for spells.rs, spell_descriptions.rs, and spell_power.rs from WoW CSV exports.
+//! Generator for spells.rs and spell_descriptions.rs from WoW CSV exports.
 //!
 //! Reads from `--csv-dir`, else ~/Projects/wow/data/:
 //!   - SpellName.csv (ID, Name_lang)
 //!   - Spell.csv (ID, NameSubtext_lang, ...)
 //!   - SpellMisc.csv (ID, ..., DifficultyID[18], SchoolMask[23],
 //!     SpellIconFileDataID[27], SpellID[33])
-//!   - SpellPower.csv (ID, OrderIndex, ManaCost, PowerCostPct, PowerType,
-//!     RequiredAuraSpellID, OptionalCost, SpellID, ...)
 //!   - SpellEffect.csv (ID, ..., DifficultyID[2], EffectIndex[3],
 //!     ImplicitTarget_0[34], SpellID[36])
 //!
-//! Generates: crates/sim-data/data/spells.rs, crates/sim-data/data/spell_descriptions.rs, crates/sim-data/data/spell_power.rs
+//! Generates: crates/sim-data/data/spells.rs, crates/sim-data/data/spell_descriptions.rs
 
 use super::csv_util::read_csv_records;
 use super::csv_util::{escape_str, parse_csv_line, wow_data_dir};
-use super::gen_spells_power::{SpellPowerRow, load_spell_power, write_spell_power};
 use std::collections::{BTreeSet, HashMap};
 use std::fs::File;
 use std::io::{BufReader, Write};
@@ -94,7 +91,6 @@ pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
     let required_ids = collect_required_spell_ids(&wow_data)?;
     generate_spell_table(&spell_data, &required_ids, &wow_data)?;
     generate_spell_descriptions(&spell_data, &required_ids)?;
-    generate_spell_power_table(&spell_data, &required_ids)?;
     Ok(())
 }
 
@@ -103,7 +99,6 @@ struct SpellData {
     spell_subtexts: HashMap<u32, String>,
     spell_descriptions: HashMap<u32, String>,
     spell_misc: HashMap<u32, (u32, u32, u32)>,
-    spell_power: HashMap<u32, Vec<SpellPowerRow>>,
     spell_targets: HashMap<u32, u8>,
 }
 
@@ -120,9 +115,6 @@ fn load_spell_data(wow_data: &Path) -> Result<SpellData, Box<dyn std::error::Err
     let spell_misc = load_spell_misc(&wow_data.join("SpellMisc.csv"))?;
     println!("SpellMisc (DifficultyID=0): {} entries", spell_misc.len());
 
-    let spell_power = load_spell_power(&wow_data.join("SpellPower.csv"))?;
-    println!("SpellPower: {} spells with costs", spell_power.len());
-
     let spell_targets = load_spell_effect_targets(&wow_data.join("SpellEffect.csv"))?;
     println!("SpellEffect (targets): {} spells", spell_targets.len());
 
@@ -131,7 +123,6 @@ fn load_spell_data(wow_data: &Path) -> Result<SpellData, Box<dyn std::error::Err
         spell_subtexts,
         spell_descriptions,
         spell_misc,
-        spell_power,
         spell_targets,
     })
 }
@@ -169,25 +160,6 @@ fn generate_spell_descriptions(
         write_spell_descriptions(&mut desc_out, &spell_data.spell_descriptions, required_ids)?;
     println!("Generated {} compact spell descriptions", description_count);
     println!("Output: {}", descriptions_path.display());
-    Ok(())
-}
-
-fn generate_spell_power_table(
-    spell_data: &SpellData,
-    required_ids: &BTreeSet<u32>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let power_path = Path::new("crates/sim-data/data/spell_power.rs");
-    let mut power_out = File::create(power_path)?;
-    // Only include power data for required spells
-    let filtered_power: HashMap<u32, Vec<SpellPowerRow>> = spell_data
-        .spell_power
-        .iter()
-        .filter(|(id, _)| required_ids.contains(id))
-        .map(|(id, rows)| (*id, rows.clone()))
-        .collect();
-    let power_count = write_spell_power(&mut power_out, &filtered_power)?;
-    println!("Generated {} spell power entries", power_count);
-    println!("Output: {}", power_path.display());
     Ok(())
 }
 

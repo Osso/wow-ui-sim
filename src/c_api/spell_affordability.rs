@@ -42,10 +42,14 @@ pub(crate) fn power_pool(sim: &SimState, power_type: i8) -> Option<(i32, i32)> {
         .map(|pool| (pool.current, pool.max))
 }
 
+/// The pool is in displayed points, the cost in the units of the table (15 rage is 150).
 pub(crate) fn can_pay((current, maximum): (i32, i32), cost: &SpellPowerCost) -> bool {
-    current >= spell_power_min_cost(maximum as f32, cost)
+    let units = crate::spell_power::units_per_point(cost.power_type);
+    current * units >= spell_power_min_cost((maximum * units) as f32, cost)
 }
 
+/// INFERRED: the units of the table, and a percentage of the maximum power (clean room request
+/// 147, item 4).
 pub(crate) fn spell_power_min_cost(player_power_max: f32, cost: &SpellPowerCost) -> i32 {
     if cost.mana_cost > 0 {
         return cost.mana_cost;
