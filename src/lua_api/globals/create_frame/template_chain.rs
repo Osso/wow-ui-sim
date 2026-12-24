@@ -272,7 +272,13 @@ fn apply_template_nodes(
                 &entry.frame,
                 layer_source,
             )?;
-            runtime::ensure_runtime_button_texture_slots(state, frame_id, &entry.frame, slot_order)
+            runtime::ensure_runtime_button_texture_slots(
+                state,
+                frame_id,
+                frame_name,
+                &entry.frame,
+                slot_order,
+            )
         })?;
         if text_entry == Some(index) {
             runtime::create_chain_button_text(state, frame_id, frame_name, chain)?;

@@ -218,7 +218,7 @@ fn named_child_global_publication_state(state: &mut LuaState) -> LuaResult<(bool
 }
 
 /// Publish a named texture, mask, line or font string.
-pub(super) fn bind_named_region_global(
+pub(crate) fn bind_named_region_global(
     state: &mut LuaState,
     name: &str,
     region_id: u64,

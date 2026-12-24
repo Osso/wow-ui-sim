@@ -276,6 +276,37 @@ fn base_slot_and_button_text_load_before_the_derived_regions() {
     );
 }
 
+/// The slot order of `ClassTrainerSkillButtonTemplate` on the Classic clients.
+#[test]
+fn button_text_anchors_to_an_earlier_named_slot() {
+    let t = load_test_xml(
+        "file-order-named-slot",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Button name="OrderNamedSlotTemplate" virtual="true">
+                <HighlightTexture name="$parentHighlight" file="Interface\Buttons\UI-PlusButton-Hilight"/>
+                <ButtonText name="$parentText" parentKey="text">
+                    <Anchors>
+                        <Anchor point="LEFT" relativeTo="$parentHighlight" relativePoint="RIGHT"/>
+                    </Anchors>
+                </ButtonText>
+            </Button>
+            <Button name="OrderNamedSlotXml" parent="UIParent" inherits="OrderNamedSlotTemplate"/>
+        </Ui>
+        "#,
+    );
+    t.env
+        .exec(r#"CreateFrame("Button", "OrderNamedSlotLua", UIParent, "OrderNamedSlotTemplate")"#)
+        .unwrap();
+
+    for button in ["OrderNamedSlotXml", "OrderNamedSlotLua"] {
+        t.assert_lua_true(
+            &format!("select(2, {button}.text:GetPoint(1)) == {button}:GetHighlightTexture()"),
+            "the text anchors to the slot, not to the button",
+        );
+    }
+}
+
 #[test]
 fn tagged_mixin_field_does_not_taint_the_rest_of_a_secure_load() {
     let t = load_test_xml(
