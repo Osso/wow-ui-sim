@@ -210,8 +210,7 @@ fn equip_line_with_a_full_slot_reads_its_link() {
         let knife = EquippedItem {
             owned_identity: Some(92),
             item_id: SKINNING_KNIFE,
-            enchant_id: 0,
-            gem_ids: [0; 3],
+            hyperlink: None,
             applied_transmog: None,
         };
         sim.player.equipped_items.insert(16, knife);
@@ -736,8 +735,7 @@ fn use_line_uses_the_equipped_item_of_a_slot() {
         let trinket = EquippedItem {
             owned_identity: Some(82),
             item_id: HEARTHSTONE,
-            enchant_id: 0,
-            gem_ids: [0; 3],
+            hyperlink: None,
             applied_transmog: None,
         };
         sim.player.equipped_items.insert(13, trinket);

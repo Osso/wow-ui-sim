@@ -285,8 +285,7 @@ fn a_duel_request_and_an_equipped_item_reach_their_models() {
         let trinket = EquippedItem {
             owned_identity: Some(82),
             item_id: HEARTHSTONE,
-            enchant_id: 0,
-            gem_ids: [0; 3],
+            hyperlink: None,
             applied_transmog: None,
         };
         sim.player.equipped_items.insert(13, trinket);
