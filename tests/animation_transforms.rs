@@ -607,6 +607,56 @@ fn reverse_alpha_of_a_lower_order_does_not_apply() {
         .unwrap();
 }
 
+/// VERIFIED (clean-room 157): the last sampled cell stays after a stop during the
+/// FlipBook order, after its end and while an earlier order plays again.
+#[test]
+fn flipbook_cell_of_a_later_order_stays_until_its_next_sample() {
+    let env = new_env();
+    env.exec(
+        r#"
+        owner.Icon:SetTexture('Interface/Icons/INV_Misc_QuestionMark')
+        local wait = group:CreateAnimation('Alpha')
+        wait:SetChildKey('Icon')
+        wait:SetDuration(1)
+        wait:SetFromAlpha(1)
+        wait:SetToAlpha(1)
+        local flip = group:CreateAnimation('FlipBook')
+        flip:SetChildKey('Icon')
+        flip:SetOrder(2)
+        flip:SetFlipBookRows(2)
+        flip:SetFlipBookColumns(2)
+        flip:SetFlipBookFrames(4)
+        flip:SetDuration(1)
+        function cell(left, top)
+            local ulx, uly = owner.Icon:GetTexCoord()
+            pair(ulx, uly, left, top)
+        end
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.3).unwrap();
+    env.exec("cell(0.5, 0); group:Stop(); cell(0.5, 0); group:Play(); cell(0.5, 0)")
+        .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec("cell(0.5, 0)").unwrap();
+    env.fire_on_update(2.0).unwrap();
+    env.exec(
+        r#"
+        assert(not group:IsPlaying()); cell(0.5, 0.5)
+        group:Stop(); cell(0.5, 0.5)
+        group:SetLooping('REPEAT'); group:Play(); cell(0.5, 0.5)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.6).unwrap();
+    env.exec("cell(0, 0.5)").unwrap();
+    env.fire_on_update(0.7).unwrap();
+    env.exec("assert(group:IsPlaying()); cell(0, 0.5)").unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("cell(0.5, 0)").unwrap();
+}
+
 fn line_length_factor(env: &WowLuaEnv) -> f32 {
     let state = env.state().borrow();
     let owner = state.widgets.get_id_by_name("A1Owner").unwrap();
