@@ -296,11 +296,25 @@ fn draw_below_clip(texture: &str, top: f32) -> QuadBatch {
     build_batch(&env)
 }
 
+/// The scene background also asks for textures; its tile edges are not at x = 150.
+fn is_on_test_line(vertex: &QuadVertex) -> bool {
+    (148.0..=152.0).contains(&vertex.position[0])
+}
+
+fn line_requests(batch: &QuadBatch) -> usize {
+    let starts = batch
+        .texture_requests
+        .iter()
+        .map(|r| r.vertex_start as usize);
+    starts
+        .filter(|&start| is_on_test_line(&batch.vertices[start]))
+        .count()
+}
+
 #[test]
 fn issue90_line_outside_the_clip_asks_for_no_texture() {
     let batch = draw_below_clip("SetTexture('Interface/AddOns/Issue90/line')", 320.0);
-    assert!(batch.texture_requests.is_empty());
-    assert!(batch.vertices.iter().all(|vertex| vertex.tex_index != -2));
+    assert_eq!(line_requests(&batch), 0);
 }
 
 /// The end cap of a talent arrow reaches 2.5 past the end at y = 301.2, so the
@@ -308,12 +322,12 @@ fn issue90_line_outside_the_clip_asks_for_no_texture() {
 #[test]
 fn issue90_arrow_cap_keeps_a_line_that_reaches_the_clip() {
     let batch = draw_below_clip("SetAtlas('talents-arrow-line-gray')", 301.2);
-    assert_eq!(batch.texture_requests.len(), 1);
+    assert_eq!(line_requests(&batch), 1);
     let cap: Vec<QuadVertex> = batch
         .indices
         .iter()
         .map(|&index| batch.vertices[index as usize])
-        .filter(|vertex| vertex.tex_index == -2)
+        .filter(|vertex| vertex.tex_index == -2 && is_on_test_line(vertex))
         .collect();
     assert_close(&bounds(&cap), &[149.0, 298.7, 151.0, 300.0]);
 }
