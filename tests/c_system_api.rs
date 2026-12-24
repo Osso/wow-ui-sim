@@ -291,6 +291,7 @@ fn test_c_tts_settings_set_voice_option_noop() {
 // C_Reputation
 // ============================================================================
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_reputation_get_faction_data_by_id_nil() {
     let env = env();
@@ -316,6 +317,7 @@ fn test_c_reputation_get_faction_paragon_info_nil() {
     assert!(is_nil);
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_reputation_get_num_factions() {
     let env = env();
@@ -334,6 +336,7 @@ fn test_c_reputation_get_watched_faction_data() {
     assert!(!name.is_empty(), "expected watched faction to have a name");
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_reputation_set_watched_faction_by_id_noop() {
     let env = env();
@@ -837,7 +840,21 @@ fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     state.reputation.watched_faction_id = Some(899_101);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(vanilla_client_api)]
+fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    env.state().borrow_mut().factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
+        faction_id: 899_101,
+        name: "Fixture reputation".to_owned(),
+        is_watched: true,
+        ..Default::default()
+    }];
+}
+
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    vanilla_client_api
+)))]
 fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     env.exec(
         r#"
