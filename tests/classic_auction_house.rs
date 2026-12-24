@@ -110,7 +110,8 @@ fn deposit_follows_the_vendor_price_and_not_the_bids() {
         local pickup = (C_Container and C_Container.PickupContainerItem) or PickupContainerItem
         pickup(0, 1)
         ClickAuctionSellItemButton()
-        local exact = select(11, C_Item.GetItemInfo(892)) * 5 / 100
+        local itemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+        local exact = select(11, itemInfo(892)) * 5 / 100
         local step = math.floor(exact)
         assert(step > 0 and exact > step, 'the price needs a truncation')
         assert(GetAuctionDeposit(1, 100, 0, 1, 1) == step * DEPOSIT_FACTOR)
