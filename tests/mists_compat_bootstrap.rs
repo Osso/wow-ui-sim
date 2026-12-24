@@ -341,7 +341,7 @@ fn expected_mists_startup_api_shape() -> MistsStartupApiShape {
         false,
         0,
         0,
-        19,
+        16,
         7,
         1,
         "table".to_string(),

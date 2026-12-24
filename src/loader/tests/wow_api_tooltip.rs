@@ -6,6 +6,7 @@ mod wow_api_tooltip_helpers;
 mod wow_api_tooltip_units;
 
 use super::*;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use wow_api_tooltip_helpers::{
     assert_item_tooltip_has_name_level_and_slot, seed_c_tooltip_info_test_state,
     tooltip_shape_checks_match_handler,
@@ -144,8 +145,7 @@ fn test_c_tooltip_info_get_item_by_id_returns_item_tooltip_lines() {
     assert_item_tooltip_has_name_level_and_slot(
         &env,
         "C_TooltipInfo.GetItemByID(2852)",
-        "Copper Chain Pants",
-        "Legs",
+        (2852, "Copper Chain Pants", "Legs"),
         "C_TooltipInfo.GetItemByID should expose item, item-level, and equip-slot lines",
     );
 }
@@ -251,7 +251,8 @@ fn test_c_tooltip_info_get_owned_item_by_id_returns_owned_bag_item_tooltip() {
         .eval(
             r#"
             local tooltip = C_TooltipInfo.GetOwnedItemByID(6948)
-            local missing = C_TooltipInfo.GetOwnedItemByID(25)
+            -- No client has an item 1.
+            local missing = C_TooltipInfo.GetOwnedItemByID(1)
             if not tooltip or tooltip.type ~= Enum.TooltipDataType.Item or not tooltip.lines then
                 return false
             end
@@ -379,11 +380,20 @@ fn test_c_tooltip_info_get_upgrade_item_returns_selected_upgrade_item_tooltip() 
 #[test]
 fn test_c_tooltip_info_get_inventory_item_returns_equipped_item_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    let (slot, item) = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => {
+            (1, (211993, "Entombed Seraph's Casque", "Head"))
+        }
+        ClientProfile::WowForever => (5, (2866, "Rough Bronze Cuirass", "Chest")),
+        ClientProfile::Wrath
+        | ClientProfile::Mists
+        | ClientProfile::Era
+        | ClientProfile::Anniversary => (1, (16955, "Judgement Crown", "Head")),
+    };
     assert_item_tooltip_has_name_level_and_slot(
         &env,
-        r#"C_TooltipInfo.GetInventoryItem("player", 1)"#,
-        "Entombed Seraph's Casque",
-        "Head",
+        &format!(r#"C_TooltipInfo.GetInventoryItem("player", {slot})"#),
+        item,
         "C_TooltipInfo.GetInventoryItem should expose equipped item tooltip lines",
     );
 }

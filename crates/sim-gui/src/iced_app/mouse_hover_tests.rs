@@ -747,6 +747,13 @@ watcher:SetScript("OnEvent", function(_, event)
 end)
 "#;
 
+/// What the watcher logs when the old unit is gone. See `docs/specs/mouseover-unit.md`.
+const OLD_UNIT_GONE: &str = if wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api() {
+    "clear player"
+} else {
+    "unit none"
+};
+
 fn mouseover_app() -> crate::iced_app::App {
     let app = build_test_app(ScreenKind::Game);
     app.env
@@ -792,8 +799,10 @@ fn a_direct_pointer_movement_keeps_the_old_unit_until_the_events() {
 
     assert_eq!(
         mouseover_log(&app),
-        "enter First true none,unit player,\
-         leave First true player,enter Second true player,clear player,unit party1"
+        format!(
+            "enter First true none,unit player,leave First true player,\
+             enter Second true player,{OLD_UNIT_GONE},unit party1"
+        )
     );
 }
 
@@ -817,7 +826,7 @@ fn a_frame_hidden_under_a_resting_pointer_gives_the_focus_to_the_frame_below() {
 
     assert_eq!(
         mouseover_log(&app),
-        "leave First false player,enter Second false player,clear player,unit party1"
+        format!("leave First false player,enter Second false player,{OLD_UNIT_GONE},unit party1")
     );
 }
 
@@ -829,6 +838,7 @@ fn frames_shown_under_a_resting_pointer_cause_one_hit_test_in_the_next_update() 
         r#"
         CoverParent = CreateFrame("Frame", "CoverParent", UIParent)
         CoverParent:SetAllPoints(First)
+        CoverParent:SetFrameLevel(13)
         for level = 1, 3 do
             local parent = level == 3 and CoverParent or UIParent
             local cover = CreateFrame("Button", "Cover" .. level, parent)
@@ -848,7 +858,7 @@ fn frames_shown_under_a_resting_pointer_cause_one_hit_test_in_the_next_update() 
 
     assert_eq!(
         mouseover_log(&app),
-        "leave First false player,enter Cover3 false player,clear player"
+        format!("leave First false player,enter Cover3 false player,{OLD_UNIT_GONE}")
     );
 }
 
