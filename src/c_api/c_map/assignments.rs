@@ -12,6 +12,8 @@ type Point = (f64, f64);
 
 pub(super) struct Assignment {
     pub(super) ui_map: i32,
+    /// `OrderIndex`; 0 on Retail and PTR, where the generated rows do not have it.
+    pub(super) order_index: i32,
     pub(super) continent: i32,
     /// `AreaTable` ID; 0 for a map of the whole world map.
     pub(super) area: i32,
@@ -28,6 +30,7 @@ fn client_rows() -> impl Iterator<Item = Assignment> {
         let coordinate = |column| tables::number::<f64>(&row, column);
         Assignment {
             ui_map: tables::number(&row, 11),
+            order_index: tables::number(&row, 12),
             continent: tables::number(&row, 13),
             area: tables::number(&row, 14),
             ui_min: (coordinate(0), coordinate(1)),
@@ -47,6 +50,7 @@ fn client_rows() -> impl Iterator<Item = Assignment> {
         .flat_map(|(ui_map, rows)| rows.iter().map(move |row| (*ui_map as i32, row)))
         .map(move |(ui_map, row)| Assignment {
             ui_map,
+            order_index: 0,
             continent: row.map_id,
             area: row.area_id as i32,
             ui_min: point(row.ui_min),

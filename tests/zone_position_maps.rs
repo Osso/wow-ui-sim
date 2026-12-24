@@ -95,6 +95,19 @@ fn zone_map_gives_itself_its_neighbor_or_nothing() {
     assert_eq!(map_at(&env, 12, (0.01, 0.01)), 0);
 }
 
+/// The nearest area with a map is Azuremyst Isle, but no world region contains the position.
+#[test]
+fn position_outside_the_regions_of_its_area_has_no_map() {
+    assert_eq!(map_at(&env(), 62, (0.042, 0.458)), 0);
+}
+
+/// Quel'Thalas has a smaller scale than Eastern Kingdoms; both contain the position.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn map_with_the_smaller_scale_wins() {
+    assert_eq!(map_at(&env(), 13, (0.792, 0.125)), 2537);
+}
+
 /// Pandaria has no grid on Mists, the Shadowlands have none on Retail.
 #[test]
 fn world_without_a_grid_uses_the_rectangles() {

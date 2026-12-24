@@ -15,7 +15,15 @@
 - [ ] All clients except Wrath: `GetMapInfoAtPosition` reads the zone position grid of the world map. It converts the UI position to a world position, takes the area of the grid cell, then the map assigned to that area or its nearest parent area, and goes up to the map below the queried map. The result can be the queried map or a map beside it. An empty cell gives nothing. VERIFIED for Forever, Mists and Retail by static analysis (clean-room answer 138); INFERRED for Era, Anniversary and PTR.
 - [ ] PTR reads the Retail grid tables: the exports 12.1.7.70493 and 12.1.5.70783 give the same rows.
 - [ ] Retail and PTR: name, type and parent of every map come from the generated `UiMap` table. `SimState.maps` lists only the IDs that take map groups, levels and unit positions.
-- [ ] A map whose world region contains the position goes before a map that does not. INFERRED: this also decides against a nearer parent area. UNKNOWN: the weight of order index, scale and distance; the rows of Era and Forever never differ in them for one area. On Mists and Retail some do; then the first row in file order wins on Mists, and the lowest map ID on Retail and PTR (INFERRED). In a sample of 144 points for each map this could change the result at 12 of 14,323 grid points on Mists (Hrothgar's Landing) and 696 of 40,813 on Retail (for example City of Threads, Isle of Dorn, Quel'Thalas).
+- [ ] The map of an area comes from the `UiMapAssignment` rows of the area, then of its parent areas, then of its world map without an area. Rows of UI map types 0 and 1, of another map system than the queried map, and of systems above 3 do not count. Each row is compared with the current winner; the first difference decides, and the first row wins a tie. VERIFIED for Forever, Mists and Retail (clean-room answers 142 and 151); INFERRED for the other clients:
+  1. A row whose world region contains the position wins. If no region contains it, there is no result.
+  2. Smaller `OrderIndex`, only between two rows of the same UI map.
+  3. Nearer area; a row without an area is last.
+  4. A row with a world map goes before a row without one.
+  5. Smaller scale: world X width divided by UI X width.
+  6. Smaller distance to the center of the world region.
+- [ ] Not modeled in this choice: WMO keys, height, related world maps and player conditions. The zone position lookup itself supplies no WMO key and no height.
+- [ ] Gap: Retail and PTR rows are grouped by UI map and have no `OrderIndex`. In the 12.1.5.70783 and 12.1.7.70493 exports neither changes the map of any grid cell center. UNKNOWN: the native row order; the simulator uses the file order.
 - [ ] `ignoreZoneMapPositionData` (argument 4) gives nothing where the world map has a grid.
 - [ ] Without a grid, `GetMapInfoAtPosition` returns the child whose rectangle contains the point (edges included) and whose center is nearest; the first child wins a tie. Map types 4, 5 and 6 are excluded. Without a child it returns nothing.
 - [ ] `MapHasArt` is one `false` for an unknown map and for a map without art (INFERRED for the unknown map).
@@ -33,6 +41,7 @@
 - `src/client_map_tables.rs` — table exports of Era (also Anniversary) and Forever, the Mists map list and rectangles, and the grids of these clients and Retail; `src/map_art.rs` and `src/map_exploration.rs` read them.
 - `src/c_api/c_map/map_rects.rs` — the rules of map rectangles and child choice, for all clients.
 - `src/c_api/c_map/zone_grid.rs` — zone position grid of all clients except Wrath: UI to world, world to cell, area to map.
+- `src/c_api/c_map/assignment_choice.rs` — the choice between the assignment rows of an area.
 - `tools/gen_zone_position_grid.py` — generates `ZonePositionRuns.csv` and `ZonePositionAreas.csv` in `data/db2/<build>/`, and `UiMapSystem.csv` for Retail.
 - `src/c_api/c_map/assignments.rs` — world regions and rectangle in the parent of all clients except Wrath.
 - `src/c_api/c_map/player_position.rs` — player position of Era, Anniversary and Forever.

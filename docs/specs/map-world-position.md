@@ -58,7 +58,7 @@ Retail `C_Map.GetWorldPosFromMapPos` converts a UI-map point by using `UiMapAssi
 - Native iterator row order is unknown. CSV order is only an **INFERRED** tie choice.
 - The swapped/reversed transform is **INFERRED**. Exact floating-point operation precision is unknown.
 - **INFERRED from R88x and the committed build data:** negative assignments with AreaID 0 cannot resolve from this AreaTable export. Native runtime data for build 12.1.5.70688 was not measured against the 70783 export.
-- `GetMapPosFromWorldPos` native assignment ranking and parent promotion remain unmodeled.
+- `GetMapPosFromWorldPos` reads only explicit rectangles. **VERIFIED (clean-room answer 151):** natively it ranks the assignment rows of the world map as `GetMapInfoAtPosition` does ([map art data](map-art-data.md)), without height, area or WMO input; it keeps a winner whose region does not contain the position, and the optional UI map selects only the map system. The simulator rejects a position outside the rectangle and uses the optional UI map as a filter. **UNKNOWN:** the returned position of such a winner, and the parent promotion.
 
 ## Out of scope
 

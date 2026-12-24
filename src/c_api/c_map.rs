@@ -57,6 +57,8 @@ use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
 #[cfg(not(feature = "client-wrath"))]
+mod assignment_choice;
+#[cfg(not(feature = "client-wrath"))]
 mod assignments;
 #[cfg(not(feature = "client-wrath"))]
 use assignments as rect_source;

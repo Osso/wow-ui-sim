@@ -7,13 +7,11 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use super::assignment_choice::{Candidate, NO_AREA, Point, choose, single};
 use super::assignments::{Assignment, assignments, rows_of};
 use super::map_rects::map_link;
 use crate::client_map_tables as tables;
 use crate::lua_api::SimState;
-
-/// World X (to the north) and Y (to the west) in yards, or a UI position.
-type Point = (f32, f32);
 
 const CELLS_PER_SIDE: usize = 128;
 /// 1 / 34133.33 yards, the side of a world map.
@@ -23,6 +21,8 @@ const CELLS_PER_YARD: f32 = 0.003_750_000_1;
 
 /// `UIMapType` Cosmic and World: no candidate for an area.
 const TYPES_WITHOUT_AREA: std::ops::RangeInclusive<i32> = 0..=1;
+/// Maps of a higher `UiMap.System` are no candidates.
+const LAST_SYSTEM: i32 = 3;
 
 /// Equal cells from `first_cell` to the next run, in row-major order.
 #[derive(Clone, Copy)]
@@ -107,10 +107,6 @@ fn contains(min: Point, max: Point, (x, y): Point) -> bool {
     (min.0..=max.0).contains(&x) && (min.1..=max.1).contains(&y)
 }
 
-fn single((x, y): (f64, f64)) -> Point {
-    (x as f32, y as f32)
-}
-
 /// World X falls with UI y, world Y with UI x.
 fn world_position(row: &Assignment, (x, y): Point) -> Point {
     let (ui_min, ui_max) = (single(row.ui_min), single(row.ui_max));
@@ -152,6 +148,17 @@ fn row_at(ui_map: i32, (x, y): Point) -> Option<&'static Assignment> {
         .min_by(|a, b| center_distance(a).total_cmp(&center_distance(b)))
 }
 
+/// The accepted rows in file order, all at one area depth.
+fn rows_where(
+    accepts: impl Fn(&Assignment) -> bool,
+    area_depth: u32,
+) -> impl Iterator<Item = Candidate<'static>> {
+    assignments()
+        .iter()
+        .filter(move |row| accepts(row))
+        .map(move |row| Candidate { row, area_depth })
+}
+
 /// A UI position on a map whose world map has zone position data.
 pub(super) struct ZonePosition {
     queried: i32,
@@ -179,34 +186,30 @@ impl ZonePosition {
         self.map_below(sim, self.assigned_map(sim, area)?)
     }
 
-    /// The map assigned to the area, its nearest parent area, or the world map of the
-    /// area. A row whose world region contains the position goes before the others.
-    ///
-    /// UNKNOWN: how the native score weighs order index, scale and distance. The rows of
-    /// Era and Forever never differ in them for one area. Some rows of Mists and Retail
-    /// do; the first one in `assignments` wins.
+    /// The map assigned to the area, to one of its parent areas or to its world map.
     fn assigned_map(&self, sim: &SimState, area: i32) -> Option<i32> {
         let tables = ZoneTables::get();
         let world_map = tables.area(area)?.world_map;
-        let ancestry: Vec<i32> = tables.ancestry(area).collect();
-        let depth = |row: &Assignment| match row.area {
-            0 => (row.continent == world_map).then_some(ancestry.len()),
-            assigned => ancestry.iter().position(|&id| id == assigned),
-        };
-        let outside = |row: &Assignment| {
-            !contains(single(row.region_min), single(row.region_max), self.world)
-        };
-        assignments()
-            .iter()
-            .filter_map(|row| Some((row, depth(row)?)))
-            .filter(|(row, _)| self.is_candidate(sim, row.ui_map))
-            .min_by_key(|(row, depth)| (outside(row), *depth))
-            .map(|(row, _)| row.ui_map)
+        let areas = (0..).zip(tables.ancestry(area)).flat_map(|(depth, id)| {
+            rows_where(
+                move |row| row.area == id && (row.continent == world_map || row.continent < 0),
+                depth,
+            )
+        });
+        let world = rows_where(
+            move |row| row.area == 0 && row.continent == world_map,
+            NO_AREA,
+        );
+        let candidates = areas
+            .chain(world)
+            .filter(|candidate| self.is_candidate(sim, candidate.row.ui_map));
+        choose(candidates, self.world).map(|row| row.ui_map)
     }
 
     fn is_candidate(&self, sim: &SimState, ui_map: i32) -> bool {
         let tables = ZoneTables::get();
-        let same_system = tables.system(ui_map) == tables.system(self.queried);
+        let system = tables.system(ui_map);
+        let same_system = system <= LAST_SYSTEM && system == tables.system(self.queried);
         let has_area = |map_type| !TYPES_WITHOUT_AREA.contains(&map_type);
         same_system && map_link(sim, ui_map).is_some_and(|map| has_area(map.map_type))
     }
