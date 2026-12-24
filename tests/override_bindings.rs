@@ -7,6 +7,12 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Two owner frames, and `F9` bound to a click of `Base`.
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    create_buttons(&env);
+    env.exec("SetBindingClick('F9', 'Base')").expect("bind F9");
+    env
+}
+
+fn create_buttons(env: &WowLuaEnv) {
     env.exec(
         r#"
         clicked = {}
@@ -18,11 +24,15 @@ fn env() -> WowLuaEnv {
         end
         ownerA = CreateFrame("Frame")
         ownerB = CreateFrame("Frame")
-        SetBindingClick("F9", "Base")
         "#,
     )
     .expect("create buttons and owners");
-    env
+}
+
+fn reload(env: &mut WowLuaEnv) {
+    env.exec("ReloadUI()").expect("request the reload");
+    assert!(env.service_reload(&mut None).expect("reload"));
+    create_buttons(env);
 }
 
 /// Press `F9`; return the clicked button and the reported override action.
@@ -209,4 +219,29 @@ fn spell_item_and_macro_setters_store_numbers_as_lua_text() {
         .unwrap();
     let stored: String = env.eval("return GetBindingAction('F9')").unwrap();
     assert_eq!(stored, "SPELL 0.3");
+}
+
+/// INFERRED (request 182 part C): the owner frames do not exist after a reload.
+#[test]
+fn reload_removes_overrides_and_keeps_the_normal_binding() {
+    let mut env = env();
+    env.exec(r#"SetOverrideBindingClick(ownerA, true, "F9", "First")"#)
+        .unwrap();
+    assert_eq!(press(&env), click_of("First"));
+
+    reload(&mut env);
+
+    assert_eq!(press(&env), click_of("Base"));
+}
+
+#[test]
+fn a_key_held_over_a_reload_has_no_release_in_the_new_environment() {
+    let mut env = env();
+    env.send_key_down("F9", None).expect("hold F9");
+
+    reload(&mut env);
+    env.send_key_up("F9");
+
+    assert_eq!(env.eval::<i32>("return #clicked").unwrap(), 0);
+    assert_eq!(press(&env), click_of("Base"), "the next press works");
 }

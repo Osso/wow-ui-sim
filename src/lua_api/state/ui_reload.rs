@@ -125,6 +125,10 @@ impl SimState {
         self.active_drag_frame = None;
         self.active_slider_thumb_drag_frame = None;
         self.chat_edit_open_state = None;
+        // INFERRED (request 182 part C): an override belongs to an owner frame, and a
+        // held key to the old environment. Neither survives it; `base` does.
+        self.keybindings.overrides.clear();
+        self.keybindings.pending_releases.clear();
         #[cfg(feature = "simulated-mouse-input")]
         self.simulated_mouse_inputs.clear();
     }

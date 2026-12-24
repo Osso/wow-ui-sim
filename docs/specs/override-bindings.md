@@ -13,6 +13,8 @@
 - [ ] `C_KeyBindings.GetBindingByKey` includes overrides (UNKNOWN natively).
 - [ ] The override functions and `ClearOverrideBindings` do not fire `UPDATE_BINDINGS`, so a handler of that event can rewrite its overrides. No later event follows (INFERRED).
 
+- [ ] ReloadUI removes all overrides and forgets the releases of held keys. Normal bindings stay (INFERRED).
+
 ## Tests asserting this spec
 
 - [override_bindings.rs](../../tests/override_bindings.rs)
