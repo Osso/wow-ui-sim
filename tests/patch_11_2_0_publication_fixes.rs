@@ -74,16 +74,18 @@ fn patch_11_2_0_browser_keeps_navigation_used_by_current_photo_sharing() {
 }
 
 #[test]
-fn patch_11_2_0_fog_cvars_publish_documented_defaults() {
+fn patch_11_2_0_fog_cvars_publish_captured_defaults() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        for _, name in ipairs({
-            'volumeFogDisableLightScattering', 'volumeFogDisableNoise',
-            'volumeFogDisableShadows', 'volumeFogUse16BitTexture',
+        -- The 11.2.0 page documents 0 for all four; the 12.1.5.70783 capture
+        -- has 1 for the 16-bit texture.
+        for name, default in pairs({
+            volumeFogDisableLightScattering = '0', volumeFogDisableNoise = '0',
+            volumeFogDisableShadows = '0', volumeFogUse16BitTexture = '1',
         }) do
-            assert(C_CVar.GetCVarDefault(name) == '0', name)
-            assert(C_CVar.GetCVarDefault(string.upper(name)) == '0', name)
+            assert(C_CVar.GetCVarDefault(name) == default, name)
+            assert(C_CVar.GetCVarDefault(string.upper(name)) == default, name)
         end
         "#,
     )

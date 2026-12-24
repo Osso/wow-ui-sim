@@ -511,8 +511,11 @@ fn insert_retail_fog_cvars(
         "volumeFogUse16BitTexture",
     ] {
         // Fog defaults documented by the 11.2.0 page; other zeros are inferred.
+        // A default from the profile capture is newer evidence and stays.
         let key = name.to_lowercase();
-        defaults.insert(key.clone(), "0".to_owned());
+        defaults
+            .entry(key.clone())
+            .or_insert_with(|| "0".to_owned());
         original_names.insert(key, name.to_owned());
     }
 }
