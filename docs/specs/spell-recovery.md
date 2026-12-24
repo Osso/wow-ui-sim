@@ -37,8 +37,14 @@ Item numbers are those of clean room answer 147.
     no value (VERIFIED on Retail, INFERRED on PTR and Forever; clean room answer 158).
   - `C_ActionBar.GetActionCharges` gives one table for such a spell: all numbers are 0, `chargeModRate`
     is 1 and `isActive` is false. VERIFIED on Mists, Retail and Forever (answer 158), INFERRED on PTR,
-    Era and Anniversary. UNKNOWN: the result of both queries for a slot without a spell; the simulator
-    gives nil.
+    Era and Anniversary.
+  - Action slots 1 to 228 always give one table, also an empty slot and a macro without a spell. Slot 0
+    and slots from 229 give no value. An item uses its use spell; the item of a macro has priority
+    over its spell. VERIFIED on Retail (clean room answer 159), INFERRED on the other clients.
+    INFERRED: the argument of `#showtooltip`, else the first cast line, names the action of a macro,
+    and it names an item only when the player wears or carries it.
+  - Book slot 0 and a slot after the end of the book give no value. VERIFIED on Retail (answer 159).
+  - INFERRED: `C_ActionBar.GetActionChargeDuration` finds the spell of an action in the same way.
   - No native global `GetActionCharges` was found. The vendor wrapper `Deprecated_ActionBar.lua` defines
     it with five numbers; the simulator does not.
   - A spell with a maximum of 1 gives charge information. `isActive` needs a maximum of more than 1,
@@ -83,6 +89,7 @@ Item numbers are those of clean room answer 147.
 
 ## Known gaps
 
+- [ ] The charge functions raise no error for a negative or wrong-type argument. The native client does.
 - [ ] The simulator has no base mana. `PowerCostPct` uses the maximum mana.
 - [ ] UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the charges. The simulator does not send
   it; native it comes after `SPELL_UPDATE_COOLDOWN` in one drain.

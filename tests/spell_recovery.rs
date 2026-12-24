@@ -425,6 +425,138 @@ fn an_action_without_a_charge_category_has_a_table_of_zeros() {
     );
 }
 
+/// Slots 1 to 228 always give one table. VERIFIED on Retail (clean room answer 159).
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn action_charges_have_a_table_for_each_slot_and_no_value_outside_the_bars() {
+    let env = caster(0);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.action_bars.remove(&228);
+        sim.action_bars.remove(&1);
+    }
+    run(
+        &env,
+        r#"
+        for _, slot in ipairs({1, 228}) do
+            assert(select('#', C_ActionBar.GetActionCharges(slot)) == 1)
+            local info = C_ActionBar.GetActionCharges(slot)
+            assert(info.maxCharges == 0 and info.currentCharges == 0)
+            assert(info.chargeModRate == 1 and info.isActive == false)
+        end
+        assert(select('#', C_ActionBar.GetActionCharges(0)) == 0)
+        assert(select('#', C_ActionBar.GetActionCharges(229)) == 0)
+    "#,
+    );
+}
+
+/// The ID and the name of a spell that a macro can name.
+#[cfg(not(feature = "client-wrath"))]
+fn known_spell(env: &WowLuaEnv) -> (u32, String) {
+    if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        run(env, "A_Admin.LearnSpell(19750)");
+        return (19750, "Flash of Light".into());
+    }
+    env.eval(
+        r#"
+        local info = C_SpellBook.GetSpellBookItemInfo(1, Enum.SpellBookSpellBank.Player)
+        return info.spellID, C_Spell.GetSpellName(info.spellID)
+    "#,
+    )
+    .expect("the first spell of the book")
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn give_charges(env: &WowLuaEnv, spell: u32, charges: u32) {
+    let charge = SpellChargeState {
+        current_charges: charges,
+        max_charges: charges,
+        recharge_start: 0.0,
+        recharge_duration: 10.0,
+        charge_mod_rate: 1.0,
+    };
+    env.state().borrow_mut().spell_charges.insert(spell, charge);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn place_macros(env: &WowLuaEnv, first_slot: u32, bodies: &[&str]) {
+    let mut sim = env.state().borrow_mut();
+    sim.macros = bodies
+        .iter()
+        .map(|&body| wow_ui_sim::lua_api::state::MacroInfo {
+            name: "Placed".into(),
+            icon: "134400".into(),
+            body: body.into(),
+        })
+        .collect();
+    for id in 1..=bodies.len() as u32 {
+        sim.action_macros.insert(first_slot + id - 1, id);
+    }
+}
+
+/// Slots 201 to 204: an item and a macro with 3 charges, a macro with 2, a macro without a spell.
+/// Hearthstone casts spell 8690. The item of a macro comes before its spell.
+#[cfg(not(feature = "client-wrath"))]
+fn caster_with_item_and_macro_actions() -> WowLuaEnv {
+    use wow_ui_sim::lua_api::state::CollectionAction;
+
+    const HEARTHSTONE: u32 = 6948;
+    let env = caster(0);
+    let (spell, name) = known_spell(&env);
+    give_charges(&env, 8690, 3);
+    give_charges(&env, spell, 2);
+    {
+        let mut sim = env.state().borrow_mut();
+        for slot in 201..=204 {
+            sim.action_bars.remove(&slot);
+        }
+        sim.action_collections
+            .insert(201, CollectionAction::Item(HEARTHSTONE));
+    }
+    let cast = format!("/cast {name}");
+    place_macros(&env, 202, &["/use Hearthstone", &cast, "/dance"]);
+    env
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn action_charges_of_items_and_macros_use_their_spell() {
+    let env = caster_with_item_and_macro_actions();
+    run(
+        &env,
+        r#"
+        for slot, maximum in pairs({[201] = 3, [202] = 3, [203] = 2, [204] = 0}) do
+            local info = C_ActionBar.GetActionCharges(slot)
+            assert(info.maxCharges == maximum, slot .. ": " .. info.maxCharges)
+        end
+    "#,
+    );
+}
+
+/// A spell with all charges gives a zero duration object, an action without charges gives nil.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn action_charge_durations_of_items_and_macros_use_their_spell() {
+    let env = caster_with_item_and_macro_actions();
+    run(
+        &env,
+        r#"
+        for slot = 201, 203 do
+            assert(C_ActionBar.GetActionChargeDuration(slot) ~= nil, slot)
+        end
+        assert(C_ActionBar.GetActionChargeDuration(204) == nil)
+    "#,
+    );
+}
+
 /// The book query gives no value, as `C_Spell.GetSpellCharges`.
 #[cfg(any(
     feature = "client-retail",
@@ -441,6 +573,8 @@ fn a_book_spell_without_a_charge_category_gives_no_value() {
         local spell = C_SpellBook.GetSpellBookItemInfo(5, book).spellID
         assert(spell and C_Spell.GetSpellCharges(spell) == nil, "control: no charges")
         assert(select('#', C_SpellBook.GetSpellBookItemCharges(5, book)) == 0)
+        assert(select('#', C_SpellBook.GetSpellBookItemCharges(0, book)) == 0, "slot 0")
+        assert(select('#', C_SpellBook.GetSpellBookItemCharges(99999, book)) == 0, "past the end")
     "#,
     );
 }
