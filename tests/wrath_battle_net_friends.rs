@@ -343,3 +343,22 @@ fn wrath_supplied_conversation_accepts_invites_and_is_removed() {
         );
     });
 }
+
+#[test]
+fn wrath_removed_friend_leaves_the_conversation() {
+    common::with_timeout(90, || {
+        let env = load_game_ui();
+        add_online_friend(&env);
+        run(
+            &env,
+            r#"
+            A_Admin.SetBattleNetConversation(2, 100001, 100003)
+            BNRemoveFriend(100003)
+            assert(BNGetNumConversationMembers(2) == 1)
+            assert(printed("Jaina", "left the conversation"))
+            BNRemoveFriend(100001)
+            assert(BNGetConversationInfo(2) == nil)
+        "#,
+        );
+    });
+}

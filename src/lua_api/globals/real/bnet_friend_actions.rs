@@ -97,21 +97,35 @@ fn is_local_account(sim: &SimState, id: i32) -> bool {
 
 fn remove_friend(s: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(s)?;
-    {
-        let mut sim = borrow_state_mut(s)?;
-        let Some(offset) = friend_offset(&sim, id) else {
-            return Ok(0);
-        };
-        sim.bnet_friends.remove(offset);
-        for (index, friend) in sim.bnet_friends.iter_mut().enumerate() {
-            friend.friend_index = (index + 1) as i32;
-        }
-        if sim.bnet_selected_friend_id == Some(id) {
-            sim.bnet_selected_friend_id = None;
-        }
-    }
+    let Some(removed) = take_friend(&mut *borrow_state_mut(s)?, id) else {
+        return Ok(0);
+    };
     dispatch_event_now(s, "BN_FRIEND_LIST_SIZE_CHANGED", &[Val::Num(f64::from(id))])?;
+    leave_conversations(s, &removed)?;
     Ok(0)
+}
+
+fn take_friend(sim: &mut SimState, id: i32) -> Option<BnetFriend> {
+    let removed = sim.bnet_friends.remove(friend_offset(sim, id)?);
+    for (index, friend) in sim.bnet_friends.iter_mut().enumerate() {
+        friend.friend_index = (index + 1) as i32;
+    }
+    if sim.bnet_selected_friend_id == Some(id) {
+        sim.bnet_selected_friend_id = None;
+    }
+    Some(removed)
+}
+
+#[cfg(feature = "client-wrath")]
+fn leave_conversations(s: &mut LuaState, friend: &BnetFriend) -> LuaResult<()> {
+    use super::battle_net_friends::wrath_conversations;
+    wrath_conversations::remove_member(s, friend.bnet_account_id, &friend.account_name)
+}
+
+/// Only Wrath models conversations.
+#[cfg(not(feature = "client-wrath"))]
+fn leave_conversations(_: &mut LuaState, _: &BnetFriend) -> LuaResult<()> {
+    Ok(())
 }
 
 fn update_friend(

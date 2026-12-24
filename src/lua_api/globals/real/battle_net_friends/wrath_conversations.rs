@@ -183,6 +183,34 @@ fn leave(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// A removed friend leaves every conversation. A conversation without another
+/// member ends. INFERRED.
+pub(crate) fn remove_member(state: &mut LuaState, account: i32, name: &str) -> LuaResult<()> {
+    let left = take_member(&mut *borrow_state_mut(state)?, account);
+    for (id, ended) in left {
+        notice(state, id, "MEMBER_LEFT", Some((account, name)))?;
+        if ended {
+            dispatch_event_now(state, "BN_CHAT_CHANNEL_LEFT", &[Val::Num(f64::from(id))])?;
+        }
+    }
+    Ok(())
+}
+
+/// The conversations that `account` left, each with whether it ended.
+fn take_member(sim: &mut SimState, account: i32) -> Vec<(i32, bool)> {
+    let mut left = Vec::new();
+    sim.legacy_bnet.conversations.retain(|id, members| {
+        let before = members.len();
+        members.retain(|member| *member != account);
+        if members.len() == before {
+            return true;
+        }
+        left.push((*id, members.is_empty()));
+        !members.is_empty()
+    });
+    left
+}
+
 fn list(state: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(state)?;
     let Some(list) = members(state, id)? else {

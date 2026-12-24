@@ -46,6 +46,8 @@ A conversation has a number and the account IDs of its friends. The local player
 | `BNGetNumConversationMembers(number)` | member count, 0 for no conversation |
 | `BNGetConversationMemberInfo(number, index)` | account ID, toon ID or nil, account name |
 
+`BNRemoveFriend` takes the friend out of every conversation with the `MEMBER_LEFT` notice; a conversation without another member ends with `BN_CHAT_CHANNEL_LEFT` (INFERRED).
+
 `A_Admin.SetBattleNetConversation(number, accountID...)` supplies another player's conversation that holds the local player; no account ID removes it. A new one fires `BN_CHAT_CHANNEL_JOINED` and the joined notice. An invalid number or unknown account is an error.
 
 ## Local account
