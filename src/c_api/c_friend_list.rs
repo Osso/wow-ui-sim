@@ -60,12 +60,11 @@ pub(crate) fn set_player_battle_net_info(state: &mut LuaState) -> rilua::LuaResu
     sim.player_bnet_info = PlayerBattleNetInfo {
         battle_tag,
         account_id,
-        broadcast_text,
-        is_afk,
-        is_dnd,
         is_real_id_enabled,
         is_appear_offline,
     };
+    sim.bnet_custom_message = broadcast_text;
+    sim.bnet_presence = crate::c_api::c_battle_net::Presence { is_afk, is_dnd };
     sim.player_bnet_account_present = true;
     sim.bnet_connection = crate::lua_api::state_types::BattleNetConnectionState {
         features_enabled,

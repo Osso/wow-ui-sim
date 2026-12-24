@@ -36,6 +36,8 @@ use rilua::{LuaResult, Val};
 
 #[cfg(any(modern_retail_api, classic_client_api))]
 pub(crate) mod blocked;
+#[cfg(feature = "bnet-chat")]
+pub(crate) mod outgoing;
 
 type BattleNetTable = GcRef<Table>;
 
@@ -54,7 +56,7 @@ pub(crate) fn register_c_battle_net_surface(state: &mut LuaState) -> LuaResult<(
     #[cfg(feature = "bnet-presence")]
     register_presence_methods(state, table_ref)?;
     #[cfg(feature = "bnet-chat")]
-    super::addon_messages::register_bnet_chat(state, table_ref)?;
+    outgoing::register(state, table_ref)?;
     register_friend_query_methods(state, table_ref)?;
     #[cfg(modern_retail_api)]
     register_profile_battle_net_methods(state, table_ref)?;
@@ -94,15 +96,33 @@ fn register_profile_battle_net_methods(
 #[cfg(feature = "bnet-presence")]
 fn register_presence_methods(state: &mut LuaState, table_ref: BattleNetTable) -> LuaResult<()> {
     table_set_rust_fn_static(state, table_ref, "SetAFK", |s| {
-        let flag = Option::<bool>::from_stack(s, 1)?.unwrap_or(true);
-        borrow_state_mut(s)?.bnet_presence.is_afk = flag;
-        Ok(0)
+        set_presence(s, |presence| &mut presence.is_afk)
     })?;
     table_set_rust_fn_static(state, table_ref, "SetDND", |s| {
-        let flag = Option::<bool>::from_stack(s, 1)?.unwrap_or(true);
-        borrow_state_mut(s)?.bnet_presence.is_dnd = flag;
-        Ok(0)
+        set_presence(s, |presence| &mut presence.is_dnd)
     })
+}
+
+/// `SetAFK(isAFK = true)` and `SetDND(isDND = true)`.
+/// INFERRED: `BN_INFO_CHANGED` follows a change, not a repeated value.
+#[cfg(feature = "bnet-presence")]
+fn set_presence(state: &mut LuaState, flag: fn(&mut Presence) -> &mut bool) -> LuaResult<u32> {
+    let value = Option::<bool>::from_stack(state, 1)?.unwrap_or(true);
+    let previous = std::mem::replace(flag(&mut borrow_state_mut(state)?.bnet_presence), value);
+    if previous != value {
+        queue_account_event(state, "BN_INFO_CHANGED")?;
+    }
+    Ok(0)
+}
+
+/// An event about the local account; it has no account ID.
+#[cfg(feature = "bnet-presence")]
+fn queue_account_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
+    borrow_state_mut(state)?.events.push(crate::event::Event {
+        name: name.to_string(),
+        args: Vec::new(),
+    });
+    Ok(())
 }
 
 /// Records an outgoing in-game friend request once per character name.
@@ -167,7 +187,7 @@ fn register_friend_query_methods(state: &mut LuaState, table_ref: BattleNetTable
         "GetAccountInfoByGUID",
         c_bnet_get_account_info_by_guid,
     )?;
-    register_retail_friend_game_account_methods(state, table_ref)?;
+    register_documented_friend_methods(state, table_ref)?;
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -696,14 +716,15 @@ fn c_bnet_get_account_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn register_retail_friend_game_account_methods(
+fn register_documented_friend_methods(
     state: &mut LuaState,
     table_ref: BattleNetTable,
 ) -> LuaResult<()> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !crate::client_profile::ACTIVE.ships_api_documentation() {
         return Ok(());
     }
     // Forever declarations: BattleNetDocumentation.lua:100, 148, 194, 224.
+    // Mists: 52, 82, 97, 125. Era and Anniversary: 43, 73, 88, 116.
     let methods: [(&str, rilua::RustFn); 4] = [
         ("GetGameAccountInfoByID", c_bnet_get_game_account_info_by_id),
         ("GetAccountInfoByID", c_bnet_get_account_info_by_id),
