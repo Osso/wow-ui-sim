@@ -2,9 +2,9 @@
 //! SMOOTH is simulator policy: uniform Catmull–Rom, not established native parity.
 use super::line_runtime::{reset_group_line_presentation, write_group_line_presentation};
 use super::resolve_anim_target_id;
-use super::vertex_color::{animation_progress, elapsed_within_order, has_started};
+use super::vertex_color::{GroupTimeline, animation_progress};
 use crate::lua_api::SimState;
-use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType, LoopType};
+use crate::lua_api::animation::{AnimState, AnimationType, LoopType};
 
 pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
     let Some(group) = sim.animation_groups.get(&group_id) else {
@@ -32,9 +32,10 @@ fn collect_motion_updates(sim: &SimState, group_id: u64) -> Vec<(u64, [f32; 2], 
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return Vec::new();
     };
+    let timeline = GroupTimeline::new(group);
     let mut updates: Vec<(u64, [f32; 2], [f32; 2])> = Vec::new();
     for animation in &group.animations {
-        let Some(displacement) = motion_displacement(animation, group) else {
+        let Some(displacement) = motion_displacement(animation, &timeline) else {
             continue;
         };
         let target = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target);
@@ -47,7 +48,7 @@ fn collect_motion_updates(sim: &SimState, group_id: u64) -> Vec<(u64, [f32; 2], 
             updates.push((frame.id, baseline, [0.0; 2]));
             updates.len() - 1
         });
-        if has_started(group, animation) {
+        if timeline.has_started(animation) {
             let sum = &mut updates[index].2;
             *sum = [sum[0] + displacement[0], sum[1] + displacement[1]];
         }
@@ -55,9 +56,9 @@ fn collect_motion_updates(sim: &SimState, group_id: u64) -> Vec<(u64, [f32; 2], 
     updates
 }
 
-fn motion_displacement(animation: &AnimState, group: &AnimGroupState) -> Option<[f32; 2]> {
+fn motion_displacement(animation: &AnimState, timeline: &GroupTimeline) -> Option<[f32; 2]> {
     match animation.anim_type {
-        AnimationType::Translation => interpolate_translation(animation, group),
+        AnimationType::Translation => interpolate_translation(animation, timeline),
         _ => interpolate_path(animation),
     }
 }
@@ -103,11 +104,11 @@ fn write_motion_offset(sim: &mut SimState, target_id: u64, offset: [f32; 2]) {
 }
 
 // Model policy: use the existing eased time and layout axes, not native geometry.
-fn interpolate_translation(animation: &AnimState, group: &AnimGroupState) -> Option<[f32; 2]> {
+fn interpolate_translation(animation: &AnimState, timeline: &GroupTimeline) -> Option<[f32; 2]> {
     if animation.duration <= 0.0 {
         return None;
     }
-    let elapsed = elapsed_within_order(group, animation.order);
+    let elapsed = timeline.elapsed_within_order(animation.order);
     let progress = animation_progress(animation, elapsed);
     Some(
         animation
