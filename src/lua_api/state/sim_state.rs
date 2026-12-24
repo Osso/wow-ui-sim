@@ -178,6 +178,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub(crate) encounter_timeline: crate::c_api::c_encounter_timeline::Timeline,
     pub events: EventQueue,
+    pub(crate) screenshot: crate::lua_api::globals::real::screenshot::ScreenshotState,
     pub scripts: ScriptRegistry,
     pub console_output: Vec<String>,
     pub(crate) console_font_height: f64,

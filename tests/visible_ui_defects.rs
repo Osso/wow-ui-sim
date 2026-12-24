@@ -566,7 +566,8 @@ fn render_original_bag_titles(
         width,
         height,
         Some((pixels, size)),
-    );
+    )
+    .expect("headless render");
     (image, rects)
 }
 

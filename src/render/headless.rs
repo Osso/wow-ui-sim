@@ -68,7 +68,7 @@ pub fn lock_gpu_device_lifetime() -> std::sync::MutexGuard<'static, ()> {
 }
 
 /// Create a headless wgpu device and queue.
-fn create_headless_device() -> (wgpu::Device, wgpu::Queue) {
+fn create_headless_device() -> Result<(wgpu::Device, wgpu::Queue), String> {
     let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
         backends: wgpu::Backends::all(),
         ..Default::default()
@@ -83,25 +83,30 @@ fn create_headless_device() -> (wgpu::Device, wgpu::Queue) {
                     .is_ok_and(|v| v == "1" || v == "true"),
             })
             .await
-            .expect("Failed to find GPU adapter");
-
-        // Request BC texture compression if available (for direct BLP upload)
-        let features = if adapter
-            .features()
-            .contains(wgpu::Features::TEXTURE_COMPRESSION_BC)
-        {
-            wgpu::Features::TEXTURE_COMPRESSION_BC
-        } else {
-            wgpu::Features::empty()
-        };
-        adapter
-            .request_device(&wgpu::DeviceDescriptor {
-                required_features: features,
-                ..Default::default()
-            })
-            .await
-            .expect("Failed to create GPU device")
+            .map_err(|error| format!("Failed to find GPU adapter: {error}"))?;
+        request_headless_device(&adapter).await
     })
+}
+
+async fn request_headless_device(
+    adapter: &wgpu::Adapter,
+) -> Result<(wgpu::Device, wgpu::Queue), String> {
+    // Request BC texture compression if available (for direct BLP upload)
+    let features = if adapter
+        .features()
+        .contains(wgpu::Features::TEXTURE_COMPRESSION_BC)
+    {
+        wgpu::Features::TEXTURE_COMPRESSION_BC
+    } else {
+        wgpu::Features::empty()
+    };
+    adapter
+        .request_device(&wgpu::DeviceDescriptor {
+            required_features: features,
+            ..Default::default()
+        })
+        .await
+        .map_err(|error| format!("Failed to create GPU device: {error}"))
 }
 
 /// Create a render target texture and its view.
@@ -365,7 +370,7 @@ pub fn render_to_image(
     width: u32,
     height: u32,
     glyph_atlas_data: Option<(&[u8], u32)>,
-) -> RgbaImage {
+) -> Result<RgbaImage, String> {
     render_scene_to_image(batch, tex_mgr, width, height, glyph_atlas_data, None)
 }
 
@@ -376,11 +381,11 @@ pub fn render_scene_to_image(
     height: u32,
     glyph_atlas_data: Option<(&[u8], u32)>,
     scene_size: Option<iced::Size>,
-) -> RgbaImage {
+) -> Result<RgbaImage, String> {
     let mut primitive = build_headless_primitive(batch, tex_mgr, glyph_atlas_data);
     primitive.scene_size = scene_size;
-    let mut context = HeadlessRenderContext::new(width, height);
-    context.render(&mut primitive)
+    let mut context = HeadlessRenderContext::new(width, height)?;
+    Ok(context.render(&mut primitive))
 }
 
 pub fn scene_viewport(
@@ -410,18 +415,18 @@ pub fn render_batches_to_images(
     width: u32,
     height: u32,
     glyph_atlas_data: Option<(&[u8], u32)>,
-) -> Vec<RgbaImage> {
-    let mut context = HeadlessRenderContext::new(width, height);
+) -> Result<Vec<RgbaImage>, String> {
+    let mut context = HeadlessRenderContext::new(width, height)?;
     let mut preload = build_headless_texture_preload(batches, tex_mgr, glyph_atlas_data);
     context.prepare(&mut preload);
 
-    batches
+    Ok(batches
         .iter()
         .map(|batch| {
             let mut primitive = WowUiPrimitive::new_merged(std::sync::Arc::new((*batch).clone()));
             context.render(&mut primitive)
         })
-        .collect()
+        .collect())
 }
 
 fn build_headless_texture_preload(
@@ -450,12 +455,12 @@ struct HeadlessRenderContext {
 }
 
 impl HeadlessRenderContext {
-    fn new(width: u32, height: u32) -> Self {
+    fn new(width: u32, height: u32) -> Result<Self, String> {
         let gpu_lifetime = lock_gpu_device_lifetime();
-        let (device, queue) = create_headless_device();
+        let (device, queue) = create_headless_device()?;
         let (pipeline, render_texture, render_view) =
             create_headless_pipeline_and_target(&device, &queue, width, height);
-        Self {
+        Ok(Self {
             device,
             queue,
             pipeline,
@@ -464,7 +469,7 @@ impl HeadlessRenderContext {
             width,
             height,
             _gpu_lifetime: gpu_lifetime,
-        }
+        })
     }
 
     fn prepare(&mut self, primitive: &mut WowUiPrimitive) {
@@ -525,7 +530,9 @@ mod tests {
         let mut primitive = WowUiPrimitive::new_merged(std::sync::Arc::new(batch));
         primitive.scene_size = Some(scene);
 
-        let image = super::HeadlessRenderContext::new(40, 40).render(&mut primitive);
+        let image = super::HeadlessRenderContext::new(40, 40)
+            .expect("headless GPU")
+            .render(&mut primitive);
         assert_eq!(image.dimensions(), (40, 40));
         assert_eq!(image.get_pixel(0, 10).0, [255, 0, 0, 255]);
         assert_eq!(image.get_pixel(39, 29).0, [255, 0, 0, 255]);
@@ -571,7 +578,9 @@ mod tests {
             vec![texture],
             Vec::new(),
         );
-        let image = super::HeadlessRenderContext::new(16, 16).render(&mut primitive);
+        let image = super::HeadlessRenderContext::new(16, 16)
+            .expect("headless GPU")
+            .render(&mut primitive);
 
         let row: Vec<u8> = (0..16).map(|x| image.get_pixel(x, 4).0[0]).collect();
         let intermediate = row.iter().filter(|&&v| v > 24 && v < 231).count();
@@ -629,7 +638,9 @@ mod tests {
             vec![neighbour, strip],
             Vec::new(),
         );
-        let image = super::HeadlessRenderContext::new(width, height).render(&mut primitive);
+        let image = super::HeadlessRenderContext::new(width, height)
+            .expect("headless GPU")
+            .render(&mut primitive);
 
         let row: Vec<[u8; 4]> = (0..width).map(|x| image.get_pixel(x, 4).0).collect();
         let red_max = row.iter().map(|p| p[0]).max().unwrap();
@@ -676,7 +687,9 @@ mod tests {
                         vec![texture],
                         Vec::new(),
                     );
-                    let image = super::HeadlessRenderContext::new(8, 8).render(&mut primitive);
+                    let image = super::HeadlessRenderContext::new(8, 8)
+                        .expect("headless GPU")
+                        .render(&mut primitive);
                     assert_eq!(image.get_pixel(4, 4).0[2], 255);
                 }
                 done_tx.send(index).unwrap();

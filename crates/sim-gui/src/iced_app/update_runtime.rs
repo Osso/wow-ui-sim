@@ -388,12 +388,16 @@ impl App {
         let mut stage_timings = TickStageTimings::default();
         let outcome = self.run_timer_tick_stages(&mut stage_timings);
 
-        self.finish_timer_tick(
+        let tick = self.finish_timer_tick(
             tick_started,
             outcome.combined,
             outcome.redraw_needed,
             &mut stage_timings,
-        )
+        );
+        match self.capture_game_screenshot() {
+            Some(capture) => Task::batch([tick, capture]),
+            None => tick,
+        }
     }
 
     fn run_timer_tick_stages(&mut self, stage_timings: &mut TickStageTimings) -> TimerTickOutcome {

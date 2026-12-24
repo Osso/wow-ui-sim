@@ -106,7 +106,8 @@ fn text_shadow_falls_below_the_glyphs() {
         width,
         height,
         Some((glyph_pixels, glyph_size)),
-    );
+    )
+    .expect("headless render");
     let (white, dark) = ink_rows(&rendered);
     let (white_top, white_bottom) = (
         *white.first().expect("glyph rows"),

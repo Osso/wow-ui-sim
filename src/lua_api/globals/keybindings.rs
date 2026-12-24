@@ -305,6 +305,11 @@ pub const BINDING_ACTIONS: &[BindingAction] = &[
         lua_code: "ToggleEncounterJournal()",
     },
     BindingAction {
+        action: "SCREENSHOT",
+        category: "BINDING_HEADER_MISC",
+        lua_code: "Screenshot()",
+    },
+    BindingAction {
         action: "TOGGLESIMCOMMANDS",
         category: "BINDING_HEADER_OTHER",
         lua_code: "if SimCommands then SimCommands:Toggle() end",
@@ -500,6 +505,10 @@ const DEFAULT_KEYS: &[DefaultKey] = &[
     DefaultKey {
         key: "=",
         action: "ACTIONBUTTON12",
+    },
+    DefaultKey {
+        key: "PRINTSCREEN",
+        action: "SCREENSHOT",
     },
     DefaultKey {
         key: "CTRL-P",

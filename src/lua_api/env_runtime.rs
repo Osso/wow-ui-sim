@@ -373,6 +373,7 @@ impl WowLuaEnv {
     }
 
     fn run_due_timer_callbacks(&self) -> Result<usize> {
+        super::globals::real::screenshot::end_unhosted(&mut self.state.borrow_mut());
         if self.state.borrow().manual_clock.is_some() {
             Ok(super::manual_timers::drain(
                 self.lua.borrow_mut().state_mut(),

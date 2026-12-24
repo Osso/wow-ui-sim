@@ -337,6 +337,7 @@ pub(crate) mod reward_packs;
 pub(crate) mod run_binding;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod runes;
+pub(crate) mod screenshot;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod script_bucket_limits;
 pub(crate) mod secure_helpers;
