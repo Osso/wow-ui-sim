@@ -2,7 +2,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    let fixture = if cfg!(feature = "client-wowforever") {
+    let fixture = if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
         "ExpectedRaidCategory=114; ExpectedDungeon1=799; ExpectedDungeon2=797; ExpectedGroup=285; ExpectedGroupName='Dungeons'; ExpectedDungeonName='Deadmines'; ExpectedRaid=839; ExpectedRaidSize=40; ExpectedCrossFaction=false; ExpectedMythicPlus=false"
     } else {
         "ExpectedRaidCategory=3; ExpectedDungeon1=1195; ExpectedDungeon2=1188; ExpectedGroup=295; ExpectedGroupName='The War Within Mythic+'; ExpectedDungeonName='Mists of Tirna Scithe (M+)'; ExpectedRaid=1296; ExpectedRaidSize=20; ExpectedCrossFaction=true; ExpectedMythicPlus=true"
@@ -228,4 +228,32 @@ fn get_activity_info_table_for_seeded_activities() {
         )
         .unwrap();
     assert_eq!(result, "ok", "GetActivityInfoTable: {result}");
+}
+
+/// 1.15.9.71313 `GroupFinderActivity`: Eastern Plaguelands is 53-63 in the client data, the
+/// level cap is 60. Every name, group and level comes from that catalog.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn the_catalog_has_vanilla_names_and_no_level_above_the_cap() {
+    env()
+        .exec(
+            r#"
+            local names, activities = {}, 0
+            for _, category in ipairs(C_LFGList.GetAvailableCategories()) do
+                names[C_LFGList.GetLfgCategoryInfo(category).name] = true
+                for _, id in ipairs(C_LFGList.GetAvailableActivities(category)) do
+                    local info = C_LFGList.GetActivityInfoTable(id)
+                    assert(info.minLevelSuggestion <= 60 and info.maxLevelSuggestion <= 60, info.fullName)
+                    activities = activities + 1
+                end
+            end
+            assert(names['Dungeons'] and names['Raids'] and names['Quests & Zones'])
+            assert(names['Battlegrounds'] and names['Custom'] and not names['Arenas'])
+            assert(activities == 98, activities)
+            local plaguelands = C_LFGList.GetActivityInfoTable(870)
+            assert(plaguelands.fullName == 'Eastern Plaguelands')
+            assert(plaguelands.minLevelSuggestion == 53 and plaguelands.maxLevelSuggestion == 60)
+            "#,
+        )
+        .unwrap();
 }

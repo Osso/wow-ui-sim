@@ -243,6 +243,11 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr)
     }
 
+    /// The game world of these clients is the original one: Vanilla zones, dungeons and quests.
+    pub const fn has_vanilla_world(self) -> bool {
+        matches!(self, Self::Era | Self::Anniversary | Self::WowForever)
+    }
+
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
     pub const fn publishes_edit_mode_layouts(self) -> bool {
         !matches!(self, Self::Wrath)
