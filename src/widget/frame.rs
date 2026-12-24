@@ -595,9 +595,8 @@ pub struct FrameCold {
     /// File and line captured by Retail `CreateTexture` at object creation.
     pub source_location: Option<String>,
 
-    /// Whether the parent was defaulted (e.g. UIParent) rather than explicitly set.
-    /// Used by SetAllPoints to match wowless headless behavior where default-parented
-    /// frames anchor to screen (nil) rather than to the default parent.
+    /// Whether `CreateFrame` supplied `UIParent` for a missing parent. Such a parent does not
+    /// give its name to `$parent`.
     pub default_parent: bool,
 
     /// Whether this frame is forbidden (secure-restricted, e.g. created inside ScopedModifier forbidden="true").

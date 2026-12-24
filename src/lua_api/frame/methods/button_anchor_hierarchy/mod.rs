@@ -1,7 +1,7 @@
 //! rilua RustFn equivalents of button, anchor, hierarchy, and create methods.
 //!
 //! Submodules:
-//! - `shared`      — opt_f32, opt_string, resolve_anchor_target_id, frame_global_or_ref, etc.
+//! - `shared`      — opt_f32, opt_string, required_anchor_target_id, frame_global_or_ref, etc.
 //! - `anchors`     — SetPoint, GetPoint, ClearAllPoints, line endpoints, etc.
 //! - `buttons`     — button state, enable/disable, click, font objects, pushed text offset
 //! - `textures`    — button texture setters/getters, atlas setters, clear methods

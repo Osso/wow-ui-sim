@@ -17,8 +17,7 @@ use rilua::{LuaResult, Val, runtime_error};
 
 use super::shared::{
     frame_global_or_ref, opt_f32, parse_anchor_point_with_compat_warning, region_label,
-    required_anchor_target_id, required_region_id_by_name, resolve_anchor_target_id,
-    resolve_relative_point_from_val,
+    required_anchor_target_id, required_region_id_by_name, resolve_relative_point_from_val,
 };
 use crate::lua_api::frame::methods::methods_helpers::numeric_f32;
 
@@ -27,6 +26,7 @@ use crate::lua_api::frame::methods::methods_helpers::numeric_f32;
 fn parse_line_anchor_args(
     state: &mut LuaState,
     frame_id: u64,
+    method: &str,
 ) -> LuaResult<(crate::widget::AnchorPoint, Option<u64>, f32, f32)> {
     let point_name = String::from_stack(state, 2)?;
     let point = parse_anchor_point_with_compat_warning(state, &point_name).ok_or_else(|| {
@@ -45,7 +45,7 @@ fn parse_line_anchor_args(
         return Ok((point, None, x_offset, y_offset));
     }
 
-    let target_id = resolve_anchor_target_id(state, frame_id, arg3).map(|id| id as u64);
+    let target_id = required_anchor_target_id(state, frame_id, arg3, method)?.map(|id| id as u64);
     let x_offset = numeric_f32(state, arg4).unwrap_or(0.0);
     let y_offset = numeric_f32(state, arg5).unwrap_or(0.0);
     Ok((point, target_id, x_offset, y_offset))
@@ -53,7 +53,13 @@ fn parse_line_anchor_args(
 
 fn set_line_endpoint(state: &mut LuaState, is_start: bool) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let args = parse_line_anchor_args(state, id)?;
+    // VERIFIED for Retail and Mists (clean-room 184): the method text of a line has its own `()`.
+    let method = if is_start {
+        "SetStartPoint()"
+    } else {
+        "SetEndPoint()"
+    };
+    let args = parse_line_anchor_args(state, id, method)?;
     let mut sim = borrow_state_mut(state)?;
     let old_targets = line_endpoint_targets(&sim.widgets, id);
     if update_line_endpoint(&mut sim.widgets, id, is_start, args) {

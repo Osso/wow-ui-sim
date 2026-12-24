@@ -1,20 +1,18 @@
 //! Shared helper functions used across submodules.
 
 use crate::lua_api::SimState;
-use crate::lua_api::frame::methods::core_state::identity::is_internal_generated_name;
+use crate::lua_api::frame::methods::core_state::identity::object_type_name;
 use crate::lua_api::globals::create_frame::helpers_shared::{
-    global_owns_name, is_retail_secure_named_object_publication, publish_global_name_if_vacant,
-    publish_named_object_to_global_env, remember_ordinary_xml_name,
+    expand_parent_name, global_owns_name, is_retail_secure_named_object_publication, naming_parent,
+    public_name, publish_global_name_if_vacant, publish_named_object_to_global_env,
+    remember_ordinary_xml_name,
 };
-use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref, val_to_string,
 };
 use crate::lua_bridge::{FromStack, stack_val};
-use crate::widget::Frame;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-use std::borrow::Cow;
 
 /// Validate one literal template and return its name if it is from the frame registry.
 pub(super) fn resolve_region_frame_template(
@@ -44,21 +42,7 @@ pub(super) fn opt_string(state: &LuaState, index: i32) -> Option<String> {
     }
 }
 
-/// Target of an anchor argument: a frame or region, or the global name of one.
-/// `None` for any other value and for a name without a region.
-pub(super) fn resolve_anchor_target_id(
-    state: &mut LuaState,
-    frame_id: u64,
-    value: Val,
-) -> Option<usize> {
-    if let Some(id) = extract_frame_id(state, value) {
-        return Some(id as usize);
-    }
-    let name = val_to_string(state, value)?;
-    region_id_by_name(state, frame_id, &name)
-}
-
-/// The target of `SetPoint` or `SetAllPoints`. A string must name a region at
+/// The target of an anchor or a line endpoint. A string must name a region at
 /// the call; `None` only for a value that is neither a region nor a string.
 pub(super) fn required_anchor_target_id(
     state: &mut LuaState,
@@ -76,7 +60,7 @@ pub(super) fn required_anchor_target_id(
 }
 
 /// One lookup, during the call. The error has the name as the caller wrote it
-/// (VERIFIED for Retail and Mists, clean-room 180).
+/// (VERIFIED for Retail and Mists, clean-room 180 and 184).
 pub(super) fn required_region_id_by_name(
     state: &mut LuaState,
     frame_id: u64,
@@ -93,7 +77,10 @@ pub(super) fn required_region_id_by_name(
 }
 
 fn region_id_by_name(state: &mut LuaState, frame_id: u64, name: &str) -> Option<usize> {
-    let name = expand_parent_name(&borrow_state(state).ok()?, frame_id, name);
+    let name = {
+        let sim = borrow_state(state).ok()?;
+        expand_parent_name(&sim, naming_parent(&sim, frame_id), name).into_owned()
+    };
     let key_ref = state.gc.intern_string(name.as_bytes());
     let global = state
         .gc
@@ -104,37 +91,12 @@ fn region_id_by_name(state: &mut LuaState, frame_id: u64, name: &str) -> Option<
     extract_frame_id(state, global).map(|id| id as usize)
 }
 
-/// Replace a leading `$parent` with the name of the nearest named ancestor, or
-/// `Top`. The rest is literal: a dot is a part of the global name, not a key path.
-/// Unlike the names of new frames, `UIParent` is a named ancestor here.
-fn expand_parent_name<'a>(sim: &SimState, frame_id: u64, name: &'a str) -> Cow<'a, str> {
-    if !starts_with_parent_key(name) {
-        return Cow::Borrowed(name);
-    }
-    let mut ancestor = parent_frame(sim, frame_id);
-    while let Some(frame) = ancestor {
-        if let Some(ancestor_name) = public_name(frame) {
-            return Cow::Owned(format!("{ancestor_name}{}", &name[7..]));
-        }
-        ancestor = parent_frame(sim, frame.id);
-    }
-    Cow::Owned(format!("Top{}", &name[7..]))
-}
-
-fn parent_frame(sim: &SimState, frame_id: u64) -> Option<&Frame> {
-    sim.widgets.get(sim.widgets.get(frame_id)?.parent_id?)
-}
-
-fn public_name(frame: &Frame) -> Option<&str> {
-    let name = frame.name.as_deref()?;
-    (!name.is_empty() && !is_internal_generated_name(name)).then_some(name)
-}
-
-/// How an anchor error names its object. The label of an unnamed object is INFERRED.
+/// How an anchor error names its object: the name, or the result of `GetObjectType` (VERIFIED for
+/// Retail and Mists, clean-room 184).
 pub(super) fn region_label(sim: &SimState, id: u64) -> String {
     sim.widgets.get(id).map_or_else(String::new, |frame| {
         public_name(frame)
-            .unwrap_or_else(|| frame.widget_type.as_str())
+            .unwrap_or_else(|| object_type_name(frame))
             .to_owned()
     })
 }

@@ -332,11 +332,13 @@ pub(crate) fn resolve_region_name(
     Some(resolve_child_name(name, parent, prefix))
 }
 
-/// Resolve a child widget name, replacing $parent with parent name.
+/// Resolve a child widget name, replacing a leading `$parent` with parent name.
 /// Returns the resolved name, or generates a random one with the given prefix.
 pub fn resolve_child_name(name: Option<&str>, parent_name: &str, prefix: &str) -> String {
-    name.map(|n| n.replace("$parent", parent_name))
-        .unwrap_or_else(|| format!("{}{}", prefix, rand_id()))
+    name.map(|n| {
+        crate::lua_api::globals::create_frame::replace_parent_prefix(n, parent_name).into_owned()
+    })
+    .unwrap_or_else(|| format!("{}{}", prefix, rand_id()))
 }
 
 /// Get the x/y offset from an anchor element.

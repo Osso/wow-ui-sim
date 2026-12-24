@@ -226,10 +226,8 @@ fn anchor_name_parent<'a>(
         return Ok(Cow::Borrowed(name_parent));
     }
     let sim = borrow_state(state)?;
-    let parent_id = sim.widgets.get(frame_id).and_then(|frame| frame.parent_id);
-    Ok(Cow::Owned(super::apply_parent_sub(
-        "$parent", parent_id, &sim,
-    )))
+    let parent_id = super::naming_parent(&sim, frame_id);
+    Ok(super::expand_parent_name(&sim, parent_id, "$parent"))
 }
 
 /// Apply the layout, regions and child frames of each template node before the
@@ -929,7 +927,7 @@ mod tests {
 // ---------------------------------------------------------------------------
 
 pub(super) fn template_child_name(name: Option<&str>, subst_parent: &str) -> String {
-    name.map(|name| name.replace("$parent", subst_parent))
+    name.map(|name| super::replace_parent_prefix(name, subst_parent).into_owned())
         .unwrap_or_else(|| format!("__tpl_{}", crate::loader::helpers::rand_id()))
 }
 
@@ -950,7 +948,7 @@ fn template_substitution_name(state: &LuaState, id: u64) -> LuaResult<String> {
         return Ok(frame_lookup_name(state, id));
     }
     let sim = borrow_state(state)?;
-    Ok(super::apply_parent_sub("$parent", Some(id), &sim))
+    Ok(super::expand_parent_name(&sim, Some(id), "$parent").into_owned())
 }
 
 pub(super) fn frame_lookup_name(state: &LuaState, frame_id: u64) -> String {

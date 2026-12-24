@@ -309,7 +309,8 @@ pub(super) fn resolve_child_name(
     name_raw.map(|n| {
         let sim = borrow_state(state).ok();
         if let Some(sim) = sim {
-            crate::lua_api::globals::create_frame::apply_parent_sub(&n, Some(parent_id), &sim)
+            crate::lua_api::globals::create_frame::expand_parent_name(&sim, Some(parent_id), &n)
+                .into_owned()
         } else {
             n
         }

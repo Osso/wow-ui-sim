@@ -1,4 +1,4 @@
-//! String targets of `SetPoint` and `SetAllPoints` ([spec](../docs/specs/string-anchor-targets.md)).
+//! `$parent` in object names, and string targets of anchors and line endpoints ([spec](../docs/specs/string-anchor-targets.md)).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -107,6 +107,110 @@ fn a_region_that_appears_later_does_not_become_the_target() {
             CreateFrame("Frame", "StrPanelTitle", panel)
             region:GetRect()
             assert(region:GetNumPoints() == 0)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn an_object_name_uses_the_nearest_named_ancestor() {
+    panel_env()
+        .exec(
+            r#"
+            local function assertNames(parent, prefix)
+                local objects = {
+                    Frame = CreateFrame("Frame", "$parentStrFrame", parent),
+                    Texture = parent:CreateTexture("$PARENTStrTexture"),
+                    FontString = parent:CreateFontString("$pArEnTStrFontString"),
+                    Line = parent:CreateLine("$parentStrLine"),
+                }
+                for kind, object in pairs(objects) do
+                    local name = prefix .. "Str" .. kind
+                    assert(object:GetName() == name, tostring(object:GetName()))
+                    assert(_G[name] == object, name)
+                end
+            end
+
+            assertNames(holder, "StrPanel")
+            assertNames(CreateFrame("Frame", nil, UIParent), "UIParent")
+            assertNames(CreateFrame("Frame"), "Top")
+            assert(CreateFrame("Frame", "$parentStrDirect", UIParent):GetName() == "UIParentStrDirect")
+            assert(UIParent:CreateTexture("$parentStrArt"):GetName() == "UIParentStrArt")
+            "#,
+        )
+        .unwrap();
+}
+
+/// `CreateFrame(type, name)` gives the frame `UIParent`, but the caller named no parent.
+#[test]
+fn a_default_parent_gives_no_name() {
+    panel_env()
+        .exec(
+            r#"
+            local root = CreateFrame("Frame", "$parentStrRoot")
+            assert(root:GetName() == "TopStrRoot", root:GetName())
+            assert(CreateFrame("Frame", "$parentStrNil", nil):GetName() == "TopStrNil")
+
+            local unnamed = CreateFrame("Frame", nil)
+            assert(CreateFrame("Frame", "$parentStrChild", unnamed):GetName() == "TopStrChild")
+
+            local topTitle = CreateFrame("Frame", "TopStrTitle", UIParent)
+            assertTarget(unnamed, "$parentStrTitle", topTitle)
+
+            unnamed:SetParent(UIParent)
+            assert(CreateFrame("Frame", "$parentStrChild", unnamed):GetName() == "UIParentStrChild")
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn an_unnamed_receiver_is_shown_by_its_object_type() {
+    panel_env()
+        .exec(
+            r#"
+            local receivers = {
+                CreateFrame("Frame", nil, panel),
+                CreateFrame("Button", nil, panel),
+                panel:CreateTexture(),
+                panel:CreateFontString(),
+            }
+            for _, region in ipairs(receivers) do
+                local ok, message = pcall(region.SetPoint, region, "TOP", "$PARENTMissing", "TOP")
+                local expected = region:GetObjectType()
+                    .. ":SetPoint(): Couldn't find region named '$PARENTMissing'"
+                assert(not ok and string.find(message, expected, 1, true), message)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_line_endpoint_takes_a_global_name() {
+    panel_env()
+        .exec(
+            r#"
+            local title = CreateFrame("Frame", "StrPanelTitle", panel)
+            local line = holder:CreateLine()
+            for _, method in ipairs({ "StartPoint", "EndPoint" }) do
+                local set, get = line["Set" .. method], line["Get" .. method]
+                local function assertEndpoint(expected)
+                    local point, target, x, y = get(line)
+                    assert(point == "LEFT" and target == expected and x == 1 and y == 2, method)
+                end
+
+                set(line, "LEFT", "$Parent", 1, 2)
+                assertEndpoint(panel)
+                set(line, "LEFT", "$parentTitle", 1, 2)
+                assertEndpoint(title)
+
+                local ok, message = pcall(set, line, "RIGHT", "$parentMissing", 3, 4)
+                local expected = "Line:Set" .. method
+                    .. "()(): Couldn't find region named '$parentMissing'"
+                assert(not ok and string.find(message, expected, 1, true), message)
+                assertEndpoint(title)
+            end
             "#,
         )
         .unwrap();
