@@ -325,8 +325,13 @@ pub fn get_log_index_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
+/// 0 for a quest outside the log: the stock callers compare the result with 0
+/// without a nil check (Classic/WorldFrame.lua:64, Wrath/QuestMapFrame.lua:164).
 pub fn get_quest_log_index_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    get_log_index_for_quest_id(state)
+    let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
+    let index = log_index_for_quest(state, quest_id)?.unwrap_or(0);
+    state.push(Val::Num(index as f64));
+    Ok(1)
 }
 
 pub fn select_quest_log_entry(state: &mut LuaState) -> LuaResult<u32> {
