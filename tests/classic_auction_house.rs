@@ -175,3 +175,24 @@ fn posting_and_cancelling_move_the_item_to_auction_and_mail() {
         assert(GetInboxNumItems() == 1)
     "#);
 }
+
+#[test]
+fn hovering_a_listed_item_and_the_sell_item_shows_the_item() {
+    run(r#"
+        BrowseSearchButton:Click()
+        GameTooltip:Hide()
+        BrowseButton1Item:GetScript('OnEnter')(BrowseButton1Item)
+        assert(GameTooltip:IsShown())
+        local listed = BrowseButton1Name:GetText()
+        assert(GameTooltipTextLeft1:GetText() == listed, GameTooltipTextLeft1:GetText())
+
+        A_Admin.AddBagItem(0, 1, 4540, 1)
+        local pickup = (C_Container and C_Container.PickupContainerItem) or PickupContainerItem
+        pickup(0, 1)
+        ClickAuctionSellItemButton()
+        GameTooltip:Hide()
+        AuctionsItemButton:GetScript('OnEnter')(AuctionsItemButton)
+        assert(GameTooltip:IsShown())
+        assert(GameTooltipTextLeft1:GetText() == GetAuctionSellItemInfo())
+    "#);
+}

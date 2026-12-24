@@ -482,7 +482,7 @@ fn glyph_tooltip_label(
     Ok(format!("Glyph Slot {slot}"))
 }
 
-fn glyph_name_by_id(state: &mut LuaState, glyph_id: u32) -> LuaResult<Option<String>> {
+pub(super) fn glyph_name_by_id(state: &mut LuaState, glyph_id: u32) -> LuaResult<Option<String>> {
     let globals = Val::Table(state.global);
     let namespace = table_get(state, globals, "C_GlyphInfo");
     let get_glyph_info = table_get(state, namespace, "GetGlyphInfoByID");
@@ -806,6 +806,17 @@ pub(super) fn set_reforge_item(state: &mut LuaState) -> LuaResult<u32> {
 /// Replaces the lines with the `getter` payload. A getter without data keeps the old
 /// content, and `script` runs on the new lines before the tooltip shows (Mists 5.5.4,
 /// clean room answer 195).
+/// Rows of a known spell; an unknown spell has none.
+pub(super) fn spell_lines(state: &mut LuaState, spell_id: u32) -> LuaResult<Vec<TooltipLine>> {
+    if crate::spells::get_spell(spell_id).is_none() {
+        return Ok(Vec::new());
+    }
+    let args = [Val::Num(f64::from(spell_id))];
+    let tooltip = c_tooltip_info_method(state, "GetSpellByID", &args)?;
+    let lines_table = table_get(state, tooltip, "lines");
+    Ok(tooltip_lines_from_table(state, lines_table))
+}
+
 pub(super) fn replace_then_show(
     state: &mut LuaState,
     tooltip_id: u64,

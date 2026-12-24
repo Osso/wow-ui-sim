@@ -12,6 +12,7 @@ pub(crate) use trade::use_bag_item;
 use crate::c_api::item_spell::classic_item_catalog;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::create_string;
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, Val};
@@ -19,6 +20,11 @@ use rilua::{LuaApiMut, Val};
 const ITEM_LIST_UPDATE: &str = "AUCTION_ITEM_LIST_UPDATE";
 const BIDDER_LIST_UPDATE: &str = "AUCTION_BIDDER_LIST_UPDATE";
 const OWNED_LIST_UPDATE: &str = "AUCTION_OWNED_LIST_UPDATE";
+
+/// Item of the row that `GetAuctionItemInfo(list, index)` reads.
+pub(crate) fn listed_item_id(sim: &SimState, list: &str, index: i64) -> Option<u32> {
+    u32::try_from(rows::row_at(sim, list, index)?.item_id).ok()
+}
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if matches!(

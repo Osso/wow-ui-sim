@@ -94,3 +94,22 @@ fn two_ranks_add_the_sum_of_their_increments() {
         assert(ItemUpgradeFrame.LeftItemLevel.iLvlText:GetText() == "484")
     "#);
 }
+
+#[test]
+fn hovering_the_placed_item_and_the_currency_shows_their_tooltips() {
+    run(r#"
+        local button = ItemUpgradeFrame.ItemButton
+        GameTooltip:Hide()
+        button:GetScript('OnEnter')(button)
+        assert(GameTooltip:IsShown())
+        assert(GameTooltipTextLeft1:GetText() == "Gnoll Casting Gloves",
+            GameTooltipTextLeft1:GetText())
+
+        local currency = ItemUpgradeFrameMoneyFrame.Currency
+        GameTooltip:Hide()
+        currency:GetScript('OnEnter')(currency)
+        assert(GameTooltip:IsShown())
+        assert(GameTooltipTextLeft1:GetText() == C_CurrencyInfo.GetCurrencyInfo(396).name,
+            GameTooltipTextLeft1:GetText())
+    "#);
+}
