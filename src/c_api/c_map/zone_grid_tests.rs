@@ -173,8 +173,8 @@ fn is_row_45033(row: &Assignment) -> bool {
 /// So the UI position of a containing row is on its map, with one row as the exception.
 #[test]
 fn ui_rectangles_are_inside_their_map() {
-    assert!(assignments().filter(|row| is_row_45033(row)).count() <= 1);
-    for row in assignments().filter(|row| !is_row_45033(row)) {
+    assert!(assignments().iter().filter(|row| is_row_45033(row)).count() <= 1);
+    for row in assignments().iter().filter(|row| !is_row_45033(row)) {
         assert!(row.ui_min.0 >= 0.0 && row.ui_min.1 >= 0.0, "{}", row.ui_map);
         assert!(row.ui_max.0 <= 1.0 && row.ui_max.1 <= 1.0, "{}", row.ui_map);
     }
