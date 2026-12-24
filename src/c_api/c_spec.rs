@@ -1208,7 +1208,7 @@ fn c_spec_get_spells_display(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(n) => n as i32,
         _ => 0,
     };
-    let Some(spell_ids) = spec_display_spell_ids(spec_id) else {
+    let Some(spell_ids) = spec_display_spell_ids(state, spec_id) else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -1308,20 +1308,18 @@ fn push_specialization_info(state: &mut LuaState, spec: &specializations::SpecIn
     state.push(Val::Bool(true));
 }
 
-fn spec_display_spell_ids(spec_id: i32) -> Option<Vec<u32>> {
-    for skill_line_index in 1..=spellbook_data::num_skill_lines() {
-        let skill_line = spellbook_data::get_skill_line(skill_line_index)?;
-        if skill_line.spec_id == Some(spec_id) {
-            return Some(
-                skill_line
-                    .spells
-                    .iter()
-                    .map(|entry| entry.spell_id)
-                    .collect(),
-            );
-        }
-    }
-    None
+fn spec_display_spell_ids(state: &LuaState, spec_id: i32) -> Option<Vec<u32>> {
+    // Mists has the spec lines of the player's class; other clients the paladin lines.
+    let lines: Vec<_> = if cfg!(feature = "client-mists") {
+        spellbook_data::catalogue_for_lua(state).iter().collect()
+    } else {
+        let indexes = 1..=spellbook_data::num_skill_lines();
+        indexes.filter_map(spellbook_data::get_skill_line).collect()
+    };
+    let line = lines
+        .into_iter()
+        .find(|line| line.spec_id == Some(spec_id))?;
+    Some(line.spells.iter().map(|entry| entry.spell_id).collect())
 }
 
 pub fn player_get_timerunning_season_id(state: &mut LuaState) -> LuaResult<u32> {

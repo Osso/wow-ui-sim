@@ -1,7 +1,7 @@
 //! Class spells and abilities of the Classic clients, from `data/spellbook/<client>.tsv`.
 //! `tools/gen_classic_spellbook.py` describes the rows. Anniversary reads the Era table.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 use crate::lua_api::game_data::RACE_DATA;
@@ -19,9 +19,13 @@ pub(crate) struct Tab {
     class_id: i32,
     /// The Mists specialization of the tab; 0 for a tab of the whole class.
     specialization: i32,
-    #[cfg(feature = "client-wrath")]
+    /// The `ChrSpecialization` ID of a Mists specialization tab.
+    #[cfg(feature = "client-mists")]
+    pub(crate) spec_id: Option<i32>,
+    #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
     pub(crate) name: &'static str,
-    #[cfg(feature = "client-wrath")]
+    /// The icon name; the file ID for Mists.
+    #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
     pub(crate) icon: &'static str,
 }
 
@@ -33,9 +37,11 @@ impl Tab {
         Tab {
             class_id: number(class_id),
             specialization: specialization.first().copied().map_or(0, number),
-            #[cfg(feature = "client-wrath")]
+            #[cfg(feature = "client-mists")]
+            spec_id: specialization.get(1).copied().map(number),
+            #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
             name: _name,
-            #[cfg(feature = "client-wrath")]
+            #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
             icon: _icon,
         }
     }
@@ -82,6 +88,8 @@ struct Catalog {
     tabs: Vec<Tab>,
     spells: Vec<CatalogSpell>,
     by_id: HashMap<u32, usize>,
+    /// `(new, old)`: a player with the new spell does not have the old one. Mists only.
+    replacements: Vec<(u32, u32)>,
 }
 
 fn catalog() -> &'static Catalog {
@@ -101,6 +109,7 @@ fn parse(rows: &'static str) -> Catalog {
                 catalog.by_id.entry(spell.id).or_insert(next);
                 catalog.spells.push(spell);
             }
+            ["R", new, old] => catalog.replacements.push((number(new), number(old))),
             _ => panic!("spellbook table: unknown row {row:?}"),
         }
     }
@@ -179,24 +188,67 @@ pub(crate) fn tab_of(id: u32, class_id: i32) -> usize {
         .unwrap_or(0)
 }
 
-/// Give the player the spells that a trainer teaches up to the current level.
-/// Spells outside the catalog stay known.
-pub(crate) fn learn_class_spells(sim: &mut SimState) {
-    let catalog = catalog();
-    let player = PlayerFilter {
+fn player_filter(sim: &SimState) -> PlayerFilter {
+    PlayerFilter {
         class_id: sim.player.class_index,
         specialization: sim.player.active_spec_index,
         class_bit: 1 << (sim.player.class_index.clamp(1, 32) - 1),
         race_bit: race_bit(sim.player.race_index),
         level: sim.player.level,
-    };
+    }
+}
+
+/// The spells of the player, without those that another of them replaces.
+fn class_kit(catalog: &Catalog, player: &PlayerFilter) -> HashSet<u32> {
+    let spells = catalog.spells.iter();
+    let available = spells.filter(|spell| spell.is_available(&catalog.tabs, player));
+    let mut kit: HashSet<u32> = available.map(|spell| spell.id).collect();
+    let replaced: Vec<u32> = catalog
+        .replacements
+        .iter()
+        .filter(|(new, _)| kit.contains(new))
+        .map(|&(_, old)| old)
+        .collect();
+    for old in replaced {
+        kit.remove(&old);
+    }
+    kit
+}
+
+/// Give the player the spells that a trainer teaches up to the current level.
+/// Spells outside the catalog stay known.
+pub(crate) fn learn_class_spells(sim: &mut SimState) {
+    let catalog = catalog();
+    let kit = class_kit(catalog, &player_filter(sim));
     sim.known_spells
         .retain(|id| !catalog.by_id.contains_key(id));
-    let available = catalog
-        .spells
-        .iter()
-        .filter(|spell| spell.is_available(&catalog.tabs, &player));
-    sim.known_spells.extend(available.map(|spell| spell.id));
+    sim.known_spells.extend(kit);
+}
+
+/// The spells that the player has with another specialization.
+#[cfg(feature = "client-mists")]
+pub(crate) fn kit_of_specialization(sim: &SimState, specialization: i32) -> HashSet<u32> {
+    let player = PlayerFilter {
+        specialization,
+        ..player_filter(sim)
+    };
+    class_kit(catalog(), &player)
+}
+
+/// The General tab, then the class tab and the specialization tabs of the class,
+/// each with its specialization number (0 for none) and its spells.
+#[cfg(feature = "client-mists")]
+pub(crate) fn mists_tabs(
+    class_id: i32,
+) -> impl Iterator<Item = (&'static Tab, i32, impl Iterator<Item = u32>)> {
+    let catalog = catalog();
+    let tabs = catalog.tabs.iter().enumerate();
+    tabs.filter(move |(_, tab)| tab.class_id == 0 || tab.class_id == class_id)
+        .map(move |(index, tab)| {
+            let spells = catalog.spells.iter();
+            let in_tab = spells.filter(move |spell| spell.tab == index);
+            (tab, tab.specialization, in_tab.map(|spell| spell.id))
+        })
 }
 
 /// `(level, spell, name)` of the known active spells of the class tabs.

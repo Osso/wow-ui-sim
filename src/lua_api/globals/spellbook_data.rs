@@ -149,6 +149,9 @@ mod retail;
 #[cfg(feature = "client-wowforever")]
 mod forever;
 
+#[cfg(feature = "client-mists")]
+mod mists;
+
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
     spells: &[spell(6603), spell(8690)],
@@ -228,8 +231,15 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
             MINING_LINE,
         ]);
     }
-    let _ = sim;
-    SKILL_LINES
+    #[cfg(feature = "client-mists")]
+    {
+        mists::player_book(sim)
+    }
+    #[cfg(not(feature = "client-mists"))]
+    {
+        let _ = sim;
+        SKILL_LINES
+    }
 }
 
 /// Active spells of the class tab that the player knows.
