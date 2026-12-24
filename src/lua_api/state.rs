@@ -1503,7 +1503,7 @@ macro_rules! build_empty_sim_state {
             chat_bubbles: Vec::new(),
             summon_request: SummonRequestState::default(),
             #[cfg(not(client_map_tables))]
-            player_map_position: (0.5, 0.5),
+            player_map_position: crate::c_api::c_map::DEFAULT_PLAYER_MAP_POSITION,
             #[cfg(client_map_tables)]
             player_world_position: crate::c_api::c_map::PlayerWorldPosition::from_map_position(
                 crate::c_api::c_map::DEFAULT_PLAYER_MAP_ID,

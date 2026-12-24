@@ -3,10 +3,14 @@
 //! Each quest can have multiple blobs (polygon areas) displayed on the world map.
 //! Coordinates are in map-normalized space (0.0–1.0) matching `QuestPOIPoint.db2`.
 
-/// Maps of the authored quest areas. Era and Forever have neither the Isle of Dorn
-/// nor map 37; there every area is in their Elwynn Forest, the quest log's zone.
-pub const EXPEDITION_MAP_ID: u32 = if cfg!(client_map_tables) { 1429 } else { 2248 };
+/// Maps of the authored quest areas. A client with its own map list has no Isle of
+/// Dorn; there every area is in its Elwynn Forest, the quest log's zone.
 pub const ELWYNN_FOREST_MAP_ID: u32 = if cfg!(client_map_tables) { 1429 } else { 37 };
+pub const EXPEDITION_MAP_ID: u32 = if cfg!(client_ui_map_table) {
+    ELWYNN_FOREST_MAP_ID
+} else {
+    2248
+};
 
 /// A single polygon blob for a quest area.
 pub struct QuestPOIBlob {

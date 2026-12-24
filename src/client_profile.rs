@@ -253,6 +253,17 @@ impl ClientProfile {
         matches!(self, Self::Era | Self::Anniversary | Self::WowForever)
     }
 
+    /// The start character stands in Goldshire, on the client's own map of Elwynn Forest.
+    pub const fn starts_in_elwynn_forest(self) -> bool {
+        self.is_vanilla_client() || matches!(self, Self::Mists)
+    }
+
+    /// World quests came with a later expansion than the original world and Mists.
+    /// Wrath keeps the authored example rows.
+    pub const fn ships_world_quests(self) -> bool {
+        !self.has_vanilla_world() && !matches!(self, Self::Mists)
+    }
+
     /// Both run the 1.15.9 client with the same data and start character.
     pub const fn is_vanilla_client(self) -> bool {
         matches!(self, Self::Era | Self::Anniversary)

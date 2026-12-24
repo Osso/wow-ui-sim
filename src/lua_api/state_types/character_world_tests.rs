@@ -32,7 +32,7 @@ fn seeded_world_populates_collections_and_seed_fields() {
     assert_eq!(world.collected_heirlooms.len(), world.heirlooms.len());
     assert_eq!(
         world.zone_id,
-        if crate::client_profile::ACTIVE.is_vanilla_client() {
+        if crate::client_profile::ACTIVE.starts_in_elwynn_forest() {
             12
         } else {
             1519

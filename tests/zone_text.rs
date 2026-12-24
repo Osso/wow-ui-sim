@@ -15,11 +15,12 @@ fn zone_text(env: &WowLuaEnv) -> (String, String, String, String) {
 #[test]
 fn defaults_match_sim_seed_state() {
     // The four zone probes reflect the seeded start zone out of the box.
-    let (start_zone, start_sub_zone) = if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
-        ("Elwynn Forest", "Goldshire")
-    } else {
-        ("Stormwind City", "Trade District")
-    };
+    let (start_zone, start_sub_zone) =
+        if wow_ui_sim::client_profile::ACTIVE.starts_in_elwynn_forest() {
+            ("Elwynn Forest", "Goldshire")
+        } else {
+            ("Stormwind City", "Trade District")
+        };
     let env = WowLuaEnv::new().unwrap();
     let (zone, sub, mini, real) = zone_text(&env);
     assert_eq!(zone, start_zone);

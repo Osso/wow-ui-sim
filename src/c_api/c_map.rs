@@ -33,7 +33,7 @@
 //! - `C_Map.GetBestMapForUnit` and `C_Map.GetFallbackWorldMapID` read
 //!   the simulator quest-log selection on Retail and Forever, defaulting
 //!   to the initial player map. Native equivalence is not established.
-//! - `C_Map.MapHasArt(uiMapID)` — Retail/Forever/Era art-record presence; legacy profiles retain their prior behavior.
+//! - `C_Map.MapHasArt(uiMapID)` — whether a known map has an art record.
 //! - `C_Map.OpenWorldMap(uiMapID?)` — dispatches the original world map open event.
 //! - `C_Map.RequestPreloadMap(uiMapID)` — queues map art + overlay textures.
 
@@ -288,21 +288,21 @@ pub(crate) const DEFAULT_PLAYER_MAP_ID: i32 = if cfg!(feature = "client-wowforev
     1436 // Westfall
 } else if crate::client_profile::ACTIVE.is_vanilla_client() {
     1429 // Elwynn Forest
+} else if cfg!(feature = "client-mists") {
+    37 // Elwynn Forest
 } else {
     2248 // Isle of Dorn
 };
 
-/// Start position on the default map. Era and Anniversary: Goldshire (INFERRED from the example quests).
-#[cfg(client_map_tables)]
+/// Start position on the default map. In Elwynn Forest: Goldshire (INFERRED from the example quests).
 pub(crate) const DEFAULT_PLAYER_MAP_POSITION: (f64, f64) =
-    if crate::client_profile::ACTIVE.is_vanilla_client() {
+    if crate::client_profile::ACTIVE.starts_in_elwynn_forest() {
         (0.42, 0.65)
     } else {
         (0.5, 0.5)
     };
 const DEFAULT_MAP_ART_BACKGROUND_ATLAS: &str = "AdventureMap_TileBg";
 const MAP_DETAILS_HASH_FIELDS: usize = 5;
-const MAX_GENERIC_UI_MAP_ID: i32 = 10_000;
 
 fn c_map_get_map_art_background_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
@@ -607,9 +607,6 @@ fn c_map_get_map_info(state: &mut LuaState) -> LuaResult<u32> {
         Some(map) => push_map_details_table(state, &map),
         None => match ui_map_table_entry(ui_map_id) {
             Some(info) => push_ui_map_table_details(state, ui_map_id, info),
-            None if should_return_generic_map_info(ui_map_id) => {
-                push_generic_map_details_table(state, ui_map_id)
-            }
             None => return Ok(0),
         },
     };
@@ -625,7 +622,6 @@ const UI_MAP_FLAG_DO_NOT_SHOW_ON_NAVBAR: i32 = 0x80000;
 /// INFERRED (R-request pending): a known map is valid when its UiMap flags
 /// do not carry `DoNotShowOnNavbar` and it is a continent or zone or carries
 /// `ForceOnNavbar` (Forever `MapConstantsDocumentation.lua:55,59`).
-/// Placeholder generic map info is not map data, so unknown maps are invalid.
 fn c_map_is_map_valid_for_nav_bar_dropdown(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
     let valid = map_info_source(&borrow_state(state)?.maps, ui_map_id)
@@ -640,12 +636,6 @@ fn is_nav_bar_dropdown_map(map_type: i32, flags: i32) -> bool {
     }
     flags & UI_MAP_FLAG_FORCE_ON_NAVBAR != 0
         || matches!(map_type, UI_MAP_TYPE_CONTINENT | UI_MAP_TYPE_ZONE)
-}
-
-fn should_return_generic_map_info(ui_map_id: i32) -> bool {
-    !crate::client_profile::ACTIVE.uses_retail_model()
-        && !cfg!(client_map_tables)
-        && (1..=MAX_GENERIC_UI_MAP_ID).contains(&ui_map_id)
 }
 
 fn c_map_get_map_info_at_position(state: &mut LuaState) -> LuaResult<u32> {
@@ -847,17 +837,6 @@ fn push_ui_map_table_details(
     table_set_static(state, t, "mapType", Val::Num(info.map_type as f64));
     table_set_static(state, t, "parentMapID", Val::Num(info.parent_map_id as f64));
     table_set_static(state, t, "flags", Val::Num(info.flags as f64));
-    t
-}
-
-fn push_generic_map_details_table(state: &mut LuaState, ui_map_id: i32) -> Val {
-    let t = create_table_with_capacity(state, MAP_DETAILS_HASH_FIELDS);
-    let name = create_string(state, &format!("Map {ui_map_id}"));
-    table_set_static(state, t, "mapID", Val::Num(ui_map_id as f64));
-    table_set_static(state, t, "name", name);
-    table_set_static(state, t, "mapType", Val::Num(3.0));
-    table_set_static(state, t, "parentMapID", Val::Num(0.0));
-    table_set_static(state, t, "flags", Val::Num(0.0));
     t
 }
 
@@ -1333,16 +1312,11 @@ fn c_map_get_fallback_world_map_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_map_map_has_art(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
-    let has_art = if crate::client_profile::ACTIVE.shares_retail_12_api() || cfg!(client_map_tables)
-    {
-        map_info_source(&borrow_state(state)?.maps, ui_map_id).is_some()
-            && u32::try_from(ui_map_id)
-                .ok()
-                .and_then(crate::map_art::get_map_art)
-                .is_some_and(|record| record.art_id != 0)
-    } else {
-        ui_map_id > 0
-    };
+    let has_art = map_info_source(&borrow_state(state)?.maps, ui_map_id).is_some()
+        && u32::try_from(ui_map_id)
+            .ok()
+            .and_then(crate::map_art::get_map_art)
+            .is_some_and(|record| record.art_id != 0);
     state.push(Val::Bool(has_art));
     Ok(1)
 }

@@ -310,7 +310,7 @@ pub(crate) use event_helpers::fire_player_entering_world;
 
 pub(crate) fn env_with_isolated_world_map() -> WowLuaEnv {
     let env = env_with_isolated_world_map_ui();
-    crate::quest_scenario::supply_to_vanilla_world(&env);
+    crate::quest_scenario::supply_where_no_world_quests_ship(&env);
     open_world_map(&env);
     env
 }

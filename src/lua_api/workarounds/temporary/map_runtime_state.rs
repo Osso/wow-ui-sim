@@ -150,21 +150,6 @@ if not modeledMapArt then
   end
 end
 
-if not modeledMapHasArt then
-  C_Map.MapHasArt = function(mapID)
-    if mapID == nil then
-      return false
-    end
-    if C_Map.GetMapArtID ~= nil then
-      local artID = C_Map.GetMapArtID(mapID)
-      if artID ~= nil then
-        return artID ~= 0
-      end
-    end
-    return true
-  end
-end
-
 if MapUtil == nil then
   MapUtil = {}
 end
@@ -345,9 +330,8 @@ end
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let retain_fallback = !crate::client_profile::ACTIVE.uses_retail_model();
     let modeled_map_art = crate::client_profile::ACTIVE.shares_retail_12_api();
-    let modeled_map_has_art = modeled_map_art || cfg!(client_map_tables);
     lua.exec(&format!(
-        "local retainUiMapPointFallback = {retain_fallback}\nlocal modeledMapArt = {modeled_map_art}\nlocal modeledMapHasArt = {modeled_map_has_art}\n{MAP_RUNTIME_STATE_LUA}"
+        "local retainUiMapPointFallback = {retain_fallback}\nlocal modeledMapArt = {modeled_map_art}\n{MAP_RUNTIME_STATE_LUA}"
     ))?;
     Ok(())
 }

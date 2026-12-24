@@ -185,7 +185,7 @@ fn get_map_art_id_ordinary_fixture_absence_and_selector_compatibility() {
 }
 
 #[test]
-fn get_map_info_ordinary_fixture_generic_and_selector_compatibility() {
+fn get_map_info_ordinary_fixture_absence_and_selector_compatibility() {
     let env = seed_scalar_map_env();
     if cfg!(client_map_tables) {
         env.exec(r#"
@@ -207,19 +207,10 @@ fn get_map_info_ordinary_fixture_generic_and_selector_compatibility() {
             {INFO_RESULT}
         end
         capture(C_Map.GetMapInfo(84))
-        local function capture_generic(...)
-            assert(select('#', ...) == 1, 'exactly one generic result')
-            local value = ...
-            assert(type(value) == 'table', 'generic details table')
-            assert(value.mapID == 9999 and value.name == 'Map 9999', 'existing generic identity')
-            assert(value.mapType == 3, 'existing generic map type')
-            assert(value.parentMapID == 0 and value.flags == 0, 'existing generic metadata')
-        end
-        local unknown = C_Map.GetMapInfo(9999)
-        if unknown then capture_generic(unknown) end
+        assert(select('#', C_Map.GetMapInfo(9999)) == 0, 'unknown ID returns zero values')
         assert(select('#', C_Map.GetMapInfo(999999)) == 0, 'outside ID returns zero values')
         "#,
     ))
-    .expect("ordinary info lookup preserves fixture and generic-map return shape");
+    .expect("ordinary info lookup preserves fixture and absent-map return shape");
     assert_ordinary_selector_rejections(&env, "GetMapInfo");
 }
