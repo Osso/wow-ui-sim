@@ -486,10 +486,11 @@ fn a_spell_without_the_global_cooldown_neither_starts_it_nor_waits() {
         r#"
         CastSpellByID(53600)
         CastSpellByID(8921)
-        A_Admin.AdvanceTime(1.4)
+        -- More than SpellQueueWindow is left: the cast is refused, not queued.
+        A_Admin.AdvanceTime(0.5)
         CastSpellByID(8921)
         assert(eventNames() == "SENT,SUCCEEDED,SENT,SUCCEEDED,FAILED", eventNames())
-        A_Admin.AdvanceTime(1)
+        A_Admin.AdvanceTime(2)
         CastSpellByID(8921)
         CastSpellByID(53600)
         assert(eventNames():sub(-29) == "SENT,SUCCEEDED,SENT,SUCCEEDED", eventNames())
