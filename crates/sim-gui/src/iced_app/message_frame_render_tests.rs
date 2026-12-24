@@ -238,7 +238,8 @@ fn a_scaled_frame_draws_messages_and_icons_scaled() {
 
 #[test]
 fn indented_wrap_starts_again_at_each_message() {
-    let script = r"Chat:SetIndentedWordWrap(true)
+    // The default justification is CENTER, which has no indent.
+    let script = r"Chat:SetJustifyH('LEFT') Chat:SetIndentedWordWrap(true)
         Chat:AddMessage('MM\nMM') Chat:AddMessage('MM\nMM')";
     let (batch, _) = draw(script, 200.0, 0.0);
     let mut lines: Vec<(f32, f32)> = Vec::new();
