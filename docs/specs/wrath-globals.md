@@ -8,6 +8,7 @@
 - [ ] `ShowingCloak()` and `ShowingHelm()` give 1 or nil. `ShowCloak(value)` and `ShowHelm(value)` accept "1" and "0"; "0" hides the item. VERIFIED consumer: `InterfaceOptionsPanels.xml:588-606`. INFERRED: "0" hides, because the option panel passes it for "off".
 - [ ] A change fires `PLAYER_FLAGS_CHANGED` with "player". INFERRED from the consumer at `InterfaceOptionsPanels.xml:601`.
 - [ ] `CheckButton:SetChecked` accepts the strings "1", "true", "0" and "false" on Wrath. VERIFIED consumers: `InterfaceOptionsPanels.xml:589,628`, `SpellBookFrame.lua:405-412`. Other clients keep their behavior.
+- [ ] `RunMacroText(text, button)` runs the macro lines through the model of `C_Macro.RunMacroText`. VERIFIED consumer: `SecureTemplates.lua:378`. INFERRED: it is protected like `RunMacro`, so a tainted caller is refused and reported.
 - [ ] `UnitDefense(unit)` gives the skill and a modifier of 0; the model has no defense rating. `GetCombatRating` follows the [rating indices](combat-rating-indices.md). `GetMaxCombatRatingBonus` gives 33 (INFERRED resilience cap).
 - [ ] `GetTitleName(index)` gives only the name, and `IsTitleKnown(index)` gives 1 or 0. VERIFIED consumers: `PaperDollFrame.lua:2605-2608`. A second return went to `strtrim` as the letters to remove ("he Patien").
 - [ ] The game scenario supplies skills, reputation, currency and companions for the character pane (`state/shipped_scenario/wrath.rs`). Professions are not in the skill list.

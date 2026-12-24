@@ -939,6 +939,8 @@ fn mount_filter_events_follow_displayed_list_changes() {
     );
 }
 
+// Wrath loads MailFrame from FrameXML; there is no Blizzard_MailFrame addon.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn mail_frame_runtime_load_skips_glue_only_dependency() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

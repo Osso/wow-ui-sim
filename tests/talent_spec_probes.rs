@@ -25,7 +25,22 @@ fn get_num_talent_tabs_counts_the_classic_talent_trees() {
     assert_eq!(n, expected);
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+/// Wrath FrameXML/TalentFrameBase.lua:163 reads the talent rows by tab and index.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_talent_info_returns_the_first_holy_talent() {
+    env()
+        .exec(
+            r#"
+            local name, _, tier, column, rank, maxRank = GetTalentInfo(1, 1)
+            assert(name == "Spiritual Focus", tostring(name))
+            assert(tier == 1 and column == 2 and rank == 0 and maxRank == 5)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wrath")))]
 #[test]
 fn get_talent_info_returns_nil() {
     let env = env();

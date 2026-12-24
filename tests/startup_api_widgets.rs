@@ -328,6 +328,8 @@ fn t_invert_inverts_array_and_hash_entries() {
     assert_eq!(inv_foo, "foo", "hash entries invert value->key");
 }
 
+// Wrath has no Blizzard_SharedXMLBase and no EnumUtil.
+#[cfg(not(feature = "client-wrath"))]
 fn shared_xml_base_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     use crate::common::blizzard_addon_harness::{
         blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
@@ -338,6 +340,7 @@ fn shared_xml_base_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     env
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn enum_util_make_enum_returns_valid_enum() {
     // Direct consequence of tInvert working: MakeEnum now yields a real

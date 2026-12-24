@@ -364,17 +364,26 @@ fn test_set_thumb_texture_fileid_keeps_same_object() {
 #[test]
 fn test_slider_set_thumb_texture_file_id_get_texture() {
     let env = env();
-    let tex_id: i32 = env
+    let (tex_type, tex_id): (String, String) = env
         .eval(
             r#"
         local s = CreateFrame("Slider")
         s:SetThumbTexture(12345)
         local t = s:GetThumbTexture()
-        return t:GetTexture()
+        return type(t:GetTexture()), tostring(t:GetTexture())
     "#,
         )
         .unwrap();
-    assert_eq!(tex_id, 12345);
+    // Wrath `GetTexture` returns a filename; an unknown file ID keeps its digits.
+    let expected_type = if cfg!(feature = "client-wrath") {
+        "string"
+    } else {
+        "number"
+    };
+    assert_eq!(
+        (tex_type.as_str(), tex_id.as_str()),
+        (expected_type, "12345")
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

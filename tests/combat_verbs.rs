@@ -6,8 +6,53 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
+/// Wrath `UnitCastingInfo` reports only spells of its catalogue and has no spell ID
+/// (docs/specs/wrath-casting-aura-contracts.md), so its casts use Flash of Light Rank 1.
+struct NamedCast {
+    argument: &'static str,
+    reported: &'static str,
+}
+
+const fn named_cast(name: &'static str) -> NamedCast {
+    if cfg!(feature = "client-wrath") {
+        NamedCast {
+            argument: "Flash of Light(Rank 1)",
+            reported: "Flash of Light",
+        }
+    } else {
+        NamedCast {
+            argument: name,
+            reported: name,
+        }
+    }
+}
+
+/// The cast marker of the player. On Wrath the Auto Attack marker has no spell
+/// record, so `UnitCastingInfo` does not report it.
+fn cast_marker(env: &WowLuaEnv) -> Option<String> {
+    let state = env.state().borrow();
+    state.casting.as_ref().map(|cast| cast.spell_name.clone())
+}
+
 // ── CastSpellByID ─────────────────────────────────────────────────────────────
 
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_cast_spell_by_id_populates_the_nine_casting_values() {
+    env()
+        .exec(
+            r#"
+            CastSpellByID(19750)
+            assert(select('#', UnitCastingInfo("player")) == 9)
+            local name, rank, text, _, startTime, endTime = UnitCastingInfo("player")
+            assert(name == "Flash of Light" and rank == "Rank 1" and text == name)
+            assert(math.abs(endTime - startTime - 1500) < 0.01)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn cast_spell_by_id_populates_unit_casting_info() {
     let env = env();
@@ -41,15 +86,17 @@ fn cast_spell_by_id_no_arg_is_silent_noop() {
 #[test]
 fn cast_spell_by_name_populates_unit_casting_info() {
     let env = env();
+    let cast = named_cast("Fireball");
     let name: String = env
-        .eval(
+        .eval(&format!(
             r#"
-            CastSpellByName("Fireball")
+            CastSpellByName("{}")
             return (UnitCastingInfo("player"))
             "#,
-        )
+            cast.argument
+        ))
         .unwrap();
-    assert_eq!(name, "Fireball");
+    assert_eq!(name, cast.reported);
 }
 
 #[test]
@@ -68,6 +115,27 @@ fn cast_spell_by_name_empty_string_is_noop() {
 
 // ── CastSpell (legacy) ────────────────────────────────────────────────────────
 
+/// Wrath `CastSpell` takes a spellbook slot and a book (FrameXML/SpellBookFrame.lua).
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_cast_spell_casts_the_spellbook_slot() {
+    env()
+        .exec(
+            r#"
+            local slot
+            for index = 1, 300 do
+                local link = GetSpellLink(index, "spell")
+                if link and link:find("spell:19750", 1, true) then slot = index end
+            end
+            CastSpell(assert(slot, "Flash of Light Rank 1 is in the book"), "spell")
+            assert(UnitCastingInfo("player") == "Flash of Light")
+            assert(select(2, UnitCastingInfo("player")) == "Rank 1")
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn cast_spell_forwards_to_cast_spell_by_id() {
     let env = env();
@@ -88,41 +156,42 @@ fn cast_spell_forwards_to_cast_spell_by_id() {
 #[test]
 fn attack_target_starts_auto_attack_marker() {
     let env = env();
-    let name: String = env
-        .eval(
-            r#"
-            AttackTarget()
-            return (UnitCastingInfo("player"))
-            "#,
-        )
-        .unwrap();
-    assert_eq!(name, "Auto Attack");
+    env.exec("AttackTarget()").unwrap();
+    assert_eq!(cast_marker(&env).as_deref(), Some("Auto Attack"));
+    if !cfg!(feature = "client-wrath") {
+        let name: String = env.eval("return (UnitCastingInfo('player'))").unwrap();
+        assert_eq!(name, "Auto Attack");
+    }
 }
 
 #[test]
 fn stop_attack_clears_auto_attack_only() {
     let env = env();
-    let (after_cast, after_stop): (String, String) = env
-        .eval(
+    let cast = named_cast("Fireball");
+    let after_cast: String = env
+        .eval(&format!(
             r#"
-            CastSpellByName("Fireball")
+            CastSpellByName("{}")
             StopAttack()
-            local a = (UnitCastingInfo("player")) or ""
-            AttackTarget()
-            StopAttack()
-            local b = (UnitCastingInfo("player")) or ""
-            return a, b
+            return (UnitCastingInfo("player")) or ""
             "#,
-        )
+            cast.argument
+        ))
         .unwrap();
     assert_eq!(
-        after_cast, "Fireball",
+        after_cast, cast.reported,
         "StopAttack must not clear a non-auto-attack cast"
     );
+    env.exec("AttackTarget()").unwrap();
+    assert_eq!(cast_marker(&env).as_deref(), Some("Auto Attack"));
+    let after_stop: String = env
+        .eval("StopAttack(); return (UnitCastingInfo('player')) or ''")
+        .unwrap();
     assert_eq!(
         after_stop, "",
         "StopAttack must clear the Auto Attack marker"
     );
+    assert_eq!(cast_marker(&env), None);
 }
 
 // ── SpellTargetUnit ───────────────────────────────────────────────────────────
@@ -140,16 +209,18 @@ fn spell_target_unit_is_noop_without_pending_cast() {
 #[test]
 fn spell_target_unit_preserves_pending_cast() {
     let env = env();
+    let cast = named_cast("Polymorph");
     let name: String = env
-        .eval(
+        .eval(&format!(
             r#"
-            CastSpellByName("Polymorph")
+            CastSpellByName("{}")
             SpellTargetUnit("target")
             return (UnitCastingInfo("player"))
             "#,
-        )
+            cast.argument
+        ))
         .unwrap();
-    assert_eq!(name, "Polymorph");
+    assert_eq!(name, cast.reported);
 }
 
 #[test]
@@ -205,13 +276,25 @@ fn successive_casts_advance_cast_id() {
     let env = env();
     // The cast GUID tuple (player-cast-durations, also on Forever since 180d08b696)
     // moves numeric identity to the castBarID slot.
-    let identity_slot = if cfg!(feature = "player-cast-durations") { 10 } else { 7 };
+    // Wrath has the rank at slot 2, so the ID is one slot later.
+    let identity_slot = if cfg!(feature = "player-cast-durations") {
+        10
+    } else if cfg!(feature = "client-wrath") {
+        8
+    } else {
+        7
+    };
+    let (first, second) = if cfg!(feature = "client-wrath") {
+        (19750, 19750)
+    } else {
+        (1, 2)
+    };
     let (id1, id2): (f64, f64) = env
         .eval(&format!(
             r#"
-            CastSpellByID(1)
+            CastSpellByID({first})
             local castId1 = select({identity_slot}, UnitCastingInfo("player"))
-            CastSpellByID(2)
+            CastSpellByID({second})
             local castId2 = select({identity_slot}, UnitCastingInfo("player"))
             return castId1, castId2
             "#,

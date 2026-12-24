@@ -328,6 +328,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PickupPetAction", pickup_pet_action)?;
     LuaApiMut::register_function(lua, "PickupMacro", pickup_macro)?;
     LuaApiMut::register_function(lua, "RunMacro", run_macro)?;
+    // Wrath FrameXML/SecureTemplates.lua:378 calls the global form.
+    #[cfg(feature = "client-wrath")]
+    LuaApiMut::register_function(lua, "RunMacroText", run_macro_text)?;
     LuaApiMut::register_function(lua, "StopMacro", stop_macro)?;
     LuaApiMut::register_function(lua, "EditMacro", edit_macro)?;
     let c_macro = ensure_namespace_table(lua.state_mut(), "C_Macro");
