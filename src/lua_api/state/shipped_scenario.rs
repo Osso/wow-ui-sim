@@ -24,7 +24,7 @@ mod wrath;
 impl SimState {
     /// Populate the interactive/default CLI game scenario before addon startup.
     pub fn populate_shipped_scenario(&mut self) {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         self.seed_scenario_social();
         // Retail and PTR read achievements and reputation from the same Rust models,
         // and both models start empty.
@@ -35,6 +35,12 @@ impl SimState {
         }
         #[cfg(feature = "client-retail")]
         self.seed_retail_scenario();
+        // The stock Dungeon Finder fills LFGLockList only from LFG_LOCK_INFO_RECEIVED,
+        // the reply to a request that needs a connection. Retail sets it with its raids.
+        #[cfg(feature = "client-ptr")]
+        {
+            self.lfd_lock_requests.connection_present = true;
+        }
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
         #[cfg(feature = "client-mists")]
@@ -112,7 +118,7 @@ impl SimState {
         }
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn seed_scenario_social(&mut self) {
         self.bnet_connection.connected = true;
         self.player_bnet_account_present = true;
@@ -127,7 +133,7 @@ impl SimState {
         self.seed_scenario_guild();
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn seed_scenario_guild(&mut self) {
         use crate::c_api::club_model::GUILD_ID;
         self.world.guild_id = 1;
@@ -591,7 +597,7 @@ fn scenario_bank_tab(id: u32, name: &str, icon: u32) -> crate::c_api::forever_st
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn guild_member(name: &str, rank_index: i32, online: bool) -> GuildMember {
     GuildMember {
         name: name.into(),
