@@ -92,7 +92,7 @@ fn read_cursor_coordinate(state: &LuaState, index: i32) -> LuaResult<f32> {
 
 // INFERRED: Retail SlashCommands.lua:737–740 performs the access checks
 // after resolving the named click target. Do not dispatch a click here.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wrath"))]
 fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let target = {
@@ -203,11 +203,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "SetCursorPosition", set_cursor_position)?;
     }
-    #[cfg(feature = "retail-12-1-5")]
-    LuaApiMut::register_function(lua, "GetClickFrame", get_click_frame)?;
-    // The wowless API lists have this name for every client that they cover; Wrath has no list.
+    // The wowless API lists have both names for every client that they cover; Wrath has no list.
     #[cfg(not(feature = "client-wrath"))]
-    LuaApiMut::register_function(lua, "GetCurrentKeyBoardFocus", get_current_keyboard_focus)?;
+    {
+        LuaApiMut::register_function(lua, "GetClickFrame", get_click_frame)?;
+        LuaApiMut::register_function(lua, "GetCurrentKeyBoardFocus", get_current_keyboard_focus)?;
+    }
     LuaApiMut::register_function(lua, "GetMouseFocus", get_mouse_focus)?;
     LuaApiMut::register_function(lua, "GetMouseFoci", get_mouse_foci)?;
     LuaApiMut::register_function(lua, "IsMouseButtonDown", is_mouse_button_down)?;
