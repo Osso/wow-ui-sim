@@ -85,7 +85,6 @@ pub struct PvpCatalog {
     pub training_failure_reason: String,
     pub rated_eligible: bool,
     pub rated_failure_reason: String,
-    pub random_training_win_today: bool,
     pub match_completed: bool,
     pub(super) rated_season: super::rated_season::RatedSeason,
 }
@@ -126,7 +125,6 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
         ("GetTrainingGrounds", training_grounds),
         ("AreTrainingGroundsEnabled", training_enabled),
         ("CanPlayerUseTrainingGroundsUI", training_eligible),
-        ("HasRandomTrainingGroundWinToday", random_win),
         ("HasMatchStarted", match_started),
         ("JoinTrainingGround", join),
     ] {
@@ -380,11 +378,6 @@ fn rated_eligible(state: &mut LuaState) -> LuaResult<u32> {
     let value = create_string(state, if allowed { "" } else { &reason });
     state.push(value);
     Ok(2)
-}
-fn random_win(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?.pvp_catalog.random_training_win_today;
-    state.push(Val::Bool(value));
-    Ok(1)
 }
 fn match_started(state: &mut LuaState) -> LuaResult<u32> {
     let value = {

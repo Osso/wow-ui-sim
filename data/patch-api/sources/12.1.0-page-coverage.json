@@ -3842,12 +3842,9 @@
     },
     {
       "source_id": "wt-global-api-C_PvP.JoinRandomTrainingGroundBattleground-531",
-      "capabilities": [
-        "publication-sweep-12-1-0",
-        "added-globals-12-1-0"
-      ],
-      "status": "partial-development-green",
-      "note": "Published (sweep); contract-shape behavior test, not native parity."
+      "capabilities": [],
+      "status": "audit-pending",
+      "note": "Retail 12.1.7 (wowless API dump, Blizzard_PVPUI) names this function JoinRandomTrainingGroundBG. The registers name no removal, so the row stays a gap."
     },
     {
       "source_id": "wt-global-api-C_QuestHub.IsAreaPOICurrentlyRelatedToHub-532",

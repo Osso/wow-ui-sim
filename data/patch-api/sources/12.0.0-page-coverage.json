@@ -5345,12 +5345,9 @@
     },
     {
       "source_id": "wt-global-api-C_PvP.HasRandomTrainingGroundWinToday-265",
-      "capabilities": [
-        "publication-sweep-12-0-0",
-        "namespace-producers-12-0-0"
-      ],
-      "status": "partial-development-green",
-      "note": "Published and backed by simulator state."
+      "capabilities": [],
+      "status": "audit-pending",
+      "note": "Retail 12.1.7 (wowless API dump) has HasRandomTrainingGroundArenaWinToday and HasRandomTrainingGroundBGWinToday instead. The registers name no removal, so the row stays a gap."
     },
     {
       "source_id": "wt-global-api-C_PvP.JoinRandomTrainingGround-266",

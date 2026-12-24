@@ -247,8 +247,8 @@ fn register_patch_12_1_c_pvp_surface(state: &mut LuaState, ns: GcRef<Table>) -> 
     table_set_rust_fn_static(
         state,
         ns,
-        "JoinRandomTrainingGroundBattleground",
-        join_random_training_ground_battleground,
+        "JoinRandomTrainingGroundBG",
+        join_random_training_ground_bg,
     )?;
     table_set_rust_fn_static(state, ns, "CanSurrenderArena", can_surrender_arena)
 }
@@ -261,7 +261,7 @@ fn join_random_training_ground_arena(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn join_random_training_ground_battleground(state: &mut LuaState) -> LuaResult<u32> {
+fn join_random_training_ground_bg(state: &mut LuaState) -> LuaResult<u32> {
     let name = "Random Training Ground".to_string();
     crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, 1, name)?;
     Ok(0)
