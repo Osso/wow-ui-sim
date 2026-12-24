@@ -35,6 +35,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         builder
             .set_function("SetAccountMutedClub", set_account_muted_club)?
             .set_function("SetClubTypeAllowed", set_club_type_allowed)
+    } else if cfg!(classic_client_api) {
+        builder.set_function("SetClubTypeAllowed", set_club_type_allowed)
     } else {
         Ok(builder)
     }
@@ -220,7 +222,7 @@ fn register_club_privilege_methods(state: &mut LuaState, table_ref: GcRef<Table>
     if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(state, table_ref, "IsAccountMuted", c_club_is_account_muted)?;
     }
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -272,13 +274,15 @@ fn register_club_stream_focus_methods(
             focus_community_streams,
         )?;
         table_set_rust_fn_static(state, table_ref, "UnfocusAllStreams", unfocus_all_streams)?;
+        register_club_presence_methods(state, table_ref)?;
+    }
+    if ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(
             state,
             table_ref,
             "SetAutoAdvanceStreamViewMarker",
             set_auto_advance_stream_view_marker,
         )?;
-        register_club_presence_methods(state, table_ref)?;
     }
     // Classic CommunitiesFrame.lua calls these two.
     if cfg!(classic_client_api) {
