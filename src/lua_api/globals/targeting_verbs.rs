@@ -62,7 +62,7 @@ pub(crate) fn resolve_unit_snapshot(
     } else {
         &token
     };
-    match super::unit_api::canonical_raid_player(st, token) {
+    match super::unit_api::canonical_unit(st, token) {
         "player" | "self" => Some(player_target_info(&st)),
         "target" => st.current_target.clone(),
         "focus" => st.current_focus.clone(),

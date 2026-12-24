@@ -109,7 +109,7 @@ pub(super) fn set_mouse_over_frame(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         Some(frame_id_from_stack(state, 1)?)
     };
-    let (old_hovered, new_hovered) = {
+    let (old_hovered, new_hovered, mouseover_changed) = {
         let mut st = borrow_state_mut(state)?;
         let old_hovered = st.hovered_frame;
         let position = target.and_then(|id| {
@@ -120,9 +120,9 @@ pub(super) fn set_mouse_over_frame(state: &mut LuaState) -> LuaResult<u32> {
                     .map(|rect| (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0))
             })
         });
-        st.hovered_frame = target.filter(|_| position.is_some());
+        let changed = st.set_hovered_frame(target.filter(|_| position.is_some()));
         st.set_mouse_position(position);
-        (old_hovered, st.hovered_frame)
+        (old_hovered, st.hovered_frame, changed)
     };
     if old_hovered != new_hovered {
         for id in [old_hovered, new_hovered].into_iter().flatten() {
@@ -130,6 +130,9 @@ pub(super) fn set_mouse_over_frame(state: &mut LuaState) -> LuaResult<u32> {
                 state, id,
             )?;
         }
+    }
+    if mouseover_changed {
+        dispatch_event_now(state, "UPDATE_MOUSEOVER_UNIT", &[])?;
     }
     Ok(0)
 }

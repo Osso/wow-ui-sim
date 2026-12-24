@@ -178,7 +178,7 @@ fn populate_tooltip_from_method(
 
 fn unit_guid_for_token(state: &LuaState, unit_token: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
-    match unit_token {
+    match crate::lua_api::globals::unit_api::resolve_mouseover(&sim, unit_token) {
         "player" => Some(SEEDED_LOCAL_CHARACTER_GUID.to_string()),
         "target" => Some(
             sim.current_target

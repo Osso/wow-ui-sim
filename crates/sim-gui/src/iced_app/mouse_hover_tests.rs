@@ -709,3 +709,38 @@ fn drain_mouse_move_dirty(app: &App) -> (u16, Option<rustc_hash::FxHashSet<u64>>
         .widgets
         .take_render_dirty_with_ids()
 }
+
+#[test]
+fn pointer_movement_moves_the_mouseover_unit_and_sends_its_event() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            local frame = CreateFrame("Button", "MouseoverUnitProbe", UIParent)
+            frame:SetSize(100, 100)
+            frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+            frame:EnableMouse(true)
+            frame:SetAttribute("unit", "player")
+            __mouseover_events = {}
+            local watcher = CreateFrame("Frame")
+            watcher:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+            watcher:SetScript("OnEvent", function()
+                table.insert(__mouseover_events, tostring(UnitExists("mouseover")))
+            end)
+            "#,
+        )
+        .expect("unit frame setup should succeed");
+    rebuild_hittable_cache(&app);
+
+    app.handle_mouse_move(Point::new(150.0, 150.0));
+    app.handle_mouse_move(Point::new(170.0, 170.0));
+    app.handle_mouse_leave();
+
+    let events: String = app
+        .env
+        .borrow()
+        .eval(r#"return table.concat(__mouseover_events, ",")"#)
+        .unwrap();
+    assert_eq!(events, "true,false");
+}

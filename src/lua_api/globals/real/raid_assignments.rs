@@ -1,5 +1,5 @@
 //! INFERRED Retail, Forever and Wrath raid assignments for slash commands and unit menus.
-use super::{active_group_member_index, canonical_raid_player, is_raid_group, set_global};
+use super::{active_group_member_index, canonical_unit, is_raid_group, set_global};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
@@ -14,7 +14,7 @@ pub(super) fn register(state: &mut LuaState) {
 }
 
 fn roster_name(sim: &SimState, unit: &str) -> Option<String> {
-    if canonical_raid_player(sim, unit) == "player" {
+    if canonical_unit(sim, unit) == "player" {
         return Some(sim.player.name.clone());
     }
     // Slash commands and unit menus also pass a member name.

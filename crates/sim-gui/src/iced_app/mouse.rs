@@ -181,13 +181,17 @@ impl App {
         self.hovered_frame = new_hovered;
         {
             let env = self.env.borrow();
-            {
+            let mouseover_changed = {
                 let mut state = env.state().borrow_mut();
-                state.hovered_frame = new_hovered;
+                let changed = state.set_hovered_frame(new_hovered);
                 mark_button_state_visuals_dirty(&mut state, old_hovered);
                 mark_button_state_visuals_dirty(&mut state, new_hovered);
-            }
+                changed
+            };
             refresh_hovered_button_fonts(&env, [old_hovered, new_hovered]);
+            if mouseover_changed && let Err(error) = env.fire_event("UPDATE_MOUSEOVER_UNIT") {
+                self.log_messages.push(format!("Event error: {error}"));
+            }
             if let Some(old_id) = old_hovered.filter(|id| self.motion_scripts_allowed(*id)) {
                 let _ = env.fire_script_handler(old_id, "OnLeave", vec![]);
             }

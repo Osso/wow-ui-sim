@@ -438,7 +438,8 @@ fn unit_race(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let race_index = {
         let sim = borrow_state(state)?;
-        let member_race = super::unit_api::active_group_member_index(&sim, &unit)
+        let token = super::unit_api::resolve_mouseover(&sim, &unit);
+        let member_race = super::unit_api::active_group_member_index(&sim, token)
             .and_then(|index| sim.party_members.get(index))
             .and_then(|member| member.race_index);
         member_race

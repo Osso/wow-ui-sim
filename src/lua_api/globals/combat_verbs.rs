@@ -294,6 +294,8 @@ pub(crate) fn execute_spell_on_unit(
     token: &str,
 ) -> LuaResult<()> {
     let token = super::unit_misc::normalize_unit_token(token);
+    // The cast keeps the unit, not the pointer: `mouseover` is read once.
+    let token = super::unit_api::resolve_mouseover(&*borrow_state(state)?, &token).to_owned();
     let target_type = game_data::spell_target_type(spell_id);
     let target = super::targeting_verbs::cast_target_for_unit(
         &borrow_state(state)?,

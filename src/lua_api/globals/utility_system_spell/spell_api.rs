@@ -26,7 +26,7 @@ pub(super) struct UnitVitals {
 
 pub(super) fn lookup_unit_vitals(state: &LuaState, unit: &str) -> UnitVitals {
     let sim = borrow_state(state).expect("sim state should exist");
-    let unit = crate::lua_api::globals::unit_api::canonical_raid_player(&sim, unit);
+    let unit = crate::lua_api::globals::unit_api::canonical_unit(&sim, unit);
     if matches!(unit, "player" | "self" | "pet" | "vehicle") {
         return player_vitals(&sim.player);
     }
@@ -212,7 +212,7 @@ fn unit_has_power_type(state: &mut LuaState) -> LuaResult<u32> {
     let is_player = {
         let sim = borrow_state(state)?;
         matches!(
-            crate::lua_api::globals::unit_api::canonical_raid_player(&sim, &unit),
+            crate::lua_api::globals::unit_api::canonical_unit(&sim, &unit),
             "player" | "self"
         )
     };
@@ -507,7 +507,9 @@ fn push_unit_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<u32> {
         return Err(rilua::runtime_error(usage));
     }
     let unit = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
-    if unit != "player" {
+    if crate::lua_api::globals::unit_api::resolve_mouseover(&*borrow_state(state)?, &unit)
+        != "player"
+    {
         return Ok(0);
     }
     let Some(cast_info) = extract_cast_info(state, slot)? else {
