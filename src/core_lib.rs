@@ -72,6 +72,8 @@ pub mod lua_server;
 #[path = "lua_server_windows.rs"]
 pub mod lua_server;
 pub use sim_data::manifest_interface_data;
+#[cfg(client_map_tables)]
+mod client_map_tables;
 pub mod map_art;
 pub mod map_exploration;
 #[cfg(feature = "client-mists")]

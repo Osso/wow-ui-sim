@@ -16,7 +16,8 @@ The shipped example data of a client with the original game world shows no conte
 
 ## Known gaps
 
-- [ ] The player map is still 2248 (Isle of Dorn), and the map table is the shared one. The original zones need the `UiMap` export of the client.
+- [ ] Era starts on its own map 1429 (Elwynn Forest), see [map art data](map-art-data.md). Anniversary still starts on 2248 (Isle of Dorn) with the shared map table; its `UiMap` export is not pinned.
+- [ ] The quest area (blob) of quest 80000 is still on map 2248.
 
 ## Tests
 

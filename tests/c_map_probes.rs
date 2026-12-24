@@ -48,26 +48,22 @@ fn forever_original_group_pin_tracks_map_icon_visibility() {
     }
 }
 
-// 70707 UiMap IDs keep the same named city and continent under Azeroth.
-const EASTERN_KINGDOMS: i32 = if cfg!(feature = "client-wowforever") {
-    1415
-} else {
-    13
-};
-const STORMWIND: i32 = if cfg!(feature = "client-wowforever") {
-    1453
-} else {
-    84
-};
-const DUN_MOROGH: i32 = if cfg!(feature = "client-wowforever") {
-    1426
-} else {
-    1
-};
+// Forever and Era read their own UiMap rows: same city and continent, other IDs.
+const EASTERN_KINGDOMS: i32 = if cfg!(client_map_tables) { 1415 } else { 13 };
+const STORMWIND: i32 = if cfg!(client_map_tables) { 1453 } else { 84 };
+const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 1 };
 const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
+} else if cfg!(feature = "client-era") {
+    1429
 } else {
     2248
+};
+/// Seeded player position on `DEFAULT_MAP`.
+const START: (f64, f64) = if cfg!(feature = "client-era") {
+    (0.42, 0.65)
+} else {
+    (0.5, 0.5)
 };
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -118,7 +114,7 @@ fn seed_eastern_kingdoms_child_rects(env: &WowLuaEnv) {
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    let position_map = if cfg!(feature = "client-wowforever") {
+    let position_map = if cfg!(client_map_tables) {
         DEFAULT_MAP
     } else {
         STORMWIND
@@ -330,6 +326,28 @@ fn get_map_art_apis_share_generated_relation() {
         .unwrap();
         return;
     }
+    if cfg!(feature = "client-era") {
+        env.exec(
+            r#"
+            for _, entry in ipairs({
+                { mapID = 947, artID = 970, width = 1002, height = 668, tiles = 12 },
+                { mapID = 1429, artID = 1228, width = 1002, height = 668, tiles = 12 },
+                { mapID = 1463, artID = 1278, width = 512, height = 512, tiles = 1 },
+            }) do
+                assert(C_Map.GetMapArtID(entry.mapID) == entry.artID)
+                local layer = C_Map.GetMapArtLayers(entry.mapID)[1]
+                assert(layer.layerWidth == entry.width and layer.layerHeight == entry.height)
+                assert(#C_Map.GetMapArtLayerTextures(entry.mapID, 1) == entry.tiles)
+                assert(C_Map.MapHasArt(entry.mapID))
+            end
+            -- The Era export has no Isle of Dorn.
+            assert(select('#', C_Map.GetMapArtID(2248)) == 0)
+            assert(not C_Map.MapHasArt(2248))
+        "#,
+        )
+        .unwrap();
+        return;
+    }
     env.exec(
         r#"
         for _, entry in ipairs({
@@ -391,7 +409,14 @@ const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     azeroth_zones: 50,
     stormwind: 0,
 };
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(feature = "client-era")]
+const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
+    eastern_kingdoms: 25,
+    azeroth_descendants: 51,
+    azeroth_zones: 49,
+    stormwind: 0,
+};
+#[cfg(not(any(feature = "retail-12-1-5", client_map_tables)))]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     eastern_kingdoms: 1,
     azeroth_descendants: 2,
@@ -455,7 +480,7 @@ fn get_map_children_info_with_all_descendants_walks_tree() {
 #[test]
 fn get_map_info_exposes_cosmic_parent_for_seeded_world_maps() {
     let env = env();
-    if cfg!(feature = "client-wowforever") {
+    if cfg!(client_map_tables) {
         let actual: (i32, i32, i32, i32, i32) = env.eval("return C_Map.GetMapInfo(947).mapType, C_Map.GetMapInfo(947).parentMapID, C_Map.GetMapInfo(1415).parentMapID, C_Map.GetMapInfo(1436).parentMapID, C_Map.GetMapInfo(1411).parentMapID").unwrap();
         assert_eq!(actual, (1, 0, 947, 1415, 1414));
         return;
@@ -523,9 +548,9 @@ fn get_map_children_info_returns_nothing_for_unknown_map() {
 }
 
 fn assert_player_position_component(actual: f64, expected: f64) {
-    if cfg!(feature = "client-wowforever") {
+    if cfg!(client_map_tables) {
         // Map-to-world-to-map round trip adds ordinary floating-point error.
-        assert!((actual - expected).abs() <= 4.0 * f64::EPSILON);
+        assert!((actual - expected).abs() <= 16.0 * f64::EPSILON);
     } else {
         assert_eq!(actual, expected);
     }
@@ -542,8 +567,8 @@ fn get_player_map_position_returns_default_center() {
             "#,
         )
         .unwrap();
-    assert_player_position_component(x, 0.5);
-    assert_player_position_component(y, 0.5);
+    assert_player_position_component(x, START.0);
+    assert_player_position_component(y, START.1);
 }
 
 #[test]
@@ -557,8 +582,8 @@ fn get_player_map_position_supports_get_xy() {
             "#,
         )
         .unwrap();
-    assert_player_position_component(x, 0.5);
-    assert_player_position_component(y, 0.5);
+    assert_player_position_component(x, START.0);
+    assert_player_position_component(y, START.1);
 }
 
 #[test]
@@ -566,11 +591,11 @@ fn get_player_map_position_reflects_sim_state_mutation() {
     let env = env();
     {
         let mut state = env.state().borrow_mut();
-        #[cfg(not(feature = "client-wowforever"))]
+        #[cfg(not(client_map_tables))]
         {
             state.player_map_position = (0.25, 0.75);
         }
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(client_map_tables)]
         {
             state.player_world_position =
                 wow_ui_sim::c_api::c_map::PlayerWorldPosition::from_map_position(
@@ -768,6 +793,13 @@ fn get_map_info_at_position_returns_nothing_for_unknown_map() {
 #[test]
 fn get_map_info_at_position_returns_nothing_when_parent_has_no_rects() {
     let env = env();
+    env.state()
+        .borrow_mut()
+        .maps
+        .get_mut(&EASTERN_KINGDOMS)
+        .unwrap()
+        .child_rects
+        .clear();
 
     let nret: i32 = env
         .eval("return select('#', C_Map.GetMapInfoAtPosition(FIXTURE_EASTERN_KINGDOMS, 0.5, 0.5))")

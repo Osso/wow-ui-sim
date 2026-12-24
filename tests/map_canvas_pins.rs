@@ -33,15 +33,14 @@ fn env() -> WowLuaEnv {
 fn test_default_map_is_isle_of_dorn() {
     let env = env();
     let map_id: i32 = env.eval(r#"return C_Map.GetCurrentMapID()"#).unwrap();
-    let expected = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
-    assert_eq!(map_id, expected);
+    assert_eq!(map_id, crate::quest_scenario::HOME_MAP);
 }
 
 #[test]
 fn test_isle_of_dorn_has_seeded_world_quests() {
     let env = env();
     crate::quest_scenario::supply_to_vanilla_world(&env);
-    let map_id = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+    let map_id = crate::quest_scenario::HOME_MAP;
     let count: i32 = env.eval(&format!("return #C_TaskQuest.GetQuestsOnMap({map_id})")).unwrap();
     assert_eq!(count, 2, "current fixture has exactly two map tasks");
 }
@@ -86,7 +85,7 @@ fn world_map_fog_pin_refreshes_for_two_maps_and_hides_stale_assets() {
 fn world_map_zone_map_shows_seeded_quest_pins() {
     let env = env_with_isolated_world_map();
     #[cfg(not(feature = "client-wowforever"))]
-    env.exec("TEST_QUEST_MAP=2248").unwrap();
+    env.exec(&format!("TEST_QUEST_MAP={}", crate::quest_scenario::HOME_MAP)).unwrap();
 
     let (pin_count, debug): (i32, String) = env
         .eval(

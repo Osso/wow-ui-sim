@@ -5,13 +5,11 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "c_map_api/texture.rs"]
 mod texture;
 
-const DUN_MOROGH: i32 = if cfg!(feature = "client-wowforever") {
-    1426
-} else {
-    1
-};
+const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 1 };
 const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
+} else if cfg!(feature = "client-era") {
+    1429
 } else {
     2248
 };
@@ -83,6 +81,13 @@ fn test_get_map_info_has_shadowlands_compat_maps() {
         assert_eq!(names, ("Zephras Isle".into(), "Riverglades".into()));
         return;
     }
+    if cfg!(feature = "client-era") {
+        let names: (String, String) = env
+            .eval("return C_Map.GetMapInfo(1459).name, C_Map.GetMapInfo(1429).name")
+            .unwrap();
+        assert_eq!(names, ("Alterac Valley".into(), "Elwynn Forest".into()));
+        return;
+    }
     let (exiles_reach, oribos): (String, String) = env
         .eval(
             r#"
@@ -98,7 +103,7 @@ fn test_get_map_info_has_shadowlands_compat_maps() {
 #[test]
 fn test_get_map_info_world_roots_have_correct_identity() {
     let env = env();
-    if cfg!(feature = "client-wowforever") {
+    if cfg!(client_map_tables) {
         let roots: (String, i32, i32, String, i32, i32) = env
             .eval(
                 r#"
@@ -221,7 +226,7 @@ fn test_get_best_map_for_unit() {
 #[test]
 fn test_get_player_map_position() {
     let env = env();
-    let map = if cfg!(feature = "client-wowforever") {
+    let map = if cfg!(client_map_tables) {
         DEFAULT_MAP
     } else {
         DUN_MOROGH

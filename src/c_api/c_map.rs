@@ -35,7 +35,7 @@
 //! - `C_Map.GetBestMapForUnit` and `C_Map.GetFallbackWorldMapID` read
 //!   the simulator quest-log selection on Retail and Forever, defaulting
 //!   to the initial player map. Native equivalence is not established.
-//! - `C_Map.MapHasArt(uiMapID)` — Retail/Forever art-record presence; legacy profiles retain their prior behavior.
+//! - `C_Map.MapHasArt(uiMapID)` — Retail/Forever/Era art-record presence; legacy profiles retain their prior behavior.
 //! - `C_Map.OpenWorldMap(uiMapID?)` — dispatches the original world map open event.
 //! - `C_Map.RequestPreloadMap(uiMapID)` — queues map art + overlay textures.
 
@@ -59,12 +59,14 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
+#[cfg(client_map_tables)]
+mod assignments;
+#[cfg(client_map_tables)]
+pub use assignments::PlayerWorldPosition;
 #[cfg(feature = "client-wowforever")]
-mod forever_position;
-#[cfg(feature = "client-wowforever")]
-pub use forever_position::PlayerWorldPosition;
-#[cfg(feature = "client-wowforever")]
-pub(crate) use forever_position::first_assigned_world_map_id;
+pub(crate) use assignments::first_assigned_world_map_id;
+#[cfg(client_map_tables)]
+pub(crate) use assignments::rect_on_map;
 pub(crate) mod highlights;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod levels;
@@ -279,9 +281,19 @@ fn c_map_open_world_map(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) const DEFAULT_PLAYER_MAP_ID: i32 = if cfg!(feature = "client-wowforever") {
-    1436
+    1436 // Westfall
+} else if cfg!(feature = "client-era") {
+    1429 // Elwynn Forest
 } else {
-    2248
+    2248 // Isle of Dorn
+};
+
+/// Start position on the default map. Era: Goldshire (INFERRED from the example quests).
+#[cfg(client_map_tables)]
+pub(crate) const DEFAULT_PLAYER_MAP_POSITION: (f64, f64) = if cfg!(feature = "client-era") {
+    (0.42, 0.65)
+} else {
+    (0.5, 0.5)
 };
 const DEFAULT_MAP_ART_BACKGROUND_ATLAS: &str = "AdventureMap_TileBg";
 const MAP_DETAILS_HASH_FIELDS: usize = 5;
@@ -1326,12 +1338,12 @@ fn unit_position_on_map(
         .map(|input| input.position)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(client_map_tables)]
 fn player_position_on_map(sim: &crate::lua_api::SimState, ui_map_id: i32) -> Option<(f64, f64)> {
-    forever_position::player_position_on_map(sim, ui_map_id)
+    assignments::player_position_on_map(sim, ui_map_id)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(client_map_tables))]
 fn player_position_on_map(sim: &crate::lua_api::SimState, _ui_map_id: i32) -> Option<(f64, f64)> {
     Some(sim.player_map_position)
 }
@@ -1348,9 +1360,9 @@ fn c_map_get_best_map_for_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn best_map_for_player(state: &LuaState) -> LuaResult<f64> {
     let sim = borrow_state(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(client_map_tables)]
     let default = sim.player_world_position.ui_map;
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(client_map_tables))]
     let default = DEFAULT_PLAYER_MAP_ID;
     Ok(sim.quest_log_selected_map_id.unwrap_or(f64::from(default)))
 }
@@ -1367,7 +1379,8 @@ fn c_map_get_fallback_world_map_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_map_map_has_art(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
-    let has_art = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    let has_art = if crate::client_profile::ACTIVE.shares_retail_12_api() || cfg!(client_map_tables)
+    {
         u32::try_from(ui_map_id)
             .ok()
             .and_then(crate::map_art::get_map_art)

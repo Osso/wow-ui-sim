@@ -1,8 +1,10 @@
 use super::*;
 
-#[path = "maps_forever.rs"]
-mod forever;
+#[cfg(client_map_tables)]
+#[path = "maps_client.rs"]
+mod client;
 
+#[cfg(not(client_map_tables))]
 struct DefaultMapSeed {
     ui_map_id: i32,
     name: &'static str,
@@ -11,6 +13,7 @@ struct DefaultMapSeed {
     child_map_ids: &'static [i32],
 }
 
+#[cfg(not(client_map_tables))]
 const DEFAULT_MAP_SEEDS: &[DefaultMapSeed] = &[
     // UiMap.db2: 946 is Cosmic (type 0, no parent), 947 is Azeroth (type 1,
     // parent 946). They were swapped here for a long time.
@@ -398,37 +401,20 @@ const DEFAULT_MAP_SEEDS: &[DefaultMapSeed] = &[
     },
 ];
 
+#[cfg(client_map_tables)]
+pub(in crate::lua_api::state) fn default_maps() -> HashMap<i32, MapData> {
+    client::maps()
+}
+
 /// Seed the `SimState.maps` table with the handful of ui-map ids
 /// commonly referenced by Blizzard UI and bundled addons. Retail ids from
 /// UiMap.db2 references mirrored by Warcraft Wiki / Wowpedia.
+#[cfg(not(client_map_tables))]
 pub(in crate::lua_api::state) fn default_maps() -> HashMap<i32, MapData> {
-    if cfg!(feature = "client-wowforever") {
-        return forever::MAPS.iter().map(forever_map_entry).collect();
-    }
     DEFAULT_MAP_SEEDS.iter().map(default_map_entry).collect()
 }
 
-fn forever_map_entry(
-    &(id, name, map_type, parent, flags, children): &(i32, &str, i32, i32, i32, &[i32]),
-) -> (i32, MapData) {
-    (
-        id,
-        MapData {
-            ui_map_id: id,
-            name: name.into(),
-            map_type,
-            parent_map_id: parent,
-            flags,
-            child_map_ids: children.to_vec(),
-            child_rects: Vec::new(),
-            rect_on_parent: None,
-            map_group_id: None,
-            map_group_relative_height_index: 0,
-            levels: None,
-        },
-    )
-}
-
+#[cfg(not(client_map_tables))]
 fn default_map_entry(seed: &DefaultMapSeed) -> (i32, MapData) {
     let map = MapData {
         ui_map_id: seed.ui_map_id,

@@ -1500,12 +1500,13 @@ macro_rules! build_empty_sim_state {
             vehicle_seats: Default::default(),
             chat_bubbles: Vec::new(),
             summon_request: SummonRequestState::default(),
-            #[cfg(not(feature = "client-wowforever"))]
+            #[cfg(not(client_map_tables))]
             player_map_position: (0.5, 0.5),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(client_map_tables)]
             player_world_position: crate::c_api::c_map::PlayerWorldPosition::from_map_position(
-                crate::c_api::c_map::DEFAULT_PLAYER_MAP_ID, (0.5, 0.5),
-            ).expect("Forever initial map has a world assignment"),
+                crate::c_api::c_map::DEFAULT_PLAYER_MAP_ID,
+                crate::c_api::c_map::DEFAULT_PLAYER_MAP_POSITION,
+            ).expect("the default map has a world assignment"),
             factions: Vec::new(),
             selected_faction_index: 0,
             watched_faction_index: 0,

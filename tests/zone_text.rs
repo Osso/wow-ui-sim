@@ -14,17 +14,21 @@ fn zone_text(env: &WowLuaEnv) -> (String, String, String, String) {
 
 #[test]
 fn defaults_match_sim_seed_state() {
-    // SimState::default() seeds Stormwind City / Trade District. The four
-    // zone probes should reflect that out of the box.
+    // The four zone probes reflect the seeded start zone out of the box.
+    let (start_zone, start_sub_zone) = if cfg!(feature = "client-era") {
+        ("Elwynn Forest", "Goldshire")
+    } else {
+        ("Stormwind City", "Trade District")
+    };
     let env = WowLuaEnv::new().unwrap();
     let (zone, sub, mini, real) = zone_text(&env);
-    assert_eq!(zone, "Stormwind City");
-    assert_eq!(sub, "Trade District");
+    assert_eq!(zone, start_zone);
+    assert_eq!(sub, start_sub_zone);
     assert_eq!(
-        mini, "Trade District",
+        mini, start_sub_zone,
         "minimap prefers sub-zone when populated"
     );
-    assert_eq!(real, "Stormwind City");
+    assert_eq!(real, start_zone);
 }
 
 #[test]
