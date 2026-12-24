@@ -1,4 +1,8 @@
-//! Player combo points: Retail owns the pool; Wrath/Forever assign it to a target.
+//! Player combo points: Retail owns the pool; the older clients assign it to a target.
+//!
+//! INFERRED for Mists, Era and Anniversary: combo points moved from the target to the
+//! player with patch 6.0.2, after these clients. Their Classic/ComboFrame.lua:72 reads
+//! `GetComboPoints(self.unit, "target")`.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 
@@ -13,7 +17,7 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 pub(crate) const COMBO_POINTS_POWER_TYPE: i32 = 4;
 
 fn uses_target_bound_pool() -> bool {
-    matches!(ACTIVE, ClientProfile::Wrath | ClientProfile::WowForever)
+    !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
 }
 
 /// Target-bound simulator policy: power input assigns the pool to the selected target.
@@ -49,13 +53,13 @@ fn read_player_combo_points(sim: &SimState, unit: &str, target: &str) -> LuaResu
         None
     };
     if owner.guid != guid_for_unit(sim, "player") {
-        if ACTIVE == ClientProfile::Wrath {
-            // No supplied nonplayer combo pool; Wrath's empty-state policy is zero.
-            return Ok(0);
+        if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+            return Err(runtime_error(
+                "GetComboPoints currently supports the modeled player owner only",
+            ));
         }
-        return Err(runtime_error(
-            "GetComboPoints currently supports the modeled player owner only",
-        ));
+        // No supplied nonplayer combo pool; the Classic empty-state policy is zero.
+        return Ok(0);
     }
     if let Some(target) = target
         && sim.player.combo_points_target_guid.as_deref() != Some(target.guid.as_str())
@@ -80,10 +84,7 @@ fn get_combo_points(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Wrath
-    ) {
+    if ACTIVE != ClientProfile::Ptr {
         LuaApiMut::register_function(lua, "GetComboPoints", get_combo_points)?;
     }
     Ok(())

@@ -1,0 +1,254 @@
+//! Reputation list of the Wrath character pane, over `SimState.factions`.
+//!
+//! The factions are a flat list: a header, then its factions. `is_child` marks a second
+//! level: a header inside a header, or a faction inside such a header. Lua sees only the
+//! rows that no collapsed header hides. Inactive factions have their own header at the end.
+
+use super::{Aliases, Functions, flag};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::{FactionEntry, SimState};
+use crate::lua_bridge::stack_val;
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+pub(super) const FUNCTIONS: Functions = &[
+    ("CollapseFactionHeader", collapse_faction_header),
+    ("ExpandFactionHeader", expand_faction_header),
+    ("FactionToggleAtWar", faction_toggle_at_war),
+    ("GetFactionInfo", get_faction_info),
+    ("GetNumFactions", get_num_factions),
+    ("GetSelectedFaction", get_selected_faction),
+    ("IsFactionInactive", is_faction_inactive),
+    ("SetFactionActive", set_faction_active),
+    ("SetFactionInactive", set_faction_inactive),
+    ("SetSelectedFaction", set_selected_faction),
+    ("SetWatchedFactionIndex", set_watched_faction_index),
+];
+
+pub(super) const ALIASES: Aliases = &[];
+
+#[derive(Clone, Copy, PartialEq)]
+enum Row {
+    /// Position in `SimState.factions`.
+    Faction(usize),
+    InactiveHeader,
+}
+
+fn visible_rows(sim: &SimState) -> Vec<Row> {
+    let inactive = &sim.wrath_legacy.inactive_factions;
+    let mut rows = Vec::new();
+    let mut inactive_rows = Vec::new();
+    let mut header_collapsed = false;
+    let mut child_header_collapsed = false;
+    for (position, faction) in sim.factions.iter().enumerate() {
+        if inactive.contains(&faction.faction_id) {
+            inactive_rows.push(Row::Faction(position));
+            continue;
+        }
+        let hidden = match (faction.is_header, faction.is_child) {
+            (true, false) => false,
+            (_, false) | (true, true) => header_collapsed,
+            (false, true) => header_collapsed || child_header_collapsed,
+        };
+        match (faction.is_header, faction.is_child) {
+            (true, false) => header_collapsed = faction.is_collapsed,
+            (true, true) => child_header_collapsed = faction.is_collapsed,
+            _ => {}
+        }
+        if !hidden {
+            rows.push(Row::Faction(position));
+        }
+    }
+    if !inactive_rows.is_empty() {
+        rows.push(Row::InactiveHeader);
+        if !sim.wrath_legacy.inactive_header_collapsed {
+            rows.append(&mut inactive_rows);
+        }
+    }
+    rows
+}
+
+fn row_argument(state: &LuaState) -> LuaResult<Option<Row>> {
+    let Val::Num(index) = stack_val(state, 1) else {
+        return Ok(None);
+    };
+    let sim = borrow_state(state)?;
+    let position = (index as usize).checked_sub(1);
+    Ok(position.and_then(|position| visible_rows(&sim).get(position).copied()))
+}
+
+/// Change the faction of the row in the first argument, then refresh the frames.
+fn change_faction(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut SimState, usize),
+) -> LuaResult<u32> {
+    if let Some(Row::Faction(position)) = row_argument(state)? {
+        change(&mut *borrow_state_mut(state)?, position);
+        dispatch_event_now(state, "UPDATE_FACTION", &[])?;
+    }
+    Ok(0)
+}
+
+fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
+    let count = visible_rows(&*borrow_state(state)?).len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+/// `name, description, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar,
+/// isHeader, isCollapsed, hasRep, isWatched, isChild`.
+fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(row) = row_argument(state)? else {
+        return Ok(0);
+    };
+    let faction = {
+        let sim = borrow_state(state)?;
+        match row {
+            Row::Faction(position) => sim.factions[position].clone(),
+            Row::InactiveHeader => inactive_header(&sim),
+        }
+    };
+    push_faction(state, &faction);
+    Ok(13)
+}
+
+/// The "Inactive" header has no faction record: standing 1 and an empty bar.
+/// VERIFIED on Mists 5.5.4 (clean room request 102), INFERRED on Wrath.
+const INACTIVE_HEADER_STANDING: i32 = 1;
+
+fn inactive_header(sim: &SimState) -> FactionEntry {
+    FactionEntry {
+        name: "Inactive".into(),
+        standing: INACTIVE_HEADER_STANDING,
+        is_header: true,
+        is_collapsed: sim.wrath_legacy.inactive_header_collapsed,
+        ..FactionEntry::default()
+    }
+}
+
+fn push_faction(state: &mut LuaState, faction: &FactionEntry) {
+    for text in [&faction.name, &faction.description] {
+        let text = create_string(state, text);
+        state.push(text);
+    }
+    state.push(Val::Num(f64::from(faction.standing)));
+    for value in [faction.bottom, faction.top, faction.earned] {
+        state.push(Val::Num(value as f64));
+    }
+    for value in [
+        faction.at_war,
+        faction.can_toggle_at_war,
+        faction.is_header,
+        faction.is_collapsed,
+        faction.has_rep,
+        faction.is_watched,
+        faction.is_child,
+    ] {
+        state.push(Val::Bool(value));
+    }
+}
+
+fn collapse_faction_header(state: &mut LuaState) -> LuaResult<u32> {
+    set_collapsed(state, true)
+}
+
+fn expand_faction_header(state: &mut LuaState) -> LuaResult<u32> {
+    set_collapsed(state, false)
+}
+
+fn set_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
+    let Some(row) = row_argument(state)? else {
+        return Ok(0);
+    };
+    {
+        let mut sim = borrow_state_mut(state)?;
+        match row {
+            Row::Faction(position) => sim.factions[position].is_collapsed = collapsed,
+            Row::InactiveHeader => sim.wrath_legacy.inactive_header_collapsed = collapsed,
+        }
+    }
+    dispatch_event_now(state, "UPDATE_FACTION", &[])?;
+    Ok(0)
+}
+
+/// The selection stays on its faction when a header opens or closes.
+fn get_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
+    let index = {
+        let sim = borrow_state(state)?;
+        let position = (sim.selected_faction_index as usize).checked_sub(1);
+        position
+            .and_then(|position| {
+                let rows = visible_rows(&sim);
+                rows.iter().position(|&row| row == Row::Faction(position))
+            })
+            .map_or(0, |index| index + 1)
+    };
+    state.push(Val::Num(index as f64));
+    Ok(1)
+}
+
+fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
+    let position = match row_argument(state)? {
+        Some(Row::Faction(position)) => position as i32 + 1,
+        _ => 0,
+    };
+    borrow_state_mut(state)?.selected_faction_index = position;
+    Ok(0)
+}
+
+fn faction_toggle_at_war(state: &mut LuaState) -> LuaResult<u32> {
+    change_faction(state, |sim, position| {
+        let faction = &mut sim.factions[position];
+        if faction.can_toggle_at_war {
+            faction.at_war = !faction.at_war;
+        }
+    })
+}
+
+fn is_faction_inactive(state: &mut LuaState) -> LuaResult<u32> {
+    let row = row_argument(state)?;
+    let inactive = {
+        let sim = borrow_state(state)?;
+        matches!(row, Some(Row::Faction(position)) if sim
+            .wrath_legacy
+            .inactive_factions
+            .contains(&sim.factions[position].faction_id))
+    };
+    state.push(flag(inactive));
+    Ok(1)
+}
+
+fn set_faction_inactive(state: &mut LuaState) -> LuaResult<u32> {
+    change_faction(state, |sim, position| {
+        let faction = &sim.factions[position];
+        if !faction.is_header {
+            let id = faction.faction_id;
+            sim.wrath_legacy.inactive_factions.insert(id);
+        }
+    })
+}
+
+fn set_faction_active(state: &mut LuaState) -> LuaResult<u32> {
+    change_faction(state, |sim, position| {
+        let id = sim.factions[position].faction_id;
+        sim.wrath_legacy.inactive_factions.remove(&id);
+    })
+}
+
+/// Index 0 stops the watch.
+fn set_watched_faction_index(state: &mut LuaState) -> LuaResult<u32> {
+    let position = match row_argument(state)? {
+        Some(Row::Faction(position)) => Some(position),
+        _ => None,
+    };
+    {
+        let mut sim = borrow_state_mut(state)?;
+        for (index, faction) in sim.factions.iter_mut().enumerate() {
+            faction.is_watched = Some(index) == position;
+        }
+        sim.watched_faction_index = position.map_or(0, |position| position as i32 + 1);
+    }
+    dispatch_event_now(state, "UPDATE_FACTION", &[])?;
+    Ok(0)
+}

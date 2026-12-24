@@ -1,106 +1,19 @@
 use crate::common;
+use crate::common::event_log;
 
 use std::path::PathBuf;
-use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::screen::ScreenKind;
-
-// Keep startup order explicit; let the loader select each profile's TOC.
-const PANEL_HARNESS_ADDONS: &[&str] = &[
-    "Blizzard_SharedXMLBase",
-    "Blizzard_Colors",
-    "Blizzard_SharedXML",
-    "Blizzard_SharedXMLGame",
-    "Blizzard_UIPanelTemplates",
-    "Blizzard_FrameXMLBase",
-    "Blizzard_FrameEffects",
-    "Blizzard_LoadLocale",
-    "Blizzard_Fonts_Shared",
-    "Blizzard_HelpPlate",
-    "Blizzard_AccessibilityTemplates",
-    "Blizzard_ObjectAPI",
-    "Blizzard_UIParent",
-    "Blizzard_TextStatusBar",
-    "Blizzard_MoneyFrame",
-    "Blizzard_POIButton",
-    "Blizzard_Flyout",
-    "Blizzard_StoreUI",
-    "Blizzard_MicroMenu",
-    "Blizzard_EditMode",
-    "Blizzard_GarrisonBase",
-    "Blizzard_GameTooltip",
-    "Blizzard_ManagedFrameSystem",
-    "Blizzard_GameMenuEsc",
-    "Blizzard_UIParentPanelManager",
-    "Blizzard_Settings_Shared",
-    "Blizzard_SettingsDefinitions_Shared",
-    "Blizzard_SettingsDefinitions_Frame",
-    "Blizzard_FrameXMLUtil",
-    "Blizzard_Menu",
-    "Blizzard_Minimap",
-    "Blizzard_StaticPopup",
-    "Blizzard_TimeManager",
-    "Blizzard_TimerunningUtil",
-    "Blizzard_ItemButton",
-    "Blizzard_QuickKeybind",
-    "Blizzard_FrameXML",
-    "Blizzard_UIPanels_Game",
-];
 
 fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::paths::default_blizzard_ui_addons_path()
         .expect("Blizzard UI cache should be synced")
 }
 
-/// Whether the active profile's pinned Blizzard UI tree ships `addon_name`.
-///
-/// The manifest mirrors the client's own `Interface/AddOns` tree, so it is the
-/// authority for addon membership. Mists/Era/Anniversary do not ship
-/// `Blizzard_POIButton`, `Blizzard_GarrisonBase`, `Blizzard_ManagedFrameSystem`
-/// or `Blizzard_GameMenuEsc` (their manifests contain no entry, and the
-/// `wow_classic` CASC root has no `Blizzard_POIButton` fileDataIDs), so a
-/// harness that demands them describes the Retail client, not the active one.
-fn profile_ships_addon(addon_name: &str) -> bool {
-    wow_ui_sim::blizzard_ui_sync::manifest_entries().any(|entry| {
-        entry
-            .split_once('/')
-            .is_some_and(|(folder, _)| folder == addon_name)
-    })
-}
-
-fn load_blizzard_addon(env: &WowLuaEnv, addon_name: &str) {
-    let addon_dir = blizzard_ui_dir().join(addon_name);
-    let toc_path = find_toc_file(&addon_dir)
-        .unwrap_or_else(|| panic!("{addon_name} TOC for active profile should exist"));
-    load_addon(&env.loader_env(), &toc_path)
-        .unwrap_or_else(|error| panic!("{addon_name} should load in panel harness: {error}"));
-    env.apply_runtime_addon_load_workarounds(addon_name);
-    common::fire_addon_loaded(env, addon_name);
-}
-
-fn load_panel_harness(env: &WowLuaEnv) {
-    let ui = blizzard_ui_dir();
-    load_panel_harness_addons(env, &ui);
-
-    // Pinned PTR 12.1.7 adds Blizzard_GamepadSoftCursor. Blizzard_MapCanvas
-    // reads its `SoftCursor` frame and bounds helpers when a map scroll
-    // container refreshes, so the harness must publish that producer before
-    // any MapCanvas consumer loads.
-    if ui.join("Blizzard_GamepadSoftCursor").is_dir() {
-        load_blizzard_addon(env, "Blizzard_GamepadSoftCursor");
-    }
-
-    for addon_name in [
-        "Blizzard_MapCanvas",
-        "Blizzard_SharedTalentUI",
-        "Blizzard_PlayerSpells",
-    ] {
-        env.apply_runtime_addon_load_workarounds(addon_name);
-    }
-    common::panel_fixtures::load_panel_startup_publishers(env, &ui);
-    common::panel_fixtures::install_lua_harness_stubs(env);
-    env.apply_post_load_workarounds();
-    fire_panel_harness_startup_events(env);
+fn load_runtime_addon(env: &WowLuaEnv, addon_name: &str) {
+    let (loaded, reason): (bool, Option<String>) = env
+        .eval(&format!("return C_AddOns.LoadAddOn({addon_name:?})"))
+        .expect("runtime addon load should return");
+    assert!(loaded, "{addon_name} should load: {reason:?}");
 }
 
 /// Pinned Blizzard_EncounterJournal/Blizzard_EncounterJournal.toc:7 allows only
@@ -124,16 +37,11 @@ fn forever_without_encounter_journal(env: &WowLuaEnv) -> bool {
 fn load_achievement_ui_consumer() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
-    env.set_screen_mode(ScreenKind::Game);
     common::panel_fixtures::seed_addon_search_paths(&env);
     wow_ui_sim::xml::register_intrinsic_templates();
     env.exec("A_Admin.SetAchievementEarned(6, true)")
         .expect("earned achievement input should be accepted");
-    let ui = blizzard_ui_dir();
-    load_panel_harness_addons(&env, &ui);
-    common::panel_fixtures::load_panel_startup_publishers(&env, &ui);
-    env.apply_post_load_workarounds();
-    fire_panel_harness_startup_events(&env);
+    common::panel_fixtures::start_panel_ui(&env);
     env
 }
 
@@ -313,7 +221,7 @@ fn achievement_addon_reports_runtime_load_reason() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let (loaded, reason, frame_exists): (bool, Option<String>, bool) = env
         .eval(
@@ -354,7 +262,7 @@ fn achievement_error_handling_load_matches_raw_load_addon() {
     let error_handling_env = WowLuaEnv::new().expect("Failed to create Lua environment");
     error_handling_env.set_screen_size(1024.0, 768.0);
     error_handling_env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&error_handling_env);
+    common::panel_fixtures::start_panel_ui(&error_handling_env);
 
     let (error_handling_loaded, error_handling_is_loaded): (bool, bool) = error_handling_env
         .eval(
@@ -376,7 +284,7 @@ fn achievement_error_handling_load_matches_raw_load_addon() {
     let raw_env = WowLuaEnv::new().expect("Failed to create Lua environment");
     raw_env.set_screen_size(1024.0, 768.0);
     raw_env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&raw_env);
+    common::panel_fixtures::start_panel_ui(&raw_env);
 
     let (raw_loaded, raw_is_loaded): (bool, bool) = raw_env
         .eval(
@@ -431,7 +339,7 @@ fn mount_filter_native_initial_and_reset_consumer() {
     .unwrap();
     env.set_screen_size(1024.0, 768.0);
     common::panel_fixtures::seed_addon_search_paths(&env);
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
     env.exec(MOUNT_FILTER_LOGIN_AND_RESET).unwrap();
 }
 
@@ -441,7 +349,7 @@ fn mount_filter_reset_consumer_restores_defaults() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
     env.exec(
         r#"
         assert(C_AddOns.LoadAddOn("Blizzard_Collections"))
@@ -519,7 +427,7 @@ fn collections_addon_load_creates_collections_journal() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let (loaded, reason, frame_exists): (bool, Option<String>, bool) = env
         .eval(
@@ -549,9 +457,9 @@ fn encounter_journal_addon_load_creates_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
-    load_blizzard_addon(&env, "Blizzard_EncounterJournal");
+    load_runtime_addon(&env, "Blizzard_EncounterJournal");
 
     let frame_exists: bool = env
         .eval(
@@ -574,9 +482,7 @@ fn compact_unit_frame_runtime_template_keeps_over_heal_absorb_glow_child() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
-    load_blizzard_addon(&env, "Blizzard_BuffFrame");
-    load_blizzard_addon(&env, "Blizzard_UnitFrame");
+    common::panel_fixtures::start_panel_ui(&env);
 
     let has_glow: bool = env
         .eval(
@@ -601,10 +507,8 @@ fn deprecated_arena_match_frame_keeps_over_heal_absorb_glow_named_from_ancestor(
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
-    load_blizzard_addon(&env, "Blizzard_BuffFrame");
-    load_blizzard_addon(&env, "Blizzard_UnitFrame");
-    load_blizzard_addon(&env, "Blizzard_Deprecated_ArenaUI");
+    common::panel_fixtures::start_panel_ui(&env);
+    load_runtime_addon(&env, "Blizzard_Deprecated_ArenaUI");
 
     let has_glow: bool = env
         .eval(
@@ -632,17 +536,8 @@ fn group_members_pin_acquire_keeps_data_provider_on_pin() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
-    load_blizzard_addon(&env, "Blizzard_MapCanvasSecureUtil");
-    load_blizzard_addon(&env, "Blizzard_MapCanvas");
-    // Eager base addons in the game UI provide SoftCursor and SlashCommandUtil,
-    // which the pinned Forever/PTR map consumers index directly.
-    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
-    load_blizzard_addon(&env, "Blizzard_GamepadSoftCursor");
-    #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
-    load_blizzard_addon(&env, "Blizzard_ChatFrameBase");
-    load_blizzard_addon(&env, "Blizzard_SharedMapDataProviders");
-    load_blizzard_addon(&env, "Blizzard_BattlefieldMap");
+    common::panel_fixtures::start_panel_ui(&env);
+    load_runtime_addon(&env, "Blizzard_BattlefieldMap");
 
     let probe: String = env
         .eval(
@@ -696,7 +591,7 @@ fn achievement_toggle_loads_and_shows_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     if cfg!(feature = "client-wowforever") {
         // Pinned Blizzard_AchievementUI/Camelot/Blizzard_AchievementUI.lua:13
@@ -845,7 +740,7 @@ fn collections_toggle_loads_and_shows_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let toggle_type: String = env
         .eval(r#"return type(ToggleCollectionsJournal)"#)
@@ -876,7 +771,7 @@ fn encounter_toggle_loads_and_shows_frame() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     env.exec("ToggleEncounterJournal()")
         .expect("ToggleEncounterJournal should execute");
@@ -903,10 +798,7 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
-    load_blizzard_addon(&env, "Blizzard_RaidWarning");
-    load_blizzard_addon(&env, "Blizzard_LFGUtil");
-    load_blizzard_addon(&env, "Blizzard_GroupFinder");
+    common::panel_fixtures::start_panel_ui(&env);
 
     let dungeon_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
     env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(dungeon_id as f64)])
@@ -934,7 +826,7 @@ fn encounter_journal_display_dungeon_instance_does_not_recurse() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     if forever_without_encounter_journal(&env) {
         return;
@@ -975,7 +867,7 @@ fn encounter_journal_journeys_frame_seeds_current_major_factions_without_tww_lea
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     env.exec("ToggleEncounterJournal()")
         .expect("ToggleEncounterJournal should execute");
@@ -1029,44 +921,20 @@ fn encounter_journal_journeys_frame_seeds_current_major_factions_without_tww_lea
 fn mount_filter_events_follow_displayed_list_changes() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.exec("C_MountJournal.SetDefaultFilters()").unwrap();
-    env.state().borrow_mut().events.drain();
-    env.exec("C_MountJournal.SetCollectedFilterSetting(1, false)")
-        .unwrap();
-    let events = env.state().borrow_mut().events.drain();
+    event_log::install(&env);
+    let search_events_of = |code: &str| {
+        env.exec(code).unwrap();
+        event_log::take(&env)
+            .into_iter()
+            .filter(|event| event == "MOUNT_JOURNAL_SEARCH_UPDATED")
+            .count()
+    };
+    let hide_collected = "C_MountJournal.SetCollectedFilterSetting(1, false)";
+    assert_eq!(search_events_of(hide_collected), 1);
+    assert_eq!(search_events_of(hide_collected), 0);
+    assert_eq!(search_events_of("C_MountJournal.SetDefaultFilters()"), 1);
     assert_eq!(
-        events
-            .iter()
-            .filter(|event| event.name == "MOUNT_JOURNAL_SEARCH_UPDATED")
-            .count(),
-        1
-    );
-    env.exec("C_MountJournal.SetCollectedFilterSetting(1, false)")
-        .unwrap();
-    assert!(
-        env.state()
-            .borrow()
-            .events
-            .pending()
-            .iter()
-            .all(|event| event.name != "MOUNT_JOURNAL_SEARCH_UPDATED")
-    );
-    env.exec("C_MountJournal.SetDefaultFilters()").unwrap();
-    let events = env.state().borrow_mut().events.drain();
-    assert_eq!(
-        events
-            .iter()
-            .filter(|event| event.name == "MOUNT_JOURNAL_SEARCH_UPDATED")
-            .count(),
-        1
-    );
-    env.exec("C_MountJournal.SetSearch('not-a-real-mount-name')")
-        .unwrap();
-    let events = env.state().borrow_mut().events.drain();
-    assert_eq!(
-        events
-            .iter()
-            .filter(|event| event.name == "MOUNT_JOURNAL_SEARCH_UPDATED")
-            .count(),
+        search_events_of("C_MountJournal.SetSearch('not-a-real-mount-name')"),
         1
     );
 }
@@ -1076,7 +944,7 @@ fn mail_frame_runtime_load_skips_glue_only_dependency() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
+    common::panel_fixtures::start_panel_ui(&env);
 
     let (loaded, reason, mail_frame, unit_popup_shared, glue_xml): (
         bool,
@@ -1112,33 +980,6 @@ fn mail_frame_runtime_load_skips_glue_only_dependency() {
         !glue_xml,
         "Blizzard_GlueXML declares `## AllowLoad: Glue` and must not load on the Game screen"
     );
-}
-
-fn fire_panel_harness_startup_events(env: &WowLuaEnv) {
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
-    common::fire_player_entering_world(env, true, false);
-    for event in [
-        "UPDATE_BINDINGS",
-        "DISPLAY_SIZE_CHANGED",
-        "UI_SCALE_CHANGED",
-    ] {
-        let _ = env.fire_event(event);
-    }
-}
-
-fn load_panel_harness_addons(env: &WowLuaEnv, ui: &std::path::Path) {
-    for addon_name in PANEL_HARNESS_ADDONS {
-        if !profile_ships_addon(addon_name) {
-            continue;
-        }
-        let toc_path = find_toc_file(&ui.join(addon_name))
-            .unwrap_or_else(|| panic!("{addon_name} TOC for active profile should exist"));
-        load_addon(&env.loader_env(), &toc_path)
-            .unwrap_or_else(|error| panic!("{addon_name} should load in panel harness: {error}"));
-    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1296,13 +1137,24 @@ fn original_pet_card_owned_and_species_tradability() {
     ] {
         let id = {
             let mut sim = env.state().borrow_mut();
-            sim.world.pets.iter_mut().find(|pet| pet.species_id == 40).unwrap().journal_species_flags = Some(16);
+            sim.world
+                .pets
+                .iter_mut()
+                .find(|pet| pet.species_id == 40)
+                .unwrap()
+                .journal_species_flags = Some(16);
             let pet = &mut sim.world.pets[0];
             pet.journal_species_flags = Some(species_flags);
-            pet.journal_owned_flags = Some(PetJournalOwnedFlags {instance_flags, secondary_species_id: secondary});
+            pet.journal_owned_flags = Some(PetJournalOwnedFlags {
+                instance_flags,
+                secondary_species_id: secondary,
+            });
             pet.pet_id.clone()
         };
-        env.exec(&format!("local id, ownedTrade, unique = {id:?}, {tradable}, {unique}; {PET_TRADABILITY}")).unwrap();
+        env.exec(&format!(
+            "local id, ownedTrade, unique = {id:?}, {tradable}, {unique}; {PET_TRADABILITY}"
+        ))
+        .unwrap();
     }
 }
 
@@ -1320,7 +1172,8 @@ const PET_TRADABILITY: &str = r#"
 fn original_lfg_reward_hover_reads_supplied_encounters() {
     use wow_ui_sim::lua_api::state::LfgProposalState;
     let env = load_achievement_ui_consumer();
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))").unwrap();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))")
+        .unwrap();
     env.state().borrow_mut().lfg_active_proposal = Some(LfgProposalState {
         category: 1,
         dungeon_id: 2604,
@@ -1329,19 +1182,31 @@ fn original_lfg_reward_hover_reads_supplied_encounters() {
     for (killed, mask) in [(true, 4), (true, 8), (false, 0)] {
         {
             let mut sim = env.state().borrow_mut();
-            sim.lfg_proposal_encounters.insert(2604, supplied_reward_encounters(killed));
+            sim.lfg_proposal_encounters
+                .insert(2604, supplied_reward_encounters(killed));
             sim.lfg_encounter_masks.insert(2604, (mask, vec![4, 8]));
         }
-        env.exec(&format!("local killed, mask={killed}, {mask}; {LFG_REWARD_HOVER}")).unwrap();
+        env.exec(&format!(
+            "local killed, mask={killed}, {mask}; {LFG_REWARD_HOVER}"
+        ))
+        .unwrap();
     }
 }
 
 #[cfg(feature = "client-retail")]
-fn supplied_reward_encounters(killed: bool) -> Vec<wow_ui_sim::lua_api::state::LfgProposalEncounter> {
+fn supplied_reward_encounters(
+    killed: bool,
+) -> Vec<wow_ui_sim::lua_api::state::LfgProposalEncounter> {
     use wow_ui_sim::lua_api::state::LfgProposalEncounter;
     vec![
-        LfgProposalEncounter { name: "Supplied Zulu".into(), killed },
-        LfgProposalEncounter { name: "Supplied Alpha".into(), killed: false },
+        LfgProposalEncounter {
+            name: "Supplied Zulu".into(),
+            killed,
+        },
+        LfgProposalEncounter {
+            name: "Supplied Alpha".into(),
+            killed: false,
+        },
     ]
 }
 
@@ -1401,21 +1266,33 @@ const FOREVER_LISTING_COUNTS: &str = r#"
 fn achievement_original_guild_reputation_row_follows_supplied_requirement() {
     use wow_ui_sim::lua_api::state::AchievementGuildRep;
     let env = load_achievement_ui_consumer();
-    env.exec(r#"assert(C_AddOns.LoadAddOn('Blizzard_AchievementUI'))"#).unwrap();
+    env.exec(r#"assert(C_AddOns.LoadAddOn('Blizzard_AchievementUI'))"#)
+        .unwrap();
     for (has_rep, rep_level) in [(false, 5), (true, 7)] {
-        env.state().borrow_mut().achievement_guild_rep.insert(6, AchievementGuildRep {
-            requires_rep: true, has_rep, rep_level: Some(rep_level),
-        });
+        env.state().borrow_mut().achievement_guild_rep.insert(
+            6,
+            AchievementGuildRep {
+                requires_rep: true,
+                has_rep,
+                rep_level: Some(rep_level),
+            },
+        );
         let script = include_str!("fixtures/keep_models_77/guild-reputation.lua");
-        env.exec(&format!("local has_rep, rep_level = {has_rep}, {rep_level}\n{script}")).unwrap();
+        env.exec(&format!(
+            "local has_rep, rep_level = {has_rep}, {rep_level}\n{script}"
+        ))
+        .unwrap();
     }
     env.state().borrow_mut().achievement_guild_rep.clear();
-    env.exec(r#"
+    env.exec(
+        r#"
         local objectives = AchievementFrameAchievementsObjectives
         objectives:Clear()
         objectives.completed = false
         AchievementObjectives_DisplayCriteria(objectives, 6)
         assert(not objectives.RepCriteria:IsShown())
         assert(select('#', GetAchievementGuildRep(6)) == 1, 'absent requirement returns one false')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

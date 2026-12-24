@@ -6,7 +6,8 @@
 //! - `CancelAuction(index)` — fires `AUCTION_CANCELED` with the index
 //!                             preserved on the event args.
 //! - `SendAddonMessage(prefix, message, channel, target)` — append to
-//!                             `message_log`, fire `CHAT_MSG_ADDON`.
+//!                             `message_log`; queue `CHAT_MSG_ADDON` when the
+//!                             message comes back to the player.
 //! - `SendChatMessage(message, chatType, language, target)` — append to
 //!                             `message_log` with kind `"chat"`. No event
 //!                             fires — retail echoes through a different
@@ -14,8 +15,12 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::event::{Event, EventArg};
+use crate::lua_api::SimState;
 use crate::lua_api::globals::font_strings_collection::set_global_val;
+use crate::lua_api::globals::real::player_identity::normalized_realm_name;
+use crate::lua_api::globals::unit_api::is_raid_group;
 use crate::lua_api::methods::{
     borrow_state_mut, call_function_state, create_string, create_table, table_get,
 };
@@ -86,7 +91,7 @@ fn append_chat_frame_message(state: &mut LuaState, text: String) -> LuaResult<()
     Ok(())
 }
 
-fn timestamp_prefix(sim: &crate::lua_api::SimState) -> String {
+fn timestamp_prefix(sim: &SimState) -> String {
     let Some(fmt) = sim.cvars.get("showTimestamps") else {
         return String::new();
     };
@@ -109,8 +114,8 @@ fn cancel_auction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `SendAddonMessage(prefix, message, channel, target)` — log + fire
-/// `CHAT_MSG_ADDON` with four arg values (prefix/message/channel/target).
+/// `SendAddonMessage(prefix, message, channel, target)` — log it, and queue the
+/// `CHAT_MSG_ADDON` that the server returns to the sender.
 fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
     let prefix = opt_string(state, 1);
     let message = opt_string(state, 2);
@@ -124,14 +129,79 @@ fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
         channel.clone(),
         target.clone(),
     )?;
-    let args = vec![
+    let mut sim = borrow_state_mut(state)?;
+    let channel = if channel.is_empty() {
+        "PARTY"
+    } else {
+        &channel
+    };
+    if addon_message_returns(&sim, &prefix, channel, &target) {
+        let args = addon_message_args(&sim, prefix, message, channel);
+        sim.events.push(Event {
+            name: "CHAT_MSG_ADDON".to_string(),
+            args,
+        });
+    }
+    Ok(0)
+}
+
+/// INFERRED routing: the player hears their own group, guild and self-whisper
+/// messages. From 4.1 on, only registered prefixes are delivered.
+fn addon_message_returns(sim: &SimState, prefix: &str, channel: &str, target: &str) -> bool {
+    if ACTIVE != ClientProfile::Wrath
+        && !sim.addon_message_prefixes.is_registered(prefix.as_bytes())
+    {
+        return false;
+    }
+    match channel {
+        "PARTY" => sim.party_group_active,
+        "RAID" => is_raid_group(sim),
+        "GUILD" => sim.world.guild_name.is_some(),
+        "WHISPER" => target == sim.player.name || target == player_full_name(sim),
+        _ => false,
+    }
+}
+
+/// INFERRED: 3.3.5a gives no realm for a player of the same realm.
+fn player_full_name(sim: &SimState) -> String {
+    if ACTIVE == ClientProfile::Wrath {
+        sim.player.name.clone()
+    } else {
+        format!("{}-{}", sim.player.name, normalized_realm_name(sim))
+    }
+}
+
+/// `prefix, text, channel, sender`, then on every client with API documentation
+/// `target, zoneChannelID, localID, name, instanceID`.
+fn addon_message_args(
+    sim: &SimState,
+    prefix: String,
+    message: String,
+    channel: &str,
+) -> Vec<EventArg> {
+    let sender = player_full_name(sim);
+    let mut args = vec![
         EventArg::String(prefix),
         EventArg::String(message),
-        EventArg::String(channel),
-        EventArg::String(target),
+        EventArg::String(channel.to_string()),
+        EventArg::String(sender.clone()),
     ];
-    push_event_with_args(state, "CHAT_MSG_ADDON", args)?;
-    Ok(0)
+    if ACTIVE != ClientProfile::Wrath {
+        // INFERRED: only a whisper names a target, and it equals the sender here.
+        let target = if channel == "WHISPER" {
+            sender
+        } else {
+            String::new()
+        };
+        args.extend([
+            EventArg::String(target),
+            EventArg::Number(0.0),
+            EventArg::Number(0.0),
+            EventArg::String(String::new()),
+            EventArg::Number(0.0),
+        ]);
+    }
+    args
 }
 
 /// `SendChatMessage(message, chatType, language, target)` — record the message.
@@ -144,6 +214,7 @@ fn send_chat_message(state: &mut LuaState) -> LuaResult<u32> {
     if chat_type == "AFK" {
         toggle_afk(state, &message)?;
     }
+    let whisper_to = whisper_echo_target(&chat_type, &target);
     append_message(
         state,
         "chat",
@@ -152,10 +223,25 @@ fn send_chat_message(state: &mut LuaState) -> LuaResult<u32> {
         chat_type,
         target,
     )?;
-    if !message.is_empty() {
-        append_chat_frame_message(state, message)?;
+    match whisper_to {
+        _ if message.is_empty() => {}
+        Some(target) => publish_whisper_inform(state, &message, &target)?,
+        None => append_chat_frame_message(state, message)?,
     }
     Ok(0)
+}
+
+/// Wrath shows a sent whisper through the server's echo, "To [name]: text".
+fn whisper_echo_target(chat_type: &str, target: &str) -> Option<String> {
+    let echoes = cfg!(feature = "client-wrath") && chat_type == "WHISPER";
+    (echoes && !target.is_empty()).then(|| target.to_owned())
+}
+
+fn publish_whisper_inform(state: &mut LuaState, message: &str, target: &str) -> LuaResult<()> {
+    let mut payload = super::channel_verbs::local_chat_payload(state);
+    payload[0] = create_string(state, message);
+    payload[1] = create_string(state, target);
+    super::state_backed_queries::dispatch_event_now(state, "CHAT_MSG_WHISPER_INFORM", &payload)
 }
 
 fn toggle_afk(state: &mut LuaState, message: &str) -> LuaResult<()> {

@@ -162,6 +162,9 @@ fn cast_spell_book_item_blocked_while_casting() {
         // Observe numeric castBarID on the new tuple, legacy castID otherwise.
         let identity_query = if cfg!(feature = "player-cast-durations") {
             "return select(10, UnitCastingInfo('player'))"
+        } else if cfg!(feature = "client-wrath") {
+            // Value 7 is isTradeSkill (FrameXML/CastingBarFrame.lua:76).
+            "return select(8, UnitCastingInfo('player'))"
         } else {
             "return select(7, UnitCastingInfo('player'))"
         };
@@ -462,12 +465,23 @@ fn unchanged_blizzard_secure_unit_handler_targets_player_and_party() {
     common::with_perf_lock(|| {
         let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
         let env = common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
-        common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
-            &env,
-            &ui,
-            &["Blizzard_AuraContainer", "Blizzard_UnitFrame"],
-            &[],
-        );
+        if cfg!(any(
+            feature = "client-mists",
+            feature = "client-era",
+            feature = "client-anniversary"
+        )) {
+            // Their UIParent.lua calls Blizzard_RaidFrame and Edit Mode code on a roster change.
+            common::load_game_startup_inventory(&env);
+        } else {
+            // Wrath's FrameXML/SecureTemplates.lua owns the handler; the addons below do not exist.
+            common::load_profile_framexml(&env);
+            common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
+                &env,
+                &ui,
+                &["Blizzard_AuraContainer", "Blizzard_UnitFrame"],
+                &[],
+            );
+        }
         env.exec(r#"
             assert(type(SecureUnitButton_OnClick) == 'function')
             A_Admin.SetPartySize(1)

@@ -432,6 +432,13 @@ fn random_dungeon_rows() -> Vec<LfdDungeonInfo> {
     LFD_RANDOM_DUNGEON_SEEDS
         .into_iter()
         .map(LfdDungeonInfo::from)
+        .map(|mut row| {
+            // The Wrath dropdown hides rows of a later expansion.
+            if cfg!(feature = "client-wrath") {
+                row.expansion_level = 2;
+            }
+            row
+        })
         .collect()
 }
 
@@ -600,7 +607,58 @@ pub(in crate::lua_api::state) fn default_lfd_dungeons() -> Vec<LfdDungeonInfo> {
                 .map(specific_dungeon_info),
         )
         .chain(LFR_DUNGEON_SEEDS.into_iter().map(LfdDungeonInfo::from))
+        .chain(wrath_dungeon_rows())
         .collect()
+}
+
+/// Header of the Northrend dungeons in the Wrath Dungeon Finder list.
+const WRATH_HEADER_ID: i32 = -300;
+
+/// Wrath only: name, dungeon ID, minimum, maximum and recommended level.
+/// UNVERIFIED fixture values, not client data.
+const WRATH_DUNGEONS: [(&str, i32, [i32; 3]); 12] = [
+    ("Utgarde Keep", 202, [68, 80, 70]),
+    ("The Nexus", 225, [69, 80, 71]),
+    ("Azjol-Nerub", 204, [70, 80, 73]),
+    ("Ahn'kahet: The Old Kingdom", 218, [70, 80, 74]),
+    ("Drak'Tharon Keep", 214, [70, 80, 75]),
+    ("The Violet Hold", 220, [70, 80, 76]),
+    ("Gundrak", 216, [70, 80, 77]),
+    ("Halls of Stone", 208, [70, 80, 78]),
+    ("The Culling of Stratholme", 209, [75, 80, 80]),
+    ("Halls of Lightning", 207, [75, 80, 80]),
+    ("The Oculus", 206, [75, 80, 80]),
+    ("Utgarde Pinnacle", 203, [75, 80, 80]),
+];
+
+fn wrath_dungeon_rows() -> Vec<LfdDungeonInfo> {
+    if !cfg!(feature = "client-wrath") {
+        return Vec::new();
+    }
+    let row = |name: &'static str, dungeon_id, [min_level, max_level, rec_level]: [i32; 3]| {
+        LfdDungeonInfo::from(LfdDungeonSeed {
+            dungeon_id,
+            name,
+            type_id: 1,
+            subtype_id: 2,
+            min_level,
+            max_level,
+            rec_level,
+            max_players: 5,
+            expansion_level: 2,
+            texture_filename: "",
+            description: "",
+            is_random: false,
+            is_follower_dungeon: false,
+        })
+    };
+    let header = row("Lich King Dungeons", WRATH_HEADER_ID, [68, 80, 80]);
+    let dungeons = WRATH_DUNGEONS.iter().map(|&(name, id, levels)| {
+        let mut dungeon = row(name, id, levels);
+        dungeon.group_id = WRATH_HEADER_ID;
+        dungeon
+    });
+    std::iter::once(header).chain(dungeons).collect()
 }
 
 // Seed the `SimState.auction_browse_results` list with two

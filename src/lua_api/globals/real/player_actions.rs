@@ -6,6 +6,7 @@
 //! (DEATH OnUpdate `IsOutOfBounds`, RESURRECT OnCancel `UnitIsControlling`).
 //! Native follow matching, sheath events and controlled units are INFERRED (R9-7).
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::group_queries::{unit_exists_in_state, unit_name_for};
 use crate::lua_api::globals::real::admin_fields as fields;
@@ -48,22 +49,28 @@ impl Default for PlayerActionState {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let functions: [(&str, rilua::vm::closure::RustFn); 8] = [
-        ("Dismount", dismount),
-        ("GetSheathState", get_sheath_state),
-        ("ToggleSheath", toggle_sheath),
-        ("FollowUnit", follow_unit),
-        ("GetAllowLowLevelRaid", get_allow_low_level_raid),
-        ("SetAllowLowLevelRaid", set_allow_low_level_raid),
-        ("IsOutOfBounds", is_out_of_bounds),
-        ("UnitIsControlling", unit_is_controlling),
-    ];
-    for (name, function) in functions {
-        LuaApiMut::register_function(lua, name, function)?;
+    register_shared(lua)?;
+    // Wrath FrameXML reads none of these.
+    if ACTIVE != ClientProfile::Wrath {
+        register_later_actions(lua)?;
     }
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "ToggleSelfHighlight", toggle_self_highlight)?;
     Ok(())
+}
+
+fn register_shared(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "Dismount", dismount)?;
+    LuaApiMut::register_function(lua, "ToggleSheath", toggle_sheath)?;
+    LuaApiMut::register_function(lua, "FollowUnit", follow_unit)?;
+    LuaApiMut::register_function(lua, "IsOutOfBounds", is_out_of_bounds)?;
+    LuaApiMut::register_function(lua, "UnitIsControlling", unit_is_controlling)
+}
+
+fn register_later_actions(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "GetSheathState", get_sheath_state)?;
+    LuaApiMut::register_function(lua, "GetAllowLowLevelRaid", get_allow_low_level_raid)?;
+    LuaApiMut::register_function(lua, "SetAllowLowLevelRaid", set_allow_low_level_raid)
 }
 
 // Retail PlayerScriptDocumentation.lua:1606; Forever :1840.

@@ -7,6 +7,7 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 - [x] Original `ComboFrame.lua:20` reads `GetComboPoints(PlayerFrame.unit, "target")`; absent/unsupplied targets return zero and hide the frame and its first highlight/shine.
 - [x] `A_Admin.SetPlayerPower(count, max, 4)` binds the existing secondary pool to the selected target GUID, as on [Forever](forever-combo-points.md). Original ComboFrame shows supplied points; swapping targets hides stale points without changing UnitPower.
 - [x] Resolved nonplayer owners without supplied combo state return zero on Wrath, not an ownership error. Retail's player-owned and Forever's existing query/error policies stay unchanged.
+- [ ] Without a supplied pool, `UnitPowerMax(unit, 4)` is 5 on Wrath, Mists, Era and Anniversary: `MAX_COMBO_POINTS` in their `TargetFrame.lua`, and five points in `ComboFrame.xml`.
 
 ## How it works
 
@@ -33,3 +34,7 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 ## Out of scope
 
 Native parity, multi-target accumulation, combat-generated gains, new ownership models and vendor edits. Existing [Retail](retail-combo-points.md) and [Forever](forever-combo-points.md) policies are not redefined.
+
+## Mists, Era and Anniversary
+
+- [ ] `GetComboPoints(unit, target)` uses the same target-bound pool and returns zero for other owners. INFERRED: the player-owned pool came with patch 6.0.2, after these clients.

@@ -1,9 +1,9 @@
 //! Owned-item socket selection and shared socket panel publication.
 use super::item_location::ItemSlot;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
-use crate::lua_api::methods::{
-    borrow_state, call_function_state, create_string, create_table, table_get, table_set,
-};
+use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::{call_function_state, table_get};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -30,7 +30,7 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     Ok(())
 }
 
-fn selected_item(
+pub(crate) fn selected_item(
     state: &LuaState,
     bag: i32,
     slot: i32,
@@ -47,7 +47,7 @@ fn selected_item(
     Ok(Some((item.item_id, rows.to_vec())))
 }
 
-fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
     let Some((id, rows)) = selected_item(state, bag, slot)? else {
@@ -60,7 +60,7 @@ fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn socket_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn socket_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     if let Some((id, rows)) = selected_equipped_item(state, slot)? {
         open_socket_panel(state, ItemSlot::Equipment(slot), id, &rows)?;
@@ -68,7 +68,7 @@ fn socket_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn selected_equipped_item(
+pub(crate) fn selected_equipped_item(
     state: &LuaState,
     slot: i32,
 ) -> LuaResult<Option<(u32, Vec<ItemSocketProjectionRow>)>> {
@@ -156,26 +156,47 @@ fn open_socket_panel(
     table_set(state, root, "itemInfo", info);
     publish_socket_rows(state, root, rows);
     table_set(state, root, "isOpen", Val::Bool(true));
+    record_location(state, root, location);
+    show_socket_panel(state)
+}
+
+/// Accepting sockets has to find the item again.
+fn record_location(state: &mut LuaState, root: Val, location: ItemSlot) {
+    let (equipment, bag, slot) = match location {
+        ItemSlot::Equipment(slot) => (Val::Num(slot.into()), Val::Nil, Val::Nil),
+        ItemSlot::Bag(bag, slot) => (Val::Nil, Val::Num(bag.into()), Val::Num(slot.into())),
+    };
+    table_set(state, root, "equipmentSlot", equipment);
+    table_set(state, root, "bag", bag);
+    table_set(state, root, "slot", slot);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn show_socket_panel(state: &mut LuaState) -> LuaResult<()> {
     let show = table_get(state, Val::Table(state.global), "ShowItemSocketingFrame");
     call_function_state(state, show, &[])?;
     Ok(())
 }
 
-// INFERRED (R88h247): snapshot the selected copy's level with the dialog.
-fn owned_description_level(state: &LuaState, location: ItemSlot) -> LuaResult<Option<u32>> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    return Ok(super::item_upgrade_preview::owned_level(
-        &*borrow_state(state)?,
-        location,
-    ));
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    {
-        let _ = (state, location);
-        Ok(None)
-    }
+/// `FrameXML/UIParent.lua:990-994` loads and shows the panel on this event.
+#[cfg(feature = "client-wrath")]
+fn show_socket_panel(state: &mut LuaState) -> LuaResult<()> {
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "SOCKET_INFO_UPDATE",
+        &[],
+    )
 }
 
-fn item_info(state: &mut LuaState, id: u32) -> Val {
+// INFERRED (R88h247): snapshot the selected copy's level with the dialog.
+fn owned_description_level(state: &LuaState, location: ItemSlot) -> LuaResult<Option<u32>> {
+    Ok(super::item_upgrade_preview::owned_level(
+        &*borrow_state(state)?,
+        location,
+    ))
+}
+
+pub(crate) fn item_info(state: &mut LuaState, id: u32) -> Val {
     let row = create_table(state);
     table_set(state, row, "itemID", Val::Num(f64::from(id)));
     if let Some(item) = crate::items::get_item(id) {
@@ -188,6 +209,11 @@ fn item_info(state: &mut LuaState, id: u32) -> Val {
             Val::Num(f64::from(item.icon_file_data_id)),
         );
         table_set(state, row, "quality", Val::Num(f64::from(item.quality)));
+    } else if let Some((name, quality)) = super::item_spell::lookup_gem(id) {
+        // Gems without an item record still have a name in the gem table.
+        let name = create_string(state, name);
+        table_set(state, row, "name", name);
+        table_set(state, row, "quality", Val::Num(f64::from(quality)));
     }
     if let Some(link) = super::item_spell::item_link_for_id(id) {
         let link = create_string(state, &link);
@@ -196,13 +222,26 @@ fn item_info(state: &mut LuaState, id: u32) -> Val {
     row
 }
 
-fn publish_socket_rows(state: &mut LuaState, root: Val, rows: &[ItemSocketProjectionRow]) {
+/// Wrath `GEM_TYPE_INFO` names the prismatic socket "Socket".
+fn panel_socket_name(kind: &str) -> &str {
+    if cfg!(feature = "client-wrath") && kind == "Prismatic" {
+        "Socket"
+    } else {
+        kind
+    }
+}
+
+pub(crate) fn publish_socket_rows(
+    state: &mut LuaState,
+    root: Val,
+    rows: &[ItemSocketProjectionRow],
+) {
     let types = create_table(state);
     let gems = create_table(state);
     for (index, row) in rows.iter().enumerate() {
         let index = index as i64 + 1;
         if let Some(kind) = &row.socket_type {
-            let kind = create_string(state, kind);
+            let kind = create_string(state, panel_socket_name(kind));
             super::helpers::set_table_array(state, types, index, kind);
         }
         if let Some(id) = row.gem_item_id {

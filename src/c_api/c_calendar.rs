@@ -29,6 +29,21 @@ mod selection;
 mod submission_policy;
 mod supplemental_reads;
 mod view_info;
+#[cfg(feature = "client-wrath")]
+mod wrath_editor;
+#[cfg(feature = "client-wrath")]
+pub(crate) use wrath_editor::register as register_wrath_editor;
+
+/// Model entry points that the Wrath `Calendar*` globals share with `C_Calendar`.
+#[cfg(feature = "client-wrath")]
+pub(crate) use {
+    civil::{set_abs_month, set_month, weekday},
+    context_reads::clipboard_exists,
+    day_event_queries::{first_pending_position, query_num_day_events},
+    selection::{close_event, resolve_selection},
+    submission_policy::EARLIEST_DATE,
+    supplemental_reads::{max_create_date, open_calendar},
+};
 
 use super::helpers::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, create_table, table_set};
@@ -186,11 +201,8 @@ pub(crate) fn seeded_event_indices() -> HashMap<i32, CalendarEventIndexInfo> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    // Wrath's Calendar uses legacy globals.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         register_modeled_calendar_surface(state)?;
     }
     register_calendar_day_event_queries(state)

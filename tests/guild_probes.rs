@@ -192,15 +192,24 @@ fn get_guild_roster_show_offline_toggles_off() {
 
 // ── GetNumGuildMembers / GetGuildRosterSize ───────────────────────────────────
 
+/// Clean-room 98: Retail and Forever return two counts.
+const MEMBER_COUNTS: i32 = if cfg!(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)) {
+    2
+} else {
+    3
+};
+
 #[test]
 fn get_num_guild_members_returns_zero_when_roster_empty() {
     let env = env();
     env.state().borrow_mut().world.guild_members.clear();
-    let (total, online, online_mobile): (i32, i32, i32) =
-        env.eval("return GetNumGuildMembers()").unwrap();
+    let (total, online): (i32, i32) = env.eval("return GetNumGuildMembers()").unwrap();
     assert_eq!(total, 0, "cleared roster has no entries");
     assert_eq!(online, 0);
-    assert_eq!(online_mobile, 0);
 }
 
 #[test]
@@ -224,11 +233,15 @@ fn get_num_guild_members_counts_roster() {
             },
         ];
     }
-    let (total, online, online_mobile): (i32, i32, i32) =
-        env.eval("return GetNumGuildMembers()").unwrap();
+    let (total, online): (i32, i32) = env.eval("return GetNumGuildMembers()").unwrap();
     assert_eq!(total, 2);
     assert_eq!(online, 1, "only online roster entries count as online");
-    assert_eq!(online_mobile, 0);
+    let returned: i32 = env
+        .eval("return select('#', GetNumGuildMembers())")
+        .unwrap();
+    assert_eq!(returned, MEMBER_COUNTS);
+    let past_the_end: bool = env.eval("return GetGuildRosterInfo(3) == nil").unwrap();
+    assert!(past_the_end, "the first count bounds the roster index");
 }
 
 #[test]

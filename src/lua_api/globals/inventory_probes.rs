@@ -8,17 +8,20 @@
 //! - `CanLootUnit(unit)`           — `unit is dead AND is_enemy`.
 //! - `CanMerchant()`               — `SimState.merchant_frame_open`.
 //! - `CanInspect(unit, showError?)` — unit resolves to a player-like entity.
-//! - `NotifyInspect(unit)`         — queue `INSPECT_READY` for inspectable
-//!                                   units.
+//! - `NotifyInspect(unit)`         — queue `INSPECT_READY` with the unit's
+//!                                   GUID.
 //! - `GetInventoryItemID/Link/Texture/Quality/Count` — player equipment
 //!   queries plus bag-slot texture fallbacks.
 
 use super::missing_surface::item_link_for_id;
+use crate::c_api::classic_bag_slots;
 use crate::c_api::item_spell::{c_item_is_consumable_item, c_item_is_equippable_item};
 use crate::event::{Event, EventArg};
 use crate::items;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::state::classic_bag_layout;
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -119,7 +122,7 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
         if !can_inspect_unit(&st, &unit) {
             return Ok(0);
         }
-        inspect_guid_for_unit(&st, &unit)
+        existing_guid_for_unit(&st, &unit).unwrap_or_default()
     };
     if guid.is_empty() {
         return Ok(0);
@@ -128,6 +131,10 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
         sim.inspect_honor.selected_guid = Some(guid.clone());
+    }
+    #[cfg(feature = "client-mists")]
+    {
+        sim.pvp_ratings.selected_guid = Some(guid.clone());
     }
     sim.events.push(Event {
         name: "INSPECT_READY".to_string(),
@@ -152,36 +159,14 @@ fn can_inspect_unit(st: &SimState, unit: &str) -> bool {
     }
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
-    match unit {
-        "player" | "pet" | "vehicle" => "Player-0000-00000001".to_string(),
-        "target" => st
-            .current_target
-            .as_ref()
-            .map(|target| target.guid.clone())
-            .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        "focus" => st
-            .current_focus
-            .as_ref()
-            .map(|focus| focus.guid.clone())
-            .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-        other => crate::lua_api::globals::unit_api::parse_party_index(other)
-            .map(|idx| format!("Player-0000-000000{:02}", idx + 2))
-            .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
-    }
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
-    super::unit_misc::existing_guid_for_unit(st, unit).unwrap_or_default()
-}
-
 pub(super) fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i32) -> Option<u32> {
     if unit != "player" {
         return None;
     }
     let sim = borrow_state(state).ok()?;
+    if let Some(item) = classic_bag_slots::mirrored_item(&sim, slot) {
+        return Some(item.item_id);
+    }
     let bag = sim
         .bag_info
         .values()
@@ -247,7 +232,8 @@ fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(inventory_item_texture_for_slot(slot, item_id)));
         return Ok(1);
     }
-    if is_named_bag_slot(slot) {
+    // The classic bag and bank buttons draw their own empty texture on nil.
+    if is_named_bag_slot(slot) && classic_bag_layout::layout().is_none() {
         let texture =
             crate::lua_api::methods::create_string(state, "Interface\\Icons\\INV_Misc_Bag_08");
         state.push(texture);
@@ -267,11 +253,7 @@ fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let captured = borrow_state(state)?
-        .bag_info
-        .values()
-        .find(|bag| bag.inventory_slot == Some(slot) && bag.item_id == Some(item_id))
-        .and_then(|bag| bag.hyperlink.clone());
+    let captured = captured_inventory_link(&*borrow_state(state)?, slot, item_id);
     match captured.or_else(|| item_link_for_id(item_id)) {
         Some(link) => {
             let link = crate::lua_api::methods::create_string(state, &link);
@@ -280,6 +262,17 @@ fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
         None => state.push(Val::Nil),
     }
     Ok(1)
+}
+
+/// The link that a bank item, key or equipped bag carries with it.
+fn captured_inventory_link(sim: &SimState, slot: i32, item_id: u32) -> Option<String> {
+    if let Some(item) = classic_bag_slots::mirrored_item(sim, slot) {
+        return item.hyperlink.clone();
+    }
+    sim.bag_info
+        .values()
+        .find(|bag| bag.inventory_slot == Some(slot) && bag.item_id == Some(item_id))
+        .and_then(|bag| bag.hyperlink.clone())
 }
 
 fn get_inventory_item_broken(state: &mut LuaState) -> LuaResult<u32> {
@@ -401,10 +394,12 @@ fn get_inventory_item_count(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(0.0));
         return Ok(1);
     };
+    let stack =
+        classic_bag_slots::mirrored_item(&*borrow_state(state)?, slot).map(|item| item.stack_count);
     let count = player_equipped_item_id(state, &unit, slot)
-        .map(|_| 1.0)
-        .unwrap_or(0.0);
-    state.push(Val::Num(count));
+        .map(|_| stack.unwrap_or(1))
+        .unwrap_or(0);
+    state.push(Val::Num(f64::from(count)));
     Ok(1)
 }
 
@@ -412,6 +407,8 @@ fn register_inspect(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "NotifyInspect", notify_inspect)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::inspect_honor::register(lua)?;
+    #[cfg(feature = "client-mists")]
+    super::real::mists_inspect_pvp::register(lua)?;
     Ok(())
 }
 

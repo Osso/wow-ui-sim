@@ -9,7 +9,7 @@
 //! the event queue when `OpenAnimaDiversionUI` fires `ANIMA_DIVERSION_OPEN`.
 
 use super::{ensure_namespace, set_table_array};
-use crate::event::{Event, EventArg};
+use crate::lua_api::client_events;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
@@ -128,19 +128,33 @@ fn get_texture_kit(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn open_ui(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    let texture_kit = sim.anima_diversion.texture_kit.clone();
-    let title = sim.anima_diversion.title.clone();
-    let map_id = sim.anima_diversion.map_id;
-    sim.events.push(Event {
-        name: "ANIMA_DIVERSION_OPEN".to_string(),
-        args: vec![
-            EventArg::String(texture_kit),
-            EventArg::String(title),
-            EventArg::Number(map_id as f64),
-        ],
-    });
+    let saved_top = state.top;
+    let info = frame_info_table(state)?;
+    let result = client_events::signal_rooted(state, "ANIMA_DIVERSION_OPEN", &[info]);
+    state.top = saved_top;
+    result?;
     Ok(0)
+}
+
+/// `AnimaDiversionFrameInfo`, left on the stack so that dispatch keeps it.
+fn frame_info_table(state: &mut LuaState) -> LuaResult<Val> {
+    let (texture_kit, title, map_id) = {
+        let sim = borrow_state(state)?;
+        let diversion = &sim.anima_diversion;
+        (
+            diversion.texture_kit.clone(),
+            diversion.title.clone(),
+            diversion.map_id,
+        )
+    };
+    let info = create_table(state);
+    state.push(info);
+    let texture_kit = create_string(state, &texture_kit);
+    table_set(state, info, "textureKit", texture_kit);
+    let title = create_string(state, &title);
+    table_set(state, info, "title", title);
+    table_set(state, info, "mapID", Val::Num(map_id as f64));
+    Ok(info)
 }
 
 fn select_anima_node(state: &mut LuaState) -> LuaResult<u32> {
@@ -149,20 +163,13 @@ fn select_anima_node(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.anima_diversion.last_selected_talent_id = Some(talent_id);
     sim.anima_diversion.last_selected_temporary = Some(temporary);
-    sim.events.push(Event {
-        name: "ANIMA_DIVERSION_TALENT_UPDATED".to_string(),
-        args: vec![
-            EventArg::Number(talent_id as f64),
-            EventArg::Boolean(temporary),
-        ],
-    });
+    sim.events.push_simple("ANIMA_DIVERSION_TALENT_UPDATED");
     Ok(0)
 }
 
 fn close_ui(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: "ANIMA_DIVERSION_CLOSE".to_string(),
-        args: vec![],
-    });
+    borrow_state_mut(state)?
+        .events
+        .push_simple("ANIMA_DIVERSION_CLOSE");
     Ok(0)
 }

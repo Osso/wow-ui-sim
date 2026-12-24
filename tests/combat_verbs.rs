@@ -125,35 +125,6 @@ fn stop_attack_clears_auto_attack_only() {
     );
 }
 
-// ── ClickSpecialAbility ───────────────────────────────────────────────────────
-
-#[test]
-fn click_special_ability_1_is_auto_attack() {
-    let env = env();
-    let name: String = env
-        .eval("ClickSpecialAbility(1); return (UnitCastingInfo('player'))")
-        .unwrap();
-    assert_eq!(name, "Auto Attack");
-}
-
-#[test]
-fn click_special_ability_2_is_extra_attack() {
-    let env = env();
-    let name: String = env
-        .eval("ClickSpecialAbility(2); return (UnitCastingInfo('player'))")
-        .unwrap();
-    assert_eq!(name, "Extra Attack");
-}
-
-#[test]
-fn click_special_ability_unknown_index_is_noop() {
-    let env = env();
-    let name: Option<String> = env
-        .eval("ClickSpecialAbility(99); return (UnitCastingInfo('player'))")
-        .unwrap();
-    assert!(name.is_none(), "unknown index must not start a cast");
-}
-
 // ── SpellTargetUnit ───────────────────────────────────────────────────────────
 
 #[test]

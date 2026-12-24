@@ -18,6 +18,7 @@ use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
+use crate::lua_api::state::{GameRuleKey, GameRuleValue};
 use crate::lua_api::state_types::LfgCategoryInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -114,25 +115,41 @@ pub enum PremadeGroupFinderStyle {
 impl Default for PremadeGroupFinderStyle {
     fn default() -> Self {
         // INFERRED (R88h94): the supplied Forever scenario uses the selected
-        // Camelot Vanilla UI. Preserve other profiles' existing service state.
+        // Camelot Vanilla UI. INFERRED: PTR is a Retail-line client; its
+        // Blizzard_Game/Shared/Game.lua:75-88 opens no Group Finder when
+        // Disabled. Preserve other profiles' existing service state.
         match crate::client_profile::ACTIVE {
             crate::client_profile::ClientProfile::WowForever => Self::Vanilla,
+            crate::client_profile::ClientProfile::Ptr => Self::Mainline,
             _ => Self::Disabled,
         }
     }
 }
 
+/// `Enum.GameRule.PremadeGroupFinderStyle`.
+const STYLE_GAME_RULE: i32 = 93;
+
+/// VERIFIED (Mists 5.5.4, clean room request 90): the style is game rule 93,
+/// Disabled when the rule is absent. The other profiles keep the style field.
+fn current_style(state: &LuaState) -> LuaResult<i64> {
+    let sim = borrow_state(state)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
+        return Ok(sim.premade_group_finder_style as i64);
+    }
+    let rule = sim.game_rules.rules.get(&GameRuleKey::Id(STYLE_GAME_RULE));
+    Ok(rule.map_or(PremadeGroupFinderStyle::Disabled as i64, |rule| rule.as_int))
+}
+
 // Forever LFGListInfoDocumentation.lua:385–392.
 pub(crate) fn get_premade_group_finder_style(state: &mut LuaState) -> LuaResult<u32> {
-    let style = borrow_state(state)?.premade_group_finder_style;
-    state.push(Val::Num(style as u8 as f64));
+    let style = current_style(state)?;
+    state.push(Val::Num(style as f64));
     Ok(1)
 }
 
 // Forever LFGInfoDocumentation.lua:209–217; both UI routes consume this service.
 pub(crate) fn is_group_finder_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled =
-        borrow_state(state)?.premade_group_finder_style != PremadeGroupFinderStyle::Disabled;
+    let enabled = current_style(state)? != PremadeGroupFinderStyle::Disabled as i64;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
@@ -148,7 +165,13 @@ pub(crate) fn admin_set_premade_group_finder_style(state: &mut LuaState) -> LuaR
             ));
         }
     };
-    borrow_state_mut(state)?.premade_group_finder_style = style;
+    let mut sim = borrow_state_mut(state)?;
+    sim.premade_group_finder_style = style;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
+        let rule = GameRuleValue::from_number(f64::from(style as u8));
+        let key = GameRuleKey::Id(STYLE_GAME_RULE);
+        sim.game_rules.set_rule(key, Some(rule));
+    }
     Ok(0)
 }
 

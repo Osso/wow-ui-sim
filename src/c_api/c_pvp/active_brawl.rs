@@ -16,14 +16,9 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         "GetActiveBrawlInfo",
         get_active_brawl_info,
     )?;
-    // The pinned Retail and WowForever PvpInfoDocumentation.lua declare
-    // GetSpecialEventBrawlInfo (:775) and GetAvailableBrawlInfo (:255). PTR
-    // keeps its existing GetActiveBrawlInfo-only surface.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    // Retail, PTR and WowForever PvpInfoDocumentation.lua declare
+    // GetSpecialEventBrawlInfo (:775) and GetAvailableBrawlInfo (:255).
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             namespace,

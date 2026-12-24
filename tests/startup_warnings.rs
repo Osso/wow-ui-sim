@@ -1,6 +1,9 @@
 //! Test that loading Blizzard addons and firing startup events produces no warnings.
 
 use crate::common;
+use crate::common::blizzard_addon_harness::{
+    is_addon_loaded, load_full_addon, register_load_with_followers,
+};
 use crate::common::blizzard_ui_dir;
 
 use std::collections::{HashMap, HashSet};
@@ -62,6 +65,7 @@ fn load_and_startup() -> StartupDiagnostics {
 
     let ui = blizzard_ui_dir();
     let addons = discover_blizzard_addons(&ui);
+    register_load_with_followers(&env, &ui);
     let mut diagnostics = StartupDiagnostics::default();
     if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
         let toc_path = wow_ui_sim::client_profile::blizzard_ui_framexml_toc()
@@ -69,6 +73,10 @@ fn load_and_startup() -> StartupDiagnostics {
         diagnostics.extend(collect_addon_load_diagnostics(&env, "FrameXML", &toc_path));
     }
     for (name, toc_path) in &addons {
+        // A LoadWith follower loads with its target.
+        if is_addon_loaded(&env, name) {
+            continue;
+        }
         diagnostics.extend(collect_addon_load_diagnostics(&env, name, toc_path));
     }
 
@@ -179,11 +187,12 @@ fn load_all_addons_except(excluded: Option<&str>) -> WowLuaEnv {
 
     let ui = blizzard_ui_dir();
     let addons = discover_blizzard_addons(&ui);
+    register_load_with_followers(&env, &ui);
     for (name, toc_path) in &addons {
-        if Some(name.as_str()) == excluded {
+        if Some(name.as_str()) == excluded || is_addon_loaded(&env, name) {
             continue;
         }
-        if let Err(e) = load_addon(&env.loader_env(), toc_path) {
+        if let Err(e) = load_full_addon(&env, toc_path) {
             eprintln!("[load {name}] FAILED: {e}");
         }
     }
@@ -233,15 +242,24 @@ fn load_blizzard_addon_with_foundations(
     let mut loading = HashSet::new();
     let mut loaded = HashSet::new();
     let mut warnings = Vec::new();
-    load_blizzard_addon_recursive(
-        env,
-        addons,
-        addon_name,
-        true,
-        &mut loading,
-        &mut loaded,
-        &mut warnings,
-    );
+    // Only the requested addon pulls in foundations. A dependency that did so
+    // would load later foundations before an unfinished earlier one.
+    let roots = startup_warning_foundations(addon_name)
+        .into_iter()
+        .filter(|foundation| addons.contains_key(*foundation))
+        .map(|foundation| (foundation, false))
+        .chain([(addon_name, true)]);
+    for (root, required) in roots {
+        load_blizzard_addon_recursive(
+            env,
+            addons,
+            root,
+            required,
+            &mut loading,
+            &mut loaded,
+            &mut warnings,
+        );
+    }
     warnings
 }
 
@@ -267,7 +285,6 @@ fn load_blizzard_addon_recursive(
         return;
     };
     let toc = parse_blizzard_addon_toc(addon_name, toc_path);
-    load_startup_warning_foundations(env, addons, addon_name, loading, loaded, warnings);
     load_toc_dependencies(env, addons, addon_name, &toc, loading, loaded, warnings);
     warnings.extend(load_blizzard_addon_warnings(env, addon_name, toc_path));
 
@@ -313,23 +330,6 @@ fn load_blizzard_addon_warnings(env: &WowLuaEnv, addon_name: &str, toc_path: &Pa
 fn parse_blizzard_addon_toc(addon_name: &str, toc_path: &Path) -> TocFile {
     TocFile::from_file(toc_path)
         .unwrap_or_else(|error| panic!("{addon_name} TOC should parse: {error}"))
-}
-
-fn load_startup_warning_foundations(
-    env: &WowLuaEnv,
-    addons: &HashMap<String, PathBuf>,
-    addon_name: &str,
-    loading: &mut HashSet<String>,
-    loaded: &mut HashSet<String>,
-    warnings: &mut Vec<String>,
-) {
-    for foundation in startup_warning_foundations(addon_name) {
-        if foundation != addon_name && addons.contains_key(foundation) {
-            load_blizzard_addon_recursive(
-                env, addons, foundation, false, loading, loaded, warnings,
-            );
-        }
-    }
 }
 
 fn load_toc_dependencies(

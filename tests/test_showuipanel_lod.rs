@@ -38,6 +38,14 @@ fn load_wrath_macro_fixture(env: &wow_ui_sim::lua_api::WowLuaEnv) -> bool {
     if !cfg!(feature = "client-wrath") {
         return false;
     }
+    env.exec(
+        r#"
+        assert(CreateMacro("Raid Beacon", 1, "/rw Stack on star") == 1)
+        assert(CreateMacro("Ready", 2, "/readycheck") == 2)
+        assert(CreateMacro("Crusader", 3, "/cast Crusader Aura", true) == 37)
+        "#,
+    )
+    .expect("supplied account and character macros");
     env.exec(include_str!("fixtures/wrath_f03/macros.lua"))
         .expect("native macro lazy loader, selection and populated rows");
     true

@@ -35,11 +35,27 @@ pub(super) fn open_guild_rename(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The guild-bank NPC interaction registered by the original
-/// `Blizzard_GuildBankUI_Bootstrap.lua:22-31` (`GuildBanker`).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+/// `Blizzard_GuildBankUI_Bootstrap.lua:22-31` (`GuildBanker`). The Wrath and
+/// Mists `UIParent.lua` open the frame from `GUILDBANKFRAME_OPENED` instead.
 pub(super) fn open_guild_bank(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
     borrow_state_mut(state)?.guild_bank_frame_open = true;
-    show_player_interaction(state, "GuildBanker")
+    if !matches!(ACTIVE, ClientProfile::Wrath | ClientProfile::Mists) {
+        return show_player_interaction(state, "GuildBanker");
+    }
+    let banker = player_interaction_type("GuildBanker");
+    borrow_state_mut(state)?
+        .active_player_interactions
+        .insert(banker);
+    fire_named_event_state(state, "GUILDBANKFRAME_OPENED", &[]);
+    Ok(0)
+}
+
+/// `PlayerInteractionFrameManager.lua:188-193` loads and shows the Mists
+/// `Blizzard_ItemUpgradeUI`. The Mists `UIParent.lua` still has a branch for
+/// `ITEM_UPGRADE_MASTER_OPENED`, but does not register that event.
+pub(super) fn open_item_upgrade(state: &mut LuaState) -> LuaResult<u32> {
+    show_player_interaction(state, "ItemUpgrade")
 }
 
 /// The map-table interaction registered by the original
@@ -61,7 +77,6 @@ pub(super) fn open_chromie_time(state: &mut LuaState) -> LuaResult<u32> {
     show_player_interaction(state, "ChromieTime")
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaResult<u32> {
     let interaction_type = player_interaction_type(name);
     borrow_state_mut(state)?

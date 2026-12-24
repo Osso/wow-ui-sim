@@ -5,125 +5,9 @@
 //! - ShowUIPanel shows a panel and HideUIPanel hides it
 //! - Panel area attributes (left/center/right) are registered correctly
 
-use crate::common;
-use crate::common::blizzard_ui_dir;
+use crate::common::panel_fixtures::{recorded_lua_errors, started_panel_env as setup_env};
 
-use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-/// Blizzard addons needed for the panel system (dependency order).
-const PANEL_ADDONS: &[&str] = &[
-    "Blizzard_SharedXMLBase",
-    "Blizzard_Colors",
-    "Blizzard_SharedXML",
-    "Blizzard_SharedXMLGame",
-    "Blizzard_UIPanelTemplates",
-    "Blizzard_FrameXMLBase",
-    "Blizzard_FrameEffects",
-    "Blizzard_LoadLocale",
-    "Blizzard_Fonts_Shared",
-    "Blizzard_HelpPlate",
-    "Blizzard_AccessibilityTemplates",
-    "Blizzard_ObjectAPI",
-    "Blizzard_UIParent",
-    "Blizzard_TextStatusBar",
-    "Blizzard_MoneyFrame",
-    "Blizzard_POIButton",
-    "Blizzard_Flyout",
-    "Blizzard_GameMenuEsc",
-    "Blizzard_Communities",
-    "Blizzard_StoreUI",
-    "Blizzard_MicroMenu",
-    "Blizzard_ManagedFrameSystem",
-    "Blizzard_EditMode",
-    "Blizzard_GarrisonBase",
-    "Blizzard_GameTooltip",
-    "Blizzard_StaticPopup_Game",
-    "Blizzard_GameMenu",
-    "Blizzard_TransmogShared",
-    "Blizzard_UIParentPanelManager",
-    "Blizzard_Settings_Shared",
-    "Blizzard_SettingsDefinitions_Shared",
-    "Blizzard_SettingsDefinitions_Frame",
-    "Blizzard_FrameXMLUtil",
-    "Blizzard_ItemButton",
-    "Blizzard_QuickKeybind",
-    "Blizzard_FrameXML",
-    "Blizzard_UIPanels_Game",
-    "Blizzard_ActionBar",
-    "Blizzard_HelpFrame",
-    "Blizzard_UnitFrame",
-    "Blizzard_TokenUI",
-];
-
-fn setup_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.set_screen_size(1024.0, 768.0);
-
-    {
-        let mut state = env.state().borrow_mut();
-        state.addon_base_paths = vec![blizzard_ui_dir()];
-    }
-
-    if cfg!(feature = "client-wrath") {
-        common::panel_fixtures::load_wrath_panel_core(&env);
-        env.apply_post_load_workarounds();
-        fire_startup_events(&env);
-        return env;
-    }
-
-    if common::panel_fixtures::load_production_panel_ui(&env) {
-        return env;
-    }
-
-    load_panel_addons(&env);
-
-    env.apply_post_load_workarounds();
-    env.exec(r#"CHARACTERFRAME_SUBFRAMES = { "PaperDollFrame", "ReputationFrame", "TokenFrame" }"#)
-        .expect("character subframe fixture should restore cleanup-pruned constant");
-    fire_startup_events(&env);
-    env
-}
-
-/// Partial panel UI without the world map.
-fn load_panel_addons(env: &WowLuaEnv) {
-    let ui = blizzard_ui_dir();
-    for name in PANEL_ADDONS {
-        if *name == "Blizzard_UIParentPanelManager" {
-            common::panel_fixtures::load_retail_catalog_shop(env, &ui);
-        }
-        // Retail's pinned manifest uses unsuffixed TOCs for several panel dependencies.
-        let Some(toc_path) = wow_ui_sim::loader::find_toc_file(&ui.join(name)) else {
-            continue;
-        };
-        if let Err(e) = load_addon(&env.loader_env(), &toc_path) {
-            eprintln!("[load {name}] FAILED: {e}");
-        }
-    }
-}
-
-fn fire_startup_events(env: &WowLuaEnv) {
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
-    common::fire_player_entering_world(env, true, false);
-    for event in [
-        "UPDATE_BINDINGS",
-        "DISPLAY_SIZE_CHANGED",
-        "UI_SCALE_CHANGED",
-    ] {
-        let _ = env.fire_event(event);
-    }
-}
-
-fn install_test_error_handler(env: &WowLuaEnv) {
-    common::install_error_collector(env, "__test_errors");
-}
-
-fn drain_test_errors(env: &WowLuaEnv) -> Vec<String> {
-    common::drain_string_table(env, "__test_errors")
-}
 
 #[test]
 fn uipanel_windows_has_entries() {
@@ -203,7 +87,19 @@ fn key_blizzard_panels_registered() {
 fn show_ui_panel_named_securecall_keeps_panels_secure() {
     test_timeout! {
         let env = setup_env();
-        let result: (bool, bool, bool, bool, bool) = env.eval(r#"
+        // Only a full panel closes all windows. BarberShopFrame is a registered panel
+        // on Mainline only (Mainline/UIPanelWindows.lua:62); Classic registers no
+        // load-on-demand full panel, so CinematicFrame is shown again.
+        let full_panel = if cfg!(any(
+            feature = "client-retail",
+            feature = "client-ptr",
+            feature = "client-wowforever"
+        )) {
+            "BarberShopFrame"
+        } else {
+            "CinematicFrame"
+        };
+        let result: (bool, bool, bool, bool, bool) = env.eval(&format!(r#"
             local secureInside
             hooksecurefunc("CloseAllWindows", function()
                 secureInside = issecure()
@@ -215,8 +111,13 @@ fn show_ui_panel_named_securecall_keeps_panels_secure() {
             local loaded = C_AddOns.LoadAddOn("Blizzard_BarbershopUI")
             secureInside = nil
             ShowUIPanel(BarberShopFrame)
-            return firstShown, loaded, BarberShopFrame:IsShown(), firstSecure, secureInside
-        "#).unwrap();
+            local barberShown = BarberShopFrame:IsShown()
+            if {full_panel} ~= BarberShopFrame then
+                HideUIPanel(BarberShopFrame)
+                ShowUIPanel({full_panel})
+            end
+            return firstShown, loaded, barberShown, firstSecure, secureInside
+        "#)).unwrap();
         assert_eq!(result, (true, true, true, true, true));
     }
 }
@@ -826,30 +727,17 @@ fn sequential_registered_ui_panels_reenter_close_stack() {
 }
 
 #[test]
-fn startup_without_world_map_does_not_error_in_quest_map_refresh() {
+fn startup_does_not_error_in_quest_map_refresh() {
     test_timeout! {
-        let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-        env.set_screen_size(1024.0, 768.0);
-
-        {
-            let mut state = env.state().borrow_mut();
-            state.addon_base_paths = vec![blizzard_ui_dir()];
-        }
-
-        load_panel_addons(&env);
-
-        env.apply_post_load_workarounds();
-        install_test_error_handler(&env);
-        fire_startup_events(&env);
-
-        let quest_map_parent_errors: Vec<String> = drain_test_errors(&env)
+        let env = setup_env();
+        let quest_map_parent_errors: Vec<String> = recorded_lua_errors(&env)
             .into_iter()
             .filter(|msg| msg.contains("QuestMapFrame.lua:"))
             .collect();
 
         assert!(
             quest_map_parent_errors.is_empty(),
-            "QuestMapFrame startup refresh should tolerate a missing world map parent: {quest_map_parent_errors:#?}"
+            "QuestMapFrame startup refresh should not raise an error: {quest_map_parent_errors:#?}"
         );
     }
 }

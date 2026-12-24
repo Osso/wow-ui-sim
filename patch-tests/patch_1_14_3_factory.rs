@@ -46,7 +46,7 @@ fn observe_entry(env: &WowLuaEnv, entry: &Entry) -> Value {
 
 fn query_factory_observations() -> Value {
     assert_eq!(ACTIVE, ClientProfile::Era);
-    assert_eq!(ACTIVE_INTERFACE_VERSION, 11507);
+    assert_eq!(ACTIVE_INTERFACE_VERSION, 11509);
     let inventory: Inventory =
         serde_json::from_str(INVENTORY).expect("owned exact source inventory");
     assert_eq!(inventory.entries.len(), INVENTORY_ROWS);

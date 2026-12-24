@@ -39,9 +39,10 @@ fn test_set_spec_readable_via_get_specialization() {
 fn test_inspect_specialization_returns_active_spec_id() {
     let env = env();
     let spec_id: i32 = env
-        .eval(
-            &format!("A_Admin.SetSpec({}); return GetInspectSpecialization('player')", if FOREVER { 1 } else { 3 }),
-        )
+        .eval(&format!(
+            "A_Admin.SetSpec({}); return GetInspectSpecialization('player')",
+            if FOREVER { 1 } else { 3 }
+        ))
         .unwrap();
     assert_eq!(spec_id, if FOREVER { 1486 } else { 70 });
 }
@@ -49,7 +50,12 @@ fn test_inspect_specialization_returns_active_spec_id() {
 #[test]
 fn test_specialization_role_by_id_returns_role_token() {
     let env = env();
-    let role: String = env.eval(&format!("return GetSpecializationRoleByID({})", if FOREVER { 1486 } else { 70 })).unwrap();
+    let role: String = env
+        .eval(&format!(
+            "return GetSpecializationRoleByID({})",
+            if FOREVER { 1486 } else { 70 }
+        ))
+        .unwrap();
     assert_eq!(role, "DAMAGER");
 }
 
@@ -137,9 +143,9 @@ const PALADIN_NODE_ID: i32 = if FOREVER { 105332 } else { 100734 };
 fn test_set_talent_rank_does_not_error() {
     let env = env();
     let ok: bool = env
-        .eval(
-            &format!("A_Admin.SetTalentRank({PALADIN_NODE_ID}, 2); return true"),
-        )
+        .eval(&format!(
+            "A_Admin.SetTalentRank({PALADIN_NODE_ID}, 2); return true"
+        ))
         .unwrap();
     assert!(ok);
 }
@@ -202,9 +208,11 @@ fn test_set_talent_rank_updates_current_rank() {
 fn test_set_talent_selection_does_not_error() {
     let env = env();
     let ok: bool = env
-        .eval(
-            &format!("A_Admin.SetTalentSelection({}, {}); return true", if FOREVER { 110298 } else { 100754 }, if FOREVER { 136852 } else { 122583 }),
-        )
+        .eval(&format!(
+            "A_Admin.SetTalentSelection({}, {}); return true",
+            if FOREVER { 110298 } else { 100754 },
+            if FOREVER { 136852 } else { 122583 }
+        ))
         .unwrap();
     assert!(ok);
 }
@@ -259,11 +267,18 @@ fn test_reset_talents_allows_re_setting_ranks() {
     assert_eq!(ranks, 1);
 }
 
+// `Enum.LoadConfigResult` is absent from the Classic documentation.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_trait_config_mapping_tracks_active_loadout() {
     let env = env();
     if FOREVER {
-        env.exec(r#"
+        env.exec(
+            r#"
             for _, identity in ipairs({{2,1486,1100}, {8,1482,1112}}) do
                 A_Admin.SetPlayerClass(identity[1])
                 assert(C_ClassTalents.GetActiveConfigID() == identity[2])
@@ -271,7 +286,9 @@ fn test_trait_config_mapping_tracks_active_loadout() {
                 assert(C_Traits.GetConfigIDByTreeID(identity[3]) == identity[2])
                 assert(C_Traits.GetConfigIDBySystemID(1) == identity[2])
             end
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         return;
     }
     let (active_before, by_tree_before, by_system_before, active_after, by_tree_after, by_system_after):
@@ -493,7 +510,9 @@ fn c_spec_set_specialization_same_spec_is_noop() {
     env.state().borrow_mut().player.active_spec_index = index;
 
     let ok: bool = env
-        .eval(&format!("return C_SpecializationInfo.SetSpecialization({index})"))
+        .eval(&format!(
+            "return C_SpecializationInfo.SetSpecialization({index})"
+        ))
         .unwrap();
     assert!(ok);
 
@@ -507,8 +526,11 @@ fn c_spec_set_specialization_same_spec_is_noop() {
 fn camelot_rejects_secondary_specialization_without_starting_cast() {
     let env = env();
     for class in [2, 8] {
-        env.exec(&format!("A_Admin.SetPlayerClass({class})")).unwrap();
-        let ok: bool = env.eval("return C_SpecializationInfo.SetSpecialization(2)").unwrap();
+        env.exec(&format!("A_Admin.SetPlayerClass({class})"))
+            .unwrap();
+        let ok: bool = env
+            .eval("return C_SpecializationInfo.SetSpecialization(2)")
+            .unwrap();
         assert!(!ok);
         let state = env.state().borrow();
         assert_eq!(state.player.active_spec_index, 1);

@@ -3,8 +3,6 @@
 use crate::common;
 #[path = "common/keybindings_panels_detail.rs"]
 mod keybindings_panels_detail;
-#[path = "common/token_ui_fixtures.rs"]
-mod token_ui_fixtures;
 
 use keybindings_panels_detail::{drain_test_errors, frame_is_shown, install_test_error_handler};
 use wow_ui_sim::lua_api::WowLuaEnv;

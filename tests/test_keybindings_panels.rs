@@ -7,8 +7,6 @@
 use crate::common;
 #[path = "common/keybindings_panels_detail.rs"]
 mod keybindings_panels_detail;
-#[path = "common/token_ui_fixtures.rs"]
-mod token_ui_fixtures;
 
 use keybindings_panels_detail::{frame_is_shown, setup_env};
 #[cfg(not(feature = "client-wrath"))]
@@ -559,6 +557,8 @@ fn raid_finder_group_button_path_handles_empty_rf_dungeon_list() {
 
 post_wrath_ui_fixture! {
 group_finder_ui_fixture! {
+// The Vanilla TOC of GroupFinder loads no LFGListFrame.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 #[test]
 fn premade_group_category_buttons_can_be_clicked() {
     test_timeout! {
@@ -566,7 +566,7 @@ fn premade_group_category_buttons_can_be_clicked() {
         env.exec(
             r#"
             assert(C_AddOns.LoadAddOn("Blizzard_GroupFinder"))
-            LFGListPVEStub_OnShow(LFGListPVEStub)
+            LFGListPVEStub:GetScript("OnShow")(LFGListPVEStub)
             LFGListFrame_SetActivePanel(LFGListFrame, LFGListFrame.CategorySelection)
             assert(LFGListFrame.CategorySelection:IsShown(), "category selection should be shown")
 
@@ -593,6 +593,8 @@ fn premade_group_category_buttons_can_be_clicked() {
 
 post_wrath_ui_fixture! {
 group_finder_ui_fixture! {
+// The Vanilla TOC of GroupFinder loads no LFGListFrame.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 #[test]
 fn premade_group_categories_can_start_search() {
     test_timeout! {
@@ -600,7 +602,7 @@ fn premade_group_categories_can_start_search() {
         env.exec(
             r#"
             assert(C_AddOns.LoadAddOn("Blizzard_GroupFinder"))
-            LFGListPVEStub_OnShow(LFGListPVEStub)
+            LFGListPVEStub:GetScript("OnShow")(LFGListPVEStub)
             LFGListFrame_SetActivePanel(LFGListFrame, LFGListFrame.CategorySelection)
 
             C_LFGList.Search(2)

@@ -1,0 +1,40 @@
+# Classic class trainer
+
+`A_Admin.OpenTrainer("Class")` opens the original `ClassTrainerFrame` on Era,
+Anniversary and Wrath. The profession trainer is in
+[classic-professions.md](classic-professions.md).
+
+## Requirements
+
+- The list holds the trainer spells of the character's class under skill line
+  headers, lowest level first.
+- A service is `used` when the spell or a higher rank is known, `available`
+  when the level and the previous rank are met, otherwise `unavailable`.
+- Buying an available service takes the price, adds the spell to the known
+  spells and sends `PLAYER_MONEY`, `LEARNED_SPELL_IN_SKILL_LINE`,
+  `SPELLS_CHANGED` and `TRAINER_UPDATE`.
+- Era and Anniversary: the spellbook class tab lists the known spells; casting
+  and the tooltip of a slot use that list.
+- Wrath: the known spells are the spellbook membership. The names in the Wrath
+  spellbook frame come from the Wrath spellbook work, not from the trainer.
+
+Mists has no class trainer list: its characters learn class spells by level.
+
+## Sources
+
+- VERIFIED, client tables (`tools/gen_classic_class_trainers.py`): spell, class,
+  level, rank, skill line, icon and text. Trainer spells are the rows with
+  `AcquireMethod` 0 of the class skill lines.
+- VERIFIED: the tables hold helper spells with the name and rank of a class
+  spell. INFERRED: of such spells the trainer teaches the one with a
+  `SpellPower` cost, so each rank is in the list once.
+- INFERRED: price (12 copper x level x level). The client tables have no prices.
+- INFERRED: the previous rank is found by name and rank number; the selection
+  of rows (no talent rank spells, no spell ID from 100000, no race-restricted
+  spell) and the event order.
+- UNKNOWN: description values that scale with character stats show as `?`.
+
+## Not modeled
+
+Pet, riding and weapon trainers. Weapon and riding skills have no model here.
+Starting spells (level 1) are not put in the spellbook.

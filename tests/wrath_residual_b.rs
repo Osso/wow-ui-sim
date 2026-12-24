@@ -198,6 +198,12 @@ fn wrath_resid_b_who_original_xml_lifecycle_routes_results() {
     run(&env, "ResidualWho:GetScript('OnLoad')(ResidualWho)");
     assert!(!env.state().borrow().who_routing.to_ui);
     env.state().borrow_mut().who_routing.pending = vec!["Alyth - Level 80".into()];
+    run(
+        &env,
+        "ResidualWhoUpdates = 0; local listener = CreateFrame('Frame'); \
+         listener:RegisterEvent('WHO_LIST_UPDATE'); listener:SetScript('OnEvent', \
+         function() ResidualWhoUpdates = ResidualWhoUpdates + 1 end)",
+    );
     run(&env, "ResidualWho:Show(); SendWho('Alyth')");
     assert_eq!(
         env.state().borrow().who_routing.ui_results,
@@ -207,24 +213,11 @@ fn wrath_resid_b_who_original_xml_lifecycle_routes_results() {
         env.state().borrow().who_routing.last_query.as_deref(),
         Some("Alyth")
     );
-    assert!(
-        env.state()
-            .borrow()
-            .events
-            .pending()
-            .iter()
-            .any(|event| event.name == "WHO_LIST_UPDATE")
-    );
-    env.state().borrow_mut().events.drain();
+    env.process_timers().unwrap();
+    run(&env, "assert(ResidualWhoUpdates == 1)");
     run(&env, "ResidualWho:Hide(); SendWho('Alyth')");
-    assert!(
-        !env.state()
-            .borrow()
-            .events
-            .pending()
-            .iter()
-            .any(|event| event.name == "WHO_LIST_UPDATE")
-    );
+    env.process_timers().unwrap();
+    run(&env, "assert(ResidualWhoUpdates == 1)");
     assert!(!env.state().borrow().who_routing.to_ui);
     assert_eq!(
         env.state().borrow().system_chat_log.last().unwrap(),
@@ -371,7 +364,7 @@ fn wrath_resid_b_lfd_original_random_renderer() {
     run(
         &env,
         &format!(
-            "LFDQueueFrame.type={id}; LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameBackground:GetTexture()==340816, 'heroic background: '..tostring(LFDQueueFrameBackground:GetTexture()))"
+            "LFDQueueFrame.type={id}; LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameBackground:GetTexture()=='Interface\\\\LFGFRAME\\\\UI-LFG-BACKGROUND-HEROIC', 'heroic background: '..tostring(LFDQueueFrameBackground:GetTexture()))"
         ),
     );
     {
@@ -382,6 +375,6 @@ fn wrath_resid_b_lfd_original_random_renderer() {
     }
     run(
         &env,
-        "LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameBackground:GetTexture()==368570, 'holiday background: '..tostring(LFDQueueFrameBackground:GetTexture())); assert(LFDQueueFrameRandomScrollFrameChildFrame.description:GetText()=='Distinct description'); assert(not LFDQueueFrameRandomScrollFrameChildFrame.rewardsLabel:IsShown()); LFDQueueFrame.type=nil; LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameRandomScrollFrameChildFrame.description:GetText()=='Distinct description')",
+        "LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameBackground:GetTexture()=='Interface\\\\LFGFRAME\\\\UI-LFG-HOLIDAY-BACKGROUND-Brew', 'holiday background: '..tostring(LFDQueueFrameBackground:GetTexture())); assert(LFDQueueFrameRandomScrollFrameChildFrame.description:GetText()=='Distinct description'); assert(not LFDQueueFrameRandomScrollFrameChildFrame.rewardsLabel:IsShown()); LFDQueueFrame.type=nil; LFDQueueFrameRandom_UpdateFrame(); assert(LFDQueueFrameRandomScrollFrameChildFrame.description:GetText()=='Distinct description')",
     );
 }

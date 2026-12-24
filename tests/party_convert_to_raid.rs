@@ -82,7 +82,7 @@ fn assert_master_looter(env: &WowLuaEnv, party: Option<i32>, raid: Option<i32>) 
 }
 
 fn assert_raid_addon_send(env: &WowLuaEnv, expected: i32) {
-    let events_before = env.state().borrow().events.pending().len();
+    env.state().borrow_mut().events.drain();
     let records_before = env.state().borrow().message_log.len();
     let senders: &[&str] = match client_profile::ACTIVE {
         ClientProfile::WowForever => &["SendAddonMessage", "SendAddonMessageLogged"],
@@ -96,7 +96,7 @@ fn assert_raid_addon_send(env: &WowLuaEnv, expected: i32) {
             .unwrap();
         assert_eq!(result, expected, "{name} RAID send");
     }
-    assert_eq!(env.state().borrow().events.pending().len(), events_before);
+    assert!(env.state().borrow().events.is_empty());
     let records = env.state().borrow().message_log.len();
     assert_eq!(
         records,

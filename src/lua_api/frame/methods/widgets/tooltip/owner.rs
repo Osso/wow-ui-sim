@@ -223,6 +223,9 @@ fn record_tooltip_owner(
     td.anchored_left_lines = 0;
     td.spell_id = None;
     super::attachments::release_tooltip_attachments(sim, tooltip_id);
+    if super::rows::rows_show_with_text() {
+        super::rows::clear_rows_after(sim, tooltip_id, 0);
+    }
     sim.widgets.mark_rect_dirty(tooltip_id);
     if !owner_reassignment_uses_visibility_lifecycle() {
         sim.set_frame_visible(tooltip_id, false);

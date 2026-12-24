@@ -21,9 +21,9 @@ const RECENT_FRAME_WINDOW_SIZE: usize = 60;
 struct TimerReplySnapshot {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     raid_info_replies: usize,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     owned_house_replies: VecDeque<Vec<crate::c_api::c_housing::current_house::HouseInfo>>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     house_finder_replies: VecDeque<crate::c_api::c_housing::house_finder::HouseFinderReply>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pending_completions: usize,
@@ -354,11 +354,16 @@ impl WowLuaEnv {
     /// Run ready timers and return how many callbacks fired.
     pub fn process_timers(&self) -> Result<usize> {
         let replies = self.take_timer_reply_snapshot();
+        let bank_purchase = std::mem::take(&mut self.state.borrow_mut().bank_slot_purchase_pending);
         #[cfg(feature = "client-retail")]
         let lfd_reply =
             std::mem::take(&mut self.state.borrow_mut().lfd_lock_requests.reply_pending);
         let timer_fired = self.run_due_timer_callbacks()?;
         let fired = self.dispatch_timer_replies(timer_fired, replies)?;
+        if bank_purchase {
+            let mut lua = self.lua.borrow_mut();
+            crate::lua_api::globals::real::classic_bank::complete_purchase(lua.state_mut())?;
+        }
         #[cfg(feature = "client-retail")]
         if lfd_reply {
             self.fire_event("LFG_LOCK_INFO_RECEIVED")?;
@@ -373,6 +378,7 @@ impl WowLuaEnv {
                 self.lua.borrow_mut().state_mut(),
             )?)
         } else {
+            super::client_events::deliver_queued(self.lua.borrow_mut().state_mut())?;
             Ok(self.process_regular_timers())
         }
     }
@@ -381,10 +387,10 @@ impl WowLuaEnv {
         #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         let raid_info_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_raid_info_replies).len();
-        #[cfg(feature = "client-retail")]
+        #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
         let owned_house_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_owned_house_replies);
-        #[cfg(feature = "client-retail")]
+        #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
         let house_finder_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_house_finder_replies);
         #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -392,9 +398,9 @@ impl WowLuaEnv {
         TimerReplySnapshot {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             raid_info_replies,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             owned_house_replies,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             house_finder_replies,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pending_completions,
@@ -406,29 +412,22 @@ impl WowLuaEnv {
         timer_fired: usize,
         replies: TimerReplySnapshot,
     ) -> Result<usize> {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-        return self.dispatch_profile_timer_replies(timer_fired, replies);
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-        {
-            let _ = replies;
-            Ok(timer_fired)
-        }
-    }
-
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    fn dispatch_profile_timer_replies(
-        &self,
-        timer_fired: usize,
-        replies: TimerReplySnapshot,
-    ) -> Result<usize> {
-        #[cfg(feature = "client-retail")]
-        let housing_replies = self.fire_owned_house_replies(replies.owned_house_replies)?
+        #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+        let timer_fired = timer_fired
+            + self.fire_owned_house_replies(replies.owned_house_replies)?
             + self.fire_house_finder_replies(replies.house_finder_replies)?;
-        #[cfg(not(feature = "client-retail"))]
-        let housing_replies = 0;
-        self.fire_raid_info_replies(replies.raid_info_replies)?;
-        let completions = self.dispatch_combat_audio_completions(replies.pending_completions)?;
-        Ok(timer_fired + housing_replies + completions)
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        let timer_fired = {
+            self.fire_raid_info_replies(replies.raid_info_replies)?;
+            timer_fired + self.dispatch_combat_audio_completions(replies.pending_completions)?
+        };
+        #[cfg(not(any(
+            feature = "client-retail",
+            feature = "client-ptr",
+            feature = "client-wowforever"
+        )))]
+        let _ = replies;
+        Ok(timer_fired)
     }
 
     fn process_regular_timers(&self) -> usize {
@@ -484,7 +483,7 @@ impl WowLuaEnv {
         }
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     fn fire_house_finder_replies(
         &self,
         mut replies: std::collections::VecDeque<
@@ -503,7 +502,7 @@ impl WowLuaEnv {
         Ok(count)
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     fn dispatch_house_finder_reply(
         &self,
         reply: crate::c_api::c_housing::house_finder::HouseFinderReply,
@@ -533,7 +532,7 @@ impl WowLuaEnv {
         }
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     fn fire_owned_house_replies(
         &self,
         mut replies: std::collections::VecDeque<

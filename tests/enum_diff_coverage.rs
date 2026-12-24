@@ -1,3 +1,10 @@
+// Retail enum expectations. `classic_enums.rs` covers Mists, Era and Anniversary.
+#![cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+
 #[cfg(target_os = "linux")]
 extern crate wow_ui_sim_dylib;
 

@@ -14,7 +14,41 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         "IsPlayerResolutionAvailable",
         is_player_resolution_available,
     )?;
+    register_unmodeled_map_positions(lua)?;
     Ok(())
+}
+
+// Missing system: battleground map units and flags, death release point and the
+// Wintergrasp schedule. No battleground means zero counts and (0, 0), which the
+// world map hides. Retire when a battleground or zone-event model supplies them.
+fn register_unmodeled_map_positions(lua: &mut rilua::Lua) -> crate::Result<()> {
+    for name in [
+        "GetNumBattlefieldFlagPositions",
+        "GetNumBattlefieldPositions",
+        "GetNumBattlefieldVehicles",
+    ] {
+        LuaApiMut::register_function(lua, name, empty_map_overlay_count)?;
+    }
+    for name in [
+        "GetBattlefieldFlagPosition",
+        "GetBattlefieldPosition",
+        "GetDeathReleasePosition",
+    ] {
+        LuaApiMut::register_function(lua, name, hidden_map_position)?;
+    }
+    LuaApiMut::register_function(lua, "GetWintergraspWaitTime", no_wintergrasp_time)?;
+    Ok(())
+}
+
+fn hidden_map_position(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(0.0));
+    state.push(Val::Num(0.0));
+    Ok(2)
+}
+
+fn no_wintergrasp_time(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Nil);
+    Ok(1)
 }
 
 // Missing system: legacy discovered-map overlay catalog. No supplied overlays

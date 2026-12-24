@@ -52,7 +52,13 @@ fn classic_chat_frame_layout_stays_locked() {
     } else {
         125
     };
-    let env = setup_env();
+    // The managed place depends on the bars of the real game start.
+    let env = WowLuaEnv::new().expect("create classic Lua environment");
+    env.set_screen_size(1024.0, 768.0);
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     // The button column is laid out on the next frame.
     env.fire_on_update(0.016).unwrap();
     env.exec(&format!("CLASSIC_CHAT_Y = {chat_y}")).unwrap();

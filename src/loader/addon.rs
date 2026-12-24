@@ -723,7 +723,6 @@ fn apply_blizzard_post_load_patches(
         "Blizzard_UIParent" => patch_uiparent_managed_frame_mixin(env, result),
         "Blizzard_GlueParent" => patch_glueparent_uiparent_attributes(env, result),
         "Blizzard_SharedMapDataProviders" => patch_unit_position_frame_mixin(env, result),
-        "Blizzard_UIPanels_Game" => patch_quest_log_mixin(env, result),
         "Blizzard_FrameXMLUtil" => {
             crate::lua_api::workarounds::patch_quest_objective_defaults_for_addon_load(env);
         }
@@ -803,12 +802,6 @@ fn patch_unit_position_frame_mixin(env: &LoaderEnv<'_>, result: &mut LoadResult)
             "patch UnitPositionFrameMixin",
             &e,
         );
-    }
-}
-
-fn patch_quest_log_mixin(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = crate::lua_api::workarounds::patch_quest_log_mixin(env) {
-        push_patch_warning(result, "Blizzard_UIPanels_Game", "patch QuestLogMixin", &e);
     }
 }
 
@@ -1290,10 +1283,17 @@ pub(super) fn is_secure_replay_library_addon(folder_name: &str) -> bool {
         return false;
     }
 
-    // PTR PrivateAurasUI declares SharedXMLGame as a dependency. Its Mainline
-    // tooltip registers an accessor from TooltipDataHandler.lua in secureenv.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr
-        && folder_name == "Blizzard_SharedXMLGame"
+    // PrivateAurasUI declares SharedXMLGame as a dependency. The PTR tooltip registers
+    // an accessor from TooltipDataHandler.lua in secureenv; the Classic
+    // Blizzard_PrivateAurasUI.lua:386 reads CompactRaidGroupTypeEnum there.
+    if folder_name == "Blizzard_SharedXMLGame"
+        && matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Ptr
+                | crate::client_profile::ClientProfile::Mists
+                | crate::client_profile::ClientProfile::Era
+                | crate::client_profile::ClientProfile::Anniversary
+        )
     {
         return true;
     }

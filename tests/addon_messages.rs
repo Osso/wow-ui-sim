@@ -6,9 +6,10 @@
 
 use rilua::LuaApiMut;
 use rilua::table_security::wrap_host_secret_string;
-use wow_ui_sim::event::EventArg;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::PartyMember;
+
+use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("messaging environment")
@@ -464,28 +465,25 @@ fn outbound_records_and_recipient_state_are_environment_local() {
 }
 
 #[test]
-fn legacy_global_keeps_nil_return_permissive_log_and_four_event_arguments() {
+fn legacy_global_keeps_nil_return_permissive_log_and_returns_own_party_message() {
     let env = env();
+    set_group(&env, 1);
+    env.exec("C_ChatInfo.RegisterAddonMessagePrefix('LEGACY')")
+        .unwrap();
+    event_log::install(&env);
     let count: i32 = env
-        .eval("return select('#', SendAddonMessage('LEGACY', 'payload', 'WHISPER', 'Bob'))")
+        .eval("return select('#', SendAddonMessage('LEGACY', 'payload'))")
         .unwrap();
     assert_eq!(count, 0);
-    let sim = env.state().borrow();
-    let event = sim
-        .events
-        .pending()
-        .iter()
-        .find(|event| event.name == "CHAT_MSG_ADDON")
-        .unwrap();
-    assert_eq!(event.args.len(), 4);
-    for (argument, expected) in event
-        .args
-        .iter()
-        .zip(["LEGACY", "payload", "WHISPER", "Bob"])
-    {
-        assert!(matches!(argument, EventArg::String(value) if value == expected));
-    }
-    drop(sim);
+    env.process_timers().unwrap();
+    let player: String = env.eval("return UnitName('player')").unwrap();
+    let realm: String = env.eval("return GetNormalizedRealmName()").unwrap();
+    assert_eq!(
+        event_log::take(&env),
+        [format!(
+            "CHAT_MSG_ADDON|LEGACY|payload|PARTY|{player}-{realm}||0|0||0"
+        )]
+    );
     env.exec("assert(SendAddonMessage(nil, nil, nil, nil) == nil)")
         .unwrap();
     assert_eq!(

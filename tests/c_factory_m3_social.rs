@@ -33,12 +33,12 @@ contract!(
     lfd_service_is_explicitly_unavailable,
     "assert(C_LFGInfo.IsLFDEnabled() == false)"
 );
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-wowforever", feature = "client-ptr")))]
 contract!(
     group_finder_service_is_explicitly_unavailable,
     "assert(C_LFGInfo.IsGroupFinderEnabled() == false)"
 );
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
 contract!(
     group_finder_service_follows_style,
     "assert(C_LFGInfo.IsGroupFinderEnabled()); A_Admin.SetPremadeGroupFinderStyle(0); assert(not C_LFGInfo.IsGroupFinderEnabled())"

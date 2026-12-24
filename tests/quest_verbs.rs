@@ -2,8 +2,12 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    event_log::install(&env);
+    env
 }
 
 fn select_offer(env: &WowLuaEnv, quest_id: u32) {
@@ -14,12 +18,15 @@ fn select_offer(env: &WowLuaEnv, quest_id: u32) {
 }
 
 fn fired(env: &WowLuaEnv, name: &str) -> bool {
-    env.state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .any(|e| e.name == name)
+    event_log::count_after_pass(env, name) > 0
+}
+
+/// The delivered `name` events with their arguments.
+fn delivered(env: &WowLuaEnv, name: &str) -> Vec<String> {
+    env.process_timers().unwrap();
+    let mut events = event_log::take(env);
+    events.retain(|event| event.split('|').next() == Some(name));
+    events
 }
 
 // ── ConfirmAcceptQuest ────────────────────────────────────────────────────────
@@ -32,8 +39,27 @@ fn confirm_accept_quest_moves_offer_to_log_and_fires_accepted() {
     let st = env.state().borrow();
     assert!(st.pending_quest_offer.is_none());
     assert!(st.quest_log.contains(&42));
+    let entries = &st.quest_log_entries.entries;
+    let position = entries.iter().position(|row| row.quest_id == 42).unwrap() + 1;
     drop(st);
-    assert!(fired(&env, "QUEST_ACCEPTED"));
+    let row: i32 = env
+        .eval("return C_QuestLog.GetLogIndexForQuestID(42)")
+        .unwrap();
+    let payload = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        "42".to_string()
+    } else if cfg!(feature = "client-wrath") {
+        position.to_string()
+    } else {
+        format!("{row}|42")
+    };
+    assert_eq!(
+        delivered(&env, "QUEST_ACCEPTED"),
+        [format!("QUEST_ACCEPTED|{payload}")]
+    );
 }
 
 #[test]
@@ -68,7 +94,10 @@ fn close_quest_frame_fires_quest_finished_and_clears_offer() {
     select_offer(&env, 7);
     env.exec("CloseQuestFrame()").unwrap();
     assert!(env.state().borrow().pending_quest_offer.is_none());
-    assert!(fired(&env, "QUEST_FINISHED"));
+    assert_eq!(delivered(&env, "QUEST_FINISHED"), ["QUEST_FINISHED"]);
+
+    env.exec("CloseQuestFrame()").unwrap();
+    assert!(delivered(&env, "QUEST_FINISHED").is_empty());
 }
 
 // ── AcknowledgeAutoQuestPopUp ─────────────────────────────────────────────────
@@ -76,10 +105,11 @@ fn close_quest_frame_fires_quest_finished_and_clears_offer() {
 #[test]
 fn acknowledge_auto_quest_popup_is_silent_dismiss() {
     let env = env();
-    let before = env.state().borrow().events.pending().len();
     env.exec("AcknowledgeAutoQuestPopUp(123)").unwrap();
-    let after = env.state().borrow().events.pending().len();
-    assert_eq!(after, before, "popup dismiss must not queue events");
+    assert!(
+        env.state().borrow().events.is_empty(),
+        "popup dismiss must not queue events"
+    );
 }
 
 // ── QuestChoiceFrame_SetActiveChoice ──────────────────────────────────────────
@@ -124,6 +154,9 @@ fn quest_map_log_title_button_click_records_selected_id() {
 
 // ── SetAbandonQuest ───────────────────────────────────────────────────────────
 
+/// Wrath `SetAbandonQuest` only names the quest; `AbandonQuest` removes it
+/// (docs/specs/wrath-quest-abandon.md).
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn set_abandon_quest_removes_selected_and_fires_removed() {
     let env = env();
@@ -137,7 +170,16 @@ fn set_abandon_quest_removes_selected_and_fires_removed() {
     assert_eq!(st.quest_log, vec![1, 3]);
     assert_eq!(st.abandon_quest_id, Some(2));
     drop(st);
-    assert!(fired(&env, "QUEST_REMOVED"));
+    let expected = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        "QUEST_REMOVED|2|false"
+    } else {
+        "QUEST_REMOVED|2"
+    };
+    assert_eq!(delivered(&env, "QUEST_REMOVED"), [expected]);
 }
 
 #[test]

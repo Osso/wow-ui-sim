@@ -36,6 +36,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     ] {
         LuaApiMut::register_function(lua, name, handler)?;
     }
+    #[cfg(feature = "client-wrath")]
+    LuaApiMut::register_function(lua, "TaxiNodeSetCurrent", taxi_node_set_current)?;
     Ok(())
 }
 
@@ -58,7 +60,7 @@ fn taxi_map_file_id(ui_map_id: i32) -> Option<u32> {
     crate::limited_listfile::lookup_path(&format!("interface/taxiframe/taximap{map_id}.blp"))
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
 fn first_assigned_world_map_id(ui_map_id: i32) -> Option<i32> {
     let assignments = sim_data_profile::ui_map_assignments::get_ui_map_assignments(
         u32::try_from(ui_map_id).ok()?,
@@ -104,12 +106,21 @@ fn taxi_node_get_type(state: &mut LuaState) -> LuaResult<u32> {
     let kind = match slot_node(state)?.map(|node| node.state) {
         Some(0) => "CURRENT",
         Some(1) => "REACHABLE",
+        // Wrath `TaxiButtonTypes` names the third state DISTANT.
+        Some(_) if cfg!(feature = "client-wrath") => "DISTANT",
         Some(_) => "UNREACHABLE",
         None => "NONE",
     };
     let value = create_string(state, kind);
     state.push(value);
     Ok(1)
+}
+
+// The client caches the hovered node's route here. The `TaxiGet*` readers take
+// the slot themselves, so there is no state to keep.
+#[cfg(feature = "client-wrath")]
+fn taxi_node_set_current(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 fn taxi_node_name(state: &mut LuaState) -> LuaResult<u32> {

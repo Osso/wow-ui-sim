@@ -63,8 +63,12 @@ fn original_raid_manager_initializes_divider_pools_after_arena_cleanup() {
     seed_blockable_auras(&env);
     // Load the real RaidFrame -> UnitFrame closure, then selected manager XML.
     // Do not clear the initial errors or supply missing pools after a failed load.
-    let loaded =
-        load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_CompactRaidFrames"], &[]);
+    let loaded = load_blizzard_addon_closure_into_env(
+        &env,
+        &ui,
+        &["Blizzard_CompactRaidFrames", "Blizzard_WorldMap"],
+        &[],
+    );
     for addon in [
         "Blizzard_RaidFrame",
         "Blizzard_UnitFrame",

@@ -298,6 +298,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
             eff_alpha: 1.0,
             eff_scale: 1.0,
             draw_background: false,
+            has_backdrop: false,
         },
         &mut Some((&mut fonts, &mut glyphs)),
     );
@@ -414,6 +415,7 @@ fn customization_tooltip_places_first_text_at_native_padding_anchor() {
             eff_alpha: 1.0,
             eff_scale: 1.0,
             draw_background: false,
+            has_backdrop: false,
         },
         &mut Some((&mut fonts, &mut glyphs)),
     );
@@ -519,6 +521,7 @@ fn render_affix_tooltip(
             eff_alpha: 1.0,
             eff_scale: scale,
             draw_background: true,
+            has_backdrop: false,
         },
         &mut Some((&mut WowFontSystem::new(), &mut GlyphAtlas::new())),
     );
@@ -590,6 +593,7 @@ fn blizzard_hidden_right_line_emits_no_glyphs() {
             eff_alpha: 1.0,
             eff_scale: 1.0,
             draw_background: false,
+            has_backdrop: false,
         },
         &mut Some((&mut fonts, &mut glyphs)),
     );
@@ -658,6 +662,7 @@ fn customization_hidden_first_row_is_not_rendered() {
                 eff_alpha: 1.0,
                 eff_scale: 1.0,
                 draw_background: false,
+                has_backdrop: false,
             },
             &mut Some((&mut fonts, &mut glyphs)),
         );
@@ -795,6 +800,7 @@ fn blizzard_double_line_reserves_native_column_gap() {
             eff_alpha: 1.0,
             eff_scale: 1.0,
             draw_background: false,
+            has_backdrop: false,
         },
         &mut Some((&mut font, &mut glyphs)),
     );

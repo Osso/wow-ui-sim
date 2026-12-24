@@ -33,11 +33,9 @@ fn parse_numeric_string(bytes: &[u8]) -> Option<f64> {
 }
 
 fn indexed_quest_id(sim: &SimState, index: f64) -> Option<i32> {
-    let position = (index as i32).checked_sub(1)?;
-    let position = usize::try_from(position).ok()?;
+    let row = usize::try_from(index as i32).ok()?;
     sim.quest_log_entries
-        .entries
-        .get(position)
+        .wrath_quest_at(row)
         .map(|entry| entry.quest_id)
 }
 

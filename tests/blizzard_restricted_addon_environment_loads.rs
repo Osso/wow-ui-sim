@@ -38,6 +38,14 @@ const TOC_FILES: &[&str] = &[
 
 const RETAIL_TOC_FILE_COUNT: usize = 10;
 
+/// The Mists, Era and Anniversary caches hold the first ten files only, without the
+/// SecureAuraHeader pair.
+const HAS_AURA_HEADER_FILES: bool = !cfg!(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+));
+
 const HARD_DEPENDENCIES: &[&str] = &["Blizzard_FrameXML"];
 
 const RESTRICTED_INFRASTRUCTURE_GLOBALS: &[&str] = &[
@@ -355,12 +363,17 @@ fn root_directory_holds_ten_lua_and_two_xml_files() {
         .collect();
     entries.sort();
 
-    let mut expected: Vec<String> = TOC_FILES.iter().map(|name| (*name).to_string()).collect();
+    let shipped = if HAS_AURA_HEADER_FILES {
+        TOC_FILES
+    } else {
+        &TOC_FILES[..RETAIL_TOC_FILE_COUNT]
+    };
+    let mut expected: Vec<String> = shipped.iter().map(|name| (*name).to_string()).collect();
     expected.sort();
 
     assert_eq!(
         entries, expected,
-        "Retail 12.1 root must contain exactly its ten Lua and two XML TOC body files"
+        "the root must contain exactly the body files that this client ships"
     );
 }
 }
@@ -895,6 +908,9 @@ fn xml_files_declare_only_virtual_templates() {
          party/raid header all four PartyHeader / RaidGroupHeader / PartyPetHeader / \
          RaidPetHeader templates inherit from"
     );
+    if !HAS_AURA_HEADER_FILES {
+        return;
+    }
     let aura_xml = std::fs::read_to_string(restricted_dir().join("SecureAuraHeader.xml"))
         .expect("SecureAuraHeader.xml should read");
     assert!(

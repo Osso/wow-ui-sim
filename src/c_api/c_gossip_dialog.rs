@@ -9,6 +9,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 mod option_actions;
+#[cfg(feature = "client-wrath")]
+pub(crate) use option_actions::submit_selection;
 pub use option_actions::{GossipOptionActions, GossipOptionConfirmation, GossipOptionRequest};
 
 #[derive(Debug, Clone, Default)]

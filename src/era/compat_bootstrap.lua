@@ -50,10 +50,6 @@ end
 
 -- ─── Combat / class data ───────────────────────────────────────────────────
 
-if rawget(_G, "GetComboPoints") == nil then
-  function GetComboPoints() return 0 end
-end
-
 if rawget(_G, "SpellGetVisibilityInfo") == nil then
   function SpellGetVisibilityInfo()
     return false, false, false
@@ -90,12 +86,9 @@ end
 
 -- ─── Keyring / pet UI (vanilla-only features) ──────────────────────────────
 
-if rawget(_G, "HasKey") == nil then
-  function HasKey() return false end
-end
-
-if rawget(_G, "IsKeyRingEnabled") == nil then
-  function IsKeyRingEnabled() return false end
+-- Vanilla has no currencies (INFERRED), so the backpack token frame shows none.
+if rawget(_G, "GetBackpackCurrencyInfo") == nil then
+  function GetBackpackCurrencyInfo() end
 end
 
 if rawget(_G, "HasPetUI") == nil then

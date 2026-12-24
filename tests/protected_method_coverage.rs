@@ -12,6 +12,8 @@ fn loaded_env() -> WowLuaEnv {
     )));
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
     wow_ui_sim::xml::register_intrinsic_templates();
+    // Wrath FrameXML owns UIParent and its OnEvent handler.
+    crate::common::load_profile_framexml(&env);
     for (name, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|err| panic!("load {name}: {err}"));
     }
@@ -539,20 +541,17 @@ fn protected_transition_clear_points_offset() {
 }
 
 #[test]
-fn clear_attribute_reports_existence_and_dispatches_change() {
+fn clear_attribute_reports_existence_without_a_change_callback() {
     crate::common::grouped_fixture::with_env("protected_method_coverage", loaded_env, |env| {
         env.exec(
             r#"
             local frame = CreateFrame('Frame')
             frame:SetAttribute('x', 11)
             local calls = 0
-            frame:SetScript('OnAttributeChanged', function(_, name, value)
-                assert(name == 'x' and value == nil)
-                calls = calls + 1
-            end)
+            frame:SetScript('OnAttributeChanged', function() calls = calls + 1 end)
             assert(frame:ClearAttribute('x') == true)
-            assert(frame:GetAttribute('x') == nil and calls == 1)
-            assert(frame:ClearAttribute('x') == false and calls == 1)
+            assert(frame:GetAttribute('x') == nil and calls == 0)
+            assert(frame:ClearAttribute('x') == false and calls == 0)
         "#,
         )
         .unwrap();

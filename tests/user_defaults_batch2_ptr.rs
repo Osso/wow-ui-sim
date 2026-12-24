@@ -1,12 +1,9 @@
 //! PTR preferred-datacenter dropdown consumer.
 #![cfg(feature = "client-ptr")]
 
-#[path = "common/keybinding_panel_fixtures.rs"]
-mod keybinding_panel_fixtures;
-
 #[test]
 fn user_defaults_batch2_datacenter_dropdown() {
-    let env = keybinding_panel_fixtures::setup_env();
+    let env = crate::common::panel_fixtures::started_panel_env();
     env.exec(
         r#"
         local init = CommunitiesGuildPreferredPlaySettingsFrameMixin.InitializeDatacenterDropdown

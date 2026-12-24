@@ -2,6 +2,7 @@
 
 use super::helpers::{attribute_to_val, store_simple_attribute, val_to_f32};
 use crate::lua_api::frame::methods::methods_helpers::can_change_protected_state_for;
+use crate::lua_api::globals::real::protected_globals::refuse_tainted_set_forbidden;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
     frame_ref, val_to_string,
@@ -267,8 +268,10 @@ pub(super) fn clear_attribute(state: &mut LuaState) -> LuaResult<u32> {
         .widgets
         .get(id)
         .is_some_and(|frame| frame.attributes.contains_key(&name));
+    // No OnAttributeChanged: VERIFIED for Retail and Forever (clean-room 98).
+    // Forever SecureHelper.lua:49,80 clears the attribute its handler serves.
     if existed {
-        write_attribute(state, id, &name, Val::Nil)?;
+        let _ = store_simple_attribute(state, id, &name, Val::Nil)?;
     }
     state.push(Val::Bool(existed));
     Ok(1)
@@ -505,22 +508,11 @@ pub(super) fn get_frame_ref(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn set_forbidden(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    // Pinned Mainline-family generated documentation (Retail, PTR and WowForever)
-    // declares this method with `HasRestrictions = true`; the PTR secure environment
-    // also guards its own `MakeForbidden` call with `issecure()`. Tainted calls are
-    // therefore a no-op.
-    #[cfg(any(
-        feature = "profile-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    {
-        if !rilua::api::state_is_secure(state) {
-            return Ok(0);
-        }
+    // The native gate runs before the self argument is read.
+    if refuse_tainted_set_forbidden(state)? {
+        return Ok(0);
     }
-
+    let id = frame_id_from_stack(state, 1)?;
     {
         // TODO: combat lockdown check
         let forbidden = match stack_val(state, 2) {

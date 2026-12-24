@@ -2,6 +2,10 @@
 
 The simulator targets seven WoW client profiles — retail, PTR, wrath (3.3.5a), mists (5.4 / MoP Classic), era (1.x / Vanilla), anniversary, and WoW Forever — selected at compile time via mutually-exclusive cargo features. Each profile uses a profile-scoped Blizzard UI cache and routes the loader through profile-aware suffix and gametype filters. Mainline API surface differences are gated by cumulative retail API epoch features so `client-retail` and `client-ptr` can point at different patch-note lifetimes without making PTR itself the API truth. Retail-family API availability is gated separately by cumulative patch epoch features so a profile/channel points at an API epoch instead of hard-coding every API delta to `client-ptr`.
 
+## Client identity
+
+`GetBuildInfo` comes from [`client_profile`](../../../src/client_profile.rs) on every profile ([producer](../../../src/lua_api/globals/real/build_info.rs)). Version and build match the Blizzard UI cache provenance; PTR reads its pinned build index. Wrath is 3.3.5a: 12340, interface 30300. Returns: Wrath 4, Classic 7, Retail family 6. No source records the build dates (UNVERIFIED).
+
 ## Active profile selection
 
 `src/client_profile.rs` defines `enum ClientProfile { Retail, Ptr, Wrath, Mists, Era, Anniversary, WowForever }` and a single `pub const ACTIVE: ClientProfile` resolved by cfg-blocks against the enabled profile marker. Retail uses the internal `profile-retail` feature; public `client-retail` selects the Retail 12.1.5 bundle, while `client-ptr` retains that API epoch and selects TOC interface `120107`. A `compile_error!` block enforces exactly one client profile marker.
@@ -13,10 +17,10 @@ Feature ↔ profile ↔ vendor source ↔ TOC suffix:
 | `client-retail`      | Retail      | `retail`     | `retail-12-1-5` (`120105`) | `-Standard` |
 | `profile-retail`     | Retail      | `retail`     | selected by enabled epoch | `-Standard` |
 | `client-ptr`         | Ptr         | `ptr`        | `retail-12-1-5` (`120105`) | `-Standard` |
-| `client-wrath`       | Wrath       | `wrath`      | `38001`          | `-Wrath`           |
+| `client-wrath`       | Wrath       | `wrath`      | `30300`          | `-Wrath`           |
 | `client-mists`       | Mists       | `mists`      | `50504`          | `-Mists`           |
-| `client-era`         | Era         | `era`        | `11507`          | `-Vanilla`         |
-| `client-anniversary` | Anniversary | `anniversary`| `11507`          | `_Vanilla`         |
+| `client-era`         | Era         | `era`        | `11509`          | `-Vanilla`         |
+| `client-anniversary` | Anniversary | `anniversary`| `11509`          | `_Vanilla`         |
 | `client-wowforever`  | WowForever  | `wowforever` | `16001`          | `-Camelot`         |
 
 Retail-family epoch features are cumulative: `retail-12-0-5` includes `retail-12-0-0`, `retail-12-0-7` includes earlier 12.0 epochs, `retail-12-1-0` includes `retail-12-0-7`, and `retail-12-1-5` includes `retail-12-1-0`. `client-retail` selects `retail-12-1-5`/`120105`; `client-ptr` selects `retail-12-1-5`/`120105`; `profile-retail` selects the retail cache without forcing an epoch. `RetailApiEpoch` and `ACTIVE_RETAIL_API_EPOCH` resolve the highest enabled cumulative retail epoch. API surfaces, CVars, enums, events, XML elements, and frame methods introduced by patch notes should gate on the epoch feature rather than on the channel feature. Strict removals follow the same rule unless source evidence proves a profile-specific retirement: retail 12.1 keeps `C_RecruitAFriend.IsEnabled`, while `src/ptr/strict_removals.lua` hides it from PTR addons after startup. Profile-specific runtime behavior gates use `profile-retail` so historical retail tests retain retail semantics. Channel/vendor behavior stays profile-gated: local PTR `_ptr_` install paths and `data/blizzard-ui-files/ptr.txt` remain `client-ptr` concerns. Runtime PTR UI source is independently pinned to official `wowt` 12.1.7.70493 CDN ranges; local install flavor is not source-build authority. [Source identity, regeneration and proof](../../ptr-cdn-content-index.md) owns exact build/config/install/Gethe keys and inventory. `GetBuildInfo()` reads that immutable PTR identity; Retail remains 12.1.5 / `120105`, while historical epochs retain their selected interfaces. Date/trailing slots and non-PTR build defaults remain distinct from installed-product identity. The [actual 70493 baseline](../../baselines/README.md#ptr-70493-authenticated-source-capture--2026-10-24) is failing compatibility inventory, not clean startup or panel proof.
@@ -66,6 +70,10 @@ Rules:
 - Do not gate patch-note API deltas on `client-ptr` by default. Retail and PTR epochs are cumulative while retaining separate profile/cache behavior; historical tests should select `profile-retail` with the required epoch explicitly. Add a profile-gated strict removal only when the cached channel source proves that channel-specific contract, as with PTR-only removal of `C_RecruitAFriend.IsEnabled`.
 
 VERIFIED (source only): TOC rules in `src/toc/mod.rs` enable regional file expansion for PTR and Forever and variable-bearing metadata rejection only for PTR, subject to the [TOC contract](../../specs/toc-regional-text-locale.md#metadata). These rules do not select a Retail API epoch for Forever or change flavor and game-type selection.
+
+## Enum tables
+
+Mists, Era and Anniversary take `Enum` from generated client data; the other profiles use the shared tables in `src/lua_api/globals/enum_data/`. See [Classic enums](../../specs/classic-enums.md).
 
 ## Runtime Cache
 

@@ -1,8 +1,9 @@
 //! Integration tests for `src/lua_api/globals/inventory_probes.rs`.
 
-use wow_ui_sim::event::EventArg;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
+
+use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
@@ -167,23 +168,19 @@ fn can_inspect_false_for_empty_target() {
 #[test]
 fn notify_inspect_queues_inspect_ready_for_player_guid() {
     let env = env();
-    let player_guid: String = if cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
-    )) {
-        env.eval(r#"return UnitGUID("player")"#).unwrap()
-    } else {
-        // The other profiles still use the legacy inspect GUID.
-        "Player-0000-00000001".into()
-    };
+    // Blizzard_InspectUI accepts INSPECT_READY only for UnitGUID(InspectFrame.unit).
+    let player_guid: String = env.eval(r#"return UnitGUID("player")"#).unwrap();
+    event_log::install(&env);
     env.exec(r#"NotifyInspect("player")"#).unwrap();
+    env.process_timers().unwrap();
 
-    let has_event = env.state().borrow().events.pending().iter().any(|event| {
-        event.name == "INSPECT_READY"
-            && matches!(event.args.as_slice(), [EventArg::String(guid)] if guid == &player_guid)
-    });
-
-    assert!(has_event, "missing INSPECT_READY with GUID {player_guid}");
+    // Wrath reports the reply with its own event, which has no payload.
+    let expected = if cfg!(feature = "client-wrath") {
+        "INSPECT_TALENT_READY".to_string()
+    } else {
+        format!("INSPECT_READY|{player_guid}")
+    };
+    assert_eq!(event_log::take(&env), [expected]);
 }
 
 #[test]

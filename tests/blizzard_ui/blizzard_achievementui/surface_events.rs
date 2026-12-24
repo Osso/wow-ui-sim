@@ -94,7 +94,7 @@ fn achievement_frame_achievements_event_registration_split_presence_absence() {
         r#"
         local frame = AchievementFrameAchievements
         assert(frame:IsEventRegistered("ADDON_LOADED"))
-        for _, event in ipairs({"ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "TRACKED_ACHIEVEMENT_UPDATE"}) do
+        for _, event in ipairs({"ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", TRACKED_EVENT}) do
             assert(frame:IsEventRegistered(event), event)
         end
         assert(frame:GetScript("OnEvent"))

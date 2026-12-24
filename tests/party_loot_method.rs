@@ -14,7 +14,8 @@ fn loot_env() -> WowLuaEnv {
         LootNotifications = 0
         local listener = CreateFrame('Frame')
         listener:RegisterEvent('PARTY_LOOT_METHOD_CHANGED')
-        listener:SetScript('OnEvent', function()
+        listener:SetScript('OnEvent', function(_, _, ...)
+            assert(select('#', ...) == 0, 'bounded change event carries no payload')
             LootNotifications = LootNotifications + 1
             LootObservedNumeric = C_PartyInfo.GetLootMethod()
             LootObservedLegacy = GetLootMethod()
@@ -55,21 +56,16 @@ fn assert_seeded_master(env: &WowLuaEnv) {
     assert_eq!(state.loot_method.threshold, 4);
 }
 
-fn assert_change_events(env: &WowLuaEnv, expected: usize) {
-    let events = env.state().borrow_mut().events.drain();
+fn assert_change_events(env: &WowLuaEnv, expected: i32) {
+    let count = || env.eval::<i32>("return LootNotifications").unwrap();
+    let before = count();
+    env.process_timers().expect("deliver queued loot changes");
     assert_eq!(
-        events.len(),
+        count() - before,
         expected,
-        "only requested loot changes queue events"
+        "only requested loot changes send events"
     );
-    for event in events {
-        assert_eq!(event.name, "PARTY_LOOT_METHOD_CHANGED");
-        assert!(
-            event.args.is_empty(),
-            "bounded change event carries no payload"
-        );
-        env.fire_event(&event.name)
-            .expect("dispatch queued loot change");
+    if expected > 0 {
         env.exec(
             r#"
             assert(LootObservedNumeric == C_PartyInfo.GetLootMethod())
@@ -348,7 +344,7 @@ fn lockdown_blocks_before_effects_while_combat_alone_allows_changes_and_reads() 
         if lockdown {
             assert_seeded_master(&env);
         }
-        assert_change_events(&env, usize::from(!lockdown));
+        assert_change_events(&env, i32::from(!lockdown));
         let state = env.state();
         let state = state.borrow();
         assert_eq!(state.player.in_combat, combat);

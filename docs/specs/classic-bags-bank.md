@@ -1,0 +1,57 @@
+# Classic bags, bank and keyring
+
+Mists, Era, Anniversary (Vanilla interface) and Wrath use the simulator's one bag model (`bag_items`, `bag_info`) with their own container and inventory numbers.
+
+## Numbers
+
+| | Mists | Era, Anniversary | Wrath |
+|---|---|---|---|
+| Carried bags 1..4, inventory slots | 31..34 (V) | 31..34 (I) | 20..23 (I) |
+| Bank items, inventory slots | 60..87 (V) | 40..63 (I) | 40..67 (I) |
+| Bank bag containers | 5..11 (V) | 5..10 (I) | 5..11 (I) |
+| Bank bags, inventory slots | 88..94 (V) | 68..73 (I) | 68..74 (I) |
+| Keyring (-2), 32 slots, inventory | 107..138 (V) | 87..118 (I) | 87..118 (I) |
+
+V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and Anniversary follow the FrameXML `CONTAINER_BAG_OFFSET = 30` and `BANK_CONTAINER_INVENTORY_OFFSET = 39`; the second constant is stale on Mists, so their bank numbers are doubtful. Wrath follows the 3.3.5 FrameXML. No image exists for these three clients.
+
+## What it must do
+
+- [ ] Every carried bag opens with its name, portrait, 16 slots, item icons, counts and tooltips. The character starts with a Traveler's Backpack in each carried bag slot.
+- [ ] VERIFIED (Mists): `C_Container.ContainerIDToInventoryID` returns nothing for a container without an inventory slot.
+- [ ] VERIFIED (Mists): `BankButtonIDToInvSlotID(id, isBag)` reads a bank bag only when `isBag` is a number.
+- [ ] VERIFIED (Mists): `GetFirstBagBankSlotIndex()` is 28. `GetNumBankSlots()` returns the bought count and whether no slot is left.
+- [ ] Bank bag slot prices come from `BankBagSlotPrices` (wago.tools: Era 1.15.9.71313, Mists 5.5.4.71317, 3.4.3.54261 for Wrath, INFERRED).
+- [ ] VERIFIED (Mists): `PurchaseSlot()` sends a request and fires no event. The answer takes the money, adds the slot and fires `PLAYERBANKBAGSLOTS_CHANGED` (no argument) and `PLAYER_MONEY` on the next timer pass (order INFERRED). Too little money raises `UI_ERROR_MESSAGE` 0x131 (text `ERR_NOT_ENOUGH_MONEY` INFERRED).
+- [ ] VERIFIED (Mists): a change of bank item slot `s` fires `PLAYERBANKSLOTS_CHANGED(s)` and no `BAG_UPDATE(-1)`; a change of bank bag slot `k` fires it with `28 + k`; a change inside a bank bag fires `BAG_UPDATE(container)`.
+- [ ] VERIFIED (Mists): a change of a bag slot fires `BAG_CLOSED` if a bag left, `BAG_UPDATE` if a bag entered, then `BAG_CONTAINER_UPDATE` (not on Wrath). INFERRED: `BAG_UPDATE_DELAYED` follows.
+- [ ] `A_Admin.OpenBank()` opens the bank. VERIFIED (Mists): `CloseBankFrame()` fires `BANKFRAME_CLOSED`, then `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(8)`, only while the bank is open.
+- [ ] Items move between bags, bank, bank bags and keyring by click and drag. A right click at the open bank moves the item to the first free slot on the other side.
+- [ ] A bag goes into a bought bank bag slot and opens from its button. A bag with contents stays in its slot.
+- [ ] `ClearCursor()` puts a held item back (INFERRED).
+- [ ] The keyring takes items of class 13. Uncataloged items pass, because the catalog has one key.
+- [ ] VERIFIED (Mists): `IsKeyRingEnabled()` is false while container -2 has 32 slots. INFERRED: Era and Anniversary enable it.
+- [ ] Wrath `GetContainerItemInfo` returns `texture, count, locked, quality, readable, lootable, link`, `locked` as 1 or nil; `HasKey` returns 1 or nil.
+- [ ] INFERRED: the portrait of container 0 is `Interface\Buttons\Button-Backpack-Up`; Vanilla tracks no backpack currency.
+
+## Implementation inventory
+
+- `crates/sim-inventory/src/lib.rs`: carried bag inventory slots.
+- `src/lua_api/state/classic_bag_layout.rs`: numbers and prices per client.
+- `src/c_api/classic_bag_slots.rs`: bag slots, bank and keyring mirrors, bank transfers, events.
+- `src/lua_api/globals/real/classic_bank.rs`, `classic_keyring.rs`, `wrath_containers.rs`: globals.
+
+## Tests asserting this spec
+
+- `tests/classic_bags_bank.rs`: original frames of the four clients.
+- `tests/inventory_counts.rs`, `tests/close_frames.rs`: container numbers and bank close.
+
+## Known gaps
+
+- UNKNOWN: Era and Anniversary native inventory numbers, key capacity of bags, event order outside the items above.
+- The catalog holds two bags (4500, 21841).
+- `GetContainerItemPurchaseInfo`, `ShowContainerSellCursor` and `SocketContainerItem` are not modeled on the classic clients.
+- Mists `ContainerFrame_Shared.lua:944` calls `SetTexture` on a string when it opens the keyring. No Mists button opens it.
+
+## Out of scope
+
+Guild bank, void storage, bag sorting and bag filters.

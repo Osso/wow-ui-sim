@@ -993,7 +993,7 @@ fn coin_icon_for_amount(amount: i64) -> i32 {
     COPPER_COIN_ICON_FILE_ID
 }
 
-fn coin_text(amount: i64, separator: &str) -> String {
+pub(crate) fn coin_text(amount: i64, separator: &str) -> String {
     let sign = if amount < 0 { "-" } else { "" };
     let abs_amount = amount.unsigned_abs();
     let gold = abs_amount / 10_000;

@@ -240,6 +240,12 @@ fn expected_position(test: TestCase) -> TestCase {
         | (ClientProfile::Era | ClientProfile::Anniversary, "micro_menu_container") => {
             (name, frame, 840.0, 1161.0, 211.0, 37.0, 1.0)
         }
+        (ClientProfile::Era | ClientProfile::Anniversary, "bags_bar") => {
+            // Classic/MainMenuBarBagButtonsConsts.lua:2-4 sets five buttons to 37 and
+            // Classic/EditModePresetLayoutConstants.lua:5-6 sets padding 5 and offset -6:
+            // width 5*37+4*5, BOTTOMRIGHT (-6,2) of the art frame, whose right side is 1312.
+            (name, frame, 1101.0, 1161.0, 205.0, 37.0, 1.0)
+        }
         (ClientProfile::Era | ClientProfile::Anniversary, "buff_frame") => {
             (name, frame, 1013.0, 13.0, 400.0, 135.0, 1.0)
         }

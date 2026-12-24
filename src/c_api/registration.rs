@@ -293,7 +293,11 @@ fn register_crafting_adjacent_tables(state: &mut LuaState) -> LuaResult<()> {
         feature = "client-wowforever"
     ))]
     super::c_trade_info::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     super::secure_transfer::register(state)?;
     super::c_roleset::register(state)?;
     Ok(())
@@ -362,6 +366,9 @@ fn register_classic_combat_tables(state: &mut LuaState) -> LuaResult<()> {
     ) {
         super::c_combat_text::register(state)?;
         super::c_spell_activation_overlay::register(state)?;
+    }
+    if ACTIVE == ClientProfile::Wrath {
+        super::c_combat_text::register_wrath_global(state)?;
     }
     Ok(())
 }

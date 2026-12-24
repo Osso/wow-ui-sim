@@ -47,11 +47,11 @@ mod presence;
 mod presentation;
 
 pub mod current_house;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 pub(crate) mod house_finder;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod house_settings;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 pub(crate) mod owned_houses;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod placed_decor;
@@ -96,13 +96,22 @@ const BUDGET_TYPE_DECOR: i32 = 1;
 #[cfg(feature = "housing-blueprints")]
 const BUDGET_TYPE_PET_DECOR: i32 = 2;
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = owned_houses::register_admin(builder)?;
-    let builder = catalog::register_admin(builder)?;
     let builder = house_finder::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = register_retail_admin(builder)?;
+    Ok(builder)
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    let builder = catalog::register_admin(builder)?;
     let builder = editor_observations::register_admin(builder)?;
     let builder = preview::register_admin(builder)?;
     room_customization::register_admin(builder)
@@ -158,8 +167,8 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         current_house::register(state)?;
     }
-    #[cfg(feature = "client-retail")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    {
         owned_houses::register(state)?;
         house_finder::register(state)?;
     }

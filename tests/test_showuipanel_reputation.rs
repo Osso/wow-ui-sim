@@ -1,119 +1,8 @@
 //! Integration tests for ReputationFrame ShowUIPanel layout details.
 
-use crate::common;
+use crate::common::panel_fixtures::started_panel_env as setup_env;
 
-use std::path::PathBuf;
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::paths::default_blizzard_ui_addons_path()
-        .expect("Blizzard UI cache should be available")
-}
-
-/// Eager panel publishers in dependency order. `Blizzard_Menu` must precede
-/// ReputationFrame because its filter uses `DropdownButtonMixin`.
-const PANEL_ADDONS: &[&str] = &[
-    "Blizzard_SharedXMLBase",
-    "Blizzard_Menu",
-    "Blizzard_Colors",
-    "Blizzard_SharedXML",
-    "Blizzard_SharedXMLGame",
-    "Blizzard_UIPanelTemplates",
-    "Blizzard_FrameXMLBase",
-    "Blizzard_FrameEffects",
-    "Blizzard_LoadLocale",
-    "Blizzard_Fonts_Shared",
-    "Blizzard_HelpPlate",
-    "Blizzard_AccessibilityTemplates",
-    "Blizzard_ObjectAPI",
-    "Blizzard_UIParent",
-    "Blizzard_TextStatusBar",
-    "Blizzard_MoneyFrame",
-    "Blizzard_POIButton",
-    "Blizzard_Flyout",
-    "Blizzard_StoreUI",
-    "Blizzard_MicroMenu",
-    "Blizzard_EditMode",
-    "Blizzard_GarrisonBase",
-    "Blizzard_GameTooltip",
-    "Blizzard_ManagedFrameSystem",
-    "Blizzard_GameMenuEsc",
-    "Blizzard_UIParentPanelManager",
-    "Blizzard_Settings_Shared",
-    "Blizzard_SettingsDefinitions_Shared",
-    "Blizzard_SettingsDefinitions_Frame",
-    "Blizzard_FrameXMLUtil",
-    "Blizzard_ItemButton",
-    "Blizzard_QuickKeybind",
-    "Blizzard_FrameXML",
-    "Blizzard_UIPanels_Game",
-    "Blizzard_ActionBar",
-    "Blizzard_UnitFrame",
-    "Blizzard_TokenUI",
-];
-
-fn setup_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.set_screen_size(1024.0, 768.0);
-
-    {
-        let mut state = env.state().borrow_mut();
-        state.addon_base_paths = vec![blizzard_ui_dir()];
-    }
-
-    if cfg!(feature = "client-wrath") {
-        common::panel_fixtures::load_wrath_panel_core(&env);
-        env.apply_post_load_workarounds();
-        fire_startup_events(&env);
-        return env;
-    }
-
-    if !common::load_non_retail_game_startup_inventory(&env) {
-        let ui = blizzard_ui_dir();
-        for addon_name in PANEL_ADDONS {
-            if *addon_name == "Blizzard_UIParentPanelManager" {
-                common::panel_fixtures::load_retail_catalog_shop(&env, &ui);
-            }
-            common::load_required_blizzard_addon(&env, &ui, addon_name);
-            if *addon_name == "Blizzard_UIParentPanelManager" {
-                load_ui_parent_panel_manager_global_pass(&env, &ui);
-            }
-        }
-    }
-
-    env.apply_post_load_workarounds();
-    fire_startup_events(&env);
-    env
-}
-
-/// Load the TOC entries marked `[AllowLoadEnvironment Global]` after the
-/// manager's normal `UIPanelWindows.lua` pass. The regular fixture loader
-/// correctly excludes those entries from its normal environment pass.
-fn load_ui_parent_panel_manager_global_pass(env: &WowLuaEnv, ui: &std::path::Path) {
-    for file in [
-        "Shared/UIPanelLayoutFrame.lua",
-        "Shared/UIParentPanelManager.lua",
-        "Mainline/UIParentPanelManagerOverrides.lua",
-        "Shared/UpdateUIPanelPositions.lua",
-    ] {
-        common::load_blizzard_addon_bootstrap(env, ui, "Blizzard_UIParentPanelManager", file);
-    }
-}
-
-fn fire_startup_events(env: &WowLuaEnv) {
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
-    common::fire_player_entering_world(env, true, false);
-    for event in [
-        "UPDATE_BINDINGS",
-        "DISPLAY_SIZE_CHANGED",
-        "UI_SCALE_CHANGED",
-    ] {
-        let _ = env.fire_event(event);
-    }
-}
 
 #[cfg(feature = "client-retail")]
 #[test]
@@ -446,7 +335,13 @@ fn retail_inactive_checkbox_truncates_zero_based_native_index() {
     }
 }
 
-#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+// Mists, Era and Anniversary: Reputation is tab 3 (Cata/CharacterFrame.xml), and their
+// ReputationFrame has no filterDropdown, ScrollBox or ReputationDetailFrame of the Mainline one.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn show_ui_panel_locks_reputation_frame_layout() {
     test_timeout! {
@@ -815,7 +710,9 @@ fn install_reputation_activity_fixture(env: &WowLuaEnv, with_header: bool) {
 fn retail_shipped_reputation_detail_shows_faction_descriptions() {
     let env = setup_env();
     env.state().borrow_mut().populate_shipped_scenario();
-    let (stormwind, ironforge): (String, String) = env.eval(r#"
+    let (stormwind, ironforge): (String, String) = env
+        .eval(
+            r#"
         local detail = ReputationFrame.ReputationDetailFrame
         C_Reputation.SetSelectedFaction(1)
         detail:Refresh()
@@ -823,7 +720,9 @@ fn retail_shipped_reputation_detail_shows_faction_descriptions() {
         C_Reputation.SetSelectedFaction(2)
         detail:Refresh()
         return first, detail.ScrollingDescription:GetFontString():GetText()
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     assert!(stormwind.contains("Anduin Wrynn"), "{stormwind}");
     assert!(ironforge.contains("Dun Morogh dwarves"), "{ironforge}");
 }

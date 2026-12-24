@@ -1,0 +1,41 @@
+# Classic auction house
+
+Clients: Wrath, Mists, Era, Anniversary. Consumer: `Blizzard_AuctionUI`.
+
+The legacy globals read and change the shared auction lists of the simulator. They add only sort order, the last browse query and the Auctions-tab flag.
+
+## Lists
+
+- VERIFIED (vendor `AuctionFrame_SetSort`): the criterion that was set last is the primary one; `GetAuctionSort(list, 1)` returns it.
+- INFERRED: `reverse=false` is ascending. Sorts apply to the browse list when a query runs.
+- Without a query, the browse list shows every row in supplied order.
+- A browse query filters by name, required level, usability, minimum quality and category, and returns pages of 50.
+- Mists and Era take `filterData`; Wrath takes selector ordinals. INFERRED: Wrath trade goods and glyph subclass IDs follow the row names.
+- The level column is the required level.
+
+## Actions
+
+The simulated server answers at once.
+
+- Posting splits the sell stack into the requested auctions and takes a deposit.
+- A bid takes money and lists the auction on the Bids tab. INFERRED: the next bid is 5% higher.
+- A buyout takes money, ends the listing and mails the item. Cancelling an own auction mails the item back.
+- Too little money changes nothing and raises `UI_ERROR_MESSAGE` with `ERR_NOT_ENOUGH_MONEY`.
+- `ClickAuctionSellItemButton` swaps the cursor item and the sell slot.
+- With an empty sell slot, `GetAuctionSellItemInfo` gives nil for name, texture and usability, quality -1 and 0 for the numbers. VERIFIED consumers: Wrath indexes `ITEM_QUALITY_COLORS[quality]`; the other clients compare `count` and multiply `price` (`Classic/Blizzard_AuctionUI.lua:1958,1970`). INFERRED: the exact values.
+- INFERRED: while the Auctions tab is shown, using a bag item moves it to the sell slot.
+- `CancelSell` and `CloseAuctionHouse` change nothing: no multisell stays pending and no auctioneer session is modeled.
+
+## Deposit
+
+VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary:
+
+- The client computes `stacks * trunc(f32(u32(count * sellPrice * 5) / 100) * minutes / step)`; durations 1, 2 and 3 are 720, 1440 and 2880 minutes.
+- There is no minimum. Minimum bid and buyout do not change the deposit.
+- `CalculateAuctionDeposit` returns no values. Wrath is the exception (INFERRED): its `Blizzard_AuctionUI` displays the result of `(duration, count)`.
+
+`step` is 240 minutes. At classic expansion level 0 it is 720 (VERIFIED in the Mists code, request 96 Q3); INFERRED that Era and Anniversary use it.
+
+## Not modeled
+
+Other bidders, expiry, the seller's mail on a sale, the WoW Token sale and the neutral auction house (deposit rate 25).

@@ -45,7 +45,7 @@ fn register_common(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
 }
 
 fn register_profile_queries(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    if game_mode_display::modern_profile() {
+    if game_mode_display::modern_profile() || game_mode_display::classic_profile() {
         table_set_rust_fn(
             state,
             table,
@@ -113,12 +113,12 @@ fn ensure_c_game_rules_table(state: &mut LuaState) -> GcRef<Table> {
     new_ref
 }
 
-/// INFERRED (R88ak Mists 5.5.4.70631 applied to 5.5.4.70268): publish the
-/// current-mode getter for the selected Classic GlueGameLogo consumer.
+/// INFERRED (R88ak Mists 5.5.4.70631 applied to 5.5.4.70268, Era and Anniversary):
+/// publish the current-mode getter for the selected Classic GlueGameLogo consumer.
 fn register_current_game_mode_record_id(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE == ClientProfile::Mists {
+    if game_mode_display::classic_profile() {
         let namespace = ensure_c_game_rules_table(state);
-        game_mode_display::register_mists_current_record_id(state, namespace)?;
+        game_mode_display::register_classic_current_record_id(state, namespace)?;
     } else if game_mode_display::modern_profile() {
         let namespace = ensure_c_game_rules_table(state);
         game_mode_display::register_modern_current_record_id(state, namespace)?;

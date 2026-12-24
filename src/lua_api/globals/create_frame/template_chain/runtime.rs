@@ -154,7 +154,7 @@ fn finalize_runtime_template_child(
     let child_ref = super::frame_lookup_name(state, child_id);
     apply_runtime_child_direct_properties(state, state_rc, child_id, frame, child_subst)?;
     ensure_runtime_button_texture_slots(state, child_id, frame)?;
-    create_template_child_frames(
+    create_child_content(
         state,
         state_rc,
         child_id,
@@ -163,9 +163,40 @@ fn finalize_runtime_template_child(
         frame,
         deferred_on_loads,
     )?;
-    apply_direct_child_layers(state, child_id, &child_ref, child_subst, frame)?;
+    finish_direct_child_keys(state, child_id, child_subst, frame)?;
     deferred_on_loads.push(child_id);
     publish_anonymous_wrapper_layer_keys_to_parent(state, parent_id, frame, child_subst)
+}
+
+/// Create the inline layers and child frames of a template child. An anchor
+/// target must exist when the anchor is applied, and inline layers may anchor to
+/// child frames: layers come first only when a child frame anchors to one.
+fn create_child_content(
+    state: &mut LuaState,
+    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
+    child_id: u64,
+    child_ref: &str,
+    child_subst: &str,
+    frame: &crate::xml::FrameXml,
+    deferred_on_loads: &mut Vec<u64>,
+) -> LuaResult<()> {
+    let layers_first = children_anchor_to_layers(frame);
+    if layers_first {
+        apply_direct_child_layers(state, child_id, child_ref, child_subst, frame)?;
+    }
+    create_template_child_frames(
+        state,
+        state_rc,
+        child_id,
+        child_ref,
+        child_subst,
+        frame,
+        deferred_on_loads,
+    )?;
+    if !layers_first {
+        apply_direct_child_layers(state, child_id, child_ref, child_subst, frame)?;
+    }
+    Ok(())
 }
 
 fn apply_direct_child_layers(
@@ -176,7 +207,49 @@ fn apply_direct_child_layers(
     frame: &crate::xml::FrameXml,
 ) -> LuaResult<()> {
     // Inherited layers were already installed by apply_runtime_template_chain.
-    apply_runtime_template_loader_effects(state, child_id, child_ref, child_subst, frame, None)?;
+    apply_runtime_template_loader_effects(state, child_id, child_ref, child_subst, frame, None)
+}
+
+/// Whether a child frame anchors to a named layer region of `frame`.
+fn children_anchor_to_layers(frame: &crate::xml::FrameXml) -> bool {
+    let regions = layer_region_names(frame);
+    if regions.is_empty() {
+        return false;
+    }
+    let mut anchored = false;
+    let _ = frame.try_for_each_frame_element(|child, _| {
+        anchored |= child.anchors().is_some_and(|anchors| {
+            let mut targets = anchors
+                .anchors
+                .iter()
+                .filter_map(|a| a.relative_to.as_deref());
+            targets.any(|target| regions.contains(&target))
+        });
+        Ok::<(), rilua::LuaError>(())
+    });
+    anchored
+}
+
+fn layer_region_names(frame: &crate::xml::FrameXml) -> Vec<&str> {
+    let layers = frame.layers().flat_map(|layers| &layers.layers);
+    layers
+        .flat_map(|layer| &layer.elements)
+        .filter_map(|element| match element {
+            crate::xml::LayerElement::Texture(texture)
+            | crate::xml::LayerElement::Line(texture)
+            | crate::xml::LayerElement::MaskTexture(texture) => texture.name.as_deref(),
+            crate::xml::LayerElement::FontString(font_string) => font_string.name.as_deref(),
+            crate::xml::LayerElement::VectorGraphics(_) => None,
+        })
+        .collect()
+}
+
+fn finish_direct_child_keys(
+    state: &mut LuaState,
+    child_id: u64,
+    child_subst: &str,
+    frame: &crate::xml::FrameXml,
+) -> LuaResult<()> {
     repair_runtime_direct_layer_parent_keys(state, child_id, child_subst, frame)?;
     crate::lua_api::globals::template::repair_direct_child_parent_keys(state, child_id)?;
     crate::lua_api::globals::template::repair_transparent_wrapper_parent_key_aliases(
@@ -630,6 +703,8 @@ fn apply_widget_properties(
     use crate::lua_api::globals::template::direct;
     direct::apply_xml_editbox_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_text_insets(state, frame_id, frame, inherits);
+    #[cfg(feature = "client-wrath")]
+    crate::wrath::backdrop::apply_xml_backdrop(state, frame_id, frame, inherits);
     direct::apply_xml_message_frame_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_orientation(state, frame_id, frame, inherits);
     apply_runtime_child_input_and_layers(state, frame_id, frame, inherits);

@@ -2,11 +2,7 @@
 
 pub(crate) mod build_identity_defaults;
 pub(crate) mod classic_startup_defaults;
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod legacy_quest_timers;
 pub(crate) mod lfg_encounters;
 pub(crate) mod pet_spec_catalog_default;
@@ -219,7 +215,6 @@ pub(crate) mod prototype_dialog_state;
 pub(crate) mod proxy_object_factories;
 pub(crate) mod ptr_bank_default;
 pub(crate) mod pvp_talent_defaults;
-pub(crate) mod quest_log_mixin;
 pub(crate) mod quest_objective_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
@@ -237,7 +232,11 @@ pub(crate) mod scripted_animation_effect_defaults;
 pub(crate) mod secure_env_global_snapshot;
 pub(crate) mod secure_legacy_unit_globals;
 pub(crate) mod secure_reference_defaults;
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 pub(crate) mod secure_transfer_state;
 pub(crate) mod secure_types_defaults;
 pub(crate) mod settings_canvas_visibility;

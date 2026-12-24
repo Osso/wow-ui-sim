@@ -129,6 +129,7 @@ fn build_single_line_tooltip_batch_with_scale(bounds: Rectangle, eff_scale: f32)
             eff_alpha: 1.0,
             eff_scale,
             draw_background: true,
+            has_backdrop: false,
         },
         &mut text_ctx,
     );
@@ -332,6 +333,7 @@ fn tooltip_renderer_emits_inline_color_segments() {
             eff_alpha: 1.0,
             eff_scale: 1.0,
             draw_background: false,
+            has_backdrop: false,
         },
         &mut text_ctx,
     );
@@ -386,6 +388,7 @@ fn tooltip_renderer_wraps_inline_color_segments() {
             eff_alpha: 1.0,
             eff_scale: 1.0,
             draw_background: false,
+            has_backdrop: false,
         },
         &mut text_ctx,
     );
@@ -581,6 +584,7 @@ fn tooltip_renderer_skips_fallback_background_when_lua_nineslice_exists() {
             eff_alpha: 1.0,
             eff_scale: 1.0,
             draw_background: false,
+            has_backdrop: false,
         },
         &mut text_ctx,
     );
@@ -631,6 +635,7 @@ fn tooltip_renderer_keeps_opaque_center_when_lua_nineslice_exists() {
             eff_alpha: 1.0,
             eff_scale: 1.0,
             draw_background: false,
+            has_backdrop: false,
         },
         &mut text_ctx,
     );

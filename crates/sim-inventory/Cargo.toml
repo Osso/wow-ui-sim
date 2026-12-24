@@ -8,3 +8,4 @@ license = "GPL-3.0-only"
 profile-retail = []
 client-ptr = []
 client-wowforever = []
+client-wrath = []

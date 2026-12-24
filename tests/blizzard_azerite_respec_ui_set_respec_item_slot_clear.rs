@@ -6,7 +6,7 @@ use common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 const ROOT: &str = "Blizzard_AzeriteRespecUI";
 
 // AzeriteRespecUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_azerite_respec_ui_set_respec_item_nil_clears_slot_and_unlocks_previous_item() {
     common::with_perf_lock(|| {

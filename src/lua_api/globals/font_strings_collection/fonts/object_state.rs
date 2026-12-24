@@ -207,7 +207,7 @@ fn is_preventing_secret_values(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_forbidden(state: &mut LuaState) -> LuaResult<u32> {
-    if rilua::api::state_is_secure(state) {
+    if !crate::lua_api::globals::real::protected_globals::refuse_tainted_set_forbidden(state)? {
         backing(state)?.forbidden = true;
     }
     Ok(0)

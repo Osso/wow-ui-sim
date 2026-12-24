@@ -3,8 +3,6 @@
 use crate::common;
 #[path = "common/keybindings_panels_detail.rs"]
 mod keybindings_panels_detail;
-#[path = "common/token_ui_fixtures.rs"]
-mod token_ui_fixtures;
 
 use keybindings_panels_detail::{
     drain_test_errors, frame_is_shown, install_test_error_handler, setup_env,
@@ -246,9 +244,9 @@ fn ptr_spec_tab_uses_supplied_spec_selection() {
 
 // These regressions use the ordered startup loader, not setup_env's injected
 // ClickBinding bootstrap, so Escape runs against production panel bookkeeping.
-post_wrath_ui_fixture! {
-// Camelot/Blizzard_PlayerSpellsFrame.lua:58-63 disables the top tab system.
-#[cfg(not(feature = "client-wowforever"))]
+// Camelot/Blizzard_PlayerSpellsFrame.lua:58-63 disables the top tab system, and the
+// Classic clients have no PlayerSpells panel.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn specialization_escape_after_micro_button_and_tab_click_closes_panel() {
     test_timeout! {
@@ -265,6 +263,38 @@ fn specialization_escape_after_micro_button_and_tab_click_closes_panel() {
         assert_specialization_escape_closes_panel(&env);
     }
 }
+
+// Mists/Blizzard_TalentUI.lua owns the specialization tab; Era and Anniversary have none.
+#[cfg(feature = "client-mists")]
+#[test]
+fn specialization_escape_after_talent_micro_button_and_tab_click_closes_panel() {
+    test_timeout! {
+        let env = setup_specialization_escape_env();
+        env.exec(r#"
+            local button = TalentMicroButton
+            assert(button and button:IsVisible(), "talent microbutton is visible")
+            button:GetScript("OnClick")(button, "LeftButton", false)
+            assert(PlayerTalentFrame:IsShown(), "microbutton opens the talent panel")
+            local tab = PlayerTalentFrameTab1
+            assert(tab:IsVisible() and tab:GetText() == SPECIALIZATION, "specialization tab is visible")
+            tab:GetScript("OnClick")(tab, "LeftButton", false)
+        "#).expect("open specialization through actual button scripts");
+        wow_ui_sim::startup::run_extra_update_ticks(&env, 10);
+        env.exec(r#"
+            assert(PlayerTalentFrame:IsShown(), "the panel remains open after update ticks")
+            assert(PlayerTalentFrameSpecialization:IsVisible(), "specialization content is visible")
+            assert(not GameMenuFrame:IsShown(), "menu is initially closed")
+        "#).expect("specialization state before keyboard input");
+        env.send_key_press("ESCAPE", None)
+            .expect("dispatch real Escape input");
+        wow_ui_sim::startup::run_extra_update_ticks(&env, 10);
+        env.exec(r#"
+            assert(not PlayerTalentFrame:IsShown(), "Escape closes the talent panel")
+            assert(not GameMenuFrame:IsShown(), "Escape must not also open GameMenu")
+        "#).expect("specialization state after keyboard input");
+        let state = env.state().borrow();
+        assert!(state.lua_errors.is_empty(), "Lua errors: {:?}", state.lua_errors);
+    }
 }
 
 // Camelot/Blizzard_PlayerSpellsFrame.lua:58-63 hides the top-level tabs;
@@ -286,7 +316,7 @@ fn specialization_escape_after_camelot_micro_button_closes_panel() {
     }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn specialization_escape_after_direct_open_closes_panel() {
     test_timeout! {
@@ -310,7 +340,12 @@ fn assert_camelot_specialization_closed_until_enabled(env: &wow_ui_sim::lua_api:
     "#).expect("supply eligible specialization scenario");
 }
 
-post_wrath_ui_fixture! {
+// Era and Anniversary have no specialization panel.
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 fn setup_specialization_escape_env() -> common::LockedEnv {
     common::lock_env(|| {
         use wow_ui_sim::screen::ScreenKind;
@@ -320,7 +355,12 @@ fn setup_specialization_escape_env() -> common::LockedEnv {
         let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().expect("synced UI source");
         env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
         env.gc_stop();
-        load_ordered_specialization_addons(&env, &ui);
+        if cfg!(feature = "client-mists") {
+            // UIParentPanelManager is a LoadWith follower there; panels need it before their turn.
+            common::load_game_startup_inventory(&env);
+        } else {
+            load_ordered_specialization_addons(&env, &ui);
+        }
         env.sync_string_metatable_to_global_string();
         env.sync_addon_names_to_lua();
         env.apply_post_load_workarounds();
@@ -332,6 +372,11 @@ fn setup_specialization_escape_env() -> common::LockedEnv {
     })
 }
 
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 fn load_ordered_specialization_addons(env: &wow_ui_sim::lua_api::WowLuaEnv, ui: &std::path::Path) {
     use wow_ui_sim::loader::{
         StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
@@ -351,6 +396,7 @@ fn load_ordered_specialization_addons(env: &wow_ui_sim::lua_api::WowLuaEnv, ui: 
     }
 }
 
+retail_ptr_forever_toc_fixture! {
 fn assert_specialization_escape_closes_panel(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     wow_ui_sim::startup::run_extra_update_ticks(env, 10);
     env.exec(

@@ -13,6 +13,7 @@ pub mod aura_container_harness;
 pub mod blizzard_addon_harness;
 pub mod blizzard_addon_manifest;
 mod event_helpers;
+pub mod event_log;
 pub mod game_menu_fixture;
 pub mod grouped_fixture;
 pub mod lua_error_assertions;
@@ -411,23 +412,36 @@ pub fn load_startup_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon_name: &str
 }
 
 pub fn load_game_startup_inventory(env: &WowLuaEnv) {
+    load_game_startup_inventory_with(env, |_, _| {});
+}
+
+/// `before_load` runs before each addon.
+pub fn load_game_startup_inventory_with(
+    env: &WowLuaEnv,
+    mut before_load: impl FnMut(&WowLuaEnv, &wow_ui_sim::loader::StartupAddon),
+) {
     use wow_ui_sim::loader::{
         StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
         uses_verified_load_with_semantics,
     };
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
+    blizzard_addon_harness::register_load_with_followers(env, &ui);
     load_profile_framexml(env);
     for addon in
         discover_blizzard_startup_addons_for_screen(&ui, wow_ui_sim::screen::ScreenKind::Game)
     {
+        before_load(env, &addon);
+        // As in production, a LoadWith follower can be loaded before its own turn.
+        if blizzard_addon_harness::is_addon_loaded(env, &addon.name) {
+            continue;
+        }
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
         if addon.name == "Blizzard_EnvironmentCleanup" {
             env.restore_post_cleanup_globals();
         }
         // As production does (wow_sim/addon_loading.rs) where the loader does not.
-        // AchievementUI creates its category buttons on this event.
         if addon.kind == StartupAddonLoadKind::Full && !uses_verified_load_with_semantics() {
             fire_original_addon_loaded(env, &addon.name);
         }

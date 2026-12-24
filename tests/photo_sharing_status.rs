@@ -5,13 +5,18 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+use crate::common::event_log;
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("create Lua environment")
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    event_log::install(&env);
+    env
 }
 
-fn drained_event_names(env: &WowLuaEnv) -> Vec<String> {
-    let events = env.state().borrow_mut().events.drain();
-    events.into_iter().map(|event| event.name).collect()
+/// The events that the next timer pass delivers.
+fn delivered_events(env: &WowLuaEnv) -> Vec<String> {
+    env.process_timers().expect("run timer pass");
+    event_log::take(env)
 }
 
 #[test]
@@ -28,7 +33,7 @@ fn photo_sharing_status_and_clear_authorization_follow_account_flags() {
         "#,
     )
     .expect("status derives from the enabled and authorized flags");
-    drained_event_names(&env);
+    delivered_events(&env);
     env.exec(
         r#"
         C_PhotoSharing.ClearAuthorization()
@@ -39,7 +44,9 @@ fn photo_sharing_status_and_clear_authorization_follow_account_flags() {
     )
     .expect("clearing unlinks the account");
     assert_eq!(
-        drained_event_names(&env),
-        ["PHOTO_SHARING_AUTHORIZATION_UPDATED"]
+        delivered_events(&env),
+        // INFERRED: showNotification is false for the player's own clear. No source
+        // decides the value; the vendor documentation declares only the argument.
+        ["PHOTO_SHARING_AUTHORIZATION_UPDATED|false"]
     );
 }

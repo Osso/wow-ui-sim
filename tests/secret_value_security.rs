@@ -1,3 +1,6 @@
+//! Wrath has no Blizzard_ChatFrameBase and no secret values.
+#![cfg(not(feature = "client-wrath"))]
+
 use crate::common;
 use wow_ui_sim::lua_api::WowLuaEnv;
 

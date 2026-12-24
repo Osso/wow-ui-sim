@@ -44,7 +44,7 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
                 "CharacterBag1Slot",
                 "CharacterBag2Slot",
                 "CharacterBag3Slot",
-                "MainMenuExpBar",
+                "StatusTrackingBarManager",
                 "MainMenuBarPerformanceBarFrame",
             }) do
                 mustFrame(name)
@@ -95,7 +95,7 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
 
             A_Admin.ClearActionBars()
             A_Admin.SetActionSlot(1, 19750)
-            ActionButton_Update(ActionButton1)
+            ActionButton1:Update()
             local actionType, actionID = GetActionInfo(1)
             if actionType ~= "spell" or actionID ~= 19750 then
                 error("action button slot mismatch")
@@ -135,4 +135,3 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
     );
     lua_error_output::assert_no_lua_errors("Action/bag/micro/status bar flow", &stdout, &stderr);
 }
-

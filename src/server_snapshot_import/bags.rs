@@ -246,14 +246,17 @@ pub(super) fn apply(env: &WowLuaEnv, snapshot: BagSnapshot) -> Vec<i32> {
     let container_count = snapshot.metadata.len();
     let item_count = snapshot.items.len();
     let mut sim = env.state().borrow_mut();
+    // A bank bag of the classic clients is container 5; keep it unless captured.
+    let last =
+        (snapshot.metadata.keys().copied()).fold(sim_inventory::LAST_CARRIED_BAG_ID, i32::max);
     let changed: BTreeSet<_> = sim
         .bag_info
         .keys()
         .chain(snapshot.metadata.keys())
         .copied()
-        .filter(|bag| (0..=LAST_CARRIED_BAG).contains(bag))
+        .filter(|bag| (0..=last).contains(bag))
         .collect();
-    clear_carried_bags(&mut sim);
+    clear_carried_bags(&mut sim, last);
     for (bag, info) in snapshot.metadata {
         apply_equipped_bag(&mut sim, &info);
         sim.bag_info.insert(bag, info);
@@ -265,22 +268,21 @@ pub(super) fn apply(env: &WowLuaEnv, snapshot: BagSnapshot) -> Vec<i32> {
     changed.into_iter().collect()
 }
 
-fn clear_carried_bags(sim: &mut crate::lua_api::state::SimState) {
+fn clear_carried_bags(sim: &mut crate::lua_api::state::SimState, last: i32) {
     let old_equipment: Vec<_> = sim
         .bag_info
         .iter()
-        .filter(|(bag, _)| (0..=LAST_CARRIED_BAG).contains(*bag))
+        .filter(|(bag, _)| (0..=last).contains(*bag))
         .filter_map(|(_, info)| info.inventory_slot)
         .collect();
     for slot in old_equipment {
         sim.player.equipped_items.remove(&slot);
     }
-    sim.bag_info
-        .retain(|bag, _| !(0..=LAST_CARRIED_BAG).contains(bag));
+    sim.bag_info.retain(|bag, _| !(0..=last).contains(bag));
     sim.bag_items
-        .retain(|(bag, _), _| !(0..=LAST_CARRIED_BAG).contains(bag));
+        .retain(|(bag, _), _| !(0..=last).contains(bag));
     sim.new_bag_items
-        .retain(|(bag, _)| !(0..=LAST_CARRIED_BAG).contains(bag));
+        .retain(|(bag, _)| !(0..=last).contains(bag));
 }
 
 fn apply_equipped_bag(sim: &mut crate::lua_api::state::SimState, info: &BagInfo) {

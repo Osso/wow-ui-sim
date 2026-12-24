@@ -1,7 +1,9 @@
 //! Supplied voice settings access, independent of transport and device catalogs.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::event::{Event, EventArg};
+use crate::event::EventArg;
+use crate::lua_api::SimState;
+use crate::lua_api::client_events;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -110,17 +112,24 @@ fn set_communication_mode(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(mode, 0 | 1) {
         return Err(runtime_error("Invalid CommunicationMode"));
     }
-    let mut sim = borrow_state_mut(state)?;
-    let previous = sim.cvars.get(MODE_CVAR);
-    let value = mode.to_string();
-    if previous.as_deref() != Some(value.as_str()) {
-        sim.cvars.set(MODE_CVAR, &value);
-        sim.events.push(Event {
-            name: "VOICE_CHAT_COMMUNICATION_MODE_CHANGED".into(),
-            args: vec![EventArg::Number(f64::from(mode))],
-        });
+    if store_communication_mode(&mut *borrow_state_mut(state)?, mode) {
+        client_events::signal(
+            state,
+            "VOICE_CHAT_COMMUNICATION_MODE_CHANGED",
+            &[EventArg::Number(f64::from(mode))],
+        )?;
     }
     Ok(0)
+}
+
+/// Returns whether the mode changed.
+fn store_communication_mode(sim: &mut SimState, mode: i32) -> bool {
+    let value = mode.to_string();
+    if sim.cvars.get(MODE_CVAR).as_deref() == Some(value.as_str()) {
+        return false;
+    }
+    sim.cvars.set(MODE_CVAR, &value);
+    true
 }
 
 fn register_mute_controls(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -131,27 +140,23 @@ fn register_mute_controls(state: &mut LuaState, namespace: GcRef<Table>) -> LuaR
 }
 
 fn apply_muted(state: &mut LuaState, muted: bool) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    if sim.voice_chat.muted != muted {
-        sim.voice_chat.muted = muted;
-        sim.events.push(Event {
-            name: "VOICE_CHAT_MUTED_CHANGED".into(),
-            args: vec![EventArg::Boolean(muted)],
-        });
+    let previous = std::mem::replace(&mut borrow_state_mut(state)?.voice_chat.muted, muted);
+    if previous != muted {
+        signal_flag(state, "VOICE_CHAT_MUTED_CHANGED", muted)?;
     }
     Ok(0)
 }
 
 fn apply_deafened(state: &mut LuaState, deafened: bool) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    if sim.voice_chat.deafened != deafened {
-        sim.voice_chat.deafened = deafened;
-        sim.events.push(Event {
-            name: "VOICE_CHAT_DEAFENED_CHANGED".into(),
-            args: vec![EventArg::Boolean(deafened)],
-        });
+    let previous = std::mem::replace(&mut borrow_state_mut(state)?.voice_chat.deafened, deafened);
+    if previous != deafened {
+        signal_flag(state, "VOICE_CHAT_DEAFENED_CHANGED", deafened)?;
     }
     Ok(0)
+}
+
+fn signal_flag(state: &mut LuaState, event: &str, value: bool) -> LuaResult<()> {
+    client_events::signal(state, event, &[EventArg::Boolean(value)])
 }
 
 fn set_muted(state: &mut LuaState) -> LuaResult<u32> {

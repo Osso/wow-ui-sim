@@ -33,11 +33,7 @@ impl DisplayRow<'_> {
 }
 
 fn section_rows(sim: &SimState, group: bool) -> impl Iterator<Item = DisplayRow<'_>> {
-    let headers = sim
-        .scenario_observations
-        .chat_display_headers
-        .iter()
-        .map(DisplayRow::Header);
+    let headers = sim.chat_display_headers.iter().map(DisplayRow::Header);
     let joined = sim
         .chat_channels
         .iter()
@@ -91,10 +87,15 @@ struct RowInfo {
 
 fn joined_info(number: usize, channel: &ChatChannel) -> RowInfo {
     const CUSTOM: i32 = 1; // ChatConstantsDocumentation.lua:48.
+    // Wrath ChannelFrame.lua offers the custom-channel menu only for this category.
+    let ungrouped = match cfg!(feature = "client-wrath") {
+        true => "CHANNEL_CATEGORY_CUSTOM",
+        false => "",
+    };
     let category = if channel.display_group_type.is_some() {
         "CHANNEL_CATEGORY_GROUP"
     } else {
-        ""
+        ungrouped
     };
     let count = channel
         .display_count_override
@@ -138,11 +139,10 @@ pub(crate) fn get_channel_display_info(state: &mut LuaState) -> LuaResult<u32> {
             DisplayRow::Joined(number, channel) => joined_info(number, channel),
         });
     let Some(row) = row else { return Ok(0) };
-    push_row_info(state, row);
-    Ok(8)
+    Ok(push_row_info(state, row))
 }
 
-fn push_row_info(state: &mut LuaState, row: RowInfo) {
+fn push_row_info(state: &mut LuaState, row: RowInfo) -> u32 {
     let name = create_string(state, &row.name);
     let category = create_string(state, &row.category);
     state.push(name);
@@ -152,7 +152,14 @@ fn push_row_info(state: &mut LuaState, row: RowInfo) {
     state.push(row.count.map_or(Val::Nil, |n| Val::Num(n.into())));
     state.push(Val::Bool(row.active));
     state.push(category);
+    if cfg!(feature = "client-wrath") {
+        // 3.3.5 ends with voiceEnabled and voiceActive; voice is not modeled.
+        state.push(Val::Nil);
+        state.push(Val::Nil);
+        return 9;
+    }
     state.push(Val::Num(row.channel_type.into()));
+    8
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -167,9 +174,7 @@ fn set_display_headers(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let headers = serde_json::from_str(&json)
         .map_err(|err| runtime_error(format!("invalid chat display headers: {err}")))?;
-    borrow_state_mut(state)?
-        .scenario_observations
-        .chat_display_headers = headers;
+    borrow_state_mut(state)?.chat_display_headers = headers;
     Ok(0)
 }
 

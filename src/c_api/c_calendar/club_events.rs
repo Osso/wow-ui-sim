@@ -1,6 +1,6 @@
 //! Host-supplied club calendar event records.
 use crate::c_api::c_calendar::day_event_record::CalendarDayEventRecord;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
@@ -9,7 +9,7 @@ use rilua::{LuaResult, runtime_error};
 const INPUT_ERROR: &str = "A_Admin.SetCalendarClubEvents: expected a JSON event array";
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder.set_function("SetCalendarClubEvents", set_club_events)
     } else {
         Ok(builder)

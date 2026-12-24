@@ -1,30 +1,20 @@
-//! Native 12340 reset/validation paths with an absent profession filter catalog.
-//! Retire when legacy profession subclass rows and inventory masks are modeled.
-//! Modern recipe fixtures do not provide that catalog; no ordinal is fabricated.
+//! Native 12340 answers of the trade skill filters before a profession window
+//! was opened; `classic_trade_skill_filters` owns the globals.
 use crate::lua_api::globals::real::wrath_spellbook::numeric_argument;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
-
-pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetTradeSkillSubClasses", empty_catalog)?;
-    LuaApiMut::register_function(lua, "GetTradeSkillInvSlots", empty_catalog)?;
-    LuaApiMut::register_function(lua, "GetTradeSkillSubClassFilter", subclass_filter)?;
-    LuaApiMut::register_function(lua, "GetTradeSkillInvSlotFilter", inventory_filter)?;
-    LuaApiMut::register_function(lua, "SetTradeSkillSubClassFilter", reset_subclass)?;
-    LuaApiMut::register_function(lua, "SetTradeSkillInvSlotFilter", reset_inventory)
-}
+use rilua::{LuaResult, Val, runtime_error};
 
 // Fresh native catalog counters/eligible slots are zero; filter masks are FFFFFFFF.
 // Neither native catalog getter checks window-open
-// state; when a populated catalog is modeled, it must survive CloseTradeSkill.
-fn empty_catalog(_state: &mut LuaState) -> LuaResult<u32> {
+// state; the modeled catalog survives CloseTradeSkill.
+pub(crate) fn empty_catalog(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn subclass_filter(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn subclass_filter(state: &mut LuaState) -> LuaResult<u32> {
     let index = read_filter_index(state, "Usage: GetTradeSkillSubClassFilter(index)")?;
     if index >= 0 {
         return Err(runtime_error(
@@ -35,7 +25,7 @@ fn subclass_filter(state: &mut LuaState) -> LuaResult<u32> {
     push_filter_result(state, true)
 }
 
-fn inventory_filter(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn inventory_filter(state: &mut LuaState) -> LuaResult<u32> {
     let index = read_filter_index(state, "Usage: GetTradeSkillInvSlotFilter(index)")?;
     let mask = borrow_state(state)?
         .wrath_legacy
@@ -62,7 +52,7 @@ fn push_filter_result(state: &mut LuaState, checked: bool) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn reset_subclass(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn reset_subclass(state: &mut LuaState) -> LuaResult<u32> {
     validate_reset(
         state,
         "Usage: SetTradeSkillSubClassFilter(index [, on\\off, exclusive])",
@@ -79,7 +69,7 @@ fn reset_subclass(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn reset_inventory(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn reset_inventory(state: &mut LuaState) -> LuaResult<u32> {
     validate_reset(
         state,
         "Usage: SetTradeSkillInvSlotFilter(index [, on\\off, exclusive])",

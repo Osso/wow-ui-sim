@@ -41,11 +41,11 @@ fn try_show_filter_dropdown_gates_dropdown_and_layout_on_restricted_category() {
         achievementFunctions = ACHIEVEMENT_FUNCTIONS
         achievementFunctions.selectedCategory = 92
         AchievementFrameAchievements_OnShow()
-        assert(AchievementFrameFilterDropDown:IsShown())
+        assert(_G[FILTER_DROPDOWN]:IsShown())
         assert(AchievementFrameHeaderRightDDLInset:IsShown())
         achievementFunctions.selectedCategory = 81
         AchievementFrameAchievements_OnShow()
-        assert(not AchievementFrameFilterDropDown:IsShown())
+        assert(not _G[FILTER_DROPDOWN]:IsShown())
         assert(not AchievementFrameHeaderRightDDLInset:IsShown())
         "#,
     ) {
@@ -86,11 +86,11 @@ fn hide_filter_dropdown_hides_dropdown_and_lays_out_filters_unconditionally() {
     if crate::common::wrath_achievement_fixtures::assert_native(
         r#"
         AchievementFrame_ToggleAchievementFrame()
-        AchievementFrameFilterDropDown:Show()
+        _G[FILTER_DROPDOWN]:Show()
         AchievementFrameHeaderRightDDLInset:Show()
         AchievementFrameAchievements:Show()
         AchievementFrameAchievements:Hide()
-        assert(not AchievementFrameFilterDropDown:IsShown())
+        assert(not _G[FILTER_DROPDOWN]:IsShown())
         assert(not AchievementFrameHeaderRightDDLInset:IsShown())
         "#,
     ) {

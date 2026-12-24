@@ -72,6 +72,14 @@ fn create_env() -> WowLuaEnv {
     env
 }
 
+// Wrath's plain MessageFrame has no Lua history readers; inspect active rows.
+fn displayed_error_messages(env: &WowLuaEnv) -> Vec<String> {
+    let sim = env.state().borrow();
+    let id = sim.widgets.get_id_by_name("UIErrorsFrame").unwrap();
+    let rows = &sim.message_frames[&id].messages;
+    rows.iter().map(|message| message.text.clone()).collect()
+}
+
 fn assert_consumer(env: &WowLuaEnv, probe: &str) {
     let result = env.exec(probe);
     env.exec("assert(#BoundaryErrors == 0, table.concat(BoundaryErrors, '\\n'))")
@@ -157,11 +165,14 @@ fn wrath_tokenui_original_modified_click_caps_three_and_watches_shifted_row() {
     );
     // Native Wrath UIErrorsFrame inserts its queued MessageFrame row on update.
     env.fire_on_update(0.0).unwrap();
+    assert_eq!(
+        displayed_error_messages(&env),
+        ["Only 3 currencies may be watched"],
+        "original UI rejects fourth watch"
+    );
     assert_consumer(
         &env,
         r#"
-        assert(UIErrorsFrame:GetNumMessages() == 1, 'original UI rejects fourth watch')
-        assert(UIErrorsFrame:GetMessageInfo(1) == 'Only 3 currencies may be watched')
         assert(select(5, GetCurrencyListInfo(6)) == false)
         TokenButton_OnClick(TokenFrameContainer.buttons[3])
         assert(GetNumWatchedTokens() == 2 and not TokenFrameContainer.buttons[3].check:IsShown())

@@ -344,6 +344,10 @@ impl WowLuaEnv {
         self.apply_rooted_event_producers(event, args)?;
         self.dispatch_rooted_event_listeners(event, args)?;
         self.finish_rooted_event(event);
+        #[cfg(feature = "client-wrath")]
+        for follower in super::globals::real::wrath_globals::roster_events::followers(event) {
+            self.fire_rooted_event(follower, &[])?;
+        }
         Ok(())
     }
 
@@ -378,7 +382,7 @@ impl WowLuaEnv {
     fn apply_collection_host_event(&self, event: &str, args: &[Val]) {
         use crate::client_profile::{ACTIVE, ClientProfile};
         match event {
-            "PLAYER_LOGIN" if ACTIVE == ClientProfile::Retail => {
+            "PLAYER_LOGIN" if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) => {
                 let mut sim = self.state.borrow_mut();
                 sim.world.mount_filters.initialize_login();
                 sim.housing.catalog.initialize_login();

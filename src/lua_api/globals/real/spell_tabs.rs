@@ -4,18 +4,36 @@
 //! compatibility probes. The simulator answers these from the spellbook state
 //! instead of treating them as generic nil/zero shims.
 
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+use super::classic_spellbook::get_spell_tab_info;
 #[cfg(feature = "client-wrath")]
-use super::wrath_spellbook::get_spell_tab_info;
-#[cfg(not(feature = "client-wrath"))]
+use super::wrath_spellbook::{get_num_spell_tabs, get_spell_tab_info};
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 use crate::lua_api::game_data::CLASS_LABELS;
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::globals::spellbook_data;
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 use crate::lua_api::methods::{borrow_state, create_string};
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 use crate::lua_bridge::stack_val;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::LuaApiMut;
+#[cfg(not(feature = "client-wrath"))]
+use rilua::{LuaResult, Val};
 
 /// `GetNumSpellTabs()` — legacy spellbook tabs map to skill lines.
+#[cfg(not(feature = "client-wrath"))]
 fn get_num_spell_tabs(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> {
     let tab_count = if cfg!(feature = "client-mists") {
         spellbook_data::num_skill_lines() as f64
@@ -28,7 +46,11 @@ fn get_num_spell_tabs(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> 
 
 /// `GetSpellTabInfo(tabIndex)` — legacy clients expect:
 /// `(name, icon, offset, numSpells, isGuild, offSpecID, shouldHide, specID)`.
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 fn get_spell_tab_info(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> {
     let tab_index = match stack_val(state, 1) {
         Val::Num(index) => index as i32,
@@ -60,7 +82,11 @@ fn get_spell_tab_info(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> 
     Ok(8)
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 fn get_retail_spell_tab_info(
     state: &mut rilua::vm::state::LuaState,
     tab_index: i32,
@@ -93,5 +119,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetSpellTabInfo", get_spell_tab_info)?;
     #[cfg(feature = "client-wrath")]
     super::wrath_spellbook::register_actions(lua)?;
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    super::classic_spellbook::register(lua)?;
     Ok(())
 }

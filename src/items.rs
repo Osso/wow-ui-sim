@@ -15,11 +15,19 @@ pub fn icon_for_item(id: u32) -> Option<u32> {
         .filter(|&icon| icon != 0)
 }
 
-/// Plain Letter: Forever 70707 catalog row; Retail copy item identity is INFERRED (R88h214).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+/// Plain Letter: Forever 70707 catalog row; Retail and Wrath copy item identity is INFERRED.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) const PLAIN_LETTER_ID: u32 = 8383;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 static PLAIN_LETTER: ItemInfo = ItemInfo {
     name: "Plain Letter",
     quality: 1,
@@ -101,19 +109,43 @@ pub(crate) fn catalog_ids() -> impl Iterator<Item = u32> {
         .chain(sim_data::profession_item_overrides::item_ids());
     #[cfg(feature = "client-wowforever")]
     let ids = ids.chain(FOREVER_ITEMS.keys().copied());
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let ids = ids.chain(std::iter::once(PLAIN_LETTER_ID));
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    let ids = ids.chain(crate::c_api::classic_professions::catalog::item_ids());
     ids
 }
 
 pub fn get_item(id: u32) -> Option<&'static ItemInfo> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     if id == PLAIN_LETTER_ID {
         return Some(&PLAIN_LETTER);
     }
     #[cfg(feature = "client-wowforever")]
     if let Some(row) = FOREVER_ITEMS.get(&id) {
         return Some(row);
+    }
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    if let Some(item) = crate::c_api::classic_professions::catalog::item(id) {
+        return Some(&item.info);
     }
     sim_data::items::get_item(id)
 }

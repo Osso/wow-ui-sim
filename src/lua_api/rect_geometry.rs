@@ -146,15 +146,17 @@ fn resolve_anchor_targets(
     note_resolver_visit(state)?;
     visited.insert(id, None);
     let (targets, unresolved_name, has_layout_path) = anchor_targets(state, id)?;
-    let (mut targets_valid, mut target_changed) = (!unresolved_name, false);
+    // A point without a valid relative is skipped; one usable target keeps the rect.
+    let mut target_usable = targets.is_empty() && !unresolved_name;
+    let mut target_changed = false;
     for (target_id, was_dirty) in targets {
         let chain_changed = resolve_anchor_targets(state, target_id, visited)?;
         let resolved = was_dirty || chain_changed;
-        targets_valid &= target_is_usable(state, target_id, resolved)?;
+        target_usable |= target_is_usable(state, target_id, resolved)?;
         target_changed |= resolved;
     }
     let frame_changed = resolve_frame_rect_if_dirty(state, id, target_changed)?;
-    clear_rect_valid(state, id, has_layout_path && targets_valid)?;
+    clear_rect_valid(state, id, has_layout_path && target_usable)?;
     let changed = target_changed || frame_changed;
     visited.insert(id, Some(changed));
     Ok(changed)

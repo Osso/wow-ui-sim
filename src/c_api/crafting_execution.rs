@@ -58,7 +58,7 @@ pub(crate) fn craft_recipe(state: &mut LuaState, recipe_id: i32, count: i32) -> 
     Ok(true)
 }
 
-fn publish_bag_changes(state: &mut LuaState, bags: &BTreeSet<i32>) -> LuaResult<()> {
+pub(crate) fn publish_bag_changes(state: &mut LuaState, bags: &BTreeSet<i32>) -> LuaResult<()> {
     for bag_id in bags {
         fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(f64::from(*bag_id))]);
     }
@@ -221,7 +221,7 @@ fn consume_reagents(
     bag_items.retain(|_, item| item.stack_count > 0);
 }
 
-fn consume_item_stacks(
+pub(crate) fn consume_item_stacks(
     bag_items: &mut HashMap<(i32, i32), BagItem>,
     item_id: u32,
     mut needed: i32,
@@ -238,7 +238,7 @@ fn consume_item_stacks(
     }
 }
 
-fn add_output_item(
+pub(crate) fn add_output_item(
     bag_items: &mut HashMap<(i32, i32), BagItem>,
     backpack_capacity: i32,
     item_id: u32,
@@ -269,7 +269,7 @@ fn add_output_item(
     key
 }
 
-fn free_bag0_slot(sim: &crate::lua_api::state::SimState) -> Option<(i32, i32)> {
+pub(crate) fn free_bag0_slot(sim: &crate::lua_api::state::SimState) -> Option<(i32, i32)> {
     (1..=sim.inventory().bag_num_slots(0))
         .map(|slot| (0, slot))
         .find(|slot| !sim.bag_items.contains_key(slot))

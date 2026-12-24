@@ -27,7 +27,12 @@ fn default_store_reports_empty_lookups() {
     assert_eq!(k1, None);
     assert_eq!(k2, None);
     assert_eq!(action, "");
-    assert!(num > 0, "binding registry should expose default actions");
+    if cfg!(feature = "client-wrath") {
+        // `FrameXML/Bindings.xml` supplies the Wrath actions; this environment has no UI.
+        assert_eq!(num, 0);
+    } else {
+        assert!(num > 0, "binding registry should expose default actions");
+    }
 }
 
 #[test]
@@ -124,6 +129,8 @@ fn get_binding_key_for_action_returns_first_match() {
     assert_eq!(k.as_deref(), Some("SPACE"));
 }
 
+// Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_num_bindings_counts_user_set_entries() {
     let env = env();
@@ -141,6 +148,8 @@ fn get_num_bindings_counts_user_set_entries() {
     assert_eq!(after_count, base_count + 1);
 }
 
+// Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_binding_returns_1_indexed_pair() {
     let env = env();
@@ -313,6 +322,8 @@ fn social_binding_dispatches_friends_panel_toggle() {
     assert!(shown, "TOGGLESOCIAL keybind should show FriendsFrame");
 }
 
+// Wrath lists the rows of its Bindings.xml: tests/wrath_key_bindings.rs.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn c_keybindings_index_resolves_registry_rows() {
     let env = env();
@@ -368,12 +379,9 @@ const UNKNOWN_MODIFIED_CLICK: Option<&str> = if cfg!(feature = "client-retail") 
 };
 
 // loader/addon.rs:537 loads selected Bindings XML defaults; Forever
-// Bindings_Camelot.xml:1533 supplies SELFCAST=ALT, not the bare environment.
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+// Bindings_Camelot.xml:1533, Bindings_Mists.xml:1603 and Bindings_Vanilla.xml:1465
+// supply SELFCAST=ALT, not the bare environment. Wrath has no such XML file.
+#[cfg(not(feature = "client-wrath"))]
 fn modified_click_env() -> WowLuaEnv {
     let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
         &crate::common::blizzard_addon_harness::blizzard_ui_dir(),
@@ -384,11 +392,7 @@ fn modified_click_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(feature = "client-wrath")]
 fn modified_click_env() -> WowLuaEnv {
     env()
 }

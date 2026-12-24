@@ -1,8 +1,5 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
-#[path = "common/keybinding_panel_fixtures.rs"]
-mod keybinding_panel_fixtures;
-
 const PREPARE_STORY_HEADER: &str = r#"
     local mapID = QuestMapFrame:GetParent():GetMapID()
     local otherMapID = mapID + 1
@@ -34,7 +31,7 @@ const VERIFY_STORY_TOOLTIP: &str = r#"
 
 #[test]
 fn zone_story_supplied_relations_drive_blizzard_header_and_tooltip() {
-    let env = keybinding_panel_fixtures::setup_env();
+    let env = crate::common::panel_fixtures::started_panel_env();
     env.exec("A_Admin.SetAchievementEarned(513, true)")
         .expect("supply achievement completion through the admin API");
     env.send_key_press("M", None).expect("open world map");

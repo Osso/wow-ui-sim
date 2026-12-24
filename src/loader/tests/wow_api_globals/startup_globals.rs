@@ -1351,11 +1351,12 @@ fn test_startup_social_and_lfg_globals_exist() {
     assert!(!values.1);
     assert_eq!(values.2, "function");
     assert!(!values.3);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        assert_eq!(values.4, 2);
-    } else {
-        assert_eq!(values.4, 0);
-    }
+    let style = match crate::client_profile::ACTIVE {
+        crate::client_profile::ClientProfile::WowForever => 2,
+        crate::client_profile::ClientProfile::Ptr => 1,
+        _ => 0,
+    };
+    assert_eq!(values.4, style);
     assert_eq!(values.5, "table");
     assert_eq!(values.6, "function");
     assert_eq!(values.7, 0);

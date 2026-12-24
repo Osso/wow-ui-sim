@@ -350,6 +350,8 @@ fn voice_chat_prompt_renders_below_world_map_panel_in_combined_stack() {
     );
 }
 
+// Wrath has no chat voice button and no WorldMapFrame.BorderFrame.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn chat_frame_voice_button_overlaps_world_map_but_renders_below_panel_border() {
     let env = env_with_isolated_world_map_ui();
@@ -366,9 +368,14 @@ fn chat_frame_voice_button_overlaps_world_map_but_renders_below_panel_border() {
     let border_id = state
         .widgets
         .get(world_map_id)
-        .and_then(|frame| frame.children_keys.get("BorderFrame"))
-        .copied()
-        .expect("world map border frame should exist");
+        .and_then(|frame| {
+            // Classic shows MiniBorderFrame instead while the map is small.
+            ["BorderFrame", "MiniBorderFrame"]
+                .iter()
+                .filter_map(|key| frame.children_keys.get(*key).copied())
+                .find(|id| state.widgets.get(*id).is_some_and(|border| border.visible))
+        })
+        .expect("world map should show a border frame");
     let voice_button_id = state
         .widgets
         .get_id_by_name("ChatFrameChannelButton")
@@ -389,7 +396,18 @@ fn chat_frame_voice_button_overlaps_world_map_but_renders_below_panel_border() {
         voice_icon.atlas.as_deref(),
         Some("chatframe-button-icon-voicechat")
     );
-    assert_eq!(border.frame_strata.as_str(), "HIGH");
+    // The Classic XML gives the border no strata (Blizzard_WorldMap.xml:59,121), so it
+    // has the MEDIUM strata of the map; the chat button is LOW.
+    let border_strata = if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        "MEDIUM"
+    } else {
+        "HIGH"
+    };
+    assert_eq!(border.frame_strata.as_str(), border_strata);
 
     let overlaps_horizontally = voice_button_rect.x < world_map_rect.x + world_map_rect.width
         && voice_button_rect.x + voice_button_rect.width > world_map_rect.x;

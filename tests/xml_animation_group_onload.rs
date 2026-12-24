@@ -422,6 +422,8 @@ fn class_talents_background_animation_consumer_runs_set_playing(env: &WowLuaEnv)
 }
 }
 
+// Wrath has no Blizzard_SharedXMLBase, whose EventRegistry the model scene mixin calls.
+post_wrath_ui_fixture! {
 const SCRIPT_ANIMATED_MODEL_SCENE_ACTIONS: &str = r#"
 local order = {}
 AnimationScene:ExecuteOrDelayUntilSceneSet(function() table.insert(order, "first") end)
@@ -456,4 +458,5 @@ fn script_animated_model_scene_template_drains_actions_in_order() {
     let toc = write_shared_xml_toc(&shared, "SceneConsumer.xml");
     load_addon(&env.loader_env(), &toc).unwrap();
     env.exec(SCRIPT_ANIMATED_MODEL_SCENE_ACTIONS).unwrap();
+}
 }

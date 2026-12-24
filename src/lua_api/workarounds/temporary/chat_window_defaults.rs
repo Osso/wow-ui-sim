@@ -22,7 +22,8 @@ end
 const CHAT_WINDOW_STATE_LUA: &str = r#"
 local __wow_chat_window_state = __wow_chat_window_state or {}
 local function shown_by_default(id) return id == 1 end
-local function docked_by_default(id) return id == 1 end
+-- General and Combat Log are the first two dock positions.
+local function docked_by_default(id) return id <= 2 and id or false end
 
 if GetChatWindowInfo == nil then
   function GetChatWindowInfo(id)
@@ -47,7 +48,7 @@ end
 if SetChatWindowDocked == nil then
   function SetChatWindowDocked(id, dockIndex)
     local chat = __wow_chat_window_state[id] or {}
-    chat.docked = dockIndex ~= nil
+    chat.docked = dockIndex or false
     __wow_chat_window_state[id] = chat
   end
 end

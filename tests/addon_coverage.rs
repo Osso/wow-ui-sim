@@ -12,8 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
 use wow_ui_sim::blizzard_ui_sync::manifest_entries;
 use wow_ui_sim::loader::{
-    discover_all_blizzard_addons, discover_blizzard_addon_closure_for_screen,
-    discover_blizzard_startup_addons_for_screen, load_addon, load_addon_bootstrap_from_toc,
+    discover_all_blizzard_addons, discover_blizzard_startup_addons_for_screen, load_addon,
     load_startup_addon,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -22,84 +21,11 @@ use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::TocFile;
 use wow_ui_sim::xml::{clear_templates, register_intrinsic_templates};
 
-const PANEL_COVERAGE_ADDONS: &[(&str, &str)] = &[
-    ("Blizzard_SharedXMLBase", "Blizzard_SharedXMLBase.toc"),
-    ("Blizzard_Colors", "Blizzard_Colors_Mainline.toc"),
-    ("Blizzard_SharedXML", "Blizzard_SharedXML_Mainline.toc"),
-    (
-        "Blizzard_SharedXMLGame",
-        "Blizzard_SharedXMLGame_Mainline.toc",
-    ),
-    (
-        "Blizzard_UIPanelTemplates",
-        "Blizzard_UIPanelTemplates_Mainline.toc",
-    ),
-    (
-        "Blizzard_FrameXMLBase",
-        "Blizzard_FrameXMLBase_Mainline.toc",
-    ),
-    ("Blizzard_FrameEffects", "Blizzard_FrameEffects.toc"),
-    ("Blizzard_LoadLocale", "Blizzard_LoadLocale.toc"),
-    ("Blizzard_Fonts_Shared", "Blizzard_Fonts_Shared.toc"),
-    ("Blizzard_HelpPlate", "Blizzard_HelpPlate.toc"),
-    (
-        "Blizzard_AccessibilityTemplates",
-        "Blizzard_AccessibilityTemplates.toc",
-    ),
-    ("Blizzard_ObjectAPI", "Blizzard_ObjectAPI_Mainline.toc"),
-    ("Blizzard_UIParent", "Blizzard_UIParent_Mainline.toc"),
-    ("Blizzard_TextStatusBar", "Blizzard_TextStatusBar.toc"),
-    ("Blizzard_MoneyFrame", "Blizzard_MoneyFrame_Mainline.toc"),
-    ("Blizzard_POIButton", "Blizzard_POIButton.toc"),
-    ("Blizzard_Flyout", "Blizzard_Flyout.toc"),
-    ("Blizzard_StoreUI", "Blizzard_StoreUI_Mainline.toc"),
-    ("Blizzard_MicroMenu", "Blizzard_MicroMenu_Mainline.toc"),
-    ("Blizzard_EditMode", "Blizzard_EditMode.toc"),
-    ("Blizzard_GarrisonBase", "Blizzard_GarrisonBase.toc"),
-    ("Blizzard_GameTooltip", "Blizzard_GameTooltip_Mainline.toc"),
-    (
-        "Blizzard_UIParentPanelManager",
-        "Blizzard_UIParentPanelManager_Mainline.toc",
-    ),
-    (
-        "Blizzard_Settings_Shared",
-        "Blizzard_Settings_Shared_Mainline.toc",
-    ),
-    (
-        "Blizzard_SettingsDefinitions_Shared",
-        "Blizzard_SettingsDefinitions_Shared.toc",
-    ),
-    (
-        "Blizzard_SettingsDefinitions_Frame",
-        "Blizzard_SettingsDefinitions_Frame_Mainline.toc",
-    ),
-    ("Blizzard_FrameXMLUtil", "Blizzard_FrameXMLUtil.toc"),
-    ("Blizzard_Menu", "Blizzard_Menu.toc"),
-    ("Blizzard_Minimap", "Blizzard_Minimap_Mainline.toc"),
-    ("Blizzard_StaticPopup", "Blizzard_StaticPopup.toc"),
-    ("Blizzard_TimeManager", "Blizzard_TimeManager_Mainline.toc"),
-    ("Blizzard_ItemButton", "Blizzard_ItemButton_Mainline.toc"),
-    ("Blizzard_QuickKeybind", "Blizzard_QuickKeybind.toc"),
-    ("Blizzard_Collections", "Blizzard_Collections_Mainline.toc"),
-    ("Blizzard_FrameXML", "Blizzard_FrameXML_Mainline.toc"),
-    (
-        "Blizzard_UIPanels_Game",
-        "Blizzard_UIPanels_Game_Mainline.toc",
-    ),
-];
-
 // Full Blizzard UI environments are too large to load concurrently in this binary.
 static FULL_UI_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn lock_full_ui() -> std::sync::MutexGuard<'static, ()> {
     FULL_UI_LOCK.lock().unwrap_or_else(|error| error.into_inner())
-}
-
-fn panel_coverage_roots() -> Vec<&'static str> {
-    PANEL_COVERAGE_ADDONS
-        .iter()
-        .map(|(addon_name, _)| *addon_name)
-        .collect()
 }
 
 fn format_per_addon_report(grouped_errors: &BTreeMap<String, Vec<String>>) -> String {
@@ -293,65 +219,14 @@ fn reset_template_state() {
     register_intrinsic_templates();
 }
 
-fn fire_panel_harness_startup_events(env: &WowLuaEnv) {
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
-    common::fire_player_entering_world(env, true, false);
-    for event in [
-        "UPDATE_BINDINGS",
-        "DISPLAY_SIZE_CHANGED",
-        "UI_SCALE_CHANGED",
-    ] {
-        let _ = env.fire_event(event);
-    }
-}
-
 fn load_panel_harness_blizzard_ui(env: &WowLuaEnv) -> HashSet<String> {
     reset_template_state();
-    common::load_profile_framexml(env);
-    let ui = blizzard_ui_dir();
-    let roots = panel_coverage_roots();
-    let closure = discover_blizzard_addon_closure_for_screen(&ui, ScreenKind::Game, &roots);
-    for (addon_name, toc_path) in &closure {
-        if let Err(error) = load_addon(&env.loader_env(), toc_path) {
-            panic!("{addon_name} should load for the panel harness: {error}");
-        }
-    }
-    load_achievement_bootstrap(env, &ui);
-
-    env.apply_post_load_workarounds();
-    fire_panel_harness_startup_events(env);
+    common::panel_fixtures::start_panel_ui(env);
     silence_lua_error_handler(env);
-
-    closure.into_iter().map(|(name, _)| name).collect()
-}
-
-/// Original startup bootstraps behind the achievement opener. Forever's Camelot
-/// toggle also calls `ToggleLegacyChallenges` from the Legacy System bootstrap
-/// (Blizzard_LegacySystem.toc:6).
-fn achievement_bootstrap_addons() -> &'static [&'static str] {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    match ACTIVE {
-        ClientProfile::Retail => &["Blizzard_AchievementUI"],
-        ClientProfile::WowForever => &["Blizzard_AchievementUI", "Blizzard_LegacySystem"],
-        _ => &[],
-    }
-}
-
-fn load_achievement_bootstrap(env: &WowLuaEnv, ui: &std::path::Path) {
-    let startup = discover_blizzard_startup_addons_for_screen(ui, ScreenKind::Game);
-    for name in achievement_bootstrap_addons() {
-        let addon = startup
-            .iter()
-            .find(|addon| addon.name == *name)
-            .unwrap_or_else(|| panic!("original startup includes the {name} bootstrap"));
-        let toc = TocFile::from_file(&addon.toc_path).expect("bootstrap TOC parses");
-        assert!(toc.is_load_on_demand() && toc.has_bootstrap_files());
-        load_addon_bootstrap_from_toc(&env.loader_env(), &toc)
-            .unwrap_or_else(|error| panic!("original {name} bootstrap loads: {error}"));
-    }
+    discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game)
+        .into_iter()
+        .map(|addon| addon.name)
+        .collect()
 }
 
 fn force_load_game_addons() -> Vec<(String, PathBuf)> {

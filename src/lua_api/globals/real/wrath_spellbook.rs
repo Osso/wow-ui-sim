@@ -1,9 +1,12 @@
-//! Wrath's single class-tab projection of existing known-spell membership.
-//! Skill-line metadata and spell-level ordering are not supplied by this model.
+//! Wrath's spellbook: known-spell membership, in the tabs of the spell catalog.
 
+pub(crate) mod catalog;
+
+use std::collections::BTreeSet;
 use std::ffi::{CStr, CString};
+use std::sync::OnceLock;
 
-use crate::lua_api::game_data::CLASS_LABELS;
+use super::wrath_spell_slots::{SpellSlot, has_supplied_book};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -25,11 +28,10 @@ fn get_known_slot(state: &mut LuaState) -> LuaResult<u32> {
         .and_then(|slot| slot.checked_sub(1));
     let known_slot = {
         let sim = borrow_state(state)?;
-        let full = ordered_known_spells(&sim);
-        let compact = compact_slots(&full);
+        let compact = book_tabs(&sim).into_iter().flat_map(|tab| tab.compact);
         // HashSet membership has unique IDs, so this is the first full match.
         compact_index
-            .and_then(|index| compact.get(index))
+            .and_then(|index| compact.into_iter().nth(index))
             .map_or(0, |full_index| full_index + 1)
     };
     state.push(Val::Num(known_slot as f64));
@@ -42,40 +44,40 @@ fn update_spells(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+pub(super) fn get_num_spell_tabs(state: &mut LuaState) -> LuaResult<u32> {
+    let count = book_tabs(&*borrow_state(state)?).len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
 pub(super) fn get_spell_tab_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = numeric_argument(state, 1).ok_or_else(tab_usage_error)? as i32;
-    if index != 1 {
+    let tabs = book_tabs(&*borrow_state(state)?);
+    let position = usize::try_from(index)
+        .ok()
+        .and_then(|index| index.checked_sub(1))
+        .filter(|&position| position < tabs.len());
+    let Some(position) = position else {
         state.push(Val::Nil);
         state.push(Val::Nil);
         for _ in 0..4 {
             state.push(Val::Num(0.0));
         }
         return Ok(6);
-    }
-    let (label, full_count, compact_count) = {
-        let sim = borrow_state(state)?;
-        let class_index = sim.player.class_index.clamp(1, CLASS_LABELS.len() as i32);
-        let full = ordered_known_spells(&sim);
-        let compact = compact_slots(&full);
-        (
-            CLASS_LABELS[class_index as usize - 1],
-            full.len(),
-            compact.len(),
-        )
     };
-    push_tab_info(state, label, full_count, compact_count);
+    let compact_offset = tabs[..position].iter().map(|tab| tab.compact.len()).sum();
+    push_tab_info(state, &tabs[position], compact_offset);
     Ok(6)
 }
 
-fn push_tab_info(state: &mut LuaState, label: &str, full_count: usize, compact_count: usize) {
-    let name = create_string(state, label);
-    let icon = create_string(state, "Interface\\Icons\\Spell_Holy_PowerWordShield");
+fn push_tab_info(state: &mut LuaState, tab: &BookTab, compact_offset: usize) {
+    let name = create_string(state, tab.name);
+    let icon = create_string(state, &format!("Interface\\Icons\\{}", tab.icon));
     state.push(name);
     state.push(icon);
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(full_count as f64));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(compact_count as f64));
+    for count in [tab.offset, tab.count, compact_offset, tab.compact.len()] {
+        state.push(Val::Num(count as f64));
+    }
 }
 
 fn tab_usage_error() -> LuaError {
@@ -113,10 +115,93 @@ fn parse_numeric_string(bytes: &[u8]) -> Option<f64> {
         .then_some(number)
 }
 
+struct BookTab {
+    name: &'static str,
+    icon: &'static str,
+    offset: usize,
+    count: usize,
+    /// Slots of the highest ranks, in the full book.
+    compact: Vec<usize>,
+}
+
+/// General is always present. A class tab without a known spell is not.
+fn book_tabs(sim: &SimState) -> Vec<BookTab> {
+    let class_id = sim.player.class_index;
+    let full = ordered_known_spells(sim);
+    let is_supplied = has_supplied_book(sim);
+    let mut tabs = Vec::new();
+    let mut offset = 0;
+    for (position, tab) in catalog::tabs(class_id) {
+        let in_tab = |&&id: &&u32| is_supplied || catalog::tab_of(id, class_id) == position;
+        let count = full[offset..].iter().take_while(in_tab).count();
+        if position != 0 && count == 0 {
+            continue;
+        }
+        let compact = compact_slots(&full[offset..offset + count]);
+        tabs.push(BookTab {
+            name: tab.name,
+            icon: tab.icon,
+            offset,
+            count,
+            compact: compact.into_iter().map(|slot| slot + offset).collect(),
+        });
+        offset += count;
+    }
+    tabs
+}
+
+/// The record of a one-based slot of the player's book.
+pub(super) fn known_slot(sim: &SimState, slot: u32) -> Option<SpellSlot> {
+    let index = usize::try_from(slot).ok()?.checked_sub(1)?;
+    let id = *ordered_known_spells(sim).get(index)?;
+    Some(slot_record(id))
+}
+
+/// The slot records of the full book, from slot 1.
+pub(super) fn known_slots(sim: &SimState) -> impl Iterator<Item = (u32, SpellSlot)> {
+    let full = ordered_known_spells(sim);
+    (1..).zip(full.into_iter().map(slot_record))
+}
+
+fn slot_record(spell_id: u32) -> SpellSlot {
+    let spell = spells::get_spell(spell_id);
+    SpellSlot {
+        spell_id,
+        name: spell.map_or("", |spell| spell.name).to_string(),
+        rank: spell.map_or("", |spell| spell.subtext).to_string(),
+        icon: spell.map_or_else(String::new, |spell| icon_path(spell.icon_file_data_id)),
+        eligible_trade_skill_line: None,
+        shapeshift_form: None,
+    }
+}
+
+/// Wrath spell queries give the icon as a path without extension.
+pub(super) fn icon_path(file_id: u32) -> String {
+    let path = crate::limited_listfile::lookup_filename(file_id).unwrap_or_default();
+    let name = path.rsplit('/').next().unwrap_or_default();
+    match name.strip_suffix(".blp") {
+        Some(name) => format!("Interface\\Icons\\{name}"),
+        None => String::new(),
+    }
+}
+
+/// Icons that the macro and equipment-set pickers offer: the question mark, then the icons
+/// of the spell catalog. INFERRED: the client has a longer list in another order.
+pub(super) fn macro_icons() -> &'static [String] {
+    static ICONS: OnceLock<Vec<String>> = OnceLock::new();
+    ICONS.get_or_init(|| {
+        let icons: BTreeSet<_> = catalog::icon_ids().map(icon_path).collect();
+        let question_mark = "Interface\\Icons\\INV_Misc_QuestionMark".to_string();
+        let icons = icons.into_iter().filter(|icon| !icon.is_empty());
+        std::iter::once(question_mark).chain(icons).collect()
+    })
+}
+
 fn ordered_known_spells(sim: &SimState) -> Vec<u32> {
+    let class_id = sim.player.class_index;
     let mut full: Vec<_> = sim.known_spells.iter().copied().collect();
     // ID only breaks otherwise equal keys for deterministic HashSet projection.
-    full.sort_unstable_by_key(|&id| (spell_sort_key(id), id));
+    full.sort_unstable_by_key(|&id| (catalog::tab_of(id, class_id), spell_sort_key(id), id));
     full
 }
 

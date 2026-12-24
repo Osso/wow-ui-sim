@@ -4,6 +4,16 @@
 //! `tests/*.rs`, so the nested `load.rs` / `surface_*.rs` / `behavior_*.rs`
 //! files declared by the per-addon plan template need a flat re-export here
 //! to be reachable.
+//!
+//! The Era and Anniversary caches carry the directory, but none of its TOC files
+//! allows the vanilla game type.
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
 
 use crate::common;
 

@@ -105,8 +105,8 @@ fn mists_bootstrap_exposes_classic_addon_compatibility_globals() {
         build_info,
         (
             "5.5.4".to_string(),
-            "68042".to_string(),
-            "Jun 2 2026".to_string(),
+            "70268".to_string(),
+            "Jun 17 2026".to_string(),
             50504,
         ),
         "Mists build info should match the pinned 5.5.4 Blizzard UI source"
@@ -647,6 +647,9 @@ fn mists_bootstrap_supplies_legacy_bank_and_aura_shapes() {
     let result: (i32, i32, i32, i32, i32, i32, String) = env
         .eval(
             r#"
+            -- The default buffs are picked at random; supply the one that is read.
+            A_Admin.ClearBuffs()
+            A_Admin.AddBuff(1459, "Fixture buff", 135932, 3600, 1)
             local _name, _icon, _count, _debuffType, duration, expirationTime,
                 caster, _stealable, _personal, _spellID, _unused1, _unused2, _unused3,
                 _unused4, timeMod = UnitBuff("player", 1)

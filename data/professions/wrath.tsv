@@ -1,0 +1,121 @@
+# Profession recipes of the simulated character and its trainer
+# Client build 3.4.3.53788, https://wago.tools/db2
+# Item sha256 549c2a33263c1af226bd2df6be60b00fd3a4d59fa2adb31213fd432eb8970025
+# ItemEffect sha256 791870fb4ad2c0793a3d46c67ec60d7abe67786b27996b2db74a02a18ee97f3b
+# ItemSparse sha256 dd634d8e114f60520225c4541192074362371dc6aeff066faa6602b30ee1b76d
+# ItemSubClass sha256 fd7584db97f149e8582e05e46f3f286a59c99b173b935c4d4cdc301231f24738
+# SkillLine sha256 6e4f1e6c556da70d0753c9cf20c2083c4dff71436a755e3f4144e06ef95ad9a3
+# SkillLineAbility sha256 0d2f1b423de06311ab0e97b08297e1b781008f5302478cf3f4f7c606eca332f0
+# Spell sha256 5836633f68ecb700d211d2775f47f5d9078301b53afeec8f21575e95ed9a1eaf
+# SpellAuraOptions sha256 d41eef4330a6d6e7507fe5e1cc7cbcb493f6d26dd51f2677243f9f408f4a7883
+# SpellCastingRequirements sha256 cb07bceb9c5e22ca5755548fd4f36473a2143fa6f5823ea6266a5af5bf43db0e
+# SpellDuration sha256 0538caf2e3fa45f2a3953680aec1bb7f853965427bbbedb0c5404988fa861cc2
+# SpellEffect sha256 209d4898eee21b6ee0fe488ff2ababee41db3e21aaca5d50917c74fee4bbb813
+# SpellFocusObject sha256 8dcdc922b893050af678750c06857ce4cb92a144c66dd9adb0945ef032791fff
+# SpellMisc sha256 48937d6c028916ef75c57de0559603221eab3e0e066fc1c3f514d121d9518bc4
+# SpellName sha256 d78c8c02b7eddde9ad6b1cdc2ce910d059f0098ebc44d17d83b5aabf4b891544
+# SpellRadius sha256 ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345
+# SpellReagents sha256 b7a7414b40e62f971a66660f3347121cbffb782f20440307c78bc8106ca26fa7
+# SpellTotems sha256 cb6c288822bb17ed19c13b561aa35c90f3f7fdd83cdddc7db015b7404019147d
+P	164	Blacksmithing
+P	333	Enchanting
+I	774	Malachite	134106	2	7	0	Simple	0	15	20	0	3	7
+I	858	Lesser Healing Potion	134830	1	13	0	Potion	3	25	20	0	0	1
+I	2318	Light Leather	134252	1	10	0	Leather	0	15	20	0	7	6
+I	2319	Medium Leather	134254	1	20	0	Leather	0	50	20	0	7	6
+I	2321	Fine Thread	132912	1	20	0	Cloth	0	25	20	0	7	5
+I	2589	Linen Cloth	132889	1	5	0	Cloth	0	13	20	0	7	5
+I	2592	Wool Cloth	132911	1	15	0	Cloth	0	33	20	0	7	5
+I	2835	Rough Stone	135232	1	5	0	Metal & Stone	0	2	20	0	7	7
+I	2836	Coarse Stone	135235	1	15	0	Metal & Stone	0	15	20	0	7	7
+I	2838	Heavy Stone	135238	1	25	0	Metal & Stone	0	60	20	0	7	7
+I	2840	Copper Bar	133216	1	10	0	Metal & Stone	0	10	20	0	7	7
+I	2841	Bronze Bar	133227	1	20	0	Metal & Stone	0	50	20	0	7	7
+I	2842	Silver Bar	133215	2	10	0	Metal & Stone	0	100	20	0	7	7
+I	2844	Copper Mace	133476	1	9	21	Mace	4	106	1	0	2	4
+I	2845	Copper Axe	132417	1	9	21	Axe	4	109	1	0	2	0
+I	2847	Copper Shortsword	135327	1	9	21	Sword	4	110	1	0	2	7
+I	2851	Copper Chain Belt	132491	1	11	6	Mail	6	56	1	0	4	3
+I	2852	Copper Chain Pants	134583	1	9	7	Mail	4	67	1	0	4	3
+I	2853	Copper Bracers	132602	1	7	9	Mail	2	17	1	0	4	3
+I	2854	Runed Copper Bracers	132602	2	19	9	Mail	14	376	1	2	4	3
+I	2857	Runed Copper Belt	132492	2	18	6	Mail	13	330	1	2	4	3
+I	2862	Rough Sharpening Stone	135248	1	5	0	Other	1	3	20	0	0	8
+I	2863	Coarse Sharpening Stone	135249	1	15	0	Other	5	10	20	0	0	8
+I	2871	Heavy Sharpening Stone	135250	1	25	0	Other	15	40	20	0	0	8
+I	2880	Weak Flux	133588	1	5	0	Other	0	25	20	0	7	11
+I	3239	Rough Weightstone	135255	1	5	0	Other	1	3	20	0	0	8
+I	3240	Coarse Weightstone	135256	1	15	0	Other	5	10	20	0	0	8
+I	3241	Heavy Weightstone	135257	1	25	0	Other	15	40	20	0	0	8
+I	3469	Copper Chain Boots	132535	1	9	8	Mail	4	49	1	0	4	3
+I	3470	Rough Grinding Stone	135243	1	10	0	Metal & Stone	0	5	20	0	7	7
+I	3472	Runed Copper Gauntlets	132938	2	12	10	Mail	7	119	1	2	4	3
+I	3473	Runed Copper Pants	134583	2	13	7	Mail	8	299	1	2	4	3
+I	3478	Coarse Grinding Stone	135244	1	20	0	Metal & Stone	0	10	20	0	7	7
+I	3486	Heavy Grinding Stone	135245	1	25	0	Metal & Stone	0	100	20	0	7	7
+I	3488	Copper Battle Axe	135420	2	13	17	Axe	8	613	1	2	2	1
+I	3489	Thick War Axe	135419	2	17	13	Axe	12	937	1	2	2	0
+I	4470	Simple Wood	135435	1	5	0	Other	0	9	20	0	7	11
+I	6214	Heavy Copper Maul	133055	2	16	17	Mace	11	993	1	2	2	5
+I	6217	Copper Rod	133942	1	5	0	Enchanting	0	24	1	0	7	12
+I	6218	Runed Copper Rod	135225	1	5	0	Enchanting	1	24	1	1	7	12
+I	6338	Silver Rod	135138	1	20	0	Enchanting	0	125	1	0	7	12
+I	6339	Runed Silver Rod	135138	1	20	0	Enchanting	1	24	1	1	7	12
+I	6350	Rough Bronze Boots	132535	2	18	8	Mail	13	493	1	2	4	3
+I	7166	Copper Dagger	135650	1	11	13	Dagger	6	194	1	0	2	15
+I	7955	Copper Claymore	135322	1	11	17	Sword	6	241	1	0	2	8
+I	10421	Rough Copper Vest	132624	1	7	5	Mail	2	32	1	0	4	3
+I	10938	Lesser Magic Essence	132867	2	10	0	Enchanting	0	0	10	0	7	12
+I	10939	Greater Magic Essence	132866	2	15	0	Enchanting	0	0	10	0	7	12
+I	10940	Strange Dust	132858	1	10	0	Enchanting	0	0	20	0	7	12
+I	10978	Small Glimmering Shard	132877	3	20	0	Enchanting	0	0	20	0	7	12
+I	10998	Lesser Astral Essence	132863	2	20	0	Enchanting	0	0	10	0	7	12
+I	11287	Lesser Magic Wand	135139	2	15	26	Wand	5	508	1	2	2	19
+I	11288	Greater Magic Wand	135144	2	23	26	Wand	13	1535	1	2	2	19
+I	15869	Silver Skeleton Key	134237	2	20	0	Other	0	50	20	0	0	8
+I	29201	Thick Bronze Darts	135128	2	20	25	Thrown	15	150	1	2	2	16
+R	19666	164	100	120	Silver Skeleton Key	136192	15869	2	2	Anvil		2842:1,3470:1	
+R	3324	164	85	125	Runed Copper Pants	136192	3473	1	1	Anvil		2840:8,2321:2,3470:3	
+R	3323	164	80	120	Runed Copper Gauntlets	136192	3472	1	1	Anvil		2840:8,3470:2	
+R	2661	164	75	115	Copper Chain Belt	136192	2851	1	1	Anvil		2840:6	
+R	3293	164	75	115	Copper Battle Axe	136192	3488	1	1	Anvil		2840:12,2880:2,774:2,3470:2,2318:2	
+R	3326	164	75	100	Coarse Grinding Stone	136192	3478	1	1			2836:2	
+R	8880	164	70	110	Copper Dagger	136192	7166	1	1	Anvil		2840:6,2880:1,3470:1,2318:1	
+R	9983	164	70	110	Copper Claymore	136192	7955	1	1	Anvil		2840:10,2880:2,3470:1,2318:1	
+R	2665	164	65	80	Coarse Sharpening Stone	136192	2863	1	1			2836:1	
+R	2739	164	65	105	Copper Shortsword	136192	2847	1	1	Anvil		2840:6,2880:1,2589:2	
+R	3116	164	65	80	Coarse Weightstone	136192	3240	1	1			2836:1,2592:1	
+R	2738	164	60	100	Copper Axe	136192	2845	1	1	Anvil		2840:6,2880:1,2589:2	
+R	3319	164	60	100	Copper Chain Boots	136192	3469	1	1	Anvil		2840:8	
+R	2737	164	55	95	Copper Mace	136192	2844	1	1	Anvil		2840:6,2880:1,2589:2	
+R	2662	164	50	90	Copper Chain Pants	136192	2852	1	1	Anvil		2840:4	
+R	3320	164	45	85	Rough Grinding Stone	136192	3470	1	1			2835:2	
+R	2663	164	20	60	Copper Bracers	136192	2853	1	1	Anvil		2840:2	
+R	2660	164	15	55	Rough Sharpening Stone	136192	2862	1	1			2835:1	
+R	3115	164	15	55	Rough Weightstone	136192	3239	1	1			2835:1,2589:1	
+R	12260	164	15	55	Rough Copper Vest	136192	10421	1	1	Anvil		2840:4	
+R	7457	333	100	140	Enchant Bracer - Minor Stamina	135913	0	0	0			10940:3	Permanently enchant bracers so they increase the wearer's Stamina by 1.
+R	7454	333	95	135	Enchant Cloak - Minor Resistance	135913	0	0	0			10940:1,10938:2	Permanently enchant a cloak so that it increases the resistance to all schools of magic by 1.
+R	7426	333	90	130	Enchant Chest - Minor Absorption	135913	0	0	0			10940:2,10938:1	Enchant a piece of chest armor so it has a 2% chance per hit of giving you 10 points of damage absorption.
+R	7428	333	80	120	Enchant Bracer - Minor Deflection	135913	0	0	0			10938:1,10940:1	Permanently enchant bracers to increase defense rating by 2.
+R	14293	333	75	115	Lesser Magic Wand	135139	11287	1	1			4470:1,10938:1	Creates a lesser magic wand.
+R	7418	333	70	110	Enchant Bracer - Minor Health	135913	0	0	0			10940:1	Permanently enchant bracers to increase the health of the wearer by 5.
+R	7420	333	70	110	Enchant Chest - Minor Health	135913	0	0	0			10940:1	Permanently enchant a piece of chest armor so that it increases the health of the wearer by 5.
+R	7421	333	5	10	Runed Copper Rod	135225	6218	1	1			6217:1,10940:1,10938:1	
+T	34979	164	130	160	Thick Bronze Darts	136241	29201	1	1	Anvil		2841:6,3470:2,2319:1	
+T	2674	164	125	140	Heavy Sharpening Stone	136192	2871	1	1			2838:1	
+T	3117	164	125	140	Heavy Weightstone	136192	3241	1	1			2838:1,2592:1	
+T	3337	164	125	150	Heavy Grinding Stone	136192	3486	1	1			2838:3	
+T	7817	164	125	155	Rough Bronze Boots	136192	6350	1	1	Anvil		2841:6,3470:6	
+T	2664	164	115	140	Runed Copper Bracers	136192	2854	1	1	Anvil		2840:10,3470:3	
+T	2666	164	110	150	Runed Copper Belt	136192	2857	1	1	Anvil		2840:10	
+T	3294	164	110	150	Thick War Axe	136192	3489	1	1	Anvil		2840:10,2880:2,2842:2,3470:2,2318:2	
+T	7408	164	105	145	Heavy Copper Maul	136192	6214	1	1	Anvil		2840:12,2880:2,2318:2	
+T	7818	164	105	110	Silver Rod	136192	6338	1	1	Anvil		2842:1,3470:2	
+T	7745	333	130	170	Enchant 2H Weapon - Minor Impact	135913	0	0	0			10940:4,10978:1	Permanently enchant a two-handed melee weapon to do 2 additional points of damage.
+T	7795	333	130	170	Runed Silver Rod	135138	6339	1	1			6338:1,10940:6,10939:3,6218:1	
+T	13378	333	130	170	Enchant Shield - Minor Stamina	135913	0	0	0			10998:1,10940:2	Permanently enchant a shield so that it increases the Stamina of the bearer by 1.
+T	7788	333	120	160	Enchant Weapon - Minor Striking	135913	0	0	0			10940:2,10939:1,10978:1	Permanently enchant a melee weapon to do 1 additional point of damage.
+T	7779	333	115	155	Enchant Bracer - Minor Agility	135913	0	0	0			10940:2,10939:1	Permanently enchant bracers so they increase the wearer's Agility by 1.
+T	14807	333	110	150	Greater Magic Wand	135144	11288	1	1			4470:1,10939:1	Creates a greater magic wand.
+T	7748	333	105	145	Enchant Chest - Lesser Health	135913	0	0	0			10940:2,10938:2	Permanently enchant a piece of chest armor so that it increases the health of the wearer by 15.

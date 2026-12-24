@@ -16,6 +16,10 @@ pub struct CalendarContext {
     pub invite_throttle_bypass: bool,
     /// Milliseconds on the existing GetTime monotonic clock; zero means no invite.
     pub last_invite_time_ms: u64,
+    /// One-based choice of `CalendarEventGetRepeatOptions`; 0 before the editor sets it.
+    pub repeat_option: u8,
+    /// No arena team model sets this yet.
+    pub in_arena_team: bool,
 }
 
 #[cfg(feature = "client-wrath")]
@@ -27,6 +31,8 @@ impl Default for CalendarContext {
             action_pending: false,
             invite_throttle_bypass: false,
             last_invite_time_ms: 0,
+            repeat_option: 0,
+            in_arena_team: false,
         }
     }
 }
@@ -149,15 +155,26 @@ pub struct WrathLegacyState {
     pub calendar: CalendarContext,
     #[cfg(feature = "client-wrath")]
     pub trade_skill_filters: TradeSkillFilters,
+    /// Faction IDs that the player moved to the inactive list.
+    pub inactive_factions: HashSet<u32>,
+    pub inactive_header_collapsed: bool,
     pub skills: Vec<Skill>,
     /// Zero denotes no selection; otherwise one-based into skills.
     pub selected_skill: usize,
+    /// Stable slots bought, 0 to 4.
+    #[cfg(feature = "client-wrath")]
+    pub stable_slots: u32,
+    #[cfg(feature = "client-wrath")]
+    pub selected_stable_pet: Option<u32>,
     /// Explicit legacy (continent, zone) key; not a retail uiMapID.
     pub selected_map: (i32, i32),
     pub landmarks: HashMap<(i32, i32), Vec<Landmark>>,
     pub battlefields: Vec<Battlefield>,
     /// One-based index last requested through RequestBattlegroundInstanceInfo.
     pub requested_battlefield: Option<usize>,
+    /// The same request as a `GetBattlegroundInfo` index; zero before the first one.
+    #[cfg(feature = "client-wrath")]
+    pub requested_battleground_type: usize,
     /// Explicit eligibility IDs in the shared mount/species identity domain.
     pub eligible_mounts: HashSet<i32>,
     pub eligible_critters: HashSet<i32>,

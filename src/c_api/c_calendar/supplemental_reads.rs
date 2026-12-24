@@ -233,16 +233,19 @@ fn min_date(state: &mut LuaState) -> LuaResult<u32> {
     push_date(state, year, month as u8, day as u8)
 }
 fn max_date(state: &mut LuaState) -> LuaResult<u32> {
-    let now = borrow_state(state)?.calendar_now;
-    let year = now.year + 1;
-    let month = now.month;
+    let [year, month, day] = max_create_date(&*borrow_state(state)?);
+    push_date(state, year, month as u8, day as u8)
+}
+/// Year, month and day of the last date an event can be created on.
+pub(crate) fn max_create_date(host: &crate::lua_api::state::SimState) -> [i32; 3] {
+    let year = host.calendar_now.year + 1;
+    let month = host.calendar_now.month;
     let last = [
         year,
         i32::from(month),
         i32::from(civil::days_in_month(year, month)),
     ];
-    let [year, month, day] = last.min(super::submission_policy::LATEST_DATE);
-    push_date(state, year, month as u8, day as u8)
+    last.min(super::submission_policy::LATEST_DATE)
 }
 fn push_date(state: &mut LuaState, year: i32, month: u8, day: u8) -> LuaResult<u32> {
     let table = crate::lua_api::methods::create_table_with_fields(
@@ -262,7 +265,7 @@ fn push_date(state: &mut LuaState, year: i32, month: u8, day: u8) -> LuaResult<u
     state.push(table);
     Ok(1)
 }
-fn open_calendar(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn open_calendar(state: &mut LuaState) -> LuaResult<u32> {
     // The simulator's calendar cache is already local; opening delivers its current list.
     dispatch_event_now(state, "CALENDAR_UPDATE_EVENT_LIST", &[])?;
     Ok(0)

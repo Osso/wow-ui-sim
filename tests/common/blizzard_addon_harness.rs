@@ -9,12 +9,12 @@ use wow_ui_sim::startup::settle_headless_startup;
 mod blizzard_addon_closure;
 
 use super::panel_fixtures::{clear_recorded_lua_errors, load_panel_addons};
-pub(super) use blizzard_addon_closure::load_discovered_blizzard_addons_into_env;
 use blizzard_addon_closure::new_blizzard_addon_env_for_screen;
 pub use blizzard_addon_closure::{
-    blizzard_ui_dir, build_blizzard_addon_closure_env,
+    blizzard_ui_dir, build_blizzard_addon_closure_env, is_addon_loaded,
     load_blizzard_addon_closure_for_screen_into_env, load_blizzard_addon_closure_into_env,
-    new_blizzard_addon_env,
+    load_discovered_blizzard_addons_into_env, load_full_addon, new_blizzard_addon_env,
+    register_load_with_followers,
 };
 
 pub fn with_blizzard_addon_closure_in_dir<R, F>(

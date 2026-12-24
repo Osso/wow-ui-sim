@@ -589,12 +589,9 @@ fn sync_tooltip_text(
     text: Option<String>,
     tooltip: TooltipLineValues,
 ) -> LuaResult<()> {
-    let has_text = text.is_some();
     mirror_tooltip_text_fields(state, id, text.clone(), tooltip);
     let show = replace_tooltip_lines(state, id, text, tooltip)?;
-    if has_text {
-        crate::lua_api::frame::methods::widgets::tooltip::sync_tooltip_title(state, id)?;
-    }
+    crate::lua_api::frame::methods::widgets::tooltip::sync_tooltip_title(state, id)?;
     if show {
         show_tooltip_from_set_text(state, id)?;
     }

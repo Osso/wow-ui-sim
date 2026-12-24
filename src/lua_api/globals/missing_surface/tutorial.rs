@@ -69,7 +69,7 @@ pub(super) fn get_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // R88fh VERIFIED: IDs 1–65 read one supplied bit; other IDs return no values.
-pub(super) fn is_tutorial_flagged(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn is_tutorial_flagged(state: &mut LuaState) -> LuaResult<u32> {
     let Some(tutorial_id) = tutorial_id(state)? else {
         return Ok(0);
     };
@@ -79,7 +79,7 @@ pub(super) fn is_tutorial_flagged(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // R88fh VERIFIED: an in-range ID sets its tutorial bit and returns no values.
-pub(super) fn flag_tutorial(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn flag_tutorial(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(tutorial_id) = tutorial_id(state)? {
         borrow_state_mut(state)?.tutorial_flags.insert(tutorial_id);
     }
@@ -87,7 +87,7 @@ pub(super) fn flag_tutorial(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // R88fh VERIFIED (partial model): clear the tutorial-bit state; native also resets settings.
-pub(super) fn reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.tutorial_flags.clear();
     Ok(0)
 }

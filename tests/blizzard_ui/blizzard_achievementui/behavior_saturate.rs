@@ -242,7 +242,7 @@ fn saturate_dispatches_three_way_style_via_in_guild_view_and_account_wide_and_fi
         local row = CreateFrame("Button", "F08Style", AchievementFrameAchievements, "AchievementTemplate")
         local desaturatedTexture = F08StyleBackground:GetTexture()
         row:Saturate()
-        assert(row.saturated)
+        assert(isSaturated(row))
         assert(F08StyleBackground:GetTexture() ~= desaturatedTexture)
         local expected = AchievementFrame:CreateTexture()
         expected:SetTexture("Interface\\AchievementFrame\\UI-Achievement-Parchment-Horizontal")
@@ -253,7 +253,7 @@ fn saturate_dispatches_three_way_style_via_in_guild_view_and_account_wide_and_fi
         local x, y = row.description:GetShadowOffset()
         assert(x == 0 and y == 0)
         row:Saturate()
-        assert(row.saturated)
+        assert(isSaturated(row))
         "#,
     ) {
         return;
@@ -421,7 +421,7 @@ fn desaturate_clears_saturated_style_unconditionally_fires_common_tail_and_has_n
         row:Saturate()
         local saturatedTexture = F08StyleBackground:GetTexture()
         row:Desaturate()
-        assert(not row.saturated)
+        assert(not isSaturated(row))
         assert(F08StyleBackground:GetTexture() ~= saturatedTexture)
         local expected = AchievementFrame:CreateTexture()
         expected:SetTexture("Interface\\AchievementFrame\\UI-Achievement-Parchment-Horizontal-Desaturated")
@@ -432,7 +432,7 @@ fn desaturate_clears_saturated_style_unconditionally_fires_common_tail_and_has_n
         local x, y = row.description:GetShadowOffset()
         assert(x == 1 and y == -1)
         row:Desaturate()
-        assert(not row.saturated)
+        assert(not isSaturated(row))
         "#,
     ) {
         return;

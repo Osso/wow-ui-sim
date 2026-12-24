@@ -74,9 +74,15 @@ fn test_inventory_item_texture_uses_ring_fallback_icon_for_missing_item_icon() {
 fn test_bag_slot_texture() {
     let env = env();
     let tex: String = env
-        .eval("return tostring(GetInventoryItemTexture('player', C_Container.ContainerIDToInventoryID(5)))")
+        .eval("return tostring(GetInventoryItemTexture('player', (C_Container.ContainerIDToInventoryID(5))))")
         .unwrap();
-    assert!(tex.contains("INV_Misc_Bag_08"));
+    // On the classic clients container 5 is an empty bank bag slot.
+    let modern = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    assert_eq!(tex.contains("INV_Misc_Bag_08"), modern, "{tex}");
 }
 
 #[test]

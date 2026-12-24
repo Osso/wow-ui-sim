@@ -8,30 +8,6 @@
 -- aliases or the SetBackdrop frame proxies. The function stubs here address
 -- specifically the 46 unique missing globals in mists's lua-errors baseline.
 
--- ─── Expansion helpers ──────────────────────────────────────────────────────
-
-if rawget(_G, "GetExpansionLevel") == nil or GetExpansionLevel() ~= LE_EXPANSION_MISTS_OF_PANDARIA then
-  function GetExpansionLevel()
-    return LE_EXPANSION_MISTS_OF_PANDARIA
-  end
-end
-
-if rawget(_G, "ClassicExpansionAtLeast") == nil or ClassicExpansionAtLeast(LE_EXPANSION_MISTS_OF_PANDARIA + 1) then
-  function ClassicExpansionAtLeast(expansion)
-    return GetExpansionLevel() >= expansion
-  end
-end
-
-if rawget(_G, "ClassicExpansionAtMost") == nil then
-  function ClassicExpansionAtMost(expansion)
-    return GetExpansionLevel() <= expansion
-  end
-end
-
-function GetBuildInfo()
-  return "5.5.4", "68042", "Jun 2 2026", 50504, "", " "
-end
-
 if rawget(_G, "C_ArtifactUI") ~= nil then
   rawset(_G, "__wow_sim_mists_C_ArtifactUI", C_ArtifactUI)
   rawset(_G, "C_ArtifactUI", false)
@@ -170,10 +146,6 @@ if rawget(_G, "GetActionBarToggles") == nil then
   end
 end
 
-if rawget(_G, "GetComboPoints") == nil then
-  function GetComboPoints() return 0 end
-end
-
 if rawget(_G, "GetCurrentArenaSeasonUsesTeams") == nil then
   function GetCurrentArenaSeasonUsesTeams() return false end
 end
@@ -283,10 +255,6 @@ if rawget(_G, "HasExtraActionBar") == nil then
   function HasExtraActionBar() return false end
 end
 
-if rawget(_G, "HasKey") == nil then
-  function HasKey() return false end
-end
-
 if rawget(_G, "HasLoadedCUFProfiles") == nil then
   function HasLoadedCUFProfiles() return false end
 end
@@ -300,10 +268,6 @@ if rawget(_G, "IsInGlobalEnvironment") == nil then
   -- shared environment. Returning false is the safer default — true would
   -- enable code paths that check it as a guard.
   function IsInGlobalEnvironment() return false end
-end
-
-if rawget(_G, "IsKeyRingEnabled") == nil then
-  function IsKeyRingEnabled() return false end
 end
 
 if rawget(_G, "IsRaidMarkerActive") == nil then
@@ -654,10 +618,6 @@ if rawget(_G, "GetNumBattlegroundTypes") == nil then
   function GetNumBattlegroundTypes() return 0 end
 end
 
-if rawget(_G, "GetTrackedAchievements") == nil then
-  function GetTrackedAchievements() end
-end
-
 if rawget(_G, "GetNumQuestWatches") == nil then
   function GetNumQuestWatches() return 0 end
 end
@@ -771,16 +731,6 @@ for _, key in ipairs(compactFrameLabels) do
   end
 end
 
-Enum = Enum or {}
-Enum.BagIndex = Enum.BagIndex or {}
-if rawget(Enum.BagIndex, "Bank") == nil then
-  Enum.BagIndex.Bank = -1
-end
-Enum.LFGListDisplayType = Enum.LFGListDisplayType or {}
-if rawget(Enum.LFGListDisplayType, "RoleCount") == nil then
-  Enum.LFGListDisplayType.RoleCount = 0
-end
-
 local function mistsLegacyAuraTuple(original, unitToken, index, filter)
   if type(original) ~= "function" then
     return nil
@@ -842,10 +792,6 @@ end
 
 if rawget(_G, "GetPVPLifetimeStats") == nil then
   function GetPVPLifetimeStats() return 0, 0, 0 end
-end
-
-if rawget(_G, "GetNumBankSlots") == nil then
-  function GetNumBankSlots() return 0, 0 end
 end
 
 if rawget(_G, "IsAttackAction") == nil then

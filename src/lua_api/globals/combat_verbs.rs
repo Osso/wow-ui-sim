@@ -9,8 +9,6 @@
 //! - `CastSpell(slot, bookType)`      — legacy spellbook signature
 //! - `CastSpellByID(id [, unit])`     — starts/executes the spell
 //! - `CastSpellByName(name [, unit])` — resolves and starts/executes the spell
-//! - `ClickSpecialAbility(index)`     — index 1 => Auto Attack toggle,
-//!   2 => Extra Attack marker
 //! - `SpellTargetUnit(unit)`  — no-op when no cast pending; consumes the
 //!   pending cast target when one exists
 //! - `SpellIsTargeting()`     — false until the sim models spell targeting
@@ -54,7 +52,6 @@ const BUTTON_STATE_NORMAL: &str = "NORMAL";
 
 const DEFAULT_CAST_DURATION: f64 = 1.5;
 const AUTO_ATTACK_NAME: &str = "Auto Attack";
-const EXTRA_ATTACK_NAME: &str = "Extra Attack";
 const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 const DEFAULT_GCD_SECONDS: f64 = 1.5;
 
@@ -206,6 +203,10 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
 }
 
 pub(super) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    #[cfg(feature = "client-wrath")]
+    if let Some(spell_id) = super::real::wrath_spell_slots::spell_id_for_text(state, name) {
+        return Some(spell_id);
+    }
     spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }
 
@@ -540,6 +541,20 @@ pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `CastSpell(spellId [, unit])` or `CastSpell(slot, bookType)` — legacy entry.
 fn cast_spell(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wrath")]
+    {
+        let spell = super::real::wrath_spell_slots::spell_id_argument(state, "CastSpell")?;
+        if let Some(spell_id) = spell {
+            execute_spell_by_id(state, spell_id)?;
+        }
+        Ok(0)
+    }
+    #[cfg(not(feature = "client-wrath"))]
+    cast_modern_spell(state)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
     let Some(first_arg) = stack_u32(state, 1) else {
         return Ok(0);
     };
@@ -558,11 +573,25 @@ fn cast_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn is_spellbook_book_type(book_type: &str) -> bool {
     matches!(book_type, "spell" | "pet" | "professions")
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn spell_id_for_spellbook_slot(state: &LuaState, slot: u32) -> Option<u32> {
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    return super::real::classic_spellbook::spell_in_slot(state, slot);
+    #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+    catalogue_spell_in_slot(state, slot)
+}
+
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+)))]
+fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     let slot = i32::try_from(slot).ok()?;
     spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
 }
@@ -582,30 +611,6 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
         execute_spell_by_id(state, spell_id)?;
     } else {
         let _ = start_cast(state, 0, &name, DEFAULT_ICON, DEFAULT_CAST_DURATION);
-    }
-    Ok(0)
-}
-
-/// `ClickSpecialAbility(index)` — 1 = auto-attack toggle, 2 = extra attack,
-/// other indices are silent no-ops.
-fn click_special_ability(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(index) = stack_u32(state, 1) else {
-        return Ok(0);
-    };
-    match index {
-        1 => {
-            let _ = start_cast(state, 0, AUTO_ATTACK_NAME, DEFAULT_ICON, f64::INFINITY);
-        }
-        2 => {
-            let _ = start_cast(
-                state,
-                0,
-                EXTRA_ATTACK_NAME,
-                DEFAULT_ICON,
-                DEFAULT_CAST_DURATION,
-            );
-        }
-        _ => {}
     }
     Ok(0)
 }
@@ -797,7 +802,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "MultiActionButtonUp", multi_action_button_up)?;
     LuaApiMut::register_function(lua, "ExtraActionButtonKey", extra_action_button_key)?;
     LuaApiMut::register_function(lua, "TryUseActionButton", try_use_action_button)?;
-    LuaApiMut::register_function(lua, "ClickSpecialAbility", click_special_ability)?;
     LuaApiMut::register_function(lua, "SpellTargetUnit", spell_target_unit)?;
     LuaApiMut::register_function(lua, "SpellIsTargeting", spell_is_targeting)?;
     register_spell_target_queries(lua)?;

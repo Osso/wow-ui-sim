@@ -30,7 +30,7 @@ fn npc(health: i32, health_max: i32) -> TargetInfo {
 #[test]
 fn current_era_npc_health_reads_values_across_state_changes() {
     assert_eq!(ACTIVE, ClientProfile::Era);
-    assert_eq!(ACTIVE_INTERFACE_VERSION, 11507);
+    assert_eq!(ACTIVE_INTERFACE_VERSION, 11509);
     let env = WowLuaEnv::new().expect("own current bare Era env; no Blizzard load/cache");
     let raw_types: (String, String) = env
         .eval("return type(rawget(_G, 'UnitHealth')), type(rawget(_G, 'UnitHealthMax'))")

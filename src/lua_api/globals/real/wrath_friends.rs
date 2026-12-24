@@ -29,6 +29,15 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+/// A friend added in this session has no GUID; the name identifies it.
+fn selection_key(friend: &SocialFriend) -> &str {
+    if friend.guid.is_empty() {
+        &friend.name
+    } else {
+        &friend.guid
+    }
+}
+
 fn friend_slot(number: f64) -> Option<usize> {
     // The reconstructed 101st slot is an unsafe native boundary, not a contract.
     let slot = (number as u32).checked_sub(1)? as usize;
@@ -119,7 +128,7 @@ fn get_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
                 friends_in_display_order(&sim.social_friends)
                     .iter()
                     .take(FRIEND_SLOT_COUNT)
-                    .position(|friend| &friend.guid == guid)
+                    .position(|friend| selection_key(friend) == guid)
             })
             .map_or(0, |slot| slot + 1)
     };
@@ -135,8 +144,7 @@ fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     sim.selected_friend_guid = friend_slot(number).and_then(|slot| {
         friends_in_display_order(&sim.social_friends)
             .get(slot)
-            .filter(|friend| !friend.guid.is_empty())
-            .map(|friend| friend.guid.clone())
+            .map(|friend| selection_key(friend).to_string())
     });
     Ok(0)
 }

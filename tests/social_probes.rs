@@ -55,6 +55,8 @@ fn get_title_name_indexes_one_based_and_nils_out_of_range() {
     assert!(zero, "zero index should return nil (1-based)");
 }
 
+// Wrath gives only the name: PaperDollFrame.lua:2608 passes every return to strtrim.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_title_name_returns_player_title_flag() {
     let env = env();
@@ -86,11 +88,12 @@ fn is_title_known_matches_index_range() {
     let (one, two, three, zero, negative): (bool, bool, bool, bool, bool) = env
         .eval(
             r#"
-            return IsTitleKnown(1),
-                   IsTitleKnown(2),
-                   IsTitleKnown(3),
-                   IsTitleKnown(0),
-                   IsTitleKnown(-1)
+            -- Wrath gives 1 or 0 (PaperDollFrame.lua:2605), other clients a boolean.
+            local function known(index)
+                local value = IsTitleKnown(index)
+                return value == true or value == 1
+            end
+            return known(1), known(2), known(3), known(0), known(-1)
             "#,
         )
         .unwrap();
@@ -172,11 +175,15 @@ fn get_num_classes_returns_thirteen() {
 #[test]
 fn get_num_shapeshift_forms_reports_sim_state_len() {
     let env = env();
-    env.exec("A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)").unwrap();
+    env.exec("A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)")
+        .unwrap();
     let count = || env.eval::<i32>("return GetNumShapeshiftForms()").unwrap();
     assert_eq!(count(), 3, "seeded Paladin exposes three aura forms");
 
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         env.exec("A_Admin.SetPlayerClass(8)").unwrap();
     } else {
         env.replace_shapeshift_forms(Vec::new());

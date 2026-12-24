@@ -193,7 +193,6 @@ fn compose_bag_item(state: &mut LuaState, bag: i32, slot: i32) -> Val {
     compose_bag_item_with_request(state, bag, slot, None, None)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn tooltip_for_upgrade_bag_item(
     state: &mut LuaState,
     bag: i32,
@@ -218,7 +217,6 @@ fn compose_bag_item_with_request(
             .inventory()
             .owned_socket_rows(item.owned_identity)
             .to_vec();
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         let selected_level = selected_level.or_else(|| {
             use crate::c_api::item_location::ItemSlot;
             crate::c_api::item_upgrade_preview::owned_level(&sim, ItemSlot::Bag(bag, slot))
@@ -395,10 +393,7 @@ fn owned_presentation(
     identity: Option<u64>,
 ) -> (Vec<sim_inventory::ItemSocketProjectionRow>, Option<u32>) {
     let rows = sim.inventory().owned_socket_rows(identity).to_vec();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let level = crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    let level = None;
     (rows, level)
 }
 

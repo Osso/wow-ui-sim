@@ -1,12 +1,9 @@
 //! User-approved quest difficulty behavior and original world-map consumer.
 
-#[path = "common/keybinding_panel_fixtures.rs"]
-mod keybinding_panel_fixtures;
-
 #[test]
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 fn user_defaults_batch2_quest_difficulty_untuned_bands() {
-    let env = keybinding_panel_fixtures::setup_env();
+    let env = crate::common::panel_fixtures::started_panel_env();
     {
         let state = env.state();
         let mut sim = state.borrow_mut();
@@ -57,7 +54,7 @@ fn user_defaults_batch2_quest_difficulty_untuned_bands() {
 
 #[test]
 fn user_defaults_batch2_quest_watch_membership() {
-    let env = keybinding_panel_fixtures::setup_env();
+    let env = crate::common::panel_fixtures::started_panel_env();
     let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
     env.exec(&format!(
         r#"
@@ -84,7 +81,7 @@ fn user_defaults_batch2_quest_watch_membership() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_account_quest_argument_conversion_matches_native() {
-    let env = keybinding_panel_fixtures::setup_env();
+    let env = crate::common::panel_fixtures::started_panel_env();
     let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
     env.state().borrow_mut().quest_log_entries.entries[0].is_account_quest = Some(true);
     env.exec(&format!(
@@ -113,7 +110,7 @@ fn forever_account_quest_argument_conversion_matches_native() {
 ))]
 #[test]
 fn quest_faction_group_uses_native_argument_conversion() {
-    let env = keybinding_panel_fixtures::setup_env();
+    let env = crate::common::panel_fixtures::started_panel_env();
     #[cfg(feature = "client-wowforever")]
     crate::quest_scenario::supply(&env);
     let quest_ids = {
@@ -225,7 +222,7 @@ fn quest_faction_group_uses_native_argument_conversion() {
 ))]
 #[test]
 fn user_defaults_batch2_world_map_quest_consumer() {
-    let env = keybinding_panel_fixtures::setup_env();
+    let env = crate::common::panel_fixtures::started_panel_env();
     let quest_id = env.state().borrow().quest_log_entries.entries[0].quest_id;
     {
         let mut sim = env.state().borrow_mut();
@@ -252,7 +249,7 @@ fn user_defaults_batch2_world_map_quest_consumer() {
 #[test]
 fn retail_quest_log_r88e2_original_consumers_read_independent_flags() {
     test_timeout! {
-        let env = keybinding_panel_fixtures::setup_env();
+        let env = crate::common::panel_fixtures::started_panel_env();
         let ids = {
             use wow_ui_sim::c_api::c_quest_log::QuestInfoEntryFlags;
 
