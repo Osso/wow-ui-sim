@@ -683,12 +683,10 @@ pub(crate) fn scripts_support_fast_install(scripts: &crate::xml::ScriptsXml) -> 
 }
 
 pub(crate) fn first_fast_install_miss(scripts: &crate::xml::ScriptsXml) -> Option<String> {
-    first_fast_handler_miss_in_group(base_method_only_handlers(scripts))
-        .or_else(|| first_fast_handler_miss_in_group(pointer_method_only_handlers(scripts)))
-        .or_else(|| first_fast_handler_miss_in_group(text_method_only_handlers(scripts)))
-        .or_else(|| first_fast_handler_miss_in_group(state_method_only_handlers(scripts)))
-        .or_else(|| first_fast_handler_miss_in_group(actor_method_only_handlers(scripts)))
-        .or_else(|| first_fast_handler_miss_in_group(tooltip_method_only_handlers(scripts)))
+    crate::loader::helpers::installed_scripts(scripts)
+        .into_iter()
+        .find(|&(name, script)| fast_script_install(name, script, false).is_none())
+        .map(|(name, script)| describe_fast_script_miss(name, script))
 }
 
 fn apply_fast_scripts(
@@ -711,15 +709,6 @@ fn apply_fast_scripts(
     Ok(true)
 }
 
-macro_rules! collect_script_groups {
-    ($handlers:expr, $scripts:expr, $intrinsic:expr;
-     $($group:ident),+ $(,)?) => {
-        $(
-            collect_fast_handler_group($handlers, $group($scripts), $intrinsic)?;
-        )+
-    };
-}
-
 fn collect_fast_handlers(
     scripts: &crate::xml::ScriptsXml,
     intrinsic_default_scripts: bool,
@@ -727,51 +716,13 @@ fn collect_fast_handlers(
     if !scripts.precompile.is_empty() {
         return None;
     }
-    let mut handlers = Vec::new();
-    collect_script_groups!(
-        &mut handlers,
-        scripts,
-        intrinsic_default_scripts;
-        base_method_only_handlers,
-        pointer_method_only_handlers,
-        text_method_only_handlers,
-        state_method_only_handlers,
-        actor_method_only_handlers,
-        tooltip_method_only_handlers,
-    );
-    Some(handlers)
-}
-
-type MethodOnlyScript<'a> = (&'static str, Option<&'a crate::xml::ScriptBodyXml>);
-type FastHandler<'a> = (&'static str, Option<&'a crate::xml::ScriptBodyXml>);
-
-fn collect_fast_handler_group<'a>(
-    handlers: &mut Vec<(&'static str, FastScriptInstall<'a>)>,
-    group: impl IntoIterator<Item = FastHandler<'a>>,
-    intrinsic_default_scripts: bool,
-) -> Option<()> {
-    for (handler_name, script) in group {
-        let Some(script) = script else {
-            continue;
-        };
-        let install = fast_script_install(handler_name, script, intrinsic_default_scripts)?;
-        handlers.push((handler_name, install));
-    }
-    Some(())
-}
-
-fn first_fast_handler_miss_in_group<'a>(
-    group: impl IntoIterator<Item = FastHandler<'a>>,
-) -> Option<String> {
-    for (handler_name, script) in group {
-        let Some(script) = script else {
-            continue;
-        };
-        if fast_script_install(handler_name, script, false).is_none() {
-            return Some(describe_fast_script_miss(handler_name, script));
-        }
-    }
-    None
+    crate::loader::helpers::installed_scripts(scripts)
+        .into_iter()
+        .map(|(name, script)| {
+            let install = fast_script_install(name, script, intrinsic_default_scripts)?;
+            Some((name, install))
+        })
+        .collect()
 }
 
 fn fast_script_install<'a>(
@@ -856,125 +807,16 @@ fn describe_fast_script_miss(handler_name: &str, script: &crate::xml::ScriptBody
     }
 }
 
-macro_rules! actor_script_fields {
-    ($count:expr; $(($name:literal, $field:ident)),+ $(,)?) => {
-        pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
-            matches!(handler, "OnLoad" | "OnUpdate" | $($name)|+)
-        }
-
-        fn actor_method_only_handlers(
-            scripts: &crate::xml::ScriptsXml,
-        ) -> [MethodOnlyScript<'_>; $count] {
-            [$(($name, scripts.$field.last()),)+]
-        }
-    };
-}
-
-actor_script_fields! {
-    4;
-    ("OnAnimFinished", on_anim_finished),
-    ("OnModelCleared", on_model_cleared),
-    ("OnModelLoaded", on_model_loaded),
-    ("OnModelLoading", on_model_loading),
-}
-
-fn base_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 10] {
-    [
-        ("OnLoad", scripts.on_load.last()),
-        ("OnEvent", scripts.on_event.last()),
-        ("OnUpdate", scripts.on_update.last()),
-        ("OnClick", scripts.on_click.last()),
-        ("OnDoubleClick", scripts.on_double_click.last()),
-        ("PreClick", scripts.pre_click.last()),
-        ("PostClick", scripts.post_click.last()),
-        ("OnShow", scripts.on_show.last()),
-        ("OnHide", scripts.on_hide.last()),
-        (
-            "OnUiMapChanged",
-            if crate::client_profile::ACTIVE.uses_native_map_canvas_pin_refresh() {
-                scripts.on_ui_map_changed.last()
-            } else {
-                None
-            },
-        ),
-    ]
-}
-
-fn pointer_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 8] {
-    [
-        ("OnEnter", scripts.on_enter.last()),
-        ("OnLeave", scripts.on_leave.last()),
-        ("OnMouseDown", scripts.on_mouse_down.last()),
-        ("OnMouseUp", scripts.on_mouse_up.last()),
-        ("OnMouseWheel", scripts.on_mouse_wheel.last()),
-        ("OnDragStart", scripts.on_drag_start.last()),
-        ("OnDragStop", scripts.on_drag_stop.last()),
-        ("OnReceiveDrag", scripts.on_receive_drag.last()),
-    ]
-}
-
-fn text_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 12] {
-    [
-        ("OnEnterPressed", scripts.on_enter_pressed.last()),
-        ("OnEscapePressed", scripts.on_escape_pressed.last()),
-        ("OnTabPressed", scripts.on_tab_pressed.last()),
-        ("OnSpacePressed", scripts.on_space_pressed.last()),
-        ("OnArrowPressed", scripts.on_arrow_pressed.last()),
-        ("OnCursorChanged", scripts.on_cursor_changed.last()),
-        ("OnTextChanged", scripts.on_text_changed.last()),
-        ("OnTextSet", scripts.on_text_set.last()),
-        ("OnChar", scripts.on_char.last()),
-        ("OnEditFocusGained", scripts.on_edit_focus_gained.last()),
-        ("OnEditFocusLost", scripts.on_edit_focus_lost.last()),
-        (
-            "OnInputLanguageChanged",
-            scripts.on_input_language_changed.last(),
-        ),
-    ]
-}
-
-fn state_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 14] {
-    [
-        ("OnKeyDown", scripts.on_key_down.last()),
-        ("OnGamePadStick", scripts.on_game_pad_stick.last()),
-        ("OnKeyUp", scripts.on_key_up.last()),
-        ("OnValueChanged", scripts.on_value_changed.last()),
-        ("OnHorizontalScroll", scripts.on_horizontal_scroll.last()),
-        ("OnVerticalScroll", scripts.on_vertical_scroll.last()),
-        (
-            "OnScrollRangeChanged",
-            scripts.on_scroll_range_changed.last(),
-        ),
-        ("OnEnable", scripts.on_enable.last()),
-        ("OnDisable", scripts.on_disable.last()),
-        ("OnSizeChanged", scripts.on_size_changed.last()),
-        ("OnAttributeChanged", scripts.on_attribute_changed.last()),
-        ("OnHyperlinkClick", scripts.on_hyperlink_click.last()),
-        ("OnHyperlinkEnter", scripts.on_hyperlink_enter.last()),
-        ("OnHyperlinkLeave", scripts.on_hyperlink_leave.last()),
-    ]
-}
-
-/// WM63 O17 §7: the tooltip script elements that `SetScript` accepts for a
-/// GameTooltip are also declared by `GameTooltipTemplate` and by the tooltip
-/// templates that share its scripts, so XML must bind them too.
-fn tooltip_method_only_handlers(scripts: &crate::xml::ScriptsXml) -> [MethodOnlyScript<'_>; 8] {
-    [
-        ("OnTooltipCleared", scripts.on_tooltip_cleared.last()),
-        ("OnTooltipAddMoney", scripts.on_tooltip_add_money.last()),
-        (
-            "OnTooltipSetDefaultAnchor",
-            scripts.on_tooltip_set_default_anchor.last(),
-        ),
-        (
-            "OnTooltipSetFramestack",
-            scripts.on_tooltip_set_framestack.last(),
-        ),
-        ("OnTooltipSetQuest", scripts.on_tooltip_set_quest.last()),
-        ("OnTooltipSetSpell", scripts.on_tooltip_set_spell.last()),
-        ("OnTooltipSetItem", scripts.on_tooltip_set_item.last()),
-        ("OnTooltipSetUnit", scripts.on_tooltip_set_unit.last()),
-    ]
+pub(crate) fn is_actor_script_handler(handler: &str) -> bool {
+    matches!(
+        handler,
+        "OnLoad"
+            | "OnUpdate"
+            | "OnAnimFinished"
+            | "OnModelCleared"
+            | "OnModelLoaded"
+            | "OnModelLoading"
+    )
 }
 
 fn template_key_value(
