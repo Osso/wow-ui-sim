@@ -354,12 +354,46 @@ fn forward_mail_missing_recipient_is_noop() {
 
 // ── CloseMail ─────────────────────────────────────────────────────────────────
 
-/// The event that the vendor MailFrame closes on.
-const MAILBOX_CLOSE_EVENT: &str = if cfg!(feature = "client-wrath") {
-    "MAIL_CLOSED"
+/// Events of one open and one close. The vendor MailFrame closes on the first close event.
+/// Mists VERIFIED (clean room request 114); Era and Anniversary INFERRED from the shared
+/// `PlayerInteractionFrameManager.lua`.
+const MAILBOX_EVENTS: (&[&str], &[&str]) = if cfg!(feature = "client-wrath") {
+    (&["MAIL_SHOW"], &["MAIL_CLOSED"])
+} else if cfg!(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)) {
+    (
+        &["MAIL_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_SHOW|17"],
+        &[
+            "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|17",
+            "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|0",
+        ],
+    )
 } else {
-    "PLAYER_INTERACTION_MANAGER_FRAME_HIDE|17"
+    (
+        &["PLAYER_INTERACTION_MANAGER_FRAME_SHOW|17"],
+        &["PLAYER_INTERACTION_MANAGER_FRAME_HIDE|17"],
+    )
 };
+
+#[test]
+fn mailbox_events_are_in_the_client_order_on_each_close_path() {
+    let (open, close) = MAILBOX_EVENTS;
+    let env = env();
+    event_log::install(&env);
+    for close_call in [
+        "CloseMail()",
+        "A_Admin.CloseMailbox()",
+        "C_PlayerInteractionManager.ClearInteraction(17)",
+    ] {
+        env.exec("A_Admin.OpenMailbox()").unwrap();
+        assert_eq!(event_log::take(&env), open, "open before {close_call}");
+        env.exec(close_call).unwrap();
+        assert_eq!(event_log::take(&env), close, "{close_call}");
+    }
+}
 
 /// Clean-room VERIFIED for Retail, Forever, PTR and Mists: no `CloseInbox` function, and
 /// `CloseMail` returns when no mailbox is open.
@@ -383,13 +417,13 @@ fn close_mail_ends_an_open_mailbox_once_and_keeps_the_inbox() {
            local frame = CreateFrame("Frame")
            frame:RegisterEvent("{}")
            frame:SetScript("OnEvent", function() CloseMail() end)"#,
-        MAILBOX_CLOSE_EVENT.split('|').next().unwrap()
+        MAILBOX_EVENTS.1[0].split('|').next().unwrap()
     ))
     .unwrap();
     event_log::install(&env);
     env.exec("CloseMail(); CloseMail()").unwrap();
     env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), [MAILBOX_CLOSE_EVENT]);
+    assert_eq!(event_log::take(&env), MAILBOX_EVENTS.1);
     assert_eq!(env.state().borrow().player.inbox.len(), 2);
 }
 

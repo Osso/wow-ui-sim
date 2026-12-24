@@ -17,9 +17,11 @@ pub(super) fn open_mailbox(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .active_player_interactions
         .insert(interaction_type);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+    let is_wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
+    if is_wrath || crate::c_api::c_player_interaction_manager::HAS_CLASSIC_MAIL_EVENTS {
         fire_named_event_state(state, "MAIL_SHOW", &[]);
-    } else {
+    }
+    if !is_wrath {
         fire_named_event_state(
             state,
             "PLAYER_INTERACTION_MANAGER_FRAME_SHOW",
