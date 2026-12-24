@@ -7,6 +7,19 @@ use wow_ui_sim::lua_api::state::{BnetFriend, BnetGameAccount};
 #[cfg(feature = "client-wowforever")]
 use std::fs;
 
+/// The seeded online friend. Retail, PTR and Forever list the offline favorite before him.
+const UTHER_INDEX: i32 = if cfg!(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)) {
+    1
+} else {
+    2
+};
+const THRALL_INDEX: i32 = 3 - UTHER_INDEX;
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -85,12 +98,12 @@ fn get_num_friends_returns_seeded_count() {
 fn get_friend_account_info_returns_table_for_valid_index() {
     let env = env();
     let (battle_tag, account_name, is_friend, is_battle_tag): (String, String, bool, bool) = env
-        .eval(
+        .eval(&format!(
             r#"
-            local info = C_BattleNet.GetFriendAccountInfo(1)
+            local info = C_BattleNet.GetFriendAccountInfo({UTHER_INDEX})
             return info.battleTag, info.accountName, info.isFriend, info.isBattleTagFriend
-            "#,
-        )
+            "#
+        ))
         .unwrap();
     assert_eq!(battle_tag, "Uther#1000");
     assert_eq!(account_name, "Uther");
@@ -102,13 +115,13 @@ fn get_friend_account_info_returns_table_for_valid_index() {
 fn get_friend_account_info_returns_nested_game_account() {
     let env = env();
     let (character_name, realm_name, class_id, level, faction): (String, String, i32, i32, String) =
-        env.eval(
+        env.eval(&format!(
             r#"
-            local info = C_BattleNet.GetFriendAccountInfo(1)
+            local info = C_BattleNet.GetFriendAccountInfo({UTHER_INDEX})
             local ga = info.gameAccountInfo
             return ga.characterName, ga.realmName, ga.classID, ga.characterLevel, ga.factionName
-            "#,
-        )
+            "#
+        ))
         .unwrap();
     assert_eq!(character_name, "Uther");
     assert_eq!(realm_name, "Stormwind");
@@ -188,16 +201,16 @@ fn get_game_account_info_by_guid_not_found_returns_nil() {
 fn get_friend_num_accounts_returns_correct_count() {
     let env = env();
     let (first, second, out_of_range): (i32, i32, i32) = env
-        .eval(
+        .eval(&format!(
             r#"
-            return C_BattleNet.GetFriendNumAccounts(1),
-                   C_BattleNet.GetFriendNumAccounts(2),
+            return C_BattleNet.GetFriendNumAccounts({UTHER_INDEX}),
+                   C_BattleNet.GetFriendNumAccounts({THRALL_INDEX}),
                    C_BattleNet.GetFriendNumAccounts(99)
-            "#,
-        )
+            "#
+        ))
         .unwrap();
-    assert_eq!(first, 2, "friend 1 has two game accounts");
-    assert_eq!(second, 0, "friend 2 is offline with no game accounts");
+    assert_eq!(first, 2, "Uther has two game accounts");
+    assert_eq!(second, 0, "Thrall is offline with no game accounts");
     assert_eq!(out_of_range, 0, "out-of-range returns 0");
 }
 

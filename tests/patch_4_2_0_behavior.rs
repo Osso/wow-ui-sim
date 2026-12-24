@@ -9,18 +9,19 @@ fn patch_4_2_0_friend_index_tracks_account_ids_and_current_order() {
     let (first, second): (i32, i32) = env
         .eval("return BNGetFriendIndex(100001), BNGetFriendIndex(100002)")
         .unwrap();
-    assert_eq!((first, second), (1, 2));
+    // The offline favorite 100002 comes first.
+    assert_eq!((first, second), (2, 1));
 
-    env.state().borrow_mut().bnet_friends.swap(0, 1);
+    env.state().borrow_mut().bnet_friends[1].is_favorite = false;
     let (index, account_id): (i32, i32) = env
         .eval(
             "local index = BNGetFriendIndex(100001); \
              return index, C_BattleNet.GetFriendAccountInfo(index).bnetAccountID",
         )
         .unwrap();
-    assert_eq!((index, account_id), (2, 100001));
+    assert_eq!((index, account_id), (1, 100001));
 
-    env.state().borrow_mut().bnet_friends.remove(0);
+    env.state().borrow_mut().bnet_friends.remove(1);
     let (index, removed_is_nil): (i32, bool) = env
         .eval("return BNGetFriendIndex(100001), BNGetFriendIndex(100002) == nil")
         .unwrap();

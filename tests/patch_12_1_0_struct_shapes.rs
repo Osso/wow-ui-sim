@@ -429,12 +429,12 @@ const CASES: &[ShapeCase] = &[
         doc_file: "BattleNetDocumentation.lua",
         struct_name: "BNetAccountInfo",
         seed: seed_bnet_title_friend,
-        getter: "return C_BattleNet.GetFriendAccountInfo(1)",
+        getter: "return C_BattleNet.GetFriendAccountInfo(2)",
         added: &["friendLevel", "friendTags"],
         removed: &[],
         values: r#"
             if info.friendLevel ~= Enum.BattleNetFriendLevel.Title then return "friendLevel" end
-            local other = C_BattleNet.GetFriendAccountInfo(2)
+            local other = C_BattleNet.GetFriendAccountInfo(1)
             if other.friendLevel ~= Enum.BattleNetFriendLevel.BattleTag then return "default-level" end
             return "ok"
         "#,
@@ -447,7 +447,7 @@ const CASES: &[ShapeCase] = &[
         doc_file: "BattleNetDocumentation.lua",
         struct_name: "BNetGameAccountInfo",
         seed: seed_bnet_title_friend,
-        getter: "return C_BattleNet.GetFriendAccountInfo(1).gameAccountInfo",
+        getter: "return C_BattleNet.GetFriendAccountInfo(2).gameAccountInfo",
         added: &["classFilename"],
         removed: &[],
         values: r#"return info.classFilename == "DEATHKNIGHT" and "ok" or tostring(info.classFilename)"#,

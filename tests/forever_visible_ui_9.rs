@@ -406,7 +406,8 @@ const FRIEND_HOVER: &str = r#"
     ToggleFriendsFrame(); tick()
     local f = EnumerateFrames()
     while f and not (f:IsVisible() and f.buttonType == FRIENDS_BUTTON_TYPE_BNET
-        and f.id == 1 and f:GetScript('OnEnter')) do f = EnumerateFrames(f) end
+        and C_BattleNet.GetFriendAccountInfo(f.id).bnetAccountID == 100001
+        and f:GetScript('OnEnter')) do f = EnumerateFrames(f) end
     assert(f, 'missing BNet friend row')
     A_Admin.SetMouseOverFrame(f)
     f:GetScript('OnEnter')(f); tick()

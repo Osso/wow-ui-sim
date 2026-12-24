@@ -19,22 +19,21 @@ pub(crate) fn friends_in_display_order(friends: &[SocialFriend]) -> Vec<SocialFr
     ordered
 }
 
-/// The Battle.net friends behind the indices of the legacy and `C_BattleNet` readers.
-///
-/// On Wrath, Mists, Era and Anniversary the stock lists take the first `numOnline` indices as
-/// online (`Classic/FriendsFrame.lua:719-733`, Wrath `FriendsFrame.lua:380-400`): friends with
-/// a game online come first, each group in record order, and other records are not listed.
-/// The other clients list the records in their order.
+/// The friend indices of the stock lists: records that are friends, those with a game online
+/// first, each group in record order. Retail, PTR and Forever put the favorites before them
+/// (`Mainline/FriendsFrame.lua:856-887` reads `1..numBNetFavorite` as favorites); online
+/// favorites first is INFERRED.
 pub(crate) fn bnet_friends_in_display_order(sim: &SimState) -> Vec<&BnetFriend> {
     #[cfg(feature = "client-wrath")]
     if !wrath_bnet_is_connected(sim) {
         return Vec::new();
     }
-    let mut listed: Vec<&BnetFriend> = sim.bnet_friends.iter().collect();
-    if cfg!(any(feature = "client-wrath", classic_client_api)) {
-        listed.retain(|friend| friend.is_friend);
-        listed.sort_by_key(|friend| !friend.game_accounts.iter().any(|a| a.is_online));
-    }
+    let favorites_first = !cfg!(any(feature = "client-wrath", classic_client_api));
+    let mut listed: Vec<&BnetFriend> = sim.bnet_friends.iter().filter(|f| f.is_friend).collect();
+    listed.sort_by_key(|friend| {
+        let online = friend.game_accounts.iter().any(|a| a.is_online);
+        (!(favorites_first && friend.is_favorite), !online)
+    });
     listed
 }
 

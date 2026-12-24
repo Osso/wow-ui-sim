@@ -377,8 +377,7 @@ fn c_bnet_get_custom_title_friend_name(state: &mut LuaState) -> LuaResult<u32> {
     let friend_index = i32::from_stack(state, 1)?;
     let name = {
         let sim = borrow_state(state)?;
-        sim.bnet_friends
-            .get(friend_index_to_offset(friend_index))
+        bnet_friend_at(&sim, friend_index)
             .and_then(|friend| friend.custom_title_friend_name.clone())
     };
     match name {
@@ -395,9 +394,7 @@ fn c_bnet_get_custom_title_friend_name(state: &mut LuaState) -> LuaResult<u32> {
 fn c_bnet_set_custom_title_friend_name(state: &mut LuaState) -> LuaResult<u32> {
     let friend_index = i32::from_stack(state, 1)?;
     let name = Option::<String>::from_stack(state, 2)?;
-    if let Some(friend) =
-        friend_mut_by_index(&mut borrow_state_mut(state)?.bnet_friends, friend_index)
-    {
+    if let Some(friend) = friend_mut_by_index(&mut *borrow_state_mut(state)?, friend_index) {
         friend.custom_title_friend_name = name.filter(|name| !name.trim().is_empty());
     }
     Ok(0)
@@ -407,9 +404,7 @@ fn c_bnet_set_custom_title_friend_name(state: &mut LuaState) -> LuaResult<u32> {
 fn c_bnet_set_friend_tags(state: &mut LuaState) -> LuaResult<u32> {
     let friend_index = i32::from_stack(state, 1)?;
     let tags = string_array_from_lua_table(state, crate::lua_bridge::stack_val(state, 2));
-    if let Some(friend) =
-        friend_mut_by_index(&mut borrow_state_mut(state)?.bnet_friends, friend_index)
-    {
+    if let Some(friend) = friend_mut_by_index(&mut *borrow_state_mut(state)?, friend_index) {
         friend.friend_tags = tags;
     }
     Ok(0)
@@ -488,8 +483,14 @@ fn friend_index_to_offset(friend_index: i32) -> usize {
 }
 
 #[cfg(feature = "bnet-friend-social")]
-fn friend_mut_by_index(friends: &mut [BnetFriend], friend_index: i32) -> Option<&mut BnetFriend> {
-    friends.get_mut(friend_index_to_offset(friend_index))
+fn friend_mut_by_index(
+    sim: &mut crate::lua_api::state::SimState,
+    friend_index: i32,
+) -> Option<&mut BnetFriend> {
+    let id = bnet_friend_at(sim, friend_index)?.bnet_account_id;
+    sim.bnet_friends
+        .iter_mut()
+        .find(|friend| friend.bnet_account_id == id)
 }
 
 #[cfg(feature = "bnet-friend-social")]

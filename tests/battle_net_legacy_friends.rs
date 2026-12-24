@@ -4,8 +4,10 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn legacy_friend_identity_and_mutations() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
-        local a, b = C_BattleNet.GetFriendAccountInfo(1), C_BattleNet.GetFriendAccountInfo(2)
+    env.exec(
+        r#"
+        -- The offline favorite comes first, so the online friend is index 2.
+        local a, b = C_BattleNet.GetFriendAccountInfo(2), C_BattleNet.GetFriendAccountInfo(1)
         local one, two = a.bnetAccountID, b.bnetAccountID
         assert(BNIsFriend(tostring(one)) and BNIsFriend(two) and not BNIsFriend(98765))
         assert(BNGetDisplayName(one) == a.accountName and BNGetDisplayName(two) == b.accountName)
@@ -20,10 +22,12 @@ fn legacy_friend_identity_and_mutations() {
         BNSetFriendFavoriteFlag(one, true); BNSetFriendFavoriteFlag(two, true)
         assert(C_BattleNet.GetFriendAccountInfo(1).isFavorite)
         BNSetFriendFavoriteFlag(one, false)
-        a, b = C_BattleNet.GetFriendAccountInfo(1), C_BattleNet.GetFriendAccountInfo(2)
+        a, b = C_BattleNet.GetFriendAccountInfo(2), C_BattleNet.GetFriendAccountInfo(1)
         assert(a.note == 'first note' and b.note == 'second note')
-        assert(not a.isFavorite and b.isFavorite and seen[1] == 1 and seen[2] == 2)
-    "#).unwrap();
+        assert(not a.isFavorite and b.isFavorite and seen[1] == 2 and seen[2] == 1)
+    "#,
+    )
+    .unwrap();
 }
 
 const INVITE_AND_BLOCK_SCRIPT: &str = r#"
@@ -62,7 +66,8 @@ fn legacy_invites_and_block_list_share_model() {
     } else {
         "C_BattleNet.SetBlocked"
     };
-    env.exec(&INVITE_AND_BLOCK_SCRIPT.replace("BLOCK_FUNCTION", block)).unwrap();
+    env.exec(&INVITE_AND_BLOCK_SCRIPT.replace("BLOCK_FUNCTION", block))
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
