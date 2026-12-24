@@ -509,7 +509,6 @@ macro_rules! build_empty_sim_state {
             action_repeat_active_slots: HashSet::new(),
             #[cfg(feature = "retail-12-0-5")]
             special_bar_spells: HashSet::new(),
-            #[cfg(feature = "retail-12-0-5")]
             action_use_counts: HashMap::new(),
             spell_action_usability: HashMap::new(),
             action_outfits: $collections.action_outfits,

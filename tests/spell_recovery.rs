@@ -372,6 +372,7 @@ fn the_spells_of_a_charge_category_share_the_charges() {
     run(
         &env,
         r#"
+        TargetUnit("enemy1")
         CastSpellByID(17962)
         assert(C_Spell.GetSpellCharges(108685).currentCharges == 1)
         local current, maximum, start, duration, rate = GetSpellCharges(108685)

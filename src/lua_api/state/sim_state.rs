@@ -565,7 +565,6 @@ pub struct SimState {
     #[cfg(feature = "retail-12-0-5")]
     pub special_bar_spells: HashSet<u32>,
     /// Explicit slot-keyed use counts; stored spell identity must match the current binding.
-    #[cfg(feature = "retail-12-0-5")]
     pub action_use_counts: HashMap<u32, crate::c_api::ActionUseCountInfo>,
     /// Explicit spell-ID usability inputs; missing entries classify as usable.
     pub spell_action_usability: HashMap<u32, crate::c_api::action_usability::ActionUsability>,

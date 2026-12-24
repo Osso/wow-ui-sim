@@ -1,4 +1,4 @@
-//! Retail 12.0.5 action counts over explicit slot inputs and existing charges.
+//! Action counts over explicit slot inputs and existing charges.
 //! Selection, strict domains and empty/zero privacy policies are inferred.
 
 use super::charge_state::{cooldowns_are_restricted, read_charge_state};
