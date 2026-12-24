@@ -1088,6 +1088,19 @@ pub(super) fn get_num_lines(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The lines the text of `id` wraps into at `wrap_width`, the drawn and the
+/// cut ones.
+fn wrapped_line_count(state: &LuaState, id: u64, wrap_width: f32) -> usize {
+    let Ok(Some(props)) = read_line_count_props(state, id) else {
+        return 0;
+    };
+    let props = LineCountProps {
+        wrap_width: Some(wrap_width),
+        ..props
+    };
+    count_lines(state, id, &props)
+}
+
 /// The lines the text of `id` wraps into. Text with inline icons breaks where
 /// drawing breaks it.
 fn count_lines(state: &LuaState, id: u64, props: &LineCountProps) -> usize {

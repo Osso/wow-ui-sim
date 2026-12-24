@@ -41,6 +41,15 @@ impl From<Option<f32>> for Wrap {
     }
 }
 
+/// How many of `lines` wrapped lines are drawn under the `max_lines` limit,
+/// where 0 is no limit. Drawing, measurement and truncation use this.
+pub(crate) fn drawn_line_count(lines: usize, max_lines: u32) -> usize {
+    match max_lines {
+        0 => lines,
+        limit => lines.min(limit as usize),
+    }
+}
+
 /// The text after the first drawn line, shaped again at the narrower width.
 pub(crate) struct IndentedTail {
     pub(crate) buffer: Buffer,

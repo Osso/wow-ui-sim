@@ -14,7 +14,7 @@ use iced::Rectangle;
 
 use super::font::{WowFontSystem, line_height_for_font_size, spaced_text_height};
 use super::indented_wrap::{
-    IndentedTail, PlacedRun, line_x, placed_runs, second_line_start, shape_tail,
+    IndentedTail, PlacedRun, drawn_line_count, line_x, placed_runs, second_line_start, shape_tail,
 };
 use super::inline_layout::InlineBlock;
 use super::shader::{BlendMode, QuadBatch};
@@ -514,9 +514,7 @@ fn shaped_text_total_height(
     spacing: f32,
 ) -> f32 {
     let mut runs = placed_runs(head, tail);
-    if max_lines > 0 {
-        runs.truncate(max_lines as usize);
-    }
+    runs.truncate(drawn_line_count(runs.len(), max_lines));
     spaced_text_height(text_total_height(&runs, line_height), runs.len(), spacing)
 }
 
@@ -573,9 +571,7 @@ fn extract_layout_runs(
 ) -> Vec<CachedLayoutRun> {
     let scalar_positions = ScalarPositions::new(head, tail);
     let mut runs = placed_runs(head, tail);
-    if max_lines > 0 {
-        runs.truncate(max_lines as usize);
-    }
+    runs.truncate(drawn_line_count(runs.len(), max_lines));
     runs.iter()
         .enumerate()
         .map(|(line_index, placed)| {

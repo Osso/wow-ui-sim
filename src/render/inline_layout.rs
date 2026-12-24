@@ -3,6 +3,7 @@
 //! same places.
 
 use crate::render::font::{WowFontSystem, line_height_for_font_size};
+use crate::render::indented_wrap::drawn_line_count;
 use crate::render::inline_markup::{InlineIcon, InlinePiece, split_inline_markup_with_colors};
 use sim_render::wow_markup::{InlineColorChange, QualityOverrides};
 
@@ -91,9 +92,7 @@ pub(crate) fn lay_out_block(
     let mut lines = layout_inline_runs(spec, overrides, |text| {
         font_system.measure_text_advance(text, spec.font_path, spec.font_size)
     });
-    if spec.max_lines > 0 {
-        lines.truncate(spec.max_lines as usize);
-    }
+    lines.truncate(drawn_line_count(lines.len(), spec.max_lines));
     let heights = line_box_heights(&lines, line_height);
     Some(InlineBlock {
         lines,

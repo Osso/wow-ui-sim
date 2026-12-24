@@ -1,9 +1,11 @@
-//! A FontString's line limit: XML template, own attribute, `SetMaxLines`, and
-//! the number of lines drawn.
+//! A FontString's line limit: XML template, own attribute, `SetMaxLines`, the
+//! number of lines drawn, and `IsTruncated()`.
 #![cfg(feature = "gui")]
 
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::font::WowFontSystem;
 use wow_ui_sim::render::glyph::GlyphAtlas;
@@ -95,4 +97,57 @@ fn template_attribute_and_setter_limit_the_drawn_lines() {
     env.exec("AttributeLimit:SetMaxLines(0)").unwrap();
     assert_eq!(max_lines(&env, "AttributeLimit"), 0);
     assert_eq!(drawn_lines(&env, "AttributeOwner"), 5);
+}
+
+fn use_fonts(env: &WowLuaEnv) {
+    env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new_without_casc())));
+}
+
+#[test]
+fn only_text_that_the_line_limit_cuts_is_truncated() {
+    let env = WowLuaEnv::new().unwrap();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        local fs = UIParent:CreateFontString(nil, "ARTWORK")
+        fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        fs:SetPoint("CENTER")
+        fs:SetWidth(200)
+        fs:SetMaxLines(1)
+        fs:SetText("Quests")
+        assert(not fs:IsTruncated(), "a short text is truncated")
+        fs:SetText(string.rep("Quests ", 40))
+        assert(fs:IsTruncated(), "a long text is not truncated")
+        fs:SetMaxLines(2)
+        fs:SetText("Quests\nQuests")
+        assert(not fs:IsTruncated(), "two lines within a limit of two are truncated")
+        "#,
+    )
+    .unwrap();
+}
+
+/// The header scales its text down while `IsTruncated()` is true.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn original_objective_tracker_header_keeps_its_scale_with_a_short_title() {
+    let (env, _) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
+        &crate::common::blizzard_ui_dir(),
+        &["Blizzard_ObjectiveTracker"],
+        &[],
+    );
+    use_fonts(&env);
+    env.exec(
+        r#"
+        local text = QuestObjectiveTracker.Header.Text
+        assert(text:GetMaxLines() == 1 and text:GetWidth() == 200, "not the original header")
+        QuestObjectiveTracker:SetHeader("Quests")
+        assert(not text:IsTruncated(), "a short title is truncated")
+        assert(text:GetTextScale() == 1, text:GetTextScale())
+        "#,
+    )
+    .unwrap();
 }
