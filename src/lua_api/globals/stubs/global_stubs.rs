@@ -67,7 +67,7 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     // SetSelectedFaction is SimState-backed in faction_probes.rs, not a stub.
     "SetUnitCritterKillCount",
     "SetView",
-    // SetWatchedFaction is SimState-backed in faction_probes.rs, not a stub.
+    // SetWatchedFaction exists on Wrath only, SimState-backed in faction_probes.rs.
     "ShowingCinematic",
     "SortBags",
     "SortReagentBag",
@@ -162,7 +162,7 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetCursorPosition is SimState-backed in real/mouse_probes.rs, not a stub.
     // GetArenaOpponentSpec lives in workarounds::temporary, not a
     // generated zero stub.
-    // GetFactionInfoByID is SimState-backed in faction_probes.rs, not a stub.
+    // GetFactionInfoByID exists on the classic clients only, in faction_probes.rs.
     // GetGossipNumOptions / GetGossipNumAvailableQuests /
     // GetGossipNumActiveQuests are SimState-backed in real/gossip_probes.rs,
     // not stubs.

@@ -81,6 +81,7 @@ fn wyrmrest_accord_entry() -> FactionEntry {
 
 // ── GetFactionInfoByID ────────────────────────────────────────────────────────
 
+#[cfg(classic_client_api)]
 #[test]
 fn get_faction_info_by_id_returns_nothing_for_unknown_faction() {
     let env = env();
@@ -88,6 +89,7 @@ fn get_faction_info_by_id_returns_nothing_for_unknown_faction() {
     assert_eq!(v, None);
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn get_faction_info_by_id_returns_sixteen_values_for_known_faction() {
     let env = env();
@@ -98,6 +100,7 @@ fn get_faction_info_by_id_returns_sixteen_values_for_known_faction() {
     assert_eq!(arity, 16);
 }
 
+#[cfg(classic_client_api)]
 #[test]
 fn get_faction_info_by_id_fields_match_state() {
     let env = env();
@@ -130,6 +133,22 @@ fn get_faction_info_by_id_fields_match_state() {
     assert!(at_war);
     assert!(has_bonus);
     assert_eq!(faction_id, 1091);
+}
+
+/// VERIFIED (wowless API dumps): these clients have none of the three globals, and no loaded
+/// vendor file defines or calls one. Addons use `C_Reputation`.
+#[cfg(not(classic_client_api))]
+#[test]
+fn the_removed_faction_globals_do_not_exist() {
+    let env = env();
+    for name in [
+        "GetFactionInfoByID",
+        "GetWatchedFactionInfo",
+        "SetWatchedFaction",
+    ] {
+        let kind: String = env.eval(&format!("return type({name})")).unwrap();
+        assert_eq!(kind, "nil", "{name}");
+    }
 }
 
 // ── GetGuildFactionInfo ───────────────────────────────────────────────────────
@@ -197,7 +216,7 @@ fn set_selected_faction_outside_the_list_clears_the_selection() {
 
 // ── SetWatchedFaction ─────────────────────────────────────────────────────────
 
-#[cfg(not(any(vanilla_client_api, feature = "client-mists")))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn set_watched_faction_flips_is_watched_flag() {
     let env = env();
@@ -213,7 +232,7 @@ fn set_watched_faction_flips_is_watched_flag() {
     assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 1);
 }
 
-#[cfg(not(any(vanilla_client_api, feature = "client-mists")))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn set_watched_faction_zero_clears_all_flags() {
     let env = env();
@@ -226,7 +245,7 @@ fn set_watched_faction_zero_clears_all_flags() {
     assert!(st.factions.iter().all(|f| !f.is_watched));
 }
 
-#[cfg(not(any(vanilla_client_api, feature = "client-mists")))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_watched_faction_info_returns_legacy_status_bar_tuple() {
     let env = env();

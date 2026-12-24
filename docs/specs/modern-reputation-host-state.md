@@ -17,6 +17,12 @@ Retail 12.1.5.70688 evidence R88f.A.58–A.74 supplies checked index/ID conversi
 typed row-or-nil boundaries, and selected/watched ID routing. R88f.A.80–A.81 supplies activity argument/index constraints. These
 answers do not establish native Forever internals or every Retail producer.
 
+**VERIFIED absent globals:** `GetFactionInfoByID`, `GetWatchedFactionInfo` and
+`SetWatchedFaction` do not exist on Retail, PTR and Forever (wowless API dumps
+12.1.7.71423, 12.1.7.71238, 12.2.0.71371 and 1.60.1.71427). No loaded vendor
+file defines or calls one. The simulator does not register them; addons use
+`C_Reputation`.
+
 **INFERRED simulator mapping:** the host supplies `SimState.reputation` rows
 and optional guild state through `A_Admin.SetReputationFactions`
 ([admin input](../admin-api/reputation.md)); the vector starts empty with no selected or watched

@@ -1955,9 +1955,11 @@
     },
     {
       "source_id": "wt-global-api-GetFactionInfoByID-423",
-      "capabilities": [],
-      "status": "audit-pending",
-      "note": "Legacy simulator global remains published. Retained as coordinated global/successor migration gap, not a claimed cached dependency or deprecated-wrapper success. Removal alone needs focused legacy consumer/successor regression coverage beyond this bounded namespace retirement batch."
+      "capabilities": [
+        "publication-sweep-11-0-0"
+      ],
+      "status": "bounded-coverage",
+      "note": "Observed absence or loaded deprecated wrapper identity only; no signature/output/security/native parity."
     },
     {
       "source_id": "wt-global-api-GetFactionInfo-424",
@@ -2193,9 +2195,11 @@
     },
     {
       "source_id": "wt-global-api-GetWatchedFactionInfo-455",
-      "capabilities": [],
-      "status": "audit-pending",
-      "note": "Legacy simulator global remains published. Retained as coordinated global/successor migration gap, not a claimed cached dependency or deprecated-wrapper success. Removal alone needs focused legacy consumer/successor regression coverage beyond this bounded namespace retirement batch."
+      "capabilities": [
+        "publication-sweep-11-0-0"
+      ],
+      "status": "bounded-coverage",
+      "note": "Observed absence or loaded deprecated wrapper identity only; no signature/output/security/native parity."
     },
     {
       "source_id": "wt-global-api-HasPetSpells-456",

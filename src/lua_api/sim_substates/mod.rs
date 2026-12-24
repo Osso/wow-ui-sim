@@ -640,7 +640,7 @@ pub struct TorghastState {
     pub floor: i32,
 }
 
-/// Single reputation-tab row. Drives `GetFactionInfoByID(id)` and the
+/// Single reputation-tab row. Drives the classic `GetFactionInfoByID(id)` and the
 /// broader reputation window. `standing` is the 1-8 reputation tier
 /// (1 Hated .. 8 Exalted). `bottom` / `top` bracket the current
 /// standing's value range; `earned` is how far through that bracket
