@@ -418,9 +418,15 @@ fn finish_bindings_and_saved_variables(
     saved_vars_mgr: Option<&mut SavedVariablesManager>,
     result: &mut LoadResult,
 ) {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && folder_name == "Blizzard_PingUI"
-    {
+    use crate::client_profile::ClientProfile;
+    if matches!(
+        (crate::client_profile::ACTIVE, folder_name),
+        (ClientProfile::WowForever, "Blizzard_PingUI")
+            | (
+                ClientProfile::Era | ClientProfile::Anniversary,
+                "Blizzard_GroupFinder_VanillaStyle"
+            )
+    ) {
         load_conventional_bindings(env, toc, ctx, result);
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
