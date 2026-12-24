@@ -167,7 +167,7 @@ fn tooltip_lines_from_table(state: &mut LuaState, lines_table: Val) -> Vec<Toolt
     }
 }
 
-fn populate_tooltip_from_method(
+pub(super) fn populate_tooltip_from_method(
     state: &mut LuaState,
     tooltip_id: u64,
     method: &str,
