@@ -2,8 +2,12 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// A new environment has no known spells. On Wrath the casts below need the
+/// spellbook of the default paladin.
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.state().borrow_mut().learn_wrath_class_spells();
+    env
 }
 
 /// Wrath `UnitCastingInfo` reports only spells of its catalogue and has no spell ID
