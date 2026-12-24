@@ -9,17 +9,17 @@
 - [ ] Wrath: the global `UnitIsSameServer(unit, unit)` compares two units in the same way (VERIFIED callers: `FriendsFrame.lua:1304`, `UnitPopup.lua:1172`; INFERRED: false for a unit that does not exist).
 - [ ] All clients: `AutoEquipCursorItem()` puts the held item into its slot. All clients except Wrath: `C_PaperDollInfo.CanAutoEquipCursorItem()` tells if a slot takes it.
 - [ ] Mists, Era and Anniversary: `C_Container.SocketContainerItem(bag, slot)` and `SocketInventoryItem(slot)` publish the sockets of the item and fire `SOCKET_INFO_UPDATE`, which opens the panel. The first returns false for an item without sockets.
+- [ ] The same clients: `C_ItemSocketInfo.ClickSocketButton` proposes a gem held from a bag, and `AcceptSockets` writes it into the item link and uses up one gem, as [Wrath](wrath-item-socketing.md) does. INFERRED: an item of class Gem is a gem, and accepting sends `SOCKET_INFO_ACCEPT`, `BAG_UPDATE`, `SOCKET_INFO_SUCCESS`, `SOCKET_INFO_UPDATE`.
 
 ## Limits
 
 - The flag stays when the countdown ends.
 - Auto-equip does not put a held bag into a bag slot.
 - Item rows of Mists have socket types only for items in the profession catalog and the shared item rows. Era has no items with sockets.
-- On Mists, `C_ItemSocketInfo.ClickSocketButton` takes no gem from the cursor yet; Wrath does ([spec](wrath-item-socketing.md)).
 
 ## Implementation inventory
 
-- `src/c_api/c_pvp/pvp_flag.rs`, `src/c_api/c_player_info_guid/same_server.rs`, `src/c_api/item_spell/cursor_slot_compatibility.rs`, `src/c_api/container_socketing.rs`.
+- `src/c_api/c_pvp/pvp_flag.rs`, `src/c_api/c_player_info_guid/same_server.rs`, `src/c_api/item_spell/cursor_slot_compatibility.rs`, `src/c_api/container_socketing.rs`, `src/c_api/gem_socketing.rs`.
 
 ## Tests asserting this spec
 

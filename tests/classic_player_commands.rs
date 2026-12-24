@@ -126,14 +126,20 @@ fn an_item_dropped_on_the_player_frame_goes_into_its_slot() {
 
 /// Few classic item rows have sockets, so the test supplies a ring with a prismatic one.
 #[cfg(feature = "client-mists")]
-#[test]
-fn a_bag_item_with_sockets_opens_the_socket_panel() {
+fn socketed_ring_env() -> WowLuaEnv {
     let env = classic_env();
     let ring = wow_ui_sim::items::ItemInfo {
         socket_types: [7, 0, 0],
         ..wow_ui_sim::items::get_item(2933).unwrap().clone()
     };
     env.state().borrow_mut().item_overrides.insert(2933, ring);
+    env
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_bag_item_with_sockets_opens_the_socket_panel() {
+    let env = socketed_ring_env();
     env.exec(
         r#"
         A_Admin.ClearBags()
@@ -145,6 +151,45 @@ fn a_bag_item_with_sockets_opens_the_socket_panel() {
         assert(ItemSocketingFrame:IsShown())
         assert(C_ItemSocketInfo.GetNumSockets() == 1)
         assert(C_ItemSocketInfo.GetExistingSocketInfo(1) == nil)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+/// The gem is Bold Blood Garnet.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_gem_from_the_cursor_goes_into_the_socket_of_the_item() {
+    let env = socketed_ring_env();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 2933, 1)
+        A_Admin.AddBagItem(0, 2, 23095, 2)
+        A_Admin.AddBagItem(0, 3, 6948, 1)
+        C_Container.SocketContainerItem(0, 1)
+        local container = ItemSocketingFrame.SocketingContainer
+        assert(not container.ApplySocketsButton:IsEnabled())
+
+        C_Container.PickupContainerItem(0, 3)
+        container.Socket1:Click('LeftButton')
+        assert(CursorHasItem(), 'the hearthstone is no gem')
+        ClearCursor()
+
+        C_Container.PickupContainerItem(0, 2)
+        container.Socket1:Click('LeftButton')
+        assert(C_ItemSocketInfo.GetNewSocketInfo(1) == 'Bold Blood Garnet')
+        assert(not CursorHasItem() and C_Container.GetContainerItemID(0, 2) == 23095)
+        assert(container.ApplySocketsButton:IsEnabled())
+
+        container.ApplySocketsButton:Click()
+        assert(C_ItemSocketInfo.GetExistingSocketInfo(1) == 'Bold Blood Garnet')
+        assert(C_ItemSocketInfo.GetNewSocketInfo(1) == nil)
+        assert(C_Container.GetContainerItemInfo(0, 2).stackCount == 1, 'one gem is used')
+        assert(container.Socket1:IsEnabled() and not container.ApplySocketsButton:IsEnabled())
+        local link = C_Container.GetContainerItemLink(0, 1)
+        assert(link:find('item:2933::23095:', 1, true), link)
         "#,
     )
     .unwrap();

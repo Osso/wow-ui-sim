@@ -1,5 +1,7 @@
 use super::ensure_namespace;
 use super::item_spell::parse_prefixed_id;
+use crate::c_api::gem_socketing;
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, create_table, registry_table_or_create, table_get, table_set, val_to_string,
@@ -175,7 +177,17 @@ fn bump_counter(state: &mut LuaState, socket_state: Val, key: &str) {
     table_set(state, socket_state, key, Val::Num(next));
 }
 
-fn accept_sockets(state: &mut LuaState) -> bool {
+/// The older clients keep the gems in the item link; Retail and Forever have supplied rows.
+fn accept_sockets(state: &mut LuaState) -> LuaResult<()> {
+    if !(ACTIVE.is_classic() && gem_socketing::accept_gems(state)?) {
+        promote_new_sockets(state);
+    }
+    let socket_state = ensure_socket_state_table(state);
+    bump_counter(state, socket_state, "acceptCount");
+    Ok(())
+}
+
+fn promote_new_sockets(state: &mut LuaState) {
     let socket_state = ensure_socket_state_table(state);
     let existing_sockets = table_get(state, socket_state, "existingSockets");
     let new_sockets = table_get(state, socket_state, "newSockets");
@@ -194,8 +206,6 @@ fn accept_sockets(state: &mut LuaState) -> bool {
     let empty_new_sockets = create_table(state);
     table_set(state, socket_state, "newSockets", empty_new_sockets);
     table_set(state, socket_state, "hasBoundGemProposed", Val::Bool(false));
-    bump_counter(state, socket_state, "acceptCount");
-    true
 }
 
 fn close_socket_state(state: &mut LuaState) -> bool {
@@ -219,8 +229,8 @@ fn push_socket_info_triplet(state: &mut LuaState, socket: Val) {
 }
 
 fn c_item_socket_info_accept_sockets(state: &mut LuaState) -> LuaResult<u32> {
-    let accepted = accept_sockets(state);
-    state.push(Val::Bool(accepted));
+    accept_sockets(state)?;
+    state.push(Val::Bool(true));
     Ok(1)
 }
 
@@ -243,6 +253,17 @@ fn c_item_socket_info_click_socket_button(state: &mut LuaState) -> LuaResult<u32
         Val::Num(index as f64),
     );
 
+    if ACTIVE.is_classic() && gem_socketing::propose_held_gem(state, index)? {
+        state.push(Val::Bool(true));
+        return Ok(1);
+    }
+
+    propose_supplied_gem(state, socket_state, index)?;
+    state.push(Val::Bool(true));
+    Ok(1)
+}
+
+fn propose_supplied_gem(state: &mut LuaState, socket_state: Val, index: i32) -> LuaResult<()> {
     let proposals = table_get(state, socket_state, "clickProposals");
     let proposal = table_array_get(state, proposals, index);
     if matches!(proposal, Val::Table(_)) {
@@ -254,9 +275,7 @@ fn c_item_socket_info_click_socket_button(state: &mut LuaState) -> LuaResult<u32
         // INFERRED: Blizzard_ItemSocketingUI enables its apply button only from this event.
         dispatch_event_now(state, "SOCKET_INFO_UPDATE", &[])?;
     }
-
-    state.push(Val::Bool(true));
-    Ok(1)
+    Ok(())
 }
 
 fn c_item_socket_info_close_socket_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -266,7 +285,7 @@ fn c_item_socket_info_close_socket_info(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 fn c_item_socket_info_complete_socketing(state: &mut LuaState) -> LuaResult<u32> {
-    accept_sockets(state);
+    accept_sockets(state)?;
     Ok(0)
 }
 
