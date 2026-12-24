@@ -526,6 +526,19 @@ fn animations_by_order(
     orders.into_values().collect()
 }
 
+/// The orders as playback passes them and the time that it has spent on them.
+fn orders_in_playback_direction(
+    group: &crate::lua_api::animation::AnimGroupState,
+    elapsed: f64,
+) -> (Vec<(f64, Vec<usize>)>, f64) {
+    let mut orders = animations_by_order(group);
+    if !group.reverse {
+        return (orders, elapsed);
+    }
+    orders.reverse();
+    (orders, group.total_duration() - elapsed)
+}
+
 fn group_current_alpha_for_target(
     group: &crate::lua_api::animation::AnimGroupState,
     elapsed: f64,
@@ -534,12 +547,7 @@ fn group_current_alpha_for_target(
 ) -> Option<f64> {
     // VERIFIED (clean-room 132, 136): orders that the playback has passed keep
     // the value it left them at; orders ahead of it write nothing.
-    let mut orders = animations_by_order(group);
-    let mut remaining = elapsed;
-    if group.reverse {
-        orders.reverse();
-        remaining = group.total_duration() - elapsed;
-    }
+    let (orders, mut remaining) = orders_in_playback_direction(group, elapsed);
     let mut current = None;
     for (order_duration, animation_indices) in orders {
         let finished = remaining > order_duration;
@@ -548,14 +556,10 @@ fn group_current_alpha_for_target(
             true => (order_duration - played).max(0.0),
             false => played,
         };
-        for &index in &animation_indices {
-            if alpha_targets_by_animation.get(index).copied().flatten() != Some(target_id) {
-                continue;
-            }
-            if let Some(alpha) = current_animation_alpha(&group.animations[index], within_order) {
-                current = Some(alpha);
-            }
-        }
+        let on_target = animation_indices.into_iter().filter(|&index| {
+            alpha_targets_by_animation.get(index).copied().flatten() == Some(target_id)
+        });
+        current = last_written_alpha(group, on_target, within_order).or(current);
         if !finished {
             break;
         }
@@ -564,9 +568,22 @@ fn group_current_alpha_for_target(
     current
 }
 
+fn last_written_alpha(
+    group: &crate::lua_api::animation::AnimGroupState,
+    indices: impl Iterator<Item = usize>,
+    within_order: f64,
+) -> Option<f64> {
+    indices
+        .filter_map(|index| {
+            current_animation_alpha(&group.animations[index], within_order, group.reverse)
+        })
+        .last()
+}
+
 fn current_animation_alpha(
     animation: &crate::lua_api::animation::AnimState,
     within_order: f64,
+    reverse: bool,
 ) -> Option<f64> {
     if !matches!(
         animation.anim_type,
@@ -577,6 +594,11 @@ fn current_animation_alpha(
 
     let start = animation.start_delay.max(0.0);
     let end = start + animation.duration.max(0.0);
+    // VERIFIED (clean-room 157): a reverse delay can keep an order from writing.
+    // INFERRED: that delay is what reverse play passes before the active interval.
+    if reverse && within_order > end {
+        return None;
+    }
     let alpha = if within_order <= start {
         animation.from_alpha
     } else if within_order >= end || animation.duration <= 0.0 {
