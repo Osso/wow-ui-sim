@@ -109,6 +109,68 @@ fn petassist_line_sets_the_assist_stance_on_mists_only() {
     });
 }
 
+/// The original `/petpassive`, `/petstay`, `/petfollow` and `/cancelaura` of
+/// `Shared/SlashCommands.lua:397-407,666-689`.
+#[test]
+fn typed_pet_and_aura_lines_reach_the_models() {
+    crate::common::with_timeout(120, || {
+        let env = crate::common::panel_fixtures::setup_env();
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+            sim.pet.reaction = 1;
+        }
+        env.exec(TYPE_CHAT_LINES).unwrap();
+        env.exec(r#"typeLine("/petpassive") typeLine("/petstay")"#)
+            .unwrap();
+        {
+            let sim = env.state().borrow();
+            assert_eq!(sim.pet.reaction, 0);
+            assert!(matches!(sim.pet.order, Some(PetOrder::Stay)));
+        }
+        env.exec(
+            r#"
+            typeLine("/petfollow")
+            A_Admin.ClearBuffs()
+            A_Admin.AddBuff(139, "Renew", 135953, 15, 0)
+            A_Admin.AddBuff(1459, "Arcane Intellect", 135932, 60, 0)
+            typeLine("/cancelaura Renew")
+            assert(not C_UnitAuras.GetPlayerAuraBySpellID(139))
+            typeLine("/cancelaura 1459")
+            assert(not C_UnitAuras.GetPlayerAuraBySpellID(1459))
+            "#,
+        )
+        .unwrap();
+        let sim = env.state().borrow();
+        assert!(matches!(sim.pet.order, Some(PetOrder::Follow)));
+    });
+}
+
+/// `CancelUnitBuff` and `CancelSpellByName` are refused for an addon in combat only.
+#[test]
+fn a_tainted_caller_cancels_no_aura_in_combat() {
+    let env = env_with_pet();
+    env.exec(
+        r#"
+        A_Admin.ClearBuffs()
+        A_Admin.AddBuff(139, "Renew", 135953, 15, 0)
+        function cancelAsAddon()
+            debug.setstacktaint("AuraAddon")
+            CancelUnitBuff("player", 1, "HELPFUL")
+            CancelSpellByName("Renew")
+            debug.setstacktaint(nil)
+        end
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().player.in_combat = true;
+    env.exec("cancelAsAddon() assert(C_UnitAuras.GetPlayerAuraBySpellID(139))")
+        .unwrap();
+    env.state().borrow_mut().player.in_combat = false;
+    env.exec("cancelAsAddon() assert(not C_UnitAuras.GetPlayerAuraBySpellID(139))")
+        .unwrap();
+}
+
 #[test]
 fn spell_autocast_changes_the_named_pet_action() {
     let env = env_with_pet();
