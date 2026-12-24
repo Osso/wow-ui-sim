@@ -307,6 +307,19 @@ fn the_inspect_cursor_returns_to_the_repair_cursor() {
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
+/// `ContainerFrame_Shared.lua:1458` calls `C_Container.ShowContainerSellCursor`.
+#[test]
+fn a_bag_item_shows_the_sell_cursor_at_a_merchant() {
+    let env = repair_env();
+    env.exec("A_Admin.OpenMerchant(); if not shownBag(0) then OpenBackpack() end")
+        .unwrap();
+    env.exec(HOVER_SWORD).unwrap();
+    assert_eq!(displayed_cursor(&env), 3, "sell");
+    env.exec(LEAVE_SWORD).unwrap();
+    assert_eq!(displayed_cursor(&env), 1, "pointer after leave");
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
 /// `MerchantFrame_OnUpdate` selects the cursor for the offer under the pointer.
 #[test]
 fn an_offer_shows_whether_the_player_can_pay() {

@@ -108,6 +108,13 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
         register_bank_sorts(state, table_ref)?;
         crate::c_api::container_purchase::register(state, table_ref)?;
     }
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "ShowContainerSellCursor",
+        crate::c_api::container_item_queries::show_sell_cursor,
+    )?;
     crate::c_api::container_quest::register(state)?;
     crate::c_api::container_socketing::register(state, table_ref)?;
     if has_modern_container_queries() {

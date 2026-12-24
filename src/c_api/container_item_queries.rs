@@ -15,13 +15,6 @@ const HEARTHSTONE_ITEM_ID: u32 = 6948;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_Container")?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "ShowContainerSellCursor",
-        show_sell_cursor,
-    )?;
     table_set_rust_fn_static(state, namespace, "PlayerHasHearthstone", has_hearthstone)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "UseHearthstone", use_hearthstone)?;
@@ -34,11 +27,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "SetBagPortraitTexture", bag_portrait)
 }
 
-// Retail and Forever ContainerDocumentation.lua:523. VERIFIED R88h239 (Forever): an eligible item selects display 3, and a miss
+// ContainerDocumentation.lua: Retail and Forever :523, Mists, Era and Anniversary :402.
+// Wrath has its own global function. VERIFIED R88h239 (Forever): an eligible item selects display 3, and a miss
 // preserves the prior presentation. INFERRED: use sell-price eligibility
 // until the native item-block predicate is identified.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn show_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn show_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
     let sellable = borrow_state(state)?

@@ -32,6 +32,14 @@ The repair buttons of the original `MerchantFrame.xml:217-275` use the repair mo
 
 INFERRED: the cost is the sell price multiplied by the lost part of the durability. The project has no export of the client's durability cost tables.
 
+## Cursors
+
+`docs/specs/merchant-cursor-presentation.md` gives the selectors.
+
+- [ ] A bag item with a sell price shows the buy cursor at a merchant: `ContainerFrame_Shared.lua:1458` calls `C_Container.ShowContainerSellCursor`. INFERRED: the Retail function applies here.
+- [ ] An offer under the pointer shows the buy cursor, or the unable-to-buy cursor without enough money.
+- [ ] The dress-up key shows the inspect cursor. The repair cursor returns after it.
+
 ## Record flags
 
 VERIFIED from `data/db2/mists-5.5.4.70268/CurrencyTypes.csv`, column `Flags_0`. `Currency_100_Scaler` is bit 8 (`CurrencyConstantsDocumentation.lua:50`).
