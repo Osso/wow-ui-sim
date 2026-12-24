@@ -79,16 +79,16 @@ fn process_timers_invalidates_active_cooldown_widgets() {
 }
 
 #[test]
-fn process_timers_invalidates_slow_mod_rate_cooldowns_after_real_duration() {
+fn process_timers_invalidates_fast_mod_rate_cooldowns_until_their_duration() {
     let mut app = build_test_app(ScreenKind::Game);
     prepare_incremental_tick(&mut app);
 
-    let cooldown_id = create_cooldown(&app, "SlowModRateActiveTick", 11.0, 10.0, 0.5);
+    let cooldown_id = create_cooldown(&app, "FastModRateActiveTick", 6.0, 10.0, 2.0);
 
     let task = app.handle_process_timers(Instant::now());
     let action = pollster::block_on(async {
         iced_runtime::task::into_stream(task)
-            .expect("slow mod-rate cooldown should request a redraw")
+            .expect("fast mod-rate cooldown should request a redraw")
             .next()
             .await
             .expect("task should emit a redraw action")
@@ -96,7 +96,7 @@ fn process_timers_invalidates_slow_mod_rate_cooldowns_after_real_duration() {
 
     assert!(
         matches!(action, Action::Window(WindowAction::RedrawAll)),
-        "slow mod-rate cooldown progress should still redraw after real duration"
+        "a rate of 2 does not end a cooldown of 10 seconds after 5 seconds"
     );
     assert_pending_dirty_contains(&app, cooldown_id);
 }
@@ -106,11 +106,11 @@ fn process_timers_marks_fast_mod_rate_cooldown_completion_once() {
     let mut app = build_test_app(ScreenKind::Game);
     prepare_incremental_tick(&mut app);
 
-    let cooldown_id = create_cooldown(&app, "FastModRateCompletionTick", 4.9, 10.0, 2.0);
+    let cooldown_id = create_cooldown(&app, "FastModRateCompletionTick", 9.9, 10.0, 2.0);
     let _ = app.handle_process_timers(Instant::now());
     clear_tick_dirty(&app);
 
-    set_cooldown(&app, "FastModRateCompletionTick", 5.1, 10.0, 2.0);
+    set_cooldown(&app, "FastModRateCompletionTick", 10.1, 10.0, 2.0);
     clear_tick_dirty(&app);
 
     let _ = app.handle_process_timers(Instant::now());

@@ -255,27 +255,23 @@ mod tests {
     }
 
     #[test]
-    fn cooldown_swipe_progress_uses_mod_rate() {
+    fn cooldown_swipe_progress_does_not_depend_on_the_mod_rate() {
         let bounds = Rectangle::new(Point::new(10.0, 20.0), Size::new(40.0, 50.0));
         let mut cooldown = Frame::new(WidgetType::Cooldown, None, None);
-        cooldown.cooldown_duration = 10.0;
-        cooldown.cooldown_start = 0.0;
-
-        let mut fast_batch = QuadBatch::new();
-        cooldown.cooldown_mod_rate = 2.0;
-        build_cooldown_quads(&mut fast_batch, bounds, &cooldown, 2.5, 1.0);
-        assert_eq!(
-            fast_batch.vertices[0].tex_coords[0], 0.5,
-            "double mod rate should make 2.5s of real time advance 5s into a 10s cooldown"
-        );
-
-        let mut slow_batch = QuadBatch::new();
-        cooldown.cooldown_mod_rate = 0.5;
-        build_cooldown_quads(&mut slow_batch, bounds, &cooldown, 2.5, 1.0);
-        assert_eq!(
-            slow_batch.vertices[0].tex_coords[0], 0.125,
-            "half mod rate should make 2.5s of real time advance 1.25s into a 10s cooldown"
-        );
+        // A cooldown of 10 s; the widget stores the duration divided by the rate.
+        for (mod_rate, stored) in [(1.0, 10.0), (2.0, 5.0), (0.5, 20.0)] {
+            cooldown.cooldown_mod_rate = mod_rate;
+            cooldown.cooldown_duration = stored;
+            for (reverse, progress) in [(false, 0.25), (true, 0.75)] {
+                cooldown.cooldown_reverse = reverse;
+                let mut batch = QuadBatch::new();
+                build_cooldown_quads(&mut batch, bounds, &cooldown, 2.5, 1.0);
+                assert_eq!(
+                    batch.vertices[0].tex_coords[0], progress,
+                    "rate {mod_rate}, reverse {reverse}: 2.5 s of 10 s"
+                );
+            }
+        }
     }
 
     #[test]
@@ -310,14 +306,14 @@ mod tests {
     }
 
     #[test]
-    fn cooldown_countdown_remaining_uses_mod_rate() {
+    fn cooldown_countdown_remaining_is_divided_by_the_mod_rate() {
         let mut cooldown = Frame::new(WidgetType::Cooldown, None, None);
-        cooldown.cooldown_duration = 10.0;
-        cooldown.cooldown_start = 0.0;
+        // 10 s at rate 2.
+        cooldown.cooldown_duration = 5.0;
         cooldown.cooldown_mod_rate = 2.0;
-        cooldown.cooldown_display_duration_ms = 10_000.0;
 
-        assert_eq!(cooldown_remaining_seconds(&cooldown, 2.0), Some(6.0));
+        assert_eq!(cooldown_remaining_seconds(&cooldown, 2.0), Some(4.0));
+        assert_eq!(cooldown_remaining_seconds(&cooldown, 10.0), None);
     }
 
     #[test]

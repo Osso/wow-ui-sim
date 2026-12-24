@@ -31,7 +31,7 @@ fn cooldown_consumes_real_duration_proxy_and_updates() {
         d:SetTimeFromStart(30, 12, 3)
         cd:SetCooldownFromDurationObject(d)
         start, total = cd:GetCooldownTimes()
-        assert(start == 30000 and total == 4000)
+        assert(start == 30000 and total == 3999, "native rounds to 3999")
     "#,
     )
     .unwrap();
@@ -86,7 +86,7 @@ fn tainted_cooldown_transfer_keeps_secret_timing_out_of_lua() {
     "#).unwrap();
     assert_eq!(
         cooldown_timing(&env, "CooldownTransferProbe"),
-        (13.0, 14.0, 14000.0, 3.0)
+        (13.0, 4.667, 14000.0, 3.0)
     );
 }
 
@@ -114,7 +114,7 @@ fn cooldown_clear_resets_timing_and_rate() {
     .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectClear"),
-        (12.5, 6.25, 6250.0, 2.5)
+        (12.5, 2.5, 6250.0, 2.5)
     );
     env.exec(
         r#"
@@ -141,21 +141,58 @@ fn cooldown_set_cooldown_stores_timing_and_defaults_rate() {
         -- RuneButtonMixin:ShowAsOnCooldown compares this sum with seconds input.
         local oldEnd = (start + duration) / 1000
         assert(oldEnd == 12.5 + 6.25)
-        assert(DirectSet:GetCooldownDuration() == 15625)
+        assert(DirectSet:GetCooldownDuration() == 6250)
         assert(DirectSet:GetCooldownDisplayDuration() == 6250)
         "#,
     )
     .unwrap();
-    assert_eq!(
-        cooldown_timing(&env, "DirectSet"),
-        (12.5, 6.25, 6250.0, 2.5)
-    );
+    assert_eq!(cooldown_timing(&env, "DirectSet"), (12.5, 2.5, 6250.0, 2.5));
     env.exec("DirectSet:SetCooldown(20.25, 3.5); assert(DirectSet:GetCooldownDuration() == 3500)")
         .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectSet"),
         (20.25, 3.5, 3500.0, 1.0)
     );
+}
+
+#[test]
+fn cooldown_getters_round_two_times_and_do_not_scale_by_the_rate() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local cd = CreateFrame("Cooldown")
+        for rate, expected in pairs({ [0.5] = 10000, [2] = 10000, [3] = 9999 }) do
+            cd:SetCooldown(20, 10, rate)
+            local start, duration = cd:GetCooldownTimes()
+            assert(start == 20000 and duration == expected, rate .. ": " .. duration)
+            assert(cd:GetCooldownDuration() == expected)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// 0, a negative rate and a rate below 2^-22 count as 1, without an error.
+#[test]
+fn cooldown_rates_without_a_meaning_become_one() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("InvalidRate = CreateFrame('Cooldown', 'InvalidRate')")
+        .unwrap();
+    for (rate, stored) in [
+        ("nil", 1.0),
+        ("0", 1.0),
+        ("-2", 1.0),
+        ("2 ^ -23", 1.0),
+        ("0.5", 0.5),
+    ] {
+        env.exec(&format!("InvalidRate:SetCooldown(20, 10, {rate})"))
+            .unwrap();
+        assert_eq!(
+            cooldown_timing(&env, "InvalidRate"),
+            (20.0, 10.0 / stored, 10000.0, stored),
+            "rate {rate}"
+        );
+    }
 }
 
 #[test]
@@ -168,15 +205,15 @@ fn cooldown_set_duration_starts_now_and_defaults_rate() {
         DirectDuration:SetCooldown(12.5, 6.25, 2.5)
         DirectDuration:SetCooldownDuration(4.75, 1.5)
         local start, duration = DirectDuration:GetCooldownTimes()
-        assert(start == 100000 and duration == 4750)
-        assert(DirectDuration:GetCooldownDuration() == 7125)
+        assert(start == 100000 and duration == 4751, "native rounds two times")
+        assert(DirectDuration:GetCooldownDuration() == 4751)
         assert(DirectDuration:GetCooldownDisplayDuration() == 4750)
         "#,
     )
     .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectDuration"),
-        (100.0, 4.75, 4750.0, 1.5)
+        (100.0, 3.167, 4750.0, 1.5)
     );
     env.exec("DirectDuration:SetCooldownDuration(2.25); DirectDuration:SetCooldownDuration(0)")
         .unwrap();
@@ -227,11 +264,11 @@ fn cooldown_zero_duration_respects_clear_if_zero() {
     .unwrap();
     assert_eq!(
         cooldown_timing(&env, "PreserveCooldown"),
-        (7.0, 9.0, 9000.0, 2.0)
+        (7.0, 4.5, 9000.0, 2.0)
     );
     assert_eq!(
         cooldown_timing(&env, "ClearCooldown"),
-        (11.0, 15.0, 15000.0, 3.0)
+        (11.0, 5.0, 15000.0, 3.0)
     );
     for arguments in ["ZeroDuration", "ZeroDuration, true"] {
         env.exec(&format!(
@@ -241,7 +278,7 @@ fn cooldown_zero_duration_respects_clear_if_zero() {
         assert_eq!(cooldown_timing(&env, "ClearCooldown"), (0.0, 0.0, 0.0, 1.0));
         assert_eq!(
             cooldown_timing(&env, "PreserveCooldown"),
-            (7.0, 9.0, 9000.0, 2.0)
+            (7.0, 4.5, 9000.0, 2.0)
         );
     }
 }
@@ -270,11 +307,11 @@ fn cooldown_nonzero_duration_updates_regardless_of_clear_flag() {
         .unwrap();
         assert_eq!(
             cooldown_timing(&env, "UpdatedCooldown"),
-            (30.0, 4.0, 4000.0, 3.0)
+            (30.0, 1.333, 4000.0, 3.0)
         );
         assert_eq!(
             cooldown_timing(&env, "OtherCooldown"),
-            (7.0, 9.0, 9000.0, 2.0)
+            (7.0, 4.5, 9000.0, 2.0)
         );
     }
 }

@@ -270,9 +270,11 @@ fn vendor_cooldown_frame_shows_and_hides_after_its_bling() {
     });
 }
 
-/// A rate of 2 ends a cooldown of 10 seconds after 5 seconds. The bling starts then.
+/// VERIFIED for Mists, Retail, PTR and Forever (clean-room answer 221), INFERRED
+/// for Era and Anniversary: the rate does not move the end, but a bling lasts
+/// 1 second times the rate.
 #[test]
-fn a_mod_rate_ends_the_cooldown_early_and_starts_the_bling() {
+fn a_mod_rate_keeps_the_end_of_the_cooldown_and_stretches_the_bling() {
     with_blizzard_addon_closure(&["Blizzard_FrameXMLUtil"], &[], |env, _| {
         env.exec(
             r#"
@@ -281,12 +283,19 @@ fn a_mod_rate_ends_the_cooldown_early_and_starts_the_bling() {
             local done = 0
             cooldown:SetScript("OnCooldownDone", function() done = done + 1 end)
             cooldown:SetCooldown(GetTime(), 10, 2)
-            A_Admin.AdvanceTime(4.9)
-            assert(done == 0 and cooldown:IsShown(), "still runs just before 5 seconds")
-            A_Admin.AdvanceTime(0.2)
-            assert(done == 1 and cooldown:IsShown(), "done after 5 seconds, the bling runs")
-            A_Admin.AdvanceTime(1.1)
+            A_Admin.AdvanceTime(9.75)
+            assert(done == 0 and cooldown:IsShown(), "still runs just before 10 seconds")
+            A_Admin.AdvanceTime(0.5)
+            assert(done == 1 and cooldown:IsShown(), "done after 10 seconds, the bling runs")
+            local start, duration = cooldown:GetCooldownTimes()
+            assert(math.abs(start - 110250) < 1 and duration == 2000, start .. " " .. duration)
+            assert(cooldown:GetCooldownDuration() == 2000)
+            A_Admin.AdvanceTime(1.75)
+            assert(cooldown:IsShown(), "the bling lasts 2 seconds")
+            A_Admin.AdvanceTime(0.5)
             assert(done == 1 and not cooldown:IsShown(), "hidden after the bling")
+            start, duration = cooldown:GetCooldownTimes()
+            assert(start == 0 and duration == 0)
             "#,
         )
         .unwrap();

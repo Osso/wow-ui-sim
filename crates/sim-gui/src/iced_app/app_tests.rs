@@ -389,7 +389,7 @@ fn active_cooldown_widget_uses_fast_tick_interval() {
 }
 
 #[test]
-fn slow_mod_rate_cooldown_keeps_fast_tick_after_real_duration() {
+fn fast_mod_rate_cooldown_keeps_fast_tick_until_its_duration() {
     let app = build_test_app(ScreenKind::Game);
     app.strata_dirty.set(0);
     app.textures_pending.set(false);
@@ -398,11 +398,11 @@ fn slow_mod_rate_cooldown_keeps_fast_tick_after_real_duration() {
         .borrow()
         .exec(
             r#"
-            local cooldown = CreateFrame("Cooldown", "SlowModRateCooldown", UIParent)
-            cooldown:SetCooldown(GetTime() - 11, 10, 0.5)
+            local cooldown = CreateFrame("Cooldown", "FastModRateCooldown", UIParent)
+            cooldown:SetCooldown(GetTime() - 5.1, 10, 2)
         "#,
         )
-        .expect("slow mod-rate cooldown should be created");
+        .expect("fast mod-rate cooldown should be created");
 
     assert_eq!(
         app.compute_tick_interval(),
@@ -411,7 +411,7 @@ fn slow_mod_rate_cooldown_keeps_fast_tick_after_real_duration() {
 }
 
 #[test]
-fn fast_mod_rate_completed_cooldown_returns_to_idle_tick() {
+fn slow_mod_rate_cooldown_returns_to_idle_tick_after_its_duration() {
     let app = build_test_app(ScreenKind::Game);
     app.strata_dirty.set(0);
     app.textures_pending.set(false);
@@ -420,11 +420,11 @@ fn fast_mod_rate_completed_cooldown_returns_to_idle_tick() {
         .borrow()
         .exec(
             r#"
-            local cooldown = CreateFrame("Cooldown", "FastModRateDoneCooldown", UIParent)
-            cooldown:SetCooldown(GetTime() - 5.1, 10, 2)
+            local cooldown = CreateFrame("Cooldown", "SlowModRateDoneCooldown", UIParent)
+            cooldown:SetCooldown(GetTime() - 10.1, 10, 0.5)
         "#,
         )
-        .expect("fast mod-rate cooldown should be created");
+        .expect("slow mod-rate cooldown should be created");
 
     assert_eq!(
         app.compute_tick_interval(),
