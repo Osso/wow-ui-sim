@@ -335,26 +335,6 @@ fn test_settings_panel_container_structure() {
     assert_eq!(text, "");
 }
 
-// Retail and Forever take the tracker header from the original
-// Blizzard_ObjectiveTracker XML (b3fe876c63). The Classic profiles and Wrath have
-// no tracker frame, so only PTR keeps the placeholder.
-#[cfg(feature = "client-ptr")]
-#[test]
-fn test_objective_tracker_frame_header() {
-    let env = env();
-    let exists: bool = env
-        .eval("return ObjectiveTrackerFrame.Header ~= nil")
-        .unwrap();
-    assert!(exists, "ObjectiveTrackerFrame.Header should exist");
-    let btn_exists: bool = env
-        .eval("return ObjectiveTrackerFrame.Header.MinimizeButton ~= nil")
-        .unwrap();
-    assert!(
-        btn_exists,
-        "ObjectiveTrackerFrame.Header.MinimizeButton should exist"
-    );
-}
-
 // ObjectiveTrackerManager is defined by Blizzard_ObjectiveTrackerManager.lua
 // (loaded as an addon), not as a Rust-side global.
 

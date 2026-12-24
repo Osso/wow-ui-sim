@@ -91,18 +91,24 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if publishes_antialiasing_capabilities() {
         register_legacy_antialiasing_globals(state)?;
     }
+    // PTR takes the Retail graphics model, which already publishes
+    // `IsGraphicsSettingValueSupported`, but keeps the four queries that
+    // Retail lacks and PTR settings Lua calls.
     if ACTIVE.uses_retail_model() {
         #[cfg(feature = "retail-12-1-5")]
         graphics::register(state)?;
+    } else {
+        #[cfg(modern_retail_api)]
+        table_set_rust_fn_static(
+            state,
+            state.global,
+            "IsGraphicsSettingValueSupported",
+            graphics_setting_support,
+        )?;
+    }
+    if ACTIVE == ClientProfile::Retail {
         return Ok(());
     }
-    #[cfg(modern_retail_api)]
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "IsGraphicsSettingValueSupported",
-        graphics_setting_support,
-    )?;
     register_video_capability_queries(state, namespace)
 }
 

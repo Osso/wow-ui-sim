@@ -46,8 +46,8 @@ fn test_patch_12_0_0_edit_mode_unit_frame_setting_enum_values() {
                 if type(meta) ~= "table" then
                     return "EditModeUnitFrameSettingMeta: expected table"
                 end
-                local max = current and 22 or 20
-                local count = current and 23 or 21
+                local max = current and CURRENT_MAX or 20
+                local count = max + 1
                 if meta.MinValue ~= 0 or meta.MaxValue ~= max or meta.NumValues ~= count then
                     return "metadata mismatch"
                 end
@@ -55,10 +55,18 @@ fn test_patch_12_0_0_edit_mode_unit_frame_setting_enum_values() {
             "#
             .replace(
                 "CURRENT_RETAIL",
-                if cfg!(feature = "client-retail") {
+                if cfg!(feature = "retail-12-1-5") {
                     "true"
                 } else {
                     "false"
+                },
+            )
+            .replace(
+                "CURRENT_MAX",
+                if cfg!(feature = "client-ptr") {
+                    "24"
+                } else {
+                    "22"
                 },
             )
             .as_str(),

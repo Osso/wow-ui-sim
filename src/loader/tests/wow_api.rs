@@ -173,7 +173,9 @@ fn test_color_globals_expose_expected_rgb_values() {
     // multiply, Forever 70707 binary32 division. Class publication uses
     // those packed-color rules (INFERRED, class-color-data.md).
     let expected = match ACTIVE {
-        ClientProfile::Retail => (0.7764706611633301, 0.6078431606292725, 0.4274510145187378),
+        ClientProfile::Retail | ClientProfile::Ptr => {
+            (0.7764706611633301, 0.6078431606292725, 0.4274510145187378)
+        }
         ClientProfile::WowForever => (0.7764706015586853, 0.6078431606292725, 0.4274509847164154),
         _ => (198.0 / 255.0, 155.0 / 255.0, 109.0 / 255.0),
     };
