@@ -80,7 +80,7 @@ mod client_art {
     }
 }
 
-#[cfg(feature = "client-era")]
+#[cfg(all(client_map_tables, not(feature = "client-wowforever")))]
 pub fn get_map_art(id: u32) -> Option<&'static MapArtInfo> {
     client_art::BY_MAP.get(&id)
 }

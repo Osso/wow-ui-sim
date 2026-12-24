@@ -59,10 +59,10 @@ fn emit_classic_client_api() {
 }
 
 /// Clients whose map list, map art, overlays and map rectangles come from their own
-/// table exports (`src/client_map_tables.rs`).
+/// table exports (`src/client_map_tables.rs`). Anniversary reads the Era export.
 fn emit_client_map_tables() {
     println!("cargo:rustc-check-cfg=cfg(client_map_tables)");
-    for feature in ["CLIENT_WOWFOREVER", "CLIENT_ERA"] {
+    for feature in ["CLIENT_WOWFOREVER", "CLIENT_ERA", "CLIENT_ANNIVERSARY"] {
         let variable = format!("CARGO_FEATURE_{feature}");
         println!("cargo:rerun-if-env-changed={variable}");
         if std::env::var_os(variable).is_some() {

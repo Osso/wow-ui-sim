@@ -8,7 +8,7 @@ mod texture;
 const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 1 };
 const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
-} else if cfg!(feature = "client-era") {
+} else if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
     1429
 } else {
     2248
@@ -83,7 +83,7 @@ fn test_get_map_info_has_shadowlands_compat_maps() {
         assert_eq!(names, ("Zephras Isle".into(), "Riverglades".into()));
         return;
     }
-    if cfg!(feature = "client-era") {
+    if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
         let names: (String, String) = env
             .eval("return C_Map.GetMapInfo(1459).name, C_Map.GetMapInfo(1429).name")
             .unwrap();

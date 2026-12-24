@@ -5,7 +5,7 @@ The shipped example data of a client with the original game world shows no conte
 ## What it must do
 
 - [ ] The quest log has the zone header "Elwynn Forest" and the two authored quests 80000 and 80001. The header is INFERRED from the quest texts, which name Stormwind, Goldshire and Ironforge.
-- [ ] Era: the areas of the authored quests are on map 1429, where the player starts.
+- [ ] Era and Anniversary: the areas of the authored quests are on map 1429, where the player starts.
 - [ ] No world quest is in the quest log or on a map. A test or a host can supply rows with `supply_quest_scenario`.
 - [ ] Quests and default party members have level 80 or the level cap of the client, if that is lower.
 
@@ -17,8 +17,8 @@ The shipped example data of a client with the original game world shows no conte
 
 ## Known gaps
 
-- [ ] Era starts on its own map 1429 (Elwynn Forest), see [map art data](map-art-data.md). Anniversary still starts on 2248 (Isle of Dorn) with the shared map table; its `UiMap` export is not pinned.
-- [ ] The outlines of the quest areas are the authored Retail shapes. On Era they do not follow the terrain of Elwynn Forest.
+- [ ] Era and Anniversary start on map 1429 (Elwynn Forest), see [map art data](map-art-data.md).
+- [ ] The outlines of the quest areas are the authored Retail shapes. On Era and Anniversary they do not follow the terrain of Elwynn Forest.
 
 ## Tests
 

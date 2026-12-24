@@ -6,13 +6,13 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestScenario};
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
-const ERA: bool = cfg!(feature = "client-era");
-/// Forever and Era have their own map list with the original zones.
-const ORIGINAL_ZONES: bool = FOREVER || ERA;
-/// Player map: Westfall on Forever, Elwynn Forest on Era.
+const VANILLA: bool = wow_ui_sim::client_profile::ACTIVE.is_vanilla_client();
+/// Forever, Era and Anniversary have their own map list with the original zones.
+const ORIGINAL_ZONES: bool = FOREVER || VANILLA;
+/// Player map: Westfall on Forever, Elwynn Forest on Era and Anniversary.
 pub const HOME_MAP: i32 = if FOREVER {
     1436
-} else if ERA {
+} else if VANILLA {
     1429
 } else {
     2248
@@ -20,7 +20,7 @@ pub const HOME_MAP: i32 = if FOREVER {
 /// The other one of these two zones.
 pub const TASK_MAP: i32 = if FOREVER {
     1429
-} else if ERA {
+} else if VANILLA {
     1436
 } else {
     2025

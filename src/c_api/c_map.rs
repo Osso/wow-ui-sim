@@ -7,7 +7,7 @@
 //!   map-art data for known maps, or nothing for an unknown map.
 //! - `C_Map.GetMapInfo(uiMapID)` — returns a `UiMapDetails`-shaped
 //!   table for seeded maps and unseeded Retail UiMap records. Unknown
-//!   IDs return nothing on Retail, Forever and Era (INFERRED);
+//!   IDs return nothing on Retail, Forever, Era and Anniversary (INFERRED);
 //!   other profiles retain generic details for positive unseeded IDs.
 //! - `C_Map.GetMapInfoAtPosition(uiMapID, normalizedX, normalizedY)`
 //!   — the child map at a normalized point of a parent map, or nothing. The fourth
@@ -15,7 +15,7 @@
 //! - `C_Map.GetMapRectOnMap(uiMapID, topMapID)` — the rect of `uiMapID` in
 //!   the coordinates of its ancestor `topMapID`; four zeros without a chain of
 //!   rects between them, nothing for an unknown map. `c_map/map_rects.rs` has the
-//!   rules of both. Forever and Era take the rects from their UiMapAssignment rows
+//!   rules of both. Forever, Era and Anniversary take the rects from their UiMapAssignment rows
 //!   (`c_map/assignments.rs`); other profiles read supplied rects
 //!   (`c_map/seeded_rects.rs`).
 //! - `C_Map.GetMapChildrenInfo(uiMapID, mapType?, allDescendants?)`
@@ -284,19 +284,20 @@ fn c_map_open_world_map(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) const DEFAULT_PLAYER_MAP_ID: i32 = if cfg!(feature = "client-wowforever") {
     1436 // Westfall
-} else if cfg!(feature = "client-era") {
+} else if crate::client_profile::ACTIVE.is_vanilla_client() {
     1429 // Elwynn Forest
 } else {
     2248 // Isle of Dorn
 };
 
-/// Start position on the default map. Era: Goldshire (INFERRED from the example quests).
+/// Start position on the default map. Era and Anniversary: Goldshire (INFERRED from the example quests).
 #[cfg(client_map_tables)]
-pub(crate) const DEFAULT_PLAYER_MAP_POSITION: (f64, f64) = if cfg!(feature = "client-era") {
-    (0.42, 0.65)
-} else {
-    (0.5, 0.5)
-};
+pub(crate) const DEFAULT_PLAYER_MAP_POSITION: (f64, f64) =
+    if crate::client_profile::ACTIVE.is_vanilla_client() {
+        (0.42, 0.65)
+    } else {
+        (0.5, 0.5)
+    };
 const DEFAULT_MAP_ART_BACKGROUND_ATLAS: &str = "AdventureMap_TileBg";
 const MAP_DETAILS_HASH_FIELDS: usize = 5;
 const MAX_GENERIC_UI_MAP_ID: i32 = 10_000;

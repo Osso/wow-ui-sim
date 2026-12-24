@@ -23,8 +23,8 @@ struct StartZone {
     sub_zone_name: &'static str,
 }
 
-/// Era starts on its own map of Elwynn Forest (`DEFAULT_PLAYER_MAP_ID`).
-const START_ZONE: StartZone = if cfg!(feature = "client-era") {
+/// Era and Anniversary start on their own map of Elwynn Forest (`DEFAULT_PLAYER_MAP_ID`).
+const START_ZONE: StartZone = if crate::client_profile::ACTIVE.is_vanilla_client() {
     StartZone {
         zone_name: "Elwynn Forest",
         zone_id: 12,

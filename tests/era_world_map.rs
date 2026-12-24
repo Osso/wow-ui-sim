@@ -1,6 +1,6 @@
-//! The Era world map: the client's own `UiMap` rows, art, overlays and rectangles,
+//! The world map of Era and Anniversary: the client's own `UiMap` rows, art, overlays and rectangles,
 //! through `C_Map` and the original `Blizzard_WorldMap`.
-#![cfg(feature = "client-era")]
+#![cfg(all(client_map_tables, not(feature = "client-wowforever")))]
 
 use crate::common;
 use common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};

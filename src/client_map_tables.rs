@@ -8,7 +8,7 @@ macro_rules! map_table {
         include_str!(concat!("../data/db2/wowforever-1.60.1.70707/", $file))
     };
 }
-#[cfg(feature = "client-era")]
+#[cfg(not(feature = "client-wowforever"))]
 macro_rules! map_table {
     ($file:literal) => {
         include_str!(concat!("../data/db2/era-1.15.9.70576/", $file))

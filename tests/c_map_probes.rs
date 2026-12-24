@@ -50,19 +50,19 @@ fn forever_original_group_pin_tracks_map_icon_visibility() {
     }
 }
 
-// Forever and Era read their own UiMap rows: same city and continent, other IDs.
+// Forever, Era and Anniversary read their own UiMap rows: same city and continent, other IDs.
 const EASTERN_KINGDOMS: i32 = if cfg!(client_map_tables) { 1415 } else { 13 };
 const STORMWIND: i32 = if cfg!(client_map_tables) { 1453 } else { 84 };
 const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 1 };
 const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
-} else if cfg!(feature = "client-era") {
+} else if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
     1429
 } else {
     2248
 };
 /// Seeded player position on `DEFAULT_MAP`.
-const START: (f64, f64) = if cfg!(feature = "client-era") {
+const START: (f64, f64) = if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
     (0.42, 0.65)
 } else {
     (0.5, 0.5)
@@ -329,7 +329,7 @@ fn get_map_art_apis_share_generated_relation() {
         .unwrap();
         return;
     }
-    if cfg!(feature = "client-era") {
+    if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
         env.exec(
             r#"
             for _, entry in ipairs({
@@ -412,7 +412,7 @@ const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     azeroth_zones: 50,
     stormwind: 0,
 };
-#[cfg(feature = "client-era")]
+#[cfg(all(client_map_tables, not(feature = "client-wowforever")))]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     eastern_kingdoms: 25,
     azeroth_descendants: 51,
