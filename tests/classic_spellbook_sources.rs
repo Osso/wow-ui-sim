@@ -9,6 +9,10 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(feature = "client-mists")]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
 const MAGE: &str = "A_Admin.SetPlayerClass(8)";
 const WARRIOR: &str = "A_Admin.SetPlayerClass(1)";
 
@@ -102,7 +106,8 @@ mod class_table_book {
 mod mists {
     use super::{MAGE, env, run};
 
-    /// `tab(name)` gives the slot of each spell of a tab, its offSpecID and its specID.
+    /// `tab(name)` gives the slot of each spell of a tab, its offSpecID, its specID and
+    /// its index. Only a spell above the player level is `FUTURESPELL`, never off spec.
     const HELPERS: &str = r#"
         function tab(wanted)
             for index = 1, GetNumSpellTabs() do
@@ -111,7 +116,12 @@ mod mists {
                     local slots = {}
                     for slot = offset + 1, offset + count do
                         local kind, id = GetSpellBookItemInfo(slot, "spell")
-                        assert(kind == "SPELL", kind)
+                        local level = GetSpellAvailableLevel(slot, "spell")
+                        if kind == "FUTURESPELL" then
+                            assert(offSpecID == 0 and level > UnitLevel("player"), id)
+                        else
+                            assert(kind == "SPELL" and level == 0, kind)
+                        end
                         slots[id] = slot
                     end
                     return slots, offSpecID, specID, index
@@ -124,6 +134,117 @@ mod mists {
         let env = env(HELPERS);
         run(&env, &format!("{MAGE}\nA_Admin.SetSpec({spec})"));
         env
+    }
+
+    /// A level 10 Fire mage. `book(tab, id)` gives the kind and the available level of a
+    /// spell, after a check that `C_SpellBook` says the same.
+    const LOW_LEVEL: &str = r#"
+        A_Admin.SetPlayerLevel(10)
+        function book(wanted, id)
+            local slot = assert(tab(wanted)[id], wanted .. " lacks " .. id)
+            local kind = GetSpellBookItemInfo(slot, "spell")
+            local bank = Enum.SpellBookSpellBank.Player
+            local itemType = kind == "SPELL" and Enum.SpellBookItemType.Spell
+                or Enum.SpellBookItemType.FutureSpell
+            assert(C_SpellBook.GetSpellBookItemInfo(slot, bank).itemType == itemType, id)
+            assert(C_SpellBook.GetSpellBookItemType(slot, bank) == itemType, id)
+            return kind, GetSpellAvailableLevel(slot, "spell")
+        end
+        function holds(wanted, id, expectedKind, expectedLevel)
+            local kind, level = book(wanted, id)
+            assert(kind == expectedKind and level == expectedLevel,
+                id .. ": " .. kind .. " " .. level)
+        end
+    "#;
+
+    #[test]
+    fn a_spell_above_the_level_is_a_future_spell_outside_off_specializations() {
+        let env = mage(2);
+        run(&env, LOW_LEVEL);
+        run(
+            &env,
+            r#"
+            holds("Mage", 2136, "SPELL", 0)
+            holds("Fire", 11366, "SPELL", 0)
+            holds("Fire", 133, "FUTURESPELL", 12)
+            holds("Fire", 108853, "FUTURESPELL", 24)
+            holds("Mage", 42955, "FUTURESPELL", 38)
+            holds("Frost", 116, "SPELL", 0)
+            holds("Frost", 84714, "SPELL", 0)
+            assert(IsSpellKnown(2136))
+            for _, id in ipairs({ 133, 108853, 42955, 116 }) do
+                assert(not IsSpellKnown(id) and not C_SpellBook.IsSpellKnown(id), id)
+            end
+            for slot = 1, 120 do
+                local kind, id = GetActionInfo(slot)
+                assert(kind ~= "spell" or IsSpellKnown(id), "bar: " .. tostring(id))
+            end
+            assert(GetSpellLevelLearned(2136) == 5 and GetSpellLevelLearned(133) == 12)
+            assert(C_Spell.GetSpellLevelLearned(84714) == 62)
+            assert(GetSpellLevelLearned(999999) == 0)
+        "#,
+        );
+    }
+
+    #[test]
+    fn a_future_spell_is_not_castable_by_id_or_slot() {
+        let env = mage(2);
+        run(
+            &env,
+            r##"
+            A_Admin.SetPlayerLevel(37)
+            local sent, failed = {}, {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("UNIT_SPELLCAST_SENT")
+            frame:RegisterEvent("UNIT_SPELLCAST_FAILED")
+            frame:SetScript("OnEvent", function(_, event, ...)
+                local spell = select(select("#", ...), ...)
+                table.insert(event == "UNIT_SPELLCAST_SENT" and sent or failed, spell)
+            end)
+            local slot = tab("Mage")[42955]
+            CastSpellByID(42955)
+            CastSpell(slot, "spell")
+            C_SpellBook.CastSpellBookItem(slot, Enum.SpellBookSpellBank.Player)
+            assert(#sent == 0 and #failed == 3 and failed[1] == 42955, #sent .. " " .. #failed)
+            A_Admin.SetPlayerLevel(38)
+            CastSpellByID(42955)
+            assert(#sent == 1 and sent[1] == 42955, #sent .. " " .. #failed)
+        "##,
+        );
+    }
+
+    /// Vendor `Mists/SpellBookFrame.lua` writes the level of a future spell and of an
+    /// off-specialization spell above the player level.
+    #[test]
+    fn the_spell_book_window_says_at_which_level_a_spell_is_available() {
+        let env = super::selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+        run(&env, HELPERS);
+        run(
+            &env,
+            r#"
+            A_Admin.SetPlayerClass(8)
+            A_Admin.SetSpec(2)
+            A_Admin.SetPlayerLevel(10)
+            ToggleSpellBook("spell")
+            local function levelText(tabName, spellName)
+                local _, _, _, index = tab(tabName)
+                _G["SpellBookSkillLineTab" .. index]:Click()
+                for i = 1, SPELLS_PER_PAGE do
+                    local button = _G["SpellButton" .. i]
+                    if button.SpellName:IsShown() and button.SpellName:GetText() == spellName then
+                        local text = button.RequiredLevelString
+                        return text:IsShown() and text:GetText()
+                    end
+                end
+                error(spellName .. " has no button")
+            end
+            assert(levelText("Fire", "Fireball") == "Available at level 12")
+            assert(levelText("Fire", "Pyroblast") == false)
+            assert(levelText("Frost", "Frostbolt") == "Available at level 12")
+        "#,
+        );
+        let errors = env.state().borrow().lua_errors.clone();
+        assert!(errors.is_empty(), "Lua errors: {errors:?}");
     }
 
     #[test]
