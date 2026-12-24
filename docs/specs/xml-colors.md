@@ -11,7 +11,7 @@ Clean-room answer 173. **VERIFIED** on Retail 12.1.5.70688 and Mists 5.5.4.70631
 - [ ] A name without a row is opaque black (0, 0, 0, 1), without an error or warning.
 - [ ] `a` replaces the alpha. **VERIFIED** for an unknown name; **INFERRED** for a known name.
 - [ ] With `color`, the numeric `r`, `g` and `b` are ignored. Without `color`, the numeric channels apply.
-- **INFERRED:** for a duplicate tag, the first row applies. On Forever the duplicate winner is **UNKNOWN**.
+- **INFERRED:** for a duplicate tag, the first row applies.
 - [ ] On a `<BarTexture>` or `<ThumbTexture>` with a file or atlas, the colour is the vertex colour and the file or atlas stays. Without them, it is the solid colour. **INFERRED:** the same rule as `<Texture>`.
 
 ### Wrath 3.3.5a

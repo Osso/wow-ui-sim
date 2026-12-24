@@ -146,15 +146,10 @@ pub(crate) fn channels_from_packed_color(packed_color: u32) -> [f64; 4] {
     })
 }
 
-/// The GlobalColor row of `tag`; the first row of a duplicate tag.
+/// The GlobalColor row of `tag`.
 pub(crate) fn native_color(tag: &str) -> Option<[f64; 4]> {
-    static ROWS: LazyLock<HashMap<String, [f64; 4]>> = LazyLock::new(|| {
-        let mut rows = HashMap::new();
-        for (tag, channels) in default_colors() {
-            rows.entry(tag).or_insert(channels);
-        }
-        rows
-    });
+    static ROWS: LazyLock<HashMap<String, [f64; 4]>> =
+        LazyLock::new(|| default_colors().into_iter().collect());
     ROWS.get(tag).copied()
 }
 
@@ -172,10 +167,12 @@ pub(crate) fn default_colors() -> Vec<(String, [f64; 4])> {
         .collect()
 }
 
-// VERIFIED R88h221: all rows in ID order including duplicate names.
+// VERIFIED R88h221: the rows are in ID order and some names occur twice.
+// INFERRED from answer 171 (Retail, Mists): one row per name, the first one.
 // VERIFIED 70707: use AARRGGBB channels with single-precision division.
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn default_colors() -> Vec<(String, [f64; 4])> {
+    let mut names = std::collections::HashSet::new();
     include_str!("../../data/db2/wowforever-1.60.1.70707/GlobalColor.tsv")
         .lines()
         .skip(1)
@@ -189,6 +186,7 @@ pub(crate) fn default_colors() -> Vec<(String, [f64; 4])> {
                 .expect("valid GlobalColor word");
             (tag.to_owned(), channels_from_packed_color(packed))
         })
+        .filter(|(tag, _)| names.insert(tag.clone()))
         .collect()
 }
 
