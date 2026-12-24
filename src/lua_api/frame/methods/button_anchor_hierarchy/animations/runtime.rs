@@ -58,17 +58,47 @@ pub(crate) fn advance_animation_groups_state(
 }
 
 /// A new order reads the key paths again. Its first sample still has the
-/// regions of the earlier resolve.
+/// regions of the earlier resolve. A group whose read fails keeps them.
 fn resolve_new_order_targets(
     state: &mut rilua::vm::state::LuaState,
     groups: Vec<(u64, u64)>,
 ) -> crate::Result<()> {
     for (group_id, frame_id) in groups {
-        super::refresh_target_paths(state, frame_id)?;
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        super::cache_path_targets(&mut sim, group_id);
+        if refresh_target_paths_protected(state, frame_id)? {
+            let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+            super::cache_path_targets(&mut sim, group_id);
+        }
     }
     Ok(())
+}
+
+/// The read runs an addon's `__index`, and no Lua caller is there to take its
+/// error: the error handler gets it, and the result is false.
+fn refresh_target_paths_protected(
+    state: &mut rilua::vm::state::LuaState,
+    frame_id: u64,
+) -> crate::Result<bool> {
+    use crate::lua_api::script_helpers as scripts;
+    let group = crate::lua_api::methods::frame_ref(state, frame_id)?;
+    let read = scripts::new_rust_script_closure(
+        state,
+        refresh_group_target_paths,
+        "RefreshAnimationTargets",
+        Vec::new(),
+    );
+    let Err(error) = scripts::protected_call_state(state, read, &[group]) else {
+        return Ok(true);
+    };
+    let message = crate::lua_api::methods::val_to_string(state, error)
+        .unwrap_or_else(|| format!("animation target error ({})", error.type_name()));
+    scripts::call_error_handler_state(state, &message);
+    Ok(false)
+}
+
+fn refresh_group_target_paths(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    let group_frame_id = crate::lua_api::methods::frame_id_from_stack(state, 1)?;
+    super::refresh_target_paths(state, group_frame_id)?;
+    Ok(0)
 }
 
 /// The number of animations that playback has reached; it changes with the order.
