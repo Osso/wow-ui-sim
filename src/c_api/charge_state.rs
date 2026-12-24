@@ -173,7 +173,7 @@ pub(crate) fn read_charge_selector_number(state: &LuaState, index: i32) -> LuaRe
 /// The table of `C_Spell.GetSpellCharges`. VERIFIED on Retail and Mists (item 1): no value for a
 /// spell without charges.
 pub(crate) fn push_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
-    let charge = read_charge_state(&borrow_state(state)?, spell_id);
+    let charge = read_charge_state(&*borrow_state(state)?, spell_id);
     match charge {
         Some(charge) => push_charge_table(state, charge),
         None => Ok(0),
@@ -187,7 +187,7 @@ pub(crate) fn push_action_charge_info(
     state: &mut LuaState,
     spell_id: Option<u32>,
 ) -> LuaResult<u32> {
-    let charge = read_charge_state(&borrow_state(state)?, spell_id);
+    let charge = read_charge_state(&*borrow_state(state)?, spell_id);
     push_charge_table(state, charge.unwrap_or(SpellChargeState::NONE))
 }
 
@@ -284,7 +284,7 @@ pub(crate) fn push_charge_duration(state: &mut LuaState, spell_id: Option<u32>) 
 /// The global `GetSpellCharges` of the Classic clients: five numbers of `C_Spell.GetSpellCharges`,
 /// and no value without charges. VERIFIED on Mists (items 1 and 2); INFERRED on Era and Anniversary.
 pub(crate) fn push_legacy_charges(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
-    let charge = read_charge_state(&borrow_state(state)?, spell_id);
+    let charge = read_charge_state(&*borrow_state(state)?, spell_id);
     let Some(charge) = charge else {
         return Ok(0);
     };
