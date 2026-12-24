@@ -215,7 +215,7 @@ fn a_weapon_above_the_player_level_asks_no_binding_question() {
     .unwrap_or_else(|error| panic!("{error}"));
     for (level, asked) in [(10, 0), (60, 1)] {
         env.state().borrow_mut().player.level = level;
-        env.exec("C_Container.UseContainerItem(0, 1)")
+        env.exec("(C_Container.UseContainerItem or UseContainerItem)(0, 1)")
             .unwrap_or_else(|error| panic!("{error}"));
         assert_eq!(env.eval::<i32>("return asked").unwrap(), asked);
     }
@@ -319,8 +319,8 @@ fn typed_use_line_with_an_unworn_on_use_trinket() {
     assert!(env.state().borrow().item_equip.requests.is_empty());
 
     env.exec(
-        "C_Container.UseContainerItem(0, 1) \
-         assert(GetInventoryItemID('player', 13) == 18820 \\
+        "(C_Container.UseContainerItem or UseContainerItem)(0, 1) \
+         assert(GetInventoryItemID('player', 13) == 18820 \
              or GetInventoryItemID('player', 14) == 18820, 'the bag click equips it')",
     )
     .unwrap_or_else(|error| panic!("{error}"));
