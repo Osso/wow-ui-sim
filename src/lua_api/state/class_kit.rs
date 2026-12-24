@@ -9,6 +9,7 @@ impl SimState {
     pub fn refresh_class_kit(&mut self) {
         source::learn_class_spells(self);
         self.reseed_action_bar();
+        self.usability_watch.mark_dirty();
     }
 
     /// A bar that differs from the last seeded bar is the user's and stays.

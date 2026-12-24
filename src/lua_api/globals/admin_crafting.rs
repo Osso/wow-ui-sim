@@ -77,9 +77,10 @@ pub(super) fn set_spell_reagent(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let item_id = i32::from_stack(state, 2)?;
     let quantity = i32::from_stack(state, 3)?;
-    borrow_state_mut(state)?
-        .spell_reagent_pairs
+    let mut sim = borrow_state_mut(state)?;
+    sim.spell_reagent_pairs
         .insert(spell_id, vec![(item_id, quantity)]);
+    sim.usability_watch.mark_dirty();
     Ok(0)
 }
 
@@ -138,6 +139,7 @@ fn apply_reagent_count(state: &mut LuaState, item_id: u32, qty: i32) {
         Ok(sim) => sim,
         Err(_) => return,
     };
+    sim.usability_watch.mark_dirty();
     if qty <= 0 {
         for key in existing_slots {
             remove_reagent_slot(&mut sim, key);

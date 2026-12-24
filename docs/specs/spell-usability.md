@@ -14,6 +14,18 @@ The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookIt
 - [ ] A [supplied classification](action-usability-supplied.md) replaces the rule.
 - [ ] A passive or off-spec spell book item is `(false,false)`.
 
+## Events
+
+Evidence: clean room answer 186.
+
+- [ ] A supplied power change of the player that stores a different value sends `UNIT_POWER_UPDATE` and then `UNIT_POWER_FREQUENT`. An equal value sends neither and starts no refresh. VERIFIED order on Retail and Mists; the `UNIT_POWER_UPDATE` condition of a host write is INFERRED. Essence recharge sends `UNIT_POWER_FREQUENT`, and `UNIT_POWER_UPDATE` before it when the pool becomes full. Combo points keep the events of their own rule on Mists, Era and Anniversary.
+- [ ] A change marks usability. The next event processing of the simulator makes one refresh for all marks: it compares usable and noMana of each of the 228 action slots with the result of the previous refresh. No number of frames is promised; the native delay is UNKNOWN.
+- [ ] If at least one slot changed: `ACTION_USABLE_CHANGED` with one array of `{slot, usable, noMana}` of the changed slots only, then `ACTIONBAR_UPDATE_USABLE` once.
+- [ ] Each refresh then sends `SPELL_UPDATE_USABLE` once, also if no result changed.
+- [ ] Marks besides power: action slot writes, deleted macros, known spells, learn levels, spell replacements, class, level and specialization, spell reagents and bag receipts (INFERRED).
+- [ ] A slot without a previous result counts as `(false,false)`, so the first refresh reports each usable slot (INFERRED).
+- [ ] Forever and PTR follow Retail, Era and Anniversary follow Mists (INFERRED). Wrath sends `ACTIONBAR_UPDATE_USABLE` only, the one of these events that its vendor UI registers (INFERRED).
+
 ## Seeded class spells and action bar
 
 A spell that the user places on the bar without knowing it is unusable (INFERRED).
@@ -38,11 +50,15 @@ No simulator state per spell exists for these native conditions, so they do not 
 - Mists: a cooldown record with the disabled flag makes a spell unusable (VERIFIED). The simulator has no such flag.
 - `IsUsableSpell` accepts a spell ID only, not a name or a book slot. `C_Spell.IsSpellUsable` does not accept a name.
 - Pet spell costs use the pools of the player. Pet book items and the pet action bar do not use this rule.
-- No event announces a change of the result. The client must query again.
+- `UPDATE_SHAPESHIFT_USABLE` is not sent: the simulator computes no shapeshift usability.
+- Health costs, aura-dependent costs and bag changes that do not report a receipt or a craft mark nothing.
+- A class or form change of the primary power type sends no power event.
+- The simulator does not clamp a supplied power value to its bounds.
 
 ## Implementation inventory
 
-- `src/c_api/action_usability.rs` — the rule.
+- `src/c_api/action_usability.rs` — the rule, the refresh and the usability events.
+- `src/lua_api/globals/admin.rs` — the power events of the player.
 - `src/c_api/spell_affordability.rs` — the power check, shared with the cast refusal.
 - `src/lua_api/state/class_kit.rs` — known spells and seeded bar of the class.
 

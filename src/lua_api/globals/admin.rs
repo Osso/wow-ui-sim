@@ -1685,6 +1685,7 @@ fn learn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     sim.known_spells.insert(id);
+    sim.usability_watch.mark_dirty();
     #[cfg(feature = "retail-12-1-5")]
     if crate::client_profile::ACTIVE.uses_retail_model() {
         // INFERRED host wiring: LearnSpell supplies a ranged-ID update input.
@@ -1697,6 +1698,7 @@ fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     sim.known_spells.remove(&id);
+    sim.usability_watch.mark_dirty();
     #[cfg(feature = "retail-12-1-5")]
     if crate::client_profile::ACTIVE.uses_retail_model() {
         // INFERRED host wiring: UnlearnSpell supplies a ranged-ID removal input.
@@ -1929,11 +1931,46 @@ fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
         return super::real::essence::supply_pips(state, cur, max);
     }
     let change = update_player_power(state, cur, max, power_type)?;
-    dispatch_power_events(state, "player", change.power_type, change.max)?;
-    if change.power_type == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
-        super::real::combo_points::dispatch_combo_point_events(state, change.max, change.current)?;
-    }
+    announce_player_power(state, &change)?;
     Ok(0)
+}
+
+/// The events of a supplied power change of the player (answer 186). An equal value sends no
+/// update. `UNIT_POWER_UPDATE` comes first: a host write meets its condition (INFERRED).
+fn announce_player_power(state: &mut LuaState, change: &PowerChange) -> LuaResult<()> {
+    use super::real::combo_points;
+    use super::state_backed_queries::dispatch_event_now;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if change.power_type == combo_points::COMBO_POINTS_POWER_TYPE && has_own_combo_events() {
+        return combo_points::dispatch_combo_point_events(state, change.max, change.current);
+    }
+    // The Wrath vendor UI registers neither power event (INFERRED).
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(());
+    }
+    let Some(args) = power_event_args(state, "player", change.power_type) else {
+        return Ok(());
+    };
+    if ACTIVE == ClientProfile::WowForever && change.max {
+        dispatch_event_now(state, "UNIT_MAXPOWER", &args)?;
+    }
+    if change.current {
+        dispatch_event_now(state, "UNIT_POWER_UPDATE", &args)?;
+        dispatch_event_now(state, "UNIT_POWER_FREQUENT", &args)?;
+    }
+    Ok(())
+}
+
+/// These clients send their combo point events from the combo point module.
+fn has_own_combo_events() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(
+        ACTIVE,
+        ClientProfile::Mists
+            | ClientProfile::Era
+            | ClientProfile::Anniversary
+            | ClientProfile::Wrath
+    )
 }
 
 /// The pool that an input set, and which of its two values changed.
@@ -1950,21 +1987,11 @@ fn update_player_power(
     power_type: Option<i32>,
 ) -> LuaResult<PowerChange> {
     let mut st = borrow_state_mut(state)?;
+    if let Some(pt) = power_type.filter(|&pt| is_secondary_player_power_type(pt)) {
+        return Ok(store_secondary_power(&mut st, pt, cur, max));
+    }
+    let type_changes = power_type.is_some_and(|pt| pt != st.player.power_type);
     if let Some(pt) = power_type {
-        if is_secondary_player_power_type(pt) {
-            let previous = st
-                .player
-                .secondary_powers
-                .insert(pt, SecondaryPowerState { current: cur, max });
-            if pt == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
-                super::real::combo_points::bind_player_combo_points(&mut st);
-            }
-            return Ok(PowerChange {
-                power_type: pt,
-                max: previous.as_ref().is_none_or(|pool| pool.max != max),
-                current: previous.map_or(0, |pool| pool.current) != cur,
-            });
-        }
         st.player.power_type = pt;
     }
     let change = PowerChange {
@@ -1974,7 +2001,29 @@ fn update_player_power(
     };
     st.player.power = cur;
     st.player.power_max = max;
+    if type_changes || change.max || change.current {
+        st.usability_watch.mark_dirty();
+    }
     Ok(change)
+}
+
+fn store_secondary_power(sim: &mut SimState, pt: i32, cur: i32, max: i32) -> PowerChange {
+    let previous = sim
+        .player
+        .secondary_powers
+        .insert(pt, SecondaryPowerState { current: cur, max });
+    if pt == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
+        super::real::combo_points::bind_player_combo_points(sim);
+    }
+    let change = PowerChange {
+        power_type: pt,
+        max: previous.as_ref().is_none_or(|pool| pool.max != max),
+        current: previous.map_or(0, |pool| pool.current) != cur,
+    };
+    if change.max || change.current {
+        sim.usability_watch.mark_dirty();
+    }
+    change
 }
 
 pub(super) fn dispatch_power_events(
@@ -1990,18 +2039,26 @@ pub(super) fn dispatch_power_events(
     }
     // INFERRED: mirror supplied Essence's max-before-update policy. Forever's
     // UnitDocumentation declares both payloads; native emission order is unknown.
+    let Some(args) = power_event_args(state, unit, power_type) else {
+        return Ok(());
+    };
+    if max_changed {
+        dispatch_event_now(state, "UNIT_MAXPOWER", &args)?;
+    }
+    dispatch_event_now(state, "UNIT_POWER_UPDATE", &args)
+}
+
+/// The unit and power token arguments of the power events; nothing for a type without a token.
+fn power_event_args(state: &mut LuaState, unit: &str, power_type: i32) -> Option<[Val; 2]> {
     let token = match power_type {
         16 => "ARCANE_CHARGES",
         18 => "PAIN",
         -2 | 0..=13 | 17 | 19 => crate::spell_power::power_type_name(power_type as i8),
-        _ => return Ok(()),
+        _ => return None,
     };
     let unit = crate::lua_api::methods::create_string(state, unit);
     let token = crate::lua_api::methods::create_string(state, token);
-    if max_changed {
-        dispatch_event_now(state, "UNIT_MAXPOWER", &[unit, token])?;
-    }
-    dispatch_event_now(state, "UNIT_POWER_UPDATE", &[unit, token])
+    Some([unit, token])
 }
 
 fn is_secondary_player_power_type(power_type: i32) -> bool {

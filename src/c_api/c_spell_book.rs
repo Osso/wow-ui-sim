@@ -202,6 +202,7 @@ fn set_spell_learn_level(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         sim.spell_learn_levels.remove(&id);
     }
+    sim.usability_watch.mark_dirty();
     Ok(0)
 }
 

@@ -139,6 +139,7 @@ pub(super) fn clear_action_bars(state: &mut LuaState) -> LuaResult<u32> {
     sim.action_collections.clear();
     sim.action_outfits.clear();
     sim.equipped_gear_outfit_action_slots.clear();
+    sim.usability_watch.mark_dirty();
     drop(sim);
     publish_supplied_action_slot(state, 0)?;
     Ok(0)

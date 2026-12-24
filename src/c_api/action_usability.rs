@@ -1,10 +1,13 @@
 //! Usability of the spell, spellbook and action queries.
 //! See `docs/specs/spell-usability.md`.
 
+use crate::c_api::helpers::set_table_array;
 use crate::c_api::spell_affordability::lacks_power;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
-use crate::lua_api::methods::borrow_state;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -108,4 +111,86 @@ pub(crate) fn is_usable_action(state: &mut LuaState) -> LuaResult<u32> {
             .unwrap_or(ActionUsability::Unusable)
     };
     Ok(push_usability(state, classification))
+}
+
+/// The action slots that a usability refresh compares.
+const ACTION_SLOTS: u32 = 228;
+
+/// What the usability events report (answer 186). `cached` holds the result of each slot at
+/// the last refresh. A slot that no refresh has read counts as unusable (INFERRED).
+#[derive(Debug, Default)]
+pub struct UsabilityWatch {
+    dirty: bool,
+    cached: Vec<ActionUsability>,
+}
+
+impl UsabilityWatch {
+    /// Call after a change that can change a result. Many calls make one refresh.
+    pub(crate) fn mark_dirty(&mut self) {
+        self.dirty = true;
+    }
+}
+
+/// Run at each event processing of the simulator. Without a mark it does no work.
+pub(crate) fn refresh_usability(state: &mut LuaState) -> LuaResult<()> {
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        if !std::mem::take(&mut sim.usability_watch.dirty) {
+            return Ok(());
+        }
+        scan_slots(&mut sim)
+    };
+    announce_usability(state, &changed)
+}
+
+fn scan_slots(sim: &mut SimState) -> Vec<(u32, ActionUsability)> {
+    let mut cached = std::mem::take(&mut sim.usability_watch.cached);
+    cached.resize(ACTION_SLOTS as usize, ActionUsability::Unusable);
+    let mut changed = Vec::new();
+    for (slot, cached) in (1..).zip(&mut cached) {
+        let current = classify_action(sim, slot);
+        if *cached != current {
+            *cached = current;
+            changed.push((slot, current));
+        }
+    }
+    sim.usability_watch.cached = cached;
+    changed
+}
+
+/// The changed slots go first. The two events without payload follow, each once.
+/// `SPELL_UPDATE_USABLE` also follows a refresh that changed no slot.
+/// `UPDATE_SHAPESHIFT_USABLE` is not sent: the simulator computes no shapeshift usability.
+fn announce_usability(state: &mut LuaState, changed: &[(u32, ActionUsability)]) -> LuaResult<()> {
+    // Of these three events, the Wrath vendor UI registers the action bar event only (INFERRED).
+    let wrath = ACTIVE == ClientProfile::Wrath;
+    if !changed.is_empty() {
+        if !wrath {
+            send_changed_slots(state, changed)?;
+        }
+        dispatch_event_now(state, "ACTIONBAR_UPDATE_USABLE", &[])?;
+    }
+    if !wrath {
+        dispatch_event_now(state, "SPELL_UPDATE_USABLE", &[])?;
+    }
+    Ok(())
+}
+
+/// `ACTION_USABLE_CHANGED` with one array of `{slot, usable, noMana}`.
+fn send_changed_slots(state: &mut LuaState, changed: &[(u32, ActionUsability)]) -> LuaResult<()> {
+    let saved_top = state.top;
+    let payload = create_table(state);
+    state.push(payload);
+    for (index, &(slot, usability)) in (1..).zip(changed) {
+        let entry = create_table(state);
+        set_table_array(state, payload, index, entry);
+        let usable = Val::Bool(usability == ActionUsability::Usable);
+        let no_mana = Val::Bool(usability == ActionUsability::InsufficientPower);
+        table_set_static(state, entry, "slot", Val::Num(slot.into()));
+        table_set_static(state, entry, "usable", usable);
+        table_set_static(state, entry, "noMana", no_mana);
+    }
+    let result = dispatch_event_now(state, "ACTION_USABLE_CHANGED", &[payload]);
+    state.top = saved_top;
+    result
 }

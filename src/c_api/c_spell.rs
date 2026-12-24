@@ -450,9 +450,9 @@ fn set_spell_override_observation(state: &mut LuaState) -> LuaResult<u32> {
             "A_Admin.SetSpellOverrideObservation: positive spell IDs required",
         ));
     }
-    crate::lua_api::methods::borrow_state_mut(state)?
-        .spell_override_observations
-        .insert(request, result);
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    sim.spell_override_observations.insert(request, result);
+    sim.usability_watch.mark_dirty();
     Ok(0)
 }
 

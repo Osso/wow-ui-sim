@@ -240,3 +240,124 @@ fn a_class_change_announces_each_changed_slot_once_and_no_other() {
     "#,
     );
 }
+
+/// Records the events from the next refresh on. The 3.3.5 client sends the action bar event
+/// only, so `expectEvents` drops the other names there.
+const EVENT_HELPERS: &str = r#"
+    A_Admin.AdvanceTime(0) -- the first refresh reports the usable slots of the start
+    local log, changes = {}, {}
+    local watcher = CreateFrame('Frame')
+    for _, name in ipairs({'UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT', 'ACTION_USABLE_CHANGED',
+        'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE'}) do
+        watcher:RegisterEvent(name)
+    end
+    watcher:SetScript('OnEvent', function(_, event, payload)
+        log[#log + 1] = event
+        if event ~= 'ACTION_USABLE_CHANGED' then return end
+        for _, row in ipairs(payload) do
+            assert(changes[row.slot] == nil, 'slot ' .. row.slot .. ' is listed twice')
+            changes[row.slot] = tostring(row.usable) .. ',' .. tostring(row.noMana)
+        end
+    end)
+    function refresh() A_Admin.AdvanceTime(0) end
+    function expectEvents(...)
+        local expected = {}
+        for _, name in ipairs({...}) do
+            if not IS_WRATH or name == 'ACTIONBAR_UPDATE_USABLE' then
+                expected[#expected + 1] = name
+            end
+        end
+        local got = table.concat(log, ' ')
+        assert(got == table.concat(expected, ' '), 'events: ' .. got)
+        log = {}
+    end
+    function expectChange(slot, result)
+        if not IS_WRATH then
+            assert(changes[slot] == result, 'slot ' .. slot .. ': ' .. tostring(changes[slot]))
+        end
+        changes = {}
+    end
+"#;
+
+fn event_env() -> WowLuaEnv {
+    let env = env();
+    let wrath = cfg!(feature = "client-wrath");
+    run(&env, &format!("IS_WRATH = {wrath}"));
+    run(&env, EVENT_HELPERS);
+    env
+}
+
+#[test]
+fn a_power_change_that_makes_an_action_unusable_or_usable_is_announced() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectEvents('UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT')
+        refresh()
+        expectEvents('ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
+        expectChange(1, 'false,true')
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        refresh()
+        expectEvents('UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT',
+            'ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
+        expectChange(1, 'true,false')
+        refresh()
+        expectEvents()
+    "#,
+    );
+}
+
+#[test]
+fn a_power_change_without_a_new_result_announces_the_spells_only() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetPlayerPower(99999, 100000, 0)
+        refresh()
+        expectEvents('UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT', 'SPELL_UPDATE_USABLE')
+    "#,
+    );
+}
+
+#[test]
+fn two_changes_before_one_refresh_make_one_batch() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetPlayerPower(50000, 100000, 0)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        refresh()
+        expectEvents('UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT',
+            'UNIT_POWER_UPDATE', 'UNIT_POWER_FREQUENT',
+            'ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
+        expectChange(1, 'false,true')
+    "#,
+    );
+}
+
+#[test]
+fn an_equal_power_value_sends_nothing() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        refresh()
+        expectEvents()
+    "#,
+    );
+}
+
+#[test]
+fn a_learned_spell_is_announced_at_the_next_refresh() {
+    run(
+        &event_env(),
+        r#"
+        A_Admin.LearnSpell(133)
+        expectEvents()
+        refresh()
+        expectEvents('ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')
+        expectChange(2, 'true,false')
+    "#,
+    );
+}

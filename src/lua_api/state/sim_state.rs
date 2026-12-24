@@ -572,6 +572,7 @@ pub struct SimState {
     pub action_use_counts: HashMap<u32, crate::c_api::ActionUseCountInfo>,
     /// Explicit spell-ID usability inputs; missing entries classify as usable.
     pub spell_action_usability: HashMap<u32, crate::c_api::action_usability::ActionUsability>,
+    pub usability_watch: crate::c_api::action_usability::UsabilityWatch,
     pub action_outfits: HashMap<u32, i64>,
     pub action_macros: HashMap<u32, u32>,
     pub equipped_gear_outfit_action_slots: HashSet<u32>,
@@ -2178,6 +2179,7 @@ impl SimState {
         self.player.power_type = kind;
         self.player.power = pool.current;
         self.player.power_max = pool.max;
+        self.usability_watch.mark_dirty();
     }
 
     pub(crate) fn select_form_power(&mut self) {
