@@ -21,9 +21,15 @@ pub(super) fn set_color_texture(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.color_texture = Some(color);
-        clear_texture_sources(frame);
+    let Some(frame) = sim.widgets.get_mut_visual(id) else {
+        return Ok(0);
+    };
+    // A color has no file size, which can be the layout size of a line.
+    let had_file_size = frame.texture_source_dimensions.is_some();
+    frame.color_texture = Some(color);
+    clear_texture_sources(frame);
+    if had_file_size {
+        sim.widgets.mark_rect_dirty(id);
     }
     Ok(0)
 }

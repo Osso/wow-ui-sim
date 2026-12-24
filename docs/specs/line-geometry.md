@@ -28,6 +28,12 @@ Screen geometry of `Line` regions. Endpoint and layout code is in
   with one end set and no explicit size or texture size, the position getters,
   `GetRect` and `GetCenter` return no values, `GetWidth` and `GetHeight` return
   0, and nothing is drawn.
+- [ ] VERIFIED (clean-room 154, Retail and Forever), INFERRED for other clients:
+  with one end and both dimensions the rect resolves. The start is its top-left
+  corner, the end its bottom-right corner. The dimensions come from `SetSize`,
+  `SetWidth` and `SetHeight`, `SetAtlas` with its size, or a texture file
+  (INFERRED: a file supplies the dimension that is not set). One dimension alone
+  resolves nothing. Nothing is drawn without both ends.
 - [ ] VERIFIED (clean-room 126): `SetClipsChildren` clips line regions.
 - [ ] INFERRED: a diagonal stroke is cut at the same rectangle, and its texture
   coordinates with it. A stroke that reaches into the clip shows even when both
@@ -104,9 +110,6 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 ## Known gaps (current cycle)
 
 - The renderer applies only the first mask of a region, line or texture.
-- One end and an explicit size or texture size: native can resolve a rect. The
-  rule is UNKNOWN; the simulator has no rect, and `GetWidth` and `GetHeight`
-  return the explicit size.
 - `SetPoint` and both ends: UNKNOWN. In the simulator the bounds of the ends
   replace the anchored rect, and the `SetPoint` anchors decide whether the
   getters return values.

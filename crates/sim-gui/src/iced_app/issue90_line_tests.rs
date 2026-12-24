@@ -885,3 +885,62 @@ fn issue90_line_with_one_end_has_no_rect() {
         assert!(drawn(&build_batch(&env), 0.25).is_empty(), "{setter}");
     }
 }
+
+/// VERIFIED (clean-room 154): with one end and both dimensions, a start is the
+/// top-left corner of the rect and an end its bottom-right corner. One dimension
+/// gives no rect, and the missing end draws nothing.
+#[test]
+fn issue90_line_with_one_end_and_a_size_has_a_rect() {
+    // The end is at screen (140, 200), effective scale 2.
+    let cases = [
+        ("SetStartPoint", "70, 274, 30, 10", "85, 279"),
+        ("SetEndPoint", "40, 284, 30, 10", "55, 289"),
+    ];
+    for (setter, rect, center) in cases {
+        for size in [
+            "Line:SetSize(30, 10)",
+            "Line:SetWidth(30) Line:SetHeight(10)",
+        ] {
+            let env = line_on_anchor(&format!(
+                r#"Line:{setter}("TOPLEFT", Anchor, 20, -50) {size}"#
+            ));
+            env.exec(&format!(
+                "Near({{ {rect} }}, Line:GetRect()) Near({{ {center} }}, Line:GetCenter())"
+            ))
+            .unwrap();
+            assert!(drawn(&build_batch(&env), 0.25).is_empty(), "{setter}");
+        }
+    }
+    for size in ["Line:SetWidth(30)", "Line:SetHeight(10)"] {
+        let env = line_on_anchor(&format!(
+            r#"Line:SetStartPoint("TOPLEFT", Anchor, 20, -50) {size}"#
+        ));
+        env.exec("Near({}, Line:GetRect()) Near({}, Line:GetCenter())")
+            .unwrap();
+    }
+}
+
+/// An atlas with its size and a texture file give both dimensions.
+#[test]
+fn issue90_line_with_one_end_takes_its_size_from_atlas_or_file() {
+    let directory = tempfile::tempdir().unwrap();
+    let addon = directory.path().join("Issue90");
+    std::fs::create_dir(&addon).unwrap();
+    image::RgbaImage::new(16, 8)
+        .save(addon.join("line.png"))
+        .unwrap();
+    let env = line_on_anchor(r#"Line:SetStartPoint("TOPLEFT", Anchor, 20, -50)"#);
+    env.state().borrow_mut().addon_base_paths = vec![directory.path().to_path_buf()];
+    env.exec(
+        r#"
+        Line:SetTexture("Interface/AddOns/Issue90/line.png")
+        Near({ 70, 276, 16, 8 }, Line:GetRect())
+        Line:SetColorTexture(0.25, 0.6, 1, 1)
+        Near({}, Line:GetRect())
+        Line:SetAtlas("talents-arrow-line-gray", true)
+        local info = C_Texture.GetAtlasInfo("talents-arrow-line-gray")
+        Near({ 70, 284 - info.height, info.width, info.height }, Line:GetRect())
+        "#,
+    )
+    .unwrap();
+}
