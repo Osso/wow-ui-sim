@@ -140,10 +140,9 @@ pub mod bag_capacities;
 #[cfg_attr(feature = "client-ptr", path = "../data/repair_costs_ptr.rs")]
 #[cfg_attr(feature = "client-wrath", path = "../data/repair_costs_wrath.rs")]
 #[cfg_attr(feature = "client-mists", path = "../data/repair_costs_mists.rs")]
-#[cfg_attr(feature = "client-era", path = "../data/repair_costs_era.rs")]
 #[cfg_attr(
-    feature = "client-anniversary",
-    path = "../data/repair_costs_anniversary.rs"
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/repair_costs_era.rs"
 )]
 #[cfg_attr(
     feature = "client-wowforever",
