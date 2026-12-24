@@ -87,6 +87,7 @@ fn apply_cooldown_state(
 
 fn clear_cooldown_timing(frame: &mut crate::widget::Frame) {
     frame.secret_timing = false;
+    frame.cooldown_unix = false;
     frame.cooldown_start = 0.0;
     frame.cooldown_duration = 0.0;
     frame.cooldown_display_duration_ms = 0.0;
@@ -194,9 +195,21 @@ fn apply_cooldown(state: &mut LuaState, id: u64) -> LuaResult<u32> {
         duration,
         mod_rate,
         secret,
+        unix: false,
     };
     set_timing(state, id, timing)?;
     Ok(0)
+}
+
+/// A `SetCooldownUNIX` time: whole seconds in the unsigned 32-bit range.
+fn read_unix_seconds(state: &LuaState, index: i32) -> LuaResult<f64> {
+    let value = read_cooldown_number(state, index)?;
+    if !(0.0..=f64::from(u32::MAX)).contains(&value) {
+        return Err(rilua::runtime_error(
+            "outside of expected range 0 to 4294967295",
+        ));
+    }
+    Ok(value.trunc())
 }
 
 pub(super) fn set_cooldown_unix(state: &mut LuaState) -> LuaResult<u32> {
@@ -205,7 +218,18 @@ pub(super) fn set_cooldown_unix(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetCooldownUNIX");
         return Ok(0);
     }
-    apply_cooldown(state, id)
+    let start = read_unix_seconds(state, 2)?;
+    let duration = read_unix_seconds(state, 3)?;
+    let mod_rate = normalize_mod_rate(read_cooldown_number(state, 4)?);
+    let timing = Timing {
+        start,
+        duration: (duration / mod_rate).round(),
+        mod_rate,
+        secret: cooldown_inputs_are_secret(state, 2..=4),
+        unix: true,
+    };
+    set_timing(state, id, timing)?;
+    Ok(0)
 }
 
 pub(super) fn set_cooldown_from_expiration_time(state: &mut LuaState) -> LuaResult<u32> {
@@ -223,6 +247,7 @@ pub(super) fn set_cooldown_from_expiration_time(state: &mut LuaState) -> LuaResu
         duration,
         mod_rate,
         secret,
+        unix: false,
     };
     set_timing(state, id, clamp_start(timing))?;
     Ok(0)
@@ -246,9 +271,15 @@ pub(super) fn set_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
         duration,
         mod_rate,
         secret,
+        unix: false,
     };
     set_timing(state, id, timing)?;
     Ok(0)
+}
+
+/// The duration that the getters give in Unix mode, in seconds.
+fn unix_duration(frame: &crate::widget::Frame) -> f64 {
+    (frame.cooldown_duration * frame.cooldown_mod_rate).round()
 }
 
 pub(super) fn get_cooldown_times(state: &mut LuaState) -> LuaResult<u32> {
@@ -258,7 +289,10 @@ pub(super) fn get_cooldown_times(state: &mut LuaState) -> LuaResult<u32> {
     let (s, d) = sim
         .widgets
         .get(id)
-        .map(|f| (f.cooldown_start * 1000.0, f.cooldown_duration * 1000.0))
+        .map(|f| match f.cooldown_unix {
+            true => (f.cooldown_start, unix_duration(f)),
+            false => (f.cooldown_start * 1000.0, f.cooldown_duration * 1000.0),
+        })
         .unwrap_or((0.0, 0.0));
     drop(sim);
     (s, d).into_stack(state)
@@ -271,7 +305,10 @@ pub(super) fn get_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     let v = sim
         .widgets
         .get(id)
-        .map(|f| f.cooldown_duration * 1000.0 * f.cooldown_mod_rate)
+        .map(|f| match f.cooldown_unix {
+            true => unix_duration(f),
+            false => f.cooldown_duration * 1000.0 * f.cooldown_mod_rate,
+        })
         .unwrap_or(0.0);
     drop(sim);
     v.into_stack(state)
@@ -709,6 +746,7 @@ fn apply_duration_timing(
         duration,
         mod_rate,
         secret,
+        unix: false,
     };
     set_timing(state, id, clamp_start(timing))
 }

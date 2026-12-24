@@ -23,6 +23,8 @@ pub(super) struct Timing {
     pub duration: f64,
     pub mod_rate: f64,
     pub secret: bool,
+    /// `start` is Unix time.
+    pub unix: bool,
 }
 
 /// The start of a cooldown that was given by its end. Retail keeps the start
@@ -68,6 +70,7 @@ fn start_cooldown(state: &mut LuaState, id: u64, timing: Timing) -> LuaResult<()
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.secret_timing = timing.secret;
         frame.cooldown_bling_end = None;
+        frame.cooldown_unix = timing.unix;
         apply_cooldown_state(frame, timing.start, timing.duration, timing.mod_rate);
     }
     if UPDATE_COOLDOWN_VISIBILITY {
@@ -159,7 +162,7 @@ fn due_of(frame: &Frame, now: f64) -> Option<Due> {
     if frame.cooldown_duration <= 0.0 {
         return Some(Due::Ended);
     }
-    let elapsed = (now - frame.cooldown_start) * frame.cooldown_mod_rate;
+    let elapsed = frame.cooldown_elapsed_since_start(now);
     (!frame.cooldown_paused && elapsed >= frame.cooldown_duration).then_some(Due::Expired)
 }
 

@@ -25,6 +25,9 @@ use wow_ui_sim::widget::{Frame, WidgetType};
 use super::Message;
 use super::state::InspectorState;
 
+/// Active cooldown widgets and, in Unix mode, the elapsed step that was drawn.
+type ActiveCooldownSteps = FxHashMap<u64, Option<u64>>;
+
 type RenderResources = (
     Rc<RefCell<TextureManager>>,
     Rc<RefCell<WowFontSystem>>,
@@ -164,7 +167,7 @@ pub struct App {
     /// Dirty frame IDs from the last timer tick. `None` means full rebuild needed.
     pub(crate) pending_dirty_ids: RefCell<Option<rustc_hash::FxHashSet<u64>>>,
     /// Cooldown widgets that were visually active on the previous timer tick.
-    pub(crate) previous_active_cooldown_widget_ids: RefCell<FxHashSet<u64>>,
+    pub(crate) previous_active_cooldowns: RefCell<ActiveCooldownSteps>,
     /// Spatial grid for fast hit testing (rebuilt when layout changes).
     pub(crate) cached_hittable: RefCell<Option<super::hit_grid::HitGrid>>,
     /// Per-strata dirty bitmask — bit `i` means strata index `i` needs re-emit.
@@ -327,7 +330,7 @@ macro_rules! app_from_initial_state {
             cached_strata_quads: RefCell::new(std::array::from_fn(|_| None)),
             cached_frame_snapshots: RefCell::new(std::array::from_fn(|_| None)),
             pending_dirty_ids: RefCell::new(None),
-            previous_active_cooldown_widget_ids: RefCell::new(FxHashSet::default()),
+            previous_active_cooldowns: RefCell::new(FxHashMap::default()),
             cached_hittable: RefCell::new(None),
             strata_dirty: std::cell::Cell::new(
                 (1u16 << wow_ui_sim::widget::FrameStrata::COUNT) - 1,
@@ -517,9 +520,7 @@ impl App {
         *self.cached_strata_quads.borrow_mut() = std::array::from_fn(|_| None);
         *self.cached_frame_snapshots.borrow_mut() = std::array::from_fn(|_| None);
         *self.pending_dirty_ids.borrow_mut() = None;
-        self.previous_active_cooldown_widget_ids
-            .borrow_mut()
-            .clear();
+        self.previous_active_cooldowns.borrow_mut().clear();
         *self.cached_hittable.borrow_mut() = None;
     }
 
@@ -765,13 +766,18 @@ impl App {
     pub(crate) fn mark_active_cooldown_widgets_dirty(&self) {
         let env = self.env.borrow();
         let state = env.state().borrow();
-        let active_ids: FxHashSet<u64> = active_cooldown_widget_ids(&state).into_iter().collect();
-        let previous_ids = self.previous_active_cooldown_widget_ids.borrow();
-        for id in active_ids.iter().chain(previous_ids.iter()) {
-            state.widgets.mark_visual_dirty(*id);
+        let active = active_cooldown_steps(&state);
+        let mut previous = self.previous_active_cooldowns.borrow_mut();
+        for id in active.keys().chain(previous.keys()) {
+            let same_step = matches!(
+                (active.get(id), previous.get(id)),
+                (Some(Some(step)), Some(Some(drawn))) if step == drawn
+            );
+            if !same_step {
+                state.widgets.mark_visual_dirty(*id);
+            }
         }
-        drop(previous_ids);
-        *self.previous_active_cooldown_widget_ids.borrow_mut() = active_ids;
+        *previous = active;
     }
 
     /// Determine how often the timer subscription should tick.
@@ -993,11 +999,23 @@ pub(super) fn active_cooldown_widget_ids(state: &wow_ui_sim::lua_api::SimState) 
         .collect()
 }
 
+/// Whether a cooldown needs the fast tick. Unix mode moves once per second,
+/// so the idle heartbeat is enough for it.
 fn has_active_cooldown_widget(state: &wow_ui_sim::lua_api::SimState, now: f64) -> bool {
-    state
-        .widgets
-        .cooldown_ids()
-        .any(|id| is_visible_active_cooldown_widget(state, id, now))
+    state.widgets.cooldown_ids().any(|id| {
+        is_visible_active_cooldown_widget(state, id, now)
+            && !state.widgets.get(id).is_some_and(|f| f.cooldown_unix)
+    })
+}
+
+fn active_cooldown_steps(state: &wow_ui_sim::lua_api::SimState) -> ActiveCooldownSteps {
+    let now = state.clock_elapsed().as_secs_f64();
+    let step = |id| {
+        let frame = state.widgets.get(id).filter(|f| f.cooldown_unix)?;
+        Some(frame.cooldown_elapsed_since_start(now).to_bits())
+    };
+    let ids = active_cooldown_widget_ids(state).into_iter();
+    ids.map(|id| (id, step(id))).collect()
 }
 
 fn is_visible_active_cooldown_widget(
@@ -1020,16 +1038,7 @@ fn is_active_cooldown_widget(frame: &Frame, now: f64) -> bool {
     matches!(frame.widget_type, WidgetType::Cooldown)
         && !frame.cooldown_paused
         && frame.cooldown_duration > 0.0
-        && cooldown_elapsed_since_start(frame, now) < frame.cooldown_duration
-}
-
-fn cooldown_elapsed_since_start(frame: &Frame, now: f64) -> f64 {
-    let mod_rate = if frame.cooldown_mod_rate > 0.0 {
-        frame.cooldown_mod_rate
-    } else {
-        1.0
-    };
-    (now - frame.cooldown_start) * mod_rate
+        && frame.cooldown_elapsed_since_start(now) < frame.cooldown_duration
 }
 
 impl App {

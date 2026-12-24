@@ -275,6 +275,7 @@ macro_rules! frame_defaults {
                 // Cooldown
                 cooldown_start: 0.0,
                 cooldown_duration: 0.0,
+                cooldown_unix: false,
                 cooldown_reverse: false,
                 cooldown_draw_swipe: true,
                 cooldown_draw_edge: false,
