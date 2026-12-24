@@ -382,7 +382,9 @@ impl WidgetRegistry {
     ) -> (Vec<u64>, bool) {
         let mut unresolved_name = false;
         let targets = if frame.anchors.is_empty() {
-            if has_layout_path {
+            if let Some(line_targets) = crate::layout::line_anchor_targets(frame) {
+                line_targets.to_vec()
+            } else if has_layout_path {
                 frame.parent_id.into_iter().collect()
             } else {
                 Vec::new()
