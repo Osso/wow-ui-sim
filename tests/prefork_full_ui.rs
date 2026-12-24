@@ -19,6 +19,8 @@ mod prefork_full_ui_parent;
 mod prefork_full_ui_preload;
 #[path = "common/workload_gate_core.rs"]
 mod prefork_workload_gate;
+#[path = "common/quest_scenario.rs"]
+mod quest_scenario;
 #[cfg(any(feature = "client-retail", feature = "client-mists"))]
 #[path = "test_keybindings_panels_detail.rs"]
 mod test_keybindings_panels_detail;
