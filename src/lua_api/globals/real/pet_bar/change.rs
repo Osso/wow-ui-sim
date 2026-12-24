@@ -1,7 +1,7 @@
 //! The arrival and the departure of the pet: one place that sends the pet events.
 //! See `docs/specs/classic-command-globals.md`.
 
-use super::commands::DEFENSIVE;
+use super::commands::{DEFENSIVE, DEFENSIVE_ASSIST};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state_mut, create_string, table_get, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -16,14 +16,32 @@ const COMMAND_SLOTS: [(usize, &str, &str); 6] = [
     (1, "PET_ACTION_FOLLOW", "PET_FOLLOW_TEXTURE"),
     (2, "PET_ACTION_WAIT", "PET_WAIT_TEXTURE"),
     THIRD_STANCE,
-    (8, "PET_MODE_DEFENSIVE", "PET_DEFENSIVE_TEXTURE"),
+    DEFENSIVE_STANCE,
     (9, "PET_MODE_PASSIVE", "PET_PASSIVE_TEXTURE"),
 ];
 
-/// Mists has the assist stance; the aggressive one does nothing there (answer 113).
+/// VERIFIED on Mists (answer 113) and Retail: the aggressive stance does nothing. INFERRED: these
+/// clients, PTR and Forever have the assist stance in its place.
 const THIRD_STANCE: (usize, &str, &str) = match ACTIVE {
-    ClientProfile::Mists => (7, "PET_MODE_ASSIST", "PET_ASSIST_TEXTURE"),
-    _ => (7, "PET_MODE_AGGRESSIVE", "PET_AGGRESSIVE_TEXTURE"),
+    ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => {
+        (7, "PET_MODE_AGGRESSIVE", "PET_AGGRESSIVE_TEXTURE")
+    }
+    _ => (7, "PET_MODE_ASSIST", "PET_ASSIST_TEXTURE"),
+};
+
+/// VERIFIED on Retail: `PetDefensiveMode` does nothing; `PetDefensiveAssistMode` replaces it.
+/// INFERRED on PTR and Forever.
+const DEFENSIVE_STANCE: (usize, &str, &str) = if ACTIVE.shares_retail_12_api() {
+    (8, "PET_MODE_DEFENSIVEASSIST", "PET_DEFENSIVEASSIST_TEXTURE")
+} else {
+    (8, "PET_MODE_DEFENSIVE", "PET_DEFENSIVE_TEXTURE")
+};
+
+/// The stance of a new pet.
+const START_REACTION: u8 = if ACTIVE.shares_retail_12_api() {
+    DEFENSIVE_ASSIST
+} else {
+    DEFENSIVE
 };
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -104,7 +122,7 @@ fn read_pet(state: &mut LuaState, record: Val) -> LuaResult<PetState> {
         xp_max: number(state, record, "xpMax"),
         can_abandon: flag(state, record, "canAbandon"),
         can_rename: flag(state, record, "canRename"),
-        reaction: DEFENSIVE,
+        reaction: START_REACTION,
         order: Some(PetOrder::Follow),
         ..PetState::default()
     })

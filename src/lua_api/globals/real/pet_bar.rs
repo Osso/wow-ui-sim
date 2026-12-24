@@ -171,18 +171,12 @@ fn get_pet_action_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_pet_slot(state: &LuaState, index: usize) -> LuaResult<Option<PetActionSlot>> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     let sim = borrow_state(state)?;
     let Some(mut slot) = sim.pet_actions.get(index).cloned() else {
         return Ok(None);
     };
-    if ACTIVE.uses_retail_model() || (ACTIVE.is_classic() && sim.pet.icon.is_some()) {
+    if crate::client_profile::ACTIVE.uses_retail_model() || sim.pet.is_present() {
         commands::project_command_slot(&sim.pet, &mut slot);
-    } else if ACTIVE == ClientProfile::Ptr
-        && slot.is_token
-        && slot.name.as_deref() == Some("PET_MODE_ASSIST")
-    {
-        slot.is_active = sim.pet.control_mask & 4 == 0 && sim.pet.reaction == 3;
     }
     Ok(Some(slot))
 }
@@ -363,7 +357,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetHasActionBar", pet_has_action_bar)?;
     LuaApiMut::register_function(lua, "GetPetIcon", get_pet_icon)?;
     LuaApiMut::register_function(lua, "HasPetUI", has_pet_ui)?;
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
         commands::register(lua)?;
     }

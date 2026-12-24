@@ -1,9 +1,5 @@
-//! The original `PetFrame` and pet action bar of Mists, Era and Anniversary follow the pet.
-#![cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+//! The original `PetFrame` and pet action bar follow the pet. Wrath: `wrath_macro_commands.rs`.
+#![cfg(not(feature = "client-wrath"))]
 
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
@@ -19,6 +15,10 @@ const GIVE_PET: &str = r#"
         happiness = 3, damagePercent = 125, loyaltyRate = 5,
     })
 "#;
+
+/// Retail has no happiness icon.
+const HAPPINESS_SHOWN: &str =
+    "return PetFrameHappiness ~= nil and PetFrameHappiness:IsShown() == true";
 
 fn game_ui() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
@@ -52,8 +52,9 @@ fn the_pet_frame_shows_the_supplied_pet() {
         assert(PetPortrait:GetTexture() ~= nil)
         "#,
     );
-    let happiness_shown: bool = env.eval("return PetFrameHappiness:IsShown()").unwrap();
-    assert_eq!(happiness_shown, !cfg!(feature = "client-mists"));
+    let has_happiness = !cfg!(any(feature = "client-mists", feature = "client-retail"));
+    let happiness_shown: bool = env.eval(HAPPINESS_SHOWN).unwrap();
+    assert_eq!(happiness_shown, has_happiness);
     run(&env, "A_Admin.ClearPet() assert(not PetFrame:IsShown())");
 }
 
@@ -64,10 +65,11 @@ fn a_pet_without_happiness_has_no_happiness_icon() {
         &env,
         r#"
         A_Admin.SetPet({ icon = "icon", name = "Imp", level = 5, health = 90, healthMax = 90 })
-        assert(PetFrame:IsVisible() and not PetFrameHappiness:IsShown())
+        assert(PetFrame:IsVisible())
         assert(HasPetUI() and not select(2, HasPetUI()))
         "#,
     );
+    assert!(!env.eval::<bool>(HAPPINESS_SHOWN).unwrap());
 }
 
 #[test]
