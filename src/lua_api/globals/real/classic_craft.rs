@@ -213,7 +213,7 @@ fn do_craft(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn close_craft(state: &mut LuaState) -> LuaResult<u32> {
-    fire_named_event_state(state, "CRAFT_CLOSE", &[]);
+    values::close_window(state, true)?;
     Ok(0)
 }
 

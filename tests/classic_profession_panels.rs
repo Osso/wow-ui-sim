@@ -322,6 +322,50 @@ fn open_trainer(env: &WowLuaEnv, money: i64) {
     );
 }
 
+/// The stock button asks with its legacy slot. General holds the profession spells there,
+/// `C_SpellBook` has them in tabs of their own.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn the_open_profession_checks_only_its_spell_book_slot() {
+    let env = open_window(BLACKSMITHING_SPELL, &[]);
+    run(&env, "A_Admin.LearnSpell(2018); ToggleSpellBook('spell')");
+    run(
+        &env,
+        r#"
+        smithing = nil
+        local _, _, _, count = GetSpellTabInfo(1)
+        for slot = 1, count do
+            local own = GetSpellBookItemName(slot, "spell") == "Blacksmithing"
+            smithing = own and slot or smithing
+            assert(IsSelectedSpellBookItem(slot, "spell") == own, slot)
+        end
+        for _ = 2, math.ceil(assert(smithing) / SPELLS_PER_PAGE) do
+            SpellBookNextPageButton:Click()
+        end
+        function checked()
+            local names = {}
+            for index = 1, SPELLS_PER_PAGE do
+                if _G["SpellButton" .. index]:GetChecked() then
+                    table.insert(names, _G["SpellButton" .. index .. "SpellName"]:GetText())
+                end
+            end
+            return table.concat(names, ",")
+        end
+        assert(TradeSkillFrame:IsVisible(), "the window stays open")
+        assert(checked() == "Blacksmithing", checked())
+        for index = 1, SPELLS_PER_PAGE do
+            if _G["SpellButton" .. index .. "SpellName"]:GetText() == "Blacksmithing" then
+                _G["SpellButton" .. index]:Click()
+            end
+        end
+        assert(checked() == "Blacksmithing", checked())
+        CloseTradeSkill()
+        assert(checked() == "", checked())
+    "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
 #[test]
 fn trainer_teaches_a_recipe_for_money() {
     let env = open_window(BLACKSMITHING_SPELL, &[]);

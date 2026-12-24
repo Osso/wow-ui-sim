@@ -21,7 +21,11 @@ const GLOBALS: &[Global] = &[
     ("GetSpellBookItemTexture", get_item_texture),
     ("GetSpellTexture", get_texture),
     ("IsPassiveSpell", is_passive),
+    ("IsSelectedSpellBookItem", is_selected),
 ];
+
+/// The skill spell of Mining opens no window (SpellEffect 33).
+const MINING_SKILL_SPELL: u32 = 2575;
 
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     for &(name, function) in GLOBALS {
@@ -105,6 +109,22 @@ fn slot_spell(state: &LuaState) -> LuaResult<Option<BookSpell>> {
         _ => return Ok(None),
     };
     Ok(book(&*borrow_state(state)?).into_iter().nth(slot - 1))
+}
+
+/// The stock button is checked while the window that its profession spell opens is open.
+fn is_selected(state: &mut LuaState) -> LuaResult<u32> {
+    let selected = !is_pet_book(state, 2) && opens_the_open_window(state)?;
+    state.push(Val::Bool(selected));
+    Ok(1)
+}
+
+fn opens_the_open_window(state: &LuaState) -> LuaResult<bool> {
+    let spell = slot_spell(state)?.filter(|spell| spell.spell != MINING_SKILL_SPELL);
+    let line = spell.and_then(|spell| spellbook_data::profession_skill_line_for_spell(spell.spell));
+    let Some(line) = line else {
+        return Ok(false);
+    };
+    Ok(borrow_state(state)?.crafting.active_base_profession_id == Some(line))
 }
 
 pub(crate) fn spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {

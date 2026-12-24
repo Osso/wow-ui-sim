@@ -157,6 +157,30 @@ pub(crate) fn open_window(state: &mut LuaState, skill_line: u32) -> LuaResult<()
     Ok(())
 }
 
+/// The profession of a closed window is not open any more.
+pub(super) fn close_window(state: &mut LuaState, craft: bool) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let professions = &sim.classic_professions;
+        let line = if craft {
+            professions.craft_line
+        } else {
+            professions.trade_line
+        };
+        let line = line.map(|line| line as i32);
+        if sim.crafting.active_base_profession_id == line {
+            sim.crafting.active_base_profession_id = None;
+        }
+    }
+    let event = if craft {
+        "CRAFT_CLOSE"
+    } else {
+        "TRADE_SKILL_CLOSE"
+    };
+    fire_named_event_state(state, event, &[]);
+    Ok(())
+}
+
 /// Craft and publish the bag, skill and window events.
 pub(super) fn craft(
     state: &mut LuaState,
