@@ -46,7 +46,7 @@ Simulator behavior without native evidence:
 
 - [ ] Native callback order on a focus transfer and reentrant focus or visibility changes are not verified.
 - [ ] When the old owner's `OnEditFocusLost` hides the new owner during a transfer, the new owner gets `OnEditFocusLost` without `OnEditFocusGained`.
-- [ ] When an ancestor hides and `OnEditFocusLost` hides the box itself, the box's `OnHide` does not run.
+- [ ] When an ancestor hides, or the box moves under a hidden frame, and `OnEditFocusLost` hides the box itself (classic chat style), the box's `OnHide` does not run.
 
 ## Out of scope
 
