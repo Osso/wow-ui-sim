@@ -78,7 +78,7 @@ fn add_unlisted_spells(sim: &SimState, lines: &mut [Line]) {
     let Some(general) = lines.first_mut() else {
         return;
     };
-    let unlisted = sim.known_spells.iter().filter(|id| !listed.contains(id));
+    let unlisted = sim.known_spells.iter().filter(|id| !listed.contains(*id));
     let spells = general.spells.iter().chain(unlisted).copied();
     general.spells = sorted_by_name(spells);
 }
@@ -116,7 +116,7 @@ fn intern(lines: Vec<Line>) -> &'static [SkillLineData] {
     static BOOKS: OnceLock<Mutex<Books>> = OnceLock::new();
     let mut books = BOOKS.get_or_init(Mutex::default).lock().expect("books");
     if let Some(book) = books.get(&lines) {
-        return book;
+        return *book;
     }
     let mut built: Vec<_> = lines.iter().map(skill_line).collect();
     built.extend([BLACKSMITHING_LINE, MINING_LINE]);
