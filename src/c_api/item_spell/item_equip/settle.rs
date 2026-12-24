@@ -2,8 +2,8 @@
 //! The move itself is the equipment-set one. See `docs/specs/item-equip-by-name.md`.
 
 use super::{
-    EQUIP_REQUEST_REASON, EquipRequest, StagedEquip, find_identity_slot, is_locked_at,
-    lock_event_args, lock_request_item,
+    EQUIP_REQUEST_REASON, EquipConfirmation, EquipRequest, StagedEquip, dispatch_lock_transition,
+    find_identity_slot, is_locked_at, lock_request_item, set_lock_reason,
 };
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::c_equipment_set::{
@@ -70,21 +70,27 @@ pub(super) fn submit_request(
     destination: Option<i32>,
 ) -> LuaResult<()> {
     match outcome(state, staged, destination)? {
-        Outcome::Move(plan) => move_item(state, staged, destination, &plan),
+        Outcome::Move(_) => move_item(state, staged, destination),
         Outcome::Refused(refusal) => refuse(state, staged.identity, refusal),
-        Outcome::NoSlot => record_locked_request(state, staged, destination),
+        Outcome::NoSlot => send_request(state, staged, destination).map(drop),
     }
 }
 
 /// Refuse before a binding dialog opens. Returns whether the request ends here.
+/// A refundable item asks first, also for a character that cannot wear it.
 pub(super) fn refuse_if_blocked(
     state: &mut LuaState,
     staged: StagedEquip,
     destination: Option<i32>,
+    confirmation: EquipConfirmation,
 ) -> LuaResult<bool> {
     let Outcome::Refused(refusal) = outcome(state, staged, destination)? else {
         return Ok(false);
     };
+    let eligibility = matches!(refusal, Refusal::LevelTooLow(_) | Refusal::WrongClass);
+    if eligibility && confirmation == EquipConfirmation::Refundable {
+        return Ok(false);
+    }
     refuse(state, staged.identity, refusal)?;
     Ok(true)
 }
@@ -195,14 +201,24 @@ fn check_limits(sim: &SimState, item_id: u32, target: i32) -> Result<(), Refusal
     if sim.in_combat_lockdown() && !COMBAT_SLOTS.contains(&target) {
         return Err(Refusal::InCombat);
     }
-    let required = sim.item_info(item_id).map(|item| item.required_level);
-    if let Some(level) = required.filter(|&level| i32::from(level) > sim.player.level) {
+    if let Some(level) = unmet_level(sim, item_id) {
         return Err(Refusal::LevelTooLow(level));
     }
     if !class_allows(sim, item_id) {
         return Err(Refusal::WrongClass);
     }
     Ok(())
+}
+
+/// The level that the item needs and the character does not have.
+fn unmet_level(sim: &SimState, item_id: u32) -> Option<u16> {
+    let required = sim.item_info(item_id).map(|item| item.required_level);
+    required.filter(|&level| i32::from(level) > sim.player.level)
+}
+
+/// The client's check before the binding question.
+pub(super) fn meets_level_and_class(sim: &SimState, item_id: u32) -> bool {
+    unmet_level(sim, item_id).is_none() && class_allows(sim, item_id)
 }
 
 /// ItemSparse.AllowableClass; only the retail item data has it.
@@ -286,26 +302,61 @@ fn holds_after_swap(sim: &SimState, source: ItemSlot, target: i32, hand: i32) ->
     sim.player.equipped_items.contains_key(&slot)
 }
 
-fn move_item(
-    state: &mut LuaState,
-    staged: StagedEquip,
-    destination: Option<i32>,
-    plan: &EquipPlan,
-) -> LuaResult<()> {
-    let changes = {
-        let mut sim = borrow_state_mut(state)?;
-        record(&mut sim, staged, plan.source, destination);
-        release_request_lock(&mut sim, staged.identity);
-        bind_on_equip(&mut sim, staged);
-        apply(&mut sim, plan)
+/// Lock, send, then the simulated server's reply: unlock and move.
+fn move_item(state: &mut LuaState, staged: StagedEquip, destination: Option<i32>) -> LuaResult<()> {
+    let Some(source) = send_request(state, staged, destination)? else {
+        return Ok(());
     };
-    if holds_identity(state, staged.identity)? {
-        cursor_model::clear_retaining_equip_lock(state)?;
+    let unlocked = set_lock_reason(
+        &mut *borrow_state_mut(state)?,
+        source,
+        staged.identity,
+        EQUIP_REQUEST_REASON,
+        false,
+    );
+    let changes = receive_reply(state, staged, destination)?;
+    // INFERRED: the unlock names the old place of the item and comes before the changes.
+    if unlocked {
+        dispatch_lock_transition(state, source, false)?;
     }
-    dispatch_event_now(state, "ITEM_LOCK_CHANGED", &lock_event_args(plan.source))?;
+    let Some(changes) = changes else {
+        return Ok(());
+    };
     publish_changes(state, changes)?;
     let unit = create_string(state, "player");
     dispatch_event_now(state, "UNIT_INVENTORY_CHANGED", &[unit])
+}
+
+/// The move of the reply. The lock handlers ran, so it is planned again.
+fn receive_reply(
+    state: &mut LuaState,
+    staged: StagedEquip,
+    destination: Option<i32>,
+) -> LuaResult<Option<ChangedSlots>> {
+    let Outcome::Move(plan) = outcome(state, staged, destination)? else {
+        return Ok(None);
+    };
+    let mut sim = borrow_state_mut(state)?;
+    bind_on_equip(&mut sim, staged);
+    Ok(Some(apply(&mut sim, &plan)))
+}
+
+/// Lock the item, keep the request and free the cursor. Returns the place of the
+/// item, or `None` when it is gone.
+fn send_request(
+    state: &mut LuaState,
+    staged: StagedEquip,
+    destination: Option<i32>,
+) -> LuaResult<Option<ItemSlot>> {
+    let Some(source) = find_identity_slot(&*borrow_state(state)?, staged.identity) else {
+        return Ok(None);
+    };
+    lock_request_item(state, staged.identity)?;
+    record(&mut *borrow_state_mut(state)?, staged, source, destination);
+    if holds_identity(state, staged.identity)? {
+        cursor_model::clear_retaining_equip_lock(state)?;
+    }
+    Ok(Some(source))
 }
 
 fn record(sim: &mut SimState, staged: StagedEquip, source: ItemSlot, destination: Option<i32>) {
@@ -315,13 +366,6 @@ fn record(sim: &mut SimState, staged: StagedEquip, source: ItemSlot, destination
         source: source.into(),
         destination,
     });
-}
-
-/// A moved item keeps no lock from an earlier request.
-fn release_request_lock(sim: &mut SimState, identity: u64) {
-    if let Some(inputs) = sim.item_equip.inputs.get_mut(&identity) {
-        inputs.lock_reasons &= !EQUIP_REQUEST_REASON;
-    }
 }
 
 /// A bind-on-equip item is bound once it is equipped.
@@ -355,26 +399,6 @@ fn stow(sim: &mut SimState, slot: i32, changes: &mut ChangedSlots) {
     stow_equipped_item(sim, slot, destination);
     changes.equipment.insert(slot);
     changes.bags.insert(destination.0);
-}
-
-fn record_locked_request(
-    state: &mut LuaState,
-    staged: StagedEquip,
-    destination: Option<i32>,
-) -> LuaResult<()> {
-    if !lock_request_item(state, staged.identity)? {
-        return Ok(());
-    }
-    record(
-        &mut *borrow_state_mut(state)?,
-        staged,
-        staged.source,
-        destination,
-    );
-    if holds_identity(state, staged.identity)? {
-        cursor_model::clear_retaining_equip_lock(state)?;
-    }
-    Ok(())
 }
 
 fn refuse(state: &mut LuaState, identity: u64, refusal: Refusal) -> LuaResult<()> {

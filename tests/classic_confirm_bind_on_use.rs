@@ -1,5 +1,5 @@
-//! The Accept buttons of the original bind-on-use and no-refund popups of Mists,
-//! Era and Anniversary confirm the pending item use.
+//! The Accept buttons of the original bind-on-use, use and no-refund popups of
+//! Mists, Era and Anniversary confirm the pending item use.
 #![cfg(any(
     feature = "client-mists",
     feature = "client-era",
@@ -85,6 +85,54 @@ fn accept_on_the_no_refund_popup_uses_the_item() {
         r#"
         C_Item.UseItemByName(6948)
         local popup = assert(StaticPopup_FindVisible("USE_NO_REFUND_CONFIRM"), "popup")
+        _G[popup:GetName().."Button1"]:Click()
+        "#,
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+    let sim = env.state().borrow();
+    assert_eq!(
+        sim.container_actions.use_requests,
+        [ContainerUseRequest {
+            bag: 0,
+            slot: 2,
+            item_id: HEARTHSTONE
+        }]
+    );
+    assert_eq!(sim.pending_item_use, None);
+}
+
+#[test]
+fn accept_on_the_before_use_popup_uses_the_item() {
+    let env = classic_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        let item = BagItem {
+            owned_identity: Some(63),
+            item_id: HEARTHSTONE,
+            stack_count: 1,
+            hyperlink: None,
+            durability: None,
+            applied_transmog: None,
+        };
+        sim.bag_items.insert((0, 2), item);
+        sim.container_actions.usable_items.insert(HEARTHSTONE);
+        let inputs = OwnedItemEquipInputs {
+            use_prompts: UsePromptInputs {
+                before_use: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        sim.item_equip.inputs.insert(63, inputs);
+    }
+
+    env.exec(
+        r#"
+        assert(C_Item.ConvertItemToBindToAccount == nil, "no account conversion here")
+        C_Item.UseItemByName(6948)
+        local popup = assert(StaticPopup_FindVisible("CONFIM_BEFORE_USE"), "popup")
         _G[popup:GetName().."Button1"]:Click()
         "#,
     )

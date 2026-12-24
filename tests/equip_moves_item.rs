@@ -89,6 +89,78 @@ fn right_click_on_a_bag_weapon_shows_it_in_the_character_window() {
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
+/// Records the events of one right click; `ITEM_LOCKED` sees the lock.
+const LOCK_CYCLE: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.EquipItem(16, 25)
+    A_Admin.EquipItem(17, 876)
+    A_Admin.AddBagItem(0, 1, 1009)
+    local seen, listener = {}, CreateFrame("Frame")
+    for _, event in ipairs({"ITEM_LOCK_CHANGED", "ITEM_LOCKED", "ITEM_UNLOCKED"}) do
+        listener:RegisterEvent(event)
+    end
+    listener:SetScript("OnEvent", function(_, event, bag, slot)
+        if event == "ITEM_LOCKED" then
+            assert(C_Container.GetContainerItemInfo(0, 1).isLocked, "locked at the event")
+        end
+        seen[#seen + 1] = event..","..bag..","..slot
+    end)
+    C_Container.UseContainerItem(0, 1)
+    listener:UnregisterAllEvents()
+    lockEvents = table.concat(seen, ";")
+    assert(not C_Container.GetContainerItemInfo(0, 1).isLocked, "the old weapon is free")
+"#;
+
+/// The Wrath interface code has no `ITEM_LOCKED`.
+#[test]
+fn an_equip_request_sends_one_lock_and_unlock_cycle() {
+    let env = vendor_env();
+    clear_recorded_lua_errors(&env);
+    env.exec(LOCK_CYCLE)
+        .unwrap_or_else(|error| panic!("{error}"));
+    let locked = if cfg!(feature = "client-wrath") {
+        ""
+    } else {
+        "ITEM_LOCKED,0,1;"
+    };
+    let expected = format!("ITEM_LOCK_CHANGED,0,1;{locked}ITEM_LOCK_CHANGED,0,1;ITEM_UNLOCKED,0,1");
+    assert_eq!(env.eval::<String>("return lockEvents").unwrap(), expected);
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+/// The client checks the level before it asks for a binding.
+#[test]
+fn a_weapon_above_the_player_level_asks_no_binding_question() {
+    let env = vendor_env();
+    let row = wow_ui_sim::items::get_item(1009).unwrap().clone();
+    let bind_on_equip = wow_ui_sim::items::ItemInfo {
+        bonding: 2,
+        required_level: 60,
+        ..row
+    };
+    env.state()
+        .borrow_mut()
+        .item_overrides
+        .insert(1009, bind_on_equip);
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 1009)
+        asked = 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("EQUIP_BIND_CONFIRM")
+        listener:SetScript("OnEvent", function() asked = asked + 1 end)
+        "#,
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+    for (level, asked) in [(10, 0), (60, 1)] {
+        env.state().borrow_mut().player.level = level;
+        env.exec("C_Container.UseContainerItem(0, 1)")
+            .unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(env.eval::<i32>("return asked").unwrap(), asked);
+    }
+}
+
 /// The chat edit box of the client. Wrath sends it through `ChatEdit_SendText`.
 const TYPE_LINE: &str = if cfg!(feature = "client-wrath") {
     "function typeLine(text) ChatFrame1EditBox:SetText(text) ChatEdit_SendText(ChatFrame1EditBox) end"
