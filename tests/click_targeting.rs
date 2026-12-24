@@ -126,6 +126,15 @@ fn cast_spell_book_item_instant_spell() {
         let env = env();
         env.exec("TargetUnit('party1')").expect("target party1");
 
+        // Era and Wrath teach no Crusader Strike by level: data/spellbook/era.tsv and
+        // wrath.tsv have no spell 35395, so the player learns it first.
+        #[cfg(any(
+            feature = "client-wrath",
+            feature = "client-era",
+            feature = "client-anniversary"
+        ))]
+        env.exec("A_Admin.LearnSpell(35395)").expect("learn Crusader Strike");
+
         // Crusader Strike (35395) is instant — find its slot
         let slot: i32 = env
             .eval(r#"
