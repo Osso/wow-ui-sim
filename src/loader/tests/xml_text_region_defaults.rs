@@ -281,7 +281,7 @@ fn message_frame_font_string_element_configures_the_line_font() {
         r#"
         <Ui xmlns="http://www.blizzard.com/wow/ui/">
             <ScrollingMessageFrame name="OwnTextStyled" parent="UIParent">
-                <FontString inherits="GameFontNormal" spacing="3" indented="true">
+                <FontString inherits="GameFontNormal" spacing="3" indented="true" outline="THICK" monochrome="true">
                     <FontHeight val="17"/>
                     <Color r="0" g="1" b="0"/>
                     <Shadow>
@@ -303,7 +303,7 @@ fn message_frame_font_string_element_configures_the_line_font() {
         r#"
         return (function()
             local styled, file = OwnTextStyled, OwnTextFontFile
-            local _, height = styled:GetFont()
+            local _, height, flags = styled:GetFont()
             local x, y = styled:GetShadowOffset()
             local r, g = styled:GetShadowColor()
             local path, size = file:GetFont()
@@ -314,10 +314,11 @@ fn message_frame_font_string_element_configures_the_line_font() {
                 x .. "," .. y .. "," .. r .. "," .. g,
                 tostring(path:upper():find("ARIALN") ~= nil),
                 tostring(size),
+                tostring(flags:find("THICKOUTLINE") ~= nil and flags:find("MONOCHROME") ~= nil),
             }, "|")
         end)()
         "#,
-        "17|3|true|2,-3,1,0|true|19",
+        "17|3|true|2,-3,1,0|true|19|true",
     );
 }
 

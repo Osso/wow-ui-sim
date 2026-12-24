@@ -15,6 +15,7 @@ use super::error::LoadError;
 use super::helpers::{escape_lua_string, lua_global_ref};
 use super::xml_color::lua_channels;
 use super::xml_file::shadow_override_lines;
+use super::xml_fontstring::font_override_code;
 
 const EDIT_BOXES: &str = r#"kind == "EditBox""#;
 const MESSAGE_FRAMES: &str = r#"kind == "MessageFrame" or kind == "ScrollingMessageFrame""#;
@@ -110,8 +111,8 @@ fn edit_box_font_code(box_ref: &str, font_string: &crate::xml::FontStringXml) ->
     typed_block(box_ref, EDIT_BOXES, &body)
 }
 
-/// Lua for the `font` attribute and `<FontHeight>`. `font` names a Font object
-/// or a font file; a file applies only with a height.
+/// Lua for the `font` attribute, `<FontHeight>`, `outline` and `monochrome`.
+/// `font` names a Font object or a font file; a file applies only with a height.
 fn font_file_lines(font_string: &crate::xml::FontStringXml) -> String {
     let height = font_string.font_height.as_ref().and_then(|h| h.value());
     let mut body = String::new();
@@ -123,11 +124,8 @@ fn font_file_lines(font_string: &crate::xml::FontStringXml) -> String {
             "do local fo = _G[\"{font}\"] if fo then box:SetFontObject(fo){set_file} end end\n"
         ));
     }
-    if let Some(height) = height {
-        body.push_str(&format!(
-            "do local path, _, flags = box:GetFont() \
-             if path then box:SetFont(path, {height}, flags) end end\n"
-        ));
+    if let Some(line) = font_override_code("box", font_string) {
+        body.push_str(&format!("{line}\n"));
     }
     body
 }

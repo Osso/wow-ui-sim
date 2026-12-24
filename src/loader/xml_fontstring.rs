@@ -97,19 +97,25 @@ fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
     }
 }
 
-/// `<FontHeight>`, `outline` and `monochrome` replace that part of the font
-/// that the FontString has from its font object.
-fn generate_fontstring_font(code: &mut String, fs: &crate::xml::FontStringXml) {
+/// Lua that replaces the height and the flags of the font of `object` by those
+/// that `<FontHeight>`, `outline` and `monochrome` of `fs` name.
+pub(super) fn font_override_code(object: &str, fs: &crate::xml::FontStringXml) -> Option<String> {
     let height = fs.font_height.as_ref().and_then(|fh| fh.value());
     let flags = fs.xml_font_flags();
     if height.is_none() && flags.is_none() {
-        return;
+        return None;
     }
     let height = height.map_or_else(|| "h".to_string(), |height| height.to_string());
     let flags = flags.map_or_else(|| "fl".to_string(), |flags| format!("\"{flags}\""));
-    code.push_str(&format!(
-        "\n        do local f,h,fl = fs:GetFont(); if f then fs:SetFont(f, {height}, {flags}) end end\n        "
-    ));
+    Some(format!(
+        "do local f,h,fl = {object}:GetFont(); if f then {object}:SetFont(f, {height}, {flags}) end end"
+    ))
+}
+
+fn generate_fontstring_font(code: &mut String, fs: &crate::xml::FontStringXml) {
+    if let Some(line) = font_override_code("fs", fs) {
+        code.push_str(&format!("\n        {line}\n        "));
+    }
 }
 
 fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) {
