@@ -175,8 +175,10 @@ fn supply_forever_travel_catalog(env: &wow_ui_sim::lua_api::WowLuaEnv) {
             "1058": catalog["talents"]["1058"],
         },
     });
-    env.exec(&format!("A_Admin.SetGarrisonTalentCatalog([==[{scenario}]==])"))
-        .unwrap();
+    env.exec(&format!(
+        "A_Admin.SetGarrisonTalentCatalog([==[{scenario}]==])"
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -203,10 +205,15 @@ fn original_order_hall_panel_renders_rows_and_tree_currency() {
     ] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
         let start = env.state().borrow().lua_errors.len();
-        let locals = format!("local garrison, tree, icon, name = {garrison}, {tree}, {icon}, {name:?}");
+        let locals =
+            format!("local garrison, tree, icon, name = {garrison}, {tree}, {icon}, {name:?}");
         let result = env.exec(&format!("{locals}\n{ORDER_HALL_ROWS}"));
         let state = env.state().borrow();
-        assert!(state.lua_errors[start..].is_empty(), "{:?}", &state.lua_errors[start..]);
+        assert!(
+            state.lua_errors[start..].is_empty(),
+            "{:?}",
+            &state.lua_errors[start..]
+        );
         result.unwrap();
     }
 }
@@ -312,10 +319,21 @@ const SANCTUM_DEPOSIT_CASE: &str = r#"
 #[test]
 fn original_sanctum_deposit_requests_action_only_when_eligible() {
     let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum')); A_Admin.SetAnimaInfo(2245, 1000)").unwrap();
+    env.exec(
+        "assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum')); A_Admin.SetAnimaInfo(2245, 1000)",
+    )
+    .unwrap();
     for (allowed, expected) in [(true, &[336767][..]), (false, &[][..])] {
-        env.exec(&format!("local allowed = {allowed}\n{}", SANCTUM_DEPOSIT_CASE)).unwrap();
+        env.exec(&format!(
+            "local allowed = {allowed}\n{}",
+            SANCTUM_DEPOSIT_CASE
+        ))
+        .unwrap();
         let requested = std::mem::take(&mut env.state().borrow_mut().anima_deposit_actions);
-        assert_eq!(requested.as_slice(), expected, "original deposit click action request");
+        assert_eq!(
+            requested.as_slice(),
+            expected,
+            "original deposit click action request"
+        );
     }
 }
