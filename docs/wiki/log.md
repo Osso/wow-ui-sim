@@ -1,3 +1,7 @@
+## [2026-12-23] investigation | Test loop experiments
+
+Recorded in [test runtime optimization](investigations/test-runtime-optimization.md#test-loop-experiments--2026-12-23) what was kept, and why another memory allocator, a shared small-test environment and bootstrap bytecode were rejected.
+
 ## [2026-12-23] fix | Default Edit Mode places with a saved layout
 
 Updated [EditMode Layout](investigations/editmode-layout.md#default-places-after-a-restart-with-a-saved-layout-2026-12-23): the simulator no longer replaces `GetDefaultAnchor`.
