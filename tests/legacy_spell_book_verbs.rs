@@ -1,10 +1,6 @@
 //! Drag and shift-click in the original spell book of Mists, Vanilla and TBC, which name a
 //! spell by its slot in the legacy book.
-#![cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#![cfg(classic_client_api)]
 
 use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
