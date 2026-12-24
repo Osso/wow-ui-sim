@@ -169,6 +169,19 @@ fn set_cooldown_xml_values(
             *field = value;
         }
     }
+    set_cooldown_minimum_and_bling(widget, nearest_first);
+}
+
+fn set_cooldown_minimum_and_bling(
+    widget: &mut crate::widget::Frame,
+    nearest_first: &[&crate::xml::FrameXml],
+) {
+    let minimum = nearest_first
+        .iter()
+        .find_map(|source| source.minimum_countdown_duration);
+    if let Some(milliseconds) = minimum {
+        widget.cooldown_min_countdown_duration_ms = milliseconds;
+    }
     let bling = nearest_first
         .iter()
         .find_map(|source| source.bling_texture()?.file.clone());

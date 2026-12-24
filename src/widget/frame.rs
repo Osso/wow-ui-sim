@@ -536,7 +536,7 @@ pub struct FrameCold {
     /// Set by `SetCooldownUNIX`: `cooldown_start` is Unix time and the end
     /// follows the server time in whole seconds.
     pub cooldown_unix: bool,
-    /// Cooldown duration in seconds.
+    /// Cooldown duration in seconds, divided by `cooldown_mod_rate`.
     pub cooldown_duration: f64,
     /// Whether cooldown is reversed.
     pub cooldown_reverse: bool,
@@ -568,7 +568,7 @@ pub struct FrameCold {
     pub cooldown_countdown_abbrev_threshold_seconds: f64,
     /// Stored milliseconds-display threshold in seconds; no rendering behavior modeled.
     pub cooldown_countdown_milliseconds_threshold_seconds: f64,
-    /// Minimum countdown duration before text should show, in milliseconds.
+    /// Text shows only if `cooldown_duration` is longer than this, in milliseconds.
     pub cooldown_min_countdown_duration_ms: f64,
     /// Whether countdown text should use aura-style display rules.
     pub cooldown_use_aura_display_time: bool,
@@ -689,19 +689,21 @@ impl Default for Frame {
 pub(crate) const MINIMUM_FONTSTRING_EXTENT: f32 = 1.0;
 
 impl Frame {
-    /// Elapsed cooldown seconds at `elapsed_secs` of the UI clock. Unix mode
-    /// ignores that clock and changes at most once per second.
+    /// Elapsed cooldown time at `elapsed_secs` of the UI clock, divided by the
+    /// rate like `cooldown_duration`, so the rate does not move the end. Unix
+    /// mode ignores that clock and changes at most once per second.
     pub fn cooldown_elapsed_since_start(&self, elapsed_secs: f64) -> f64 {
-        let mod_rate = if self.cooldown_mod_rate > 0.0 {
-            self.cooldown_mod_rate
+        let now = if self.cooldown_unix {
+            crate::server_time::server_time_seconds().floor()
         } else {
-            1.0
+            elapsed_secs
         };
+        let elapsed = (now - self.cooldown_start).max(0.0) / self.cooldown_mod_rate;
         if self.cooldown_unix {
-            let now = crate::server_time::server_time_seconds().floor();
-            return ((now - self.cooldown_start).max(0.0) / mod_rate).round();
+            elapsed.round()
+        } else {
+            elapsed
         }
-        (elapsed_secs - self.cooldown_start) * mod_rate
     }
 
     #[cfg(any(feature = "gui", feature = "retail-12-0-5"))]
@@ -712,7 +714,7 @@ impl Frame {
         let remaining =
             (self.cooldown_duration - self.cooldown_elapsed_since_start(elapsed_secs)).max(0.0);
         if remaining <= 0.0
-            || self.cooldown_display_duration_ms < self.cooldown_min_countdown_duration_ms
+            || self.cooldown_duration * 1000.0 <= self.cooldown_min_countdown_duration_ms
         {
             return None;
         }

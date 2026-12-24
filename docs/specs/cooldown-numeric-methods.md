@@ -10,8 +10,8 @@ Ordinary simulator state behavior for cooldown methods in `src/lua_api/frame/met
 - [ ] Direct `SetCooldownDuration` starts now, replaces duration/rate, and defaults omitted rate to one; 0 does nothing. VERIFIED for Mists and Retail (clean-room read 202), INFERRED for the other clients.
 - [x] Direct `SetCooldownUNIX` stores whole Unix seconds; omitted rate becomes one.
 
-- [ ] `GetCooldownTimes` returns start and duration in milliseconds, while setters and internal storage use seconds.
-- [ ] `GetCooldownDuration` returns duration × 1000 × modRate; `GetCooldownDisplayDuration` returns milliseconds independently of rate.
+- [ ] `GetCooldownTimes` returns start and duration in milliseconds, while setters use seconds. Internal storage uses seconds divided by the rate.
+- [ ] `GetCooldownDuration` returns the same duration as `GetCooldownTimes`, not scaled by modRate ([rounding](toy-cooldown-visibility.md)); `GetCooldownDisplayDuration` returns milliseconds independently of rate.
 - [ ] RuneFrame's `(start + duration) / 1000` end-time comparison matches the seconds supplied to `SetCooldown`.
 
 Pinned Forever `FrameAPICooldownDocumentation.lua:22,37` specifies the duration-query units and rate distinction. `GetCooldownTimes` has only numeric return declarations there; unchanged `Blizzard_UnitFrame/Mainline/RuneFrame.lua:250–252` explicitly documents milliseconds and divides the sum by 1000. Display duration remains nonnegative duration × 1000. The Unix fixture proves whole-second storage only, **not native UNIX-to-frame-time conversion**.
@@ -40,9 +40,9 @@ All rows below run through `cooldown_widget::` on PTR and retail. Existing cover
 | `SetCooldown` | `cooldown_set_cooldown_stores_timing_and_defaults_rate` | Fractional start/duration, explicit/default rate, display duration |
 | `SetCooldownDuration` | `cooldown_set_duration_starts_now_and_defaults_rate` | Start now, replaced duration/rate, display duration, zero does nothing |
 | `SetCooldownUNIX` | `cooldown_set_unix_stores_whole_unix_seconds` | Whole Unix seconds, explicit/default rate, display duration |
-| `GetCooldownTimes` / `GetCooldownDuration` | `cooldown_set_cooldown_stores_timing_and_defaults_rate` | `SetCooldown(12.5, 6.25, 2.5)` → `12500,6250`, rate-adjusted `15625`, display `6250`; RuneFrame end-time arithmetic |
+| `GetCooldownTimes` / `GetCooldownDuration` | `cooldown_set_cooldown_stores_timing_and_defaults_rate` | `SetCooldown(12.5, 6.25, 2.5)` → `12500,6250`, duration `6250`, display `6250`; RuneFrame end-time arithmetic |
 | `SetCooldownFromExpirationTime` | `cooldown_widget_methods_persist_runtime_state` | Expiration 20, duration 8 → start 12, display 8000 |
-| `GetMinimumCountdownDuration` | `cooldown_widget_methods_persist_runtime_state` | Default zero and round-trip 2500 |
+| `GetMinimumCountdownDuration` | `cooldown_widget_methods_persist_runtime_state` | Default 2000 and round-trip 2500 |
 | `SetMinimumCountdownDuration` | `cooldown_widget_methods_persist_runtime_state` | Stores 2500 |
 | `SetCountdownAbbrevThreshold` | `cooldown_widget_methods_persist_runtime_state` | Stores 5 |
 

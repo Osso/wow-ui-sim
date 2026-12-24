@@ -742,8 +742,8 @@ mod ssp1 {
                     tainted,
                 );
                 assert_widget_timing(&env, "Ssp1Normal", (12.0, 80.0, 1.0));
-                assert_widget_timing(&env, "Ssp1Charge", (12.0, 40.0, 2.0));
-                assert_widget_timing(&env, "Ssp1Loc", (14.0, 24.0, 2.0));
+                assert_widget_timing(&env, "Ssp1Charge", (12.0, 20.0, 2.0));
+                assert_widget_timing(&env, "Ssp1Loc", (14.0, 12.0, 2.0));
             }
             env.state()
                 .borrow_mut()
@@ -754,7 +754,7 @@ mod ssp1 {
             capture(&env, "ActionButton_UpdateCooldown(Ssp1Button)", tainted);
             assert_widget_timing(&env, "Ssp1Normal", (0.0, 0.0, 1.0));
             assert_widget_timing(&env, "Ssp1Charge", (0.0, 0.0, 1.0));
-            assert_widget_timing(&env, "Ssp1Loc", (14.0, 24.0, 2.0));
+            assert_widget_timing(&env, "Ssp1Loc", (14.0, 12.0, 2.0));
         }
     }
 }

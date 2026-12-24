@@ -515,8 +515,11 @@ impl WidgetRegistry {
 
     pub(crate) fn disarm_cooldown(&mut self, id: u64) {
         self.armed_cooldown_ids.remove(&id);
-        if let Some(frame) = self.widgets.get_mut(&id) {
-            frame.cooldown_bling_end = None;
+        if let Some(frame) = self.widgets.get_mut(&id)
+            && frame.cooldown_bling_end.take().is_some()
+        {
+            frame.cooldown_start = 0.0;
+            frame.cooldown_mod_rate = 1.0;
         }
     }
 

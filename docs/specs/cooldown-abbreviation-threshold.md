@@ -16,8 +16,8 @@
 ### Minimum duration — existing policy controls
 
 - [ ] Preserve fractional milliseconds (91000.5, 90999.5), fractional abbreviation seconds (91.25), and independence from `SetCountdownMillisecondsThreshold(3.25)` in public getter round-trips.
-- [ ] Gate against total display duration in milliseconds, not remaining time: total 91 seconds is eligible with minimum 90999.5 or 91000 ms, suppressed with 91000.5 ms.
-- [ ] Inference: preserve the current equality policy `total_duration_ms >= minimum_ms`. Cached documentation says “above”; strictness is ambiguous, not native-verified.
+- [ ] Gate against the total duration in milliseconds, not remaining time: total 91 seconds is eligible with minimum 90999.5 ms, suppressed with 91000 or 91000.5 ms.
+- [ ] The total must be greater than the minimum ([rule and labels](toy-cooldown-visibility.md)).
 - [ ] Eligibility persists while remaining time ticks below the minimum; an ineligible total stays suppressed across ticks. Changing minimum re-evaluates eligibility; expiry still suppresses output.
 
 ## How it works

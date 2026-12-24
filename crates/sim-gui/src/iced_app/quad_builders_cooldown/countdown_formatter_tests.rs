@@ -151,12 +151,8 @@ fn countdown_abbreviation_custom_formatter_takes_precedence_until_clear() {
 #[test]
 fn countdown_minimum_duration_fractional_boundary_uses_total_milliseconds() {
     let env = setup("cooldown:SetCooldown(1, 91)");
-    // Inference: equality remains eligible under the current >= policy.
-    for (minimum_ms, expected) in [
-        (90999.5, Some("91")),
-        (91000.0, Some("91")),
-        (91000.5, None),
-    ] {
+    // VERIFIED (clean-room answer 221): the duration must be longer than the minimum.
+    for (minimum_ms, expected) in [(90999.5, Some("91")), (91000.0, None), (91000.5, None)] {
         env.exec(&format!(
             "cooldown:SetMinimumCountdownDuration({minimum_ms})"
         ))
@@ -169,9 +165,41 @@ fn countdown_minimum_duration_fractional_boundary_uses_total_milliseconds() {
     }
 }
 
+/// VERIFIED (clean-room answer 221): 10 s at rate 2 counts from 5, one step each 2 s.
+#[test]
+fn countdown_number_and_minimum_duration_are_divided_by_the_mod_rate() {
+    let env = setup("cooldown:SetCooldown(1, 10, 2)");
+    for (elapsed, expected) in [
+        (0.0, Some("5")),
+        (1.9, Some("5")),
+        (2.1, Some("4")),
+        (9.9, Some("1")),
+        (10.0, None),
+    ] {
+        let text = rendered_text_at(&env, elapsed);
+        assert_eq!(text.as_deref(), expected, "after {elapsed} s");
+    }
+    env.exec("cooldown:SetCooldown(1, 4, 2)").unwrap();
+    assert_eq!(rendered_text_at(&env, 0.0), None);
+    env.exec("cooldown:SetCooldown(1, 4.5, 2)").unwrap();
+    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("3"));
+}
+
+/// VERIFIED for Retail and Mists (clean-room answer 221), INFERRED for the others.
+#[test]
+fn countdown_shows_no_number_for_two_seconds_or_less_by_default() {
+    let env = setup("cooldown:SetCooldown(1, 2)");
+    assert_eq!(rendered_text_at(&env, 0.0), None);
+    env.exec("cooldown:SetCooldown(1, 2.1)").unwrap();
+    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("3"));
+    env.exec("cooldown:SetCooldown(1, 2); cooldown:SetMinimumCountdownDuration(0)")
+        .unwrap();
+    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("2"));
+}
+
 #[test]
 fn countdown_minimum_duration_eligibility_survives_remaining_time_ticks() {
-    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetMinimumCountdownDuration(91000)");
+    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetMinimumCountdownDuration(90999)");
     assert_eq!(tick_at(&env, 0.25).as_deref(), Some("91"));
     assert_eq!(tick_at(&env, 60.25).as_deref(), Some("31"));
     assert_eq!(tick_at(&env, 90.25).as_deref(), Some("1"));
@@ -240,8 +268,8 @@ fn configured_numeric_rule_renderer_ticks_mod_rate_and_live_rules() {
         cooldown:SetCooldown(1, 10, 2)
     "#,
     );
-    assert_eq!(tick_at(&env, 1.1).as_deref(), Some("8 ticks"));
-    assert_eq!(tick_at(&env, 2.1).as_deref(), Some("6 ticks"));
+    assert_eq!(tick_at(&env, 1.1).as_deref(), Some("4 ticks"));
+    assert_eq!(tick_at(&env, 4.1).as_deref(), Some("3 ticks"));
     env.exec(
         r#"
         cooldown:SetScript('OnUpdate', function(self)
@@ -251,7 +279,7 @@ fn configured_numeric_rule_renderer_ticks_mod_rate_and_live_rules() {
     "#,
     )
     .unwrap();
-    assert_eq!(tick_at(&env, 2.1).as_deref(), Some("6 turns"));
+    assert_eq!(tick_at(&env, 4.1).as_deref(), Some("3 turns"));
 }
 
 #[test]
