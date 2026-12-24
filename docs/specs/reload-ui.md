@@ -9,6 +9,7 @@
 - [x] Discard old globals, frames, scripts, timers, animation state, templates and addon-loading state. Release the old Lua VM; rerun the real startup/addon-loading path with the original launch settings.
 - [ ] Keep the bound and unbound keys of the user. The `default` of a binding file that loads again does not change them.
 - [ ] Forget the handles to frames of the old environment: the ping radial frame and the Wrath minimap arrows are created again, and a queued URL texture notification is dropped.
+- [ ] Keep host records, for example the vignettes of `A_Admin.SetVignettes`, as copies of the values. No host record refers to a value of the old Lua VM.
 - [ ] Retain the configured TOC text locale and region when rebuilding the [TOC session cache](toc-session-cache.md).
 - [x] Preserve modeled server/session/player/world/party state and process IPC/texture/font resources. Clear GUI frame-ID, input and render caches before drawing the new UI.
 - [x] Service reloads requested by Lua IPC, GUI shortcut, slash commands, events and timers only after the active Lua call unwinds; subsequent IPC commands use the new environment and retain print-output isolation.
