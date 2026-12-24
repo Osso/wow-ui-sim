@@ -92,6 +92,8 @@ The simulator does what the server reply would do. It uses the move of the equip
 
 A locked item in an involved slot refuses without a message.
 
-**Not modeled.** Bag slots and ammunition keep only the request. Weapon and armor proficiency, unique-equipped limits and the class limits of the Classic clients are not checked.
+**Lock end.** Every request that sets lock reason 1 ends it. A refusal sets no lock. An item that no modeled slot takes, such as a bag, gets the lock cycle of a move: the request stays in the list, nothing moves and no change event follows (INFERRED; the native client sets the lock before the request, VERIFIED). Only [account conversion](#account-conversion-retail-ptr-forever) keeps the lock while the request waits for the player.
+
+**Not modeled.** Bag slots and ammunition: the request moves nothing. Weapon and armor proficiency, unique-equipped limits and the class limits of the Classic clients are not checked.
 
 Tests: `tests/equip_moves_item.rs`.

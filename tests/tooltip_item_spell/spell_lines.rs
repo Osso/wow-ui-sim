@@ -1,8 +1,11 @@
 use super::*;
 
 fn d56_tooltip_data() -> bool {
-    matches!(wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail | wow_ui_sim::client_profile::ClientProfile::Ptr)
+    matches!(
+        wow_ui_sim::client_profile::ACTIVE,
+        wow_ui_sim::client_profile::ClientProfile::Retail
+            | wow_ui_sim::client_profile::ClientProfile::Ptr
+    )
 }
 
 fn packed_tooltip_color(color: (f32, f32, f32)) -> (f32, f32, f32) {
@@ -198,7 +201,10 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
         .unwrap();
     if d56_tooltip_data() {
         assert_eq!(line.left_text, description);
-        assert_eq!(wow_ui_sim::render::strip_wow_markup(&line.left_text), expected);
+        assert_eq!(
+            wow_ui_sim::render::strip_wow_markup(&line.left_text),
+            expected
+        );
         assert_eq!(line.left_color, packed_tooltip_color(base));
     } else {
         assert_eq!(line.left_text, expected);
@@ -242,7 +248,10 @@ fn test_set_spell_by_id_applies_named_inline_color_markup() {
         .unwrap();
     if d56_tooltip_data() {
         assert_eq!(line.left_text, description);
-        assert_eq!(wow_ui_sim::render::strip_wow_markup(&line.left_text), expected_text);
+        assert_eq!(
+            wow_ui_sim::render::strip_wow_markup(&line.left_text),
+            expected_text
+        );
         let base: (f32, f32, f32) = env.eval("return NORMAL_FONT_COLOR:GetRGB()").unwrap();
         assert_eq!(line.left_color, packed_tooltip_color(base));
     } else {
@@ -310,6 +319,12 @@ fn test_set_spell_by_id_makes_tooltip_visible() {
     assert!(visible, "SetSpellByID should make tooltip visible");
 }
 
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 #[test]
 fn test_set_spell_by_id_fires_on_tooltip_set_spell() {
     let env = WowLuaEnv::new().unwrap();
