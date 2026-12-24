@@ -73,7 +73,7 @@ fn load_runtime_addon_with_dependencies(
     );
     crate::loader::trace_load_addon(origin, format!("begin {addon_name}"));
     let (toc, screen) = read_runtime_addon_toc(&loader_env.toc_cache(), state, addon_name, origin)?;
-    let loading_guard = crate::loader::begin_addon_load(loader_env, addon_name, &toc)?;
+    let mut loading_guard = crate::loader::begin_addon_load(loader_env, addon_name, &toc)?;
     load_runtime_addon_dependencies(state, loader_env, addon_name, &toc, screen, origin)?;
     let mut result =
         load_runtime_addon_files_and_mark(state, loader_env, addon_name, &toc, origin)?;

@@ -1223,6 +1223,9 @@ pub struct SimState {
     pub r88s_inventory_inputs: crate::c_api::item_location::R88sInventoryInputs,
     pub loading_addon_index: Option<u16>,
     pub loading_addon_stack: Vec<u16>,
+    /// Entries of `loading_addon_stack` whose files are done. Their `ADDON_LOADED` handlers and
+    /// followers still need the entry, but it no longer counts for the load depth (answer 190).
+    pub(crate) finished_addon_loads: usize,
     pub loading_addon_secure_env: Option<bool>,
     pub executing_addon_index: Option<u16>,
     pub loading_nil_symbol_environment: Option<NilSymbolEnvironment>,

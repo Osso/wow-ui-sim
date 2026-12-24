@@ -487,6 +487,59 @@ fn files_load_under_the_long_limit_until_the_load_depth_is_zero_again() {
         .unwrap();
 }
 
+/// Files of a probe whose `ADDON_LOADED` handler is slow.
+fn slow_addon_loaded(name: &str, done: &str) -> String {
+    format!(
+        "local frame = CreateFrame('Frame'); frame:RegisterEvent('ADDON_LOADED')
+         frame:SetScript('OnEvent', function(_, _, loaded)
+             if loaded == '{name}' then {done}Started = true; {SLOW}; {done} = true end
+         end)"
+    )
+}
+
+#[test]
+fn a_load_on_demand_addon_has_the_short_limit_again_at_addon_loaded() {
+    let root = tempdir().unwrap();
+    let handler = slow_addon_loaded("LodProbe", "LoadedDone");
+    write_runtime_addon(
+        root.path(),
+        "LodProbe",
+        "## LoadOnDemand: 1\nProbe.xml",
+        &[&handler],
+    );
+    fs::write(
+        root.path().join("LodProbe/Probe.xml"),
+        format!(
+            "<Ui><Frame name=\"LodProbeFrame\"><Scripts><OnLoad>{}; OnLoadDone = true</OnLoad>\
+             </Scripts></Frame></Ui>",
+            SLOW.replace('<', "&lt;")
+        ),
+    )
+    .unwrap();
+    let env = session_after_world_entry(root.path());
+
+    env.exec("C_AddOns.LoadAddOn('LodProbe')").unwrap();
+
+    env.exec("assert(OnLoadDone, 'OnLoad runs under the long limit')")
+        .unwrap();
+    env.exec("assert(LoadedDoneStarted and LoadedDone == nil, 'the handler is too slow')")
+        .unwrap();
+}
+
+#[test]
+fn an_enclosing_load_keeps_the_long_limit_at_the_addon_loaded_of_a_nested_load() {
+    let root = tempdir().unwrap();
+    let handler = slow_addon_loaded("NestedProbe", "NestedDone");
+    write_runtime_addon(root.path(), "NestedProbe", "", &[&handler]);
+    let outer = ["C_AddOns.LoadAddOn('NestedProbe')"];
+    write_runtime_addon(root.path(), "EnclosingProbe", "", &outer);
+    let env = session_after_world_entry(root.path());
+
+    env.exec("C_AddOns.LoadAddOn('EnclosingProbe')").unwrap();
+
+    env.exec("assert(NestedDone)").unwrap();
+}
+
 #[test]
 fn a_running_handler_does_not_time_the_files_of_a_load() {
     let root = tempdir().unwrap();

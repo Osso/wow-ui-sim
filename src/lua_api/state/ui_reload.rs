@@ -106,6 +106,7 @@ impl SimState {
         self.addon_initialization_failures.clear();
         self.loading_addon_index = None;
         self.loading_addon_stack.clear();
+        self.finished_addon_loads = 0;
         self.loading_addon_secure_env = None;
         self.executing_addon_index = None;
         self.loading_nil_symbol_environment = None;
