@@ -205,8 +205,6 @@ fn the_repair_cost_comes_from_the_durability_tables() {
     set_sword(&env, |sword| sword.item_level = u16::MAX);
     let last_row = if cfg!(feature = "client-mists") {
         1939
-    } else if cfg!(feature = "client-anniversary") {
-        539
     } else {
         139
     };
