@@ -69,7 +69,8 @@ fn accept_on_the_no_refund_popup_uses_the_item() {
             durability: None,
             applied_transmog: None,
         };
-        sim.bag_items.insert((0, 2), item);
+        // The use takes the first copy, so this one replaces the default Hearthstone.
+        sim.bag_items.insert((0, 1), item);
         sim.container_actions.usable_items.insert(HEARTHSTONE);
         let inputs = OwnedItemEquipInputs {
             use_prompts: UsePromptInputs {
@@ -96,7 +97,7 @@ fn accept_on_the_no_refund_popup_uses_the_item() {
         sim.container_actions.use_requests,
         [ContainerUseRequest {
             bag: 0,
-            slot: 2,
+            slot: 1,
             item_id: HEARTHSTONE
         }]
     );
