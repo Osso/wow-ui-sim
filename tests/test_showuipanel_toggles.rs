@@ -846,10 +846,33 @@ fn open_trade_skill_opens_blacksmithing_panel() {
     }
 }
 
+/// Era and Anniversary start with `useClassicGuildUI` 1: `ToggleGuildFrame` opens the guild
+/// tab of the Friends window (`Vanilla/UIParent.lua:280`, `TBC/UIParent.lua:297`).
+fn assert_guild_toggle_uses_friends_frame(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        A_Admin.SetGuildInfo("Fixture Guild", "Member", 2)
+        ToggleGuildFrame()
+        assert(FriendsFrame:IsShown(), "guild toggle opens the friends panel")
+        assert(FriendsFrameTab3:IsShown(), "guild tab is available")
+        assert(PanelTemplates_GetSelectedTab(FriendsFrame) == FRIEND_TAB_GUILD, "guild tab selected")
+        assert(GuildFrame:IsVisible(), "guild tab shows the guild frame")
+        assert(not (CommunitiesFrame and CommunitiesFrame:IsShown()), "communities panel stays closed")
+        ToggleGuildFrame()
+        assert(not FriendsFrame:IsShown(), "second guild toggle closes the panel")
+        "#,
+    )
+    .expect("guild toggle opens and closes the guild tab");
+}
+
 #[test]
 fn toggle_guild_frame_opens_and_closes_communities_panel() {
     test_timeout! {
         let env = setup_env();
+        if matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary) {
+            assert_guild_toggle_uses_friends_frame(&env);
+            return;
+        }
         if cfg!(feature = "client-wrath") {
             env.exec(r#"
                 local info = debug.getinfo(ToggleFriendsFrame, "S")

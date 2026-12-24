@@ -58,8 +58,9 @@ return check("chat", chat, 430, 120, true,
     -- XML:531-535.
     or check("scroll_to_bottom", toBottom, 24, 24, true,
         { "BOTTOMRIGHT", resize, "TOPRIGHT", 0, -2 })
-    -- XML:564-569; ChatFrameUtil.lua:502-509 shows it with the "im" chat style.
-    or check("edit_box", ChatFrame1EditBox, 440, 32, true,
+    -- XML:564-569; ChatFrameUtil.lua:508 shows it at the start only with the "im" chat
+    -- style. The captured default is "classic".
+    or check("edit_box", ChatFrame1EditBox, 440, 32, false,
         { "TOPLEFT", chat, "BOTTOMLEFT", -5, -2 },
         { "TOPRIGHT", chat, "BOTTOMRIGHT", 5, -2 })
     -- Lua:1232, the left button side.

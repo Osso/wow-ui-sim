@@ -364,11 +364,6 @@ fn expected_position(test: TestCase) -> TestCase {
             // Keep its separate 98x234 compact-group size, not party width128.
             (name, frame, 18.0, 128.0, 98.0, 234.0, 1.0)
         }
-        (ClientProfile::Mists, "chat_edit_box")
-        | (ClientProfile::Era, "chat_edit_box")
-        | (ClientProfile::Anniversary, "chat_edit_box") => {
-            (name, frame, 30.0, 1152.0, 440.0, 32.0, 0.35)
-        }
         // Mainline/EditModePresetLayouts.lua:502-516 (Modern) gives 430x170 at BOTTOMLEFT
         // (35, CHAT_FRAME_ANCHOR_OFFSET_Y). Camelot/EditModePresetLayoutConstants.lua:66
         // sets 145; Standard (Retail:33, PTR:59) sets 50: y = 1200-145-170.
@@ -516,6 +511,8 @@ fn assert_frame_absent(env: &WowLuaEnv, name: &str) {
     );
 }
 
+/// With the captured `chatStyle` "classic" the edit box is hidden until the player types.
+/// Only `Deactivate` with the "im" style sets the alpha 0.35 (`ChatFrameEditBox.lua:549`).
 fn assert_chat_edit_box_layout(env: &WowLuaEnv) {
     let (chat_x, chat_y, chat_width, chat_height) = frame_rect(env, "ChatFrame1");
     env.exec(
@@ -526,6 +523,7 @@ fn assert_chat_edit_box_layout(env: &WowLuaEnv) {
         point, relative, relativePoint, x, y = ChatFrame1EditBox:GetPoint(2)
         assert(point == "TOPRIGHT" and relative == ChatFrame1 and relativePoint == "BOTTOMRIGHT")
         assert(x == 5 and y == -2)
+        assert(not ChatFrame1EditBox:IsShown())
         "#,
     )
     .expect("check native chat edit-box anchors");
@@ -536,7 +534,7 @@ fn assert_chat_edit_box_layout(env: &WowLuaEnv) {
         chat_y + chat_height + 2.0,
         chat_width + 10.0,
         32.0,
-        0.35,
+        1.0,
     );
 }
 
