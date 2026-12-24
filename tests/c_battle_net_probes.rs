@@ -295,3 +295,18 @@ fn bnet_friends_reflect_sim_state_mutation() {
     assert_eq!(char_name, "CustomChar");
     assert_eq!(num_accounts, 1);
 }
+
+/// `UnitPopupSharedUtil.GetBNetAccountInfo` asks for the account of the menu's unit.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_shipped_player_is_not_a_battle_net_friend() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        assert(C_BattleNet.GetAccountInfoByGUID(UnitGUID("player")) == nil)
+        assert(C_BattleNet.GetAccountInfoByGUID("Player-1-00000100").bnetAccountID == 100001)
+        "#,
+    )
+    .unwrap();
+}
