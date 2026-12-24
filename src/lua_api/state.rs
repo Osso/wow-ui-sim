@@ -390,6 +390,8 @@ macro_rules! build_empty_sim_state {
             tooltips: $collections.tooltips,
             clamp_inset_access_input: Default::default(),
             item_overrides: ::std::collections::HashMap::new(),
+            missing_items: Default::default(),
+            missing_item_replies: Vec::new(),
             item_level_color_condition_23: None,
             item_level_color_condition_24: None,
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

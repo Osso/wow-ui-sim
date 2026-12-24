@@ -31,6 +31,7 @@ pub mod item_equip;
 mod item_gem;
 pub(crate) use item_gem::lookup_gem;
 mod item_guid;
+mod item_info_miss;
 mod item_pickup;
 pub mod item_range;
 mod item_set;

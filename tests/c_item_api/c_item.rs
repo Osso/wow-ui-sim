@@ -51,10 +51,12 @@ fn test_c_item_surface_registers_expected_methods() {
 }
 
 #[test]
-fn test_c_item_get_item_info_returns_placeholder_for_unknown_positive_id() {
+fn test_c_item_get_item_info_returns_nothing_for_unknown_positive_id() {
     let env = env();
-    let item_name: String = env.eval("return C_Item.GetItemInfo(42)").unwrap();
-    assert_eq!(item_name, "Unknown");
+    let count: i32 = env
+        .eval("return select('#', C_Item.GetItemInfo(42))")
+        .unwrap();
+    assert_eq!(count, 0);
 }
 
 #[test]

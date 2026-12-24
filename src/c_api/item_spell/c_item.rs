@@ -1118,7 +1118,8 @@ fn c_item_get_item_info_instant(state: &mut LuaState) -> LuaResult<u32> {
 
 fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
     let Some(item) = items::get_item(item_id) else {
-        return push_unknown_item_info(state, item_id);
+        super::item_info_miss::report_once(state, item_id)?;
+        return Ok(0);
     };
     let item_name = create_string(state, item.name);
     let item_link = create_string(state, &item_link_for_id(item_id).unwrap_or_default());
@@ -1149,66 +1150,15 @@ fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
     Ok(17)
 }
 
-fn push_unknown_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
-    let item_name = create_string(state, "Unknown");
-    let item_link = create_string(
-        state,
-        &format!("|cnIQ1:|Hitem:{item_id}::::::::80:70:::::::::|h[Unknown]|h|r"),
-    );
-    let class_name = create_string(state, "Miscellaneous");
-    let subclass_name = create_string(state, "Junk");
-    let equip_loc = create_string(state, "");
-    push_item_info_values(
-        state,
-        item_name,
-        item_link,
-        class_name,
-        subclass_name,
-        equip_loc,
-    );
-    Ok(17)
-}
-
-fn push_item_info_values(
-    state: &mut LuaState,
-    item_name: Val,
-    item_link: Val,
-    class_name: Val,
-    subclass_name: Val,
-    equip_loc: Val,
-) {
-    state.push(item_name);
-    state.push(item_link);
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
-    state.push(class_name);
-    state.push(subclass_name);
-    state.push(Val::Num(1.0));
-    state.push(equip_loc);
-    state.push(Val::Num(134400.0));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(15.0));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
-    state.push(Val::Nil);
-    state.push(Val::Bool(false));
-}
-
-/// `C_Item.GetItemInfo` and the global of the Classic clients. INFERRED: a text that names no
+/// `C_Item.GetItemInfo` and the global of the Classic clients. An unknown ID gives nothing
+/// (clean room answer 113, item 9). INFERRED: a text that names no
 /// item gives nothing. Wrath `FrameXML/ChatFrame.lua:1033` and `CastSequenceManager.lua` of
 /// Retail, PTR and Forever cast a spell only then.
 pub(crate) fn c_item_get_item_info(state: &mut LuaState) -> LuaResult<u32> {
-    let item = stack_val(state, 1);
-    let Some(item_id) = parse_item_id_key(state, item) else {
-        return Ok(0);
-    };
-    let names_no_item = item_id == 0 && matches!(item, Val::Str(_));
-    if names_no_item {
-        return Ok(0);
+    match parse_item_id_key(state, stack_val(state, 1)) {
+        None | Some(0) => Ok(0),
+        Some(item_id) => push_item_info(state, item_id),
     }
-    push_item_info(state, item_id)
 }
 
 fn c_item_get_detailed_item_level_info(state: &mut LuaState) -> LuaResult<u32> {

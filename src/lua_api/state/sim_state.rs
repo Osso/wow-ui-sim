@@ -388,6 +388,10 @@ pub struct SimState {
     pub clamp_inset_access_input: crate::widget::ClampInsetAccessInput,
     /// Explicit host-supplied item metadata, taking precedence over the generated catalog.
     pub item_overrides: HashMap<u32, crate::items::ItemInfo>,
+    /// Item IDs whose failed `GetItemInfo` lookup has its event.
+    pub missing_items: std::collections::HashSet<u32>,
+    /// Failed lookups whose event waits for the next timer boundary.
+    pub missing_item_replies: Vec<u32>,
     /// UNKNOWN live R88l.1 condition outcomes; absent inputs select no color override.
     pub item_level_color_condition_23: Option<bool>,
     pub item_level_color_condition_24: Option<bool>,
