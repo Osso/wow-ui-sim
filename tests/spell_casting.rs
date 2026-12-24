@@ -773,7 +773,7 @@ fn paladin_aura_spell_replaces_previous_paladin_aura() {
             .unwrap();
 
         assert!(!devotion_present, "new Paladin aura should replace the previous aura");
-        assert_eq!(crusader_name.as_deref(), Some("Crusader Aura"));
+        assert_eq!(crusader_name.as_deref(), Some(common::SPELL_32223));
         assert_eq!(helpful_count, 1);
     }
 }

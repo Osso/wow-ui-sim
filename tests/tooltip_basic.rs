@@ -49,7 +49,7 @@ fn test_set_shapeshift_populates_spell_tooltip() {
         assert_form_tooltip(&env, 1, 643, "Devotion Aura");
         assert_form_tooltip(&env, 2, 7294, "Retribution Aura");
     } else {
-        assert_form_tooltip(&env, 2, 32223, "Crusader Aura");
+        assert_form_tooltip(&env, 2, 32223, crate::common::SPELL_32223);
     }
 }
 

@@ -39,6 +39,13 @@ use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// The Mists name is in `data/spellbook/mists.tsv`, the other name in the Retail `SpellName`.
+pub const SPELL_32223: &str = if cfg!(feature = "client-mists") {
+    "Heart of the Crusader"
+} else {
+    "Crusader Aura"
+};
+
 /// Declare bindings as a client's binding file does, for a test that does not
 /// load the Blizzard UI: load a `Bindings.xml` that holds `declarations`.
 pub fn declare_bindings(env: &WowLuaEnv, declarations: &str) {
