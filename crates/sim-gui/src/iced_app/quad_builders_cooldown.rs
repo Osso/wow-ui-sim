@@ -104,9 +104,7 @@ pub(super) fn emit_cooldown_edge_overlay(batch: &mut QuadBatch, frame: &FrameQua
 
 pub(super) fn emit_cooldown_bling_overlay(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
     let f = frame.widget;
-    let finished = f.cooldown_duration > 0.0
-        && cooldown_elapsed_since_start(f, frame.elapsed_secs) >= f.cooldown_duration;
-    if !f.cooldown_draw_bling || !(finished || f.cooldown_bling_end.is_some()) {
+    if !f.cooldown_draw_bling || f.cooldown_bling_end.is_none() {
         return;
     }
     let Some(path) = f.cooldown_bling_texture.as_deref() else {
@@ -281,12 +279,10 @@ mod tests {
     }
 
     #[test]
-    fn cooldown_bling_completion_uses_mod_rate() {
+    fn cooldown_bling_draws_after_the_cooldown_ended() {
         let mut batch = QuadBatch::new();
         let mut cooldown = Frame::new(WidgetType::Cooldown, None, None);
-        cooldown.cooldown_duration = 10.0;
-        cooldown.cooldown_start = 0.0;
-        cooldown.cooldown_mod_rate = 2.0;
+        cooldown.cooldown_bling_end = Some(6.0);
         cooldown.cooldown_draw_bling = true;
         cooldown.cooldown_bling_texture = Some("Interface/CooldownBling".to_string());
 
@@ -336,6 +332,7 @@ mod tests {
         cooldown.cooldown_edge_scale = 1.25;
         cooldown.cooldown_draw_bling = true;
         cooldown.cooldown_bling_texture = Some("Interface/CooldownBling".to_string());
+        cooldown.cooldown_bling_end = Some(11.0);
 
         let registry = WidgetRegistry::default();
         let frame = FrameQuadEmit {

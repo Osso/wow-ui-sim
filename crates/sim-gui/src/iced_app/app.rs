@@ -1013,6 +1013,10 @@ fn is_visible_active_cooldown_widget(
 }
 
 fn is_active_cooldown_widget(frame: &Frame, now: f64) -> bool {
+    // A bling ends with a hide, so it needs the next update soon.
+    if frame.cooldown_bling_end.is_some() {
+        return true;
+    }
     matches!(frame.widget_type, WidgetType::Cooldown)
         && !frame.cooldown_paused
         && frame.cooldown_duration > 0.0
