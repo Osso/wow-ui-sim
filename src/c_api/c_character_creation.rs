@@ -70,7 +70,7 @@ impl CreationResetInput {
 mod class_catalog;
 #[cfg(feature = "retail-12-1-5")]
 mod class_visual_requests;
-mod classic_glue;
+pub(crate) mod classic_glue;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod race_catalog;
 

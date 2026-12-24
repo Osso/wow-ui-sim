@@ -47,10 +47,8 @@ pub struct ConnectionInfo {
 pub struct LoginState {
     pub characters: Vec<character_roster::CharacterSlot>,
     /// Host dispatch queue, not a native cadence/debounce contract (R74).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     world_entry_requests: std::collections::VecDeque<character_roster::CharacterRecord>,
     /// Latest accepted R76 order, separate from the live roster.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) saved_character_order: Vec<i32>,
     /// Explicit host DB2 projections; empty until a data provider supplies rows.
     pub backgrounds: backgrounds::BackgroundRows,
@@ -70,6 +68,8 @@ pub struct LoginState {
     pub ptr_connection: ptr_state::PtrConnectionState,
     pub(crate) received_connection_info: ConnectionInfo,
     pub(crate) submitted: bool,
+    /// `characters` holds the roster after a creation or deletion.
+    pub(crate) roster_edited: bool,
     aurora_state: i32,
     connected_to_wow: bool,
     pending_step: u8,
@@ -80,9 +80,7 @@ impl Default for LoginState {
     fn default() -> Self {
         Self {
             characters: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             world_entry_requests: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             saved_character_order: Vec::new(),
             backgrounds: Default::default(),
             saved_character_index: None,
@@ -98,6 +96,7 @@ impl Default for LoginState {
             ),
             received_connection_info: Default::default(),
             submitted: false,
+            roster_edited: false,
             aurora_state: 1,
             connected_to_wow: false,
             pending_step: 0,
@@ -107,17 +106,14 @@ impl Default for LoginState {
 }
 
 impl LoginState {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn queue_world_entry_request(&mut self, record: character_roster::CharacterRecord) {
         self.world_entry_requests.push_back(record);
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn take_world_entry_request(&mut self) -> Option<character_roster::CharacterRecord> {
         self.world_entry_requests.pop_front()
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn has_world_entry_request(&self) -> bool {
         !self.world_entry_requests.is_empty()
     }
@@ -221,8 +217,20 @@ fn register_ptr_glue_producers(state: &mut LuaState) -> LuaResult<()> {
     crate::lua_api::globals::real::glue_background::register_model_ffx_only(state)
 }
 
+/// Globals the Classic character-select screen calls, with the Retail-shared
+/// disconnect and list-pending members.
+fn register_classic_character_select(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
+    crate::lua_api::globals::real::classic_character_select::update_registration(state, is_glue)?;
+    retail_lifecycle::update_screen_registration(state, is_glue)
+}
+
 /// Update screen-scoped C_Login members.
 pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
+    if ACTIVE.has_classic_glue() {
+        let mut lua = env.lua.borrow_mut();
+        register_classic_character_select(lua.state_mut(), screen.is_glue())
+            .expect("register Classic Glue character-select APIs");
+    }
     #[cfg(any(
         feature = "client-mists",
         feature = "client-era",

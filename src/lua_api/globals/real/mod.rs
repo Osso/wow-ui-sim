@@ -29,6 +29,7 @@ pub(crate) mod camera_fov_defaults;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod channel_invites;
 pub(crate) mod chat_type_index;
+pub(crate) mod classic_character_select;
 pub(crate) mod classic_cinematic;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_craft;
@@ -111,11 +112,6 @@ pub mod glancing;
 pub(crate) mod global_observations;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod global_text;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 pub(crate) mod glue_background;
 #[cfg(any(
     feature = "client-retail",
@@ -129,17 +125,10 @@ pub(crate) mod glue_character_season;
     feature = "client-wowforever"
 ))]
 pub(crate) mod glue_connection;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod glue_enter_world;
 #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 pub mod glue_feature_status;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod glue_save_character_order;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
 pub(crate) mod glue_select_character;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod glue_selection;

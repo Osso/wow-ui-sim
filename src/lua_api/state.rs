@@ -455,6 +455,7 @@ macro_rules! build_empty_sim_state {
             screen_kind: $runtime.screen_kind,
             in_character_create: false,
             glue_login: Default::default(),
+            classic_creation: Default::default(),
             glue_state: Default::default(),
             #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
             glue_feature_status: Default::default(),

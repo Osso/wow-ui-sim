@@ -485,6 +485,8 @@ pub struct SimState {
     pub screen_kind: ScreenKind,
     pub in_character_create: bool,
     pub glue_login: crate::c_api::c_login::LoginState,
+    /// Race, class, look and pending events of the Classic character screens.
+    pub(crate) classic_creation: crate::c_api::c_character_creation::classic_glue::ClassicCreation,
     pub glue_state: crate::lua_api::globals::real::glue_state::GlueHostState,
     #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
     pub(crate) glue_feature_status:
