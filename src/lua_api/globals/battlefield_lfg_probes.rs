@@ -913,16 +913,21 @@ fn get_lfg_dungeon_reward_cap_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `DungeonAppearsInRandomLFD(dungeonID)` returns the LFG category id when
 /// the dungeon is represented in the random/specific LFD pool. Blizzard's
-/// Adventure Journal path uses this as the gate for selecting a dungeon by id.
+/// Adventure Journal path uses this as the gate for selecting a dungeon by id. A client without
+/// a random queue has no such dungeon.
 fn dungeon_appears_in_random_lfd(state: &mut LuaState) -> LuaResult<u32> {
     let Some(dungeon_id) = stack_i32(state, 1) else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let appears = borrow_state(state)?
-        .lfd_dungeons
-        .iter()
-        .any(|d| d.dungeon_id == dungeon_id && d.dungeon_id > 0);
+    let appears = {
+        let sim = borrow_state(state)?;
+        let rows = &sim.lfd_dungeons;
+        rows.iter().any(|d| d.is_random)
+            && rows
+                .iter()
+                .any(|d| d.dungeon_id == dungeon_id && dungeon_id > 0)
+    };
     if appears {
         state.push(Val::Num(1.0)); // LE_LFG_CATEGORY_LFD
     } else {

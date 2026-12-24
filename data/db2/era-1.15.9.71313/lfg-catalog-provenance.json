@@ -12,7 +12,11 @@
     "GroupFinderActivityGrp.csv": {
       "url": "https://wago.tools/db2/GroupFinderActivityGrp/csv?build=1.15.9.71313",
       "sha256": "710abe464c0e5e006151c127100211e0391a52b0813076258c86ffcfb3700092"
+    },
+    "LFGDungeons.csv": {
+      "url": "https://wago.tools/db2/LFGDungeons/csv?build=1.15.9.71313",
+      "sha256": "ae3dfb1ffef1359b1f2600a2ff2557ae848fae706d5c0f9315f052a27e3c5ff4"
     }
   },
-  "projection": "VERIFIED: 98 activity rows; five category rows; five referenced nonzero activity group IDs (301 World PvP has no activity). Written by tools/gen_lfg_catalog.py. INFERRED: PvE/PvP filter projection by category, false cross-faction/current-raid/playstyle flags. Anniversary uses the same rows (INFERRED, no Anniversary export)."
+  "projection": "VERIFIED: 98 activity rows; five category rows; five referenced nonzero activity group IDs (301 World PvP has no activity); 67 dungeon rows. Written by tools/gen_lfg_catalog.py. INFERRED: PvE/PvP filter projection by category, false cross-faction/current-raid/playstyle flags. Anniversary uses the same rows (INFERRED, no Anniversary export)."
 }

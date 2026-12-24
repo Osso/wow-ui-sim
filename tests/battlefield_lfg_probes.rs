@@ -104,7 +104,7 @@ fn get_num_battleground_types_reports_seeded_battlegrounds() {
 #[test]
 fn get_lfg_dungeon_info_nil() {
     let env = env();
-    let v: Option<String> = env.eval("return GetLFGDungeonInfo(1)").unwrap();
+    let v: Option<String> = env.eval("return GetLFGDungeonInfo(9999)").unwrap();
     assert_eq!(v, None);
 }
 
@@ -126,6 +126,6 @@ fn get_lfg_random_cooldown_expiration_is_inert() {
 #[test]
 fn get_lfg_dungeon_num_encounters_zero() {
     let env = env();
-    let n: i32 = env.eval("return GetLFGDungeonNumEncounters(1)").unwrap();
+    let n: i32 = env.eval("return GetLFGDungeonNumEncounters(9999)").unwrap();
     assert_eq!(n, 0);
 }
