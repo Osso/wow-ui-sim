@@ -10,7 +10,7 @@ VERIFIED: Retail and Forever `ExpansionDocumentation.lua:55–66` and `:64–75`
 
 VERIFIED (clean-room request 141): `GetClientDisplayExpansionLevel` returns `Locale.ClientDisplayExpansion` and 0 without a record; the native account level is 0 before a session supplies it. The simulator models a logged-in account.
 
-VERIFIED: the Forever 1.60.1.70707 `Locale` export has `ClientDisplayExpansion` 0 in both enUS rows; the Retail 12.1.5.70783 export has 11 (zhCN has 6; the simulator models enUS). INFERRED: the other clients show the expansion that they run.
+VERIFIED: the Forever 1.60.1.70707 `Locale` export has `ClientDisplayExpansion` 0 in both enUS rows; the Retail 12.1.5.70783 and PTR 12.1.7.70493 exports have 11 (zhCN has 6 in Retail; the simulator models enUS). INFERRED: the other clients show the expansion that they run.
 
 ## Client records
 
@@ -18,7 +18,7 @@ VERIFIED (clean-room request 141): an omitted release type is 1; the lookup need
 
 VERIFIED: the Forever 1.60.1.70707 `UIExpansionDisplayInfo` export has one row (level 0); `UIExpansionDisplayInfoIcon` has its three features.
 
-VERIFIED: the Retail 12.1.5.70783 export has one row for each level from 0 to 11; `UiTextureKit` names kit 5586 `thewarwithin` and kit 5727 `midnight`.
+VERIFIED: the Retail 12.1.5.70783 and PTR 12.1.7.70493 exports have one row for each level from 0 to 11; `UiTextureKit` names kit 5586 `thewarwithin` and kit 5727 `midnight`.
 
 INFERRED:
 - `Field_12_0_0_63854_004` (1 in all these rows) is the release type.
@@ -27,11 +27,11 @@ INFERRED:
 - Sound kit 0 is nil; features follow ascending row ID.
 
 ## What it must do
-- [ ] On Forever and Retail without a supplied catalog, the query answers from the client's `expansion-display-records.json` (`tools/gen_expansion_display.py`; `data/db2/wowforever-1.60.1.70707`, `data/db2/retail-12.1.5.70783`): the record with that level and release type, else nil.
+- [ ] On Forever, Retail and PTR without a supplied catalog, the query answers from the client's `expansion-display-records.json` (`tools/gen_expansion_display.py`; `data/db2/wowforever-1.60.1.70707`, `data/db2/retail-12.1.5.70783`, `data/db2/ptr-12.1.7.70493`): the record with that level and release type, else nil.
 - [ ] Forever display and account expansion levels are 0; Retail and PTR account level is the current expansion unless supplied.
 - [ ] INFERRED: `A_Admin.SetGlobalObservations` accepts `expansionDisplayRecords`, each with `expansionLevel`, optional `releaseType`, and `info` matching the documented structure.
-- [ ] INFERRED: the original upgrade panel displays the supplied expansion's feature rows and texture kit. A supplied catalog replaces the client's records; a row without `releaseType` has release type 1. A client without a pinned export (PTR) keeps the empty display while unsupplied.
-- UNKNOWN: PTR records, storefront updates.
+- [ ] INFERRED: the original upgrade panel displays the supplied expansion's feature rows and texture kit. A supplied catalog replaces the client's records; a row without `releaseType` has release type 1.
+- UNKNOWN: storefront updates.
 - Not drawn: the login background is an M2 model (no 3D rendering); glue music and ambience are recorded requests (no Glue audio backend).
 
 ## Implementation inventory

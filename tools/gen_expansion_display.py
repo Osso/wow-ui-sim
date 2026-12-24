@@ -19,6 +19,7 @@ MAINLINE_TABLES = ["Locale", "UIExpansionDisplayInfo", "UIExpansionDisplayInfoIc
 EXPORTS = {
     "wowforever-1.60.1.70707": (16001, MAINLINE_TABLES),
     "retail-12.1.5.70783": (120105, [*MAINLINE_TABLES, "UiTextureKit"]),
+    "ptr-12.1.7.70493": (120107, [*MAINLINE_TABLES, "UiTextureKit"]),
 }
 # INFERRED: the unnamed column is the release type. The Forever row holds 1, the
 # default of the native argument (clean-room answer 141).

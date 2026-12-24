@@ -99,18 +99,17 @@ fn default_release_type() -> u32 {
 
 /// The client's own display records (tools/gen_expansion_display.py).
 #[cfg(feature = "client-wowforever")]
-const CLIENT_EXPANSION_DISPLAY: Option<&str> = Some(include_str!(
-    "../../../../data/db2/wowforever-1.60.1.70707/expansion-display-records.json"
-));
+const CLIENT_EXPANSION_DISPLAY: &str =
+    include_str!("../../../../data/db2/wowforever-1.60.1.70707/expansion-display-records.json");
 #[cfg(feature = "client-retail")]
-const CLIENT_EXPANSION_DISPLAY: Option<&str> = Some(include_str!(
-    "../../../../data/db2/retail-12.1.5.70783/expansion-display-records.json"
-));
+const CLIENT_EXPANSION_DISPLAY: &str =
+    include_str!("../../../../data/db2/retail-12.1.5.70783/expansion-display-records.json");
 #[cfg(feature = "client-ptr")]
-const CLIENT_EXPANSION_DISPLAY: Option<&str> = None;
+const CLIENT_EXPANSION_DISPLAY: &str =
+    include_str!("../../../../data/db2/ptr-12.1.7.70493/expansion-display-records.json");
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-#[derive(Debug, Default, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ExpansionDisplayInfo {
     logo: u32,
@@ -552,11 +551,8 @@ fn select_expansion_display_info(
     if let Some(records) = &observations.expansion_display_records {
         return find_expansion_display(records, level, release);
     }
-    match CLIENT_EXPANSION_DISPLAY {
-        Some(json) => find_expansion_display(&parse_client_display(json)?, level, release),
-        // INFERRED: a client without a pinned export keeps the empty display.
-        None => encode_expansion_display(&ExpansionDisplayInfo::default()),
-    }
+    let records = parse_client_display(CLIENT_EXPANSION_DISPLAY)?;
+    find_expansion_display(&records, level, release)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
