@@ -554,7 +554,9 @@ if rawget(_G, "GetMultiCastBarIndex") == nil then
 end
 
 if rawget(_G, "IsUsableAction") == nil then
-  function IsUsableAction(slot) return true, false end
+  function IsUsableAction(slot)
+    return C_ActionBar.IsUsableAction(slot)
+  end
 end
 
 if rawget(_G, "GetLFDChoiceCollapseState") == nil then

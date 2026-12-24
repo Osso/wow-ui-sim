@@ -287,6 +287,11 @@ pub(crate) fn is_known_in_catalogue(lines: &[SkillLineData], spell_id: u32) -> b
         .any(|entry| entry.spell_id == spell_id)
 }
 
+/// A learned spell or a spell of the player's catalogue.
+pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    sim.known_spells.contains(&spell_id) || player_knows_catalogue_spell(sim, spell_id)
+}
+
 pub(crate) fn player_knows_catalogue_spell(
     sim: &crate::lua_api::state::SimState,
     spell_id: u32,

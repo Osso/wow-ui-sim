@@ -1,0 +1,145 @@
+//! One usability rule for spells and action slots. See `docs/specs/spell-usability.md`.
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Hammer of Justice (853) costs mana on every client. 635 is in no paladin catalogue.
+const HELPERS: &str = r#"
+    A_Admin.SetManualClock(1000)
+    A_Admin.SetPlayerPower(100000, 100000, 0)
+    A_Admin.SetActionSlot(1, 853)
+    A_Admin.SetActionSlot(2, 635)
+    local function pair(usable, short, label, u, p)
+        assert(u == usable and p == short, label .. ": " .. tostring(u) .. ", " .. tostring(p))
+    end
+    function expectSpell(spell, slot, usable, short)
+        pair(usable, short, "spell query", C_Spell.IsSpellUsable(spell))
+        pair(usable, short, "action query", C_ActionBar.IsUsableAction(slot))
+    end
+    function cooldownDuration(spell)
+        if C_Spell.GetSpellCooldown then
+            return C_Spell.GetSpellCooldown(spell).duration
+        end
+        return select(2, GetSpellCooldown(spell))
+    end
+"#;
+
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("create env");
+    run(&env, HELPERS);
+    env
+}
+
+fn run(env: &WowLuaEnv, lua: &str) {
+    env.exec(lua).expect("usability script");
+}
+
+#[test]
+fn power_decides_the_result_of_an_eligible_spell() {
+    run(
+        &env(),
+        r#"
+        expectSpell(853, 1, true, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectSpell(853, 1, false, true)
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        expectSpell(853, 1, true, false)
+    "#,
+    );
+}
+
+#[test]
+fn a_spell_that_is_not_known_is_unusable_and_never_short_of_power() {
+    run(
+        &env(),
+        r#"
+        expectSpell(635, 2, false, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectSpell(635, 2, false, false)
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        A_Admin.LearnSpell(635)
+        expectSpell(635, 2, true, false)
+    "#,
+    );
+}
+
+#[test]
+fn a_running_spell_cooldown_does_not_change_the_result() {
+    run(
+        &env(),
+        r#"
+        A_Admin.SetSpellCooldown(853, 30)
+        assert(cooldownDuration(853) > 0, "the cooldown runs")
+        expectSpell(853, 1, true, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectSpell(853, 1, false, true)
+    "#,
+    );
+}
+
+#[test]
+fn a_running_global_cooldown_does_not_change_the_result() {
+    run(
+        &env(),
+        r#"
+        CastSpellByID(642)
+        assert(cooldownDuration(853) > 0, "the global cooldown runs")
+        expectSpell(853, 1, true, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectSpell(853, 1, false, true)
+    "#,
+    );
+}
+
+/// The legacy globals of the clients before Retail 12.0.0.
+#[cfg(not(feature = "retail-12-0-0"))]
+#[test]
+fn the_legacy_spell_query_has_the_same_three_results() {
+    run(
+        &env(),
+        r#"
+        local function expectLegacy(spell, usable, short)
+            local u, p = IsUsableSpell(spell)
+            assert(u == usable and p == short, spell .. ": " .. tostring(u) .. ", " .. tostring(p))
+        end
+        A_Admin.SetSpellCooldown(853, 30)
+        expectLegacy(853, true, false)
+        expectLegacy(635, false, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectLegacy(853, false, true)
+        expectLegacy(635, false, false)
+    "#,
+    );
+}
+
+/// The clients whose compatibility bootstrap supplies the legacy action global.
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
+#[test]
+fn the_legacy_action_query_follows_the_namespace_query() {
+    run(
+        &env(),
+        r#"
+        local u, p = IsUsableAction(1)
+        assert(u == true and p == false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        u, p = IsUsableAction(1)
+        assert(u == false and p == true)
+    "#,
+    );
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_missing_reagent_makes_a_spell_unusable() {
+    run(
+        &env(),
+        r#"
+        A_Admin.SetSpellReagent(853, 19751, 2)
+        A_Admin.SetReagentCount(19751, 1)
+        expectSpell(853, 1, false, false)
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        expectSpell(853, 1, false, false)
+        A_Admin.SetReagentCount(19751, 2)
+        expectSpell(853, 1, false, true)
+    "#,
+    );
+}

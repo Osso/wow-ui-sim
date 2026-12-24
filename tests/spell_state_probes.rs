@@ -185,9 +185,10 @@ fn spell_readiness_false_on_cooldown() {
     assert!(active);
 }
 
+/// A cooldown does not change the result (`docs/specs/spell-usability.md`).
 #[cfg(not(feature = "retail-12-0-0"))]
 #[test]
-fn global_is_usable_spell_is_true_again_after_the_cooldown() {
+fn global_is_usable_spell_ignores_a_running_cooldown() {
     let env = env();
     env.state().borrow_mut().known_spells.insert(853);
     env.exec(
@@ -196,9 +197,9 @@ fn global_is_usable_spell_is_true_again_after_the_cooldown() {
         A_Admin.SetTarget("Boss", 63, 1, true)
         assert(IsUsableSpell(853), "ready before the cast")
         CastSpellByID(853) -- Hammer of Justice, 60 s on these clients
-        assert(not IsUsableSpell(853), "on cooldown")
-        A_Admin.AdvanceTime(61)
-        assert(IsUsableSpell(853), "the cooldown ended")
+        local _, duration = GetSpellCooldown(853)
+        assert(duration > 0, "the cooldown runs")
+        assert(IsUsableSpell(853), "usable on cooldown")
         "#,
     )
     .unwrap();

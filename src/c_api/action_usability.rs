@@ -1,6 +1,9 @@
-//! Supplied spell-action usability; no resource or range inference.
+//! The one usability rule of the spell, spellbook and action queries.
+//! See `docs/specs/spell-usability.md`.
 
+use crate::c_api::spell_affordability::lacks_power;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -15,13 +18,48 @@ pub enum ActionUsability {
     Unusable,
 }
 
+/// A supplied classification replaces the rule. Else eligibility comes first and
+/// then power. A running cooldown does not change the result.
+pub(crate) fn spell_usability(sim: &SimState, spell_id: u32) -> ActionUsability {
+    if let Some(&supplied) = sim.spell_action_usability.get(&spell_id) {
+        return supplied;
+    }
+    if !is_eligible(sim, spell_id) {
+        return ActionUsability::Unusable;
+    }
+    if lacks_power(sim, spell_id) {
+        ActionUsability::InsufficientPower
+    } else {
+        ActionUsability::Usable
+    }
+}
+
+fn is_eligible(sim: &SimState, spell_id: u32) -> bool {
+    let known = player_knows_spell(sim, spell_id) || sim.pet_spells.contains(&spell_id);
+    known && !lacks_reagent(sim, spell_id)
+}
+
+#[cfg(modern_retail_api)]
+fn lacks_reagent(sim: &SimState, spell_id: u32) -> bool {
+    crate::c_api::c_spell_counts::lacks_reagent(sim, spell_id)
+}
+
+/// These clients have no reagent input in the simulator.
+#[cfg(not(modern_retail_api))]
+fn lacks_reagent(_sim: &SimState, _spell_id: u32) -> bool {
+    false
+}
+
+/// Returns `(isUsable, insufficientPower)` to Lua.
+pub(crate) fn push_usability(state: &mut LuaState, usability: ActionUsability) -> u32 {
+    state.push(Val::Bool(usability == ActionUsability::Usable));
+    state.push(Val::Bool(usability == ActionUsability::InsufficientPower));
+    2
+}
+
 fn classify_action(sim: &SimState, slot: u32) -> ActionUsability {
-    if let Some(spell_id) = sim.action_bars.get(&slot) {
-        return sim
-            .spell_action_usability
-            .get(spell_id)
-            .copied()
-            .unwrap_or_default();
+    if let Some(&spell_id) = sim.action_bars.get(&slot) {
+        return spell_usability(sim, spell_id);
     }
     if sim.action_outfits.contains_key(&slot)
         || sim.action_macros.contains_key(&slot)
@@ -42,9 +80,5 @@ pub(crate) fn is_usable_action(state: &mut LuaState) -> LuaResult<u32> {
         slot.map(|slot| classify_action(&sim, slot))
             .unwrap_or(ActionUsability::Unusable)
     };
-    let usable = classification == ActionUsability::Usable;
-    let insufficient_power = classification == ActionUsability::InsufficientPower;
-    state.push(Val::Bool(usable));
-    state.push(Val::Bool(insufficient_power));
-    Ok(2)
+    Ok(push_usability(state, classification))
 }
