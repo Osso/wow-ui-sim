@@ -471,7 +471,7 @@ fn line_color_component(state: &mut LuaState, color: Val, key: &str, default: f3
 }
 
 pub(super) fn normal_font_color(state: &mut LuaState) -> (f32, f32, f32) {
-    let (r, g, b) = crate::lua_api::global_colors::global_color_rgb(state, "NORMAL_FONT_COLOR")
+    let (r, g, b) = crate::lua_api::global_colors::client_color_rgb(state, "NORMAL_FONT_COLOR")
         .unwrap_or((1.0, 0.82, 0.0));
     (r as f32, g as f32, b as f32)
 }

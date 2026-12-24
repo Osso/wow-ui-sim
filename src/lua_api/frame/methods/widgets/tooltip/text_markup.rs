@@ -42,7 +42,7 @@ pub(crate) fn tooltip_line_text_and_color(
 ) -> ParsedTooltipText {
     let color = explicit_color.or_else(|| full_line_color_markup(state, text));
     let base_color = color
-        .or_else(|| global_color(state, b"NORMAL_FONT_COLOR"))
+        .or_else(|| crate::lua_api::global_colors::client_color_rgb(state, "NORMAL_FONT_COLOR"))
         .unwrap_or((1.0, 0.82, 0.0));
     let (text, segments) = parse_tooltip_color_segments(state, text, base_color);
     ParsedTooltipText {
@@ -193,6 +193,8 @@ fn rgb_from_argb_hex(hex: &str) -> Option<(f64, f64, f64)> {
     ))
 }
 
+/// A `|cnNAME:` escape. UNKNOWN whether native markup follows the Lua global or
+/// the client row.
 fn global_color(state: &mut LuaState, key: &[u8]) -> Option<(f64, f64, f64)> {
     let name = std::str::from_utf8(key).ok()?;
     crate::lua_api::global_colors::global_color_rgb(state, name)

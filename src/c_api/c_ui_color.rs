@@ -153,6 +153,23 @@ pub(crate) fn native_color(tag: &str) -> Option<[f64; 4]> {
     ROWS.get(tag).copied()
 }
 
+/// The row of `tag` in the color catalog that the client runs with.
+#[cfg(not(feature = "client-wowforever"))]
+pub(crate) fn client_row(_state: &LuaState, tag: &str) -> Option<[f64; 4]> {
+    native_color(tag)
+}
+
+/// The row of `tag` in the color catalog that the client runs with. A supplied
+/// catalog replaces the default rows.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn client_row(state: &LuaState, tag: &str) -> Option<[f64; 4]> {
+    let sim = crate::lua_api::methods::borrow_state(state).ok()?;
+    let rows = sim.supplied_ui_colors.as_ref()?;
+    rows.iter()
+        .find(|(name, _)| name == tag)
+        .map(|(_, rgba)| *rgba)
+}
+
 /// The rows that the client's `Color.lua` publishes as globals.
 #[cfg(not(feature = "client-wowforever"))]
 pub(crate) fn default_colors() -> Vec<(String, [f64; 4])> {

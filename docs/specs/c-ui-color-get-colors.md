@@ -42,6 +42,13 @@
 - **VERIFIED (12.1.7.70493 export):** PTR has 373 rows and 367 tags: the 361 Retail tags with equal colors, and `EMPTY_BAG_SLOT_EFFECT_COLOR`, `SCRIBE_POINTS_COLOR`, `TRANSMOG_TOOLTIP_NOTICE_FONT_COLOR`, `GAMEPAD_SMARTNAV_CURSOR_COLOR`, `GAMEPAD_SMARTNAV_TARGETING_CURSOR_COLOR` and `GAMEPAD_TAB_INDICATOR_BUTTON_INPUT_ICON_DISABLED_COLOR`. **INFERRED:** the Retail feed, first-tag and order rules apply.
 - **VERIFIED (loaded vendor files):** `SoftCursor.xml:20,52` names `BLACK_COLOR`, which neither PTR nor Forever has. On Forever, `Blizzard_NamePlateHealthBar.lua:104,106` reads `NAMEPLATE_BORDER_TARGET_COLOR` and `NAMEPLATE_BORDER_FOCUS_TARGET_COLOR` behind a nil check, and three XML files name `HOUSING_EXPERT_CONTROL_TEXT_COLOR` or `HOUSING_REWARD_TOAST_LABEL_FONT_COLOR`. The XML loader does not read these globals: it reads the rows, and a name without a row is opaque black ([XML colours](xml-colors.md)).
 
+## Colours of native text
+
+- [ ] Text that native code makes reads the colour from the rows of the client (Forever: the supplied catalog), not from a Lua global. **INFERRED** for all these producers: tooltip lines and their default colour, PvP talent link, companion link.
+- [ ] A changed Lua colour global has no effect on that text.
+- **UNKNOWN**, so these still follow the Lua global: the item quality and item level colour getters (the 70688 evidence for `GetItemQualityColor` says that it reads mutable globals), the currency weekly-cap prefix, and `|cnNAME:` escapes.
+- Wrath has no rows. Its producers read the FrameXML constants.
+
 ## Implementation Inventory
 
 - `data/db2/retail-12.1.5.70783/GlobalColor.csv` — pinned source rows.
@@ -59,6 +66,7 @@
 - The same file uses `prefork_full_ui_case!` to test the original `Color.lua` consumer after Retail startup in both environments.
 - `tests/ui_fix_64.rs::retail_color_loader_preserves_first_catalog_color`: preservation of the existing first-winner catalog at the stock consumer boundary. The pinned 70783 CSV has `PURE_RED_COLOR` rows 30 and 98 with different packed colors; the selected published color is row 30 (`ffcc0000`). The control is `COMPACT_UNIT_FRAME_FRIENDLY_HEALTH_COLOR` (`ff2b9305`). **INFERRED:** the matched 70688 base export has the same single conflicting name; live overrides remain UNKNOWN.
 - `tests/classic_global_colors.rs` — the Mists, Era and Anniversary catalog before and after the original `Color.lua`, nil names, and no namespace on Wrath.
+- `tests/client_color_rows.rs` — a changed Lua global does not change native tooltip text.
 - `tests/color_globals.rs` — an unknown color constant is nil on every client; PTR rows; `NORMAL_FONT_COLOR` of each client.
 - `tests/script_taint_source.rs` — a read by an addon does not taint a color constant.
 - `src/bin/wow_cli/gen_global_colors.rs` — unit test for main-before-auxiliary duplicate selection, empty-tag preservation, and unsigned-byte ordering.

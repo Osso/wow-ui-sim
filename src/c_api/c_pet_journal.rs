@@ -591,31 +591,18 @@ fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
 fn normal_font_argb(state: &mut LuaState) -> [u8; 4] {
-    // INFERRED: the Retail and Mists companion caption uses the published normal text color.
+    // INFERRED on Retail and Mists: the companion caption uses the normal text color.
+    // VERIFIED R88h239 (Forever): a missing named color is opaque magenta.
     let Some((r, g, b, a)) =
-        crate::lua_api::global_colors::global_color_rgba(state, "NORMAL_FONT_COLOR")
+        crate::lua_api::global_colors::client_color_rgba(state, "NORMAL_FONT_COLOR")
     else {
         return 0xffff00ff_u32.to_be_bytes();
-    };
-    [a, r, g, b].map(|channel| (channel * 255.0).round() as u8)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn normal_font_argb(state: &LuaState) -> [u8; 4] {
-    // VERIFIED R88h239: native missing named-color value is opaque magenta.
-    const MISSING_NAMED_COLOR: [u8; 4] = 0xffff00ff_u32.to_be_bytes();
-    let Ok(sim) = borrow_state(state) else {
-        return MISSING_NAMED_COLOR;
-    };
-    let Some([r, g, b, a]) = sim.supplied_ui_colors.as_ref().and_then(|colors| {
-        colors
-            .iter()
-            .find(|(tag, _)| tag == "NORMAL_FONT_COLOR")
-            .map(|(_, rgba)| *rgba)
-    }) else {
-        return MISSING_NAMED_COLOR;
     };
     [a, r, g, b].map(|channel| (channel * 255.0).round() as u8)
 }

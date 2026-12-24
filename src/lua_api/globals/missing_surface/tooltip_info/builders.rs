@@ -107,7 +107,7 @@ pub(super) fn push_tooltip_line(
 
 fn publish_modern_line(state: &mut LuaState, line: Val, text: &str, rgb: Option<(f64, f64, f64)>) {
     let rgb = rgb
-        .or_else(|| global_color(state, b"NORMAL_FONT_COLOR"))
+        .or_else(|| client_color(state, b"NORMAL_FONT_COLOR"))
         .unwrap_or((1.0, 0.82, 0.0));
     let color = color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
     crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
@@ -211,7 +211,7 @@ pub(crate) fn build_unresolved_conversion_item_tooltip(state: &mut LuaState) -> 
         let text = create_string(state, &text);
         table_set(state, line, "leftText", text);
 
-        let rgb = global_color(state, b"ERROR_COLOR").unwrap_or((1.0, 0.0, 1.0));
+        let rgb = client_color(state, b"ERROR_COLOR").unwrap_or((1.0, 0.0, 1.0));
         let color = color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
         for (key, value) in [("r", rgb.0), ("g", rgb.1), ("b", rgb.2)] {
             table_set(state, color, key, Val::Num(value));
@@ -458,7 +458,7 @@ pub(super) fn tooltip_for_totem_text(
     name: &str,
     remaining: &str,
 ) -> LuaResult<Val> {
-    let highlight = global_color(state, b"HIGHLIGHT_FONT_COLOR")
+    let highlight = client_color(state, b"HIGHLIGHT_FONT_COLOR")
         .ok_or_else(|| rilua::runtime_error("GetTotem requires HIGHLIGHT_FONT_COLOR"))?;
     let saved_top = state.top;
     let tooltip = empty_tooltip(state, 18.0);
@@ -700,7 +700,7 @@ fn retail_sell_price_gates_allow(
 }
 
 fn tooltip_detail_color(state: &mut LuaState) -> (f64, f64, f64) {
-    global_color_or_fallback(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 0.82, 0.0))
+    client_color_or_fallback(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 0.82, 0.0))
 }
 
 fn push_item_level_line(state: &mut LuaState, lines: Val, item: &items::ItemInfo) {
@@ -827,17 +827,17 @@ fn global_string_or_fallback(state: &mut LuaState, key: &[u8], fallback: &str) -
         .unwrap_or_else(|| fallback.to_string())
 }
 
-pub(super) fn global_color(state: &mut LuaState, key: &[u8]) -> Option<(f64, f64, f64)> {
+pub(super) fn client_color(state: &mut LuaState, key: &[u8]) -> Option<(f64, f64, f64)> {
     let name = std::str::from_utf8(key).ok()?;
-    crate::lua_api::global_colors::global_color_rgb(state, name)
+    crate::lua_api::global_colors::client_color_rgb(state, name)
 }
 
-fn global_color_or_fallback(
+fn client_color_or_fallback(
     state: &mut LuaState,
     key: &[u8],
     fallback: (f64, f64, f64),
 ) -> (f64, f64, f64) {
-    global_color(state, key).unwrap_or(fallback)
+    client_color(state, key).unwrap_or(fallback)
 }
 
 fn push_item_stat_lines(
@@ -846,7 +846,7 @@ fn push_item_stat_lines(
     stats: &[crate::c_api::item_tooltip::ItemTooltipStat],
     next_index: &mut i64,
 ) {
-    let stat_color = global_color_or_fallback(state, b"GREEN_FONT_COLOR", (0.12, 1.0, 0.0));
+    let stat_color = client_color_or_fallback(state, b"GREEN_FONT_COLOR", (0.12, 1.0, 0.0));
     // R80 Q2: ordinary item-mod amounts are not proved by the admitted calculator.
     // Keep the existing position, but publish only final amounts supplied by the host.
     for stat in stats {
@@ -1059,7 +1059,7 @@ fn append_socketed_relic_lines(
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     let mut index = super::spell::tooltip_line_count(state, lines) + 1;
-    let artifact_color = global_color_or_fallback(state, b"ITEM_ARTIFACT_COLOR", (0.9, 0.8, 0.5));
+    let artifact_color = client_color_or_fallback(state, b"ITEM_ARTIFACT_COLOR", (0.9, 0.8, 0.5));
     push_tooltip_line(
         state,
         lines,

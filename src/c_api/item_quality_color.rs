@@ -70,8 +70,7 @@ fn publish_packed_quality(state: &mut LuaState, quality: i32) -> LuaResult<u32> 
 }
 
 fn named_quality_record(state: &mut LuaState, quality: i32) -> (u32, Val) {
-    // Preserve the simulator's named-global resolver. Native mutable-global
-    // semantics and the named resolver's text formatting remain unverified.
+    // The named resolver's text formatting remains unverified.
     let Some((r, g, b)) = named_quality_color(state, quality) else {
         return (FALLBACK_PACKED, create_string(state, "ffff00ff"));
     };
@@ -84,7 +83,8 @@ fn packed_rgb(r: f64, g: f64, b: f64) -> u32 {
     u32::from_be_bytes([255, r, g, b])
 }
 
-/// The named global is read through the Lua global index, as a Lua consumer reads it.
+/// The named global is read through the Lua global index, not the client row:
+/// the 70688 native evidence for this function says that it reads mutable globals.
 fn named_quality_color(state: &mut LuaState, quality: i32) -> Option<(f64, f64, f64)> {
     let name = COLOR_NAMES.get(quality as usize)?;
     global_color_rgb(state, name)

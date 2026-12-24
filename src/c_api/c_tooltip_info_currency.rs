@@ -767,6 +767,7 @@ fn format_global_strings(state: &mut LuaState, key: &str, values: &[String]) -> 
 }
 
 pub(crate) fn currency_color_prefix(state: &mut LuaState, key: &str) -> LuaResult<String> {
+    // UNKNOWN whether this native prefix follows the Lua global or the client row.
     let color = crate::lua_api::global_colors::global_value(state, key);
     let Val::Table(_) = color else {
         return Ok(MISSING_CURRENCY_COLOR_PREFIX.to_owned());

@@ -88,7 +88,7 @@ fn pvp_link_argb(state: &mut LuaState) -> u32 {
     // VERIFIED R88h171: named color and the native formatter's fallback.
     const FALLBACK: u32 = 0xffff00ff;
     let Some((r, g, b, a)) =
-        crate::lua_api::global_colors::global_color_rgba(state, "TALENT_LINK_COLOR")
+        crate::lua_api::global_colors::client_color_rgba(state, "TALENT_LINK_COLOR")
     else {
         return FALLBACK;
     };

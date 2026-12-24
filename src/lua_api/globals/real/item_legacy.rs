@@ -51,6 +51,7 @@ fn publish_item_level_color(state: &mut LuaState) -> LuaResult<u32> {
         )
     };
     let (quality, color_name) = select_item_level_color(condition_23, condition_24);
+    // UNKNOWN whether the native named color is the Lua global or the client row.
     let (red, green, blue) =
         crate::c_api::c_color_overrides::resolve_color_override_rgb_for_quality(state, quality)
             .or_else(|| global_color_rgb(state, color_name))

@@ -80,7 +80,7 @@ pub(crate) fn classify_line_type(
 
 fn named_argb(state: &mut LuaState, name: &str) -> u32 {
     const MISSING_COLOR: u32 = 0xffff00ff;
-    crate::lua_api::global_colors::global_color_rgba(state, name)
+    crate::lua_api::global_colors::client_color_rgba(state, name)
         .map(scenario_argb)
         .unwrap_or(MISSING_COLOR)
 }
