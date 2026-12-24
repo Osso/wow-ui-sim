@@ -427,6 +427,8 @@ pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 pub use window_mode::WindowMode;
 pub(crate) mod spell_autocast;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod spell_base_cooldown;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_achievements;
 #[cfg(feature = "client-wrath")]

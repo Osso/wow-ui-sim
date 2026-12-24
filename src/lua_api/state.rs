@@ -941,6 +941,8 @@ macro_rules! build_empty_sim_state {
             gcd: $runtime.gcd,
             spell_cooldowns: $collections.spell_cooldowns,
             spell_charges: ::std::collections::HashMap::new(),
+            spell_charges_full_at: ::std::collections::HashMap::new(),
+            queued_cast: None,
             ranged_auto_attack_spell_id: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             deadly_debuff_info: HashMap::new(),

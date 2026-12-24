@@ -553,6 +553,8 @@ fn register_action_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::shapeshift::register_all(lua)?;
     super::real::pet_bar::register_all(lua)?;
     super::real::spell_autocast::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::spell_base_cooldown::register_all(lua)?;
     crate::c_api::pet_orders::register_all(lua)?;
     super::real::vehicle_possession::register_all(lua)?;
     super::real::glyph_state::register_all(lua)?;

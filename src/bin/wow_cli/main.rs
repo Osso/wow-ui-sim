@@ -33,7 +33,6 @@ mod gen_quest_poi;
 #[path = "../../../crates/sim-data/data/gen_spell_names.rs"]
 mod gen_spell_names;
 mod gen_spells;
-mod gen_spells_power;
 mod gen_teleport_selection;
 mod gen_traits;
 mod gen_traits_emit;
