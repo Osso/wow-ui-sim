@@ -1,9 +1,7 @@
 //! Mouse click/motion and hyperlink propagation methods.
 
 use crate::lua_api::frame::methods::forbidden_aspects;
-use crate::lua_api::frame::methods::methods_helpers::{
-    can_change_protected_state_for, emit_addon_action_blocked,
-};
+use crate::lua_api::frame::methods::methods_helpers::emit_addon_action_blocked;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use crate::widget::Frame;
@@ -126,7 +124,9 @@ fn set_mouse_propagation(
 ) -> LuaResult<u32> {
     ensure_mouse_propagation_clearable(state)?;
     let id = frame_id_from_stack(state, 1)?;
-    if !can_change_protected_state_for(state, id) {
+    // Unlike other setters, these refuse tainted callers in lockdown on any
+    // frame, protected or not (clean-room 144).
+    if !rilua::api::state_is_secure(state) && borrow_state(state)?.in_combat_lockdown() {
         emit_addon_action_blocked(state, id, method);
         return Ok(0);
     }

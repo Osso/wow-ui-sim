@@ -692,7 +692,7 @@ fn test_can_change_protected_state_matches_lockdown_rules() {
 }
 
 #[test]
-fn test_can_change_protected_state_allows_secure_and_out_of_combat_calls() {
+fn test_can_change_protected_state_reports_lockdown_to_secure_callers() {
     let env = env();
     let (secure_in_combat, insecure_out_of_combat): (bool, bool) = env
         .eval(
@@ -712,7 +712,7 @@ fn test_can_change_protected_state_allows_secure_and_out_of_combat_calls() {
         )
         .unwrap();
 
-    assert!(secure_in_combat, "secure callers should bypass lockdown");
+    assert!(!secure_in_combat, "lockdown covers secure callers too");
     assert!(
         insecure_out_of_combat,
         "insecure callers should be allowed outside combat"

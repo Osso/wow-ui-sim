@@ -228,6 +228,41 @@ fn test_insecure_combat_blocks_implicitly_protected_anchor_chain() {
 }
 
 #[test]
+fn test_mouse_propagation_setters_need_no_protected_frame_to_refuse() {
+    let env = env();
+    let result: String = env
+        .eval(
+            r##"
+            local blocked = {}
+            local listener = CreateFrame("Frame")
+            listener:RegisterEvent("ADDON_ACTION_BLOCKED")
+            listener:SetScript("OnEvent", function(_, _, _, func)
+                blocked[#blocked + 1] = func
+            end)
+            local plain = CreateFrame("Frame", "PlainPropagationFrame", UIParent)
+
+            A_Admin.SetInCombat(true)
+            plain:SetPropagateMouseClicks(true)
+            local secureValue = plain:CanPropagateMouseClicks()
+            forceinsecure()
+            local returned = select("#", plain:SetPropagateMouseClicks(false))
+            plain:SetPropagateMouseMotion(true)
+            return table.concat({ tostring(secureValue), returned,
+                tostring(plain:CanPropagateMouseClicks()),
+                tostring(plain:CanPropagateMouseMotion()),
+                tostring(plain:CanChangeProtectedState()),
+                table.concat(blocked, "|") }, ",")
+            "##,
+        )
+        .unwrap();
+
+    assert_eq!(
+        result,
+        "true,0,true,false,true,PlainPropagationFrame:SetPropagateMouseClicks()|PlainPropagationFrame:SetPropagateMouseMotion()"
+    );
+}
+
+#[test]
 fn test_secure_set_forbidden_marks_frame_forbidden() {
     let env = env();
     let (before, after_true, after_false): (bool, bool, bool) = env

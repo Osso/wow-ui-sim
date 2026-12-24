@@ -15,6 +15,15 @@ Anniversary and PTR follow the same rules, **INFERRED**.
 - [ ] Nothing passes from a parent to its children, or from an anchor target to
       the frames anchored to it.
 - [ ] The result follows the current parents and anchors; it is not sticky.
+- [ ] A restricted method runs when the frame is not protected, or the caller is
+      secure, or there is no combat lockdown. `CanChangeProtectedState` has no
+      exception for a secure caller.
+- [ ] `ExecuteAttribute` has no lockdown gate.
+- [ ] `SetPropagateMouseClicks` and `SetPropagateMouseMotion` refuse a tainted
+      caller in lockdown on any frame.
+- [ ] A refused setter changes nothing, returns no values and raises no error. It
+      fires `ADDON_ACTION_BLOCKED(taint source, "Name:Method()")`. A refused
+      `Show`, `Hide` or `SetShown` runs no `OnShow` or `OnHide`.
 
 ## How it works
 

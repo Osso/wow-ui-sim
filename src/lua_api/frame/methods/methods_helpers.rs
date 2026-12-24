@@ -54,6 +54,7 @@ pub fn get_or_create_button_texture(
     create_button_texture_child(state, button_id, key)
 }
 
+/// Whether a protected frame method runs: lockdown refuses only tainted callers.
 pub fn can_change_protected_state_for(state: &mut LuaState, id: u64) -> bool {
     if rilua::api::state_is_secure(state) {
         return true;
@@ -61,7 +62,12 @@ pub fn can_change_protected_state_for(state: &mut LuaState, id: u64) -> bool {
     let Ok(sim) = borrow_state(state) else {
         return true;
     };
-    !sim.in_combat_lockdown() || !frame_blocks_protected_state(&sim.widgets, id)
+    !lockdown_covers_frame(&sim, id)
+}
+
+/// Combat lockdown on a protected frame, whoever the caller is.
+pub(crate) fn lockdown_covers_frame(sim: &crate::lua_api::SimState, id: u64) -> bool {
+    sim.in_combat_lockdown() && frame_blocks_protected_state(&sim.widgets, id)
 }
 
 /// Broad protection, the first result of `IsProtected` (clean-room 144, 149): a
