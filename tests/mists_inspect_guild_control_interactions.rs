@@ -25,14 +25,7 @@ fn mists_inspect_and_guild_control_panels_support_interaction_flows() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("Inspect/GuildControl", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("Inspect/GuildControl", &output);
 }
 
 const INTERACTION_FLOW_LUA: &str = r#"

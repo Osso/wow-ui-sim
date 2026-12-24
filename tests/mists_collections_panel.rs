@@ -1,5 +1,8 @@
 #![cfg(feature = "client-mists")]
 
+#[path = "common/lua_error_output.rs"]
+mod lua_error_output;
+
 use std::process::Command;
 
 #[path = "common/bounded_process.rs"]
@@ -72,14 +75,7 @@ fn mists_collections_tabs_render_without_wardrobe() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    assert_no_lua_errors(&stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("Collections panel", &output);
 }
 
 #[test]
@@ -160,14 +156,7 @@ fn mists_collections_rows_drive_mount_toy_and_heirloom_actions() {
         )
         .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    assert_no_lua_errors(&stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("Collections panel", &output);
 }
 
 #[test]
@@ -213,23 +202,5 @@ fn mists_collections_pet_row_selects_and_shows_tooltip() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    assert_no_lua_errors(&stdout, &stderr);
-}
-
-/// The `lua-errors` command writes the authoritative JSON array on stdout and
-/// always writes a summary banner to stderr, whose `Lua errors: N unique` line
-/// contains the `Lua error` substring. Judge the array and the exit status
-/// instead; a real exec-lua failure also prints `[exec-lua] error`.
-fn assert_no_lua_errors(stdout: &str, stderr: &str) {
-    assert!(
-        stdout.trim() == "[]" && !stderr.contains("[exec-lua] error"),
-        "Collections panel flow emitted Lua errors\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
+    lua_error_output::assert_no_lua_errors("Collections panel", &output);
 }

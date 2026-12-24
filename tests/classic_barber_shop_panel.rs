@@ -30,14 +30,7 @@ fn assert_flow_has_no_lua_errors(label: &str, script: &str) {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors(label, &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors(label, &output);
 }
 
 /// `Classic/Blizzard_BarberShopUI.lua`: a changed style enables Accept, Accept wears it

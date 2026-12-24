@@ -126,12 +126,5 @@ fn mists_action_bag_micro_and_status_bars_update_slots_and_hover_scripts() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("Action/bag/micro/status bar flow", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("Action/bag/micro/status bar flow", &output);
 }
