@@ -75,7 +75,8 @@
 //! ## Watched faction wiring
 //!
 //! `C_Reputation.GetWatchedFactionData` reads the host-fed
-//! `state.reputation` model, which starts with no faction rows. The test
+//! `state.reputation` model, which starts with no faction rows. Era and
+//! Anniversary read `state.factions` instead. The test
 //! supplies Council of Dornogal (factionID 2590, reaction HONORED=6,
 //! currentStanding=8200, next threshold=12000) through that model. The
 //! game-data fixture also seeds faction 2590 in `state.major_factions`
@@ -194,6 +195,7 @@ fn reputation_bar_renders_standard_paragon_and_renown_branches_from_watched_fact
     }
 }
 
+#[cfg(not(vanilla_client_api))]
 fn seed_watched_faction(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::reputation_model::ReputationFaction;
 
@@ -214,6 +216,23 @@ fn seed_watched_faction(env: &WowLuaEnv) {
     {
         state.last_watched_reputation_slot_request = Some(WATCHED_FACTION_ID as i16);
     }
+}
+
+/// Era and Anniversary keep their list in `SimState.factions`.
+#[cfg(vanilla_client_api)]
+fn seed_watched_faction(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    state.factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
+        faction_id: WATCHED_FACTION_ID as u32,
+        name: "Council of Dornogal".to_string(),
+        standing: 6,
+        top: WATCHED_NEXT_THRESHOLD as i64,
+        earned: WATCHED_CURRENT_STANDING as i64,
+        has_rep: true,
+        is_watched: true,
+        ..Default::default()
+    }];
+    state.watched_faction_index = 1;
 }
 
 fn assert_cold_globals_resolve(env: &WowLuaEnv) {
