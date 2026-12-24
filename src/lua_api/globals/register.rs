@@ -360,7 +360,7 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     #[cfg(classic_client_api)]
     super::real::game_message_info::register(lua)?;
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     ))]

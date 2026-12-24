@@ -677,9 +677,8 @@ mod tests {
     }
 
     fn plain_mask(id: u64, rect: Rectangle) -> Frame {
-        Frame {
+        let mut mask = Frame {
             id,
-            texture: Some("Interface/Mask".to_string()),
             layout_rect: Some(wow_ui_sim::LayoutRect {
                 x: rect.x / UI_SCALE,
                 y: rect.y / UI_SCALE,
@@ -687,7 +686,9 @@ mod tests {
                 height: rect.height / UI_SCALE,
             }),
             ..Default::default()
-        }
+        };
+        mask.texture = Some("Interface/Mask".to_string());
+        mask
     }
 
     /// INFERRED: a later mask cuts what the earlier one left, in its own slot.
