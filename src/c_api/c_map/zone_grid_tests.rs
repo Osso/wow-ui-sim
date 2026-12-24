@@ -2,6 +2,7 @@ use super::*;
 
 const EASTERN_KINGDOMS: i32 = 0;
 const ELWYNN: i32 = 12;
+const ELWYNN_MAP: i32 = if cfg!(client_map_tables) { 1429 } else { 37 };
 const GOLDSHIRE: i32 = 87;
 
 fn runs(world_map: i32) -> &'static [Run] {
@@ -10,7 +11,7 @@ fn runs(world_map: i32) -> &'static [Run] {
 
 #[test]
 fn ui_corners_are_the_corners_of_the_world_region() {
-    let row = row_at(1429, (0.0, 0.0)).unwrap();
+    let row = row_at(ELWYNN_MAP, (0.0, 0.0)).unwrap();
     let (min, max) = (single(row.region_min), single(row.region_max));
     assert_eq!(world_position(row, (0.0, 0.0)), max);
     assert_eq!(world_position(row, (1.0, 1.0)), min);
@@ -70,12 +71,22 @@ fn region(ui_map: i32, area: i32, min: f64, max: f64) -> Assignment {
     }
 }
 
+/// The candidate of a row for a position in Goldshire, as `rows_where` builds it.
+fn candidate(row: &Assignment) -> Option<Candidate<'_>> {
+    let area_depth = match row.area {
+        0 => NO_AREA,
+        assigned => {
+            (0..)
+                .zip([GOLDSHIRE, ELWYNN])
+                .find(|&(_, id)| id == assigned)?
+                .0
+        }
+    };
+    Some(Candidate { row, area_depth })
+}
+
 fn winning_map(rows: &[Assignment]) -> Option<i32> {
-    let ancestry = [GOLDSHIRE, ELWYNN];
-    let candidates = rows
-        .iter()
-        .filter_map(|row| Candidate::new(row, &ancestry, EASTERN_KINGDOMS, WORLD));
-    winner(candidates, WORLD).map(|row| row.ui_map)
+    choose(rows.iter().filter_map(candidate), WORLD).map(|row| row.ui_map)
 }
 
 #[test]
@@ -113,12 +124,9 @@ fn order_index_decides_only_between_rows_of_one_map() {
     let near_area = |ui_map| later(region(ui_map, GOLDSHIRE, 0.0, 100.0));
     assert_eq!(winning_map(&[near_area(2), far_area()]), Some(2));
 
-    let ancestry = [GOLDSHIRE, ELWYNN];
     let rows = [near_area(1), far_area()];
-    let candidates = rows
-        .iter()
-        .filter_map(|row| Candidate::new(row, &ancestry, EASTERN_KINGDOMS, WORLD));
-    assert_eq!(winner(candidates, WORLD).unwrap().area, ELWYNN);
+    let winner = choose(rows.iter().filter_map(candidate), WORLD);
+    assert_eq!(winner.unwrap().area, ELWYNN);
 }
 
 #[test]

@@ -5,7 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "c_map_api/texture.rs"]
 mod texture;
 
-const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 1 };
+const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 27 };
 const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
 } else if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
@@ -72,7 +72,7 @@ fn test_get_map_info_has_name_field() {
     let name: String = env
         .eval("return C_Map.GetMapInfo(FIXTURE_DUN_MOROGH).name")
         .unwrap();
-    assert!(!name.is_empty());
+    assert_eq!(name, "Dun Morogh");
 }
 
 #[test]

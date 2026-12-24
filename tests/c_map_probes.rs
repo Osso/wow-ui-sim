@@ -2,9 +2,8 @@
 //! `SimState.player_map_position`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-#[cfg(not(client_map_tables))]
-use wow_ui_sim::lua_api::state::MapChildRect;
-use wow_ui_sim::lua_api::state::MapRect;
+#[cfg(feature = "client-wrath")]
+use wow_ui_sim::lua_api::state::{MapChildRect, MapRect};
 
 #[cfg(feature = "client-wowforever")]
 fn load_forever_group_pin() -> WowLuaEnv {
@@ -53,7 +52,7 @@ fn forever_original_group_pin_tracks_map_icon_visibility() {
 // Forever, Era and Anniversary read their own UiMap rows: same city and continent, other IDs.
 const EASTERN_KINGDOMS: i32 = if cfg!(client_map_tables) { 1415 } else { 13 };
 const STORMWIND: i32 = if cfg!(client_map_tables) { 1453 } else { 84 };
-const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 1 };
+const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 27 };
 const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
 } else if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
@@ -101,7 +100,7 @@ fn original_map_util_reads_shared_selection_after_two_changes() {
     }
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 fn seed_eastern_kingdoms_child_rects(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     let parent = state
@@ -416,13 +415,12 @@ fn get_map_art_help_text_position_reads_retail_uimap_records() {
     assert_eq!(positions, (1, 1, 3, 4, 0, 0));
 }
 
-// Retail and PTR answer child queries from the client UiMap catalog as well as the
-// seeded maps (efb1212843); the other profiles see only the seeded tree.
+// Retail and PTR have all children of the client UiMap catalog; Wrath has only its listed maps.
 #[cfg(feature = "retail-12-1-5")]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
-    eastern_kingdoms: 58,
-    azeroth_descendants: 1280,
-    azeroth_zones: 179,
+    eastern_kingdoms: 55,
+    azeroth_descendants: 1317,
+    azeroth_zones: 186,
     stormwind: 3,
 };
 #[cfg(feature = "client-wowforever")]
@@ -448,9 +446,9 @@ const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
 };
 #[cfg(not(any(feature = "retail-12-1-5", client_ui_map_table)))]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
-    eastern_kingdoms: 1,
-    azeroth_descendants: 2,
-    azeroth_zones: 1,
+    eastern_kingdoms: 5,
+    azeroth_descendants: 6,
+    azeroth_zones: 5,
     stormwind: 0,
 };
 
@@ -531,12 +529,7 @@ fn get_map_info_exposes_cosmic_parent_for_seeded_world_maps() {
         .unwrap();
     assert_eq!(cosmic_type, 0, "946 is the Cosmic map root (UiMap.db2)");
     assert_eq!(azeroth_parent, 946, "947 Azeroth hangs off Cosmic");
-    let expected_dorn_parent = if cfg!(feature = "retail-12-1-5") {
-        2274 // Retail UiMap: Khaz Algar.
-    } else {
-        947 // Other profiles retain their nearest seeded ancestor.
-    };
-    assert_eq!(dorn_parent, expected_dorn_parent, "Isle of Dorn's parent");
+    assert_eq!(dorn_parent, 2274, "Isle of Dorn belongs to Khaz Algar");
 }
 
 const ZONE_FILTER_PROBE: &str = r#"
@@ -786,7 +779,7 @@ fn get_player_map_position_returns_nil_for_non_player_unit() {
     assert!(is_nil);
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_info_at_position_resolves_child_inside_rect() {
     let env = env();
@@ -804,7 +797,7 @@ fn get_map_info_at_position_resolves_child_inside_rect() {
     assert_eq!(name, "Stormwind City");
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_info_at_position_returns_nothing_outside_any_rect() {
     let env = env();
@@ -827,7 +820,7 @@ fn get_map_info_at_position_returns_nothing_for_unknown_map() {
     assert_eq!(nret, 0);
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_info_at_position_returns_nothing_when_parent_has_no_rects() {
     let env = env();
@@ -845,7 +838,7 @@ fn get_map_info_at_position_returns_nothing_when_parent_has_no_rects() {
     assert_eq!(nret, 0);
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_info_at_position_is_inclusive_at_rect_edges() {
     let env = env();
@@ -867,7 +860,7 @@ fn get_map_info_at_position_is_inclusive_at_rect_edges() {
     assert_eq!(bottom_edge, STORMWIND);
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_info_at_position_picks_nearest_center_when_overlapping() {
     let env = env();
@@ -904,7 +897,7 @@ fn get_map_info_at_position_picks_nearest_center_when_overlapping() {
     assert_eq!(picks, (EASTERN_KINGDOMS, STORMWIND, EASTERN_KINGDOMS));
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_info_at_position_skips_rect_pointing_to_unknown_child() {
     let env = env();
@@ -929,6 +922,7 @@ fn get_map_info_at_position_skips_rect_pointing_to_unknown_child() {
     );
 }
 
+#[cfg(feature = "client-wrath")]
 fn seed_stormwind_in_eastern_kingdoms_in_azeroth(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     state.maps.get_mut(&STORMWIND).unwrap().rect_on_parent = Some(MapRect {
@@ -961,7 +955,7 @@ fn get_map_rect_on_map_returns_identity_for_same_map() {
     assert!((b - 1.0).abs() < 1e-9);
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_rect_on_map_returns_rect_on_direct_parent() {
     let env = env();
@@ -976,7 +970,7 @@ fn get_map_rect_on_map_returns_rect_on_direct_parent() {
     assert!((b - 0.75).abs() < 1e-9);
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_rect_on_map_composes_rect_up_through_grandparent() {
     let env = env();
@@ -1012,6 +1006,7 @@ fn get_map_rect_on_map_composes_rect_up_through_grandparent() {
 #[test]
 fn get_map_rect_on_map_returns_zeros_when_top_is_not_an_ancestor() {
     let env = env();
+    #[cfg(feature = "client-wrath")]
     seed_stormwind_in_eastern_kingdoms_in_azeroth(&env);
 
     let rect: (f64, f64, f64, f64) = env
@@ -1020,7 +1015,7 @@ fn get_map_rect_on_map_returns_zeros_when_top_is_not_an_ancestor() {
     assert_eq!(rect, (0.0, 0.0, 0.0, 0.0));
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_rect_on_map_returns_zeros_when_chain_link_missing_rect() {
     let env = env();
@@ -1053,7 +1048,7 @@ fn get_map_rect_on_map_returns_nothing_for_unknown_ui_map_id() {
     assert_eq!(nret, 0);
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[test]
 fn get_map_rect_on_map_drives_get_map_center_on_map_helper() {
     let env = env();

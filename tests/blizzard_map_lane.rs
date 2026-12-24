@@ -153,7 +153,7 @@ const FLOOR_MENU_LUA: &str = r#"
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply_map_group_members(env: &WowLuaEnv) {
-    let [a,b,c,d] = if cfg!(feature = "client-wowforever") { [1453,1426,1436,1429] } else { [84,1,2248,2200] };
+    let [a,b,c,d] = if cfg!(feature = "client-wowforever") { [1453,1426,1436,1429] } else { [84,27,2248,2200] };
     env.exec(&format!(r#"
         TEST_MAP_A={a}; TEST_MAP_C={c}
         A_Admin.SetMapGroupMember({a}, 7001, 1)
@@ -193,7 +193,7 @@ fn world_map_floor_navigation_uses_each_supplied_map_group() {
     let (first,second) = if cfg!(feature = "client-wowforever") {
         ("1453:Stormwind City,1426:Dun Morogh", "1436:Westfall,1429:Elwynn Forest")
     } else {
-        ("84:Stormwind City,1:Dun Morogh", "2248:Isle of Dorn,2200:Emerald Dream")
+        ("84:Stormwind City,27:Dun Morogh", "2248:Isle of Dorn,2200:Emerald Dream")
     };
     assert_eq!(read_floor_menu_outputs(&env),(true,first.into(),true,second.into()));
 }

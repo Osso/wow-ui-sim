@@ -25,7 +25,6 @@ mod toc_layout;
 fn original_area_label_tracks_loaded_pet_team_level() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
         &["Blizzard_WorldMap"], &[], |env, _| {
-            seed_pet_map_label(env);
             env.exec(PET_MAP_LABEL_SETUP).unwrap();
             for level in [2, 15] {
                 let mut sim = env.state().borrow_mut();
@@ -40,21 +39,13 @@ fn original_area_label_tracks_loaded_pet_team_level() {
 }
 
 #[cfg(feature = "client-retail")]
-fn seed_pet_map_label(env: &WowLuaEnv) {
-    let mut sim = env.state().borrow_mut();
-    sim.maps.get_mut(&13).unwrap().child_rects = vec![wow_ui_sim::lua_api::state::MapChildRect {
-        map_id: 84, left: 0.4, right: 0.55, top: 0.6, bottom: 0.75,
-    }];
-}
-
-#[cfg(feature = "client-retail")]
 const PET_MAP_LABEL_SETUP: &str = r#"
     SetCVar('showTamers', true)
     A_Admin.SetMapLevels(84, 0, 0, 10, 20)
     local label = CreateFrame('Frame', nil, UIParent, 'AreaLabelFrameTemplate')
     local map = {IsCanvasMouseFocus = function() return true end,
        GetMapID = function() return 13 end,
-       GetNormalizedCursorPosition = function() return 0.475, 0.675 end}
+       GetNormalizedCursorPosition = function() return 0.435, 0.755 end}
     label.dataProvider = {GetMap = function() return map end}
     -- tooltip-320b: slots 1/2 are locked until spell 119467 is known
     -- and achievement 7433 is earned (Blizzard_PetCollection.lua:7-11).

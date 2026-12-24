@@ -6,20 +6,19 @@
 //! - `C_Map.GetMapArtID(uiMapID)` — returns the art ID from generated
 //!   map-art data for known maps, or nothing for an unknown map.
 //! - `C_Map.GetMapInfo(uiMapID)` — returns a `UiMapDetails`-shaped
-//!   table for seeded maps and unseeded Retail UiMap records. Unknown
+//!   table for listed maps and all Retail UiMap records. Unknown
 //!   IDs return nothing on Retail, Forever, Era and Anniversary (INFERRED);
-//!   other profiles retain generic details for positive unseeded IDs.
+//!   other profiles retain generic details for other positive IDs.
 //! - `C_Map.GetMapInfoAtPosition(uiMapID, normalizedX, normalizedY[, ignoreZoneMapPositionData])`
 //!   — the map at a normalized point of a map, or nothing. The fourth argument skips the
 //!   zone position data that Era, Anniversary and Forever have.
 //! - `C_Map.GetMapRectOnMap(uiMapID, topMapID)` — the rect of `uiMapID` in
 //!   the coordinates of its ancestor `topMapID`; four zeros without a chain of
 //!   rects between them, nothing for an unknown map. `c_map/map_rects.rs` has the
-//!   rules of both. Forever, Era and Anniversary take the rects from their UiMapAssignment rows
-//!   (`c_map/assignments.rs`); other profiles read supplied rects
-//!   (`c_map/seeded_rects.rs`).
+//!   rules of both. Wrath reads supplied rects (`c_map/seeded_rects.rs`); all other
+//!   profiles take them from UiMapAssignment rows (`c_map/assignments.rs`).
 //! - `C_Map.GetMapChildrenInfo(uiMapID, mapType?, allDescendants?)`
-//!   — returns seeded children and, on Retail, children from UiMap parent
+//!   — returns children in the map list and, on Retail, children from UiMap parent
 //!   links as `UiMapDetails` tables. `mapType` filters by the UIMapType
 //!   enum; `allDescendants` recursively walks the subtree. Unknown maps
 //!   return nothing; known maps with no matching children return an empty array.
@@ -57,26 +56,30 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
-#[cfg(client_map_tables)]
+#[cfg(not(feature = "client-wrath"))]
+mod assignment_choice;
+#[cfg(not(feature = "client-wrath"))]
 mod assignments;
-#[cfg(client_map_tables)]
+#[cfg(not(feature = "client-wrath"))]
 use assignments as rect_source;
-#[cfg(client_map_tables)]
-pub use assignments::PlayerWorldPosition;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use assignments::first_assigned_world_map_id;
 pub(crate) mod highlights;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod levels;
 mod map_rects;
+#[cfg(client_map_tables)]
+mod player_position;
+#[cfg(client_map_tables)]
+pub use player_position::PlayerWorldPosition;
 mod quest_log_selection;
-#[cfg(not(client_map_tables))]
+#[cfg(feature = "client-wrath")]
 #[path = "c_map/seeded_rects.rs"]
 mod rect_source;
 mod user_waypoint;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod world_size;
-#[cfg(client_map_tables)]
+#[cfg(not(feature = "client-wrath"))]
 mod zone_grid;
 
 type LuaTableRef = GcRef<Table>;
@@ -646,12 +649,13 @@ fn c_map_get_map_info_at_position(state: &mut LuaState) -> LuaResult<u32> {
     let resolved = {
         let sim = borrow_state(state)?;
         let point = (normalized_x, normalized_y);
-        map_rects::map_at(&sim, ui_map_id, point, ignore_zone_data).cloned()
+        map_rects::map_at(&sim, ui_map_id, point, ignore_zone_data)
+            .and_then(|found| map_info_source(&sim.maps, found))
     };
-    let Some(child) = resolved else {
+    let Some(found) = resolved else {
         return Ok(0);
     };
-    let details = push_map_details_table(state, &child);
+    let details = found.push_details(state);
     state.push(details);
     Ok(1)
 }
@@ -693,9 +697,8 @@ fn push_map_details_table(state: &mut LuaState, map: &MapData) -> Val {
     t
 }
 
-/// The client's UiMap row for a map the hand seeds do not carry. Seeded maps
-/// win because they also carry rects and children; this table only knows
-/// name, type, parent and flags, which is what `GetMapInfo` reports.
+/// The client's UiMap row of a map that `SimState.maps` does not list. Only Retail and
+/// PTR use the shared table this way.
 fn ui_map_table_entry(ui_map_id: i32) -> Option<&'static crate::ui_maps::UiMapInfo> {
     if !crate::client_profile::ACTIVE.uses_retail_model() {
         return None;
@@ -1273,7 +1276,7 @@ fn unit_position_on_map(
 
 #[cfg(client_map_tables)]
 fn player_position_on_map(sim: &crate::lua_api::SimState, ui_map_id: i32) -> Option<(f64, f64)> {
-    assignments::player_position_on_map(sim, ui_map_id)
+    player_position::player_position_on_map(sim, ui_map_id)
 }
 
 #[cfg(not(client_map_tables))]

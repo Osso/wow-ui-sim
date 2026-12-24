@@ -3,17 +3,15 @@
 //! `C_Map.GetMapInfoAtPosition` converts the UI position to a world position, reads the
 //! area of the grid cell and takes the map assigned to that area. VERIFIED for Forever,
 //! Mists and Retail by static analysis (clean-room answer 138); INFERRED for Era and
-//! Anniversary. The grids name no related world map: all parents in `Map` are -1.
-use std::cmp::Ordering;
+//! Anniversary. The generated tables do not model related world maps.
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use super::assignments::{Assignment, assignments};
+use super::assignment_choice::{Candidate, NO_AREA, Point, choose, single};
+use super::assignments::{Assignment, assignments, rows_of};
+use super::map_rects::map_link;
 use crate::client_map_tables as tables;
 use crate::lua_api::SimState;
-use crate::lua_api::state::MapData;
-
-/// World X (to the north) and Y (to the west) in yards, or a UI position.
-type Point = (f32, f32);
 
 const CELLS_PER_SIDE: usize = 128;
 /// 1 / 34133.33 yards, the side of a world map.
@@ -23,6 +21,8 @@ const CELLS_PER_YARD: f32 = 0.003_750_000_1;
 
 /// `UIMapType` Cosmic and World: no candidate for an area.
 const TYPES_WITHOUT_AREA: std::ops::RangeInclusive<i32> = 0..=1;
+/// Maps of a higher `UiMap.System` are no candidates.
+const LAST_SYSTEM: i32 = 3;
 
 /// Equal cells from `first_cell` to the next run, in row-major order.
 #[derive(Clone, Copy)]
@@ -47,7 +47,7 @@ struct ZoneTables {
     /// Sorted by ID.
     areas: Vec<Area>,
     /// `UiMap.System` by UI map.
-    systems: Vec<(i32, i32)>,
+    systems: HashMap<i32, i32>,
 }
 
 impl ZoneTables {
@@ -62,9 +62,7 @@ impl ZoneTables {
                     parent: tables::number(&row, 2),
                 })
                 .collect(),
-            systems: tables::rows(tables::UI_MAP)
-                .map(|row| (tables::number(&row, 1), tables::number(&row, 4)))
-                .collect(),
+            systems: tables::map_systems().collect(),
         })
     }
 
@@ -82,9 +80,8 @@ impl ZoneTables {
         std::iter::successors(self.area(id), |area| self.area(area.parent)).map(|area| area.id)
     }
 
-    fn system(&self, ui_map: i32) -> Option<i32> {
-        let row = self.systems.iter().find(|(id, _)| *id == ui_map)?;
-        Some(row.1)
+    fn system(&self, ui_map: i32) -> i32 {
+        self.systems.get(&ui_map).copied().unwrap_or(0)
     }
 }
 
@@ -108,16 +105,6 @@ fn parse_grids() -> Vec<Grid> {
 
 fn contains(min: Point, max: Point, (x, y): Point) -> bool {
     (min.0..=max.0).contains(&x) && (min.1..=max.1).contains(&y)
-}
-
-fn center_distance_squared(min: Point, max: Point, (x, y): Point) -> f32 {
-    let dx = (min.0 + max.0) * 0.5 - x;
-    let dy = (min.1 + max.1) * 0.5 - y;
-    dx * dx + dy * dy
-}
-
-fn single((x, y): (f64, f64)) -> Point {
-    (x as f32, y as f32)
 }
 
 /// World X falls with UI y, world Y with UI x.
@@ -149,29 +136,44 @@ fn cell_area(runs: &[Run], cell: usize) -> i32 {
 }
 
 /// The row of the queried map that contains the UI position and has the nearest center.
-fn row_at(ui_map: i32, point: Point) -> Option<&'static Assignment> {
-    let center_distance =
-        |row: &Assignment| center_distance_squared(single(row.ui_min), single(row.ui_max), point);
-    assignments()
-        .iter()
-        .filter(|row| row.ui_map == ui_map)
-        .filter(|row| contains(single(row.ui_min), single(row.ui_max), point))
+fn row_at(ui_map: i32, (x, y): Point) -> Option<&'static Assignment> {
+    let center_distance = |row: &Assignment| {
+        let (min, max) = (single(row.ui_min), single(row.ui_max));
+        let dx = (min.0 + max.0) / 2.0 - x;
+        let dy = (min.1 + max.1) / 2.0 - y;
+        dx * dx + dy * dy
+    };
+    rows_of(ui_map)
+        .filter(|row| contains(single(row.ui_min), single(row.ui_max), (x, y)))
         .min_by(|a, b| center_distance(a).total_cmp(&center_distance(b)))
 }
 
+/// The accepted rows in file order, all at one area depth.
+fn rows_where(
+    accepts: impl Fn(&Assignment) -> bool,
+    area_depth: u32,
+) -> impl Iterator<Item = Candidate<'static>> {
+    assignments()
+        .iter()
+        .filter(move |row| accepts(row))
+        .map(move |row| Candidate { row, area_depth })
+}
+
 /// A UI position on a map whose world map has zone position data.
-pub(super) struct ZonePosition<'a> {
-    queried: &'a MapData,
+pub(super) struct ZonePosition {
+    queried: i32,
+    queried_parent: i32,
     grid: &'static Grid,
     world: Point,
 }
 
-impl<'a> ZonePosition<'a> {
-    pub(super) fn find(queried: &'a MapData, point: (f64, f64)) -> Option<Self> {
+impl ZonePosition {
+    pub(super) fn find(queried: i32, queried_parent: i32, point: (f64, f64)) -> Option<Self> {
         let point = single(point);
-        let row = row_at(queried.ui_map_id, point)?;
+        let row = row_at(queried, point)?;
         Some(Self {
             queried,
+            queried_parent,
             grid: ZoneTables::get().grid(row.continent)?,
             world: world_position(row, point),
         })
@@ -179,123 +181,49 @@ impl<'a> ZonePosition<'a> {
 
     /// The map of the area at the position. An empty cell and an area without a map
     /// give nothing; there is no return to the rectangles.
-    pub(super) fn map<'s>(&self, sim: &'s SimState) -> Option<&'s MapData> {
+    pub(super) fn map(&self, sim: &SimState) -> Option<i32> {
         let area = cell_area(&self.grid.runs, world_cell(self.world)?);
-        map_below(sim, self.queried, self.assigned_map(sim, area)?)
+        self.map_below(sim, self.assigned_map(sim, area)?)
     }
 
-    /// The map assigned to the area, one of its parent areas, or the world map of the area.
+    /// The map assigned to the area, to one of its parent areas or to its world map.
     fn assigned_map(&self, sim: &SimState, area: i32) -> Option<i32> {
         let tables = ZoneTables::get();
         let world_map = tables.area(area)?.world_map;
-        let ancestry: Vec<i32> = tables.ancestry(area).collect();
-        let candidates = assignments()
-            .iter()
-            .filter(|row| is_candidate(sim, tables, self.queried, row.ui_map))
-            .filter_map(|row| Candidate::new(row, &ancestry, world_map, self.world));
-        winner(candidates, self.world).map(|row| row.ui_map)
-    }
-}
-
-/// An assignment row that belongs to the sampled area.
-struct Candidate<'r> {
-    row: &'r Assignment,
-    /// The world region contains the position, edges included.
-    inside: bool,
-    /// Steps from the sampled area up to the assigned one; the maximum without an area.
-    depth: usize,
-    /// 0 for the world map of the area, 3 for a row that names no world map.
-    world_rank: u8,
-}
-
-impl<'r> Candidate<'r> {
-    fn new(row: &'r Assignment, ancestry: &[i32], world_map: i32, world: Point) -> Option<Self> {
-        let depth = match row.area {
-            0 => usize::MAX,
-            assigned => ancestry.iter().position(|&id| id == assigned)?,
-        };
-        let world_rank = match row.continent {
-            same if same == world_map => 0,
-            ..0 => 3,
-            _ => return None,
-        };
-        let inside = contains(single(row.region_min), single(row.region_max), world);
-        Some(Self {
-            row,
-            inside,
-            depth,
-            world_rank,
-        })
+        let areas = (0..).zip(tables.ancestry(area)).flat_map(|(depth, id)| {
+            rows_where(
+                move |row| row.area == id && (row.continent == world_map || row.continent < 0),
+                depth,
+            )
+        });
+        let world = rows_where(
+            move |row| row.area == 0 && row.continent == world_map,
+            NO_AREA,
+        );
+        let candidates = areas
+            .chain(world)
+            .filter(|candidate| self.is_candidate(sim, candidate.row.ui_map));
+        choose(candidates, self.world).map(|row| row.ui_map)
     }
 
-    /// `Less` when this candidate goes before the other one. VERIFIED for Forever, Mists
-    /// and Retail (clean-room answer 142); INFERRED for Era and Anniversary.
-    fn rank(&self, other: &Self, world: Point) -> Ordering {
-        let order_index = if self.row.ui_map == other.row.ui_map {
-            self.row.order_index.cmp(&other.row.order_index)
-        } else {
-            Ordering::Equal
-        };
-        let region = || {
-            if self.inside && other.inside {
-                rank_regions(self.row, other.row, world)
-            } else {
-                Ordering::Equal
-            }
-        };
-        let inside_first = other.inside.cmp(&self.inside);
-        inside_first
-            .then(order_index)
-            .then(self.depth.cmp(&other.depth))
-            .then(self.world_rank.cmp(&other.world_rank))
-            .then_with(region)
+    fn is_candidate(&self, sim: &SimState, ui_map: i32) -> bool {
+        let tables = ZoneTables::get();
+        let system = tables.system(ui_map);
+        let same_system = system <= LAST_SYSTEM && system == tables.system(self.queried);
+        let has_area = |map_type| !TYPES_WITHOUT_AREA.contains(&map_type);
+        same_system && map_link(sim, ui_map).is_some_and(|map| has_area(map.map_type))
     }
-}
 
-/// Smaller scale, then nearer region center.
-fn rank_regions(a: &Assignment, b: &Assignment, world: Point) -> Ordering {
-    let scale = match (world_scale(a), world_scale(b)) {
-        (Some(a), Some(b)) => a.total_cmp(&b),
-        _ => Ordering::Equal,
-    };
-    let distance = |row: &Assignment| {
-        center_distance_squared(single(row.region_min), single(row.region_max), world)
-    };
-    scale.then_with(|| distance(a).total_cmp(&distance(b)))
-}
-
-/// World X width for each unit of UI X width; `None` without a UI width.
-fn world_scale(row: &Assignment) -> Option<f32> {
-    let ui_width = single(row.ui_max).0 - single(row.ui_min).0;
-    let world_width = single(row.region_max).0 - single(row.region_min).0;
-    (ui_width > f32::EPSILON).then(|| world_width.max(0.0) / ui_width)
-}
-
-/// The best row, or nothing when it does not contain the position. Each candidate is
-/// compared with the current winner, and the first of two equal ones stays.
-fn winner<'r>(
-    candidates: impl Iterator<Item = Candidate<'r>>,
-    world: Point,
-) -> Option<&'r Assignment> {
-    let best = candidates.min_by(|a, b| a.rank(b, world))?;
-    best.inside.then_some(best.row)
-}
-
-fn is_candidate(sim: &SimState, tables: &ZoneTables, queried: &MapData, ui_map: i32) -> bool {
-    let same_system = tables.system(ui_map) == tables.system(queried.ui_map_id);
-    let map = sim.maps.get(&ui_map);
-    same_system && map.is_some_and(|map| !TYPES_WITHOUT_AREA.contains(&map.map_type))
-}
-
-/// Go up from `ui_map` to the map whose parent is the queried map or the parent of the
-/// queried map. The result can be the queried map itself or a map beside it.
-fn map_below<'s>(sim: &'s SimState, queried: &MapData, ui_map: i32) -> Option<&'s MapData> {
-    // The catalog size bounds the walk, so a cycle ends.
-    std::iter::successors(sim.maps.get(&ui_map), |map| {
-        sim.maps.get(&map.parent_map_id)
-    })
-    .take(sim.maps.len())
-    .find(|map| [queried.ui_map_id, queried.parent_map_id].contains(&map.parent_map_id))
+    /// Go up from `ui_map` to the map whose parent is the queried map or the parent of
+    /// the queried map. The result can be the queried map itself or a map beside it.
+    fn map_below(&self, sim: &SimState, ui_map: i32) -> Option<i32> {
+        let parent_of = |id: &i32| map_link(sim, *id).map(|map| map.parent);
+        let is_below = |parent| [self.queried, self.queried_parent].contains(&parent);
+        // The catalog size bounds the walk, so a cycle ends.
+        std::iter::successors(Some(ui_map), parent_of)
+            .take(sim.maps.len())
+            .find(|id| parent_of(id).is_some_and(is_below))
+    }
 }
 
 #[cfg(test)]
