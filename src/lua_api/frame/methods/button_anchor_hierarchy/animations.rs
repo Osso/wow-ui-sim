@@ -4,7 +4,7 @@ use crate::lua_api::animation::AnimationTarget;
 use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, extract_frame_slot_zero_id,
-    frame_id_from_stack, frame_ref, table_get,
+    frame_id_from_stack, frame_ref,
 };
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state, run_script_entry,
@@ -146,7 +146,8 @@ fn refresh_path_fields(state: &mut LuaState, start: u64, key: &str) -> LuaResult
 
 fn refresh_child_key(state: &mut LuaState, parent_id: u64, key: &str) -> LuaResult<Option<u64>> {
     let parent = frame_ref(state, parent_id)?;
-    let field = table_get(state, parent, key);
+    let field_name = Val::Str(state.gc.intern_string(key.as_bytes()));
+    let field = state.gettable(parent, field_name)?;
     let child_id = extract_frame_id(state, field);
     if let Some(child_id) = child_id
         && let Some(parent) = borrow_state_mut(state)?.widgets.get_mut(parent_id)
