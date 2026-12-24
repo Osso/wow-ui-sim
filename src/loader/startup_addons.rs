@@ -16,6 +16,13 @@ pub fn uses_verified_load_with_semantics() -> bool {
     crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
+/// Whether a startup addon gets its `ADDON_LOADED` before its `LoadWith` followers load.
+/// VERIFIED on Retail 12.1.5 and Mists 5.5.4; UNKNOWN on Era, Anniversary and Wrath.
+pub fn fires_addon_loaded_before_followers() -> bool {
+    uses_verified_load_with_semantics()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+}
+
 /// Whether runtime loading resolves registered TOC child declarations.
 /// PTR inclusion is inferred because parser-to-resolver linkage remains unknown.
 pub fn resolves_load_with_children() -> bool {
@@ -200,6 +207,8 @@ fn is_eligible_bootstrap_root(name: &str, toc: &TocFile, screen: ScreenKind) -> 
     startup_bootstrap_eligible(toc)
 }
 
+/// Load a startup addon and then its `LoadWith` followers. Where
+/// `fires_addon_loaded_before_followers` is false, the caller fires `ADDON_LOADED`.
 pub fn load_startup_addon(
     env: &LoaderEnv<'_>,
     toc_path: &Path,
@@ -207,23 +216,46 @@ pub fn load_startup_addon(
     saved_vars: Option<&mut SavedVariablesManager>,
 ) -> Result<LoadResult, LoadError> {
     let toc = env.toc_cache().get(toc_path)?;
-    validate_startup_dependency_screens(env, toc_path, &toc)?;
     match kind {
-        StartupAddonLoadKind::BootstrapOnly => load_addon_bootstrap_from_toc(env, &toc),
+        StartupAddonLoadKind::BootstrapOnly => {
+            validate_startup_dependency_screens(env, toc_path, &toc)?;
+            load_addon_bootstrap_from_toc(env, &toc)
+        }
         StartupAddonLoadKind::Full => {
-            let result = super::load_addon_path_with_toc(env, toc_path, &toc, saved_vars)?;
-            let addon_name = toc_path
-                .parent()
-                .and_then(Path::file_name)
-                .and_then(|name| name.to_str())
-                .unwrap_or(&toc.name);
-            if uses_verified_load_with_semantics() {
-                fire_startup_addon_loaded(env, addon_name);
-            }
-            crate::c_api::c_addons::load_startup_addon_followers(env, addon_name);
-            Ok(result)
+            let fire_event = fires_addon_loaded_before_followers();
+            load_with_startup_followers(env, toc_path, &toc, saved_vars, fire_event)
         }
     }
+}
+
+/// Load a startup addon and then its `LoadWith` followers, without its own `ADDON_LOADED`.
+pub fn load_startup_addon_without_event(
+    env: &LoaderEnv<'_>,
+    toc_path: &Path,
+) -> Result<LoadResult, LoadError> {
+    let toc = env.toc_cache().get(toc_path)?;
+    load_with_startup_followers(env, toc_path, &toc, None, false)
+}
+
+fn load_with_startup_followers(
+    env: &LoaderEnv<'_>,
+    toc_path: &Path,
+    toc: &TocFile,
+    saved_vars: Option<&mut SavedVariablesManager>,
+    fire_event: bool,
+) -> Result<LoadResult, LoadError> {
+    validate_startup_dependency_screens(env, toc_path, toc)?;
+    let result = super::load_addon_path_with_toc(env, toc_path, toc, saved_vars)?;
+    let addon_name = toc_path
+        .parent()
+        .and_then(Path::file_name)
+        .and_then(|name| name.to_str())
+        .unwrap_or(&toc.name);
+    if fire_event {
+        fire_startup_addon_loaded(env, addon_name);
+    }
+    crate::c_api::c_addons::load_startup_addon_followers(env, addon_name);
+    Ok(result)
 }
 
 fn fire_startup_addon_loaded(env: &LoaderEnv<'_>, addon_name: &str) {

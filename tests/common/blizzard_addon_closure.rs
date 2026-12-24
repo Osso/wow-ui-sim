@@ -3,9 +3,9 @@
 use std::path::{Path, PathBuf};
 
 use wow_ui_sim::loader::{
-    BlizzardAddonOverride, LoadError, LoadResult, StartupAddonLoadKind,
-    discover_all_blizzard_addons, discover_blizzard_addon_closure_for_screen_with_overrides,
-    load_addon, load_startup_addon, register_load_with_addons, uses_verified_load_with_semantics,
+    BlizzardAddonOverride, LoadError, LoadResult, discover_all_blizzard_addons,
+    discover_blizzard_addon_closure_for_screen_with_overrides, load_addon,
+    load_startup_addon_without_event, register_load_with_addons, uses_verified_load_with_semantics,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
@@ -25,18 +25,12 @@ pub fn register_load_with_followers(env: &WowLuaEnv, ui_dir: &Path) {
 }
 
 /// Load one addon, then its registered `LoadWith` followers as the application start does.
-/// On Retail and Forever `load_startup_addon` also fires ADDON_LOADED, which the
-/// callers do not expect, so these clients keep the plain load.
+/// The callers fire ADDON_LOADED themselves where they need it.
 pub fn load_full_addon(env: &WowLuaEnv, toc_path: &Path) -> Result<LoadResult, LoadError> {
     if uses_verified_load_with_semantics() {
         load_addon(&env.loader_env(), toc_path)
     } else {
-        load_startup_addon(
-            &env.loader_env(),
-            toc_path,
-            StartupAddonLoadKind::Full,
-            None,
-        )
+        load_startup_addon_without_event(&env.loader_env(), toc_path)
     }
 }
 

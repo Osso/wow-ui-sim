@@ -456,8 +456,8 @@ pub fn load_game_startup_inventory_with(
     mut before_load: impl FnMut(&WowLuaEnv, &wow_ui_sim::loader::StartupAddon),
 ) {
     use wow_ui_sim::loader::{
-        StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
-        uses_verified_load_with_semantics,
+        StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen,
+        fires_addon_loaded_before_followers, load_startup_addon,
     };
     let ui = blizzard_ui_dir();
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
@@ -477,7 +477,7 @@ pub fn load_game_startup_inventory_with(
             env.restore_post_cleanup_globals();
         }
         // As production does (wow_sim/addon_loading.rs) where the loader does not.
-        if addon.kind == StartupAddonLoadKind::Full && !uses_verified_load_with_semantics() {
+        if addon.kind == StartupAddonLoadKind::Full && !fires_addon_loaded_before_followers() {
             fire_original_addon_loaded(env, &addon.name);
         }
     }
