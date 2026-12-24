@@ -934,12 +934,16 @@ fn is_anchored_to_parent(frame: &crate::widget::Frame) -> bool {
             .all(|end| to_parent(end.target_id))
 }
 
-/// Sum of the offsets of `frame` and of its ancestors.
+/// Sum of the offsets of `frame` and of the ancestors it follows: an ancestor
+/// that is not anchored to its own parent passes nothing on from above it.
 fn inherited_offsets(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
-    std::iter::successors(Some(frame), |frame| registry.get(frame.parent_id?))
-        .fold((0.0, 0.0), |(x, y), frame| {
-            (x + frame.anim_offset_x, y + frame.anim_offset_y)
-        })
+    let followed = |frame: &&crate::widget::Frame| is_anchored_to_parent(frame);
+    std::iter::successors(Some(frame), |frame| {
+        registry.get(Some(*frame).filter(followed)?.parent_id?)
+    })
+    .fold((0.0, 0.0), |(x, y), frame| {
+        (x + frame.anim_offset_x, y + frame.anim_offset_y)
+    })
 }
 
 fn apply_frame_layout_adjustments(
