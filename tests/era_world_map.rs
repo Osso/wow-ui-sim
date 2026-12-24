@@ -41,6 +41,24 @@ fn player_starts_in_goldshire_on_the_elwynn_forest_map() {
 }
 
 #[test]
+fn shipped_quests_and_their_areas_are_on_the_start_map() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local poi = CreateFrame("Frame", nil, UIParent)
+        poi:SetMapID(C_Map.GetBestMapForUnit("player"))
+        for quest, point in pairs({[80000] = {0.45, 0.58}, [80001] = {0.74, 0.77}}) do
+            assert(GetQuestUiMapID(quest) == poi:GetMapID(), "map of quest "..quest)
+            poi:DrawNone()
+            poi:DrawBlob(quest, true)
+            assert(poi:UpdateMouseOverTooltip(point[1], point[2]) == quest, "area of "..quest)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn original_world_map_shows_elwynn_forest_with_its_art_and_overlays() {
     let env = era_game_screen();
     env.exec("ToggleWorldMap()").unwrap();

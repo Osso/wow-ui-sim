@@ -3,6 +3,11 @@
 //! Each quest can have multiple blobs (polygon areas) displayed on the world map.
 //! Coordinates are in map-normalized space (0.0–1.0) matching `QuestPOIPoint.db2`.
 
+/// Maps of the authored quest areas. Era and Forever have neither the Isle of Dorn
+/// nor map 37; there every area is in their Elwynn Forest, the quest log's zone.
+pub const EXPEDITION_MAP_ID: u32 = if cfg!(client_map_tables) { 1429 } else { 2248 };
+pub const ELWYNN_FOREST_MAP_ID: u32 = if cfg!(client_map_tables) { 1429 } else { 37 };
+
 /// A single polygon blob for a quest area.
 pub struct QuestPOIBlob {
     pub quest_id: u32,
@@ -65,11 +70,11 @@ pub fn hit_test_blobs(active_quests: &[u32], map_id: u32, x: f32, y: f32) -> Opt
     None
 }
 
-// --- Quest 80000: The Lost Expedition (Khaz Algar, map 2248) ---
+// --- Quest 80000: The Lost Expedition ---
 // Polygon around the Old Quarry area
 static QUEST_80000_BLOBS: [QuestPOIBlob; 1] = [QuestPOIBlob {
     quest_id: 80000,
-    map_id: 2248,
+    map_id: EXPEDITION_MAP_ID,
     vertices: &[
         (0.42, 0.55),
         (0.46, 0.53),
@@ -81,11 +86,11 @@ static QUEST_80000_BLOBS: [QuestPOIBlob; 1] = [QuestPOIBlob {
     ],
 }];
 
-// --- Quest 80001: Defending the Gates (Stormwind, map 37) ---
+// --- Quest 80001: Defending the Gates (Stormwind) ---
 // Polygon around the Stormwind gate area
 static QUEST_80001_BLOBS: [QuestPOIBlob; 1] = [QuestPOIBlob {
     quest_id: 80001,
-    map_id: 37,
+    map_id: ELWYNN_FOREST_MAP_ID,
     vertices: &[
         (0.70, 0.74),
         (0.74, 0.72),
@@ -97,11 +102,11 @@ static QUEST_80001_BLOBS: [QuestPOIBlob; 1] = [QuestPOIBlob {
     ],
 }];
 
-// --- Quest 80002: Supply Run (Elwynn Forest, map 37) ---
+// --- Quest 80002: Supply Run (Elwynn Forest) ---
 // Polygon around farmstead area
 static QUEST_80002_BLOBS: [QuestPOIBlob; 1] = [QuestPOIBlob {
     quest_id: 80002,
-    map_id: 37,
+    map_id: ELWYNN_FOREST_MAP_ID,
     vertices: &[
         (0.40, 0.48),
         (0.45, 0.46),
@@ -122,7 +127,7 @@ mod tests {
         let blobs = get_quest_blobs(80000);
         assert_eq!(blobs.len(), 1);
         assert_eq!(blobs[0].quest_id, 80000);
-        assert_eq!(blobs[0].map_id, 2248);
+        assert_eq!(blobs[0].map_id, EXPEDITION_MAP_ID);
         assert!(
             blobs[0].vertices.len() >= 3,
             "Polygon needs at least 3 vertices"
@@ -137,7 +142,7 @@ mod tests {
 
     #[test]
     fn test_get_quest_blobs_for_map_filters() {
-        let blobs = get_quest_blobs_for_map(80001, 37);
+        let blobs = get_quest_blobs_for_map(80001, ELWYNN_FOREST_MAP_ID);
         assert_eq!(blobs.len(), 1);
 
         let blobs_wrong_map = get_quest_blobs_for_map(80001, 9999);
@@ -167,8 +172,8 @@ mod tests {
 
     #[test]
     fn test_hit_test_blobs_inside() {
-        // Quest 80000 blob center is roughly (0.45, 0.58) on map 2248
-        let result = hit_test_blobs(&[80000], 2248, 0.45, 0.58);
+        // Quest 80000 blob center is roughly (0.45, 0.58)
+        let result = hit_test_blobs(&[80000], EXPEDITION_MAP_ID, 0.45, 0.58);
         assert!(result.is_some(), "Point inside blob should hit");
         let (qid, count) = result.unwrap();
         assert_eq!(qid, 80000);
@@ -177,14 +182,13 @@ mod tests {
 
     #[test]
     fn test_hit_test_blobs_outside() {
-        let result = hit_test_blobs(&[80000], 2248, 0.1, 0.1);
+        let result = hit_test_blobs(&[80000], EXPEDITION_MAP_ID, 0.1, 0.1);
         assert!(result.is_none(), "Point outside all blobs should miss");
     }
 
     #[test]
     fn test_hit_test_blobs_wrong_map() {
-        // Quest 80000 is on map 2248, not 37
-        let result = hit_test_blobs(&[80000], 37, 0.45, 0.58);
+        let result = hit_test_blobs(&[80000], 9999, 0.45, 0.58);
         assert!(result.is_none(), "Wrong map should not match");
     }
 

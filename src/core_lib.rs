@@ -82,7 +82,7 @@ pub mod paths;
 pub use sim_data::profession_item_overrides;
 #[cfg(feature = "retail-12-1-0")]
 pub mod ptr;
-pub use sim_data::quest_poi_blobs;
+pub mod quest_poi_blobs;
 pub use sim_data::quest_ui_map;
 pub mod render;
 pub mod saved_variables;
