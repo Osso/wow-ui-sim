@@ -2,8 +2,8 @@
 //! here: it has no evidence for `|cn`.
 #![cfg(not(feature = "client-wrath"))]
 
-use sim_render::wow_markup::strip_markup_with_colors;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::strip_markup_with_colors;
 
 const GREEN: [u8; 3] = [0x19, 0xff, 0x19];
 const POOR: [u8; 3] = [0x9d, 0x9d, 0x9d];

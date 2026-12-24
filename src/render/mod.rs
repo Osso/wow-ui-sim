@@ -23,6 +23,7 @@ pub use crate::font::WowFontSystem;
 
 pub use sim_render::inline_markup;
 pub use sim_render::strip_wow_markup;
+pub use sim_render::wow_markup::strip_markup_with_colors;
 
 #[cfg(feature = "gui")]
 pub use glyph::{
