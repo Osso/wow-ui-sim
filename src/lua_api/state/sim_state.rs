@@ -1985,7 +1985,11 @@ pub struct SimState {
     #[cfg(feature = "bnet-presence")]
     pub bnet_presence: crate::c_api::c_battle_net::Presence,
     /// Accepted public SpeakText requests in call order; no audio playback.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     pub voice_chat_speak_requests: Vec<crate::c_api::c_voice_chat_speak::SpeakTextRequest>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) tts_language_proficiency:

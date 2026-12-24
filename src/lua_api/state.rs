@@ -1604,7 +1604,11 @@ macro_rules! build_empty_sim_state {
             hidden_spell_item_enchantments: std::collections::HashSet::new(),
             #[cfg(feature = "bnet-presence")]
             bnet_presence: Default::default(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "retail-12-0-5",
+                feature = "client-wowforever",
+                classic_client_api
+            ))]
             voice_chat_speak_requests: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             tts_language_proficiency: Default::default(),

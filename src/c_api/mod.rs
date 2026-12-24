@@ -716,7 +716,11 @@ pub(crate) mod c_unit_aura_slot_query;
 pub(crate) mod c_unit_aura_spell_queries;
 #[cfg(feature = "aura-instance-enumeration")]
 pub mod c_unit_auras;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-5",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub mod c_voice_chat_speak;
 pub(crate) mod c_weather;
 pub mod c_weekly_rewards;
