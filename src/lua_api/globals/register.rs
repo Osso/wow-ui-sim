@@ -573,6 +573,8 @@ fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> 
     ) {
         crate::lua_api::workarounds::register_classic_startup_defaults(lua)?;
     }
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    crate::lua_api::workarounds::register_unit_modifier_defaults(lua)?;
     super::real::xp_honor_rest::register_all(lua)?;
     #[cfg(not(feature = "retail-12-0-0"))]
     super::real::spell_tabs::register_all(lua)?;

@@ -25,6 +25,8 @@ pub(crate) use temporary::{wrath_arena_roster, wrath_trade_skill_filters};
 pub(crate) use temporary::classic_startup_defaults::register_all as register_classic_startup_defaults;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) use temporary::legacy_quest_timers::register_all as register_legacy_quest_timers;
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_modifier_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) use temporary::wrath_startup_defaults;
 

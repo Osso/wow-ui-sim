@@ -6,6 +6,8 @@ pub(crate) mod classic_startup_defaults;
 pub(crate) mod legacy_quest_timers;
 pub(crate) mod lfg_encounters;
 pub(crate) mod pet_spec_catalog_default;
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+pub(crate) mod unit_modifier_defaults;
 
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_attack_action;
