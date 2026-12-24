@@ -50,13 +50,14 @@ impl Tab {
 }
 
 pub(crate) struct CatalogSpell {
-    id: u32,
+    pub(crate) id: u32,
     pub(crate) info: SpellInfo,
     pub(crate) passive: bool,
     #[cfg(feature = "client-wrath")]
     description: &'static str,
     tab: usize,
-    level: i32,
+    /// The level at which the player learns the spell.
+    pub(crate) level: i32,
     race_mask: u32,
     class_mask: u32,
 }
@@ -68,16 +69,26 @@ impl CatalogSpell {
     }
 
     fn is_available(&self, tabs: &[Tab], player: &PlayerFilter) -> bool {
+        self.level <= player.level && self.is_for(tabs, player)
+    }
+
+    /// The level of a spell that the player gets only above his level.
+    #[cfg(feature = "client-mists")]
+    pub(crate) fn later_level(&self, player: &PlayerFilter) -> Option<i32> {
+        (self.level > player.level && self.is_for(&catalog().tabs, player)).then_some(self.level)
+    }
+
+    /// Class, specialization and race admit the player, whatever his level.
+    fn is_for(&self, tabs: &[Tab], player: &PlayerFilter) -> bool {
         let tab = &tabs[self.tab];
         (tab.class_id == 0 || tab.class_id == player.class_id)
             && (tab.specialization == 0 || tab.specialization == player.specialization)
-            && self.level <= player.level
             && (self.race_mask == 0 || self.race_mask & player.race_bit != 0)
             && (self.class_mask == 0 || self.class_mask & player.class_bit != 0)
     }
 }
 
-struct PlayerFilter {
+pub(crate) struct PlayerFilter {
     class_id: i32,
     specialization: i32,
     class_bit: u32,
@@ -190,7 +201,7 @@ pub(crate) fn tab_of(id: u32, class_id: i32) -> usize {
         .unwrap_or(0)
 }
 
-fn player_filter(sim: &SimState) -> PlayerFilter {
+pub(crate) fn player_filter(sim: &SimState) -> PlayerFilter {
     PlayerFilter {
         class_id: sim.player.class_index,
         specialization: sim.player.active_spec_index,
@@ -227,27 +238,37 @@ pub(crate) fn learn_class_spells(sim: &mut SimState) {
     sim.known_spells.extend(kit);
 }
 
-/// The spells that the player has with another specialization.
-pub(crate) fn kit_of_specialization(sim: &SimState, specialization: i32) -> HashSet<u32> {
-    let player = PlayerFilter {
+/// The player with another specialization.
+pub(crate) fn player_with_specialization(sim: &SimState, specialization: i32) -> PlayerFilter {
+    PlayerFilter {
         specialization,
         ..player_filter(sim)
-    };
-    class_kit(catalog(), &player)
+    }
+}
+
+/// The spells that the player has at his level.
+pub(crate) fn kit_of(player: &PlayerFilter) -> HashSet<u32> {
+    class_kit(catalog(), player)
 }
 
 /// The General tab, then the tabs of the class, each with its Mists specialization
 /// number (0 for none) and its spells.
 pub(crate) fn book_tabs(
     class_id: i32,
-) -> impl Iterator<Item = (&'static Tab, i32, impl Iterator<Item = u32>)> {
+) -> impl Iterator<
+    Item = (
+        &'static Tab,
+        i32,
+        impl Iterator<Item = &'static CatalogSpell>,
+    ),
+> {
     let catalog = catalog();
     let tabs = catalog.tabs.iter().enumerate();
     tabs.filter(move |(_, tab)| tab.class_id == 0 || tab.class_id == class_id)
         .map(move |(index, tab)| {
             let spells = catalog.spells.iter();
             let in_tab = spells.filter(move |spell| spell.tab == index);
-            (tab, tab.specialization, in_tab.map(|spell| spell.id))
+            (tab, tab.specialization, in_tab)
         })
 }
 

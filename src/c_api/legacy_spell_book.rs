@@ -46,6 +46,13 @@ fn register_legacy_spell_book_state_globals(state: &mut LuaState) -> LuaResult<(
     table_set_rust_fn_static(state, state.global, "IsPassiveSpell", is_passive_spell)?;
     table_set_rust_fn_static(state, state.global, "GetSpecsForSpell", get_specs_for_spell)?;
     table_set_rust_fn_static(state, state.global, "IsTalentSpell", is_talent_spell)?;
+    #[cfg(feature = "client-mists")]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetSpellAvailableLevel",
+        get_spell_available_level,
+    )?;
     Ok(())
 }
 
@@ -89,11 +96,26 @@ fn get_spell_book_item_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
 
-    // UNKNOWN: what makes an item `FUTURESPELL` natively.
-    let slot_type = create_string(state, "SPELL");
+    // Only the Mists book has future spells; Era and Anniversary are UNKNOWN.
+    let kind = if entry.is_future() {
+        "FUTURESPELL"
+    } else {
+        "SPELL"
+    };
+    let slot_type = create_string(state, kind);
     state.push(slot_type);
     state.push(Val::Num(entry.spell_id as f64));
     Ok(2)
+}
+
+/// The level of a `FUTURESPELL` slot; 0 for any other item.
+#[cfg(feature = "client-mists")]
+fn get_spell_available_level(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = i32::from_stack(state, 1)?;
+    let level = spellbook_data::player_slot(state, slot)
+        .map(|(_, entry, _)| Val::Num(f64::from(entry.available_level)));
+    state.push(level.unwrap_or(Val::Nil));
+    Ok(1)
 }
 
 fn get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u32> {

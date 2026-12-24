@@ -12,6 +12,14 @@
 pub struct SpellBookEntry {
     pub spell_id: u32,
     pub is_passive: bool,
+    /// The level of a `FUTURESPELL`; 0 for a `SPELL`. Only the Mists book has future spells.
+    pub available_level: i32,
+}
+
+impl SpellBookEntry {
+    pub(crate) fn is_future(&self) -> bool {
+        self.available_level > 0
+    }
 }
 
 /// A skill line (tab/group) in the spellbook.
@@ -28,6 +36,7 @@ const fn spell(spell_id: u32) -> SpellBookEntry {
     SpellBookEntry {
         spell_id,
         is_passive: false,
+        available_level: 0,
     }
 }
 
@@ -35,6 +44,7 @@ const fn passive(spell_id: u32) -> SpellBookEntry {
     SpellBookEntry {
         spell_id,
         is_passive: true,
+        available_level: 0,
     }
 }
 
@@ -321,6 +331,12 @@ pub(crate) fn is_known_in_catalogue(lines: &[SkillLineData], spell_id: u32) -> b
         .any(|entry| entry.spell_id == spell_id)
 }
 
+/// Whether the book has the spell as `FUTURESPELL`.
+pub(crate) fn is_future_spell(lines: &[SkillLineData], spell_id: u32) -> bool {
+    let mut entries = lines.iter().flat_map(|line| line.spells);
+    entries.any(|entry| entry.spell_id == spell_id && entry.is_future())
+}
+
 /// A learned spell or a spell of the player's catalogue.
 pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     sim.known_spells.contains(&spell_id) || player_knows_catalogue_spell(sim, spell_id)
@@ -356,13 +372,17 @@ pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Opt
         .map(|index| (index as i32 + 1, 0))
 }
 
+/// A `FUTURESPELL` is not found by name.
 pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Option<u32> {
-    lines.iter().flat_map(|line| line.spells).find_map(|entry| {
-        let (entry_name, _, _) = spell_metadata(entry.spell_id)?;
-        entry_name
-            .eq_ignore_ascii_case(name)
-            .then_some(entry.spell_id)
-    })
+    let entries = lines.iter().flat_map(|line| line.spells);
+    entries
+        .filter(|entry| !entry.is_future())
+        .find_map(|entry| {
+            let (entry_name, _, _) = spell_metadata(entry.spell_id)?;
+            entry_name
+                .eq_ignore_ascii_case(name)
+                .then_some(entry.spell_id)
+        })
 }
 
 /// The name and the subtext of `Name(subtext)`. The name keeps a space before the parenthesis.

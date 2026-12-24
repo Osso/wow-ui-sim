@@ -1,8 +1,9 @@
 //! The Classic spellbook of the player: the tabs of `data/spellbook/<client>.tsv` for the
-//! class, filled from the known spells. See `docs/specs/spell-usability.md`.
+//! class, filled from the known spells. Mists also has the spells above the player level.
+//! See `docs/specs/spell-usability.md`.
 
 use super::{BLACKSMITHING_LINE, MINING_LINE, SkillLineData, SpellBookEntry, passive, spell};
-use crate::class_spellbook::{self, Tab};
+use crate::class_spellbook::{self, CatalogSpell, PlayerFilter, Tab};
 use crate::lua_api::state::SimState;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -14,8 +15,11 @@ struct Line {
     icon_id: u32,
     spec_id: Option<i32>,
     off_spec_id: Option<i32>,
-    spells: Vec<u32>,
+    spells: Vec<Item>,
 }
+
+/// A spell ID and its `FUTURESPELL` level; 0 for a `SPELL`.
+type Item = (u32, i32);
 
 /// The book of the last query and what it was built from.
 struct LastBook {
@@ -77,7 +81,7 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     lines
 }
 
-fn line(tab: &Tab, spells: impl Iterator<Item = u32>) -> Line {
+fn line(tab: &Tab, spells: impl Iterator<Item = Item>) -> Line {
     Line {
         name: tab.name,
         icon_id: tab.icon_id(),
@@ -87,21 +91,57 @@ fn line(tab: &Tab, spells: impl Iterator<Item = u32>) -> Line {
     }
 }
 
-fn known_line(sim: &SimState, tab: &Tab, spells: impl Iterator<Item = u32>) -> Line {
-    line(tab, spells.filter(|id| sim.known_spells.contains(id)))
+fn known_line(
+    sim: &SimState,
+    tab: &Tab,
+    spells: impl Iterator<Item = &'static CatalogSpell>,
+) -> Line {
+    let player = class_spellbook::player_filter(sim);
+    line(
+        tab,
+        spells.filter_map(|spell| held_item(sim, &player, spell)),
+    )
 }
 
-/// The spells that the player has after a change to the specialization of the tab.
+/// A known spell is `SPELL`. On Mists, a spell above the player level that is not
+/// known is `FUTURESPELL`. Era and Anniversary: UNKNOWN, so they have none.
+fn held_item(sim: &SimState, player: &PlayerFilter, spell: &CatalogSpell) -> Option<Item> {
+    if sim.known_spells.contains(&spell.id) {
+        return Some((spell.id, 0));
+    }
+    #[cfg(feature = "client-mists")]
+    return spell.later_level(player).map(|level| (spell.id, level));
+    #[cfg(not(feature = "client-mists"))]
+    {
+        let _ = player;
+        None
+    }
+}
+
+/// The spells that the player has after a change to the specialization of the tab,
+/// and those above his level. All are `SPELL`. Only Mists has such a tab.
 fn off_spec_line(
     sim: &SimState,
     tab: &Tab,
     specialization: i32,
-    spells: impl Iterator<Item = u32>,
+    spells: impl Iterator<Item = &'static CatalogSpell>,
 ) -> Line {
-    let kit = class_spellbook::kit_of_specialization(sim, specialization);
+    let player = class_spellbook::player_with_specialization(sim, specialization);
+    let kit = class_spellbook::kit_of(&player);
+    let listed = spells.filter(|spell| kit.contains(&spell.id) || is_later(spell, &player));
     Line {
         off_spec_id: tab.spec_id,
-        ..line(tab, spells.filter(|id| kit.contains(id)))
+        ..line(tab, listed.map(|spell| (spell.id, 0)))
+    }
+}
+
+fn is_later(spell: &CatalogSpell, player: &PlayerFilter) -> bool {
+    #[cfg(feature = "client-mists")]
+    return spell.later_level(player).is_some();
+    #[cfg(not(feature = "client-mists"))]
+    {
+        let _ = (spell, player);
+        false
     }
 }
 
@@ -110,7 +150,7 @@ fn add_unlisted_spells(sim: &SimState, lines: &mut [Line]) {
     let professions = [BLACKSMITHING_LINE, MINING_LINE];
     let listed: HashSet<u32> = lines
         .iter()
-        .flat_map(|line| line.spells.iter().copied())
+        .flat_map(|line| line.spells.iter().map(|&(id, _)| id))
         .chain(
             professions
                 .iter()
@@ -122,27 +162,32 @@ fn add_unlisted_spells(sim: &SimState, lines: &mut [Line]) {
         return;
     };
     let unlisted = sim.known_spells.iter().filter(|id| !listed.contains(*id));
-    let spells = general.spells.iter().chain(unlisted).copied();
-    general.spells = sorted_by_name(spells);
+    let spells = general.spells.iter().copied();
+    general.spells = sorted_by_name(spells.chain(unlisted.map(|&id| (id, 0))));
 }
 
-fn sorted_by_name(spells: impl Iterator<Item = u32>) -> Vec<u32> {
-    let mut spells: Vec<u32> = spells.collect();
-    spells.sort_by_key(|&id| class_spellbook::book_order(id));
-    spells.dedup();
+/// Of two rows of a spell, the one with the lower level stays.
+fn sorted_by_name(spells: impl Iterator<Item = Item>) -> Vec<Item> {
+    let mut spells: Vec<Item> = spells.collect();
+    spells.sort_by_key(|&(id, level)| (class_spellbook::book_order(id), level));
+    spells.dedup_by_key(|&mut (id, _)| id);
     spells
 }
 
-fn entry(spell_id: u32) -> SpellBookEntry {
-    if class_spellbook::spell(spell_id).is_some_and(|known| known.passive) {
+fn entry(&(spell_id, available_level): &Item) -> SpellBookEntry {
+    let entry = if class_spellbook::spell(spell_id).is_some_and(|known| known.passive) {
         passive(spell_id)
     } else {
         spell(spell_id)
+    };
+    SpellBookEntry {
+        available_level,
+        ..entry
     }
 }
 
 fn skill_line(line: &Line) -> SkillLineData {
-    let spells: Vec<_> = line.spells.iter().map(|&id| entry(id)).collect();
+    let spells: Vec<_> = line.spells.iter().map(entry).collect();
     SkillLineData {
         name: line.name,
         icon_id: line.icon_id,

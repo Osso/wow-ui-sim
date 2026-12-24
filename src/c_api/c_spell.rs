@@ -589,8 +589,9 @@ fn get_spell_queue_window(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Shared legacy-global / `C_Spell` model for `GetSpellLevelLearned`.
 ///
-/// INFERRED: host learned-level metadata is authoritative. Without metadata,
-/// retain the modeled known/unknown spell defaults (one/zero).
+/// INFERRED: host learned-level metadata is authoritative. Without metadata, Mists
+/// reads the class table (no book, known-spell or level check; 0 without a row) and
+/// the other clients keep the known/unknown defaults (one/zero).
 pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32) -> f64 {
     if let Some(level) = sim.spell_learn_levels.get(&spell_id) {
         return f64::from(*level);
@@ -603,10 +604,15 @@ pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32)
     {
         return f64::from(level);
     }
-    if sim.known_spells.contains(&spell_id) {
-        1.0
-    } else {
-        0.0
+    #[cfg(feature = "client-mists")]
+    return crate::class_spellbook::spell(spell_id).map_or(0.0, |spell| f64::from(spell.level));
+    #[cfg(not(feature = "client-mists"))]
+    {
+        if sim.known_spells.contains(&spell_id) {
+            1.0
+        } else {
+            0.0
+        }
     }
 }
 

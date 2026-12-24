@@ -235,6 +235,11 @@ fn spell_can_execute_now(
     spell_id: u32,
     recipient: Option<&TargetInfo>,
 ) -> LuaResult<bool> {
+    let st = borrow_state(state)?;
+    // A `FUTURESPELL` is not castable, neither by slot nor by ID.
+    if spellbook_data::is_future_spell(spellbook_data::player_catalogue(&st), spell_id) {
+        return Ok(false);
+    }
     let target_type = game_data::spell_target_type(spell_id);
     if let Some(unit) = recipient {
         return Ok(match target_type {
@@ -243,7 +248,6 @@ fn spell_can_execute_now(
             SpellTargetType::SelfOnly => true,
         });
     }
-    let st = borrow_state(state)?;
     Ok(target_type != SpellTargetType::Harmful
         || st.current_target.as_ref().is_some_and(|unit| unit.is_enemy))
 }
