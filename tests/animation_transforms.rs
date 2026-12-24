@@ -47,6 +47,7 @@ fn frame_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
     compute_frame_rect(&state.widgets, id, 1024.0, 768.0)
 }
 
+/// `dx` and `dy` are animation offsets: y points up, screen y points down.
 fn assert_shift(env: &WowLuaEnv, name: &str, baseline: LayoutRect, dx: f32, dy: f32) {
     let actual = frame_rect(env, name);
     assert!(
@@ -55,7 +56,7 @@ fn assert_shift(env: &WowLuaEnv, name: &str, baseline: LayoutRect, dx: f32, dy: 
         actual.x
     );
     assert!(
-        (actual.y - baseline.y - dy).abs() < 0.0001,
+        (actual.y - baseline.y + dy).abs() < 0.0001,
         "{name}: y={}",
         actual.y
     );
@@ -306,4 +307,31 @@ fn a1_translation_owner_and_hidden_stop() {
     env.exec("owner:Hide(); assert(not group:IsPlaying())")
         .unwrap();
     assert_shift(&env, "A1Owner", owner, 0.0, 0.0);
+}
+
+/// VERIFIED (clean-room 132): positive y moves up, at the effective scale of the
+/// region itself; a frame passes the translation to its regions and children.
+#[test]
+fn translation_moves_up_at_the_effective_scale_of_each_region() {
+    let env = new_env();
+    env.exec(
+        r#"
+        owner:SetScale(0.5)
+        local big = CreateFrame('Frame', 'A1Big', owner)
+        big:SetSize(10, 10)
+        big:SetScale(4)
+        big:SetPoint('TOPLEFT', owner, 'TOPLEFT', 0, 0)
+        local move = group:CreateAnimation('Translation')
+        move:SetOffset(10, 20)
+        move:SetDuration(2)
+        "#,
+    )
+    .unwrap();
+    let names = ["A1Owner", "A1Icon", "A1Big"];
+    let before = names.map(|name| frame_rect(&env, name));
+    env.exec("group:Play()").unwrap();
+    env.fire_on_update(1.0).unwrap();
+    assert_shift(&env, "A1Owner", before[0], 2.5, 5.0);
+    assert_shift(&env, "A1Icon", before[1], 2.5, 5.0);
+    assert_shift(&env, "A1Big", before[2], 10.0, 20.0);
 }
