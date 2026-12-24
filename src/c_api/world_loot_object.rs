@@ -164,7 +164,7 @@ fn info_guid(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_global(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     // UnitDocumentation.lua:3379 (Retail), :3504 (Forever), nullable UnitToken.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "WorldLootObjectExists", object_exists)?;
     }
     Ok(())

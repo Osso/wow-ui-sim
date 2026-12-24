@@ -1,10 +1,6 @@
 //! Private helpers shared between party/target admin setters in
 //! `admin.rs`. Split out of `admin.rs` to keep that file under the
 //! 750-line cap without disturbing the public `A_Admin.*` surface.
-//!
-//! NOTE: `src/lua_api/globals/admin_api/units.rs` has its own separate
-//! copies of these helpers (pre-dating the rilua migration). Those are
-//! untouched here — consolidating the two copies is a separate cleanup.
 
 use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::methods::borrow_state_mut;
@@ -63,7 +59,7 @@ pub(super) fn default_party_member() -> PartyMember {
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         pvp: None,
         name: "Unknown".to_string(),
         name_cached: true,
@@ -255,7 +251,7 @@ pub(super) fn set_party_size(state: &mut LuaState) -> LuaResult<u32> {
         st.party_members.truncate(size);
         if size == 0 {
             #[cfg(any(
-                feature = "client-retail",
+                feature = "retail-12-1-5",
                 feature = "client-wowforever",
                 feature = "client-wrath"
             ))]
@@ -357,7 +353,7 @@ fn update_party_identity(
     changed
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn set_party_member_faction(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let faction_group = String::from_stack(state, 2)?;
@@ -370,7 +366,7 @@ pub(super) fn set_party_member_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn set_party_member_pvp(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let is_pvp = bool::from_stack(state, 2)?;

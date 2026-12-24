@@ -2,7 +2,7 @@
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -74,7 +74,7 @@ fn get_gamepad_cursor_control_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_using_gamepad_admin(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
@@ -108,7 +108,7 @@ fn set_using_gamepad_admin(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_swing_timer::register_admin(builder)?;
@@ -122,11 +122,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "IsUsingGamepad", is_using_gamepad)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(
             lua,
             "CanAutoSetGamePadCursorControl",

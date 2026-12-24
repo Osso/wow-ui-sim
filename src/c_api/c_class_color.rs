@@ -67,8 +67,7 @@ fn get_class_color(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn build_color(state: &mut LuaState, rgb: [u8; 3]) -> LuaResult<Val> {
-    let [red, green, blue] = if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-    {
+    let [red, green, blue] = if ACTIVE.shares_retail_12_api() {
         // INFERRED class-color publication from the verified packed RGB conversion.
         let [r, g, b] = rgb;
         let packed = u32::from_be_bytes([255, r, g, b]);

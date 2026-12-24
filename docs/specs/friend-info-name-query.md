@@ -2,6 +2,8 @@
 
 Current cached Retail/PTR `FriendListDocumentation.lua` declares `C_FriendList.GetFriendInfo(name: cstring)` with `AllowedWhenUntainted`. Unchanged Mainline `GameDialogDefs.lua` uses it to prefill `SET_FRIENDNOTE` from `info.notes`. Producer `be9c734a4` commits the exact Retail/PTR query over environment-owned `SocialFriend` records with the shared unchanged simulator DTO; the current alternate-name provider is removed, indexed/earlier providers retained, and C_Social unchanged. [Independent bounded Retail/PTR proof](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/friend-info-exact-2026-10-12/README.md) accepts the query and unchanged popup, not native friend-system parity.
 
+Forever, Mists, Era and Anniversary declare the same query and no `GetFriendInfoByName`; they publish it from the same model. Only Wrath keeps the older name.
+
 ## What it must do
 
 - [x] Publish the exact current-profile query and project supplied friend name/note from the owning environment; live note changes must be visible without leaking across environments.

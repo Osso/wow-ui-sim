@@ -27,7 +27,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             read_modified_instance,
         );
     }
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::registers_retail_12_1_models() {
         return Ok(());
     }
     // Retail UIModifiedInstanceDocumentation.lua:11–24,35–44.

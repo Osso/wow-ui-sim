@@ -25,7 +25,7 @@
 //! - `IsInLFGDungeon()` → true only when the seeded world state is inside an
 //!   instance with an LFG dungeon id.
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{borrow_state, create_string, create_string_static, val_to_string};
 use crate::lua_bridge::stack_val;
@@ -256,7 +256,7 @@ fn get_world_elapsed_time(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::challenge_run::timers::query(state)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn request_raid_info(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .pending_raid_info_replies
@@ -270,7 +270,7 @@ fn get_num_saved_instances(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn get_num_saved_world_bosses(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)
@@ -286,15 +286,15 @@ fn saved_row(state: &LuaState, one_based: i32) -> Option<crate::lua_api::state::
         .cloned()
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod saved;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use saved::{
     get_num_saved_world_bosses, get_saved_instance_info, get_saved_world_boss_info,
     set_saved_instance_extend,
 };
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn get_saved_instance_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
     let Some(row) = saved_row(state, index) else {
@@ -345,13 +345,13 @@ fn get_saved_instance_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn get_saved_world_boss_info(state: &mut LuaState) -> LuaResult<u32> {
     push_nil_values(state, 3);
     Ok(3)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn set_saved_instance_extend(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
@@ -370,7 +370,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetMirrorTimerProgress", get_mirror_timer_progress)?;
     LuaApiMut::register_function(lua, "GetWorldElapsedTimers", get_world_elapsed_timers)?;
     LuaApiMut::register_function(lua, "GetWorldElapsedTime", get_world_elapsed_time)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "RequestRaidInfo", request_raid_info)?;
     LuaApiMut::register_function(lua, "GetNumSavedInstances", get_num_saved_instances)?;
     LuaApiMut::register_function(lua, "GetNumSavedWorldBosses", get_num_saved_world_bosses)?;

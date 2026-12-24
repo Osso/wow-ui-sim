@@ -20,7 +20,7 @@ Historical wording distinguishes player and macro-target predicates; it does not
 ## Implementation inventory
 
 - `crates/sim-input/src/target.rs`: explicit `TargetInfo.has_vehicle_ui` snapshot input; clones retain it.
-- `src/lua_api/globals/admin_party_target_helpers.rs` and `admin_api/units.rs`: current and legacy admin target constructors initialize the simulator fact.
+- `src/lua_api/globals/admin_party_target_helpers.rs`: the admin target constructor initializes the simulator fact.
 - `src/lua_api/globals/targeting_verbs.rs`: player/NPC/party target snapshot initialization.
 - `src/lua_api/globals/security/cmd_option.rs`: `vehicleui` reads player state; `unithasvehicleui` reads selected player, target or focus facts through the existing selector path. Grammar and separate `UnitHasVehicleUI` API are unchanged.
 

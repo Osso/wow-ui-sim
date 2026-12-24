@@ -90,7 +90,7 @@ pub(crate) fn register_c_azerite_empowered_item_surface(state: &mut LuaState) ->
             is_azerite_empowered_item_by_id,
         )?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         catalog::register(state, ns)?;
     }
     Ok(())

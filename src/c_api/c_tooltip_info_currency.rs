@@ -92,7 +92,7 @@ pub struct CurrencyTooltipTextRange {
 /// agrees on Flags_0 and the transfer percentage; supply authenticated Flags_1.
 /// This is not a source for the public live result Booleans.
 pub(crate) fn base_currency_tooltip_inputs(currency_id: i32) -> CurrencyTooltipInputs {
-    if !cfg!(feature = "client-retail") {
+    if !cfg!(feature = "retail-12-1-5") {
         return CurrencyTooltipInputs::default();
     }
     let flags_1 = match currency_id {
@@ -732,7 +732,7 @@ fn total_row_prefix(inputs: &CurrencyTooltipInputs) -> LuaResult<String> {
     Ok(prefix.to_owned())
 }
 
-fn append_formatted_currency_row(
+pub(crate) fn append_formatted_currency_row(
     state: &mut LuaState,
     tooltip: Val,
     key: &str,
@@ -766,7 +766,7 @@ fn format_global_strings(state: &mut LuaState, key: &str, values: &[String]) -> 
     result
 }
 
-fn currency_color_prefix(state: &mut LuaState, key: &str) -> LuaResult<String> {
+pub(crate) fn currency_color_prefix(state: &mut LuaState, key: &str) -> LuaResult<String> {
     let color = crate::lua_api::global_colors::global_value(state, key);
     let Val::Table(_) = color else {
         return Ok(MISSING_CURRENCY_COLOR_PREFIX.to_owned());

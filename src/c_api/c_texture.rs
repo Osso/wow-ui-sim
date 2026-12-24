@@ -16,11 +16,7 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
         unreachable!("create_table must return a table");
     };
     register_atlas_queries(state, c_texture_ref)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             c_texture_ref,

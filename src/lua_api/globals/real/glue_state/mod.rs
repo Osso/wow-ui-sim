@@ -6,21 +6,21 @@
 use crate::lua_api::WowLuaEnv;
 use std::collections::BTreeSet;
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod account;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod audio;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod background;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod groups;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod server;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod undelete;
 
 /// Register the Retail producers over the shared bootstrap's earlier defaults.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     account::register(state)?;
     server::register(state)?;
@@ -36,7 +36,7 @@ pub struct GlueHostState {
     pub server: GlueServerState,
     /// Ordered character-select group records supplied by the host.
     pub character_groups: Vec<CharacterGroupInput>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     undelete: undelete::UndeleteStatus,
     /// R88ad.8 shared minimum-expansion state. The value Lua first observes is
     /// UNKNOWN, so the empty host input is zero (the zero-filled image storage).

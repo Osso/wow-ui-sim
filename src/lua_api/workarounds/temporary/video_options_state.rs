@@ -131,11 +131,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         lua.exec(VIDEO_OPTIONS_STATE_LUA)?;
     }
     if !crate::c_api::video_capabilities::publishes_capabilities() {
@@ -146,10 +142,10 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_window_size_state_and_returns_copies() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

@@ -18,7 +18,6 @@
 1	284	8	0		0	Arms	132282	Heroic Strike	Rank 2	A strong attack that increases melee damage by 21 and causes a high amount of threat.
 1	285	16	284		0	Arms	132282	Heroic Strike	Rank 3	A strong attack that increases melee damage by 32 and causes a high amount of threat.
 1	355	10	0		0	Protection	136080	Taunt		Taunts the target to attack you, but has no effect if the target is already attacking you.
-1	469	68	0		0	Fury	132351	Commanding Shout	Rank 1	Increases maximum health of all party members within 20 yards by 1080.  Lasts 2 min.
 1	676	18	0		0	Protection	132343	Disarm		Disarm the enemy's weapon for 10 sec.
 1	694	16	0		0	Arms	132350	Mocking Blow	Rank 1	A mocking attack that causes 22 damage, a moderate amount of threat and forces the target to focus attacks on you for 6 sec.
 1	772	4	0		0	Arms	132155	Rend	Rank 1	Wounds the target causing them to bleed for 15 damage plus an additional ? (based on weapon damage) over 9 sec.
@@ -33,11 +32,9 @@
 1	1680	36	0		0	Fury	132369	Whirlwind		In a whirlwind of steel you attack up to ? enemies within 8 yards, causing weapon damage from both melee weapons to each enemy.
 1	1715	8	0		0	Arms	132316	Hamstring	Rank 1	Maims the enemy, causing 5 damage and slowing the enemy's movement by 40% for 15 sec.
 1	1719	50	0		0	Fury	132109	Recklessness		The warrior will cause critical hits with most attacks and will be immune to Fear effects for the next 15 sec, but all damage taken is increased by 20%.
-1	2048	69	25289		0	Fury	132333	Battle Shout	Rank 8	The warrior shouts, increasing the melee attack power of all party members within 20 yards by 305.  Lasts 2 min.
 1	2458	30	0		0	Fury	132275	Berserker Stance		An aggressive stance.  Critical hit chance is increased by 3% and all damage taken is increased by 10%.
 1	2565	16	0		0	Protection	132110	Shield Block		Increases chance to block by 75% for 5 sec, but will only block 1 attack.
 1	2687	10	0		0	Protection	132277	Bloodrage		Generates 10 rage at the cost of health, and then generates an additional 10 rage over 10 sec.
-1	3411	70	0		0	Protection	132365	Intervene		Run at high speed towards a party member, intercepting the next melee or ranged attack made against them.
 1	5242	12	0		0	Fury	132333	Battle Shout	Rank 2	The warrior shouts, increasing the melee attack power of all party members within 20 yards by 35.  Lasts 2 min.
 1	5246	22	0		0	Fury	132154	Intimidating Shout		The warrior shouts, causing enemies within 8 yards to cower in fear.  Up to ? total nearby enemies will flee in fear.  Lasts 8 sec.
 1	5308	24	0		0	Fury	135358	Execute	Rank 1	Attempt to finish off a wounded foe, causing 125 damage and converting each extra point of rage into $*10;F1 additional damage.  Only usable on enemies that have less than 20% health.
@@ -114,42 +111,14 @@
 1	23892	48	23881	talent	0	Fury	136012	Bloodthirst	Rank 2	Instantly attack the target causing ? damage.  In addition, the next 5 successful melee attacks will restore 13 health.  This effect lasts 8 sec.  Damage is based on your attack power.
 1	23893	54	23892		0	Fury	136012	Bloodthirst	Rank 3	Instantly attack the target causing ? damage.  In addition, the next 5 successful melee attacks will restore 17 health.  This effect lasts 8 sec.  Damage is based on your attack power.
 1	23894	60	23893		0	Fury	136012	Bloodthirst	Rank 4	Instantly attack the target causing ? damage.  In addition, the next 5 successful melee attacks will restore 20 health.  This effect lasts 8 sec.  Damage is based on your attack power.
-1	23920	64	0		0	Protection	132361	Spell Reflection		Raise your shield, reflecting the next spell cast on you.  Lasts 5 sec.
 1	23923	48	23922	talent	0	Protection	134951	Shield Slam	Rank 2	Slam the target with your shield, causing 264 to 276 damage, modified by your shield block value, and dispels 1 magic effect on the target.  Also causes a high amount of threat.
 1	23924	54	23923		0	Protection	134951	Shield Slam	Rank 3	Slam the target with your shield, causing 303 to 317 damage, modified by your shield block value, and dispels 1 magic effect on the target.  Also causes a high amount of threat.
 1	23925	60	23924		0	Protection	134951	Shield Slam	Rank 4	Slam the target with your shield, causing 342 to 358 damage, modified by your shield block value, and dispels 1 magic effect on the target.  Also causes a high amount of threat.
-1	25202	62	11556		0	Fury	132366	Demoralizing Shout	Rank 6	Reduces the melee attack power of all enemies within 10 yards by 220 for 30 sec.
-1	25203	70	25202		0	Fury	132366	Demoralizing Shout	Rank 7	Reduces the melee attack power of all enemies within 10 yards by 300 for 30 sec.
-1	25208	68	11574		0	Arms	132155	Rend	Rank 8	Wounds the target causing them to bleed for 182 damage plus an additional ? (based on weapon damage) over 21 sec.
-1	25212	67	7373		0	Arms	132316	Hamstring	Rank 4	Maims the enemy, causing 63 damage and slowing the enemy's movement to 50% of normal speed for 15 sec.
-1	25225	67	11597		0	Protection	132363	Sunder Armor	Rank 6	Sunders the target's armor, reducing it by 520 per Sunder Armor and causes a high amount of threat.  Can be applied up to 5 times.  Lasts 30 sec.
-1	25231	68	20569		0	Fury	132338	Cleave	Rank 6	A sweeping attack that does your weapon damage plus 70 to the target and his nearest ally.
-1	25234	65	20662		0	Fury	135358	Execute	Rank 6	Attempt to finish off a wounded foe, causing 750 damage and converting each extra point of rage into $*10;F1 additional damage.  Only usable on enemies that have less than 20% health.
-1	25236	70	25234		0	Fury	135358	Execute	Rank 7	Attempt to finish off a wounded foe, causing 925 damage and converting each extra point of rage into $*10;F1 additional damage.  Only usable on enemies that have less than 20% health.
-1	25241	61	11605		0	Fury	132340	Slam	Rank 5	Slams the opponent, causing weapon damage plus 105.
-1	25242	69	25241		0	Fury	132340	Slam	Rank 6	Slams the opponent, causing weapon damage plus 140.
-1	25248	66	21553		0	Arms	132355	Mortal Strike	Rank 5	A vicious strike that deals weapon damage plus 185 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.
-1	25251	66	23894		0	Fury	136012	Bloodthirst	Rank 5	Instantly attack the target causing ? damage.  In addition, the next 5 successful melee attacks will restore 25 health.  This effect lasts 8 sec.  Damage is based on your attack power.
-1	25258	66	23925		0	Protection	134951	Shield Slam	Rank 5	Slam the target with your shield, causing 381 to 399 damage, modified by your shield block value, and dispels 1 magic effect on the target.  Also causes a high amount of threat.
-1	25264	67	11581		0	Arms	136105	Thunder Clap	Rank 7	Blasts nearby enemies increasing the time between their attacks by 10% for 30 sec and doing 123 damage to them.  This ability causes additonal threat and will affect up to ? targets.
-1	25266	65	20560		0	Arms	132350	Mocking Blow	Rank 6	A mocking attack that causes 114 damage, a moderate amount of threat and forces the target to focus attacks on you for 6 sec.
-1	25269	63	25288		0	Protection	132353	Revenge	Rank 7	Instantly counterattack an enemy for 360 to 440 damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
-1	25272	61	20617		0	Fury	132307	Intercept	Rank 4	Charge an enemy, causing 85 damage and stunning it for 3 sec.
-1	25275	69	25272		0	Fury	132307	Intercept	Rank 5	Charge an enemy, causing 105 damage and stunning it for 3 sec.
 1	25286	60	11567		0	Arms	132282	Heroic Strike	Rank 9	A strong attack that increases melee damage by 157 and causes a high amount of threat.
 1	25288	60	11601		0	Protection	132353	Revenge	Rank 6	Instantly counterattack an enemy for 342 to 418 damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
 1	25289	60	11551		0	Fury	132333	Battle Shout	Rank 7	The warrior shouts, increasing the melee attack power of all party members within 20 yards by 232.  Lasts 2 min.
-1	29704	64	1672		0	Protection	132357	Shield Bash	Rank 4	Bashes the target with your shield for 63 damage.  It also dazes the target and interrupts spellcasting, preventing any spell in that school from being cast for 6 sec.
-1	29707	66	25286		0	Arms	132282	Heroic Strike	Rank 10	A strong attack that increases melee damage by 176 and causes a high amount of threat.  Causes 61.6 additional damage against Dazed targets.
 1	30016	60	20243	talent	0	Protection	135291	Devastate	Rank 2	Sunder the target's armor causing the Sunder Armor effect.  In addition, causes 50% of weapon damage plus 25 for each application of Sunder Armor on the target.  The Sunder Armor effect can stack up to 5 times.
-1	30022	70	30016		0	Protection	135291	Devastate	Rank 3	Sunder the target's armor causing the Sunder Armor effect.  In addition, causes 50% of weapon damage plus 35 for each application of Sunder Armor on the target.  The Sunder Armor effect can stack up to 5 times.
 1	30030	60	29801	talent	0	Fury	132352	Rampage	Rank 2	Warrior goes on a rampage, increasing attack power by 40 and causing most successful melee attacks to increase attack power by an additional 40.  This effect will stack up to 5 times.  Lasts 30 sec.  This ability can only be used after scoring a critical hit.
-1	30324	70	29707		0	Arms	132282	Heroic Strike	Rank 11	A strong attack that increases melee damage by 208 and causes a high amount of threat.  Causes 72.8 additional damage against Dazed targets.
-1	30330	70	25248		0	Arms	132355	Mortal Strike	Rank 6	A vicious strike that deals weapon damage plus 210 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.
-1	30335	70	25251		0	Fury	136012	Bloodthirst	Rank 6	Instantly attack the target causing ? damage.  In addition, the next 5 successful melee attacks will restore 30 health.  This effect lasts 8 sec.  Damage is based on your attack power.
-1	30356	70	25258		0	Protection	134951	Shield Slam	Rank 6	Slam the target with your shield, causing 420 to 440 damage, modified by your shield block value, and dispels 1 magic effect on the target.  Also causes a high amount of threat.
-1	30357	70	25269		0	Protection	132353	Revenge	Rank 8	Instantly counterattack an enemy for 414 to 506 damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
-1	34428	62	0		0	Fury	132342	Victory Rush	Rank 1	Instantly attack the target causing ? damage.  Can only be used within 20 sec after you kill an enemy that yields experience or honor.  Damage is based on your attack power.
 2	498	6	0		0	Protection	135954	Divine Protection	Rank 1	You are protected from all physical attacks and spells for 6 sec, but during that time you cannot attack or use physical abilities yourself.  Once protected, the target cannot be made invulnerable by Divine Shield, Divine Protection or Blessing of Protection again for 1 min.
 2	633	10	0		0	Holy	135928	Lay on Hands	Rank 1	Heals a friendly target for an amount equal to the Paladin's maximum health.  Drains all of the Paladin's remaining mana when used.
 2	639	6	0		0	Holy	135920	Holy Light	Rank 2	Heals a friendly target for 76 to 90.
@@ -284,48 +253,10 @@
 2	25916	60	25782		0	Retribution	135908	Greater Blessing of Might	Rank 2	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing attack power by 185 for 30 min.  Players may only have one Blessing on them per Paladin at any one time.
 2	25918	60	25894		0	Holy	135912	Greater Blessing of Wisdom	Rank 2	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Wisdom, restoring 33 mana every 5 seconds for 30 min.  Players may only have one Blessing on them per Paladin at any one time.
 2	26573	20	0		0	Holy	135926	Consecration	Rank 1	Consecrates the land beneath the Paladin, doing 64 Holy damage over 8 sec to enemies who enter the area.
-2	27135	62	25292		0	Holy	135920	Holy Light	Rank 10	Heals a friendly target for 1741 to 1939.
-2	27136	70	27135		0	Holy	135920	Holy Light	Rank 11	Heals a friendly target for 2196 to 2446.
-2	27137	66	19943		0	Holy	135907	Flash of Light	Rank 7	Heals a friendly target for 448 to 502.
-2	27138	68	10314		0	Holy	135903	Exorcism	Rank 7	Causes 619 to 691 Holy damage to an Undead or Demon target.
-2	27139	69	10318		0	Holy	135902	Holy Wrath	Rank 3	Sends bolts of holy power in all directions, causing 635 to 745 Holy damage to all Undead and Demon targets within 20 yds.
-2	27140	70	25291		0	Retribution	135906	Blessing of Might	Rank 8	Places a Blessing on the friendly target, increasing attack power by 220 for 10 min.  Players may only have one Blessing on them per Paladin at any one time.
-2	27141	70	25916		0	Retribution	135908	Greater Blessing of Might	Rank 3	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Might, increasing attack power by 220 for 30 min.  Players may only have one Blessing on them per Paladin at any one time.
-2	27142	65	25290		0	Holy	135970	Blessing of Wisdom	Rank 7	Places a Blessing on the friendly target, restoring 41 mana every 5 seconds for 10 min.  Players may only have one Blessing on them per Paladin at any one time.
-2	27143	65	25918		0	Holy	135912	Greater Blessing of Wisdom	Rank 3	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Wisdom, restoring 41 mana every 5 seconds for 30 min.  Players may only have one Blessing on them per Paladin at any one time.
-2	27144	69	19979		0	Holy	135943	Blessing of Light	Rank 4	Places a Blessing on the friendly target, increasing the effects of Holy Light spells used on the target by up to 580 and the effects of Flash of Light spells used on the target by up to 185.  Lasts 10 min.  Players may only have one Blessing on them per Paladin at any one time.
-2	27145	69	25890		0	Holy	135909	Greater Blessing of Light	Rank 2	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Light, increasing the effects of Holy Light spells used on the target by up to 580 and the effects of Flash of Light spells used on the target by up to 185.  Lasts 30 min.  Players may only have one Blessing on them per Paladin at any one time.
-2	27147	62	20729		0	Protection	135966	Blessing of Sacrifice	Rank 3	Places a Blessing on the party member, transfering 81 damage taken per hit to the caster.  Lasts 30 sec.  Players may only have one Blessing on them per Paladin at any one time.
-2	27148	70	27147		0	Protection	135966	Blessing of Sacrifice	Rank 4	Places a Blessing on the party member, transfering 104 damage taken per hit to the caster.  Lasts 30 sec.  Players may only have one Blessing on them per Paladin at any one time.
-2	27149	70	10293		0	Protection	135893	Devotion Aura	Rank 8	Gives 861 additional armor to party members within 30 yards.  Players may only have one Aura on them per Paladin at any one time.
-2	27150	66	10301		0	Retribution	135873	Retribution Aura	Rank 6	Causes 26 Holy damage to any creature that strikes a party member within 30 yards.  Players may only have one Aura on them per Paladin at any one time.
-2	27151	63	19896		0	Protection	136192	Shadow Resistance Aura	Rank 4	Gives 70 additional Shadow resistance to all party members within 30 yards.  Players may only have one Aura on them per Paladin at any one time.
-2	27152	68	19898		0	Protection	135865	Frost Resistance Aura	Rank 4	Gives 70 additional Frost resistance to all party members within 30 yards.  Players may only have one Aura on them per Paladin at any one time.
-2	27153	70	19900		0	Protection	135824	Fire Resistance Aura	Rank 4	Gives 70 additional Fire resistance to all party members within 30 yards.  Players may only have one Aura on them per Paladin at any one time.
-2	27154	69	10310		0	Holy	135928	Lay on Hands	Rank 4	Heals a friendly target for an amount equal to the Paladin's maximum health and restores 900 of their mana.  Drains all of the Paladin's remaining mana when used.
-2	27155	66	20293		0	Holy	132325	Seal of Righteousness	Rank 9	Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional ? Holy damage.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will cause 208 to 228 Holy damage to an enemy.
-2	27158	61	20308		0	Retribution	135924	Seal of the Crusader	Rank 7	Fills the Paladin with the spirit of a crusader for 30 sec, granting 474 melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 20 sec, increasing Holy damage taken by up to 219.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
-2	27160	69	20349		0	Holy	135917	Seal of Light	Rank 5	Fills the Paladin with divine light for 30 sec, giving each melee attack a chance to heal the Paladin for 133.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 20 sec, granting melee attacks made against the judged enemy a chance of healing the attacker for 95.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
-2	27166	67	20357		0	Holy	135960	Seal of Wisdom	Rank 4	Fills the Paladin with divine wisdom for 30 sec, giving each melee attack a chance to restore 121 of the Paladin's mana.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 20 sec, granting attacks and spells used against the judged enemy a chance to restore 74 mana to the attacker.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
-2	27168	70	20914		0	Protection	136051	Blessing of Sanctuary	Rank 5	Places a Blessing on the friendly target, reducing damage dealt from all sources by up to 80 for 10 min.  In addition, when the target blocks a melee attack the attacker will take 46 Holy damage.  Players may only have one Blessing on them per Paladin at any one time.
-2	27169	70	25899		0	Protection	135911	Greater Blessing of Sanctuary	Rank 2	Gives all members of the raid or group that share the same class with the target the Greater Blessing of Sanctuary, reducing damage dealt from all sources by up to 80 for 30 min.  In addition, when the target blocks a melee attack the attacker will take 46 Holy damage.  Players may only have one Blessing on them per Paladin at any one time.
-2	27170	70	0		0	Retribution	132347	Seal of Command	Rank 6	Gives the Paladin a chance to deal additional Holy damage equal to 70% of normal weapon damage.  Only one Seal can be active on the Paladin at any one time.  Lasts 30 sec.\n\nUnleashing this Seal's energy will judge an enemy, instantly causing 228 Holy damage, 456 to 504 if the target is stunned or incapacitated.
-2	27173	70	20924		0	Holy	135926	Consecration	Rank 6	Consecrates the land beneath the Paladin, doing 512 Holy damage over 8 sec to enemies who enter the area.
-2	27174	64	20930		0	Holy	135972	Holy Shock	Rank 4	Blasts the target with Holy energy, causing 614 to 664 Holy damage to an enemy, or 777 to 841 healing to an ally.
-2	27179	70	0		0	Protection	135880	Holy Shield	Rank 4	Increases chance to block by 30% for 10 sec and deals 155 Holy damage for each attack blocked while active.  Damage caused by Holy Shield causes 35% additional threat.  Each block expends a charge.  4 charges.
-2	27180	68	24239		0	Holy	132326	Hammer of Wrath	Rank 4	Hurls a hammer that strikes an enemy for 665 to 735 Holy damage.  Only usable on enemies that have 20% or less health.
 2	31785	18	0		0	Protection	135958	Spiritual Attunement	Rank 1	A passive ability that gives the Paladin mana when healed by other friendly targets' spells.  The amount of mana gained is equal to 8% of the amount healed.
 2	31789	14	0		0	Protection	135068	Righteous Defense		Come to the defense of a friendly target, commanding up to 3 enemies attacking the target to attack the Paladin instead.
-2	31801	64	0		1029	Retribution	135969	Seal of Vengeance	Rank 1	Fills the Paladin with holy power, granting each melee attack a chance to cause 150 Holy damage over 15 sec.  This effect can stack up to 5 times.  Only one Seal can be active on the Paladin at any one time.  Lasts 30 sec.\n\nUnleashing this Seal's energy will judge an enemy, instantly causing 120 Holy damage per application of Holy Vengeance.
-2	31884	70	0		0	Retribution	135875	Avenging Wrath		Increases all damage caused by 30% for 20 sec.  Causes Forebearance, preventing the use of Divine Shield, Divine Protection, Blessing of Protection again for 1 min.
-2	31892	64	0		512	Retribution	135961	Seal of Blood	Rank 1	All melee attacks deal additional Holy damage equal to 35% of normal weapon damage, but the Paladin loses health equal to 10% of the total damage inflicted.\n\nUnleashing this Seal's energy will judge an enemy, instantly causing 295 to 325 Holy damage at the cost of health equal to 33% of the damage caused.
 2	31895	48	20164		0	Protection	135971	Seal of Justice	Rank 2	Fills the Paladin with the spirit of justice for 30 sec, giving each melee attack a chance to stun for 2 sec.  Only one Seal can be active on the Paladin at any one time.\n\nUnleashing this Seal's energy will judge an enemy for 20 sec, preventing them from fleeing and limiting their movement speed.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
-2	31898	64	0		512	Retribution	136168	Judgement of Blood	Rank 1	Unleashing this Seal's energy will judge an enemy, instantly causing 295 to 325 Holy damage at the cost of health equal to 33% of the damage caused.
-2	32223	62	0		0	Retribution	135890	Crusader Aura		Increases the mounted speed by 20% for all party members within 30 yards.  Players may only have one Aura on them per Paladin at any one time.  This does not stack with other movement speed increasing effects.
 2	32699	60	31935	talent	0	Protection	135874	Avenger's Shield	Rank 2	Hurls a holy shield at the enemy, dealing 370 to 452 Holy damage, Dazing them and then jumping to additional nearby enemies.  Affects 3 total targets.  Lasts 6 sec.
-2	32700	70	32699		0	Protection	135874	Avenger's Shield	Rank 3	Hurls a holy shield at the enemy, dealing 494 to 602 Holy damage, Dazing them and then jumping to additional nearby enemies.  Affects 3 total targets.  Lasts 6 sec.
-2	33072	70	27174		0	Holy	135972	Holy Shock	Rank 5	Blasts the target with Holy energy, causing 721 to 779 Holy damage to an enemy, or 913 to 987 healing to an ally.
-2	33776	66	31785		0	Protection	135958	Spiritual Attunement	Rank 2	A passive ability that gives the Paladin mana when healed by other friendly targets' spells.  The amount of mana gained is equal to 10% of the amount healed.
 2	34767	60	0		512	Holy	132226	Summon Charger	Summon	Summons a Charger, which serves as a mount.  Speed is increased by 100%.
 2	34769	30	0		512	Holy	136103	Summon Warhorse	Summon	Summons a warhorse, which serves as a mount.  Speed is increased by 60%.
 3	136	12	0		0	Beast Mastery	132179	Mend Pet	Rank 1	Heals your pet for 125 health over 15 sec.
@@ -508,39 +439,13 @@
 3	25294	60	14290		0	Marksmanship	132330	Multi-Shot	Rank 5	Fires several missiles, hitting 3 targets for an additional 150 damage.
 3	25295	60	13555		0	Marksmanship	132204	Serpent Sting	Rank 9	Stings the target, causing ? Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
 3	25296	60	14322		0	Beast Mastery	136076	Aspect of the Hawk	Rank 7	The hunter takes on the aspects of a hawk, increasing ranged attack power by 120.  Only one Aspect can be active at a time.
-3	27014	63	14266		0	Survival	132223	Raptor Strike	Rank 9	A strong attack that increases melee damage by 170.
-3	27015	62	14273		0	Survival	132294	Disengage	Rank 4	Attempts to disengage from the target, reducing threat.  More effective than Disengage (Rank 3).  Character exits combat mode.
-3	27016	67	25295		0	Marksmanship	132204	Serpent Sting	Rank 10	Stings the target, causing ? Nature damage over 15 sec.  Only one Sting per Hunter can be active on any one target.
-3	27018	66	14280		0	Marksmanship	132157	Viper Sting	Rank 4	Stings the target, draining 1368 mana over 8 sec.  Only one Sting per Hunter can be active on any one target.
-3	27019	69	14287		0	Marksmanship	132218	Arcane Shot	Rank 9	An instant shot that causes ? Arcane damage and dispels 1 Magic effect.
-3	27020	69	15632		0	Marksmanship	135736	Distracting Shot	Rank 7	Distract the target, causing threat.  More effective than Distracting Shot (Rank 6).
-3	27021	67	25294		0	Marksmanship	132330	Multi-Shot	Rank 6	Fires several missiles, hitting 3 targets for an additional 205 damage.
-3	27022	67	14295		0	Marksmanship	132222	Volley	Rank 4	Continuously fires a volley of ammo at the target area, causing 105 Arcane damage to enemy targets within 8 yards every second for 6 sec.
-3	27023	65	14305		0	Survival	135813	Immolation Trap	Rank 6	Place a fire trap that will burn the first enemy to approach for ? Fire damage over 15 sec.  Trap will exist for 1 min.  Only one trap can be active at a time.
-3	27025	61	14317		0	Survival	135826	Explosive Trap	Rank 4	Place a fire trap that explodes when an enemy approaches, causing ? to ? Fire damage and burning all enemies for 450 additional Fire damage over 20 sec to all within 10 yards.  Trap will exist for 1 min.  Only one trap can be active at a time.
-3	27044	68	25296		0	Beast Mastery	136076	Aspect of the Hawk	Rank 8	The hunter takes on the aspects of a hawk, increasing ranged attack power by 155.  Only one Aspect can be active at a time.
-3	27045	68	20190		0	Beast Mastery	136074	Aspect of the Wild	Rank 3	The hunter and group members within 30 yards take on the aspect of the wild, increasing Nature resistance by 70.  Only one Aspect can be active at a time.
-3	27046	68	13544		0	Beast Mastery	132179	Mend Pet	Rank 8	Heals your pet for 2375 health over 15 sec.
-3	27065	70	0		0	Marksmanship	135130	Aimed Shot	Rank 7	An aimed shot that increases ranged damage by 870 and reduces healing done to that target by 50%.  Lasts 10 sec.
-3	27067	66	20910		0	Survival	132336	Counterattack	Rank 4	A strike that becomes active after parrying an opponent's attack.  This attack deals 165 damage and immobilizes the target for 5 sec.  Counterattack cannot be blocked, dodged, or parried.
-3	27068	70	24133		0	Survival	135125	Wyvern Sting	Rank 4	A stinging shot that puts the target to sleep for 12 sec.  Any damage will cancel the effect.  When the target wakes up, the Sting causes 942 Nature damage over 12 sec.  Only one Sting per Hunter can be active on the target at a time.
-3	27344	70	14927		0	Beast Training	132270	Growl	Rank 8	Taunt the target, increasing the likelihood the creature will focus attacks on you.
-3	27349	64	24582		0	Beast Training	132182	Screech	Rank 5	Blasts a single enemy for 33 to 61 damage and lowers the attack power of all enemies in melee range by 210.  Effect lasts 4 sec.
 3	27350	60	24510		0	Beast Training	136096	Arcane Resistance	Rank 5	Increases Arcane resistance by 140.
 3	27351	60	24464		0	Beast Training	135806	Fire Resistance	Rank 5	Increases Fire resistance by 140.
 3	27352	60	24478		0	Beast Training	135850	Frost Resistance	Rank 5	Increases Frost resistance by 140.
 3	27353	60	24516		0	Beast Training	136121	Shadow Resistance	Rank 5	Increases Shadow resistance by 140.
 3	27354	60	24513		0	Beast Training	136085	Nature Resistance	Rank 5	Increases Nature resistance by 140.
-3	27361	64	24589		0	Beast Training	132274	Scorpid Poison	Rank 5	Inflicts 55 Nature damage over 10 sec. Effect can stack up to 5 times on a single target.
-3	27362	70	24632		0	Beast Training	136094	Natural Armor	Rank 11	Armor increased by 1600.
-3	27364	70	5049		0	Beast Training	136112	Great Stamina	Rank 11	Stamina increased by 64.
-3	34026	66	0		0	Beast Mastery	132176	Kill Command	Rank 1	Give the command to kill, causing your pet to instantly attack for an additional 127 damage.  Can only be used after the Hunter lands a critical strike on the target.
-3	34074	64	0		0	Beast Mastery	132160	Aspect of the Viper		The hunter takes on the aspects of a viper, regenerating mana equal to up to 55% of his Intellect plus 35% of his level every 5 sec.  The lower the hunter's current mana, the more mana will be regenerated.  Only one Aspect can be active at a time.
-3	34477	70	0		0	Survival	132180	Misdirection		Threat caused by your next 3 attacks is redirected to the target raid member.  Caster and target can only be affected by one Misdirection spell at a time.  Effect lasts 30 sec.
-3	34600	68	0		0	Survival	132211	Snake Trap		Place a trap that will release several venomous snakes to attack the first enemy to approach.  The snakes will die after 15 sec.  Trap will exist for 1 min.  Only one trap can be active at a time.
 3	35699	30	0		0	Beast Training	135994	Avoidance	Rank 1	Reduces the damage your pet takes from area of effect attacks by an additional 25%.
 3	35700	60	35699		0	Beast Training	135994	Avoidance	Rank 2	Reduces the damage your pet takes from area of effect attacks by an additional 50%.
-3	36916	70	14271		0	Survival	132215	Mongoose Bite	Rank 5	Counterattack the enemy for ? damage.  Can only be performed after you dodge.
 4	53	4	0		0	Combat	132090	Backstab	Rank 1	Backstab the target, causing 150% weapon damage plus 15 to the target.  Must be behind the target.  Requires a dagger in the main hand.  Awards 1 combo point.
 4	408	30	0		0	Assassination	132298	Kidney Shot	Rank 1	Finishing move that stuns the target.  Lasts longer per combo point:\n   1 point  : 1 second\n   2 points: 2 seconds\n   3 points: 3 seconds\n   4 points: 4 seconds\n   5 points: 5 seconds
 4	703	14	0		0	Assassination	132297	Garrote	Rank 1	Garrote the enemy, causing 144 damage over 18 sec, increased by your attack power.  Must be stealthed and behind the target.  Awards 1 combo point.
@@ -581,7 +486,6 @@
 4	5171	10	0		0	Assassination	132306	Slice and Dice	Rank 1	Finishing move that increases melee attack speed by 20%.  Lasts longer per combo point:\n   1 point  : 9 seconds\n   2 points: 12 seconds\n   3 points: 15 seconds\n   4 points: 18 seconds\n   5 points: 21 seconds
 4	5277	8	0		0	Combat	136205	Evasion	Rank 1	The rogue's dodge chance will increase by 50% for 15 sec.
 4	5763	24	0		0	Poisons	136066	Mind-numbing Poison	Rank 1	Coats a weapon with poison that lasts for 1 hour.\nEach strike has a 20% chance of poisoning the enemy, increasing their casting time by 40% for 10 sec.
-4	5938	70	0		0	Combat	135428	Shiv	Rank 1	Performs an instant off-hand weapon attack that automatically applies the poison from your off-hand weapon to the target.  Slower weapons require more Energy.  Awards 1 combo point.
 4	6760	8	0		0	Assassination	132292	Eviscerate	Rank 2	Finishing move that causes damage per combo point:\n   1 point  : ?-? damage\n   2 points: ?-? damage\n   3 points: ?-? damage\n   4 points: ?-? damage\n   5 points: ?-? damage
 4	6761	16	6760		0	Assassination	132292	Eviscerate	Rank 3	Finishing move that causes damage per combo point:\n   1 point  : ?-? damage\n   2 points: ?-? damage\n   3 points: ?-? damage\n   4 points: ?-? damage\n   5 points: ?-? damage
 4	6762	24	6761		0	Assassination	132292	Eviscerate	Rank 4	Finishing move that causes damage per combo point:\n   1 point  : ?-? damage\n   2 points: ?-? damage\n   3 points: ?-? damage\n   4 points: ?-? damage\n   5 points: ?-? damage
@@ -648,33 +552,9 @@
 4	25302	60	11303		0	Combat	132294	Feint	Rank 5	Performs a feint, causing no damage but lowering your threat by a large amount, making the enemy less likely to attack you.
 4	25347	60	0		0	Poisons	132290	Deadly Poison V	Rank 5	Coats a weapon with poison that lasts for 1 hour.\nEach strike has a 30% chance of poisoning the enemy for 136 Nature damage over 12 sec.  Stacks up to 5 times on a single target.
 4	26669	50	5277		0	Combat	136205	Evasion	Rank 2	Increases the rogue's dodge chance by 50% and reduces the chance ranged attacks hit the rogue by 25%.  Lasts 15 sec.
-4	26679	64	0		0	Assassination	135430	Deadly Throw	Rank 1	Finishing move that reduces the movement of the target by 50% for 6 sec and causes increased thrown weapon damage:\n   1 point  : ? - ? damage\n   2 points: ? - ? damage\n   3 points: ? - ? damage\n   4 points: ? - ? damage\n   5 points: ? - ? damage
-4	26786	68	0		0	Poisons	136093	Anesthetic Poison	Rank 1	Coats a weapon with poison that lasts for 1 hour.  Each strike has a 20% chance of poisoning the enemy which instantly inflicts 134 to 172 Nature damage, but causes no additional threat.
-4	26839	61	11290		0	Assassination	132297	Garrote	Rank 7	Garrote the enemy, silencing them for 3 sec and causing 666 damage over 18 sec, increased by attack power.  Must be stealthed and behind the target.  Awards 1 combo point.
-4	26861	62	11294		0	Combat	136189	Sinister Strike	Rank 9	An instant strike that causes 80 damage in addition to your normal weapon damage.  Awards 1 combo point.
-4	26862	70	26861		0	Combat	136189	Sinister Strike	Rank 10	An instant strike that causes 98 damage in addition to your normal weapon damage.  Awards 1 combo point.
-4	26863	68	25300		0	Combat	132090	Backstab	Rank 10	Backstab the target, causing 150% weapon damage plus 255 to the target.  Must be behind the target.  Requires a dagger in the main hand.  Awards 1 combo point.
-4	26864	70	17348		0	Subtlety	136168	Hemorrhage	Rank 4	An instant strike that deals 110% weapon damage and causes the target to hemorrhage, increasing any Physical damage dealt to the target by up to 42.  Lasts 10 charges or 15 sec.  Awards 1 combo point.
-4	26865	64	31016		0	Assassination	132292	Eviscerate	Rank 10	Finishing move that causes damage per combo point:\n   1 point  : ?-? damage\n   2 points: ?-? damage\n   3 points: ?-? damage\n   4 points: ?-? damage\n   5 points: ?-? damage
-4	26866	66	11198		0	Assassination	132354	Expose Armor	Rank 6	Finishing move that exposes the target for 30 sec, reducing armor per combo point:\n   1 point  : 410 armor\n   2 points: 820 armor\n   3 points: 1230 armor\n   4 points: 1640 armor\n   5 points: 2050 armor
-4	26867	68	11275		0	Assassination	132302	Rupture	Rank 7	Finishing move that causes damage over time, increased by your attack power.  Lasts longer per combo point:\n   1 point  : 324 damage over 8 secs\n   2 points: 460 damage over 10 secs\n   3 points: 618 damage over 12 secs\n   4 points: 798 damage over 14 secs\n   5 points: 1000 damage over 16 secs
-4	26884	70	26839		0	Assassination	132297	Garrote	Rank 8	Garrote the enemy, silencing them for 3 sec causing 810 damage over 18 sec, increased by attack power.  Must be stealthed and behind the target.  Awards 1 combo point.
-4	26889	62	1857		0	Subtlety	132331	Vanish	Rank 3	Allows the rogue to vanish from sight, entering an improved stealth mode for 10 sec.  Also breaks movement impairing effects.  More effective than Vanish (Rank 2).
-4	26892	68	0		0	Poisons	132273	Instant Poison VII	Rank 7	Coats a weapon with poison that lasts for 1 hour.\nEach strike has a 20% chance of poisoning the enemy which instantly inflicts 146 to 194 Nature damage.
-4	26969	62	0		0	Poisons	132290	Deadly Poison VI	Rank 6	Coats a weapon with poison that lasts for 1 hour.\nEach strike has a 30% chance of poisoning the enemy for 144 Nature damage over 12 sec.  Stacks up to 5 times on a single target.
-4	27282	70	0		0	Poisons	132290	Deadly Poison VII	Rank 7	Coats a weapon with poison that lasts for 1 hour.\nEach strike has a 30% chance of poisoning the enemy for 180 Nature damage over 12 sec.  Stacks up to 5 times on a single target.
-4	27283	64	0		0	Poisons	134197	Wound Poison V	Rank 5	Coats a weapon with poison that lasts for 1 hour.\nEach strike has a 30% chance of poisoning the enemy, causing 65 Nature damage and reducing all healing effects used on them by 10% for 15 sec.  Stacks up to 5 times on a single target.
-4	27441	66	11269		0	Assassination	132282	Ambush	Rank 7	Ambush the target, causing 275% weapon damage plus 335 to the target.  Must be stealthed and behind the target.  Requires a dagger in the main hand.  Awards 1 combo point.
-4	27448	64	25302		0	Combat	132294	Feint	Rank 6	Performs a feint, causing no damage but lowering your threat by a large amount, making the enemy less likely to attack you.
 4	31016	60	11300		0	Assassination	132292	Eviscerate	Rank 9	Finishing move that causes damage per combo point:\n   1 point  : ?-? damage\n   2 points: ?-? damage\n   3 points: ?-? damage\n   4 points: ?-? damage\n   5 points: ?-? damage
-4	31224	66	0		0	Subtlety	136177	Cloak of Shadows		Instantly removes all existing harmful spell effects and increases your chance to resist all spells by 90% for 5 sec.  Does not remove effects that prevent you from using Cloak of Shadows.
-4	32645	62	0		0	Assassination	132287	Envenom	Rank 1	Finishing move that consumes your Deadly Poison doses on the target and deals instant poison damage.  One dose is consumed for each combo point:\n  1 dose:  ? damage\n  2 doses: ? damage\n  3 doses: ? damage\n  4 doses: ? damage\n  5 doses: ? damage
-4	32684	69	32645		0	Assassination	132287	Envenom	Rank 2	Finishing move that consumes your Deadly Poison doses on the target and deals instant poison damage.  One dose is consumed for each combo point:\n  1 dose:  ? damage\n  2 doses: ? damage\n  3 doses: ? damage\n  4 doses: ? damage\n  5 doses: ? damage
 4	34411	50	1329	talent	0	Assassination	132304	Mutilate	Rank 2	Instantly attacks with both weapons for an additional 63 with each weapon.  Damage is increased by 50% against Poisoned targets.  Must be behind the target.  Awards 2 combo points.
 4	34412	60	34411		0	Assassination	132304	Mutilate	Rank 3	Instantly attacks with both weapons for an additional 88 with each weapon.  Damage is increased by 50% against Poisoned targets.  Must be behind the target.  Awards 2 combo points.
-4	34413	70	34412		0	Assassination	132304	Mutilate	Rank 4	Instantly attacks with both weapons for an additional 101 with each weapon.  Damage is increased by 50% against Poisoned targets.  Must be behind the target.  Awards 2 combo points.
-4	38764	67	11286		0	Combat	132155	Gouge	Rank 6	Causes 105 damage, incapacitating the opponent for 4 sec, and turns off your attack.  Target must be facing you.  Any damage caused will revive the target.  Awards 1 combo point.
-4	38768	69	1769		0	Combat	132219	Kick	Rank 5	A quick kick that injures a single foe for 110 damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 5 sec.
 5	17	6	0		0	Discipline	135940	Power Word: Shield	Rank 1	Draws on the soul of the party member to shield them, absorbing 44 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
 5	139	8	0		0	Holy	135953	Renew	Rank 1	Heals the target for 45 over 15 sec.
 5	453	20	0		0	Shadow Magic	135933	Mind Soothe	Rank 1	Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level ? or lower.  Lasts 15 sec.
@@ -853,44 +733,9 @@
 5	20770	58	10881		0	Holy	135955	Resurrection	Rank 5	Brings a dead player back to life with 750 health and ? mana.  Cannot be cast when in combat.
 5	21562	48	0		0	Discipline	135941	Prayer of Fortitude	Rank 1	Power infuses the target's party, increasing their Stamina by 43 for 1 hr.
 5	21564	60	21562		0	Discipline	135941	Prayer of Fortitude	Rank 2	Power infuses the target's party, increasing their Stamina by 54 for 1 hr.
-5	25210	63	25314		0	Holy	135913	Greater Heal	Rank 6	A slow casting spell that heals a single target for 2074 to 2410.
-5	25213	68	25210		0	Holy	135913	Greater Heal	Rank 7	A slow casting spell that heals a single target for 2396 to 2784.
-5	25217	65	10901		0	Discipline	135940	Power Word: Shield	Rank 11	Draws on the soul of the party member to shield them, absorbing 1125 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
-5	25218	70	25217		0	Discipline	135940	Power Word: Shield	Rank 12	Draws on the soul of the party member to shield them, absorbing 1265 damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for 15 sec.
-5	25221	65	25315		0	Holy	135953	Renew	Rank 11	Heals the target for 1010 over 15 sec.
-5	25222	70	25221		0	Holy	135953	Renew	Rank 12	Heals the target for 1110 over 15 sec.
-5	25233	61	10917		0	Holy	135907	Flash Heal	Rank 8	Heals a friendly target for 913 to 1059.
-5	25235	67	25233		0	Holy	135907	Flash Heal	Rank 9	Heals a friendly target for 1101 to 1279.
-5	25308	68	25316		0	Holy	135943	Prayer of Healing	Rank 6	A powerful prayer heals party members within 30 yards for 1246 to 1316.
-5	25312	70	27841		0	Discipline	135898	Divine Spirit	Rank 5	Holy power infuses the target, increasing their Spirit by ? for 30 min.
 5	25314	60	10965		0	Holy	135913	Greater Heal	Rank 5	A slow casting spell that heals a single target for 1966 to 2194.
 5	25315	60	10929		0	Holy	135953	Renew	Rank 10	Heals the target for 970 over 15 sec.
 5	25316	60	10961		0	Holy	135943	Prayer of Healing	Rank 5	A powerful prayer heals party members within 30 yards for 997 to 1053.
-5	25331	68	27801		0	Holy	135922	Holy Nova	Rank 7	Causes an explosion of holy light around the caster, causing 242 to 280 Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for 384 to 446.  These effects cause no threat.
-5	25363	61	10934		0	Holy	135924	Smite	Rank 9	Smite an enemy for 405 to 453 Holy damage.
-5	25364	69	25363		0	Holy	135924	Smite	Rank 10	Smite an enemy for 545 to 611 Holy damage.
-5	25367	65	10894		0	Shadow Magic	136207	Shadow Word: Pain	Rank 9	A word of darkness that causes 1002 Shadow damage over 18 sec.
-5	25368	70	25367		0	Shadow Magic	136207	Shadow Word: Pain	Rank 10	A word of darkness that causes 1236 Shadow damage over 18 sec.
-5	25372	63	10947		0	Shadow Magic	136224	Mind Blast	Rank 10	Blasts the target for 557 to 587 Shadow damage.
-5	25375	69	25372		0	Shadow Magic	136224	Mind Blast	Rank 11	Blasts the target for 708 to 748 Shadow damage.
-5	25379	63	10876		0	Discipline	136170	Mana Burn	Rank 6	Destroy 876 to 924 mana from a target. For each mana destroyed in this way, the target takes 0.5 Shadow damage.
-5	25380	70	25379		0	Discipline	136170	Mana Burn	Rank 7	Destroy 1021 to 1079 mana from a target. For each mana destroyed in this way, the target takes 0.5 Shadow damage.
-5	25384	66	15261		0	Holy	135972	Holy Fire	Rank 9	Consumes the enemy in Holy flames that cause 412 to 522 Holy damage and an additional 165 Holy damage over 10 sec.
-5	25387	68	18807		0	Shadow Magic	136208	Mind Flay	Rank 7	Assault the target's mind with Shadow energy, causing 528 Shadow damage over 3 sec and slowing the target to 50% of their movement speed.
-5	25389	70	10938		0	Discipline	135987	Power Word: Fortitude	Rank 7	Power infuses the target increasing their Stamina by 79 for 30 min.
-5	25392	70	21564		0	Discipline	135941	Prayer of Fortitude	Rank 3	Power infuses the target's party, increasing their Stamina by 79 for 1 hr.
-5	25429	66	10942		0	Shadow Magic	135994	Fade	Rank 7	Fade out, discouraging enemies from attacking you for 10 sec.  More effective than Fade (Rank 6).
-5	25431	69	10952		0	Discipline	135926	Inner Fire	Rank 7	A burst of Holy energy fills the caster, increasing armor by 1580.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
-5	25433	68	10958		0	Shadow Magic	136121	Shadow Protection	Rank 4	Increases the target's resistance to Shadow spells by 70 for 10 min.
-5	25435	68	20770		0	Holy	135955	Resurrection	Rank 6	Brings a dead player back to life with 1100 health and ? mana.  Cannot be cast when in combat.
-5	25437	66	19243		5	Holy	135954	Desperate Prayer	Rank 8	Instantly heals the caster for 1601 to 1887.
-5	25441	70	19275		1	Discipline	136189	Feedback	Rank 6	The priest becomes surrounded with anti-magic energy.  Any successful spell cast against the priest will burn 165 of the attacker's Mana, causing 1 Shadow damage for each point of Mana burned.  Lasts 15 sec.
-5	25446	66	19305		8	Discipline	135753	Starshards	Rank 8	Rains starshards down on the enemy target's head, causing 785 Arcane damage over 15 sec.
-5	25461	70	19254		528	Shadow Magic	136143	Touch of Weakness	Rank 7	The next melee attack on the caster will cause 80 Shadow damage and reduce the damage caused by the attacker by 35 for 2 min.
-5	25467	68	19280		16	Shadow Magic	136123	Devouring Plague	Rank 7	Afflicts the target with a disease that causes 1216 Shadow damage over 24 sec.  Damage caused by the Devouring Plague heals the caster.
-5	25470	70	19285		128	Shadow Magic	136157	Hex of Weakness	Rank 7	Weakens the target enemy, reducing damage caused by 35 and reducing the effectiveness of any healing by 20%.  Lasts 2 min.
-5	25477	68	19312		128	Shadow Magic	136051	Shadowguard	Rank 7	The caster is surrounded by shadows.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for 130 Shadow damage.  Attackers can only be damaged once every few seconds.  This damage causes no threat.  3 charges.  Lasts 10 min.
-5	25596	67	10953		0	Shadow Magic	135933	Mind Soothe	Rank 4	Soothes the target, reducing the range at which it will attack you by 10 yards.  Only affects Humanoid targets level ? or lower.  Lasts 15 sec.
 5	27681	60	0		0	Discipline	135946	Prayer of Spirit	Rank 1	Power infuses the target's party, increasing their Spirit by 40 for 1 hr.
 5	27683	56	0		0	Shadow Magic	135945	Prayer of Shadow Protection	Rank 1	Power infuses the target's party, increasing their Shadow resistance by 60 for 20 min.
 5	27799	44	15431		0	Holy	135922	Holy Nova	Rank 4	Causes an explosion of holy light around the caster, causing 106 to 122 Holy damage to all enemy targets within 10 yards and healing all party members within 10 yards for 161 to 187.  These effects cause no threat.
@@ -899,30 +744,16 @@
 5	27841	60	14819		0	Discipline	135898	Divine Spirit	Rank 4	Holy power infuses the target, increasing their Spirit by 40 for 30 min.
 5	27870	50	724	talent	0	Holy	135980	Lightwell	Rank 2	Creates a Holy Lightwell.  Members of your raid or party can click the Lightwell to restore 1164 health over 6 sec.  Any damage taken will cancel the effect.  Lightwell lasts for 3 min or 5 charges.
 5	27871	60	27870		0	Holy	135980	Lightwell	Rank 3	Creates a Holy Lightwell.  Members of your raid or party can click the Lightwell to restore 1599 health over 6 sec.  Any damage taken will cancel the effect.  Lightwell lasts for 3 min or 5 charges.
-5	28275	70	27871		0	Holy	135980	Lightwell	Rank 4	Creates a Holy Lightwell.  Members of your raid or party can click the Lightwell to restore 2361 health over 6 sec.  Any damage taken will cancel the effect.  Lightwell lasts for 3 min or 5 charges.
-5	32375	70	0		0	Discipline	135739	Mass Dispel		Dispels magic in a 15 yard radius, removing 1 harmful spell from each friendly target and 1 beneficial spell from each enemy target.  Affects a maximum of ? friendly targets and ? enemy targets.  This dispel is potent enough to remove Magic effects that are normally undispellable.
-5	32379	62	0		0	Shadow Magic	136149	Shadow Word: Death	Rank 1	A word of dark binding that inflicts 450 to 522 Shadow damage to the target.  If the target is not killed by Shadow Word: Death, the caster takes damage equal to the damage inflicted upon the target.
-5	32546	64	0		0	Holy	135883	Binding Heal	Rank 1	Heals a friendly target and the caster for 1042 to 1338.  Low threat.
 5	32548	10	0		1024	Discipline	135982	Symbol of Hope		Greatly increases the morale of party members, giving them 33 mana every 5 sec.  Effect lasts 15 sec.
 5	32676	20	0		512	Discipline	135754	Consume Magic		Dispels one beneficial Magic effect from the caster and gives them 120 to 154 mana.  The dispelled effect must be a priest spell.
-5	32841	70	0		0	Holy	135917	Mass Resurrection		Brings party members within 50 yards back to life with 500 health and ? mana.  Cannot be cast when in combat.
-5	32996	70	32379		0	Shadow Magic	136149	Shadow Word: Death	Rank 2	A word of dark binding that inflicts 572 to 664 Shadow damage to the target.  If the target is not killed by Shadow Word: Death, the caster takes damage equal to the damage inflicted upon the target.
-5	32999	70	27681		0	Discipline	135946	Prayer of Spirit	Rank 2	Power infuses the target's party, increasing their Spirit by 50 for 1 hr.
-5	33076	68	0		0	Holy	135944	Prayer of Mending	Rank 1	Places a spell on the target that heals them for 800 the next time they take damage.  When the heal occurs, Prayer of Mending jumps to a raid member within 20 yards.  Jumps up to 5 times and lasts 30 sec after each jump.  This spell can only be placed on one target at a time.
-5	34433	66	0		0	Shadow Magic	136199	Shadowfiend	Rank 1	Creates a shadowy fiend to attack the target.  Caster receives mana when the Shadowfiend deals damage.  Lasts 15 sec.
 5	34863	56	34861	talent	0	Holy	135887	Circle of Healing	Rank 2	Heals friendly target and that target's party members within ? yards of the target for 288 to 318.
 5	34864	60	34863		0	Holy	135887	Circle of Healing	Rank 3	Heals friendly target and that target's party members within ? yards of the target for 327 to 361.
-5	34865	65	34864		0	Holy	135887	Circle of Healing	Rank 4	Heals friendly target and that target's party members within ? yards of the target for 370 to 408.
-5	34866	70	34865		0	Holy	135887	Circle of Healing	Rank 5	Heals friendly target and that target's party members within ? yards of the target for 409 to 451.
 5	34916	60	34914	talent	0	Shadow Magic	135978	Vampiric Touch	Rank 2	Causes 600 Shadow damage over 15 sec to your target and causes all party members to gain mana equal to 5% of any Shadow spell damage you deal.
-5	34917	70	34916		0	Shadow Magic	135978	Vampiric Touch	Rank 3	Causes 650 Shadow damage over 15 sec to your target and causes all party members to gain mana equal to 5% of any Shadow spell damage you deal.
-5	39374	70	27683		0	Shadow Magic	135945	Prayer of Shadow Protection	Rank 2	Power infuses the target's party, increasing their Shadow resistance by 70 for 20 min.
 5	44041	20	0		1028	Holy	135886	Chastise	Rank 1	Chastise the target, causing 47 to 53 Holy damage and Immobilizing them for up to 2 sec. Only works against Humanoids.  This spell causes very low threat.
 5	44043	30	44041		1028	Holy	135886	Chastise	Rank 2	Chastise the target, causing 93 to 107 Holy damage and Immobilizing them for up to 2 sec. Only works against Humanoids.  This spell causes very low threat.
 5	44044	40	44043		1028	Holy	135886	Chastise	Rank 3	Chastise the target, causing 139 to 161 Holy damage and Immobilizing them for up to 2 sec. Only works against Humanoids.  This spell causes very low threat.
 5	44045	50	44044		1028	Holy	135886	Chastise	Rank 4	Chastise the target, causing 209 to 241 Holy damage and Immobilizing them for up to 2 sec. Only works against Humanoids.  This spell causes very low threat.
 5	44046	60	44045		1028	Holy	135886	Chastise	Rank 5	Chastise the target, causing 278 to 322 Holy damage and Immobilizing them for up to 2 sec. Only works against Humanoids.  This spell causes very low threat.
-5	44047	70	44046		1028	Holy	135886	Chastise	Rank 6	Chastise the target, causing 370 to 430 Holy damage and Immobilizing them for up to 2 sec. Only works against Humanoids.  This spell causes very low threat.
 7	131	22	0		0	Enhancement	136148	Water Breathing		Allows the target to breathe underwater for 10 min.
 7	324	8	0		0	Enhancement	136051	Lightning Shield	Rank 1	The caster is surrounded by 3 balls of lightning.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for 13 Nature damage.  This expends one lightning ball.  Only one ball will fire every few seconds.  Lasts 10 min.  Only one Elemental Shield can be active on the Shaman at any one time.
 7	325	16	324		0	Enhancement	136051	Lightning Shield	Rank 2	The caster is surrounded by 3 balls of lightning.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for 29 Nature damage.  This expends one lightning ball.  Only one ball will fire every few seconds.  Lasts 10 min.  Only one Elemental Shield can be active on the Shaman at any one time.
@@ -946,14 +777,11 @@
 7	1064	40	0		0	Restoration	136042	Chain Heal	Rank 1	Heals the friendly target for 320 to 368, then jumps to heal additional nearby targets.  If cast on a party member, the heal will only jump to other party members.  Each jump reduces the effectiveness of the heal by 50%.  Heals 3 total targets.
 7	1535	12	0		0	Elemental Combat	135824	Fire Nova Totem	Rank 1	Summons a Fire Nova Totem that has 5 health and lasts 5 sec.  Unless it is destroyed within 4 sec., the totem inflicts 48 to 56 fire damage to enemies within 10 yd.
 7	2008	12	0		0	Restoration	136077	Ancestral Spirit	Rank 1	Returns the spirit to the body, restoring a dead target to life with 65 health and ? mana.  Cannot be cast when in combat.
-7	2062	66	0		0	Enhancement	136024	Earth Elemental Totem	Rank 1	Summon an elemental totem that calls forth a greater earth elemental to protect the caster and his allies.  Lasts 2 min.
 7	2484	6	0		0	Elemental Combat	136102	Earthbind Totem		Summons an Earthbind Totem with 5 health at the feet of the caster for 45 sec that slows the movement speed of enemies within 10 yards.
 7	2645	20	0		0	Enhancement	136095	Ghost Wolf		Turns the Shaman into a Ghost Wolf, increasing speed by 40%.  Only useable outdoors.
-7	2825	70	0		162	Enhancement	136012	Bloodlust	Rank 1	Increases melee, ranged, and spell casting speed by 30% for all party members.  Lasts 40 sec.
 7	2860	48	930		0	Elemental Combat	136015	Chain Lightning	Rank 3	Hurls a lightning bolt at the enemy, dealing 378 to 424 Nature damage and then jumping to additional nearby enemies.  Each jump reduces the damage by 30%.  Affects 3 total targets.
 7	2870	22	0		0	Restoration	136083	Cure Disease		Cures 1 disease on the target.
 7	3599	10	0		0	Elemental Combat	135825	Searing Totem	Rank 1	Summons a Searing Totem with 5 health at your feet for 30 sec that repeatedly attacks an enemy within ? yards for 9 to 11 Fire damage.
-7	3738	64	0		0	Enhancement	136092	Wrath of Air Totem	Rank 1	Summons a Wrath of Air Totem with 5 health at the feet of the caster.  Party members within 20 yards of the totem have their spell damage and healing increased by up to 101.  Lasts 2 min.
 7	5394	20	0		0	Restoration	135127	Healing Stream Totem	Rank 1	Summons a Healing Stream Totem with 5 health at the feet of the caster for 2 min that heals group members within 20 yards for 6 every 2 seconds.
 7	5675	26	0		0	Restoration	136053	Mana Spring Totem	Rank 1	Summons a Mana Spring Totem with 5 health at the feet of the caster for 2 min that restores 6 mana every 2 seconds to group members within 20 yards.
 7	5730	8	0		0	Elemental Combat	136097	Stoneclaw Totem	Rank 1	Summons a Stoneclaw Totem with 50 health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec.
@@ -1082,51 +910,11 @@
 7	20610	36	20609		0	Restoration	136077	Ancestral Spirit	Rank 3	Returns the spirit to the body, restoring a dead target to life with 250 health and ? mana.  Cannot be cast when in combat.
 7	20776	48	20610		0	Restoration	136077	Ancestral Spirit	Rank 4	Returns the spirit to the body, restoring a dead target to life with 400 health and ? mana.  Cannot be cast when in combat.
 7	20777	60	20776		0	Restoration	136077	Ancestral Spirit	Rank 5	Returns the spirit to the body, restoring a dead target to life with 600 health and ? mana.  Cannot be cast when in combat.
-7	24398	62	0		0	Restoration	132315	Water Shield	Rank 1	The caster is surrounded by 3 globes of water, granting 43 mana per 5 sec.  When a spell, melee or ranged attack hits the caster, 170 mana is restored to the caster. This expends one water globe.  Only one globe will activate every few seconds.  Lasts 10 min.  Only one Elemental Shield can be active on the Shaman at any one time.
 7	25357	60	10396		0	Restoration	136052	Healing Wave	Rank 10	Heals a friendly target for 1620 to 1850.
 7	25359	60	10627		0	Enhancement	136046	Grace of Air Totem	Rank 3	Summons a Grace of Air Totem with 5 health at the feet of the caster.  The totem increases the agility of party members within 20 yards by 77.  Lasts 2 min.
 7	25361	60	10442		0	Enhancement	136023	Strength of Earth Totem	Rank 5	Summons a Strength of Earth Totem with 5 health at the feet of the caster.  The totem increases the strength of party members within 20 yards by 77.  Lasts 2 min.
-7	25391	63	25357		0	Restoration	136052	Healing Wave	Rank 11	Heals a friendly target for 1725 to 1969.
-7	25396	70	25391		0	Restoration	136052	Healing Wave	Rank 12	Heals a friendly target for 2134 to 2436.
-7	25420	66	10468		0	Restoration	136043	Lesser Healing Wave	Rank 7	Heals a friendly target for 1039 to 1185.
-7	25422	61	10623		0	Restoration	136042	Chain Heal	Rank 4	Heals the friendly target for 605 to 691, then jumps to heal additional nearby targets.  If cast on a party member, the heal will only jump to other party members.  Each jump reduces the effectiveness of the heal by 50%.  Heals 3 total targets.
-7	25423	68	25422		0	Restoration	136042	Chain Heal	Rank 5	Heals the friendly target for 826 to 942, then jumps to heal additional nearby targets.  If cast on a party member, the heal will only jump to other party members.  Each jump reduces the effectiveness of the heal by 50%.  Heals 3 total targets.
-7	25439	63	10605		0	Elemental Combat	136015	Chain Lightning	Rank 5	Hurls a lightning bolt at the enemy, dealing 603 to 687 Nature damage and then jumping to additional nearby enemies.  Each jump reduces the damage by 30%.  Affects 3 total targets.
-7	25442	70	25439		0	Elemental Combat	136015	Chain Lightning	Rank 6	Hurls a lightning bolt at the enemy, dealing 734 to 838 Nature damage and then jumping to additional nearby enemies.  Each jump reduces the damage by 30%.  Affects 3 total targets.
-7	25448	62	15208		0	Elemental Combat	136048	Lightning Bolt	Rank 11	Casts a bolt of lightning at the target for 495 to 565 Nature damage.
-7	25449	67	25448		0	Elemental Combat	136048	Lightning Bolt	Rank 12	Casts a bolt of lightning at the target for 563 to 643 Nature damage.
-7	25454	69	10414		0	Elemental Combat	136026	Earth Shock	Rank 8	Instantly shocks the target with concussive force, causing 658 to 692 Nature damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 2 sec.
-7	25457	70	29228		0	Elemental Combat	135813	Flame Shock	Rank 7	Instantly sears the target with fire, causing 377 Fire damage immediately and 420 Fire damage over 12 sec.
-7	25464	68	10473		0	Elemental Combat	135849	Frost Shock	Rank 5	Instantly shocks the target with frost, causing 640 to 676 Frost damage and slowing movement speed to 50% of normal.  Lasts 8 sec.  Causes a high amount of threat.
-7	25469	63	10432		0	Enhancement	136051	Lightning Shield	Rank 8	The caster is surrounded by 3 balls of lightning.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for 232 Nature damage.  This expends one lightning ball.  Only one ball will fire every few seconds.  Lasts 10 min.  Only one Elemental Shield can be active on the Shaman at any one time.
-7	25472	70	25469		0	Enhancement	136051	Lightning Shield	Rank 9	The caster is surrounded by 3 balls of lightning.  When a spell, melee or ranged attack hits the caster, the attacker will be struck for 287 Nature damage.  This expends one lightning ball.  Only one ball will fire every few seconds.  Lasts 10 min.  Only one Elemental Shield can be active on the Shaman at any one time.
-7	25479	62	16316		0	Enhancement	136086	Rockbiter Weapon	Rank 8	Imbue the Shaman's weapon, increasing its damage per second by 49.  Lasts 30 minutes.
-7	25485	70	25479		0	Enhancement	136086	Rockbiter Weapon	Rank 9	Imbue the Shaman's weapon, increasing its damage per second by 62.  Lasts 30 minutes.
-7	25489	64	16342		0	Enhancement	135814	Flametongue Weapon	Rank 7	Imbue the Shaman's weapon with fire.  Each hit causes 40.35 to $/25;25488M1 additional Fire damage, based on the speed of the weapon.  Slower weapons cause more fire damage per swing.  Lasts 30 minutes.
-7	25500	66	16356		0	Enhancement	135847	Frostbrand Weapon	Rank 6	Imbue the Shaman's weapon with frost.  Each hit has a chance of causing 216 additional Frost damage and slowing the target's movement speed by 25% for 8 sec.  Lasts 30 minutes.
-7	25505	68	16362		0	Enhancement	136018	Windfury Weapon	Rank 5	Imbue the Shaman's weapon with wind.  Each hit has a 20% chance of dealing additional damage equal to two extra attacks with 445 extra attack power.  Lasts 30 minutes.
-7	25508	63	10408		0	Enhancement	136098	Stoneskin Totem	Rank 7	Summons a Stoneskin Totem with 5 health at the feet of the caster.  The totem protects party members within 20 yards, reducing melee damage taken by 36.  Lasts 2 min.
-7	25509	70	25508		0	Enhancement	136098	Stoneskin Totem	Rank 8	Summons a Stoneskin Totem with 5 health at the feet of the caster.  The totem protects party members within 20 yards, reducing melee damage taken by 43.  Lasts 2 min.
-7	25525	67	10428		0	Elemental Combat	136097	Stoneclaw Totem	Rank 7	Summons a Stoneclaw Totem with 1315 health at the feet of the caster for 15 sec that taunts creatures within 8 yards to attack it.  Enemies attacking the Stoneclaw Totem have a 50% chance to be stunned for 3 sec.
-7	25528	65	25361		0	Enhancement	136023	Strength of Earth Totem	Rank 6	Summons a Strength of Earth Totem with 5 health at the feet of the caster.  The totem increases the strength of party members within 20 yards by 86.  Lasts 2 min.
-7	25533	69	10438		0	Elemental Combat	135825	Searing Totem	Rank 7	Summons a Searing Totem with 5 health at your feet for 1 min that repeatedly attacks an enemy within ? yards for 50 to 66 Fire damage.
-7	25546	61	11315		0	Elemental Combat	135824	Fire Nova Totem	Rank 6	Summons a Fire Nova Totem that has 5 health and lasts 5 sec.  Unless it is destroyed within 4 sec., the totem inflicts 518 to 578 fire damage to enemies within 10 yd.
-7	25547	70	25546		0	Elemental Combat	135824	Fire Nova Totem	Rank 7	Summons a Fire Nova Totem that has 5 health and lasts 5 sec.  Unless it is destroyed within 4 sec., the totem inflicts 654 to 730 fire damage to enemies within 10 yd.
-7	25552	65	10587		0	Elemental Combat	135826	Magma Totem	Rank 5	Summons a Magma Totem with 5 health at the feet of the caster for 20 sec that causes 97 Fire damage to creatures within 8 yards every 2 seconds.
-7	25557	67	16387		0	Enhancement	136040	Flametongue Totem	Rank 5	Summons a Flametongue Totem that enchants all party members' main-hand weapons with fire if they are within 20 yards.  Each hit causes 19.38 to $/25;25555M1 additional Fire damage.  Lasts 2 min.
-7	25560	67	10479		0	Enhancement	135866	Frost Resistance Totem	Rank 4	Summons a Frost Resistance Totem with 5 health at the feet of the caster for 2 min.  The totem increases party members' frost resistance by 70, if within 20 yards.
-7	25563	68	10538		0	Enhancement	135832	Fire Resistance Totem	Rank 4	Summons a Fire Resistance Totem with 5 health at the feet of the caster for 2 min that increases the fire resistance of party members within 20 yards by 70.
-7	25567	69	10463		0	Restoration	135127	Healing Stream Totem	Rank 6	Summons a Healing Stream Totem with 5 health at the feet of the caster for 2 min that heals group members within 20 yards for 18 every 2 seconds.
-7	25570	65	10497		0	Restoration	136053	Mana Spring Totem	Rank 5	Summons a Mana Spring Totem with 5 health at the feet of the caster for 2 min that restores 20 mana every 2 seconds to group members within 20 yards.
-7	25574	69	10601		0	Enhancement	136061	Nature Resistance Totem	Rank 4	Summons a Nature Resistance Totem with 5 health at the feet of the caster for 2 min that increases the nature resistance of party members within 20 yards by 70.
-7	25577	65	15112		0	Enhancement	136022	Windwall Totem	Rank 4	Summons a Windwall Totem with 5 health at the feet of the caster.  The totem protects party members within 20 yards, reducing ranged damage taken by 102.  Lasts 2 min.
-7	25585	61	10614		0	Enhancement	136114	Windfury Totem	Rank 4	Summons a Windfury Totem with 5 health at the feet of the caster.  The totem enchants all party members main-hand weapons with wind, if they are within 20 yards.  Each hit has a 20% chance of granting the attacker 1 extra attack with 375 extra attack power.  Lasts 2 min.
-7	25587	70	25585		0	Enhancement	136114	Windfury Totem	Rank 5	Summons a Windfury Totem with 5 health at the feet of the caster.  The totem enchants all party members main-hand weapons with wind, if they are within 20 yards.  Each hit has a 20% chance of granting the attacker 1 extra attack with 445 extra attack power.  Lasts 2 min.
 7	29228	60	10448		0	Elemental Combat	135813	Flame Shock	Rank 6	Instantly sears the target with fire, causing 309 Fire damage immediately and 344 Fire damage over 12 sec.
-7	32182	70	0		1024	Enhancement	132313	Heroism		Increases melee, ranged, and spell haste by 30% for all party and raid members. Lasts 40 sec.\n\nAllies receiving this effect will become Exhausted and be unable to benefit from Heroism again for 10 min.
 7	32593	60	974	talent	0	Restoration	136089	Earth Shield	Rank 2	Protects the target with an earthen shield, giving a 30% chance of ignoring spell interruption when damaged and causing attacks to heal the shielded target for 205.  This effect can only occur once every few seconds.  6 charges.  Lasts 10 min.  Earth Shield can only be placed on one target at a time and only one Elemental Shield can be active on a target at a time.
-7	32594	70	32593		0	Restoration	136089	Earth Shield	Rank 3	Protects the target with an earthen shield, giving a 30% chance of ignoring spell interruption when damaged and causing attacks to heal the shielded target for 270.  This effect can only occur once every few seconds.  6 charges.  Lasts 10 min.  Earth Shield can only be placed on one target at a time and only one Elemental Shield can be active on a target at a time.
-7	33736	69	24398		0	Restoration	132315	Water Shield	Rank 2	The caster is surrounded by 3 globes of water, granting 50 mana per 5 sec.  When a spell, melee or ranged attack hits the caster, 200 mana is restored to the caster. This expends one water globe.  Only one globe will activate every few seconds.  Lasts 10 min.  Only one Elemental Shield can be active on the Shaman at any one time.
 7	36936	30	0		0	Restoration	136233	Totemic Call		Returns your totems to the earth, giving you 25% of the mana required to cast each totem destroyed by Totemic Call.
 8	10	20	0		0	Frost	135857	Blizzard	Rank 1	Ice shards pelt the target area doing 200 Frost damage over 8 sec.
 8	116	4	0		0	Frost	135846	Frostbolt	Rank 1	Launches a bolt of frost at the enemy, causing 18 to 20 Frost damage and slowing movement speed by 40% for 5 sec.
@@ -1290,61 +1078,17 @@
 8	25304	60	10181		0	Frost	135846	Frostbolt	Rank 11	Launches a bolt of frost at the enemy, causing 515 to 555 Frost damage and slowing movement speed by 40% for 9 sec.
 8	25306	60	10151		0	Fire	135812	Fireball	Rank 12	Hurls a fiery ball that causes 596 to 760 Fire damage and an additional 76 Fire damage over 8 sec.
 8	25345	60	10212		0	Arcane	136096	Arcane Missiles	Rank 8	Launches Arcane Missiles at the enemy, causing 230 Arcane damage every 1 sec for 5 sec.
-8	27070	66	25306		0	Fire	135812	Fireball	Rank 13	Hurls a fiery ball that causes 633 to 805 Fire damage and an additional 84 Fire damage over 8 sec.
-8	27071	63	25304		0	Frost	135846	Frostbolt	Rank 12	Launches a bolt of frost at the enemy, causing 536 to 578 Frost damage and slowing movement speed by 40% for 9 sec.
-8	27072	69	27071		0	Frost	135846	Frostbolt	Rank 13	Launches a bolt of frost at the enemy, causing 597 to 643 Frost damage and slowing movement speed by 40% for 9 sec.
-8	27073	65	10207		0	Fire	135827	Scorch	Rank 8	Scorch the enemy for 269 to 317 Fire damage.
-8	27074	70	27073		0	Fire	135827	Scorch	Rank 9	Scorch the enemy for 305 to 361 Fire damage.
-8	27075	63	25345		0	Arcane	136096	Arcane Missiles	Rank 9	Launches Arcane Missiles at the enemy, causing 240 Arcane damage every 1 sec for 5 sec.
-8	27078	61	10199		0	Fire	135807	Fire Blast	Rank 8	Blasts the enemy for 539 to 637 Fire damage.
-8	27079	70	27078		0	Fire	135807	Fire Blast	Rank 9	Blasts the enemy for 664 to 786 Fire damage.
-8	27080	62	10202		0	Arcane	136116	Arcane Explosion	Rank 7	Causes an explosion of arcane magic around the caster, causing 306 to 330 Arcane damage to all targets within 10 yards.
-8	27082	70	27080		0	Arcane	136116	Arcane Explosion	Rank 8	Causes an explosion of arcane magic around the caster, causing 377 to 407 Arcane damage to all targets within 10 yards.
-8	27085	68	10187		0	Frost	135857	Blizzard	Rank 7	Ice shards pelt the target area doing 1472 Frost damage over 8 sec.
-8	27086	64	10216		0	Fire	135826	Flamestrike	Rank 7	Calls down a pillar of fire, burning all enemies within the area for 471 to 575 Fire damage and an additional 424 Fire damage over 8 sec.
-8	27087	65	10161		0	Frost	135852	Cone of Cold	Rank 6	Targets in a cone in front of the caster take 410 to 448 Frost damage and are slowed by 50% for 8 sec.
-8	27088	67	10230		0	Frost	135848	Frost Nova	Rank 5	Blasts enemies near the caster for 99 to 111 Frost damage and freezes them in place for up to 8 sec.  Damage caused may interrupt the effect.
-8	27090	70	37420		0	Arcane	132803	Conjure Water	Rank 9	Conjures 10 skin of glacier water, providing the mage and his allies with something to drink.\n\nConjured items disappear if logged out for more than 15 minutes.
-8	27101	68	0		0	Arcane	134134	Conjure Mana Emerald		Conjures a mana emerald that can be used to instantly restore 2340 to 2460 mana.  3 charges.\n\nConjured items disappear if logged out for more than 15 minutes.
-8	27124	69	10220		0	Frost	135843	Ice Armor	Rank 5	Increases Armor by 645 and frost resistance by 18.   If an enemy strikes the caster, they may have their movement slowed by 30% and the time between their attacks increased by 25% for 5 sec.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
-8	27125	69	22783		0	Arcane	135991	Mage Armor	Rank 4	Increases your resistance to all magic by 18 and allows 30% of your mana regeneration to continue while casting.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
-8	27126	70	10157		0	Arcane	135932	Arcane Intellect	Rank 6	Increases the target's Intellect by 40 for 30 min.
-8	27127	70	23028		0	Arcane	135869	Arcane Brilliance	Rank 2	Infuses the target's party with brilliance, increasing their Intellect by 40 for 1 hr.
-8	27128	69	10225		0	Fire	135806	Fire Ward	Rank 6	Absorbs 1125 Fire damage.  Lasts 30 sec.
-8	27130	63	10170		0	Arcane	135907	Amplify Magic	Rank 5	Amplifies magic used against the targeted party member, increasing damage taken from spells by up to 90 and healing spells by up to 180.  Lasts 10 min.
-8	27131	68	10193		0	Arcane	136153	Mana Shield	Rank 7	Absorbs 715 damage, draining mana instead.  Drains ? mana per damage absorbed.  Lasts 1 min.
-8	27132	66	18809		0	Fire	135808	Pyroblast	Rank 9	Hurls an immense fiery boulder that causes 846 to 1074 Fire damage and an additional 312 Fire damage over 12 sec.
-8	27133	65	13021		0	Fire	135903	Blast Wave	Rank 6	A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for 533 to 627 Fire damage, and Dazing them for 6 sec.
-8	27134	64	13033		0	Frost	135988	Ice Barrier	Rank 5	Instantly shields you, absorbing 925 damage.  Lasts 1 min.  While the shield holds, spells will not be interrupted.
 8	28271	60	0		0	Arcane	132199	Polymorph	Rank 1: Turtle	Transforms the enemy into a turtle, forcing it to wander around for up to 50 sec.  While wandering, the turtle cannot attack or cast spells but will regenerate very quickly.  Any damage will transform the target back into its normal form.  Only one target can be polymorphed at a time.  Only works on Beasts, Humanoids and Critters.
 8	28272	60	0		0	Arcane	135997	Polymorph	Rank 1: Pig	Transforms the enemy into a pig, forcing it to wander around for up to 50 sec.  While wandering, the pig cannot attack or cast spells but will regenerate very quickly.  Any damage will transform the target back into its normal form.  Only one target can be polymorphed at a time.  Only works on Beasts, Humanoids and Critters.
 8	28609	60	10177		0	Frost	135850	Frost Ward	Rank 5	Absorbs 875 Frost damage.  Lasts 30 sec.
 8	28612	60	10145		0	Arcane	134029	Conjure Food	Rank 7	Conjures 10 cinnamon rolls, providing the mage and his allies with something to eat.\n\nConjured items disappear if logged out for more than 15 minutes.
-8	30482	62	0		0	Fire	132221	Molten Armor	Rank 1	Causes 75 Fire damage when hit, increases your chance to critically hit with spells by 3%, and reduces the chance you are critically hit by 5%.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
 8	32266	40	0		1101	Arcane	135742	Portal: Exodar		Creates a portal, teleporting group members that use it to Exodar.
 8	32267	40	0		690	Arcane	135746	Portal: Silvermoon		Creates a portal, teleporting group members that use it to Silvermoon.
 8	32271	20	0		1101	Arcane	135756	Teleport: Exodar		Teleports the caster to Exodar.
 8	32272	20	0		690	Arcane	135761	Teleport: Silvermoon		Teleports the caster to Silvermoon.
-8	32796	70	28609		0	Frost	135850	Frost Ward	Rank 6	Absorbs 1125 Frost damage.  Lasts 30 sec.
 8	33041	56	31661	talent	0	Fire	134153	Dragon's Breath	Rank 2	Targets in a cone in front of the caster take 454 to 526 Fire damage and are Disoriented for 3 sec.  Any direct damaging attack will revive targets.  Turns off your attack when used.
-8	33042	64	33041		0	Fire	134153	Dragon's Breath	Rank 3	Targets in a cone in front of the caster take 574 to 666 Fire damage and are Disoriented for 3 sec.  Any direct damaging attack will revive targets.  Turns off your attack when used.
-8	33043	70	33042		0	Fire	134153	Dragon's Breath	Rank 4	Targets in a cone in front of the caster take 680 to 790 Fire damage and are Disoriented for 3 sec.  Any direct damaging attack will revive targets.  Turns off your attack when used.
-8	33405	70	27134		0	Frost	135988	Ice Barrier	Rank 6	Instantly shields you, absorbing 1075 damage.  Lasts 1 min.  While the shield holds, spells will not be interrupted.
 8	33690	60	0		1101	Arcane	135760	Teleport: Shattrath		Teleports the caster to Shattrath.
-8	33691	65	0		1101	Arcane	135745	Portal: Shattrath		Creates a portal, teleporting group members that use it to Shattrath.
-8	33717	70	28612		0	Arcane	133988	Conjure Food	Rank 8	Conjures 10 croissants, providing the mage and his allies with something to eat.\n\nConjured items disappear if logged out for more than 15 minutes.
-8	33933	70	27133		0	Fire	135903	Blast Wave	Rank 7	A wave of flame radiates outward from the caster, damaging all enemies caught within the blast for 616 to 724 Fire damage, and Dazing them for 6 sec.
-8	33938	70	27132		0	Fire	135808	Pyroblast	Rank 10	Hurls an immense fiery boulder that causes 939 to 1191 Fire damage and an additional 356 Fire damage over 12 sec.
-8	33944	67	10174		0	Arcane	136006	Dampen Magic	Rank 6	Dampens magic used against the targeted party member, decreasing damage taken from spells by up to 120 and healing spells by up to 240.  Lasts 10 min.
-8	33946	69	27130		0	Arcane	135907	Amplify Magic	Rank 6	Amplifies magic used against the targeted party member, increasing damage taken from spells by up to 120 and healing spells by up to 240.  Lasts 10 min.
 8	35715	60	0		690	Arcane	135760	Teleport: Shattrath		Teleports the caster to Shattrath.
-8	35717	65	0		690	Arcane	135745	Portal: Shattrath		Creates a portal, teleporting group members that use it to Shattrath.
-8	37420	65	10140		0	Arcane	132830	Conjure Water	Rank 8	Conjures 10 bottles of mountain spring water, providing the mage and his allies with something to drink.\n\nConjured items disappear if logged out for more than 15 minutes.
-8	38692	70	27070		0	Fire	135812	Fireball	Rank 14	Hurls a fiery ball that causes 717 to 913 Fire damage and an additional 84 Fire damage over 8 sec.
-8	38697	70	27072		0	Frost	135846	Frostbolt	Rank 14	Launches a bolt of frost at the enemy, causing 630 to 680 Frost damage and slowing movement speed by 40% for 9 sec.
-8	38699	69	27075		0	Arcane	136096	Arcane Missiles	Rank 10	Launches Arcane Missiles at the enemy, causing 260 Arcane damage every 1 sec for 5 sec.
-8	38704	70	38699		0	Arcane	136096	Arcane Missiles	Rank 11	Launches Arcane Missiles at the enemy, causing 280 Arcane damage every 1 sec for 5 sec.
-8	43987	70	0		0	Arcane	135739	Ritual of Refreshment	Rank 1	Begins a ritual that creates a refreshment table.  Raid members can click the table to acquire Conjured Manna Biscuits.  The tables lasts for 3 min or 50 charges.  Requires the caster and 2 additional party members to complete the ritual.  In order to participate, all players must right-click the refreshment portal and not move until the ritual is complete.
 8	45438	30	0		0	Frost	135841	Ice Block		You become encased in a block of ice, protecting you from all physical attacks and spells for 10 sec, but during that time you cannot attack, move or cast spells.  Also causes Hypothermia, preventing you from recasting Ice Block for 30 sec.
 8	49358	35	0		690	Arcane	135762	Teleport: Stonard		Teleports the caster to Stonard.
 8	49359	35	0		1101	Arcane	135764	Teleport: Theramore		Teleports the caster to Theramore.
@@ -1504,53 +1248,9 @@
 9	25307	60	11661		0	Destruction	136197	Shadow Bolt	Rank 10	Sends a shadowy bolt at the enemy, causing 482 to 538 Shadow damage.
 9	25309	60	11668		0	Destruction	135817	Immolate	Rank 8	Burns the enemy for 279 Fire damage and then an additional 510 Fire damage over 15 sec.
 9	25311	60	11672		0	Affliction	136118	Corruption	Rank 7	Corrupts the target, causing 822 Shadow damage over 18 sec.
-9	27209	69	25307		0	Destruction	136197	Shadow Bolt	Rank 11	Sends a shadowy bolt at the enemy, causing 541 to 603 Shadow damage.
-9	27210	65	17923		0	Destruction	135827	Searing Pain	Rank 7	Inflict searing pain on the enemy target, causing 243 to 287 Fire damage.  Causes a high amount of threat.
-9	27211	64	17924		0	Destruction	135808	Soul Fire	Rank 3	Burn the enemy's soul, causing 839 to 1051 Fire damage.
-9	27212	69	11678		0	Destruction	136186	Rain of Fire	Rank 5	Calls down a fiery rain to burn enemies in the area of effect for 1212 Fire damage over 8 sec.
-9	27213	68	11684		0	Destruction	135818	Hellfire	Rank 4	Ignites the area surrounding the caster, causing 306 Fire damage to himself and 306 Fire damage to all nearby enemies every 1 sec.  Lasts 15 sec.
-9	27215	69	25309		0	Destruction	135817	Immolate	Rank 9	Burns the enemy for 327 Fire damage and then an additional 615 Fire damage over 15 sec.
-9	27216	65	25311		0	Affliction	136118	Corruption	Rank 8	Corrupts the target, causing 900 Shadow damage over 18 sec.
-9	27217	67	11675		0	Affliction	136163	Drain Soul	Rank 5	Drains the soul of the target, causing 620 Shadow damage over 15 sec.  If the target dies while being drained, and yields experience or honor, the caster gains a Soul Shard.  Soul Shards are required for other spells.
-9	27218	67	11713		0	Affliction	136139	Curse of Agony	Rank 7	Curses the target with agony, causing 1356 Shadow damage over 24 sec.  This damage is dealt slowly at first, and builds up as the Curse reaches its full duration.  Only one Curse per Warlock can be active on any one target.
-9	27219	62	11700		0	Affliction	136169	Drain Life	Rank 7	Transfers 87 health every 1 sec from the target to the caster.  Lasts 5 sec.
-9	27220	69	27219		0	Affliction	136169	Drain Life	Rank 8	Transfers 108 health every 1 sec from the target to the caster.  Lasts 5 sec.
-9	27221	63	11704		0	Affliction	136208	Drain Mana	Rank 5	Transfers 169 Mana every 1 sec from the target to the caster.  Lasts 5 sec.
-9	27222	68	11689		0	Affliction	136126	Life Tap	Rank 7	Converts 580 health into 580 mana.
-9	27223	68	17926		0	Affliction	136145	Death Coil	Rank 4	Causes the enemy target to run in horror for 3 sec and causes 519 Shadow damage.  The caster gains ?% of the damage caused in health.
-9	27224	61	11708		0	Affliction	136138	Curse of Weakness	Rank 7	Target's melee attack power is reduced by 257 for 2 min.  Only one Curse per Warlock can be active on any one target.
-9	27226	69	11717		0	Affliction	136225	Curse of Recklessness	Rank 5	Curses the target with recklessness, increasing melee attack power by 135 but reducing armor by 800 for 2 min.  Cursed enemies will not flee and will ignore Fear and Horror effects.  Only one Curse per Warlock can be active on any one target.
-9	27228	69	11722		0	Affliction	136130	Curse of the Elements	Rank 4	Curses the target for 5 min, reducing Arcane, Fire, Frost, and Shadow resistances by 88 and increasing Arcane, Fire,  Frost, and Shadow damage taken by 10%.  Only one Curse per Warlock can be active on any one target.
-9	27230	68	11730		0	Demonology	135230	Create Healthstone	Rank 6	Creates a Master Healthstone that can be used to instantly restore 2080 health.\n\nConjured items disappear if logged out for more than 15 minutes.
-9	27238	70	20757		0	Demonology	136210	Create Soulstone	Rank 6	Creates a Master Soulstone.  The Soulstone can be used to store one target's soul.  If the target dies while their soul is stored, they will be able to resurrect with 2900 health and ? mana.\n\nConjured items disappear if logged out for more than 15 minutes.
-9	27243	70	0		0	Affliction	136193	Seed of Corruption	Rank 1	Imbeds a demon seed in the enemy target, causing 1044 Shadow damage over 18 sec.  When the target takes 1044 total damage or dies, the seed will inflict 1110 to 1290 Shadow damage to all other enemies within 15 yards of the target.  Only one Corruption spell per Warlock can be active on any one target.
-9	27250	66	17953		0	Demonology	132386	Create Firestone	Rank 5	Creates a Master Firestone which can be equipped.  When equipped, enchants the main hand weapon with fire, granting each attack a chance to deal 116 to 174 additional Fire damage.  In addition, equipping the Master Firestone increases the damage done by fire spells by 30.\n\nConjured items disappear if logged out for more than 15 minutes.
-9	27259	67	11695		0	Demonology	136168	Health Funnel	Rank 8	Gives 188 health to the caster's pet every second for 10 sec as long as the caster channels.
-9	27260	70	11735		0	Demonology	136185	Demon Armor	Rank 6	Protects the caster, increasing armor by 660, Shadow resistance by 18 and restores 18 health every 5 sec.  Only one type of Armor spell can be active on the Warlock at any time.  Lasts 30 min.
-9	27263	63	18871		0	Destruction	136191	Shadowburn	Rank 7	Instantly blasts the target for 518 to 578 Shadow damage.  If the target dies within 5 sec of Shadowburn, and yields experience or honor, the caster gains a Soul Shard.
-9	27264	63	18881		0	Affliction	136188	Siphon Life	Rank 5	Transfers 52 health from the target to the caster every 3 sec.  Lasts 30 sec.
-9	27265	70	18938		0	Affliction	136141	Dark Pact	Rank 4	Drains 700 of your pet's Mana, returning 100% to you.
-9	27266	65	18932		0	Destruction	135807	Conflagrate	Rank 5	Ignites a target that is already afflicted by your Immolate, dealing 512 to 638 Fire damage and consuming the Immolate spell.
-9	28172	66	17728		0	Demonology	134131	Create Spellstone	Rank 4	Creates a Master Spellstone for the caster.  When equipped and used, the Master Spellstone dispels all harmful magic effects from the caster.  In addition, equipping the Spellstone improves your spell critical strike rating by 20.\n\nConjured items disappear if logged out for more than 15 minutes.
-9	28176	62	0		0	Demonology	136156	Fel Armor	Rank 1	Surrounds the caster with fel energy, increasing the amount of health generated through spells and effects by 20% and increasing spell damage by up to 50.  Only one type of Armor spell can be active on the Warlock at any time.  Lasts 30 min.
-9	28189	69	28176		0	Demonology	136156	Fel Armor	Rank 2	Surrounds the caster with fel energy, increasing the amount of health generated through spells and effects by 20% and increasing spell damage by up to 100.  Only one type of Armor spell can be active on the Warlock at any time.  Lasts 30 min.
 9	28610	60	11740		0	Demonology	136121	Shadow Ward	Rank 4	Absorbs 875 shadow damage.  Lasts 30 sec.
-9	29722	64	0		0	Destruction	135789	Incinerate	Rank 1	Deals 403 to 467 Fire damage to your target and an additional 100.75 Fire damage if the target is affected by an Immolate spell.
-9	29858	66	0		0	Demonology	135728	Soulshatter		Reduces threat by 50% for all enemies within 50 yards.
-9	29893	68	0		0	Demonology	136194	Ritual of Souls	Rank 1	Begins a ritual that creates a Soulwell.  Raid members can click the Soulwell to acquire a Master Healthstone.  The Soulwell lasts for 3 min or 10 charges.  Requires the caster and 2 additional party members to complete the ritual.  In order to participate, all players must right-click the soul portal and not move until the ritual is complete.
 9	30404	60	30108	talent	0	Affliction	136228	Unstable Affliction	Rank 2	Shadow energy slowly destroys the target, causing 840 damage over 18 sec.  In addition, if the Unstable Affliction is dispelled it will cause 1260 damage to the dispeller and silence them for 5 sec.
-9	30405	70	30404		0	Affliction	136228	Unstable Affliction	Rank 3	Shadow energy slowly destroys the target, causing 1050 damage over 18 sec.  In addition, if the Unstable Affliction is dispelled it will cause 1575 damage to the dispeller and silence them for 5 sec.
 9	30413	60	30283	talent	0	Destruction	136201	Shadowfury	Rank 2	Shadowfury is unleashed, causing 459 to 547 Shadow damage and stunning all enemies within 8 yds for 2 sec.
-9	30414	70	30413		0	Destruction	136201	Shadowfury	Rank 3	Shadowfury is unleashed, causing 612 to 728 Shadow damage and stunning all enemies within 8 yds for 2 sec.
-9	30459	70	27210		0	Destruction	135827	Searing Pain	Rank 8	Inflict searing pain on the enemy target, causing 270 to 320 Fire damage.  Causes a high amount of threat.
-9	30545	70	27211		0	Destruction	135808	Soul Fire	Rank 4	Burn the enemy's soul, causing 1003 to 1257 Fire damage.
-9	30546	70	27263		0	Destruction	136191	Shadowburn	Rank 8	Instantly blasts the target for 597 to 665 Shadow damage.  If the target dies within 5 sec of Shadowburn, and yields experience or honor, the caster gains a Soul Shard.
-9	30908	70	27221		0	Affliction	136208	Drain Mana	Rank 6	Transfers 200 Mana every 1 sec from the target to the caster.  Lasts 5 sec.
-9	30909	69	27224		0	Affliction	136138	Curse of Weakness	Rank 8	Target's melee attack power is reduced by 350 for 2 min.  Only one Curse per Warlock can be active on any one target.
-9	30910	70	603		0	Affliction	136122	Curse of Doom	Rank 2	Curses the target with impending doom, causing 4200 Shadow damage after 1 min.  If the target dies from this damage, there is a chance that a Doomguard will be summoned.  Cannot be cast on players.
-9	30911	70	27264		0	Affliction	136188	Siphon Life	Rank 6	Transfers 63 health from the target to the caster every 3 sec.  Lasts 30 sec.
-9	30912	70	27266		0	Destruction	135807	Conflagrate	Rank 6	Ignites a target that is already afflicted by your Immolate, dealing 579 to 721 Fire damage and consuming the Immolate spell.
-9	32231	70	29722		0	Destruction	135789	Incinerate	Rank 2	Deals 444 to 514 Fire damage to your target and an additional 111 Fire damage if the target is affected by an Immolate spell.
 11	99	10	0		0	Feral Combat	132121	Demoralizing Roar	Rank 1	The druid roars, decreasing nearby enemies' melee attack power by 30.  Lasts 30 sec.
 11	339	8	0		0	Balance	136100	Entangling Roots	Rank 1	Roots the target in place and causes 20 Nature damage over 12 sec.  Damage caused may interrupt the effect.  Only useable outdoors.
 11	467	6	0		0	Balance	136104	Thorns	Rank 1	Thorns sprout from the friendly target causing 3 Nature damage to attackers when hit.  Lasts 10 min.
@@ -1728,7 +1428,6 @@
 11	21849	50	0		0	Restoration	136038	Gift of the Wild	Rank 1	Gives the Gift of the Wild to the target's party, increasing armor by 240, all attributes by 10 and all resistances by 15 for 1 hr.
 11	21850	60	21849		0	Restoration	136038	Gift of the Wild	Rank 2	Gives the Gift of the Wild to the target's party, increasing armor by 285, all attributes by 12 and all resistances by 20 for 1 hr.
 11	22568	32	0		0	Feral Combat	132127	Ferocious Bite	Rank 1	Finishing move that causes damage per combo point and converts each extra point of energy into ? additional damage.  Damage is increased by your attack power.\n   1 point  : 50-66 damage\n   2 points: 86-102 damage\n   3 points: 122-138 damage\n   4 points: 158-174 damage\n   5 points: 194-210 damage
-11	22570	62	0		0	Feral Combat	132134	Maim	Rank 1	Finishing move that causes damage and incapacitates the target.  Any directly damaging attack will revive the target.  Causes more damage and lasts longer per combo point:\n   1 point  : ?-? damage, 2 sec\n   2 points: ?-? damage, 3 sec\n   3 points: ?-? damage, 4 sec\n   4 points: ?-? damage, 5 sec\n   5 points: ?-? damage, 6 sec
 11	22812	44	0		0	Balance	136097	Barkskin		The druid's skin becomes as tough as bark.  All damage taken is reduced by 20%.  While protected, damaging attacks will not cause spellcasting delays.  This spell is usable while stunned, frozen, incapacitated, feared or asleep.  Lasts 12 sec.
 11	22827	40	22568		0	Feral Combat	132127	Ferocious Bite	Rank 2	Finishing move that causes damage per combo point and converts each extra point of energy into ? additional damage.  Damage is increased by your attack power.\n   1 point  : 79-103 damage\n   2 points: 138-162 damage\n   3 points: 197-221 damage\n   4 points: 256-280 damage\n   5 points: 315-339 damage
 11	22828	48	22827		0	Feral Combat	132127	Ferocious Bite	Rank 3	Finishing move that causes damage per combo point and converts each extra point of energy into ? additional damage.  Damage is increased by your attack power.\n   1 point  : 122-162 damage\n   2 points: 214-254 damage\n   3 points: 306-346 damage\n   4 points: 398-438 damage\n   5 points: 490-530 damage
@@ -1736,7 +1435,6 @@
 11	22842	36	0		0	Feral Combat	132091	Frenzied Regeneration	Rank 1	Converts up to 10 rage per second into health for 10 sec.  Each point of rage is converted into 10 health.
 11	22895	46	22842		0	Feral Combat	132091	Frenzied Regeneration	Rank 2	Converts up to 10 rage per second into health for 10 sec.  Each point of rage is converted into 15 health.
 11	22896	56	22895		0	Feral Combat	132091	Frenzied Regeneration	Rank 3	Converts up to 10 rage per second into health for 10 sec.  Each point of rage is converted into 20 health.
-11	24248	63	31018		0	Feral Combat	132127	Ferocious Bite	Rank 6	Finishing move that causes damage per combo point and converts each extra point of energy into ? additional damage.  Damage is increased by your attack power.\n   1 point  : 259-292 damage\n   2 points: 428-461 damage\n   3 points: 597-630 damage\n   4 points: 766-799 damage\n   5 points: 935-968 damage
 11	24974	30	5570	talent	0	Balance	136045	Insect Swarm	Rank 2	The enemy target is swarmed by insects, decreasing their chance to hit by 2% and causing 192 Nature damage over 12 sec.
 11	24975	40	24974		0	Balance	136045	Insect Swarm	Rank 3	The enemy target is swarmed by insects, decreasing their chance to hit by 2% and causing 300 Nature damage over 12 sec.
 11	24976	50	24975		0	Balance	136045	Insect Swarm	Rank 4	The enemy target is swarmed by insects, decreasing their chance to hit by 2% and causing 432 Nature damage over 12 sec.
@@ -1744,52 +1442,10 @@
 11	25297	60	9889		0	Restoration	136041	Healing Touch	Rank 11	Heals a friendly target for 2267 to 2677.
 11	25298	60	9876		0	Balance	135753	Starfire	Rank 7	Causes 496 to 584 Arcane damage to the target.
 11	25299	60	9841		0	Restoration	136081	Rejuvenation	Rank 11	Heals the target for 888 over 12 sec.
-11	26978	62	25297		0	Restoration	136041	Healing Touch	Rank 12	Heals a friendly target for 2364 to 2790.
-11	26979	69	26978		0	Restoration	136041	Healing Touch	Rank 13	Heals a friendly target for 2707 to 3197.
-11	26980	65	9858		0	Restoration	136085	Regrowth	Rank 10	Heals a friendly target for 1215 to 1355 and another 1274 over 21 sec.
-11	26981	63	25299		0	Restoration	136081	Rejuvenation	Rank 12	Heals the target for 932 over 12 sec.
-11	26982	69	26981		0	Restoration	136081	Rejuvenation	Rank 13	Heals the target for 1060 over 12 sec.
-11	26983	70	9863		0	Restoration	136107	Tranquility	Rank 5	Heals all nearby group members for 1518 every 2 seconds for 8 sec.  Druid must channel to maintain the spell.
-11	26984	61	9912		0	Balance	136006	Wrath	Rank 9	Causes 278 to 312 Nature damage to the target.
-11	26985	69	26984		0	Balance	136006	Wrath	Rank 10	Causes 381 to 429 Nature damage to the target.
-11	26986	67	25298		0	Balance	135753	Starfire	Rank 8	Causes 540 to 636 Arcane damage to the target.
-11	26987	63	9835		0	Balance	136096	Moonfire	Rank 11	Burns the enemy for 220 to 258 Arcane damage and then an additional 444 Arcane damage over 12 sec.
-11	26988	70	26987		0	Balance	136096	Moonfire	Rank 12	Burns the enemy for 305 to 357 Arcane damage and then an additional 600 Arcane damage over 12 sec.
-11	26989	68	9853		0	Balance	136100	Entangling Roots	Rank 7	Roots the target in place and causes 351 Nature damage over 27 sec.  Damage caused may interrupt the effect.  Only useable outdoors.
-11	26990	70	9885		0	Restoration	136078	Mark of the Wild	Rank 8	Increases the friendly target's armor by 340, all attributes by 14 and all resistances by 25 for 30 min.
-11	26991	70	21850		0	Restoration	136038	Gift of the Wild	Rank 3	Gives the Gift of the Wild to the target's party, increasing armor by 340, all attributes by 14 and all resistances by 25 for 1 hr.
-11	26992	64	9910		0	Balance	136104	Thorns	Rank 7	Thorns sprout from the friendly target causing 25 Nature damage to attackers when hit.  Lasts 10 min.
-11	26993	66	9907		0	Balance	136033	Faerie Fire	Rank 5	Decrease the armor of the target by 610 for 40 sec.  While affected, the target cannot stealth or turn invisible.
-11	26994	69	20748		0	Restoration	136080	Rebirth	Rank 6	Returns the spirit to the body, restoring a dead target to life with 3200 health and ? mana.
-11	26995	70	9901		0	Balance	132163	Soothe Animal	Rank 4	Soothes the target beast, reducing the range at which it will attack you by 10 yards.  Only affects Beast targets level 85 or lower.  Lasts 15 sec.
-11	26996	67	9881		0	Feral Combat	132136	Maul	Rank 8	Increases the druid's next attack by 176 damage.
-11	26997	64	9908		0	Feral Combat	134296	Swipe	Rank 6	Swipe 3 nearby enemies, inflicting 84 damage.  Damage increased by attack power.
-11	26998	62	9898		0	Feral Combat	132121	Demoralizing Roar	Rank 6	The druid roars, decreasing nearby enemies' melee attack power by 240.  Lasts 30 sec.
-11	26999	65	22896		0	Feral Combat	132091	Frenzied Regeneration	Rank 4	Converts up to 10 rage per second into health for 10 sec.  Each point of rage is converted into 25 health.
-11	27000	67	9850		0	Feral Combat	132140	Claw	Rank 6	Claw the enemy, causing 190 additional damage.  Awards 1 combo point.
-11	27001	61	9830		0	Feral Combat	136231	Shred	Rank 6	Shred the target, causing 225% damage plus 236 to the target.  Must be behind the target.  Awards 1 combo point.
-11	27002	70	27001		0	Feral Combat	136231	Shred	Rank 7	Shred the target, causing 225% damage plus 405 to the target.  Must be behind the target.  Awards 1 combo point.
-11	27003	64	9904		0	Feral Combat	132122	Rake	Rank 5	Rake the target for ? bleed damage and an additional ? damage over 9 sec.  Awards 1 combo point.
-11	27004	69	31709		0	Feral Combat	132118	Cower	Rank 5	Cower, causing no damage but lowering your threat a large amount, making the enemy less likely to attack you.
-11	27005	66	9867		0	Feral Combat	132141	Ravage	Rank 5	Ravage the target, causing 385% damage plus 514 to the target.  Must be prowling and behind the target.  Awards 1 combo point.
-11	27006	66	9827		0	Feral Combat	132142	Pounce	Rank 4	Pounce, stunning the target for 3 sec and causing 600 damage over 18 sec.  Must be prowling.  Awards 1 combo point.
-11	27008	67	9896		0	Feral Combat	132152	Rip	Rank 7	Finishing move that causes damage over time.  Damage increases per combo point and by your attack power:\n   1 point : 300 damage over 12 sec.\n   2 points: 498 damage over 12 sec.\n   3 points: 696 damage over 12 sec.\n   4 points: 894 damage over 12 sec.\n   5 points: 1092 damage over 12 sec.
-11	27009	68	17329		0	Balance	136063	Nature's Grasp	Rank 7	While active, any time an enemy strikes the caster they have a 35% chance to become afflicted by Entangling Roots (Rank 7).  Only useable outdoors.  1 charge.  Lasts 45 sec.
-11	27011	66	17392		0	Feral Combat	136033	Faerie Fire (Feral)	Rank 5	Decrease the armor of the target by 610 for 40 sec.  While affected, the target cannot stealth or turn invisible.
-11	27012	70	17402		0	Balance	136018	Hurricane	Rank 4	Creates a violent storm in the target area causing 206 Nature damage to enemies every 1 sec, and increasing the time between attacks by 25%.  Lasts 10 sec.  Druid must channel to maintain the spell.
-11	27013	70	24977		0	Balance	136045	Insect Swarm	Rank 6	The enemy target is swarmed by insects, decreasing their chance to hit by 2% and causing 792 Nature damage over 12 sec.
 11	29166	40	0		0	Balance	136048	Innervate		Increases the target's Spirit based mana regeneration by 400% and allows full mana regeneration while casting.  Lasts 20 sec.
 11	31018	60	22829		0	Feral Combat	132127	Ferocious Bite	Rank 5	Finishing move that causes damage per combo point and converts each extra point of energy into ? additional damage.  Damage is increased by your attack power.\n   1 point  : 199-259 damage\n   2 points: 346-406 damage\n   3 points: 493-553 damage\n   4 points: 640-700 damage\n   5 points: 787-847 damage
 11	31709	60	9892		0	Feral Combat	132118	Cower	Rank 4	Cower, causing no damage but lowering your threat a large amount, making the enemy less likely to attack you.
-11	33357	65	9821		0	Feral Combat	132120	Dash	Rank 3	Increases movement speed by 70% for 15 sec.  Does not break prowling.
-11	33745	66	0		0	Feral Combat	132131	Lacerate	Rank 1	Lacerates the enemy target, dealing 31 bleed damage and making them bleed for 155 damage over 15 sec and causing a high amount of threat.  Damage increased by attack power.  This effect stacks up to 5 times on the same target.
-11	33763	64	0		0	Restoration	134206	Lifebloom	Rank 1	Heals the target for 273 over 7 sec.  When Lifebloom completes its duration or is dispelled, the target instantly heals themself for 600.  This effect can stack up to 3 times on the same target.
-11	33786	70	0		0	Balance	136022	Cyclone		Tosses the enemy target into the air, preventing all action but making them invulnerable for up to 6 sec.  Only one target can be affected by your Cyclone at a time.
 11	33876	50	0		0	Feral Combat	132135	Mangle (Cat)	Rank 1	Mangle the target for 160% normal damage plus 158.4 and causes the target to take 30% additional damage from Shred and bleed effects for 12 sec.  Awards 1 combo point.
 11	33878	50	0		0	Feral Combat	132135	Mangle (Bear)	Rank 1	Mangle the target for 115% normal damage plus 86.25 and causes the target to take 30% additional damage from Shred and bleed effects for 12 sec.
-11	33943	68	0		0	Feral Combat	132128	Flight Form	Shapeshift	Shapeshift into flight form, increasing movement speed by 60% and allowing you to fly.  Cannot use in combat.  Can only use this form in Outland.\n\nThe act of shapeshifting frees the caster of Polymorph and Movement Impairing effects.
 11	33982	58	33876		0	Feral Combat	132135	Mangle (Cat)	Rank 2	Mangle the target for 160% normal damage plus 204.8 and causes the target to take 30% additional damage from Shred and bleed effects for 12 sec.  Awards 1 combo point.
-11	33983	68	33982		0	Feral Combat	132135	Mangle (Cat)	Rank 3	Mangle the target for 160% normal damage plus 264 and causes the target to take 30% additional damage from Shred and bleed effects for 12 sec.  Awards 1 combo point.
 11	33986	58	33878		0	Feral Combat	132135	Mangle (Bear)	Rank 2	Mangle the target for 115% normal damage plus 120.75 and causes the target to take 30% additional damage from Shred and bleed effects for 12 sec.
-11	33987	68	33986		0	Feral Combat	132135	Mangle (Bear)	Rank 3	Mangle the target for 115% normal damage plus 155.25 and causes the target to take 30% additional damage from Shred and bleed effects for 12 sec.
-11	40120	70	33943		0	Feral Combat	132128	Swift Flight Form	Shapeshift	Shapeshift into swift flight form, increasing movement speed by 280% and allowing you to fly.  Cannot use in combat.  Can only use this form in Outland.\n\nThe act of shapeshifting frees the caster of Polymorph and Movement Impairing effects.

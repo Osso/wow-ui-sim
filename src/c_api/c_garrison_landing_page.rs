@@ -65,7 +65,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "IsLandingPageMinimapButtonVisible",
         is_landing_page_minimap_button_visible,
     )?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         register_wod_report(state, namespace)?;
         architect::register(state, namespace)?;
     }
@@ -97,7 +97,7 @@ fn register_wod_report(
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         architect::register_admin(builder)?
             .set_function("SetGarrisonHasShipyard", set_shipyard)?
             .set_function("SetGarrisonFollowerCount", set_follower_count)?

@@ -83,7 +83,7 @@ pub struct MythicPlusLastWeeklyChest {
 /// Backing state for `C_MythicPlus.*` probes.
 #[derive(Debug, Clone)]
 pub struct MythicPlusState {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) score_links: crate::c_api::c_mythic_plus::score_links::ScoreLinks,
     /// INFERRED pending R88cc: cached last-weekly-chest map and level.
     pub last_weekly_chest: Option<MythicPlusLastWeeklyChest>,
@@ -132,7 +132,7 @@ fn default_display_season() -> i32 {
 impl Default for MythicPlusState {
     fn default() -> Self {
         Self {
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             score_links: Default::default(),
             display_season_expansion: None,
             last_weekly_chest: None,
@@ -144,7 +144,7 @@ impl Default for MythicPlusState {
             current_season: 14,
             display_season_id: default_display_season(),
             // INFERRED: Midnight Season 1 in Retail; no supplied Forever title season.
-            ui_season_number: cfg!(feature = "client-retail").then_some(1),
+            ui_season_number: cfg!(feature = "retail-12-1-5").then_some(1),
             milestone_season_id: 0,
             reward_season_id: 0,
             last_weekly_best: None,

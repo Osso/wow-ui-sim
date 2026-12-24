@@ -36,7 +36,7 @@ fn reincarnation_defaults_to_inactive_with_no_character() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn reincarnation_defaults_to_inactive_with_no_character() {
     let env = env();
@@ -71,7 +71,11 @@ fn reincarnation_defaults_to_inactive_with_no_character() {
     assert!(character_is_nil, "no reincarnating character should be set");
 }
 
-#[cfg(not(any(feature = "client-wowforever", feature = "client-retail")))]
+#[cfg(not(any(
+    feature = "client-wowforever",
+    feature = "client-retail",
+    feature = "client-ptr"
+)))]
 #[test]
 fn reincarnation_start_sets_character_fields_in_order() {
     let env = env();
@@ -92,7 +96,7 @@ fn reincarnation_start_sets_character_fields_in_order() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn reincarnation_start_sets_character_fields_in_order() {
     // Retail gates IsReincarnating on game rule 10 (VERIFIED,

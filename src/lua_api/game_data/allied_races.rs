@@ -458,8 +458,8 @@ fn ability(name: &str, description: &str, icon: i64) -> AlliedRaceRacialAbility 
 // VERIFIED: Retail Blizzard_Transmog.lua:913 selects scene 290, present in
 // the 12.1.5.70391 DB2 export. INFERRED for Forever (Blizzard_Transmog.lua:1156).
 pub(crate) fn supports_model_scene(id: i64) -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    id != 290 || matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    use crate::client_profile::ACTIVE;
+    id != 290 || ACTIVE.shares_retail_12_api()
 }
 
 /// Script tags for the generated model scenes; 3D rendering remains unsupported.

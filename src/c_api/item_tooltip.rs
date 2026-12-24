@@ -1,7 +1,7 @@
 //! R80: host-supplied ordinary item stat amounts and producer metadata; R88aw: bag-item status snapshots.
 //! Native item-mod amount calculation and calculated SellPrice values remain UNKNOWN.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
@@ -10,7 +10,7 @@ use rilua::{LuaResult, Val, runtime_error};
 pub use sim_inventory::ItemSocketProjectionRow;
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(builder);
     }
     builder.set_function(

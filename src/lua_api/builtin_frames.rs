@@ -170,7 +170,7 @@ fn create_world_frame(
 
 fn create_navigation_frame(widgets: &mut WidgetRegistry, owner: u16) {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return;
     }
     let world_frame = widgets.get_id_by_name("WorldFrame");

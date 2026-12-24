@@ -106,7 +106,7 @@ fn push_ability(state: &mut LuaState, id: Option<i32>) -> LuaResult<u32> {
     if let Some(ability) = supplied {
         return push_ability_fields(state, id, ability);
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some(ability) = u32::try_from(id)
         .ok()
         .and_then(super::c_pet_journal::abilities::catalog_ability)
@@ -122,7 +122,7 @@ fn push_absent_ability(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn push_catalog_ability(
     state: &mut LuaState,
     id: i32,
@@ -308,7 +308,7 @@ fn get_all_states(state: &mut LuaState) -> LuaResult<u32> {
         .runtime
         .parser_states
         .clone();
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     for (name, &id) in super::pet_battle_effects::state_ids() {
         publish_parser_state(state, target, name, f64::from(id));
     }
@@ -340,7 +340,7 @@ fn get_selected_action(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED from selected Blizzard_PetBattleUI/Shared/Blizzard_PetBattleUI.lua
 // lines 502–559 and 1509–1520; no generated declarations for these legacy names.
 fn register_retail_turn_queries(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(());
     }
     let ns = super::ensure_namespace(state, "C_PetBattles")?;
@@ -409,7 +409,7 @@ fn get_proc_turn_index(state: &mut LuaState) -> LuaResult<u32> {
         .ability_proc_turns
         .get(&(ability, proc_type))
         .copied();
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let turn = turn.or_else(|| super::pet_battle_effects::proc_turn_index(ability, proc_type));
     if let Some(turn) = turn {
         state.push(Val::Num(f64::from(turn)));

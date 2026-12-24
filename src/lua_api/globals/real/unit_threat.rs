@@ -33,7 +33,7 @@ pub(crate) fn register_api(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitThreatPercentageOfLead", percentage_of_lead)?;
     LuaApiMut::register_function(lua, "UnitThreatSituation", situation)?;
     LuaApiMut::register_function(lua, "GetThreatStatusColor", get_threat_status_color)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         LuaApiMut::register_function(lua, "IsThreatWarningEnabled", is_threat_warning_enabled)?;
         LuaApiMut::register_function(
@@ -47,7 +47,7 @@ pub(crate) fn register_api(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn modern_threat_contract() -> bool {
     cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ))
 }
@@ -162,7 +162,7 @@ fn percentage_of_lead(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED (R88dz (native evidence pending)): absent host input means no effective tank aura.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn unit_has_effectively_tank_aura(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?;
     let active = match unit {
@@ -178,7 +178,7 @@ fn unit_has_effectively_tank_aura(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED (R88dz (native evidence pending)): threatWarning gates threat UI by group and instance state.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_threat_warning_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = {
         let sim = borrow_state(state)?;
@@ -229,7 +229,7 @@ fn set_threat(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_effectively_tank_aura(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let active = bool::from_stack(state, 2)?;
@@ -243,13 +243,13 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder
         .set_function("SetUnitThreatSituation", set_threat)?
         .set_function("SetThreatStatusColor", set_threat_status_color)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function("SetUnitEffectivelyTankAura", set_effectively_tank_aura)?;
     Ok(builder)
 }
 
 #[cfg(test)]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

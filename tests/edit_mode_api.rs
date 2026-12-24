@@ -26,6 +26,7 @@ fn forever_edit_mode_refreshes_cooldown_viewer_totems() {
     for (name, toc_path) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
         load_addon(&env.loader_env(), &toc_path).unwrap_or_else(|err| panic!("load {name}: {err}"));
     }
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
 

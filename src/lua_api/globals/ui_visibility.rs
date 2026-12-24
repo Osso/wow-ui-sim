@@ -26,7 +26,7 @@ fn set_ui_parent_visibility(state: &mut LuaState, visible: bool) -> LuaResult<()
 fn set_ui_visibility(state: &mut LuaState) -> LuaResult<u32> {
     let visible = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
     let insecure_hide =
-        cfg!(feature = "client-retail") && !visible && is_active_stack_tainted(state);
+        cfg!(feature = "retail-12-1-5") && !visible && is_active_stack_tainted(state);
     if insecure_hide && borrow_state(state)?.player.in_combat {
         return Err(rilua::runtime_error(
             "SetUIVisibility(false) is protected from insecure code in combat",

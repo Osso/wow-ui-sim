@@ -289,16 +289,8 @@ fn apply_equipped_bag(sim: &mut crate::lua_api::state::SimState, info: &BagInfo)
     if let Some(slot) = info.inventory_slot {
         sim.player.equipped_items.remove(&slot);
         if let Some(item_id) = info.item_id {
-            sim.player.equipped_items.insert(
-                slot,
-                EquippedItem {
-                    item_id,
-                    enchant_id: 0,
-                    gem_ids: [0; 3],
-                    applied_transmog: None,
-                    owned_identity: None,
-                },
-            );
+            let bag = EquippedItem::new(item_id);
+            sim.player.equipped_items.insert(slot, bag);
         }
     }
 }

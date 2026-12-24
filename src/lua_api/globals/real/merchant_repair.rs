@@ -3,10 +3,12 @@
 //! repair merchant there yet.
 
 use crate::lua_api::methods::borrow_state;
+#[cfg(modern_retail_api)]
+use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaResult, Val};
 
-fn can_merchant_repair(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn can_merchant_repair(state: &mut LuaState) -> LuaResult<u32> {
     let can_repair = {
         let model = borrow_state(state)?;
         model.merchant_frame_open && model.merchant_repair_capable
@@ -15,6 +17,7 @@ fn can_merchant_repair(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "CanMerchantRepair", can_merchant_repair)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

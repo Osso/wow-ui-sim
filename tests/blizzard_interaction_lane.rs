@@ -418,7 +418,7 @@ fn glue_screens_eager_discovery_includes_static_popup_core_and_glue_variants() {
 }
 
 #[test]
-fn smoke_tutorials_are_load_on_demand_with_current_game_discovery_exceptions() {
+fn smoke_tutorials_are_load_on_demand_and_absent_from_game_discovery() {
     if cfg!(feature = "client-wrath") {
         let core = crate::common::native_framexml_toc();
         assert!(!core.is_load_on_demand());
@@ -439,18 +439,8 @@ fn smoke_tutorials_are_load_on_demand_with_current_game_discovery_exceptions() {
             parse_lane_toc(smoke).is_load_on_demand(),
             "Lane SMOKE tutorial `{smoke}` must carry `## LoadOnDemand: 1`"
         );
+        assert!(!game_names.contains(&smoke.to_string()), "{smoke}");
     }
-
-    assert!(
-        game_names.contains(&"Blizzard_BoostTutorial".to_string()),
-        "Current game discovery pulls Blizzard_BoostTutorial despite its LoadOnDemand metadata \
-         because implicit_blizzard_startup_dependencies makes it a Blizzard_Game dependency"
-    );
-    assert!(
-        !game_names.contains(&"Blizzard_RemixArtifactTutorialUI".to_string()),
-        "Blizzard_RemixArtifactTutorialUI remains absent from eager Game discovery because no \
-         current implicit or TOC dependency pulls it from the LoadOnDemand pool"
-    );
 }
 
 // Only cached-tree/named-addon inputs absent in Wrath; behavior cases stay enabled.

@@ -195,16 +195,6 @@ pub(crate) fn send_chat_settings(
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(super) fn publish_chat_settings(state: &mut LuaState) -> rilua::LuaResult<()> {
-    let sim = crate::lua_api::methods::state_handle(state)?;
-    send_chat_settings(&sim, |event, name, tail| match name {
-        Some(name) => fire_record(state, event, name, tail),
-        None => fire_named_event_state(state, event, tail),
-    });
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

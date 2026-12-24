@@ -9,14 +9,14 @@
 ))]
 
 //! retire-workarounds-97b: real-frame shipped-consumer checks after normal
-//! startup loading, exact absence of natively-absent defaults on Retail and
-//! Forever, and base preservation elsewhere. See
+//! startup loading, exact absence of natively-absent defaults on Retail,
+//! PTR and Forever, and base preservation elsewhere. See
 //! docs/specs/inert-global-offsets-retire-workarounds-97.md.
 //!
 //! RED note: only the four-default absence check and the commentator sender
 //! body check fail on 3df8993f50 code (fabricated defaults and unconditional
 //! success). The two-offset real-frame test already passes there on Retail
-//! and Forever; it is a preservation-of-consumer-wiring selector. PTR and
+//! and Forever; it is a preservation-of-consumer-wiring selector.
 //! Classic selectors are preservation checks (pass at base).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -86,25 +86,25 @@ assert(rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") == nil,
     "shipped startup must not assign the toast override on this game type")
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn model_profiles_fabricate_no_override_globals() {
     exec(&env(), NO_OVERRIDE_GLOBALS);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn model_profiles_leave_absent_defaults_absent() {
     exec(&env(), NO_ABSENT_DEFAULTS);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn model_profiles_publish_modeled_producers() {
     exec(&env(), MODELED_PRODUCERS);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn full_startup_toast_anchor_uses_shipped_override_contract() {
     test_timeout! {
@@ -113,7 +113,7 @@ fn full_startup_toast_anchor_uses_shipped_override_contract() {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn full_startup_clock_ticker_keeps_xml_y_offset() {
     test_timeout! {
@@ -137,9 +137,9 @@ fn full_startup_clock_ticker_keeps_xml_y_offset() {
     }
 }
 
-#[cfg(any(feature = "client-ptr", feature = "client-mists"))]
+#[cfg(feature = "client-mists")]
 #[test]
-fn ptr_and_mists_publication_stays_equal_to_base() {
+fn mists_publication_stays_equal_to_base() {
     exec(
         &env(),
         r#"

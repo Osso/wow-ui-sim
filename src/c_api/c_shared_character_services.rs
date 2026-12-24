@@ -1,4 +1,4 @@
-//! Retail/PTR shared character-service promotional-upgrade inputs.
+//! Shared character-service promotional-upgrade inputs.
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::c_api::helpers::set_table_array;
@@ -17,12 +17,14 @@ pub struct SharedCharacterServicesState {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    // Forever keeps its temporary default; Wrath's store has no such query.
+    // Mists, Era and Anniversary: `StoreFrame_CheckForFree` in Blizzard_StoreUISecure.lua.
+    if matches!(ACTIVE, ClientProfile::WowForever | ClientProfile::Wrath) {
         return Ok(());
     }
 
     let namespace = ensure_namespace(state, "C_SharedCharacterServices")?;
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         register_retail(state, namespace)?;
     }
     table_set_rust_fn_static(

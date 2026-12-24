@@ -97,8 +97,8 @@ fn pickup_pet_action(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = stack_u32(state, 1) else {
         return Ok(0);
     };
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if ACTIVE.shares_retail_12_api() {
         return transfer_pet_action(state, slot);
     }
     let packed_action = borrow_state(state)?
@@ -220,7 +220,11 @@ pub(crate) fn execute_macro_text(state: &mut LuaState, text: &str) -> LuaResult<
 }
 
 fn run_macro_text_line(state: &mut LuaState, line: &str) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     if crate::c_api::c_macro::line_callback::dispatch_if_installed(state, line)? {
         return Ok(());
     }

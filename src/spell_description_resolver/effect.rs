@@ -35,7 +35,7 @@ impl Effect {
         }
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(super) const fn attack_power(coefficient: f64) -> Self {
         Self {
             attack_coefficient: coefficient,

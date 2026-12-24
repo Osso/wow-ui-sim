@@ -1,4 +1,4 @@
-//! Retail 12.1.5 / Forever 1.60.1 FriendListDocumentation.lua friend and
+//! Retail, Forever, Mists, Era and Anniversary FriendListDocumentation.lua friend and
 //! ignore list edits over `SimState.social_friends` / `social_ignores`.
 //!
 //! INFERRED R88g9 (native evidence pending): the server accepts each request
@@ -37,13 +37,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     for (name, function) in METHODS {
         table_set_rust_fn_static(state, namespace, name, *function)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsIgnoredByGuid", is_ignored_by_guid)?;
     Ok(())
 }
 
 // R88h232 VERIFIED (70688): compare GUIDs, not character names.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_ignored_by_guid(state: &mut LuaState) -> LuaResult<u32> {
     let guid = name_argument(state)?;
     let ignored = borrow_state(state)?.social_ignored_guids.contains(&guid);

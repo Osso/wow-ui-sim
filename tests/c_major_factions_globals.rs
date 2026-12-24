@@ -12,7 +12,8 @@ mod selected_game_ui;
 #[test]
 fn original_major_faction_list_excludes_each_supplied_hidden_faction() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetMajorFactionRenown(2507, 2, 10)
         A_Admin.SetMajorFactionRenown(2510, 3, 10)
         A_Admin.SetMajorFactionHidden(2507, true)
@@ -34,7 +35,9 @@ fn original_major_faction_list_excludes_each_supplied_hidden_faction() {
         assert(C_MajorFactions.GetRenownNPCFactionID() == 2507)
         list:Hide(); list:Show()
         assert(contains(2507) and not contains(2510))
-    "#).expect("original vendor list must use supplied visibility policy");
+    "#,
+    )
+    .expect("original vendor list must use supplied visibility policy");
 }
 
 fn sample_faction(faction_id: i64) -> MajorFactionData {
@@ -52,7 +55,10 @@ fn sample_faction(faction_id: i64) -> MajorFactionData {
         celebration_sound_kit: 12345,
         renown_fanfare_sound_kit_id: 67890,
         texture_kit: "majorfactions_dreamwardens".to_string(),
-        faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor { base_tag: "WHITE_FONT_COLOR".into(), argb: 0xffffffff }),
+        faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor {
+            base_tag: "WHITE_FONT_COLOR".into(),
+            argb: 0xffffffff,
+        }),
         ..Default::default()
     }
 }
@@ -557,14 +563,31 @@ fn original_major_faction_unlock_toast_distinguishes_missing_color() {
     absent.faction_font_color = None;
     let zero = sample_faction_with_color(2511, 0);
     let color = sample_faction_with_color(2510, 0x12345678);
-    env.state().borrow_mut().major_factions.extend([(2507, absent), (2511, zero), (2510, color)]);
+    env.state()
+        .borrow_mut()
+        .major_factions
+        .extend([(2507, absent), (2511, zero), (2510, color)]);
     env.exec(FACTION_COLOR_TOASTS).unwrap();
-    let actual: (f64, f64, f64, f64) = env.eval("return C_MajorFactions.GetMajorFactionData(2510).factionFontColor.color:GetRGBA()").unwrap();
+    let actual: (f64, f64, f64, f64) = env
+        .eval("return C_MajorFactions.GetMajorFactionData(2510).factionFontColor.color:GetRGBA()")
+        .unwrap();
     let normalize = |byte: u8| {
         let value = f32::from(byte);
-        f64::from(if cfg!(feature = "client-wowforever") {value / 255.0} else { value * (1.0_f32 / 255.0) })
+        f64::from(if cfg!(feature = "client-wowforever") {
+            value / 255.0
+        } else {
+            value * (1.0_f32 / 255.0)
+        })
     };
-    assert_eq!(actual, (normalize(0x34), normalize(0x56), normalize(0x78), normalize(0x12)));
+    assert_eq!(
+        actual,
+        (
+            normalize(0x34),
+            normalize(0x56),
+            normalize(0x78),
+            normalize(0x12)
+        )
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -609,14 +632,22 @@ const FACTION_COLOR_TOASTS: &str = r#"
 #[test]
 fn original_journeys_progress_bar_has_no_absent_color_fallback() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_EncounterJournal"], &[], |env, _| {
+        &["Blizzard_EncounterJournal"],
+        &[],
+        |env, _| {
             let mut absent = sample_faction(2507);
             absent.faction_font_color = None;
-            let zero = sample_faction_with_color(2511,0);
-            let color = sample_faction_with_color(2510,0x12345678);
-            env.state().borrow_mut().major_factions.extend([(2507,absent),(2511,zero),(2510,color)]);
+            let zero = sample_faction_with_color(2511, 0);
+            let color = sample_faction_with_color(2510, 0x12345678);
+            env.state().borrow_mut().major_factions.extend([
+                (2507, absent),
+                (2511, zero),
+                (2510, color),
+            ]);
             env.exec("ToggleEncounterJournal(); bar = EncounterJournal.JourneysFrame.JourneyOverview.OverviewProgressBar; assert(C_Texture.GetAtlasInfo('ui-journeys-renown-radial-fill')); bar:RefreshBar(C_MajorFactions.GetMajorFactionData(2511)); bar:RefreshBar(C_MajorFactions.GetMajorFactionData(2510))").unwrap();
-            let err = env.exec("bar:RefreshBar(C_MajorFactions.GetMajorFactionData(2507))").expect_err("stock bar has no fallback");
+            let err = env
+                .exec("bar:RefreshBar(C_MajorFactions.GetMajorFactionData(2507))")
+                .expect_err("stock bar has no fallback");
             assert!(err.to_string().contains("factionFontColor"), "{err}");
         },
     );

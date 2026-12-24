@@ -210,7 +210,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if tracking_filter_mask() != 0 {
         register_filter_queries(state, namespace)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_modern_queries(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "SetMinimapInsetInfo", set_minimap_inset)?;
         table_set_rust_fn_static(
@@ -268,7 +268,7 @@ fn register_modern_queries(
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder
             .set_function("SetMinimapTrackingMask", set_tracking_mask)?
             .set_function("SetShouldUseHybridMinimap", set_should_use_hybrid_minimap)?
@@ -574,14 +574,30 @@ fn clamp_inset_angle(value: f64) -> f64 {
 }
 
 fn set_minimap_inset(state: &mut LuaState) -> LuaResult<u32> {
-    let min = clamp_inset_angle(f64::from_stack(state, 1)?);
-    let max = clamp_inset_angle(f64::from_stack(state, 2)?);
-    let scalar = f64::from_stack(state, 3)?;
+    // PTR MinimapDocumentation: (id, minAngle, maxAngle, scalar, isCircular).
+    // Retail: (minAngle, maxAngle, scalar). `isCircular` has no model reader.
+    let first = if cfg!(feature = "client-ptr") { 2 } else { 1 };
+    let min = clamp_inset_angle(f64::from_stack(state, first)?);
+    let max = clamp_inset_angle(f64::from_stack(state, first + 1)?);
+    let scalar = f64::from_stack(state, first + 2)?;
+    #[cfg(feature = "client-ptr")]
+    {
+        let id = String::from_stack(state, 1)?;
+        borrow_state_mut(state)?.minimap_inset_id = Some(id);
+    }
     borrow_state_mut(state)?.minimap_inset = Some((min, max, scalar));
     Ok(0)
 }
 
 fn clear_minimap_inset(state: &mut LuaState) -> LuaResult<u32> {
+    // PTR clears by id: another owner's inset stays.
+    #[cfg(feature = "client-ptr")]
+    {
+        let id = String::from_stack(state, 1)?;
+        if borrow_state(state)?.minimap_inset_id.as_deref() != Some(id.as_str()) {
+            return Ok(0);
+        }
+    }
     borrow_state_mut(state)?.minimap_inset = None;
     Ok(0)
 }

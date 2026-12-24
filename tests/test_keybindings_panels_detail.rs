@@ -557,7 +557,7 @@ pub(crate) fn world_map_exploration_pin_first_open_settles_without_reopen(env: &
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn world_map_exploration_pin_recovers_when_first_overlay_fetch_is_empty(
     env: &WowLuaEnv,
 ) {

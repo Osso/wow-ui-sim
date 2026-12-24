@@ -1,14 +1,14 @@
 //! Mythic+ leaver flag. Retail 70783 and Forever 70707
 //! `InstanceLeaverInfoDocumentation.lua:11–17,25–32`.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
 fn applies() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {

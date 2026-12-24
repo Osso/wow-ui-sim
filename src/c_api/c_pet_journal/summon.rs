@@ -2,6 +2,7 @@
 //! (R88h132). INFERRED: supplied ownership permits the local summon; additional
 //! native restrictions are unknown.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -16,7 +17,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "SummonPetByGUID", summon_pet)?;
     // VERIFIED: Forever Shared/SlashCommands.lua:1698,1709 pass false/true.
     table_set_rust_fn_static(state, namespace, "SummonRandomPet", summon_random_pet)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "PickupSummonRandomPet", pickup_random_pet)?;
         table_set_rust_fn_static(
             state,
@@ -87,9 +88,9 @@ fn summoned_guid(state: &mut LuaState) -> LuaResult<u32> {
 
 fn summon_pet(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
-    // INFERRED R88h231: the Retail Journal and dismiss slash command repeat the active GUID.
-    let toggle_active =
-        crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail;
+    // INFERRED R88h231: the Retail and Mists journal (Shared/Blizzard_PetCollection.lua)
+    // and dismiss slash command repeat the active GUID.
+    let toggle_active = ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::Mists;
     request_owned_pet(state, guid, toggle_active)?;
     Ok(0)
 }

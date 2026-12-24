@@ -18,6 +18,7 @@ fn load_ui(active_channel_id: Option<i32>) -> WowLuaEnv {
     for (name, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env

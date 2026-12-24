@@ -49,7 +49,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetRuneforgePowersByClassSpecAndCovenant",
         get_runeforge_powers,
     )?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_open_queries(state, namespace)?;
         register_catalog_queries(state, namespace)?;
     }

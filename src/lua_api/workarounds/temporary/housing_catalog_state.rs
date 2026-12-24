@@ -15,13 +15,13 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     } else {
         "install()"
     };
-    let legacy = !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
-    let retail = cfg!(feature = "client-retail");
+    let legacy = !ACTIVE.shares_retail_12_api();
+    let retail = cfg!(feature = "retail-12-1-5");
     let source = format!(
         "local install = (function(legacy, retail)\n{HOUSING_CATALOG_STATE_LUA}\nend)({legacy}, {retail})\n{install_legacy}"
     );
     lua.exec(&source)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(
         r#"
         function C_HousingNeighborhood.IsNeighborhoodManager() return false end
@@ -101,7 +101,7 @@ mod tests {
             env.set_server_mirrored_cvar("shop2Enabled", "1")
                 .expect("Shop2 default input should be accepted");
         }
-        if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        if ACTIVE.shares_retail_12_api() {
             supply_category_products(&env);
             env.exec("local ids = C_CatalogShop.GetProductIDsForCategory(Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID); assert(#ids == 2 and ids[1] == 91001 and ids[2] == 91003)").unwrap();
         }

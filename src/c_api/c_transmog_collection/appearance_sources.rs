@@ -1,6 +1,6 @@
 //! Exact source-ID lookup with authenticated secret-selector access.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, val_to_string,
 };
@@ -18,11 +18,9 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         get_appearance_source_info,
     )?;
     table_set_rust_fn_static(state, namespace, "IsNewAppearance", is_new_appearance)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+    {
         register_source_details(state, namespace)?;
     }
     Ok(())
@@ -154,7 +152,7 @@ fn read_numeric_source_id(value: Val) -> LuaResult<i64> {
 
 fn read_appearance_source_id(state: &LuaState) -> LuaResult<i64> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
-    if ACTIVE != ClientProfile::Retail || !matches!(value, Val::Str(_)) {
+    if !ACTIVE.uses_retail_model() || !matches!(value, Val::Str(_)) {
         return read_numeric_source_id(value);
     }
     // R88h242: Retail receives a numeric string, checks its signed 32-bit

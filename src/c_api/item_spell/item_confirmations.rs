@@ -1,7 +1,7 @@
 //! Pending item action confirmations and locally submitted requests.
 use super::item_equip::{ensure_identity, find_identity_slot};
 use crate::c_api::item_location::read_numeric_item_slot;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -49,7 +49,7 @@ pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(builder);
     }
     let builder = super::limited_currency::register_admin(builder)?;

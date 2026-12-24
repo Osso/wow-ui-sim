@@ -45,6 +45,7 @@ fn load_timed_game_ui() -> LoadedGameUi {
     let started = std::time::Instant::now();
     let env = perf_base_game::new_game_env();
     let (addon_load_elapsed, addon_observations) = load_game_ui_addons(&env);
+    crate::common::load_startup_bootstraps(&env);
     let post_load_workarounds_elapsed = apply_post_load_workarounds(&env);
     let startup_events_elapsed = fire_startup_events(&env);
 

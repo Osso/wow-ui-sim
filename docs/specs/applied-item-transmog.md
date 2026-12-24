@@ -1,6 +1,6 @@
 # Applied item transmog
 
-`C_Item.GetAppliedItemTransmogInfo` exposes supplied appearance modifiers for an individual equipped or bag item. Retail declaration: `Blizzard_APIDocumentationGenerated/ItemDocumentation.lua:240`; PTR declaration: the same file at line 262. The Blizzard consumer is `Blizzard_TransmogShared/Blizzard_TransmogShared.lua:239`.
+`C_Item.GetAppliedItemTransmogInfo` exposes supplied appearance modifiers for an individual equipped or bag item. Retail declaration: `Blizzard_APIDocumentationGenerated/ItemDocumentation.lua:240`; PTR declaration: the same file at line 262; Mists: line 141. The Blizzard consumer is `Blizzard_TransmogShared/Blizzard_TransmogShared.lua:239`.
 
 ## What it must do
 
@@ -21,6 +21,7 @@
 ## Tests asserting this spec
 
 - `tests/startup_collection_regressions.rs`: Blizzard consumer, distinct supplied items and cursor swap.
+- `tests/mists_applied_item_transmog.rs`: Mists consumer.
 
 ## Known gaps (current cycle)
 

@@ -131,8 +131,14 @@ fn legacy_weapon_speed_and_ranged_attack_are_numeric() {
 fn unit_defense_scales_with_level() {
     let env = env();
     let def: i32 = env.eval(r#"return UnitDefense("player")"#).unwrap();
-    // Player defaults to level 70 → 350.
-    assert_eq!(def, 350);
+    // Five points per level: the seeded player is level 60 at the Era and
+    // Anniversary level cap, else level 70.
+    let expected = if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        300
+    } else {
+        350
+    };
+    assert_eq!(def, expected);
 }
 
 #[test]

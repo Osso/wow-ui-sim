@@ -36,7 +36,7 @@ unicode-blocks = "=0.1.10"
 fixed_decimal = { version = "=0.7.0", features = ["ryu"] }
 icu_segmenter = { version = "=2.1.1", default-features = false, features = ["compiled_data", "auto"] }
 # mlua removed — rilua is the sole Lua VM
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "0ac06e2c31e5ab9d45a48654d498276d7c1e612a" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "63b189edf5e2997ca758e864ede254b76de2fcfb" }
 quick-xml = { version = "0.41", features = ["serialize"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -167,7 +167,7 @@ player-requests = ["interaction-dialogs"]
 prefork-full-ui = []
 profile-retail = ["sim-data-profile/profile-retail", "sim-game-rules/profile-retail", "sim-inventory/profile-retail"]
 client-retail = ["sim-game-rules/client-retail", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "profile-retail", "cinematic-summary", "vehicle-seats", "unit-role-assignment", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "prefork-full-ui", "profession-spec-paths"]
-client-ptr = ["retail-12-1-5", "unit-role-assignment", "sim-inventory/client-ptr", "sim-data-profile/client-ptr"]
+client-ptr = ["retail-12-1-5", "unit-role-assignment", "charged-power-points", "world-marker-placement", "interaction-dialogs", "player-requests", "quest-giver-requests", "cinematic-summary", "vehicle-seats", "garrison-host-inputs", "explicit-stat-inputs", "profession-spec-paths", "sim-inventory/client-ptr", "sim-data-profile/client-ptr"]
 client-wrath = ["action-spell-range", "sim-data-profile/client-wrath", "sim-inventory/client-wrath"]
 client-mists = ["prefork-full-ui", "sim-data-profile/client-mists"]
 client-era = ["aura-spell-classifications", "sim-data-profile/client-era"]

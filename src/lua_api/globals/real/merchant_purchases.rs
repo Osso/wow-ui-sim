@@ -1,4 +1,5 @@
-//! Merchant extended costs, purchases and buybacks (Retail publication rows).
+//! Merchant extended costs, purchases and buybacks. Offer costs and balances are stored
+//! amounts; only the result of `GetMerchantItemCostItem` is a shown amount.
 //!
 //! Consumer: `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua`
 //! (`MerchantFrame_UpdateAltCurrency` reads `GetMerchantItemCostInfo` /
@@ -12,7 +13,7 @@
 //! purchase that cannot fit changes nothing. A purchase fires `PLAYER_MONEY`,
 //! `BAG_UPDATE(bag)` and `MERCHANT_UPDATE`.
 
-#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
 use super::cursor_model;
 use super::merchant_filter::visible_merchant_item;
 use crate::c_api::container_inventory::matching_stack_room;
@@ -67,6 +68,20 @@ fn get_merchant_item_cost_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED for Mists (clean room answer 116): the count of a currency with the record flag
+/// `Currency_100_Scaler` is the stored price divided by 100 as an integer. The other clients
+/// have no evidence and return the stored price.
+fn shown_cost(currency_id: u32, stored: u32) -> u32 {
+    #[cfg(feature = "client-mists")]
+    let stored = crate::lua_api::globals::currency_data::mists::shown_amount(
+        currency_id as i32,
+        stored as i32,
+    ) as u32;
+    #[cfg(not(feature = "client-mists"))]
+    let _ = currency_id;
+    stored
+}
+
 fn push_cost(state: &mut LuaState, cost: Cost) -> LuaResult<u32> {
     let (icon, value, link, currency_name) = match cost {
         Cost::Item(item_id, count) => {
@@ -87,7 +102,7 @@ fn push_cost(state: &mut LuaState, cost: Cost) -> LuaResult<u32> {
             let name = record.as_ref().map(|record| record.name.clone());
             (
                 record.map_or(0, |record| record.icon_file_id),
-                amount,
+                shown_cost(currency_id, amount),
                 Some(link),
                 name,
             )
@@ -263,7 +278,7 @@ fn empty_purchase_slot(sim: &SimState, (bag, slot): (i32, i32)) -> Option<(i32, 
 
 fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     let index = i64::from_stack(state, 1)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if !cancel_cursor_for_generic_checkout(state)? {
         return Ok(0);
     }
@@ -277,7 +292,7 @@ fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
 
 // VERIFIED (R88h234/R88h235): discard the armed offer or cancel an owned
 // pickup before resolving the requested offer, even if that offer is absent.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn cancel_cursor_for_generic_checkout(state: &mut LuaState) -> LuaResult<bool> {
     match cursor_model::current_mode(state)? {
         cursor_model::MODE_ITEM => {
@@ -293,7 +308,7 @@ fn cancel_cursor_for_generic_checkout(state: &mut LuaState) -> LuaResult<bool> {
 
 /// VERIFIED R88h234: request the chosen bag slot before clearing the cursor.
 /// INFERRED: settle locally in an empty carried slot, or leave inventory unchanged.
-#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
 pub(crate) fn checkout_held_offer_at(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
     let bought = {
         use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
@@ -474,11 +489,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetMerchantItemCostItem", get_merchant_item_cost_item)?;
     LuaApiMut::register_function(lua, "GetMerchantItemMaxStack", get_merchant_item_max_stack)?;
     LuaApiMut::register_function(lua, "BuyMerchantItem", buy_merchant_item)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "SellCursorItem", sell_cursor_item)?;
     }
     LuaApiMut::register_function(lua, "BuybackItem", buyback_item)

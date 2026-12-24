@@ -73,7 +73,7 @@ pub(crate) fn register_c_housing_bundles(state: &mut LuaState) -> LuaResult<()> 
     table_set_rust_fn_static(state, namespace, "GetBundleInfo", bundle_info)?;
     table_set_rust_fn_static(state, namespace, "GetFeaturedBundles", featured_bundles)?;
     // R88h162: both native builds test the raw featured collection count.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "HasFeaturedEntries", has_featured_entries)?;
     table_set_rust_fn_static(
         state,
@@ -116,14 +116,14 @@ fn bundle_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn has_featured_entries(state: &mut LuaState) -> LuaResult<u32> {
     let available = !borrow_state(state)?.housing_bundles.featured_ids.is_empty();
     state.push(Val::Bool(available));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn supply_featured_bundle_ids(state: &mut LuaState) -> LuaResult<u32> {
     let input = String::from_stack(state, 1)?;
     let ids: Vec<i32> = serde_json::from_str(&input).map_err(|error| {

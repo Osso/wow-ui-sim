@@ -1,11 +1,11 @@
 # Mists backpack currency
 
-The Mists legacy backpack-currency globals share watched flags with `C_CurrencyInfo` currency-list state. VERIFIED native evidence from Mists 5.5.4.70631 covers the four-value getter, numeric enable flag and absence of a native three-slot cap. The Mists-only legacy publication lives in `src/c_api/item_spell/c_currency.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records native evidence and original TokenUI selection.
+The Mists legacy backpack-currency globals share watched flags with the currency list. VERIFIED native evidence from Mists 5.5.4.70631 covers the four-value getter, numeric enable flag and absence of a native three-slot cap. The Mists-only legacy publication lives in `src/c_api/item_spell/c_currency.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records native evidence and original TokenUI selection.
 
 ## What it must do
 
 - [x] `SetCurrencyBackpack(currencyListIndex, enable)` uses a 1-based currency-list index and treats numeric zero as disabled and nonzero as enabled.
-- [x] `GetBackpackCurrencyInfo(index)` accepts a numeric or numeric-convertible 1-based index and returns `name, count, icon, currencyID` for a watched slot, or four nils for an empty or out-of-range slot.
+- [x] `GetBackpackCurrencyInfo(index)` accepts a numeric or numeric-convertible 1-based index and returns `name, count, icon, currencyID` for a watched slot (the icon is nil if the currency has none), or four nils for an empty or out-of-range slot.
 - [x] The getter reflects `SetCurrencyBackpack` changes and has no native three-slot cap.
 - [x] The selected Mists TokenUI continues to display only its first three watched slots while the API can return a fourth.
 
@@ -31,5 +31,5 @@ None.
 ## Out of scope
 
 - VERIFIED native behavior, not modeled here: `SetCurrencyBackpack` can send a flag update to the server when connected. This simulator surface models local flags only and adds no network dispatch.
-- Native currency catalog contents, quantities, and any server-side cap.
+- Any server-side cap. The currency catalog is in [currency-list-field-projection.md](currency-list-field-projection.md).
 - Era, Anniversary and other profile behavior; this implementation is Mists-only.

@@ -124,7 +124,7 @@ pub(super) fn parse_spell_source(state: &mut LuaState, value: Val) -> Option<u32
 }
 
 pub(super) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) -> Val {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some(tooltip) =
         crate::c_api::c_tooltip_info_battle_pet::tooltip_for_bag_item(state, bag, slot)
     {
@@ -132,7 +132,7 @@ pub(super) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) ->
     }
     let request = Some(RetailSellPriceRequest::bag_item(bag, slot));
     let tooltip = compose_bag_item_with_request(state, bag, slot, request, None);
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         let cost = bag_tooltip_repair_quote(state, bag, slot);
         stamp_repair_cost(state, tooltip, cost);
@@ -147,7 +147,7 @@ pub(super) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) ->
 /// `C_Item.GetItemLinkByGUID`. Same GUID as `GetInventoryItemByID` tooltips.
 fn stamp_bag_item_guid(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return;
     }
     let item_id = borrow_state(state).ok().and_then(|sim| {
@@ -168,7 +168,7 @@ fn stamp_bag_item_guid(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) 
 
 // VERIFIED R88n.4b: a positive queried Retail cost is a top-level integer.
 // INFERRED Forever: the identical original item postcall reads that field.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn stamp_repair_cost(state: &mut LuaState, tooltip: Val, cost: Option<i64>) {
     let Some(cost) = cost.filter(|cost| *cost > 0) else {
         return;
@@ -179,7 +179,7 @@ pub(super) fn stamp_repair_cost(state: &mut LuaState, tooltip: Val, cost: Option
     state.top = saved_top;
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn bag_tooltip_repair_quote(state: &LuaState, bag: i32, slot: i32) -> Option<i64> {
     let sim = borrow_state(state).ok()?;
     sim.inventory().get_bag_item(bag, slot)?;
@@ -332,7 +332,7 @@ pub(super) fn tooltip_for_send_mail_item(state: &mut LuaState, index: Option<i32
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn tooltip_for_equipped_item(state: &mut LuaState, slot: i32, id: u32) -> Val {
     use crate::c_api::item_location::ItemSlot;
     use crate::c_api::item_spell::item_equip::identity_at;
@@ -352,11 +352,7 @@ pub(super) fn merchant_item_id(state: &LuaState, slot: i32) -> Option<u32> {
     // matching `GetMerchantItemID`, affordability, and the merchant-cost
     // tooltip (INFERRED R88h212 for Forever; same visible-row contract
     // on Retail). Other profiles keep the raw index.
-    let item_id = if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    let item_id = if crate::client_profile::ACTIVE.shares_retail_12_api() {
         crate::lua_api::globals::real::merchant_filter::visible_merchant_item(&sim, index)
             .map(|(_, item_id)| item_id)?
     } else {

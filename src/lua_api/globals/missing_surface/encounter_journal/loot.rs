@@ -179,7 +179,7 @@ fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Va
 /// INFERRED R88h256: project the stored armor subclass name for ordinary
 /// wearable armor. Native material and error gates for other slots are unknown.
 fn loot_armor_material(item: Option<&items::ItemInfo>) -> &'static str {
-    if !cfg!(feature = "client-retail") {
+    if !cfg!(feature = "retail-12-1-5") {
         return "";
     }
     let Some(item) = item else {

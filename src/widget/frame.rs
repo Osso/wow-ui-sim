@@ -789,7 +789,7 @@ impl Frame {
 
     pub(crate) fn uses_fontstring_auto_size_floor(&self) -> bool {
         cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) && self.widget_type == WidgetType::FontString
     }
@@ -800,7 +800,7 @@ impl Frame {
         // VERIFIED R88h259 (Retail 70688 and Forever 70707): pending flag 2,
         // user-input origin flag 16 clear. Delivery uses the existing queue.
         if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             self.editbox_pending_text_change = Some(false);
@@ -904,8 +904,7 @@ impl Frame {
 
     pub fn effective_screen_clamp(&self) -> bool {
         self.clamped_to_screen
-            && (crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail
-                || !self.screen_clamp_suppressed)
+            && (!crate::client_profile::ACTIVE.uses_retail_model() || !self.screen_clamp_suppressed)
     }
 
     pub fn clear_all_points(&mut self) {

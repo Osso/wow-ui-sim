@@ -11,8 +11,10 @@ only. The simulator models them over active trade and mail-compose state:
 PTR 12.1.7 and WoW Forever declare no `GetMailInfo`. They publish
 `GetMailSendInfo` (`{target, sendMoney}`), `GetMailReceiveInfo`
 (`{sender, money}` of the open message), `ShouldShowTradeRMTWarning` and
-`TakeMailMoney`. PTR also declares `GetVCPurchaseProductID`; its supplier is
-INFERRED to be a host input, like the housing purchase quote.
+`TakeMailMoney`. PTR also declares `GetVCPurchaseProductID`: the first product of
+the pending virtual-currency purchase, 0 for none; `Cancel()` and
+`CompleteHousingPurchase()` drop it (VERIFIED, clean-room request 97). Not
+modelled: `C_CatalogShop.ConfirmVCProductPurchase`, which sets it natively.
 
 Native mapping from secure-transfer state is INFERRED from the
 `Blizzard_SecureTransferUI` consumer. Housing purchase members are out of scope.

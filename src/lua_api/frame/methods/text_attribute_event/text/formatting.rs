@@ -560,7 +560,7 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
 
 fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    let owned_font = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    let owned_font = ACTIVE.shares_retail_12_api()
         && borrow_state(state)?
             .widgets
             .get(id)

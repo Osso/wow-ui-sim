@@ -32,14 +32,14 @@ fn current_speed(movement: &MovementState, speeds: &MovementSpeeds) -> f64 {
         return 0.0;
     }
     // VERIFIED (R88h229, Retail 70688): flight takes priority over swimming.
-    let flies_first = cfg!(feature = "client-retail");
+    let flies_first = cfg!(feature = "retail-12-1-5");
     if movement.flying && (flies_first || !movement.swimming) {
         return speeds.flight;
     }
     if movement.swimming {
         return speeds.swim;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if movement.walking {
         return speeds.walk.min(speeds.run);
     }

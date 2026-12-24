@@ -81,13 +81,6 @@ Blizzard_ColorPickerFrame
 Blizzard_StatusTrayManager
 Blizzard_UnitFrame
 Blizzard_EnvironmentCleanup
-Blizzard_TimeManager
-Blizzard_CooldownBroadcaster
-middleclass
-Blizzard_TutorialTemplates
-Blizzard_Dispatcher
-Blizzard_BoostTutorial
-Blizzard_CombatLog
 Blizzard_Game
 Blizzard_MapCanvasSecureUtil
 Blizzard_SecureTransferUI
@@ -154,6 +147,7 @@ Blizzard_DeprecatedTransmog
 Blizzard_DeprecatedUnitScript
 Blizzard_DurabilityFrame
 Blizzard_Deprecated_ArenaUI
+Blizzard_Dispatcher
 Blizzard_EncounterTimeline
 Blizzard_EncounterWarnings
 Blizzard_ExpansionLandingPage
@@ -169,6 +163,8 @@ Blizzard_GuildRename
 Blizzard_HelpFrame
 Blizzard_HousingEventHandler
 Blizzard_HousingTemplates
+middleclass
+Blizzard_TutorialTemplates
 Blizzard_TutorialManager
 Blizzard_Tutorials
 Blizzard_HousingTutorials
@@ -192,7 +188,6 @@ Blizzard_QuestNavigation
 Blizzard_QueueStatusFrame
 Blizzard_QuickJoin
 Blizzard_RPE_TurnStrafe
-Blizzard_RaidUI
 Blizzard_RecruitAFriend
 Blizzard_ReportFrameShared
 Blizzard_ReportFrame

@@ -19,13 +19,13 @@ use std::time::{Duration, Instant};
 const RECENT_FRAME_WINDOW_SIZE: usize = 60;
 
 struct TimerReplySnapshot {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     raid_info_replies: usize,
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     owned_house_replies: VecDeque<Vec<crate::c_api::c_housing::current_house::HouseInfo>>,
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     house_finder_replies: VecDeque<crate::c_api::c_housing::house_finder::HouseFinderReply>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pending_completions: usize,
 }
 // Blizzard SharedXML PixelUtil uses this reference height for pixel/UI conversion.
@@ -127,7 +127,7 @@ impl WowLuaEnv {
     }
 
     /// Supply backend DPI and the live current/reference sizes used by the DPI query.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub fn set_screen_dpi_inputs(&self, backend: f32, current: u32, reference: u32) -> Result<()> {
         if !backend.is_finite() || backend <= 0.0 {
             return Err(crate::Error::Other(
@@ -146,7 +146,7 @@ impl WowLuaEnv {
     }
 
     /// Supply host graphics adapters for the Retail and Forever video model.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub fn set_gx_adapter_info(&self, adapters: &[(&str, bool, bool)]) {
         let mut state = self.state.borrow_mut();
         state.gx_adapter_info = adapters
@@ -355,7 +355,7 @@ impl WowLuaEnv {
     pub fn process_timers(&self) -> Result<usize> {
         let replies = self.take_timer_reply_snapshot();
         let bank_purchase = std::mem::take(&mut self.state.borrow_mut().bank_slot_purchase_pending);
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         let lfd_reply =
             std::mem::take(&mut self.state.borrow_mut().lfd_lock_requests.reply_pending);
         let timer_fired = self.run_due_timer_callbacks()?;
@@ -364,7 +364,7 @@ impl WowLuaEnv {
             let mut lua = self.lua.borrow_mut();
             crate::lua_api::globals::real::classic_bank::complete_purchase(lua.state_mut())?;
         }
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         if lfd_reply {
             self.fire_event("LFG_LOCK_INFO_RECEIVED")?;
             return Ok(fired + 1);
@@ -384,7 +384,7 @@ impl WowLuaEnv {
     }
 
     fn take_timer_reply_snapshot(&self) -> TimerReplySnapshot {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         let raid_info_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_raid_info_replies).len();
         #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -393,16 +393,16 @@ impl WowLuaEnv {
         #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
         let house_finder_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_house_finder_replies);
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         let pending_completions = self.state.borrow().pending_combat_audio_utterance_ids.len();
         TimerReplySnapshot {
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             raid_info_replies,
             #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             owned_house_replies,
             #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             house_finder_replies,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_completions,
         }
     }
@@ -412,22 +412,29 @@ impl WowLuaEnv {
         timer_fired: usize,
         replies: TimerReplySnapshot,
     ) -> Result<usize> {
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        return self.dispatch_profile_timer_replies(timer_fired, replies);
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+        {
+            let _ = replies;
+            Ok(timer_fired)
+        }
+    }
+
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    fn dispatch_profile_timer_replies(
+        &self,
+        timer_fired: usize,
+        replies: TimerReplySnapshot,
+    ) -> Result<usize> {
         #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-        let timer_fired = timer_fired
-            + self.fire_owned_house_replies(replies.owned_house_replies)?
+        let housing_replies = self.fire_owned_house_replies(replies.owned_house_replies)?
             + self.fire_house_finder_replies(replies.house_finder_replies)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-        let timer_fired = {
-            self.fire_raid_info_replies(replies.raid_info_replies)?;
-            timer_fired + self.dispatch_combat_audio_completions(replies.pending_completions)?
-        };
-        #[cfg(not(any(
-            feature = "client-retail",
-            feature = "client-ptr",
-            feature = "client-wowforever"
-        )))]
-        let _ = replies;
-        Ok(timer_fired)
+        #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+        let housing_replies = 0;
+        self.fire_raid_info_replies(replies.raid_info_replies)?;
+        let completions = self.dispatch_combat_audio_completions(replies.pending_completions)?;
+        Ok(timer_fired + housing_replies + completions)
     }
 
     fn process_regular_timers(&self) -> usize {
@@ -441,7 +448,7 @@ impl WowLuaEnv {
         signal_fired + timer_fired
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn dispatch_combat_audio_completions(&self, count: usize) -> Result<usize> {
         let mut fired = 0;
         for _ in 0..count {
@@ -467,7 +474,7 @@ impl WowLuaEnv {
         Ok(fired)
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn fire_raid_info_replies(&self, count: usize) -> Result<()> {
         let mut first_error = None;
         for _ in 0..count {
@@ -708,7 +715,7 @@ pub(crate) fn finalize_frame_metrics_state(
     state: &mut rilua::vm::state::LuaState,
     frame_elapsed_ms: f64,
 ) {
-    let retail = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail;
+    let retail = crate::client_profile::ACTIVE.uses_retail_model();
     if !retail {
         drain_addon_timing(state);
     }
@@ -779,14 +786,15 @@ fn update_screen_widgets_for_dimensions(state: &mut SimState, width: f32, height
 }
 
 fn install_screen_size_globals(env: &WowLuaEnv) {
-    register_screen_dimensions(env.lua.borrow_mut().state_mut());
     let reference_height = UI_REFERENCE_HEIGHT.to_string();
     let script = PIXEL_CONVERSION_LUA.replace("{UI_REFERENCE_HEIGHT}", &reference_height);
     env.exec(&script)
         .expect("install pixel conversion function");
 }
 
-fn register_screen_dimensions(state: &mut LuaState) {
+/// Registered during bootstrap, before the globals are copied into the secure
+/// environment: Blizzard_SimpleCheckout reads the physical size from there.
+pub(super) fn register_screen_dimensions(state: &mut LuaState) {
     let dimensions: [(&str, RustFn); 3] = [
         ("GetScreenWidth", ui_dimension::<true>),
         ("GetScreenHeight", ui_dimension::<false>),
@@ -826,7 +834,7 @@ fn physical_screen_size(state: &mut LuaState) -> LuaResult<u32> {
 
 fn install_screen_mode_globals(env: &WowLuaEnv, screen_kind: ScreenKind) {
     let _ = crate::c_api::credits::register(env.lua.borrow_mut().state_mut());
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let _ = super::globals::real::glue_selection::register_season_query(
         env.lua.borrow_mut().state_mut(),
     );

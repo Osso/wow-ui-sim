@@ -48,7 +48,7 @@ pub(crate) fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
     let name = macro_tooltip_directive(body)?;
     let known =
         spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         // R88h261: an unqualified explicit cast has no rank subtext. The
         // generic name-only search can select the unrelated Fireball Rank 3.
         let subtext = simple_explicit_cast_name(body).map(|_| "");

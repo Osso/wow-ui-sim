@@ -40,6 +40,6 @@ const COMBAT_PROTECTED_CVARS: &[&str] = &[
 
 /// Missing/retired defaults are not republished by this policy.
 pub(crate) fn is_combat_protected_cvar(name: &str) -> bool {
-    cfg!(feature = "client-retail")
+    cfg!(feature = "retail-12-1-5")
         && COMBAT_PROTECTED_CVARS.contains(&name.to_ascii_lowercase().as_str())
 }

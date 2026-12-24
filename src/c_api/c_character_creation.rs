@@ -66,11 +66,11 @@ impl CreationResetInput {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod class_catalog;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod class_visual_requests;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod race_catalog;
 
 /// One racial ability row and its signed DB2 comparison key.
@@ -88,7 +88,7 @@ pub struct CreationRacialAbilities {
     pub extra: Vec<CreationRacialAbility>,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_female_creation_sex(sex: i64) -> bool {
     // Enum.UnitSex.Female in the pinned generated documentation.
     sex == 1
@@ -104,7 +104,7 @@ pub struct ClassRaceInput {
     pub is_neutral: bool,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_CharacterCreation")?;
     table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
@@ -112,29 +112,29 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     register_race_lookups(state, ns)?;
     register_model_alpha(state, ns)?;
     register_creation_selection(state, ns)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_retail_creation_restrictions(state, ns)?;
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_creation_restrictions(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     register_template_catalog(state, ns)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,
         ns,
         "GetAlliedRaceAchievementRequirements",
         get_allied_requirements,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,
         ns,
         "GetClassAchievementRequirements",
         get_class_requirements,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,
         ns,
@@ -144,7 +144,7 @@ fn register_retail_creation_restrictions(state: &mut LuaState, ns: GcRef<Table>)
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_race_lookups(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     // `GetRaceIDFromName` is Glue-only (VERIFIED Retail CSV): it is
     // registered by the screen-gated path, not here. See
@@ -161,7 +161,7 @@ fn register_race_lookups(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetCharacterCreateType", query_creation_type)?;
     table_set_rust_fn_static(state, ns, "SetCharacterCreateType", set_creation_type)?;
@@ -188,7 +188,7 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_racial_traits_input(state: &mut LuaState) -> LuaResult<()> {
     let globals = state.global;
     table_set_rust_fn_static(
@@ -205,14 +205,14 @@ fn register_racial_traits_input(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn query_creation_type(state: &mut LuaState) -> LuaResult<u32> {
     let kind = borrow_state(state)?.character_create_type;
     state.push(Val::Num(kind as f64));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_creation_type(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let kind = Option::<i64>::from_stack(state, 1)?.unwrap_or_default();
@@ -220,7 +220,7 @@ fn set_creation_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_creation_timerunning_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?
         .character_create_timerunning_season
@@ -229,7 +229,7 @@ fn is_creation_timerunning_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_creation_timerunning_season(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let season = Option::<i64>::from_stack(state, 1)?;
@@ -237,7 +237,7 @@ fn set_creation_timerunning_season(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn reset_character_creation(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let input = &sim.character_create_reset;
@@ -254,14 +254,14 @@ fn reset_character_creation(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn pick_reset_candidate(candidates: &[u8], draw: u32) -> Option<u8> {
     // VERIFIED (70688/70707): use the high half of the unsigned product.
     let index = (u64::from(draw) * candidates.len() as u64) >> u32::BITS;
     candidates.get(index as usize).copied()
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn pick_reset_class(input: &CreationResetInput, race: u8, game_mode: i32) -> u8 {
     use sim_game_rules::{PLUNDERSTORM, WOWHACK};
     // VERIFIED (70688/70707): these two modes write class bytes directly.
@@ -280,14 +280,14 @@ fn pick_reset_class(input: &CreationResetInput, race: u8, game_mode: i32) -> u8 
     })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn query_creation_race(state: &mut LuaState) -> LuaResult<u32> {
     let id = borrow_state(state)?.character_create_selected_race_id;
     state.push(Val::Num(id as f64));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_creation_race(state: &mut LuaState) -> LuaResult<u32> {
     let requested = stack_val(state, 1);
     let catalog = LuaApiMut::get_global_val(state, "__wow_character_create_races");
@@ -302,7 +302,7 @@ fn set_creation_race(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_class_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -318,7 +318,7 @@ fn register_class_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<(
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_creation_class(state: &mut LuaState) -> LuaResult<u32> {
     let requested = stack_val(state, 1);
     let catalog = LuaApiMut::get_global_val(state, "__wow_character_create_classes");
@@ -334,7 +334,7 @@ fn set_creation_class(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn catalog_row(state: &LuaState, catalog: Val, index: i64) -> Val {
     let Val::Table(table) = catalog else {
         return Val::Nil;
@@ -346,7 +346,7 @@ fn catalog_row(state: &LuaState, catalog: Val, index: i64) -> Val {
         .map_or(Val::Nil, |t| t.get_int(index))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn find_creation_catalog_row(
     state: &mut LuaState,
     catalog: Val,
@@ -368,7 +368,7 @@ fn find_creation_catalog_row(
     None
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn creation_catalog_id(state: &mut LuaState, row: Val, key: &str) -> LuaResult<i64> {
     match crate::lua_api::methods::table_get(state, row, key) {
         Val::Num(id) => Ok(id as i64),
@@ -378,14 +378,14 @@ fn creation_catalog_id(state: &mut LuaState, row: Val, key: &str) -> LuaResult<i
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn query_creation_sex(state: &mut LuaState) -> LuaResult<u32> {
     let sex = borrow_state(state)?.character_create_selected_sex;
     state.push(Val::Num(sex as f64));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_creation_sex(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let sex = Option::<i64>::from_stack(state, 1)?.unwrap_or_default();
@@ -398,14 +398,14 @@ fn set_creation_sex(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn background_model(state: &mut LuaState) -> LuaResult<u32> {
     let id = borrow_state(state)?.character_create_background_model;
     state.push(Val::Num(f64::from(id)));
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_model_alpha(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     // `SetModelAlpha` stays unconditional (base publication).
     // `GetModelAlpha` is Glue-only (VERIFIED Retail CSV); see
@@ -415,14 +415,14 @@ fn register_model_alpha(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()>
 
 /// Glue-only `GetModelAlpha` (VERIFIED Retail CSV row 695; Forever Game
 /// publication UNKNOWN, so absent in Game like base).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_model_alpha_glue(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetModelAlpha", get_model_alpha)
 }
 
 /// Glue-only `GetRaceIDFromName` (VERIFIED Retail CSV row 699; Forever
 /// Game publication UNKNOWN, so absent in Game like base).
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_race_id_from_name_glue(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -434,7 +434,7 @@ fn register_race_id_from_name_glue(state: &mut LuaState, ns: GcRef<Table>) -> Lu
 
 // VERIFIED (70688/70707): one float arg, clamp to [0,1] with
 // NaN/out-of-range becoming 0, store, zero returns, read back via getter.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_model_alpha(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let value = f64::from_stack(state, 1)?;
@@ -447,27 +447,27 @@ fn set_model_alpha(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_model_alpha(state: &mut LuaState) -> LuaResult<u32> {
     let alpha = borrow_state(state)?.character_create_model_alpha;
     state.push(Val::Num(f64::from(alpha)));
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_template_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetNumCharacterTemplates", template_count)?;
     table_set_rust_fn_static(state, ns, "GetCharacterTemplateInfo", template_info)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn template_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.character_create_templates.len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn template_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let index = u32::from_stack(state, 1)?;
@@ -488,7 +488,7 @@ fn template_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_valid_races_for_class(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::helpers::set_table_array;
     use crate::lua_bridge::FromStack;
@@ -508,7 +508,7 @@ fn get_valid_races_for_class(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn valid_race_row(state: &mut LuaState, race: &ClassRaceInput) -> Val {
     let row = create_table(state);
     table_set_static(state, row, "raceID", Val::Num(race.race_id as f64));
@@ -521,7 +521,7 @@ fn valid_race_row(state: &mut LuaState, race: &ClassRaceInput) -> Val {
     row
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_class_requirements(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::helpers::set_table_array;
     use crate::lua_bridge::FromStack;
@@ -542,7 +542,7 @@ fn get_class_requirements(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_blocked_races(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::helpers::set_table_array;
 
@@ -559,7 +559,7 @@ fn get_blocked_races(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_allied_requirements(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::helpers::set_table_array;
     use crate::lua_bridge::FromStack;
@@ -578,7 +578,7 @@ fn get_allied_requirements(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register_allied_requirements_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -588,7 +588,7 @@ pub(crate) fn register_allied_requirements_admin(
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn supply_allied_requirements(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i64::from_stack(state, 1)?;
@@ -636,9 +636,7 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
         return;
     }
 
-    if screen == ScreenKind::CharacterCreate
-        && matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-    {
+    if screen == ScreenKind::CharacterCreate && ACTIVE.shares_retail_12_api() {
         env.state.borrow_mut().character_create_viewing_altered_form = false;
     }
 
@@ -655,16 +653,19 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
         _ => return Ok(()),
     };
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(all(
+        any(feature = "retail-12-1-5", feature = "client-wowforever"),
+        not(feature = "client-ptr")
+    ))]
     super::c_character_creation_submit::update_registration(state, namespace, is_glue)?;
     #[cfg(feature = "client-ptr")]
     super::c_character_creation_submit_ptr::update_registration(state, namespace, is_glue)?;
     super::c_character_creation_naming::update_validation_registration(state, namespace, is_glue)?;
     update_default_facing_registration(state, namespace, is_glue)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     class_visual_requests::update_registration(state, namespace, is_glue)?;
     update_retail_and_forever_registration(state, namespace, is_glue)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     update_glue_race_lookup_registration(state, namespace, is_glue)?;
     update_creation_policy_registration(state, namespace, is_glue)?;
     update_starting_zone_choices_registration(state, namespace, is_glue)
@@ -675,7 +676,7 @@ fn update_creation_policy_registration(
     namespace: GcRef<Table>,
     is_glue: bool,
 ) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let queries: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 5] = [
@@ -727,7 +728,7 @@ fn use_beginner_mode(state: &mut LuaState) -> LuaResult<u32> {
 
 fn update_altered_form_model_helper(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     let global = state.global;
-    if is_glue && matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if is_glue && ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             global,
@@ -803,7 +804,7 @@ fn update_retail_and_forever_registration(
     namespace: GcRef<Table>,
     is_glue: bool,
 ) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
 
@@ -831,7 +832,7 @@ fn update_retail_and_forever_registration(
 /// Screen-gated race lookup + model-alpha getter: Glue-only on Retail
 /// and WowForever, absent (nil) in Game. Follows the same pattern as
 /// `update_creation_policy_registration`.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn update_glue_race_lookup_registration(
     state: &mut LuaState,
     namespace: GcRef<Table>,
@@ -1191,9 +1192,9 @@ fn wrap_character_create_facing(degrees: f32) -> f32 {
 
 fn read_default_character_create_facing(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = read_creation_race_id(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let sex_id = Some(borrow_state(state)?.character_create_selected_sex);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let sex_id = read_selected_character_create_id(state, "__wow_selected_sex_id");
     let facing = match (race_id, sex_id) {
         (Some(race_id), Some(sex_id)) => borrow_state(state)?
@@ -1208,16 +1209,16 @@ fn read_default_character_create_facing(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn read_creation_race_id(state: &mut LuaState) -> LuaResult<Option<i64>> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     return Ok(Some(borrow_state(state)?.character_create_selected_race_id));
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     Ok(read_selected_character_create_id(
         state,
         "__wow_selected_race_id",
     ))
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn read_selected_character_create_id(state: &mut LuaState, name: &str) -> Option<i64> {
     let Val::Num(value) = LuaApiMut::get_global_val(state, name) else {
         return None;
@@ -1237,10 +1238,7 @@ pub(crate) fn set_in_character_create(state: &mut LuaState) -> LuaResult<u32> {
 
     let entering = !matches!(value, Val::Bool(false));
     let mut sim = borrow_state_mut(state)?;
-    if entering
-        && !sim.in_character_create
-        && matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-    {
+    if entering && !sim.in_character_create && ACTIVE.shares_retail_12_api() {
         sim.character_create_viewing_altered_form = false;
     }
     sim.in_character_create = entering;

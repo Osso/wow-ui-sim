@@ -17,6 +17,7 @@ fn loaded_env() -> WowLuaEnv {
     for (name, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|err| panic!("load {name}: {err}"));
     }
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(
@@ -181,7 +182,7 @@ protected_input_test!(
 );
 // Retail R88n.5r-q3.3 uses a distinct restricted-region bit, not this
 // simulator combat/protected-state policy. See screen_clamp_q3.
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 protected_input_test!(
     protected_input_clamped,
     "SetClampedToScreen",

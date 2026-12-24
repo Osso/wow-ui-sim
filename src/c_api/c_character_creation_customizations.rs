@@ -1,5 +1,5 @@
 //! R79 publisher for host-supplied or Retail DB2-backed customization records.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod catalog;
 use crate::c_api::helpers::set_table_array;
 use crate::lua_api::methods::{
@@ -68,7 +68,7 @@ pub struct Choice {
     pub fields: Vec<(String, PublishedValue)>,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     let namespace = super::ensure_namespace(state, "C_CharacterCreation")?;
@@ -76,7 +76,7 @@ pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     table_set_rust_fn_static(state, state.global, "__wow_host_customizations", publish)?;
@@ -148,14 +148,14 @@ fn publish(state: &mut LuaState) -> LuaResult<u32> {
 
 fn select_customization_records(state: &mut LuaState) -> LuaResult<Option<Vec<Category>>> {
     let supplied = borrow_state(state)?.character_customizations.clone();
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if supplied.is_none() {
         return retail_catalog(state).map(Some);
     }
     Ok(supplied)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn retail_catalog(state: &mut LuaState) -> LuaResult<Vec<Category>> {
     use super::c_character_creation::read_creation_race_id;
     let Some(race) = read_creation_race_id(state)? else {

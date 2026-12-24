@@ -5,7 +5,7 @@ use super::{array_entry, number, rooted_table, text};
 use crate::c_api::crafting_input::{integer, read_allocations, read_array, read_identity};
 use crate::c_api::crafting_reagents::{CraftingReagent, CraftingReagentInfo};
 use crate::c_api::item_spell::{item_guid_for_bag_slot, item_link_for_id};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -30,7 +30,7 @@ pub struct TargetingInputs {
 }
 
 fn supported() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {

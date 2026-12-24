@@ -6,7 +6,7 @@
 //! each broadcasting only on an actual change (INFERRED UPDATE_FACTION
 //! name; native name UNKNOWN). Errors remain for absent/non-numeric/
 //! negative/oversize/secret values.
-//! PTR sub-details are UNKNOWN; PTR runs here as INFERRED identical.
+//! PTR uses the same model (INFERRED identical).
 // VERIFIED (R, F) Q8: ToggleFactionAtWar has no canToggleAtWar gate;
 // clearing at-war is blocked below standing -3000. A header row with
 // factionID 0 is a no-op; the (UNKNOWN-named) event fires only on an
@@ -25,14 +25,7 @@ const BETA_ROW: &str = "{factionID=899102,name='Fixture Beta',reaction=5,current
 const GAMMA_ROW: &str = "{factionID=899103,name='Fixture Gamma',reaction=3,currentReactionThreshold=-6000,nextReactionThreshold=-3000,currentStanding=-3001,isChild=true,canToggleAtWar=false,atWarWith=true}";
 
 fn seed_rows(env: &WowLuaEnv) {
-    // PTR keeps the seeded Lua surface (no host-fed model), so seed the
-    // same rows through __wow_reputation_state there. Retail and Forever
-    // use A_Admin.SetReputationFactions.
     let rows = format!("{{{HEADER_ROW},{ALPHA_ROW},{BETA_ROW},{GAMMA_ROW}}}");
-    #[cfg(feature = "client-ptr")]
-    env.exec(&format!("__wow_reputation_state.factions = {rows}"))
-        .expect("seed PTR reputation rows");
-    #[cfg(not(feature = "client-ptr"))]
     env.exec(&format!("A_Admin.SetReputationFactions({rows})"))
         .expect("supply reputation rows");
 }
@@ -44,6 +37,28 @@ fn load_panel() -> WowLuaEnv {
     crate::common::load_game_startup_inventory(&env);
     env.apply_post_load_workarounds();
     env
+}
+
+#[test]
+fn header_without_a_record_has_the_native_values() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        local flags = {"atWarWith", "canToggleAtWar", "isChild", "isHeaderWithRep", "isWatched",
+            "hasBonusRepGain", "canSetInactive", "isAccountWide"}
+        for id, name in pairs({[0] = FACTION_OTHER, [-1] = FACTION_INACTIVE}) do
+            A_Admin.SetReputationFactions({{factionID=id, name=name, reaction=4,
+                currentReactionThreshold=0, nextReactionThreshold=3000, currentStanding=0,
+                isHeader=true, isCollapsed=true}})
+            local row = C_Reputation.GetFactionDataByIndex(1)
+            assert(row.name == name and row.description == "" and row.factionID == 0)
+            assert(row.reaction == 2 and row.nextReactionThreshold == 0 and row.currentStanding == 0)
+            assert(row.isHeader == true and row.isCollapsed == true)
+            for _, flag in ipairs(flags) do assert(row[flag] == false, flag) end
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 fn eval_code(env: &WowLuaEnv, code: &str) -> Result<String, String> {
@@ -195,14 +210,12 @@ fn assert_toggle_ignores_display_gate(env: &WowLuaEnv) {
         .eval("return C_Reputation.GetFactionDataByID(899101).canToggleAtWar")
         .unwrap();
     assert!(!gate, "fixture 899101 must publish canToggleAtWar=false");
-    #[cfg(not(feature = "client-ptr"))]
     let before = faction_event_count(env);
     env.exec("C_Reputation.ToggleFactionAtWar(2)").unwrap();
     let at_war: bool = env
         .eval("return C_Reputation.GetFactionDataByID(899101).atWarWith")
         .unwrap();
     assert!(at_war, "toggle must set at-war without the display gate");
-    #[cfg(not(feature = "client-ptr"))]
     assert_eq!(
         faction_event_count(env),
         before + 1,
@@ -213,14 +226,12 @@ fn assert_toggle_ignores_display_gate(env: &WowLuaEnv) {
 fn assert_header_toggle_noop(env: &WowLuaEnv) {
     // VERIFIED Q8: a header row with factionID 0 is a no-op, sends no
     // event, and changes no faction (beta stays clear).
-    #[cfg(not(feature = "client-ptr"))]
     let before = faction_event_count(env);
     env.exec("C_Reputation.ToggleFactionAtWar(1)").unwrap();
     let beta: bool = env
         .eval("return C_Reputation.GetFactionDataByID(899102).atWarWith")
         .unwrap();
     assert!(!beta, "header toggle must not change any faction");
-    #[cfg(not(feature = "client-ptr"))]
     assert_eq!(
         faction_event_count(env),
         before,
@@ -260,12 +271,7 @@ fn enable_alpha_toggle_display(env: &WowLuaEnv) {
     // (display gate in the panel). Flip the display flag so the click
     // reaches OnClick; the C_Reputation gate removal itself is covered
     // by the selector above.
-    env.exec("__wow_reputation_state.factions[2].canToggleAtWar = true")
-        .unwrap_or(());
-    #[cfg(not(feature = "client-ptr"))]
-    {
-        env.state().borrow_mut().reputation.factions[1].can_toggle_at_war = true;
-    }
+    env.state().borrow_mut().reputation.factions[1].can_toggle_at_war = true;
 }
 
 fn open_panel_with_counter(env: &WowLuaEnv) {
@@ -310,10 +316,7 @@ fn assert_panel_toggle_notified(env: &WowLuaEnv, report: &str) {
         changed,
         "original checkbox must toggle 899101 at-war: {report}"
     );
-    // INFERRED: the retained UPDATE_FACTION notification exists on the
-    // model profiles. The seeded PTR surface fires no event; the native
-    // event name is UNKNOWN (VERIFIED Q8).
-    #[cfg(not(feature = "client-ptr"))]
+    // INFERRED: UPDATE_FACTION; the native event name is UNKNOWN (VERIFIED Q8).
     assert!(
         faction_event_count(env) >= 1,
         "toggle must notify panel observers"
@@ -425,26 +428,20 @@ fn assert_watch_report(report: &str, expected: &str) {
     );
 }
 
-fn assert_unwatch_sends_one_event(_env: &WowLuaEnv, before: i32) {
-    #[cfg(not(feature = "client-ptr"))]
+fn assert_unwatch_sends_one_event(env: &WowLuaEnv, before: i32) {
     assert_eq!(
-        faction_event_count(_env) - before,
+        faction_event_count(env) - before,
         1,
         "unwatch from a watched state must send exactly one INFERRED UPDATE_FACTION"
     );
-    #[cfg(feature = "client-ptr")]
-    let _ = before;
 }
 
-fn assert_repeated_unwatch_sends_no_event(_env: &WowLuaEnv, before: i32) {
-    #[cfg(not(feature = "client-ptr"))]
+fn assert_repeated_unwatch_sends_no_event(env: &WowLuaEnv, before: i32) {
     assert_eq!(
-        faction_event_count(_env),
+        faction_event_count(env),
         before,
         "unwatch when already unwatched must send no event"
     );
-    #[cfg(feature = "client-ptr")]
-    let _ = before;
 }
 
 #[test]
@@ -453,7 +450,7 @@ fn reputation_unwatch_by_zero_sends_one_event_only_on_change() {
     // INFERRED event name: UPDATE_FACTION is the event the original
     // Retail ReputationFrame (:82,:132) and StatusTrackingManager
     // listen for; the native watch event name is UNKNOWN (Q7
-    // CORRECTED). PTR seeded surface fires no event.
+    // CORRECTED).
     env.exec("C_Reputation.ExpandFactionHeader(1)").unwrap();
     register_update_faction_counter(&env);
     env.exec("C_Reputation.SetWatchedFactionByIndex(2)")
@@ -515,10 +512,7 @@ fn at_war_by_id(env: &WowLuaEnv, faction_id: i32) -> bool {
 }
 
 fn assert_event_delta(env: &WowLuaEnv, before: i32, expected: i32, msg: &str) {
-    #[cfg(not(feature = "client-ptr"))]
     assert_eq!(faction_event_count(env) - before, expected, "{msg}");
-    #[cfg(feature = "client-ptr")]
-    let _ = (env, before, expected, msg);
 }
 
 fn seed_record_index_rows(env: &WowLuaEnv) {
@@ -529,10 +523,6 @@ fn seed_record_index_rows(env: &WowLuaEnv) {
 {factionID=899202,name='Fixture Epsilon',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=999},\
 {factionID=899201,name='Fixture Delta',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=1000},\
 {factionID=899203,name='Fixture Zeta',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500,isChild=true,reputationIndex=5}}";
-    #[cfg(feature = "client-ptr")]
-    env.exec(&format!("__wow_reputation_state.factions = {rows}"))
-        .expect("seed PTR record-index rows");
-    #[cfg(not(feature = "client-ptr"))]
     env.exec(&format!("A_Admin.SetReputationFactions({rows})"))
         .expect("supply record-index rows");
 }

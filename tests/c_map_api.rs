@@ -1345,7 +1345,7 @@ fn test_adjust_time_by_minutes_crosses_day_boundaries() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn test_get_club_calendar_events_defaults_empty() {
     let env = env();
     let count: i32 = env
@@ -1365,7 +1365,7 @@ fn test_get_club_calendar_events_defaults_empty() {
 }
 
 #[test]
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn test_get_club_calendar_events_filters_supplied_records() {
     let env = env();
     let result: String = env
@@ -1402,7 +1402,7 @@ fn test_get_server_time_local() {
     assert_eq!(time, 0);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_get_seconds_until_daily_reset() {
     let env = env();
@@ -1412,7 +1412,7 @@ fn test_get_seconds_until_daily_reset() {
     assert_eq!(secs, 86400);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_get_seconds_until_weekly_reset() {
     let env = env();

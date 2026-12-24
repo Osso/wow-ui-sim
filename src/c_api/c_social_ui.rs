@@ -12,11 +12,7 @@ use rilua::{LuaResult, Val};
 const SOCIAL_UI_FEATURE_POLICY_ENABLED: bool = true;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_SocialUI")?;

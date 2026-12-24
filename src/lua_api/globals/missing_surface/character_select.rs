@@ -161,11 +161,7 @@ fn get_num_characters(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_character_selection(state: &mut LuaState) -> LuaResult<u32> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let selected = borrow_state(state)?.glue_login.selected_character_index;
         state.push(Val::Num((selected + 1) as f64));
     } else {

@@ -32,7 +32,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         table_set_rust_fn_static(state, namespace, "GetTurnStrafeStyle", get_style)?;
         return table_set_rust_fn_static(state, namespace, "SetTurnStrafeStyle", set_style);
     }
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     table_set_rust_fn_static(state, namespace, "GetTurnStrafeStyle", get_style)?;

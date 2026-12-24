@@ -36,7 +36,10 @@ pub(crate) struct ItemUpgradePreviews {
 pub(crate) fn is_supported() -> bool {
     matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Mists
+        ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::WowForever
+            | ClientProfile::Mists
     )
 }
 
@@ -112,7 +115,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetCurrencyQuantity", supply_currency_quantity)
 }
 
-/// The Justice or Valor a Mists character holds to pay for upgrades.
+/// The Justice or Valor a Mists character holds to pay for upgrades, as stored:
+/// hundredths for both.
 fn supply_currency_quantity(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = i32::from_stack(state, 1)?;
     let quantity = u32::from_stack(state, 2)?;
@@ -364,9 +368,21 @@ fn add_rank(ranks: &mut PaidRanks, row: &serde_json::Value) -> Option<()> {
     for cost in row["currencyCostsToUpgrade"].as_array()? {
         let id = i32::try_from(cost["currencyID"].as_i64()?).ok()?;
         let amount = u32::try_from(cost["cost"].as_u64()?).ok()?;
-        *ranks.costs.entry(id).or_default() += i64::from(amount);
+        *ranks.costs.entry(id).or_default() += stored_cost(id, i64::from(amount));
     }
     Some(())
+}
+
+/// The Mists panel compares the cost with the shown quantity, so the cost is in
+/// shown units.
+#[cfg(feature = "client-mists")]
+fn stored_cost(currency_id: i32, cost: i64) -> i64 {
+    crate::lua_api::globals::currency_data::mists::stored_amount(currency_id, cost)
+}
+
+#[cfg(not(feature = "client-mists"))]
+fn stored_cost(_currency_id: i32, cost: i64) -> i64 {
+    cost
 }
 
 fn charge_currencies(sim: &mut SimState, costs: &HashMap<i32, i64>) -> bool {

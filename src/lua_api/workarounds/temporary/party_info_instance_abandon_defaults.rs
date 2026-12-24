@@ -1,7 +1,7 @@
 //! Legacy instance-abandon compatibility; Retail and Forever use the supplied
 //! vote model and request observation in c_api::c_party_info.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const PARTY_INFO_INSTANCE_ABANDON_DEFAULTS_LUA: &str = r#"
 C_PartyInfo = C_PartyInfo or __wow_namespace()
 
@@ -47,7 +47,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     _lua.exec(PARTY_INFO_INSTANCE_ABANDON_DEFAULTS_LUA)?;
     Ok(())
 }
@@ -56,7 +56,7 @@ pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_party_info_instance_abandon_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

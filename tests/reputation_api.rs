@@ -33,7 +33,7 @@ fn env_with_rows() -> WowLuaEnv {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_get_num_factions_positive() {
     let env = env_with_rows();
@@ -44,7 +44,7 @@ fn test_get_num_factions_positive() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_first_faction_is_header() {
     let env = env_with_rows();
@@ -57,7 +57,7 @@ fn test_first_faction_is_header() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_second_faction_is_child() {
     let env = env_with_rows();
@@ -83,7 +83,7 @@ fn test_out_of_range_returns_nil() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_faction_by_id() {
     let env = env_with_rows();
@@ -114,7 +114,7 @@ fn test_selected_faction_returns_zero() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_watched_faction_data() {
     let env = env_with_rows();
@@ -127,7 +127,7 @@ fn test_watched_faction_data() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_collapse_header_hides_children() {
     let env = env_with_rows();
@@ -171,7 +171,7 @@ fn test_collapse_all_shows_only_headers() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_expand_all_shows_more_than_headers() {
     let env = env_with_rows();
@@ -192,7 +192,7 @@ fn test_max_reputation_reaction_constant() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_standing_text_via_gettext() {
     let env = env_with_rows();
@@ -260,7 +260,7 @@ fn test_legacy_reputations_shown_persists() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_account_wide_reputation_for_tww_major_faction() {
     let env = env_with_rows();
@@ -297,7 +297,7 @@ fn test_account_wide_reputation_unknown_faction() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_faction_data_exposes_is_account_wide() {
     let env = env_with_rows();
@@ -321,7 +321,7 @@ fn test_faction_data_exposes_is_account_wide() {
 // Retail/Forever rows come from explicit host state that starts empty
 // (8fd3fd2819, reputation_model::active); tests/reputation_host_consumer.rs
 // covers them. These cases supply their own rows (env_with_rows).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_legacy_marker_on_classic_factions() {
     let env = env_with_rows();

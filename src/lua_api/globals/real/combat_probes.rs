@@ -111,11 +111,7 @@ fn is_insane(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "IsInsane", is_insane)?;
     }
     LuaApiMut::register_function(lua, "InCombatLockdown", in_combat_lockdown)?;
@@ -124,11 +120,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsFlyableArea", is_flyable_area)?;
     LuaApiMut::register_function(lua, "IsInInstance", is_in_instance)?;
     LuaApiMut::register_function(lua, "IsBattlefieldArena", is_battlefield_arena)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "IsActiveBattlefieldArena", is_active_battlefield_arena)?;
     }
     if matches!(

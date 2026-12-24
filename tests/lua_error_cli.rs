@@ -92,6 +92,39 @@ fn lua_error_cli_collects_file_syntax_event_and_nested_load_errors() {
 }
 
 #[test]
+fn lua_error_cli_marks_callback_warnings_and_fails() {
+    let directory = isolated_addon_root();
+    let root = directory.path().join("AddOns");
+    write_addon(
+        &root,
+        FIXTURE,
+        "",
+        &[(
+            "warning.lua",
+            r#"
+        secureexecuterange({ 1 }, function() error('CLI_CALLBACK_WARNING') end)
+        LuaErrorCliLoaded = true
+    "#,
+        )],
+    );
+    let output = run_cli(
+        &root,
+        false,
+        &format!("assert(LuaErrorCliLoaded); print('{PROOF}')"),
+    );
+    let errors = parse_errors(&output, true);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(errors[0]["warning"].as_bool(), Some(true));
+    assert!(
+        errors[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("CLI_CALLBACK_WARNING")
+    );
+}
+
+#[test]
 fn lua_error_cli_clean_addon_and_handled_errors_exit_successfully() {
     let directory = isolated_addon_root();
     let root = directory.path().join("AddOns");

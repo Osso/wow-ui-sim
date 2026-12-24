@@ -11,8 +11,12 @@ mod selected_game_ui;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Level 70 Paladin: Era caps talent points at level 60.
-const POINTS: u32 = if cfg!(feature = "client-era") { 51 } else { 61 };
+/// Seeded Paladin: level 70 on Wrath, level 60 on Era and Anniversary.
+const POINTS: u32 = if cfg!(feature = "client-wrath") {
+    61
+} else {
+    51
+};
 /// Holy talent button of a tier-1 talent with five ranks.
 const FIRST_TIER: (u32, &str) = if cfg!(feature = "client-wrath") {
     (1, "Spiritual Focus")

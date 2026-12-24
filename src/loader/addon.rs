@@ -726,11 +726,11 @@ fn apply_blizzard_post_load_patches(
         "Blizzard_FrameXMLUtil" => {
             crate::lua_api::workarounds::patch_quest_objective_defaults_for_addon_load(env);
         }
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         "Blizzard_Dispatcher" => {
             crate::lua_api::workarounds::patch_dispatcher_surface_for_addon_load(env)
         }
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         "Blizzard_AchievementUI" => {
             crate::lua_api::workarounds::patch_achievement_search_preview_for_addon_load(env)
         }
@@ -996,9 +996,6 @@ fn should_load_addon_file(
     if skips_loaded_dependency_xml(env, ctx, pass, file_rel) {
         return false;
     }
-    if should_skip_addon_file(toc, file_rel) {
-        return false;
-    }
     if pass.skips_explicit_environment() && toc.file_use_secure_env(index).is_some() {
         return false;
     }
@@ -1112,7 +1109,7 @@ fn install_modified_click_defaults(
     elements: Vec<crate::xml::XmlElement>,
 ) -> crate::Result<()> {
     env.with_state(|state| {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         {
             let bindings = elements.into_iter().filter_map(|element| {
                 let crate::xml::XmlElement::ModifiedClick(click) = element else {
@@ -1126,12 +1123,12 @@ fn install_modified_click_defaults(
             crate::lua_api::methods::borrow_state_mut(state)?.modified_clicks = bindings.collect();
             Ok(())
         }
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         install_legacy_modified_click_defaults(state, elements)
     })
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn install_legacy_modified_click_defaults(
     state: &mut rilua::vm::state::LuaState,
     elements: Vec<crate::xml::XmlElement>,
@@ -1194,7 +1191,7 @@ fn read_conventional_binding_metadata(
     folder_name: &str,
     result: &mut LoadResult,
 ) {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return;
     }
     let path = toc.addon_dir.join("Bindings.xml");
@@ -1356,24 +1353,6 @@ fn is_secure_replay_dependency(env: &LoaderEnv<'_>, folder_name: &str) -> bool {
         }
     }
     false
-}
-
-pub(super) fn should_skip_addon_file(toc: &TocFile, file_rel: &Path) -> bool {
-    is_mists_collections_wardrobe_file(toc, file_rel)
-}
-
-fn is_mists_collections_wardrobe_file(toc: &TocFile, file_rel: &Path) -> bool {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
-        return false;
-    }
-    if toc.name != "Blizzard_Collections" {
-        return false;
-    }
-
-    file_rel
-        .to_string_lossy()
-        .replace('\\', "/")
-        .contains("Wardrobe")
 }
 
 fn load_addon_file(

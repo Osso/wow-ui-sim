@@ -22,7 +22,7 @@ pub struct RemotePlayerIdentity {
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, state.global, "UnitIsSameServer", unit_is_same_server)?;
     register_location_queries(state, namespace)?;
     register_character_queries(state, namespace)
@@ -271,7 +271,7 @@ fn is_returning_character(state: &mut LuaState) -> LuaResult<u32> {
 
 // Retail UnitDocumentation.lua:2261; Forever:2350.
 // INFERRED: same realm component comparison as PlayerLocation.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn unit_is_same_server(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let same = {

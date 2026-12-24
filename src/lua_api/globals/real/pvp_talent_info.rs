@@ -104,7 +104,7 @@ pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         PVP_TALENT_INFO_BY_ID,
         publish_pvp_talent_info_by_id,
     )?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, state.global, "GetPvpTalentLink", pvp_talent_link)?;
     }
     Ok(())

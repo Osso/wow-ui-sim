@@ -27,7 +27,7 @@ elseif mt.__index == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CAST_BAR_VISIBILITY_DEFAULT_LUA: &str = r#"
 if rawget(GameRulesUtil, "ShouldShowPlayerCastBar") == nil then
     function GameRulesUtil.ShouldShowPlayerCastBar()
@@ -43,7 +43,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
         lua.exec(GAME_RULES_NAMESPACE_DIAGNOSTIC_LUA)?;
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(CAST_BAR_VISIBILITY_DEFAULT_LUA)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
         lua.exec(
@@ -88,7 +88,7 @@ mod tests {
 
         assert_eq!(result, "ok");
 
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         assert_eq!(
             env.eval::<bool>("return GameRulesUtil.ShouldShowPlayerCastBar()")
                 .expect("retained cast-bar default should run"),

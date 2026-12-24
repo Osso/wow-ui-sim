@@ -5,12 +5,13 @@ Wrath 12340 legacy globals expose explicitly supplied one-level categories throu
 ## What it must do
 
 - [ ] GetCurrencyListSize counts current display rows: each header plus its children only when expanded.
-- [ ] GetCurrencyListInfo uses one-based current displayed indices and returns nine positional fields: name, header, expanded, unused, watched, count, extra type, icon, item ID.
+- [ ] GetCurrencyListInfo uses one-based current displayed indices and returns nine positional fields: name, header, expanded, unused, watched, count, extra type, icon, item ID. INFERRED from Mists 5.5.4 (clean room request 104), also for Era and Anniversary: a header returns only the first five, and an index outside the list returns no values.
 - [ ] ExpandCurrencyList accepts numeric 0/1 and returns no values; subsequent display indices reflect collapse/expansion immediately.
 - [ ] SetCurrencyBackpack accepts numeric 0/1 at the current display index and returns no values. Original UI enforces its three-watch cap.
-- [ ] GetBackpackCurrencyInfo returns five positional fields for watched slots 1..3 independent of category expansion: name, count, extra type, icon, item ID.
+- [ ] GetBackpackCurrencyInfo returns five positional fields for a watched slot independent of category expansion: name, count, extra type, icon, item ID. An empty slot returns one nil per field. INFERRED: the function has no limit of three slots; the panel has it.
 - [ ] Original header clicks and modified watch clicks refresh real widget state. Zero and large counts retain supplied values; original backpack rendering formats them.
 - [ ] No Wrath legacy mutation changes modern currency queries/state or other profiles.
+- [ ] Era and Anniversary use the same supplied model with the order of their own `Blizzard_TokenUI.lua`: `GetBackpackCurrencyInfo` returns name, count, icon, item ID; `GetCurrencyListInfo` returns 12 fields, without the extra type and with the maximum, has-weekly-maximum, earned-this-week and tradeable values after the icon. The four are 0, false, 0, false: a supplied token has no cap, and the token UI does not use them. `GetNumWatchedTokens` is vendor Lua there. The list is empty by default. INFERRED: Vanilla has no currencies.
 
 ## How it works
 
@@ -25,6 +26,7 @@ Wrath 12340 legacy globals expose explicitly supplied one-level categories throu
 
 ## Tests asserting this spec
 
+- `tests/classic_currency_backpack.rs` — Era and Anniversary token list and backpack frame.
 - `tests/wrath_currency_tokenui.rs` — original complete Lua consumers with byte hashes and concrete supplied categories.
 - `tests/fixtures/wrath_currency_tokenui.lua` — widget/localization fixture; no currency API replacements. UIErrorsFrame is a MessageFrame; the fourth-watch error assertion follows its next-update insertion boundary, as specified by [Wrath message lifetimes](wrath-widget-labels.md).
 

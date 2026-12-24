@@ -7,7 +7,7 @@
 pub(crate) mod map_waypoint;
 
 use crate::c_api::c_super_track::NavigationTarget;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 #[cfg(feature = "retail-12-0-5")]
 use crate::lua_api::methods::create_string;
@@ -22,10 +22,9 @@ use rilua::{LuaResult, Val, runtime_error};
 const INVALID: i32 = 0;
 const MIN_VALID_SCREEN_COORDINATE: f64 = 1.0 / 4_194_304.0;
 
-/// The supplied-target model applies to Retail and Forever only; PTR keeps its
-/// prior registrations (nearest-party token in Rust, the rest from the Lua shim).
+/// The supplied-target model applies to Retail, PTR and Forever.
 fn models_navigation_targets() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -99,7 +98,7 @@ fn navigation_target(state: &LuaState) -> LuaResult<Option<NavigationTarget>> {
     let is_tracking = tracked.quest_tracking
         || tracked.content_tracking
         || tracked.map_pin_tracking
-        || if ACTIVE == ClientProfile::Retail {
+        || if ACTIVE.uses_retail_model() {
             tracked.vignette_tracking
         } else {
             tracked.vignette.is_some()

@@ -44,6 +44,34 @@ const TRANSMOG_PREVIEW: &str = r#"
     assert(pane.NewCustomSetButton:IsEnabled(), "collectable appearance enables creation")
 "#;
 
+prefork_full_ui_case! {
+fn dress_up_details_show_default_looks_without_errors(env: &WowLuaEnv) {
+    env.exec(DRESS_UP_DETAILS).unwrap();
+}
+}
+
+const DRESS_UP_DETAILS: &str = r#"
+    local function state_of(source)
+        local result
+        local slot = {
+            item = {GetItemName = function() return 'look' end},
+            SetDetails = function(_, _, _, _, _, state) result = state or 'collected' end,
+        }
+        local info = C_TransmogCollection.GetAppearanceInfoBySource(source)
+        DressUpCustomSetDetailsSlotMixin.SetItemInfo(slot, source, info, false)
+        return result
+    end
+    local unknown = state_of(999999)
+    local by_collected = {}
+    for source = 1, 5 do
+        local collected = C_TransmogCollection.GetSourceInfo(source).isCollected
+        by_collected[collected] = state_of(source)
+        assert(by_collected[collected] ~= unknown, 'default look in error state: ' .. source)
+    end
+    assert(by_collected[true] and by_collected[false])
+    assert(by_collected[true] ~= by_collected[false])
+"#;
+
 const LOADOUT_MENU: &str = r#"
     function AuditNewLoadoutMenu()
         local dropdown = PlayerSpellsFrame.TalentsFrame.LoadSystem:GetDropdown()

@@ -22,7 +22,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register_small_probes_surface(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         let c_timer = ensure_namespace(state, "C_Timer")?;
         table_set_rust_fn_static(state, c_timer, "NewTimerID", c_timer_new_timer_id)?;
     }

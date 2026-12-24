@@ -97,23 +97,35 @@ pub(crate) const HAS_FONT_STRING_SCALE_ANIMATION_MODE: bool = cfg!(any(
 pub const SIMULATOR_LOCALE: &str = "enUS";
 
 /// Midnight level cap: Blizzard, "Level Up Your Talents in Midnight" (2025-10-01).
-/// Keep the existing compatibility cap for other profiles.
-pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = if cfg!(feature = "client-retail") {
-    90
-} else {
-    80
+/// Classic clients use the cap of the expansion that they run
+/// (`Blizzard_FrameXMLBase/{Vanilla,Wrath,Mists}/Constants.lua`).
+/// PTR 12.1.7.70668: VERIFIED native constant 90 (clean-room request 104).
+/// Forever keeps the existing compatibility cap.
+pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = match ACTIVE {
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => 90,
+    ClientProfile::Wrath | ClientProfile::WowForever => 80,
+    ClientProfile::Era | ClientProfile::Anniversary => 60,
 };
 
-/// Pinned Classic FrameXMLBase caps; Retail also supplies the last two expansion caps.
+/// Character level of a seeded row, lowered to the cap of the active client.
+pub(crate) const fn capped_character_level(level: i32) -> i32 {
+    if level > DEFAULT_MAX_PLAYER_LEVEL {
+        DEFAULT_MAX_PLAYER_LEVEL
+    } else {
+        level
+    }
+}
+
+/// Pinned Classic FrameXMLBase caps; Retail and PTR also supply the last two expansion caps.
 pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[
     (0, 60),
     (1, 70),
     (2, 80),
     (3, 85),
     (4, 90),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (10, 80),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (11, DEFAULT_MAX_PLAYER_LEVEL),
 ];
 
@@ -192,6 +204,12 @@ pub fn is_active_retail_12_1_5() -> bool {
     ACTIVE == ClientProfile::Retail && ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_1_5
 }
 
+/// Current Retail and PTR register the Retail 12.1 `C_*` models and share
+/// their argument and return rules.
+pub fn registers_retail_12_1_models() -> bool {
+    is_active_retail_12_1_5() || ACTIVE == ClientProfile::Ptr
+}
+
 impl ClientProfile {
     /// These clients create a Slider's thumb only when XML or Lua supplies one.
     pub const fn creates_slider_thumb_lazily(self) -> bool {
@@ -219,6 +237,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// PTR (12.1.7) uses the Retail 12.1 models. Compile-time counterpart:
+    /// `feature = "retail-12-1-5"`, which only `client-retail` and `client-ptr` enable.
+    pub const fn uses_retail_model(self) -> bool {
+        matches!(self, Self::Retail | Self::Ptr)
+    }
+
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
     pub const fn publishes_edit_mode_layouts(self) -> bool {
         !matches!(self, Self::Wrath)
@@ -231,17 +255,16 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
-    /// Only Retail and Forever publish the Rust group-buff settings
-    /// model (base gates). Ptr keeps its base Lua-local storage;
+    /// Retail, PTR and Forever publish the Rust group-buff settings model.
     /// Mists, Wrath, Era and Anniversary declare none of it.
     #[cfg(feature = "aura-instance-enumeration")]
     pub(crate) const fn registers_group_buff_settings(self) -> bool {
-        matches!(self, Self::Retail | Self::WowForever)
+        self.shares_retail_12_api()
     }
 
-    /// Retail and Forever use the supplied C_VignetteInfo model.
+    /// Retail, PTR and Forever use the supplied C_VignetteInfo model.
     pub const fn uses_vignette_info_model(self) -> bool {
-        matches!(self, Self::Retail | Self::WowForever)
+        self.shares_retail_12_api()
     }
 
     /// The simulator infers the `Use:` line from the selected trigger-0 spell.
@@ -556,6 +579,15 @@ mod tests {
         } else {
             assert_eq!(cached, Some(format!("{version}.{build}").as_str()));
         }
+    }
+
+    #[test]
+    fn classic_player_cap_is_the_cap_of_the_running_expansion() {
+        if ACTIVE.shares_retail_12_api() {
+            return;
+        }
+        let running = (ACTIVE.current_expansion_level(), DEFAULT_MAX_PLAYER_LEVEL);
+        assert!(EXPANSION_LEVEL_CAPS.contains(&running), "{running:?}");
     }
 
     #[test]

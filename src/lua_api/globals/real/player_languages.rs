@@ -99,7 +99,7 @@ fn player_languages(state: &mut LuaState) -> LuaResult<Option<(Language, Option<
     Ok(Some((default, alternative)))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn has_racial_language(state: &mut LuaState, id: i32) -> LuaResult<bool> {
     Ok(
         player_languages(state)?.is_some_and(|(default, alternative)| {
@@ -154,11 +154,7 @@ fn get_language_by_index(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     LuaApiMut::register_function(lua, "GetDefaultLanguage", get_default_language)?;

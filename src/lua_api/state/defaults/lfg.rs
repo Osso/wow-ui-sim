@@ -1,4 +1,5 @@
 use super::*;
+use crate::client_profile::capped_character_level;
 
 mod forever;
 
@@ -42,12 +43,12 @@ pub(in crate::lua_api::state) fn default_lfg_activity_groups() -> Vec<LfgActivit
 }
 
 // Retail LFGConstantsDocumentation.lua:58–61; preserve legacy profile seeds.
-const LFG_FILTER_PVE: u32 = if cfg!(feature = "client-retail") {
+const LFG_FILTER_PVE: u32 = if cfg!(feature = "retail-12-1-5") {
     4
 } else {
     1
 };
-const LFG_FILTER_PVP: u32 = if cfg!(feature = "client-retail") {
+const LFG_FILTER_PVP: u32 = if cfg!(feature = "retail-12-1-5") {
     8
 } else {
     2
@@ -55,7 +56,7 @@ const LFG_FILTER_PVP: u32 = if cfg!(feature = "client-retail") {
 // Retail Mainline/LFGList.lua:177–181 requests Recommended for dungeon search.
 // The shipped scenario presents these Mythic+ activities as recommended.
 const LFG_FILTER_RECOMMENDED: u32 = 1; // Retail LFGConstantsDocumentation.lua:58
-const LFG_MYTHIC_PLUS_FILTERS: u32 = if cfg!(feature = "client-retail") {
+const LFG_MYTHIC_PLUS_FILTERS: u32 = if cfg!(feature = "retail-12-1-5") {
     LFG_FILTER_PVE | LFG_FILTER_RECOMMENDED
 } else {
     LFG_FILTER_PVE
@@ -88,7 +89,7 @@ impl From<LfgActivitySeed> for LfgActivityInfo {
             category_id: seed.category_id,
             full_name: seed.full_name.into(),
             short_name: seed.short_name.into(),
-            min_level: seed.min_level,
+            min_level: capped_character_level(seed.min_level),
             max_level_suggestion: 0,
             max_players: seed.max_players,
             item_level: 0,
@@ -283,11 +284,11 @@ impl From<LfdDungeonSeed> for LfdDungeonInfo {
             name: seed.name.into(),
             type_id: seed.type_id,
             subtype_id: seed.subtype_id,
-            min_level: seed.min_level,
-            max_level: seed.max_level,
-            rec_level: seed.rec_level,
-            min_rec_level: seed.rec_level,
-            max_rec_level: seed.rec_level,
+            min_level: capped_character_level(seed.min_level),
+            max_level: capped_character_level(seed.max_level),
+            rec_level: capped_character_level(seed.rec_level),
+            min_rec_level: capped_character_level(seed.rec_level),
+            max_rec_level: capped_character_level(seed.rec_level),
             expansion_level: seed.expansion_level,
             group_id: 0,
             texture_filename: seed.texture_filename.into(),
@@ -419,7 +420,7 @@ fn retail_random_dungeon_info(input: &RetailRandomDungeonSeed) -> LfdDungeonInfo
 }
 
 fn random_dungeon_rows() -> Vec<LfdDungeonInfo> {
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         let header = LfdDungeonInfo::from(LFD_RANDOM_DUNGEON_SEEDS[0]);
         return std::iter::once(header)
             .chain(

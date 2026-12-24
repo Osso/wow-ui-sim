@@ -136,12 +136,11 @@ mod tests {
         let month: (i32, i32) = env
             .eval("local m = C_Calendar.GetMonthInfo(0); return m.month, m.year")
             .unwrap();
-        let expected =
-            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-                (4, 2026)
-            } else {
-                (1, 2024)
-            };
+        let expected = if crate::client_profile::ACTIVE.uses_retail_model() {
+            (4, 2026)
+        } else {
+            (1, 2024)
+        };
         assert_eq!(month, expected);
 
         let result: String = env

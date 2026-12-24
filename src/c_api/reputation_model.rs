@@ -15,8 +15,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(crate) const fn active() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    use crate::client_profile::ACTIVE;
+    ACTIVE.shares_retail_12_api()
 }
 
 #[derive(Clone, Debug, Default)]
@@ -123,9 +123,32 @@ fn push_num(state: &mut LuaState, table: Val, key: &'static str, value: i32) {
     table_set_static(state, table, key, Val::Num(f64::from(value)));
 }
 
+/// The "Inactive" (ID -1) and "Other" (ID 0) headers have no faction record.
+fn is_header_without_record(row: &ReputationFaction) -> bool {
+    row.is_header && !row.is_header_with_rep && row.faction_id <= 0
+}
+
+/// VERIFIED on Retail 12.1.5.70688 (clean room request 102): reaction 2, an empty bar and
+/// faction ID 0, also for "Inactive".
+fn header_without_record(row: ReputationFaction) -> ReputationFaction {
+    ReputationFaction {
+        name: row.name,
+        description: Some(String::new()),
+        reaction: 2,
+        is_header: true,
+        is_collapsed: row.is_collapsed,
+        ..Default::default()
+    }
+}
+
 // VERIFIED field shape: ReputationInfoDocumentation.lua FactionData on
 // both pins, and R88f.A.59/A.60/A.73 on Retail 12.1.5.70688.
 fn publish_row(state: &mut LuaState, row: ReputationFaction, watched: Option<i32>) -> Val {
+    let row = if is_header_without_record(&row) {
+        header_without_record(row)
+    } else {
+        row
+    };
     let table = create_table(state);
     state.push(table);
     if let Some(name) = row.name.as_deref() {

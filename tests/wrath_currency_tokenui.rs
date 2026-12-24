@@ -99,6 +99,8 @@ fn wrath_tokenui_original_update_projects_supplied_header_and_entry_tuples() {
         r#"
         assert(GetCurrencyListSize() == 6, 'six supplied display rows')
         assert(select('#', GetCurrencyListInfo(2)) == 9, 'legacy tuple, not modern table')
+        assert(select('#', GetCurrencyListInfo(1)) == 5, 'header without a currency')
+        assert(select('#', GetCurrencyListInfo(0)) == 0 and select('#', GetCurrencyListInfo(7)) == 0)
         local name, header, expanded, unused, watched, count, extra, icon, item = GetCurrencyListInfo(2)
         assert(name == 'Emblem of Frost' and not header and not expanded and not unused)
         assert(watched and count == 17 and extra == 0 and item == 49426)
@@ -154,6 +156,7 @@ fn wrath_tokenui_original_modified_click_caps_three_and_watches_shifted_row() {
         TokenFrame_Update()
         BackpackTokenFrame_Update()
         assert(GetNumWatchedTokens() == 2)
+        assert(select('#', GetBackpackCurrencyInfo(3)) == 5 and GetBackpackCurrencyInfo(3) == nil)
         TokenButton_OnClick(TokenFrameContainer.buttons[3])
         assert(GetNumWatchedTokens() == 3 and TokenFrameContainer.buttons[3].check:IsShown())
         assert(TokenFramePopupBackpackCheckBox:GetChecked())

@@ -1,6 +1,6 @@
 # Combat-log history
 
-This page records the Retail/Forever simulator history model. The public contract is in the [combat-log history spec](../../specs/combat-log-history-state.md); this page describes the current implementation and evidence limits.
+This page records the Retail/Forever/Mists simulator history model. The public contract is in the [combat-log history spec](../../specs/combat-log-history-state.md); this page describes the current implementation and evidence limits.
 
 ## Current model
 
@@ -21,7 +21,8 @@ This page records the Retail/Forever simulator history model. The public contrac
 ## Profile scope
 
 - **VERIFIED (pinned TOCs):** Retail and Forever select `Blizzard_CombatLogProcessor` for `mainline`; the addon is non-LoadOnDemand and is in Game-screen discovery.
-- **VERIFIED (simulator source):** Rust history registration is limited at runtime to Retail and WoW Forever. Other profiles keep their existing temporary state implementation.
+- **VERIFIED (simulator source):** Rust history registration is limited at runtime to Retail, WoW Forever and Mists. Other profiles keep their existing temporary state implementation.
+- **VERIFIED (pinned Mists files):** Mists has no processor addon. `Classic/Blizzard_CombatLog.lua` reads the history through public `C_CombatLog`, so the model publishes the cursor there and selects records with the public filters.
 - **INFERRED (simulator scope):** this model preserves the current fixture behavior. It does not establish Retail or Forever native history behavior.
 
 ## Open questions and gaps

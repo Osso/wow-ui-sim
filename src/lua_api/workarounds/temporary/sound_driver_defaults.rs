@@ -75,7 +75,7 @@ if Sound_GameSystem_RestartSoundSystem == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const COMBAT_AUDIO_SPEAK_TEXT_DEFAULT_LUA: &str = r#"
 if type(GetBuildInfo) == "function" and select(4, GetBuildInfo()) >= 120100 then
     if rawget(C_CombatAudioAlert, "SpeakText") == nil then
@@ -86,10 +86,10 @@ if type(GetBuildInfo) == "function" and select(4, GetBuildInfo()) >= 120100 then
 end
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const COMBAT_AUDIO_SPEAK_TEXT_DEFAULT_LUA: &str = "";
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_ITEM_SOUND_DEFAULT: &str = r#"
 if rawget(C_Sound, "PlayItemSound") == nil then
     function C_Sound.PlayItemSound() end
@@ -112,9 +112,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(SOUND_DRIVER_DEFAULTS_AFTER_SPEAK_TEXT_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
     lua.exec(LEGACY_HANDLE_QUERIES)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_ITEM_SOUND_DEFAULT)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(
         r#"
 if rawget(C_Sound, "PlayVocalErrorSound") == nil then

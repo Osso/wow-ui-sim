@@ -445,19 +445,6 @@ fn player_is_timerunning_returns_false() {
     assert!(!t);
 }
 
-/// Retail and Forever read Classic's cap from the Rust client model
-/// (d1bdbb7f54, EXPANSION_LEVEL_CAPS (0, 60)).
-fn expansion_zero_max_level() -> f64 {
-    if cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
-    )) {
-        60.0
-    } else {
-        80.0
-    }
-}
-
 /// Retail/Forever model IsThreatWarningEnabled from the threatWarning CVar
 /// (default 2: group or instance) and the default party fixture is a group
 /// (b929905c1d, INFERRED R88dz). Other profiles keep the disabled stub.
@@ -502,15 +489,17 @@ fn startup_expansion_and_threat_stubs_return_safe_values() {
         env.eval(STARTUP_EXPANSION_AND_THREAT_PROBE).unwrap();
     assert_eq!(result.0, 0.0);
     let display = client_expansion_level();
-    let cap = if cfg!(feature = "client-retail") {
+    let cap = if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
         90.0
+    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        60.0
     } else {
         80.0
     };
     assert_eq!(result.1, display);
     assert_eq!(result.2, display);
     assert_eq!(result.3, display);
-    assert_eq!(result.4, expansion_zero_max_level());
+    assert_eq!(result.4, 60.0, "Classic cap");
     assert_eq!(result.5, cap);
     assert!(
         result.6,

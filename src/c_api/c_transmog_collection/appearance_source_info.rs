@@ -11,6 +11,13 @@ pub(crate) fn read_source_info(sim: &SimState, id: i64) -> Option<AppearanceSour
         .transmog_appearances
         .iter()
         .find(|row| i64::from(row.source_id) == id)?;
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
+    if let Some(row) = crate::c_api::wardrobe_items::source(source) {
+        return Some(crate::c_api::wardrobe_items::source_info(
+            row,
+            source.is_collected,
+        ));
+    }
     let item = crate::items::get_item(source.item_id as u32);
     // INFERRED compact-record enrichment: plain item link, no transmoglink or
     // numeric subclass metadata. Rich host records supply those missing fields.

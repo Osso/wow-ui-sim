@@ -115,7 +115,7 @@ fn read_item(state: &mut LuaState, index: i32, api: Api) -> LuaResult<Comparison
 /// complete native Item GUID grammar and other GUID families are not modeled.
 fn comparison_guid(guid: Option<&str>) -> Option<ItemIdentity> {
     let guid = guid?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+    if crate::client_profile::ACTIVE.uses_retail_model()
         && let Some(id) = crate::c_api::item_spell::item_equip::parse_owned_tooltip_guid(guid)
     {
         return Some(ItemIdentity::Owned(id));
@@ -208,7 +208,7 @@ fn compare_item(state: &mut LuaState) -> LuaResult<u32> {
     // VERIFIED: pinned TooltipComparisonDocumentation declares this callback
     // event and payload. INFERRED: synchronous delivery through the existing
     // event dispatcher on profiles with modeled global callback registration.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         let payload = [
             stack_val(state, 1),

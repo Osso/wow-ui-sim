@@ -5,7 +5,7 @@
 
 use crate::lua_api::LoaderEnv;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_QUEST_TARGET_LUA: &str = r#"
 if SpellCanTargetQuest == nil then
   function SpellCanTargetQuest()
@@ -15,7 +15,7 @@ end
 "#;
 
 // Retail and Forever use the current relations published by c_api::c_quest_hub.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const QUEST_OBJECTIVE_DEFAULTS_LUA: &str = r#"
 if type(GetBuildInfo) == "function" and select(4, GetBuildInfo()) >= 120100 then
   C_QuestHub = C_QuestHub or __wow_namespace()
@@ -91,9 +91,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
         lua.exec(UNMODELED_POPUPS_LUA)?;
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(QUEST_OBJECTIVE_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_QUEST_TARGET_LUA)?;
     if !uses_cached_quest_helpers() {
         lua.exec(QUEST_HELPER_DEFAULTS_LUA)?;
@@ -108,9 +108,9 @@ pub(crate) fn patch_loader(env: &LoaderEnv<'_>) {
     if !crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
         let _ = env.exec(UNMODELED_POPUPS_LUA);
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let _ = env.exec(QUEST_OBJECTIVE_DEFAULTS_LUA);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let _ = env.exec(LEGACY_QUEST_TARGET_LUA);
     if !uses_cached_quest_helpers() {
         let _ = env.exec(QUEST_HELPER_DEFAULTS_LUA);
@@ -121,11 +121,7 @@ pub(crate) fn patch_loader(env: &LoaderEnv<'_>) {
 }
 
 fn uses_cached_quest_helpers() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    )
+    crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 #[cfg(test)]
@@ -147,7 +143,7 @@ mod tests {
         .unwrap();
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_empty_quest_objective_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -211,7 +207,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn reapply_restores_quest_util_defaults_after_addon_reset() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -236,7 +232,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn quest_util_group_creation_uses_lfg_list_backing_when_available() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

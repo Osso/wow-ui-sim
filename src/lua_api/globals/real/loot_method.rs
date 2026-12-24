@@ -193,16 +193,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+/// `UnitPopupSharedButtonMixins.lua` and Wrath `UnitPopup.lua` call these on every client.
 fn register_loot_selection_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(
-        ACTIVE,
-        ClientProfile::Wrath | ClientProfile::Retail | ClientProfile::WowForever
-    ) {
-        LuaApiMut::register_function(lua, "GetLootThreshold", get_master_looter_threshold)?;
-        LuaApiMut::register_function(lua, "GetOptOutOfLoot", get_opt_out_of_loot)?;
-        LuaApiMut::register_function(lua, "SetOptOutOfLoot", set_opt_out_of_loot)?;
-        LuaApiMut::register_function(lua, "SetLootThreshold", set_loot_threshold)?;
-    }
+    LuaApiMut::register_function(lua, "GetLootThreshold", get_master_looter_threshold)?;
+    LuaApiMut::register_function(lua, "GetOptOutOfLoot", get_opt_out_of_loot)?;
+    LuaApiMut::register_function(lua, "SetOptOutOfLoot", set_opt_out_of_loot)?;
+    LuaApiMut::register_function(lua, "SetLootThreshold", set_loot_threshold)?;
     Ok(())
 }

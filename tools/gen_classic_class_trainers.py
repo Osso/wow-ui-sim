@@ -16,11 +16,19 @@ from pathlib import Path
 from classic_db2 import TREE_CLIENTS, SpellText, Tables
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
-MAX_LEVEL = {"era": 60, "anniversary": 70, "wrath": 80}
+CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "src/client_profile.rs"
 CLASS_CATEGORY = "7"
 # Season of Discovery content of the Era tables.
 SEASONAL_LINES = {"Engraving", "Runes"}
 FIRST_SEASONAL_SPELL = 100000
+
+
+def level_cap(client):
+    """The client's arm of `DEFAULT_MAX_PLAYER_LEVEL`, the one level-cap source."""
+    source = CLIENT_PROFILE.read_text()
+    arms = re.search(r"DEFAULT_MAX_PLAYER_LEVEL: i32 = match ACTIVE \{(.*?)\};", source, re.S).group(1)
+    arm = next(line for line in arms.splitlines() if f"ClientProfile::{client.capitalize()}" in line)
+    return int(re.search(r"=> (\d+),", arm).group(1))
 
 
 def talent_spells(tables):
@@ -64,6 +72,7 @@ def rank_of(subtext):
 class Catalog:
     def __init__(self, tables):
         self.tables = tables
+        self.level_cap = level_cap(tables.client)
         self.text = SpellText(tables)
         self.names = tables.by_id("SpellName")
         self.levels = {int(r["SpellID"]): r for r in tables.rows("SpellLevels") if r["DifficultyID"] == "0"}
@@ -108,7 +117,7 @@ class Catalog:
             row["AcquireMethod"] == "0"
             and spell == self.cast[self.identity(class_id, spell)]
             and spell not in self.talents
-            and 1 < self.level(spell) <= MAX_LEVEL[self.tables.client]
+            and 1 < self.level(spell) <= self.level_cap
             and self.name(spell)
             and self.text.description(spell)
             and spell in self.misc

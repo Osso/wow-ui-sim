@@ -110,9 +110,9 @@ fn read_count_snapshot(state: &LuaState, slot: u32) -> LuaResult<(Option<u32>, O
 // INFERRED (R88h262): display the positive quantity in ordinary carried bags.
 // The native zero, reagent-bank and use-count contracts remain unknown.
 fn ordinary_item_display_quantity(sim: &SimState, slot: u32) -> Option<u32> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     use crate::lua_api::state_types::CollectionAction;
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return None;
     }
     let Some(CollectionAction::Item(id)) = sim.action_collections.get(&slot) else {

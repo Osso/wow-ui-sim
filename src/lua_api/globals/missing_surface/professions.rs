@@ -86,11 +86,7 @@ fn register_window_globals(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_profile_trainer_globals(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         crate::lua_api::globals::real::trainer_services::register_legacy_globals(state)?;
     }
     #[cfg(feature = "client-wowforever")]
@@ -148,7 +144,7 @@ pub(crate) fn open_trade_skill_for_skill_line(
     if profession_data::get_profession(skill_line_id).is_none() {
         return Ok(false);
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         // VERIFIED (simulator): OpenTradeSkill and profession-spell redirection share this helper.
         // INFERRED: mapping this helper to the native initialization clear is a model assumption.
         borrow_state_mut(state)?.recipe_rank_tooltip_cache.clear();
@@ -382,7 +378,7 @@ fn profession_skill_line_id(profession_id: i32) -> i32 {
         .unwrap_or(profession_id)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn legacy_profession_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
     // Preserve the legacy global's existing nil/invalid-input tolerance.
     let id = i32::from_stack(state, 1).unwrap_or(0);
@@ -520,7 +516,7 @@ fn profession_spellbook_position(
         return (0.0, 0);
     };
     let offset = spellbook_data::line_offset(lines, index as i32 + 1);
-    let items = if cfg!(feature = "client-retail") {
+    let items = if cfg!(feature = "retail-12-1-5") {
         line.spells
             .iter()
             .take_while(|entry| {

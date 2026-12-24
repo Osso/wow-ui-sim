@@ -27,7 +27,8 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 - [ ] `A_Admin.OpenBank()` opens the bank. VERIFIED (Mists): `CloseBankFrame()` fires `BANKFRAME_CLOSED`, then `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(8)`, only while the bank is open.
 - [ ] Items move between bags, bank, bank bags and keyring by click and drag. A right click at the open bank moves the item to the first free slot on the other side.
 - [ ] A bag goes into a bought bank bag slot and opens from its button. A bag with contents stays in its slot.
-- [ ] `ClearCursor()` puts a held item back (INFERRED).
+- [ ] All seven clients: a bag that leaves its slot (cursor, swap, destroy, refund) leaves no item, no link and no slots; it counts only where it is. Another bag sets the size and family of the slot. INFERRED for Retail, PTR and Forever: a bag with contents stays in its slot, and the bag events are those of Mists.
+- [ ] `ClearCursor()` puts a held item back (INFERRED); on Retail, PTR and Forever this rule adds only a held bag from a bag slot.
 - [ ] The keyring takes items of class 13. Uncataloged items pass, because the catalog has one key.
 - [ ] VERIFIED (Mists): `IsKeyRingEnabled()` is false while container -2 has 32 slots. INFERRED: Era and Anniversary enable it.
 - [ ] Wrath `GetContainerItemInfo` returns `texture, count, locked, quality, readable, lootable, link`, `locked` as 1 or nil; `HasKey` returns 1 or nil.
@@ -37,18 +38,21 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 
 - `crates/sim-inventory/src/lib.rs`: carried bag inventory slots.
 - `src/lua_api/state/classic_bag_layout.rs`: numbers and prices per client.
-- `src/c_api/classic_bag_slots.rs`: bag slots, bank and keyring mirrors, bank transfers, events.
+- `src/c_api/classic_bag_slots.rs`: bag slots of all clients (`take_bag` is the one way out), bank and keyring mirrors, bank transfers, events.
 - `src/lua_api/globals/real/classic_bank.rs`, `classic_keyring.rs`, `wrath_containers.rs`: globals.
 
 ## Tests asserting this spec
 
 - `tests/classic_bags_bank.rs`: original frames of the four clients.
+- `tests/bag_slot_changes.rs`: bags on and off, all clients. Not run yet.
 - `tests/inventory_counts.rs`, `tests/close_frames.rs`: container numbers and bank close.
 
 ## Known gaps
 
 - UNKNOWN: Era and Anniversary native inventory numbers, key capacity of bags, event order outside the items above.
-- The catalog holds two bags (4500, 21841).
+- The catalog holds two bags (4500, 21841). Sizes and families of all bags come from `ItemSparse` (`tools/gen_bag_capacities.py`); a bag that a client lacks has its Retail values.
+- Retail, PTR and Forever: only a reagent bag goes into the reagent bag slot, and a received item does not go into that bag. The item data has no crafting-reagent flag, so the bag does not refuse another item that the player puts there, and a received reagent goes into a general bag.
+- UNKNOWN: a native swap of two bags with contents. Here the slot keeps its bag.
 - `GetContainerItemPurchaseInfo`, `ShowContainerSellCursor` and `SocketContainerItem` are not modeled on the classic clients.
 - Mists `ContainerFrame_Shared.lua:944` calls `SetTexture` on a string when it opens the keyring. No Mists button opens it.
 

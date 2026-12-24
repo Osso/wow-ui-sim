@@ -12,7 +12,11 @@ fn aura(id: i32, helpful: bool) -> AuraInfo {
         }
         .into(),
         spell_id: if helpful { 19750 } else { 172 },
-        icon: if helpful { wow_ui_sim::lua_api::state::AuraIcon::FileId(135987) } else { wow_ui_sim::lua_api::state::AuraIcon::FileId(136118) },
+        icon: if helpful {
+            wow_ui_sim::lua_api::state::AuraIcon::FileId(135987)
+        } else {
+            wow_ui_sim::lua_api::state::AuraIcon::FileId(136118)
+        },
         duration: 47.0,
         expiration_time: 150.0,
         applications: 3,
@@ -254,7 +258,7 @@ fn aura_party_fixture() -> wow_ui_sim::lua_api::state::PartyMember {
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         pvp: None,
         name: "Thrynn".into(),
         name_cached: true,

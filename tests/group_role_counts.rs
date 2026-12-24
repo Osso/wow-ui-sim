@@ -3,7 +3,7 @@
 
 use wow_ui_sim::loader::discover_blizzard_addon_closure_for_screen;
 use wow_ui_sim::lua_api::WowLuaEnv;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use wow_ui_sim::lua_api::state::{GroupMemberCountsMember, GroupMemberCountsState};
 use wow_ui_sim::screen::ScreenKind;
 
@@ -34,7 +34,7 @@ fn load_party_util(env: &WowLuaEnv) {
         .expect("load original PartyUtil");
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn member(
     flags: u32,
     role_mask_a: u32,
@@ -52,7 +52,7 @@ fn member(
 }
 
 #[test]
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn group_role_counts_retail_uses_native_roster_fields() {
     let env = WowLuaEnv::new().expect("environment");
     load_party_util(&env);
@@ -117,32 +117,6 @@ fn group_role_counts_retail_uses_native_roster_fields() {
         "#,
     )
     .expect("no roster returns zero role and class counts");
-}
-
-#[test]
-#[cfg(feature = "client-ptr")]
-fn group_role_counts_ptr_keeps_simulator_party_projection() {
-    let env = WowLuaEnv::new().expect("environment");
-    load_party_util(&env);
-    {
-        let mut state = env.state().borrow_mut();
-        state.player.class_index = 1;
-        state.party_members[0].class_index = 2;
-        state.party_members[1].class_index = 99;
-        state.party_members.truncate(2);
-        state.party_group_active = true;
-        state.party_leader_index = None;
-    }
-    env.exec(
-        r#"
-        assert(UnitSetRole('player', 'TANK'))
-        assert(UnitSetRole('party1', 'HEALER'))
-        local shown = GetGroupMemberCountsForDisplay()
-        assert(shown.TANK == 1 and shown.HEALER == 1 and shown.DAMAGER == 1 and shown.NOROLE == 0)
-        assert(shown.Warrior == 2 and shown.Paladin == 1 and shown.Hunter == 0)
-        "#,
-    )
-    .expect("PTR keeps its existing simulator group projection");
 }
 
 #[test]

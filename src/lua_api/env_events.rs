@@ -75,25 +75,6 @@ fn should_skip_mists_addon_player_login(
         .unwrap_or(false)
 }
 
-fn should_skip_mists_raid_frame_group_roster(
-    state: &SimState,
-    widget_id: u64,
-    event: &str,
-) -> bool {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
-        return false;
-    }
-    if event != "GROUP_ROSTER_UPDATE" {
-        return false;
-    }
-
-    state
-        .widgets
-        .get(widget_id)
-        .and_then(|frame| frame.name.as_deref())
-        == Some("RaidFrame")
-}
-
 fn log_widget_handler_timing(
     state: &Rc<RefCell<SimState>>,
     widget_id: u64,
@@ -226,7 +207,7 @@ fn matching_slash_handlers(
 
 impl WowLuaEnv {
     /// Supply an account-currency response and notify listeners.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub fn complete_account_currency_request(
         &self,
         rows: Vec<crate::lua_api::globals::currency_data::CurrencyEntry>,
@@ -293,11 +274,7 @@ impl WowLuaEnv {
             state.calendar_day_events = events;
             previous_count != next_count
         };
-        let supports_invite_updates = matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::WowForever
-        );
+        let supports_invite_updates = crate::client_profile::ACTIVE.shares_retail_12_api();
         if pending_count_changed && supports_invite_updates {
             self.fire_event("CALENDAR_UPDATE_PENDING_INVITES")?;
         }
@@ -388,9 +365,7 @@ impl WowLuaEnv {
                 sim.housing.catalog.initialize_login();
             }
             // Retail TransmogDocumentation.lua:141–147 declares the numeric source ID.
-            "TRANSMOG_COLLECTION_SOURCE_ADDED"
-                if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) =>
-            {
+            "TRANSMOG_COLLECTION_SOURCE_ADDED" if ACTIVE.shares_retail_12_api() => {
                 if let Some(Val::Num(source)) = args.first() {
                     if *source == f64::from(*source as i32) {
                         self.state
@@ -589,9 +564,7 @@ impl WowLuaEnv {
 
     fn admit_frame_event(&self, widget_id: u64, event: &str) -> Option<Option<u16>> {
         let state = self.state.borrow();
-        if should_skip_startup_actionbar_dispatch(&state, widget_id, event)
-            || should_skip_mists_raid_frame_group_roster(&state, widget_id, event)
-        {
+        if should_skip_startup_actionbar_dispatch(&state, widget_id, event) {
             return None;
         }
         let addon_idx = self.handler_owner_addon(widget_id);

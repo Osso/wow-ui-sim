@@ -19,7 +19,7 @@
 pub(crate) mod relationships;
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
@@ -45,7 +45,7 @@ const LE_PARTY_CATEGORY_INSTANCE: i32 = 2;
 pub fn register_all(state: &mut LuaState) {
     register_group_status(state);
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     ))]
@@ -54,7 +54,7 @@ pub fn register_all(state: &mut LuaState) {
     register_unit_relationships(state);
     #[cfg(feature = "client-wowforever")]
     set_global(state, "UnitInAnyGroup", relationships::unit_in_any_group);
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     set_global(
         state,
         "UnitInAnyGroup",
@@ -79,11 +79,7 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "GetRaidRosterInfo", get_raid_roster_info);
     set_global(state, "IsInGroup", is_in_group);
     set_global(state, "IsInRaid", is_in_raid);
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         set_global(state, "IsChatChannelRaid", is_chat_channel_raid);
     }
     set_global(state, "IsPartyLFG", is_party_lfg);
@@ -92,7 +88,7 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "IsPartyWorldPVP", always_false);
     set_global(state, "GroupHasOfflineMember", group_has_offline_member);
     #[cfg(not(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     )))]
@@ -395,7 +391,7 @@ fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
         raid_subgroup: st.player_raid_subgroup,
         map_position: None,
         faction_group: None,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         pvp: None,
         name: st.player.name.clone(),
         // INFERRED: the local player's name is already cached.
@@ -516,9 +512,8 @@ fn raid_standing(
     let assignment = assignment.map_or(Val::Nil, |token| create_string_static(state, token));
     Ok((rank, assignment))
 }
-
 #[cfg(not(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 )))]

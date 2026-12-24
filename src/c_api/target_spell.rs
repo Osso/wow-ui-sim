@@ -2,12 +2,12 @@
 //! With no pending spell, these queries return false; native default behavior is unknown.
 
 use crate::c_api::helpers::ensure_namespace;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::table_set_rust_fn_static;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -24,7 +24,7 @@ pub(crate) struct PendingTargetSpell {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let spell = ensure_namespace(state, "C_Spell")?;
@@ -43,12 +43,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetPendingTargetSpell", set_pending_target_spell)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_pending_target_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = i32::from_stack(state, 1)?;
     let is_enchanting = bool::from_stack(state, 2)?;
@@ -89,7 +89,7 @@ impl PendingTargetSpell {
 
 // INFERRED: commit the supplied pending-target transition before notifying
 // the original WorldMapActionButton's CURRENT_SPELL_CAST_CHANGED listener.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn replace_pending(state: &mut LuaState, pending: PendingTargetSpell) -> LuaResult<()> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;
@@ -107,7 +107,7 @@ fn replace_pending(state: &mut LuaState, pending: PendingTargetSpell) -> LuaResu
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn clear_pending(state: &mut LuaState) -> LuaResult<()> {
     replace_pending(state, PendingTargetSpell::default())
 }

@@ -23,7 +23,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_filters(state: &mut LuaState) -> LuaResult<()> {
-    let enums = super::ensure_namespace(state, "Enum")?;
+    let enums = crate::c_api::ensure_namespace(state, "Enum")?;
     let filters =
         crate::c_api::ensure_namespace_table_field(state, enums, "GamepadTargetingFilters")?;
     for (name, value) in [("Hostile", 0.0), ("Friendly", 1.0), ("All", 2.0)] {

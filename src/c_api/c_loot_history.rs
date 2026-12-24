@@ -59,7 +59,7 @@ pub(crate) fn register_c_loot_history(state: &mut LuaState) -> LuaResult<()> {
 // INFERRED (R88h210): only an explicit host observation adds history, not a
 // local choice or a frame closing. These events carry IDs, not a roll result.
 pub(crate) fn publish_supplied_reply(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     let Some(json) = Option::<String>::from_stack(state, 2)? else {

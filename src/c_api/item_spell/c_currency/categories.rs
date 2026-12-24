@@ -1,15 +1,16 @@
 use super::{
-    FromStack, LuaResult, LuaState, Val, borrow_state, create_string, create_table, table_set_num,
+    FromStack, LuaResult, LuaState, Val, borrow_state, create_string, table_set_num,
     table_set_static,
 };
+use crate::lua_api::methods::create_table;
 
 #[cfg(feature = "client-wowforever")]
 mod forever;
 #[cfg(feature = "client-wowforever")]
 use forever::CATEGORIES;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod retail;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use retail::CATEGORIES;
 
 struct Category {

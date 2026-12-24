@@ -14,7 +14,7 @@
 //! the corpse. INFERRED R88g9 (native evidence pending): a supplied position also
 //! marks the corpse as available, the same flag `RetrieveCorpse` clears.
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod graveyards;
 
 use crate::c_api::helpers::set_table_array;
@@ -60,9 +60,9 @@ fn register_corpse_query(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_DeathInfo")?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     graveyards::register(state, namespace)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -78,7 +78,7 @@ fn register_corpse_query(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_self_resurrection_actions(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_DeathInfo")?;
@@ -87,9 +87,9 @@ fn register_self_resurrection_actions(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = graveyards::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function("SetDeathReleasePosition", set_death_release_position)?;
     builder
         .set_function("AddSelfResurrectOption", add_option)?
@@ -122,7 +122,7 @@ fn set_corpse_map_position(state: &mut LuaState) -> LuaResult<u32> {
 fn clear_corpse(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.corpse_map_positions.clear();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     sim.death_release_positions.clear();
     sim.corpse_available = false;
     Ok(0)
@@ -233,7 +233,7 @@ fn query_corpse_position(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // DeathInfoDocumentation.lua:26. The original provider's release-pin branch is disabled.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn query_death_release_position(state: &mut LuaState) -> LuaResult<u32> {
     let map = i32::from_stack(state, 1)?;
     let position = {
@@ -252,7 +252,7 @@ fn query_death_release_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_death_release_position(state: &mut LuaState) -> LuaResult<u32> {
     let map = i32::from_stack(state, 1)?;
     let x = f64::from_stack(state, 2)?;

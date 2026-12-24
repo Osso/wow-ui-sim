@@ -32,14 +32,14 @@ fn classic_seed_achievements() -> HashMap<i32, AchievementInfo> {
     .collect()
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn extend_retail_achievements(
     records: HashMap<i32, AchievementInfo>,
 ) -> HashMap<i32, AchievementInfo> {
     records
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn extend_retail_achievements(
     mut records: HashMap<i32, AchievementInfo>,
 ) -> HashMap<i32, AchievementInfo> {
@@ -66,7 +66,7 @@ fn extend_retail_achievements(
     records
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn seed_retail_statistics(records: &mut HashMap<i32, AchievementInfo>) {
     // Data: 70783 Achievement rows (statistics-scenario.provenance.json).
     for (id, title, description) in [

@@ -63,17 +63,17 @@ fn get_buyback_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let Some(entry) = buyback_at(state)? else {
         return Ok(0);
     };
-    let link = crate::c_api::item_spell::item_link_for_id(entry.item_id)
-        .ok_or_else(|| unknown_item(entry.item_id))?;
+    let link = match &entry.owned_item {
+        Some(item) => crate::c_api::item_spell::container_item_link(item),
+        None => crate::c_api::item_spell::item_link_for_id(entry.item_id),
+    };
+    let link = link.ok_or_else(|| unknown_item(entry.item_id))?;
     let link = create_string(state, &link);
     state.push(link);
     Ok(1)
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    // The original Camelot MerchantFrame.lua:674–710,790–798 uses these globals.
-    #[cfg(feature = "client-wowforever")]
-    super::merchant_purchases::register_all(lua)?;
     LuaApiMut::register_function(lua, "GetNumBuybackItems", get_num_buyback_items)?;
     LuaApiMut::register_function(lua, "GetBuybackItemInfo", get_buyback_item_info)?;
     LuaApiMut::register_function(lua, "GetBuybackItemLink", get_buyback_item_link)
@@ -81,11 +81,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 /// Appends a sold stack to the buyback tab: `itemID, quantity, price, usable, bound`.
 /// INFERRED: a buyback slot offers its whole stack (`numAvailable = -1`).
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) fn add_buyback_item(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     use crate::lua_api::methods::borrow_state_mut;

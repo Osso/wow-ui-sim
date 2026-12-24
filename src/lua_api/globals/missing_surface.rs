@@ -68,7 +68,7 @@ pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
 
 pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_string_globals(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::lua_time::register_all(lua)?;
     install_date_alias(lua)
 }
@@ -76,31 +76,31 @@ pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_legacy_global_shims(lua)?;
     let state = lua.state_mut();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::scripted_animations::register(state)?;
     register_item_trait_surfaces(state)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-0-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     c_api::combat_log_history::register(state)?;
     register_world_namespace_surfaces(state)?;
     register_social_namespace_surfaces(state)?;
     register_group_activity_surfaces(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_lobby_matchmaker_info::register(state)?;
     c_api::external_event_url::register(state)?;
     c_api::forever_startup::register(state)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_admin_tutorial_flag(state: &mut LuaState) -> LuaResult<u32> {
     tutorial::set_tutorial_flag(state)
 }
 
 fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "IsTutorialFlagged", tutorial::is_tutorial_flagged)?;
         LuaApiMut::register_function(lua, "GetTutorialsEnabled", tutorial::get_tutorials_enabled)?;
         LuaApiMut::register_function(lua, "FlagTutorial", tutorial::flag_tutorial)?;
@@ -158,7 +158,7 @@ fn register_scene_and_ui_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         "GetMaxLevelForLatestExpansion",
         get_max_level_for_latest_expansion,
     )?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     LuaApiMut::register_function(lua, "GetRepairAllCost", get_repair_all_cost)?;
     LuaApiMut::register_function(lua, "SetActionUIButton", set_action_ui_button)?;
     Ok(())
@@ -305,41 +305,37 @@ fn register_social_namespace_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_auto_complete::register_c_auto_complete_surface(state)?;
     c_api::c_battle_net::register_c_battle_net_surface(state)?;
     c_api::c_character_services::register_c_character_services_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_class_trial::register(state)?;
     c_api::c_chat_bubbles::register_c_chat_bubbles_surface(state)?;
     club_finder::register_club_finder_surface(state)?;
     c_api::c_club_finder::register(state)?;
     c_api::c_club::register_club_info_surface(state)?;
     friend_list::register_friend_list_surface(state)?;
-    // Forever FriendListDocumentation.lua:90-106,343-359 declares the same
-    // GetFriendInfo/SetFriendNotes and no GetFriendInfoByName.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    // Every cached FriendListDocumentation.lua except Wrath's (which has none)
+    // declares GetFriendInfo/SetFriendNotes and no GetFriendInfoByName.
+    #[cfg(not(feature = "client-wrath"))]
     c_api::c_friend_list::current::register(state)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     {
         c_api::c_friend_list::selected_ignore::register(state)?;
         c_api::c_friend_list_edit::register(state)?;
     }
     recruit_a_friend::register_recruit_a_friend_surface(state)?;
     voice_chat::register_voice_chat_surface(state)?;
-    // Forever VoiceChatDocumentation.lua:177-191 declares GetChannelForCommunityStream.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    // Forever, Mists, Era and Anniversary VoiceChatDocumentation.lua declare
+    // GetChannelForCommunityStream, GetChannelForChannelType and IsTranscribing.
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     c_api::c_voice_chat_channels::register(state)?;
     #[cfg(feature = "lfg-endgame-edit-policy")]
     c_api::c_lfg_list_policy::register(state)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     c_api::c_pvp_crowd_control::register(state)?;
     c_api::c_social::register_c_social_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_social_queue::register(state)?;
     c_api::c_summon_info::register_c_summon_info_surface(state)?;
     character_select::register_character_select_surface(state)?;
@@ -352,20 +348,22 @@ fn register_group_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_party_info::register_c_party_info_surface(state)?;
     c_api::c_guild_info::register(state)?;
     player_info::register_player_info_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_player_info_travelers_log::register(state)?;
     c_api::c_lfg_info::register_c_lfg_info_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_islands_queue::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_black_market::register(state)?;
     #[cfg(feature = "client-ptr")]
     c_api::c_macro::register_ptr_constants(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::c_macro::register(state)?;
+    #[cfg(classic_client_api)]
+    c_api::c_macro::register_classic(state)?;
     c_api::c_pet_battles::register_c_pet_battles_surface(state)?;
     pet_battles::register_pet_battles_surface(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::pet_battle_runtime::register(state)?;
     #[cfg(feature = "client-ptr")]
     c_api::pet_battle_queue::register(state)?;
@@ -440,7 +438,7 @@ fn get_item_info_global(state: &mut LuaState) -> LuaResult<u32> {
     item_spell::push_item_info(state, item_id)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn get_repair_all_cost(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     state.push(Val::Bool(false));

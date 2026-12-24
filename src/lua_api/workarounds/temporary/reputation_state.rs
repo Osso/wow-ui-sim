@@ -58,6 +58,9 @@ local function VisibleFactions()
     for _, faction in ipairs(state.factions) do
         -- The legacy list keeps hidden rows in the tail; retain their group owner.
         local groupHeader = rawget(faction, "__wowLegacyReputationHeader")
+        if faction.isInactive then
+            groupHeader = state.inactiveHeader
+        end
         if faction.isHeader then
             hideChildren = faction.isCollapsed == true
             table.insert(visible, faction)
@@ -300,7 +303,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 #[cfg(test)]
 mod tests {
     retail_faction_fixture! {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_seeded_reputation_state_and_visibility_controls() {
         use crate::lua_api::WowLuaEnv;

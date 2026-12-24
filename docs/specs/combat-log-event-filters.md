@@ -1,6 +1,6 @@
 # Combat-log event filter records
 
-Stage Retail/PTR/Forever AddEventFilter and sibling ClearEventFilters in `src/c_api/c_combat_log.rs`. The retained records also drive original quick-filter replay through the inferred simulator matcher on Retail and Forever. [Consumer selection and RED discipline](../wiki/investigations/consumer-selection-and-red-proof.md) govern acceptance.
+Stage Retail/PTR/Forever/Mists AddEventFilter and sibling ClearEventFilters in `src/c_api/c_combat_log/filter_records.rs`. The retained records also drive original quick-filter replay through the inferred simulator matcher on Retail and Forever. [Consumer selection and RED discipline](../wiki/investigations/consumer-selection-and-red-proof.md) govern acceptance.
 
 ## What it must do
 
@@ -18,9 +18,10 @@ Stage Retail/PTR/Forever AddEventFilter and sibling ClearEventFilters in `src/c_
 
 ## Implementation inventory
 
-- `src/c_api/c_combat_log.rs`: namespace filter-record ownership and diagnostic query.
+- `src/c_api/c_combat_log/filter_records.rs`: namespace filter-record ownership and diagnostic query.
+- `src/c_api/c_combat_log.rs`: the object-group predicate that matching uses.
 - `src/lua_api/env_init/mod.rs`: register before secure environment capture and legacy alias creation.
-- `src/lua_api/workarounds/temporary/combat_log_state.rs`: exclude Retail/PTR from legacy no-op Add and enablement-resetting Clear; preserve other profiles.
+- `src/lua_api/workarounds/temporary/combat_log_state.rs`: exclude Retail/PTR/Mists from legacy no-op Add and enablement-resetting Clear; preserve other profiles.
 - `src/lua_api/workarounds/temporary/startup_service_capability_defaults.rs`: remove replaced secure-clear no-op.
 
 ## Tests asserting this spec

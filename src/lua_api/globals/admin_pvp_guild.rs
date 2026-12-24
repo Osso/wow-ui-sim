@@ -59,7 +59,7 @@ pub(super) fn set_pvp_lifetime_stats(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Replace the two recent honor snapshots independently of lifetime honor.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn set_pvp_recent_stats(state: &mut LuaState) -> LuaResult<u32> {
     let session_honorable = i32::from_stack(state, 1)?;
     let session_dishonorable = i32::from_stack(state, 2)?;

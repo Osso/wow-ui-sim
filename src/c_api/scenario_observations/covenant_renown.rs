@@ -64,7 +64,7 @@ impl Default for CovenantRenown {
 }
 
 fn supported() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {

@@ -17,7 +17,7 @@ fn commit_config(state: &mut LuaState) -> LuaResult<u32> {
     finish_commit(state, saved)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn commit_active_trait_config(state: &mut LuaState) -> LuaResult<u32> {
     finish_commit(state, None)
 }

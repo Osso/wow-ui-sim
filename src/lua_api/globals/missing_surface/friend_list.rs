@@ -8,6 +8,7 @@ use super::ensure_namespace;
 use crate::c_api::c_friend_list::{
     build_friend_info_table, friends_in_display_order, show_friends,
 };
+use crate::client_profile::capped_character_level;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
 use crate::lua_api::state::SocialFriend;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -30,7 +31,7 @@ struct FriendListRow {
 const FRIEND_LIST_ROWS: &[FriendListRow] = &[
     FriendListRow {
         name: "Alyth",
-        level: 80,
+        level: capped_character_level(80),
         area: "Stormwind City",
         class_name: "Paladin",
         class_id: 2,
@@ -41,7 +42,7 @@ const FRIEND_LIST_ROWS: &[FriendListRow] = &[
     },
     FriendListRow {
         name: "Brennor",
-        level: 80,
+        level: capped_character_level(80),
         area: "Duskwood",
         class_name: "Warrior",
         class_id: 1,
@@ -109,35 +110,13 @@ fn get_num_online_friends(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_ignores(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     let count = borrow_state(state)?.social_ignores.len().min(50);
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
-    let count = 0;
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
 fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
-    let _ = index;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     let name = {
         let ignores = &borrow_state(state)?.social_ignores;
         index
@@ -145,12 +124,6 @@ fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|index| usize::try_from(index).ok())
             .and_then(|index| ignores.get(index).cloned())
     };
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
-    let name: Option<String> = None;
     let value = name.map_or_else(|| Val::Nil, |name| create_string(state, &name));
     state.push(value);
     Ok(1)
@@ -304,7 +277,10 @@ fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static Fri
     use crate::client_profile::{ACTIVE, ClientProfile};
     let query = matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Wrath
+        ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::WowForever
+            | ClientProfile::Wrath
     )
     .then(|| {
         sim.who_routing
@@ -325,7 +301,7 @@ fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static Fri
 
 fn matches_who_query(row: &FriendListRow, query: &str) -> bool {
     use crate::c_api::who_routing::{matches_local_row, matches_retail_typed_filter};
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         if let Some(matched) =
             matches_retail_typed_filter(row.class_name, row.race_str, row.level, query)
         {

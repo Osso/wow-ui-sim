@@ -776,11 +776,9 @@ fn test_catalog_shop_xml_numeric_error_without_main_onload() {
 fn test_layer_region_anchored_to_child_frame_defined_after_layers() {
     // Mirrors RenownCardButtonTemplate (Blizzard_Journeys.xml): a <Layers>
     // FontString anchors via relativeKey to a child frame from the <Frames>
-    // section. The loader creates layer regions before child frames, so the
-    // key cannot resolve at SetPoint time — it must be stored on the anchor
-    // and resolved by the post-children finalize pass. Before that fix the
-    // anchor silently fell back to the parent button and the text rendered
-    // off the right edge of the card (behind the next column's card).
+    // section. The file declares <Frames> first, so the key resolves when the
+    // region loads. An anchor that fell back to the parent button rendered
+    // the text off the right edge of the card.
     let t = load_test_xml(
         "layer-region-keyed-to-child-frame",
         r#"

@@ -8,8 +8,8 @@
 //!   guild faction: name from `world.guild_name`, other fields fixed
 //!   to Exalted / Friendly defaults until the sim models guild rep.
 //! - `GetSelectedFaction()`          → `SimState.selected_faction_index`.
-//! - `SetSelectedFaction(index)`     → write it back + fire
-//!   `UPDATE_FACTION`.
+//! - `SetSelectedFaction(index)`     → write it back, or clear it outside
+//!   the list; no event.
 //! - `SetWatchedFaction(index)`      → write
 //!   `SimState.watched_faction_index` and flip the matching entry's
 //!   `is_watched` flag; fires `UPDATE_FACTION`.
@@ -117,15 +117,15 @@ fn get_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `SetSelectedFaction(index)` — select a reputation-window row.
-/// Retail clamps to the valid range silently; we do the same.
+/// An index outside the list clears the selection. No event fires. VERIFIED on Mists 5.5.4
+/// (clean room request 104).
 fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
     {
         let mut sim = borrow_state_mut(state)?;
-        let len = sim.factions.len() as i32;
-        sim.selected_faction_index = index.clamp(0, len);
+        let in_list = (1..=sim.factions.len() as i32).contains(&index);
+        sim.selected_faction_index = if in_list { index } else { 0 };
     }
-    push_update_faction_event(state)?;
     Ok(0)
 }
 

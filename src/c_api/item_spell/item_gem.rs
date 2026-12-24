@@ -1,3 +1,4 @@
+use super::gem_link_field::gem_item_from_field;
 use crate::items;
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -30,7 +31,7 @@ fn parse_socket(link: &str, socket: usize) -> Socket {
     let fields: Vec<&str> = payload.split(':').collect();
     let id = fields
         .get(2 + socket)
-        .map_or(0, |field| parse_number(field));
+        .map_or(0, |field| gem_item_from_field(parse_number(field)));
     let main_count = fields.get(12).map_or(0, |field| parse_number(field)) as usize;
     let Some(mut position) = 13usize.checked_add(main_count) else {
         return Socket {
@@ -75,6 +76,10 @@ fn parse_socket(link: &str, socket: usize) -> Socket {
     }
 }
 
+fn socket_of_link(link: Option<&str>, socket: usize) -> Socket {
+    link.map_or_else(Socket::default, |link| parse_socket(link, socket))
+}
+
 fn find_owned_socket(state: &LuaState, query: &str, socket: usize) -> LuaResult<Socket> {
     let sim = borrow_state(state)?;
     let query = query.to_lowercase();
@@ -84,10 +89,7 @@ fn find_owned_socket(state: &LuaState, query: &str, socket: usize) -> LuaResult<
         if items::get_item(item.item_id)
             .is_some_and(|info| info.name.to_lowercase().starts_with(&query))
         {
-            return Ok(Socket {
-                id: item.gem_ids[socket],
-                bonuses: Vec::new(),
-            });
+            return Ok(socket_of_link(item.hyperlink.as_deref(), socket));
         }
     }
     let mut bags: Vec<_> = sim.bag_items.iter().collect();
@@ -96,10 +98,7 @@ fn find_owned_socket(state: &LuaState, query: &str, socket: usize) -> LuaResult<
         if items::get_item(item.item_id)
             .is_some_and(|info| info.name.to_lowercase().starts_with(&query))
         {
-            return Ok(item
-                .hyperlink
-                .as_deref()
-                .map_or_else(Socket::default, |link| parse_socket(link, socket)));
+            return Ok(socket_of_link(item.hyperlink.as_deref(), socket));
         }
     }
     Ok(Socket::default())
@@ -152,19 +151,15 @@ fn find_owned_socket_id(state: &LuaState, id: u32, socket: usize) -> LuaResult<S
         .filter(|(_, item)| item.item_id == id)
         .min_by_key(|(slot, _)| *slot);
     if let Some((_, item)) = equipped {
-        return Ok(Socket {
-            id: item.gem_ids[socket],
-            bonuses: Vec::new(),
-        });
+        return Ok(socket_of_link(item.hyperlink.as_deref(), socket));
     }
     let bag = sim
         .bag_items
         .iter()
         .filter(|(_, item)| item.item_id == id)
         .min_by_key(|(slot, _)| *slot);
-    Ok(bag
-        .and_then(|(_, item)| item.hyperlink.as_deref())
-        .map_or_else(Socket::default, |link| parse_socket(link, socket)))
+    let link = bag.and_then(|(_, item)| item.hyperlink.as_deref());
+    Ok(socket_of_link(link, socket))
 }
 
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
@@ -217,7 +212,7 @@ fn gem_link(id: u32, name: &str, quality: u8, bonuses: &[u32], level: i32, spec:
     format!("|cnIQ{quality}:|Hitem:{}|h[{name}]|h|r", fields.join(":"))
 }
 
-pub(super) fn get_item_gem(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn get_item_gem(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let query = match value {
         Val::Str(_) => {

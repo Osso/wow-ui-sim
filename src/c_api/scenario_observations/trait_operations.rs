@@ -5,7 +5,7 @@ use super::{
 };
 use crate::lua_api::{SimState, methods::table_set};
 use crate::lua_bridge::FromStack;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::traits::TRAIT_TREE_DB;
 use crate::traits::{TRAIT_ENTRY_DB, TRAIT_NODE_DB};
 use rilua::{LuaResult, Val, vm::state::LuaState};
@@ -60,11 +60,7 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     register_methods(
@@ -82,7 +78,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ("TryRefundToNode", refund_path),
         ],
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_methods(state, "C_Traits", &[("ResetTree", reset_tree)])?;
     Ok(())
 }
@@ -345,14 +341,14 @@ fn purchase_rank(sim: &SimState, node: u32) -> Option<Rank> {
     Some(rank)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn reset_tree(state: &mut LuaState) -> LuaResult<u32> {
     let (config, tree) = read_target(state)?;
     let ranks = reset(&mut *borrow_state_mut(state)?, config, tree);
     finish(state, ranks)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn reset(sim: &mut SimState, config: i32, tree: u32) -> Option<Vec<Rank>> {
     let metadata = editable_config(sim, config)?;
     if metadata.tree_id != tree {

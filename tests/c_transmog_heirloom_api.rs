@@ -82,9 +82,37 @@ fn test_transmog_collection_player_has_transmog_by_item_info() {
 fn test_transmog_collection_player_has_transmog_item_modified_appearance() {
     let env = env();
     let has: bool = env
-        .eval("return C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance(1)")
+        .eval("return C_TransmogCollection.PlayerHasTransmogItemModifiedAppearance(999999)")
         .unwrap();
     assert!(!has);
+}
+
+#[test]
+fn player_has_transmog_follows_the_collected_rows() {
+    env()
+        .exec(
+            r#"
+            local C = C_TransmogCollection
+            local seen = {}
+            for id = 1, 5 do
+                local row = C.GetSourceInfo(id)
+                local function check(expected)
+                    assert(C.PlayerHasTransmogItemModifiedAppearance(id) == expected, id)
+                    assert(C.PlayerHasTransmog(row.itemID, row.itemModID) == expected, id)
+                    assert(C.PlayerHasTransmogByItemInfo("item:" .. row.itemID) == expected, id)
+                end
+                check(row.isCollected)
+                seen[row.isCollected] = true
+                A_Admin.AddTransmog(id)
+                check(true)
+                A_Admin.RemoveTransmog(id)
+                check(false)
+                assert(not C.GetSourceInfo(id).isCollected)
+            end
+            assert(seen[true] and seen[false])
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]
@@ -305,6 +333,39 @@ fn test_transmog_collection_search_filters_category_results() {
 }
 
 #[test]
+fn category_lists_one_row_for_each_look() {
+    let env = env();
+    // Item 99999 is the only uncollected head item; give it the look of the first.
+    env.state()
+        .borrow_mut()
+        .world
+        .transmog_appearances
+        .iter_mut()
+        .find(|row| row.item_id == 99999)
+        .expect("uncollected head source")
+        .visual_id = 1;
+    env.exec(
+        r#"
+        local api = C_TransmogCollection
+        assert(#api.GetAppearanceSources(1) == 2, 'both sources stay available')
+        assert(#api.GetCategoryAppearances(1, nil) == 4, 'the shared look has one row')
+        assert(api.GetFilteredCategoryTotal(1) == 4)
+        assert(api.GetFilteredCategoryCollectedCount(1) == 4)
+
+        api.SetSearch(Enum.TransmogSearchType.Items, '99999')
+        local found = api.GetCategoryAppearances(1, nil)
+        assert(#found == 1 and found[1].visualID == 1)
+        assert(found[1].isCollected, 'the other source collected this look')
+        api.ClearSearch(Enum.TransmogSearchType.Items)
+
+        api.SetSearch(Enum.TransmogSearchType.BaseSets, '99999')
+        assert(#api.GetCategoryAppearances(1, nil) == 4, 'a set search leaves the items')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn test_transmog_collection_get_all_appearance_sources_empty() {
     let env = env();
     let count: i32 = env
@@ -407,12 +468,24 @@ fn test_transmog_collection_get_category_info_shield() {
 }
 
 #[test]
-fn test_transmog_collection_player_knows_source() {
-    let env = env();
-    let knows: bool = env
-        .eval("return C_TransmogCollection.PlayerKnowsSource(1)")
+fn player_knows_exactly_the_collected_sources() {
+    env()
+        .exec(
+            r#"
+            local C = C_TransmogCollection
+            local seen = {}
+            for id = 1, 5 do
+                local collected = C.GetSourceInfo(id).isCollected
+                assert(C.PlayerKnowsSource(id) == collected, id)
+                seen[collected] = true
+            end
+            assert(seen[true] and seen[false])
+            A_Admin.RemoveTransmog(1)
+            assert(C.PlayerKnowsSource(1) == false)
+            assert(C.PlayerKnowsSource(999999) == false)
+            "#,
+        )
         .unwrap();
-    assert!(!knows);
 }
 
 #[test]
@@ -527,7 +600,7 @@ fn test_transmog_player_has_transmog_by_item_info_and_is_at_npc() {
 // Retail (7d49a70109) and Forever (1d562c9d38) use the original
 // Blizzard_TransmogShared TransmogUtil instead of the bare-environment
 // stand-in; blizzard_transmog_shared_loads.rs covers that consumer.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_util_get_transmog_location() {
     let env = env();
@@ -547,7 +620,7 @@ fn test_transmog_util_get_transmog_location() {
 // Retail (7d49a70109) and Forever (1d562c9d38) use the original
 // Blizzard_TransmogShared TransmogUtil instead of the bare-environment
 // stand-in; blizzard_transmog_shared_loads.rs covers that consumer.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_util_get_transmog_location_boolean_modification() {
     let env = env();
@@ -566,7 +639,7 @@ fn test_transmog_util_get_transmog_location_boolean_modification() {
 // Retail (7d49a70109) and Forever (1d562c9d38) use the original
 // Blizzard_TransmogShared TransmogUtil instead of the bare-environment
 // stand-in; blizzard_transmog_shared_loads.rs covers that consumer.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_location_methods() {
     let env = env();
@@ -594,7 +667,7 @@ fn test_transmog_location_methods() {
 // Retail (7d49a70109) and Forever (1d562c9d38) use the original
 // Blizzard_TransmogShared TransmogUtil instead of the bare-environment
 // stand-in; blizzard_transmog_shared_loads.rs covers that consumer.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_util_create_transmog_location() {
     let env = env();
@@ -624,7 +697,7 @@ fn test_transmog_util_get_best_item_modified_appearance_id_nil() {
 // C_TransmogSets
 // ============================================================================
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_get_base_set_id() {
     let env = env();
@@ -633,7 +706,7 @@ fn test_transmog_sets_get_base_set_id() {
 }
 
 post_wrath_ui_fixture! {
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_get_variant_sets_empty() {
     let env = env();
@@ -653,7 +726,7 @@ fn test_transmog_sets_get_set_info() {
     assert!(missing, "unknown catalog entry must not fabricate set zero");
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_get_set_primary_appearances_empty() {
     let env = env();
@@ -663,7 +736,7 @@ fn test_transmog_sets_get_set_primary_appearances_empty() {
     assert_eq!(count, 0);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_get_all_sets_empty() {
     let env = env();
@@ -671,7 +744,7 @@ fn test_transmog_sets_get_all_sets_empty() {
     assert_eq!(count, 0);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_get_base_sets_empty() {
     let env = env();
@@ -688,7 +761,7 @@ fn test_transmog_sets_get_base_sets_empty() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_get_usable_sets_empty() {
     let env = env();
@@ -705,7 +778,7 @@ fn test_transmog_sets_has_available_sets_false_when_set_inventory_is_empty() {
     assert!(!has_available_sets);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_is_base_set_collected() {
     let env = env();
@@ -715,7 +788,7 @@ fn test_transmog_sets_is_base_set_collected() {
     assert!(!collected);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_transmog_sets_get_sources_for_slot_empty() {
     let env = env();

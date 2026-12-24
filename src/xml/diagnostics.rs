@@ -415,7 +415,7 @@ impl XmlWarningPass<'_> {
 
 pub(crate) fn status_cursor_enabled() -> bool {
     cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ))
 }

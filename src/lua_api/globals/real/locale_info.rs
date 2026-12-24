@@ -161,7 +161,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         "GetAvailableLocaleInfo",
         get_available_locale_info,
     )?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() || cfg!(classic_client_api) {
         table_set_rust_fn_static(
             state,
             state.global,

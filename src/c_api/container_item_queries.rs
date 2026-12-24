@@ -15,7 +15,7 @@ const HEARTHSTONE_ITEM_ID: u32 = 6948;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_Container")?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -23,7 +23,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         show_sell_cursor,
     )?;
     table_set_rust_fn_static(state, namespace, "PlayerHasHearthstone", has_hearthstone)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "UseHearthstone", use_hearthstone)?;
     table_set_rust_fn_static(
         state,
@@ -37,7 +37,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 // Retail and Forever ContainerDocumentation.lua:523. VERIFIED R88h239 (Forever): an eligible item selects display 3, and a miss
 // preserves the prior presentation. INFERRED: use sell-price eligibility
 // until the native item-block predicate is identified.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn show_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
@@ -67,7 +67,7 @@ fn has_hearthstone(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn use_hearthstone(state: &mut LuaState) -> LuaResult<u32> {
     let used = {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
@@ -79,7 +79,7 @@ fn use_hearthstone(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn carried_hearthstone_slot(sim: &SimState) -> Option<(i32, i32)> {
     sim.bag_items
         .iter()

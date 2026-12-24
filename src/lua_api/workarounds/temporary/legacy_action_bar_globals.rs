@@ -2,7 +2,7 @@
 //!
 //! Retail and Forever use selected Blizzard providers; other profiles retain the defaults.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_ACTION_BAR_GLOBALS_LUA: &str = r#"
 if ActionButtonUtil == nil then
   ActionButtonUtil = {}
@@ -138,7 +138,7 @@ __wow_legacy_action_bar_forward("HasExtraActionBar", "HasExtraActionBar")
 __wow_legacy_action_bar_forward("IsPossessBarVisible", "IsPossessBarVisible")
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const ACTION_BUTTON_QUICK_KEYBIND_DEFAULTS_LUA: &str = r#"
 local function __wow_legacy_action_bar_noop()
 end
@@ -165,7 +165,7 @@ end
 
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(LEGACY_ACTION_BAR_GLOBALS_LUA)?;
     lua.exec(ACTION_BUTTON_QUICK_KEYBIND_DEFAULTS_LUA)?;
@@ -174,7 +174,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn apply_bootstrap(_: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
@@ -184,7 +184,7 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     // The Lua fallback is compiled only outside Retail and Forever (86dc74b163); those profiles use the selected Blizzard providers.
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn keeps_legacy_bonus_bar_offset_global_backed_by_c_action_bar() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

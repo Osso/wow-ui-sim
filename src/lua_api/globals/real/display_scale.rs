@@ -23,7 +23,7 @@ fn max_render_scale(lua: &mut LuaState) -> LuaResult<u32> {
 }
 
 // R88h204; Retail and Forever ScreenDocumentation.lua:29–37.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn screen_dpi_scale(lua: &mut LuaState) -> LuaResult<u32> {
     let state = borrow_state(lua)?;
     let (current, reference) = state.screen_dpi_sizes;
@@ -38,7 +38,7 @@ fn screen_dpi_scale(lua: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     lua.register_function("GetScreenDPIScale", screen_dpi_scale)?;
     lua.register_function("GetDefaultScale", default_scale)?;
     lua.register_function("GetMinRenderScale", min_render_scale)?;

@@ -24,11 +24,7 @@ end
 "#;
 
 pub(crate) fn patch_after_lua_file(env: &LoaderEnv<'_>) -> Result<(), crate::Error> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     env.exec(CPP_MIXIN_STUBS_LUA)
@@ -36,7 +32,7 @@ pub(crate) fn patch_after_lua_file(env: &LoaderEnv<'_>) -> Result<(), crate::Err
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;

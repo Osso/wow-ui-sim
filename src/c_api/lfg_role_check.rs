@@ -1,16 +1,16 @@
 //! INFERRED R88h128: role-check description inputs are distinct from queue
 //! category/slot state (`Blizzard_GroupFinder/Mainline/LFDFrame.lua:814–854`).
 use super::ensure_namespace;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         let list = ensure_namespace(state, "C_LFGList")?;
         table_set_rust_fn_static(state, list, "GetRoleCheckInfo", role_check_info)?;
     }

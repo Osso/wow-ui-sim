@@ -16,17 +16,13 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
     let ns = ensure_namespace(state, "C_PaperDollInfo")?;
     register_stats(state, ns)?;
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-mists"
     ))]
     super::c_pvp::rating_observations::register_inspected(state, ns)?;
     register_inventory_queries(state, ns)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             ns,
@@ -34,11 +30,7 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
             inspect_azerite_choices,
         )?;
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         // Retail PaperDollInfoDocumentation.lua:258; Forever:267.
         table_set_rust_fn_static(state, ns, "OffhandHasShield", offhand_has_shield)?;
     }
@@ -64,7 +56,7 @@ fn register_stats(
     table_set_rust_fn_static(state, ns, "GetStaggerPercentage", get_stagger_percentage)?;
     #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(state, ns, "OffhandHasWeapon", offhand_has_weapon)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     use super::scenario_observations::inspect_guild::query as get_inspect_guild_info;
     table_set_rust_fn_static(state, ns, "GetInspectGuildInfo", get_inspect_guild_info)
 }
@@ -115,7 +107,7 @@ fn register_cursor_queries(
             crate::c_api::item_spell::cursor_slot_compatibility::can_auto_equip_cursor_item,
         )?;
         // Retail 12.1.5 PaperDollInfoDocumentation.lua:20; PTR/Forever :41.
-        let name = if ACTIVE == ClientProfile::Retail {
+        let name = if ACTIVE.uses_retail_model() {
             "CanCursorCanGoInSlot"
         } else {
             "CursorCanGoInSlot"
@@ -153,11 +145,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     // The only reader, GetInspectAzeriteItemEmpoweredChoices, is published on
     // Retail and WowForever only (above); do not publish the writer on other
     // profiles.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         builder.set_function("SetInspectedAzeritePowers", supply_azerite_powers)
     } else {
         Ok(builder)
@@ -332,7 +320,7 @@ fn offhand_has_weapon(state: &mut LuaState) -> LuaResult<u32> {
 fn get_stagger_percentage(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let percentage = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) && matches!(unit.as_str(), "player" | "self")
     {
@@ -371,7 +359,7 @@ fn is_inventory_slot_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn get_inspect_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     let guild = {
         let sim = borrow_state(state)?;

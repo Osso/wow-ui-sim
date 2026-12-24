@@ -4,7 +4,7 @@
     feature = "client-ptr"
 ))]
 
-//! retire-workarounds-94: on Retail/Forever the temporary Settings bootstrap
+//! retire-workarounds-94: on Retail/PTR/Forever the temporary Settings bootstrap
 //! no longer fabricates the settings-group factory, noop previews, the seeded
 //! category constants/entries, or the hardcoded audio initializer. See
 //! docs/specs/settings-surface-retire-workarounds-94.md.
@@ -15,7 +15,7 @@
 //! selectors other than ping first repeat the fresh-env absence (so they fail
 //! at base or under a restored fabrication), then assert the shipped
 //! producer's output through the normal opener. The ping selector checks the
-//! shipped initializer only and passes on Forever at base. PTR is a preservation selector (passes at base).
+//! shipped initializer only and passes on Forever at base. PTR uses the Retail model.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -50,7 +50,6 @@ assert(rawget(SettingsPanel, "QuestTextPreview") == nil,
     "noop quest-text preview must not be fabricated")
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn model_profiles_fabricate_no_group_factory_or_seeded_categories() {
     let env = env();
@@ -71,7 +70,6 @@ fn model_profiles_fabricate_no_group_factory_or_seeded_categories() {
     .expect("model profiles must not fabricate retired Settings items");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn model_profiles_fabricate_no_seeded_category_state_or_audio_initializer() {
     let env = env();
@@ -277,7 +275,6 @@ end
 assert(mirrored, "PingSystem must mirror the shipped ping initializer")
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn full_startup_shipped_category_ids_and_interface_selection() {
     test_timeout! {
@@ -289,7 +286,6 @@ fn full_startup_shipped_category_ids_and_interface_selection() {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn full_startup_shipped_audio_dropdown_has_live_options() {
     test_timeout! {
@@ -301,7 +297,6 @@ fn full_startup_shipped_audio_dropdown_has_live_options() {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn full_startup_shipped_group_factory_returns_shipped_group() {
     test_timeout! {
@@ -313,7 +308,6 @@ fn full_startup_shipped_group_factory_returns_shipped_group() {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn full_startup_shipped_previews_are_xml_frames() {
     test_timeout! {
@@ -325,7 +319,6 @@ fn full_startup_shipped_previews_are_xml_frames() {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn full_startup_shipped_ping_initializer_is_non_nil() {
     test_timeout! {
@@ -333,35 +326,4 @@ fn full_startup_shipped_ping_initializer_is_non_nil() {
             .exec(SHIPPED_PING_INITIALIZER)
             .expect("shipped ping initializer must be published and mirrored");
     }
-}
-
-#[cfg(feature = "client-ptr")]
-#[test]
-fn ptr_publication_stays_equal_to_base() {
-    let env = env();
-    env.exec(
-        r#"
-        assert(type(Settings.GetOrCreateSettingsGroup) == "function",
-            "PTR group factory stub must stay published")
-        assert(Settings.INTERFACE_CATEGORY_ID == 1 and Settings.AUDIO_CATEGORY_ID == 2,
-            "PTR seeded category constants must stay at base values")
-        assert(SettingsPanel.AccessibilityFontPreview ~= nil
-            and SettingsPanel.QuestTextPreview ~= nil,
-            "PTR noop previews must stay published")
-        local audio = Settings.GetCategory(2)
-        assert(audio ~= nil and audio:GetName() == "Audio",
-            "PTR seeded audio category must stay published")
-        local layout = SettingsPanel:GetLayout(audio)
-        assert(layout ~= nil, "PTR seeded audio layout must stay published")
-        local found = false
-        for _, initializer in ipairs(layout:GetInitializers()) do
-            local setting = initializer.GetSetting and initializer:GetSetting()
-            if setting and setting:GetVariable() == "Sound_OutputDriverIndex" then
-                found = true
-            end
-        end
-        assert(found, "PTR fabricated audio initializer must stay published")
-        "#,
-    )
-    .expect("PTR base publication should be preserved");
 }

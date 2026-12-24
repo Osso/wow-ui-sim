@@ -3,7 +3,7 @@
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state};
 use crate::lua_bridge::FromStack;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -15,8 +15,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ConsoleGetFontHeight", font_height)?;
     LuaApiMut::register_function(lua, "ConsoleSetFontHeight", set_font_height)?;
     // Retail and Forever ConsoleDocumentation.lua:43,101.
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "ConsoleExec", crate::c_api::c_console::execute_cvar)?;
         LuaApiMut::register_function(
             lua,
@@ -52,7 +52,7 @@ fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetConsoleColor", set_console_color)
 }
@@ -71,7 +71,7 @@ fn color_from_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_console_color(state: &mut LuaState) -> LuaResult<u32> {
     let color_type = u32::from_stack(state, 1)?;
     let channels = [

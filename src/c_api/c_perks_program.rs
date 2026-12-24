@@ -65,7 +65,7 @@ fn register_frozen_item_queries(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     // PerksProgramDocumentation.lua:61–79,205–241; native held-state lifecycle UNKNOWN.
@@ -205,7 +205,7 @@ fn find_vendor_item_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn push_vendor_item_info(state: &mut LuaState, item: &serde_json::Value) -> LuaResult<u32> {
     let value = allocate_lua_value_from_json(state, item);
-    if ACTIVE == ClientProfile::Retail
+    if ACTIVE.uses_retail_model()
         && let Some(id) = vendor_item_id(item)
     {
         let cache = vendor_price_projections(state);
@@ -314,7 +314,7 @@ fn set_vendor_items(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.perks_program.vendor_items = items;
     // INFERRED R88ep: notify the vendor consumer after supplied catalog changes.
     dispatch_event(state, "PERKS_PROGRAM_DATA_REFRESH")?;
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         publish_cart_price_refresh(state)?;
     }
     Ok(0)

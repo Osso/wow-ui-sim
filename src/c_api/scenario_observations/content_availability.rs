@@ -64,7 +64,7 @@ fn register_clubfinder(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_covenantsanctumui(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_methods(
             state,
             "C_CovenantSanctumUI",

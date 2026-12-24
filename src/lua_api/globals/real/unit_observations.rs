@@ -29,13 +29,13 @@ struct UnitReading {
     pvp_sanctuary: bool,
     chromie_time_id: u32,
     in_party_shard: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     quest_trivial_range: Option<u32>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     scaling_quest_trivial_range: Option<u32>,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl UnitObservations {
     pub(crate) fn player_chromie_time_id(&self) -> u32 {
         self.units
@@ -53,9 +53,9 @@ const PRESENTATION_AND_PHASE_QUERIES: &[(&str, RustFn)] = &[
     ("UnitIsPVPSanctuary", is_pvp_sanctuary),
     ("UnitChromieTimeID", chromie_time_id),
     ("UnitInPartyShard", in_party_shard),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     ("UnitQuestTrivialLevelRange", quest_trivial_range),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     ("UnitQuestTrivialLevelRangeScaling", scaling_trivial_range),
 ];
 
@@ -191,13 +191,13 @@ fn in_party_shard(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn quest_trivial_range(state: &mut LuaState) -> LuaResult<u32> {
     let row = read_unit(state)?;
     push_quest_range(state, row.quest_trivial_range)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn scaling_trivial_range(state: &mut LuaState) -> LuaResult<u32> {
     let row = read_unit(state)?;
     push_quest_range(state, row.scaling_quest_trivial_range)
@@ -205,7 +205,7 @@ fn scaling_trivial_range(state: &mut LuaState) -> LuaResult<u32> {
 
 // Best guess when no server-specific level band is provided: retain the classic
 // green-range baseline, with the per-unit threshold independently overridable.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn push_quest_range(state: &mut LuaState, supplied: Option<u32>) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let level = {

@@ -483,7 +483,7 @@ fn minimap_removals_survive_full_cached_game_ui_startup(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn minimap_removals_survive_full_cached_game_ui_startup() {
     use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
@@ -501,6 +501,7 @@ fn minimap_removals_survive_full_cached_game_ui_startup() {
     for (name, toc) in discover_blizzard_addons_for_screen(&addons, ScreenKind::Game) {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     for method in REMOVED_MINIMAP_METHODS {

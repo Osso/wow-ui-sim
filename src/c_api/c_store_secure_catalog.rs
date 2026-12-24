@@ -2,7 +2,7 @@
 use super::c_store_glue::{Member, publish_namespace, read_argument_at, restricted_call};
 use super::helpers::{bad_argument, parse_numeric_string, set_table_array};
 use super::store_catalog_model::{StoreCurrencyInfo, StoreProductSharedData};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
     table_set_static,
@@ -52,7 +52,7 @@ const MEMBERS: &[Member] = &[
 ];
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
     publish_namespace(state, "C_StoreSecure", MEMBERS)

@@ -13,6 +13,10 @@ pub(crate) struct ClubFinderState {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    // Classic ClubFinder.lua reads the locale flags.
+    if cfg!(classic_client_api) {
+        return register_locale_flags_query(state);
+    }
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
@@ -24,12 +28,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetRecruitingClubInfoFromClubID",
         get_recruiting_club_info,
     )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetPlayerApplicantLocaleFlags",
-        get_player_applicant_locale_flags,
-    )?;
+    register_locale_flags_query(state)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -37,6 +36,16 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         set_player_applicant_locale_flags,
     )?;
     Ok(())
+}
+
+fn register_locale_flags_query(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = super::helpers::ensure_namespace(state, "C_ClubFinder")?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetPlayerApplicantLocaleFlags",
+        get_player_applicant_locale_flags,
+    )
 }
 
 // VERIFIED (Retail/Forever ClubFinderDocumentation.lua:181-193): the posting result is nilable.

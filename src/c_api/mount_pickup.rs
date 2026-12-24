@@ -1,6 +1,7 @@
-//! Retail MountJournalDocumentation.lua:504 and selected MountCollection drag/click.
+//! Retail and Mists MountJournalDocumentation.lua and selected MountCollection drag/click.
 //! INFERRED: collected displayed mount becomes a mount-kind cursor payload.
 //! Index 0 payload identity and invalid argument policy are native UNKNOWN.
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::font_strings_collection::mount_journal::displayed_mount;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::borrow_state;
@@ -17,9 +18,7 @@ fn pickup(state: &mut LuaState) -> LuaResult<u32> {
     let display_index = i32::from_stack(state, 1)?;
     let cursor = {
         let sim = borrow_state(state)?;
-        if display_index == 0
-            && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-        {
+        if display_index == 0 && ACTIVE.uses_retail_model() {
             random_mount_cursor(&sim)
         } else {
             displayed_mount(&sim, display_index)

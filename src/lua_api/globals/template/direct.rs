@@ -38,6 +38,9 @@ pub(super) fn set_single_anchor(
                 return;
             }
         };
+    if let Some(key) = unresolved_relative.as_ref() {
+        *state.deferred_anchor_keys.entry(key.clone()).or_default() += 1;
+    }
     if anchor_would_create_cycle(state, frame_id, relative_to_id) {
         return;
     }
@@ -61,7 +64,7 @@ fn warn_anchor_binding_failure(state: &mut SimState, frame_id: u64, reason: &str
 }
 
 fn anchor_binding(
-    state: &SimState,
+    state: &mut SimState,
     frame_id: u64,
     anchor: &AnchorXml,
     frame_name: &str,
@@ -79,8 +82,14 @@ fn anchor_binding(
     if !starts_with_parent_key(key) {
         return Err(format!("anchored to itself: {key}"));
     }
-    let target = navigate_relative_key(state, frame_id, key).or(parent_id);
-    Ok((target, None))
+    let target = navigate_relative_key(state, frame_id, key);
+    if target.is_none() {
+        *state
+            .anchor_parent_fallbacks
+            .entry(key.to_string())
+            .or_default() += 1;
+    }
+    Ok((target.or(parent_id), None))
 }
 
 fn starts_with_parent_key(key: &str) -> bool {

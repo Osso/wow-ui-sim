@@ -42,7 +42,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     #[cfg(feature = "aura-instance-cancel")]
     cancellation::register(state, public)?;
-    if cfg!(feature = "client-retail") || cfg!(feature = "client-wowforever") {
+    if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
         register_private_data(state)?;
     }
     #[cfg(feature = "aura-containers")]
@@ -395,7 +395,7 @@ fn is_private_aura_filtered_out_by_instance_id(state: &mut LuaState) -> LuaResul
 /// Read one private AuraData record as the public aura model.
 #[cfg(feature = "aura-containers")]
 fn private_aura_info(state: &mut LuaState, unit: &str, instance_id: i32) -> Option<AuraInfo> {
-    if cfg!(feature = "client-retail") || cfg!(feature = "client-wowforever") {
+    if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
         return borrow_state(state)
             .ok()?
             .private_aura_data
@@ -645,7 +645,7 @@ fn is_other_player_source(sim: &SimState, aura: &AuraInfo) -> bool {
 #[cfg(feature = "aura-containers")]
 fn get_private_aura_instance_ids(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    if cfg!(feature = "client-retail") || cfg!(feature = "client-wowforever") {
+    if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
         let ids = borrow_state(state)?
             .private_aura_data
             .private_auras_by_unit

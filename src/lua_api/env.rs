@@ -74,7 +74,7 @@ pub struct WowLuaEnv {
 enum BootstrapKind {
     Initial,
     Reload,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     HostWorldEntry,
 }
 
@@ -223,11 +223,11 @@ impl WowLuaEnv {
 
     /// Distinguish the host handover from initial input import and ReloadUI.
     pub fn is_host_world_entry_bootstrap(&self) -> bool {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         {
             self.bootstrap_kind == BootstrapKind::HostWorldEntry
         }
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         {
             false
         }
@@ -239,7 +239,7 @@ impl WowLuaEnv {
         &mut self,
         saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,
     ) -> Result<bool> {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         if self.service_world_entry(saved_vars)? {
             return Ok(true);
         }
@@ -249,7 +249,7 @@ impl WowLuaEnv {
     /// Host transition; native login sequence UNKNOWN (R74).
     /// VM reconstruction, owner cadence and identity precedence here are policy,
     /// not a model of native Glue lifetime, loading events or login payloads.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn service_world_entry(
         &mut self,
         saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,

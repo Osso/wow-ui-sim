@@ -7,7 +7,7 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE == ClientProfile::WowForever {
+    if matches!(ACTIVE, ClientProfile::WowForever | ClientProfile::Mists) {
         // TransmogDocumentation.lua:26. INFERRED shared v1 serialization.
         let table = super::ensure_namespace(state, "C_Transmog")?;
         return crate::lua_bridge::table_set_rust_fn_static(
@@ -17,7 +17,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             extract_ids,
         );
     }
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::registers_retail_12_1_models() {
         return Ok(());
     }
     // Retail TransmogDocumentation.lua:26–38.

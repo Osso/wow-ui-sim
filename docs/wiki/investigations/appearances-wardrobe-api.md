@@ -13,6 +13,8 @@ Baseline:
 Current API shape:
 
 - `C_TransmogCollection.GetCategoryAppearances` returns seeded rows by category and active collection/source/search filters.
+- Retail, PTR and Forever start with up to 24 looks for each weapon type (12 Wand to 27 Crossbow) from the item tables of their own build, written by `tools/gen_wardrobe.py --client <client>`. A weapon slot opens its first valid type, so an empty type gives an empty panel. The generator leaves out placeholder items (`[PH]`, `UNUSED`, `Monster - `). Which looks are collected is authored: four of five for each weapon type.
+- A source without supplied `appearanceDetails` has no conditions: `GetAppearanceInfoBySource` describes it from its row. Without that answer, the dress-up details list (`DressUpFrames.lua`, `SetItemInfo`) shows a collected look in its error state. `PlayerHasTransmog`, `PlayerHasTransmogByItemInfo` and `PlayerHasTransmogItemModifiedAppearance` read the same rows, and `A_Admin.AddTransmog`/`RemoveTransmog` change them. `PlayerKnowsSource` follows the same rows. INFERRED: `PlayerCanCollectSource` is true for a known source without a supplied policy; with false, `WardrobeCustomSets.lua` marks each look of a custom set as invalid.
 - Default appearance seeds include two Shirt rows and one Tabard row in addition to the five-row armor/weapon categories, so the Wardrobe shirt/tabard slots are no longer empty by default.
 - Source/collection/search filter setters now mutate `WorldState`, and category rows/counts apply collected/uncollected, source-type, and search-text filters.
 - `C_CreatureInfo.GetClassInfo()` must return localized `className` values (`Paladin`) plus uppercase `classFile` tokens (`PALADIN`). The Wardrobe class dropdown uses `className` for row text and `classFile` for class-color lookup.
@@ -31,6 +33,10 @@ Implementation direction:
 - The item cards are `DressUpModel`/model-scene based. The simulator can clear invalid overlays and drive selection/filter state, but real 3D item previews remain under the documented no-3D rendering gap.
 - Keep in-world `Blizzard_Transmog` compatible through the shared `C_TransmogCollection` surface, but defer transmogrifier transaction/apply-cost behavior until browsing/filtering works.
 - Keep 3D model preview gaps isolated to existing model stubs.
+
+## Mists
+
+Mists loads the Classic, Wrath and Shared wardrobe files. Until December 2026 the loader skipped them, and a post-load patch removed the fifth tab. Both are gone: the shared model serves the panel, with rows from the 5.5.4 tables. See [Mists wardrobe](../../specs/mists-wardrobe.md).
 
 ## Retail and Forever source queries
 

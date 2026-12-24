@@ -33,7 +33,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Retail/Forever QuestInfoSystemDocumentation.lua:90-104.
     table_set_rust_fn_static(state, namespace, "GetQuestRewardSpells", get_reward_spells)?;
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         // Retail/Forever QuestInfoSystemDocumentation.lua:136-148.
         table_set_rust_fn_static(state, namespace, "HasQuestRewardSpells", has_reward_spells)?;
         // Retail/Forever QuestInfoSystemDocumentation.lua:74-87;

@@ -792,14 +792,14 @@ fn assert_both_placement_budgets(env: &WowLuaEnv) {
     assert_eq!(result, "ok");
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 fn assert_patch_12_1_safe_global_bridge(script: &str) {
     let env = WowLuaEnv::new().unwrap();
     let result: String = env.eval(script).unwrap();
     assert_eq!(result, "ok");
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_cvar_aura_duration_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -825,7 +825,7 @@ fn test_patch_12_1_cvar_aura_duration_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_misc_global_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -845,7 +845,7 @@ fn test_patch_12_1_misc_global_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_pet_and_delve_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -866,7 +866,7 @@ fn test_patch_12_1_pet_and_delve_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_lfg_pvp_encounter_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -890,7 +890,7 @@ fn test_patch_12_1_lfg_pvp_encounter_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_recruit_friend_and_social_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -910,7 +910,7 @@ fn test_patch_12_1_recruit_friend_and_social_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_discord_state_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -929,7 +929,7 @@ fn test_patch_12_1_discord_state_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_discord_mutation_and_query_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -953,7 +953,7 @@ fn test_patch_12_1_discord_mutation_and_query_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_lfg_censoring_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -968,7 +968,7 @@ fn test_patch_12_1_lfg_censoring_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_battle_net_invite_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -996,7 +996,7 @@ fn test_patch_12_1_battle_net_invite_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_battle_net_friend_detail_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -1019,7 +1019,7 @@ fn test_patch_12_1_battle_net_friend_detail_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_group_buff_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -1039,7 +1039,7 @@ fn test_patch_12_1_group_buff_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_housing_presence_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -1057,7 +1057,7 @@ fn test_patch_12_1_housing_presence_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_housing_blueprint_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -1083,7 +1083,7 @@ fn test_patch_12_1_housing_blueprint_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_housing_decor_layout_bridges() {
     assert_patch_12_1_safe_global_bridge(
@@ -1107,7 +1107,7 @@ fn test_patch_12_1_housing_decor_layout_bridges() {
     );
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "client-retail")))]
+#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
 fn test_patch_12_1_item_spell_paperdoll_bridges() {
     assert_patch_12_1_safe_global_bridge(
