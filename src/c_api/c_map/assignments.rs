@@ -17,6 +17,7 @@ pub struct PlayerWorldPosition {
 
 pub(super) struct Assignment {
     pub(super) ui_map: i32,
+    pub(super) order_index: i32,
     pub(super) continent: i32,
     /// `AreaTable` ID; 0 for a map of the whole world map.
     pub(super) area: i32,
@@ -30,6 +31,7 @@ fn parse_assignment(row: Vec<&str>) -> Assignment {
     let coordinate = |column| tables::number::<f64>(&row, column);
     Assignment {
         ui_map: tables::number(&row, 11),
+        order_index: tables::number(&row, 12),
         continent: tables::number(&row, 13),
         area: tables::number(&row, 14),
         ui_min: (coordinate(0), coordinate(1)),

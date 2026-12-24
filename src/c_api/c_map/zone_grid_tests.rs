@@ -53,3 +53,108 @@ fn goldshire_is_an_area_of_elwynn() {
 fn battlegrounds_have_no_grid() {
     assert!(ZoneTables::get().grid(489).is_none());
 }
+
+const WORLD: Point = (50.0, 50.0);
+
+/// A row for the whole UI map, with a square world region.
+fn region(ui_map: i32, area: i32, min: f64, max: f64) -> Assignment {
+    Assignment {
+        ui_map,
+        order_index: 0,
+        continent: EASTERN_KINGDOMS,
+        area,
+        ui_min: (0.0, 0.0),
+        ui_max: (1.0, 1.0),
+        region_min: (min, min),
+        region_max: (max, max),
+    }
+}
+
+fn winning_map(rows: &[Assignment]) -> Option<i32> {
+    let ancestry = [GOLDSHIRE, ELWYNN];
+    let candidates = rows
+        .iter()
+        .filter_map(|row| Candidate::new(row, &ancestry, EASTERN_KINGDOMS, WORLD));
+    winner(candidates, WORLD).map(|row| row.ui_map)
+}
+
+#[test]
+fn containing_continent_goes_before_the_zone_of_a_coast_area() {
+    let (zone, continent) = (region(1, GOLDSHIRE, 60.0, 90.0), region(2, 0, 0.0, 100.0));
+    assert_eq!(winning_map(&[zone, continent]), Some(2));
+}
+
+#[test]
+fn position_outside_each_region_gives_no_map() {
+    let rows = [region(1, GOLDSHIRE, 60.0, 90.0), region(2, 0, 51.0, 100.0)];
+    assert_eq!(winning_map(&rows), None);
+}
+
+#[test]
+fn nearer_area_wins_and_a_row_without_an_area_is_last() {
+    let rows = [
+        region(1, 0, 40.0, 60.0),
+        region(2, ELWYNN, 0.0, 100.0),
+        region(3, GOLDSHIRE, 0.0, 100.0),
+        region(4, 40, 40.0, 60.0),
+    ];
+    assert_eq!(winning_map(&rows), Some(3));
+    assert_eq!(winning_map(&rows[..2]), Some(2));
+    assert_eq!(winning_map(&rows[3..]), None, "not a parent area");
+}
+
+#[test]
+fn order_index_decides_only_between_rows_of_one_map() {
+    let later = |row| Assignment {
+        order_index: 1,
+        ..row
+    };
+    let far_area = || region(1, ELWYNN, 0.0, 100.0);
+    let near_area = |ui_map| later(region(ui_map, GOLDSHIRE, 0.0, 100.0));
+    assert_eq!(winning_map(&[near_area(2), far_area()]), Some(2));
+
+    let ancestry = [GOLDSHIRE, ELWYNN];
+    let rows = [near_area(1), far_area()];
+    let candidates = rows
+        .iter()
+        .filter_map(|row| Candidate::new(row, &ancestry, EASTERN_KINGDOMS, WORLD));
+    assert_eq!(winner(candidates, WORLD).unwrap().area, ELWYNN);
+}
+
+#[test]
+fn scale_then_center_distance_then_table_order_break_a_tie() {
+    let zone = |ui_map, min, max| region(ui_map, ELWYNN, min, max);
+    assert_eq!(
+        winning_map(&[zone(1, 0.0, 100.0), zone(2, 45.0, 85.0)]),
+        Some(2),
+        "smaller scale, farther center"
+    );
+    assert_eq!(
+        winning_map(&[zone(1, 0.0, 60.0), zone(2, 25.0, 85.0)]),
+        Some(2),
+        "nearer center"
+    );
+    assert_eq!(
+        winning_map(&[zone(1, 0.0, 60.0), zone(2, 0.0, 60.0)]),
+        Some(1),
+        "first row"
+    );
+    let no_width = Assignment {
+        ui_max: (0.0, 1.0),
+        ..zone(1, 0.0, 100.0)
+    };
+    assert_eq!(
+        winning_map(&[no_width, zone(2, 45.0, 85.0)]),
+        Some(1),
+        "no scale: nearer center"
+    );
+}
+
+/// So the UI position of a containing row is always on its map.
+#[test]
+fn ui_rectangles_are_inside_their_map() {
+    for row in assignments() {
+        assert!(row.ui_min.0 >= 0.0 && row.ui_min.1 >= 0.0, "{}", row.ui_map);
+        assert!(row.ui_max.0 <= 1.0 && row.ui_max.1 <= 1.0, "{}", row.ui_map);
+    }
+}

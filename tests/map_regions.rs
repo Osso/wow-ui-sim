@@ -113,6 +113,16 @@ fn areas_of_elwynn_give_elwynn_and_not_the_nearest_zone_center() {
     assert_eq!(map_at(&env, EASTERN_KINGDOMS, 0.453, 0.708), ELWYNN_FOREST);
 }
 
+/// The grid has an area of Stranglethorn Vale and of the Wetlands there, but the world
+/// regions of these zones end before the points.
+#[test]
+fn coast_outside_its_zone_region_gives_the_continent() {
+    let env = WowLuaEnv::new().unwrap();
+    for (x, y) in [(0.3375, 0.7975), (0.6025, 0.4775)] {
+        assert_eq!(map_at(&env, EASTERN_KINGDOMS, x, y), EASTERN_KINGDOMS);
+    }
+}
+
 #[test]
 fn position_on_a_zone_gives_the_zone_or_the_one_beside_it() {
     let env = WowLuaEnv::new().unwrap();

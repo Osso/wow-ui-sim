@@ -4,6 +4,7 @@
 //! area of the grid cell and takes the map assigned to that area. VERIFIED for Forever,
 //! Mists and Retail by static analysis (clean-room answer 138); INFERRED for Era and
 //! Anniversary. The grids name no related world map: all parents in `Map` are -1.
+use std::cmp::Ordering;
 use std::sync::OnceLock;
 
 use super::assignments::{Assignment, assignments};
@@ -109,6 +110,12 @@ fn contains(min: Point, max: Point, (x, y): Point) -> bool {
     (min.0..=max.0).contains(&x) && (min.1..=max.1).contains(&y)
 }
 
+fn center_distance_squared(min: Point, max: Point, (x, y): Point) -> f32 {
+    let dx = (min.0 + max.0) * 0.5 - x;
+    let dy = (min.1 + max.1) * 0.5 - y;
+    dx * dx + dy * dy
+}
+
 fn single((x, y): (f64, f64)) -> Point {
     (x as f32, y as f32)
 }
@@ -142,17 +149,13 @@ fn cell_area(runs: &[Run], cell: usize) -> i32 {
 }
 
 /// The row of the queried map that contains the UI position and has the nearest center.
-fn row_at(ui_map: i32, (x, y): Point) -> Option<&'static Assignment> {
-    let center_distance = |row: &Assignment| {
-        let (min, max) = (single(row.ui_min), single(row.ui_max));
-        let dx = (min.0 + max.0) / 2.0 - x;
-        let dy = (min.1 + max.1) / 2.0 - y;
-        dx * dx + dy * dy
-    };
+fn row_at(ui_map: i32, point: Point) -> Option<&'static Assignment> {
+    let center_distance =
+        |row: &Assignment| center_distance_squared(single(row.ui_min), single(row.ui_max), point);
     assignments()
         .iter()
         .filter(|row| row.ui_map == ui_map)
-        .filter(|row| contains(single(row.ui_min), single(row.ui_max), (x, y)))
+        .filter(|row| contains(single(row.ui_min), single(row.ui_max), point))
         .min_by(|a, b| center_distance(a).total_cmp(&center_distance(b)))
 }
 
@@ -181,29 +184,101 @@ impl<'a> ZonePosition<'a> {
         map_below(sim, self.queried, self.assigned_map(sim, area)?)
     }
 
-    /// The map assigned to the area, its nearest parent area, or the world map of the
-    /// area. A row whose world region contains the position goes before the others.
-    ///
-    /// UNKNOWN: how the native score weighs order index, scale and distance. The rows of
-    /// Era and Forever never differ in them for one area.
+    /// The map assigned to the area, one of its parent areas, or the world map of the area.
     fn assigned_map(&self, sim: &SimState, area: i32) -> Option<i32> {
         let tables = ZoneTables::get();
         let world_map = tables.area(area)?.world_map;
         let ancestry: Vec<i32> = tables.ancestry(area).collect();
-        let depth = |row: &Assignment| match row.area {
-            0 => (row.continent == world_map).then_some(ancestry.len()),
-            assigned => ancestry.iter().position(|&id| id == assigned),
-        };
-        let outside = |row: &Assignment| {
-            !contains(single(row.region_min), single(row.region_max), self.world)
-        };
-        assignments()
+        let candidates = assignments()
             .iter()
-            .filter_map(|row| Some((row, depth(row)?)))
-            .filter(|(row, _)| is_candidate(sim, tables, self.queried, row.ui_map))
-            .min_by_key(|(row, depth)| (outside(row), *depth))
-            .map(|(row, _)| row.ui_map)
+            .filter(|row| is_candidate(sim, tables, self.queried, row.ui_map))
+            .filter_map(|row| Candidate::new(row, &ancestry, world_map, self.world));
+        winner(candidates, self.world).map(|row| row.ui_map)
     }
+}
+
+/// An assignment row that belongs to the sampled area.
+struct Candidate<'r> {
+    row: &'r Assignment,
+    /// The world region contains the position, edges included.
+    inside: bool,
+    /// Steps from the sampled area up to the assigned one; the maximum without an area.
+    depth: usize,
+    /// 0 for the world map of the area, 3 for a row that names no world map.
+    world_rank: u8,
+}
+
+impl<'r> Candidate<'r> {
+    fn new(row: &'r Assignment, ancestry: &[i32], world_map: i32, world: Point) -> Option<Self> {
+        let depth = match row.area {
+            0 => usize::MAX,
+            assigned => ancestry.iter().position(|&id| id == assigned)?,
+        };
+        let world_rank = match row.continent {
+            same if same == world_map => 0,
+            ..0 => 3,
+            _ => return None,
+        };
+        let inside = contains(single(row.region_min), single(row.region_max), world);
+        Some(Self {
+            row,
+            inside,
+            depth,
+            world_rank,
+        })
+    }
+
+    /// `Less` when this candidate goes before the other one. VERIFIED for Forever, Mists
+    /// and Retail (clean-room answer 142); INFERRED for Era and Anniversary.
+    fn rank(&self, other: &Self, world: Point) -> Ordering {
+        let order_index = if self.row.ui_map == other.row.ui_map {
+            self.row.order_index.cmp(&other.row.order_index)
+        } else {
+            Ordering::Equal
+        };
+        let region = || {
+            if self.inside && other.inside {
+                rank_regions(self.row, other.row, world)
+            } else {
+                Ordering::Equal
+            }
+        };
+        let inside_first = other.inside.cmp(&self.inside);
+        inside_first
+            .then(order_index)
+            .then(self.depth.cmp(&other.depth))
+            .then(self.world_rank.cmp(&other.world_rank))
+            .then_with(region)
+    }
+}
+
+/// Smaller scale, then nearer region center.
+fn rank_regions(a: &Assignment, b: &Assignment, world: Point) -> Ordering {
+    let scale = match (world_scale(a), world_scale(b)) {
+        (Some(a), Some(b)) => a.total_cmp(&b),
+        _ => Ordering::Equal,
+    };
+    let distance = |row: &Assignment| {
+        center_distance_squared(single(row.region_min), single(row.region_max), world)
+    };
+    scale.then_with(|| distance(a).total_cmp(&distance(b)))
+}
+
+/// World X width for each unit of UI X width; `None` without a UI width.
+fn world_scale(row: &Assignment) -> Option<f32> {
+    let ui_width = single(row.ui_max).0 - single(row.ui_min).0;
+    let world_width = single(row.region_max).0 - single(row.region_min).0;
+    (ui_width > f32::EPSILON).then(|| world_width.max(0.0) / ui_width)
+}
+
+/// The best row, or nothing when it does not contain the position. Each candidate is
+/// compared with the current winner, and the first of two equal ones stays.
+fn winner<'r>(
+    candidates: impl Iterator<Item = Candidate<'r>>,
+    world: Point,
+) -> Option<&'r Assignment> {
+    let best = candidates.min_by(|a, b| a.rank(b, world))?;
+    best.inside.then_some(best.row)
 }
 
 fn is_candidate(sim: &SimState, tables: &ZoneTables, queried: &MapData, ui_map: i32) -> bool {
