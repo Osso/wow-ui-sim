@@ -84,10 +84,8 @@ fn get_item_info_returns_placeholder_for_missing_positive_item_id() {
     assert_eq!(item_info.2, 0);
 }
 
-/// Covers the Lua request fallback. Retail and Forever fire the documented
-/// ITEM_DATA_LOAD_RESULT from Rust instead (ad9e1bbcad); tests/item_data_request.rs
-/// covers that through the original Item:ContinueOnItemLoad consumer.
 /// Clean room answer 113, item 14: the request has its own event, also for a missing item.
+/// `tests/item_data_request.rs` covers the original `Item:ContinueOnItemLoad` consumer.
 #[test]
 fn an_item_data_request_sends_only_its_load_result() {
     let env = env();
