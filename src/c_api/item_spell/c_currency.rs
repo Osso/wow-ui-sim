@@ -1439,6 +1439,7 @@ mod tests {
             .eval(
                 r#"
                 local info = C_CurrencyInfo.GetCurrencyInfo(515)
+                info.transferPercentage = nil -- Nilable; only some currencies have it.
                 local count = 0
                 for _ in pairs(info) do
                     count = count + 1
