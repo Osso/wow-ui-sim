@@ -49,8 +49,17 @@ pub(super) fn set_timing(state: &mut LuaState, id: u64, timing: Timing) -> LuaRe
     } else if timing.start != 0.0 {
         start_cooldown(state, id, timing)
     } else {
-        Ok(())
+        keep_secret_mark(state, id, timing.secret)
     }
+}
+
+/// A set that does nothing still marks a secret input: public times would tell
+/// that the secret value was 0.
+pub(super) fn keep_secret_mark(state: &LuaState, id: u64, secret: bool) -> LuaResult<()> {
+    if secret && let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
+        frame.secret_timing = true;
+    }
+    Ok(())
 }
 
 /// Show in the call, also when the time is already over.

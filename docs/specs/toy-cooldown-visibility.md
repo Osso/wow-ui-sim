@@ -6,7 +6,7 @@ Contract for the Cooldown widget and its original consumers.
 
 Rows marked VERIFIED hold for Mists and Retail (clean-room read 202) and are INFERRED for PTR, Forever, Era and Anniversary.
 
-- [ ] VERIFIED: a set with a start and a duration shows the widget in the call, also when the time is already over. A start of 0 with a duration does nothing. `SetCooldownDuration(0)` does nothing. A nil duration object, or a zero one with `clearIfZero`, acts as `Clear`.
+- [ ] VERIFIED: a set with a start and a duration shows the widget in the call, also when the time is already over. A start of 0 with a duration does nothing. `SetCooldownDuration(0)` does nothing. A secret input of these two still marks the timing secret (native UNKNOWN; as before 202). A nil duration object, or a zero one with `clearIfZero`, acts as `Clear`.
 - [ ] VERIFIED: Retail keeps the start of a cooldown given by its expiration time at 0.001 or more and keeps the end. INFERRED for PTR and Forever.
 - [ ] VERIFIED: a duration of 0 or less on an active cooldown zeroes the values; the next update hides the widget. `Clear` hides in the call and gives no `OnCooldownDone`.
 - [ ] VERIFIED: when the time ends, `OnCooldownDone` comes first, then the hide. A handler that sets a running cooldown keeps the widget shown; one that sets a cooldown that is already over clears it. A handler that restarts another cooldown due in the same update keeps the new one. Only visible widgets expire.

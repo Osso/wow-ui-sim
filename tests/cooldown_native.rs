@@ -65,6 +65,23 @@ fn a_start_of_zero_and_a_duration_setter_of_zero_do_nothing() {
     "#);
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_secret_zero_that_sets_nothing_keeps_the_secret_mark() {
+    run(r#"
+        local zero = CreateFrame("Cooldown", nil, UIParent)
+        local ignored = CreateFrame("Cooldown", nil, UIParent)
+        zero:SetCooldownDuration(secretwrap(0))
+        ignored:SetCooldown(secretwrap(0), 5)
+        local function read()
+            assert(not pcall(zero.GetCooldownTimes, zero), "duration 0")
+            assert(not pcall(ignored.GetCooldownTimes, ignored), "start 0")
+        end
+        debug.setobjecttaint(read, "SecretZeroProbe")
+        read()
+    "#);
+}
+
 #[test]
 fn zero_duration_hides_at_the_next_update_and_clear_hides_in_the_call() {
     run(r#"

@@ -6,7 +6,7 @@ mod countdown_formatter;
 pub(crate) use countdown_formatter::tick_countdown_formatters;
 mod timing;
 pub(crate) use timing::tick_cooldowns;
-use timing::{Timing, clamp_start, clear_widget, set_timing, start_now};
+use timing::{Timing, clamp_start, clear_widget, keep_secret_mark, set_timing, start_now};
 
 use super::shared::{animation_group_id_for_frame, opt_string, val_to_bool, val_to_f64};
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -238,6 +238,7 @@ pub(super) fn set_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     let mod_rate = normalize_mod_rate(read_cooldown_number(state, 3)?);
     let secret = cooldown_inputs_are_secret(state, 2..=3);
     if duration == 0.0 {
+        keep_secret_mark(state, id, secret)?;
         return Ok(0);
     }
     let timing = Timing {
