@@ -517,7 +517,7 @@ mod tests {
                 return "ok"
                 "#;
 
-    #[cfg(classic_client_api)]
+    #[cfg(not(modern_retail_api))]
     const LOCKLIST_PROBE: &str = r#"
                 C_PvP.SetLocklistMap(566)
                 if C_PvP.GetLocklistMap(1) ~= 566 then return "state" end
@@ -641,7 +641,7 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
-    #[cfg(classic_client_api)]
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn retire98c_locklist_default_roundtrips_state() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

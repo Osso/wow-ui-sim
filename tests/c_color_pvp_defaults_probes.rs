@@ -12,7 +12,7 @@ fn pvp_no_state_defaults_do_not_override_state_backed_pvp_methods() {
     let cc_check =
         r##"if select("#", C_PvP.GetArenaCrowdControlInfo("player")) ~= 0 then return "cc" end"##;
     // Only the classic clients have the locklist.
-    let locklist_check = if cfg!(classic_client_api) {
+    let locklist_check = if cfg!(not(modern_retail_api)) {
         r#"if C_PvP.GetLocklistMap(1) ~= 0 then return "locklist" end
             C_PvP.SetLocklistMap(566)
             if C_PvP.GetLocklistMap(1) ~= 566 then return "state-backed" end"#

@@ -101,7 +101,7 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     // GetLFGDungeonEncounterInfo is SimState-backed in
     // battlefield_lfg_probes.rs, not a stub.
     "HasLFGRestrictions",
-    #[cfg(classic_client_api)]
+    #[cfg(not(modern_retail_api))]
     "InActiveBattlefield",
     #[cfg(not(any(
         feature = "client-retail",
