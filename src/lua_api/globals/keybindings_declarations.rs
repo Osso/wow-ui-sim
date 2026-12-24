@@ -57,7 +57,8 @@ impl Keybindings {
 
     /// Apply a `default` key of a binding file. The default table gets it only where it has no
     /// such key. The active bindings get it only if `command` has no key, also when another
-    /// command has the key. Wrath is UNKNOWN and ignores it.
+    /// command has the key. A file that loads again after a reload does not change a key of
+    /// `decided_keys`. Wrath is UNKNOWN and ignores it.
     pub(crate) fn declare_default(&mut self, key: &str, command: &str) {
         if ACTIVE == ClientProfile::Wrath {
             return;
@@ -69,7 +70,9 @@ impl Keybindings {
                 .push((key.to_string(), command.to_string()));
         }
         if unassigned {
-            self.set(key, command);
+            if !self.decided_keys.contains(key) {
+                self.set(key, command);
+            }
         } else if added && !self.shadows_default_key(key) {
             // The default table has the key now; the active bindings must not.
             self.unbound.insert(key.to_string());
@@ -138,6 +141,8 @@ impl Keybindings {
 
     /// Drop what the files of a discarded Lua environment declared. Set bindings stay.
     pub(crate) fn discard_declarations(&mut self) {
+        let bound = self.base.iter().map(|(key, _)| key);
+        self.decided_keys = bound.chain(&self.unbound).cloned().collect();
         self.commands.clear();
         self.bodies.clear();
         self.declared_rows.clear();

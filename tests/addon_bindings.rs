@@ -284,3 +284,32 @@ fn an_xml_default_of_a_free_key_is_in_the_default_table() {
     )
     .expect("the default table has both keys");
 }
+
+/// The binding file loads again after a reload; its `default` must not replace the user's set.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_reload_keeps_the_saved_keys_against_the_xml_defaults() {
+    const FILE: &str = r#"<Binding name="MOVEDACTION" default="ALT-F9">return</Binding>
+        <Binding name="FREEDACTION" default="ALT-F11">return</Binding>"#;
+    let mut env = WowLuaEnv::new().expect("WowLuaEnv init");
+    crate::common::declare_bindings(&env, FILE);
+    env.exec("SetBinding('ALT-F9', 'SPELL Fireball'); SetBinding('ALT-F11')")
+        .expect("rebind one default and unbind the other");
+
+    env.exec("ReloadUI()").expect("request the reload");
+    assert!(env.service_reload(&mut None).expect("reload"));
+    crate::common::declare_bindings(&env, FILE);
+
+    env.exec(
+        r#"
+        assert(GetBindingAction('ALT-F9') == 'SPELL Fireball', 'the user key stays')
+        assert(GetBindingKey('MOVEDACTION') == nil)
+        assert(GetBindingAction('ALT-F11') == '', 'the unbound key stays unbound')
+        assert(GetBindingKey('FREEDACTION') == nil)
+        LoadBindings(0)
+        assert(GetBindingAction('ALT-F9') == 'MOVEDACTION', 'the default table is intact')
+        assert(GetBindingAction('ALT-F11') == 'FREEDACTION')
+        "#,
+    )
+    .expect("saved bindings survive the reload");
+}
