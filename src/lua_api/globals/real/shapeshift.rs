@@ -147,7 +147,7 @@ fn form_cooldown_times(sim: &crate::lua_api::SimState, index: i32) -> (f64, f64)
         else {
             return (0.0, 0.0);
         };
-        let spell_id = crate::c_api::c_spell::resolve_form_spell(sim, form.spell_id);
+        let spell_id = crate::c_api::c_spell::effective_player_spell(sim, form.spell_id);
         return crate::c_api::cooldown_duration::select_cooldown_duration_times(
             sim,
             spell_id,

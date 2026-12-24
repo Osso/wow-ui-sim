@@ -200,7 +200,7 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
 }
 
 /// The Classic clients find only known spells.
-pub(super) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "client-wrath")]
     return super::real::wrath_spell_slots::spell_id_for_text(state, name);
     #[cfg(any(
