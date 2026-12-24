@@ -79,6 +79,10 @@ mod tests {
     fn apply_bindings_cache_imports_none_as_explicit_unbind() {
         let mut keybindings = Keybindings::default();
         keybindings.declare_command("TARGETPARTYMEMBER1");
+        // Wrath runs only a command that has a body.
+        keybindings
+            .bodies
+            .insert("TARGETPARTYMEMBER1".into(), "TargetUnit('party1')".into());
         let entries = parse_bindings_cache("bind F1 NONE\nbind F2 TARGETPARTYMEMBER1\n");
 
         apply_bindings_cache(&mut keybindings, &entries);
