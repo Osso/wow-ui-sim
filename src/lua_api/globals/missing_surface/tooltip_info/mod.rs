@@ -62,6 +62,9 @@ pub(super) fn register_pet_info_surface(state: &mut LuaState) -> LuaResult<()> {
 fn register_c_tooltip_info(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_TooltipInfo")?;
     register_mainline_tooltip_info(state, table_ref)?;
+    // Mists `GameTooltip:SetEquipmentSet` reads its summary from this getter.
+    #[cfg(feature = "client-mists")]
+    crate::c_api::c_tooltip_info_equipment_set::register(state, table_ref)?;
     register_tooltip_loot_info(state, table_ref)?;
     register_socketed_relic_tooltip_info(state, table_ref)?;
     #[cfg(feature = "retail-12-0-5")]
