@@ -812,7 +812,8 @@ fn set_render_group_flags(
     }
     frame.flattens_render_layers = flatten;
     frame.is_frame_buffer = buffer;
-    sim.widgets.mark_visual_dirty(frame_id);
+    // Members of another strata change their bucket, as with the Lua setters.
+    sim.widgets.mark_all_visual_dirty();
     sim.invalidate_strata_buckets();
 }
 
@@ -1045,6 +1046,26 @@ fn merge_size(
         if let Some(y) = y {
             *height = Some(y);
         }
+    }
+}
+
+#[cfg(test)]
+mod render_group_flag_tests {
+    use super::{SimState, set_render_group_flags};
+    use crate::widget::{Frame, FrameStrata, WidgetType};
+
+    #[test]
+    fn xml_group_flags_dirty_every_strata_like_the_lua_setters() {
+        let mut sim = SimState::default();
+        let frame = Frame::new(WidgetType::Frame, None, None);
+        let id = frame.id;
+        sim.widgets.register(frame);
+        let _ = sim.widgets.take_render_dirty();
+
+        set_render_group_flags(&mut sim, id, Some(true), None);
+
+        let every_strata = (1u16 << FrameStrata::COUNT) - 1;
+        assert_eq!(sim.widgets.take_render_dirty(), every_strata);
     }
 }
 
