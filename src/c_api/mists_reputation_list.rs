@@ -121,7 +121,8 @@ fn rebuild_faction_list(state: &mut LuaState) -> ReputationList {
     list
 }
 
-/// The Inactive header is not an input row: it exists while a faction is inactive.
+/// The Inactive header is not an input row: it exists while a faction is inactive. A header
+/// with `isInactive` keeps its place; the native place is UNKNOWN.
 fn split_inactive_rows(
     state: &mut LuaState,
     state_table: Val,
@@ -130,7 +131,7 @@ fn split_inactive_rows(
     let header = table_get_static(state, state_table, INACTIVE_HEADER_KEY);
     rows.retain(|&row| row != header);
     rows.into_iter()
-        .partition(|&row| !boolean_field(state, row, "isInactive"))
+        .partition(|&row| is_header(state, row) || !boolean_field(state, row, "isInactive"))
 }
 
 /// INFERRED: the Inactive header is the last header, as on the other classic clients.
@@ -460,25 +461,37 @@ fn row_flags(state: &mut LuaState, row: Val, is_watched: bool) -> [Val; 10] {
     ]
 }
 
-/// The row in the first argument. UNKNOWN: which rows the client rejects; here a header and
-/// an index outside the list.
-fn changeable_faction(state: &mut LuaState) -> LuaResult<Option<Val>> {
+/// The row in the first argument whose war flag can change. INFERRED: no header.
+fn war_flag_row(state: &mut LuaState) -> LuaResult<Option<Val>> {
     let index = i32::from_stack(state, 1)?;
     let list = rebuild_faction_list(state);
-    Ok(row_at(&list.rows, index).filter(|&row| !is_header(state, row)))
+    Ok(row_at(&list.rows, index)
+        .filter(|&row| !is_header(state, row) && boolean_field(state, row, "canToggleAtWar")))
 }
 
 /// VERIFIED (clean room answer 116): a changed war flag fires `UNIT_FACTION` for the player
 /// and not `UPDATE_FACTION`; a blocked change fires neither.
 fn faction_toggle_at_war(state: &mut LuaState) -> LuaResult<u32> {
-    let row = changeable_faction(state)?.filter(|&row| boolean_field(state, row, "canToggleAtWar"));
-    if let Some(row) = row {
+    if let Some(row) = war_flag_row(state)? {
         let at_war = boolean_field(state, row, "atWarWith");
         table_set_static(state, row, "atWarWith", Val::Bool(!at_war));
         let player = create_string(state, "player");
         dispatch_event_now(state, "UNIT_FACTION", &[player])?;
     }
     Ok(0)
+}
+
+/// VERIFIED (clean room answer 124): the row needs a faction record and a reputation slot,
+/// and a header must be the first one. INFERRED: the first header of the list is the first
+/// one of the client's header table, and a faction row that names no slot has one.
+fn is_movable(state: &mut LuaState, rows: &[Val], row: Val) -> bool {
+    let slot = number_field(state, row, "reputationIndex");
+    let has_slot = slot.map_or(!is_header(state, row), |slot| (0.0..=999.0).contains(&slot));
+    if !has_slot || !has_record(state, row) {
+        return false;
+    }
+    let first_header = rows.iter().copied().find(|&row| is_header(state, row));
+    !is_header(state, row) || first_header == Some(row)
 }
 
 fn set_faction_active(state: &mut LuaState) -> LuaResult<u32> {
@@ -489,10 +502,13 @@ fn set_faction_inactive(state: &mut LuaState) -> LuaResult<u32> {
     move_faction(state, true)
 }
 
-/// VERIFIED (clean room answer 116): `UPDATE_FACTION` fires also when the faction already
-/// has the state.
+/// VERIFIED (clean room answer 124): an accepted row fires `UPDATE_FACTION` also when it
+/// already has the state; the index limit is all rows. The native result for exactly one row
+/// above all rows is UNKNOWN; here nothing happens.
 fn move_faction(state: &mut LuaState, inactive: bool) -> LuaResult<u32> {
-    if let Some(row) = changeable_faction(state)? {
+    let index = i32::from_stack(state, 1)?;
+    let rows = rebuild_faction_list(state).rows;
+    if let Some(row) = row_at(&rows, index).filter(|&row| is_movable(state, &rows, row)) {
         table_set_static(state, row, "isInactive", Val::Bool(inactive));
         rebuild_faction_list(state);
         dispatch_event_now(state, "UPDATE_FACTION", &[])?;
@@ -518,42 +534,35 @@ fn expand_faction_header(state: &mut LuaState) -> LuaResult<u32> {
     set_faction_header_collapsed(state, false)
 }
 
-/// VERIFIED (clean room answer 116): a valid header fires `UPDATE_FACTION` also when it
-/// already has the state. Another index means all headers.
+/// VERIFIED (clean room answer 124): an index that is not a header means all headers.
 fn set_faction_header_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let rows = rebuild_faction_list(state).rows;
-    let Some(header) = row_at(&rows, index).filter(|&row| is_header(state, row)) else {
-        return collapse_all_headers(state, collapsed);
-    };
-    table_set_static(state, header, "isCollapsed", Val::Bool(collapsed));
-    rebuild_faction_list(state);
-    dispatch_event_now(state, "UPDATE_FACTION", &[])?;
-    Ok(0)
+    let header = row_at(&rows, index).filter(|&row| is_header(state, row));
+    collapse_headers(state, &header.map_or(rows, |row| vec![row]), collapsed)
 }
 
 fn collapse_all_faction_headers(state: &mut LuaState) -> LuaResult<u32> {
-    collapse_all_headers(state, true)
+    let rows = rebuild_faction_list(state).rows;
+    collapse_headers(state, &rows, true)
 }
 
 fn expand_all_faction_headers(state: &mut LuaState) -> LuaResult<u32> {
-    collapse_all_headers(state, false)
+    let rows = rebuild_faction_list(state).rows;
+    collapse_headers(state, &rows, false)
 }
 
-/// Collapse or expand all headers. UNKNOWN: the native event of this case; here a change
-/// fires `UPDATE_FACTION`.
-fn collapse_all_headers(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
-    let mut changed = false;
-    for row in rebuild_faction_list(state).rows {
-        if is_header(state, row) && is_collapsed(state, row) != collapsed {
+/// Collapse or expand the headers in `rows`. VERIFIED (clean room answers 116 and 124) for
+/// `CollapseFactionHeader` and `ExpandFactionHeader`: `UPDATE_FACTION` fires also without a
+/// change. INFERRED for the two calls that name all headers.
+fn collapse_headers(state: &mut LuaState, rows: &[Val], collapsed: bool) -> LuaResult<u32> {
+    for &row in rows {
+        if is_header(state, row) {
             table_set_static(state, row, "isCollapsed", Val::Bool(collapsed));
-            changed = true;
         }
     }
-    if changed {
-        rebuild_faction_list(state);
-        dispatch_event_now(state, "UPDATE_FACTION", &[])?;
-    }
+    rebuild_faction_list(state);
+    dispatch_event_now(state, "UPDATE_FACTION", &[])?;
     Ok(0)
 }
 

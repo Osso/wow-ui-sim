@@ -83,69 +83,138 @@ fn a_click_after_a_header_click_selects_the_faction_of_the_row() {
     });
 }
 
-#[test]
-fn list_changes_fire_their_event_before_they_return() {
+/// `check(change, index, expected)` compares the events that fire before the call returns.
+const EVENT_CHECK: &str = r#"
+    local fired = {}
+    local listener = CreateFrame('Frame')
+    listener:RegisterEvent('UPDATE_FACTION')
+    listener:RegisterEvent('UNIT_FACTION')
+    listener:SetScript('OnEvent', function(_, event, unit)
+        fired[#fired + 1] = event .. (unit and ':' .. unit or '')
+    end)
+    function check(change, index, expected)
+        fired = {}
+        _G[change](index)
+        local events = table.concat(fired, ' ')
+        assert(events == expected, change .. ' ' .. tostring(index) .. ': ' .. events)
+    end
+    function index_of(name)
+        for index = 1, 20 do
+            if GetFactionInfo(index) == name then return index end
+        end
+        error(name)
+    end
+"#;
+
+fn event_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     supply_rows(&env);
+    env.exec(EVENT_CHECK).unwrap();
+    env
+}
+
+/// Clean room answer 124, table 2.
+#[test]
+fn a_header_change_fires_update_faction_and_another_index_means_all_headers() {
+    let env = event_env();
     env.exec(
         r#"
-        __wow_reputation_state.factions[5].canToggleAtWar = true
-        local fired = {}
-        local listener = CreateFrame('Frame')
-        listener:RegisterEvent('UPDATE_FACTION')
-        listener:RegisterEvent('UNIT_FACTION')
-        listener:SetScript('OnEvent', function(_, event, unit)
-            fired[#fired + 1] = event .. (unit and ':' .. unit or '')
-        end)
-        local function check(change, index, expected)
-            fired = {}
-            _G[change](index)
-            local events = table.concat(fired, ' ')
-            assert(events == expected, change .. ' ' .. tostring(index) .. ': ' .. events)
+        check('CollapseFactionHeader', 1, 'UPDATE_FACTION')
+        assert(GetNumFactions() == 3, 'one header')
+        check('CollapseFactionHeader', 1, 'UPDATE_FACTION')
+        assert(GetNumFactions() == 3, 'no change')
+        check('ExpandFactionHeader', 1, 'UPDATE_FACTION')
+        assert(GetNumFactions() == 5)
+        -- Index 2 is a faction row while the headers are open and a header while they are closed.
+        for _, index in ipairs({0, -1, 6, 999, 2}) do
+            check('CollapseFactionHeader', index, 'UPDATE_FACTION')
+            assert(GetNumFactions() == 2, 'all headers: ' .. index)
+            check('CollapseFactionHeader', 0, 'UPDATE_FACTION')
+            -- Rows 3 to 5 are hidden.
+            check('ExpandFactionHeader', index == 2 and 3 or index, 'UPDATE_FACTION')
+            assert(GetNumFactions() == 5, 'all headers: ' .. index)
+            check('ExpandFactionHeader', index, 'UPDATE_FACTION')
         end
-        -- One header: also when it already has the state.
-        check('ExpandFactionHeader', 1, 'UPDATE_FACTION')
-        check('CollapseFactionHeader', 1, 'UPDATE_FACTION')
-        check('CollapseFactionHeader', 1, 'UPDATE_FACTION')
-        check('ExpandFactionHeader', 1, 'UPDATE_FACTION')
-
-        assert(GetFactionInfo(5) == 'Stormwind')
-        check('SetFactionActive', 5, 'UPDATE_FACTION')
-        check('SetFactionInactive', 5, 'UPDATE_FACTION')
-        assert(GetFactionInfo(6) == 'Stormwind' and IsFactionInactive(6))
-        check('SetFactionInactive', 6, 'UPDATE_FACTION')
-        check('SetFactionActive', 6, 'UPDATE_FACTION')
-        check('SetFactionInactive', 99, '')
-
-        check('FactionToggleAtWar', 5, 'UNIT_FACTION:player')
-        assert(select(7, GetFactionInfo(5)) == true)
-        check('FactionToggleAtWar', 2, '')
-        assert(select(7, GetFactionInfo(2)) == false, 'blocked')
+        check('CollapseAllFactionHeaders', nil, 'UPDATE_FACTION')
+        check('CollapseAllFactionHeaders', nil, 'UPDATE_FACTION')
+        check('ExpandAllFactionHeaders', nil, 'UPDATE_FACTION')
         "#,
     )
     .unwrap();
 }
 
-/// The simulator's choice; the native event of these calls is UNKNOWN.
+/// Clean room answer 124, table 1.
 #[test]
-fn a_change_of_all_headers_fires_one_event_if_a_header_changes() {
-    let env = WowLuaEnv::new().unwrap();
-    supply_rows(&env);
+fn an_accepted_faction_moves_and_fires_update_faction() {
+    let env = event_env();
     env.exec(
         r#"
-        local events = 0
-        local listener = CreateFrame('Frame')
-        listener:RegisterEvent('UPDATE_FACTION')
-        listener:SetScript('OnEvent', function() events = events + 1 end)
-        local function check(change, index, expected)
-            events = 0
-            _G[change](index)
-            assert(events == expected, change .. ' ' .. tostring(index) .. ': ' .. events)
+        check('SetFactionActive', index_of('Stormwind'), 'UPDATE_FACTION')
+        check('SetFactionInactive', index_of('Stormwind'), 'UPDATE_FACTION')
+        assert(IsFactionInactive(index_of('Stormwind')))
+        check('SetFactionInactive', index_of('Stormwind'), 'UPDATE_FACTION')
+        check('SetFactionActive', index_of('Stormwind'), 'UPDATE_FACTION')
+        assert(not IsFactionInactive(index_of('Stormwind')))
+
+        CollapseAllFactionHeaders()
+        local hidden = index_of('Stormwind')
+        assert(hidden > GetNumFactions(), 'the row is hidden')
+        check('SetFactionInactive', hidden, 'UPDATE_FACTION')
+        assert(IsFactionInactive(index_of('Stormwind')))
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 124, table 1. The result for 11, one row above all rows, is UNKNOWN.
+#[test]
+fn a_rejected_faction_fires_nothing() {
+    let env = event_env();
+    env.exec(
+        r#"
+        __wow_reputation_state.factions = {
+            { name = 'First', factionID = 1, reputationIndex = 1, isHeader = true, headerSortValue = 9 },
+            { name = 'Lowest slot', factionID = 2, reputationIndex = 0 },
+            { name = 'Highest slot', factionID = 3, reputationIndex = 999 },
+            { name = 'Slot too high', factionID = 4, reputationIndex = 1000 },
+            { name = 'Slot too low', factionID = 5, reputationIndex = -1 },
+            { name = 'No faction ID', factionID = 0, reputationIndex = 6 },
+            { name = 'Second', factionID = 7, reputationIndex = 7, isHeader = true, headerSortValue = 8 },
+            { name = 'No slot', factionID = 8, isHeader = true, headerSortValue = 7 },
+            { name = 'No record', factionID = 0, isHeader = true, headerSortValue = 6 },
+            { name = 'Last', factionID = 10, reputationIndex = 10 },
+        }
+        for _, name in ipairs({'Slot too high', 'Slot too low', 'No faction ID', 'Second',
+            'No slot', 'No record'}) do
+            check('SetFactionInactive', index_of(name), '')
+            assert(not IsFactionInactive(index_of(name)), name)
+            check('SetFactionActive', index_of(name), '')
         end
-        check('CollapseAllFactionHeaders', nil, 1)
-        check('CollapseFactionHeader', 0, 0)
-        check('ExpandFactionHeader', 0, 1)
-        check('ExpandAllFactionHeaders', nil, 0)
+        for _, index in ipairs({0, -1, 11, 12, 999}) do
+            check('SetFactionInactive', index, '')
+            check('SetFactionActive', index, '')
+        end
+        for _, name in ipairs({'First', 'Lowest slot', 'Highest slot'}) do
+            check('SetFactionInactive', index_of(name), 'UPDATE_FACTION')
+            assert(IsFactionInactive(index_of(name)), name)
+            check('SetFactionActive', index_of(name), 'UPDATE_FACTION')
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 116.
+#[test]
+fn a_changed_war_flag_fires_unit_faction_only() {
+    let env = event_env();
+    env.exec(
+        r#"
+        __wow_reputation_state.factions[5].canToggleAtWar = true
+        check('FactionToggleAtWar', index_of('Stormwind'), 'UNIT_FACTION:player')
+        assert(select(7, GetFactionInfo(index_of('Stormwind'))) == true)
+        check('FactionToggleAtWar', index_of('Shado-Pan'), '')
+        assert(select(7, GetFactionInfo(index_of('Shado-Pan'))) == false, 'blocked')
         "#,
     )
     .unwrap();
