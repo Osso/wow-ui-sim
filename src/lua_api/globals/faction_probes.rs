@@ -10,14 +10,13 @@
 //! - `GetSelectedFaction()`          → `SimState.selected_faction_index`.
 //! - `SetSelectedFaction(index)`     → write it back, or clear it outside
 //!   the list; no event.
-//! - `SetWatchedFaction(index)`      → write
+//! - `SetWatchedFaction(index)`      → (not on Era and Anniversary) write
 //!   `SimState.watched_faction_index` and flip the matching entry's
 //!   `is_watched` flag; fires `UPDATE_FACTION`.
-//! - `GetWatchedFactionInfo()`       → legacy status-bar tuple for the
+//! - `GetWatchedFactionInfo()`       → (not on Era and Anniversary) legacy status-bar tuple for the
 //!   currently watched faction, or nil when no faction is watched.
 
 use crate::c_api::c_reputation;
-use crate::event::Event;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -39,14 +38,6 @@ fn stack_u32(state: &LuaState, index: i32) -> Option<u32> {
         Val::Num(n) if n >= 0.0 => Some(n as u32),
         _ => None,
     }
-}
-
-fn push_update_faction_event(state: &mut LuaState) -> LuaResult<()> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: "UPDATE_FACTION".to_string(),
-        args: Vec::new(),
-    });
-    Ok(())
 }
 
 /// `GetFactionInfoByID(factionID)` — retail: 16 values per row. When
@@ -129,54 +120,79 @@ fn set_selected_faction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `SetWatchedFaction(index)` — show the faction on the XP bar and
-/// clear the previous watch flag. `index == 0` stops watching.
-fn set_watched_faction(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(0);
-    {
-        let mut sim = borrow_state_mut(state)?;
-        let len = sim.factions.len() as i32;
-        let clamped = index.clamp(0, len);
-        for entry in sim.factions.iter_mut() {
-            entry.is_watched = false;
-        }
-        if clamped > 0 {
-            if let Some(entry) = sim.factions.get_mut((clamped - 1) as usize) {
-                entry.is_watched = true;
+/// The Vanilla clients watch with `SetWatchedFactionIndex` and read
+/// `C_Reputation.GetWatchedFactionData`; they have neither of these globals.
+#[cfg(not(vanilla_client_api))]
+mod watched_faction {
+    use super::stack_i32;
+    use crate::event::Event;
+    use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+    use rilua::vm::state::LuaState;
+    use rilua::{LuaApiMut, LuaResult, Val};
+
+    pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
+        LuaApiMut::register_function(lua, "SetWatchedFaction", set_watched_faction)?;
+        LuaApiMut::register_function(lua, "GetWatchedFactionInfo", get_watched_faction_info)?;
+        Ok(())
+    }
+
+    fn push_update_faction_event(state: &mut LuaState) -> LuaResult<()> {
+        borrow_state_mut(state)?.events.push(Event {
+            name: "UPDATE_FACTION".to_string(),
+            args: Vec::new(),
+        });
+        Ok(())
+    }
+
+    /// `SetWatchedFaction(index)` — show the faction on the XP bar and
+    /// clear the previous watch flag. `index == 0` stops watching.
+    fn set_watched_faction(state: &mut LuaState) -> LuaResult<u32> {
+        let index = stack_i32(state, 1).unwrap_or(0);
+        {
+            let mut sim = borrow_state_mut(state)?;
+            let len = sim.factions.len() as i32;
+            let clamped = index.clamp(0, len);
+            for entry in sim.factions.iter_mut() {
+                entry.is_watched = false;
             }
+            if clamped > 0 {
+                if let Some(entry) = sim.factions.get_mut((clamped - 1) as usize) {
+                    entry.is_watched = true;
+                }
+            }
+            sim.watched_faction_index = clamped;
         }
-        sim.watched_faction_index = clamped;
-    }
-    push_update_faction_event(state)?;
-    Ok(0)
-}
-
-fn get_watched_faction_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(entry) = watched_faction_entry(state)? else {
-        return Ok(0);
-    };
-
-    let name = create_string(state, &entry.name);
-    state.push(name);
-    state.push(Val::Num(entry.standing as f64));
-    state.push(Val::Num(entry.bottom as f64));
-    state.push(Val::Num(entry.top as f64));
-    state.push(Val::Num(entry.earned as f64));
-    state.push(Val::Num(entry.faction_id as f64));
-    Ok(6)
-}
-
-fn watched_faction_entry(
-    state: &LuaState,
-) -> LuaResult<Option<crate::lua_api::state::FactionEntry>> {
-    let sim = borrow_state(state)?;
-    let index = sim.watched_faction_index;
-    if index <= 0 {
-        return Ok(None);
+        push_update_faction_event(state)?;
+        Ok(0)
     }
 
-    let entry = sim.factions.get((index - 1) as usize).cloned();
-    Ok(entry)
+    fn get_watched_faction_info(state: &mut LuaState) -> LuaResult<u32> {
+        let Some(entry) = watched_faction_entry(state)? else {
+            return Ok(0);
+        };
+
+        let name = create_string(state, &entry.name);
+        state.push(name);
+        state.push(Val::Num(entry.standing as f64));
+        state.push(Val::Num(entry.bottom as f64));
+        state.push(Val::Num(entry.top as f64));
+        state.push(Val::Num(entry.earned as f64));
+        state.push(Val::Num(entry.faction_id as f64));
+        Ok(6)
+    }
+
+    fn watched_faction_entry(
+        state: &LuaState,
+    ) -> LuaResult<Option<crate::lua_api::state::FactionEntry>> {
+        let sim = borrow_state(state)?;
+        let index = sim.watched_faction_index;
+        if index <= 0 {
+            return Ok(None);
+        }
+
+        let entry = sim.factions.get((index - 1) as usize).cloned();
+        Ok(entry)
+    }
 }
 
 const REPUTATION_METHODS: &[(&str, RustFn)] = &[
@@ -201,6 +217,8 @@ fn register_reputation_namespace(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::c_api::reputation_model::active() {
         crate::c_api::reputation_model::register(lua.state_mut(), reputation_ref)?;
     }
+    #[cfg(vanilla_client_api)]
+    crate::c_api::vanilla_reputation::register(lua.state_mut(), reputation_ref)?;
     LuaApiMut::set_global_val(lua, "C_Reputation", reputation)?;
     Ok(())
 }
@@ -229,8 +247,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildFactionInfo", get_guild_faction_info)?;
     LuaApiMut::register_function(lua, "GetSelectedFaction", get_selected_faction)?;
     LuaApiMut::register_function(lua, "SetSelectedFaction", set_selected_faction)?;
-    LuaApiMut::register_function(lua, "SetWatchedFaction", set_watched_faction)?;
-    LuaApiMut::register_function(lua, "GetWatchedFactionInfo", get_watched_faction_info)?;
+    #[cfg(not(vanilla_client_api))]
+    watched_faction::register(lua)?;
     register_reputation_namespace(lua)?;
     Ok(())
 }

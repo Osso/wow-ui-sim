@@ -19,3 +19,15 @@ INFERRED from Mists 5.5.4 (clean room requests 102 and 104), on all three client
 Tests: `tests/wrath_character_pane.rs`, `tests/classic_reputation_pane.rs`, `tests/faction_probes.rs`.
 
 `ReputationFrame_Update` uses the standing of a header too, and it needs a value from 1 to 8. The headers of the game scenario have standing 4. The "Inactive" header has no faction record: standing 1 and bar values 0, 0, 0. Both are VERIFIED on Mists 5.5.4 (clean room request 102) and INFERRED on Wrath.
+
+## Era and Anniversary
+
+`SimState.factions` is the one reputation model: the legacy globals, `C_Reputation`, the merchant reputation requirement and the watch bar use it. These clients have no Lua reputation state.
+
+- `C_Reputation` has `GetGuildFactionData`, `GetWatchedFactionData`, `IsAccountWideReputation`, `RequestFactionParagonPreloadRewardData` and the paragon and major faction queries (VERIFIED: wowless `wow_classic_era` and `wow_anniversary` have these members).
+- `GetWatchedFactionData` returns the watched row, else nil. While no faction is watched the watch bar is hidden.
+- `IsAccountWideReputation` returns false (INFERRED).
+- `GetGuildFactionData` returns nil outside a guild; in a guild faction 1168, reaction 8, value 1000 of 0 to 1000 (INFERRED).
+- The clients have no `SetWatchedFaction` and `GetWatchedFactionInfo` globals (VERIFIED: wowless).
+
+Not modeled: reputation gain (`CHAT_MSG_COMBAT_FACTION_CHANGE`), `CollapseAllFactionHeaders` and `ExpandAllFactionHeaders`.
