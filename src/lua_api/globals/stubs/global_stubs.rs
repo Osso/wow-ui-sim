@@ -155,7 +155,8 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
         feature = "client-retail",
         feature = "client-ptr",
         feature = "client-wowforever",
-        feature = "client-wrath"
+        feature = "client-wrath",
+        feature = "client-mists"
     )))]
     "GetCurrentArenaSeason",
     "GetCurrentGuildBankTab",
