@@ -18,7 +18,7 @@ fn c_tooltip_info_toy_by_item_id_uses_seeded_toy_state() {
 
     // R88h183 verified toy type 19 on Retail 70688 and Forever 70707.
     let expected_type = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         19

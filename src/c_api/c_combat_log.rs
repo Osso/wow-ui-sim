@@ -159,7 +159,7 @@ fn read_flag_word(state: &LuaState, index: i32) -> LuaResult<u32> {
 fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     match ACTIVE {
-        ClientProfile::Retail => super::register_namespace_function_from_r88y(
+        ClientProfile::Retail | ClientProfile::Ptr => super::register_namespace_function_from_r88y(
             state,
             "C_CombatLog",
             "DoesObjectMatchFilter",

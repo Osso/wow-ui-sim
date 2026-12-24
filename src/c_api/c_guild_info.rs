@@ -6,12 +6,12 @@
 #[cfg(modern_retail_api)]
 pub(crate) mod preferred_play;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod rename;
 
 use crate::c_api::{ensure_namespace, global_val};
 use crate::client_profile::{ACTIVE, ClientProfile};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
@@ -33,7 +33,7 @@ pub enum GuildRequest {
         is_public: bool,
     },
     RemoveMember(String),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     RefreshRewards,
 }
 
@@ -80,7 +80,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetGuildTabardInfo",
         get_guild_tabard_info,
     )?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_rename_methods(state, namespace)?;
     }
     if ACTIVE.shares_retail_12_api() {
@@ -88,11 +88,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         register_news_filters(state, namespace)?;
         register_membership_query(state, namespace)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "GetGuildRankOrder", get_guild_rank_order)?;
     #[cfg(modern_retail_api)]
     register_preferred_play_methods(state, namespace)?;
-    let retail_1215 = ACTIVE == ClientProfile::Retail && cfg!(feature = "retail-12-1-5");
+    let retail_1215 = ACTIVE.uses_retail_model() && cfg!(feature = "retail-12-1-5");
     if retail_1215 || ACTIVE == ClientProfile::WowForever {
         register_retail_1215_methods(state, namespace)?;
     }
@@ -142,7 +142,7 @@ fn register_rename_methods(state: &mut LuaState, namespace: GcRef<Table>) -> Lua
         "RequestRenameStatus",
         request_rename_status,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     rename::register(state, namespace)?;
     Ok(())
 }
@@ -182,7 +182,7 @@ fn are_guild_events_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED R88fq (native evidence pending): supply guild preference-editing capabilities.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn admin_set_guild_preferred_play_settings_features(
     state: &mut LuaState,
 ) -> LuaResult<u32> {
@@ -195,7 +195,7 @@ pub(crate) fn admin_set_guild_preferred_play_settings_features(
 }
 
 // INFERRED R88fq (native evidence pending): supply guild-reputation feature availability.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn admin_set_guild_reputation_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.guild_reputation_enabled = enabled;
@@ -203,7 +203,7 @@ pub(crate) fn admin_set_guild_reputation_enabled(state: &mut LuaState) -> LuaRes
 }
 
 // INFERRED R88fq (native evidence pending): supply guild-calendar feature availability.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn admin_set_guild_events_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.guild_events_enabled = enabled;
@@ -339,7 +339,7 @@ fn push_tabard_info(
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn admin_set_guild_rename_status(state: &mut LuaState) -> LuaResult<u32> {
     let status = read_guild_rename_status(state)?;
     let mut sim = borrow_state_mut(state)?;
@@ -385,7 +385,7 @@ fn dispatch_guild_rename_status(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_guild_rename_status(state: &mut LuaState) -> LuaResult<GuildRenameStatus> {
     let table = stack_val(state, 1);
     if !matches!(table, Val::Table(_)) {
@@ -412,7 +412,7 @@ fn read_guild_rename_status(state: &mut LuaState) -> LuaResult<GuildRenameStatus
     })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_status_bool(state: &mut LuaState, table: Val, key: &str) -> LuaResult<bool> {
     match table_get(state, table, key) {
         Val::Bool(value) => Ok(value),
@@ -422,7 +422,7 @@ fn read_status_bool(state: &mut LuaState, table: Val, key: &str) -> LuaResult<bo
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_status_number(state: &mut LuaState, table: Val, key: &str) -> LuaResult<f64> {
     match table_get(state, table, key) {
         Val::Num(value) => Ok(value),
@@ -432,7 +432,7 @@ fn read_status_number(state: &mut LuaState, table: Val, key: &str) -> LuaResult<
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_status_string(state: &mut LuaState, table: Val, key: &str) -> LuaResult<String> {
     let value = table_get(state, table, key);
     val_to_string(state, value).ok_or_else(|| {
@@ -621,7 +621,7 @@ fn register_membership_query(state: &mut LuaState, ns: GcRef<Table>) -> LuaResul
 }
 
 // GuildInfoDocumentation.lua:77. INFERRED: roster order is one-based; unknown GUID has no rank.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_guild_rank_order(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let rank = borrow_state(state)?

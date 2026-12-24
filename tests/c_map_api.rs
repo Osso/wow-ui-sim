@@ -140,7 +140,7 @@ fn test_get_map_info_answers_unseeded_retail_maps_from_the_ui_map_table() {
         )
         .unwrap();
     assert_eq!(map_id, 630);
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
+    if wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
         assert_eq!(name, "Azsuna", "UiMap.db2 row, not a placeholder");
         assert_eq!(parent_id, 619, "Broken Isles");
         assert_eq!(map_type, 3, "Zone");
@@ -153,7 +153,7 @@ fn test_get_map_info_answers_unseeded_retail_maps_from_the_ui_map_table() {
 #[test]
 fn test_map_util_finds_unseeded_continent_parent() {
     let env = env();
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Retail {
+    if !wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
         let name: String = env.eval("return C_Map.GetMapInfo(630).name").unwrap();
         assert_eq!(name, "Map 630");
         return;
@@ -180,12 +180,15 @@ fn test_map_util_finds_unseeded_continent_parent() {
 #[test]
 fn test_get_map_info_respects_profile_specific_unknown_map_behavior() {
     let env = env();
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
+    if wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
         let (known, unknown_is_nil): (bool, bool) = env
             .eval("return type(C_Map.GetMapInfo(1)) == 'table', C_Map.GetMapInfo(9999) == nil")
             .unwrap();
         assert!(known, "known map lookup is the positive control");
-        assert!(unknown_is_nil, "unknown Retail maps have no UiMap record");
+        assert!(
+            unknown_is_nil,
+            "unknown maps have no UiMap record in the Retail model"
+        );
         return;
     }
 
@@ -1233,7 +1236,7 @@ fn test_get_calendar_time_from_microsecond_epoch_is_bounded() {
         .unwrap();
 
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         assert_eq!((year, month, day, hour, minute), (2023, 11, 14, 22, 19));
@@ -1345,7 +1348,7 @@ fn test_adjust_time_by_minutes_crosses_day_boundaries() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn test_get_club_calendar_events_defaults_empty() {
     let env = env();
     let count: i32 = env
@@ -1365,7 +1368,7 @@ fn test_get_club_calendar_events_defaults_empty() {
 }
 
 #[test]
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn test_get_club_calendar_events_filters_supplied_records() {
     let env = env();
     let result: String = env
@@ -1402,7 +1405,7 @@ fn test_get_server_time_local() {
     assert_eq!(time, 0);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_get_seconds_until_daily_reset() {
     let env = env();
@@ -1412,7 +1415,7 @@ fn test_get_seconds_until_daily_reset() {
     assert_eq!(secs, 86400);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_get_seconds_until_weekly_reset() {
     let env = env();

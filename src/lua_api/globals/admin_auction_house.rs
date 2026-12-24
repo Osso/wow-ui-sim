@@ -113,7 +113,7 @@ fn item_search_result_from_args(
 // R88h263: a Retail result may lack a listing link. Keep supplied bytes.
 fn item_search_link(state: &mut LuaState, item_id: i32) -> LuaResult<Option<String>> {
     let supplied = Option::<String>::from_stack(state, 11)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(supplied);
     }
     Ok(supplied.or_else(|| Some(format!("|cffffffff|Hitem:{item_id}|h[Item {item_id}]|h|r"))))
@@ -124,7 +124,7 @@ fn item_search_link(state: &mut LuaState, item_id: i32) -> LuaResult<Option<Stri
 fn item_search_buyout(state: &mut LuaState, min_bid: Option<i64>) -> LuaResult<Option<i64>> {
     let amount = Option::<i64>::from_stack(state, 7)?;
     let bid_only = min_bid.is_some_and(|bid| bid > 0) && amount == Some(0);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail && bid_only {
+    if crate::client_profile::ACTIVE.uses_retail_model() && bid_only {
         return Ok(None);
     }
     Ok(amount)

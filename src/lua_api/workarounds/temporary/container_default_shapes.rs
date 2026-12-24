@@ -3,7 +3,7 @@
 //! Retail and Forever use the modeled filter and supplied battle-pay item classification.
 //! Retail and Forever also use modeled purchase-info.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CONTAINER_DEFAULT_SHAPES_LUA: &str = r#"
 C_Container = C_Container or __wow_namespace()
 
@@ -15,7 +15,7 @@ end
 
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_BATTLE_PAY_LUA: &str = r#"
 if rawget(C_Container, "IsBattlePayItem") == nil then
     function C_Container.IsBattlePayItem(_bag, _slot)
@@ -25,7 +25,7 @@ end
 "#;
 
 /// Retail and Forever register the modeled `C_Container.IsContainerFiltered`.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CONTAINER_FILTER_DEFAULT_LUA: &str = r#"
 if rawget(C_Container, "IsContainerFiltered") == nil then
     function C_Container.IsContainerFiltered(_bag)
@@ -34,7 +34,7 @@ if rawget(C_Container, "IsContainerFiltered") == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CONTAINER_DEFAULT_SHAPES_LUA)?;
     lua.exec(LEGACY_BATTLE_PAY_LUA)?;
@@ -46,7 +46,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     #[test]
     fn installs_container_default_shapes() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -73,7 +73,7 @@ mod tests {
         assert_eq!(result, (true, false, false, true));
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn preserves_existing_container_provider() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

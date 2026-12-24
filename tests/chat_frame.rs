@@ -169,7 +169,10 @@ fn fire_startup_events(env: &WowLuaEnv) {
     common::fire_login_events(env);
     common::call_global_if_present(env, "RequestTimePlayed");
     common::fire_player_entering_world(env, true, false);
+    // The login sends this after world entry (`startup::fire_post_login_events`); the
+    // action bar controller then updates the stance bar, which the chat anchor sits on.
     for event in [
+        "UPDATE_BONUS_ACTIONBAR",
         "UPDATE_BINDINGS",
         "DISPLAY_SIZE_CHANGED",
         "UI_SCALE_CHANGED",
@@ -747,7 +750,7 @@ fn test_chat_window_docked_state_round_trips_through_info(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 /// The combat log starts docked, and the dock shows its tab: `FCF_DockFrame` ->
 /// `FCF_DockUpdate` -> `FCFDock_UpdateTabs` (Wrath `FloatingChatFrame.lua:1466-1500,2085`;
 /// `Classic/FloatingChatFrame.lua:1295-1329,1879`).

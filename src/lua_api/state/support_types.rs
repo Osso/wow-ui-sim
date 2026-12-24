@@ -240,7 +240,7 @@ pub struct ActionHighlightState {
 }
 
 /// Supplied data for one slot in Blizzard's two-slot PossessActionBar.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Clone, Debug)]
 pub struct PossessActionSlot {
     pub texture: String,
@@ -270,7 +270,7 @@ pub struct ActionBarStateInfo {
     pub possess_bar_visible: bool,
     /// Supplies Retail/Forever `GetPossessInfo`; R88ea is VERIFIED for Retail
     /// and INFERRED for Forever.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub possess_slots: [Option<PossessActionSlot>; 2],
 }
 
@@ -281,7 +281,7 @@ impl Default for ActionBarStateInfo {
             busy: false,
             current_state: 1,
             possess_bar_visible: false,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             possess_slots: std::array::from_fn(|_| None),
         }
     }
@@ -420,7 +420,7 @@ pub struct HousingState {
     pub charter_can_edit: bool,
     /// INFERRED host observation of the current player's neighborhood authority.
     pub neighborhood_manager: bool,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub neighborhood: crate::c_api::c_housing::neighborhood::NeighborhoodState,
     pub initiative: crate::c_api::c_neighborhood_initiative::model::NeighborhoodInitiativeState,
     /// INFERRED: explicit host feature policy for the decor market tab,
@@ -436,10 +436,10 @@ pub struct HousingState {
     pub exterior: crate::c_api::c_housing::exterior::HouseExteriorState,
     /// INFERRED: whether the editor is hiding exterior decorations.
     pub exterior_decor_hidden: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub preview_active: bool,
     /// Host observation of individual decor objects placed during preview.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub preview_decor_count: u32,
     #[cfg(feature = "housing-inspect-mode")]
     pub inspect_mode: crate::c_api::c_housing::inspect_mode::InspectModeState,
@@ -452,7 +452,7 @@ pub struct HousingState {
     pub tracked_house_guid: Option<String>,
     /// Supplied nullable API snapshot; native acquisition/location coherence is unknown.
     pub current_house_info: Option<crate::c_api::c_housing::current_house::HouseInfo>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub settings: crate::c_api::c_housing::house_settings::HouseSettingsState,
     /// Host-supplied owned-house records for asynchronous list requests.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -484,11 +484,11 @@ pub struct HousingState {
     pub layout: crate::c_api::c_housing::layout::LayoutState,
     #[cfg(feature = "housing-room-queries")]
     pub precision: crate::c_api::c_housing::layout::PrecisionState,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub room_customization: crate::c_api::c_housing::room_customization::RoomCustomizationState,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub placed_decor: crate::c_api::c_housing::decor_instance::PlacedDecorState,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub editor_observations: crate::c_api::c_housing::editor_observations::EditorObservations,
     pub active_house_editor_mode: i32,
     pub house_editor_player_type: Option<i32>,

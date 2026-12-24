@@ -17,11 +17,11 @@ pub enum HousingArea {
 mod basic_mode;
 pub mod catalog;
 mod charter;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod decor_instance;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod editor;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod editor_observations;
 pub mod exterior;
 #[cfg(feature = "housing-inspect-mode")]
@@ -33,7 +33,7 @@ mod layout_tests;
 #[cfg(feature = "housing-host-state")]
 pub mod location;
 mod market;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod neighborhood;
 #[cfg(feature = "housing-room-queries")]
 pub(crate) mod patch_12_0_7;
@@ -43,21 +43,21 @@ pub(crate) mod patch_12_0_7;
     feature = "client-wowforever"
 ))]
 mod presence;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod presentation;
 
 pub mod current_house;
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 pub(crate) mod house_finder;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod house_settings;
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 pub(crate) mod owned_houses;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod placed_decor;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod preview;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod room_customization;
 
 use crate::c_api::helpers::ensure_namespace;
@@ -102,12 +102,12 @@ pub(crate) fn register_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = owned_houses::register_admin(builder)?;
     let builder = house_finder::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let builder = register_retail_admin(builder)?;
     Ok(builder)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_retail_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -136,31 +136,27 @@ pub(crate) fn register_c_housing_surface(state: &mut LuaState) -> LuaResult<()> 
 }
 
 fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         presentation::register(state)?;
         neighborhood::register(state)?;
     }
     catalog::register(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     catalog::market_inputs::register(state)?;
     catalog::register_decor_identity(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     catalog::register_limits(state)?;
     register_profile_service_methods(state)?;
     register_profile_widget_methods(state)
 }
 
 fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     house_settings::register(state)?;
     // Forever HousingUIDocumentation.lua declares CanEditCharter and
     // GetCurrentHouseInfo byte-identically to Retail.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         charter::register(state)?;
     }
     #[cfg(modern_retail_api)]
@@ -181,14 +177,14 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         room_customization::register(state)?;
         editor_observations::register(state)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     placed_decor::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     decor_instance::register_hover_queries(state)?;
     exterior::register(state)?;
     #[cfg(feature = "housing-room-queries")]

@@ -90,15 +90,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         register_conduits(state)?;
     }
     register_tree(state)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_selection_and_lookup(state)?;
     }
     Ok(())
 }
 
 fn register_tree(state: &mut LuaState) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // Retail and Forever SoulbindsDocumentation.lua:21–45,71–83,173–179,359–372,404–425.
@@ -115,7 +115,7 @@ fn register_tree(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, handler)?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, ns, "GetTree", get_tree)?;
     }
     Ok(())

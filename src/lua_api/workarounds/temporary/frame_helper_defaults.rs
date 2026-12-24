@@ -87,7 +87,8 @@ if not retireGenericFrameHelpers and CreateFrame ~= nil and __wow_original_Creat
     local parent = select(3, ...)
     if not retireGenericFrameHelpers and type(parent) == "table" and type(inherits) == "string" then
       if string.find(inherits, "MapCanvasFrameScrollContainerTemplate", 1, true) then
-        rawset(parent, "ScrollContainer", created)
+        -- An XML parentKey in the client: it has the template's source.
+        securecall(rawset, parent, "ScrollContainer", created)
       end
     end
     return created
@@ -388,7 +389,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         "@frame-helper-defaults",
     )?;
     let retire = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     lua.call_function(&bootstrap, &[Val::Bool(retire)])?;
@@ -397,7 +398,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;

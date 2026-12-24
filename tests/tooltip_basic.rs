@@ -70,7 +70,7 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
         assert_eq!((spell.as_str(), spell_id, data_id), (name, id, id));
         assert_eq!(lines, shown);
         let modern = cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         ));
         if enhanced && modern {

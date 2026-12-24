@@ -169,7 +169,7 @@ fn nameplate_size_helper_exists_as_safe_noop() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn instance_abandon_vote_and_shutdown_helpers_return_numeric_pairs() {
     let env = env();
@@ -406,11 +406,11 @@ fn assert_bnet_shape(probe: &LfgWorldBnProbe) {
     );
 }
 
-/// Retail/Forever derive the counts from the default two-friend fixture
+/// Retail/PTR/Forever derive the counts from the default two-friend fixture
 /// (04eaf48352, docs/admin-api/battle-net.md); others keep the inert zeros.
 fn expected_bnet_counts() -> (i32, i32, i32, i32) {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         (2, 1, 1, 0)
@@ -514,7 +514,7 @@ fn startup_quest_link_and_date_helpers_are_callable() {
         "GetQuestLink should return a colored quest hyperlink"
     );
     let expected_reset_time = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         68_400.0

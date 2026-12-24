@@ -192,6 +192,12 @@ pub fn is_active_retail_12_1_5() -> bool {
     ACTIVE == ClientProfile::Retail && ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_1_5
 }
 
+/// Current Retail and PTR register the Retail 12.1 `C_*` models and share
+/// their argument and return rules.
+pub fn registers_retail_12_1_models() -> bool {
+    is_active_retail_12_1_5() || ACTIVE == ClientProfile::Ptr
+}
+
 impl ClientProfile {
     /// These clients create a Slider's thumb only when XML or Lua supplies one.
     pub const fn creates_slider_thumb_lazily(self) -> bool {
@@ -219,6 +225,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// PTR (12.1.7) uses the Retail 12.1 models. Compile-time counterpart:
+    /// `feature = "retail-12-1-5"`, which only `client-retail` and `client-ptr` enable.
+    pub const fn uses_retail_model(self) -> bool {
+        matches!(self, Self::Retail | Self::Ptr)
+    }
+
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
     pub const fn publishes_edit_mode_layouts(self) -> bool {
         !matches!(self, Self::Wrath)
@@ -231,17 +243,16 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
-    /// Only Retail and Forever publish the Rust group-buff settings
-    /// model (base gates). Ptr keeps its base Lua-local storage;
+    /// Retail, PTR and Forever publish the Rust group-buff settings model.
     /// Mists, Wrath, Era and Anniversary declare none of it.
     #[cfg(feature = "aura-instance-enumeration")]
     pub(crate) const fn registers_group_buff_settings(self) -> bool {
-        matches!(self, Self::Retail | Self::WowForever)
+        self.shares_retail_12_api()
     }
 
-    /// Retail and Forever use the supplied C_VignetteInfo model.
+    /// Retail, PTR and Forever use the supplied C_VignetteInfo model.
     pub const fn uses_vignette_info_model(self) -> bool {
-        matches!(self, Self::Retail | Self::WowForever)
+        self.shares_retail_12_api()
     }
 
     /// The simulator infers the `Use:` line from the selected trigger-0 spell.

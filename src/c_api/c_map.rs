@@ -46,16 +46,12 @@ use crate::lua_api::methods::{
     table_get, table_set, table_set_static, val_to_string,
 };
 use crate::lua_api::state::MapData;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 #[cfg(feature = "retail-12-1-0")]
 use crate::lua_bridge::val_to_i32;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
-#[cfg(any(
-    all(feature = "profile-retail", feature = "retail-12-1-5"),
-    feature = "client-retail",
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::runtime_error;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -70,11 +66,11 @@ pub use forever_position::PlayerWorldPosition;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use forever_position::first_assigned_world_map_id;
 pub(crate) mod highlights;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod levels;
 mod quest_log_selection;
 mod user_waypoint;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod world_size;
 
 type LuaTableRef = GcRef<Table>;
@@ -114,12 +110,12 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
         c_map_get_map_art_background_atlas,
     ),
     ("GetMapArtID", c_map_get_map_art_id),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "GetMapArtHelpTextPosition",
         c_map_get_map_art_help_text_position,
     ),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     (
         "GetMapArtZoneTextPosition",
         c_map_get_map_art_zone_text_position,
@@ -129,7 +125,7 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
     // Forever MapDocumentation.lua:216-228 declares the same hideMapIcons result.
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     ("GetMapDisplayInfo", c_map_get_map_display_info),
-    #[cfg(feature = "profile-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     ("GetAreaInfo", c_map_get_area_info),
     #[cfg(feature = "client-wowforever")]
     ("GetAreaInfo", forever_area_info),
@@ -137,12 +133,12 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
     ("GetMapInfoAtPosition", c_map_get_map_info_at_position),
     ("GetMapRectOnMap", c_map_get_map_rect_on_map),
     // Retail and Forever MapDocumentation.lua:420–434.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetMapWorldSize", world_size::query),
     ("GetMapChildrenInfo", c_map_get_map_children_info),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetMapGroupID", c_map_get_map_group_id),
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetMapGroupMembersInfo", c_map_get_map_group_members_info),
     ("GetWorldPosFromMapPos", c_map_get_world_pos_from_map_pos),
     ("GetPlayerMapPosition", c_map_get_player_map_position),
@@ -157,7 +153,7 @@ pub(crate) fn register_c_map_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Map")?;
     register_c_map_methods(state, table_ref)?;
     highlights::register(state, table_ref)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     levels::register(state, table_ref)?;
     quest_log_selection::register(state, table_ref)?;
     super::c_map_bounties::register(state)?;
@@ -213,28 +209,28 @@ fn register_world_map_actions(state: &mut LuaState, table_ref: LuaTableRef) -> L
     table_set_rust_fn_static(state, table_ref, "OpenWorldMap", c_map_open_world_map)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let builder = builder.set_function("SetMapAreaName", supply_forever_area_name)?;
     let builder = levels::register_admin(builder)?;
     let builder = highlights::register_admin(builder)?;
     let builder = builder.set_function("SetMapGroupMember", set_map_group_member)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         builder.set_function("SetAdventureMapMapID", set_adventure_map_id)
     } else {
         Ok(builder)
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_adventure_map_id(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = i64::from_stack(state, 1)?;
     borrow_state_mut(state)?.adventure_map.map_id = map_id;
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_map_group_member(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = i32::from_stack(state, 1)?;
     let group_id = i32::from_stack(state, 2)?;
@@ -340,7 +336,7 @@ pub(crate) fn default_forever_area_names() -> std::collections::HashMap<i32, Str
     .collect()
 }
 
-#[cfg(feature = "profile-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn c_map_get_area_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(area_id) = read_optional_area_id(state)? else {
         state.push(Val::Nil);
@@ -354,7 +350,7 @@ fn c_map_get_area_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "profile-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_optional_area_id(state: &LuaState) -> LuaResult<Option<i32>> {
     #[cfg(feature = "retail-12-1-0")]
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
@@ -385,7 +381,7 @@ fn read_scalar_map_id(state: &LuaState) -> LuaResult<i32> {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_map_get_map_group_id(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = read_scalar_map_id(state)?;
     let group_id = borrow_state(state)?
@@ -399,7 +395,7 @@ fn c_map_get_map_group_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_map_get_map_group_members_info(state: &mut LuaState) -> LuaResult<u32> {
     let group_id = i32::from_stack(state, 1)?;
     let maps = borrow_state(state)?.maps.clone();
@@ -416,7 +412,7 @@ fn c_map_get_map_group_members_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn map_group_members(
     maps: &std::collections::HashMap<i32, MapData>,
     group_id: i32,
@@ -430,7 +426,7 @@ fn map_group_members(
     members
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn push_map_group_member_info(state: &mut LuaState, map: &MapData) -> Val {
     let info = create_table_with_capacity(state, 3);
     let name = create_string(state, &map.name);
@@ -459,7 +455,7 @@ fn c_map_get_map_art_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_map_get_map_art_help_text_position(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = read_scalar_map_id(state)?;
     let lookup_help_text_position = match crate::client_profile::ACTIVE {
@@ -479,7 +475,7 @@ fn c_map_get_map_art_help_text_position(state: &mut LuaState) -> LuaResult<u32> 
 
 // INFERRED: Retail 70688 reads UiMap.MapArtZoneTextPosition; missing records return 0.
 // Retail and Forever MapDocumentation.lua:168–181 declare the same non-nil enum result.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn c_map_get_map_art_zone_text_position(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = read_scalar_map_id(state)?;
     let lookup = match crate::client_profile::ACTIVE {
@@ -630,7 +626,7 @@ fn is_nav_bar_dropdown_map(map_type: i32, flags: i32) -> bool {
 }
 
 fn should_return_generic_map_info(ui_map_id: i32) -> bool {
-    crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail
+    !crate::client_profile::ACTIVE.uses_retail_model()
         && (1..=MAX_GENERIC_UI_MAP_ID).contains(&ui_map_id)
 }
 
@@ -745,7 +741,7 @@ fn push_map_details_table(state: &mut LuaState, map: &MapData) -> Val {
 /// win because they also carry rects and children; this table only knows
 /// name, type, parent and flags, which is what `GetMapInfo` reports.
 fn ui_map_table_entry(ui_map_id: i32) -> Option<&'static crate::ui_maps::UiMapInfo> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return None;
     }
     u32::try_from(ui_map_id)
@@ -784,7 +780,7 @@ impl MapInfoSource {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn has_known_map(maps: &std::collections::HashMap<i32, MapData>, map_id: i32) -> bool {
     maps.contains_key(&map_id) || ui_map_table_entry(map_id).is_some()
 }
@@ -866,7 +862,7 @@ fn append_ui_map_catalog_children(
 fn map_children_by_parent(maps: &std::collections::HashMap<i32, MapData>) -> MapChildrenByParent {
     let mut children = MapChildrenByParent::new();
     append_explicit_map_children(maps, &mut children);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         append_seeded_map_parent_links(maps, &mut children);
         append_ui_map_catalog_children(maps, &mut children);
     }
@@ -981,18 +977,18 @@ fn c_map_get_map_children_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 const GET_WORLD_POS_USAGE: &str =
     "Usage: local continentID, worldPosition = C_Map.GetWorldPosFromMapPos(uiMapID, mapPosition)";
 
 fn c_map_get_world_pos_from_map_pos(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+    #[cfg(feature = "retail-12-1-5")]
     let ui_map_id = read_retail_map_id(state, 1)?;
-    #[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let ui_map_id = i32::from_stack(state, 1)?;
 
     let normalized_pos = stack_val(state, 2);
-    #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+    #[cfg(feature = "retail-12-1-5")]
     let map_position = read_world_map_position(state, normalized_pos)?;
     let (map_is_known, explicit_rect) = {
         let sim = borrow_state(state)?;
@@ -1005,9 +1001,9 @@ fn c_map_get_world_pos_from_map_pos(state: &mut LuaState) -> LuaResult<u32> {
     // Explicit simulator rectangles take precedence over generated Retail assignments.
     if map_is_known {
         if let Some(rect) = explicit_rect {
-            #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+            #[cfg(feature = "retail-12-1-5")]
             let (normalized_x, normalized_y) = map_position;
-            #[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+            #[cfg(not(feature = "retail-12-1-5"))]
             let Some((normalized_x, normalized_y)) = normalized_coordinates(state, normalized_pos)
             else {
                 return Ok(0);
@@ -1022,12 +1018,12 @@ fn c_map_get_world_pos_from_map_pos(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
 
-    #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+    #[cfg(feature = "retail-12-1-5")]
     if ui_map_table_entry(ui_map_id).is_none() {
         return Ok(0);
     }
 
-    #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+    #[cfg(feature = "retail-12-1-5")]
     {
         let Some((continent_id, x, y)) =
             retail_map_assignment_world_position(ui_map_id, map_position)
@@ -1040,7 +1036,7 @@ fn c_map_get_world_pos_from_map_pos(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(2);
     }
 
-    #[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     {
         if !map_is_known {
             return Ok(0);
@@ -1055,7 +1051,7 @@ fn c_map_get_world_pos_from_map_pos(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 fn read_retail_map_id(state: &LuaState, index: i32) -> LuaResult<i32> {
     let value = f64::from_stack(state, index)
         .map_err(|_| runtime_error(format!("{GET_WORLD_POS_USAGE}: invalid uiMapID")))?;
@@ -1067,7 +1063,7 @@ fn read_retail_map_id(state: &LuaState, index: i32) -> LuaResult<i32> {
     Ok(value.trunc() as i32)
 }
 
-#[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn normalized_coordinates(state: &mut LuaState, position: Val) -> Option<(f64, f64)> {
     let Val::Num(x) = table_get(state, position, "x") else {
         return None;
@@ -1078,7 +1074,7 @@ fn normalized_coordinates(state: &mut LuaState, position: Val) -> Option<(f64, f
     (x.is_finite() && y.is_finite()).then_some((x, y))
 }
 
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 fn read_world_map_position(state: &mut LuaState, position: Val) -> LuaResult<(f64, f64)> {
     let Val::Table(_) = position else {
         return Err(runtime_error(GET_WORLD_POS_USAGE));
@@ -1094,7 +1090,7 @@ fn read_world_map_position(state: &mut LuaState, position: Val) -> LuaResult<(f6
 
 /// VERIFIED: choose the containing eligible row nearest its UI-rectangle centre,
 /// or the nearest centre when no row contains the point. CSV tie order is INFERRED.
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 fn select_retail_map_assignment(
     assignments: &[sim_data_profile::ui_map_assignments::UiMapAssignment],
     x: f64,
@@ -1124,12 +1120,12 @@ fn select_retail_map_assignment(
         .map(|(assignment, map_number, _)| (assignment, map_number))
 }
 
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 fn assignment_map_number(
     assignment: &sim_data_profile::ui_map_assignments::UiMapAssignment,
     area_continent: impl FnOnce(u32) -> Option<u16>,
 ) -> Option<i32> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return None;
     }
     if assignment.map_id >= 0 {
@@ -1139,7 +1135,7 @@ fn assignment_map_number(
     area_continent(assignment.area_id).map(i32::from)
 }
 
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 fn assignment_geometry_score(
     assignment: &sim_data_profile::ui_map_assignments::UiMapAssignment,
     x: f64,
@@ -1163,7 +1159,7 @@ fn assignment_geometry_score(
     Some((inside, delta_x * delta_x + delta_y * delta_y))
 }
 
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 fn retain_closest_assignment<'a>(
     best: &mut Option<(
         &'a sim_data_profile::ui_map_assignments::UiMapAssignment,
@@ -1182,7 +1178,7 @@ fn retain_closest_assignment<'a>(
     }
 }
 
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 fn retail_map_assignment_world_position(
     ui_map_id: i32,
     (x, y): (f64, f64),
@@ -1194,7 +1190,7 @@ fn retail_map_assignment_world_position(
     Some((map_number, world_x, world_y))
 }
 
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
+#[cfg(feature = "retail-12-1-5")]
 fn project_retail_assignment(
     assignment: &sim_data_profile::ui_map_assignments::UiMapAssignment,
     x: f64,
@@ -1248,7 +1244,7 @@ mod retail_assignment_tests {
     }
 }
 
-#[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn map_world_size(ui_map_id: i32) -> (f64, f64) {
     let Some(map_art) = crate::map_art::get_map_art(ui_map_id as u32) else {
         return (1000.0, 1000.0);
@@ -1259,7 +1255,7 @@ fn map_world_size(ui_map_id: i32) -> (f64, f64) {
     (layer.layer_width as f64, layer.layer_height as f64)
 }
 
-#[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn normalized_coordinate(state: &mut LuaState, position: Val, key: &str) -> f64 {
     match table_get(state, position, key) {
         Val::Num(value) => value.clamp(0.0, 1.0),
@@ -1371,11 +1367,7 @@ fn c_map_get_fallback_world_map_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_map_map_has_art(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
-    let has_art = if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    let has_art = if crate::client_profile::ACTIVE.shares_retail_12_api() {
         u32::try_from(ui_map_id)
             .ok()
             .and_then(crate::map_art::get_map_art)

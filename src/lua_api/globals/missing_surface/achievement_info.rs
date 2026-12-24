@@ -132,7 +132,7 @@ fn c_achievement_info_set_portrait_texture(state: &mut LuaState) -> LuaResult<u3
 // VERIFIED (70688, 70707 ordinary native paths): number-of-rewards is a
 // boolean record-existence predicate; reward is the signed points byte or nil.
 // INFERRED: the simulator achievement catalog represents that record lookup.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_achievement_num_rewards(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let exists = borrow_state(state)?.achievements.contains_key(&id);
@@ -140,7 +140,7 @@ fn get_achievement_num_rewards(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_achievement_reward(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     // VERIFIED: the native ordinary path reads this number; its lookup role is UNKNOWN.
@@ -155,7 +155,7 @@ fn get_achievement_reward(state: &mut LuaState) -> LuaResult<u32> {
 
 fn achievement_points_value(info: &AchievementInfo) -> Val {
     let points = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         i32::from(info.points as i8)
@@ -264,12 +264,12 @@ fn get_category_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(category) = find_category(category_id) else {
         return Ok(0);
     };
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let category_name = sim_data_profile::achievement_summary_retail::ROOT_CATEGORY_NAMES
         .iter()
         .find(|(id, _)| *id == category_id)
         .map_or(category.name, |(_, name)| *name);
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let category_name = category.name;
     let name = create_string(state, category_name);
     state.push(name);
@@ -293,7 +293,7 @@ fn get_category_num_achievements(state: &mut LuaState) -> LuaResult<u32> {
         push_category_counts(state, 0, 0);
         return Ok(3);
     };
-    let achievement_ids = if cfg!(feature = "client-retail") {
+    let achievement_ids = if cfg!(feature = "retail-12-1-5") {
         // Mainline AchievementFrame_GetCategoryTotalNumAchievements adds children.
         category.achievement_ids.to_vec()
     } else {
@@ -419,13 +419,7 @@ fn get_achievement_guild_rep(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or_default();
     state.push(Val::Bool(entry.requires_rep));
     // VERIFIED (Retail 70688 and Forever 70707): no requirement returns one false.
-    if !entry.requires_rep
-        && matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::WowForever
-        )
-    {
+    if !entry.requires_rep && crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(1);
     }
     state.push(Val::Bool(entry.has_rep));
@@ -482,7 +476,7 @@ fn read_statistic_value(
     if let Some(stat) = sim.achievement_statistics.get(&id) {
         return Ok(Some(stat.clone()));
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if let Some(quantity) = retail_statistic_quantity(&sim, id) {
         return Ok(Some(crate::lua_api::state::AchievementStatistic {
             quantity: quantity.to_string(),
@@ -492,7 +486,7 @@ fn read_statistic_value(
     Ok(None)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn retail_statistic_quantity(sim: &crate::lua_api::state::SimState, id: i32) -> Option<usize> {
     // INFERRED: these are current supplied scenario observations, not lifetime DB2 values.
     if id == 98 {
@@ -562,8 +556,8 @@ fn achievement_link_completion(
     id: i32,
     guild: bool,
 ) -> (u8, i32, i32, i32) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE != ClientProfile::Retail || guild {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.uses_retail_model() || guild {
         return (1, 1, 15, 2025);
     }
     // R88h261: older ordinary self-link uses the completion record; staged

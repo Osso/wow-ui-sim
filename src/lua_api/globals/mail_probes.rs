@@ -4,7 +4,7 @@
 //! - `HasNewMail()` / `C_Mail.HasNewMail()` — true when any inbox message is
 //!   still unread.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::items;
 use crate::lua_api::globals::missing_surface::item_link_for_id;
 use crate::lua_api::methods::{
@@ -101,8 +101,8 @@ fn latest_three_senders(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_unread_senders(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetLatestThreeSenders", latest_three_senders)?;
     }
     Ok(())
@@ -186,8 +186,7 @@ fn get_inbox_num_items(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-const MAINLINE_INBOX_HEADER: bool =
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+const MAINLINE_INBOX_HEADER: bool = ACTIVE.shares_retail_12_api();
 
 fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
     let raw_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
@@ -302,16 +301,16 @@ fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     state.push(empty_subject);
     state.push(Val::Bool(!MAINLINE_INBOX_HEADER || mail.can_copy_text()));
     state.push(Val::Bool(mail.buyer_invoice.is_some()));
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let is_crafting_order = mail.crafting_order.is_some();
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let is_crafting_order = false;
     state.push(Val::Bool(is_crafting_order));
     Ok(6)
 }
 
 fn get_inbox_invoice_info(state: &mut LuaState) -> LuaResult<u32> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return Ok(0);
     }
     let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);

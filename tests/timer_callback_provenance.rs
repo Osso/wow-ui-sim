@@ -99,18 +99,18 @@ fn assert_registration_contract_complete(stderr: &str, diagnostics: bool) {
         return;
     }
     let entries: Vec<_> = stderr.lines().filter(|line| line.starts_with("[handler-entry]")).collect();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     assert_eq!(entries.len(), 7, "{stderr}");
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     assert_eq!(entries.len(), 6, "{stderr}");
     assert_registration_entry_records(stderr, &entries);
     assert!(!stderr.contains("callback_source=@TimerContract/Mutation.lua"), "{stderr}");
 }
 
 fn assert_registration_entry_records(stderr: &str, entries: &[&str]) {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let expected = [("After", 1), ("Timer", 1), ("Ticker", 2), ("Direct", 1), ("Rescheduled", 1), ("Error", 1)];
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let expected = [("After", 1), ("Timer", 1), ("Ticker", 2), ("Rescheduled", 1), ("Error", 1)];
     for (name, count) in expected {
         let label = format!("callback_source=@TimerContract/{name}.lua:1");
@@ -187,7 +187,7 @@ fn schedule_contract_callbacks(env: &WowLuaEnv) {
             for wrapper in pairs(originals) do originals[wrapper] = Contract.Mutation end
         end
     "#).unwrap();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     schedule_timed_signal_map(env);
     env.process_timers().unwrap();
     env.process_timers().unwrap();
@@ -206,13 +206,13 @@ fn schedule_timed_signal_map(env: &WowLuaEnv) {
 }
 
 fn assert_contract_callback_results(env: &WowLuaEnv) {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     assert_timed_signal_contract_results(env);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     assert_legacy_timer_contract_results(env);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn assert_timed_signal_contract_results(env: &WowLuaEnv) {
     env.exec(r#"
         local counts = {}
@@ -227,7 +227,7 @@ fn assert_timed_signal_contract_results(env: &WowLuaEnv) {
     "#).unwrap();
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn assert_legacy_timer_contract_results(env: &WowLuaEnv) {
     env.exec(r#"
         local counts = {}
@@ -242,7 +242,7 @@ fn assert_legacy_timer_contract_results(env: &WowLuaEnv) {
 }
 
 fn expected_invoker_source(line: u32) -> String {
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever")) {
         format!(" source={SOURCE}:{line}")
     } else {
         " source==".to_string()
@@ -294,13 +294,13 @@ fn completed_callback_handle_cycle_does_not_root_provenance() {
 
 fn exercise_completed_handle_cycle() {
     let env = WowLuaEnv::new().unwrap();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let (setup, release) = (NATIVE_CYCLE_SETUP, NATIVE_CYCLE_RELEASE);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let (setup, release) = (LEGACY_CYCLE_SETUP, LEGACY_CYCLE_RELEASE);
     env.exec(setup).unwrap();
     env.process_timers().unwrap();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     env.exec("assert(TimerLifetimeFired)").unwrap();
     env.exec(release).unwrap();
 }

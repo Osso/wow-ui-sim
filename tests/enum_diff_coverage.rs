@@ -73,7 +73,7 @@ fn diff_enums_missing_matches_live_runtime_gaps() {
 #[test]
 fn representative_missing_enums_are_available_with_expected_values() {
     let env = WowLuaEnv::new().unwrap();
-    let breakpoint = if cfg!(feature = "client-retail") {
+    let breakpoint = if cfg!(feature = "retail-12-1-5") {
         1
     } else {
         0

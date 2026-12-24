@@ -95,7 +95,7 @@ Each script entry stores the source that was current at its installation, and `s
 
 ### Retail `hooksecurefunc` dispatcher
 
-**VERIFIED (simulator source):** Retail post-load restoration reruns `init_shared_bootstrap` after `securecallfunction_source` is installed. That override invokes the callee without clearing caller taint, while the modeled `securecall` clears and restores active-frame taint. The hook adapter must create its simulator-owned dispatcher through `securecall`, not `securecallfunction`.
+**VERIFIED (simulator source):** Retail post-load restoration reruns `init_shared_bootstrap` after `securecallfunction` is installed. It invokes the callee without clearing caller taint, while the modeled `securecall` clears and restores active-frame taint. The hook adapter must create its simulator-owned dispatcher through `securecall`, not `securecallfunction`.
 
 **VERIFIED (Retail full-addon trace):** the BetterBlizzFrames and Blizzard AuraContainer caller frames were secure; only the simulator dispatcher from EllesmereUI's `SetTexture` hook was tainted between `AuraContainerUtil.lua:284` and the secure `SetTexture` call. This caused the secret-string rejection. **VERIFIED (Retail tests):** the prefork full-UI two-addon hook regression passes with the `securecall` factory, and the direct tainted secret-string test still rejects the same input.
 
@@ -226,6 +226,17 @@ Removed/stale paths that older docs may mention:
 ## Bootstrap objects created on demand
 
 A Lua closure takes the source that is current when it is created, and addon XML loads under the addon name. Simulator code that creates closures or default values on demand (forbidden views, missing `ERR_*`, `*_COLOR`, `Constants.*`) does it through the private secure call (`env_init/bootstrap.rs::with_secure_call`).
+
+## Table field tags
+
+The tag of a slot is set at the store; values carry none. Contract and known gaps: [table field taint](../../specs/table-field-taint.md).
+
+- VM store (`SetTable`, `SetGlobal`): the taint of the current call frame.
+- `rawset` and native stores (`rilua::api::taint_stored_slot`): the innermost taint of the stack.
+- A store without taint clears an old tag, only when the whole stack is secure.
+- `env_init/frames.rs::frame_newindex` uses `taint_newindex_store`: the taint of the frame that assigned.
+- Generated XML chunks get the closure stamp of the load source (`loader_env.rs::stamp_load_source`); Rust loader parentKeys use `declare_parent_key`.
+- Simulator code that writes a Blizzard field on demand does it through `securecall`, so it does not take an addon's source.
 
 ## See Also
 

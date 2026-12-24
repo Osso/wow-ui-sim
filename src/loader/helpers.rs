@@ -270,6 +270,18 @@ pub(super) fn emit_region_parent_refs(
     code
 }
 
+/// `Mixin` call for one mixin of a region. A mixin that a region template
+/// declares does not take the source of the code that instantiates it
+/// (INFERRED); a tagged field of the mixin still spreads its tag.
+pub fn region_mixin_code(target: &str, mixin: &str, from_template: bool) -> String {
+    let call = if from_template {
+        "securecall(Mixin, "
+    } else {
+        "Mixin("
+    };
+    format!("\nif {mixin} then {call}{target}, {mixin}) end\n")
+}
+
 /// Return a Lua expression that references a frame by its global name.
 ///
 /// Uses `_G["name"]` to safely handle frame names containing characters
@@ -291,8 +303,8 @@ pub fn lua_global_ref(name: &str) -> String {
 /// On these clients, anonymous children are addressed by their frame ID,
 /// not by publishing a loader-generated name in the Lua environment.
 pub(crate) fn private_xml_children() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    use crate::client_profile::ACTIVE;
+    ACTIVE.shares_retail_12_api()
 }
 
 pub(crate) fn xml_frame_name<'a>(
@@ -696,11 +708,7 @@ fn native_handler_params(handler_name: &str) -> &'static str {
 /// PTR is not covered by the evidence and legacy profiles are unchanged;
 /// both preserve their existing wrapper verbatim.
 pub(crate) fn uses_native_xml_wrapper_text() -> bool {
-    matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    )
+    crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 /// Bind XML argument names without consuming the existing vararg payload.

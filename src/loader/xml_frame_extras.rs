@@ -8,7 +8,7 @@ use super::helpers::{
     lua_table_field_ref, rand_id,
 };
 use super::helpers_anim::generate_animation_group_code;
-use super::stack_taint::with_loader_source;
+use super::stack_taint::{with_loader_source, with_slot_source};
 use super::xml_lua_args::XmlLuaArgs;
 
 /// Apply animation groups from the frame and its inherited templates.
@@ -80,9 +80,11 @@ pub(crate) fn apply_bar_texture(
     let parent_key = bar.parent_key.as_deref().unwrap_or("Bar");
     code.push_str(&format!("            parent.{} = bar\n", parent_key));
     code.push_str("        end\n");
-    env.exec_with_args(&code, &args.values)
-        .map_err(|e| LoadError::Lua(format!("Failed to create bar texture on {}: {}", name, e)))?;
-    Ok(())
+    let declares = |frame: &crate::xml::FrameXml| frame.bar_texture().is_some();
+    with_slot_source(env, frame, inherits, declares, || {
+        env.exec_with_args(&code, &args.values)
+            .map_err(|e| LoadError::Lua(format!("Failed to create bar texture on {}: {}", name, e)))
+    })
 }
 
 /// Create and apply the thumb texture declared by a Slider's `<ThumbTexture>`.
@@ -105,10 +107,12 @@ pub(crate) fn apply_thumb_texture(
     append_texture_common_properties(&mut code, &resolved, name);
     append_thumb_texture_binding(&mut code, &resolved, &thumb_name, &mut args);
     code.push_str("        end\n");
-    env.exec_with_args(&code, &args.values).map_err(|e| {
-        LoadError::Lua(format!("Failed to create thumb texture on {}: {}", name, e))
-    })?;
-    Ok(())
+    let declares = |frame: &crate::xml::FrameXml| frame.thumb_texture().is_some();
+    with_slot_source(env, frame, inherits, declares, || {
+        env.exec_with_args(&code, &args.values).map_err(|e| {
+            LoadError::Lua(format!("Failed to create thumb texture on {}: {}", name, e))
+        })
+    })
 }
 
 type ColorSelectSelector = fn(&crate::xml::FrameChildElement) -> Option<&crate::xml::TextureXml>;
@@ -154,7 +158,11 @@ pub(crate) fn apply_colorselect_textures(
         let Some(texture) = resolve_colorselect_texture(frame, inherits, select) else {
             continue;
         };
-        apply_colorselect_texture(env, role, &texture, name, id)?;
+        let declares =
+            |frame: &crate::xml::FrameXml| frame.children.iter().any(|c| select(c).is_some());
+        with_slot_source(env, frame, inherits, declares, || {
+            apply_colorselect_texture(env, role, &texture, name, id)
+        })?;
     }
     Ok(())
 }

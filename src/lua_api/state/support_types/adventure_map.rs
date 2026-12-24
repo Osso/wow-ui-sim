@@ -162,14 +162,14 @@ pub struct EncounterJournalState {
     /// INFERRED: R88dn (native evidence pending). The pinned
     /// `AdventureGuideUtil.lua:10-11` consumer gates the Encounter Journal
     /// on this supplied availability observation; normal characters default true.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub adventure_can_be_shown: bool,
     /// INFERRED R88dj (native evidence pending): supplied encounter rows by UI map ID.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) map_encounters:
         HashMap<u32, Vec<crate::c_api::c_encounter_journal_map::EncounterJournalMapEncounter>>,
     /// INFERRED R88cm host-supplied item-set rows for Retail and Forever.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub item_set_catalog: crate::c_api::c_loot_journal::ItemSetCatalog,
 }
 
@@ -191,11 +191,11 @@ impl Default for EncounterJournalState {
             search_finished: true,
             current_tab: 3,
             adventure_primary_offset: 0,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             adventure_can_be_shown: true,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             map_encounters: HashMap::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             item_set_catalog: Default::default(),
         }
     }
@@ -361,10 +361,10 @@ pub struct GarrisonTalentInfo {
 /// the "click to channel" branch and feed `HaveQuestRewardData`.
 #[derive(Clone, Debug, Default)]
 pub struct GarrisonTalentState {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     pub talents: HashMap<i64, GarrisonTalentInfo>,
     pub unlock_world_quests: HashMap<i64, i64>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) progress: crate::c_api::c_garrison_talents::ProgressSnapshot,
     #[cfg(feature = "client-wowforever")]
     pub(crate) catalog: crate::c_api::c_garrison_talents::Catalog,

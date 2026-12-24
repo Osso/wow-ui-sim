@@ -18,6 +18,7 @@ mod screen_selection;
 mod special_texture_natives;
 mod toc_discovery;
 mod xml_basics;
+mod xml_file_order;
 mod xml_template_onload_order;
 
 use super::addon::AddonContext;
@@ -120,7 +121,8 @@ fn blizzard_ui_dir() -> PathBuf {
 }
 
 /// Load the original Blizzard_SharedXMLBase (FlagsUtil, SecureTypes); the
-/// bootstrap copies were removed by 6a786fbd81.
+/// bootstrap copies were removed by 6a786fbd81. Wrath has no such addon.
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn load_blizzard_shared_xml_base(env: &WowLuaEnv) {
     let addons = crate::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
         "WOW_UI_SIM_SOURCE_ROOT"
@@ -568,7 +570,7 @@ fn test_is_mouse_over_false_when_mouse_position_unknown() {
 fn test_is_mouse_over_uses_geometry_independent_of_mouse_enabled() {
     let env = WowLuaEnv::new().unwrap();
     let geometry_only = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     env.exec(&format!(

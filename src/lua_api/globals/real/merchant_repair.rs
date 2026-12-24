@@ -17,7 +17,7 @@ fn can_merchant_repair(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "CanMerchantRepair", can_merchant_repair)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::merchant_repair::register(lua)?;
     Ok(())
 }

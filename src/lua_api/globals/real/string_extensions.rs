@@ -16,11 +16,7 @@ pub(crate) fn register_trim(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "CalculateStringEditDistance", edit_distance)?;
     }
     let state = lua.state_mut();

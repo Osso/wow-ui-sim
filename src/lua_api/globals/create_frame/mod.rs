@@ -40,6 +40,18 @@ pub fn create_frame(state: &mut LuaState) -> LuaResult<u32> {
     create_frame_from_args(state, args)
 }
 
+/// Global of the Mists, Era and Anniversary clients. INFERRED: the frame is forbidden for
+/// every caller. See docs/specs/set-forbidden-restriction.md.
+#[cfg(classic_client_api)]
+fn create_forbidden_frame(state: &mut LuaState) -> LuaResult<u32> {
+    let mut args = parse_create_frame_args(state)?;
+    args.initial_flags = Some(InitialFrameFlags {
+        hidden: false,
+        forbidden: true,
+    });
+    create_frame_from_args(state, args)
+}
+
 fn create_frame_from_args(state: &mut LuaState, args: CreateFrameArgs) -> LuaResult<u32> {
     let is_xml_creation = borrow_state(state)?.suppress_runtime_on_load_depth > 0;
     if !is_xml_creation {
@@ -544,7 +556,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     // UNKNOWN (R88k.7): retained secure allowlist entry; native flags are not established. Evidence: pr46-49-decomp-answers.md, sections R88k.7.
     super::security::register_unknown_allowlist_function(lua, "CreateFrame", create_frame)?;
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::registers_retail_12_1_models() {
         // VERIFIED (R88i.1, R88k.7): Retail native pair-list registration has no per-name flag. Evidence: pr46-49-decomp-answers.md, sections R88i.1, R88k.7.
         super::security::register_pair_list_function(
             lua,
@@ -558,6 +570,8 @@ fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         "CreateFrameWithOptions",
         options::create_frame_with_options,
     )?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "CreateForbiddenFrame", create_forbidden_frame)?;
     super::real::widget_metatables::register(lua)?;
     LuaApiMut::register_function(lua, "CreateWindow", simple_window::create_window)
 }

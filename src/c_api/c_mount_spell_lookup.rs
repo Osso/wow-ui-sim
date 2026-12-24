@@ -15,7 +15,7 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_MountJournal")?;
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::registers_retail_12_1_models() {
         super::register_namespace_function_from_r88y(
             state,
             "C_MountJournal",
@@ -55,7 +55,7 @@ pub(crate) fn get_mount_link(state: &mut LuaState) -> LuaResult<u32> {
 fn mount_link(world: &WorldState, mount: &MountData) -> Option<String> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let selection = match ACTIVE {
-        ClientProfile::Retail => select_retail_link(world, mount.mount_id)?,
+        ClientProfile::Retail | ClientProfile::Ptr => select_retail_link(world, mount.mount_id)?,
         ClientProfile::WowForever => mount.link_selection.clone()?,
         _ => {
             return Some(super::item_spell::format_spell_link(
@@ -224,7 +224,7 @@ fn read_mount_displays(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // MountJournalDocumentation.lua:160. Project the same metadata as the by-ID query through the display filter.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn displayed_mount_extra(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::font_strings_collection::mount_journal::{
         displayed_mount, push_mount_extra,

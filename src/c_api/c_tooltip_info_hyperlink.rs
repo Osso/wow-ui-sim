@@ -101,7 +101,7 @@ fn route_special_hyperlink(
 }
 
 fn keystone_hyperlink_tooltip(state: &mut LuaState, link: &KeystoneLink) -> LuaResult<Option<Val>> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(None);
     }
     // VERIFIED R88aw: mode zero, with preview clear. Preserve common item rows.
@@ -174,7 +174,7 @@ fn quest_hyperlink_tooltip(state: &mut LuaState, id: u32) -> LuaResult<Option<Va
     };
     let tooltip = compose_tooltip(state, 23.0, (id != 0).then_some(f64::from(id)));
     append_line(state, tooltip, 0.0, &title, None);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         append_quest_requirements(state, tooltip, id)?;
     }
     Ok(Some(tooltip))
@@ -213,8 +213,8 @@ fn append_quest_requirements(state: &mut LuaState, tooltip: Val, id: u32) -> Lua
 }
 
 fn quest_hyperlink_title(state: &LuaState, id: u32) -> LuaResult<Option<String>> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if ACTIVE.shares_retail_12_api() {
         // INFERRED R88h218/R88h226: known catalog records resolve after abandon.
         // Native record availability after abandonment is UNKNOWN.
         let Ok(id) = i32::try_from(id) else {
@@ -256,7 +256,7 @@ fn essence_hyperlink_tooltip(state: &mut LuaState, id: u32, rank: u32) -> LuaRes
 }
 
 fn pvp_talent_spell(state: &LuaState, id: u32) -> LuaResult<Option<u32>> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     {
         return Ok(borrow_state(state)?
             .pvp_talent_tooltip
@@ -264,7 +264,7 @@ fn pvp_talent_spell(state: &LuaState, id: u32) -> LuaResult<Option<u32>> {
             .get(&(id as i32))
             .map(|row| row.spell_id));
     }
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     {
         let _ = (state, id);
         Ok(None)
@@ -280,7 +280,7 @@ fn power_route(state: &mut LuaState, request: HyperlinkRequest) -> LuaResult<u32
         HyperlinkRequest::Single {
             marker: Marker::Mount,
             id,
-        } if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail => {
+        } if crate::client_profile::ACTIVE.uses_retail_model() => {
             crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_mount_link(
                 state, id,
             )

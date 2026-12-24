@@ -67,7 +67,16 @@ fn get_lfd_choice_enabled_state_defaults_specific_joinable_dungeons() {
             end
             if enabled[1202] then return "follower=" .. tostring(enabled[1202]) end
             return "ok"
-            "#.replace("ARA_KARA_ID", if cfg!(feature = "client-retail") { "2604" } else { "1201" }).as_str(),
+            "#
+            .replace(
+                "ARA_KARA_ID",
+                if cfg!(feature = "retail-12-1-5") {
+                    "2604"
+                } else {
+                    "1201"
+                },
+            )
+            .as_str(),
         )
         .unwrap();
     assert_eq!(
@@ -132,6 +141,40 @@ fn get_lfg_dungeon_info_seeded_id() {
     assert_eq!(result, "ok", "GetLFGDungeonInfo(1203): {result}");
 }
 
+/// `LFG_RETURN_VALUES` (Wrath FrameXML/LFGFrame.lua:15-28) names slots 1 to 12;
+/// LFDFrame.lua:814 reads the description and the holiday flag at 13 and 14.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_lfg_dungeon_info_returns_the_14_vendor_slots() {
+    let env = env();
+    {
+        let mut state = env.state().borrow_mut();
+        let row = state
+            .lfd_dungeons
+            .iter_mut()
+            .find(|row| row.dungeon_id == 202)
+            .expect("Utgarde Keep");
+        (row.min_rec_level, row.max_rec_level) = (71, 72);
+        row.difficulty = 1;
+        row.texture_filename = "UtgardeKeep".into();
+        row.description = "Vrykul keep".into();
+    }
+    env.exec(
+        r#"
+        assert(select('#', GetLFGDungeonInfo(202)) == 14)
+        local expected = { "Utgarde Keep", 1, 68, 80, 70, 71, 72, 2, -300, "UtgardeKeep", 1, 5,
+            "Vrykul keep", false }
+        local values = { GetLFGDungeonInfo(202) }
+        for slot = 1, 14 do
+            assert(values[slot] == expected[slot], slot .. ': ' .. tostring(values[slot]))
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+// Wrath returns its own 14 slots: see the test above.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_lfg_dungeon_info_returns_21_values() {
     let env = env();
@@ -149,6 +192,7 @@ fn get_lfg_dungeon_info_returns_21_values() {
     assert_eq!(result, "ok", "GetLFGDungeonInfo 21 values: {result}");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_lfg_dungeon_info_min_players_slot_is_nil_for_normal_dungeons() {
     let env = env();
@@ -406,7 +450,11 @@ fn zero_delay_lfg_queue_pop_transitions_to_active_proposal() {
     #[cfg(feature = "client-wowforever")]
     supply_three_encounters(&env);
     env.exec(&proposal_test_input(PROPOSAL_JOIN)).unwrap();
-    assert_eq!(env.process_timers().unwrap(), 1, "zero-delay LFG pop should fire exactly one timer");
+    assert_eq!(
+        env.process_timers().unwrap(),
+        1,
+        "zero-delay LFG pop should fire exactly one timer"
+    );
     let result: String = env.eval(&proposal_test_input(PROPOSAL_TRANSITION)).unwrap();
     assert_eq!(result, "ok", "LFG proposal transition: {result}");
 }
@@ -426,14 +474,17 @@ fn supply_three_encounters(env: &WowLuaEnv) {
 }
 
 fn proposal_test_input(script: &str) -> String {
-    let (id, texture, inactive) = if cfg!(feature = "client-retail") {
+    let (id, texture, inactive) = if cfg!(feature = "retail-12-1-5") {
         ("2604", "nil", "nil")
     } else if cfg!(feature = "client-wowforever") {
         ("1203", "nil", "false")
     } else {
         ("1203", "\"\"", "false")
     };
-    script.replace("PROPOSAL_ID", id).replace("PROPOSAL_TEXTURE", texture).replace("PROPOSAL_INACTIVE", inactive)
+    script
+        .replace("PROPOSAL_ID", id)
+        .replace("PROPOSAL_TEXTURE", texture)
+        .replace("PROPOSAL_INACTIVE", inactive)
 }
 
 const PROPOSAL_JOIN: &str = r#"

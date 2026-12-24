@@ -25,14 +25,7 @@ fn mists_store_catalog_checkout_and_token_surfaces_are_interactive() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "store commercial flow failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("store commercial flow", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("store commercial flow", &output);
 }
 
 const STORE_COMMERCIAL_LUA: &str = r#"

@@ -10,7 +10,7 @@ pub(super) fn register_legacy_achievement_globals(state: &mut LuaState) -> LuaRe
         "GetAchievementInfo",
         get_achievement_info_global,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_reward_globals(state, globals)?;
     register_category_globals(state, globals)?;
     register_criteria_globals(state, globals)?;
@@ -23,7 +23,7 @@ pub(super) fn register_legacy_achievement_globals(state: &mut LuaState) -> LuaRe
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_reward_globals(state: &mut LuaState, globals: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,

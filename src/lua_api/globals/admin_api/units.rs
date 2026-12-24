@@ -394,7 +394,7 @@ fn default_party_member() -> PartyMember {
         raid_subgroup: None,
         map_position: None,
         faction_group: None,
-        #[cfg(feature = "client-retail")]
+        #[cfg(feature = "retail-12-1-5")]
         pvp: None,
         name: "Unknown".to_string(),
         name_cached: true,

@@ -82,9 +82,9 @@ fn test_pet_journal_get_num_collected_info() {
 #[test]
 fn test_pet_journal_empty_loadout_slot_has_nil_pet_id() {
     let env = env();
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let expected_locked = "true";
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     let expected_locked = "false";
     let result: String = env
         .eval(
@@ -127,7 +127,7 @@ fn test_mount_journal_get_num_displayed_mounts() {
         .unwrap();
     assert_eq!(
         count,
-        if cfg!(feature = "client-retail") {
+        if cfg!(feature = "retail-12-1-5") {
             0
         } else {
             10
@@ -166,7 +166,7 @@ fn test_mount_journal_get_collected_filter_setting() {
     let val: bool = env
         .eval("return C_MountJournal.GetCollectedFilterSetting(1)")
         .unwrap();
-    assert_eq!(val, !cfg!(feature = "client-retail"));
+    assert_eq!(val, !cfg!(feature = "retail-12-1-5"));
 }
 
 #[test]

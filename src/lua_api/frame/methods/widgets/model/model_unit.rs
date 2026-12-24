@@ -24,7 +24,7 @@ pub(super) fn assign_unit(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let unit = read_unit_token(state)?;
     let result = bind_model_unit(state, id, &unit)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if matches!(result, Val::Bool(true)) {
         let is_actor = crate::lua_api::methods::borrow_state(state)?
             .widgets

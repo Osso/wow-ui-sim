@@ -87,7 +87,14 @@ fn auction_house_cancel_auction_updates_owned_rows_and_fires_events() {
                 clear_recorded_lua_errors(env);
                 load_ui_for_model(env);
 
-                let script = CANCEL_AUCTION_PROBE_LUA.replace("%s", if cfg!(feature = "client-retail") { "true" } else { "false" });
+                let script = CANCEL_AUCTION_PROBE_LUA.replace(
+                    "%s",
+                    if cfg!(feature = "retail-12-1-5") {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                );
                 let failures: String = env
                     .eval(&script)
                     .expect("AuctionHouse cancel-auction probe should run");

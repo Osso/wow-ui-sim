@@ -42,7 +42,7 @@ pub(crate) fn patch(env: &WowLuaEnv) {
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use super::*;

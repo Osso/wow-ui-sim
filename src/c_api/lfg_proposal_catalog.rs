@@ -1,4 +1,6 @@
 //! Selected normal-dungeon identities and stored DungeonEncounter order (R88h254).
+//! Retail and PTR share these rows: LFGDungeons 2604/2693 and their DungeonEncounter
+//! rows are equal in 12.1.5.70688 and 12.1.7.70493 (wago.tools).
 //! Runtime proposal eligibility and completion are separate scenario observations.
 use crate::lua_api::state::LfgProposalEncounter;
 use serde::Deserialize;
@@ -20,7 +22,7 @@ static CATALOG: LazyLock<Vec<Dungeon>> = LazyLock::new(|| {
 });
 
 pub(crate) fn retail_normal_dungeon_id(name: &str) -> Option<i32> {
-    if !cfg!(feature = "client-retail") {
+    if !cfg!(feature = "retail-12-1-5") {
         return None;
     }
     CATALOG
@@ -30,7 +32,7 @@ pub(crate) fn retail_normal_dungeon_id(name: &str) -> Option<i32> {
 }
 
 pub(crate) fn default_encounters() -> HashMap<i32, Vec<LfgProposalEncounter>> {
-    if !cfg!(feature = "client-retail") {
+    if !cfg!(feature = "retail-12-1-5") {
         return HashMap::new();
     }
     // INFERRED: the default local proposal is fresh and has all stored rows eligible.

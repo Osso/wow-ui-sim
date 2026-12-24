@@ -15,7 +15,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             | ClientProfile::Mists
             | ClientProfile::WowForever
     );
-    if !consumer_profile && !squelch_profile {
+    // Classic SettingsDefinitions_Frame/Social.lua:34 calls IsMuted.
+    let classic_profile = cfg!(classic_client_api);
+    if !consumer_profile && !squelch_profile && !classic_profile {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_SocialRestrictions")?;
@@ -26,12 +28,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if squelch_profile {
         table_set_rust_fn_static(state, namespace, "IsSquelched", is_squelched)?;
     }
-    #[cfg(any(
-        all(feature = "profile-retail", feature = "retail-12-1-5"),
-        feature = "client-wowforever"
-    ))]
-    if consumer_profile {
-        table_set_rust_fn_static(state, namespace, "IsFriendsDisabled", is_friends_disabled)?;
+    if classic_profile {
+        table_set_rust_fn_static(state, namespace, "IsMuted", is_muted)?;
     }
     Ok(())
 }
@@ -41,7 +39,7 @@ fn register_consumer_queries(
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsMuted", is_muted)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsSilenced", is_silenced)?;
     // Retail and Forever SocialRestrictionsDocumentation.lua:19–25; R88h116.
     table_set_rust_fn_static(state, namespace, "CanReceiveChat", can_receive_chat)?;
@@ -52,6 +50,8 @@ fn register_consumer_queries(
         is_age_verification_restricted,
     )?;
     table_set_rust_fn_static(state, namespace, "IsChatDisabled", is_chat_disabled)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, namespace, "IsFriendsDisabled", is_friends_disabled)?;
     register_social_dialog_actions(state, namespace)
 }
 
@@ -106,10 +106,10 @@ fn acknowledge_regional_chat(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         let builder = builder.set_function("SetChatDisabled", set_chat_disabled)?;
         let builder = builder.set_function("SetCanReceiveChat", set_can_receive_chat)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         let builder = builder.set_function("SetSocialSilenced", set_social_silenced)?;
         #[cfg(feature = "client-wowforever")]
         let builder = builder.set_function("SetSocialSquelched", set_social_squelched)?;
@@ -171,10 +171,7 @@ fn is_squelched(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED R88ap part A §4: one Boolean from settings byte, initially zero.
 /// INFERRED (simulator mapping): `friends_disabled_byte` is the host stand-in for that byte.
-#[cfg(any(
-    all(feature = "profile-retail", feature = "retail-12-1-5"),
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_friends_disabled(state: &mut LuaState) -> LuaResult<u32> {
     let disabled = borrow_state(state)?
         .social_restrictions
@@ -191,7 +188,7 @@ fn set_social_squelched(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_social_silenced(state: &mut LuaState) -> LuaResult<u32> {
     let silenced = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.social_restrictions.is_silenced = silenced;
@@ -199,7 +196,7 @@ fn set_social_silenced(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // R88h148: native silence, mute and squelch are separate predicates.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_silenced(state: &mut LuaState) -> LuaResult<u32> {
     let silenced = borrow_state(state)?.social_restrictions.is_silenced;
     state.push(Val::Bool(silenced));

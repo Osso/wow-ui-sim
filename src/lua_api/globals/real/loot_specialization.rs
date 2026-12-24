@@ -31,7 +31,7 @@ fn has(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set(state: &mut LuaState) -> LuaResult<u32> {
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         return set_retail(state);
     }
     set_simulator(state)
@@ -78,7 +78,7 @@ fn set_simulator(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn apply_pending(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE == ClientProfile::Retail {
+    if ACTIVE.uses_retail_model() {
         return Ok(());
     }
     let requests = std::mem::take(&mut borrow_state_mut(state)?.pending_loot_specs);

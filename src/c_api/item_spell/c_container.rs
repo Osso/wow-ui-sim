@@ -103,7 +103,7 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Container")?;
     register_container_query_methods(state, table_ref)?;
     register_cleanup_and_search_methods(state, table_ref)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         register_bank_sorts(state, table_ref)?;
         crate::c_api::container_purchase::register(state, table_ref)?;
@@ -117,7 +117,7 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     crate::c_api::container_inventory::register(state)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_bank_sorts(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "SortBags", sort::sort_bags)?;
     table_set_rust_fn_static(state, table, "SortBank", sort::sort_bank)?;
@@ -126,11 +126,7 @@ fn register_bank_sorts(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
 }
 
 fn register_battle_pay(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -151,7 +147,7 @@ pub(crate) fn has_modern_container_queries() -> bool {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod sort;
 
 type ContainerScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
@@ -207,8 +203,8 @@ fn register_cleanup_and_search_methods(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     crate::c_api::container_preferences::register(state)?;

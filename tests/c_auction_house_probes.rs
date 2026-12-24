@@ -426,7 +426,7 @@ fn get_cancel_cost_returns_zero_for_unknown_auction() {
     assert_eq!(cost, 0);
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn get_available_post_count_returns_max_stack_minus_listed_quantity() {
     let env = env();

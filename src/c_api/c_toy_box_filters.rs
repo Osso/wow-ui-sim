@@ -6,7 +6,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::WorldState;
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder};
 use rilua::LuaResult;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 
@@ -109,7 +109,7 @@ pub(crate) fn register(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetToyFromIndex", filtered_toy_id)?
         .set_function("SetFilterString", set_search_text)?;
     let builder = register_visibility_filters(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function("PickupToyBoxItem", pickup_toy)?;
     register_category_filters(builder)
 }
@@ -142,12 +142,12 @@ pub(crate) fn register_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetDefaultFilters", reset_category_filters)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetToyBoxCategories", supply_categories)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn supply_categories(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let source = u32::from_stack(state, 2)?;
@@ -299,7 +299,7 @@ fn publish_toy_update(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail and Forever Mainline/Blizzard_ToyBox.lua forward the owned item ID.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn pickup_toy(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::real::cursor_model;
     use crate::lua_api::state::CursorInfo;

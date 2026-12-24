@@ -1,18 +1,18 @@
 //! Host-supplied read-only Retail inspect data, keyed by unit identity.
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{borrow_state, create_string_static, create_table, table_set};
 use crate::lua_api::talent_state::TalentLoadoutState;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use crate::{
     lua_bridge::FromStack,
     traits::{TRAIT_ENTRY_DB, TRAIT_NODE_DB},
 };
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -20,7 +20,7 @@ use rilua::{LuaResult, Val};
 // Retail TraitConstantsDocumentation.lua:321.
 const INSPECT_CONFIG: i32 = -1;
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Purchase {
@@ -30,10 +30,10 @@ struct Purchase {
 }
 
 pub(crate) fn is_inspect_config(config: i32) -> bool {
-    ACTIVE == ClientProfile::Retail && config == INSPECT_CONFIG
+    ACTIVE.uses_retail_model() && config == INSPECT_CONFIG
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn loadout_for_config(
     sim: &crate::lua_api::SimState,
     config: i32,
@@ -41,7 +41,7 @@ pub(crate) fn loadout_for_config(
     is_inspect_config(config).then_some(&sim.scenario_observations.inspect_talent_loadout)
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 pub(crate) fn loadout_for_config(
     _sim: &crate::lua_api::SimState,
     _config: i32,
@@ -78,7 +78,7 @@ pub(crate) fn inspected_spec(sim: &crate::lua_api::SimState) -> Option<u32> {
         .map(|(_, spec)| *spec)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?;
     let spec = Option::<u32>::from_stack(state, 2)?;
@@ -104,7 +104,7 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn parse_loadout(tree: u32, json: Option<&str>) -> LuaResult<TalentLoadoutState> {
     let mut state = TalentLoadoutState::default();
     let Some(json) = json else { return Ok(state) };
@@ -122,7 +122,7 @@ fn parse_loadout(tree: u32, json: Option<&str>) -> LuaResult<TalentLoadoutState>
     Ok(state)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn valid_purchase(tree: u32, id: u32, purchase: &Purchase) -> bool {
     let Some(tree) = crate::traits::TRAIT_TREE_DB.get(&tree) else {
         return false;

@@ -31,13 +31,13 @@ fn cancel_duel(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn register_outgoing(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Original Retail/Forever Blizzard_ChatFrameBase/Shared/SlashCommands.lua.
     LuaApiMut::register_function(lua, "StartDuel", start_duel)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn start_duel(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state;
 
@@ -51,7 +51,7 @@ fn start_duel(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn find_duel_opponent(sim: &crate::lua_api::state::SimState, name: &str) -> Option<String> {
     use crate::lua_api::globals::unit_misc::guid_for_unit;
 

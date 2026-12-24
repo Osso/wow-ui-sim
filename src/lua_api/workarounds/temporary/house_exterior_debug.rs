@@ -10,9 +10,7 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if cfg!(feature = "retail-12-0-0")
-        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-    {
+    if cfg!(feature = "retail-12-0-0") && crate::client_profile::ACTIVE.uses_retail_model() {
         let state = lua.state_mut();
         let namespace = ensure_namespace(state, "C_HouseExterior")?;
         for name in ["GetFixtureDebugInfoForGUID", "GetSelectedFixtureDebugInfo"] {

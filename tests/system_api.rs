@@ -245,7 +245,7 @@ fn test_slash_cmd_list_is_table() {
 fn test_is_public_test_client() {
     let env = env();
     let val: bool = env.eval("return IsPublicTestClient()").unwrap();
-    assert!(!val);
+    assert_eq!(val, cfg!(feature = "client-ptr"));
 }
 
 #[test]

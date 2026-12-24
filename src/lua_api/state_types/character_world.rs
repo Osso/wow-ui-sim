@@ -277,7 +277,7 @@ pub struct MovementState {
     pub steering: bool,
     /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
-    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
     pub walking: bool,
     pub sitting: bool,
     pub mounted: bool,
@@ -308,21 +308,21 @@ impl MovementState {
 }
 
 /// Simulator-assumed speed capabilities, in yards per second.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct MovementSpeeds {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub walk: f64,
     pub run: f64,
     pub flight: f64,
     pub swim: f64,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl Default for MovementSpeeds {
     fn default() -> Self {
         Self {
-            #[cfg(feature = "client-retail")]
+            #[cfg(feature = "retail-12-1-5")]
             walk: 2.5, // VERIFIED (R88h229, Retail 70688 movement initializer).
             run: 7.0,
             flight: 7.0,
@@ -376,10 +376,10 @@ pub struct PlayerState {
     pub power_type: i32,
     /// Secondary power pools keyed by Enum.PowerType value (e.g. Holy Power).
     pub secondary_powers: HashMap<i32, SecondaryPowerState>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(crate) essence_fraction: f64,
     /// INFERRED (R88dy, native evidence pending): supplied display modifiers by PowerType.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub power_display_modifiers: HashMap<i32, f64>,
     /// Explicit regen pairs indexed by power type; no mana/player-stat alias.
     #[cfg(feature = "explicit-stat-inputs")]
@@ -397,7 +397,7 @@ pub struct PlayerState {
     pub minimum_item_level: i32,
     pub equipped_items: HashMap<i32, EquippedItem>,
     pub stats: CharacterStats,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub glancing_inputs: super::super::globals::real::glancing::GlancingInputs,
     pub pvp_enabled: bool,
     /// Supplied actual PvP flag, independent of desired intent (R88h264).
@@ -406,7 +406,7 @@ pub struct PlayerState {
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,
     pub movement: MovementState,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub movement_speeds: MovementSpeeds,
     /// Explicit player orientation in radians; unknown initially by simulator policy.
     pub facing: Option<f64>,
@@ -455,7 +455,7 @@ pub struct PlayerState {
     /// True when the player is currently in the Returning Player Experience.
     pub is_in_rpe: bool,
     /// Supplied Traveler's Log availability; false by the simulator default.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub travelers_log_available: bool,
     /// Mythic+ rating summary for the player. None = no rating data.
     pub mythic_plus_rating_summary: Option<MythicPlusRatingSummary>,
@@ -761,7 +761,7 @@ pub struct WorldState {
     pub guild_recipe_requests: Vec<crate::c_api::c_guild_info::GuildRecipeQuery>,
     pub guild_recipe_query_results: HashMap<crate::c_api::c_guild_info::GuildRecipeQuery, i32>,
     pub saved_instances: Vec<SavedInstanceRow>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub saved_world_bosses: Vec<SavedWorldBoss>,
     pub guild_news: Vec<GuildNewsRow>,
     /// VERIFIED R88h216: No provider or flavor means no ordinary Retail rows.
@@ -785,12 +785,12 @@ pub struct WorldState {
     #[cfg(feature = "client-wowforever")]
     pub pending_legacy_raid_difficulty: Option<(i32, bool)>,
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever",
         feature = "client-wrath"
     ))]
     pub instance_reset_requests: u64,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub last_toy_use_request: Option<u32>,
     pub instance_max_players: i32,
     pub in_instance: bool,
@@ -864,7 +864,7 @@ pub struct WorldState {
     pub collected_mounts: HashSet<i32>,
     pub mounts: Vec<MountData>,
     pub favorite_mounts: HashSet<u32>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub dragonriding_mounts: HashSet<u32>,
     pub active_mount_id: Option<u32>,
     /// Current mount journal search text. Drives displayed mount APIs.
@@ -878,14 +878,14 @@ pub struct WorldState {
     pub pets: Vec<PetData>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
     pub collected_toys: HashSet<i32>,
     pub toys: Vec<ToyData>,
     pub toy_fanfare: crate::c_api::c_toy_box_info::ToyFanfare,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) toy_box_filters: crate::c_api::c_toy_box_filters::ToyBoxFilters,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) mentorship: crate::c_api::c_player_mentorship::Mentorship,
     pub warband_scenes: Vec<WarbandSceneData>,
     pub favorite_toys: HashSet<u32>,

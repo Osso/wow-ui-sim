@@ -40,7 +40,7 @@ fn selected_aura_util_consumes_distinct_admin_supplied_buffs() {
     .expect("selected Blizzard AuraUtil should query both supplied auras");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn group_buff_consumer_env() -> WowLuaEnv {
     let env = env();
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
@@ -53,7 +53,7 @@ fn group_buff_consumer_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn update_group_buff_settings(env: &WowLuaEnv) -> (bool, bool, bool, bool) {
     env.eval(
         r#"
@@ -80,7 +80,7 @@ fn update_group_buff_settings(env: &WowLuaEnv) -> (bool, bool, bool, bool) {
     .expect("original group buff consumers should receive updated settings")
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn group_buff_settings_round_trip_and_notify_blizzard_listeners() {
     let env = group_buff_consumer_env();

@@ -2,7 +2,7 @@
 //!
 //! Preserve inert gamepad cursor-control globals on profiles without a model.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const GAMEPAD_CURSOR_CONTROL_DEFAULTS_LUA: &str = r#"
 if CanAutoSetGamePadCursorControl == nil then
   function CanAutoSetGamePadCursorControl(_enabled)
@@ -17,7 +17,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     _lua.exec(GAMEPAD_CURSOR_CONTROL_DEFAULTS_LUA)?;
     Ok(())
 }

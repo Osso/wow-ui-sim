@@ -11,10 +11,10 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod display_inputs;
 pub mod display_model;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod display_queries;
 
 /// Host-supplied state queried by `C_CharacterServices`.
@@ -70,9 +70,9 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         "GetActiveClassTrialBoostType",
         get_active_class_trial_boost_type,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(state, table_ref, "IsTrialBoostEnabled", query_trial_boost)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
@@ -85,7 +85,7 @@ fn register_live_copy_surface(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     for (name, function) in [
@@ -144,7 +144,7 @@ fn live_key_bindings_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_public_surface(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         let namespace = ensure_namespace(state, "C_CharacterServicesPublic")?;
         table_set_rust_fn_static(state, namespace, "ShouldSeeControlPopup", control_popup)?;
     }
@@ -162,7 +162,7 @@ fn control_popup(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder
             .set_function("SetBoostControlPopupEligible", supply_control_popup)?
             .set_function(
@@ -174,14 +174,14 @@ pub(crate) fn register_admin(
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn query_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.character_services.trial_boost_enabled;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register_trial_boost_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -189,7 +189,7 @@ pub(crate) fn register_trial_boost_admin(
     display_inputs::register_admin(builder)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn supply_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?

@@ -52,10 +52,10 @@
 52. [best-effort] `added:ConfirmLootRollDialog_Show` — vendor-present
 53. [best-effort] `added:ConfirmTalentWipeDialog_Show` — vendor-present
 54. [best-effort] `added:ContributionCollectionFrame_LoadUI` — vendor-present
-55. [best-effort] `added:CooldownManagerLayout_GetGroupBuffVisualAlerts` — compat
-56. [best-effort] `added:CooldownManagerLayout_GetHiddenGroupBuffs` — compat
-57. [best-effort] `added:CooldownManagerLayout_SetGroupBuffVisualAlerts` — compat
-58. [best-effort] `added:CooldownManagerLayout_SetHiddenGroupBuffs` — compat
+55. [best-effort] `added:CooldownManagerLayout_GetGroupBuffVisualAlerts` — vendor-present
+56. [best-effort] `added:CooldownManagerLayout_GetHiddenGroupBuffs` — vendor-present
+57. [best-effort] `added:CooldownManagerLayout_SetGroupBuffVisualAlerts` — vendor-present
+58. [best-effort] `added:CooldownManagerLayout_SetHiddenGroupBuffs` — vendor-present
 59. [best-effort] `added:CooldownViewer_MarkAuraCacheDirty` — vendor-present
 60. [best-effort] `added:CooldownViewerContextMenu_AddAlertEntryButton` — vendor-present
 61. [best-effort] `added:CooldownViewerContextMenu_AddNewAlertButton` — vendor-present

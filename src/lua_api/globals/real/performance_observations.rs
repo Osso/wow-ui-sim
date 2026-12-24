@@ -39,12 +39,12 @@ fn register_movie_observations(state: &mut LuaState) -> LuaResult<()> {
         "GetMovieDownloadProgress",
         movie_download,
     )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_movie_controls(state)?;
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_movie_controls(state: &mut LuaState) -> LuaResult<()> {
     // Retail and Forever MovieDocumentation.lua:10,37,52,82.
     table_set_rust_fn_static(state, state.global, "IsMovieLocal", is_movie_local)?;
@@ -160,7 +160,7 @@ fn movie_download(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_movie_local(state: &mut LuaState) -> LuaResult<u32> {
     let id = movie_id(state)?;
     let local = {
@@ -171,7 +171,7 @@ fn is_movie_local(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn movie_is_local(sim: &crate::lua_api::SimState, id: i32) -> bool {
     let inputs = &sim.performance_inputs;
     inputs
@@ -180,7 +180,7 @@ fn movie_is_local(sim: &crate::lua_api::SimState, id: i32) -> bool {
         .is_some_and(|file| inputs.local_movie_files.contains(file))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_movie_playable(state: &mut LuaState) -> LuaResult<u32> {
     let id = movie_id(state)?;
     let playable = borrow_state(state)?.playable_movies.contains(&id);
@@ -188,7 +188,7 @@ fn is_movie_playable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn preload_movie(state: &mut LuaState) -> LuaResult<u32> {
     let id = movie_id(state)?;
     let mut sim = borrow_state_mut(state)?;
@@ -201,7 +201,7 @@ fn preload_movie(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn pause_movie(state: &mut LuaState) -> LuaResult<u32> {
     let id = movie_id(state)?;
     if let Some(row) = borrow_state_mut(state)?

@@ -14,7 +14,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(());
     }
     lua.exec(SHARED_CHARACTER_SERVICES_DEFAULTS_LUA)?;

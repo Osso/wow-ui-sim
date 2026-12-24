@@ -107,6 +107,7 @@ fn securecallmethod_uses_raw_lookup_and_reports_raw_failures() {
         local first, second = securecallmethod(add, 'run', 3, 5)
         assert(first == 8 and second == 'done')
         assert(#packed(securecallmethod, { run = function() end }, 'run') == 1)
+        assert(select('#', securecallmethod(failing, 'run')) == 0, 'no values after an error')
         "#,
     )
     .unwrap();
@@ -385,9 +386,9 @@ fn xml_wrapper_cache_reuses_handler_for_the_same_declaration_and_environment() {
             "#,
         )
         .unwrap();
-    // PTR and Classic use the legacy wrapper, which creates a closure per frame.
+    // Classic profiles use the legacy wrapper, which creates a closure per frame.
     let uses_wrapper_cache = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     assert_eq!(shared, uses_wrapper_cache, "inline XML handler identity");
@@ -571,7 +572,7 @@ fn xml_relative_parent_anchor_skips_private_unnamed_parent() {
     assert_eq!(
         skips,
         cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         ))
     );
@@ -612,7 +613,7 @@ fn anonymous_top_level_xml_frame_uses_profile_lifecycle() {
     );
     let loaded: bool = env.eval("return AnonymousTopLevelLoaded == true").unwrap();
     let instantiates = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     assert_eq!(loaded, instantiates);

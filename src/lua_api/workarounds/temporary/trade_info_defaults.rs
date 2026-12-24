@@ -27,10 +27,10 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_trade_info_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -48,7 +48,7 @@ mod tests {
         assert_eq!(pickup_returns, 0);
     }
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn preserves_existing_trade_info_provider() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

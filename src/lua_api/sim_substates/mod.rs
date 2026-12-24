@@ -173,7 +173,7 @@ pub struct PetBattleState {
 
 // INFERRED legacy sample inputs are retained outside the approved migration profiles.
 const LEGACY_PET_SAMPLES: bool = !cfg!(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever"
 ));
 
@@ -565,11 +565,11 @@ pub struct GossipState {
     pub available_quests: Vec<GossipQuestRow>,
     pub presentation: crate::c_api::c_gossip_dialog::GossipPresentation,
     pub option_actions: crate::c_api::c_gossip_dialog::GossipOptionActions,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub pois: HashMap<i32, GossipPoiInfo>,
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct GossipPoiInfo {
     pub poi_id: i32,
@@ -724,10 +724,11 @@ pub struct ChatWindow {
 impl ChatWindow {
     /// INFERRED R88g4 (native evidence pending): first-login General and Combat Log windows are shown and docked.
     pub fn for_index(index: i32) -> Self {
-        let (alpha, r, g, b) = match crate::client_profile::ACTIVE {
-            crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever => (0.25, 0.0, 0.0, 0.0),
-            _ => (1.0, 1.0, 1.0, 1.0),
+        // The profiles that read `initial_windows` from this model.
+        let (alpha, r, g, b) = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+            (0.25, 0.0, 0.0, 0.0)
+        } else {
+            (1.0, 1.0, 1.0, 1.0)
         };
         Self {
             shown: (1..=2).contains(&index),

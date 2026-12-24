@@ -54,7 +54,7 @@ fn get_list(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn find_spec(sim: &crate::lua_api::state::SimState, index: u32) -> Option<PetSpecInfo> {
     sim.stable_pet_spec_infos
         .as_deref()?
@@ -63,7 +63,7 @@ pub(super) fn find_spec(sim: &crate::lua_api::state::SimState, index: u32) -> Op
         .cloned()
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn spec_abilities(id: f64) -> Vec<f64> {
     // INFERRED pair assignments; IDs are in the Retail spellbook and
     // ChrSpecialization pet catalogs. Do not reuse the prior spec's spells.

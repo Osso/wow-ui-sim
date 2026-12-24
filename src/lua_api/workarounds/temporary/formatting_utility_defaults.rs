@@ -4,7 +4,7 @@
 //! startup Lua, but they are still shallow compatibility defaults rather than a
 //! modeled formatting subsystem.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const GET_TEXT_DEFAULT_LUA: &str = r##"
 if GetText == nil then
   function GetText(token)
@@ -113,7 +113,7 @@ if AbbreviateNumbers == nil then
 end
 "##;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CALCULATE_STRING_EDIT_DISTANCE_DEFAULT_LUA: &str = r##"
 if CalculateStringEditDistance == nil then
   function CalculateStringEditDistance(firstString, secondString)
@@ -164,14 +164,14 @@ end
 "##;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(GET_TEXT_DEFAULT_LUA)?;
     lua.exec(FORMATTING_UTILITY_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec("if GetScreenDPIScale == nil then function GetScreenDPIScale() return 1 end end")?;
     #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
     lua.exec(ABBREVIATION_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(CALCULATE_STRING_EDIT_DISTANCE_DEFAULT_LUA)?;
     // Preserve the verified Retail string.split alias; keep this wrapper elsewhere. Evidence: pr46-49-decomp-answers.md, sections R88y.y2.
     if !crate::client_profile::is_active_retail_12_1_5() {

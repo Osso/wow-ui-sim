@@ -18,12 +18,12 @@ pub(super) fn register_legacy_command(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let builder = builder.set_function("SetQuestShareFlags", set_share_flags)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let builder = builder.set_function("SetQuestShareable", set_quest_shareable)?;
     builder.set_function("GetLastQuestShareRequest", last_share_request)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_quest_shareable(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let shareable = bool::from_stack(state, 2)?;
@@ -73,7 +73,7 @@ pub(crate) fn selected_quest_is_pushable(state: &LuaState) -> LuaResult<bool> {
     Ok(selected.is_some_and(|id| is_pushable_id(&sim.quest_log_entries, id)))
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn is_pushable_id(log: &QuestLogState, id: i32) -> bool {
     log.pushable_quest_ids.contains(&id)
 }

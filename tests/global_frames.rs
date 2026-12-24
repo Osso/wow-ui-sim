@@ -178,7 +178,7 @@ fn test_minimap_ping_methods_persist_runtime_state() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_world_map_data_providers_are_tracked() {
     let env = env();
@@ -335,26 +335,6 @@ fn test_settings_panel_container_structure() {
     assert_eq!(text, "");
 }
 
-// Retail and Forever take the tracker header from the original
-// Blizzard_ObjectiveTracker XML (b3fe876c63). The Classic profiles and Wrath have
-// no tracker frame, so only PTR keeps the placeholder.
-#[cfg(feature = "client-ptr")]
-#[test]
-fn test_objective_tracker_frame_header() {
-    let env = env();
-    let exists: bool = env
-        .eval("return ObjectiveTrackerFrame.Header ~= nil")
-        .unwrap();
-    assert!(exists, "ObjectiveTrackerFrame.Header should exist");
-    let btn_exists: bool = env
-        .eval("return ObjectiveTrackerFrame.Header.MinimizeButton ~= nil")
-        .unwrap();
-    assert!(
-        btn_exists,
-        "ObjectiveTrackerFrame.Header.MinimizeButton should exist"
-    );
-}
-
 // ObjectiveTrackerManager is defined by Blizzard_ObjectiveTrackerManager.lua
 // (loaded as an addon), not as a Rust-side global.
 
@@ -398,7 +378,7 @@ fn test_lfg_list_frame_search_panel() {
 
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_alert_frame_sub_systems() {
     let env = env();
@@ -411,7 +391,7 @@ fn test_alert_frame_sub_systems() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_alert_frame_queued_subsystem_tracks_queue_and_priority() {
     let env = env();
@@ -489,7 +469,7 @@ fn alert_frame_systems_use_selected_framexml_provider() {
 
 // No bare global exists: shipped PartyFrameMixin:OnLoad owns the pool as
 // PartyFrame.PartyMemberFramePool after Blizzard_UnitFrame loads.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_party_member_frame_pool_absent() {
     let env = env();
@@ -508,7 +488,7 @@ fn test_party_member_frame_pool_absent() {
 
 // Retail and Forever publish UISpecialFrames from the original UIParent
 // (c1b07efb79 retired the placeholder table).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_ui_special_frames_exists() {
     let env = env();
@@ -520,7 +500,7 @@ fn test_ui_special_frames_exists() {
 
 // Retail and Forever publish StaticPopupDialogs from the original
 // Blizzard_StaticPopup addons (c1b07efb79 retired the placeholder table).
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_static_popup_dialogs_exists() {
     let env = env();

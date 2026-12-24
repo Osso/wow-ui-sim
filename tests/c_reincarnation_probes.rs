@@ -13,7 +13,11 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[cfg(not(any(feature = "client-wowforever", feature = "client-retail")))]
+#[cfg(not(any(
+    feature = "client-wowforever",
+    feature = "client-retail",
+    feature = "client-ptr"
+)))]
 #[test]
 fn reincarnation_defaults_start_and_stop_character_state() {
     let env = env();
@@ -87,7 +91,7 @@ fn reincarnation_defaults_start_and_stop_character_state() {
 
 /// Retail variant: IsReincarnating gates on game rule 10 (VERIFIED,
 /// keepmodels86 answer:4); inactive tuple nil/""/""/0 (answer:5).
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn reincarnation_retail_gates_on_rule_10() {
     let env = env();

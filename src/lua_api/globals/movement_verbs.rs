@@ -35,14 +35,14 @@ fn set_moving(state: &mut LuaState, moving: bool) -> LuaResult<u32> {
 }
 
 fn start_translation(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(any(feature = "client-retail", feature = "client-wrath")) {
+    if cfg!(any(feature = "retail-12-1-5", feature = "client-wrath")) {
         return change_translation(state, |movement| movement.manual_moving = true);
     }
     set_moving(state, true)
 }
 
 fn stop_translation(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(any(feature = "client-retail", feature = "client-wrath")) {
+    if cfg!(any(feature = "retail-12-1-5", feature = "client-wrath")) {
         return change_translation(state, |movement| movement.manual_moving = false);
     }
     set_moving(state, false)
@@ -66,7 +66,7 @@ fn change_translation(
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
 fn register_movement_commands(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "StartAutoRun", |state| {
         change_translation(state, |movement| movement.auto_running = true)
@@ -92,7 +92,7 @@ fn register_movement_commands(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 // VERIFIED (R88h229, Retail 70688): operations 18/17 set/clear the walk bit.
-#[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
 fn toggle_walk_mode(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let movement = &mut sim.player.movement;
@@ -101,7 +101,7 @@ fn toggle_walk_mode(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
@@ -116,7 +116,7 @@ fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
@@ -175,7 +175,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     for &verb in ROTATION_VERBS {
         LuaApiMut::register_function(lua, verb, rotate_no_op)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
     register_movement_commands(lua)?;
     #[cfg(feature = "client-wowforever")]
     {

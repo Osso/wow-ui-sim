@@ -14,10 +14,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "IsTrapAvailable", is_trap_available)?;
     table_set_rust_fn_static(state, ns, "IsPlayerNPC", is_player_npc)?;
     table_set_rust_fn_static(state, ns, "ShouldShowPetSelect", should_show_pet_select)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
         register_queue_cancellations(state, ns)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     super::pet_battle_effects::register(state, ns)?;
     Ok(())
 }
@@ -61,7 +61,7 @@ fn get_all_effect_names(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn effect_names(supplied: &[String]) -> &[String] {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if supplied.is_empty() {
         return super::pet_battle_effects::effect_names();
     }
@@ -183,7 +183,7 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn runtime_members_read_supplied_state() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(

@@ -165,7 +165,7 @@ mod tests {
         );
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     #[test]
     fn shipped_scenario_guild_rows() {
         assert_shipped_scenario(
@@ -185,7 +185,7 @@ mod tests {
         );
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     #[test]
     fn shipped_scenario_friend_provider() {
         assert_shipped_scenario(
@@ -205,7 +205,31 @@ mod tests {
         );
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[test]
+    fn shipped_scenario_battle_net_account() {
+        assert_shipped_scenario(
+            r#"
+            assert(BNConnected())
+            assert(select('#', BNGetInfo()) == 8)
+            local _, battleTag, accountID = BNGetInfo()
+            assert(battleTag == 'SimPaladin#1000' and accountID == 100000)
+        "#,
+        );
+    }
+
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[test]
+    fn shipped_scenario_guild_button_is_enabled() {
+        assert_shipped_scenario(
+            r#"
+            GuildMicroButton:UpdateMicroButton()
+            assert(GuildMicroButton:IsEnabled(), GuildMicroButton.disabledTooltip)
+        "#,
+        );
+    }
+
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     #[test]
     fn shipped_scenario_repeated_startup() {
         assert_shipped_scenario("assert(BNConnected()); ShippedScenarioStartupProbe = true");
@@ -255,7 +279,7 @@ mod tests {
         );
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn assert_shipped_scenario(script: &str) {
         let session = tempfile::tempdir().unwrap();
         let args = Args::try_parse_from(["wow-sim", "--no-addons", "--no-saved-vars"]).unwrap();

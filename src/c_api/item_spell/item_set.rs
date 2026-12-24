@@ -9,7 +9,7 @@ use sim_data::item_sets::{ITEM_SET_MEMBERS, ITEM_SET_NAMES};
 
 /// Retail ItemSparse.ItemSet for an item; items outside a set have no ID.
 pub(crate) fn item_set_id(item_id: u32) -> Option<u32> {
-    if ACTIVE != ClientProfile::Retail {
+    if !ACTIVE.uses_retail_model() {
         return None;
     }
     ITEM_SET_MEMBERS

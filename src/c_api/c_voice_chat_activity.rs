@@ -23,12 +23,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsSpeakForMeActive", query_activity)?;
     // Retail VoiceChatDocumentation.lua:604-610, Forever :613-620; WM35-B
     // connection source.
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(state, namespace, "IsVoiceChatConnected", query_connection)?;
-    }
+    // Classic SettingsDefinitions_Frame/AudioAssist.lua:1115 calls it too.
+    table_set_rust_fn_static(state, namespace, "IsVoiceChatConnected", query_connection)?;
     Ok(())
 }
 

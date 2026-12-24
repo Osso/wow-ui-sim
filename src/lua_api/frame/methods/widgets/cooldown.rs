@@ -6,7 +6,7 @@ mod countdown_formatter;
 pub(crate) use countdown_formatter::tick_countdown_formatters;
 
 use super::shared::{animation_group_id_for_frame, opt_string, val_to_bool, val_to_f64};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::frame::methods::core_state;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
@@ -26,8 +26,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 // R88h198: these native setters show an active timer and hide the child on Clear.
-const UPDATE_COOLDOWN_VISIBILITY: bool =
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+const UPDATE_COOLDOWN_VISIBILITY: bool = ACTIVE.shares_retail_12_api();
 
 #[cfg(feature = "retail-12-0-5")]
 const FORMATTER_ROOTS: &str = "__cooldown_countdown_formatter_roots";
@@ -675,7 +674,7 @@ fn read_cooldown_timing(
 ) -> LuaResult<Option<[f64; 3]>> {
     // INFERRED (R88h192, R88h207 pending): only native duration objects can
     // transfer secret timing to the Retail widget. Lua getters remain guarded.
-    if secret && ACTIVE == ClientProfile::Retail {
+    if secret && ACTIVE.uses_retail_model() {
         let timing = read_cooldown_widget_timing(state)?;
         return Ok((timing[1] != 0.0).then_some(timing));
     }
@@ -704,7 +703,7 @@ fn apply_duration_timing(
             apply_cooldown_state(frame, start, duration, mod_rate);
         } else if preserve_if_zero {
             // A public readout would distinguish a secret zero from a nonzero input.
-            frame.secret_timing |= secret && ACTIVE == ClientProfile::Retail;
+            frame.secret_timing |= secret && ACTIVE.uses_retail_model();
             return Ok(());
         } else {
             clear_cooldown_timing(frame);

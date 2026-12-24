@@ -37,7 +37,7 @@ fn excluded_bags(state: &mut LuaState) -> [bool; 6] {
     })
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn excluded_bags(_state: &mut LuaState) -> [bool; 6] {
     [false; 6]
 }

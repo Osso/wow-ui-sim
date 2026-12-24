@@ -365,12 +365,12 @@ const WATCHED_LIST_DISPLAY: &str = r#"
 
 fn query_watched_list_display(env: &WowLuaEnv) -> (String, i32, i32, i64, i32) {
     let (modern, expected_count) = match ACTIVE {
-        ClientProfile::Retail => (true, 15),
+        ClientProfile::Retail | ClientProfile::Ptr => (true, 15),
         ClientProfile::WowForever => (true, 20),
         _ => (false, 9),
     };
     env.eval(&format!(
-        "local query = function(...) {WATCHED_LIST_DISPLAY} end; return query({modern}, {expected_count}, {})", ACTIVE == ClientProfile::Retail
+        "local query = function(...) {WATCHED_LIST_DISPLAY} end; return query({modern}, {expected_count}, {})", matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
     ))
     .unwrap()
 }

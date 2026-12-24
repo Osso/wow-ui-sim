@@ -5,7 +5,7 @@ mod tooltip_full_env_helpers;
 
 tooltip_selection_getters_fixture! {
     fn exec_equipment_fixture(env: &wow_ui_sim::lua_api::WowLuaEnv, script: &str) {
-        let owned = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+        let owned = cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever"));
         env.exec(&format!("local owned={owned}\n{script}")).unwrap();
     }
 

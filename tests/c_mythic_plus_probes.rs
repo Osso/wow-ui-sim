@@ -212,7 +212,7 @@ fn affix_info_returns_name_description_and_icon() {
 
 // ── GetLastWeeklyChest ───────────────────────────────────────────────────────
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn get_last_weekly_chest_returns_nothing_by_default() {
     let env = env();
@@ -230,7 +230,7 @@ fn get_last_weekly_chest_returns_nothing_by_default() {
     assert_eq!(count, 0, "no weekly chest tracked by default");
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn request_helpers_are_callable_noops() {
     let env = env();
@@ -593,7 +593,11 @@ fn get_owned_keystone_map_id_publishes_nothing_for_unknown_challenge_id() {
 #[test]
 fn get_weekly_best_for_map_returns_nothing_when_no_data() {
     let env = env();
-    env.state().borrow_mut().mythic_plus.weekly_best_per_map.clear();
+    env.state()
+        .borrow_mut()
+        .mythic_plus
+        .weekly_best_per_map
+        .clear();
     let count: i32 = env
         .eval(
             r#"

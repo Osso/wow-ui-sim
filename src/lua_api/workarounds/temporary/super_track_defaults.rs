@@ -1,10 +1,10 @@
 //! Temporary unsupported priority query; retire when native arbitration is modeled.
 //! Target storage and mutations belong exclusively to c_api::c_super_track.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     lua.exec(

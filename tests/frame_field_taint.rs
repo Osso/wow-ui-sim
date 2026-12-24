@@ -1,0 +1,356 @@
+//! Table fields of frames take and lose taint as fields of plain tables do
+//! (clean-room request 89): no `__newindex` in the client, `Mixin` is `rawset`.
+
+use wow_ui_sim::loader::load_addon;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::xml::{
+    XmlElement, clear_templates, parse_xml, register_font_string_template, register_template,
+};
+
+fn env_with_helpers() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        function as_addon(body)
+            debug.setobjecttaint(body, 'FieldAddon')
+            return body()
+        end
+        function assert_tainted(object, key)
+            local secure, source = issecurevariable(object, key)
+            assert(not secure and source == 'FieldAddon', 'not tagged: ' .. tostring(key))
+        end
+        function assert_secure(object, key)
+            assert(issecurevariable(object, key), 'tagged: ' .. tostring(key))
+        end
+        "#,
+    )
+    .expect("helpers");
+    env
+}
+
+#[test]
+fn new_frame_field_takes_the_writer_taint() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            frame.own = 1
+            as_addon(function() frame.added, frame[7] = 1, 1 end)
+            assert_secure(frame, 'own')
+            assert_tainted(frame, 'added')
+            assert_tainted(frame, 7)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn tainted_overwrite_and_nil_write_tag_a_secure_field() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            frame.over, frame.gone, frame.raw = 1, 1, 1
+            as_addon(function()
+                frame.over = 2
+                frame.gone = nil
+                rawset(frame, 'raw', 2)
+                rawset(frame, 'rawNew', 2)
+            end)
+            for _, key in ipairs({ 'over', 'gone', 'raw', 'rawNew' }) do
+                assert_tainted(frame, key)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn secure_store_clears_the_tag() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            as_addon(function() frame.set, frame.raw, frame.gone = 1, 1, 1 end)
+            frame.set = 2
+            rawset(frame, 'raw', 2)
+            frame.gone = nil
+            for _, key in ipairs({ 'set', 'raw', 'gone' }) do
+                assert_secure(frame, key)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn secure_reader_of_a_new_frame_field_becomes_tainted() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local frame = CreateFrame('Frame')
+            as_addon(function() frame.added = 1 end)
+            local function read()
+                assert(issecure(), 'secure before the read')
+                local value = frame.added
+                return debug.getstacktaint()
+            end
+            assert(read() == 'FieldAddon', 'the read did not taint the reader')
+            assert(issecure(), 'the taint left the reading call')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn mixin_by_an_addon_tags_frame_and_table_fields() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local methods = { OnShow = function() end, value = 1 }
+            local frame, object = CreateFrame('Frame'), {}
+            local secureFrame, made = CreateFrame('Frame'), nil
+            Mixin(secureFrame, methods)
+            as_addon(function()
+                Mixin(frame, methods)
+                Mixin(object, methods)
+                made = CreateFromMixins(methods)
+            end)
+            for _, target in ipairs({ frame, object, made }) do
+                assert_tainted(target, 'OnShow')
+                assert_tainted(target, 'value')
+            end
+            assert_secure(secureFrame, 'OnShow')
+            assert_secure(CreateFromMixins(methods), 'value')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_tagged_mixin_field_spreads_its_source() {
+    env_with_helpers()
+        .exec(
+            r#"
+            local methods = {}
+            as_addon(function() methods.value = 1 end)
+            local object = CreateFromMixins(methods)
+            assert_tainted(object, 'value')
+            assert(issecure(), 'the taint left the Mixin call')
+            "#,
+        )
+        .unwrap();
+}
+
+const SECURE_TEMPLATE: &str = r#"<Ui>
+    <Frame name="FieldSecureTemplate" parentKey="FromTemplate" virtual="true">
+        <KeyValues><KeyValue key="fromKeyValue" value="yes"/></KeyValues>
+        <Frames><Frame parentKey="Child"/></Frames>
+    </Frame>
+</Ui>"#;
+
+const ADDON_XML: &str = r#"<Ui>
+    <Script file="FieldAddon.lua"/>
+    <Frame name="FieldAddonFrame" parent="UIParent" parentKey="FieldAddonKey" mixin="FieldAddonMixin">
+        <KeyValues><KeyValue key="fromKeyValue" value="yes"/></KeyValues>
+        <Layers><Layer><Texture parentKey="Art"/></Layer></Layers>
+        <Frames><Frame parentKey="Child"/></Frames>
+    </Frame>
+</Ui>"#;
+
+/// Write an addon into a folder with its name: the source of an addon.
+fn load_field_addon(env: &WowLuaEnv) {
+    let addons = tempfile::tempdir().unwrap();
+    let dir = addons.path().join("FieldAddon");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("FieldAddon.toc"), "FieldAddon.xml\n").unwrap();
+    std::fs::write(dir.join("FieldAddon.xml"), ADDON_XML).unwrap();
+    std::fs::write(
+        dir.join("FieldAddon.lua"),
+        "FieldAddonMixin = { Ping = function() end }",
+    )
+    .unwrap();
+    load_addon(&env.loader_env(), &dir.join("FieldAddon.toc")).unwrap();
+}
+
+#[test]
+fn addon_xml_stores_are_tagged_with_the_addon() {
+    let env = env_with_helpers();
+    load_field_addon(&env);
+    env.exec(
+        r#"
+        assert_tainted(UIParent, 'FieldAddonKey')
+        for _, key in ipairs({ 'Child', 'Art', 'fromKeyValue', 'Ping' }) do
+            assert_tainted(FieldAddonFrame, key)
+        end
+        assert(issecure(), 'the loader restores its own source')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn secure_template_of_an_addon_constructor_stays_secure() {
+    clear_templates();
+    let env = env_with_helpers();
+    let ui = parse_xml(SECURE_TEMPLATE).unwrap();
+    let XmlElement::Frame(frame) = &ui.elements[0] else {
+        panic!("Expected a frame");
+    };
+    register_template("FieldSecureTemplate", "Frame", frame.clone());
+    env.exec(
+        r#"
+        local parent = CreateFrame('Frame')
+        local made = as_addon(function()
+            return CreateFrame('Frame', nil, parent, 'FieldSecureTemplate')
+        end)
+        assert_secure(parent, 'FromTemplate')
+        assert_secure(made, 'fromKeyValue')
+        assert_secure(made, 'Child')
+        "#,
+    )
+    .unwrap();
+}
+
+const SLOT_TEMPLATES: &str = r#"<Ui>
+    <Button name="FieldButtonTemplate" virtual="true">
+        <NormalTexture parentKey="NormalTexture"/>
+    </Button>
+    <StatusBar name="FieldBarTemplate" virtual="true">
+        <BarTexture/>
+    </StatusBar>
+    <FontString name="FieldFontTemplate" virtual="true" mixin="FieldRegionMixin"/>
+</Ui>"#;
+
+const SLOT_ADDON_XML: &str = r#"<Ui>
+    <Button name="FieldSlotButton" inherits="FieldButtonTemplate"/>
+    <StatusBar name="FieldSlotBar" inherits="FieldBarTemplate"/>
+    <Frame name="FieldSlotRegion">
+        <Layers><Layer>
+            <FontString parentKey="Label" inherits="FieldFontTemplate"/>
+        </Layer></Layers>
+    </Frame>
+</Ui>"#;
+
+/// Declare the slot templates as secure code does.
+fn register_slot_templates(env: &WowLuaEnv) {
+    clear_templates();
+    for element in &parse_xml(SLOT_TEMPLATES).unwrap().elements {
+        match element {
+            XmlElement::Button(button) => {
+                register_template("FieldButtonTemplate", "Button", button.clone())
+            }
+            XmlElement::StatusBar(bar) => {
+                register_template("FieldBarTemplate", "StatusBar", bar.clone())
+            }
+            XmlElement::FontString(font) => {
+                register_font_string_template("FieldFontTemplate", font.clone())
+            }
+            _ => panic!("unexpected element"),
+        }
+    }
+    env.exec("FieldRegionMixin = { Trim = function() end }")
+        .unwrap();
+}
+
+#[test]
+fn inherited_slots_of_an_addon_constructor_stay_secure() {
+    let env = env_with_helpers();
+    register_slot_templates(&env);
+    env.exec(
+        r#"
+        local button, bar, holder, label = as_addon(function()
+            local holder = CreateFrame('Frame')
+            return CreateFrame('Button', nil, nil, 'FieldButtonTemplate'),
+                CreateFrame('StatusBar', nil, nil, 'FieldBarTemplate'),
+                holder, holder:CreateFontString(nil, 'ARTWORK', 'FieldFontTemplate')
+        end)
+        assert(button.NormalTexture and bar.Bar and label.Trim, 'slots are missing')
+        assert_secure(button, 'NormalTexture')
+        assert_secure(bar, 'Bar')
+        assert_secure(label, 'Trim')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn inherited_slots_of_addon_xml_stay_secure() {
+    let env = env_with_helpers();
+    register_slot_templates(&env);
+    let addons = tempfile::tempdir().unwrap();
+    let dir = addons.path().join("FieldSlots");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("FieldSlots.toc"), "FieldSlots.xml\n").unwrap();
+    std::fs::write(dir.join("FieldSlots.xml"), SLOT_ADDON_XML).unwrap();
+    load_addon(&env.loader_env(), &dir.join("FieldSlots.toc")).unwrap();
+    env.exec(
+        r#"
+        assert(FieldSlotRegion.Label.Trim, 'region mixin is missing')
+        assert_secure(FieldSlotButton, 'NormalTexture')
+        assert_secure(FieldSlotBar, 'Bar')
+        assert_secure(FieldSlotRegion.Label, 'Trim')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn addon_xml_mixin_without_key_values_is_tagged() {
+    let env = env_with_helpers();
+    let addons = tempfile::tempdir().unwrap();
+    let dir = addons.path().join("FieldPlain");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("FieldPlain.toc"), "FieldPlain.xml\n").unwrap();
+    std::fs::write(
+        dir.join("FieldPlain.xml"),
+        r#"<Ui><Frame name="FieldPlainFrame" mixin="FieldPlainMixin"/></Ui>"#,
+    )
+    .unwrap();
+    env.exec("FieldPlainMixin = { Ping = function() end }")
+        .unwrap();
+    load_addon(&env.loader_env(), &dir.join("FieldPlain.toc")).unwrap();
+    env.exec(
+        r#"
+        local secure, source = issecurevariable(FieldPlainFrame, 'Ping')
+        assert(not secure and source == 'FieldPlain', 'the XML mixin was not tagged')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn hooksecurefunc_keeps_the_tag_of_the_hooked_key() {
+    env_with_helpers()
+        .exec(
+            r#"
+            as_addon(function() function AddonHookTarget() end end)
+            BlizzardHookTarget = function() end
+            local frame = CreateFrame('Frame')
+            hooksecurefunc('AddonHookTarget', function() end)
+            as_addon(function()
+                hooksecurefunc('BlizzardHookTarget', function() end)
+                hooksecurefunc(frame, 'GetName', function() end)
+            end)
+            assert_tainted(_G, 'AddonHookTarget')
+            assert_secure(_G, 'BlizzardHookTarget')
+            assert_secure(frame, 'GetName')
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn secure_write_over_an_addon_global_clears_its_tag() {
+    env_with_helpers()
+        .exec(
+            r#"
+            BlizzardGlobal = 1
+            as_addon(function() BlizzardGlobal = 2 end)
+            assert_tainted(_G, 'BlizzardGlobal')
+            BlizzardGlobal = 3
+            assert_secure(_G, 'BlizzardGlobal')
+            "#,
+        )
+        .unwrap();
+}

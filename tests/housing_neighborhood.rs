@@ -38,7 +38,7 @@ fn env() -> WowLuaEnv {
 fn housing_neighborhood_cornerstone_close_clears_cornerstone_state() {
     let env = env();
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         env.exec(r#"A_Admin.SetHousingNeighborhoodState([[{"cornerstone":{"house":{"plotID":27,"houseName":"Sunspire Retreat","ownerName":"Simhero"},"neighborhood":{"neighborhoodType":2,"neighborhoodOwnerType":0,"neighborhoodName":"Dawnmeadow","neighborhoodGUID":"Neighborhood-Dawnmeadow","ownerGUID":"Player-Simhero"},"purchaseMode":0,"discountedMovePrice":0,"moveCooldownTime":0,"previousHouseIdentifier":"Sunspire Retreat","cantPurchaseReason":0,"plotAvailable":false,"plotOwned":true}}]])

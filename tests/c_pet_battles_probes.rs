@@ -16,7 +16,7 @@ fn seeded_env() -> WowLuaEnv {
         sim.pet_battles.enemy_pets = vec![PetBattlePet::default_enemy()];
         sim.pet_battles.num_pets_player = 1;
         sim.pet_battles.num_pets_enemy = 1;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         {
             sim.pet_battles.runtime.qualities.insert((1, 1), 3);
             sim.pet_battles.runtime.qualities.insert((2, 1), 3);
@@ -38,7 +38,7 @@ fn get_num_pets_default_roster_matches_profile() {
         )
         .unwrap();
     let expected = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         0
@@ -299,7 +299,7 @@ fn get_xp_returns_zero_by_default() {
 // ── IsPlayerNPC ───────────────────────────────────────────────────────────────
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn is_player_npc_returns_false() {
     let env = env();
     let is_npc: bool = env.eval("return C_PetBattles.IsPlayerNPC()").unwrap();
@@ -307,7 +307,7 @@ fn is_player_npc_returns_false() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn static_fallbacks_return_safe_default_shapes() {
     let env = env();
     let (effect_count, trap_ready, trap_error, should_select): (i32, bool, i32, bool) = env

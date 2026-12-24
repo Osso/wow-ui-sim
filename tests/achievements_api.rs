@@ -154,7 +154,7 @@ fn test_get_category_list_returns_expanded_blizzard_category_set() {
         .unwrap();
     assert_eq!(
         count,
-        if cfg!(feature = "client-retail") {
+        if cfg!(feature = "retail-12-1-5") {
             14
         } else {
             13
@@ -181,7 +181,7 @@ fn test_get_category_info_general() {
         .unwrap();
     assert_eq!(
         name,
-        if cfg!(feature = "client-retail") {
+        if cfg!(feature = "retail-12-1-5") {
             "Characters"
         } else {
             "General"
@@ -224,7 +224,7 @@ fn test_get_category_num_achievements_returns_three_values() {
     }
     let (total, completed, incomplete): (i32, i32, i32) =
         env.eval("return GetCategoryNumAchievements(92)").unwrap();
-    let expected = if cfg!(feature = "client-retail") {
+    let expected = if cfg!(feature = "retail-12-1-5") {
         7
     } else {
         6
@@ -252,7 +252,7 @@ fn test_get_statistics_category_list_includes_root_and_children() {
     let ids: String = env
         .eval("return table.concat(GetStatisticsCategoryList(), ',')")
         .unwrap();
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         // Exact selected 70783 Achievement_Category rows: statistics-scenario.provenance.json.
         assert_eq!(ids, "1,130,128,122,133,21,140");
         let (name, parent): (String, i32) = env
@@ -294,7 +294,7 @@ fn test_category_num_achievements_counts_nested_children() {
     }
     let (total, completed, incomplete): (i32, i32, i32) =
         env.eval("return GetCategoryNumAchievements(201)").unwrap();
-    let expected = if cfg!(feature = "client-retail") {
+    let expected = if cfg!(feature = "retail-12-1-5") {
         1
     } else {
         2
@@ -348,7 +348,7 @@ fn test_category_achievement_points_sum_completed_nested_children() {
 
     assert_eq!(
         parent_total,
-        if cfg!(feature = "client-retail") {
+        if cfg!(feature = "retail-12-1-5") {
             10
         } else {
             20
@@ -356,7 +356,7 @@ fn test_category_achievement_points_sum_completed_nested_children() {
     );
     assert_eq!(child_excluded, 10);
     assert_eq!(missing, 0);
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         let pet_battles: (i32, i32) = env.eval("return GetCategoryAchievementPoints(15117, true), GetCategoryAchievementPoints(15117, false)").unwrap();
         assert_eq!(pet_battles, (10, 0));
     }
@@ -556,7 +556,7 @@ fn test_category_num_updates_with_earned() {
     env.exec("A_Admin.SetAchievementEarned(6, true)").unwrap();
     let (total, completed, incomplete): (i32, i32, i32) =
         env.eval("return GetCategoryNumAchievements(92)").unwrap();
-    let expected = if cfg!(feature = "client-retail") {
+    let expected = if cfg!(feature = "retail-12-1-5") {
         7
     } else {
         6
@@ -580,7 +580,7 @@ fn test_has_completed_any_achievement_is_available_for_ui_gating() {
     assert!(completed_any);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_can_show_achievement_ui_is_enabled() {
     let env = env();

@@ -3,8 +3,8 @@
 use std::collections::VecDeque;
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
-use wow_ui_sim::lua_api::{AddonInfo, WowLuaEnv};
 use wow_ui_sim::lua_api::state::AddonRuntimeMetrics;
+use wow_ui_sim::lua_api::{AddonInfo, WowLuaEnv};
 
 const ROOT: &str = "Blizzard_AddOnList";
 const PROFILER_ADDON: &str = "AddonListProfilerMetricProbe";
@@ -18,8 +18,8 @@ fn update_performance_writes_metric_text_when_profiler_is_enabled() {
         let (app, before) = read_metrics(env);
         let sample = [app[0] * 0.25, app[1] * 0.50, app[2] * 0.75];
         register_profiled_addon(env, sample);
-        // Retail and Forever aggregate peak only when they record a frame.
-        let peak_delta = if cfg!(any(feature = "client-retail", feature = "client-wowforever")) { 0.0 } else { sample[2] };
+        // Retail, PTR and Forever aggregate peak only when they record a frame.
+        let peak_delta = if cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever")) { 0.0 } else { sample[2] };
         let expected = [before[0] + sample[0], before[1] + sample[1], before[2] + peak_delta];
         let [current, average, peak] = expected_percentages(app, expected);
         env.exec(&format!("local current, average, peak = {current:?}, {average:?}, {peak:?}\n{METRIC_TEXT}")).unwrap();

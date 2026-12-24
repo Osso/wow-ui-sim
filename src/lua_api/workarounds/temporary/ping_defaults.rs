@@ -14,7 +14,7 @@ end
 
 "#;
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const LEGACY_MACRO_PING_LUA: &str = r#"
 if rawget(C_Ping, "SendMacroPing") == nil then
     function C_Ping.SendMacroPing()
@@ -28,7 +28,7 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(PING_DEFAULTS_LUA)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(LEGACY_MACRO_PING_LUA)?;
     Ok(())
 }
@@ -37,7 +37,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     #[test]
     fn installs_empty_default_ping_options() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

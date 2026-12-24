@@ -101,7 +101,7 @@ fn set_trade_money_cursor(state: &mut LuaState, amount: u64) -> LuaResult<()> {
 
 // R88h203: clear local acceptance and dispatch with the retained target state.
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
@@ -129,7 +129,7 @@ pub(crate) fn cancel_trade_accept(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]

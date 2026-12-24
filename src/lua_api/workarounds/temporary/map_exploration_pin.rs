@@ -87,7 +87,16 @@ local function __wow_should_retry_map_exploration_pin_overlay_refresh(pin)
     return __wow_map_exploration_pin_overlay_count(pin) == 0
 end
 
-local function __wow_schedule_map_exploration_pin_finalize_retry(pin)
+-- Simulator retry state and its timer closure must not take the source of an
+-- addon that reaches them.
+local function secured(run)
+    return function(pin)
+        securecall(run, pin)
+    end
+end
+
+local __wow_schedule_map_exploration_pin_finalize_retry
+local function __wow_run_finalize_retry_schedule(pin)
     if type(pin) ~= "table" or not rawget(pin, "isWaitingForLoad") then
         return
     end
@@ -109,7 +118,9 @@ local function __wow_schedule_map_exploration_pin_finalize_retry(pin)
     end)
 end
 
-local function __wow_schedule_map_exploration_pin_overlay_retry(pin)
+__wow_schedule_map_exploration_pin_finalize_retry = secured(__wow_run_finalize_retry_schedule)
+
+local function __wow_run_overlay_retry_schedule(pin)
     if type(pin) ~= "table" then
         return
     end
@@ -144,6 +155,8 @@ local function __wow_schedule_map_exploration_pin_overlay_retry(pin)
         __wow_schedule_map_exploration_pin_finalize_retry(pin)
     end)
 end
+
+local __wow_schedule_map_exploration_pin_overlay_retry = secured(__wow_run_overlay_retry_schedule)
 
 local function __wow_patch_live_map_exploration_pins(map)
     if type(map) ~= "table" then
@@ -207,7 +220,7 @@ if type(MapExplorationPinMixin) == "table" and not rawget(_G, "__wow_map_explora
                     zoomLevels = rawget(container, "zoomLevels")
                 end
                 if type(zoomLevels) ~= "table" or type(zoomLevels[1]) ~= "table" then
-                    rawset(container, "zoomLevels", { { scale = 1.0, layerIndex = 1 } })
+                    securecall(rawset, container, "zoomLevels", { { scale = 1.0, layerIndex = 1 } })
                 end
             end
             local result = originalRefreshOverlays(self, fullUpdate)

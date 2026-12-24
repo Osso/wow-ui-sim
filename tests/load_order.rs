@@ -550,6 +550,8 @@ fn test_paperdoll_onload_exists_for_bag_buttons() {
 }
 
 /// Bootstrap-only discovery must not fully load a dependency until its owner is explicitly loaded.
+// `startup_bootstrap_eligible` reads `[Bootstrap]` files at startup for these clients only.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn bootstrap_owner_dependency_waits_for_full_load() {
     use wow_ui_sim::loader::{

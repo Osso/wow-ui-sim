@@ -179,6 +179,7 @@ fn failed_required_dependency_of_an_enabled_runtime_addon_prevents_save() {
     let missing_reason = if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
         "DEP_MISSING"

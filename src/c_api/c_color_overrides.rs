@@ -593,7 +593,7 @@ mod tests {
 
     #[test]
     fn item_quality_provider_preserves_null_and_empty_text_70688_70707() {
-        if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        if !ACTIVE.shares_retail_12_api() {
             return;
         }
         let env = WowLuaEnv::new().unwrap();
@@ -616,7 +616,7 @@ mod tests {
 
     #[test]
     fn secure_color_override_namespace_matches_verified_r88y_members() {
-        if ACTIVE != ClientProfile::Retail {
+        if !ACTIVE.uses_retail_model() {
             return;
         }
         let env = WowLuaEnv::new().expect("Lua environment should initialize");
@@ -636,7 +636,7 @@ mod tests {
 
     #[test]
     fn secure_color_override_handlers_are_distinct_and_share_state() {
-        if ACTIVE != ClientProfile::Retail {
+        if !ACTIVE.uses_retail_model() {
             return;
         }
         let env = WowLuaEnv::new().expect("Lua environment should initialize");
@@ -648,7 +648,7 @@ mod tests {
 
     #[test]
     fn player_color_overrides_setting_roundtrips_and_replaces_active_records() {
-        if ACTIVE != ClientProfile::Retail {
+        if !ACTIVE.uses_retail_model() {
             return;
         }
         assert_eq!(roundtrip_player_color_overrides_setting(), "ok");

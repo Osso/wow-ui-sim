@@ -31,12 +31,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "IsChannelJoinPending",
         is_channel_join_pending,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     register_voice_membership(state, namespace)?;
     super::c_voice_chat_remote_voices::register(state, namespace)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn register_voice_membership(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -53,7 +53,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if !publishes_login_state() {
         return Ok(builder);
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let builder = builder.set_function("SetPlayerUsingVoice", set_player_using_voice)?;
     builder
         .set_function("SetVoiceChatLoggedIn", set_logged_in)?
@@ -217,7 +217,7 @@ fn set_settings_access(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail VoiceChatDocumentation.lua:544–557; INFERRED explicit GUID observation.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn is_player_using_voice(state: &mut LuaState) -> LuaResult<u32> {
     let guid = super::c_player_info_guid::player_location::player_location_guid(state)?;
     let sim = borrow_state(state)?;
@@ -227,7 +227,7 @@ fn is_player_using_voice(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn set_player_using_voice(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let active = bool::from_stack(state, 2)?;

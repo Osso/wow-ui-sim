@@ -45,7 +45,7 @@ fn c_traits_get_config_info(state: &mut LuaState) -> LuaResult<u32> {
     if inspect_talents::is_inspect_config(config_id) {
         return inspect_talents::config_info(state, config_id);
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if let Some(info) = crate::c_api::class_talent_configs::saved_config_info(state, config_id)? {
         state.push(info);
         return Ok(1);
@@ -857,7 +857,7 @@ fn change_trait_rank(state: &mut LuaState, change: TraitRankChange) -> LuaResult
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn c_traits_reset_tree_by_currency(state: &mut LuaState) -> LuaResult<u32> {
     let config = i32::from_stack(state, 1)?;
     let tree = u32::from_stack(state, 2)?;

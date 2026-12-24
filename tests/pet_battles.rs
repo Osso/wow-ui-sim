@@ -1,4 +1,4 @@
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use wow_ui_sim::c_api::pet_battle_runtime_model::{
     PetBattleAbility, PetBattleAbilityState, PetBattleAura, PetBattleMatchmaking, PetBattleRequest,
     PetBattleRuntime,
@@ -15,22 +15,16 @@ fn seed_sample_pet_battle(env: &WowLuaEnv) {
     seed_sample_pet_battle_state(&mut sim);
     sim.pet_battles.player_pets = seeded_player_pets();
     sim.pet_battles.enemy_pets = seeded_enemy_pets();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     seed_runtime_inputs(&mut sim.pet_battles.runtime);
     drop(sim);
     env.exec("A_Admin.SetPetBattleState(1)").unwrap();
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     seed_legacy_wild_battle(env);
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn seed_legacy_wild_battle(env: &WowLuaEnv) {
-    // PTR does not publish _state; a public getter seeds the sample roster
-    // (which sets isWildBattle) without republishing the fabricated field.
-    #[cfg(feature = "client-ptr")]
-    env.exec("C_PetBattles.GetHealth(Enum.BattlePetOwner.Ally, 1)")
-        .unwrap();
-    #[cfg(not(feature = "client-ptr"))]
     env.exec("C_PetBattles._state.isWildBattle = true").unwrap();
 }
 
@@ -217,11 +211,7 @@ fn pet_battles_seeded_pet_state_and_abilities_are_exposed() {
     );
 }
 
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_QUEUE_ASSERTIONS: &str = r#"
     C_PetBattles.StartPVPMatchmaking()
     -- QueueStatusFrame.lua compares the status against the strings
@@ -246,7 +236,7 @@ const LEGACY_QUEUE_ASSERTIONS: &str = r#"
     return "ok"
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_ACTION_ASSERTIONS: &str = r#"
     C_PetBattles.UseAbility(2)
     local actionType, actionIndex = C_PetBattles.GetSelectedAction()
@@ -275,18 +265,14 @@ const LEGACY_ACTION_ASSERTIONS: &str = r#"
     return "ok"
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_DUEL_CALLS: &str = r#"
     C_PetBattles.StartPVPDuel("target", true)
     C_PetBattles.SetPendingReportBattlePetTarget(3)
     C_PetBattles.SetPendingReportTargetFromUnit("mouseover")
 "#;
 
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_DUEL_CHALLENGE_ASSERTIONS: &str = r#"
     if not C_PetBattles._state.pvpDuel.pending or C_PetBattles._state.pvpDuel.challengedUnit ~= "target" or not C_PetBattles._state.pvpDuel.exactMatch then
         return "pvp_duel_should_seed_pending_state"
@@ -294,11 +280,7 @@ const LEGACY_DUEL_CHALLENGE_ASSERTIONS: &str = r#"
     return "ok"
 "#;
 
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_DUEL_ASSERTIONS: &str = r#"
     if C_PetBattles._state.pvpDuel.pending or not C_PetBattles._state.pvpDuel.accepted then
         return "accept_pvp_duel_should_flip_state"
@@ -309,23 +291,20 @@ const LEGACY_DUEL_ASSERTIONS: &str = r#"
     return "ok"
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn assert_legacy_queue_actions(env: &WowLuaEnv) {
-    #[cfg(not(feature = "client-ptr"))]
     assert_eq!(env.eval::<String>(LEGACY_QUEUE_ASSERTIONS).unwrap(), "ok");
     env.exec(LEGACY_DUEL_CALLS).unwrap();
-    #[cfg(not(feature = "client-ptr"))]
     assert_eq!(
         env.eval::<String>(LEGACY_DUEL_CHALLENGE_ASSERTIONS)
             .unwrap(),
         "ok"
     );
     env.exec("C_PetBattles.AcceptPVPDuel()").unwrap();
-    #[cfg(not(feature = "client-ptr"))]
     assert_eq!(env.eval::<String>(LEGACY_DUEL_ASSERTIONS).unwrap(), "ok");
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn pet_battles_actions_and_queue_state_are_mutable() {
     let env = env();
@@ -338,7 +317,7 @@ fn pet_battles_actions_and_queue_state_are_mutable() {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn seed_runtime_inputs(runtime: &mut PetBattleRuntime) {
     runtime.is_wild = true;
     runtime.qualities = [
@@ -363,7 +342,7 @@ fn seed_runtime_inputs(runtime: &mut PetBattleRuntime) {
     seed_ability_states(runtime);
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn seed_ability_inputs(runtime: &mut PetBattleRuntime) {
     for (id, name, cooldown, description, pet_type) in [
         (1001, "Arcane Bite", 2, "Arcane bite.", 7),
@@ -388,7 +367,7 @@ fn seed_ability_inputs(runtime: &mut PetBattleRuntime) {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn seed_ability_states(runtime: &mut PetBattleRuntime) {
     for (owner, slot, ability, cooldown) in [
         (1, 1, 1, 0),
@@ -409,7 +388,7 @@ fn seed_ability_states(runtime: &mut PetBattleRuntime) {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const QUEUED_ASSERTIONS: &str = r#"
     local queueState, estimatedTime, queuedTime = C_PetBattles.GetPVPMatchmakingInfo()
     if queueState ~= "queued" then return "matchmaking_should_project_host_queue_state" end
@@ -417,7 +396,7 @@ const QUEUED_ASSERTIONS: &str = r#"
     return "ok"
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const ACCEPT_ASSERTIONS: &str = r#"
     if not C_PetBattles.CanAcceptQueuedPVPMatch() then
         return "queue_should_be_accepting_before_accept"
@@ -432,7 +411,7 @@ const ACCEPT_ASSERTIONS: &str = r#"
     return "ok"
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn assert_matchmaking_boundary(env: &WowLuaEnv) {
     env.exec("C_PetBattles.StartPVPMatchmaking()").unwrap();
     env.exec("assert(C_PetBattles.GetPVPMatchmakingInfo() == nil, 'request is not a queue acknowledgement')").unwrap();
@@ -451,7 +430,7 @@ fn assert_matchmaking_boundary(env: &WowLuaEnv) {
     assert_eq!(env.eval::<String>(ACCEPT_ASSERTIONS).unwrap(), "ok");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn assert_duel_and_report_requests(env: &WowLuaEnv) {
     let _ = env.state().borrow_mut().pet_battles.runtime.take_requests();
     env.exec(
@@ -478,7 +457,7 @@ fn assert_duel_and_report_requests(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const PUBLIC_ACTION_ASSERTIONS: &str = r#"
     C_PetBattles.UseAbility(2)
     local actionType, actionIndex = C_PetBattles.GetSelectedAction()
@@ -512,7 +491,7 @@ const PUBLIC_ACTION_ASSERTIONS: &str = r#"
     return "ok"
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn pet_battles_actions_and_queue_state_are_mutable() {
     let env = env();
@@ -529,7 +508,7 @@ fn pet_battles_actions_and_queue_state_are_mutable() {
 fn assert_attack_modifier(env: &WowLuaEnv) {
     // Main #1968: selected chart uses Elemental -> Mechanical; legacy unchanged.
     let defender = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         10

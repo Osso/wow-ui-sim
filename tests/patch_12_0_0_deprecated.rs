@@ -129,7 +129,7 @@ fn observe_cached_retirement(env: &WowLuaEnv, data: &Data) -> Vec<String> {
         .collect()
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn patch_12_0_0_deprecated_native_retirement() {
     let failures = observe_native_retirement(&read_data());

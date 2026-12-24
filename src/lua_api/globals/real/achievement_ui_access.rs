@@ -1,4 +1,4 @@
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -16,7 +16,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn is_published_for_active_profile() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 fn can_show_achievement_ui(state: &mut LuaState) -> LuaResult<u32> {

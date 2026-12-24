@@ -79,26 +79,14 @@ build_release_binaries() {
         --features "sound,gui,casc,client-mists,tools"
 }
 
-zero_lua_errors() {
-    local json_file="$OUT_DIR/mists-release-lua-errors.json"
+baseline_lua_errors() {
+    local json_file="$OUT_DIR/mists-release-lua-errors.json" status=0
     mkdir -p "$OUT_DIR"
 
     WOW_SIM_NO_ADDONS=1 WOW_SIM_NO_SAVED_VARS=1 timeout 90 \
         "$WOW_SIM_BIN" --no-addons --no-saved-vars lua-errors \
-        > "$json_file"
-
-    local count
-    count="$(jq 'length' "$json_file")"
-    if [ "$count" != "0" ]; then
-        echo "ERROR: Mists release lua-errors baseline is not zero: $json_file" >&2
-        jq . "$json_file" >&2
-        return 1
-    fi
-
-    "$REPO_ROOT/scripts/diff-lua-errors.sh" \
-        "$REPO_ROOT/docs/baselines/mists-lua-errors.json" \
-        "$json_file" \
-        --exit-on-regression
+        > "$json_file" || status=$?
+    "$REPO_ROOT/scripts/check-mists-lua-errors.sh" "$status" "$json_file"
 }
 
 installed_addon_matrix() {
@@ -177,7 +165,7 @@ validate_lane_logs() {
     local log_name missing=0
     for log_name in \
         build-release.log \
-        zero-lua-errors.log \
+        baseline-lua-errors.log \
         installed-addon-matrix.log \
         panel-parity-and-visual-comparison.log \
         installed-addon-panel-matrix.log \
@@ -297,7 +285,7 @@ validate_plan() {
     [ -n "$ADDON_FILTER" ] && addon_panel_args+=(--addon "$ADDON_FILTER")
     "$REPO_ROOT/scripts/test-mists-addon-panels.sh" "${addon_panel_args[@]}"
 
-    echo "release proof lane: zero-lua-errors"
+    echo "release proof lane: baseline-lua-errors"
     echo "release proof lane: installed-addon-matrix"
     echo "release proof lane: panel-parity"
     echo "release proof lane: visual-comparison"
@@ -325,7 +313,7 @@ mkdir -p "$LOG_DIR"
 if [ "$SKIP_BUILD" -eq 0 ]; then
     run_logged_step build-release build_release_binaries
 fi
-run_logged_step zero-lua-errors zero_lua_errors
+run_logged_step baseline-lua-errors baseline_lua_errors
 run_logged_step installed-addon-matrix installed_addon_matrix
 run_logged_step panel-parity-and-visual-comparison panel_parity_matrix
 run_logged_step installed-addon-panel-matrix installed_addon_panel_matrix

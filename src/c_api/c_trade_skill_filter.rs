@@ -22,10 +22,8 @@ use rilua::{LuaResult, Val, runtime_error};
 /// INFERRED (R88h145 and Retail audit 8): a completed bag batch queues an
 /// independent recipe-list refresh in the original Retail and Forever panels.
 pub(crate) fn schedule_after_bag_update(state: &LuaState, event: &str) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if event != "BAG_UPDATE_DELAYED"
-        || !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-    {
+    use crate::client_profile::ACTIVE;
+    if event != "BAG_UPDATE_DELAYED" || !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let mut sim = borrow_state_mut(state)?;
@@ -114,7 +112,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     for (name, func) in METHODS.iter().chain(extra) {
         table_set_rust_fn_static(state, table, name, *func)?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             table,

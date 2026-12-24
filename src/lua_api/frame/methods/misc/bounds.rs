@@ -113,7 +113,7 @@ fn read_clamp_insets(state: &LuaState) -> LuaResult<([f32; 4], u8)> {
 }
 
 fn clamp_dimension(state: &LuaState, index: i32) -> LuaResult<f32> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(f64::from_stack(state, index).unwrap_or(0.0) as f32);
     }
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, index))?;

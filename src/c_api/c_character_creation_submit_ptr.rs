@@ -2,7 +2,7 @@
 //! No request serialization, outcomes, events, or inferred reader conversions.
 
 use crate::c_api::helpers::bad_argument;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set_static};
+use crate::lua_api::methods::{borrow_state_mut, table_set_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -60,61 +60,7 @@ pub(crate) fn update_registration(
             Val::Nil,
         );
     }
-    update_camera_zoom_registration(state, namespace, is_glue)?;
-    update_inferred_camera_setter_registration(state, namespace, is_glue)?;
     update_inferred_registration(state, namespace, is_glue)
-}
-
-// INFERRED (R83b): original PTR Mainline consumer :548/:791 invokes this
-// unguarded, but Glue catalog installation is UNKNOWN. Shared body's ordinary
-// zero returns and non-boolean keepCustomZoom truthiness are also INFERRED.
-fn update_inferred_camera_setter_registration(
-    state: &mut LuaState,
-    namespace: GcRef<Table>,
-    is_glue: bool,
-) -> LuaResult<()> {
-    if is_glue {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "SetCameraZoomLevel",
-            super::c_character_creation::set_camera_zoom_level,
-        )
-    } else {
-        table_set_static(state, Val::Table(namespace), "SetCameraZoomLevel", Val::Nil);
-        Ok(())
-    }
-}
-
-/// R83 VERIFIED Glue registration, stored-state source, and no argument reads.
-fn update_camera_zoom_registration(
-    state: &mut LuaState,
-    namespace: GcRef<Table>,
-    is_glue: bool,
-) -> LuaResult<()> {
-    if is_glue {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetCurrentCameraZoom",
-            get_current_camera_zoom,
-        )
-    } else {
-        table_set_static(
-            state,
-            Val::Table(namespace),
-            "GetCurrentCameraZoom",
-            Val::Nil,
-        );
-        Ok(())
-    }
-}
-
-fn get_current_camera_zoom(state: &mut LuaState) -> LuaResult<u32> {
-    let zoom = borrow_state(state)?.character_create_camera_zoom;
-    // INFERRED (R83): one numeric return; VERIFIED storage read is not model distance.
-    state.push(Val::Num(f64::from(zoom)));
-    Ok(1)
 }
 
 // Existence INFERRED from unguarded consumer calls; catalog UNKNOWN (R78c Q1).

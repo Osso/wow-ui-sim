@@ -26,6 +26,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn(state, namespace, FUNCTION, set_preset)?;
     #[cfg(feature = "client-wowforever")]
     register_forever_observation(state, namespace)?;
+    // PTR Mainline/GraphicsOverrides.lua:105 calls the getter. PTR has no observation.
+    #[cfg(feature = "client-ptr")]
+    table_set_rust_fn(state, namespace, "GetForeverExperiencePreset", no_preset)?;
     let enums = super::helpers::ensure_enum_table(state);
     let presets =
         super::helpers::ensure_paired_table_field(state, enums, "ForeverExperiencePreset")
@@ -58,6 +61,12 @@ fn register_forever_observation(
 }
 
 // Forever GameRulesDocumentation.lua:96-103 declares the optional enum.
+#[cfg(feature = "client-ptr")]
+fn no_preset(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Nil);
+    Ok(1)
+}
+
 #[cfg(feature = "client-wowforever")]
 fn get_observed_preset(state: &mut LuaState) -> LuaResult<u32> {
     let preset = crate::lua_api::methods::borrow_state(state)?

@@ -60,7 +60,7 @@ if rawget(_G, "GetNumTalentTabs") == nil then
 end
 "#;
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const LEGACY_TALENT_INFO_DEFAULT_LUA: &str = r#"
 if rawget(_G, "GetTalentInfo") == nil then
     function GetTalentInfo(_tabIndex, _talentIndex)
@@ -136,11 +136,11 @@ end
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         lua.exec(LEGACY_TALENT_ROW_DEFAULTS_LUA)?;
-        #[cfg(not(feature = "client-retail"))]
+        #[cfg(not(feature = "retail-12-1-5"))]
         lua.exec(LEGACY_TALENT_INFO_DEFAULT_LUA)?;
     }
     lua.exec(LEGACY_TALENT_SKILL_DEFAULTS_LUA)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         // Retail registers no legacy global alias for this slot query.
         lua.exec(LEGACY_PVP_TALENT_SLOT_INFO_DEFAULT_LUA)?;
     }

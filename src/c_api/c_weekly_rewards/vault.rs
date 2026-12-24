@@ -1,6 +1,6 @@
 //! INFERRED Great Vault season and interaction model; numeric season data
 //! comes from the host rather than invented reward scaling tables.
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
@@ -100,7 +100,7 @@ struct ExampleLinks {
 }
 
 fn enabled() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    ACTIVE.shares_retail_12_api()
 }
 
 // Both declarations: WeeklyRewardsDocumentation.lua:11,39,58,84,100,117,

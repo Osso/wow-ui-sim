@@ -108,7 +108,7 @@ fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
 /// keep the Lua-local pair and publish no `GetMerchantItemID`.
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         LuaApiMut::register_function(lua, "GetMerchantFilter", get_merchant_filter)?;

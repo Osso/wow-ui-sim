@@ -27,9 +27,9 @@ pub struct ContentTrackingState {
     pub catalog: catalog::TrackingCatalog,
 }
 
-/// The shipped Retail scenario owns the initial set of trackables. This is
+/// The shipped Retail and PTR scenario owns the initial set of trackables. This is
 /// authored scenario eligibility, not a native server rule.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn seed_scenario_achievement_catalog(sim: &mut crate::lua_api::state::SimState) {
     let catalog = &mut sim.content_tracking.catalog.trackables;
     for info in sim.achievements.values() {
@@ -60,7 +60,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetTrackedIDs", get_tracked_ids)?;
     // Retail and Forever ContentTrackingDocumentation.lua declares the
     // capability query at lines 29–35 and IsTracking at lines 233–245.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             namespace,
@@ -75,7 +75,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         builder
             .set_function(
                 "SetContentTrackingEnabled",

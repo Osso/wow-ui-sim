@@ -372,7 +372,7 @@ const MODIFIED_CLICKS_LUA: &str = r#"
 
 /// VERIFIED (Retail 12.1.5.70688, pr46-49 decomp answers): `GetModifiedClick`
 /// returns one nil for an unknown action; b0718ad9c2 models that on Retail.
-const UNKNOWN_MODIFIED_CLICK: Option<&str> = if cfg!(feature = "client-retail") {
+const UNKNOWN_MODIFIED_CLICK: Option<&str> = if cfg!(feature = "retail-12-1-5") {
     None
 } else {
     Some("NONE")

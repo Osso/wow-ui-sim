@@ -27,12 +27,12 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod cross_faction_queue;
 
 /// INFERRED: select exactly the requested eligible wing before joining the
 /// existing queue lifecycle. RaidFinder.lua:318 submits category and wing ID.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn select_single_queue(state: &LuaState) -> LuaResult<bool> {
     let (Val::Num(category), Val::Num(id)) = (stack_val(state, 1), stack_val(state, 2)) else {
         return Err(rilua::runtime_error(
@@ -59,7 +59,7 @@ pub(crate) fn select_single_queue(state: &LuaState) -> LuaResult<bool> {
 
 /// INFERRED catalog classification: use the same max-player rule as GetRFDungeonInfo.
 /// Other categories need a supplied category entry; no native mapping was recovered.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn single_queue_category_matches(
     sim: &crate::lua_api::SimState,
     category: i32,
@@ -73,7 +73,7 @@ fn single_queue_category_matches(
 }
 
 /// INFERRED: cancel only the selected queue or matching proposal.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn leave_single_queue(state: &mut LuaState) -> LuaResult<(bool, bool)> {
     let category = i32::from_stack(state, 1)?;
     let id = i32::from_stack(state, 2)?;
@@ -183,11 +183,7 @@ pub(crate) fn register_c_lfg_info_surface(state: &mut LuaState) -> LuaResult<()>
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         register_queue_state_methods(state, table_ref)?;
     }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         // LFGInfoDocumentation.lua:85-91 is byte-identical on Retail and Forever.
         table_set_rust_fn_static(
             state,
@@ -204,17 +200,23 @@ fn register_service_availability(state: &mut LuaState, table: GcRef<Table>) -> L
     use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Mists
+        ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::WowForever
+            | ClientProfile::Mists
     ) {
         super::lfr_availability::register(state, table)?;
     }
     if matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::Mists | ClientProfile::WowForever
+        ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::Mists
+            | ClientProfile::WowForever
     ) {
         super::scenario_finder_availability::register(state, table)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     cross_faction_queue::register(state, table)?;
     Ok(())
 }
@@ -379,11 +381,7 @@ fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn stock_fallback_entries(sim: &crate::lua_api::SimState, category: i32) -> Vec<i32> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         stock_lfg_entries(sim, category)
     } else {
         Vec::new()
@@ -451,14 +449,14 @@ pub(crate) fn register_admin(
     } else {
         builder
     };
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder
         .set_function("ShowLfgExpandSearchPrompt", show_expand_search_prompt)?
         .set_function("SetLfrAvailability", super::lfr_availability::supply)?
         .set_function("SetFinderAccess", set_finder_access)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let builder = builder.set_function("SetLfgPartySlot", supply_party_slot)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function(
         "SetScenarioFinderAvailability",
         super::scenario_finder_availability::supply,
@@ -476,7 +474,7 @@ pub(crate) fn register_party_identity_globals(lua: &mut rilua::Lua) -> LuaResult
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register_party_slot_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
     LuaApiMut::register_function(lua, "IsAllowedToUserTeleport", party_teleport_allowed)?;
@@ -488,7 +486,7 @@ pub(crate) fn register_party_slot_globals(lua: &mut rilua::Lua) -> LuaResult<()>
     LuaApiMut::register_function(lua, "PartyLFGStartBackfill", request_party_backfill)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn party_backfill_info(state: &mut LuaState) -> LuaResult<u32> {
     let info = {
         let sim = borrow_state(state)?;
@@ -514,7 +512,7 @@ fn party_backfill_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Joined raw inputs for the native backfill classification (R88h197).
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[derive(Debug, Clone, Copy)]
 pub struct BackfillDungeonRow {
     pub stored_subtype: i32,
@@ -522,7 +520,7 @@ pub struct BackfillDungeonRow {
     pub difficulty_flags: Option<u32>,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn classify_backfill(type_id: i32, raw: Option<&BackfillDungeonRow>) -> i32 {
     if !matches!(type_id, 1 | 6) {
         return 0;
@@ -540,7 +538,7 @@ fn classify_backfill(type_id: i32, raw: Option<&BackfillDungeonRow>) -> i32 {
     1
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn request_party_backfill(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
@@ -553,7 +551,7 @@ fn request_party_backfill(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn eligible_backfill_dungeon(
     sim: &crate::lua_api::state::SimState,
 ) -> Option<(&crate::lua_api::state_types::LfdDungeonInfo, i32)> {
@@ -605,7 +603,7 @@ fn unique_queue_category(
 }
 
 /// Independent host observations read by the active-party Queue Status path.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LfgPartyObservations {
     teleport_allowed: bool,
@@ -617,7 +615,7 @@ pub struct LfgPartyObservations {
     pub backfill_request: Option<(i32, i32)>,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn active_party_observations(state: &LuaState) -> LuaResult<LfgPartyObservations> {
     let sim = borrow_state(state)?;
     if sim.is_party_lfg && sim.party_lfg_slot.is_some() {
@@ -627,14 +625,14 @@ fn active_party_observations(state: &LuaState) -> LuaResult<LfgPartyObservations
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn party_teleport_allowed(state: &mut LuaState) -> LuaResult<u32> {
     let flag = active_party_observations(state)?.teleport_allowed;
     state.push(Val::Bool(flag));
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn request_party_teleport(state: &mut LuaState) -> LuaResult<u32> {
     let leaving = bool::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
@@ -647,21 +645,21 @@ fn request_party_teleport(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn party_lfg_complete(state: &mut LuaState) -> LuaResult<u32> {
     let flag = active_party_observations(state)?.complete;
     state.push(Val::Bool(flag));
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn party_backfill_controlled(state: &mut LuaState) -> LuaResult<u32> {
     let flag = active_party_observations(state)?.server_backfill;
     state.push(Val::Bool(flag));
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn party_lfg_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     // LE_LFG_CATEGORY_BATTLEFIELD in globals/strings/string_data/more_strings.rs.
     const BATTLEFIELD_CATEGORY: i32 = 7;
@@ -675,7 +673,7 @@ fn party_lfg_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_party_slot(state: &LuaState) -> LuaResult<Option<(i32, i32)>> {
     let Some(id) = Option::<i32>::from_stack(state, 1)? else {
         return Ok(None);
@@ -689,7 +687,7 @@ fn read_party_slot(state: &LuaState) -> LuaResult<Option<(i32, i32)>> {
     Ok(Some((id, category)))
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_party_observations(state: &LuaState) -> LuaResult<LfgPartyObservations> {
     Ok(LfgPartyObservations {
         teleport_allowed: Option::<bool>::from_stack(state, 3)?.unwrap_or(false),
@@ -699,7 +697,7 @@ fn read_party_observations(state: &LuaState) -> LuaResult<LfgPartyObservations> 
     })
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn supply_party_slot(state: &mut LuaState) -> LuaResult<u32> {
     let supplied = read_party_slot(state)?;
     let observations = if supplied.is_some() {
@@ -718,7 +716,7 @@ fn supply_party_slot(state: &mut LuaState) -> LuaResult<u32> {
 /// (a non-negative integer key and an opaque string) and fires
 /// `SHOW_LFG_EXPAND_SEARCH_PROMPT` (LFGInfoDocumentation.lua:488), which the
 /// original `LFGEventFrame_OnEvent` turns into the `LFG_QUEUE_EXPAND` popup.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn show_expand_search_prompt(state: &mut LuaState) -> LuaResult<u32> {
     let key = f64::from_stack(state, 1)?;
     let data = String::from_stack(state, 2)?;
@@ -760,7 +758,7 @@ fn read_lfg_queue_entries(
                 _ => return Err(rilua::runtime_error("LFG entry hideName must be boolean")),
             };
             Ok(crate::lua_api::state_types::collections::LfgQueueEntry {
-                #[cfg(feature = "client-retail")]
+                #[cfg(feature = "retail-12-1-5")]
                 premade_launch_count: read_launch_count(table_get(
                     state,
                     row.clone(),
@@ -774,7 +772,7 @@ fn read_lfg_queue_entries(
         .collect()
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn read_launch_count(value: Val) -> LuaResult<Option<usize>> {
     if matches!(value, Val::Nil) {
         return Ok(None);
@@ -898,13 +896,11 @@ fn can_player_use_lfd(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_finder_decision(state: &mut LuaState, decision: Option<FinderAccess>) -> LuaResult<u32> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     let (allowed, reason) = match decision {
         Some(decision) => (decision.allowed, create_string(state, &decision.reason)),
         // INFERRED stock success: no denial text. Keep other profiles unchanged.
-        None if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) => {
-            (true, create_string(state, ""))
-        }
+        None if ACTIVE.shares_retail_12_api() => (true, create_string(state, "")),
         None => (true, Val::Nil),
     };
     state.push(Val::Bool(allowed));
@@ -912,7 +908,7 @@ fn push_finder_decision(state: &mut LuaState, decision: Option<FinderAccess>) ->
     Ok(2)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_finder_access(state: &mut LuaState) -> LuaResult<u32> {
     let group_finder = read_finder_access(state, 1)?;
     let dungeon_finder = read_finder_access(state, 3)?;
@@ -922,7 +918,7 @@ fn set_finder_access(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn read_finder_access(state: &LuaState, index: i32) -> LuaResult<FinderAccess> {
     Ok(FinderAccess {
         allowed: bool::from_stack(state, index)?,

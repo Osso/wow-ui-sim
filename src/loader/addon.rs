@@ -726,11 +726,11 @@ fn apply_blizzard_post_load_patches(
         "Blizzard_FrameXMLUtil" => {
             crate::lua_api::workarounds::patch_quest_objective_defaults_for_addon_load(env);
         }
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         "Blizzard_Dispatcher" => {
             crate::lua_api::workarounds::patch_dispatcher_surface_for_addon_load(env)
         }
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         "Blizzard_AchievementUI" => {
             crate::lua_api::workarounds::patch_achievement_search_preview_for_addon_load(env)
         }
@@ -1112,7 +1112,7 @@ fn install_modified_click_defaults(
     elements: Vec<crate::xml::XmlElement>,
 ) -> crate::Result<()> {
     env.with_state(|state| {
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         {
             let bindings = elements.into_iter().filter_map(|element| {
                 let crate::xml::XmlElement::ModifiedClick(click) = element else {
@@ -1126,12 +1126,12 @@ fn install_modified_click_defaults(
             crate::lua_api::methods::borrow_state_mut(state)?.modified_clicks = bindings.collect();
             Ok(())
         }
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         install_legacy_modified_click_defaults(state, elements)
     })
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn install_legacy_modified_click_defaults(
     state: &mut rilua::vm::state::LuaState,
     elements: Vec<crate::xml::XmlElement>,
@@ -1194,7 +1194,7 @@ fn read_conventional_binding_metadata(
     folder_name: &str,
     result: &mut LoadResult,
 ) {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return;
     }
     let path = toc.addon_dir.join("Bindings.xml");

@@ -108,7 +108,7 @@ fn pickup_pvp_talent_marks_pvp_true() {
 fn pickup_pet_action_uses_profile_slot_identity() {
     let env = env();
     let uses_slot_spell = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     if uses_slot_spell {
@@ -242,4 +242,30 @@ fn edit_macro_by_name_updates_matching_slot() {
     let entry = &st.macros[0];
     assert_eq!(entry.name, "Fireball", "name unchanged when passed nil");
     assert_eq!(entry.body, "/cast Pyroblast");
+}
+
+/// Wrath FrameXML/SecureTemplates.lua:378 calls the global with `text, button`.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_run_macro_text_targets_for_secure_callers_only() {
+    let env = env();
+    env.exec(
+        r#"
+        local reports = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('ADDON_ACTION_FORBIDDEN')
+        watcher:SetScript('OnEvent', function(_, _, owner, name)
+            reports[#reports + 1] = owner .. ':' .. name
+        end)
+        ClearTarget()
+        debug.setstacktaint('MacroTextAddon')
+        RunMacroText('/target player', 'LeftButton')
+        debug.setstacktaint(nil)
+        assert(not UnitExists('target'), 'a tainted caller must not target')
+        assert(#reports == 1 and reports[1] == 'MacroTextAddon:RunMacroText()', reports[1])
+        RunMacroText('/target player', 'LeftButton')
+        assert(UnitIsUnit('target', 'player'), 'a secure caller targets')
+        "#,
+    )
+    .unwrap();
 }

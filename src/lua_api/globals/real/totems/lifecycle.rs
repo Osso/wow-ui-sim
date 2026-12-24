@@ -86,8 +86,8 @@ fn dispatch_slot_update(state: &mut LuaState, slot: usize) -> LuaResult<()> {
 }
 
 pub(crate) fn expire_totems(state: &mut LuaState) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // INFERRED (R88h142): publish slot updates after removing all due totems.

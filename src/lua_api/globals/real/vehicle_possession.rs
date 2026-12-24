@@ -23,20 +23,20 @@
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::state::PossessActionSlot;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const POSSESS_SLOT_TWO_ICON_FILE_ID: u32 = 136_190;
 
 /// Retail behavior is VERIFIED by R88ea; the same projection is INFERRED for Forever.
 /// Selectors 1 and 2 return the native slot shapes; other selectors return no values.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_possess_info(state: &mut LuaState) -> LuaResult<u32> {
     let selector = i32::from_stack(state, 1)?;
     let index = match selector {
@@ -44,7 +44,7 @@ fn get_possess_info(state: &mut LuaState) -> LuaResult<u32> {
         2 => 1,
         _ => return Ok(0),
     };
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     if index == 0 {
         return push_retail_possession(state);
     }
@@ -53,7 +53,7 @@ fn get_possess_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // VERIFIED (R88h201, Retail 70688): both first-slot getters read the shared spell ID.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn push_retail_possession(state: &mut LuaState) -> LuaResult<u32> {
     let (spell_id, texture) = {
         let sim = borrow_state(state)?;
@@ -79,7 +79,7 @@ fn push_retail_possession(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn push_possess_info(
     state: &mut LuaState,
     selector: i32,
@@ -92,7 +92,7 @@ fn push_possess_info(
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn push_first_possess_slot(
     state: &mut LuaState,
     slot: Option<&PossessActionSlot>,
@@ -109,7 +109,7 @@ fn push_first_possess_slot(
     Ok(3)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn push_second_possess_slot(
     state: &mut LuaState,
     slot: Option<&PossessActionSlot>,
@@ -228,7 +228,7 @@ fn taxi_request_early_landing(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetPossessInfo", get_possess_info)?;
     LuaApiMut::register_function(lua, "UnitInVehicle", unit_in_vehicle)?;
     LuaApiMut::register_function(lua, "UnitHasVehicleUI", unit_has_vehicle_ui)?;

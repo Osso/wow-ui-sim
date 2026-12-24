@@ -229,7 +229,7 @@ All lane logs live under `target/mists-release-proof/logs/`:
 | Lane | Log path |
 |---|---|
 | Release build | `target/mists-release-proof/logs/build-release.log` |
-| Zero base `lua-errors` | `target/mists-release-proof/logs/zero-lua-errors.log` |
+| Base `lua-errors` baseline | `target/mists-release-proof/logs/baseline-lua-errors.log` |
 | Installed addon startup matrix | `target/mists-release-proof/logs/installed-addon-matrix.log` |
 | Base panel parity and visual comparison | `target/mists-release-proof/logs/panel-parity-and-visual-comparison.log` |
 | Installed addon panel matrix | `target/mists-release-proof/logs/installed-addon-panel-matrix.log` |
@@ -240,8 +240,8 @@ All lane logs live under `target/mists-release-proof/logs/`:
 | Artifact completeness | `target/mists-release-proof/logs/artifact-completeness.log` |
 
 The base `lua-errors` JSON snapshot for the proof run is
-`target/mists-release-proof/mists-release-lua-errors.json`; the passing value is
-an empty array matched against `docs/baselines/mists-lua-errors.json`.
+`target/mists-release-proof/mists-release-lua-errors.json`; the passing value
+equals `docs/baselines/mists-lua-errors.json` (`scripts/check-mists-lua-errors.sh`).
 
 ## Panel Artifact Directories
 
@@ -294,7 +294,7 @@ JSON, panel screenshots, and frame dumps.
 
 The GitHub Actions `Mists release proof` job is the CI version of the local
 release-profile proof command. It builds release `wow-sim`, `wow-cli`, and
-`panel-visual-metrics` for `client-mists`, then runs the zero `lua-errors`
+`panel-visual-metrics` for `client-mists`, then runs the `lua-errors`
 baseline, installed-addon startup matrix, panel parity with visual comparison,
 SavedVariables variants, connected-GUI micro-menu smoke, and interaction audit.
 

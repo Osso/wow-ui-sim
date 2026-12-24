@@ -6,9 +6,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::ops::RangeInclusive;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod admin;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) use admin::register_admin;
 
 #[derive(Clone, Debug)]

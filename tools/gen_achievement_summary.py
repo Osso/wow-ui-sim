@@ -3,12 +3,15 @@
 import csv
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILD = "12.1.5.70688"
-SOURCE = ROOT / "data/db2" / f"retail-{BUILD}"
-OUTPUT = ROOT / "crates/sim-data-profile/data/achievement_summary_retail.rs"
+# Optional argument: "ptr"; default is Retail.
+PROFILE = sys.argv[1] if len(sys.argv) > 1 else "retail"
+BUILD = {"retail": "12.1.5.70688", "ptr": "12.1.7.70493"}[PROFILE]
+SOURCE = ROOT / "data/db2" / f"{PROFILE}-{BUILD}"
+OUTPUT = ROOT / f"crates/sim-data-profile/data/achievement_summary_{PROFILE}.rs"
 MISSING_SUMMARY_IDS = {7, 42, 116, 503, 513, 545, 948, 1017, 6566, 7433}
 
 
@@ -18,7 +21,7 @@ def rows(table):
 
 
 def main():
-    lines = [f"//! Generated from Retail DB2 build {BUILD} by tools/gen_achievement_summary.py."]
+    lines = [f"//! Generated from {PROFILE} DB2 build {BUILD} by tools/gen_achievement_summary.py."]
     for table in ("Achievement", "Achievement_Category"):
         digest = hashlib.sha256((SOURCE / f"{table}.csv").read_bytes()).hexdigest()
         lines.extend([f"//! https://wago.tools/db2/{table}/csv?build={BUILD}&locale=enUS", f"//! SHA-256: {digest}"])

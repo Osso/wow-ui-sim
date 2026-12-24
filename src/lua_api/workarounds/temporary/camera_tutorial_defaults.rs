@@ -1,6 +1,6 @@
 //! Temporary camera and tutorial defaults for profiles that still need shims.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CAMERA_TUTORIAL_DEFAULTS_LUA: &str = r#"
 if GetCameraFOVDefaults == nil then
   function GetCameraFOVDefaults()
@@ -36,7 +36,7 @@ end
 "#;
 
 /// Retail/Forever keep only the camera movement verbs, which have no modeled consumer.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const CAMERA_TUTORIAL_DEFAULTS_LUA: &str = r#"
 for _, __wow_camera_verb in ipairs({
   "MoveViewOutStart", "MoveViewOutStop",
@@ -60,7 +60,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(all(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 mod tests {
     use crate::lua_api::WowLuaEnv;

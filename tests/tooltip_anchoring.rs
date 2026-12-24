@@ -20,6 +20,7 @@ fn cursor_anchor_target() -> Option<usize> {
     matches!(
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Retail
+            | wow_ui_sim::client_profile::ClientProfile::Ptr
     )
     .then_some(0)
 }

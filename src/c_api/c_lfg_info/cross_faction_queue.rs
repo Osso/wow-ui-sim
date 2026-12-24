@@ -48,14 +48,16 @@ fn push_flag_clear(state: &mut LuaState, flag: i32) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-ptr"))]
+const QUEUE_FLAGS_TSV: &str =
+    include_str!("../../../data/db2/retail-12.1.5.70783/LFGDungeons-queue-flags.tsv");
+#[cfg(feature = "client-ptr")]
+const QUEUE_FLAGS_TSV: &str =
+    include_str!("../../../data/db2/ptr-12.1.7.70493/LFGDungeons-queue-flags.tsv");
+
 fn dungeon_flags() -> &'static BTreeMap<i32, i32> {
     static FLAGS: OnceLock<BTreeMap<i32, i32>> = OnceLock::new();
-    FLAGS.get_or_init(|| {
-        include_str!("../../../data/db2/retail-12.1.5.70783/LFGDungeons-queue-flags.tsv")
-            .lines()
-            .map(parse_flags)
-            .collect()
-    })
+    FLAGS.get_or_init(|| QUEUE_FLAGS_TSV.lines().map(parse_flags).collect())
 }
 
 fn parse_flags(row: &str) -> (i32, i32) {

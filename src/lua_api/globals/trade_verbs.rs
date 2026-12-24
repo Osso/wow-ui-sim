@@ -252,8 +252,8 @@ pub(crate) fn set_trade_currency(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED (R88h210): Retail TradeFrame validates the whole offer against
 // GetMoney() - GetCursorMoney(). Include custody without crediting the wallet.
 pub(super) fn retail_trade_money_reservations(sim: &SimState) -> f64 {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE != ClientProfile::Retail {
+    use crate::client_profile::ACTIVE;
+    if !ACTIVE.uses_retail_model() {
         return 0.0;
     }
     let Some(trade) = &sim.active_trade else {
@@ -546,7 +546,7 @@ fn register_c_trade_info(state: &mut LuaState) -> LuaResult<()> {
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "InitiateTrade", initiate_trade)?;
     LuaApiMut::register_function(lua, "AcceptTrade", accept_trade)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(
         lua,
         "CancelTradeAccept",

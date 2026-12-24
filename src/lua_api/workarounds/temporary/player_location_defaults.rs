@@ -125,7 +125,7 @@ pub(crate) fn update_for_screen_mode(
     lua: &mut rilua::Lua,
     screen: crate::screen::ScreenKind,
 ) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         return Ok(());
     }
 

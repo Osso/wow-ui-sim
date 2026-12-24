@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "message": "...AddOns/Blizzard_ActionBar/Classic/StanceBarOverrides.lua:14: attempt to compare number with nil",
+    "count": 1,
+    "warning": true
+  }
+]

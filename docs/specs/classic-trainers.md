@@ -27,7 +27,9 @@ Mists has no class trainer list: its characters learn class spells by level.
   `AcquireMethod` 0 of the class skill lines.
 - VERIFIED: the tables hold helper spells with the name and rank of a class
   spell. INFERRED: of such spells the trainer teaches the one with a
-  `SpellPower` cost, so each rank is in the list once.
+  `SpellPower` cost, so each rank is in the list once. Without a cost
+  difference, a spell that a trainer can teach (level above 1, with a
+  description) wins over a helper (`tools/test_gen_classic_class_trainers.py`).
 - INFERRED: price (12 copper x level x level). The client tables have no prices.
 - INFERRED: the previous rank is found by name and rank number; the selection
   of rows (no talent rank spells, no spell ID from 100000, no race-restricted

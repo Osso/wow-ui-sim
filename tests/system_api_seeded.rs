@@ -142,7 +142,7 @@ fn test_bn_features_enabled() {
     assert_eq!(
         val,
         cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )),
         "Retail/Forever start in the normal Battle.net feature mode"
@@ -163,18 +163,18 @@ fn test_bn_connected() {
     assert_eq!(
         val,
         !cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )),
         "Retail/Forever start disconnected; other profiles retain their existing global"
     );
 }
 
-/// Retail/Forever derive the counts from the default two-friend fixture, one
+/// Retail/PTR/Forever derive the counts from the default two-friend fixture, one
 /// online (04eaf48352, docs/admin-api/battle-net.md); others keep the inert 0.
 fn expected_bnet_total_online() -> (i32, i32) {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         (2, 1)
@@ -197,7 +197,7 @@ fn test_bn_get_friend_info_nil() {
         .eval("return rawget(_G, 'BNGetFriendInfo') == nil")
         .unwrap();
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         assert!(
@@ -388,7 +388,7 @@ fn test_c_loss_of_control_returns_seeded_active_event() {
 
 // Wrath reads the macro records: tests/wrath_macro_panel.rs.
 #[cfg(not(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 )))]
@@ -448,7 +448,7 @@ fn test_macro_apis_return_seeded_macros() {
     );
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 #[test]
 fn test_macro_icon_apis_populate_icon_tables() {
     let env = env();

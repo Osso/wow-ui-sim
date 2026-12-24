@@ -144,6 +144,7 @@
 1	30016	60	20243	talent	0	Protection	135291	Devastate	Rank 2	Sunder the target's armor causing the Sunder Armor effect.  In addition, causes 50% of weapon damage plus 25 for each application of Sunder Armor on the target.  The Sunder Armor effect can stack up to 5 times.
 1	30022	70	30016		0	Protection	135291	Devastate	Rank 3	Sunder the target's armor causing the Sunder Armor effect.  In addition, causes 50% of weapon damage plus 35 for each application of Sunder Armor on the target.  The Sunder Armor effect can stack up to 5 times.
 1	30030	60	29801	talent	0	Fury	132352	Rampage	Rank 2	Warrior goes on a rampage, increasing attack power by 40 and causing most successful melee attacks to increase attack power by an additional 40.  This effect will stack up to 5 times.  Lasts 30 sec.  This ability can only be used after scoring a critical hit.
+1	30033	70	30030		0	Fury	132352	Rampage	Rank 3	Warrior goes on a rampage, increasing attack power by 50 and causing most successful melee attacks to increase attack power by an additional 50.  This effect will stack up to 5 times.  Lasts 30 sec.  This ability can only be used after scoring a critical hit.
 1	30324	70	29707		0	Arms	132282	Heroic Strike	Rank 11	A strong attack that increases melee damage by 208 and causes a high amount of threat.  Causes 72.8 additional damage against Dazed targets.
 1	30330	70	25248		0	Arms	132355	Mortal Strike	Rank 6	A vicious strike that deals weapon damage plus 210 and wounds the target, reducing the effectiveness of any healing by 50% for 10 sec.
 1	30335	70	25251		0	Fury	136012	Bloodthirst	Rank 6	Instantly attack the target causing ? damage.  In addition, the next 5 successful melee attacks will restore 30 health.  This effect lasts 8 sec.  Damage is based on your attack power.
@@ -482,6 +483,7 @@
 3	24514	30	24490		0	Beast Training	136121	Shadow Resistance	Rank 2	Increases Shadow resistance by 60.
 3	24515	40	24514		0	Beast Training	136121	Shadow Resistance	Rank 3	Increases Shadow resistance by 90.
 3	24516	50	24515		0	Beast Training	136121	Shadow Resistance	Rank 4	Increases Shadow resistance by 120.
+3	24547	10	0		0	Beast Training	136094	Natural Armor	Rank 1	Armor increased by 50.
 3	24549	12	0		0	Pet - Generic	136094	Natural Armor	Rank 2	Armor increased by 100.
 3	24550	18	24549		0	Pet - Generic	136094	Natural Armor	Rank 3	Armor increased by 160.
 3	24551	24	24550		0	Pet - Generic	136094	Natural Armor	Rank 4	Armor increased by 240.

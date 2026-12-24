@@ -508,7 +508,7 @@ pub fn get_recipe(recipe_id: i32) -> Option<&'static RecipeEntry> {
 
 /// The modeled legacy recipe hyperlink, shared by the original recipe consumers.
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-mists"
 ))]

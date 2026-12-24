@@ -1,0 +1,29 @@
+{
+  "product": "wowt",
+  "build": "12.1.7.70493",
+  "locale": "enUS",
+  "sources": {
+    "GarrPlot": {
+      "url": "https://wago.tools/db2/GarrPlot/csv?build=12.1.7.70493",
+      "sha256": "e3de7f47fb2946175cd3901978066e7fe1f888dfcc2f7c4b2561d22ea4c10cdb",
+      "rows": 8
+    },
+    "GarrPlotBuilding": {
+      "url": "https://wago.tools/db2/GarrPlotBuilding/csv?build=12.1.7.70493",
+      "sha256": "34236db0d3d7071c990f56b95eb849a55ac260b02f845fed150491f91355af5f",
+      "rows": 75
+    },
+    "GarrBuilding": {
+      "url": "https://wago.tools/db2/GarrBuilding/csv?build=12.1.7.70493",
+      "sha256": "126e9f17d2d9882dd0ca5ce39187f6318b9e705c6cb0be86d0a542f8fa2ebfd0",
+      "rows": 76
+    },
+    "UiTextureKit": {
+      "url": "https://wago.tools/db2/UiTextureKit/csv?build=12.1.7.70493",
+      "sha256": "f6b79cd10abf67bceb5fd05e95fc4df467b95b297014bec61ecb8133e114ac89",
+      "rows": 871
+    }
+  },
+  "output": "garrison-architect-catalog.json",
+  "output_sha256": "cf0bdd2cfeb528f90a0aa54bb60d65e1bf4237eb3b2cbacf0ba6dae0cf79f8ff"
+}

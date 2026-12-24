@@ -4,7 +4,7 @@
 //! layer still seeds sample pets and models selection, queue, and duel state
 //! that are not yet represented in the Rust subsystem.
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const PET_BATTLE_RUNTIME_STATE_LUA: &str = r#"
 if C_PetBattles == nil then
   C_PetBattles = __wow_namespace()
@@ -361,7 +361,7 @@ C_PetBattles.ForfeitGame = function()
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(&format!(
         "local __wow_pet_battle_is_ptr = {};\n{PET_BATTLE_RUNTIME_STATE_LUA}",
@@ -370,7 +370,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn apply_bootstrap(_: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
@@ -411,7 +411,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     fn pvp_matchmaking_info_is_nil_until_queued() {
         // QueueStatusFrame lists a pet-battle entry for ANY non-nil status,
         // so a numeric "None" showed the LFG eye with a phantom queue.

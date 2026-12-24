@@ -129,7 +129,7 @@ fn prepare_cvar_write(state: &mut LuaState, name: &str, value: &str) -> LuaResul
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_admin_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<u32> {
     let old_bag_mode = borrow_state(state)?.cvars.get_bool("combinedBags");
     borrow_state_mut(state)?.cvars.set_temporary(name, value);
@@ -488,9 +488,5 @@ fn dispatch_native_cvar_events(state: &mut LuaState, name: &str, value: &str) ->
 
 fn is_native_only_social_ui_cvar(name: &str) -> bool {
     name.eq_ignore_ascii_case("socialUIEnabledClient")
-        && matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::WowForever
-        )
+        && crate::client_profile::ACTIVE.shares_retail_12_api()
 }

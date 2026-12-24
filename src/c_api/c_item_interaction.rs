@@ -78,7 +78,7 @@ struct PendingItem {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(builder);
     }
     builder.set_function("SetItemInteractionScenario", set_item_interaction_scenario)
@@ -169,7 +169,7 @@ fn read_i32(value: Val, field: &str) -> LuaResult<i32> {
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ItemInteraction")?;
     table_set_rust_fn_static(state, namespace, "GetItemInteractionInfo", get_info)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         let item = ensure_namespace(state, "C_Item")?;
         // ItemDocumentation.lua:1408–1421; ItemUtil.lua:124 consumes this
         // alongside the existing pending-item acceptance model.
@@ -180,7 +180,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             is_item_convertible,
         )?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         register_interaction_details(state, namespace)?;
     }
     register_pending_item_lifecycle(state, namespace)

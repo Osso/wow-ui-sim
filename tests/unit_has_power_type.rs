@@ -95,7 +95,7 @@ mod retail {
             raid_subgroup: None,
             map_position: None,
             faction_group: None,
-            #[cfg(feature = "client-retail")]
+            #[cfg(feature = "retail-12-1-5")]
             pvp: None,
             name: "Empty Focus Member".into(),
             name_cached: true,
@@ -145,7 +145,9 @@ mod retail {
             sim.current_target = Some(rage_target());
             sim.party_group_active = true;
             sim.party_members = vec![focus_member()];
-            sim.player.secondary_powers.insert(9, SecondaryPowerState { current: 0, max: 5 });
+            sim.player
+                .secondary_powers
+                .insert(9, SecondaryPowerState { current: 0, max: 5 });
         }
         env.eval::<()>(PRESENT_VITALS).unwrap();
         {

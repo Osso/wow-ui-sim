@@ -75,7 +75,7 @@ fn publish_item_text(state: &mut LuaState, text: ItemText) -> LuaResult<()> {
     fire(state, "ITEM_TEXT_READY", Vec::new())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn receive_letter(sim: &mut crate::lua_api::SimState, text: ItemText) -> Option<i32> {
     use crate::c_api::{item_location::ItemSlot, item_spell::item_equip::ensure_identity};
     use sim_inventory::BagItem;
@@ -101,7 +101,7 @@ pub(crate) fn receive_letter(sim: &mut crate::lua_api::SimState, text: ItemText)
     Some(bag)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn open_copied_letter(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
     let text = {
         let sim = borrow_state(state)?;

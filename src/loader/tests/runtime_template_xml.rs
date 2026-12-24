@@ -494,49 +494,71 @@ fn test_runtime_template_layers_can_anchor_to_template_child_parent_keys() {
     );
 }
 
-#[test]
-fn test_rebuild_anchor_index_resolves_relative_key_to_late_layer_parent_key() {
+const ANCHOR_ORDER_CHILD: &str = r#"
+    <Frames>
+        <Frame parentKey="LoadSystem">
+            <Anchors>
+                <Anchor point="LEFT" relativeKey="$parent.BottomBar" relativePoint="LEFT" x="48" y="0"/>
+            </Anchors>
+        </Frame>
+    </Frames>
+"#;
+
+const ANCHOR_ORDER_LAYER: &str = r#"
+    <Layers>
+        <Layer level="BACKGROUND">
+            <Texture parentKey="BottomBar">
+                <Size x="400" y="30"/>
+                <Anchors>
+                    <Anchor point="BOTTOM"/>
+                </Anchors>
+            </Texture>
+        </Layer>
+    </Layers>
+"#;
+
+/// Load the two sections in this order and check the anchor of `LoadSystem`
+/// after the load and after an anchor index rebuild.
+fn assert_load_system_target(test_name: &str, sections: [&str; 2], target: &str) {
     let t = load_test_xml(
-        "anchor-index-rebuild-resolves-late-layer-parent-key",
-        r#"
-        <Ui xmlns="http://www.blizzard.com/wow/ui/">
-            <Frame name="AnchorOrderFrame">
-                <Frames>
-                    <Frame parentKey="LoadSystem">
-                        <Anchors>
-                            <Anchor point="LEFT" relativeKey="$parent.BottomBar" relativePoint="LEFT" x="48" y="0"/>
-                        </Anchors>
-                    </Frame>
-                </Frames>
-                <Layers>
-                    <Layer level="BACKGROUND">
-                        <Texture parentKey="BottomBar">
-                            <Size x="400" y="30"/>
-                            <Anchors>
-                                <Anchor point="BOTTOM"/>
-                            </Anchors>
-                        </Texture>
-                    </Layer>
-                </Layers>
-            </Frame>
-        </Ui>
-        "#,
+        test_name,
+        &format!(
+            r#"<Ui xmlns="http://www.blizzard.com/wow/ui/"><Frame name="AnchorOrderFrame">{}{}</Frame></Ui>"#,
+            sections[0], sections[1]
+        ),
     );
-
+    let check = format!(
+        r#"
+        assert(AnchorOrderFrame.BottomBar ~= nil, "BottomBar exists after the load")
+        local point, relativeTo, relativePoint, x, y = AnchorOrderFrame.LoadSystem:GetPoint(1)
+        assert(relativeTo == {target}, "LoadSystem anchors to {target}")
+        assert(point == "LEFT" and relativePoint == "LEFT" and x == 48 and y == 0)
+        "#
+    );
+    t.env.exec(&check).unwrap();
     t.env.state().borrow_mut().widgets.rebuild_anchor_index();
+    t.env.exec(&check).unwrap();
+}
 
-    t.env
-        .exec(
-            r#"
-            assert(AnchorOrderFrame.BottomBar ~= nil, "expected BottomBar layer parentKey to be attached on parent frame")
-            local point, relativeTo, relativePoint, x, y = AnchorOrderFrame.LoadSystem:GetPoint(1)
-            assert(point == "LEFT", "expected LEFT anchor point")
-            assert(relativeTo == AnchorOrderFrame.BottomBar, "expected LoadSystem to anchor to BottomBar after anchor index rebuild")
-            assert(relativePoint == "LEFT", "expected LEFT relative point")
-            assert(x == 48 and y == 0, "expected anchor offsets to be preserved")
-            "#,
-        )
-        .unwrap();
+/// The client resolves a relativeKey at once, and the sections load in file
+/// order: a missing key anchors to the parent, and the later region changes
+/// nothing.
+#[test]
+fn relative_key_to_a_later_layer_region_stays_on_the_parent() {
+    assert_load_system_target(
+        "anchor-order-frames-first",
+        [ANCHOR_ORDER_CHILD, ANCHOR_ORDER_LAYER],
+        "AnchorOrderFrame",
+    );
+}
+
+#[test]
+fn relative_key_to_an_earlier_layer_region_anchors_to_it() {
+    assert_load_system_target(
+        "anchor-order-layers-first",
+        [ANCHOR_ORDER_LAYER, ANCHOR_ORDER_CHILD],
+        "AnchorOrderFrame.BottomBar",
+    );
 }
 
 #[test]
@@ -776,11 +798,9 @@ fn test_catalog_shop_xml_numeric_error_without_main_onload() {
 fn test_layer_region_anchored_to_child_frame_defined_after_layers() {
     // Mirrors RenownCardButtonTemplate (Blizzard_Journeys.xml): a <Layers>
     // FontString anchors via relativeKey to a child frame from the <Frames>
-    // section. The loader creates layer regions before child frames, so the
-    // key cannot resolve at SetPoint time — it must be stored on the anchor
-    // and resolved by the post-children finalize pass. Before that fix the
-    // anchor silently fell back to the parent button and the text rendered
-    // off the right edge of the card (behind the next column's card).
+    // section. The file declares <Frames> first, so the key resolves when the
+    // region loads. An anchor that fell back to the parent button rendered
+    // the text off the right edge of the card.
     let t = load_test_xml(
         "layer-region-keyed-to-child-frame",
         r#"

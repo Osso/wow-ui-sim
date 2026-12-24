@@ -147,7 +147,7 @@ pub(super) fn read_rule_id(
         )));
     }
     let id = number.trunc() as i64;
-    let rejected = ACTIVE == ClientProfile::Retail && id == NO_MULTIBOXING_RULE_ID;
+    let rejected = ACTIVE.uses_retail_model() && id == NO_MULTIBOXING_RULE_ID;
     key_from_id(state, id)
         .filter(|_| !rejected)
         .ok_or_else(|| bad_argument(1, function, usage))

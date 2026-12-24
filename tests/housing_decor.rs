@@ -63,9 +63,15 @@ fn env() -> WowLuaEnv {
 #[test]
 fn housing_decor_preview_state_round_trips() {
     let env = env();
-    let expected_count = if cfg!(feature = "client-retail") { 0 } else { 1 };
+    let expected_count = if cfg!(feature = "retail-12-1-5") {
+        0
+    } else {
+        1
+    };
     let result: String = env
-        .eval(&format!("local expected_count = {expected_count}; {HOUSING_DECOR_PREVIEW_STATE_SCRIPT}"))
+        .eval(&format!(
+            "local expected_count = {expected_count}; {HOUSING_DECOR_PREVIEW_STATE_SCRIPT}"
+        ))
         .expect("seeded C_HousingDecor preview state should be queryable");
     assert_eq!(result, "ok");
 }
@@ -79,31 +85,40 @@ fn housing_decor_selection_and_hyperlink_methods_use_seeded_state() {
     assert_eq!(result, "ok");
 }
 
-
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn decor_links_use_explicit_catalog_identity() {
     let env = env();
-    let decor: i32 = env.eval("return Enum.HousingCatalogEntryType.Decor").unwrap();
-    let room: i32 = env.eval("return Enum.HousingCatalogEntryType.Room").unwrap();
+    let decor: i32 = env
+        .eval("return Enum.HousingCatalogEntryType.Decor")
+        .unwrap();
+    let room: i32 = env
+        .eval("return Enum.HousingCatalogEntryType.Room")
+        .unwrap();
     supply_record(&env, decor, 1002, "Azure Reading Lamp");
     supply_record(&env, decor, 900001, "Fixture Lantern");
     supply_record(&env, room, 900001, "Unrelated room");
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, row in ipairs({{1002,'Azure Reading Lamp'}, {900001,'Fixture Lantern'}}) do
             assert(C_HousingDecor.GetDecorName(row[1]) == row[2])
             local link = C_HousingDecor.GetDecorHyperlink(row[1])
             assert(link == ('|cff66bbff|Hhousingdecor:%d|h[%s]|h|r'):format(unpack(row)))
         end
         assert(C_HousingDecor.GetDecorHyperlink(99999) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply_record(env: &WowLuaEnv, entry_type: i32, record_id: i32, name: &str) {
     use wow_ui_sim::c_api::c_housing::catalog::{HousingCatalogEntryID, HousingCatalogEntryRecord};
     env.state().borrow_mut().housing.catalog.entries.insert(
-        HousingCatalogEntryID { record_id, entry_type },
+        HousingCatalogEntryID {
+            record_id,
+            entry_type,
+        },
         HousingCatalogEntryRecord {
             item_id: None,
             name: name.into(),

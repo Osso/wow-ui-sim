@@ -3,7 +3,7 @@
 //! are unaffected. INFERRED: show taxi nodes for Continent and Zone map types.
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -15,7 +15,7 @@ use crate::lua_api::methods::{
     table_set_static, val_to_string,
 };
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -73,19 +73,19 @@ impl WorldMapProjection {
 pub struct TaxiMapState {
     pub nodes: Vec<TaxiMapNode>,
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wrath",
         feature = "client-wowforever"
     ))]
     pub ui_map_id: i32,
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wrath",
         feature = "client-wowforever"
     ))]
     pub selected_slot: Option<u32>,
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wrath",
         feature = "client-wowforever"
     ))]
@@ -108,7 +108,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         should_map_show_nodes,
     )?;
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wrath",
         feature = "client-wowforever"
     ))]
@@ -122,7 +122,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetTaxiMapNodes", set_taxi_map_nodes)?;
     #[cfg(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wrath",
         feature = "client-wowforever"
     ))]
@@ -176,7 +176,7 @@ fn set_taxi_map_nodes(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -187,7 +187,7 @@ fn set_taxi_map_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -198,7 +198,7 @@ fn open_taxi_map(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -222,7 +222,7 @@ fn open_taxi_interaction(state: &mut LuaState, ui_map_system: i32) -> LuaResult<
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -236,7 +236,7 @@ fn close_taxi_map(state: &mut LuaState) -> LuaResult<u32> {
 
 // R88h159: selection checks the fare but does not itself debit it.
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -251,7 +251,7 @@ fn take_taxi_node(state: &mut LuaState) -> LuaResult<u32> {
                 "taxi departure",
             )?;
         }
-        TaxiRequest::InsufficientFunds if ACTIVE == ClientProfile::Retail => {
+        TaxiRequest::InsufficientFunds if ACTIVE.uses_retail_model() => {
             publish_taxi_fare_error(state)?;
         }
         // Wrath `UI_ERROR_MESSAGE` carries the text only.
@@ -269,7 +269,7 @@ fn take_taxi_node(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -280,7 +280,7 @@ enum TaxiRequest {
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -305,7 +305,7 @@ fn request_taxi_flight(sim: &mut crate::lua_api::SimState, slot: u32) -> TaxiReq
 }
 
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -319,7 +319,7 @@ fn reachable_fare(nodes: &[TaxiMapNode], slot: u32) -> Option<i64> {
 // INFERRED R88h231: the stock pin makes the request without checking funds;
 // UIErrorsFrame consumes this event. The native trigger and payload are unknown.
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]
@@ -335,7 +335,7 @@ fn publish_taxi_fare_error(state: &mut LuaState) -> LuaResult<()> {
 
 // INFERRED: complete the local departure at the next timer boundary.
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wrath",
     feature = "client-wowforever"
 ))]

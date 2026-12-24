@@ -26,7 +26,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_ProfSpecs")?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "CanUnlockTab", can_unlock_tab)?;
     table_set_rust_fn_static(state, namespace, "GetStateForTab", get_state_for_tab)
 }
@@ -55,7 +55,7 @@ fn get_state_for_tab(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // ProfessionSpecUIDocumentation.lua:27; ProfessionSpecConstantsDocumentation.lua:53 defines Unlockable=2.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_unlock_tab(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let tree = i32::from_stack(state, 1)?;

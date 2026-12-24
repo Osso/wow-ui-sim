@@ -43,7 +43,7 @@ pub fn get_zone_text(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // R88h224: Retail uses an AreaTable row, not the cached zone/subzone strings.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn get_area_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = borrow_state(state)?.world.zone_id;
     let name = u32::try_from(id)
@@ -142,7 +142,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let g = state.global;
     table_set_rust_fn_static(state, g, "GetZoneText", get_zone_text)?;
     // Retail ZoneScriptDocumentation.lua:10; R88h224 native row lookup.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(state, g, "GetAreaText", get_area_text)?;
     // Camelot ZoneScriptDocumentation.lua:10; INFERRED enclosing-area projection.
     #[cfg(feature = "client-wowforever")]

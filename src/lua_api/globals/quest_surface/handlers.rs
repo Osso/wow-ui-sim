@@ -208,7 +208,7 @@ fn quest_has_rewards(state: &LuaState, quest_id: i32) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
     let log = &sim.quest_log_entries;
     let entry = log.entries.iter().find(|entry| entry.quest_id == quest_id);
-    if cfg!(feature = "client-retail")
+    if cfg!(feature = "retail-12-1-5")
         && log
             .currency_reward_choices
             .keys()
@@ -218,7 +218,7 @@ fn quest_has_rewards(state: &LuaState, quest_id: i32) -> LuaResult<bool> {
     }
     Ok(entry.is_some_and(|entry| {
         let fixed = !entry.reward_items.is_empty() || !entry.currency_rewards.is_empty();
-        let choices = cfg!(feature = "client-retail") && !entry.reward_choices.is_empty();
+        let choices = cfg!(feature = "retail-12-1-5") && !entry.reward_choices.is_empty();
         fixed || choices
     }))
 }
@@ -445,9 +445,9 @@ pub fn get_abandon_quest_items(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn get_quest_log_pushable(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let pushable = crate::c_api::c_quest_log::share::selected_quest_is_pushable(state)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let pushable = false;
     state.push(Val::Bool(pushable));
     Ok(1)
@@ -535,6 +535,7 @@ pub fn get_quest_index_for_watch(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 pub fn quest_poi_get_quest_id_by_visible_index(state: &mut LuaState) -> LuaResult<u32> {
     let visible_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
     let (quest_id, log_index) = visible_quest_at_index(visible_index).unwrap_or((0, 0));
@@ -543,6 +544,7 @@ pub fn quest_poi_get_quest_id_by_visible_index(state: &mut LuaState) -> LuaResul
     Ok(2)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn visible_quest_at_index(visible_index: i32) -> Option<(i32, i32)> {
     if visible_index <= 0 {
         return None;

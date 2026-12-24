@@ -11,7 +11,7 @@ pub struct LocationState {
     pub inside_plot: bool,
     pub on_neighborhood_map: bool,
     pub current_neighborhood_guid: Option<String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub current_neighborhood_name: String,
 }
 
@@ -25,7 +25,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, housing, name, function)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_neighborhood_name(state)?;
     let decor = ensure_namespace(state, "C_HousingDecor")?;
     table_set_rust_fn_static(state, decor, "IsHouseExteriorDoorHovered", door_hovered)?;
@@ -79,7 +79,7 @@ fn room_count(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_name_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -87,7 +87,7 @@ pub(crate) fn register_name_admin(
         .set_function("SetCurrentNeighborhoodName", set_current_name)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_current_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     borrow_state_mut(state)?
@@ -97,7 +97,7 @@ fn set_current_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_neighborhood_name(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_HousingNeighborhood")?;
     table_set_rust_fn_static(
@@ -108,7 +108,7 @@ fn register_neighborhood_name(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn current_neighborhood_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = borrow_state(state)?
         .housing

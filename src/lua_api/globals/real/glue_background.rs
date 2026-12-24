@@ -8,7 +8,7 @@ use rilua::{LuaResult, Val, runtime_error};
 const GET_USAGE: &str = "Usage: GetSelectBackgroundModel(index)";
 const SET_USAGE: &str = "Usage: SetCharSelectBackground(\"filename\" | file ID)";
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_background_only(state)?;
     register_model_ffx_only(state)?;

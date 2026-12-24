@@ -48,7 +48,7 @@ fn publish_record(state: &mut LuaState, record: SkirmishInfo) -> Val {
 
 /// INFERRED: the original Mainline Arena1Button declares bracket 4; in the
 /// absence of a supplied record, use the original button's queue identity.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn join(state: &mut LuaState) -> LuaResult<u32> {
     let bracket = i32::from_stack(state, 1)?;
     let name = borrow_state(state)?

@@ -60,7 +60,7 @@ fn non_forever_expansion_identity_keeps_existing_runtime_values() {
             .unwrap(),
         (
             11,
-            if cfg!(feature = "client-retail") {
+            if cfg!(feature = "retail-12-1-5") {
                 11
             } else {
                 10

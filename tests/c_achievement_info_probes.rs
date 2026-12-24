@@ -20,7 +20,7 @@ fn is_valid_achievement_returns_true_for_seeded_ids() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
         let actual: (bool,bool,bool) = env.eval("return C_AchievementInfo.IsValidAchievement(64030), C_AchievementInfo.IsValidAchievement(776), C_AchievementInfo.IsValidAchievement(999999)").unwrap();
-        assert_eq!(actual,(true,true,false));
+        assert_eq!(actual, (true, true, false));
         return;
     }
     let (level_ten, explore_ek, invalid): (bool, bool, bool) = env
@@ -43,7 +43,8 @@ fn get_reward_item_id_returns_seeded_reward_or_nil() {
     if cfg!(feature = "client-wowforever") {
         // Both native challenges are represented. One rewards a Legacy Point,
         // the other is an exploration record; neither has an item reward.
-        env.exec(r#"
+        env.exec(
+            r#"
             assert(C_AchievementInfo.IsValidAchievement(64030))
             assert(C_AchievementInfo.IsValidAchievement(776))
             local _, _, points = C_AchievementInfo.GetAchievementInfo(64030)
@@ -52,7 +53,9 @@ fn get_reward_item_id_returns_seeded_reward_or_nil() {
             assert(C_AchievementInfo.GetRewardItemID(64030) == nil)
             assert(C_AchievementInfo.GetRewardItemID(776) == nil)
             assert(C_AchievementInfo.GetRewardItemID(999999) == nil)
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         return;
     }
     let (has_tabard, no_reward_is_nil, unknown_is_nil): (i32, bool, bool) = env
@@ -237,9 +240,12 @@ fn get_num_completed_achievements_counts_seeded_categories() {
 fn get_num_completed_achievements_reflects_world_earned() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        env.exec("for _,id in ipairs({64030,776,802}) do A_Admin.SetAchievementEarned(id,true) end").unwrap();
-        let actual:(i32,i32)=env.eval("return GetNumCompletedAchievements()").unwrap();
-        assert_eq!(actual,(135,3));
+        env.exec(
+            "for _,id in ipairs({64030,776,802}) do A_Admin.SetAchievementEarned(id,true) end",
+        )
+        .unwrap();
+        let actual: (i32, i32) = env.eval("return GetNumCompletedAchievements()").unwrap();
+        assert_eq!(actual, (135, 3));
         return;
     }
     {
@@ -323,9 +329,14 @@ fn get_total_achievement_points_sums_seeded_points() {
 fn get_total_achievement_points_guild_branch_uses_guild_categories() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        env.exec("A_Admin.SetAchievementEarned(64030,true); A_Admin.SetAchievementEarned(776,true)").unwrap();
-        let actual:(i32,i32)=env.eval("return GetTotalAchievementPoints(false), GetTotalAchievementPoints(true)").unwrap();
-        assert_eq!(actual,(1,0));
+        env.exec(
+            "A_Admin.SetAchievementEarned(64030,true); A_Admin.SetAchievementEarned(776,true)",
+        )
+        .unwrap();
+        let actual: (i32, i32) = env
+            .eval("return GetTotalAchievementPoints(false), GetTotalAchievementPoints(true)")
+            .unwrap();
+        assert_eq!(actual, (1, 0));
         return;
     }
     {
@@ -364,11 +375,13 @@ fn get_total_achievement_points_ignores_unseeded_earned_ids() {
 fn get_achievement_link_returns_full_chat_link_for_seeded_id() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        let actual:(String,String)=env.eval("return GetAchievementLink(64030),GetAchievementLink(776)").unwrap();
+        let actual: (String, String) = env
+            .eval("return GetAchievementLink(64030),GetAchievementLink(776)")
+            .unwrap();
         assert_eq!(actual,("|cffffff00|Hachievement:64030:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Conqueror of the Lair]|h|r".into(),"|cffffff00|Hachievement:776:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Explore Elwynn Forest]|h|r".into()));
         return;
     }
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         assert_retail_achievement_link(&env);
         return;
     }
@@ -382,11 +395,23 @@ fn get_achievement_link_returns_full_chat_link_for_seeded_id() {
 fn assert_retail_achievement_link(env: &WowLuaEnv) {
     env.exec("A_Admin.SetAchievementEarned(6, false)").unwrap();
     let unearned: String = env.eval("return GetAchievementLink(6)").unwrap();
-    assert_eq!(unearned, "|cffffff00|Hachievement:6:Player-1-00000001:0:0:0:-1:0:0:0:0|h[Level 10]|h|r");
-    env.state().borrow_mut().calendar_now = wow_ui_sim::c_api::c_calendar::CivilDateTime { year: 2026, month: 3, day: 7, hour: 12, minute: 0 };
+    assert_eq!(
+        unearned,
+        "|cffffff00|Hachievement:6:Player-1-00000001:0:0:0:-1:0:0:0:0|h[Level 10]|h|r"
+    );
+    env.state().borrow_mut().calendar_now = wow_ui_sim::c_api::c_calendar::CivilDateTime {
+        year: 2026,
+        month: 3,
+        day: 7,
+        hour: 12,
+        minute: 0,
+    };
     env.exec("A_Admin.SetAchievementEarned(6, true)").unwrap();
     let earned: String = env.eval("return GetAchievementLink(6)").unwrap();
-    assert_eq!(earned, "|cffffff00|Hachievement:6:Player-1-00000001:1:3:7:2026:0:0:0:0|h[Level 10]|h|r");
+    assert_eq!(
+        earned,
+        "|cffffff00|Hachievement:6:Player-1-00000001:1:3:7:2026:0:0:0:0|h[Level 10]|h|r"
+    );
 }
 
 #[test]
@@ -439,7 +464,10 @@ fn get_achievement_guild_rep_returns_defaults_for_unseeded_id() {
         )
         .unwrap();
     assert!(!requires_rep);
-    let modern = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    let modern = cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    ));
     assert_eq!(has_rep, if modern { None } else { Some(false) });
     assert!(rep_level_is_nil);
 }
@@ -492,7 +520,10 @@ fn get_achievement_guild_rep_absent_requirement_arity() {
     let nret: i32 = env
         .eval("return select('#', GetAchievementGuildRep(6))")
         .unwrap();
-    let modern = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    let modern = cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    ));
     assert_eq!(nret, if modern { 1 } else { 3 });
 }
 

@@ -1,9 +1,9 @@
 //! Retail R88n.5r-q3 screen geometry, separate from arbitrary UIParent state.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 
 pub const fn uses_retail_clamp_producers() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail)
+    ACTIVE.uses_retail_model()
 }
 
 /// Reserved geometry target; widget IDs are allocated from 1. The native

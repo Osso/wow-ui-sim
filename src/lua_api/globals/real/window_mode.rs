@@ -1,6 +1,6 @@
 //! Apply the committed display mode when Blizzard finalizes a window change.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
@@ -13,17 +13,17 @@ pub enum WindowMode {
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     // ClientDocumentation.lua: Retail 90; Forever 103.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "UpdateWindow", update_window)?;
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "ToggleWindowed", toggle_windowed)?;
     Ok(())
 }
 
 // R88h232 (70688) supports the inferred gxMaximize inversion and apply sequence.
 // The native gate and effects beyond the simulator's two modes are unknown.
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 fn toggle_windowed(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::set_cvar_verb::write_user_cvar;
     use crate::lua_api::methods::borrow_state;

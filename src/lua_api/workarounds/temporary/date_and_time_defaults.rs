@@ -161,7 +161,7 @@ mod tests {
             .expect("date/time defaults should be callable");
 
         let expected_weekly_start = if cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )) {
             1_776_150_000
