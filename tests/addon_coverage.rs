@@ -4,6 +4,7 @@
 //! addons and their startup sequence have loaded.
 
 use crate::common;
+use crate::common::blizzard_addon_harness::{is_addon_loaded, register_load_with_followers};
 use crate::common::blizzard_ui_dir;
 #[path = "addon_coverage/panel_open.rs"]
 mod panel_open;
@@ -272,7 +273,14 @@ fn force_load_coverage_selects_only_game_eligible_addons() {
 }
 
 fn load_force_load_startup(env: &WowLuaEnv) {
-    for addon in discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game) {
+    let ui = blizzard_ui_dir();
+    // The classic Blizzard_UIParentPanelManager declares `LoadWith: Blizzard_UIParent`;
+    // without this it loads after addons that call its functions.
+    register_load_with_followers(env, &ui);
+    for addon in discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game) {
+        if is_addon_loaded(env, &addon.name) {
+            continue;
+        }
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("{} startup load failed: {error}", addon.name));
     }
