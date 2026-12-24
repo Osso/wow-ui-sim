@@ -19,9 +19,13 @@ mod wrath_account;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_conversations;
 
-use crate::c_api::c_friend_list::{
-    bnet_friend_at, bnet_friend_display_index, bnet_friends_in_display_order,
-};
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wrath",
+    classic_client_api
+))]
+use crate::c_api::c_friend_list::bnet_friend_display_index;
+use crate::c_api::c_friend_list::{bnet_friend_at, bnet_friends_in_display_order};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 #[cfg(any(feature = "client-wrath", classic_client_api))]
