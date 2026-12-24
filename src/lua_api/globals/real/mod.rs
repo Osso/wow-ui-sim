@@ -104,6 +104,8 @@ pub(crate) mod essence;
     feature = "retail-12-0-0"
 ))]
 pub mod event_callbacks;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod expansion_display;
 pub(crate) mod fast_string_sub;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod file_ids;

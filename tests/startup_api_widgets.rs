@@ -457,15 +457,43 @@ fn threat_warning_enabled_by_default() -> bool {
     ))
 }
 
-/// Server, client display and account expansion. Forever keeps a compatibility value.
+/// Client display and account expansion.
 fn client_expansion_level() -> f64 {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => 11.0,
-        ClientProfile::WowForever => 10.0,
+        ClientProfile::WowForever => 0.0,
         ClientProfile::Mists => 4.0,
         ClientProfile::Wrath => 2.0,
         ClientProfile::Era | ClientProfile::Anniversary => 0.0,
+    }
+}
+
+/// (level, release type, logo) of records in the export of each client.
+fn client_display_logos() -> &'static [(u32, u32, i32)] {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => &[(0, 1, 538639), (11, 1, 7242277)],
+        ClientProfile::WowForever => &[(0, 1, 8205333)],
+        ClientProfile::Mists => &[(0, 1, 4527367), (4, 1, 7229969), (4, 2, 7118960)],
+        ClientProfile::Era | ClientProfile::Anniversary => &[(0, 1, 4527367), (0, 2, 4527368)],
+        ClientProfile::Wrath => &[],
+    }
+}
+
+#[test]
+fn expansion_display_logo_comes_from_the_client_export() {
+    let env = env();
+    for &(level, release, logo) in client_display_logos() {
+        let call = format!("return GetExpansionDisplayInfo({level}, {release}).logo");
+        assert_eq!(env.eval::<i32>(&call).unwrap(), logo, "{call}");
+    }
+    if let Some(&(level, _, logo)) = client_display_logos().first() {
+        // The omitted release type is 1; an absent level has no record.
+        let call = format!("return GetExpansionDisplayInfo({level}).logo");
+        assert_eq!(env.eval::<i32>(&call).unwrap(), logo, "{call}");
+        env.exec("assert(GetExpansionDisplayInfo(99) == nil)")
+            .unwrap();
     }
 }
 
@@ -493,12 +521,17 @@ fn startup_expansion_and_threat_stubs_return_safe_values() {
     let display = client_expansion_level();
     let cap = if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
         90.0
-    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    } else if cfg!(any(
+        feature = "client-wowforever",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
         60.0
     } else {
         80.0
     };
-    assert_eq!(result.1, display);
+    let server = f64::from(wow_ui_sim::client_profile::ACTIVE.current_expansion_level());
+    assert_eq!(result.1, server);
     assert_eq!(result.2, display);
     assert_eq!(result.3, display);
     assert_eq!(result.4, 60.0, "Classic cap");

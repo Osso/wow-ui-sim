@@ -1,0 +1,29 @@
+{
+  "build": "12.1.7.70493",
+  "interface": 120107,
+  "tables": {
+    "Locale": {
+      "source": "https://wago.tools/db2/Locale/csv?build=12.1.7.70493",
+      "sha256": "184e1e9a94fa02d92a5205ebe2e72fda5570f15e0d22e73ae70410746bd609c5",
+      "rows": 13
+    },
+    "UIExpansionDisplayInfo": {
+      "source": "https://wago.tools/db2/UIExpansionDisplayInfo/csv?build=12.1.7.70493",
+      "sha256": "b888a6c0a237778324e3cb667fab7579d68cd87093eb3eeec9c1f202498238c8",
+      "rows": 12
+    },
+    "UIExpansionDisplayInfoIcon": {
+      "source": "https://wago.tools/db2/UIExpansionDisplayInfoIcon/csv?build=12.1.7.70493",
+      "sha256": "f45da0bd286a3952e3442d79e6bfc393aa1588b7a3835ab7e6d73cacdac06b4f",
+      "rows": 23
+    },
+    "UiTextureKit": {
+      "source": "https://wago.tools/db2/UiTextureKit/csv?build=12.1.7.70493",
+      "sha256": "f6b79cd10abf67bceb5fd05e95fc4df467b95b297014bec61ecb8133e114ac89",
+      "rows": 871
+    }
+  },
+  "banner_names": "UiTextureAtlasElement.csv",
+  "regenerate": "python3 tools/gen_expansion_display.py",
+  "provenance_scope": "Build-specific Wago export; independent local-CASC equality is not established."
+}

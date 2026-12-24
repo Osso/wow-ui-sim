@@ -96,6 +96,8 @@ fn register_bootstrap_client_globals(
     super::real::build_info::register(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::client_info::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::expansion_display::register(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::global_text::register_all(lua)?;
     #[cfg(any(

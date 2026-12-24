@@ -102,12 +102,45 @@ fn current_screen_kind(state: &mut LuaState) -> crate::screen::ScreenKind {
     }
 }
 
+/// `GlobalStrings.Flags` bit that the screen loads: 1 = Game, 2 = Glue
+/// (VERIFIED Retail R88ac.ac2; INFERRED for the other clients).
+fn flags_visible(flags: u8, screen_kind: crate::screen::ScreenKind) -> bool {
+    let mask = if screen_kind.is_glue() { 2 } else { 1 };
+    flags & mask != 0
+}
+
+#[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
+fn string_flags(name: &str) -> u8 {
+    sim_data_profile::global_string_flags_retail::get_global_string_flags(name)
+        .expect("Retail GlobalStrings flags must cover every DB2 row")
+}
+
+/// These clients publish every global string, so only `build_info_string` reads
+/// flags. VERIFIED (GlobalStrings.csv `Flags` of PTR 12.1.7.70493, Forever
+/// 1.60.1.70707, Mists 5.5.4.70268 and Era 1.15.9.70003): its three tags have 2,
+/// except Era `RELEASE_BUILD` with 3.
+#[cfg(not(all(feature = "retail-12-1-5", not(feature = "client-ptr"))))]
+fn string_flags(name: &str) -> u8 {
+    let era = cfg!(any(feature = "client-era", feature = "client-anniversary"));
+    if era && name == "RELEASE_BUILD" { 3 } else { 2 }
+}
+
+/// A `GetBuildInfo` string: empty where its flags keep it off the screen.
+pub(crate) fn build_info_string(
+    name: &str,
+    screen_kind: crate::screen::ScreenKind,
+) -> &'static str {
+    if !flags_visible(string_flags(name), screen_kind) {
+        return "";
+    }
+    crate::global_strings::GLOBAL_STRINGS
+        .get(name)
+        .expect("every GlobalStrings table has the build strings")
+}
+
 #[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
 fn db2_row_visible(name: &str, screen_kind: crate::screen::ScreenKind) -> bool {
-    let mask = if screen_kind.is_glue() { 2 } else { 1 };
-    let flags = sim_data_profile::global_string_flags_retail::get_global_string_flags(name)
-        .expect("Retail GlobalStrings flags must cover every DB2 row");
-    flags & mask != 0
+    flags_visible(string_flags(name), screen_kind)
 }
 
 #[cfg(not(all(feature = "retail-12-1-5", not(feature = "client-ptr"))))]

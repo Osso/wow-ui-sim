@@ -9,6 +9,8 @@ use iced::Point;
 use sim_gui::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(feature = "client-wowforever")]
+use wow_ui_sim::lua_api::globals::real::glue_state::GlueAudioRequest;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::settle_headless_startup;
 
@@ -151,6 +153,36 @@ fn mists_client_display_expansion_level_returns_four() {
         let env = common::lock_env(|| WowLuaEnv::new().unwrap());
         let level: i32 = env.eval("return GetClientDisplayExpansionLevel()").unwrap();
         assert_eq!(level, 4, "R88ao verifies the Mists display expansion level");
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_LOGIN_BACKGROUND: &str = r#"
+    local file
+    hooksecurefunc(LoginBackgroundModel, "SetModel", function(_, value) file = value end)
+    SetLoginScreenModel(LoginBackgroundModel)
+    return file
+"#;
+
+// Forever 1.60.1.70707 UIExpansionDisplayInfo, level 0: what the login screen uses.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_login_screen_uses_the_display_record_assets() {
+    test_timeout! {
+        let env = load_blizzard_screen(ScreenKind::Login);
+        let logo: i32 = env.eval("return AccountLogin.UI.GameLogo:GetTexture()").unwrap();
+        assert_eq!(logo, 8205333);
+        let background: i32 = env.eval(FOREVER_LOGIN_BACKGROUND).unwrap();
+        assert_eq!(background, 7955575);
+        let requests = env.state().borrow().glue_state.audio.requests.clone();
+        assert!(
+            requests.iter().any(|request| matches!(request, GlueAudioRequest::StartMusic { kit: 47598, .. })),
+            "{requests:?}"
+        );
+        assert!(
+            requests.iter().any(|request| matches!(request, GlueAudioRequest::StartAmbience { kit: 9902, .. })),
+            "{requests:?}"
+        );
     }
 }
 

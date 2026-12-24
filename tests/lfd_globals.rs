@@ -70,10 +70,6 @@ fn enabled_ids() -> &'static str {
 #[test]
 fn get_lfd_choice_enabled_state_defaults_specific_joinable_dungeons() {
     let env = env();
-    if cfg!(client_map_tables) {
-        // The seeded Forever character is level 70, above these dungeons.
-        env.exec("A_Admin.SetPlayerLevel(60)").unwrap();
-    }
     let result: String = env
         .eval(
             r#"

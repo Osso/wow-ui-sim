@@ -72,19 +72,19 @@ const SCRIPT: &str = r#"
     assert(thorns1:find('causing 3 Nature damage', 1, true),
         'Thorns R1 control: ' .. thorns1)
 
-    -- Battle Shout: distinct player levels. Harness default level is 70;
+    -- Battle Shout: distinct player levels. The seeded Forever player is level 60;
     -- the level-20 recheck proves per-level growth is not ignored.
-    -- 6673 R1: base 9 + 0.3 x 70 = 30; 6192 R3: base 33 + 0.3 x 70 = 54.
+    -- 6673 R1: base 9 + 0.3 x 60 = 27; 6192 R3: base 33 + 0.3 x 60 = 51.
     local shout1 = C_Spell.GetSpellDescription(6673)
     no_broken(shout1, 'Battle Shout R1')
-    assert(shout1:find('by 30.', 1, true),
-        'Battle Shout R1 amount at level 70: ' .. shout1)
+    assert(shout1:find('by 27.', 1, true),
+        'Battle Shout R1 amount at level 60: ' .. shout1)
     assert(shout1:find('Lasts 3 min', 1, true),
         'Battle Shout R1 duration: ' .. shout1)
     local shout3 = C_Spell.GetSpellDescription(6192)
     no_broken(shout3, 'Battle Shout R3')
-    assert(shout3:find('by 54.', 1, true),
-        'Battle Shout R3 amount at level 70: ' .. shout3)
+    assert(shout3:find('by 51.', 1, true),
+        'Battle Shout R3 amount at level 60: ' .. shout3)
 "#;
 
 #[test]
@@ -172,8 +172,8 @@ const SCRIPT3: &str = r#"
     local pairs = {
         {1075, 'Thorns', 'Causes 9 Nature damage to attackers.'},
         {8914, 'Thorns', 'Causes 12 Nature damage to attackers.'},
-        {6673, 'Battle Shout', 'Increases your melee attack power by 30.'},
-        {6192, 'Battle Shout', 'Increases your melee attack power by 54.'},
+        {6673, 'Battle Shout', 'Increases your melee attack power by 27.'},
+        {6192, 'Battle Shout', 'Increases your melee attack power by 51.'},
         {19852, 'Blessing of Wisdom',
             'Restores 24 mana every 5 seconds.'},
         {14819, 'Divine Spirit', 'Increases Spirit by 33.'},
@@ -202,7 +202,7 @@ fn forever_fix65_aura_index_and_instance_routes_agree() {
 
 const SCRIPT4: &str = r#"
     -- Distinct level 20 through the Rust test harness is covered by the
-    -- unit tests; this script pins the level-70 cast contract end to end
+    -- unit tests; this script pins the level-60 cast contract end to end
     -- for the unchecked candidates beyond the reproduced 12.
     local thorns6 = C_Spell.GetSpellDescription(9910)
     assert(thorns6:find('causing 18 Nature damage', 1, true),

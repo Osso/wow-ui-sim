@@ -615,6 +615,15 @@ pub fn supply_watched_reputation(env: &WowLuaEnv) {
     }
 }
 
+/// The seeded Forever player is at the level cap, where the XP bar is hidden
+/// (GameRulesUtil.lua:134-140). Tests of that bar need a player below the cap.
+pub fn supply_levelling_forever_player(env: &WowLuaEnv) {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
+    if ACTIVE == ClientProfile::WowForever {
+        env.state().borrow_mut().player.level = DEFAULT_MAX_PLAYER_LEVEL - 1;
+    }
+}
+
 /// Host input for a connected Battle.net account. Retail, PTR and Forever model the
 /// connection since 390f4b6309 (INFERRED R88fi): `BNConnected()` is false until
 /// `A_Admin.SetPlayerBattleNetInfo` supplies `connected` (docs/admin-api/battle-net.md).

@@ -1,0 +1,3 @@
+# Preserve the source hash and line endings.
+UiTextureAtlas*.csv -text
+UIExpansionDisplayInfo*.csv -text

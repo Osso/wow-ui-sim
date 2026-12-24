@@ -1,0 +1,30 @@
+[
+  {
+    "expansionLevel": 0,
+    "releaseType": 1,
+    "info": {
+      "logo": 8205333,
+      "banner": "GarrMission_MissionIcon-Blacksmithing",
+      "features": [
+        {
+          "icon": 236669,
+          "text": "Embark on thousands of additional quests!"
+        },
+        {
+          "icon": 236567,
+          "text": "Journey to Level 60"
+        },
+        {
+          "icon": 1064187,
+          "text": "Fully explore a reimagined Azeroth and take on new end game content"
+        }
+      ],
+      "highResBackgroundID": 7955575,
+      "lowResBackgroundID": 7955575,
+      "textureKit": "",
+      "glueAmbianceSoundKit": 9902,
+      "glueMusicSoundKit": 47598,
+      "glueCreditsSoundKit": 10763
+    }
+  }
+]
