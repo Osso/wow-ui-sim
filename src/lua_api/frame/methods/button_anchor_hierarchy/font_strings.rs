@@ -507,10 +507,27 @@ fn apply_font_string_template_fields(
         fontstring.font_size = height as f32;
         fontstring.own_font_property(FontProperties::FONT);
     }
-    if let Some(color) = template_color(state, template.color.as_ref()) {
+    if let Some(color) = template_color(state, template.color.as_ref(), 1.0) {
         fontstring.text_color = color;
         fontstring.own_font_property(FontProperties::TEXT_COLOR);
     }
+    if let Some(shadow) = &template.shadow {
+        apply_font_string_template_shadow(state, fontstring, shadow);
+    }
+}
+
+fn apply_font_string_template_shadow(
+    state: &mut LuaState,
+    fontstring: &mut crate::widget::Frame,
+    shadow: &crate::xml::ShadowXml,
+) {
+    if let Some(offset) = &shadow.offset {
+        fontstring.shadow_offset = (offset.x(), offset.y());
+    }
+    if let Some(color) = template_color(state, shadow.color.as_ref(), 0.0) {
+        fontstring.shadow_color = color;
+    }
+    fontstring.own_font_property(FontProperties::SHADOW);
 }
 
 fn apply_font_string_template_scaling(
@@ -531,12 +548,13 @@ fn apply_font_string_template_scaling(
 fn template_color(
     state: &mut LuaState,
     color: Option<&crate::xml::ColorXml>,
+    missing_rgb: f32,
 ) -> Option<crate::widget::Color> {
     let color = color?;
     if let Some(name) = lua_color_name(color) {
         return named_color(state, name);
     }
-    Some(widget_color(color, 1.0))
+    Some(widget_color(color, missing_rgb))
 }
 
 fn named_color(state: &mut LuaState, name: &str) -> Option<crate::widget::Color> {

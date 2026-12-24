@@ -60,8 +60,20 @@ fn exec_animation_groups(env: &LoaderEnv<'_>, frame: &crate::xml::FrameXml, fram
     }
 }
 
-/// Create the bar texture for a StatusBar from its inline `<BarTexture>` XML element.
+/// Create the bar texture for a StatusBar from its `<BarTexture>` element, then
+/// give the bar the `<BarColor>`.
 pub(crate) fn apply_bar_texture(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    name: &str,
+    inherits: &str,
+    id: u64,
+) -> Result<(), LoadError> {
+    create_bar_texture(env, frame, name, inherits, id)?;
+    apply_bar_color(env, frame, inherits, id)
+}
+
+fn create_bar_texture(
     env: &LoaderEnv<'_>,
     frame: &crate::xml::FrameXml,
     name: &str,
@@ -87,6 +99,32 @@ pub(crate) fn apply_bar_texture(
         env.exec_with_args(&code, &args.values)
             .map_err(|e| LoadError::Lua(format!("Failed to create bar texture on {}: {}", name, e)))
     })
+}
+
+/// Set the status bar colour from the `<BarColor>` of the frame, else of the
+/// nearest template. The bar texture can come from an earlier template step.
+fn apply_bar_color(
+    env: &LoaderEnv<'_>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    id: u64,
+) -> Result<(), LoadError> {
+    let color = frame.bar_color().cloned().or_else(|| {
+        crate::xml::get_template_chain(inherits)
+            .iter()
+            .rev()
+            .find_map(|entry| entry.frame.bar_color().cloned())
+    });
+    let Some(color) = color else {
+        return Ok(());
+    };
+    let mut args = XmlLuaArgs::default();
+    let set_color = args.bind_special_texture_method("SetStatusBarColor");
+    let channels = lua_channels(&color, 1.0).join(", ");
+    let parent_ref = lua_frame_ref_by_id(id);
+    let code = format!("local bar = {parent_ref}\nif bar then {set_color}(bar, {channels}) end\n");
+    env.exec_with_args(&code, &args.values)
+        .map_err(|e| LoadError::Lua(format!("Failed to apply BarColor: {e}")))
 }
 
 /// Create and apply the thumb texture declared by a Slider's `<ThumbTexture>`.

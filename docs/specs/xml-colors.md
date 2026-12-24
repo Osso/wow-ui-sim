@@ -1,6 +1,6 @@
 # XML `<Color>` elements
 
-A `<Color>` element gives a colour to a font, font string, texture, shadow, gradient, backdrop or colour animation.
+A `<Color>` element gives a colour to a font, font string, texture, shadow, gradient, backdrop or colour animation. `<BarColor>` and `<HighlightColor>` are colour elements too, and use the same rules.
 
 ## Named colours (`color="NAME"`)
 
@@ -18,6 +18,18 @@ Clean-room answer 173. **VERIFIED** on Retail 12.1.5.70688 and Mists 5.5.4.70631
 
 Wrath has no GlobalColor table in our data. A name stays a Lua global, which text, shadow and texture colours read at load. No XML file of the Wrath UI cache uses the `color` attribute.
 
+## Status bars, shadows, font families, edit boxes
+
+**INFERRED:** the native loader applies each element as below. No clean-room answer covers these elements.
+
+- [ ] `<BarColor>` of a StatusBar sets the status bar colour before OnLoad. The element of the frame wins over the template. A later `SetStatusBarColor` wins.
+- [ ] `<Shadow>` of a FontString, a ButtonText or a FontString template sets the shadow colour and offset. They replace the shadow of the font object. An absent channel is 0; absent alpha is 1.
+- **UNKNOWN:** the native colour of a `<Shadow>` without `<Color>`. The simulator sets the offset and keeps the colour of the font object.
+- [ ] `<Color>` of the roman member of a FontFamily is the text colour of the family. A font that inherits the family copies it.
+- [ ] `<HighlightColor>` of an EditBox sets the value of `GetHighlightColor`.
+
+No file that a client loads uses `<NormalColor>` or `<DisabledColor>`, so the loader does not apply them. The check covers the TOC and `<Include>` closure of the seven Blizzard UI caches.
+
 ## Native colour globals
 
 **UNKNOWN:** whether the native client has a separate publisher that makes Lua colour globals before the first addon.
@@ -30,8 +42,10 @@ Wrath has no GlobalColor table in our data. A name stays a Lua global, which tex
 ## Tests
 
 - `tests/xml_native_colors.rs`
+- `tests/xml_color_elements.rs`
 - `tests/font_object_color.rs`
 
 ## Gaps
 
-- [ ] The loader does not apply the `<Shadow>` element of a `<FontString>`, or the `<Color>` element of a font family member.
+- Permanent: `<FogColor>` has no effect. It colours the fog of a 3D model, and the simulator does not render 3D models.
+- [ ] The renderer does not draw the selection highlight of an EditBox.
