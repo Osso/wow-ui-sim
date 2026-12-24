@@ -6,7 +6,7 @@ use super::merchant_loot::{position, row_argument};
 use crate::c_api::c_tooltip_info_totem::format_remaining_time;
 use crate::c_api::helpers::global_val;
 use crate::client_profile::ACTIVE;
-use crate::lua_api::global_colors::global_color_rgb;
+use crate::lua_api::global_colors::client_color_rgb;
 use crate::lua_api::globals::real::totems::{active_totem, remaining_milliseconds};
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack, val_to_string};
 use crate::lua_api::tooltip::TooltipLine;
@@ -94,7 +94,7 @@ pub(super) fn colored_line(
     text: String,
     color: &str,
 ) -> LuaResult<TooltipLine> {
-    let (r, g, b) = global_color_rgb(state, color)
+    let (r, g, b) = client_color_rgb(state, color)
         .ok_or_else(|| rilua::runtime_error(format!("tooltip setter requires {color}")))?;
     Ok(TooltipLine {
         left_color: (r as f32, g as f32, b as f32),
