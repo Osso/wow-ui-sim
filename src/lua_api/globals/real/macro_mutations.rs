@@ -133,9 +133,6 @@ fn macro_icon_argument(state: &mut LuaState, index: i32) -> LuaResult<String> {
     }
 }
 
-/// `CreateMacro` fills this many slots for a character.
-const CREATED_CHARACTER_SLOTS: usize = 18;
-
 /// Allocates the first unused slot in the simulator's account/character range.
 pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
@@ -147,7 +144,7 @@ pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
         return Err(rilua::runtime_error("macro name must not be empty"));
     }
     let range = if per_character {
-        ACCOUNT_SLOTS..ACCOUNT_SLOTS + CREATED_CHARACTER_SLOTS
+        ACCOUNT_SLOTS..ACCOUNT_SLOTS + CHARACTER_SLOTS
     } else {
         0..ACCOUNT_SLOTS
     };

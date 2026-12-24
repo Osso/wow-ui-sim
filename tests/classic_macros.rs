@@ -1,0 +1,131 @@
+//! The macro window of Mists, Era and Anniversary over the shared macro model,
+//! after the full UI. See `docs/specs/macro-getters.md`.
+#![cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const FLASH_OF_LIGHT: u32 = 19750;
+
+fn env() -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+    if !cfg!(feature = "client-mists") {
+        run(&env, "A_Admin.LearnSpell(19750)");
+    }
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.macros.clear();
+        sim.lua_errors.clear();
+    }
+    env
+}
+
+fn run(env: &WowLuaEnv, lua: &str) {
+    env.exec(lua).expect("macro script");
+}
+
+fn assert_no_lua_errors(env: &WowLuaEnv) {
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(errors.is_empty(), "{errors:?}");
+}
+
+/// Makes `Made` on the account tab with the buttons of the macro window.
+fn make_macro_in_the_window(env: &WowLuaEnv) {
+    run(
+        env,
+        r#"
+        ShowMacroFrame()
+        assert(MacroFrame:IsShown() and MacroFrame.MacroSelector.numMacros == 0)
+        MacroNewButton:Click()
+        MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText("Made")
+        MacroPopupFrame:OkayButton_OnClick()
+        MacroFrameText:SetText("/cast Flash of Light")
+        MacroSaveButton:Click()
+        "#,
+    );
+}
+
+#[test]
+fn a_macro_made_in_the_window_is_visible_and_runs() {
+    let env = env();
+    make_macro_in_the_window(&env);
+
+    run(
+        &env,
+        r#"
+        assert(MacroFrame.MacroSelector.numMacros == 1)
+        assert(MacroFrameSelectedMacroName:GetText() == "Made")
+        local name, icon, body = GetMacroInfo(1)
+        assert(name == "Made" and icon == 134400 and body == "/cast Flash of Light")
+        HideUIPanel(MacroFrame)
+        SetBindingMacro("F9", "Made")
+        "#,
+    );
+    env.send_key_press("F9", None).expect("press the bound key");
+
+    let casting = env
+        .state()
+        .borrow()
+        .casting
+        .as_ref()
+        .map(|cast| cast.spell_id);
+    assert_eq!(casting, Some(FLASH_OF_LIGHT));
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_macro_is_edited_and_deleted_in_the_window() {
+    let env = env();
+    make_macro_in_the_window(&env);
+
+    run(
+        &env,
+        r#"
+        MacroEditButton:Click()
+        assert(MacroPopupFrame.BorderBox.IconSelectorEditBox:GetText() == "Made")
+        MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText("Edited")
+        MacroPopupFrame:OkayButton_OnClick()
+        local name, _, body = GetMacroInfo(1)
+        assert(name == "Edited" and body == "/cast Flash of Light")
+        assert(MacroFrameSelectedMacroName:GetText() == "Edited")
+
+        MacroDeleteButton:Click()
+        StaticPopup1Button1:Click()
+        assert(GetNumMacros() == 0 and GetMacroInfo(1) == nil)
+        assert(MacroFrame.MacroSelector.numMacros == 0)
+        "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn account_and_character_macros_stop_at_the_vendor_limits() {
+    let env = env();
+
+    run(
+        &env,
+        r#"
+        assert(MAX_ACCOUNT_MACROS == 120 and MAX_CHARACTER_MACROS == 30)
+        for i = 1, MAX_ACCOUNT_MACROS do CreateMacro("a" .. i, 134400) end
+        for i = 1, MAX_CHARACTER_MACROS do CreateMacro("c" .. i, 134400, nil, true) end
+        local account, character = GetNumMacros()
+        assert(account == 120 and character == 30)
+        assert(not pcall(CreateMacro, "extra", 134400))
+        assert(not pcall(CreateMacro, "extra", 134400, nil, true))
+
+        ShowMacroFrame()
+        assert(not MacroNewButton:IsEnabled())
+        MacroFrameTab2:Click()
+        assert(MacroFrame.MacroSelector.numMacros == 30)
+        assert(MacroFrameSelectedMacroName:GetText() == "c1")
+        assert(not MacroNewButton:IsEnabled())
+        "#,
+    );
+    assert_no_lua_errors(&env);
+}

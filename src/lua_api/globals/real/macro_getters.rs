@@ -1,4 +1,4 @@
-//! Retail legacy macro getter shape from 12.1.5.70688 R88l.18–23.
+//! Retail legacy macro getter shape from 12.1.5.70688 R88l.18–23, also used by each client but Wrath.
 //! The simulator supplies records, not the native icon enumeration machinery.
 
 use crate::c_api::parse_numeric_string;
@@ -14,9 +14,8 @@ mod inferred_selection;
 use inferred_selection::by_name;
 pub(crate) use inferred_selection::is_occupied;
 
-// Both registration and the compatibility bootstrap use this publication decision.
-pub(crate) const USE_MODELED_MACRO_GETTERS: bool =
-    crate::client_profile::ACTIVE.shares_retail_12_api();
+// Wrath registers its own shapes in `wrath_globals`. The Classic shapes are INFERRED from Retail.
+pub(crate) const USE_MODELED_MACRO_GETTERS: bool = !IS_WRATH;
 
 const MACRO_INFO_SLOTS: usize = 240;
 
@@ -64,7 +63,7 @@ pub(crate) fn macro_counts(rows: &[MacroInfo]) -> (usize, usize) {
     )
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn macro_at_one_based_id(rows: &[MacroInfo], id: u32) -> Option<&MacroInfo> {
     let rows = &rows[..rows.len().min(MACRO_INFO_SLOTS)];
     id.checked_sub(1)
@@ -72,7 +71,7 @@ pub(crate) fn macro_at_one_based_id(rows: &[MacroInfo], id: u32) -> Option<&Macr
         .filter(|row| is_occupied(row))
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn selected_macro_icon(icon: &str) -> Option<u32> {
     resolved_macro_icon(icon)
 }
