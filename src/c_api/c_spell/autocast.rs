@@ -101,23 +101,21 @@ fn update_autocast(state: &mut LuaState, id: u32, enabled: bool) -> LuaResult<()
     Ok(())
 }
 
+/// VERIFIED on Mists (clean room answer 113), INFERRED elsewhere: each accepted call signals one
+/// `PET_BAR_UPDATE`, also without a change.
 pub(crate) fn update_pet_autocast(
     state: &mut LuaState,
     index: usize,
     enabled: bool,
 ) -> LuaResult<()> {
-    let changed = {
+    {
         let mut sim = borrow_state_mut(state)?;
         let pet = &mut sim.pet_actions[index];
-        if pet.auto_cast_allowed && pet.auto_cast_enabled != enabled {
-            pet.auto_cast_enabled = enabled;
-            true
-        } else {
-            false
+        if !pet.auto_cast_allowed {
+            return Ok(());
         }
-    };
-    if changed {
-        fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
+        pet.auto_cast_enabled = enabled;
     }
+    fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
     Ok(())
 }

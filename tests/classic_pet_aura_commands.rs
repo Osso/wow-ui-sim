@@ -6,10 +6,18 @@
     feature = "client-anniversary"
 ))]
 
+use crate::common::event_log;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{EquippedItem, PetOrder};
 
 const HEARTHSTONE: u32 = 6948;
+
+const COUNT_PET_BAR_UPDATES: &str = r#"
+    updates = 0
+    local watcher = CreateFrame("Frame")
+    watcher:RegisterEvent("PET_BAR_UPDATE")
+    watcher:SetScript("OnEvent", function() updates = updates + 1 end)
+"#;
 
 fn env_with_pet() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("env");
@@ -20,14 +28,24 @@ fn env_with_pet() -> WowLuaEnv {
 #[test]
 fn pet_stances_and_orders_change_the_shared_pet_state() {
     let env = env_with_pet();
+    env.exec(COUNT_PET_BAR_UPDATES).unwrap();
+    // VERIFIED on Mists (clean room answer 113): `PetAggressiveMode` does nothing there. An
+    // accepted call sends one event, also without a change.
+    let (aggressive, updates) = if cfg!(feature = "client-mists") {
+        (1, 3)
+    } else {
+        (2, 4)
+    };
     for (call, reaction) in [
-        ("PetAggressiveMode()", 2),
         ("PetDefensiveMode()", 1),
+        ("PetAggressiveMode()", aggressive),
+        ("PetPassiveMode()", 0),
         ("PetPassiveMode()", 0),
     ] {
         env.exec(call).unwrap();
         assert_eq!(env.state().borrow().pet.reaction, reaction, "{call}");
     }
+    assert_eq!(env.eval::<i64>("return updates").unwrap(), updates);
     env.exec("PetFollow()").unwrap();
     assert!(matches!(
         env.state().borrow().pet.order,
@@ -90,10 +108,13 @@ fn petassist_line_sets_the_assist_stance_on_mists_only() {
 
 #[test]
 fn spell_autocast_changes_the_named_pet_action() {
-    env_with_pet()
-        .exec(
-            r#"
+    let env = env_with_pet();
+    env.exec(COUNT_PET_BAR_UPDATES).unwrap();
+    env.exec(
+        r#"
             A_Admin.SetPetActionSlot(4, "Growl", "icon", 2649)
+            A_Admin.SetPetActionSlot(5, "Bite", "icon", 17253, true)
+            updates = 0
             EnableSpellAutocast("Growl")
             local allowed, enabled = GetSpellAutocast("Growl")
             assert(allowed and enabled)
@@ -102,9 +123,14 @@ fn spell_autocast_changes_the_named_pet_action() {
             ToggleSpellAutocast("Growl")
             DisableSpellAutocast("Growl")
             assert(not select(2, GetSpellAutocast("Growl")))
+            DisableSpellAutocast("Growl")
+            assert(updates == 5, "each accepted call sends one event: " .. updates)
+            EnableSpellAutocast("Growl", "No Such Rank")
+            EnableSpellAutocast("Bite")
+            assert(updates == 5, "a refused call sends no event: " .. updates)
             "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
 }
 
 #[test]
@@ -144,7 +170,21 @@ fn a_duel_request_and_an_equipped_item_reach_their_models() {
         sim.player.equipped_items.insert(13, trinket);
         sim.container_actions.usable_items.insert(HEARTHSTONE);
     }
-    env.exec("CancelDuel() UseInventoryItem(13)").unwrap();
+    event_log::install(&env);
+    // INFERRED: the end of the duel is a later server message. An empty slot gives no error.
+    env.exec(
+        r##"
+        local finished = 0
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("DUEL_FINISHED")
+        watcher:SetScript("OnEvent", function() finished = finished + 1 end)
+        assert(select("#", CancelDuel()) == 0 and finished == 0)
+        CancelDuel()
+        assert(select("#", UseInventoryItem(13)) == 0 and select("#", UseInventoryItem(14)) == 0)
+        "##,
+    )
+    .unwrap();
+    assert_eq!(event_log::count_after_pass(&env, "DUEL_FINISHED"), 1);
     let sim = env.state().borrow();
     assert!(sim.pending_duel.is_none());
     let requests = &sim.container_actions.equipped_use_requests;

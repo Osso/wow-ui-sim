@@ -41,6 +41,12 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
 pub(super) fn register_classic(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetPassiveMode", passive)?;
     LuaApiMut::register_function(lua, "PetDefensiveMode", defensive)?;
+    // VERIFIED on Mists (clean room answer 113): the function is an empty native body.
+    let aggressive: rilua::RustFn = if ACTIVE == ClientProfile::Mists {
+        retired_reaction
+    } else {
+        aggressive
+    };
     LuaApiMut::register_function(lua, "PetAggressiveMode", aggressive)?;
     LuaApiMut::register_function(lua, "PetCanBeAbandoned", can_abandon)?;
     LuaApiMut::register_function(lua, "PetCanBeDismissed", can_dismiss)?;

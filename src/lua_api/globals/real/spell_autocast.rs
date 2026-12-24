@@ -62,13 +62,18 @@ fn change_autocast(state: &mut LuaState, next: fn(bool) -> bool) -> LuaResult<u3
     Ok(0)
 }
 
-/// The pet action of `(name)`, `(spellID)` or `(slot, bookType)`.
+/// The pet action of `(name [, rank])`, `(spellID)` or `(slot, bookType)`.
 fn pet_action_argument(state: &mut LuaState) -> LuaResult<Option<usize>> {
     let value = stack_val(state, 1);
     match value {
         Val::Str(_) => {
             let text = val_to_string(state, value).unwrap_or_default();
-            Ok(find_named_action(&borrow_state(state)?.pet_actions, &text))
+            let rank = match stack_val(state, 2) {
+                rank @ Val::Str(_) => val_to_string(state, rank),
+                _ => None,
+            };
+            let sim = borrow_state(state)?;
+            Ok(find_named_action(&sim.pet_actions, &text, rank.as_deref()))
         }
         Val::Num(_) if matches!(stack_val(state, 2), Val::Str(_)) => book_slot_action(state),
         Val::Num(id) => pet_slot(state, id as u32),
@@ -89,8 +94,12 @@ fn book_slot_action(state: &mut LuaState) -> LuaResult<Option<usize>> {
     }
 }
 
-/// `Name` or `Name(rank)`.
-fn find_named_action(actions: &[PetActionSlot], text: &str) -> Option<usize> {
+/// `Name` with an optional separate rank, or `Name(rank)`.
+fn find_named_action(
+    actions: &[PetActionSlot],
+    text: &str,
+    separate_rank: Option<&str>,
+) -> Option<usize> {
     let find = |name: &str, rank: Option<&str>| {
         actions.iter().position(|slot| {
             let named = slot
@@ -103,7 +112,7 @@ fn find_named_action(actions: &[PetActionSlot], text: &str) -> Option<usize> {
                 && rank.is_none_or(|rank| has_rank(slot, rank))
         })
     };
-    find(text, None).or_else(|| {
+    find(text, separate_rank).or_else(|| {
         let (name, rank) = split_spell_subtext(text)?;
         find(name.trim_end(), Some(rank))
     })

@@ -4,15 +4,15 @@ The functions behind the pet, duel and item slash commands of Wrath, Mists, Era 
 
 ## What it must do
 
-- [ ] `PetPassiveMode`, `PetDefensiveMode` and `PetAggressiveMode` set the pet reaction to 0, 1 and 2 and fire `PET_BAR_UPDATE`. The pet bar shows the stance as active. Without a pet they do nothing. INFERRED: the values 1 and 2.
+- [ ] `PetPassiveMode`, `PetDefensiveMode` and `PetAggressiveMode` set the pet reaction to 0, 1 and 2. Each accepted call fires one `PET_BAR_UPDATE`, also without a change (VERIFIED on Mists for passive and defensive, clean room answer 113; INFERRED elsewhere). On Mists `PetAggressiveMode` does nothing (VERIFIED). The pet bar shows the stance as active. Without a pet they do nothing. INFERRED: the values 1 and 2.
 - [ ] `PetAttack`, `PetFollow` and `PetWait` change the shared pet order.
 - [ ] `PetDismiss` requests the dismissal and fires `PET_DISMISS_START`, as on Retail. `PetCanBeAbandoned` and `PetCanBeDismissed` read the supplied pet capabilities; the vendor callers of `PetDismiss` ask them first. VERIFIED consumers: Wrath `UnitPopup.lua:796-808,1274`; others `SlashCommands.lua:741-744` and `UnitPopupSharedButtonMixins.lua:1031-1042`.
 - [ ] Mists, Era and Anniversary: `PetMoveTo` waits for a ground position, and `PetDefensiveAssistMode` sets reaction 4 (INFERRED, both as on Retail).
 - [ ] Mists, Era and Anniversary: `IsPetAssistAvailable` is true on Mists, without a test of the pet or its stance (VERIFIED, clean room answer 117). INFERRED: false on Era and Anniversary. `/petassist` calls `C_PetInfo.PetAssistMode` only after a true result; Mists has this function (INFERRED: the reaction is 3, as on Retail).
-- [ ] `EnableSpellAutocast`, `DisableSpellAutocast` and `ToggleSpellAutocast` change the pet action with the given name, `Name(rank)` or spell ID. An action without autocast does not change. `GetSpellAutocast` gives the state of the same action.
+- [ ] `EnableSpellAutocast`, `DisableSpellAutocast` and `ToggleSpellAutocast` change the pet action with the given name, `Name(rank)` or spell ID. The rank can also be a separate second argument. An action without autocast does not change. Each accepted call fires one `PET_BAR_UPDATE`, also without a change (VERIFIED on Mists, INFERRED elsewhere). `GetSpellAutocast` gives the state of the same action.
 - [ ] On Wrath these functions also accept `(slot, bookType)`. VERIFIED consumers: `SpellBookFrame.lua:348,473`.
-- [ ] `CancelDuel` declines the pending duel request and fires `DUEL_FINISHED`.
-- [ ] `UseInventoryItem(slot)` records the use of an equipped item that has a use effect. The slot can be text, because `/use 13` passes text. This applies to all clients. `C_Item.UseItemByName` and a confirmed use of an equipped item record the same request.
+- [ ] `CancelDuel` declines the pending duel request and returns nothing. It sends no event itself (VERIFIED on Mists); `DUEL_FINISHED` follows as a later server message (INFERRED).
+- [ ] `UseInventoryItem(slot)` records the use of an equipped item that has a use effect. Without a use effect or an item there is no error and no result (INFERRED from the silent native exit on Mists). The slot can be text, because `/use 13` passes text. This applies to all clients. `C_Item.UseItemByName` and a confirmed use of an equipped item record the same request.
 - [ ] A tainted caller is refused: see [protected calls](protected-globals.md).
 
 ## Tests asserting this spec
