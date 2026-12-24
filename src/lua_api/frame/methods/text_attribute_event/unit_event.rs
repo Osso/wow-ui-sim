@@ -31,9 +31,20 @@ pub(super) fn is_valid_unit_filter(unit: &str) -> bool {
         return false;
     }
 
+    // `targettarget` and `focustarget` are the only compound tokens that are
+    // proven native (VERIFIED, Mists 70631 and Retail 70688).
     matches!(
         unit,
-        "player" | "pet" | "vehicle" | "target" | "focus" | "mouseover" | "npc" | "none"
+        "player"
+            | "pet"
+            | "vehicle"
+            | "target"
+            | "focus"
+            | "mouseover"
+            | "npc"
+            | "none"
+            | "targettarget"
+            | "focustarget"
     ) || has_numbered_unit_prefix(unit)
 }
 
