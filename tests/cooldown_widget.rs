@@ -187,27 +187,27 @@ fn cooldown_set_duration_starts_now_and_defaults_rate() {
 }
 
 #[test]
-fn cooldown_set_unix_stores_literal_start_without_epoch_conversion() {
+fn cooldown_set_unix_stores_whole_unix_seconds() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         DirectUnix = CreateFrame("Cooldown", "DirectUnix")
         DirectUnix:SetCooldownUNIX(1700000000.25, 8.5, 2)
         local start, duration = DirectUnix:GetCooldownTimes()
-        assert(start == 1700000000250 and duration == 8500)
-        assert(DirectUnix:GetCooldownDisplayDuration() == 8500)
+        assert(start == 1700000000 and duration == 8)
+        assert(DirectUnix:GetCooldownDisplayDuration() == 4000)
         "#,
     )
     .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectUnix"),
-        (1700000000.25, 8.5, 8500.0, 2.0)
+        (1700000000.0, 4.0, 4000.0, 2.0)
     );
     env.exec("DirectUnix:SetCooldownUNIX(1700000100.5, 3.25)")
         .unwrap();
     assert_eq!(
         cooldown_timing(&env, "DirectUnix"),
-        (1700000100.5, 3.25, 3250.0, 1.0)
+        (1700000100.0, 3.0, 3000.0, 1.0)
     );
 }
 

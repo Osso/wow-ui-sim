@@ -509,6 +509,47 @@ fn tick_marks_active_cooldown_dirty_until_it_finishes() {
 }
 
 #[test]
+fn unix_cooldown_redraws_only_when_its_second_changes() {
+    let app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            UnixTickCooldown = CreateFrame("Cooldown", "UnixTickCooldown", UIParent)
+            UnixTickCooldown:SetCooldownUNIX(math.floor(GetServerTime()) + 3600, 30)
+        "#,
+        )
+        .expect("cooldown should be created");
+    assert_eq!(
+        app.compute_tick_interval(),
+        Some(std::time::Duration::from_secs(1)),
+    );
+    let take_dirty_ids = || {
+        let env = app.env.borrow();
+        let state = env.state().borrow();
+        state
+            .widgets
+            .take_render_dirty_with_ids()
+            .1
+            .unwrap_or_default()
+    };
+    let id = {
+        let env = app.env.borrow();
+        let state = env.state().borrow();
+        state.widgets.get_id_by_name("UnixTickCooldown").unwrap()
+    };
+    let _ = take_dirty_ids();
+
+    app.mark_active_cooldown_widgets_dirty();
+    assert!(take_dirty_ids().contains(&id), "first step must redraw");
+    app.mark_active_cooldown_widgets_dirty();
+    assert!(
+        !take_dirty_ids().contains(&id),
+        "same second must not redraw"
+    );
+}
+
+#[test]
 fn registry_tracks_cooldown_ids_across_reregistration() {
     use wow_ui_sim::widget::{Frame, WidgetRegistry, WidgetType};
     let mut registry = WidgetRegistry::new();

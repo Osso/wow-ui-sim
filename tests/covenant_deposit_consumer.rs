@@ -100,12 +100,13 @@ const TRAVEL_SETUP: &str = r#"
     }]]):format(travel))
     A_Admin.SetManualClock(100)
     local availability = Enum.GarrisonTalentAvailability
+    local observedAt = math.floor(GetServerTime())
     local function supply(first, second, research)
-        A_Admin.SetGarrisonTalentProgress(([[{"observedAt":1700000300,"talents":{
+        A_Admin.SetGarrisonTalentProgress(([[{"observedAt":%d,"talents":{
             "1056":{"rank":%d,"selected":false,"availability":%d},
             "1057":{"rank":0,"selected":false,"availability":%d%s},
             "1058":{"rank":0,"selected":false,"availability":%d}}}]])
-            :format(first == availability.UnavailableAlreadyHave and 1 or 0, first, second, research, availability.Available))
+            :format(observedAt, first == availability.UnavailableAlreadyHave and 1 or 0, first, second, research, availability.Available))
     end
     supply(availability.Available, availability.Available, '')
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.CovenantSanctum)
@@ -128,7 +129,7 @@ const TRAVEL_ASSERTIONS: &str = r#"
     assert(list.Title:GetText() == 'Transport Network' and list.IntroBox:IsVisible(), 'transport intro')
     assert(list.IntroBox.StatusText:GetText() == COVENANT_SANCTUM_CLICK_ACTIVATE, 'standalone getter drives intro CTA')
     supply(availability.UnavailableAlreadyHave, availability.UnavailableAnotherIsResearching,
-        ',"activeResearch":{"startTime":1700000000,"duration":900}')
+        (',"activeResearch":{"startTime":%d,"duration":900}'):format(observedAt - 300))
     A_Admin.FireEvent('GARRISON_TALENT_UPDATE')
     local rows = visibleRows()
     local completed, researching, next = rows['Step of Faith'], rows['Leap of Power'], rows['Eternal Paths']
