@@ -4,8 +4,8 @@
 //! and Blizzard_StaticPopup_Game Mainline StaticPopupSpecial.xml
 //! (`PetBattleQueueReadyFrame` OnUpdate gating on `CanAcceptQueuedPVPMatch`).
 //! INFERRED: PTR native return parity (the PTR API documentation declares
-//! none of the four queue calls); PTR idle returns `nil, nil, nil` and PTR
-//! queued values pass host inputs through unchanged (units UNKNOWN).
+//! none of the four queue calls); PTR idle returns `nil, nil, nil`. The
+//! consumer computes `GetTime() - queuedTime`, so the third value is in seconds.
 
 use crate::common;
 #[cfg(feature = "client-ptr")]
@@ -115,7 +115,10 @@ fn assert_queued_entry(env: &WowLuaEnv) {
     let queued: String = env
         .eval("local s, a, b = C_PetBattles.GetPVPMatchmakingInfo(); return s .. ',' .. a .. ',' .. b")
         .unwrap();
-    assert_eq!(queued, "queued,90,2500", "PTR passes host values through");
+    assert_eq!(
+        queued, "queued,90,2.5",
+        "2500 host milliseconds are 2.5 seconds"
+    );
     assert_eq!(
         select_count(env, "C_PetBattles.GetPVPMatchmakingInfo()"),
         3,
@@ -128,7 +131,7 @@ fn assert_queued_entry(env: &WowLuaEnv) {
         assert(RuntimeQueueEntry.Title:GetText() == PET_BATTLE_PVP_QUEUE)
         assert(not RuntimeQueueEntry.Status:IsShown())
         assert(RuntimeQueueEntry.AverageWait:IsShown() and RuntimeQueueEntry.TimeInQueue:IsShown())
-        assert(RuntimeQueueEntry.queuedTime == 2500)
+        assert(RuntimeQueueEntry.queuedTime == 2.5)
         "#,
     )
     .expect("queued state reaches original entry setup");

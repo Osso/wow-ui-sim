@@ -2,8 +2,8 @@
 //! INFERRED local command boundary; requests are not server acknowledgements.
 //! Clean-room (retire-workarounds-92): idle publishes `nil` as the first of
 //! 3 values, Start alone changes no state, and only proposal (3) accepts
-//! into entry (4). The second/third return units stay UNKNOWN and unmodeled
-//! beyond the supplied host inputs below.
+//! into entry (4). The original consumer reads the third value as seconds on
+//! the `GetTime()` clock; the native unit of the second value stays UNKNOWN.
 
 use super::pet_battle_runtime_model::PetBattleRequest;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -27,8 +27,7 @@ fn register_queue(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
 
 fn matchmaking_info(state: &mut LuaState) -> LuaResult<u32> {
     let queue = borrow_state(state)?.pet_battles.runtime.matchmaking.clone();
-    // VERIFIED idle arity: three values. PTR idle invents no numbers;
-    // PTR queued passes host values unchanged (units UNKNOWN).
+    // VERIFIED idle arity: three values. PTR idle invents no numbers.
     if queue.status == 0
         && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr
     {
@@ -42,11 +41,8 @@ fn matchmaking_info(state: &mut LuaState) -> LuaResult<u32> {
         None => state.push(Val::Nil),
     }
     state.push(Val::Num(f64::from(queue.estimated_time)));
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
-        state.push(Val::Num(f64::from(queue.queued_time_ms)));
-    } else {
-        state.push(Val::Num(f64::from(queue.queued_time_ms) * 0.001));
-    }
+    // Seconds: QueueStatusFrame.lua computes `GetTime() - queuedTime` (same code on PTR).
+    state.push(Val::Num(f64::from(queue.queued_time_ms) * 0.001));
     Ok(3)
 }
 
