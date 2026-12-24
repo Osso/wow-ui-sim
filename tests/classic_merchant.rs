@@ -200,6 +200,115 @@ fn the_repair_all_button_pays_the_quoted_cost() {
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
+/// Bag sword: 50 points, held sword: 75; 8 copper each at item level 29, times 2.5 for epic.
+#[test]
+fn the_repair_cost_comes_from_the_durability_tables() {
+    let env = repair_env();
+    env.exec("A_Admin.OpenMerchant(true); assert(GetRepairAllCost() == 2500, GetRepairAllCost())")
+        .unwrap();
+    set_sword(&env, |sword| sword.item_level = u16::MAX);
+    let last_row = if cfg!(feature = "client-mists") {
+        1939
+    } else if cfg!(feature = "client-anniversary") {
+        539
+    } else {
+        139
+    };
+    let cost: i64 = env.eval("return (GetRepairAllCost())").unwrap();
+    assert_eq!(cost, last_row * 125 * 5 / 2 + 1, "half a copper rounds up");
+}
+
+fn set_sword(
+    env: &wow_ui_sim::lua_api::WowLuaEnv,
+    change: impl FnOnce(&mut wow_ui_sim::items::ItemInfo),
+) {
+    let mut sword = wow_ui_sim::items::get_item(LONGSWORD).unwrap().clone();
+    change(&mut sword);
+    env.state()
+        .borrow_mut()
+        .item_overrides
+        .insert(LONGSWORD, sword);
+}
+
+/// A player's published cost of an uncommon cloth helm with item level 429 and 70 lost points.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_repair_cost_equals_the_published_measurements() {
+    use wow_ui_sim::c_api::merchant_repair::RepairDiscount;
+    let env = repair_env();
+    set_sword(&env, |helm| {
+        helm.item_level = 429;
+        helm.quality = 2;
+        helm.item_class = Some(4);
+        helm.item_subclass = Some(1);
+    });
+    env.exec(
+        r#"
+        A_Admin.SetEquippedItemDurability(16, 100, 100)
+        A_Admin.SetBagItemDurability(0, 1, 0, 70)
+        A_Admin.OpenMerchant(true)
+        assert(GetRepairAllCost() == 55510, GetRepairAllCost())
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().merchant_repair_discount = Some(RepairDiscount::FactionTier(7));
+    env.exec("assert(GetRepairAllCost() == 44408, GetRepairAllCost())")
+        .unwrap();
+}
+
+/// Three costs of 1 copper: 20 % off the sum gives 2, but off each item 1 + 1 + 1.
+#[test]
+fn repair_all_applies_the_discount_once_to_the_sum() {
+    use wow_ui_sim::c_api::merchant_repair::RepairDiscount;
+    let env = repair_env();
+    set_sword(&env, |sword| {
+        sword.item_level = 1;
+        sword.quality = 1;
+    });
+    env.state().borrow_mut().merchant_repair_discount = Some(RepairDiscount::FactionTier(7));
+    env.exec(
+        r#"
+        A_Admin.AddBagItem(0, 2, SWORD, 1)
+        A_Admin.SetBagItemDurability(0, 1, 99, 100)
+        A_Admin.SetBagItemDurability(0, 2, 99, 100)
+        A_Admin.SetEquippedItemDurability(16, 99, 100)
+        A_Admin.OpenMerchant(true)
+        assert(GetRepairAllCost() == 2, GetRepairAllCost())
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_repair_needs_the_full_price() {
+    let env = repair_env();
+    env.exec(
+        r#"
+        A_Admin.OpenMerchant(true)
+        if not shownBag(0) then OpenBackpack() end
+        local errors, text = 0
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('UI_ERROR_MESSAGE')
+        listener:SetScript('OnEvent', function(_, _, _, message) errors, text = errors + 1, message end)
+        A_Admin.SetMoney(2499)
+        RepairAllItems()
+        assert(errors == 1 and text == ERR_NOT_ENOUGH_MONEY, text)
+        assert(bagWear() == 50 and handWear() == 25 and GetMoney() == 2499)
+
+        A_Admin.SetMoney(999)
+        ShowRepairCursor()
+        slotButton(0, 1):Click('LeftButton')
+        assert(errors == 2 and bagWear() == 50 and GetMoney() == 999)
+
+        A_Admin.SetMoney(2500)
+        RepairAllItems()
+        assert(errors == 2 and GetMoney() == 0 and bagWear() == 100 and handWear() == 100)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
 #[test]
 fn the_repair_cursor_repairs_the_clicked_item_for_the_tooltip_cost() {
     let env = repair_env();

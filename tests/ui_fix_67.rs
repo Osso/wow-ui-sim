@@ -1,6 +1,5 @@
 #![cfg(feature = "client-retail")]
 
-use wow_ui_sim::c_api::merchant_repair::{RepairCostRow, RepairItemKeys, RepairPricing};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn replay(env: &WowLuaEnv, inputs: &str, setup: &str, probe: &str) {
@@ -20,24 +19,6 @@ const CALENDAR_LINK: &str = include_str!("fixtures/ui_fix_67/calendar_link.lua")
 const TOY: &str = include_str!("fixtures/ui_fix_67/toy.lua");
 const REPAIR: &str = include_str!("fixtures/ui_fix_67/repair.lua");
 const MERCHANT: &str = include_str!("fixtures/ui_fix_67/merchant.lua");
-
-fn supply_repair_prices(env: &WowLuaEnv) {
-    // Synthetic rates for Teebu's weapon subclass; no native rates are assumed.
-    let mut pricing = RepairPricing::default();
-    pricing.item_keys.insert(
-        1728,
-        RepairItemKeys {
-            cost: 10,
-            stored_cost: 10,
-            quality: 30,
-        },
-    );
-    let mut row = RepairCostRow::default();
-    row.weapon[7] = 0.5;
-    pricing.costs.insert(10, row);
-    pricing.quality.insert(30, 1.0);
-    env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
-}
 
 prefork_full_ui_case! {
 fn delete_no_restores_copper_bar_split(env: &WowLuaEnv) {
@@ -101,15 +82,13 @@ fn toy_beacon_cooldown_refreshes(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn repair_reports_short_funds_at_32_percent(env: &WowLuaEnv) {
-    supply_repair_prices(env);
-    replay(env, "local wear, price, wallet = 32, 34, 10", "", REPAIR);
+    replay(env, "local wear, price, wallet = 32, 90950, 10", "", REPAIR);
 }
 }
 
 prefork_full_ui_case! {
 fn repair_reports_short_funds_at_67_percent(env: &WowLuaEnv) {
-    supply_repair_prices(env);
-    replay(env, "local wear, price, wallet = 67, 17, 16", "", REPAIR);
+    replay(env, "local wear, price, wallet = 67, 44138, 44137", "", REPAIR);
 }
 }
 

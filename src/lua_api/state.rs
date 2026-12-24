@@ -1212,7 +1212,7 @@ macro_rules! build_empty_sim_state {
             merchant_npc: None,
             // Inferred default scenario: no configured repair service.
             merchant_repair_capable: false,
-            merchant_repair_pricing: None,
+            merchant_repair_discount: None,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

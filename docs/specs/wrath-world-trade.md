@@ -8,7 +8,7 @@ The original Wrath FrameXML windows over simulator state. The rules of [wrath-gl
 - [ ] `MERCHANT_SHOW` opens the window. Each offer shows name, icon and price. VERIFIED consumer: `MerchantFrame.lua`.
 - [ ] `GetItemCount(item)` gives the carried and worn count. Wrath FrameXML does not call it; add-ons do. Bank items count only with the second argument; see [item-count](item-count.md).
 - [ ] Right click buys. `UseContainerItem` at an open merchant sells. The buyback tab returns the item for the same money.
-- [ ] A repair merchant gives the repair cost and repairs from the player's money.
+- [ ] A repair merchant gives the repair cost and repairs from the player's money. See [merchant repair](forever-merchant-repair.md#repair-cost).
 - [ ] One purchase is one item and stock is unlimited. INFERRED (the offer model).
 - [ ] Honor and arena costs are currencies 1901 and 1900. INFERRED.
 
