@@ -138,7 +138,7 @@ fn bn_connected_uses_supplied_connection_state() {
     assert_eq!(
         connected,
         !cfg!(any(
-            feature = "client-retail",
+            feature = "retail-12-1-5",
             feature = "client-wowforever"
         )),
         "Retail/Forever default disconnected; other profiles retain their prior global"

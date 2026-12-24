@@ -565,6 +565,8 @@ fn show_ui_panel_is_function() {
     }
 }
 
+// Wrath FrameXML has UIPanelWindows but no RegisterUIPanel.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn register_ui_panel_populates_uipanel_windows_without_overwriting() {
     test_timeout! {

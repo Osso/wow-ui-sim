@@ -105,13 +105,12 @@ fn assert_glue_session(probe: &GlueRuntimeProbe) {
 fn assert_glue_background(probe: &GlueRuntimeProbe) {
     let (_, _, _, _, _, _, _, _, login_background, min_expansion_level_type, server_name_type, ..) =
         probe;
-    // R88ad.9: Retail has no native background objects here, so the
+    // R88ad.9: Retail and PTR have no native background objects here, so the
     // low-resolution ID wins; other profiles keep the bootstrap default.
-    let retail =
-        wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail;
+    let retail = wow_ui_sim::client_profile::ACTIVE.uses_retail_model();
     assert_eq!(*login_background, if retail { 7.0 } else { 42.0 });
     assert_eq!(min_expansion_level_type, "number");
-    // R88ad.8: Retail publishes zero values while the connection flag is clear.
+    // R88ad.8: Retail and PTR publish zero values while the connection flag is clear.
     assert_eq!(server_name_type, if retail { "none" } else { "nil" });
 }
 
@@ -122,8 +121,8 @@ fn assert_glue_location(probe: &GlueRuntimeProbe) {
     assert!(*player_location_valid);
     assert_eq!(
         *adventure_guide_available,
-        wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Retail,
-        "Retail waits for the original Game helper; other profiles retain bootstrap"
+        !wow_ui_sim::client_profile::ACTIVE.uses_retail_model(),
+        "Retail and PTR wait for the original Game helper; other profiles retain bootstrap"
     );
 }
 
@@ -139,6 +138,7 @@ fn assert_glue_utilities(probe: &GlueRuntimeProbe) {
     let difficulty_fallback_gated = matches!(
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Retail
+            | wow_ui_sim::client_profile::ClientProfile::Ptr
             | wow_ui_sim::client_profile::ClientProfile::WowForever
     );
     assert_eq!(dungeon_normal_name.is_some(), !difficulty_fallback_gated);

@@ -15,7 +15,7 @@
 //!   the listing list; sim returns whatever was seeded)
 //! - `UpdateMarketPrice()` → fires `TOKEN_MARKET_PRICE_UPDATED(Success)`
 //! - `IsAuctionableWowToken(itemID)` → `true` for the canonical token
-//!   item id (122270), `false` otherwise
+//!   item id (122270), `false` otherwise and for nil
 
 use crate::c_api::ensure_namespace;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -147,7 +147,9 @@ fn c_wow_token_public_update_market_price(state: &mut LuaState) -> LuaResult<u32
 }
 
 fn c_wow_token_public_is_auctionable_wow_token(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(item_id == WOW_TOKEN_ITEM_ID));
+    // The Classic sell slot passes the nil item of an empty slot
+    // (`Blizzard_AuctionUI/Classic/Blizzard_AuctionUI.lua:1887-1888`).
+    let item_id = Option::<i32>::from_stack(state, 1)?;
+    state.push(Val::Bool(item_id == Some(WOW_TOKEN_ITEM_ID)));
     Ok(1)
 }

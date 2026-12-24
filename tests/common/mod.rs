@@ -606,18 +606,24 @@ pub const WATCHED_REPUTATION_LUA: &str = r#"
 
 pub fn supply_watched_reputation(env: &WowLuaEnv) {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         env.exec(WATCHED_REPUTATION_LUA)
             .expect("A_Admin.SetReputationFactions accepts one watched faction");
     }
 }
 
-/// Host input for a connected Battle.net account. Retail and Forever model the
+/// Host input for a connected Battle.net account. Retail, PTR and Forever model the
 /// connection since 390f4b6309 (INFERRED R88fi): `BNConnected()` is false until
 /// `A_Admin.SetPlayerBattleNetInfo` supplies `connected` (docs/admin-api/battle-net.md).
 pub fn supply_connected_battle_net(env: &WowLuaEnv) {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         env.exec(
             r#"A_Admin.SetPlayerBattleNetInfo("Uther#1234", 42, nil, nil, nil, nil, nil, true, true)
             assert(BNConnected())"#,

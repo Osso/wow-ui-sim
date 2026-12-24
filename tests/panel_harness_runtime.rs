@@ -459,6 +459,10 @@ fn encounter_journal_addon_load_creates_frame() {
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     common::panel_fixtures::start_panel_ui(&env);
 
+    if forever_without_encounter_journal(&env) {
+        return;
+    }
+
     load_runtime_addon(&env, "Blizzard_EncounterJournal");
 
     let frame_exists: bool = env
@@ -800,7 +804,7 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     common::panel_fixtures::start_panel_ui(&env);
 
-    let dungeon_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
+    let dungeon_id = if cfg!(feature = "retail-12-1-5") { 2604 } else { 1201 };
     env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(dungeon_id as f64)])
         .expect("AJ_DUNGEON_ACTION should not overflow or error");
 
@@ -939,6 +943,8 @@ fn mount_filter_events_follow_displayed_list_changes() {
     );
 }
 
+// Wrath loads MailFrame from FrameXML; there is no Blizzard_MailFrame addon.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn mail_frame_runtime_load_skips_glue_only_dependency() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

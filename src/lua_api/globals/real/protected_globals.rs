@@ -96,6 +96,7 @@ const PROTECTED: &[&str] = &[
     "PortGraveyard",
     "Quit",
     "RunMacro",
+    "RunMacroText",
     "SetMoveEnabled",
     "SetMultiCastSpell",
     "SetPartyAssignment",

@@ -210,18 +210,18 @@ fn collection_predicates_follow_supplied_collection_state() {
 #[test]
 fn build_identity_functions_match_profile() {
     let env = WowLuaEnv::new().expect("create bare simulator environment");
-    let test_build = if cfg!(feature = "client-ptr") {
-        "true"
-    } else {
-        "false"
-    };
+    // PTR 12.1.7.70668: IsTestBuild, IsPublicTestClient and IsPublicBuild are true.
+    let ptr = cfg!(feature = "client-ptr");
     let linux_client = if cfg!(target_os = "linux") {
         "true"
     } else {
         "false"
     };
     env.exec(&format!(
-        "assert(IsTestBuild() == {test_build});\
+        "assert(IsTestBuild() == {ptr});\
+         assert(IsPublicTestClient() == {ptr});\
+         assert(IsBetaBuild() == false);\
+         assert(IsPublicBuild() == true);\
          assert(IsDebugBuild() == false);\
          assert(IsLinuxClient() == {linux_client})"
     ))

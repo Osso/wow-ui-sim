@@ -3,25 +3,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
 
-fn loaded_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().unwrap();
-    env.set_screen_size(1024.0, 768.0);
-    env.set_screen_mode(ScreenKind::Game);
-    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "WOW_UI_SIM_TEST_SOURCE_ROOT"
-    )));
-    env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
-    wow_ui_sim::xml::register_intrinsic_templates();
-    // Wrath FrameXML owns UIParent and its OnEvent handler.
-    crate::common::load_profile_framexml(&env);
-    for (name, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
-        load_addon(&env.loader_env(), &toc).unwrap_or_else(|err| panic!("load {name}: {err}"));
-    }
-    crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
-    fire_startup_events_for_screen(&env, ScreenKind::Game);
-    env.exec(
-        r#"
+#[cfg(not(feature = "client-wrath"))]
+const BLOCKED_ACTION_OBSERVER: &str = r#"
         function __test_register_blocked_action_observer(callback)
             if type(GameEvent) == 'table'
                 and type(GameEvent.HandleActionBlocked) == 'function' then
@@ -45,10 +28,78 @@ fn loaded_env() -> WowLuaEnv {
                 if owner then callback(owner) end
             end)
         end
-        "#,
-    )
-    .expect("install original blocked-action consumer observer");
+"#;
+
+/// Wrath has no `DisplayInterfaceActionBlockedMessage`: `UIParent_OnEvent` writes the
+/// chat message itself, once per session (FrameXML/UIParent.lua:781-786).
+#[cfg(feature = "client-wrath")]
+const BLOCKED_ACTION_OBSERVER: &str = r#"
+        function __test_register_blocked_action_observer(callback)
+            INTERFACE_ACTION_BLOCKED_SHOWN = nil
+            assert(type(INTERFACE_ACTION_BLOCKED) == 'string', 'blocked message text must exist')
+            local on_event = assert(UIParent:GetScript('OnEvent'), 'UIParent OnEvent must exist')
+            local owner
+            hooksecurefunc(DEFAULT_CHAT_FRAME, 'AddMessage', function(_, message)
+                if owner and message == INTERFACE_ACTION_BLOCKED then callback(owner) end
+            end)
+            UIParent:SetScript('OnEvent', function(self, event, ...)
+                owner = event == 'ADDON_ACTION_BLOCKED' and ... or nil
+                on_event(self, event, ...)
+                owner = nil
+            end)
+        end
+"#;
+
+fn loaded_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(1024.0, 768.0);
+    env.set_screen_mode(ScreenKind::Game);
+    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
+    )));
+    env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
+    wow_ui_sim::xml::register_intrinsic_templates();
+    // Wrath FrameXML owns UIParent and its OnEvent handler.
+    crate::common::load_profile_framexml(&env);
+    for (name, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
+        load_addon(&env.loader_env(), &toc).unwrap_or_else(|err| panic!("load {name}: {err}"));
+    }
+    crate::common::load_startup_bootstraps(&env);
+    env.apply_post_load_workarounds();
+    fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env.exec(BLOCKED_ACTION_OBSERVER)
+        .expect("install original blocked-action consumer observer");
     env
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn blocked_action_observer_needs_the_vendor_message_in_each_check() {
+    crate::common::grouped_fixture::with_env("protected_method_coverage", loaded_env, |env| {
+        env.exec(
+            r#"
+            local frame = CreateFrame('Frame', 'ProtectedObserver', UIParent)
+            A_Admin.SetFrameProtected('ProtectedObserver', true)
+            local function blocked_call()
+                local owner
+                __test_register_blocked_action_observer(function(value) owner = value end)
+                A_Admin.SetInCombat(true)
+                debug.setstacktaint('ProtectedMethodAddon')
+                frame:EnableMouse(true)
+                debug.setstacktaint(nil)
+                A_Admin.SetInCombat(false)
+                return owner
+            end
+            assert(blocked_call() == 'ProtectedMethodAddon', 'first check')
+            assert(blocked_call() == 'ProtectedMethodAddon', 'second check in one session')
+            UIParent:UnregisterEvent('ADDON_ACTION_BLOCKED')
+            assert(blocked_call() == nil, 'no delivery, no result')
+            UIParent:RegisterEvent('ADDON_ACTION_BLOCKED')
+            assert(blocked_call() == 'ProtectedMethodAddon', 'delivery restored')
+        "#,
+        )
+        .unwrap();
+    });
 }
 
 #[test]
@@ -204,6 +255,8 @@ protected_input_test!(
     "EnableGamePadStick",
     "IsGamePadStickEnabled"
 );
+// Published by core_state/mod.rs for these clients only.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 protected_input_test!(
     protected_input_round_layout,
     "SetRoundLayoutToNearestPixel",
@@ -317,6 +370,8 @@ fn protected_transition_cooldown() {
     );
 }
 
+// Published by text_attribute_event/mod.rs for these clients only.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn protected_transition_rolesets() {
     assert_protected_transition(
@@ -471,6 +526,7 @@ fn protected_transition_cooldown_clear() {
     );
 }
 
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn protected_transition_roleset_add() {
     assert_protected_transition(
@@ -485,6 +541,7 @@ fn protected_transition_roleset_add() {
     );
 }
 
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn protected_transition_roleset_remove() {
     assert_protected_transition(

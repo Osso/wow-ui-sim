@@ -16,7 +16,7 @@ fn seeded_env() -> WowLuaEnv {
         sim.pet_battles.enemy_pets = vec![PetBattlePet::default_enemy()];
         sim.pet_battles.num_pets_player = 1;
         sim.pet_battles.num_pets_enemy = 1;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         {
             sim.pet_battles.runtime.qualities.insert((1, 1), 3);
             sim.pet_battles.runtime.qualities.insert((2, 1), 3);
@@ -38,7 +38,7 @@ fn get_num_pets_default_roster_matches_profile() {
         )
         .unwrap();
     let expected = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         0

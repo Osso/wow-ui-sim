@@ -6,6 +6,7 @@ use crate::lua_api::methods::{
     table_set, table_set_static, val_to_string,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+#[cfg(not(feature = "client-wrath"))]
 use crate::quest_poi_blobs;
 use rilua::vm::closure::RustFn;
 use rilua::vm::gc::arena::GcRef;
@@ -48,6 +49,8 @@ const GROUP_TIMER_METHODS: &[MethodBinding] = &[
     method!("DrawBlob", draw_blob),
     method!("SetToDefaults", set_to_defaults),
     method!("DrawNone", draw_none),
+    // Wrath: `wrath_globals::register_blob_methods`.
+    #[cfg(not(feature = "client-wrath"))]
     method!("UpdateMouseOverTooltip", update_mouse_over_tooltip),
     method!("GetTooltipIndex", get_tooltip_index),
     method!("SetAlertContainer", set_alert_container),
@@ -533,6 +536,7 @@ pub fn draw_blob(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 pub fn update_mouse_over_tooltip(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let x = f64::from_stack(state, 2)? as f32;

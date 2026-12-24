@@ -12,7 +12,8 @@ const SUBCATEGORY: u32 = 2;
 const CATALOG_JSON: &str =
     include_str!("../../../data/db2/retail-12.1.5.70688/character-creation-catalog.json");
 #[cfg(feature = "client-ptr")]
-const CATALOG_JSON: &str = r#"{"models":[],"categories":[],"options":{}}"#;
+const CATALOG_JSON: &str =
+    include_str!("../../../data/db2/ptr-12.1.7.70493/character-creation-catalog.json");
 
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
     serde_json::from_str(CATALOG_JSON).expect("invalid Retail character creation DB2 projection")

@@ -108,13 +108,5 @@ fn mists_quest_log_selects_entries_and_refreshes_tracker() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("quest log opened", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("quest log opened", &output);
 }
-

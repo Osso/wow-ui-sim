@@ -355,7 +355,12 @@ fn setup_specialization_escape_env() -> common::LockedEnv {
         let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().expect("synced UI source");
         env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
         env.gc_stop();
-        load_ordered_specialization_addons(&env, &ui);
+        if cfg!(feature = "client-mists") {
+            // UIParentPanelManager is a LoadWith follower there; panels need it before their turn.
+            common::load_game_startup_inventory(&env);
+        } else {
+            load_ordered_specialization_addons(&env, &ui);
+        }
         env.sync_string_metatable_to_global_string();
         env.sync_addon_names_to_lua();
         env.apply_post_load_workarounds();
@@ -489,6 +494,8 @@ fn keybind_s_opens_spellbook_tab_on_first_press() {
 }
 }
 
+// Wrath has no PlayerSpellsUtil; test_keybindings_panels::keybind_s_opens_spellbook covers its S key.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn keybind_s_is_a_single_thin_dispatch_to_toggle_spellbook_frame() {
     test_timeout! {
@@ -549,6 +556,7 @@ fn keybind_s_is_a_single_thin_dispatch_to_toggle_spellbook_frame() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn keybind_s_dispatches_directly_to_playerspellsutil_toggle_spellbook_frame() {
     test_timeout! {

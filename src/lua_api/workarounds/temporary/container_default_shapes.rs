@@ -46,7 +46,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     #[test]
     fn installs_container_default_shapes() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

@@ -838,7 +838,7 @@ fn get_lfg_dungeon_rewards(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn reward_group(state: &LuaState, id: i32) -> Option<crate::lua_api::state::LfgTooltipRewardGroup> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if !ACTIVE.shares_retail_12_api() {
         return None;
     }
@@ -1036,6 +1036,9 @@ fn get_battlefield_estimated_wait_time(state: &mut LuaState) -> LuaResult<u32> {
 fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
+    }
+    let active = crate::client_profile::ACTIVE;
+    if active.shares_retail_12_api() || active == crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
         // VERIFIED: Both selected results panels read the remaining milliseconds.
         LuaApiMut::register_function(

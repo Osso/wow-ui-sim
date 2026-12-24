@@ -1102,7 +1102,11 @@ pub struct SimState {
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) managed_frame_visibility: [bool; 2],
     /// Host metadata keyed by game-error index; absent entries are unsupplied.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     pub(crate) game_message_info:
         HashMap<u32, crate::lua_api::globals::real::game_message_info::GameMessageInfo>,
     #[cfg(feature = "client-wowforever")]
@@ -1252,6 +1256,7 @@ pub struct SimState {
     pub(crate) toc_file_locations: HashMap<String, usize>,
     pub runtime_addon_diagnostics: LoadDiagnostics,
     pub global_show_hide_depth: u32,
+    pub(crate) attribute_permissions: super::attribute_permissions::AttributePermissions,
     pub anim_sync_times: HashMap<String, std::time::Duration>,
 
     /// Explicit host-selected nearest party token; no roster/distance inference.
@@ -2100,7 +2105,7 @@ impl SimState {
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Retail
                 | crate::client_profile::ClientProfile::Ptr
- | ClientProfile::WowForever
+                | crate::client_profile::ClientProfile::WowForever
                 // Wrath `LootFrame.lua:22-41` hides the button of the cleared index.
                 | crate::client_profile::ClientProfile::Wrath
         ) {

@@ -21,7 +21,7 @@ pub use buttons::refresh_button_font;
 pub(crate) use hierarchy::{
     apply_parent_change, create_line, create_mask_texture, create_texture, create_vector_graphics,
 };
-pub(crate) use shared::publish_region_for_xml;
+pub(crate) use shared::{bind_named_region_global, publish_region_for_xml};
 
 pub(crate) use animations::{
     advance_animation_groups, advance_animation_groups_state,

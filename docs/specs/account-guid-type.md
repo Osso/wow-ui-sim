@@ -4,6 +4,7 @@
 
 ## What it must do
 
+- [ ] Publish the three queries on Retail/PTR 12.1.5, Forever, Mists, Era and Anniversary (`Blizzard_APIDocumentationGenerated/AccountInfoDocumentation.lua` of each); Wrath has no `C_AccountInfo`.
 - [ ] Require one string or number, ignore extra arguments, and reject missing, nil, and other types with the WM80 usage reason.
 - [ ] Return true for the BNetAccount GUID kind and false for other kinds, independently of friends or presence. The BNet prefix is ASCII case-insensitive; its decimal part consumes at most 20 digits with wrapping arithmetic and must fit 58 bits. Partial payloads are accepted.
 - [ ] Reject secret input from tainted callers when secret access is restricted; untainted callers may use accessible secret input.

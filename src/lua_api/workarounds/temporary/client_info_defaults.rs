@@ -282,7 +282,7 @@ mod tests {
     fn client_info_probe() -> String {
         let (version, build) = crate::client_profile::client_identity().unwrap();
         let expansion = crate::client_profile::ACTIVE.current_expansion_level().to_string();
-        let modeled_realm = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+        let modeled_realm = cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever"));
         CLIENT_INFO_PROBE
             .replace("__VERSION__", &version)
             .replace("__BUILD__", &build)
@@ -297,9 +297,9 @@ mod tests {
             .replace("__REALM_ID__", if modeled_realm { "0" } else { "1" })
             .replace("__DISPLAY_EXPANSION__", &crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL.to_string())
             .replace("__PLAYER_CAP__", if cfg!(feature = "client-retail") { "90" } else { "80" })
-            // Retail supplies no native graphics API by default; Auto is the final choice.
-            .replace("__GRAPHICS_PRIMARY__", if cfg!(feature = "client-retail") { "'Auto'" } else { "'D3D12'" })
-            .replace("__GRAPHICS_SECONDARY__", if cfg!(feature = "client-retail") { "nil" } else { "'D3D11'" })
+            // Retail and PTR supply no native graphics API by default; Auto is the final choice.
+            .replace("__GRAPHICS_PRIMARY__", if cfg!(feature = "retail-12-1-5") { "'Auto'" } else { "'D3D12'" })
+            .replace("__GRAPHICS_SECONDARY__", if cfg!(feature = "retail-12-1-5") { "nil" } else { "'D3D11'" })
     }
 
     #[test]

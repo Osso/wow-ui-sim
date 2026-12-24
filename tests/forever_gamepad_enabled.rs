@@ -120,7 +120,7 @@ fn retail_ptr_enabled_capability_is_not_published_by_forever_lane() {
             end
         end
         "#,
-        cfg!(feature = "client-retail")
+        cfg!(feature = "retail-12-1-5")
     ))
     .unwrap();
 }

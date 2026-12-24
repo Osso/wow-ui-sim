@@ -224,7 +224,7 @@ fn set_selected_auction_item(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_auction_sell_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(sell_item) = borrow_state(state)?.auction_sell_item.clone() else {
-        return Ok(0);
+        return Ok(push_empty_sell_item(state));
     };
     let item = items::get_item(sell_item.item_id);
     let count = f64::from(sell_item.stack_count);
@@ -239,6 +239,21 @@ fn get_auction_sell_item_info(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Num(f64::from(sell_item.item_id)));
     Ok(10)
+}
+
+/// `NEW_AUCTION_UPDATE` reads these after the item leaves the slot: the Wrath
+/// frame indexes `ITEM_QUALITY_COLORS[quality]`, which starts at -1, and states
+/// that `totalCount` is 0 then. The other values are INFERRED.
+fn push_empty_sell_item(state: &mut LuaState) -> u32 {
+    state.push(Val::Nil);
+    state.push(Val::Nil);
+    state.push(Val::Num(0.0));
+    state.push(Val::Num(-1.0));
+    state.push(Val::Nil);
+    for _ in 0..4 {
+        state.push(Val::Num(0.0));
+    }
+    9
 }
 
 fn can_cancel_auction(state: &mut LuaState) -> LuaResult<u32> {

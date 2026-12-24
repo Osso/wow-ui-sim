@@ -247,10 +247,14 @@ fn register_auction_house_methods(state: &mut LuaState, table_ref: GcRef<Table>)
 
 fn c_auction_house_get_auction_item_sub_classes(state: &mut LuaState) -> LuaResult<u32> {
     let class_id = i32::from_stack(state, 1)?;
-    let subclass_count = standard_subclass_count(class_id);
+    // Mists, Era and Anniversary list the same rows as `GetAuctionItemSubClasses`.
+    let subclasses: Vec<i32> = match classic_item_catalog::catalog() {
+        Some(catalog) => catalog.auction_subclasses(class_id).collect(),
+        None => (0..standard_subclass_count(class_id)).collect(),
+    };
     let array = create_table(state);
-    for i in 0..subclass_count {
-        set_table_array(state, array, i as i64 + 1, Val::Num(i as f64));
+    for (i, subclass_id) in subclasses.into_iter().enumerate() {
+        set_table_array(state, array, i as i64 + 1, Val::Num(f64::from(subclass_id)));
     }
     state.push(array);
     Ok(1)
@@ -337,7 +341,7 @@ fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseR
 }
 
 fn supports_browse_projection() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     ACTIVE.shares_retail_12_api()
 }
 

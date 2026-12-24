@@ -8,6 +8,7 @@
 - [ ] `ShowingCloak()` and `ShowingHelm()` give 1 or nil. `ShowCloak(value)` and `ShowHelm(value)` accept "1" and "0"; "0" hides the item. VERIFIED consumer: `InterfaceOptionsPanels.xml:588-606`. INFERRED: "0" hides, because the option panel passes it for "off".
 - [ ] A change fires `PLAYER_FLAGS_CHANGED` with "player". INFERRED from the consumer at `InterfaceOptionsPanels.xml:601`.
 - [ ] `CheckButton:SetChecked` accepts the strings "1", "true", "0" and "false" on Wrath. VERIFIED consumers: `InterfaceOptionsPanels.xml:589,628`, `SpellBookFrame.lua:405-412`. Other clients keep their behavior.
+- [ ] `RunMacroText(text, button)` runs the macro lines through the model of `C_Macro.RunMacroText`. VERIFIED consumer: `SecureTemplates.lua:378`. INFERRED: it is protected like `RunMacro`, so a tainted caller is refused and reported.
 - [ ] `UnitDefense(unit)` gives the skill and a modifier of 0; the model has no defense rating. `GetCombatRating` follows the [rating indices](combat-rating-indices.md). `GetMaxCombatRatingBonus` gives 33 (INFERRED resilience cap).
 - [ ] `GetTitleName(index)` gives only the name, and `IsTitleKnown(index)` gives 1 or 0. VERIFIED consumers: `PaperDollFrame.lua:2605-2608`. A second return went to `strtrim` as the letters to remove ("he Patien").
 - [ ] The game scenario supplies skills, reputation, currency and companions for the character pane (`state/shipped_scenario/wrath.rs`). Professions are not in the skill list.
@@ -31,6 +32,8 @@
 - [ ] `SetCurrencyUnused(index, 1)` moves a currency to an "Unused" header at the end; 0 returns it. VERIFIED arguments: `Blizzard_TokenUI.xml:328-337`. INFERRED: the header and its position.
 - [ ] "Reset Tutorials" is active after a tutorial was seen (INFERRED) and clears the seen tutorials. The Battle.net language filter and the CVar `profanityFilter` have one value. `DetectWowMouse()` fires `WOW_MOUSE_NOT_FOUND`: the simulator has no gaming mouse. VERIFIED consumers: `InterfaceOptionsPanels.xml:1078,3368,3669-3677`, `UIParent.lua:1133`.
 - [ ] Using a set follows [equipment set use](equipment-set-use.md). `UseEquipmentSet` gives nil when nothing moves.
+- [ ] `GetGuildRosterSelection` and `SetGuildRosterSelection` use the shared roster selection, which stays on its member when the list is sorted.
+- [ ] `WorldMapBlobFrame:DrawQuestBlob(questID, shown)` draws or removes the quest's areas on the shown map. `UpdateMouseOverTooltip(x, y)` gives the quest log row and the objective count of the drawn quest at that point, or nothing. VERIFIED consumers: `WorldMapFrame.lua:1571-1846,1929`. `GetNumTooltips` gives 0 because the simulator's areas name no objective; the tooltip then lists all objectives (`WorldMapFrame.lua:1893-1901`).
 
 ## How we count what is left
 

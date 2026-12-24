@@ -3,7 +3,7 @@
 //! Catalog variants/search are state-backed and start empty. Remaining legacy
 //! decor/neighborhood fixtures stay isolated here until their backing models exist.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 
 const HOUSING_CATALOG_STATE_LUA: &str = include_str!("housing_catalog_state.lua");
 

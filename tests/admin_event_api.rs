@@ -537,6 +537,7 @@ fn test_fire_event_runs_matching_unit_event_callback() {
     let expected = matches!(
         wow_ui_sim::client_profile::ACTIVE,
         wow_ui_sim::client_profile::ClientProfile::Retail
+            | wow_ui_sim::client_profile::ClientProfile::Ptr
             | wow_ui_sim::client_profile::ClientProfile::WowForever
     );
     env.exec(&format!(

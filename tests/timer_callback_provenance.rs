@@ -242,7 +242,7 @@ fn assert_legacy_timer_contract_results(env: &WowLuaEnv) {
 }
 
 fn expected_invoker_source(line: u32) -> String {
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever")) {
         format!(" source={SOURCE}:{line}")
     } else {
         " source==".to_string()
@@ -294,13 +294,13 @@ fn completed_callback_handle_cycle_does_not_root_provenance() {
 
 fn exercise_completed_handle_cycle() {
     let env = WowLuaEnv::new().unwrap();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let (setup, release) = (NATIVE_CYCLE_SETUP, NATIVE_CYCLE_RELEASE);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let (setup, release) = (LEGACY_CYCLE_SETUP, LEGACY_CYCLE_RELEASE);
     env.exec(setup).unwrap();
     env.process_timers().unwrap();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     env.exec("assert(TimerLifetimeFired)").unwrap();
     env.exec(release).unwrap();
 }

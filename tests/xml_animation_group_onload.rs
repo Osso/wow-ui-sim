@@ -327,6 +327,8 @@ fn xml_animation_group_onload_hides_target_textures() {
     );
 }
 
+// Wrath has no Blizzard_SharedXML addon.
+#[cfg(not(feature = "client-wrath"))]
 fn copy_shared_xml_sources(source: &std::path::Path, shared: &std::path::Path) {
     for file in [
         "AnimationTemplates.lua",
@@ -343,6 +345,7 @@ fn copy_shared_xml_sources(source: &std::path::Path, shared: &std::path::Path) {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn write_shared_xml_toc(shared: &std::path::Path, consumer_file: &str) -> std::path::PathBuf {
     let toc = shared.join("Blizzard_SharedXML.toc");
     let mut file = std::fs::File::create(&toc).unwrap();
@@ -361,6 +364,7 @@ fn write_shared_xml_toc(shared: &std::path::Path, consumer_file: &str) -> std::p
     toc
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn shared_xml_fixture() -> (tempfile::TempDir, std::path::PathBuf) {
     let cache = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     let source = cache.join("Blizzard_SharedXML");
@@ -371,6 +375,7 @@ fn shared_xml_fixture() -> (tempfile::TempDir, std::path::PathBuf) {
     (addon, shared)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn shared_animation_template_setplaying_runs_visibility_handlers() {
     clear_templates();

@@ -105,8 +105,7 @@ fn test_c_console_get_all_commands_command_records() {
             "#,
         )
         .unwrap();
-    let supported = wow_ui_sim::client_profile::ACTIVE
-        == wow_ui_sim::client_profile::ClientProfile::Retail
+    let supported = wow_ui_sim::client_profile::ACTIVE.uses_retail_model()
         && wow_ui_sim::client_profile::ACTIVE_INTERFACE_VERSION >= 120007;
     assert_eq!(count, if supported { 2 } else { 0 });
 }
@@ -319,7 +318,7 @@ fn test_c_reputation_get_faction_paragon_info_nil() {
 #[test]
 fn test_c_reputation_get_num_factions() {
     let env = env();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     supply_reputation_row(&env);
     let count: i32 = env.eval("return C_Reputation.GetNumFactions()").unwrap();
     assert!(count > 0, "expected faction list to have entries");
@@ -350,12 +349,27 @@ fn test_c_reputation_get_faction_info_out_of_range_nil() {
 #[test]
 fn test_c_reputation_get_watched_faction_data() {
     let env = env();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     supply_reputation_row(&env);
     let name: String = env
         .eval("return C_Reputation.GetWatchedFactionData().name")
         .unwrap();
     assert!(!name.is_empty(), "expected watched faction to have a name");
+}
+
+/// PTR reads the Rust models of Retail, so its shipped session needs the same start data.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_shipped_scenario_fills_reputation_and_achievements() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    let (factions, watched, completed): (i32, i32, bool) = env
+        .eval(
+            "return C_Reputation.GetNumFactions(), \
+             C_Reputation.GetWatchedFactionData().factionID, HasCompletedAnyAchievement()",
+        )
+        .unwrap();
+    assert_eq!((factions, watched, completed), (6, 2710, true));
 }
 
 #[test]
@@ -849,7 +863,7 @@ fn test_all_namespaces_are_tables() {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     use wow_ui_sim::c_api::reputation_model::ReputationFaction;
     let mut state = env.state().borrow_mut();

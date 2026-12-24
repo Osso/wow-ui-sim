@@ -16,6 +16,7 @@ use crate::lua_api::globals::real::cursor_presentation::{
 use crate::lua_api::globals::real::wrath_trade::{accept_trade, set_trade_money};
 
 pub(crate) use stable::register_admin as register_stable_admin;
+pub(crate) use world_map::quests::register_blob_methods;
 
 pub(super) const FUNCTIONS: Functions = &[
     ("AcceptTrade", accept_trade),
@@ -66,8 +67,16 @@ pub(super) const FUNCTIONS: Functions = &[
     ("PickupTradeMoney", pickup_trade_money),
     ("ProcessMapClick", world_map::process_map_click),
     (
+        "QuestMapUpdateAllQuests",
+        world_map::quests::quest_map_update_all_quests,
+    ),
+    (
         "QuestPOIGetIconInfo",
         world_map::quests::quest_poi_get_icon_info,
+    ),
+    (
+        "QuestPOIGetQuestIDByVisibleIndex",
+        world_map::quests::quest_poi_get_quest_id_by_visible_index,
     ),
     ("RepairAllItems", repair_all),
     ("SetMapByID", world_map::set_map_by_id),

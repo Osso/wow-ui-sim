@@ -183,7 +183,7 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn runtime_members_read_supplied_state() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(

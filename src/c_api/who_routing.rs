@@ -53,7 +53,7 @@ pub(crate) fn register_c_friend_list(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }

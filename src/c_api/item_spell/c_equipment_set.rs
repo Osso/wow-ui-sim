@@ -15,7 +15,7 @@ mod carried_relocation;
 mod retail_relocation;
 
 use crate::c_api::item_location::ItemSlot;
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::SimState;
 use std::collections::{BTreeSet, HashMap, HashSet};
 

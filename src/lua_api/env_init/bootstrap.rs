@@ -59,7 +59,7 @@ fn register_distinct_gfind(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn shared_bootstrap_arguments(secure_projection: Val, delegate_projection: Val) -> [Val; 7] {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     [
         delegate_projection,

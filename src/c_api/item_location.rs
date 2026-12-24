@@ -221,8 +221,17 @@ fn read_bag_slot(state: &LuaState, bag_id: i32, public_slot: i32) -> Option<Item
 
 fn read_backpack_slot(state: &LuaState, public_slot: i32) -> Option<ItemSlot> {
     let sim = borrow_state(state).ok()?;
-    let inventory_count = sim.r88s_inventory_inputs.inventory_count?;
     let backpack_count = sim.inventory().bag_num_slots(0);
+    // Only Retail and Forever have the host inputs; the bag size bounds the others.
+    let inventory_count = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        sim.r88s_inventory_inputs.inventory_count?
+    } else {
+        backpack_count
+    };
     (public_slot <= inventory_count && public_slot <= backpack_count)
         .then_some(ItemSlot::Bag(0, public_slot))
 }

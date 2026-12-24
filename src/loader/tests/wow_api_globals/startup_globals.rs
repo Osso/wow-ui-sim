@@ -7,7 +7,7 @@ use super::super::*;
 fn test_startup_utility_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
     let modeled_error_height = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     env.exec(&format!(
@@ -173,9 +173,7 @@ fn test_patch_12_1_duration_binding_reference_lifetime_and_identity() {
 #[test]
 fn test_patch_12_0_7_safe_global_bridges() {
     let env = WowLuaEnv::new().unwrap();
-    let retail_12_1_5 = crate::client_profile::ACTIVE
-        == crate::client_profile::ClientProfile::Retail
-        && cfg!(feature = "retail-12-1-5");
+    let retail_12_1_5 = cfg!(feature = "retail-12-1-5");
     let ping_check = if retail_12_1_5 {
         r#"
         assert(C_PingSecure == nil)
@@ -1021,26 +1019,6 @@ fn test_patch_12_1_battle_net_friend_detail_bridges() {
 
 #[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
-fn test_patch_12_1_group_buff_bridges() {
-    assert_patch_12_1_safe_global_bridge(
-        r#"
-            C_UnitAuras.SetGroupBuffVisualAlerts({ { spellID = 123, visualValue = Enum.VisualAlertType.MarchingAnts }, { spellID = 456, visualValue = Enum.VisualAlertType.MarchingAntsCyan } })
-            local groupAlerts = C_UnitAuras.GetGroupBuffVisualAlerts()
-            if #groupAlerts ~= 2 or groupAlerts[1].spellID ~= 123 or groupAlerts[1].visualValue ~= Enum.VisualAlertType.MarchingAnts or groupAlerts[2].spellID ~= 456 or groupAlerts[2].visualValue ~= Enum.VisualAlertType.MarchingAntsCyan then return "group-alerts" end
-            C_UnitAuras.SetHiddenGroupBuffs({ 456, 789 })
-            local hiddenBuffs = C_UnitAuras.GetHiddenGroupBuffs()
-            if #hiddenBuffs ~= 2 or hiddenBuffs[1] ~= 456 or hiddenBuffs[2] ~= 789 then return "hidden-buffs" end
-            CooldownManagerLayout_SetGroupBuffVisualAlerts({ [789] = true })
-            if CooldownManagerLayout_GetGroupBuffVisualAlerts()[789] ~= true then return "layout-group-alerts" end
-            CooldownManagerLayout_SetHiddenGroupBuffs({ [987] = true })
-            if CooldownManagerLayout_GetHiddenGroupBuffs()[987] ~= true then return "layout-hidden-buffs" end
-            return "ok"
-        "#,
-    );
-}
-
-#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
-#[test]
 fn test_patch_12_1_housing_presence_bridges() {
     assert_patch_12_1_safe_global_bridge(
         r#"
@@ -1418,6 +1396,14 @@ fn test_startup_cursor_surface_accepts_texture_paths() {
 
     assert_eq!(result, "ok");
 }
+
+/// Wrath FrameXML/UnitPopup.lua:309 reads the dungeon difficulty by the older name.
+const DUNGEON_DIFFICULTY_GETTER: &str = if cfg!(feature = "client-wrath") {
+    "GetDungeonDifficulty"
+} else {
+    "GetDungeonDifficultyID"
+};
+
 #[test]
 fn test_startup_time_and_service_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
@@ -1455,7 +1441,7 @@ fn test_startup_time_and_service_globals_exist() {
         bool,
     ) = env
         .eval(
-            r#"
+            &r#"
             local actionType, actionId = GetActionInfo(1)
             local canTank, canHeal, canDps = UnitGetAvailableRoles("player")
             return type(GetTime),
@@ -1465,15 +1451,16 @@ fn test_startup_time_and_service_globals_exist() {
                 actionId,
                 type(GetWebTicket),
                 type(GetWebTicket()),
-                type(GetDungeonDifficultyID),
-                GetDungeonDifficultyID(),
+                type(DUNGEON_DIFFICULTY_GETTER),
+                DUNGEON_DIFFICULTY_GETTER(),
                 type(UnitInVehicle),
                 UnitInVehicle("player"),
                 type(UnitGetAvailableRoles),
                 canTank,
                 canHeal,
                 canDps
-            "#,
+            "#
+            .replace("DUNGEON_DIFFICULTY_GETTER", DUNGEON_DIFFICULTY_GETTER),
         )
         .unwrap();
 
@@ -1599,6 +1586,7 @@ fn test_addon_startup_frame_scale_and_merchant_namespaces_exist() {
 }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 const STARTUP_TABLE_HELPERS_PROBE: &str = r#"
     local index, value = FindInTableIf({"a", "b"}, function(v) return v == "b" end)
     local secureArray = SecureTypes.CreateSecureArray()
@@ -1620,10 +1608,13 @@ const STARTUP_TIME_STRING_HELPERS_PROBE: &str = r#"
         UnmuteSoundFile(123)
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 type StartupTableHelpers = (String, i64, String, i64, String, i64, String, i64);
 
+// Wrath has no Blizzard_SharedXMLBase, which owns SecureTypes and FindInTableIf.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn test_addon_startup_table_time_and_string_helpers_exist() {
+fn test_addon_startup_table_helpers_exist() {
     let env = WowLuaEnv::new().unwrap();
     // SecureTypes comes from the original Blizzard_SharedXMLBase (6a786fbd81
     // removed the bootstrap copy).
@@ -1636,6 +1627,13 @@ fn test_addon_startup_table_time_and_string_helpers_exist() {
     assert_eq!(table_view, (expected.0, expected.1, expected.2, expected.3));
     let tail = (table.4.as_str(), table.5, table.6.as_str(), table.7);
     assert_eq!(tail, (expected.4, expected.5, expected.6, expected.7));
+}
+
+#[test]
+fn test_addon_startup_time_and_string_helpers_exist() {
+    let env = WowLuaEnv::new().unwrap();
+    #[cfg(not(feature = "client-wrath"))]
+    load_blizzard_shared_xml_base(&env);
     let (parsed_time, colored, replaced, unmute): (i64, String, String, bool) =
         env.eval(STARTUP_TIME_STRING_HELPERS_PROBE).unwrap();
     assert!(parsed_time > 0);

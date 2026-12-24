@@ -148,11 +148,10 @@ fn set_current_graphics_setting(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 const PRESET_COUNT: usize = 10;
-#[cfg(not(feature = "client-ptr"))]
+// INFERRED on PTR: these are Retail 70688 rows. The component table is native
+// client data, not a public DB2 table, so no PTR rows can be generated.
 const PRESET_STEPS: &[(&str, [u8; PRESET_COUNT])] =
     include!("../../../data/retail-70688-graphics-preset-projection.rs");
-#[cfg(feature = "client-ptr")]
-const PRESET_STEPS: &[(&str, [u8; PRESET_COUNT])] = &[];
 
 // R88h240: out-of-range levels return no values and unknown names return zero.
 fn quality_preset_value(state: &mut LuaState) -> LuaResult<u32> {

@@ -54,7 +54,10 @@ fn a_new_editbox_justifies_its_text_left() {
 fn an_editbox_takes_the_font_of_its_inherited_font_string_element() {
     let (env, _addon) = env_with_templates();
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    let owned = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let owned = matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    );
     let probe: (bool, bool, f64, f64, f64, String) = env
         .eval(&format!(
             r#"

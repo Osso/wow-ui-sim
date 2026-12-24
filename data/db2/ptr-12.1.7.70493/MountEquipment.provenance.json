@@ -1,0 +1,14 @@
+{
+  "product": "wowt",
+  "build": "12.1.7.70493",
+  "locale": "enUS",
+  "sources": {
+    "MountEquipment": {
+      "url": "https://wago.tools/db2/MountEquipment/csv?build=12.1.7.70493",
+      "sha256": "8d7c642b31e2e956adf7ae7d3e955aa72500eb7b7f5750683a89019aa0942d0c",
+      "rows": 5
+    }
+  },
+  "output": "MountEquipment.csv",
+  "output_sha256": "8d7c642b31e2e956adf7ae7d3e955aa72500eb7b7f5750683a89019aa0942d0c"
+}

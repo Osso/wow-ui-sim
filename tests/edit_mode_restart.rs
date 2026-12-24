@@ -315,10 +315,33 @@ fn a_moved_status_tracking_bar_stays_shown_after_a_restart() {
     }
 }
 
-/// The first layout event comes before the forms are known (Mists login order), so
-/// StanceBarOverrides.lua:14 compares a nil `numForms` and the vendor update stops before
-/// the icon padding. `UPDATE_SHAPESHIFT_FORMS` does not set it later: three buttons of 30
-/// and two gaps of 2.
+/// Native login order (Mists and Retail): the form list follows world entry, and only a
+/// character with forms gets it.
+#[test]
+fn the_login_sends_a_form_list_after_world_entry() {
+    test_timeout! {
+        let env = WowLuaEnv::new().expect("fresh environment");
+        env.exec(r#"
+            LoginOrder = {}
+            local recorder = CreateFrame("Frame")
+            recorder:RegisterEvent("PLAYER_ENTERING_WORLD")
+            recorder:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
+            recorder:SetScript("OnEvent", function(_, event) table.insert(LoginOrder, event) end)
+        "#).expect("record the login events");
+        load_whole_game_ui(&env);
+        env.exec(r#"
+            local expected = "PLAYER_ENTERING_WORLD"
+            if GetNumShapeshiftForms() > 0 then expected = expected .. " UPDATE_SHAPESHIFT_FORMS" end
+            local order = table.concat(LoginOrder, " ")
+            assert(order == expected, order)
+        "#).expect("the login order");
+    }
+}
+
+/// INFERRED native result when the layouts are there before world entry and the character
+/// is in no form: `numForms` is still nil, `StanceBarOverrides.lua:14` stops the vendor
+/// update before the icon padding, and no later login event runs it again. Three buttons
+/// of 30 and two gaps of 2.
 #[cfg(feature = "client-mists")]
 #[test]
 fn the_stance_bar_keeps_its_first_padding_in_the_login_order() {

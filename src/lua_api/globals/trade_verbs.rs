@@ -252,7 +252,7 @@ pub(crate) fn set_trade_currency(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED (R88h210): Retail TradeFrame validates the whole offer against
 // GetMoney() - GetCursorMoney(). Include custody without crediting the wallet.
 pub(super) fn retail_trade_money_reservations(sim: &SimState) -> f64 {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if !ACTIVE.uses_retail_model() {
         return 0.0;
     }

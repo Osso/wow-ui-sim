@@ -78,11 +78,11 @@ pub const PANEL_ADDONS: &[&str] = &[
     "Blizzard_QueueStatusFrame",
 ];
 
-/// Retail's eager CatalogShop owns the interface read by ShowUIPanel. The
-/// pinned Game TOC declares SharedXML (already loaded), SharedUtil and
+/// The eager CatalogShop of Retail and PTR owns the interface read by ShowUIPanel
+/// (UIParentPanelManager.lua:200). The pinned Game TOC declares SharedXML (already loaded), SharedUtil and
 /// SharedTemplates; Glue-only dependencies do not belong in this fixture.
 pub fn load_retail_catalog_shop(env: &WowLuaEnv, ui: &std::path::Path) {
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Retail {
+    if !wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
         return;
     }
     for name in [

@@ -622,7 +622,7 @@ fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::Ptr
-            | ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::WowForever
             | crate::client_profile::ClientProfile::Wrath
     ) {
         // VERIFIED (R88h174): Retail and Forever register these globals; Wrath

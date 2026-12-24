@@ -13,7 +13,6 @@ fn env() -> WowLuaEnv {
 }
 
 #[cfg(any(
-    feature = "client-ptr",
     feature = "client-mists",
     feature = "client-era",
     feature = "client-anniversary",

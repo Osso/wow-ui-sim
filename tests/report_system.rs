@@ -1,14 +1,11 @@
-use crate::common::event_log;
-use wow_ui_sim::client_profile::{self, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
-}
-
+/// Wrath has no `C_AccountInfo`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn report_system_player_report_flow_tracks_tokens_and_result_event() {
-    let env = env();
+    use crate::common::event_log;
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     event_log::install(&env);
     let result: String = env
         .eval(
@@ -61,15 +58,9 @@ fn report_system_player_report_flow_tracks_tokens_and_result_event() {
     assert!(event_log::take(&env).is_empty(), "the result arrives later");
 
     env.process_timers().unwrap();
-    // Wrath has no API documentation and keeps the caller's report type string.
-    let types = if client_profile::ACTIVE == ClientProfile::Wrath {
-        ["cheater", "badpetname"]
-    } else {
-        ["1", "9"]
-    };
     assert_eq!(
         event_log::take(&env),
-        types.map(|kind| format!("REPORT_PLAYER_RESULT|0|{kind}"))
+        ["REPORT_PLAYER_RESULT|0|1", "REPORT_PLAYER_RESULT|0|9"]
     );
 }
 

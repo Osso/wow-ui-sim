@@ -2,11 +2,7 @@
 use crate::lua_api::WowLuaEnv;
 
 #[cfg(feature = "retail-12-1-5")]
-const ARA_KARA_ID: i32 = if cfg!(feature = "client-retail") {
-    2604
-} else {
-    1201
-};
+const ARA_KARA_ID: i32 = 2604;
 
 #[cfg(feature = "retail-12-1-5")]
 fn active_name(env: &WowLuaEnv) -> String {

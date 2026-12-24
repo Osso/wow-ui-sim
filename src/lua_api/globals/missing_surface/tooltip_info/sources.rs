@@ -146,7 +146,7 @@ pub(super) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) ->
 /// (Blizzard_SharedXMLGame/Tooltip/TooltipUtil.lua:9-19) resolves through
 /// `C_Item.GetItemLinkByGUID`. Same GUID as `GetInventoryItemByID` tooltips.
 fn stamp_bag_item_guid(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if !ACTIVE.shares_retail_12_api() {
         return;
     }

@@ -220,6 +220,8 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("IsQuestWatched", is_quest_watched),
     ("IsQuestSequenced", is_quest_sequenced),
     ("IsUnitOnQuest", is_unit_on_quest),
+    // Wrath registers its own two map quest functions (`wrath_globals/world_trade.rs`).
+    #[cfg(not(feature = "client-wrath"))]
     (
         "QuestPOIGetQuestIDByVisibleIndex",
         quest_poi_get_quest_id_by_visible_index,
@@ -230,6 +232,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetQuestLogCriteriaSpell", get_quest_log_criteria_spell),
     ("GetQuestProgressBarPercent", get_quest_progress_bar_percent),
     ("GetCriteriaSpell", get_criteria_spell),
+    #[cfg(not(feature = "client-wrath"))]
     ("QuestMapUpdateAllQuests", quest_map_update_all_quests),
     (
         "QuestMapFrame_GetFocusedQuestID",

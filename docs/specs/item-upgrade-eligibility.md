@@ -4,6 +4,7 @@
 
 ## What it must do
 
+- [ ] On Mists, Era and Anniversary, bound a backpack location by the bag size only: these clients have no host inventory-count input (INFERRED).
 - [x] Publish `C_ItemUpgrade.CanUpgradeItem` on Retail, PTR, Forever, Mists, Era and Anniversary only; leave the excluded Wrath path unchanged.
 - [x] Resolve an actual ItemLocation through the shared R88s reader and return exactly one supplied boolean. Supply independent eligibility at two concrete locations; no catalog policy is inferred. This reader is shared with `C_ItemInteraction` by simulator policy; R88s native parsing evidence is for `C_ItemInteraction` only.
 - [x] `A_Admin.SetItemUpgradeEligibility(location, boolean)` supplies an observation for the existing item. `ClearItemUpgradeEligibility(location)` removes it; omitted/nil location clears all observations in that environment.

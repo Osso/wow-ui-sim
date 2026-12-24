@@ -27,13 +27,7 @@ fn run_panel(label: &str, lua: &str) {
         ]),
     )
     .expect("failed to run wow-sim");
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        output.status.success(),
-        "{label} failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors(label, &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors(label, &output);
 }
 
 const OPEN_WARDROBE_LUA: &str = r#"

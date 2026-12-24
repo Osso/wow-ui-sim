@@ -27,7 +27,12 @@ fn default_store_reports_empty_lookups() {
     assert_eq!(k1, None);
     assert_eq!(k2, None);
     assert_eq!(action, "");
-    assert!(num > 0, "binding registry should expose default actions");
+    if cfg!(feature = "client-wrath") {
+        // `FrameXML/Bindings.xml` supplies the Wrath actions; this environment has no UI.
+        assert_eq!(num, 0);
+    } else {
+        assert!(num > 0, "binding registry should expose default actions");
+    }
 }
 
 #[test]
@@ -367,7 +372,7 @@ const MODIFIED_CLICKS_LUA: &str = r#"
 
 /// VERIFIED (Retail 12.1.5.70688, pr46-49 decomp answers): `GetModifiedClick`
 /// returns one nil for an unknown action; b0718ad9c2 models that on Retail.
-const UNKNOWN_MODIFIED_CLICK: Option<&str> = if cfg!(feature = "client-retail") {
+const UNKNOWN_MODIFIED_CLICK: Option<&str> = if cfg!(feature = "retail-12-1-5") {
     None
 } else {
     Some("NONE")

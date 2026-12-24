@@ -30,7 +30,7 @@ fn get_equipment_set_info_returns_saved_set_summary() {
         .unwrap();
 
     let expected = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         ("Default Gear".to_string(), 12345, 1, true, 15, 15, 0, 0, 0)

@@ -18,7 +18,7 @@ struct Display {
 const DISPLAYS_JSON: &str =
     include_str!("../../data/db2/retail-12.1.5.70783/covenant-display.json");
 #[cfg(feature = "client-ptr")]
-const DISPLAYS_JSON: &str = r#"[]"#;
+const DISPLAYS_JSON: &str = include_str!("../../data/db2/ptr-12.1.7.70493/covenant-display.json");
 
 static DISPLAYS: LazyLock<Vec<Display>> = LazyLock::new(|| {
     serde_json::from_str(DISPLAYS_JSON)

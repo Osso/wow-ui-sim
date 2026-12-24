@@ -471,7 +471,7 @@ fn get_map_info_exposes_cosmic_parent_for_seeded_world_maps() {
         .unwrap();
     assert_eq!(cosmic_type, 0, "946 is the Cosmic map root (UiMap.db2)");
     assert_eq!(azeroth_parent, 946, "947 Azeroth hangs off Cosmic");
-    let expected_dorn_parent = if cfg!(feature = "client-retail") {
+    let expected_dorn_parent = if cfg!(feature = "retail-12-1-5") {
         2274 // Retail UiMap: Khaz Algar.
     } else {
         947 // Other profiles retain their nearest seeded ancestor.

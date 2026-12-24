@@ -26,6 +26,7 @@ from pathlib import Path
 
 PROFILES = {
     "retail": ("12.1.5.70688", "data/db2/retail-12.1.5.70688"),
+    "ptr": ("12.1.7.70493", "data/db2/ptr-12.1.7.70493"),
     "wowforever": ("1.60.1.70707", "data/db2/wowforever-1.60.1.70707"),
 }
 TABLES = ("ChrRaces", "FactionGroup", "FactionTemplate")
@@ -66,29 +67,14 @@ def project_inputs(chr_races, faction_templates, faction_groups):
 
 
 def fetch_tables(build, dest):
-    fetched = {}
-    sources = {}
-    for table in TABLES:
-        data = fetch(build, table)
-        fetched[table] = data
+    fetched = {table: fetch(build, table) for table in TABLES}
+    for table, data in fetched.items():
         (dest / f"{table}.csv").write_bytes(data)
-        sources[f"{table}.csv"] = {
-            "url": f"https://wago.tools/db2/{table}/csv?build={build}",
-            "sha256": hashlib.sha256(data).hexdigest(),
-        }
-    return fetched, sources
+    return fetched
 
 
 def read_tables(dest):
-    fetched = {table: (dest / f"{table}.csv").read_bytes() for table in TABLES}
-    sources = {
-        f"{table}.csv": {
-            "url": f"https://wago.tools/db2/{table}/csv?build={PROFILES['retail'][0]}",
-            "sha256": hashlib.sha256(fetched[table]).hexdigest(),
-        }
-        for table in TABLES
-    }
-    return fetched, sources
+    return {table: (dest / f"{table}.csv").read_bytes() for table in TABLES}
 
 
 def provenance_sources(build, fetched):
@@ -152,13 +138,9 @@ def generate(profile, root, from_csv=False):
     build, rel_dir = PROFILES[profile]
     dest = root / rel_dir
     dest.mkdir(parents=True, exist_ok=True)
-    if from_csv:
-        fetched, _ = read_tables(dest)
-        sources = provenance_sources(build, fetched)
-    else:
-        fetched, sources = fetch_tables(build, dest)
+    fetched = read_tables(dest) if from_csv else fetch_tables(build, dest)
     write_projection(root, profile, build, fetched)
-    write_provenance(dest, profile, build, sources)
+    write_provenance(dest, profile, build, provenance_sources(build, fetched))
 
 
 def main():

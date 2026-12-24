@@ -27,7 +27,7 @@ fn assert_show_macro_frame_loads_and_populates_selector() {
     if load_wrath_macro_fixture(&env) {
         return;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     seed_macro_consumer_rows(&env);
     let (expected_name, expected_body) = expected_macro_selection();
     assert_macro_panel_selection(&env, expected_name, expected_body);
@@ -53,7 +53,7 @@ fn load_wrath_macro_fixture(env: &wow_ui_sim::lua_api::WowLuaEnv) -> bool {
 
 fn expected_macro_selection() -> (&'static str, &'static str) {
     if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         ("MacroAlpha", "/say alpha")

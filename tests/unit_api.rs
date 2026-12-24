@@ -883,7 +883,7 @@ fn test_unit_threat_situation() {
 #[test]
 fn test_unit_detailed_threat_situation() {
     let modeled = cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     let supply = if modeled {

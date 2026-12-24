@@ -58,7 +58,7 @@ ensure_child_frame(objectiveHeader, "MinimizeButton")
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     // VERIFIED: selected GameMenu and ObjectiveTracker Lua/XML own these
     // frames and members before normal menu input and tracker-manager startup.
     if ACTIVE.shares_retail_12_api() {

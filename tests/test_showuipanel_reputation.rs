@@ -335,7 +335,13 @@ fn retail_inactive_checkbox_truncates_zero_based_native_index() {
     }
 }
 
-#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+// Mists, Era and Anniversary: Reputation is tab 3 (Cata/CharacterFrame.xml), and their
+// ReputationFrame has no filterDropdown, ScrollBox or ReputationDetailFrame of the Mainline one.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn show_ui_panel_locks_reputation_frame_layout() {
     test_timeout! {

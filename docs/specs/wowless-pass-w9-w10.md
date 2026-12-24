@@ -18,7 +18,7 @@ baseline entry intact. PTR and legacy profiles are unchanged.
   `OnTrialLevelUpDialogShown`: reuse the existing Retail receipt models,
   returning 0 values on the unrestricted arm (VERIFIED returns 0 values
   when restricted; success effects UNKNOWN).
-- [x] Retail `C_WowTokenUI.StartTokenSell(guid)`: published on Retail only
+- [x] `C_WowTokenUI.StartTokenSell(guid)`: published on Retail and PTR only
   (VERIFIED registration + GUID-tag gate + packet effect). Success effect
   and returns UNKNOWN. VERIFIED (W19): the gate checks GUID kind 0x15. INFERRED: accept the item GUID format supplied by `WoWTokenSellFrameMixin:GetSellToken` via `C_Item.GetItemGUID`, record the request and return no values. Reject other kinds without submission. No pending server errors or auction completion are modeled.
 - [x] `C_DuelInfo` stays absent on both builds (VERIFIED absent).
@@ -28,8 +28,8 @@ baseline entry intact. PTR and legacy profiles are unchanged.
 - `src/c_api/c_end_of_match_ui.rs` — EndOfMatch query.
 - `src/c_api/c_wow_survey.rs`, `src/c_api/c_expansion_trial.rs` — existing
   receipt models, now also registered on Forever.
-- `src/c_api/c_wow_token_ui.rs` — Retail-only `StartTokenSell`; PTR/Forever
-  keep `ShouldDisplayInAuctionHouse` unchanged.
+- `src/c_api/c_wow_token_ui.rs` — `StartTokenSell` on Retail and PTR; PTR and
+  Forever publish `ShouldDisplayInAuctionHouse`.
 - `src/c_api/registration.rs`, `src/c_api/mod.rs` — profile gates
   (Retail/Forever only).
 

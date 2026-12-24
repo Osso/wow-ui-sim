@@ -730,31 +730,73 @@ fn test_can_change_protected_state_matches_lockdown_rules() {
 }
 
 #[test]
-fn test_can_change_protected_state_allows_secure_and_out_of_combat_calls() {
+fn test_can_change_protected_state_reports_lockdown_to_secure_callers() {
     let env = env();
-    let (secure_in_combat, insecure_out_of_combat): (bool, bool) = env
+    let (secure_in_combat, plain_in_combat, insecure_out_of_combat): (bool, bool, bool) = env
         .eval(
             r#"
             local frame = CreateFrame("Frame", "CanChangeSecureProtected", UIParent)
+            local plain = CreateFrame("Frame", "CanChangeSecurePlain", UIParent)
             A_Admin.SetFrameProtected("CanChangeSecureProtected", true)
 
             A_Admin.SetInCombat(true)
             local secureInCombat = frame:CanChangeProtectedState()
+            local plainInCombat = plain:CanChangeProtectedState()
+            frame:SetSize(40, 20)
+            assert(frame:GetWidth() == 40, "secure callers still change the frame")
 
             A_Admin.SetInCombat(false)
             forceinsecure()
             local insecureOutOfCombat = frame:CanChangeProtectedState()
 
-            return secureInCombat, insecureOutOfCombat
+            return secureInCombat, plainInCombat, insecureOutOfCombat
             "#,
         )
         .unwrap();
 
-    assert!(secure_in_combat, "secure callers should bypass lockdown");
+    assert!(!secure_in_combat, "lockdown covers secure callers too");
+    assert!(plain_in_combat, "plain frames stay changeable");
     assert!(
         insecure_out_of_combat,
         "insecure callers should be allowed outside combat"
     );
+}
+
+#[test]
+fn test_can_change_attribute_matches_set_attribute() {
+    let env = env();
+    env.exec(
+        r#"
+        local parent = CreateFrame("Frame", "AttributeParent", UIParent)
+        CreateFrame("Frame", "AttributeProtected", parent)
+        CreateFrame("Frame", "AttributePlain", UIParent)
+        A_Admin.SetFrameProtected("AttributeProtected", true)
+
+        function AttributeAnswers(value)
+            local answers = {}
+            for _, frame in ipairs({ AttributePlain, AttributeProtected, AttributeParent }) do
+                local answer = frame:CanChangeAttribute()
+                frame:SetAttribute("probe", value)
+                frame:SetAttributeNoHandler("quiet", value)
+                assert((frame:GetAttribute("probe") == value) == answer)
+                assert((frame:GetAttribute("quiet") == value) == answer)
+                answers[#answers + 1] = tostring(answer)
+            end
+            return table.concat(answers, ",")
+        end
+        "#,
+    )
+    .unwrap();
+    let answers = |code: &str| -> String { env.eval(code).unwrap() };
+
+    let secure_in_combat = answers("A_Admin.SetInCombat(true); return AttributeAnswers(1)");
+    let tainted_in_combat = answers("forceinsecure(); return AttributeAnswers(2)");
+    let tainted_after_combat =
+        answers("A_Admin.SetInCombat(false); forceinsecure(); return AttributeAnswers(3)");
+
+    assert_eq!(secure_in_combat, "true,true,true");
+    assert_eq!(tainted_in_combat, "true,false,false");
+    assert_eq!(tainted_after_combat, "true,true,true");
 }
 
 // ============================================================================
@@ -955,14 +997,6 @@ fn test_secure_map_rejects_secret_keys_and_values() {
     env.exec(SECURE_MAP_SECURITY_PROBE).unwrap();
 }
 
-// R88ae.3 verifies that Retail loadstring functions are not secret.
-fn tainted_loadstring_is_secret() -> bool {
-    let profile = wow_ui_sim::client_profile::ACTIVE;
-    profile.uses_secret_values()
-        && profile != wow_ui_sim::client_profile::ClientProfile::Retail
-        && profile != wow_ui_sim::client_profile::ClientProfile::WowForever
-}
-
 // ============================================================================
 // issecretvalue / canaccessvalue / canaccessallvalues / canaccesstable
 // ============================================================================
@@ -986,11 +1020,8 @@ fn test_issecretvalue_tainted() {
             "#,
         )
         .unwrap();
-    assert_eq!(
-        result,
-        tainted_loadstring_is_secret(),
-        "profile-specific loadstring secrecy"
-    );
+    // R88ae.3 verifies it on Retail; PTR uses the same model. Classic has no secrets.
+    assert!(!result, "a tainted loadstring closure is not secret");
 }
 
 #[test]
@@ -1012,9 +1043,8 @@ fn test_canaccessvalue_tainted() {
             "#,
         )
         .unwrap();
-    assert_eq!(
+    assert!(
         result,
-        !tainted_loadstring_is_secret(),
         "WM91: a nonsecret loadstring closure remains accessible"
     );
 }
@@ -1040,9 +1070,8 @@ fn test_canaccessallvalues_one_tainted() {
             "#,
         )
         .unwrap();
-    assert_eq!(
+    assert!(
         result,
-        !tainted_loadstring_is_secret(),
         "WM91: nonsecret loadstring closures do not deny bulk access"
     );
 }

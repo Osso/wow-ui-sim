@@ -1015,7 +1015,7 @@ fn write_presence_and_link_fields(state: &mut LuaState, t: Val, friend: &BnetFri
 }
 
 fn attach_game_account_field(state: &mut LuaState, t: Val, game_account: Option<&BnetGameAccount>) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     let value = match game_account {
         Some(account) => push_game_account_info_table(state, account),
         None if ACTIVE.shares_retail_12_api() => offline_game_account_info(state),

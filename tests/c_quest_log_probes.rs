@@ -5,13 +5,18 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const TEST_QUEST_MAP: i32 = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+const TEST_QUEST_MAP: i32 = if cfg!(feature = "client-wowforever") {
+    1436
+} else {
+    2248
+};
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
     #[cfg(feature = "client-wowforever")]
     crate::quest_scenario::supply(&env);
-    env.exec(&format!("TEST_QUEST_MAP={TEST_QUEST_MAP}")).unwrap();
+    env.exec(&format!("TEST_QUEST_MAP={TEST_QUEST_MAP}"))
+        .unwrap();
     env
 }
 
@@ -44,7 +49,9 @@ fn get_num_quest_log_entries_reflects_state_mutation() {
 #[test]
 fn get_max_num_quests_can_accept_returns_classic_limit() {
     let env = env();
-    let max_quests: i32 = env.eval("return C_QuestLog.GetMaxNumQuestsCanAccept()").unwrap();
+    let max_quests: i32 = env
+        .eval("return C_QuestLog.GetMaxNumQuestsCanAccept()")
+        .unwrap();
     assert_eq!(max_quests, 25);
 }
 
@@ -70,7 +77,14 @@ fn get_info_exposes_header_at_first_index() {
             "#,
         )
         .unwrap();
-    assert_eq!(title, if cfg!(feature = "client-wowforever") { "Westfall" } else { "Khaz Algar" });
+    assert_eq!(
+        title,
+        if cfg!(feature = "client-wowforever") {
+            "Westfall"
+        } else {
+            "Khaz Algar"
+        }
+    );
     assert_eq!(quest_id, 0);
     assert!(is_header);
 }
@@ -484,11 +498,14 @@ fn suggested_group_size_apis_return_number_not_nil() {
 #[test]
 fn quest_reward_globals_are_present_and_numeric_safe() {
     let env = env();
-    let (total_xp, base_xp, offer_ok): (i32, Option<i32>, bool) = env
-        .eval(QUEST_REWARD_GLOBALS_PROBE).unwrap();
+    let (total_xp, base_xp, offer_ok): (i32, Option<i32>, bool) =
+        env.eval(QUEST_REWARD_GLOBALS_PROBE).unwrap();
     assert_eq!(total_xp, 0);
     // Mainline QuestUtils.lua:771–772 compares the second XP value numerically.
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    )) {
         assert_eq!(base_xp, Some(0));
     }
     assert!(offer_ok);

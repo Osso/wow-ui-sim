@@ -161,6 +161,8 @@ fn mists_client_display_expansion_level_returns_four() {
 // files depend on data and playback state.
 // INFERRED (R88ar, Mists Classic 5.5.4.70631 applied to cached 5.5.4.70268):
 // the Game-only chat TOCs are absent on Mists Glue.
+// The Wrath cache has no GlueXML, so there is no AccountLogin frame.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn login_boot_hides_non_login_frontend_frames() {
     test_timeout! {
@@ -190,6 +192,7 @@ fn login_boot_hides_non_login_frontend_frames() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_glue_login_account_helpers_available(env: &WowLuaEnv) {
     let stubs_present: bool = env
         .eval(
@@ -209,6 +212,7 @@ fn assert_glue_login_account_helpers_available(env: &WowLuaEnv) {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_glue_login_helper_errors_absent(env: &WowLuaEnv) {
     let missing_stub_errors: Vec<String> = env
         .state()
@@ -228,6 +232,7 @@ fn assert_glue_login_helper_errors_absent(env: &WowLuaEnv) {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_account_login_visible(env: &WowLuaEnv) {
     let account_login_visible: bool = env
         .eval("return AccountLogin ~= nil and AccountLogin:IsShown()")
@@ -258,7 +263,7 @@ fn assert_mists_glue_chat_frame_absent(env: &WowLuaEnv) {
     assert_eq!(chat_addons_loaded, (false, false));
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wrath")))]
 fn assert_login_chat_frame_hidden(env: &WowLuaEnv) {
     let chat_frame_visible: bool = env
         .eval("return ChatFrame1 ~= nil and ChatFrame1:IsShown()")
@@ -269,7 +274,7 @@ fn assert_login_chat_frame_hidden(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wrath")))]
 fn assert_login_chat_dock_hidden(env: &WowLuaEnv) {
     let chat_dock_visible: bool = env
         .eval("return GeneralDockManager ~= nil and GeneralDockManager:IsShown()")
@@ -280,6 +285,7 @@ fn assert_login_chat_dock_hidden(env: &WowLuaEnv) {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn assert_character_customization_hidden(env: &WowLuaEnv) {
     let char_customize_visible: bool = env
         .eval("return CharCustomizeFrame ~= nil and CharCustomizeFrame:IsShown()")
@@ -1845,24 +1851,36 @@ fn glue_experience_preset_setter_orders_native_cvar_and_login_events() {
 
 #[test]
 #[cfg(feature = "client-ptr")]
-fn glue_preset_login_notification_survives_synchronous_cvar_callback_error() {
+fn glue_preset_login_notification_survives_synchronous_cvar_handler_error() {
     let env = common::lock_env(|| WowLuaEnv::new().unwrap());
     env.set_screen_mode(ScreenKind::Login);
-    env.exec(r#"
+    env.exec(
+        r#"
         SetCVar('hasSelectedExperiencePreset', '0')
-        local callback = C_FunctionContainers.CreateCallback(function() error('preset callback probe') end)
-        RegisterEventCallback('CVAR_UPDATE', callback)
+        -- ConsoleDocumentation.lua (PTR) declares CVAR_UPDATE without CallbackEvent.
+        local callback = C_FunctionContainers.CreateCallback(function() end)
+        assert(not pcall(RegisterEventCallback, 'CVAR_UPDATE', callback))
+        local failing = CreateFrame('Frame')
+        failing:RegisterEvent('CVAR_UPDATE')
+        failing:SetScript('OnEvent', function() error('preset handler probe') end)
         loginNotified = 0
         local frame = CreateFrame('Frame')
         frame:RegisterEvent('LOGIN_STATE_CHANGED')
         frame:SetScript('OnEvent', function() loginNotified = loginNotified + 1 end)
-        local ok, message = pcall(C_GameRules.SetForeverExperiencePresetPreLogin, 1)
-        assert(not ok and message:find('preset callback probe', 1, true))
+        C_GameRules.SetForeverExperiencePresetPreLogin(1)
         assert(loginNotified == 1)
         assert(GetCVar('hasSelectedExperiencePreset') == '1')
-        UnregisterEventCallback('CVAR_UPDATE', callback)
-    "#).unwrap();
-    assert!(env.state().borrow().lua_errors.is_empty());
+    "#,
+    )
+    .unwrap();
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(
+        !errors.is_empty()
+            && errors
+                .iter()
+                .all(|error| error.to_string().contains("preset handler probe")),
+        "only the failing handler reports: {errors:?}"
+    );
 }
 
 #[test]

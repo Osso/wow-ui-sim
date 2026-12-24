@@ -96,7 +96,7 @@ fn assert_first_visible_trace(env: &WowLuaEnv) {
     // Existing host-boundary delivery occurs on Show's return, before the
     // next layout/update pass. No hidden cursor presentation is implied.
     let expected = if cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         "text:,cursor::0,update"

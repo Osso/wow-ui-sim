@@ -52,7 +52,8 @@ fn catalog() -> &'static HashMap<i64, ClassInfo> {
     const DATA: &str =
         include_str!("../../../data/character-creation/retail-12.1.5.70688-classes.json");
     #[cfg(feature = "client-ptr")]
-    const DATA: &str = r#"{"classes":{}}"#;
+    const DATA: &str =
+        include_str!("../../../data/character-creation/ptr-12.1.7.70493-classes.json");
     #[cfg(feature = "client-wowforever")]
     const DATA: &str =
         include_str!("../../../data/character-creation/wowforever-1.60.1.70707-classes.json");

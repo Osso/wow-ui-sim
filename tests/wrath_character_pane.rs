@@ -77,6 +77,8 @@ fn reputation_rows_open_close_and_move_to_inactive() {
             assert(select(7, GetFactionInfo(row("Booty Bay"))), "at war")
             SetFactionInactive(row("Booty Bay"))
             assert(row("Booty Bay") == GetNumFactions() and row("Inactive"), "inactive list")
+            local _, _, standing, low, high, value = GetFactionInfo(row("Inactive"))
+            assert(standing == 1 and low == 0 and high == 0 and value == 0, "inactive header")
             assert(IsFactionInactive(row("Booty Bay")))
             SetFactionActive(row("Booty Bay"))
             assert(not row("Inactive"))

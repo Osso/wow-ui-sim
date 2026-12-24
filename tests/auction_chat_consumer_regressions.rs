@@ -184,7 +184,9 @@ assert(checkbox(removed):GetChecked() and checkbox(retained):GetChecked(), 'subs
 
 #[test]
 fn original_level_filter_applies_both_bounds() {
-    replay(&format!("{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\n{LEVEL_RANGE}"));
+    replay(&format!(
+        "{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\n{LEVEL_RANGE}"
+    ));
 }
 
 const LEVEL_RANGE: &str = r#"
@@ -218,7 +220,9 @@ fn original_buyout_header_sorts_individual_listings() {
         ("2100,200,9000", "103,101,102", "102,101,103"),
         ("100,9000,3500", "102,103,101", "101,103,102"),
     ] {
-        replay(&format!("{HELPERS}\nlocal prices={{{prices}}}\nlocal descending,ascending='{descending}','{ascending}'\n{ITEM_BUYOUT}"));
+        replay(&format!(
+            "{HELPERS}\nlocal prices={{{prices}}}\nlocal descending,ascending='{descending}','{ascending}'\n{ITEM_BUYOUT}"
+        ));
     }
 }
 
@@ -261,7 +265,10 @@ header:Click(); tick(); check(ascending)
 
 #[test]
 fn original_first_craft_label_clears_on_success() {
-    replay(&format!("{HELPERS}\nlocal forever={}\n{FIRST_CRAFT}", cfg!(feature = "client-wowforever")));
+    replay(&format!(
+        "{HELPERS}\nlocal forever={}\n{FIRST_CRAFT}",
+        cfg!(feature = "client-wowforever")
+    ));
 }
 
 const FIRST_CRAFT: &str = r#"
@@ -313,7 +320,9 @@ fn original_category_filter_armor() {
 }
 
 fn category_filter(category: &str, item: i32) {
-    replay(&format!("{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\nlocal category,item='{category}',{item}\n{CATEGORY}"));
+    replay(&format!(
+        "{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\nlocal category,item='{category}',{item}\n{CATEGORY}"
+    ));
 }
 
 const CATEGORY: &str = r#"
@@ -345,16 +354,43 @@ check(root.browseResults, '1728,2840,221125')
 
 #[test]
 fn original_first_craft_filter_pants() {
-    first_craft_filter(2662, "Copper Chain Pants", 2840, 2852, 4, 2660, "Rough Sharpening Stone");
+    first_craft_filter(
+        2662,
+        "Copper Chain Pants",
+        2840,
+        2852,
+        4,
+        2660,
+        "Rough Sharpening Stone",
+    );
 }
 
 #[test]
 fn original_first_craft_filter_stone() {
-    first_craft_filter(2660, "Rough Sharpening Stone", 2835, 2862, 1, 2662, "Copper Chain Pants");
+    first_craft_filter(
+        2660,
+        "Rough Sharpening Stone",
+        2835,
+        2862,
+        1,
+        2662,
+        "Copper Chain Pants",
+    );
 }
 
-fn first_craft_filter(recipe: i32, name: &str, reagent: i32, output: i32, cost: i32, other: i32, other_name: &str) {
-    replay(&format!("{HELPERS}\nlocal forever={}\nlocal recipe,name,reagent,output,cost,other,otherName={recipe},'{name}',{reagent},{output},{cost},{other},'{other_name}'\n{FIRST_CRAFT_FILTER}", cfg!(feature = "client-wowforever")));
+fn first_craft_filter(
+    recipe: i32,
+    name: &str,
+    reagent: i32,
+    output: i32,
+    cost: i32,
+    other: i32,
+    other_name: &str,
+) {
+    replay(&format!(
+        "{HELPERS}\nlocal forever={}\nlocal recipe,name,reagent,output,cost,other,otherName={recipe},'{name}',{reagent},{output},{cost},{other},'{other_name}'\n{FIRST_CRAFT_FILTER}",
+        cfg!(feature = "client-wowforever")
+    ));
 }
 
 const FIRST_CRAFT_FILTER: &str = r#"
@@ -426,7 +462,9 @@ fn original_stance_hover_second_aura() {
 }
 
 fn stance_hover(slot: i32, id: i32, name: &str, rank: &str) {
-    replay(&format!("{HELPERS}\nlocal slot,id,name,rank={slot},{id},'{name}','{rank}'\n{STANCE_HOVER}"));
+    replay(&format!(
+        "{HELPERS}\nlocal slot,id,name,rank={slot},{id},'{name}','{rank}'\n{STANCE_HOVER}"
+    ));
 }
 
 const STANCE_HOVER: &str = r#"

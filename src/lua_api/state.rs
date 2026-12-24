@@ -855,7 +855,11 @@ macro_rules! build_empty_sim_state {
             mists_combat_audio_voice_count: 0,
             #[cfg(feature = "retail-12-1-5")]
             managed_frame_visibility: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "retail-12-1-5",
+                feature = "client-wowforever",
+                classic_client_api
+            ))]
             game_message_info: crate::lua_api::globals::real::game_message_info::default_rows(),
             #[cfg(feature = "client-wowforever")]
             vocal_error_sound_kits: Default::default(),
@@ -1009,6 +1013,7 @@ macro_rules! build_empty_sim_state {
             toc_file_locations: HashMap::new(),
             runtime_addon_diagnostics: LoadDiagnostics::default(),
             global_show_hide_depth: 0,
+            attribute_permissions: Default::default(),
             anim_sync_times: $collections.anim_sync_times,
             #[cfg(feature = "retail-12-0-5")]
             nearest_party_member_token: None,
@@ -1746,6 +1751,7 @@ pub use super::frame_substates::{
     FogOfWarFrameState, PendingPlayerReport, QuestBlobState, UnitPositionFrameState,
     UnitPositionPlayerPingTexture, UnitPositionUnit,
 };
+mod attribute_permissions;
 pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;

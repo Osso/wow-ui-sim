@@ -105,7 +105,11 @@ fn get_random_dungeon_best_choice() {
 fn dungeon_appears_in_random_lfd_reports_lfd_category_for_seeded_dungeons() {
     let env = env();
     // R88h254 verifies Retail normal Ara-Kara ID 2604.
-    let ara_kara_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
+    let ara_kara_id = if cfg!(feature = "retail-12-1-5") {
+        2604
+    } else {
+        1201
+    };
     env.exec(&format!("ARA_KARA_ID = {ara_kara_id}")).unwrap();
     let result: String = env
         .eval(
@@ -296,11 +300,18 @@ fn is_lfg_dungeon_joinable_unknown_id() {
 #[test]
 fn get_lfg_dungeon_num_encounters() {
     let env = env();
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    )) {
         use wow_ui_sim::lua_api::state::LfgProposalEncounter;
-        env.state().borrow_mut().lfg_proposal_encounters.insert(1203, vec![LfgProposalEncounter {
-            name: "Supplied encounter".into(), killed: false,
-        }]);
+        env.state().borrow_mut().lfg_proposal_encounters.insert(
+            1203,
+            vec![LfgProposalEncounter {
+                name: "Supplied encounter".into(),
+                killed: false,
+            }],
+        );
     }
     let result: String = env.eval(LFG_ENCOUNTERS).unwrap();
     assert_eq!(result, "ok", "GetLFGDungeonNumEncounters: {result}");

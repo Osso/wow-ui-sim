@@ -150,9 +150,9 @@ fn get_inbox_num_items_set_count() {
 #[test]
 fn get_inbox_header_info_returns_fields() {
     let env = env();
-    // R88h214: Retail and Forever position 11 reports copied text, not body presence.
+    // R88h214: Retail, PTR and Forever position 11 reports copied text, not body presence.
     let text_created = !cfg!(any(
-        feature = "client-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     ));
     env.exec(&format!("expectedTextCreated = {text_created}"))
@@ -515,9 +515,11 @@ fn auto_loot_clears_all() {
             "#,
         )
         .unwrap();
+    // Wrath has no count without an item: `MailFrame.lua:171,356` test it for nil.
     let legacy_header = !cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
     ));
     assert_eq!((money, item_count), (0, legacy_header.then_some(0)));
 }

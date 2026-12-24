@@ -372,7 +372,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "PetMoveTo", pet_move_to)?;
     }

@@ -36,8 +36,8 @@ fn options_show_their_names_and_icons_and_select_by_position() {
         r#"
         -- Button 1 is the offered quest, button 2 the spacer.
         assert(GossipTitleButton3:GetText() == "Show me your goods.")
-        assert(GossipTitleButton3GossipIcon:GetTexture():find("VendorGossipIcon", 1, true))
-        assert(GossipTitleButton4GossipIcon:GetTexture():find("UnlearnGossipIcon", 1, true))
+        assert(GossipTitleButton3GossipIcon:GetTexture():find("vendorGossipIcon", 1, true))
+        assert(GossipTitleButton4GossipIcon:GetTexture():find("unlearnGossipIcon", 1, true))
         GossipTitleButton4:Click()
         "#,
     )

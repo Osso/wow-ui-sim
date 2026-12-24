@@ -4,7 +4,7 @@
 //! - `HasNewMail()` / `C_Mail.HasNewMail()` — true when any inbox message is
 //!   still unread.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::items;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
@@ -100,7 +100,7 @@ fn latest_three_senders(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_unread_senders(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ACTIVE;
     if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetLatestThreeSenders", latest_three_senders)?;
     }

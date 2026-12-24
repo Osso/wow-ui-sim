@@ -85,7 +85,8 @@ fn supply_current_tree(state: &mut LuaState) -> LuaResult<u32> {
 const TALENT_JSON: &str =
     include_str!("../../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json");
 #[cfg(all(feature = "retail-12-1-5", feature = "client-ptr"))]
-const TALENT_JSON: &str = r#"{"trees":{},"talents":{}}"#;
+const TALENT_JSON: &str =
+    include_str!("../../../data/db2/ptr-12.1.7.70493/garrison-talent-catalog.json");
 
 #[cfg(feature = "retail-12-1-5")]
 fn catalog(_: &SimState) -> &model::Catalog {

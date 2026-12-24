@@ -68,8 +68,7 @@ pub struct PetBattleMatchmaking {
     pub status: u8,
     /// Host-supplied second return; units UNKNOWN on PTR.
     pub estimated_time: i32,
-    /// Retail/Forever publish this host integer multiplied by 0.001;
-    /// PTR passes the host integer through unchanged (units UNKNOWN).
+    /// Published in seconds (multiplied by 0.001).
     pub queued_time_ms: i32,
     pub can_accept: bool,
 }

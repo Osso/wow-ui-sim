@@ -6,9 +6,12 @@ use crate::common;
 mod render_order_support;
 
 use render_order_support::*;
+#[cfg(not(feature = "client-wrath"))]
 use sim_gui::iced_app::compute_frame_rect;
+#[cfg(not(feature = "client-wrath"))]
 use std::collections::HashSet;
 use wow_ui_sim::render::headless::render_to_image;
+#[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::screen::ScreenKind;
 
 #[cfg(feature = "client-wowforever")]
@@ -166,6 +169,8 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
     );
 }
 
+// Wrath has no QuestMapFrame.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn world_map_quest_track_checkboxes_use_high_res_checkbox_atlas() {
     let env = env_with_isolated_world_map();
@@ -216,6 +221,7 @@ fn world_map_quest_track_checkboxes_use_high_res_checkbox_atlas() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn world_map_quest_track_checkbox_quads_match_texture_layout_bounds() {
     let env = env_with_isolated_world_map();
@@ -281,6 +287,8 @@ fn world_map_quest_track_checkbox_quads_match_texture_layout_bounds() {
     }
 }
 
+// Wrath has no Blizzard_Channels addon.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn isolated_world_map_dependency_closure_loads_declared_dependencies() {
     let ui = blizzard_ui_dir();
@@ -294,6 +302,8 @@ fn isolated_world_map_dependency_closure_loads_declared_dependencies() {
     );
 }
 
+// Wrath has no voice chat prompt.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn voice_chat_prompt_renders_below_world_map_panel_in_combined_stack() {
     let env = env_with_isolated_world_map_ui();

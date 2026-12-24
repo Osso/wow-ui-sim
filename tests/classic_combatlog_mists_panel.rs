@@ -35,11 +35,5 @@ fn mists_combat_log_refilters_an_empty_history() {
     )
     .expect("failed to run wow-sim");
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        output.status.success(),
-        "wow-sim failed\nstdout:\n{stdout}\nstderr:\n{stderr}"
-    );
-    lua_error_output::assert_no_lua_errors("mists combat log", &stdout, &stderr);
+    lua_error_output::assert_no_lua_errors("mists combat log", &output);
 }

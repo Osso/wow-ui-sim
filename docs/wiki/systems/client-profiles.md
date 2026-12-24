@@ -193,7 +193,7 @@ The addon harness is Mists-only and is driven locally by `scripts/test-classic-a
 
 Captured in `docs/baselines/`:
 
-- `mists-lua-errors.json` — clean boot-time error snapshot
+- `mists-lua-errors.json` — boot-time error snapshot: one accepted vendor warning (`StanceBarOverrides.lua:14`)
 - `mists-panels.md`, `mists-panel-interactions.md`, and `mists-panel-visuals.tsv` — panel parity artifacts
 - `mists-test-coverage.md`, `mists-release-proof.md`, and `mists-lod-audit.md` — retained Mists proof notes
 - `classic-addon-test-targets.md` — Mists addon harness target set

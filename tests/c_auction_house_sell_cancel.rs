@@ -254,14 +254,15 @@ const CANCEL_WITH_EVENTS: &str = r#"
 fn cancel_auction_updates_owned_rows_money_and_fires_events() {
     let env = env_with_money();
     seed_owned_auction(&env, 42, 10_000, 50_000);
-    let (canceled_count, last_id, owned_count): (i32, i32, i32) = env.eval(CANCEL_WITH_EVENTS).unwrap();
+    let (canceled_count, last_id, owned_count): (i32, i32, i32) =
+        env.eval(CANCEL_WITH_EVENTS).unwrap();
     assert_eq!(canceled_count, 1);
     assert_eq!(last_id, 42);
     assert_eq!(owned_count, 1);
 
     let state = env.state().borrow();
     let row = state.auction_owned.iter().find(|r| r.auction_id == 42);
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         assert!(row.is_none());
         assert_eq!(state.player.money, STARTING_MONEY);
     } else {
@@ -279,7 +280,7 @@ fn cancel_auction_with_no_bidder_refunds_zero_and_skips_negative_refund() {
     env.eval::<()>("C_AuctionHouse.CancelAuction(7)").unwrap();
     let state = env.state().borrow();
     let row = state.auction_owned.iter().find(|r| r.auction_id == 7);
-    if cfg!(feature = "client-retail") {
+    if cfg!(feature = "retail-12-1-5") {
         assert!(row.is_none());
     } else {
         assert_eq!(row.unwrap().status, SOLD_STATUS);

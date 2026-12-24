@@ -27,7 +27,7 @@ pub struct ContentTrackingState {
     pub catalog: catalog::TrackingCatalog,
 }
 
-/// The shipped Retail scenario owns the initial set of trackables. This is
+/// The shipped Retail and PTR scenario owns the initial set of trackables. This is
 /// authored scenario eligibility, not a native server rule.
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn seed_scenario_achievement_catalog(sim: &mut crate::lua_api::state::SimState) {

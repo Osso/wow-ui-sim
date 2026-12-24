@@ -613,11 +613,26 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     fire("ACTIONBAR_UPDATE_STATE");
     fire("ACTIONBAR_UPDATE_COOLDOWN");
     fire("UPDATE_BONUS_ACTIONBAR");
+    send_login_shapeshift_forms(env);
     fire("PLAYER_CAN_GLIDE_CHANGED");
     fire("PLAYER_IS_GLIDING_CHANGED");
     fire("UPDATE_BINDINGS");
     fire_chat_settings(env);
     finish_post_login_events(env);
+}
+
+/// The login fills the form list, so the event follows world entry; a UI reload keeps
+/// the list and a character without forms gets none. VERIFIED order on Mists and Retail,
+/// INFERRED on the other clients. The client sends `SPELLS_CHANGED` before it; the
+/// simulator has no login `SPELLS_CHANGED`.
+fn send_login_shapeshift_forms(env: &WowLuaEnv) {
+    let changed = {
+        let state = env.state().borrow();
+        !state.ui_reloaded && !state.shapeshift_forms.is_empty()
+    };
+    if changed {
+        fire_simple_event(env, "UPDATE_SHAPESHIFT_FORMS");
+    }
 }
 
 /// Chat windows, then every chat-type color. The window event registers the model's

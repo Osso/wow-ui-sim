@@ -36,7 +36,7 @@ pub(crate) mod auction_house_search_context_aliases;
 pub(crate) mod auth_challenge_frame_parent;
 #[cfg(any(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 pub(crate) mod auto_complete_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -89,7 +89,7 @@ pub(crate) mod details_saved_variables;
 pub(crate) mod difficulty_pvp_util_defaults;
 #[cfg(any(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 pub(crate) mod dispatcher_callback_defaults;
 #[cfg(any(
@@ -290,7 +290,7 @@ pub(crate) mod trade_skill_ui_fallbacks;
 pub(crate) mod transmog_outfit_slot_defaults;
 #[cfg(any(
     test,
-    not(any(feature = "client-retail", feature = "client-wowforever"))
+    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
 pub(crate) mod transmog_sets_defaults;
 pub(crate) mod transmog_util_defaults;

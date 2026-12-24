@@ -1,10 +1,6 @@
 //! Using a set moves carried items on the clients with `C_EquipmentSet` and error numbers.
 //! Wrath has the same cases in `wrath_character_pane.rs`.
-#![cfg(any(
-    feature = "client-ptr",
-    feature = "client-mists",
-    feature = "client-wowforever"
-))]
+#![cfg(any(feature = "client-mists", feature = "client-wowforever"))]
 
 use crate::common;
 

@@ -582,11 +582,11 @@ const EJ_FILTERS_AND_TIER_LUA: &str = r#"
         EJ_GetCurrentTier(), EJ_IsValidInstanceDifficulty(14)
 "#;
 
-/// Retail and Forever validate a difficulty against the selected instance's
+/// Retail, PTR and Forever validate a difficulty against the selected instance's
 /// supplied mask (9d2a9017dd, tests/c_encounter_journal_difficulty.rs); no
 /// instance is selected here, so only the fallback profiles accept 14.
 const UNSELECTED_DIFFICULTY_VALID: bool = !cfg!(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever"
 ));
 

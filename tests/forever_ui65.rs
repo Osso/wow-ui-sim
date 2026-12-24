@@ -186,8 +186,13 @@ const HIT_ROUTE: &str = r#"
     ToggleCharacter('PaperDollFrame')
     Tick()
     local initialMax = math.max(GetCombatRatingBonus(CR_HIT_MELEE) + GetHitModifier(), GetCombatRatingBonus(CR_HIT_RANGED) + GetRangedHitModifier(), GetCombatRatingBonus(CR_HIT_SPELL) + GetSpellHitModifier())
-    local hitRow = defenseRow(format(STAT_FORMAT, STAT_HIT_CHANCE))
-    assert(hitRow.Value:GetText() == string.format('%.1F%%', initialMax), 'initial hit row: ' .. hitRow.Value:GetText())
+    -- Camelot/PaperDollFrameConstants.lua:71 `{ stat = "HITCHANCE", hideAt = 0 }`:
+    -- the vendor hides the row until a hit value exists.
+    assert(initialMax == 0, 'initial hit chance: ' .. initialMax)
+    defenseRow(format(STAT_FORMAT, STAT_CRITICAL_STRIKE))
+    local found, why = pcall(defenseRow, format(STAT_FORMAT, STAT_HIT_CHANCE))
+    assert(not found and why:find('row not visible', 1, true), 'hit row must be hidden at 0')
+    local hitRow
     assert(A_Admin.SetHitModifier ~= nil, 'melee hit setter must exist on Forever')
     A_Admin.SetHitModifier(2.5)
     Tick()

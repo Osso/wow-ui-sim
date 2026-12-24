@@ -4,10 +4,10 @@ use rilua::LuaApiMut;
 use rilua::table_security::{wrap_host_secret_number, wrap_secret};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Retail 12.1.5 epoch (WM38; PingManagerSecureDocumentation.lua).
+/// Retail 12.1.5 epoch (WM38). The PingManagerSecureDocumentation.lua of Retail and
+/// of PTR declares `Environment = "SecureOnly"` (:6).
 fn is_retail_12_1_5_epoch() -> bool {
-    wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail
-        && cfg!(feature = "retail-12-1-5")
+    cfg!(feature = "retail-12-1-5")
 }
 
 /// The pinned 12.1.5 member list (PingManagerSecureDocumentation.lua:8–246) has no

@@ -37,6 +37,8 @@ The original Wrath FrameXML windows over simulator state. The rules of [wrath-gl
 - [ ] Only the player has a position.
 - [ ] Zone rectangles come from the Retail `UiMapAssignment` rows. INFERRED equal for the Wrath zones.
 - [ ] A quest with a modeled area has an icon on its zone map.
+- [ ] `QuestMapUpdateAllQuests` and `QuestPOIGetQuestIDByVisibleIndex` give the quests whose objective area is the shown map, with the quest-log row of each. A collapsed header does not remove a quest. INFERRED from `WorldMap_OpenToQuest` and `WatchFrame_GetCurrentMapQuests`; dungeon floors are ignored.
+- [ ] Complete quests come first, then open ones, each group in log order. Complete is the rule of `WorldMapFrame_UpdateQuests`: not failed, and complete or without objectives. The order is INFERRED: the POI button numbers of `WorldMapFrame.lua` and `QuestPOI.lua` have no gaps only with it. No native Wrath image was compared.
 
 ### Taxi
 - [ ] `A_Admin.OpenTaxiMap` opens the map with its nodes and prices. A flight charges the fare and closes the map.
