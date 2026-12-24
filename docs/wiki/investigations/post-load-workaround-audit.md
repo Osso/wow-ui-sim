@@ -77,7 +77,7 @@ temporary workarounds until the named simulator subsystem is modeled directly.
 
 `restore_post_cleanup_globals` calls `restore_missing_ui_strings` after Blizzard cleanup. The preserve policy fills nil entries across the shared string, integer, float, and font-color tables; it restores required autocomplete priorities and combat-log raid-target constants while retaining Blizzard reassignment and table extensions. It also reapplies the guarded `CanAutoSetGamePadCursorControl` and `SetGamePadCursorControl` defaults, which GameMenu calls before the close-window stack. This is targeted runtime restoration, not generic global mirroring.
 
-`chat_window_defaults.rs` remains a separate temporary compatibility surface: its existing `__wow_chat_window_state` table now stores chat-window names and docked flags for `SetChatWindowName()` / `SetChatWindowDocked()` and returns them through `GetChatWindowInfo()`. Retire this table when saved chat-layout state is modeled; no `SimState` persistence is claimed.
+The `__wow_chat_window_state` table of `chat_window_defaults.rs` is retired: every client keeps names, docking, geometry and message groups in `SimState.chat_windows` (`chat_window_verbs/layout.rs`).
 
 ### Runtime-surface buckets
 

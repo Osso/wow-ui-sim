@@ -32,27 +32,11 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) mod chat_colors;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
 mod layout;
 
 /// Initial persistent window records; additional windows remain lazy.
 pub(crate) fn initial_windows() -> std::collections::HashMap<i32, ChatWindow> {
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    ))]
-    return layout::default_windows();
-    #[cfg(not(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    )))]
-    std::collections::HashMap::new()
+    layout::default_windows()
 }
 
 fn stack_i32(state: &mut LuaState, index: i32) -> Option<i32> {
@@ -352,11 +336,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SetChatColorNameByClass", set_chat_color_name_by_class)?;
     LuaApiMut::register_function(lua, "GetChatWindowChannels", get_chat_window_channels)?;
     LuaApiMut::register_function(lua, "GetChatWindowMessages", get_chat_window_messages)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    ))]
     layout::register_layout_verbs(lua)?;
     Ok(())
 }

@@ -8,7 +8,7 @@ pub(super) fn restore_routing(sim: &mut SimState) {
     }
 }
 
-// INFERRED: also use the Retail masks as the Forever scenario defaults.
+// INFERRED: the other clients use the Retail masks; stock Lua skips a group that it does not know.
 pub(super) fn default_message_groups(index: i32) -> Vec<String> {
     let mask = 1u32
         .checked_shl(index.saturating_sub(1) as u32)
@@ -68,6 +68,11 @@ const MESSAGE_GROUPS: &[(&str, u32)] = &[
     ("PING", 1),
     ("ENCOUNTER_EVENT", 1),
     ("GUILD_DISCORD", 1),
+    // INFERRED: groups that only the Wrath FrameXML/ChatFrame.lua has, routed as `INSTANCE_CHAT`.
+    #[cfg(feature = "client-wrath")]
+    ("BATTLEGROUND", 1),
+    #[cfg(feature = "client-wrath")]
+    ("BATTLEGROUND_LEADER", 1),
     ("OPENING", 2),
     ("TRADESKILLS", 2),
     ("PET_INFO", 2),
