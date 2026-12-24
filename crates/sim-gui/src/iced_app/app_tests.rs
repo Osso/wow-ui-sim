@@ -509,9 +509,11 @@ fn tick_marks_active_cooldown_dirty_until_it_finishes() {
 }
 
 fn redraws_on_cooldown_tick(app: &App, name: &str) -> bool {
-    app.mark_active_cooldown_widgets_dirty();
     let env = app.env.borrow();
     let state = env.state().borrow();
+    // Older marks do not count. A new app marks everything, without a list of widgets.
+    let _ = state.widgets.take_render_dirty_with_ids();
+    app.mark_active_cooldown_widgets_dirty();
     let id = state.widgets.get_id_by_name(name).unwrap();
     let dirty = state.widgets.take_render_dirty_with_ids().1;
     dirty.unwrap_or_default().contains(&id)
