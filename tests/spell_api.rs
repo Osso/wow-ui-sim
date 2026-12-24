@@ -16,16 +16,23 @@ mod selected_game_ui;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn load_selected_spell_ui(inputs: &str) -> WowLuaEnv {
-    selected_game_ui::load_selected_game_ui(inputs, &[
-        "Blizzard_ActionBar", "Blizzard_FrameXMLUtil", "Blizzard_SharedTalentUI", "Blizzard_TutorialManager",
-    ])
+    selected_game_ui::load_selected_game_ui(
+        inputs,
+        &[
+            "Blizzard_ActionBar",
+            "Blizzard_FrameXMLUtil",
+            "Blizzard_SharedTalentUI",
+            "Blizzard_TutorialManager",
+        ],
+    )
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_talent_utility_uses_supplied_spell_override_observations() {
     let env = load_selected_spell_ui("");
-    env.exec(r#"
+    env.exec(
+        r#"
         local definition = {overriddenSpellID = 116}
         assert(TalentUtil.GetReplacesSpellNameFromInfo(definition) == 'Frostbolt')
         A_Admin.SetSpellOverrideObservation(116, 0, true, 0, 133)
@@ -33,14 +40,18 @@ fn original_talent_utility_uses_supplied_spell_override_observations() {
         A_Admin.SetSpellOverrideObservation(116, 0, true, 0, 172)
         assert(TalentUtil.GetReplacesSpellNameFromInfo(definition) == 'Corruption')
         assert(C_Spell.GetOverrideSpell(116, 0, false, 0) == 116)
-    "#).expect("selected talent utility must display the exact observed replacement spell name");
+    "#,
+    )
+    .expect("selected talent utility must display the exact observed replacement spell name");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_tutorial_helper_finds_each_supplied_spellbook_override() {
-    let env = load_selected_spell_ui("A_Admin.SetActionSlot(1, 133); A_Admin.SetActionSlot(2, 172)");
-    env.exec(r#"
+    let env =
+        load_selected_spell_ui("A_Admin.SetActionSlot(1, 133); A_Admin.SetActionSlot(2, 172)");
+    env.exec(
+        r#"
         A_Admin.SetSpellBookOverrideObservation(116, 133)
         assert(TutorialHelper:GetActionButtonBySpellID(116) == ActionButton1)
         A_Admin.SetSpellBookOverrideObservation(116, 172)
@@ -52,21 +63,28 @@ fn original_tutorial_helper_finds_each_supplied_spellbook_override() {
         A_Admin.SetCallPetSpellInfo(883, 1, 'Misha')
         index, name = GetCallPetSpellInfo(883)
         assert(index == 1 and name == 'Misha')
-    "#).expect("selected tutorial helper must find the corresponding original button");
+    "#,
+    )
+    .expect("selected tutorial helper must find the corresponding original button");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_aura_and_action_bar_consumers_use_supplied_spell_ui_flags() {
-    let env = load_selected_spell_ui("A_Admin.SetSpellUiFlags(116, true, true); A_Admin.SetSpellUiFlags(133, false, false); A_Admin.SetActionSlot(1, 116); A_Admin.SetActionSlot(2, 133)");
-    env.exec(r#"
+    let env = load_selected_spell_ui(
+        "A_Admin.SetSpellUiFlags(116, true, true); A_Admin.SetSpellUiFlags(133, false, false); A_Admin.SetActionSlot(1, 116); A_Admin.SetActionSlot(2, 133)",
+    );
+    env.exec(
+        r#"
         A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 1)
         A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 2)
         assert(AuraUtil.CheckIsPriorityAura(116) == true)
         assert(AuraUtil.CheckIsPriorityAura(133) == false)
         assert(ActionButton1:GetAttribute('pressAndHoldAction') == true)
         assert(ActionButton2:GetAttribute('pressAndHoldAction') == false)
-    "#).expect("selected aura and button consumers must distinguish supplied spell flags");
+    "#,
+    )
+    .expect("selected aura and button consumers must distinguish supplied spell flags");
 }
 
 // ============================================================================
@@ -741,7 +759,9 @@ fn load_spell_presentation_ui(addon: &str) -> WowLuaEnv {
     crate::common::load_game_startup_inventory(&env);
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
-    let selected: bool = env.eval(&format!("return C_AddOns.IsAddOnLoaded({addon:?})")).unwrap();
+    let selected: bool = env
+        .eval(&format!("return C_AddOns.IsAddOnLoaded({addon:?})"))
+        .unwrap();
     assert!(selected, "{addon} must be runtime-selected");
     env
 }
@@ -750,7 +770,8 @@ fn load_spell_presentation_ui(addon: &str) -> WowLuaEnv {
 #[test]
 fn original_talent_display_uses_supplied_spell_appearance_ids() {
     let env = load_spell_presentation_ui("Blizzard_SharedTalentUI");
-    env.exec(r#"
+    env.exec(
+        r#"
         local talent = CreateFromMixins(TalentDisplayMixin)
         local frame = CreateFromMixins(TalentFrameBaseMixin)
         A_Admin.SetSpellModifiedAppearances(116, '[103,107]')
@@ -761,14 +782,17 @@ fn original_talent_display_uses_supplied_spell_appearance_ids() {
         talent.definitionInfo = {spellID=133}
         local b = frame:GetItemModifiedAppearanceIDs(talent)
         assert(#b == 1 and b[1] == 201)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_spell_object_reads_item_location_description() {
     let env = load_spell_presentation_ui("Blizzard_ObjectAPI");
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.AddBagItem(0,1,6948,1)
         A_Admin.AddBagItem(0,2,19019,1)
         local a = Spell:CreateFromSpellID(116)
@@ -777,14 +801,17 @@ fn original_spell_object_reads_item_location_description() {
         local second = b:GetSpellDescriptionForItemLocation(ItemLocation:CreateFromBagAndSlot(0,2))
         assert(first == a:GetSpellDescription() and second == b:GetSpellDescription())
         assert(first ~= second and first ~= '' and second ~= '')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_gamepad_flyout_checks_supplied_toggled_spell() {
     let env = load_spell_presentation_ui("Blizzard_GamepadActionBars");
-    env.exec(r#"
+    env.exec(
+        r#"
         local button = CreateFrame('CheckButton', nil, UIParent)
         button.CheckedOverlayTexture = button:CreateTexture()
         for _, active in ipairs({116,133}) do
@@ -797,5 +824,7 @@ fn original_gamepad_flyout_checks_supplied_toggled_spell() {
                 assert(button.CheckedOverlayTexture:IsShown() == (id == active))
             end
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
