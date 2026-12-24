@@ -25,16 +25,16 @@ fn map_at(env: &WowLuaEnv, map: i32, (x, y): (f64, f64)) -> i32 {
 #[test]
 fn grid_gives_the_zone_at_a_continent_position() {
     let env = env();
-    let stormwind = if cfg!(feature = "client-mists") {
-        (0.425, 0.727)
+    let (stormwind, orgrimmar) = if cfg!(feature = "client-mists") {
+        ((0.425, 0.727), (0.583, 0.444))
     } else {
-        (0.435, 0.755)
+        ((0.435, 0.755), (0.583, 0.424))
     };
     for (continent, point, zone) in [
         (13, stormwind, 84),
         (13, (0.475, 0.675), 32),
         (12, (0.589, 0.51), 1),
-        (12, (0.583, 0.434), 85),
+        (12, orgrimmar, 85),
         (113, (0.688, 0.398), 121),
     ] {
         assert_eq!(
