@@ -9,20 +9,15 @@ fn is_talent_arrow_line(f: &wow_ui_sim::widget::Frame) -> bool {
 }
 
 /// Resolve a line anchor to screen-space pixel coordinates.
-fn resolve_line_endpoint(
+pub(super) fn resolve_line_endpoint(
     anchor: &wow_ui_sim::widget::LineAnchor,
     registry: &wow_ui_sim::widget::WidgetRegistry,
+    line_scale: f32,
 ) -> Option<(f32, f32)> {
-    use super::layout::anchor_position;
-
-    let target_id = anchor.target_id?;
-    let r = registry.get(target_id)?.layout_rect?;
-    let (ax, ay) = anchor_position(anchor.point, r.x, r.y, r.width, r.height);
+    let target = registry.get(anchor.target_id?)?.layout_rect?;
+    let (x, y) = wow_ui_sim::layout::line_endpoint(anchor, target, line_scale);
     let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
-    Some((
-        (ax + anchor.x_offset) * ui_scale,
-        (ay - anchor.y_offset) * ui_scale,
-    ))
+    Some((x * ui_scale, y * ui_scale))
 }
 
 fn adjust_talent_arrow_line_caps(
@@ -94,8 +89,8 @@ fn resolve_line_quad_inputs(
     let (Some(start_anchor), Some(end_anchor)) = (&f.line_start, &f.line_end) else {
         return None;
     };
-    let sp = resolve_line_endpoint(start_anchor, registry)?;
-    let ep = resolve_line_endpoint(end_anchor, registry)?;
+    let sp = resolve_line_endpoint(start_anchor, registry, f.effective_scale)?;
+    let ep = resolve_line_endpoint(end_anchor, registry, f.effective_scale)?;
     // Endpoints anchor to logical geometry, but the line moves with its own subtree.
     let offset = wow_ui_sim::layout::apply_scroll_offsets(
         registry,
@@ -110,7 +105,7 @@ fn resolve_line_quad_inputs(
     let scale = wow_ui_sim::render::texture::UI_SCALE;
     let sp = (sp.0 + offset.x * scale, sp.1 + offset.y * scale);
     let ep = (ep.0 + offset.x * scale, ep.1 + offset.y * scale);
-    let thickness = f.line_thickness * scale;
+    let thickness = f.line_thickness * f.effective_scale * scale;
     let (sp, ep) = adjust_talent_arrow_line_caps(f, sp, ep, thickness);
     let positions = line_quad_positions(sp, ep, thickness)?;
     Some((positions, line_uvs(f), line_tint(f, alpha)))

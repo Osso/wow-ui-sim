@@ -1,0 +1,177 @@
+//! Line regions follow the scale of their frame (issue #90).
+#![cfg(feature = "gui")]
+
+use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use wow_ui_sim::LayoutRect;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::{QuadBatch, QuadVertex};
+
+const SCREEN: (f32, f32) = (1024.0, 768.0);
+
+/// Corner offset across the stroke of a (120, 220) line of thickness 4.
+const PERP: (f32, f32) = (-1.755_79, 0.957_70);
+
+/// The report's example without its clip: three equal lines at three scales.
+/// The clip frame is 600x200 at the screen center, its TOPLEFT at (212, 284).
+const THREE_SCALES: &str = r#"
+    local root = CreateFrame("Frame", "Issue90Root", UIParent)
+    root:SetAllPoints(UIParent)
+    local clip = CreateFrame("Frame", "Issue90Clip", root)
+    clip:SetSize(600, 200)
+    clip:SetPoint("CENTER")
+    for i, scale in ipairs({ 1, 30, 0.05 }) do
+        local child = CreateFrame("Frame", nil, clip)
+        child:SetScale(scale)
+        child:SetSize(10, 10)
+        child:SetPoint("TOPLEFT")
+        local line = child:CreateLine("Issue90Line" .. i, "ARTWORK")
+        line:SetColorTexture(i * 0.25, 0.6, 1, 1)
+        line:SetThickness(4 / scale)
+        line:SetStartPoint("TOPLEFT", child, i * 160 / scale, -40 / scale)
+        line:SetEndPoint("TOPLEFT", child, (i * 160 + 120) / scale, -260 / scale)
+    end
+"#;
+
+fn env_with(lua: &str) -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(SCREEN.0, SCREEN.1);
+    env.exec(lua).unwrap();
+    env
+}
+
+fn build_batch(env: &WowLuaEnv) -> QuadBatch {
+    let buckets = {
+        let mut state = env.state().borrow_mut();
+        state.ensure_layout_rects();
+        let _ = state.get_strata_buckets();
+        state.strata_buckets.as_ref().unwrap().clone()
+    };
+    let state = env.state().borrow();
+    build_quad_batch_for_registry(
+        RegistryQuadBatchParams::new(&state.widgets, SCREEN, &buckets)
+            .root_name(Some("Issue90Root")),
+    )
+}
+
+/// The indexed vertices of the test line with this red value.
+fn drawn(batch: &QuadBatch, red: f32) -> Vec<QuadVertex> {
+    batch
+        .indices
+        .iter()
+        .map(|&index| batch.vertices[index as usize])
+        .filter(|vertex| vertex.color == [red, 0.6, 1.0, 1.0])
+        .collect()
+}
+
+/// `[min x, min y, max x, max y]` of the drawn vertices.
+fn bounds(vertices: &[QuadVertex]) -> [f32; 4] {
+    let empty = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+    vertices.iter().fold(empty, |edges, vertex| {
+        let [x, y] = vertex.position;
+        [
+            edges[0].min(x),
+            edges[1].min(y),
+            edges[2].max(x),
+            edges[3].max(y),
+        ]
+    })
+}
+
+fn assert_close(actual: &[f32], expected: &[f32]) {
+    let close = actual.len() == expected.len()
+        && actual
+            .iter()
+            .zip(expected)
+            .all(|(a, e)| (a - e).abs() < 0.01);
+    assert!(close, "{actual:?} != {expected:?}");
+}
+
+fn layout_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name(name).unwrap();
+    wow_ui_sim::layout::compute_frame_rect(&state.widgets, id, SCREEN.0, SCREEN.1)
+}
+
+#[test]
+fn issue90_scaled_lines_have_equal_screen_geometry() {
+    let env = env_with(THREE_SCALES);
+    let batch = build_batch(&env);
+    for (index, red) in [0.25, 0.5, 0.75].into_iter().enumerate() {
+        let start = 212.0 + 160.0 * (index + 1) as f32;
+        let edges = [
+            start + PERP.0,
+            324.0 - PERP.1,
+            start + 120.0 - PERP.0,
+            544.0 + PERP.1,
+        ];
+        assert_close(&bounds(&drawn(&batch, red)), &edges);
+
+        // The layout rect feeds GetRect, hit tests and the dump.
+        let rect = layout_rect(&env, &format!("Issue90Line{}", index + 1));
+        let size = [edges[2] - edges[0], edges[3] - edges[1]];
+        assert_close(
+            &[rect.x, rect.y, rect.width, rect.height],
+            &[edges[0], edges[1], size[0], size[1]],
+        );
+    }
+}
+
+#[test]
+fn issue90_unscaled_unclipped_line_is_one_plain_quad() {
+    let env = env_with(THREE_SCALES);
+    let batch = build_batch(&env);
+    let vertices = drawn(&batch, 0.25);
+    let positions: Vec<f32> = vertices.iter().flat_map(|v| v.position).collect();
+    let (start, end) = ((372.0, 324.0), (492.0, 544.0));
+    let plus = |p: (f32, f32)| [p.0 + PERP.0, p.1 + PERP.1];
+    let minus = |p: (f32, f32)| [p.0 - PERP.0, p.1 - PERP.1];
+    let corners = [
+        plus(start),
+        minus(start),
+        minus(end),
+        plus(start),
+        minus(end),
+        plus(end),
+    ];
+    assert_close(&positions, corners.as_flattened());
+    let uvs: Vec<[f32; 2]> = vertices.iter().map(|v| v.tex_coords).collect();
+    let (top_left, bottom_right) = ([0.0, 0.0], [1.0, 1.0]);
+    let expected = [
+        top_left,
+        [0.0, 1.0],
+        bottom_right,
+        top_left,
+        bottom_right,
+        [1.0, 0.0],
+    ];
+    assert_eq!(uvs, expected);
+}
+
+/// The endpoint offsets use the scale of the line, not of the anchor target.
+#[test]
+fn issue90_line_follows_a_later_scale_of_its_parent() {
+    let env = env_with(
+        r#"
+        local root = CreateFrame("Frame", "Issue90Root", UIParent)
+        root:SetAllPoints(UIParent)
+        local holder = CreateFrame("Frame", "Issue90Holder", root)
+        holder:SetSize(10, 10)
+        holder:SetPoint("TOPLEFT")
+        local target = CreateFrame("Frame", nil, root)
+        target:SetScale(3)
+        target:SetSize(10, 10)
+        target:SetPoint("TOPLEFT", 100 / 3, -100 / 3)
+        local line = holder:CreateLine(nil, "ARTWORK")
+        line:SetColorTexture(0.25, 0.6, 1, 1)
+        line:SetThickness(4)
+        line:SetStartPoint("BOTTOMRIGHT", target, 10, -10)
+        line:SetEndPoint("BOTTOMRIGHT", target, 110, -10)
+        "#,
+    );
+    let before = bounds(&drawn(&build_batch(&env), 0.25));
+    assert_close(&before, &[140.0, 138.0, 240.0, 142.0]);
+
+    env.exec("Issue90Holder:SetScale(2)").unwrap();
+    let after = bounds(&drawn(&build_batch(&env), 0.25));
+    assert_close(&after, &[150.0, 146.0, 350.0, 154.0]);
+}

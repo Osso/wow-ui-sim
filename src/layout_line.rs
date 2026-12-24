@@ -19,12 +19,13 @@ pub(super) fn resolve_line_frame_rect(
         return None;
     };
 
-    let (Some(start_point), Some(end_point)) = (
-        resolve_line_anchor(start, registry, screen_width, screen_height, cache),
-        resolve_line_anchor(end, registry, screen_width, screen_height, cache),
-    ) else {
-        return None;
+    let mut endpoint = |anchor: &LineAnchor| -> Option<(f32, f32)> {
+        let target_id = anchor.target_id?;
+        let target =
+            compute_frame_rect_cached(registry, target_id, screen_width, screen_height, cache);
+        Some(line_endpoint(anchor, target.rect, scale))
     };
+    let (start_point, end_point) = (endpoint(start)?, endpoint(end)?);
 
     Some(line_bounding_box(
         start_point,
@@ -33,22 +34,24 @@ pub(super) fn resolve_line_frame_rect(
     ))
 }
 
-fn resolve_line_anchor(
-    anchor: &LineAnchor,
-    registry: &WidgetRegistry,
-    screen_width: f32,
-    screen_height: f32,
-    cache: &mut LayoutCache,
-) -> Option<(f32, f32)> {
-    let target_id = anchor.target_id?;
-    let target_layout =
-        compute_frame_rect_cached(registry, target_id, screen_width, screen_height, cache);
-    let rect = target_layout.rect;
-    let (anchor_x, anchor_y) =
-        anchor_position(anchor.point, rect.x, rect.y, rect.width, rect.height);
-
-    // WoW y-offset is inverted (positive = up in WoW, but down in screen coords)
-    Some((anchor_x + anchor.x_offset, anchor_y - anchor.y_offset))
+/// Screen position of a line end on the rect of its anchor target.
+///
+/// INFERRED (issue #90): offsets, like the thickness, are in the units of the
+/// line, so its effective scale applies, as for `SetPoint` offsets. The rect of
+/// the target already holds the scale of the target.
+pub fn line_endpoint(anchor: &LineAnchor, target: LayoutRect, line_scale: f32) -> (f32, f32) {
+    let (x, y) = anchor_position(
+        anchor.point,
+        target.x,
+        target.y,
+        target.width,
+        target.height,
+    );
+    // WoW y offsets point up, screen y points down.
+    (
+        x + anchor.x_offset * line_scale,
+        y - anchor.y_offset * line_scale,
+    )
 }
 
 fn line_bounding_box(start: (f32, f32), end: (f32, f32), thickness: f32) -> LayoutRect {

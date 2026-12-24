@@ -16,6 +16,7 @@ mod layout_slider_thumb;
 
 use crate::LayoutRect;
 use crate::widget::{Anchor, AnchorPoint, WidgetRegistry, WidgetType};
+pub use layout_line::line_endpoint;
 use layout_line::resolve_line_frame_rect;
 pub use layout_render_eligibility::{frame_has_layout_anchor, frame_has_render_layout};
 pub(crate) use layout_slider_thumb::has_sized_slider_thumb_binding;
