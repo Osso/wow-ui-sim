@@ -11,17 +11,18 @@ Rows marked VERIFIED hold for Mists and Retail (clean-room read 202) and are INF
 - [ ] VERIFIED: a duration of 0 or less on an active cooldown zeroes the values; the next update hides the widget. `Clear` hides in the call and gives no `OnCooldownDone`.
 - [ ] VERIFIED: when the time ends, `OnCooldownDone` comes first, then the hide. A handler that sets a running cooldown keeps the widget shown. Only visible widgets expire.
 - [ ] VERIFIED: the widget stays shown about 1000 ms for the bling only if it has a bling texture and `drawBling` is true.
+- [ ] A Cooldown takes XML `drawBling`, `drawSwipe`, `drawEdge`, `reverse`, `hideCountdownNumbers` and `<BlingTexture>` from its own element, else from the nearest template.
 - [ ] Wrath keeps the widget's visibility unchanged: `FrameXML/Cooldown.lua:2-9` calls `Show` and `Hide` itself. It has no expiry and no `OnCooldownDone`.
 - [x] INFERRED (R88h237): a Retail `A_Admin.SetItemCooldown` start or clear for a catalog toy emits `SPELL_UPDATE_COOLDOWN` for the original Toy Box and retains `BAG_UPDATE_COOLDOWN`. The native event set and order are UNKNOWN.
 
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/widgets/cooldown.rs`, `cooldown/timing.rs`.
-- `src/loader/xml_frame_extras.rs`: XML `<BlingTexture>`.
+- `src/loader/xml_frame_extras.rs`: XML `<BlingTexture>` and the Cooldown attributes.
 
 ## Tests asserting this spec
 
-- `tests/cooldown_native.rs`: show, hide, expiry, handler restart, hidden parent and `CooldownFrameTemplate`.
+- `tests/cooldown_native.rs`: show, hide, expiry, handler restart, hidden parent, `CooldownFrameTemplate` and the XML attributes.
 - `tests/cooldown_widget.rs`: stored timing and duration objects.
 - `tests/retail_visible_ui_12.rs`.
 - `tests/spell_casting.rs`: `original_action_button_shows_charges_only_for_a_charge_spell`, all clients except Wrath.

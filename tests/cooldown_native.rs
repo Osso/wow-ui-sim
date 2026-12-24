@@ -4,6 +4,7 @@
 #![cfg(not(feature = "client-wrath"))]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const SETUP: &str = r#"
@@ -143,6 +144,60 @@ fn vendor_cooldown_frame_shows_and_hides_after_its_bling() {
             CooldownFrame_Set(cooldown, GetTime(), 30, 1)
             CooldownFrame_Set(cooldown, 0, 0, 0)
             assert(done == 1 and not cooldown:IsShown())
+            "#,
+        )
+        .unwrap();
+    });
+}
+
+/// The form of `ActionButtonTemplate.xml:111` next to a cooldown without the
+/// attributes, both children of a template.
+const ATTRIBUTE_XML: &str = r#"<Ui>
+    <Button name="CooldownAttributeButtonTemplate" virtual="true">
+        <Frames>
+            <Cooldown parentKey="cooldown" inherits="CooldownFrameTemplate" drawBling="false"/>
+            <Cooldown parentKey="plain" inherits="CooldownFrameTemplate"/>
+            <Cooldown parentKey="charge" inherits="CooldownFrameTemplate" drawSwipe="false"
+                drawEdge="true" reverse="true" hideCountdownNumbers="true"/>
+        </Frames>
+    </Button>
+    <Button name="CooldownAttributeButton" inherits="CooldownAttributeButtonTemplate"
+        parent="UIParent"/>
+</Ui>"#;
+
+fn load_attribute_fixture(env: &WowLuaEnv) -> tempfile::TempDir {
+    let addon = tempfile::tempdir().unwrap();
+    let toc = addon.path().join("CooldownAttributes.toc");
+    std::fs::write(&toc, "## Title: CooldownAttributes\nbuttons.xml\n").unwrap();
+    std::fs::write(addon.path().join("buttons.xml"), ATTRIBUTE_XML).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    addon
+}
+
+#[test]
+fn xml_cooldown_attributes_apply_and_no_draw_bling_hides_at_expiry() {
+    with_blizzard_addon_closure(&["Blizzard_FrameXMLUtil"], &[], |env, _| {
+        let _addon = load_attribute_fixture(env);
+        env.exec(
+            r#"
+            A_Admin.SetManualClock(100)
+            local created = CreateFrame("Button", nil, UIParent, "CooldownAttributeButtonTemplate")
+            for _, button in ipairs({CooldownAttributeButton, created}) do
+                local silent, plain, charge = button.cooldown, button.plain, button.charge
+                assert(silent:GetDrawBling() == false and plain:GetDrawBling() == true)
+                assert(plain:GetDrawSwipe() and not plain:GetDrawEdge())
+                assert(not plain:GetReverse() and not plain:GetHideCountdownNumbers())
+                assert(not charge:GetDrawSwipe() and charge:GetDrawEdge())
+                assert(charge:GetReverse() and charge:GetHideCountdownNumbers())
+            end
+            local silent, plain = created.cooldown, created.plain
+            silent:SetCooldown(GetTime(), 1.5)
+            plain:SetCooldown(GetTime(), 1.5)
+            A_Admin.AdvanceTime(1.6)
+            assert(not silent:IsShown(), "no bling and no delay")
+            assert(plain:IsShown(), "shown while the bling runs")
+            A_Admin.AdvanceTime(1.1)
+            assert(not plain:IsShown())
             "#,
         )
         .unwrap();
