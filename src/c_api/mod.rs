@@ -791,8 +791,6 @@ pub mod classic_professions;
     feature = "client-anniversary"
 ))]
 pub mod classic_talents;
-#[cfg(all(test, any(feature = "client-era", feature = "client-anniversary")))]
-mod vanilla_tables_tests;
 mod combat_audio_enabled;
 pub(crate) mod combat_audio_spec_setting_enum;
 #[cfg(not(feature = "client-wrath"))]
@@ -832,6 +830,8 @@ pub mod timed_signal_map;
 pub(crate) mod tooltip_getter_args;
 #[cfg(feature = "retail-12-0-5")]
 pub mod tooltip_item_context;
+#[cfg(all(test, any(feature = "client-era", feature = "client-anniversary")))]
+mod vanilla_tables_tests;
 #[cfg(feature = "retail-12-0-5")]
 pub use tooltip_item_context::ItemTooltipContext;
 pub mod weapon_enchants;
