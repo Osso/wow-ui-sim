@@ -98,7 +98,7 @@ fn open_pet_stable(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.pet_stables_open = true;
-        sim.wrath_legacy.selected_stable_pet = None;
+        sim.selected_stable_pet = None;
     }
     dispatch_event_now(state, "PET_STABLE_SHOW", &[])?;
     Ok(0)
@@ -140,7 +140,7 @@ pub(crate) fn push_text(state: &mut LuaState, text: &str) {
 }
 
 pub(crate) fn get_num_stable_slots(state: &mut LuaState) -> LuaResult<u32> {
-    let slots = borrow_state(state)?.wrath_legacy.stable_slots;
+    let slots = borrow_state(state)?.stable_slots;
     push_number(state, f64::from(slots))
 }
 
@@ -156,7 +156,7 @@ pub(crate) fn get_num_stable_pets(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn next_price(sim: &SimState) -> Option<i64> {
-    let bought = sim.wrath_legacy.stable_slots;
+    let bought = sim.stable_slots;
     (bought < SLOTS_FOR_SALE).then(|| SLOT_PRICES[bought as usize])
 }
 
@@ -174,7 +174,7 @@ pub(crate) fn buy_stable_slot(state: &mut LuaState) -> LuaResult<u32> {
         let affordable = sim.player.money >= price;
         if affordable {
             sim.player.money -= price;
-            sim.wrath_legacy.stable_slots += 1;
+            sim.stable_slots += 1;
         }
         affordable
     };
@@ -252,7 +252,7 @@ pub(crate) fn get_selected_stable_pet(state: &mut LuaState) -> LuaResult<u32> {
         if !cfg!(feature = "client-wrath") {
             drop_stale_selection(&mut sim);
         }
-        sim.wrath_legacy.selected_stable_pet
+        sim.selected_stable_pet
     };
     let none = f64::from(CURRENT_PET) - 1.0;
     push_number(state, selected.map_or(none, f64::from))
@@ -282,16 +282,16 @@ fn swap_pets(sim: &mut SimState, origin: u32, destination: u32) {
 
 /// An emptied slot resolves to no pet.
 fn drop_stale_selection(sim: &mut SimState) {
-    let selected = sim.wrath_legacy.selected_stable_pet;
+    let selected = sim.selected_stable_pet;
     let holds_pet = |slot| sim.stable_pet_slots.get(&slot).is_some_and(Option::is_some);
-    sim.wrath_legacy.selected_stable_pet = selected.filter(|slot| holds_pet(*slot));
+    sim.selected_stable_pet = selected.filter(|slot| holds_pet(*slot));
 }
 
 /// Swaps two slots. The selection is a pet, so it moves with the pet.
 #[cfg(classic_client_api)]
 fn swap_pets_and_selection(sim: &mut SimState, origin: u32, destination: u32) {
     swap_pets(sim, origin, destination);
-    let selected = &mut sim.wrath_legacy.selected_stable_pet;
+    let selected = &mut sim.selected_stable_pet;
     if *selected == Some(origin) {
         *selected = Some(destination);
     } else if *selected == Some(destination) {
@@ -314,13 +314,13 @@ fn finish_swap(state: &mut LuaState, origin: u32, destination: u32) -> LuaResult
 #[cfg(not(classic_client_api))]
 pub(crate) fn click_stable_pet(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
-    if slot > CURRENT_PET + borrow_state(state)?.wrath_legacy.stable_slots {
+    if slot > CURRENT_PET + borrow_state(state)?.stable_slots {
         return Ok(0);
     }
     let held = held_pet(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.wrath_legacy.selected_stable_pet = Some(slot);
+        sim.selected_stable_pet = Some(slot);
         if let Some(origin) = held {
             swap_pets(&mut sim, origin, slot);
         }
@@ -342,7 +342,7 @@ pub(crate) fn click_stable_pet(state: &mut LuaState) -> LuaResult<u32> {
         return drop_held_pet(state, origin, slot);
     }
     let selected = pet_in(state, slot)?.map(|_| slot);
-    borrow_state_mut(state)?.wrath_legacy.selected_stable_pet = selected;
+    borrow_state_mut(state)?.selected_stable_pet = selected;
     state.push(Val::Bool(true));
     Ok(1)
 }
@@ -359,7 +359,7 @@ fn drop_held_pet(state: &mut LuaState, origin: u32, destination: u32) -> LuaResu
     }
     let moved = {
         let mut sim = borrow_state_mut(state)?;
-        sim.wrath_legacy.selected_stable_pet = Some(origin);
+        sim.selected_stable_pet = Some(origin);
         let usable = (CURRENT_PET..=last_slot(&sim)).contains(&destination);
         if usable {
             swap_pets_and_selection(&mut sim, origin, destination);
@@ -377,7 +377,7 @@ fn drop_held_pet(state: &mut LuaState, origin: u32, destination: u32) -> LuaResu
 #[cfg(classic_client_api)]
 fn last_slot(sim: &SimState) -> u32 {
     if ACTIVE.is_vanilla_client() {
-        CURRENT_PET + sim.wrath_legacy.stable_slots
+        CURRENT_PET + sim.stable_slots
     } else {
         MISTS_LAST_SLOT
     }

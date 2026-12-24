@@ -1230,6 +1230,10 @@ macro_rules! build_empty_sim_state {
             pet_stables_open: false,
             stable_active_pets: None,
             stable_pet_slots: HashMap::new(),
+            #[cfg(any(feature = "client-wrath", classic_client_api))]
+            stable_slots: 0,
+            #[cfg(any(feature = "client-wrath", classic_client_api))]
+            selected_stable_pet: None,
             stable_pet_spec_infos: None,
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             allow_recent_allies_see_location: true,

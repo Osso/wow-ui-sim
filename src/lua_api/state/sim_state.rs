@@ -1536,6 +1536,11 @@ pub struct SimState {
     pub stable_active_pets: Option<Vec<crate::c_api::c_stable_info::active_list::PetInfo>>,
     /// Missing key is unknown; None is an explicit empty slot observation.
     pub stable_pet_slots: HashMap<u32, Option<crate::c_api::c_stable_info::active_list::PetInfo>>,
+    /// Pet stable slots bought (`GetNumStableSlots`).
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
+    pub stable_slots: u32,
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
+    pub selected_stable_pet: Option<u32>,
     /// Supplied specialization catalog; None is not an observed empty list.
     pub stable_pet_spec_infos:
         Option<Vec<crate::c_api::c_stable_info::pet_spec_infos::PetSpecInfo>>,
