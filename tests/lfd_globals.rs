@@ -593,15 +593,15 @@ fn leave_lfg_other_category_does_not_hide_active_proposal() {
     assert_eq!(env.process_timers().unwrap(), 1);
 
     let result: String = env
-        .eval(
+        .eval(&proposal_test_input(
             r#"
             LeaveLFG(LE_LFG_CATEGORY_RF)
-            local proposalExists, id = GetLFGProposal()
+            local proposalExists, PROPOSAL_KEYS = GetLFGProposal()
             if proposalExists ~= true then return "proposalExists=" .. tostring(proposalExists) end
             if id ~= SPECIFIC_ID then return "id=" .. tostring(id) end
             return "ok"
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!(result, "ok", "cross-category LeaveLFG: {result}");
 }
