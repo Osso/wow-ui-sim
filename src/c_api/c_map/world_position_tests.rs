@@ -6,6 +6,8 @@ fn row() -> Assignment {
         order_index: 0,
         continent: 0,
         area: 0,
+        wmo_group: 0,
+        wmo_doodad: 0,
         ui_min: (0.0, 0.0),
         ui_max: (0.5, 1.0),
         region_min: (100.0, 200.0),

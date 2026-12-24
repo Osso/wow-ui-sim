@@ -7,7 +7,7 @@
 use std::sync::OnceLock;
 
 use super::assignment_choice::{
-    Candidate, NO_AREA, Point, choose, is_candidate_map, is_inside, single,
+    Candidate, Point, choose, is_candidate_map, is_inside, single, world_map_rows,
 };
 use super::assignments::{Assignment, assignments, map_system};
 use super::map_rects::map_link;
@@ -157,14 +157,10 @@ impl ZonePosition {
                 depth,
             )
         });
-        let world = rows_where(
-            move |row| row.area == 0 && row.continent == world_map,
-            NO_AREA,
-        );
         let system = map_system(self.queried);
         let candidates = areas
-            .chain(world)
-            .filter(|candidate| is_candidate_map(sim, candidate.row.ui_map, system));
+            .filter(|candidate| is_candidate_map(sim, candidate.row.ui_map, system))
+            .chain(world_map_rows(sim, world_map, system));
         choose(candidates, self.world)
             .filter(|row| is_inside(row, self.world))
             .map(|row| row.ui_map)

@@ -15,6 +15,7 @@ fn env() -> WowLuaEnv {
         DUROTAR, KALIMDOR, EASTERN_KINGDOMS = {DUROTAR}, {KALIMDOR}, {EASTERN_KINGDOMS}
         -- Durotar at (0.25, 0.75).
         DUROTAR_POINT = {{ x = -835.417, y = -3284.375 }}
+        SOUTH_OF_THE_CONTINENT = {{ x = -20000, y = 3000 }}
         function count(...) return select('#', ...) end
         "#
     ))
@@ -42,11 +43,25 @@ fn assert_position((x, y): (f64, f64), expected: (f64, f64), tolerance: f64) {
     );
 }
 
+/// The row of a zone has an area, so it does not stand for the world map. Gap: Wrath does
+/// not list Kalimdor, and its rows do not have the WMO keys that leave Durotar as the
+/// representative.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn world_position_in_a_zone_gives_the_zone() {
+fn world_position_in_a_zone_gives_the_continent() {
+    let y_on_kalimdor = if READS_RETAIL_ROWS { 0.53579 } else { 0.55579 };
     let (id, x, y) = map_position(&env(), "1, DUROTAR_POINT");
-    assert_eq!(id, DUROTAR);
-    assert_position((x, y), (0.25, 0.75), 0.0001);
+    assert_eq!(id, KALIMDOR);
+    assert_position((x, y), (0.55302, y_on_kalimdor), 0.0001);
+}
+
+/// All rows of the battleground have an area, so the largest one stands for the world map.
+#[test]
+fn world_map_without_a_generic_row_has_a_representative() {
+    let alterac_valley = if cfg!(client_map_tables) { 1459 } else { 91 };
+    let (id, x, y) = map_position(&env(), "30, {x=500, y=-500}");
+    assert_eq!(id, alterac_valley);
+    assert_position((x, y), (0.53835, 0.20723), 0.0001);
 }
 
 #[test]
@@ -63,6 +78,8 @@ fn map_position_gives_the_world_map_and_the_world_position() {
     assert_position((x, y), (-835.417, -3284.375), 0.01);
 }
 
+/// Wrath has no rectangles between maps.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn map_position_survives_the_round_trip() {
     env()
@@ -90,7 +107,7 @@ fn world_position_outside_all_regions_is_extrapolated() {
     } else {
         (0.3724, 1.14831)
     };
-    let (id, x, y) = map_position(&env(), "0, {x=-20000, y=3000}");
+    let (id, x, y) = map_position(&env(), "0, SOUTH_OF_THE_CONTINENT");
     assert_eq!(id, EASTERN_KINGDOMS);
     assert_position((x, y), expected, 0.0001);
 }
@@ -110,27 +127,53 @@ fn map_position_outside_the_map_is_extrapolated() {
     assert_position((x, y), (0.0, 0.0), 0.01);
 }
 
-/// Wrath does not list Kalimdor.
+/// The winner is Kalimdor. Wrath has no rectangles between maps.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn override_map_gets_the_converted_position() {
-    let y_on_kalimdor = if READS_RETAIL_ROWS { 0.53579 } else { 0.55579 };
-    let (id, x, y) = map_position(&env(), "1, DUROTAR_POINT, KALIMDOR");
-    assert_eq!(id, KALIMDOR);
-    assert_position((x, y), (0.55302, y_on_kalimdor), 0.0001);
-}
-
-#[test]
-fn override_map_equal_to_the_winner_changes_nothing() {
+fn override_zone_gets_the_converted_position() {
     let (id, x, y) = map_position(&env(), "1, DUROTAR_POINT, DUROTAR");
     assert_eq!(id, DUROTAR);
     assert_position((x, y), (0.25, 0.75), 0.0001);
 }
 
+/// The winner and the override are different maps of one continent.
+#[cfg(any(feature = "client-mists", feature = "retail-12-1-5"))]
+#[test]
+fn override_beside_the_winner_converts_through_the_continent() {
+    let (arguments, override_map, expected) = if cfg!(feature = "client-mists") {
+        // Dalaran to Borean Tundra.
+        ("571, {x=5790, y=637.5}, 114", 114, (1.37622, -0.23209))
+    } else {
+        // Quel'Thalas to Arathi Highlands.
+        ("0, {x=7334.39, y=-8158.333}, 14", 14, (2.02217, -3.22417))
+    };
+    let (id, x, y) = map_position(&env(), arguments);
+    assert_eq!(id, override_map);
+    assert_position((x, y), expected, 0.001);
+}
+
+/// Azuremyst Isle has a rectangle on Kalimdor, but its rows are on another world map.
+#[cfg(any(feature = "client-mists", feature = "retail-12-1-5"))]
+#[test]
+fn override_without_a_row_of_the_world_map_returns_no_values() {
+    let call = "GetMapPosFromWorldPos(1, DUROTAR_POINT, 97)";
+    assert_eq!(result_count(&env(), call), 0);
+}
+
+#[test]
+fn override_map_equal_to_the_winner_changes_nothing() {
+    let env = env();
+    let plain = map_position(&env, "0, SOUTH_OF_THE_CONTINENT");
+    let with_override = map_position(&env, "0, SOUTH_OF_THE_CONTINENT, EASTERN_KINGDOMS");
+    assert_eq!(plain.0, EASTERN_KINGDOMS);
+    assert_eq!(with_override, plain);
+}
+
 #[test]
 fn zero_override_is_no_override() {
-    let (id, ..) = map_position(&env(), "1, DUROTAR_POINT, 0");
-    assert_eq!(id, DUROTAR);
+    let env = env();
+    let plain = map_position(&env, "0, SOUTH_OF_THE_CONTINENT");
+    assert_eq!(map_position(&env, "0, SOUTH_OF_THE_CONTINENT, 0"), plain);
 }
 
 #[test]
@@ -139,7 +182,7 @@ fn conversion_without_a_result_returns_no_values() {
     for call in [
         // No assignment of this world map.
         "GetMapPosFromWorldPos(999999, DUROTAR_POINT)",
-        // The override is not a parent of the winner, or not a map.
+        // The override is on another continent, or is not a map.
         "GetMapPosFromWorldPos(1, DUROTAR_POINT, EASTERN_KINGDOMS)",
         "GetMapPosFromWorldPos(1, DUROTAR_POINT, 999999)",
         "GetWorldPosFromMapPos(999999, {x=0.5, y=0.5})",

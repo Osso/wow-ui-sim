@@ -6,10 +6,11 @@
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-use super::assignment_choice::{Candidate, NO_AREA, Point, choose, is_candidate_map, single};
-use super::assignments::{Assignment, assignments, map_system, rows_of};
-use super::map_rects::map_rect_on_map;
-use super::{create_world_position_vector, map_info_source};
+use super::assignment_choice::{Point, choose, single, world_map_rows};
+use super::assignments::{Assignment, map_system, rows_of};
+use super::create_world_position_vector;
+use super::map_conversion::position_on_map;
+use super::map_rects::map_link;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, table_get};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -24,7 +25,7 @@ const NO_OVERRIDE_FLAG: i32 = 0x80;
 pub(super) fn get_world_pos_from_map_pos(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map = read_id(state, 1, WORLD_POS_USAGE)?;
     let point = read_position(state, 2, WORLD_POS_USAGE)?;
-    let is_known = map_info_source(&borrow_state(state)?.maps, ui_map).is_some();
+    let is_known = map_link(&borrow_state(state)?, ui_map).is_some();
     let converted = is_known.then(|| row_at(ui_map, point)).flatten();
     let result = converted.and_then(|row| Some((world_map(row)?, world_position(row, point))));
     push_result(state, result)
@@ -166,55 +167,42 @@ fn region_fraction(value: f32, low: f32, high: f32) -> f32 {
     }
 }
 
-fn blend(start: f32, end: f32, fraction: f32) -> f32 {
+pub(super) fn blend(start: f32, end: f32, fraction: f32) -> f32 {
     (1.0 - fraction) * start + fraction * end
 }
 
 /// The map chosen for a world position and the position on it. The region of the winner
 /// does not have to contain the position, and no parent map replaces the winner.
 ///
-/// INFERRED: the rows of the world map include those with an area. Rows of related world
-/// maps have no data here.
+/// Rows of related world maps have no data here.
 fn assigned_position(
     sim: &SimState,
     continent: i32,
     world: Point,
     system: i32,
 ) -> Option<(i32, Point)> {
-    let candidates = assignments()
-        .iter()
-        .filter(|row| row.continent == continent && is_candidate_map(sim, row.ui_map, system))
-        .map(|row| Candidate {
-            row,
-            area_depth: NO_AREA,
-        });
-    let winner = choose(candidates, world)?;
+    let winner = choose(world_map_rows(sim, continent, system), world)?;
     Some((winner.ui_map, map_position(winner, world)))
 }
 
 /// The override selects the map system and the map of the returned position. The winner
-/// is converted; it is not projected again on the override.
-///
-/// Gap: only a parent chain gives a conversion (INFERRED as the native relation). For
-/// other pairs of maps there is no data, and no result.
+/// is converted; it is not projected again on the override. A row of the override must
+/// also accept the world map.
 fn position_on_override(
     sim: &SimState,
     continent: i32,
     world: Point,
     override_map: i32,
 ) -> Option<(i32, Point)> {
-    if map_info_source(&sim.maps, override_map)?.flags() & NO_OVERRIDE_FLAG != 0 {
+    if map_link(sim, override_map)?.flags & NO_OVERRIDE_FLAG != 0 {
         return None;
     }
-    let (winner, (x, y)) = assigned_position(sim, continent, world, map_system(override_map))?;
-    let rect = map_rect_on_map(sim, winner, override_map)?;
+    let (winner, point) = assigned_position(sim, continent, world, map_system(override_map))?;
+    let converted = position_on_map(sim, winner, override_map, point)?;
     let has_world_map = |row: &Assignment| row.continent == continent || row.continent < 0;
-    if !rows_of(override_map).any(has_world_map) {
-        return None;
-    }
-    let (left, top) = single((rect.left, rect.top));
-    let (right, bottom) = single((rect.right, rect.bottom));
-    Some((override_map, (blend(left, right, x), blend(top, bottom, y))))
+    rows_of(override_map)
+        .any(has_world_map)
+        .then_some((override_map, converted))
 }
 
 #[cfg(test)]

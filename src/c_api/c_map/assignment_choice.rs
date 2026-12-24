@@ -1,11 +1,11 @@
 //! Choice between the `UiMapAssignment` rows that can stand for an area at a world position.
 //!
-//! VERIFIED for Forever, Mists and Retail (clean-room answers 142 and 151); INFERRED for
-//! the other clients. Each candidate is compared with the current winner. This is not a
+//! VERIFIED for Forever, Mists and Retail (clean-room answers 142 and 151), the rows of a
+//! world map for Mists and Retail (answer 155); INFERRED for the other clients. Each candidate is compared with the current winner. This is not a
 //! sort: the order index counts only between rows of one UI map.
 use std::cmp::Ordering;
 
-use super::assignments::{Assignment, map_system};
+use super::assignments::{Assignment, assignments, map_system};
 use super::map_rects::map_link;
 use crate::lua_api::SimState;
 
@@ -36,6 +36,53 @@ pub(super) fn is_candidate_map(sim: &SimState, ui_map: i32, system: i32) -> bool
     system <= LAST_SYSTEM
         && system == map_system(ui_map)
         && map_link(sim, ui_map).is_some_and(|map| has_assignment(map.map_type))
+}
+
+/// The rows that stand for a whole world map: those without an area and without WMO keys.
+/// A world map without such a row has one representative.
+pub(super) fn world_map_rows(
+    sim: &SimState,
+    world_map: i32,
+    system: i32,
+) -> impl Iterator<Item = Candidate<'static>> {
+    let is_eligible = |row: &&Assignment| {
+        row.continent >= 0
+            && row.continent == world_map
+            && is_candidate_map(sim, row.ui_map, system)
+    };
+    let (keyed, generic): (Vec<_>, Vec<_>) = assignments()
+        .iter()
+        .filter(is_eligible)
+        .partition(|row| keys(row).contains(&true));
+    let rows = if generic.is_empty() {
+        representative(keyed).into_iter().collect()
+    } else {
+        generic
+    };
+    rows.into_iter().map(|row| Candidate {
+        row,
+        area_depth: NO_AREA,
+    })
+}
+
+/// Which keys a row has, in the order in which their absence counts.
+fn keys(row: &Assignment) -> [bool; 3] {
+    [row.wmo_group, row.wmo_doodad, row.area].map(|key| key > 0)
+}
+
+/// The row with the fewest leading keys, then with the largest world region. The first
+/// row wins a tie.
+fn representative<'a>(rows: impl IntoIterator<Item = &'a Assignment>) -> Option<&'a Assignment> {
+    rows.into_iter().min_by(|a, b| {
+        keys(a)
+            .cmp(&keys(b))
+            .then_with(|| region_area(b).total_cmp(&region_area(a)))
+    })
+}
+
+fn region_area(row: &Assignment) -> f32 {
+    let (min, max) = (single(row.region_min), single(row.region_max));
+    (max.0 - min.0) * (max.1 - min.1)
 }
 
 /// The winner at the position. The first candidate wins a tie. The region of the winner

@@ -67,6 +67,7 @@ pub(crate) use assignments::first_assigned_world_map_id;
 pub(crate) mod highlights;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod levels;
+mod map_conversion;
 mod map_rects;
 #[cfg(client_map_tables)]
 mod player_position;

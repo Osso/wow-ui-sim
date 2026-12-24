@@ -497,7 +497,7 @@ fn retail_world_to_map_truncates_fractional_ids() {
             r#"
             local world = {x=-835.417, y=-3284.375}
             assert(C_Map.GetMapPosFromWorldPos(1.9, world, 1.9) == 1)
-            assert(C_Map.GetMapPosFromWorldPos(1.9, world, nil) == 1)
+            assert(C_Map.GetMapPosFromWorldPos(1.9, world, nil) == 12)
             "#,
         )
         .unwrap();

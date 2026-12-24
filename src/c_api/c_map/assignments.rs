@@ -13,6 +13,11 @@ pub(super) struct Assignment {
     pub(super) continent: i32,
     /// `AreaTable` ID; 0 for a map of the whole world map.
     pub(super) area: i32,
+    /// `WMOGroupID` and `WMODoodadPlacementID`. INFERRED from the column order as native
+    /// selectors 9 and 8. Gap: 0 on Retail, PTR and Wrath, where the generated rows do not
+    /// have them.
+    pub(super) wmo_group: i32,
+    pub(super) wmo_doodad: i32,
     pub(super) ui_min: Point,
     pub(super) ui_max: Point,
     pub(super) region_min: Point,
@@ -29,6 +34,8 @@ fn client_rows() -> impl Iterator<Item = Assignment> {
             order_index: tables::number(&row, 12),
             continent: tables::number(&row, 13),
             area: tables::number(&row, 14),
+            wmo_group: tables::number(&row, 16),
+            wmo_doodad: tables::number(&row, 15),
             ui_min: (coordinate(0), coordinate(1)),
             ui_max: (coordinate(2), coordinate(3)),
             region_min: (coordinate(4), coordinate(5)),
@@ -50,6 +57,8 @@ fn client_rows() -> impl Iterator<Item = Assignment> {
             order_index: 0,
             continent: row.map_id,
             area: row.area_id as i32,
+            wmo_group: 0,
+            wmo_doodad: 0,
             ui_min: point(row.ui_min),
             ui_max: point(row.ui_max),
             region_min: point(row.region_min),
