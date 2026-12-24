@@ -274,9 +274,27 @@ mod tests {
         assert_eq!(layout, None);
     }
 
+    /// Declare actions as a client's binding file does: a key has no action that no file declares.
+    fn declare_bindings(env: &WowLuaEnv, actions: &[&str]) {
+        let directory = tempfile::tempdir().expect("temporary addon directory");
+        let toc = directory.path().join("DeclaredBindings.toc");
+        let bindings: String = actions
+            .iter()
+            .map(|action| format!("<Binding name=\"{action}\">return</Binding>"))
+            .collect();
+        std::fs::write(
+            directory.path().join("Bindings.xml"),
+            format!("<Bindings>{bindings}</Bindings>"),
+        )
+        .expect("write binding file");
+        std::fs::write(&toc, "## AllowLoad: 1\nBindings.xml\n").expect("write TOC");
+        crate::loader::load_addon(&env.loader_env(), &toc).expect("load bindings");
+    }
+
     #[test]
     fn apply_loaded_snapshot_imports_keybindings_before_action_bars() {
         let env = WowLuaEnv::new().expect("env");
+        declare_bindings(&env, &["TARGETSELF"]);
         env.exec(
             r#"
             ServerSnapshotDB = {
@@ -311,6 +329,7 @@ mod tests {
     #[test]
     fn apply_loaded_snapshot_ignores_binding_rows_for_key_actions() {
         let env = WowLuaEnv::new().expect("env");
+        declare_bindings(&env, &["TOGGLECHARACTER0", "TOGGLESPELLBOOK"]);
         env.exec(BINDING_ROWS_SNAPSHOT).expect("seed snapshot");
         let original_c: String = env.eval(r#"return GetBindingAction("C")"#).unwrap();
         assert_eq!(original_c, "TOGGLECHARACTER0");
