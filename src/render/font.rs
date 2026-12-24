@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use cosmic_text::fontdb;
 
 use crate::render::indented_wrap::{Wrap, placed_runs, shape_tail};
+use crate::render::inline_layout::{InlineBlock, InlineLayoutSpec, InlineTextRun, lay_out_block};
 
 /// WoW font path constants (as they appear in Lua/XML).
 const WOW_FONT_FRIZ: &str = "Fonts\\FRIZQT__.TTF";
@@ -652,9 +653,8 @@ impl WowFontSystem {
         })
     }
 
-    /// Height of text that may hold WoW escapes: the text without its
-    /// escapes, one line at least when it holds an inline `|T`/`|A` icon, and
-    /// each line raised to its tallest icon.
+    /// Height of text that may hold WoW escapes. Text with inline `|T`/`|A`
+    /// icons has the height of the lines it is drawn in.
     pub fn measure_markup_height(
         &mut self,
         text: &str,
@@ -664,27 +664,48 @@ impl WowFontSystem {
         spacing: f32,
         smooth_scaling: bool,
     ) -> f32 {
-        use crate::render::inline_markup::{has_inline_icons, line_heights};
+        if crate::render::inline_markup::has_inline_icons(text) {
+            let lines = self.lay_out_markup(text, font_path, font_size, wrap, smooth_scaling);
+            return lines.map_or(0.0, |block| block.total_height(spacing));
+        }
         let stripped = crate::render::strip_wow_markup(text);
-        let text_height = self.measure_text_height(
+        self.measure_text_height(
             &stripped,
             font_path,
             font_size,
             wrap,
             spacing,
             smooth_scaling,
-        );
-        if !has_inline_icons(text) {
-            return text_height;
-        }
-        let Some(line_height) = line_height_for_font_size(font_size, smooth_scaling) else {
-            return text_height;
+        )
+    }
+
+    /// The lines of text with inline icons, broken where drawing breaks them.
+    pub(crate) fn lay_out_markup(
+        &mut self,
+        text: &str,
+        font_path: Option<&str>,
+        font_size: f32,
+        wrap: impl Into<Wrap>,
+        smooth_scaling: bool,
+    ) -> Option<InlineBlock> {
+        let wrap = wrap.into();
+        let width = wrap.width.filter(|width| *width > 0.0);
+        let runs = [InlineTextRun {
+            text,
+            color: [1.0; 4],
+        }];
+        let spec = InlineLayoutSpec {
+            runs: &runs,
+            font_path,
+            font_size,
+            icon_scale: 1.0,
+            wrap_width: width.unwrap_or(0.0),
+            word_wrap: width.is_some(),
+            max_lines: 0,
+            smooth_scaling,
+            indent: wrap.indent,
         };
-        let raised: f32 = line_heights(text, line_height)
-            .iter()
-            .map(|height| height - line_height)
-            .sum();
-        text_height.max(line_height) + raised
+        lay_out_block(self, &Default::default(), &spec)
     }
 
     /// Measure the pixel height of text, accounting for word wrapping.

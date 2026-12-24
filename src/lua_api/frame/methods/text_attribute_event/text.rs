@@ -1047,42 +1047,43 @@ pub(super) fn get_num_lines(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(0.0));
         return Ok(1);
     };
-
-    let line_count = if !props.has_text {
-        0
+    let line_count = if props.has_text {
+        count_lines(state, id, &props)
     } else {
-        let (text, font, font_size) = frame_text_measurement(state, id);
-        if let Some(font_system) = state
-            .app_data::<crate::lua_api::env::WowLuaAppData>()
-            .and_then(|app| app.font_system.as_ref())
-        {
-            font_system
-                .borrow_mut()
-                .measure_text_layout(
-                    &text,
-                    font.as_deref(),
-                    font_size,
-                    Wrap {
-                        width: props.wrap_width,
-                        indent: local_indent(state, id),
-                    },
-                    0.0,
-                    props.smooth_scaling,
-                )
-                .1
-        } else {
-            approximate_text_layout(
-                &text,
-                font_size,
-                props.wrap_width,
-                0.0,
-                props.smooth_scaling,
-            )
-            .1
-        }
+        0
     };
     state.push(Val::Num(line_count as f64));
     Ok(1)
+}
+
+/// The lines the text of `id` wraps into. Text with inline icons breaks where
+/// drawing breaks it.
+fn count_lines(state: &LuaState, id: u64, props: &LineCountProps) -> usize {
+    let (text, font, font_size) = frame_text_measurement(state, id);
+    let (width, smooth_scaling) = (props.wrap_width, props.smooth_scaling);
+    let Some(font_system) = state
+        .app_data::<crate::lua_api::env::WowLuaAppData>()
+        .and_then(|app| app.font_system.as_ref())
+    else {
+        return approximate_text_layout(&text, font_size, width, 0.0, smooth_scaling).1;
+    };
+    let markup = frame_inline_icon_markup(state, id);
+    let wrap = Wrap {
+        width,
+        indent: local_indent(state, id),
+    };
+    let mut fonts = font_system.borrow_mut();
+    let font = font.as_deref();
+    match markup {
+        Some(markup) => fonts
+            .lay_out_markup(&markup, font, font_size, wrap, smooth_scaling)
+            .map_or(0, |block| block.lines.len()),
+        None => {
+            fonts
+                .measure_text_layout(&text, font, font_size, wrap, 0.0, smooth_scaling)
+                .1
+        }
+    }
 }
 
 fn read_line_count_props(state: &LuaState, id: u64) -> LuaResult<Option<LineCountProps>> {
