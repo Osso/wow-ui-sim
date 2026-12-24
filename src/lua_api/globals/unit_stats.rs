@@ -460,19 +460,15 @@ fn unit_ranged_attack(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-/// `UnitDefense(unit)` — retail's old API, returns skill rating. We
-/// approximate as `level * 5` (the pre-MoP formula).
+/// `UnitDefense(unit)` on the modern clients: one number, 5 points per level.
+/// UNKNOWN: whether these clients have the function at all.
+#[cfg(modern_retail_api)]
 fn unit_defense(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(defense_skill(stats_for(state))));
-    if cfg!(not(modern_retail_api)) {
-        // VERIFIED: PaperDollFrame.lua of Wrath, Era and Anniversary reads a modifier.
-        // The simulator has no defense rating, so nothing modifies the skill.
-        state.push(Val::Num(0.0));
-        return Ok(2);
-    }
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn defense_skill(stats: UnitStats) -> f64 {
     (stats.level * 5).max(0) as f64
 }
@@ -738,7 +734,10 @@ const UNIT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("UnitAttackBothHands", weapon_skill::unit_attack_both_hands),
     ("UnitAttackSpeed", unit_attack_speed),
     ("UnitRangedAttack", unit_ranged_attack),
+    #[cfg(modern_retail_api)]
     ("UnitDefense", unit_defense),
+    #[cfg(not(modern_retail_api))]
+    ("UnitDefense", weapon_skill::unit_defense),
     #[cfg(feature = "client-wowforever")]
     ("UnitDefenseSkill", unit_defense_skill),
     ("UnitDodge", unit_dodge),

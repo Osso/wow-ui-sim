@@ -10,7 +10,7 @@ use super::SimState;
 #[cfg(vanilla_client_api)]
 use crate::c_api::helpers::csv_fields;
 #[cfg(vanilla_client_api)]
-use crate::lua_api::globals::unit_stats::weapon_skill::weapon_line_name;
+use crate::lua_api::globals::unit_stats::weapon_skill::slot_line;
 
 /// Names and descriptions of the weapon and defense lines of client build 1.15.9.70003.
 #[cfg(vanilla_client_api)]
@@ -41,7 +41,11 @@ impl SimState {
     pub(super) fn seed_vanilla_skills(&mut self) {
         let cap = self.player.level * 5;
         let mut names = vec!["Defense", "Unarmed"];
-        names.extend(self.equipped_weapon_lines());
+        names.extend(
+            [16, 17, 18]
+                .into_iter()
+                .filter_map(|slot| slot_line(self, slot, None)),
+        );
         names.sort_unstable();
         names.dedup();
         let rows = names
@@ -50,18 +54,6 @@ impl SimState {
         self.wrath_legacy.skills = std::iter::once(header("Weapon Skills"))
             .chain(rows)
             .collect();
-    }
-
-    /// Skill lines of the weapons in the main hand, off hand and ranged slots.
-    fn equipped_weapon_lines(&self) -> impl Iterator<Item = &'static str> {
-        const WEAPON_SLOTS: [i32; 3] = [16, 17, 18];
-        const WEAPON_CLASS: u8 = 2;
-        WEAPON_SLOTS
-            .into_iter()
-            .filter_map(|slot| self.player.equipped_items.get(&slot))
-            .filter_map(|equipped| self.item_kind(equipped.item_id))
-            .filter(|kind| kind.class == WEAPON_CLASS)
-            .filter_map(|kind| weapon_line_name(kind.subclass))
     }
 }
 

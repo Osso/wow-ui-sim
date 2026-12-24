@@ -1,101 +1,153 @@
-//! `UnitAttackBothHands(unit)`: the weapon skill of each hand.
+//! `UnitAttackBothHands(unit)` and `UnitDefense(unit)` of the Classic clients.
 //!
-//! VERIFIED: four numbers `(mainBase, mainModifier, offBase, offModifier)`, from
-//! the API lists of Era, Anniversary and Mists and from `PaperDollFrame.lua` of Wrath.
-//!
-//! INFERRED: the skill line of the equipped weapon gives the values of the player.
-//! A hand without a weapon (empty, shield or held item) has the Unarmed skill.
-//! A unit or a weapon without a skill line has 5 points per level and no modifier,
-//! as `UnitDefense` and `UnitRangedAttack` have. A unit that does not exist has zeros.
+//! VERIFIED for Mists, INFERRED for Wrath, Era and Anniversary: the values, their
+//! floor, the unit filter and the usage errors. See
+//! `docs/specs/weapon-defense-skills.md`.
 
-use super::{lookup_unit_stats, unit_token};
-use crate::lua_api::methods::borrow_state;
-use crate::lua_api::state::SimState;
+use super::pet_stats;
+use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
+use crate::lua_api::methods::{borrow_state, val_to_string};
+use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 const MAIN_HAND_SLOT: i32 = 16;
 const OFF_HAND_SLOT: i32 = 17;
+const RANGED_SLOT: i32 = 18;
+const UNARMED: &str = "Unarmed";
 
-#[derive(Clone, Copy)]
-struct WeaponSkill {
+#[derive(Clone, Copy, Default)]
+struct SkillValue {
     base: i32,
     modifier: i32,
 }
 
+/// Main hand, off hand and ranged weapon, each as base and modifier.
 pub(super) fn unit_attack_both_hands(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = unit_token(state);
-    let hands = {
+    let unit = required_unit(state, "Usage: UnitAttackBothHands(\"unit\")")?;
+    let values = {
         let sim = borrow_state(state)?;
-        [MAIN_HAND_SLOT, OFF_HAND_SLOT].map(|slot| weapon_skill(&sim, &unit, slot))
+        unit_skills(&sim, &unit, player_attack_skills)
     };
-    for skill in hands {
-        state.push(Val::Num(f64::from(skill.base)));
-        state.push(Val::Num(f64::from(skill.modifier)));
+    Ok(push_skills(state, &values))
+}
+
+/// Base and modifier. The defense rating term is 0: the sim has no defense rating.
+pub(super) fn unit_defense(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = required_unit(state, "Usage: UnitDefense(\"unit\")")?;
+    let values = {
+        let sim = borrow_state(state)?;
+        unit_skills(&sim, &unit, |sim| [line_value(sim, Some("Defense"))])
+    };
+    Ok(push_skills(state, &values))
+}
+
+/// A number is a unit token that names no unit.
+fn required_unit(state: &LuaState, usage: &str) -> LuaResult<String> {
+    match stack_val(state, 1) {
+        value @ Val::Str(_) => Ok(val_to_string(state, value).unwrap_or_default()),
+        Val::Num(number) => Ok(number.to_string()),
+        _ => Err(rilua::runtime_error(usage)),
     }
-    Ok(4)
 }
 
-fn weapon_skill(sim: &SimState, unit: &str, slot: i32) -> WeaponSkill {
-    let learned = (unit == "player")
-        .then(|| learned_skill(sim, slot))
-        .flatten();
-    learned.unwrap_or_else(|| WeaponSkill {
-        base: (lookup_unit_stats(sim, unit).level * 5).max(0),
-        modifier: 0,
-    })
+/// Only the player and the pet of the player have values. All other units have zeros.
+fn unit_skills<const N: usize>(
+    sim: &SimState,
+    unit: &str,
+    player: impl FnOnce(&SimState) -> [SkillValue; N],
+) -> [SkillValue; N] {
+    if unit == "pet" && sim.pet.is_present() {
+        let base = (pet_stats(sim).level * 5).max(0);
+        return [SkillValue { base, modifier: 0 }; N];
+    }
+    let guid = existing_guid_for_unit(sim, unit);
+    if guid.as_deref() == Some(SEEDED_LOCAL_CHARACTER_GUID) {
+        player(sim)
+    } else {
+        [SkillValue::default(); N]
+    }
 }
 
-/// INFERRED: Mists has no weapon skill lines; Cataclysm removed them.
-#[cfg(feature = "client-mists")]
-fn learned_skill(_sim: &SimState, _slot: i32) -> Option<WeaponSkill> {
-    None
+fn player_attack_skills(sim: &SimState) -> [SkillValue; 3] {
+    [
+        slot_line(sim, MAIN_HAND_SLOT, Some(UNARMED)),
+        slot_line(sim, OFF_HAND_SLOT, Some(UNARMED)),
+        slot_line(sim, RANGED_SLOT, None),
+    ]
+    .map(|line| line_value(sim, line))
 }
 
-/// The rank includes the temporary points, as `SkillFrame.lua` shows it.
-#[cfg(not(feature = "client-mists"))]
-fn learned_skill(sim: &SimState, slot: i32) -> Option<WeaponSkill> {
-    let name = skill_line_name(sim, slot)?;
-    sim.wrath_legacy
-        .skills
-        .iter()
-        .find(|skill| !skill.is_header && skill.name == name)
-        .map(|skill| WeaponSkill {
-            base: skill.rank + skill.temporary_points,
-            modifier: skill.modifier,
-        })
-}
-
-/// Skill line of the item in the hand. `None`: a weapon type without a skill line.
-#[cfg(not(feature = "client-mists"))]
-fn skill_line_name(sim: &SimState, slot: i32) -> Option<&'static str> {
+/// Skill line of the item in `slot`; `empty` is the line of an empty slot.
+/// `None`: no skill line, as for a shield.
+pub(crate) fn slot_line(
+    sim: &SimState,
+    slot: i32,
+    empty: Option<&'static str>,
+) -> Option<&'static str> {
     const WEAPON_CLASS: u8 = 2;
-    let weapon = sim
-        .player
-        .equipped_items
-        .get(&slot)
-        .and_then(|equipped| sim.item_kind(equipped.item_id))
-        .filter(|kind| kind.class == WEAPON_CLASS);
-    match weapon {
-        Some(weapon) => weapon_line_name(weapon.subclass),
-        None => Some("Unarmed"),
-    }
+    let Some(equipped) = sim.player.equipped_items.get(&slot) else {
+        return empty;
+    };
+    sim.item_kind(equipped.item_id)
+        .filter(|kind| kind.class == WEAPON_CLASS)
+        .and_then(|kind| weapon_line_name(kind.subclass))
 }
 
-/// Skill line of a weapon subclass. `None`: a weapon type without a skill line.
-#[cfg(not(feature = "client-mists"))]
-pub(crate) fn weapon_line_name(subclass: u8) -> Option<&'static str> {
+/// Skill line of a weapon subclass. INFERRED: Fist Weapons reads Unarmed, as an
+/// empty hand does.
+fn weapon_line_name(subclass: u8) -> Option<&'static str> {
     match subclass {
         0 => Some("Axes"),
         1 => Some("Two-Handed Axes"),
+        2 => Some("Bows"),
+        3 => Some("Guns"),
         4 => Some("Maces"),
         5 => Some("Two-Handed Maces"),
         6 => Some("Polearms"),
         7 => Some("Swords"),
         8 => Some("Two-Handed Swords"),
         10 => Some("Staves"),
-        13 => Some("Fist Weapons"),
+        13 => Some(UNARMED),
         15 => Some("Daggers"),
+        16 => Some("Thrown"),
+        18 => Some("Crossbows"),
+        19 => Some("Wands"),
+        20 => Some("Fishing"),
         _ => None,
     }
+}
+
+/// INFERRED: Mists has no weapon or defense skill lines; Cataclysm removed them.
+#[cfg(feature = "client-mists")]
+fn line_value(_sim: &SimState, _name: Option<&str>) -> SkillValue {
+    SkillValue::default()
+}
+
+/// The base includes the temporary points and is 0 at rank 0. No line: 0, 0.
+#[cfg(not(feature = "client-mists"))]
+fn line_value(sim: &SimState, name: Option<&str>) -> SkillValue {
+    sim.wrath_legacy
+        .skills
+        .iter()
+        .find(|skill| !skill.is_header && Some(skill.name.as_str()) == name)
+        .map_or_else(SkillValue::default, |skill| {
+            let base = match skill.rank {
+                0 => 0,
+                rank => rank + skill.temporary_points,
+            };
+            SkillValue {
+                base,
+                modifier: skill.modifier.max(-base),
+            }
+        })
+}
+
+fn push_skills(state: &mut LuaState, values: &[SkillValue]) -> u32 {
+    for value in values {
+        state.push(Val::Num(f64::from(value.base)));
+        state.push(Val::Num(f64::from(value.modifier)));
+    }
+    values.len() as u32 * 2
 }

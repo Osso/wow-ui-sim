@@ -1,5 +1,5 @@
-//! `UnitAttackBothHands` gives the weapon skill of each hand on the Classic clients,
-//! and the original character and pet windows show it.
+//! `UnitAttackBothHands` and `UnitDefense` give the skill lines on the Classic clients,
+//! and the original character and pet windows show them.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -25,15 +25,18 @@ mod classic {
     use super::*;
 
     const CHECK: &str = r#"
-        function checkSkills(unit, ...)
-            assert(select('#', UnitAttackBothHands(unit)) == 4, unit .. ' value count')
-            local actual = {UnitAttackBothHands(unit)}
-            for index = 1, 4 do
+        function checkValues(query, unit, ...)
+            local count = select('#', ...)
+            assert(select('#', query(unit)) == count, unit .. ' value count')
+            local actual = {query(unit)}
+            for index = 1, count do
                 local expected = select(index, ...)
                 assert(actual[index] == expected,
                     unit .. ' value ' .. index .. ': ' .. tostring(actual[index]) .. ' not ' .. expected)
             end
         end
+        function checkSkills(unit, ...) checkValues(UnitAttackBothHands, unit, ...) end
+        function checkDefense(unit, ...) checkValues(UnitDefense, unit, ...) end
     "#;
 
     fn env() -> WowLuaEnv {
@@ -42,31 +45,56 @@ mod classic {
         env
     }
 
+    /// `WowLuaEnv::new()` gives the player no skill lines.
     #[test]
-    fn units_without_skill_lines_have_five_points_per_level() {
-        let env = env();
-        env.exec(
-            r#"
-            local skill = UnitLevel('player') * 5
-            assert(skill > 50)
-            checkSkills('player', skill, 0, skill, 0)
-            A_Admin.SetPet({icon = 'Pet', name = 'Wolf', level = 10, health = 1, healthMax = 1})
-            checkSkills('pet', 50, 0, 50, 0)
-            checkSkills('mouseover', 0, 0, 0, 0)
-            "#,
-        )
-        .unwrap();
-    }
-
-    #[test]
-    fn unit_defense_has_a_modifier_and_the_level_of_the_pet() {
+    fn a_player_without_skill_lines_has_zeros() {
         env()
             .exec(
                 r#"
+                checkSkills('player', 0, 0, 0, 0, 0, 0)
+                checkDefense('player', 0, 0)
+                "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn the_pet_has_five_points_per_level_and_other_units_have_zeros() {
+        env()
+            .exec(
+                r#"
+                checkSkills('pet', 0, 0, 0, 0, 0, 0)
                 A_Admin.SetPet({icon = 'Pet', name = 'Wolf', level = 10, health = 1, healthMax = 1})
-                local base, modifier = UnitDefense('pet')
-                assert(base == 50 and modifier == 0)
-                assert(select(2, UnitDefense('player')) == 0)
+                checkSkills('pet', 50, 0, 50, 0, 50, 0)
+                checkDefense('pet', 50, 0)
+                A_Admin.SetTarget('Practice target', 20, 1, true)
+                for _, unit in ipairs({'target', 'mouseover', 'party1', 'nonsense'}) do
+                    checkSkills(unit, 0, 0, 0, 0, 0, 0)
+                    checkDefense(unit, 0, 0)
+                end
+                "#,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn a_call_without_a_unit_raises_the_usage() {
+        env()
+            .exec(
+                r#"
+                for name, query in pairs({UnitAttackBothHands = UnitAttackBothHands, UnitDefense = UnitDefense}) do
+                    local usage = 'Usage: ' .. name .. '("unit")'
+                    for _, call in ipairs({
+                        function() query() end,
+                        function() query(nil) end,
+                        function() query({}) end,
+                        function() query(true) end,
+                    }) do
+                        local ok, message = pcall(call)
+                        assert(not ok and message:find(usage, 1, true), tostring(message))
+                    end
+                    assert(query(1) == 0, name)
+                end
                 "#,
             )
             .unwrap();
@@ -85,25 +113,64 @@ mod classic {
         });
     }
 
-    /// Worn Shortsword (25), Compact Hammer (1009) and a shield (876).
+    /// Worn Shortsword (25), Compact Hammer (1009), a shield (876), Worn Shortbow (2504)
+    /// and a wand (5069).
     #[cfg(not(feature = "client-mists"))]
     #[test]
     fn the_skill_line_of_each_equipped_weapon_gives_the_values() {
         let env = env();
-        env.state().borrow_mut().wrath_legacy.skills.clear();
         learn(&env, "Swords", 290, 5, 3);
         learn(&env, "Maces", 120, 0, -2);
         learn(&env, "Unarmed", 40, 0, 0);
+        learn(&env, "Bows", 200, 0, 4);
+        learn(&env, "Defense", 280, 1, 7);
         env.exec(
             r#"
             A_Admin.EquipItem(16, 25)
             A_Admin.EquipItem(17, 1009)
-            checkSkills('player', 295, 3, 120, -2)
+            A_Admin.EquipItem(18, 2504)
+            checkSkills('player', 295, 3, 120, -2, 200, 4)
+            checkDefense('player', 281, 7)
+            TargetUnit('player')
+            checkSkills('target', 295, 3, 120, -2, 200, 4)
+            checkDefense('target', 281, 7)
             A_Admin.EquipItem(17, 876)
-            checkSkills('player', 295, 3, 40, 0)
+            A_Admin.EquipItem(18, 5069)
+            checkSkills('player', 295, 3, 0, 0, 0, 0)
             A_Admin.UnequipItem(16)
             A_Admin.UnequipItem(17)
-            checkSkills('player', 40, 0, 40, 0)
+            A_Admin.UnequipItem(18)
+            checkSkills('player', 40, 0, 40, 0, 0, 0)
+            "#,
+        )
+        .unwrap();
+    }
+
+    /// Item 2942 is a fist weapon.
+    #[cfg(not(feature = "client-mists"))]
+    #[test]
+    fn a_fist_weapon_reads_the_unarmed_line() {
+        let env = env();
+        learn(&env, "Unarmed", 40, 0, 1);
+        env.exec(
+            r#"
+            A_Admin.EquipItem(16, 2942)
+            checkSkills('player', 40, 1, 40, 1, 0, 0)
+            "#,
+        )
+        .unwrap();
+    }
+
+    #[cfg(not(feature = "client-mists"))]
+    #[test]
+    fn rank_zero_has_no_base_and_the_sum_is_not_negative() {
+        let env = env();
+        learn(&env, "Unarmed", 0, 5, -3);
+        learn(&env, "Defense", 10, 0, -25);
+        env.exec(
+            r#"
+            checkSkills('player', 0, 0, 0, 0, 0, 0)
+            checkDefense('player', 10, -10)
             "#,
         )
         .unwrap();
@@ -162,12 +229,20 @@ mod classic {
         #[test]
         fn the_character_key_shows_the_attack_value() {
             let env = classic_env();
-            env.state().borrow_mut().wrath_legacy.skills.clear();
+            env.state().borrow_mut().populate_shipped_scenario();
             env.send_key_press("C", None).unwrap();
             env.exec(
                 r#"
                 assert(PaperDollFrame:IsVisible())
                 assert(CharacterAttackFrameStatText:GetText() == tostring(UnitLevel('player') * 5))
+                "#,
+            )
+            .unwrap();
+            env.state().borrow_mut().wrath_legacy.skills.clear();
+            env.exec(
+                r#"
+                PaperDollFrame_UpdateStats()
+                assert(CharacterAttackFrameStatText:GetText() == '0')
                 "#,
             )
             .unwrap();
