@@ -157,6 +157,9 @@ fn test_profession_info_mining() {
     assert_eq!(skill, 90);
 }
 
+/// Retail and PTR give the name of an expansion line, and
+/// `GetAllProfessionTradeSkillLines` lists only the professions here.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 #[cfg(trade_skill_ui_api)]
 #[test]
 fn get_profession_info_exposes_skill_line_name_for_addon_lookup() {
@@ -187,6 +190,35 @@ fn get_profession_info_exposes_skill_line_name_for_addon_lookup() {
         .unwrap();
 
     assert_eq!(result, "ok");
+}
+
+/// Clean-room answer 159, A.1: the rank and the last name are of one line, the seventh value is the
+/// profession.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn get_profession_info_names_the_line_of_its_rank() {
+    let env = env();
+    let read = || -> (String, i32, i32, String) {
+        env.eval(
+            "local name, _, rank, _, _, _, line, _, _, _, lineName = GetProfessionInfo(1); \
+             return name, rank, line, lineName",
+        )
+        .unwrap()
+    };
+    let expected = |rank: i32, line_name: &str| {
+        let name = String::from("Blacksmithing");
+        (name, rank, 164, line_name.to_string())
+    };
+    assert_eq!(read(), expected(80, "Midnight Blacksmithing"));
+    let unlearned = LineRank {
+        current: 0,
+        maximum: 0,
+    };
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.crafting.skill_ranks.insert(NEWEST_LINE, unlearned);
+    }
+    assert_eq!(read(), expected(60, "Khaz Algar Blacksmithing"));
 }
 
 #[cfg(trade_skill_ui_api)]
@@ -983,7 +1015,7 @@ fn a_profession_opens_with_its_newest_line_and_keeps_a_selected_one() {
         assert(#lines == 12 and lines[1].professionID == 2907 and lines[12].professionID == 2477)
         assert(lines[12].skillLevel == 300 and lines[12].maxSkillLevel == 300)
         local roots = {trade.GetCategories()}
-        assert(#roots == 1 and roots[1] == 2142, "only the categories of the line")
+        assert(#roots == 12 and roots[2] == 2142 and roots[12] == 589, "the categories of all lines")
 
         trade.SetProfessionChildSkillLineID(2477)
         assert(trade.GetChildProfessionInfo().professionID == 2477)
@@ -991,9 +1023,51 @@ fn a_profession_opens_with_its_newest_line_and_keeps_a_selected_one() {
         assert(trade.GetChildProfessionInfo().professionID == 2477, "the selected line stays")
         assert(trade.OpenTradeSkill(186))
         assert(trade.GetChildProfessionInfo().professionID == 2916, "another profession")
+        assert(trade.OpenTradeSkill(164))
+        assert(trade.GetChildProfessionInfo().professionID == 2477, "the saved line")
+        trade.CloseTradeSkill()
+        assert(trade.OpenTradeSkill(164))
+        assert(trade.GetChildProfessionInfo().professionID == 2477, "the saved line after a close")
         "#,
     )
     .unwrap();
+}
+
+/// The parent category of the Forever recipes names the profession, so no line is a candidate.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_profession_opens_with_itself_and_an_open_one_keeps_its_line() {
+    let env = env();
+    env.exec(
+        r#"
+        local trade = C_TradeSkillUI
+        local function opened(profession)
+            assert(trade.OpenTradeSkill(profession))
+            return trade.GetChildProfessionInfo().professionID
+        end
+        assert(opened(164) == 164)
+        trade.SetProfessionChildSkillLineID(2938)
+        assert(opened(164) == 2938, "the active profession keeps its line")
+        assert(opened(186) == 186)
+        assert(opened(164) == 164, "the saved line is no candidate")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 159, A.3: recipe, line of the root category, line of the expansion.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn the_recipe_response_has_the_lines_of_the_category_tree() {
+    let env = env();
+    common::event_log::install(&env);
+    env.exec("C_TradeSkillUI.OpenRecipe(2660)").unwrap();
+    let events = common::event_log::take(&env);
+    let response = format!("OPEN_RECIPE_RESPONSE|2660|164|{}", PANTS_LINE.0);
+    assert!(
+        events.ends_with(&[response, "TRADE_SKILL_LIST_UPDATE".to_string()]),
+        "{events:?}"
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]

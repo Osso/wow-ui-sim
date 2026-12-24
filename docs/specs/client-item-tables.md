@@ -39,18 +39,18 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
   - `relativeDifficulty` uses the rank in the line of the recipe and `TrivialSkillLineRankLow`/`High`. VERIFIED on Retail (clean-room answer 150), INFERRED on the other clients: yellow from the low rank, green from half way (rounded down), grey from the high rank; a low rank of 0 counts as the high rank minus 25, at least 0; `maxTrivialLevel` is the high rank.
   - VERIFIED on Retail, INFERRED on Forever: `numSkillUps` is the table value for Optimal, and at most 1 for the other difficulties; `canSkillUp` is true if the rank in the line of the recipe is above 0 and below its maximum. Neither depends on whether the recipe is learned.
   - The line of a recipe: `SkillupSkillLineID` if it is not zero, else the line of the ability, else the active line. VERIFIED on Retail (clean-room answer 150, item 4). Each listed recipe has one of the first two.
-  - VERIFIED: a category with bit 1 of `TradeSkillCategory.Flags` has `hasProgressBar` and the rank of its `SkillLineID` in `GetCategoryInfo`. INFERRED: `skillLineStartingRank` is 0, and a category without the bit has `hasProgressBar` false and no values.
+  - VERIFIED (clean-room answers 150 and 159): a category with bit 1 of `TradeSkillCategory.Flags` has `hasProgressBar` and the rank of its `SkillLineID` in `GetCategoryInfo`. A category without the bit has `hasProgressBar` false and no rank values. `skillLineStartingRank` is not part of the other values; its value 0 is simulator state.
   - VERIFIED: Mists 5.5.4 registers only four functions in `C_TradeSkillUI` (`GetItemReagentQualityInfo`, `GetTradeSkillDisplayName`, `GetTradeSkillTexture`, `IsGuildTradeSkillsEnabled`). The recipe and category functions of the simulator on Mists are not native; the registration gate removes them later.
   - The reagents are those of `SpellReagents`, then the basic slots of `ModifiedCraftingSpellSlot`. INFERRED: this order. A slot or output with quality tiers gives the lowest tier.
 - Skill lines and ranks of `C_TradeSkillUI`:
   - One state gives the rank of each skill line to the profession window, `GetProfessionInfo`, `C_TradeSkillUI`, `C_SkillInfo`, the recipe difficulty and the Classic windows.
   - VERIFIED: Blacksmithing and Mining have 12 lines for expansions on Retail and PTR, and one on Forever (2938 and 2946). The other clients have only the lines 164 and 186.
   - The start ranks and maxima are simulator state: the client tables of the simulator have no source for them. Blacksmithing on Retail and PTR: Classic 300/300, Outland to Pandaria 75/75, Draenor 60/100, Legion 45/100, Kul Tiran 100/175, Shadowlands 50/100, Dragon Isles 90/100, Khaz Algar 60/100, Midnight 80/100. Mining is the same, but Midnight is 90/100. Forever: 80/100 and 90/100. Classic clients: 80/150, Mining 90/150.
-  - INFERRED: a profession has the rank of its newest line with a rank above 0.
-  - INFERRED: Retail and PTR open a profession with the selected line of the same profession, else with the newest line with a rank above 0. Forever opens the profession itself, as before.
+  - VERIFIED on Retail and Forever (answer 159, A.1): `GetProfessionInfo` gives the ranks and, as last value, the name of the first line with a rank above 0; the seventh value stays the profession. INFERRED: the native order of the lines is newest first (`ParentTierIndex` descending).
+  - VERIFIED on Retail and Forever (answer 159, A.2): the candidates for an opened profession are the lines of its primary categories with a `ParentTierIndex` above 0. The saved selection of the profession wins if it is a candidate, else the highest index. To open the active profession again changes nothing. Retail and PTR thus open the newest line. INFERRED: a line without a rank is no candidate. INFERRED on Forever: it opens the profession itself, because its parent categories name the profession.
   - INFERRED: `GetChildProfessionInfos` lists the lines of the selected profession, newest first. A client without such lines lists its learned professions.
-  - INFERRED: `GetProfessionInfoByRecipeID`, `GetTradeSkillLineForRecipe` and the third value of `OPEN_RECIPE_RESPONSE` (Retail and PTR) are the line of the recipe. The list link has the profession ID and the rank of the selected line.
-  - INFERRED: `GetCategories` lists only the roots with a recipe of the selected line. A profession contains the recipes of all its lines.
+  - VERIFIED on Retail and Forever (answer 159, A.3): `GetProfessionInfoByRecipeID` and `GetTradeSkillLineForRecipe` are the line of the recipe. INFERRED: the list link has the profession ID and the rank of the selected line.
+  - VERIFIED on Retail and Forever (answer 159, A.4): the selected line does not filter `GetCategories`. INFERRED: it lists the roots of the profession with a recipe. A profession contains the recipes of all its lines.
 - `CLIENT_ITEMS` alone is checked at the start. An ID from a saved state or from the host can have no row: the item then has no values.
 
 Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_api.rs`, `tests/test_crafting.rs`, `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
@@ -64,7 +64,7 @@ Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_ap
 - `C_TradeSkillUI.CraftRecipe` does not raise a rank. The Classic windows raise it.
 - The specialization reminders take the ranks of the lines for expansions from their own supplied state.
 - The names of the Kul Tiran lines do not change for a Horde character.
-- UNKNOWN: whether a flagged child category is in `GetCategories`; the native comparison of names.
+- UNKNOWN: whether a flagged child category is in `GetCategories`; the native comparison of names; whether `GetAllProfessionTradeSkillLines` lists the lines for expansions.
 - `C_TradeSkillUI` has no optional reagent slots, no other quality tiers of a reagent and no recraft data.
 - No Blacksmithing recipe of Retail and PTR has reagents and no output item, so the list does not show such a recipe.
 - The customer order list has only the recipes of `crafting-customer-catalog.tsv`, not the Khaz Algar recipes 450216 to 450291.

@@ -35,8 +35,8 @@ pub struct RecipeCategory {
     pub name: &'static str,
     pub parent_category_id: i32,
     pub ui_order: i32,
-    /// The skill line of the progress bar; only a category with the flag has one.
-    pub progress_line: Option<i32>,
+    pub skill_line: i32,
+    pub has_progress_bar: bool,
 }
 
 /// A reagent requirement for a recipe.
@@ -97,7 +97,7 @@ pub static PROFESSIONS: &[ProfessionInfo] = &[
     },
 ];
 
-/// The trade skill categories of the listed recipes and their parents, by ID.
+/// The trade skill categories of the listed recipes, their parents and those of Mining, by ID.
 /// Empty on Era, Anniversary and Wrath: these clients have no category table.
 pub static RECIPE_CATEGORIES: LazyLock<Vec<RecipeCategory>> = LazyLock::new(|| {
     let rows = client_recipes::TABLE.lines();
@@ -108,7 +108,7 @@ pub static RECIPE_CATEGORIES: LazyLock<Vec<RecipeCategory>> = LazyLock::new(|| {
 
 fn parse_category(row: &'static str) -> RecipeCategory {
     let columns: Vec<&'static str> = row.split('\t').collect();
-    let &[id, parent, order, name, ref line @ ..] = columns.as_slice() else {
+    let &[id, parent, order, name, line, progress_bar] = columns.as_slice() else {
         panic!("generated category row: {row}");
     };
     let number = |value: &str| value.parse().expect("generated category number");
@@ -117,7 +117,8 @@ fn parse_category(row: &'static str) -> RecipeCategory {
         name,
         parent_category_id: number(parent),
         ui_order: number(order),
-        progress_line: line.first().map(|line| number(line)),
+        skill_line: number(line),
+        has_progress_bar: progress_bar == "1",
     }
 }
 
@@ -254,11 +255,13 @@ pub fn get_line_for_recipe(recipe_id: i32) -> Option<ProfessionLine> {
 /// The categories without a parent, by order, then by name.
 ///
 /// VERIFIED on Retail (clean-room answer 150, item 5). UNKNOWN: the native comparison of names;
-/// this one compares bytes. INFERRED: only the categories with a recipe of the selected line.
-pub fn get_top_level_category_ids(line: ProfessionLine) -> Vec<i32> {
+/// this one compares bytes. VERIFIED on Retail and Forever (answer 159, A.4): the selected line of
+/// an expansion does not filter the list. UNKNOWN: whether a child category is also in the list.
+pub fn get_top_level_category_ids(base: &'static ProfessionInfo) -> Vec<i32> {
+    let profession = ProfessionLine::of_base(base);
     let used: HashSet<i32> = BLACKSMITHING_RECIPES
         .iter()
-        .filter(|recipe| recipe.is_in_line(line))
+        .filter(|recipe| recipe.is_in_line(profession))
         .filter_map(|recipe| root_category(recipe.category_id))
         .collect();
     let mut roots: Vec<&RecipeCategory> = RECIPE_CATEGORIES
@@ -275,6 +278,41 @@ fn root_category(category_id: i32) -> Option<i32> {
         0 => Some(category_id),
         parent => root_category(parent),
     }
+}
+
+/// Whether a primary category names the skill line. VERIFIED on Retail (clean-room answer 159, A.4):
+/// the parent of a category with recipes is primary, and a category with a progress bar is too.
+/// INFERRED: each category of Mining has recipes.
+fn is_primary_category_line(skill_line: i32) -> bool {
+    RECIPE_CATEGORIES
+        .iter()
+        .filter(|category| category.skill_line == skill_line)
+        .any(|category| category.has_progress_bar || has_child_category(category.category_id))
+}
+
+fn has_child_category(category_id: i32) -> bool {
+    RECIPE_CATEGORIES
+        .iter()
+        .any(|category| category.parent_category_id == category_id)
+}
+
+/// The profession line and the expansion line of `OPEN_RECIPE_RESPONSE`.
+///
+/// VERIFIED on Retail and Forever (clean-room answer 159, A.3): the walk goes from the category of
+/// the recipe through its parents. Each category sets the first line. A category with a parent sets
+/// the second line if its line is not the line of the ability. Without one of them: no event.
+pub fn opened_recipe_lines(recipe_id: i32) -> Option<(i32, i32)> {
+    let ability_line = get_profession_for_recipe(recipe_id)?.skill_line_id;
+    let (mut profession, mut expansion) = (0, 0);
+    let mut next = get_category(get_recipe(recipe_id)?.category_id);
+    while let Some(category) = next {
+        profession = category.skill_line;
+        if category.skill_line != ability_line && category.parent_category_id != 0 {
+            expansion = category.skill_line;
+        }
+        next = get_category(category.parent_category_id);
+    }
+    (profession != 0 && expansion != 0).then_some((profession, expansion))
 }
 
 pub fn get_category(category_id: i32) -> Option<&'static RecipeCategory> {

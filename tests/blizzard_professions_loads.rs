@@ -522,6 +522,13 @@ fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLu
         assert(ProfessionsFrame.SpecPage.tabInfo.rootNodeID == 90202)
         assert(C_ProfSpecs.GetTabInfo(9202).rootNodeID == 90202)
         assert(C_ProfSpecs.GetTabInfo(9999) == nil)
+
+        -- The original window selects the line and the recipe of the response.
+        C_TradeSkillUI.OpenRecipe(2662)
+        local line = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and 2477 or 2938
+        assert(ProfessionsFrame.professionInfo.professionID == line)
+        assert(ProfessionsFrame.CraftingPage:IsShown())
+        assert(ProfessionsFrame.CraftingPage.SchematicForm:GetRecipeInfo().recipeID == 2662)
         "#,
     )
     .expect("the ProfessionsFrame open path should render each supplied specialization");

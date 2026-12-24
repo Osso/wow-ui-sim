@@ -71,16 +71,18 @@ I	10998	Lesser Astral Essence	132863	2	20	0	Enchanting	0	0	10	0	7	12
 I	11287	Lesser Magic Wand	135139	2	10	26	Wand	5	173	1	2	2	19
 I	11288	Greater Magic Wand	135144	2	18	26	Wand	13	776	1	2	2	19
 I	15869	Silver Skeleton Key	134237	2	20	0	Other	0	50	20	0	0	8
-C	215	0	10	Materials
-C	216	0	20	Weapon Mods
-C	220	0	60	Chest
-C	221	0	70	Gauntlets
-C	222	0	80	Bracers
-C	223	0	90	Belts
-C	224	0	100	Legs
-C	225	0	110	Boots
-C	227	0	130	Weapons
-C	228	0	140	Skeleton Keys
+C	215	0	10	Materials	164	0
+C	216	0	20	Weapon Mods	164	0
+C	220	0	60	Chest	164	0
+C	221	0	70	Gauntlets	164	0
+C	222	0	80	Bracers	164	0
+C	223	0	90	Belts	164	0
+C	224	0	100	Legs	164	0
+C	225	0	110	Boots	164	0
+C	227	0	130	Weapons	164	0
+C	228	0	140	Skeleton Keys	164	0
+C	264	0	0	Metal	186	0
+C	265	0	0	Elemental	186	0
 R	19666	164	100	120	Silver Skeleton Key	136192	15869	2	2	Anvil		2842:1,3470:1		228	1
 R	3324	164	85	125	Runed Copper Pants	136192	3473	1	1	Anvil		2840:8,2321:2,3470:3		224	1
 R	3323	164	80	120	Runed Copper Gauntlets	136192	3472	1	1	Anvil		2840:8,3470:2		221	1

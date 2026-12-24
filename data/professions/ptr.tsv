@@ -1,49 +1,106 @@
-C	216	590	20	Weapon Mods
-C	224	590	100	Legs
-C	389	551	950	Draenor Plans	2472
-C	390	389	10	Reagents and Research
-C	392	389	40	Armor
-C	426	545	940	Legion Plans	2454
-C	427	426	40	Armor
-C	541	0	930	Kul Tiran Blacksmithing - Header
-C	542	541	930	Kul Tiran Plans	2437
-C	545	0	940	Legion Plans - Header
-C	549	542	30	Other
-C	551	0	950	Draenor Plans - Header
-C	552	0	960	Pandaren Plans - Header
-C	553	552	960	Pandaren Plans	2473
-C	554	553	30	Helms
-C	555	553	40	Shoulders
-C	568	0	970	Cataclysm Plans - Header
-C	569	568	970	Cataclysm Plans	2474
-C	570	569	30	Armor
-C	572	569	10	Materials
-C	576	0	980	Northrend Plans - Header
-C	577	576	980	Northrend Plans	2475
-C	579	577	20	Armor
-C	583	0	990	Outland Plans - Header
-C	584	583	990	Outland Plans	2476
-C	586	584	20	Armor
-C	589	0	999	Classic Plans - Header
-C	590	589	999	Blacksmithing Plans	2477
-C	1310	0	920	Shadowlands Blacksmithing - Header
-C	1311	1310	920	Shadowlands Plans	2751
-C	1312	1311	10	Armor
-C	1317	1311	25	Reagents
-C	1565	0	910	Dragon Isles Blacksmithing - Header
-C	1566	1565	910	Dragon Isles Plans	2822
-C	1675	1566	50	Weapons
-C	1899	0	900	Khaz Algar Blacksmithing - Header
-C	1900	1899	900	Khaz Algar Plans	2872
-C	2012	1900	80	Competitor's Plate (PvP)
-C	2016	1900	40	Armor
-C	2019	1900	10	Smelting
-C	2021	1900	45	Weapons
-C	2025	1900	80	Other
-C	2119	1900	75	Stonework
-C	2142	0	900	Midnight Blacksmithing - Header
-C	2155	2142	890	Midnight Plans	2907
-C	2227	2155	70	Profession Equipment
+C	216	590	20	Weapon Mods	164	0
+C	224	590	100	Legs	164	0
+C	264	1078	0	Smelting	186	0
+C	265	1076	1	Elemental	186	0
+C	389	551	950	Draenor Plans	2472	1
+C	390	389	10	Reagents and Research	164	0
+C	392	389	40	Armor	164	0
+C	425	1066	940	Legion Mining	2566	1
+C	426	545	940	Legion Plans	2454	1
+C	427	426	40	Armor	164	0
+C	541	0	930	Kul Tiran Blacksmithing - Header	164	0
+C	542	541	930	Kul Tiran Plans	2437	1
+C	545	0	940	Legion Plans - Header	164	0
+C	549	542	30	Other	164	0
+C	551	0	950	Draenor Plans - Header	164	0
+C	552	0	960	Pandaren Plans - Header	164	0
+C	553	552	960	Pandaren Plans	2473	1
+C	554	553	30	Helms	164	0
+C	555	553	40	Shoulders	164	0
+C	568	0	970	Cataclysm Plans - Header	164	0
+C	569	568	970	Cataclysm Plans	2474	1
+C	570	569	30	Armor	164	0
+C	572	569	10	Materials	164	0
+C	576	0	980	Northrend Plans - Header	164	0
+C	577	576	980	Northrend Plans	2475	1
+C	579	577	20	Armor	164	0
+C	583	0	990	Outland Plans - Header	164	0
+C	584	583	990	Outland Plans	2476	1
+C	586	584	20	Armor	164	0
+C	589	0	999	Classic Plans - Header	164	0
+C	590	589	999	Blacksmithing Plans	2477	1
+C	1064	0	930	Kul Tiran Mining - Header	186	0
+C	1065	1064	930	Kul Tiran Mining	2565	1
+C	1066	0	940	Legion Mining - Header	186	0
+C	1067	0	950	Draenor Mining - Header	186	0
+C	1068	1067	950	Draenor Mining	2567	1
+C	1069	0	960	Pandaria Mining - Header	186	0
+C	1070	1069	960	Pandaria Mining	2568	1
+C	1071	0	970	Cataclysm Mining - Header	186	0
+C	1072	1071	970	Cataclysm Mining	2569	1
+C	1073	0	980	Northrend Mining - Header	186	0
+C	1074	1073	980	Northrend Mining	2570	1
+C	1075	0	990	Outland Mining - Header	186	0
+C	1076	1075	990	Outland Mining	2571	1
+C	1077	0	999	Classic Mining - Header	186	0
+C	1078	1077	999	Mining	2572	1
+C	1079	1065	0	Mining Techniques	186	0
+C	1080	425	0	Mining Techniques	186	0
+C	1081	1076	2	Smelting	186	0
+C	1082	1074	1	Smelting	186	0
+C	1083	1072	1	Smelting	186	0
+C	1084	1070	1	Smelting	186	0
+C	1310	0	920	Shadowlands Blacksmithing - Header	164	0
+C	1311	1310	920	Shadowlands Plans	2751	1
+C	1312	1311	10	Armor	164	0
+C	1317	1311	25	Reagents	164	0
+C	1319	0	920	Shadowlands Mining - Header	186	0
+C	1320	1319	920	Shadowlands Mining	2761	1
+C	1321	1320	0	Smelting	186	0
+C	1565	0	910	Dragon Isles Blacksmithing - Header	164	0
+C	1566	1565	910	Dragon Isles Plans	2822	1
+C	1571	0	910	Dragon Isles Mining - Header	186	0
+C	1584	1571	910	Dragon Isles Mining	2833	1
+C	1675	1566	50	Weapons	164	0
+C	1694	1584	0	Quest Techniques	186	0
+C	1698	0	0	Tracking	186	0
+C	1753	1584	0	Refinement	186	0
+C	1764	1584	20	Section II - Draconium	186	0
+C	1765	1584	10	Section I - Serevite	186	0
+C	1766	1584	3	Minable Creatures	186	0
+C	1788	1584	110	Appendix II - Overload	186	0
+C	1814	1584	100	Appendix I - Boundless Knowledge	186	0
+C	1818	1584	30	Section III - Khaz'gorite	186	0
+C	1899	0	900	Khaz Algar Blacksmithing - Header	164	0
+C	1900	1899	900	Khaz Algar Plans	2872	1
+C	1917	0	900	Khaz Algar Mining - Header	186	0
+C	1918	1917	900	Khaz Algar Mining	2881	1
+C	1924	1918	10	Section I - Bismuth	186	0
+C	1925	1918	20	Section II - Aqirite	186	0
+C	1926	1918	30	Section III - Ironclaw	186	0
+C	1927	1918	100	Appendix I - Boundless Knowledge	186	0
+C	1928	1918	110	Appendix II - Overload	186	0
+C	2012	1900	80	Competitor's Plate (PvP)	164	0
+C	2016	1900	40	Armor	164	0
+C	2019	1900	10	Smelting	164	0
+C	2021	1900	45	Weapons	164	0
+C	2025	1900	80	Other	164	0
+C	2034	1918	5	Ore Refinement	186	0
+C	2119	1900	75	Stonework	164	0
+C	2142	0	900	Midnight Blacksmithing - Header	164	0
+C	2150	0	900	Midnight Mining - Header	186	0
+C	2155	2142	890	Midnight Plans	2907	1
+C	2164	2150	900	Midnight Mining	2916	1
+C	2203	2164	0	Section I - Refulgent Copper	186	0
+C	2204	2164	1	Section II - Umbral Tin	186	0
+C	2205	2164	2	Section III - Brilliant Silver	186	0
+C	2206	2164	4	Appendix I - Knowledge	186	0
+C	2207	2164	5	Appendix II - Overload	186	0
+C	2227	2155	70	Profession Equipment	164	0
+C	2650	1918	40	Section IV - Desolate Deposits	186	0
+C	2684	2164	6	Appendix III - Terms	186	0
+C	2685	2164	7	Appendix IV - Stats	186	0
+C	2735	2164	3	Section IV - Dazzling Thorium	186	0
 R	2660	Rough Sharpening Stone	216	15	55	1	2862	1	2835:1	2477
 R	2662	Copper Chain Pants	224	50	90	1	2852	1	2840:4	2477
 R	29545	Fel Iron Plate Gloves	586	10	30	1	23482	1	23445:4	2476

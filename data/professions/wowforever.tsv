@@ -92,24 +92,29 @@ I	11288	Greater Magic Wand	135144	2	23	26	Wand	13	200	1	2	2	19
 I	15869	Silver Skeleton Key	134237	2	20	0	Other	0	50	20	0	0	8
 I	15870	Golden Skeleton Key	134247	2	30	0	Other	0	300	20	0	0	8
 I	247786	Mote of Magic	132841	1	5	0	Enchanting	0	1	20	0	7	12
-C	2425	0	0	Blacksmithing
-C	2459	2425	10	Reagents
-C	2460	2425	20	Weapon Stones
-C	2463	2425	130	Mail Chestguards
-C	2464	2425	140	Mail Bracers
-C	2465	2425	150	Mail Gauntlets
-C	2466	2425	160	Mail Belts
-C	2467	2425	170	Mail Legguards
-C	2468	2425	180	Mail Boots
-C	2477	2425	190	Two-Handed Axes
-C	2478	2425	200	Two-Handed Maces
-C	2480	2425	220	Two-Handed Swords
-C	2481	2425	230	One-Handed Axes
-C	2482	2425	240	Daggers
-C	2484	2425	260	One-Handed Maces
-C	2485	2425	270	One-Handed Swords
-C	2487	2425	290	Miscellaneous
-C	2488	2425	300	Inert Enchanting Rods
+C	2425	0	0	Blacksmithing	164	0
+C	2433	0	0	Mining	186	0
+C	2445	2433	0	Mining - UNCATEGORIZED	2946	0
+C	2459	2425	10	Reagents	2938	0
+C	2460	2425	20	Weapon Stones	2938	0
+C	2463	2425	130	Mail Chestguards	2938	0
+C	2464	2425	140	Mail Bracers	2938	0
+C	2465	2425	150	Mail Gauntlets	2938	0
+C	2466	2425	160	Mail Belts	2938	0
+C	2467	2425	170	Mail Legguards	2938	0
+C	2468	2425	180	Mail Boots	2938	0
+C	2477	2425	190	Two-Handed Axes	2938	0
+C	2478	2425	200	Two-Handed Maces	2938	0
+C	2480	2425	220	Two-Handed Swords	2938	0
+C	2481	2425	230	One-Handed Axes	2938	0
+C	2482	2425	240	Daggers	2938	0
+C	2484	2425	260	One-Handed Maces	2938	0
+C	2485	2425	270	One-Handed Swords	2938	0
+C	2487	2425	290	Miscellaneous	2938	0
+C	2488	2425	300	Inert Enchanting Rods	2938	0
+C	2575	2433	100	Smelted Bars	2946	0
+C	2617	2433	8888	Mining - NYI / PH	2946	0
+C	2717	2433	1	Camping	2946	0
 R	3117	164	100	115	Heavy Weightstone	136192	3241	1	1			2838:1		2460	1	2938
 R	3337	164	100	125	Heavy Grinding Stone	136192	3486	1	1			2838:3		2459	1	2938
 R	7817	164	100	130	Rough Bronze Boots	136192	6350	1	1	Anvil		2841:6,3470:6		2468	1	2938
