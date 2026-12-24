@@ -787,3 +787,31 @@ fn on_key_down_fires_on_focused_frame() {
         "OnKeyDown should receive the key"
     );
 }
+
+#[test]
+fn enter_types_a_newline_only_in_a_multiline_box_without_a_handler() {
+    let env = env();
+    env.exec(
+        r#"
+        local box = CreateFrame("EditBox", "NewlineBox", UIParent)
+        box:SetMultiLine(true)
+        box:SetFocus()
+        "#,
+    )
+    .unwrap();
+    env.send_key_press("A", Some("a")).unwrap();
+    let text = || env.eval::<String>("return NewlineBox:GetText()").unwrap();
+
+    env.send_key_press("ENTER", Some("\r")).unwrap();
+    assert_eq!(text(), "a\n");
+
+    env.exec("NewlineBox:SetScript('OnEnterPressed', function() end)")
+        .unwrap();
+    env.send_key_press("ENTER", Some("\r")).unwrap();
+    assert_eq!(text(), "a\n", "the handler owns the key");
+
+    env.exec("NewlineBox:SetScript('OnEnterPressed', nil); NewlineBox:SetMultiLine(false)")
+        .unwrap();
+    env.send_key_press("ENTER", Some("\r")).unwrap();
+    assert_eq!(text(), "a\n", "a single-line box types nothing");
+}

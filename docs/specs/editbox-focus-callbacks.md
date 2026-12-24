@@ -19,11 +19,12 @@ VERIFIED on Retail 12.1.5.70688 and Mists 5.5.4.70631; INFERRED on PTR, Wrath, E
 - [x] `OnEditFocusLost` fires before `OnHide`; `HasFocus()` is false in both.
 - [x] `SetFocus()` on an invisible widget does nothing: no focus, no event, no later focus on `Show`.
 - [x] A shown `autoFocus` edit box takes the focus only when no widget has it. Nothing restores an earlier focus on `Show`.
+- [x] `SetParent(nil)` keeps the focus: `IsVisible()` and `HasFocus()` stay true.
+- [x] `SetUIVisibility(false)` releases the focus and fires `OnEditFocusLost`.
 
 Simulator behavior without native evidence:
 
-- [x] `SetUIVisibility(false)`, a `visibility` state driver and a roleset filter release the focus.
-- [x] A shown frame without a parent stays visible in the simulator, so `SetParent(nil)` keeps the focus.
+- [x] A `visibility` state driver and a roleset filter release the focus.
 - [x] A handler cannot give the focus back to an invisible widget. A `Show` from `OnEditFocusLost` fires `OnShow` after the queued `OnHide`.
 
 ## How it works

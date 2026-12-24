@@ -239,6 +239,7 @@ impl WowLuaEnv {
         if self.editbox_handler_consumes(focused, key)? {
             return Ok(());
         }
+        self.insert_unhandled_newline(focused, key)?;
 
         let editbox_input = self.focused_editbox_accepts_key(focused, key);
         if !editbox_input && !repeat && self.run_key_binding(key)? {
@@ -266,6 +267,28 @@ impl WowLuaEnv {
             Some(fid) => self.fire_handler_returns_truthy(fid, handler),
             None => Ok(false),
         }
+    }
+
+    /// Enter in a multiline edit box without `OnEnterPressed` types a newline,
+    /// before the key goes further.
+    fn insert_unhandled_newline(&self, focused: Option<u64>, key: &str) -> Result<()> {
+        let Some(fid) = focused.filter(|_| key == "ENTER") else {
+            return Ok(());
+        };
+        let is_multiline = self
+            .state
+            .borrow()
+            .widgets
+            .get(fid)
+            .is_some_and(|frame| frame.editbox_multi_line);
+        let has_handler = || {
+            let mut lua = self.lua.borrow_mut();
+            get_dispatch_script(lua.state_mut(), fid, "OnEnterPressed").is_some()
+        };
+        if is_multiline && !has_handler() {
+            self.editbox_insert_text(fid, "\n")?;
+        }
+        Ok(())
     }
 
     /// Alt-arrow mode leaves unmodified arrows available to keybindings.
