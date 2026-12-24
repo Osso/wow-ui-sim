@@ -118,6 +118,34 @@ struct AnchorEdges {
 /// Resolved anchor targets keyed by the point on the frame being positioned.
 struct AnchorPointTargets([Option<(f32, f32)>; 9]);
 
+/// Right minus left of the anchors of `id` in its local units, when both edges
+/// have a value (clean-room 220 a). Inverted edges give a negative width.
+pub(crate) fn anchored_width(
+    registry: &WidgetRegistry,
+    id: u64,
+    (screen_width, screen_height): (f32, f32),
+) -> Option<f32> {
+    let frame = registry.get(id).filter(|frame| frame.anchors.len() >= 2)?;
+    let mut cache = LayoutCache::default();
+    let parent = resolve_parent_layout(registry, frame, screen_width, screen_height, &mut cache);
+    let screen = (screen_width, screen_height);
+    let kept = constraining_anchors(registry, frame, parent, screen, &mut cache);
+    let usable = |anchor: &&Anchor| {
+        frame_anchor_target_rect_status(registry, frame, anchor, parent, &cache).0
+    };
+    let anchors: Vec<Anchor> = kept.iter().filter(usable).cloned().collect();
+    let edges = resolve_multi_anchor_edges(
+        registry,
+        frame,
+        &anchors,
+        parent.rect,
+        screen_width,
+        screen_height,
+        &mut cache,
+    );
+    Some((edges.right_x? - edges.left_x?) / frame.effective_scale.max(1e-6))
+}
+
 /// Resolve each anchor in a multi-anchor frame to edge constraints.
 fn resolve_multi_anchor_edges(
     registry: &WidgetRegistry,
@@ -729,21 +757,44 @@ fn target_rect_status(
 }
 
 /// One point gives a rect only with a size in both dimensions (answer 219). A
-/// FontString has the minimum extent. A texture with an image or a color keeps
-/// its rect with one dimension, because its natural size is not known.
+/// FontString has the minimum extent. See `keeps_rect_with_one_dimension`.
 fn has_single_anchor_without_size(frame: &crate::widget::Frame, anchor_count: usize) -> bool {
     if frame.widget_type == WidgetType::FontString || anchor_count != 1 {
         return false;
     }
     let no_width = frame.width == 0.0;
-    let no_height = frame.height == 0.0
-        && intrinsic_layout_height(frame) <= 0.0
-        && !frame.fits_simple_html_contents();
-    if has_texture_content(frame) {
+    let no_height = lacks_height(frame);
+    if keeps_rect_with_one_dimension(frame) {
         no_width && no_height
     } else {
         no_width || no_height
     }
+}
+
+/// A multi-line EditBox writes its own height from its text (clean-room 220 b).
+fn lacks_height(frame: &crate::widget::Frame) -> bool {
+    let writes_height = frame.widget_type == WidgetType::EditBox && frame.editbox_multi_line;
+    frame.height == 0.0
+        && intrinsic_layout_height(frame) <= 0.0
+        && !frame.fits_simple_html_contents()
+        && !writes_height
+}
+
+/// Whether one dimension is enough: for a texture with an image or a color,
+/// whose natural size is not known, and for a model, a GameTooltip and a
+/// ScrollingMessageFrame, which size themselves or are not examined
+/// (clean-room 220 b).
+fn keeps_rect_with_one_dimension(frame: &crate::widget::Frame) -> bool {
+    let sizes_itself = matches!(
+        frame.widget_type,
+        WidgetType::Model
+            | WidgetType::ModelScene
+            | WidgetType::PlayerModel
+            | WidgetType::GameTooltip
+    );
+    sizes_itself
+        || has_texture_content(frame)
+        || frame.object_type_name.as_deref() == Some("ScrollingMessageFrame")
 }
 
 fn has_texture_content(frame: &crate::widget::Frame) -> bool {

@@ -701,7 +701,7 @@ fn fontstring_word_wrap_preserves_stored_extent_and_rect() {
         r#"
         assert(Text:CanWordWrap())
         Text:SetText('Delve Delve')
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
         local _, _, w, h = Text:GetScaledRect()
         assert(w == 50 and h == OneLine)
     "#,
@@ -719,7 +719,8 @@ fn fontstring_with_pending_wrap() -> WowLuaEnv {
         Text:SetText('Delve Delve')
         _, _, _, OneLine = Text:GetScaledRect()
         Text:SetWordWrap(true)
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
+        assert(Text:GetHeight(true) > OneLine, 'GetHeight(true) returned the stored height')
     "#,
     )
     .unwrap();
@@ -733,7 +734,7 @@ fn fontstring_equal_width_refreshes_stored_height_without_invalidating_rect() {
         .exec(
             r#"
         Text:SetWidth(50)
-        assert(Text:GetHeight(true) == 2 * OneLine, 'equal width left the stored height stale')
+        assert(Text:GetHeight() == 2 * OneLine, 'equal width left the stored height stale')
         assert(Text:IsRectValid(), 'equal width invalidated geometry')
         local _, _, w, h = Text:GetScaledRect()
         assert(w == 50 and h == OneLine, 'equal width replaced the resolved rectangle')
@@ -755,7 +756,7 @@ fn fontstring_non_space_wrap_preserves_stored_extent_and_rect() {
         assert(not Text:CanNonSpaceWrap())
         Text:SetNonSpaceWrap(true)
         assert(Text:CanNonSpaceWrap())
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
     "#,
         )
         .unwrap();
@@ -771,7 +772,7 @@ fn fontstring_indented_word_wrap_keeps_the_rect_valid() {
         assert(not Text:GetIndentedWordWrap())
         Text:SetIndentedWordWrap(true)
         assert(Text:GetIndentedWordWrap(), 'FontString did not store its wrap flag')
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
     "#,
         )
         .unwrap();
@@ -792,10 +793,10 @@ fn font_object_indented_word_wrap_keeps_the_rect_valid() {
         Text:SetText('Delve Delve')
         _, _, _, OneLine = Text:GetScaledRect()
         Text:SetWordWrap(true)
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
         Linked:SetIndentedWordWrap(true)
         assert(Text:GetIndentedWordWrap(), 'the linked flag did not arrive')
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
         Linked:SetSpacing(5)
         assert(Text:GetSpacing() == 5, 'the linked spacing did not arrive')
         assert(Text:IsRectValid(), 'linked spacing invalidated the rectangle')
@@ -815,7 +816,7 @@ fn fontstring_max_lines_keeps_the_rect_valid() {
             r#"
         Text:SetMaxLines(1)
         assert(Text:GetMaxLines() == 1)
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
     "#,
         )
         .unwrap();
@@ -830,7 +831,7 @@ fn fontstring_spacing_updates_height_without_replacing_the_resolved_rect() {
         local _, _, w, h = Text:GetScaledRect()
         Text:SetSpacing(5)
         assert(Text:IsRectValid(), 'spacing invalidated the rectangle')
-        assert(Text:GetHeight(true) == h + 5 and Text:GetWidth(true) == w)
+        assert(Text:GetHeight() == h + 5 and Text:GetWidth(true) == w)
         local _, _, rw, rh = Text:GetScaledRect()
         assert(rw == w and rh == h, 'spacing replaced the resolved rectangle')
     "#,
@@ -976,7 +977,7 @@ fn repeated_fontstring_text_tracks_scale_with_pinned_width() {
 fn check_fontstring_geometry_input(arrange: &str, change: &str) {
     let env = centered_fontstring();
     env.exec(arrange).unwrap();
-    env.exec("Text:SetText('Delve Delve'); Before = Text:GetHeight(true)")
+    env.exec("Text:SetText('Delve Delve'); Before = Text:GetHeight()")
         .unwrap();
     env.exec(change).unwrap();
     env.exec(
@@ -985,7 +986,7 @@ fn check_fontstring_geometry_input(arrange: &str, change: &str) {
         local measured = Text:GetStringHeight()
         assert(measured == 2 * Before or 2 * measured == Before,
             ('fixture did not change wrap: %s -> %s'):format(Before, measured))
-        local h = Text:GetHeight(true)
+        local h = Text:GetHeight()
         assert(h == measured, ('stale intrinsic height: %s; expected %s'):format(h, measured))
     "#,
     )
@@ -1199,6 +1200,45 @@ fn one_anchor_needs_a_size_in_both_dimensions() {
                     assert(r:GetRect() and r:IsRectValid(), what .. " with both")
                 end
             end
+        end
+        "#,
+    );
+}
+
+#[test]
+fn a_multi_line_edit_box_needs_only_a_width_beside_one_anchor() {
+    exec_with_regions(
+        r#"
+        local function box(multiLine)
+            local b = CreateFrame("EditBox", nil, Parent)
+            b:SetAutoFocus(false)
+            b:SetMultiLine(multiLine)
+            b:SetPoint("TOPLEFT")
+            return b
+        end
+        local many = box(true)
+        many:SetWidth(20)
+        assert(many:GetRect() and many:IsRectValid(), "multi-line with a width")
+        assert(not box(true):IsRectValid(), "multi-line without a width")
+        local one = box(false)
+        one:SetWidth(20)
+        assert(not one:IsRectValid(), "single-line with a width")
+        "#,
+    );
+}
+
+#[test]
+fn objects_that_size_themselves_keep_the_rect_with_one_dimension() {
+    exec_with_regions(
+        r#"
+        for _, kind in ipairs({
+            "Model", "PlayerModel", "ModelScene", "GameTooltip", "ScrollingMessageFrame",
+        }) do
+            local f = CreateFrame(kind, nil, Parent)
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT")
+            f:SetWidth(20)
+            assert(f:IsRectValid(), kind)
         end
         "#,
     );

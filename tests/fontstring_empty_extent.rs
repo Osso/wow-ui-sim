@@ -190,13 +190,44 @@ fn two_anchors_give_the_size_without_the_minimum() {
                 near(fs:GetHeight(), size, offset .. " GetHeight")
                 assert(fs:IsRectValid(), offset .. " IsRectValid")
                 near(fs:GetWidth(true), math.max(size, 1), offset .. " GetWidth(true)")
-                near(fs:GetHeight(true), math.max(size, 1), offset .. " GetHeight(true)")
+                near(fs:GetHeight(true), 1, offset .. " GetHeight(true) without text")
                 fs:SetSize(70, 30)
                 near(fs:GetWidth(), size, offset .. " anchors over explicit width")
                 near(fs:GetHeight(), size, offset .. " anchors over explicit height")
                 near(fs:GetWidth(true), 70, offset .. " explicit width")
                 near(fs:GetHeight(true), 30, offset .. " explicit height")
             end
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn raw_getters_read_the_anchor_width_and_never_the_anchor_height() {
+    env()
+        .exec(
+            r#"
+            local function words()
+                local fs = make()
+                fs:SetText("Delve Delve Delve Delve")
+                return fs
+            end
+            local one = words()
+            local line, text = one:GetStringHeight(), one:GetStringWidth()
+            near(one:GetWidth(true), text, "one anchor width")
+            near(one:GetHeight(true), line, "one anchor height")
+            local pair = words()
+            pair:SetPoint("TOPRIGHT", Parent, "TOPLEFT", 10 + text / 2, -10)
+            near(pair:GetWidth(true), text / 2, "TOPLEFT + TOPRIGHT width")
+            assert(pair:GetHeight(true) > line, "TOPLEFT + TOPRIGHT wraps")
+            local tall = words()
+            tall:SetPoint("BOTTOMLEFT", Parent, "TOPLEFT", 10, -90)
+            near(tall:GetWidth(true), text, "TOP + BOTTOM width")
+            near(tall:GetHeight(true), line, "TOP + BOTTOM height")
+            local inverted = words()
+            inverted:SetPoint("TOPRIGHT", Parent, "TOPLEFT", -20, -10)
+            near(inverted:GetWidth(true), 1, "inverted width")
+            assert(inverted:GetHeight(true) > line, "inverted height at width 1")
             "#,
         )
         .unwrap();

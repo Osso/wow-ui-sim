@@ -19,55 +19,21 @@ pub(super) fn opt_f32(state: &LuaState, index: i32) -> f32 {
         .unwrap_or(0.0)
 }
 
-/// The size that `GetWidth(true)` and `GetHeight(true)` report: the stored size.
-/// A FontString takes an explicit size, else the span of two anchors, and is at
-/// least 1 unit (answer 219).
+/// The size that `GetWidth(true)` and `GetHeight(true)` report: the stored
+/// size, and for a FontString the rules of clean-room 220 a.
 fn raw_frame_size(state: &mut LuaState, id: u64) -> LuaResult<(f32, f32)> {
-    let Some(frame) = borrow_state(state)?.widgets.get(id).map(RawSize::of) else {
+    let Some((size, is_font_string)) = borrow_state(state)?.widgets.get(id).map(|frame| {
+        let is_font_string = frame.widget_type == crate::widget::WidgetType::FontString;
+        ((frame.width, frame.height), is_font_string)
+    }) else {
         return Ok((0.0, 0.0));
     };
-    if !frame.is_font_string {
-        return Ok(frame.size);
+    if is_font_string {
+        return crate::lua_api::frame::methods::text_attribute_event::font_string_raw_size(
+            state, id,
+        );
     }
-    let (width_spans, height_spans) = frame.anchored_spans;
-    let uses_span = (
-        width_spans && frame.no_explicit_size.0,
-        height_spans && frame.no_explicit_size.1,
-    );
-    let span = if uses_span.0 || uses_span.1 {
-        resolved_size(state, id)?
-    } else {
-        None
-    };
-    let width = span
-        .filter(|_| uses_span.0)
-        .map_or(frame.size.0, |size| size.0);
-    let height = span
-        .filter(|_| uses_span.1)
-        .map_or(frame.size.1, |size| size.1);
-    let minimum = crate::widget::MINIMUM_FONTSTRING_EXTENT;
-    Ok((width.max(minimum), height.max(minimum)))
-}
-
-struct RawSize {
-    size: (f32, f32),
-    is_font_string: bool,
-    no_explicit_size: (bool, bool),
-    anchored_spans: (bool, bool),
-}
-
-impl RawSize {
-    fn of(frame: &crate::widget::Frame) -> Self {
-        Self {
-            size: (frame.width, frame.height),
-            is_font_string: frame.widget_type == crate::widget::WidgetType::FontString,
-            no_explicit_size: (
-                frame.width == 0.0 || frame.width_is_text_auto,
-                frame.height == 0.0 || frame.height_is_text_auto,
-            ),
-            anchored_spans: frame.anchored_spans(),
-        }
-    }
+    Ok(size)
 }
 
 fn resolved_size(state: &mut LuaState, id: u64) -> LuaResult<Option<(f32, f32)>> {

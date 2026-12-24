@@ -2,10 +2,12 @@
 
 mod formatting;
 mod metrics;
+mod raw_size;
 mod simple_html;
 mod style;
 mod truncation;
 mod update;
+pub(crate) use raw_size::font_string_raw_size;
 #[cfg(feature = "retail-12-0-5")]
 pub(super) use style::get_smooth_scaling;
 #[cfg(feature = "retail-12-1-0")]
