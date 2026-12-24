@@ -175,3 +175,50 @@ fn a_reload_unlocks_a_held_item_that_stayed_in_its_slot() {
     )
     .expect("unlocked");
 }
+
+#[test]
+fn a_reload_loads_the_saved_bindings_and_drops_unsaved_changes() {
+    let mut env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec(
+        r#"
+        SetBinding('F9', 'SPELL Fireball')
+        SetBinding('F10', 'SPELL Frostbolt')
+        SaveBindings(1)
+        SetBinding('F9', 'SPELL Polymorph')
+        SetBinding('F10')
+        SetBinding('F11', 'SPELL Blink')
+        "#,
+    )
+    .expect("save two keys, then change them");
+
+    reload(&mut env);
+
+    env.exec(
+        r#"
+        assert(GetBindingAction('F9') == 'SPELL Fireball')
+        assert(GetBindingAction('F10') == 'SPELL Frostbolt')
+        assert(GetBindingAction('F11') == '')
+        "#,
+    )
+    .expect("the saved set is back");
+}
+
+/// Wrath 3.3.5a has a set for each character; while it exists it is the current set.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn a_reload_loads_the_saved_bindings_of_the_character() {
+    let mut env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec(
+        r#"
+        SetBinding('F9', 'SPELL Fireball')
+        SaveBindings(2)
+        SetBinding('F9', 'SPELL Polymorph')
+        "#,
+    )
+    .expect("save the character set, then change it");
+
+    reload(&mut env);
+
+    env.exec("assert(GetCurrentBindingSet() == 2 and GetBindingAction('F9') == 'SPELL Fireball')")
+        .expect("the character set is back");
+}

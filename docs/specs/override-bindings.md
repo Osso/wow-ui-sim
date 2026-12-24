@@ -13,7 +13,7 @@
 - [ ] `C_KeyBindings.GetBindingByKey` includes overrides (UNKNOWN natively).
 - [ ] The override functions and `ClearOverrideBindings` do not fire `UPDATE_BINDINGS`, so a handler of that event can rewrite its overrides. No later event follows (INFERRED).
 
-- [ ] ReloadUI removes all overrides before the new addons load (VERIFIED on Retail and Mists, answer 182). It forgets the releases of held keys, and normal bindings stay (INFERRED).
+- [ ] ReloadUI removes all overrides before the new addons load (VERIFIED on Retail and Mists, answer 182). It forgets the releases of held keys, and saved normal bindings stay; an unsaved change is lost (INFERRED, [ReloadUI](reload-ui.md)).
 - [ ] No override function returns a value.
 
 ## Undeclared commands

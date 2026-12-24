@@ -128,6 +128,9 @@ impl SimState {
         self.pending_warnings.clear();
         self.warning_operations.clear();
         self.xml_intrinsics.clear();
+        // INFERRED (answer 183): the client resets its binding tables and loads the saved set,
+        // so an unsaved change is lost.
+        self.keybindings.restore_saved_set();
         self.keybindings.discard_declarations();
         self.toc_file_locations.clear();
         self.defer_xml_frame_anchors = false;

@@ -8,7 +8,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
     create_buttons(&env);
-    env.exec("SetBindingClick('F9', 'Base')").expect("bind F9");
+    env.exec("SetBindingClick('F9', 'Base'); SaveBindings(1)")
+        .expect("bind F9 and save it");
     env
 }
 

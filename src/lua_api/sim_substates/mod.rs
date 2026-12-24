@@ -1022,6 +1022,14 @@ impl Keybindings {
         self.unbound.clone_from(&self.committed_unbound);
     }
 
+    /// Load the saved set that is current: of the character, if it has one, else of the account.
+    pub(crate) fn restore_saved_set(&mut self) {
+        #[cfg(feature = "client-wrath")]
+        self.restore_character();
+        #[cfg(not(feature = "client-wrath"))]
+        self.restore_committed();
+    }
+
     /// Return up to 2 keys currently bound to `action`. Overrides take
     /// precedence over base — an overridden key shadows its base entry.
     pub fn keys_for_action(&self, action: &str) -> (Option<String>, Option<String>) {

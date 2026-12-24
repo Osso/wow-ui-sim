@@ -293,8 +293,8 @@ fn a_reload_keeps_the_saved_keys_against_the_xml_defaults() {
         <Binding name="FREEDACTION" default="ALT-F11">return</Binding>"#;
     let mut env = WowLuaEnv::new().expect("WowLuaEnv init");
     crate::common::declare_bindings(&env, FILE);
-    env.exec("SetBinding('ALT-F9', 'SPELL Fireball'); SetBinding('ALT-F11')")
-        .expect("rebind one default and unbind the other");
+    env.exec("SetBinding('ALT-F9', 'SPELL Fireball'); SetBinding('ALT-F11'); SaveBindings(1)")
+        .expect("rebind one default, unbind the other and save");
 
     env.exec("ReloadUI()").expect("request the reload");
     assert!(env.service_reload(&mut None).expect("reload"));

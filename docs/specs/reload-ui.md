@@ -7,7 +7,7 @@
 - [x] Coalesce Lua reload requests without dispatching reload events or destroying Lua inside the invoking call.
 - [x] Save declared account and character SavedVariables before retiring the old VM; read back table and scalar values during fresh addon loading. Do not apply the external import-size cap to just-written reload data or re-import stale WTF values over it. Keep `--no-saved-vars` disabled across reload and never write imported WTF files.
 - [x] Discard old globals, frames, scripts, timers, animation state, templates and addon-loading state. Release the old Lua VM; rerun the real startup/addon-loading path with the original launch settings.
-- [ ] Keep the bound and unbound keys of the user. The `default` of a binding file that loads again does not change them.
+- [ ] Keep the saved bound and unbound keys of the user. The `default` of a binding file that loads again does not change them.
 - [ ] Forget the handles to frames of the old environment: the ping radial frame and the Wrath minimap arrows are created again, and a queued URL texture notification is dropped.
 - [ ] Keep host records, for example the vignettes of `A_Admin.SetVignettes`, as copies of the values. No host record refers to a value of the old Lua VM.
 - [ ] Retain the configured TOC text locale and region when rebuilding the [TOC session cache](toc-session-cache.md).
@@ -28,6 +28,7 @@ Sources: clean-room answer 183 (Retail 12.1.5.70688, Mists 5.5.4.70631). `tests/
 | Era, Anniversary, Wrath | Long, INFERRED | UNKNOWN; the simulator keeps 200 ms. |
 - [ ] Cursor: a reload empties the cursor (item, spell, macro) as `ClearCursor` does, INFERRED on all clients from the native teardown call (VERIFIED, Retail and Mists). A held item or held money goes back to its source, and an item that the cursor locked is unlocked. The old UI is torn down and the new UI gets no cursor event. As with `ClearCursor`, the cursor keeps an item whose source another item has taken (simulator policy: no item loss).
 - [ ] A spell that waits for a target: UNKNOWN. The reload does not change it.
+- [ ] Key bindings: a reload loads the saved set again (`SaveBindings`; on Wrath the character set while it exists). An unsaved `SetBinding` change is lost. INFERRED on all clients from the native reset of the binding tables (VERIFIED, Retail and Mists). Override bindings are empty after a reload ([override bindings](override-bindings.md)).
 
 ### Dispatch factory isolation
 
