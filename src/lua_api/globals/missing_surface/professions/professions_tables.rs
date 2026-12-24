@@ -4,7 +4,6 @@ use super::{
     SELECTED_PROFESSION_KEY, TRADE_SKILL_NAMESPACE, ensure_namespace, is_profession_unlearned,
     set_table_array,
 };
-use crate::items;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, create_table_with_capacity, table_get, table_set,
@@ -151,7 +150,9 @@ pub(super) fn reagent_info_table(
         Val::Num(reagent.quantity as f64),
     );
     table_set_static(state, table, "reagentType", Val::Num(1.0));
-    let name = items::get_item(reagent.item_id)
+    let name = borrow_state(state)
+        .ok()
+        .and_then(|sim| sim.item_info(reagent.item_id))
         .map(|item| item.name)
         .unwrap_or("Unknown");
     let name = create_string(state, name);
@@ -351,7 +352,7 @@ pub(super) fn item_link_value(state: &mut LuaState, item_id: u32) -> Option<Val>
         return None;
     }
 
-    let item = items::get_item(item_id)?;
+    let item = borrow_state(state).ok()?.item_info(item_id)?;
     Some(create_string(
         state,
         &format!(
@@ -361,9 +362,9 @@ pub(super) fn item_link_value(state: &mut LuaState, item_id: u32) -> Option<Val>
     ))
 }
 
-pub(super) fn item_icon(item_id: u32) -> f64 {
-    items::get_item(item_id)
-        .map(|item| item.icon_file_data_id)
-        .filter(|icon| *icon != 0)
-        .unwrap_or(134400) as f64
+pub(super) fn item_icon(state: &LuaState, item_id: u32) -> f64 {
+    let icon = borrow_state(state)
+        .ok()
+        .and_then(|sim| sim.item_icon(item_id));
+    f64::from(icon.unwrap_or(134400))
 }

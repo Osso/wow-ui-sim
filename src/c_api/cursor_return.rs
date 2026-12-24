@@ -37,8 +37,9 @@ pub(crate) fn can_return(sim: &SimState) -> bool {
 }
 
 fn source_has_room(sim: &SimState, origin: CursorItemOrigin, item: &BagItem) -> bool {
-    let fits =
-        |rest: Option<&BagItem>| rest.is_none_or(|rest| rejoin_split_stack(rest, item).is_some());
+    let fits = |rest: Option<&BagItem>| {
+        rest.is_none_or(|rest| rejoin_split_stack(sim, rest, item).is_some())
+    };
     match origin {
         CursorItemOrigin::Bag { bag, slot } => fits(sim.bag_items.get(&(bag, slot))),
         CursorItemOrigin::GuildBank { tab, slot } => fits(sim.guild_bank_items.get(&(tab, slot))),
@@ -85,7 +86,7 @@ fn return_item(sim: &mut SimState, origin: CursorItemOrigin, item: BagItem) {
 
 fn return_to_bag(sim: &mut SimState, source: (i32, i32), item: BagItem) {
     let rest = sim.bag_items.get(&source);
-    if let Some(stack) = rest.and_then(|rest| rejoin_split_stack(rest, &item)) {
+    if let Some(stack) = rest.and_then(|rest| rejoin_split_stack(sim, rest, &item)) {
         sim.bag_items.insert(source, stack);
     } else {
         container_inventory::swap_bag_slot_and_cursor(sim, source.0, source.1);
@@ -96,7 +97,7 @@ fn return_to_bag(sim: &mut SimState, source: (i32, i32), item: BagItem) {
 fn return_to_guild_bank(sim: &mut SimState, source: (i32, i32), item: BagItem) {
     let rest = sim.guild_bank_items.get(&source);
     let stack = rest
-        .and_then(|rest| rejoin_split_stack(rest, &item))
+        .and_then(|rest| rejoin_split_stack(sim, rest, &item))
         .unwrap_or(item);
     sim.guild_bank_items.insert(source, stack);
     let tab = usize::try_from(source.0 - 1)

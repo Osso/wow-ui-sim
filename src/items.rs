@@ -7,12 +7,6 @@ use sim_data_profile::item_table::{ItemRow, client_table};
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
-pub fn icon_for_item(id: u32) -> Option<u32> {
-    get_item(id)
-        .map(|item| item.icon_file_data_id)
-        .filter(|&icon| icon != 0)
-}
-
 /// Plain Letter: Forever 70707 catalog row; Retail and Wrath copy item identity is INFERRED.
 #[cfg(any(
     feature = "retail-12-1-5",
@@ -117,6 +111,8 @@ pub(crate) fn item_set(id: u32) -> u32 {
     row.map_or(0, |row| u32::from(row.item_set))
 }
 
+/// The listed row only. Readers with a `SimState` use `SimState::item_info`.
+///
 /// An ID without a row in the table does not exist on this client.
 ///
 /// Callers keep `'static` rows. The process keeps one row per item ID that it read, so the
@@ -131,6 +127,35 @@ pub fn get_item(id: u32) -> Option<&'static ItemInfo> {
     let item: &'static ItemInfo = Box::leak(Box::new(item_from_row(row, detailed_item(id))));
     rows.insert(id, item);
     Some(item)
+}
+
+/// Item rows that the host supplied.
+#[derive(Default)]
+pub struct ItemOverrides(HashMap<u32, &'static ItemInfo>);
+
+impl ItemOverrides {
+    /// Readers keep `'static` rows, as from `get_item`: a supplied row stays in memory.
+    /// Without a class of its own, the item keeps the listed class.
+    pub fn insert(&mut self, id: u32, mut item: ItemInfo) {
+        if let (None, Some(listed)) = (item.item_class, item_kind(id)) {
+            item.item_class = Some(listed.class);
+            item.item_subclass = Some(listed.subclass);
+        }
+        self.0.insert(id, Box::leak(Box::new(item)));
+    }
+
+    pub fn remove(&mut self, id: &u32) {
+        self.0.remove(id);
+    }
+
+    pub(crate) fn get(&self, id: u32) -> Option<&'static ItemInfo> {
+        self.0.get(&id).copied()
+    }
+
+    /// The one item lookup: a row that the host supplied, else the row of the client.
+    pub(crate) fn item_info(&self, id: u32) -> Option<&'static ItemInfo> {
+        self.get(id).or_else(|| get_item(id))
+    }
 }
 
 /// The values of an `Item` row, which `GetItemInfoInstant` reads.

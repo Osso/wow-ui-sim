@@ -28,7 +28,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 ## Evidence
 
 - VERIFIED: the window calls and return orders (`Blizzard_TradeSkillUI` and `Blizzard_CraftUI` of each client).
-- VERIFIED: recipes, reagents, items and tools from the DB2 tables of Era 1.15.9.70576 (also Anniversary), Wrath 3.4.3.53788 and Mists 5.5.4.70268 (`tools/gen_classic_professions.py`).
+- VERIFIED: recipes, reagents, items and tools from the DB2 tables of Era 1.15.9.70576, Anniversary 2.5.6.70577, Wrath 3.4.3.53788, Mists 5.5.4.70268 and Forever (`BUILDS` of `tools/classic_db2.py`; `tools/gen_classic_professions.py`). Forever uses only the catalog, for `C_TradeSkillUI`.
 - INFERRED: the difficulty boundaries between yellow and grey, the header order and the skill gain of one point for each orange craft.
 - INFERRED: the trainer selection, skill requirement and price. Trainer lists are server data; the client tables do not have them.
 - VERIFIED on Mists (clean room request 111): a missing tool item gives error 256 (`SPELL_FAILED_TOTEMS`), a missing tool category gives 51 (`SPELL_FAILED_S`). INFERRED: the text, and the item error on Era and Anniversary; its number there is UNKNOWN.
@@ -38,7 +38,8 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 ## Implementation inventory
 
 - `data/professions/<client>.tsv`, `tools/gen_classic_professions.py`
-- `src/c_api/classic_professions/`: catalog, list rows, crafting, trainer
+- `src/c_api/profession_catalog.rs`: the table of the active client (all clients except Retail and PTR)
+- `src/c_api/classic_professions/`: list rows, crafting, trainer
 - `src/lua_api/globals/real/classic_trade_skill.rs`, `classic_trade_skill_filters.rs`, `classic_craft.rs`, `classic_trainer.rs`, `classic_profession_values.rs`
 - `src/lua_api/frame/methods/widgets/tooltip/profession.rs`
 

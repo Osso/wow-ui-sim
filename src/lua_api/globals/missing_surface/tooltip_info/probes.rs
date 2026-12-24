@@ -311,7 +311,7 @@ fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Val> {
         .iter()
         .find(|(_, item)| item.item_id == item_id)
         .map(|(&slot, _)| slot);
-    let known = crate::items::get_item(item_id).is_some();
+    let known = sim.item_info(item_id).is_some();
     drop(sim);
     Ok(match (bag, equipped, known) {
         (Some((bag, slot)), _, _) => tooltip_for_bag_item(state, bag, slot),

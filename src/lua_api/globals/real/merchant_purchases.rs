@@ -88,8 +88,9 @@ fn shown_cost(currency_id: u32, stored: u32) -> u32 {
 fn push_cost(state: &mut LuaState, cost: Cost) -> LuaResult<u32> {
     let (icon, value, link, currency_name) = match cost {
         Cost::Item(item_id, count) => {
-            let icon = crate::items::get_item(item_id).map_or(0, |item| item.icon_file_data_id);
-            let link = crate::c_api::item_spell::item_link_for_id(item_id);
+            let sim = borrow_state(state)?;
+            let icon = sim.item_icon(item_id).unwrap_or(0);
+            let link = crate::c_api::item_spell::item_link_for_id(&sim, item_id);
             (icon, count, link, None)
         }
         Cost::Currency(currency_id, amount) => {
@@ -141,10 +142,11 @@ fn get_merchant_item_cost_item(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_merchant_item_max_stack(state: &mut LuaState) -> LuaResult<u32> {
     let index = i64::from_stack(state, 1)?;
-    let item_id = offer(&*borrow_state(state)?, index).map(|(_, item_id, _)| item_id);
-    let stack = item_id
-        .and_then(crate::items::get_item)
+    let sim = borrow_state(state)?;
+    let stack = offer(&sim, index)
+        .and_then(|(_, item_id, _)| sim.item_info(item_id))
         .map_or(0, |item| item.stackable.max(1));
+    drop(sim);
     state.push(Val::Num(f64::from(stack)));
     Ok(1)
 }
@@ -185,7 +187,8 @@ fn find_purchase_slot(
         };
         // INFERRED: with no empty slot, admit a compatible stack that fits the full purchase.
         if partial.is_none()
-            && matching_stack_room(incoming, dest).is_some_and(|room| room >= incoming.stack_count)
+            && matching_stack_room(sim, incoming, dest)
+                .is_some_and(|room| room >= incoming.stack_count)
         {
             partial = Some(location);
         }

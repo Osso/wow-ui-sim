@@ -18,7 +18,7 @@ pub(crate) fn read_source_info(sim: &SimState, id: i64) -> Option<AppearanceSour
             source.is_collected,
         ));
     }
-    let item = crate::items::get_item(source.item_id as u32);
+    let item = sim.item_info(source.item_id as u32);
     // INFERRED compact-record enrichment: plain item link, no transmoglink or
     // numeric subclass metadata. Rich host records supply those missing fields.
     Some(AppearanceSourceInfo {

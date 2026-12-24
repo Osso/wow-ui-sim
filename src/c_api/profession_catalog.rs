@@ -6,11 +6,13 @@ use std::sync::OnceLock;
 use crate::items::ItemInfo;
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const TABLE: &str = include_str!("../../../data/professions/era.tsv");
+const TABLE: &str = include_str!("../../data/professions/era.tsv");
 #[cfg(feature = "client-mists")]
-const TABLE: &str = include_str!("../../../data/professions/mists.tsv");
+const TABLE: &str = include_str!("../../data/professions/mists.tsv");
+#[cfg(feature = "client-wowforever")]
+const TABLE: &str = include_str!("../../data/professions/wowforever.tsv");
 #[cfg(feature = "client-wrath")]
-const TABLE: &str = include_str!("../../../data/professions/wrath.tsv");
+const TABLE: &str = include_str!("../../data/professions/wrath.tsv");
 
 pub struct Item {
     pub id: u32,

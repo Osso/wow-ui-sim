@@ -19,7 +19,7 @@ fn get_bag_item_child(state: &mut LuaState) -> LuaResult<u32> {
     let bag = authenticated_index(state, 1)?;
     let slot = authenticated_index(state, 2)?;
     let equip_slot = authenticated_index(state, 3)?;
-    let child_id = {
+    let item = {
         let sim = borrow_state(state)?;
         sim.inventory()
             .get_bag_item(bag, slot)
@@ -29,8 +29,8 @@ fn get_bag_item_child(state: &mut LuaState) -> LuaResult<u32> {
                     .find(|row| i64::from(row.slot_index) == i64::from(equip_slot) - 1)
             })
             .map(|row| row.child_item_id)
+            .and_then(|id| Some((id, sim.item_info(id)?)))
     };
-    let item = child_id.and_then(|id| crate::items::get_item(id).map(|item| (id, item)));
     let Some((id, item)) = item else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };

@@ -6,7 +6,6 @@ use crate::c_api::container_inventory::read_cursor_bag_item;
 use crate::c_api::item_spell::cursor_slot_compatibility::bag_fits_container;
 use crate::c_api::item_upgrade_eligibility::discard_cursor;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::items;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -36,10 +35,11 @@ pub(crate) fn is_bag(item_id: u32) -> bool {
 }
 
 /// The keyring takes keys only; items without a catalog row pass.
-pub(crate) fn accepts_item(bag: i32, item_id: u32) -> bool {
+pub(crate) fn accepts_item(sim: &SimState, bag: i32, item_id: u32) -> bool {
     layout().is_none()
         || bag != KEYRING_CONTAINER
-        || items::get_item(item_id)
+        || sim
+            .item_info(item_id)
             .and_then(|item| item.item_class)
             .is_none_or(|class| class == KEY_ITEM_CLASS)
 }
@@ -108,7 +108,7 @@ pub(crate) fn take_bag(sim: &mut SimState, bag: i32) -> Option<BagItem> {
 }
 
 pub(crate) fn equip_bag(sim: &mut SimState, bag: i32, item: BagItem) {
-    let name = items::get_item(item.item_id).map(|row| row.name.to_owned());
+    let name = sim.item_info(item.item_id).map(|row| row.name.to_owned());
     let equipped = crate::c_api::item_spell::equipped_from_bag_item(&item);
     if let Some(info) = sim.bag_info.get_mut(&bag) {
         (info.num_slots, info.family) = bag_capacity(item.item_id).unwrap_or_default();

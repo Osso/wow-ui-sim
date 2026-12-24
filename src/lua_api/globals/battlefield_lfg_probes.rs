@@ -869,7 +869,7 @@ fn push_reward_info(
     state: &mut LuaState,
     reward: &crate::lua_api::state::LfgTooltipReward,
 ) -> LuaResult<u32> {
-    let Some((name, icon, quality, kind)) = reward_display(reward) else {
+    let Some((name, icon, quality, kind)) = reward_display(&*borrow_state(state)?, reward) else {
         return Ok(0);
     };
     let name = crate::lua_api::methods::create_string(state, name);
@@ -886,12 +886,15 @@ fn push_reward_info(
 
 type RewardDisplay = (&'static str, u32, i32, &'static str);
 
-fn reward_display(reward: &crate::lua_api::state::LfgTooltipReward) -> Option<RewardDisplay> {
+fn reward_display(
+    sim: &crate::lua_api::SimState,
+    reward: &crate::lua_api::state::LfgTooltipReward,
+) -> Option<RewardDisplay> {
     if reward.is_currency {
         let row = super::currency_data::get_currency_by_id(reward.reward_id as i32)?;
         Some((row.name, row.icon_file_id, row.quality, "currency"))
     } else {
-        let row = crate::items::get_item(reward.reward_id)?;
+        let row = sim.item_info(reward.reward_id)?;
         Some((
             row.name,
             row.icon_file_data_id,

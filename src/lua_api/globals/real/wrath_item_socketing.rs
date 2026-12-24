@@ -101,7 +101,7 @@ fn click_socket_button(state: &mut LuaState) -> LuaResult<u32> {
     if !crate::c_api::container_inventory::restore_cursor_to_empty_bag_slot(state, bag, slot)? {
         return Ok(0);
     }
-    let proposal = panel::item_info(state, gem);
+    let proposal = panel::item_info(state, gem)?;
     table_set(state, proposal, "sourceBag", Val::Num(bag.into()));
     table_set(state, proposal, "sourceSlot", Val::Num(slot.into()));
     let proposals = table_get(state, root, "newSockets");
@@ -211,10 +211,12 @@ fn set_bag_gem(
 ) -> bool {
     let item_id = sim.bag_items.get(&slot).map(|item| item.item_id);
     let position = item_id.and_then(|item_id| gem_position(sim, item_id, row));
+    let catalog = item_id.and_then(|id| crate::c_api::item_spell::item_link_for_id(sim, id));
     let (Some(position), Some(item)) = (position, sim.bag_items.get_mut(&slot)) else {
         return false;
     };
-    crate::c_api::item_spell::set_link_gem(item.item_id, &mut item.hyperlink, position, gem);
+    let link = &mut item.hyperlink;
+    crate::c_api::item_spell::set_link_gem(item.item_id, catalog, link, position, gem);
     true
 }
 
@@ -239,11 +241,12 @@ fn set_equipped_gem(
         return false;
     };
     let position = gem_position(sim, item_id, row);
+    let catalog = crate::c_api::item_spell::item_link_for_id(sim, item_id);
     let equipped = sim.player.equipped_items.get_mut(&slot);
     match (position, equipped) {
         (Some(position), Some(equipped)) => {
             let link = &mut equipped.hyperlink;
-            crate::c_api::item_spell::set_link_gem(item_id, link, position, gem);
+            crate::c_api::item_spell::set_link_gem(item_id, catalog, link, position, gem);
             true
         }
         _ => false,
@@ -257,7 +260,7 @@ fn publish_target(state: &mut LuaState, root: Val, target: Target) -> LuaResult<
         Target::Bag(bag, slot) => panel::selected_item(state, bag, slot)?,
     };
     if let Some((_, rows)) = selected {
-        panel::publish_socket_rows(state, root, &rows);
+        panel::publish_socket_rows(state, root, &rows)?;
     }
     Ok(())
 }

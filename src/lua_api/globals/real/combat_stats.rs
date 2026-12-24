@@ -278,7 +278,7 @@ fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> 
         .player
         .equipped_items
         .get(&slot)
-        .and_then(|equipped| crate::items::get_item(equipped.item_id))
+        .and_then(|equipped| sim.item_info(equipped.item_id))
         .map(|item| item.inventory_type))
 }
 

@@ -56,7 +56,7 @@ fn resolve_item_link_info(
 ) -> LuaResult<Option<crate::items::ItemInfo>> {
     let player_level = item_link_player_level(state)?;
     descriptor
-        .resolve(player_level)
+        .resolve(&*borrow_state(state)?, player_level)
         .map_err(|error| rilua::runtime_error(format!("C_TooltipInfo.GetHyperlink: {error}")))
 }
 

@@ -3,6 +3,7 @@
 
 use super::ensure_namespace;
 use crate::c_api::wardrobe_items;
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
     val_to_string,
@@ -689,7 +690,10 @@ fn appearance_row(
 
 /// INFERRED: an item without a catalog row keeps a numbered name and epic quality.
 fn set_item_identity_fields(state: &mut LuaState, row: Val, appearance: &TransmogAppearance) {
-    let (name, quality) = match wardrobe_items::identity(appearance) {
+    let identity = borrow_state(state)
+        .ok()
+        .and_then(|sim| wardrobe_items::identity(&sim, appearance));
+    let (name, quality) = match identity {
         Some((name, quality)) => (create_string(state, name), quality),
         None => {
             let name = format!("Item {}", appearance.item_id);
@@ -742,7 +746,7 @@ fn visible_looks(state: &LuaState, category_id: Option<i32>) -> Vec<TransmogAppe
     let mut listed = HashSet::new();
     matching_transmog_appearances(world, None, category_id)
         .filter(|row| source_filter_allows(world, row))
-        .filter(|row| search_filter_allows(world, row))
+        .filter(|row| search_filter_allows(&sim, row))
         .filter(|row| wardrobe_items::suits_player(&sim, row))
         .filter(|row| listed.insert(row.visual_id))
         .map(|row| TransmogAppearance {
@@ -793,12 +797,12 @@ fn source_filter_allows(world: &WorldState, appearance: &TransmogAppearance) -> 
         .contains(&appearance.source_type)
 }
 
-fn search_filter_allows(world: &WorldState, appearance: &TransmogAppearance) -> bool {
-    let Some(search_text) = world.transmog_search(TransmogSearch::Items) else {
+fn search_filter_allows(sim: &SimState, appearance: &TransmogAppearance) -> bool {
+    let Some(search_text) = sim.world.transmog_search(TransmogSearch::Items) else {
         return true;
     };
     let needle = search_text.to_lowercase();
-    if wardrobe_items::identity(appearance)
+    if wardrobe_items::identity(sim, appearance)
         .is_some_and(|(name, _)| name.to_lowercase().contains(&needle))
     {
         return true;

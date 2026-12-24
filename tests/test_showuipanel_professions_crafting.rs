@@ -40,10 +40,17 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
                 .unwrap_or_else(|err| panic!("failed to load {name}: {err}"));
         }
 
+        // A recipe with two reagents, its reagents and their quantities.
+        let recipe = if cfg!(feature = "client-wowforever") {
+            "3323, {{2840, 8}, {3470, 2}}"
+        } else {
+            "450224, {{222423, 6}, {222426, 12}}"
+        };
+        env.exec(&format!("RECIPE, REAGENTS = {recipe}")).unwrap();
         let result: String = env.eval(r#"
             -- Seed: select Blacksmithing, learn the recipe, stock reagents.
             A_Admin.SetSelectedProfession(164)
-            A_Admin.LearnRecipe(100001)
+            A_Admin.LearnRecipe(RECIPE)
             A_Admin.SeedReagentsForRecipe(2662, 1)
 
             -- Recipe list: GetFilteredRecipeIDs is what the crafting page
@@ -54,32 +61,32 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
             end
             local saw_target = false
             for _, id in ipairs(ids) do
-                if id == 100001 then saw_target = true break end
+                if id == RECIPE then saw_target = true break end
             end
             if not saw_target then
-                return "recipe_100001_not_in_filtered_ids"
+                return "recipe_not_in_filtered_ids"
             end
 
             -- Recipe details: GetRecipeInfo is what SchematicForm.recipeInfo
             -- ultimately resolves to.
-            local recipeInfo = C_TradeSkillUI.GetRecipeInfo(100001)
+            local recipeInfo = C_TradeSkillUI.GetRecipeInfo(RECIPE)
             if not recipeInfo then return "recipe_info_nil" end
-            if recipeInfo.recipeID ~= 100001 then
+            if recipeInfo.recipeID ~= RECIPE then
                 return "recipe_id=" .. tostring(recipeInfo.recipeID)
             end
 
             -- Reagent details: GetRecipeReagentInfo is the per-row
             -- reagent payload the SchematicForm reagent slots read.
-            local r1 = C_TradeSkillUI.GetRecipeReagentInfo(100001, 1)
-            local r2 = C_TradeSkillUI.GetRecipeReagentInfo(100001, 2)
-            if not r1 or r1.itemID ~= 210934 or r1.numRequired ~= 12 then
+            local r1 = C_TradeSkillUI.GetRecipeReagentInfo(RECIPE, 1)
+            local r2 = C_TradeSkillUI.GetRecipeReagentInfo(RECIPE, 2)
+            if not r1 or r1.itemID ~= REAGENTS[1][1] or r1.numRequired ~= REAGENTS[1][2] then
                 return "reagent1=" .. tostring(r1 and r1.itemID) .. "/" .. tostring(r1 and r1.numRequired)
             end
-            if not r2 or r2.itemID ~= 210937 or r2.numRequired ~= 2 then
+            if not r2 or r2.itemID ~= REAGENTS[2][1] or r2.numRequired ~= REAGENTS[2][2] then
                 return "reagent2=" .. tostring(r2 and r2.itemID) .. "/" .. tostring(r2 and r2.numRequired)
             end
-            if C_TradeSkillUI.GetRecipeNumReagents(100001) ~= 2 then
-                return "reagent_count=" .. tostring(C_TradeSkillUI.GetRecipeNumReagents(100001))
+            if C_TradeSkillUI.GetRecipeNumReagents(RECIPE) ~= 2 then
+                return "reagent_count=" .. tostring(C_TradeSkillUI.GetRecipeNumReagents(RECIPE))
             end
 
             -- Craftability + transaction, with a recipe whose output every client has.

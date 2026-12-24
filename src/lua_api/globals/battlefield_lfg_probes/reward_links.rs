@@ -1,7 +1,7 @@
 //! INFERRED legacy reward projections from the selected Group Finder consumers.
 
 use super::{reward_display, reward_group};
-use crate::lua_api::globals::missing_surface::item_link_for_id;
+use crate::c_api::item_spell::item_link_for_id;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::LfgTooltipReward;
 use crate::lua_bridge::FromStack;
@@ -40,7 +40,7 @@ fn shortage_reward_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(reward) = query_shortage_reward(state)? else {
         return Ok(0);
     };
-    let display = reward_display(&reward);
+    let display = reward_display(&*borrow_state(state)?, &reward);
     if reward.is_currency && display.is_none() {
         return Ok(0);
     }
@@ -87,10 +87,10 @@ fn query_shortage_reward(state: &LuaState) -> LuaResult<Option<LfgTooltipReward>
 }
 
 fn push_item_reward_link(state: &mut LuaState, id: u32) -> LuaResult<u32> {
-    if crate::items::get_item(id).is_none() {
+    let link = item_link_for_id(&*borrow_state(state)?, id);
+    if link.is_none() {
         return Ok(0);
     }
-    let link = item_link_for_id(id);
     push_link(state, link)
 }
 

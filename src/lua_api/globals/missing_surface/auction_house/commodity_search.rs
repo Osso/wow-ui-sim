@@ -278,7 +278,8 @@ fn bucket_exists(state: &mut LuaState, side: SearchSide, key: &ItemSearchKey) ->
         SearchSide::Buyer => !item_search_buckets(&sim, *key).is_empty(),
         SearchSide::Seller => {
             sim.auction_sell_search_results.contains_key(key)
-                || (is_equipment_search_key(*key) && !item_search_buckets(&sim, *key).is_empty())
+                || (is_equipment_search_key(&sim, *key)
+                    && !item_search_buckets(&sim, *key).is_empty())
         }
     })
 }

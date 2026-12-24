@@ -62,10 +62,6 @@ const LINE_TYPE_ITEM_NAME: f64 = 22.0;
 const LINE_TYPE_ITEM_LEVEL: f64 = 31.0;
 const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
 
-pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
-    item_spell::item_link_for_id(item_id)
-}
-
 pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_string_globals(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

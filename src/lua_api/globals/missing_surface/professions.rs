@@ -571,7 +571,8 @@ fn c_trade_skill_ui_get_recipe_output_item_data(state: &mut LuaState) -> LuaResu
     if let Some(recipe) = recipe {
         let link = item_link_value(state, recipe.output_item_id).unwrap_or(Val::Nil);
         table_set(state, table, "hyperlink", link);
-        set_number_field(state, table, "icon", item_icon(recipe.output_item_id));
+        let icon = item_icon(state, recipe.output_item_id);
+        set_number_field(state, table, "icon", icon);
         if recipe.output_item_id == 0 {
             table_set(state, table, "itemID", Val::Nil);
         } else {

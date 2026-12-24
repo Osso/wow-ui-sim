@@ -1,5 +1,6 @@
 //! R88l.2 Retail merchant links. Offer population and eligibility predicate
 //! writers remain host-supplied; no server events or data are fabricated.
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -85,11 +86,11 @@ fn get_merchant_item_link(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let offer = sim.merchant_links.offers.get(&slot).cloned();
-    drop(sim);
     let text = match offer {
-        Some(offer) => merchant_link_text(item_id, Some(offer)),
-        None => crate::c_api::item_spell::item_link_for_id(item_id).map(Some),
+        Some(offer) => merchant_link_text(&sim, item_id, Some(offer)),
+        None => crate::c_api::item_spell::item_link_for_id(&sim, item_id).map(Some),
     };
+    drop(sim);
     let Some(text) = text else {
         return Ok(0);
     };
@@ -102,17 +103,21 @@ fn get_merchant_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Outer None is a failed offer/record; inner None is selected builder no-text.
-fn merchant_link_text(item_id: u32, offer: Option<MerchantLinkOffer>) -> Option<Option<String>> {
+fn merchant_link_text(
+    sim: &SimState,
+    item_id: u32,
+    offer: Option<MerchantLinkOffer>,
+) -> Option<Option<String>> {
     Some(match offer {
         None | Some(MerchantLinkOffer::Item { .. }) => {
-            if item_id == 0 || crate::items::get_item(item_id).is_none() {
+            if item_id == 0 || sim.item_info(item_id).is_none() {
                 return None;
             }
             match offer {
                 Some(MerchantLinkOffer::Item { fields: None }) => None,
                 Some(MerchantLinkOffer::Item {
                     fields: Some(fields),
-                }) => crate::c_api::item_spell::item_link_with_fields(item_id, &fields),
+                }) => crate::c_api::item_spell::item_link_with_fields(sim, item_id, &fields),
                 // INFERRED adapter: absent host builder inputs remain unresolved.
                 // Never infer the native variable lists or trailing fields.
                 _ => None,

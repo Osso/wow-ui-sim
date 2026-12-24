@@ -765,7 +765,7 @@ fn reserve_cursor_item(sim: &mut SimState) -> Option<(MailDraftAttachment, ItemS
     let held = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
     let location = ItemSlot::Bag(bag, slot);
     let stack = match sim.bag_items.get(&(bag, slot)) {
-        Some(rest) => super::trade_verbs::rejoin_split_stack(rest, &held)?,
+        Some(rest) => super::trade_verbs::rejoin_split_stack(sim, rest, &held)?,
         None => {
             crate::c_api::item_upgrade_eligibility::swap_with_cursor(sim, location);
             held
@@ -775,7 +775,9 @@ fn reserve_cursor_item(sim: &mut SimState) -> Option<(MailDraftAttachment, ItemS
     let id = ensure_identity(sim, location)?;
     set_lock_reason(sim, location, id, MAIL_SELECTION_LOCK, true);
     let item = sim.bag_items.get(&(bag, slot))?.clone();
-    let quality = crate::items::get_item(item.item_id).map_or(1, |item| i32::from(item.quality));
+    let quality = sim
+        .item_info(item.item_id)
+        .map_or(1, |item| i32::from(item.quality));
     Some((
         MailDraftAttachment {
             item,

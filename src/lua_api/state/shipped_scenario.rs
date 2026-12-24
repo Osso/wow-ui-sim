@@ -74,6 +74,7 @@ impl SimState {
         self.player.equipped_items = crate::lua_api::state_defaults::default_equipped_items();
         self.player.stats = crate::lua_api::state_types::CharacterStats::compute(
             &self.player.equipped_items,
+            &self.item_overrides,
             self.player.class_index,
         );
         self.player.health = 650;

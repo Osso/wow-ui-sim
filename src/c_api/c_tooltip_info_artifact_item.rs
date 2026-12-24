@@ -18,14 +18,16 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn get_artifact_item(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = borrow_state(state)?
+    let sim = borrow_state(state)?;
+    let item_id = sim
         .viewed_artifact
         .info
         .as_ref()
         .map(|info| info.item_id)
         .filter(|item_id| *item_id > 0)
         .and_then(|item_id| u32::try_from(item_id).ok());
-    let item = item_id.and_then(crate::items::get_item);
+    let item = item_id.and_then(|id| sim.item_info(id));
+    drop(sim);
     let Some((item_id, item)) = item_id.zip(item) else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };

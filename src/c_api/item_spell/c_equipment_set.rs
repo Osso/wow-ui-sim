@@ -149,13 +149,18 @@ fn finish_set(sim: &mut SimState, set_id: i32) {
     // Forever (ui63b): applying a saved set must not clear supplied
     // dodge/parry/defense inputs, mirroring the equip path.
     #[cfg(feature = "client-wowforever")]
-    sim.player
-        .stats
-        .recompute_preserving_defense_inputs(&sim.player.equipped_items, sim.player.class_index);
+    sim.player.stats.recompute_preserving_defense_inputs(
+        &sim.player.equipped_items,
+        &sim.item_overrides,
+        sim.player.class_index,
+    );
     #[cfg(not(feature = "client-wowforever"))]
     {
-        sim.player.stats =
-            CharacterStats::compute(&sim.player.equipped_items, sim.player.class_index);
+        sim.player.stats = CharacterStats::compute(
+            &sim.player.equipped_items,
+            &sim.item_overrides,
+            sim.player.class_index,
+        );
     }
     sim.equipment_manager.last_used_set_id = Some(set_id);
 }

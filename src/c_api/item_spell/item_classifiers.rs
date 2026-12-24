@@ -1,5 +1,6 @@
 //! Item reward classifiers: IsAnimaItemByID and IsArtifactPowerItem.
 
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
@@ -31,8 +32,8 @@ fn anima_value(item: u32) -> i32 {
 }
 
 /// Whether any collected item-effect spell's effect index 0 grants artifact power (WM34-A).
-fn grants_artifact_power(item: u32) -> bool {
-    if crate::items::get_item(item).is_none() {
+fn grants_artifact_power(sim: &SimState, item: u32) -> bool {
+    if sim.item_info(item).is_none() {
         return false;
     }
     let start = ITEM_EFFECTS.partition_point(|row| row.0 < item);
@@ -61,13 +62,12 @@ pub(super) fn is_anima_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn is_artifact_power_item(state: &mut LuaState) -> LuaResult<u32> {
     let item = item_argument(state, "IsArtifactPowerItem")?;
-    let supplied = borrow_state(state)?
-        .item_reward_classifications
-        .get(&item)
-        .copied();
-    state.push(Val::Bool(
-        supplied.map_or_else(|| grants_artifact_power(item), |flags| flags.1),
-    ));
+    let grants = {
+        let sim = borrow_state(state)?;
+        let supplied = sim.item_reward_classifications.get(&item);
+        supplied.map_or_else(|| grants_artifact_power(&sim, item), |flags| flags.1)
+    };
+    state.push(Val::Bool(grants));
     Ok(1)
 }
 

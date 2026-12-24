@@ -135,14 +135,14 @@ fn item_link(state: &mut LuaState, quest: Option<i32>) -> LuaResult<u32> {
 // state instead of inventing values; request_context stays the shared
 // payload's fixed 70.
 fn quest_item_link(state: &LuaState, item_id: u32) -> LuaResult<Option<String>> {
+    let sim = borrow_state(state)?;
     if cfg!(feature = "client-wowforever") {
-        let level = borrow_state(state)?.player.level;
-        let fields = forever_link_fields(level);
+        let fields = forever_link_fields(sim.player.level);
         return Ok(crate::c_api::item_spell::item_link_with_fields(
-            item_id, &fields,
+            &sim, item_id, &fields,
         ));
     }
-    Ok(crate::c_api::item_spell::item_link_for_id(item_id))
+    Ok(crate::c_api::item_spell::item_link_for_id(&sim, item_id))
 }
 
 fn forever_link_fields(level: i32) -> [i64; 18] {

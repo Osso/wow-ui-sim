@@ -2,7 +2,7 @@
 //! Argument 3 follows R88au.2; argument 4 follows R88au-a.
 
 use super::ItemTooltipContext;
-use crate::items::{self, ItemInfo};
+use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_item_context_with_sell_price;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -28,7 +28,7 @@ fn get_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
         treasure_context_level: parse_optional_treasure_level(state, arguments[3], 4)?,
     };
     // Quality is authenticated above, then ignored just as in the prior producer.
-    let catalog_item_missing = items::get_item(key.item_id).is_none();
+    let catalog_item_missing = borrow_state(state)?.item_info(key.item_id).is_none();
     let item = select_item(state, key)?;
     let tooltip = if catalog_item_missing {
         crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_missing_item_by_id(
@@ -107,7 +107,7 @@ fn is_exact_u32(number: f64) -> bool {
 fn select_item(state: &LuaState, key: ItemTooltipContext) -> LuaResult<Option<ItemInfo>> {
     // Copy the exact host input and release the borrow before any VM allocation.
     let level = borrow_state(state)?.item_tooltip_levels.get(&key).copied();
-    let Some(catalog_item) = items::get_item(key.item_id) else {
+    let Some(catalog_item) = borrow_state(state)?.item_info(key.item_id) else {
         return Ok(None);
     };
     // INFERRED (simulator mapping; R88au.4 + R88av): a missing variant key keeps the base item.

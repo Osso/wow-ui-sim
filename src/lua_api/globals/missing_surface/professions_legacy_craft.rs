@@ -1,5 +1,4 @@
 use crate::c_api::crafting_execution::craft_recipe;
-use crate::items;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -138,7 +137,7 @@ fn get_craft_selection_index(state: &mut LuaState) -> LuaResult<u32> {
 fn get_craft_icon(state: &mut LuaState) -> LuaResult<u32> {
     let craft_index = i32::from_stack(state, 1)?;
     let icon = legacy_craft_recipe(craft_index)
-        .map(|recipe| item_icon(recipe.output_item_id))
+        .map(|recipe| item_icon(state, recipe.output_item_id))
         .unwrap_or(134400.0);
     state.push(Val::Num(icon));
     Ok(1)
@@ -187,7 +186,10 @@ fn get_craft_num_reagents(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_craft_reagent_info(state: &mut LuaState) -> LuaResult<u32> {
     let reagent = reagent_from_stack(state)?;
-    let item = reagent.and_then(|reagent| items::get_item(reagent.item_id));
+    let item = {
+        let sim = borrow_state(state)?;
+        reagent.and_then(|reagent| sim.item_info(reagent.item_id))
+    };
 
     let reagent_name = match item {
         Some(item) => create_string(state, item.name),

@@ -18,11 +18,13 @@ fn each_default_item_has_a_row_on_the_active_client() {
 }
 
 #[test]
-fn each_recipe_output_has_a_row_or_is_absent() {
+fn each_recipe_item_has_a_row_on_the_active_client() {
     for recipe in crate::lua_api::globals::profession_data::BLACKSMITHING_RECIPES.iter() {
-        let output = recipe.output_item_id;
-        let listed = output == 0 || get_item(output).is_some();
-        assert!(listed, "{}: item {output}", recipe.name);
+        assert!(!recipe.reagents.is_empty(), "{}", recipe.name);
+        let items = recipe.reagents.iter().map(|reagent| reagent.item_id);
+        for item in items.chain([recipe.output_item_id]) {
+            assert!(get_item(item).is_some(), "{}: item {item}", recipe.name);
+        }
     }
 }
 
