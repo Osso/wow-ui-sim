@@ -91,6 +91,19 @@ pub struct BnetFriendInvite {
     pub creation_timestamp: i64,
 }
 
+/// Local side of the legacy Battle.net globals of Mists, Era and Anniversary.
+#[derive(Debug, Default)]
+pub struct LegacyBattleNet {
+    /// The account that `BNIsSelf` reports. None until a host supplies it.
+    pub local_account_id: Option<i32>,
+    /// Character that the last BattleTag invite check offered.
+    pub battle_tag_target: Option<String>,
+    /// Game account IDs that `BNRequestInviteFriend` asked for a group invite.
+    pub group_invite_requests: Vec<i32>,
+    /// Account IDs that `BNSummonFriendByIndex` summoned.
+    pub summon_requests: Vec<i32>,
+}
+
 /// Supplied Forever name-composition mode; native live mode selection is unknown.
 #[derive(Debug, Clone, Copy)]
 pub enum CharacterNameSeparator {

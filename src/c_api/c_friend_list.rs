@@ -2,10 +2,10 @@
 //! Indexed and earlier name queries share the existing simulator projection.
 
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set_static};
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::state::BnetBlockedEntry;
+use crate::lua_api::state::BnetFriendInvite;
 use crate::lua_api::state::SocialFriend;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use crate::lua_api::state::{BnetBlockedEntry, BnetFriendInvite};
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -90,7 +90,6 @@ pub(crate) fn set_battle_net_account_features(state: &mut LuaState) -> rilua::Lu
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_battle_net_friend_invite(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let invite = BnetFriendInvite {
@@ -122,7 +121,6 @@ pub(crate) fn set_battle_net_friend_invite(state: &mut LuaState) -> rilua::LuaRe
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn set_battle_net_friend_state(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let is_friend = bool::from_stack(state, 2)?;
@@ -164,6 +162,27 @@ pub(crate) fn set_social_blocked_entry(state: &mut LuaState) -> rilua::LuaResult
     } else {
         sim.bnet_blocked_entries[index - 1] = entry;
     }
+    Ok(0)
+}
+
+/// Adds one row of the reply to `BNRequestFOFInfo(accountID)`.
+pub(crate) fn set_battle_net_friend_of_friend(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let account_id = i32::from_stack(state, 1)?;
+    let row = crate::lua_api::state_types::FriendOfFriend {
+        id: i32::from_stack(state, 2)?,
+        account_name: String::from_stack(state, 3)?,
+        mutual: bool::from_stack(state, 4)?,
+    };
+    let mut sim = borrow_state_mut(state)?;
+    let rows = sim.world.friend_of_friend_rows.entry(account_id);
+    rows.or_default().push(row);
+    Ok(0)
+}
+
+#[cfg(classic_client_api)]
+pub(crate) fn set_battle_net_local_account_id(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let id = Option::<i32>::from_stack(state, 1)?;
+    borrow_state_mut(state)?.legacy_bnet.local_account_id = id;
     Ok(0)
 }
 

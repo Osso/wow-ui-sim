@@ -67,12 +67,19 @@ fn is_friend(s: &mut LuaState) -> LuaResult<u32> {
 
 fn is_self(s: &mut LuaState) -> LuaResult<u32> {
     let id = account_id(s)?;
-    let found = {
-        let sim = borrow_state(s)?;
-        sim.player_bnet_account_present && sim.player_bnet_info.account_id == id
-    };
+    let found = is_local_account(&*borrow_state(s)?, id);
     s.push(Val::Bool(found));
     Ok(1)
+}
+
+#[cfg(not(classic_client_api))]
+fn is_local_account(sim: &SimState, id: i32) -> bool {
+    sim.player_bnet_account_present && sim.player_bnet_info.account_id == id
+}
+
+#[cfg(classic_client_api)]
+fn is_local_account(sim: &SimState, id: i32) -> bool {
+    sim.legacy_bnet.local_account_id == Some(id)
 }
 
 fn remove_friend(s: &mut LuaState) -> LuaResult<u32> {

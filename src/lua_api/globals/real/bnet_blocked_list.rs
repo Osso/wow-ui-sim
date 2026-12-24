@@ -9,13 +9,13 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    // Retail and Forever register these two in `bnet_friend_actions`.
+    // `bnet_friend_actions` registers `BNIsBlocked`, and on Retail `BNSetBlocked`.
     #[cfg(classic_client_api)]
-    {
-        use crate::c_api::c_battle_net::blocked::set_blocked;
-        LuaApiMut::register_function(lua, "BNIsBlocked", is_blocked)?;
-        LuaApiMut::register_function(lua, "BNSetBlocked", set_blocked)?;
-    }
+    LuaApiMut::register_function(
+        lua,
+        "BNSetBlocked",
+        crate::c_api::c_battle_net::blocked::set_blocked,
+    )?;
     LuaApiMut::register_function(lua, "BNGetNumBlocked", get_num_blocked)?;
     LuaApiMut::register_function(lua, "BNGetBlockedInfo", get_blocked_info)?;
     LuaApiMut::register_function(lua, "BNGetSelectedBlock", get_selected_block)?;

@@ -1685,6 +1685,7 @@ pub struct SimState {
     pub bnet_friends: Vec<BnetFriend>,
     /// INFERRED — R88g2 (native evidence pending): selected 1-based Battle.net friend index.
     pub bnet_selected_friend_index: Option<i32>,
+    pub legacy_bnet: crate::lua_api::state_types::LegacyBattleNet,
     /// INFERRED local identity supplied to legacy `BNGetInfo` consumers.
     #[cfg(modern_retail_api)]
     pub player_bnet_info: crate::lua_api::state_types::PlayerBattleNetInfo,

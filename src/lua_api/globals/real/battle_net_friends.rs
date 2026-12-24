@@ -1,6 +1,10 @@
 //! INFERRED legacy Battle.net friend counts from supplied friend and game-account state.
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(classic_client_api)]
+mod classic;
+#[cfg(classic_client_api)]
+mod classic_requests;
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 mod friend_of_friend;
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -9,8 +13,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+    #[cfg(classic_client_api)]
+    register_classic(lua)?;
     let state = lua.state_mut();
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
     friend_of_friend::register(state)?;
     table_set_rust_fn_static(state, state.global, "BNGetNumFriends", get_num_friends)?;
     #[cfg(feature = "retail-12-1-5")]
@@ -35,6 +41,14 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
     table_set_rust_fn_static(state, state.global, "BNGetSelectedFriend", selected_friend)?;
     Ok(())
+}
+
+#[cfg(classic_client_api)]
+fn register_classic(lua: &mut rilua::Lua) -> LuaResult<()> {
+    super::bnet_friend_actions::register(lua)?;
+    super::bnet_friend_index::register_all(lua)?;
+    classic::register(lua.state_mut())?;
+    classic_requests::register(lua.state_mut())
 }
 
 fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {

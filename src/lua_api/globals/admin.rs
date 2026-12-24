@@ -570,15 +570,30 @@ fn register_admin_social_names(builder: TableBuilder) -> LuaResult<TableBuilder>
         .set_function(
             "SetBattleNetAccountFeatures",
             crate::c_api::c_friend_list::set_battle_net_account_features,
-        )?
+        )?;
+    register_admin_battle_net_friends(builder)
+}
+
+fn register_admin_battle_net_friends(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    use crate::c_api::c_friend_list as friends;
+    let builder = builder
         .set_function(
             "SetBattleNetFriendInvite",
-            crate::c_api::c_friend_list::set_battle_net_friend_invite,
+            friends::set_battle_net_friend_invite,
         )?
         .set_function(
             "SetBattleNetFriendState",
-            crate::c_api::c_friend_list::set_battle_net_friend_state,
+            friends::set_battle_net_friend_state,
+        )?
+        .set_function(
+            "SetBattleNetFriendOfFriend",
+            friends::set_battle_net_friend_of_friend,
         )?;
+    #[cfg(classic_client_api)]
+    let builder = builder.set_function(
+        "SetBattleNetLocalAccountID",
+        friends::set_battle_net_local_account_id,
+    )?;
     Ok(builder)
 }
 

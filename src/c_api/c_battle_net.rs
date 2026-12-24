@@ -168,6 +168,14 @@ fn register_friend_query_methods(state: &mut LuaState, table_ref: BattleNetTable
         c_bnet_get_account_info_by_guid,
     )?;
     register_retail_friend_game_account_methods(state, table_ref)?;
+    // Classic/FriendsFrame.lua:1456 reads each online friend's game account through it.
+    #[cfg(classic_client_api)]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "GetGameAccountInfoByID",
+        c_bnet_get_game_account_info_by_id,
+    )?;
     table_set_rust_fn_static(
         state,
         table_ref,

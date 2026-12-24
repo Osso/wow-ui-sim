@@ -1,0 +1,44 @@
+# Classic Battle.net friends
+
+## Scope
+
+Mists, Era and Anniversary. The legacy `BN*` globals read the same friend, game-account, invite and block records as `C_BattleNet`. No Battle.net server is contacted. INFERRED throughout: the return order is the one the stock Lua reads; no value is verified against a native client. The account-ID operations follow [bnet-legacy-friend-operations.md](bnet-legacy-friend-operations.md), the friends-of-friends reply follows [bnet-friend-of-friend.md](bnet-friend-of-friend.md).
+
+Wrath is excluded: its FrameXML uses the older toon and conversation API.
+
+## Reads
+
+| Function | Results | Pinned caller |
+|---|---|---|
+| `BNGetFriendInfo(index)`, `BNGetFriendInfoByID(accountID)` | account ID, account name, BattleTag, isBattleTag, character name, game account ID, client, online, last online, AFK, DND, custom message, note, isFriend, custom message time, canSoR, isReferAFriend, canSummon | `Blizzard_UIPanels_Game/Classic/FriendsFrame.lua:131,1432,1676` |
+| `BNGetNumFriendGameAccounts(index)` | number of online game accounts | `FriendsFrame.lua:2170` |
+| `BNGetFriendGameAccountInfo(index, i)`, `BNGetGameAccountInfo(gameAccountID)`, `BNGetGameAccountInfoByGUID(guid)` | hasFocus, character, client, realm, realm ID, faction, race, class, guild, zone, level, rich presence, custom message, its time, online, game account ID, account ID, AFK, busy, GUID, WoW project ID, realm display name | `FriendsFrame.lua:1686,2177`, `Blizzard_UIParent/Mists/UIParent.lua:1861` |
+| `BNGetFriendInviteInfo(index)` | invite ID, account name, isBattleTag | `FriendsFrame.lua:642,767` |
+| `C_BattleNet.GetGameAccountInfoByID(gameAccountID)` | the Retail table | `FriendsFrame.lua:1456` |
+
+- An unknown index, account ID or GUID returns no values.
+- Character name, game account ID and client come from the focused online game account, else the first online one; an offline friend has nil.
+- The guild of a game account is not modeled (nil). No Scroll of Resurrection state exists (`canSoR` is false).
+- An invite is a BattleTag invite when its friend level is 1.
+
+## Requests
+
+| Function | Effect | Pinned caller |
+|---|---|---|
+| `BNSendFriendInvite(name, note)`, `BNSendFriendInviteByID(id)` | record one outgoing request per recipient; the ID comes from `BNGetFOFInfo` | `FriendsFrame.lua:1975,2072` |
+| `BNCheckBattleTagInviteToUnit(unit)`, `BNCheckBattleTagInviteToGuildMember(name)` | keep the character and fire `BATTLETAG_INVITE_SHOW(name)`; `player` and non-player units do nothing | `Blizzard_UnitPopupShared/UnitPopupSharedButtonMixins.lua:2341,2375` |
+| `BNSendVerifiedBattleTagInvite()` | record the request for the kept character | `FriendsFrame.xml:4731` |
+| `BNRequestInviteFriend(gameAccountID)` | record a group invite request for an online game account | `FriendsFrame.lua:435` |
+| `BNSummonFriendByIndex(index)` | record a summon when the friend can be summoned | `FriendsFrame.lua:184` |
+
+## Test inputs
+
+`A_Admin.SetBattleNetFriendInvite`, `SetBattleNetFriendState`, `SetBattleNetFriendOfFriend(accountID, friendID, name, isMutual)` and, on these clients, `SetBattleNetLocalAccountID(id)` (nil by default, so `BNIsSelf` is false).
+
+## Not covered
+
+`BNGetInfo` has no BattleTag on these clients, so the stock add-friend and unit-menu paths reach the requests only when a BattleTag is supplied. `C_BattleNet.SetCustomMessage`, `SetAFK` and `SetDND` are not registered on them.
+
+## Tests
+
+`tests/classic_battle_net_friends.rs`.
