@@ -492,7 +492,7 @@ pub(crate) fn store_font_object_for_frame(
     }
     table_set(state, store, &key, font_object);
     let mut sim = borrow_state_mut(state)?;
-    if is_font_string(&sim, frame_id) {
+    if is_font_string(&sim, frame_id) || is_edit_box(&sim, frame_id) {
         relink_font_dependent(&mut sim, frame_id, previous, font_object);
     }
     Ok(true)
@@ -504,7 +504,14 @@ pub(crate) fn is_font_string(sim: &crate::lua_api::SimState, id: u64) -> bool {
         .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::FontString)
 }
 
-fn relink_font_dependent(
+pub(crate) fn is_edit_box(sim: &crate::lua_api::SimState, id: u64) -> bool {
+    sim.widgets
+        .get(id)
+        .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::EditBox)
+}
+
+/// Move `frame_id` to the dependents of the Font object it is now linked to.
+pub(crate) fn relink_font_dependent(
     sim: &mut crate::lua_api::SimState,
     frame_id: u64,
     previous: Val,

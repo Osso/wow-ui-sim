@@ -213,3 +213,67 @@ fn a_multiline_editbox_height_wraps_at_the_drawn_width() {
         )
         .unwrap();
 }
+
+// The automatic height of an EditBox follows SetFont, SetFontObject and a
+// change of the linked Font object. SetFont ends that link for the font.
+#[test]
+fn a_multiline_editbox_height_follows_a_font_change() {
+    env_at(768.0).exec(EDIT_BOX_FONT_CHANGES).unwrap();
+}
+
+const EDIT_BOX_FONT_CHANGES: &str = r#"
+local friz = 'Fonts\\FRIZQT__.TTF'
+local function font(name, height)
+    local object = CreateFont(name)
+    object:SetFont(friz, height, '')
+    return object
+end
+local box = CreateFrame('EditBox', nil, UIParent)
+box:SetMultiLine(true)
+box:SetWidth(200)
+box:SetPoint('CENTER')
+box:SetFont(friz, 12, '')
+box:SetText('a')
+local function near(height)
+    assert(math.abs(box:GetHeight() - height) < .001, box:GetHeight() .. ' vs ' .. height)
+end
+near(12)
+box:SetFont(friz, 20, '')
+near(20)
+local linked = font('EditHeightFont', 14)
+box:SetFontObject(linked)
+near(14)
+linked:SetFont(friz, 18, '')
+near(18)
+box:SetFont(friz, 16, '')
+linked:SetFont(friz, 22, '')
+near(16)
+box:SetFontObject(font('OtherEditHeightFont', 15))
+near(15)
+"#;
+
+// The line height in pixels and the padding depend on the screen.
+#[test]
+fn a_multiline_editbox_height_follows_a_screen_change() {
+    let env = env_at(768.0);
+    env.exec(
+        r#"
+        local box = CreateFrame('EditBox', 'ScreenHeightBox', UIParent)
+        box:SetMultiLine(true)
+        box:SetWidth(200)
+        box:SetPoint('CENTER')
+        box:SetFont('Fonts\\FRIZQT__.TTF', 12, '')
+        box:SetText('a')
+        assert(math.abs(box:GetHeight() - 12) < .001, box:GetHeight())
+    "#,
+    )
+    .unwrap();
+    env.set_display_size(1200.0, 900.0).unwrap();
+    env.exec(
+        r#"
+        local height = 14 * 768 / 900
+        assert(math.abs(ScreenHeightBox:GetHeight() - height) < .001, ScreenHeightBox:GetHeight())
+    "#,
+    )
+    .unwrap();
+}

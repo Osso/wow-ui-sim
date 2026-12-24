@@ -66,7 +66,9 @@ impl Frame {
     pub fn own_font_property(&mut self, group: FontProperties) {
         let justify = group == FontProperties::JUSTIFY_H || group == FontProperties::JUSTIFY_V;
         match self.widget_type {
-            WidgetType::FontString => self.explicit_font_properties.insert(group),
+            WidgetType::FontString | WidgetType::EditBox => {
+                self.explicit_font_properties.insert(group);
+            }
             WidgetType::MessageFrame if justify => {
                 self.explicit_font_properties
                     .insert(FontProperties::JUSTIFY_H);

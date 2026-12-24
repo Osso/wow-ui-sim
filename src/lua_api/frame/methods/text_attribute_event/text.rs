@@ -412,11 +412,15 @@ fn refresh_dependent_wrap_heights(state: &mut LuaState, id: u64, edges: WrapDepe
 }
 
 /// Whether an auto text height can change without a change of the frame's own
-/// text or size: an anchored span sets the wrap width, and an indent in screen
-/// pixels changes with the scale at any width.
+/// text or size: an anchored span sets the wrap width, an indent in screen
+/// pixels changes with the scale at any width, and so do the line height and
+/// the padding of an EditBox.
 fn auto_height_follows_layout(frame: &crate::widget::Frame) -> bool {
     let auto_height = frame.height_is_text_auto || frame.fits_simple_html_contents();
-    auto_height && (frame.has_pinned_horizontal_span() || frame.indented_word_wrap)
+    auto_height
+        && (frame.has_pinned_horizontal_span()
+            || frame.indented_word_wrap
+            || frame.widget_type == WidgetType::EditBox)
 }
 
 // A label can wrap against an anchor target's width in its own effective scale.
@@ -538,13 +542,13 @@ fn invalidate_font_extent(state: &LuaState, id: u64) -> bool {
         return false;
     };
     sim.widgets.mark_visual_dirty(id);
-    let Some(frame) = sim
-        .widgets
-        .get(id)
-        .filter(|frame| frame.widget_type == WidgetType::FontString)
-    else {
+    let Some(frame) = sim.widgets.get(id) else {
         return false;
     };
+    if frame.widget_type != WidgetType::FontString {
+        // A multiline EditBox takes its height from its text and font.
+        return frame.widget_type == WidgetType::EditBox && frame.editbox_multi_line;
+    }
     let has_text = frame.text.as_deref().is_some_and(|text| !text.is_empty());
     sim.widgets.queue_geometry_change(id);
     has_text

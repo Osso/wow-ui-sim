@@ -4,8 +4,8 @@ use super::{
     refresh_after_measurement_input_change, set_text,
 };
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
-    apply_font_source_to_frame, is_font_string, read_font_object_fields,
-    store_font_object_for_frame,
+    apply_font_source_to_frame, is_edit_box, is_font_string, read_font_object_fields,
+    relink_font_dependent, store_font_object_for_frame,
 };
 use crate::lua_api::globals::font_strings_collection::fonts::{
     create_font_object, link_font_source,
@@ -503,22 +503,33 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Link the frame to `source`. A new link of an EditBox ends its local
+/// overrides, and later changes of `source` reach it.
 fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
-    use crate::client_profile::ACTIVE;
-    let owned_font = ACTIVE.shares_retail_12_api()
-        && borrow_state(state)?
-            .widgets
-            .get(id)
-            .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::EditBox);
-    if owned_font {
-        let font = get_or_create_frame_font(state, id);
-        if table_get_static(state, font, "__fontObject") == source {
-            return Ok(false);
-        }
-        link_font_source(state, font, source)?;
-        return Ok(true);
+    if !is_edit_box(&*borrow_state(state)?, id) {
+        return store_font_object_for_frame(state, id, source);
     }
-    store_font_object_for_frame(state, id, source)
+    let changed = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        link_owned_edit_box_font(state, id, source)?
+    } else {
+        store_font_object_for_frame(state, id, source)?
+    };
+    if changed && let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
+        frame.explicit_font_properties = FontProperties::default();
+    }
+    Ok(changed)
+}
+
+/// Retail 12 gives an EditBox a Font object of its own, which inherits `source`.
+fn link_owned_edit_box_font(state: &mut LuaState, id: u64, source: Val) -> LuaResult<bool> {
+    let font = get_or_create_frame_font(state, id);
+    let previous = table_get_static(state, font, "__fontObject");
+    if previous == source {
+        return Ok(false);
+    }
+    link_font_source(state, font, source)?;
+    relink_font_dependent(&mut *borrow_state_mut(state)?, id, previous, source);
+    Ok(true)
 }
 
 fn set_simple_html_font_object(state: &mut LuaState, id: u64) -> LuaResult<u32> {
