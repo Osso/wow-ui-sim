@@ -129,7 +129,7 @@ mod tests {
 
     include!("../../../../../tests/common/profile_fixtures.rs");
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     #[test]
     fn shipped_scenario_mail_rows() {
         assert_shipped_scenario(
