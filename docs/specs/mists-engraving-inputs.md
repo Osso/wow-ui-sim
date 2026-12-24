@@ -5,7 +5,7 @@ The normal Mists bag and settings consumers read environment-local engraving inp
 ## What it must do
 
 - [x] Publish the seven members reached by the normal Mists bag/settings flow, gated by `client_profile::ACTIVE`. All three clients now publish them ([runes](classic-engraving-runes.md)); [Era/Anniversary availability](era-engraving-availability.md) has a separate contract.
-- [x] Project supplied availability, optional current rune, per-inventory-slot eligibility, optional per-slot rune, and current-cast per-slot eligibility. An unsupplied input must raise an explicit error naming the query; supplied false/nil is not missing input. Mists seeds its existing availability/current-rune scenario defaults at startup.
+- [x] Project supplied availability, optional current rune, per-inventory-slot eligibility, optional per-slot rune, and current-cast per-slot eligibility. Unsupplied availability and current rune raise an explicit error naming the query; supplied false/nil is not missing input. The three bag slot queries never raise: `Classic/ContainerFrame_Shared.lua:1088-1111` reads them for every button of an open bag, so an error is a visible Lua error in a stock window. An unsupplied slot is answered from the bag model: engravable when the catalog has a rune for the item (INFERRED), no rune on the item (engraving a bag item is not modeled), and eligible for the current cast when that rune goes on the item (INFERRED). Mists seeds its existing availability/current-rune scenario defaults at startup.
 - [x] Initialize the Mists mode flag to false. `GetEngravingModeEnabled` always returns that boolean; `SetEngravingModeEnabled` stores its boolean argument and synchronously fires `ENGRAVING_MODE_CHANGED` with that value on every call, including unchanged values.
 - [x] Return the pinned `EngravingData` fields and independent Lua tables. `RefreshRunesList` records an observable simulator refresh request with no Lua results; it does not invent native catalog refresh effects.
 - [x] Drive the original selected `ContainerFrame_Shared.lua` overlay and desaturation functions, with input supplied before addon loading. Cover true/false, present/nil, slot discrimination, repeated refresh requests and environment isolation. The seeded defaults also let the unchanged bank and mail storage flows open bags without an engraving Lua error. The later settings lane proves complete original `AdjustDisplaySettings` construction with supplied true/false, typed CVar behavior, unset recovery and isolation.
@@ -24,7 +24,7 @@ The normal Mists bag and settings consumers read environment-local engraving inp
 
 ## Tests asserting this spec
 
-- `tests/mists_engraving.rs` — supplied original consumers, mode setter event behavior, direct projections, missing inputs and isolation.
+- `tests/mists_engraving.rs` — supplied original consumers, mode setter event behavior, direct projections, bag model answers, missing inputs and isolation.
 - `tests/mists_engraving_settings.rs` — original settings line138, both availability branches, typed CVar behavior and named unset recovery.
 - `tests/mists_bank_storage_panel.rs` — unchanged historical storage-flow boundary.
 

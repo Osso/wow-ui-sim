@@ -3,7 +3,7 @@
 use crate::common::blizzard_addon_harness::{
     blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
 };
-use wow_ui_sim::c_api::engraving_inputs::{EngravingData, EngravingInputs};
+use wow_ui_sim::c_api::engraving_inputs::{EngravingData, EngravingInputs, EngravingRune};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn supplied_rune() -> EngravingData {
@@ -35,9 +35,13 @@ fn supplied_inputs() -> EngravingInputs {
 }
 
 fn supplied_env() -> WowLuaEnv {
+    bag_env(supplied_inputs())
+}
+
+fn bag_env(inputs: EngravingInputs) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
-    env.state().borrow_mut().engraving = supplied_inputs();
+    env.state().borrow_mut().engraving = inputs;
     load_blizzard_addon_closure_into_env(
         &env,
         &ui,
@@ -81,6 +85,41 @@ fn assert_no_engraving_errors(env: &WowLuaEnv) {
         .cloned()
         .collect();
     assert!(engraving_errors.is_empty(), "{engraving_errors:#?}");
+}
+
+/// The engraving window over an open bag, with no supplied bag slot input.
+fn window_inputs() -> EngravingInputs {
+    EngravingInputs {
+        enabled: Some(true),
+        mode_enabled: true,
+        runes: vec![EngravingRune {
+            data: supplied_rune(),
+            known: true,
+            equipped: false,
+        }],
+        ..EngravingInputs::mists_native_defaults()
+    }
+}
+
+/// Item 56 is Apprentice's Robe (chest); the supplied rune is a chest rune.
+const BAG_MODEL_ANSWERS_SCRIPT: &str = r#"
+    A_Admin.AddBagItem(0, 2, 56, 1)
+    ContainerFrame_RefreshRuneIcons(ContainerFrame1, true)
+    assert(not EngravingBagButtons[1].subicon:IsShown(), "a hearthstone takes no rune")
+    assert(EngravingBagButtons[2].subicon:IsShown(), "the robe takes a chest rune")
+    ContainerFrame_EngravingTargetingModeChanged(ContainerFrame1, true)
+    assert(EngravingBagButtons[2].icon:IsDesaturated(), "no rune cast")
+    C_Engraving.CastRune(41001)
+    ContainerFrame_EngravingTargetingModeChanged(ContainerFrame1, true)
+    assert(not EngravingBagButtons[2].icon:IsDesaturated())
+    assert(EngravingBagButtons[1].icon:IsDesaturated())
+"#;
+
+#[test]
+fn original_bag_reads_unsupplied_slots_from_the_bag_model() {
+    let env = bag_env(window_inputs());
+    env.exec(BAG_MODEL_ANSWERS_SCRIPT).unwrap();
+    assert_no_engraving_errors(&env);
 }
 
 #[test]
@@ -193,23 +232,22 @@ fn mists_r21_engraving_setter_dispatches_repeated_values_to_original_bag() {
 }
 
 #[test]
-fn direct_engraving_queries_project_records_and_reject_unsupplied_inputs() {
+fn direct_engraving_queries_project_records_and_answer_unsupplied_bag_slots() {
     // Native mode default is false: the only pinned producer is
     // Blizzard_EngravingUI OnShow/OnHide, which sets true/false.
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
-        local function missing(call, name)
-            local ok, message = pcall(call)
-            assert(not ok and message:find("C_Engraving." .. name, 1, true), tostring(message))
-            assert(message:find("unsupplied", 1, true), message)
-        end
-        missing(function() C_Engraving.IsInventorySlotEngravable(0, 1) end, "IsInventorySlotEngravable")
-        missing(function() C_Engraving.GetRuneForInventorySlot(0, 1) end, "GetRuneForInventorySlot")
-        missing(function() C_Engraving.IsInventorySlotEngravableByCurrentRuneCast(0, 1) end, "IsInventorySlotEngravableByCurrentRuneCast")
+    env.exec(
+        r#"
+        -- An empty bag slot and an empty catalog: ContainerFrame_Shared.lua:1088 reads these.
+        assert(C_Engraving.IsInventorySlotEngravable(0, 1) == false)
+        assert(C_Engraving.GetRuneForInventorySlot(0, 1) == nil)
+        assert(C_Engraving.IsInventorySlotEngravableByCurrentRuneCast(0, 1) == false)
         assert(C_Engraving.IsEngravingEnabled() == false)
         assert(C_Engraving.GetCurrentRuneCast() == nil)
         assert(C_Engraving.GetEngravingModeEnabled() == false)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     {
         let mut state = env.state().borrow_mut();
         state.engraving.enabled = Some(false);

@@ -53,7 +53,7 @@ fn require_supplied<T>(input: Option<T>, query: &str) -> LuaResult<T> {
 
 /// Mists names a missing input. Era and Anniversary answer it as a client without
 /// runes: false or nil. For availability that default is user-decided; for the
-/// other queries it is INFERRED. Neither is native evidence.
+/// current rune cast it is INFERRED. Neither is native evidence.
 fn supplied_or_stock<T: Default>(input: Option<T>, query: &str) -> LuaResult<T> {
     if ACTIVE == ClientProfile::Mists {
         require_supplied(input, query)
@@ -92,30 +92,31 @@ fn read_inventory_slot(state: &LuaState) -> LuaResult<(i32, i32)> {
     Ok((i32::from_stack(state, 1)?, i32::from_stack(state, 2)?))
 }
 
+/// The stock bag refresh reads this for every button of an open bag
+/// (`Classic/ContainerFrame_Shared.lua:1088`), so the bag model answers it.
 fn is_slot_engravable(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_inventory_slot(state)?;
-    let input = borrow_state(state)?
-        .engraving
-        .inventory_eligibility
-        .get(&slot)
-        .copied();
-    let eligible = supplied_or_stock(input, "IsInventorySlotEngravable")?;
+    let eligible = {
+        let sim = borrow_state(state)?;
+        let supplied = sim.engraving.inventory_eligibility.get(&slot).copied();
+        supplied.unwrap_or_else(|| catalog::bag_item_is_engravable(&sim, slot))
+    };
     state.push(Val::Bool(eligible));
     Ok(1)
 }
 
 fn is_slot_engravable_by_current_cast(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_inventory_slot(state)?;
-    let input = borrow_state(state)?
-        .engraving
-        .current_cast_eligibility
-        .get(&slot)
-        .copied();
-    let eligible = supplied_or_stock(input, "IsInventorySlotEngravableByCurrentRuneCast")?;
+    let eligible = {
+        let sim = borrow_state(state)?;
+        let supplied = sim.engraving.current_cast_eligibility.get(&slot).copied();
+        supplied.unwrap_or_else(|| catalog::bag_item_takes_current_rune(&sim, slot))
+    };
     state.push(Val::Bool(eligible));
     Ok(1)
 }
 
+/// The simulator engraves no bag item, so only a supplied slot has a rune.
 fn get_slot_rune(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_inventory_slot(state)?;
     let input = borrow_state(state)?
@@ -123,8 +124,7 @@ fn get_slot_rune(state: &mut LuaState) -> LuaResult<u32> {
         .inventory_runes
         .get(&slot)
         .cloned();
-    let rune = supplied_or_stock(input, "GetRuneForInventorySlot")?;
-    push_optional_rune(state, rune.as_ref())
+    push_optional_rune(state, input.flatten().as_ref())
 }
 
 fn push_optional_rune(state: &mut LuaState, rune: Option<&EngravingData>) -> LuaResult<u32> {

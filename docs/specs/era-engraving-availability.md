@@ -33,7 +33,7 @@ The earlier supplied-only implementation exposed an unset error and its ScriptEr
 
 ## Out of scope
 
-Native availability values remain unknown; the stock default is a user decision, not a native observation. An unsupplied bag slot input answers false or nil on these two clients (INFERRED). [Runes and the window](classic-engraving-runes.md) have their own contract. No complete engraving lifecycle is claimed.
+Native availability values remain unknown; the stock default is a user decision, not a native observation. An unsupplied bag slot is answered from the bag model, as on [Mists](mists-engraving-inputs.md) (INFERRED). [Runes and the window](classic-engraving-runes.md) have their own contract. No complete engraving lifecycle is claimed.
 
 ## Pinned declaration
 

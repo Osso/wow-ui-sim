@@ -36,5 +36,5 @@ State: `EngravingInputs` (`src/lua_api/state_types/data/engraving_inputs.rs`). F
 - Applying a cast rune to an item is not modeled, so nothing ends rune targeting.
 - `A_Admin.SetEngravingRune` fires no event; an open window shows the change at its next refresh.
 - A ring rune answers both finger slots.
-- Mists has no `A_Admin` input for the [bag slot inputs](mists-engraving-inputs.md): with an engraving window and an open bag, a Mists bag query raises its named unsupplied-input error.
+- The [bag slot queries](mists-engraving-inputs.md) answer from the bag model; no bag item carries a rune.
 - Mists loads the window only by `LoadAddOn`: its TOC limits the paper doll that opens it to Vanilla.

@@ -9,6 +9,7 @@ use super::super::helpers::set_table_array;
 use super::{encode_rune, push_optional_rune};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, val_to_string};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -238,9 +239,35 @@ fn is_rune_equipped(state: &mut LuaState) -> LuaResult<u32> {
     push_bool(state, equipped)
 }
 
+/// The inventory slots that the item of a bag slot goes on.
+fn bag_item_slots(sim: &SimState, bag_slot: (i32, i32)) -> &'static [i32] {
+    sim.bag_items
+        .get(&bag_slot)
+        .and_then(|item| crate::items::get_item(item.item_id))
+        .map_or(&[], |item| supported_slots(item.inventory_type))
+}
+
+/// INFERRED, as for an equipment slot: the catalog has a rune for the item of the bag slot.
+pub(super) fn bag_item_is_engravable(sim: &SimState, bag_slot: (i32, i32)) -> bool {
+    let fits = |slot: &i32| {
+        let mut runes = sim.engraving.runes.iter();
+        runes.any(|rune| fits_slot(&rune.data, *slot))
+    };
+    bag_item_slots(sim, bag_slot).iter().any(fits)
+}
+
+/// Whether the current rune cast goes on the item of the bag slot. INFERRED.
+pub(super) fn bag_item_takes_current_rune(sim: &SimState, bag_slot: (i32, i32)) -> bool {
+    let Some(Some(current)) = &sim.engraving.current_rune else {
+        return false;
+    };
+    let mut slots = bag_item_slots(sim, bag_slot).iter();
+    slots.any(|slot| fits_slot(current, *slot))
+}
+
 /// Whether a rune of this InventoryType goes on the inventory slot.
-fn fits_slot(rune: &EngravingRune, slot: i32) -> bool {
-    u8::try_from(rune.data.equipment_slot)
+fn fits_slot(rune: &EngravingData, slot: i32) -> bool {
+    u8::try_from(rune.equipment_slot)
         .is_ok_and(|inventory_type| supported_slots(inventory_type).contains(&slot))
 }
 
@@ -251,7 +278,7 @@ fn is_equipment_slot_engravable(state: &mut LuaState) -> LuaResult<u32> {
         .engraving
         .runes
         .iter()
-        .any(|rune| fits_slot(rune, slot));
+        .any(|rune| fits_slot(&rune.data, slot));
     push_bool(state, engravable)
 }
 
@@ -261,7 +288,7 @@ fn get_rune_for_equipment_slot(state: &mut LuaState) -> LuaResult<u32> {
         .engraving
         .runes
         .iter()
-        .find(|rune| rune.equipped && fits_slot(rune, slot))
+        .find(|rune| rune.equipped && fits_slot(&rune.data, slot))
         .map(|rune| rune.data.clone());
     push_optional_rune(state, rune.as_ref())
 }
