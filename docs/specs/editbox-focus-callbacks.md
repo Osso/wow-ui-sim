@@ -1,6 +1,6 @@
 # EditBox focus callbacks
 
-INFERRED (Retail 12.1.5): `GetCurrentKeyBoardFocus()` returns the currently focused frame, or nil if there is none. The original `Blizzard_Game/Mainline/EventImplementation.lua:117-140` consumes it to clear focus on an outside left mouse down. No matching generated declaration was found; the native publication data lists the global. `retail_visible_ui_audit6::outside_click_releases_each_current_keyboard_focus` exercises two distinct edit boxes and the original global mouse handler. Native no-focus return arity remains UNKNOWN.
+Retail, PTR, Forever, Mists, Era and Anniversary have `GetCurrentKeyBoardFocus` (VERIFIED: wowless API lists of their products); no evidence was found for Wrath, which does not register it. INFERRED (Retail 12.1.5): `GetCurrentKeyBoardFocus()` returns the currently focused frame, or nil if there is none. The original `Blizzard_Game/Mainline/EventImplementation.lua:117-140` consumes it to clear focus on an outside left mouse down. No matching generated declaration was found; the native publication data lists the global. `retail_visible_ui_audit6::outside_click_releases_each_current_keyboard_focus` exercises two distinct edit boxes and the original global mouse handler. Native no-focus return arity remains UNKNOWN.
 
 Lua-driven `EditBox:SetFocus` and `EditBox:ClearFocus` transitions, autoFocus, and visibility changes notify focus scripts. The implementation is in `src/lua_api/frame/methods/widgets/editbox.rs`; see [event dispatch](../event-system.md).
 
