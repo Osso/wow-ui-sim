@@ -574,6 +574,7 @@ pub struct SimState {
     pub action_use_counts: HashMap<u32, crate::c_api::ActionUseCountInfo>,
     /// Explicit spell-ID usability inputs; missing entries classify as usable.
     pub spell_action_usability: HashMap<u32, crate::c_api::action_usability::ActionUsability>,
+    pub usability_watch: crate::c_api::action_usability::UsabilityWatch,
     pub action_outfits: HashMap<u32, i64>,
     pub action_macros: HashMap<u32, u32>,
     pub equipped_gear_outfit_action_slots: HashSet<u32>,
@@ -1257,6 +1258,7 @@ pub struct SimState {
     pub(crate) toc_file_locations: HashMap<String, usize>,
     pub runtime_addon_diagnostics: LoadDiagnostics,
     pub global_show_hide_depth: u32,
+    pub(crate) attribute_permissions: super::attribute_permissions::AttributePermissions,
     pub anim_sync_times: HashMap<String, std::time::Duration>,
 
     /// Explicit host-selected nearest party token; no roster/distance inference.
@@ -2133,12 +2135,7 @@ impl SimState {
 
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
-        #[cfg(feature = "client-wowforever")]
-        if changed {
-            self.reseed_class_action_fixture(class_index);
-        }
         self.player.class_index = class_index;
-        self.learn_wrath_class_spells();
         #[cfg(feature = "retail-12-1-5")]
         crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
@@ -2158,13 +2155,8 @@ impl SimState {
                 self.talents.switch_camelot_class(spec.id);
             }
         }
+        self.refresh_class_kit();
         changed
-    }
-
-    /// Wrath: the spellbook follows the class, race and level of the player.
-    pub fn learn_wrath_class_spells(&mut self) {
-        #[cfg(feature = "client-wrath")]
-        crate::lua_api::globals::real::wrath_spellbook::catalog::learn_class_spells(self);
     }
 
     // INFERRED: retain previously supplied pools when switching display resources.
@@ -2192,6 +2184,7 @@ impl SimState {
         self.player.power_type = kind;
         self.player.power = pool.current;
         self.player.power_max = pool.max;
+        self.usability_watch.mark_dirty();
     }
 
     pub(crate) fn select_form_power(&mut self) {
@@ -2216,14 +2209,6 @@ impl SimState {
             super::forever_stances::forms_for_character(self.player.class_index, self.player.level);
         self.shapeshift_forms = forms;
         self.shapeshift_cooldowns.clear();
-    }
-
-    #[cfg(feature = "client-wowforever")]
-    fn reseed_class_action_fixture(&mut self, class_index: i32) {
-        use crate::lua_api::game_data::default_action_bars_for_class;
-        if self.action_bars == default_action_bars_for_class(self.player.class_index) {
-            self.action_bars = default_action_bars_for_class(class_index);
-        }
     }
 
     /// Share source lookup with every environment-associated renderer, synchronizing

@@ -7,6 +7,8 @@ The original `MerchantFrame` (`Blizzard_UIPanels_Game_Classic.toc:59-60`: `Vanil
 - [ ] `GetMerchantItemInfo(index)` returns `name, texture, price, stackCount, numAvailable, isPurchasable, isUsable, extendedCost, currencyID`. The result order is VERIFIED from `MerchantFrame.lua`. INFERRED: the model has one item per purchase, unlimited stock and no currency for sale, thus 1, -1, true, true and nil.
 - [ ] `GetMerchantItemID(index)` and `CanMerchantRepair()` read the same offer and merchant.
 - [ ] A purchase takes the price from the money, the items and the currencies, and adds the item to the bags. A purchase that the player cannot afford changes nothing.
+- [ ] INFERRED: only carried items pay an item cost: the carried bags and the keyring. An item in a bank bag does not count and is not taken. This rule applies to all clients.
+- [ ] A merchant buys an item from a carried bag only. Container 5 is a bank bag on these clients.
 - [ ] Offer costs and balances are stored amounts. VERIFIED for Mists 5.5.4.70631 (clean room answer 116): `GetMerchantItemCostItem` returns the stored price divided by 100, as an integer, for a currency with the record flag `Currency_100_Scaler`; a stored price of 12,500 shows 125. `CanAffordMerchantItem` compares the stored price with the stored balance.
 - [ ] INFERRED: a purchase subtracts the stored price from the stored balance.
 
@@ -28,7 +30,7 @@ The original `MerchantFrame` (`Blizzard_UIPanels_Game_Classic.toc:59-60`: `Vanil
 
 The repair buttons of the original `MerchantFrame.xml:217-275` use the repair model of Retail, Forever and Wrath.
 
-- [ ] `GetRepairAllCost()` returns the cost and whether a repair is possible. The cost includes the damaged equipment and the damaged items in the carried bags. Without an open repair merchant it returns 0.
+- [ ] `GetRepairAllCost()` returns the cost and whether a repair is possible. The cost includes the damaged equipment and the damaged items in the carried bags (backpack and bags 1–4, not container 5, which is a bank bag). Without an open repair merchant it returns 0.
 - [ ] `RepairAllItems()` takes that cost and restores the durability.
 - [ ] `ShowRepairCursor()` starts the repair mode at a repair merchant. A click on a bag item or an equipped item then repairs only that item, and the mode stays on. `HideRepairCursor()` ends the mode. `CloseMerchant()` sends `MERCHANT_CLOSED` first and then ends the mode: VERIFIED (answer 130) for Retail and Mists, INFERRED for the other clients.
 - [ ] `SetBagItem` returns `hasCooldown, repairCost`, and `SetInventoryItem` returns `hasItem, hasCooldown, repairCost`. The result order is VERIFIED from `ContainerFrame_Shared.lua:1430` and `PaperDollFrame.lua:871`. The cost is nil without an open repair merchant. Wrath uses the same results.
@@ -70,4 +72,4 @@ VERIFIED from `data/db2/mists-5.5.4.70268/CurrencyTypes.csv`, column `Flags_0`. 
 
 ## Tests
 
-`tests/classic_merchant.rs`, `tests/merchant_cursor.rs` (all clients), `tests/keep_models_88.rs`.
+`tests/classic_merchant.rs`, `tests/merchant_cursor.rs` (all clients), `tests/carried_bag_range.rs` (all clients), `tests/keep_models_88.rs`.

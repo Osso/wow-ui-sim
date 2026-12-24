@@ -82,6 +82,7 @@ fn clear_pet(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Empties the pet bar. The companion pet is a different unit and stays.
 pub(super) fn replace_pet(sim: &mut SimState, pet: PetState) {
+    sim.usability_watch.mark_dirty();
     sim.pet_actions.fill(PetActionSlot::default());
     sim.pet = PetState {
         summoned_battle_pet_guid: sim.pet.summoned_battle_pet_guid.take(),

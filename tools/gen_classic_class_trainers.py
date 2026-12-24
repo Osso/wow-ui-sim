@@ -13,14 +13,11 @@ import re
 import sys
 from pathlib import Path
 
-from classic_db2 import TREE_CLIENTS, SpellText, Tables
+from classic_db2 import TREE_CLIENTS, SpellText, Tables, is_seasonal, race_mask
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
 CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "src/client_profile.rs"
 CLASS_CATEGORY = "7"
-# Season of Discovery content of the Era tables.
-SEASONAL_LINES = {"Engraving", "Runes"}
-FIRST_SEASONAL_SPELL = 100000
 
 
 def level_cap(client):
@@ -43,19 +40,13 @@ def class_abilities(tables):
         line = lines.get(int(row["SkillLine"]), {})
         name = line.get("DisplayName_lang")
         spell = int(row["Spell"])
-        if line.get("CategoryID") != CLASS_CATEGORY or name in SEASONAL_LINES:
-            continue
-        if spell >= FIRST_SEASONAL_SPELL:
+        if line.get("CategoryID") != CLASS_CATEGORY or is_seasonal(spell, name):
             continue
         mask = int(row["ClassMask"])
         for class_id in range(1, 12):
             if mask & (1 << (class_id - 1)):
                 abilities[class_id, spell] = (row, name)
     return abilities
-
-
-def race_mask(row):
-    return max(int(row.get("RaceMask_0", row.get("RaceMask", 0))), 0)
 
 
 def without_stats(text):

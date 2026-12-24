@@ -37,14 +37,17 @@ fn parse_line_anchor_args(
 
     let arg3 = stack_val(state, 3);
     let arg4 = stack_val(state, 4);
-    let arg5 = stack_val(state, 5);
-
-    let x = numeric_f32(state, arg3);
-    let y = numeric_f32(state, arg4);
-    if let (Some(x_offset), Some(y_offset)) = (x, y) {
-        return Ok((point, None, x_offset, y_offset));
+    // VERIFIED (clean-room 164): with a number there, the target is the parent.
+    if let Some(x_offset) = numeric_f32(state, arg3) {
+        let y_offset = numeric_f32(state, arg4).unwrap_or(0.0);
+        let parent_id = borrow_state(state)?
+            .widgets
+            .get(frame_id)
+            .and_then(|line| line.parent_id);
+        return Ok((point, parent_id, x_offset, y_offset));
     }
 
+    let arg5 = stack_val(state, 5);
     let target_id = required_anchor_target_id(state, frame_id, arg3, method)?.map(|id| id as u64);
     let x_offset = numeric_f32(state, arg4).unwrap_or(0.0);
     let y_offset = numeric_f32(state, arg5).unwrap_or(0.0);
@@ -59,43 +62,51 @@ fn set_line_endpoint(state: &mut LuaState, is_start: bool) -> LuaResult<u32> {
     } else {
         "SetEndPoint()"
     };
-    let args = parse_line_anchor_args(state, id, method)?;
-    let mut sim = borrow_state_mut(state)?;
-    let old_targets = line_endpoint_targets(&sim.widgets, id);
-    if update_line_endpoint(&mut sim.widgets, id, is_start, args) {
-        let new_targets = line_endpoint_targets(&sim.widgets, id);
-        sim.widgets
-            .update_line_endpoint_dependents(id, old_targets, new_targets);
-        sim.widgets.mark_rect_dirty(id);
-    }
-    Ok(0)
-}
-
-fn update_line_endpoint(
-    widgets: &mut crate::widget::WidgetRegistry,
-    id: u64,
-    is_start: bool,
-    args: (crate::widget::AnchorPoint, Option<u64>, f32, f32),
-) -> bool {
-    let Some(frame) = widgets.get_mut_visual(id) else {
-        return false;
-    };
-    if frame.widget_type != crate::widget::WidgetType::Line {
-        return false;
-    }
-    let (point, target_id, x_offset, y_offset) = args;
+    let (point, target_id, x_offset, y_offset) = parse_line_anchor_args(state, id, method)?;
     let anchor = crate::widget::LineAnchor {
         point,
         target_id,
         x_offset,
         y_offset,
     };
+    let mut sim = borrow_state_mut(state)?;
+    edit_line_ends(&mut sim, id, |frame| {
+        *line_end_slot(frame, is_start) = Some(anchor);
+    });
+    Ok(0)
+}
+
+pub(super) fn line_end_slot(
+    frame: &mut crate::widget::Frame,
+    is_start: bool,
+) -> &mut Option<crate::widget::LineAnchor> {
     if is_start {
-        frame.line_start = Some(anchor);
+        &mut frame.line_start
     } else {
-        frame.line_end = Some(anchor);
+        &mut frame.line_end
     }
-    true
+}
+
+/// Change the ends of the Line `id`, its dependencies and its layout. Does
+/// nothing for another region.
+pub(super) fn edit_line_ends(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    edit: impl FnOnce(&mut crate::widget::Frame),
+) {
+    let old_targets = line_endpoint_targets(&sim.widgets, id);
+    let Some(frame) = sim
+        .widgets
+        .get_mut_visual(id)
+        .filter(|frame| frame.widget_type == crate::widget::WidgetType::Line)
+    else {
+        return;
+    };
+    edit(frame);
+    let new_targets = line_endpoint_targets(&sim.widgets, id);
+    sim.widgets
+        .update_line_endpoint_dependents(id, old_targets, new_targets);
+    sim.widgets.mark_rect_dirty(id);
 }
 
 fn line_endpoint_targets(widgets: &crate::widget::WidgetRegistry, id: u64) -> [Option<u64>; 2] {
@@ -224,11 +235,38 @@ fn num_opt(state: &LuaState, value: Val) -> f32 {
 
 // ── Anchor methods ────────────────────────────────────────────────────────────
 
+fn is_line(state: &LuaState, id: u64) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::Line))
+}
+
+/// VERIFIED (clean-room 154): a Line refuses `SetPoint`, `SetAllPoints`,
+/// `GetPoint` and `GetNumPoints`.
+fn refuse_line(state: &LuaState, id: u64) -> LuaResult<()> {
+    if is_line(state, id)? {
+        return Err(runtime_error("Wrong object type for function"));
+    }
+    Ok(())
+}
+
 /// ClearAllPoints()
 pub(super) fn clear_all_points(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if !can_change_protected_state_for(state, id) {
         emit_addon_action_blocked(state, id, "ClearAllPoints");
+        return Ok(0);
+    }
+    // VERIFIED (clean-room 154): on a Line it clears both ends and keeps the
+    // size. The anchors of the main layout, which only XML sets, stay.
+    if is_line(state, id)? {
+        let mut sim = borrow_state_mut(state)?;
+        edit_line_ends(&mut sim, id, |frame| {
+            frame.line_start = None;
+            frame.line_end = None;
+        });
         return Ok(0);
     }
     let already_empty = {
@@ -355,6 +393,7 @@ pub(super) fn adjust_points_offset(state: &mut LuaState) -> LuaResult<u32> {
 /// GetNumPoints() -> count
 pub(super) fn get_num_points(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    refuse_line(state, id)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let count = {
         let sim = borrow_state(state)?;
@@ -366,6 +405,7 @@ pub(super) fn get_num_points(state: &mut LuaState) -> LuaResult<u32> {
 /// GetPoint([index]) -> point, relativeTo, relativePoint, xOfs, yOfs
 pub(super) fn get_point(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    refuse_line(state, id)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let index = opt_f32(state, 2).map(|n| n as i32).unwrap_or(1);
     let idx = (index - 1).max(0) as usize;
@@ -487,6 +527,13 @@ struct SetPointRequest {
 
 /// SetPoint(point [, relativeTo [, relativePoint]] [, xOfs, yOfs])
 pub(super) fn set_point(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    refuse_line(state, id)?;
+    set_point_for_xml(state)
+}
+
+/// `SetPoint` without the Line check: XML `<Anchors>` anchor a `<Line>` too.
+pub(crate) fn set_point_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let (arguments, secret) = decode_set_point_arguments(state)?;
     let point = set_point_anchor_from_value(state, arguments[0])?;
@@ -738,6 +785,13 @@ fn reindex_legacy_point_dependency(
 
 /// SetAllPoints([relativeTo])
 pub(super) fn set_all_points(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    refuse_line(state, id)?;
+    set_all_points_for_xml(state)
+}
+
+/// `SetAllPoints` without the Line check, for XML `setAllPoints="true"`.
+pub(crate) fn set_all_points_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
     if !can_change_protected_state_for(state, id) {

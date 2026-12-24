@@ -31,3 +31,6 @@ mod hit_grid_tests;
 
 #[path = "mouse_wheel_tests.rs"]
 mod wheel_tests;
+
+#[path = "mouse_line_tests.rs"]
+mod line_tests;

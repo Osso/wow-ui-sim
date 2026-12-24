@@ -21,8 +21,7 @@
 //! - `GetMountFromSpell(spellID)` → scans `world.mounts` for matching spell
 //!   id, returns mount_id or nil.
 //! - `IsSelfBuff(spellID)` → true when `implicit_target == 1` (Self), else false.
-//! - `IsSpellUsable(spellID)` → `(true, false)` when spell is known;
-//!   `(false, false)` otherwise.
+//! - `IsSpellUsable(spellID)` → the shared rule of `action_usability`.
 //! - `GetSpellTradeSkillLink(spellID)` → recipe link from
 //!   `state.spell_trade_skill_links`, or nil.
 //! - `GetSpellIDForSpellIdentifier(identifier)` → resolved spell id from
@@ -36,6 +35,7 @@ pub(crate) mod autocast;
 #[cfg(modern_retail_api)]
 pub(crate) mod presentation;
 
+use super::action_usability::{push_usability, spell_usability};
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::c_api::spell_affordability::{min_cost_points, total_cost_points};
@@ -459,9 +459,9 @@ fn set_spell_override_observation(state: &mut LuaState) -> LuaResult<u32> {
             "A_Admin.SetSpellOverrideObservation: positive spell IDs required",
         ));
     }
-    crate::lua_api::methods::borrow_state_mut(state)?
-        .spell_override_observations
-        .insert(request, result);
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    sim.spell_override_observations.insert(request, result);
+    sim.usability_watch.mark_dirty();
     Ok(0)
 }
 
@@ -1470,14 +1470,10 @@ fn is_spell_harmful(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `C_Spell.IsSpellUsable(spellID)` → `(isUsable, insufficientPower)`.
-///
-/// Returns `(true, false)` for known spells; `(false, false)` otherwise.
 fn is_spell_usable(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_usability_id(state)?;
-    let known = is_known_spell_for_usability(state, spell_id);
-    state.push(Val::Bool(known));
-    state.push(Val::Bool(false));
-    Ok(2)
+    let usability = spell_usability(&*borrow_state(state)?, spell_id);
+    Ok(push_usability(state, usability))
 }
 
 fn read_usability_id(state: &LuaState) -> LuaResult<u32> {
@@ -1502,12 +1498,6 @@ fn read_usability_id(state: &LuaState) -> LuaResult<u32> {
         });
     }
     u32::from_stack(state, 1)
-}
-
-fn is_known_spell_for_usability(state: &mut LuaState, spell_id: u32) -> bool {
-    borrow_state(state)
-        .map(|sim| sim.known_spells.contains(&spell_id))
-        .unwrap_or(false)
 }
 
 pub(super) fn numeric_spell_id(state: &LuaState, index: i32) -> Option<u32> {

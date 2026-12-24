@@ -14,15 +14,18 @@ mod animations;
 mod buttons;
 mod font_strings;
 mod hierarchy;
+mod line_xml;
 mod shared;
 mod textures;
 
+pub(crate) use anchors::{set_all_points_for_xml, set_point_for_xml};
 pub use buttons::refresh_button_font;
 pub(crate) use buttons::{click_from_key_binding, find_bound_button};
 pub(crate) use hierarchy::{
     apply_parent_change, create_line, create_mask_texture, create_texture, create_vector_graphics,
     warn_unresolved_mask_for_xml,
 };
+pub(crate) use line_xml::finish_line_end_for_xml;
 pub(crate) use shared::publish_region_for_xml;
 
 pub(crate) use animations::{

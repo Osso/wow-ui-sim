@@ -302,6 +302,7 @@ macro_rules! frame_defaults {
                 line_start: None,
                 line_end: None,
                 line_thickness: 1.0,
+                line_hit_thickness: 0.0,
                 line_presentation: Default::default(),
 
                 // Rendering effects

@@ -181,7 +181,7 @@ fn dual_wield(sim: &SimState) -> Option<bool> {
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn dual_wield(sim: &SimState) -> Option<bool> {
     const DUAL_WIELD_SPELL: u32 = 674;
-    crate::lua_api::globals::spell_state_probes::is_known_spell(sim, DUAL_WIELD_SPELL)
+    crate::lua_api::globals::spellbook_data::player_knows_spell(sim, DUAL_WIELD_SPELL)
         .then_some(true)
 }
 

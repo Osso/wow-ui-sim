@@ -434,6 +434,17 @@ fn has_reagent_display_mode(sim: &crate::lua_api::SimState, spell_id: u32) -> bo
     })
 }
 
+/// True when a supplied reagent does not suffice for one cast.
+#[cfg(modern_retail_api)]
+pub(crate) fn lacks_reagent(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
+    sim.spell_reagent_pairs.get(&spell_id).is_some_and(|pairs| {
+        pairs
+            .iter()
+            .take(SPELL_REAGENT_PAIR_LIMIT)
+            .any(|&(id, quantity)| reagent_cast_limit(sim, id, quantity).is_some_and(|n| n <= 0))
+    })
+}
+
 #[cfg(modern_retail_api)]
 fn format_retail_cast_display(count: i64, maximum: f64, replacement: &str) -> String {
     if count > maximum as i64 {

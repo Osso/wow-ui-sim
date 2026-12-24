@@ -84,6 +84,7 @@ fn run_tick_body(
     super::frame::methods::widgets::tick_countdown_formatters(state)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_timeline::end_tick(state)?;
+    crate::c_api::action_usability::refresh_usability(state)?;
     let started = Instant::now();
     super::env_runtime::finalize_frame_metrics_state(state, elapsed * 1000.0);
     timings.finalize_metrics = started.elapsed();

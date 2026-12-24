@@ -1,0 +1,68 @@
+# Spell and action usability
+
+The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookItemUsable`, `IsUsableAction` and `C_ActionBar.IsUsableAction` return `(isUsable, insufficientPower)`. Evidence: clean room answers 181 and 186.
+
+## What it must do
+
+- [ ] Return `(false,false)` for a spell that is not eligible, `(true,false)` for an eligible spell with enough power and `(false,true)` for an eligible spell without enough power. Check power only after eligibility. Order: VERIFIED on Retail and Mists.
+- [ ] Spell queries (`IsUsableSpell`, `C_Spell.IsSpellUsable`): no check that the player knows the spell. A spell is eligible if it has spell data and no supplied reagent is short (Retail, PTR, Forever). INFERRED.
+- [ ] Action slots and spell book items: a spell that the player does not know, without a known replacement, is `(false,false)`, before the power check. The membership gate of actions is VERIFIED on Retail and Mists, the result INFERRED. Known: learned, a pet spell, or, on Retail, PTR and Forever, in the class catalogue. Replacement: the supplied `C_Spell.GetOverrideSpell` observation (Retail 12.1.5 and Forever). The power check reads the spell of the slot.
+- [ ] Spell book: `C_SpellBook.IsSpellBookItemUsable` has no vendor caller. INFERRED: a catalogue spell above the level of the player (a future spell) is `(false,false)`, because the player cannot cast it from the book.
+- [ ] Power: a current pool holds less than the lowest price of an applicable cost. A power type without a pool (Holy Power) is never short.
+- [ ] A running spell, category or global cooldown does not change the result. INFERRED on Retail and Mists; PTR and Forever follow Retail.
+- [ ] Era, Anniversary and Wrath use the same rule. Native behaviour is UNKNOWN; INFERRED from vendor code: `ActionButton.lua` draws the result as icon color and the cooldown as a separate sweep, and the Wrath spell book grays an icon only for a disabled cooldown record.
+- [ ] A [supplied classification](action-usability-supplied.md) replaces the rule.
+- [ ] A passive or off-spec spell book item is `(false,false)`.
+
+## Events
+
+Evidence: clean room answer 186.
+
+- [ ] A supplied power change of the player that stores a different value sends `UNIT_POWER_UPDATE` and then `UNIT_POWER_FREQUENT`. An equal value sends neither and starts no refresh. VERIFIED order on Retail and Mists; the `UNIT_POWER_UPDATE` condition of a host write is INFERRED. Essence recharge sends `UNIT_POWER_FREQUENT`, and `UNIT_POWER_UPDATE` before it when the pool becomes full. Combo points keep the events of their own rule on Mists, Era and Anniversary.
+- [ ] A change marks usability. The next event processing of the simulator makes one refresh for all marks: it compares usable and noMana of each of the 228 action slots with the result of the previous refresh. No number of frames is promised; the native delay is UNKNOWN.
+- [ ] If at least one slot changed: `ACTION_USABLE_CHANGED` with one array of `{slot, usable, noMana}` of the changed slots only, then `ACTIONBAR_UPDATE_USABLE` once.
+- [ ] Each refresh then sends `SPELL_UPDATE_USABLE` once, also if no result changed.
+- [ ] Marks besides power: action slot writes, deleted macros, known spells, learn levels, spell replacements, class, level and specialization, spell reagents and bag receipts (INFERRED).
+- [ ] A slot without a previous result counts as `(false,false)`, so the first refresh reports each usable slot (INFERRED).
+- [ ] Forever and PTR follow Retail, Era and Anniversary follow Mists (INFERRED). Wrath sends `ACTIONBAR_UPDATE_USABLE` only, the one of these events that its vendor UI registers (INFERRED).
+
+## Seeded class spells and action bar
+
+A spell that the user places on the bar without knowing it is unusable (INFERRED).
+
+- [ ] Change of class, race, level or specialization: the known spells and the seeded bar follow the class data of the client. A bar that the user changed stays.
+- [ ] Each spell on the seeded bar is known.
+- [ ] A change of class, race, level or specialization sends `ACTIONBAR_SLOT_CHANGED` once for each slot whose content changed, and for no other slot. The host verbs and the class and race dropdowns use this one path.
+- [ ] Classic: known spells are the class spells of the class, race and level in `data/spellbook/<client>.tsv`, not a Retail catalogue. Wrath, Era and Mists have one table each; Anniversary reads the Era table. Mists also follows the specialization. `tools/gen_classic_spellbook.py` makes the tables from the DB2 tables of the client's UI file build (Wrath 3.4.3.53788, Era 1.15.9.70003, Mists 5.5.4.70268). Era and Mists name their build in `CLIENT_BUILD` (`src/client_profile.rs`). Its header lists the INFERRED rules.
+- [ ] Higher ranks of a talent spell are not learned without a trainer visit.
+- [ ] Retail, PTR, Forever: a class other than paladin gets the active spells of its class tab. The paladin keeps the authored bar.
+
+## Known gaps
+
+- Mists: the spellbook queries still list the Retail paladin catalogue for every class. Its spells are known only if the class data teaches them.
+- Mists: a spell that replaces another one (Seal of Truth for Seal of Command) does not remove it.
+- Forever paladin: the bar and the catalogue are those of the Retail paladin. Reason: the Forever paladin table (`src/lua_api/globals/spellbook_data/forever.rs`) is an INFERRED starter set of three spells (635, 5502, 20154) without passive and off-spec spells, and the Forever tests use the Retail paladin book. Ends when a full Forever class table from the UI file build 1.60.1.70707 replaces the starter sets.
+
+No simulator state per spell exists for these native conditions, so they do not change the result:
+
+- Stance and form, combat, target, death, silence and loss of control.
+- Reagents on Mists, Wrath, Era and Anniversary (no reagent input).
+- Mists: a cooldown record with the disabled flag makes a spell unusable (VERIFIED). The simulator has no such flag.
+- `IsUsableSpell` accepts a spell ID only, not a name or a book slot. `C_Spell.IsSpellUsable` does not accept a name.
+- Pet spell costs use the pools of the player. Pet book items and the pet action bar do not use this rule.
+- `UPDATE_SHAPESHIFT_USABLE` is not sent: the simulator computes no shapeshift usability.
+- Health costs, aura-dependent costs and bag changes that do not report a receipt or a craft mark nothing.
+- A class or form change of the primary power type sends no power event.
+- The simulator does not clamp a supplied power value to its bounds.
+
+## Implementation inventory
+
+- `src/c_api/action_usability.rs` — the rule, the refresh and the usability events.
+- `src/lua_api/globals/admin.rs` — the power events of the player.
+- `src/c_api/spell_affordability.rs` — the power check, shared with the cast refusal.
+- `src/lua_api/state/class_kit.rs` — known spells and seeded bar of the class.
+
+## Tests asserting this spec
+
+- `tests/spell_usable.rs`
+- `tests/spell_state_probes.rs`, `tests/c_spell_probes.rs`, `tests/spellbook_catalog_projections.rs`

@@ -28,7 +28,8 @@ pub(crate) const FIRST_WATCHED_ID: i32 = FIRST_WATCHED.0;
 
 pub(crate) fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.exec(&format!("FirstWatchedID={FIRST_WATCHED_ID}")).unwrap();
+    env.exec(&format!("FirstWatchedID={FIRST_WATCHED_ID}"))
+        .unwrap();
     env
 }
 
@@ -50,7 +51,10 @@ fn get_currency_info_returns_seeded_first_watched_row() {
     let (_, expected_name, held, expected_quality, expected_icon) = FIRST_WATCHED;
     let expected = (expected_name, held, expected_quality, expected_icon);
     assert_eq!((name.as_str(), quantity, quality, icon), expected);
-    assert!(is_show_in_backpack, "the first watched currency is in the backpack");
+    assert!(
+        is_show_in_backpack,
+        "the first watched currency is in the backpack"
+    );
 }
 
 // The addon's list has later currencies that the Mists client does not know.
@@ -327,8 +331,16 @@ fn get_currency_container_info_returns_nothing_for_unknown_id() {
 fn currency_description_reads_distinct_catalog_rows() {
     let env = WowLuaEnv::new().unwrap();
     for (id, text) in [(2245, "First description"), (1792, "Second description")] {
-        env.state().borrow_mut().currency_info.get_mut(&id).unwrap().description = text.into();
+        env.state()
+            .borrow_mut()
+            .currency_info
+            .get_mut(&id)
+            .unwrap()
+            .description = text.into();
     }
     let values: (String, String) = env.eval("return C_CurrencyInfo.GetCurrencyDescription(2245), C_CurrencyInfo.GetCurrencyDescription(1792)").unwrap();
-    assert_eq!(values, ("First description".into(), "Second description".into()));
+    assert_eq!(
+        values,
+        ("First description".into(), "Second description".into())
+    );
 }

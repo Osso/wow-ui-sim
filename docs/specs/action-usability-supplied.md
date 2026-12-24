@@ -6,7 +6,7 @@ G3 supplies usability for existing spell actions to the namespace query and publ
 
 ## What it must do
 
-- [ ] Accept explicit usable, insufficient-power and other-unusable classifications keyed by spell ID. Missing input means usable for an occupied spell action, preserving the current baseline.
+- [ ] Accept explicit usable, insufficient-power and other-unusable classifications keyed by spell ID. A supplied classification replaces the [usability rule](spell-usability.md) for every query of that spell; without one the rule applies.
 - [ ] Return `(true,false)`, `(false,true)` and `(false,false)` respectively through `C_ActionBar.IsUsableAction` and the Wrath legacy query / Retail deprecated wrapper.
 - [ ] Drive the original cached Wrath `ActionButton_OnEvent` usability branch to white `(1,1,1)`, blue `(0.5,0.5,1)` and gray `(0.4,0.4,0.4)` icon colors. Normal texture is white except in the blue branch. Returning to usable restores white.
 - [ ] Resolve supplied inputs through the current spell binding: duplicate bindings share classification; a different spell does not inherit it; an empty slot returns `(false,false)` despite retained spell input.
@@ -65,4 +65,4 @@ All 23 profile/test pairs ran on that combined revision with `--locked -j1 --no-
 
 ## Out of scope
 
-Resource/range/cooldown calculations, casting eligibility/enforcement, automatic notifications, attack/repeat state (G1/G2), UseAction dispatch (G4), vendor edits, native parity and broader profile acceptance. Host supplies state; the fixture explicitly delivers the public usability event.
+Range calculations, casting eligibility/enforcement, automatic notifications, attack/repeat state (G1/G2), UseAction dispatch (G4), vendor edits, native parity and broader profile acceptance. Host supplies state; the fixture explicitly delivers the public usability event.

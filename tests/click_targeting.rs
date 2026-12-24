@@ -358,7 +358,7 @@ fn use_action_casts_from_action_bar() {
         let env = env();
         env.exec("TargetUnit('party1')").expect("target");
 
-        // Slot 1 = Flash of Light (setup by default in SimState)
+        env.exec("A_Admin.SetActionSlot(1, 19750)").expect("place Flash of Light");
         env.exec("UseAction(1)").expect("UseAction(1)");
 
         let casting: bool = env.eval("return UnitCastingInfo('player') ~= nil").unwrap();
@@ -777,6 +777,8 @@ fn assert_blizzard_action_button_click_casts_via_use_action(env: &WowLuaEnv) {
     let exists: bool = env.eval("return ActionButton1 ~= nil").unwrap();
     assert!(exists, "ActionButton1 should exist");
 
+    env.exec("A_Admin.SetActionSlot(1, 19750)")
+        .expect("place Flash of Light");
     click_action_button1(env);
     assert_no_action_button_click_errors(env);
 

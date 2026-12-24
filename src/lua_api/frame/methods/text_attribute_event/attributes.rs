@@ -2,7 +2,7 @@
 
 use super::helpers::{attribute_to_val, store_simple_attribute, val_to_f32};
 use crate::lua_api::frame::methods::methods_helpers::{
-    can_change_protected_state_for, lockdown_covers_frame,
+    can_change_attribute_for, can_change_protected_state_for, lockdown_covers_frame,
 };
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_set_forbidden;
 use crate::lua_api::methods::{
@@ -88,7 +88,7 @@ pub(super) fn set_attribute(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = val_to_string(state, name_val) else {
         return Ok(0);
     };
-    if protected_write_blocked(state, id) {
+    if !can_change_attribute_for(state, id) {
         return Ok(0);
     }
     write_attribute(state, id, &name, value)
@@ -115,13 +115,6 @@ fn write_attribute(state: &mut LuaState, id: u64, name: &str, value: Val) -> Lua
         dispatch(state)?;
     }
     Ok(0)
-}
-
-/// True when the caller cannot mutate protected state for the current frame.
-/// Attribute writes use the same lockdown gate as other protected frame
-/// mutations.
-pub(super) fn protected_write_blocked(state: &mut LuaState, id: u64) -> bool {
-    !can_change_protected_state_for(state, id)
 }
 
 pub(super) fn dispatch_attribute_changed(
@@ -191,7 +184,7 @@ pub(super) fn set_attribute_no_handler(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = val_to_string(state, name_val) else {
         return Ok(0);
     };
-    if protected_write_blocked(state, id) {
+    if !can_change_attribute_for(state, id) {
         return Ok(0);
     }
     store_simple_attribute(state, id, &name, value)?;

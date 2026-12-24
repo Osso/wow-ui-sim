@@ -64,6 +64,7 @@ pub(crate) fn set_pet_spells(state: &mut LuaState) -> LuaResult<u32> {
             return Err(runtime_error("SetPetSpells: no pet is summoned"));
         }
         sim.pet.spells = spells;
+        sim.usability_watch.mark_dirty();
     }
     fire_named_event_state(state, "SPELLS_CHANGED", &[]);
     Ok(0)

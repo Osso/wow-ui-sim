@@ -2,9 +2,7 @@
 //! Anniversary. Wrath uses the slots of its own spellbook (`wrath_spell_slots`).
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::globals::spellbook_data::{
-    SkillLineData, player_catalogue, spell_metadata, split_spell_subtext,
-};
+use crate::lua_api::globals::spellbook_data::{spell_metadata, split_spell_subtext};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
 use rilua::vm::state::LuaState;
@@ -25,7 +23,9 @@ pub(crate) fn known_spell_for_text(state: &LuaState, text: &str) -> Option<u32> 
 fn find_known_spell(sim: &SimState, name: &str, subtext: &str) -> Option<u32> {
     let name = name.to_lowercase();
     let subtext = subtext.to_lowercase();
-    known_spells(sim)
+    sim.known_spells
+        .iter()
+        .copied()
         .filter_map(|id| Some((id, spell_metadata(id)?)))
         .filter(|(_, (known_name, known_subtext, _))| {
             known_name.to_lowercase() == name
@@ -36,20 +36,6 @@ fn find_known_spell(sim: &SimState, name: &str, subtext: &str) -> Option<u32> {
             (is_preferred, rank_number(known_subtext), Reverse(id))
         })
         .map(|(id, _)| id)
-}
-
-/// The Mists spellbook also has the spells of the active specialization.
-fn known_spells(sim: &SimState) -> impl Iterator<Item = u32> + '_ {
-    let lines: &[SkillLineData] = match ACTIVE {
-        ClientProfile::Mists => player_catalogue(sim),
-        _ => &[],
-    };
-    let book = lines
-        .iter()
-        .filter(|line| line.off_spec_id.is_none())
-        .flat_map(|line| line.spells)
-        .map(|entry| entry.spell_id);
-    sim.known_spells.iter().copied().chain(book)
 }
 
 fn rank_number(subtext: &str) -> u32 {

@@ -724,10 +724,11 @@ fn test_is_spell_usable_false_for_unknown_spell() {
 #[test]
 fn test_is_spell_usable_true_for_known_spell() {
     let env = env();
-    env.state().borrow_mut().known_spells.insert(12345);
+    // Divine Shield has spell data; a spell without data is not usable.
+    env.state().borrow_mut().known_spells.insert(642);
     let (usable, insufficient): (bool, bool) = env
         .eval(
-            "local u, ip = C_Spell.IsSpellUsable(12345)
+            "local u, ip = C_Spell.IsSpellUsable(642)
              return u, ip",
         )
         .unwrap();

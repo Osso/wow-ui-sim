@@ -136,6 +136,11 @@ pub struct TextureXml {
     pub size: Option<SizeXml>,
     #[serde(rename = "Anchors")]
     pub anchors: Option<AnchorsXml>,
+    /// The ends of a `<Line>`.
+    #[serde(rename = "StartAnchor")]
+    pub start_anchor: Option<crate::AnchorXml>,
+    #[serde(rename = "EndAnchor")]
+    pub end_anchor: Option<crate::AnchorXml>,
     #[serde(rename = "Color")]
     pub color: Option<ColorXml>,
     #[serde(rename = "Gradient")]

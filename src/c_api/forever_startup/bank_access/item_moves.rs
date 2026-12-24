@@ -5,7 +5,7 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use sim_inventory::{ACCOUNT_BANK_TYPE, CHARACTER_BANK_TYPE};
+use sim_inventory::{ACCOUNT_BANK_TYPE, CARRIED_BAG_IDS, CHARACTER_BANK_TYPE};
 use std::collections::BTreeSet;
 use {
     super::read_bank_type,
@@ -111,7 +111,7 @@ fn vacant_bank_slot(sim: &SimState, bank: i32) -> Option<BagSlot> {
 }
 
 fn deposit_stack(sim: &mut SimState, source: BagSlot, bank: i32) -> Option<i32> {
-    if !(0..=5).contains(&source.0) {
+    if !CARRIED_BAG_IDS.contains(&source.0) {
         return None;
     }
     let item = sim.bag_items.get(&source)?;
@@ -146,8 +146,9 @@ fn deposit_all(sim: &mut SimState, bank: i32, include_reagents: bool) -> BTreeSe
         .bag_items
         .iter()
         .filter_map(|(&slot, item)| {
-            (slot.0 >= 0 && slot.0 <= 5 && bulk_eligible(sim, bank, item.item_id, include_reagents))
-                .then_some(slot)
+            (CARRIED_BAG_IDS.contains(&slot.0)
+                && bulk_eligible(sim, bank, item.item_id, include_reagents))
+            .then_some(slot)
         })
         .collect();
     for source in sources {

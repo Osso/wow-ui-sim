@@ -202,6 +202,7 @@ fn set_spell_learn_level(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         sim.spell_learn_levels.remove(&id);
     }
+    sim.usability_watch.mark_dirty();
     Ok(0)
 }
 
@@ -1328,8 +1329,7 @@ fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
     let bank = Option::<i32>::from_stack(state, 2)?.unwrap_or(PLAYER_SPELL_BANK);
     let present = match bank {
         PLAYER_SPELL_BANK => {
-            borrow_state(state)?.known_spells.contains(&spell_id)
-                || spellbook_data::player_knows_catalogue_spell(&*borrow_state(state)?, spell_id)
+            spellbook_data::player_knows_spell(&*borrow_state(state)?, spell_id)
                 || spellbook_data::find_catalogue_slot(
                     spellbook_data::catalogue_for_lua(state),
                     spell_id,
@@ -1347,8 +1347,7 @@ fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_spell_book_is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    let known = borrow_state(state)?.known_spells.contains(&spell_id)
-        || spellbook_data::player_knows_catalogue_spell(&*borrow_state(state)?, spell_id);
+    let known = spellbook_data::player_knows_spell(&*borrow_state(state)?, spell_id);
     state.push(Val::Bool(known));
     Ok(1)
 }
@@ -1394,8 +1393,7 @@ fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_spell_book_is_spell_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    let known = borrow_state(state)?.known_spells.contains(&spell_id)
-        || spellbook_data::player_knows_catalogue_spell(&*borrow_state(state)?, spell_id);
+    let known = spellbook_data::player_knows_spell(&*borrow_state(state)?, spell_id);
     state.push(Val::Bool(known));
     Ok(1)
 }

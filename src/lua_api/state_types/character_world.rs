@@ -352,6 +352,8 @@ const SEEDED_PLAYER_LEVEL: i32 = capped_character_level(70);
 /// paladin preset lives in [`PlayerState::seeded`].
 #[derive(Debug, Clone, Default)]
 pub struct PlayerState {
+    /// Main action bar as last seeded for the class; a bar that differs is the user's.
+    pub seeded_action_bars: HashMap<u32, u32>,
     /// Explicit active-player input for the native guild-info permission predicate.
     pub present: bool,
     /// R88h223: supplied state of the PvP quest gate; native meaning UNKNOWN.

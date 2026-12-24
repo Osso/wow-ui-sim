@@ -558,6 +558,7 @@ fn apply_initial_player_settings(
     if let Some(index) = spec_index {
         state.player.active_spec_index = index;
     }
+    state.refresh_class_kit();
     Ok(())
 }
 

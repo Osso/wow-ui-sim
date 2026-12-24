@@ -53,7 +53,7 @@ pub(super) fn set_single_anchor(
     );
 }
 
-fn warn_anchor_binding_failure(state: &mut SimState, frame_id: u64, reason: &str) {
+pub(crate) fn warn_anchor_binding_failure(state: &mut SimState, frame_id: u64, reason: &str) {
     let name = state
         .widgets
         .get(frame_id)
