@@ -281,6 +281,10 @@ fn save_load_bindings_are_noops_but_do_not_error() {
 #[test]
 fn explicit_unbind_blocks_default_key_dispatch() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TARGETSELF">TargetUnit('player')</Binding>"#,
+    );
     env.exec(r#"SetBinding("F1", "")"#).unwrap();
 
     env.send_key_press("F1", None).unwrap();
@@ -316,6 +320,10 @@ fn profession_book_binding_is_not_listed() {
 #[test]
 fn profession_book_binding_dispatches_registered_toggle() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLEPROFESSIONBOOK">ToggleProfessionsBook()</Binding>"#,
+    );
     env.exec(
         r#"
         __profession_toggle_count = 0
@@ -339,6 +347,10 @@ fn profession_book_binding_dispatches_registered_toggle() {
 #[test]
 fn social_binding_dispatches_friends_panel_toggle() {
     let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TOGGLESOCIAL">ToggleFriendsFrame()</Binding>"#,
+    );
     env.exec(
         r#"
         CreateFrame("Frame", "FriendsFrame")
