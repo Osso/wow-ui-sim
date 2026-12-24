@@ -20,7 +20,9 @@ const WOW_FONT_ARIAL_NARROW: &str = "Fonts\\ARIALN.TTF";
 pub const DEFAULT_WOW_FONT: &str = WOW_FONT_FRIZ;
 
 pub(crate) use sim_render::font::spaced_text_height;
-pub use sim_render::font::{LineMetrics, LineRule, baseline_offset, line_height, line_metrics};
+pub use sim_render::font::{
+    LineMetrics, LineRule, baseline_offset, line_height, line_metrics, message_slot_pitch,
+};
 
 /// Font entry mapping a WoW path to a fontdb family name.
 #[derive(Debug, Clone)]

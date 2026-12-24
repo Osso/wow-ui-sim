@@ -258,3 +258,67 @@ fn indented_wrap_starts_again_at_each_message() {
     let insets: Vec<f32> = lines.iter().map(|line| line.1 - first).collect();
     assert_eq!(insets, [0.0, 15.0, 0.0, 15.0]);
 }
+
+/// Glyph tops, in screen pixels from the highest, of a native MessageFrame
+/// `height` high after `script`, on a screen 900 pixels high.
+fn native_line_tops(script: &str, height: f32) -> Vec<i32> {
+    const PPU: f32 = 900.0 / 768.0;
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(&format!(
+        r"Chat = CreateFrame('MessageFrame', 'T5Native') Chat:SetInsertMode('BOTTOM')
+        Chat:SetFont('Fonts\\FRIZQT__.TTF', 12, '') {script}"
+    ))
+    .unwrap();
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("T5Native").unwrap();
+    let frame = state.widgets.get(id).unwrap();
+    let now = state.message_frames[&id].messages.last().unwrap().timestamp;
+    let bounds = Rectangle {
+        x: 0.0,
+        y: 0.0,
+        width: 300.0,
+        height,
+    };
+    let mut batch = QuadBatch::new();
+    let mut renderer = MessageFrameTextRenderer {
+        batch: &mut batch,
+        font_sys: &mut WowFontSystem::new_without_casc(),
+        glyph_atlas: &mut GlyphAtlas::with_raster_scale(PPU),
+    };
+    emit_message_frame_text(
+        &mut renderer,
+        frame,
+        id,
+        bounds,
+        &state.message_frames,
+        1.0,
+        now,
+    );
+    let mut tops: Vec<i32> = batch
+        .vertices
+        .chunks(4)
+        .map(|quad| (quad[0].position[1] * PPU).round() as i32)
+        .collect();
+    tops.sort_unstable();
+    tops.dedup();
+    let highest = tops.first().copied().unwrap_or_default();
+    tops.iter().map(|top| top - highest).collect()
+}
+
+// Answer 213: H = 900 and h = 12 give a 14 px line and a 15 px slot. Three
+// slots end exactly at 38.4 units; at 38.3 there are two.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_native_message_frame_places_messages_in_slots() {
+    let three = "Chat:AddMessage('M') Chat:AddMessage('M') Chat:AddMessage('M')";
+    assert_eq!(native_line_tops(three, 38.4), [0, 15, 30]);
+    assert_eq!(native_line_tops(three, 38.3), [0, 15]);
+}
+
+// A message of two lines takes 2 slots, so the oldest of the three does not fit.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_native_message_takes_one_slot_for_each_line_height() {
+    let messages = r"Chat:AddMessage('M') Chat:AddMessage('M\nM') Chat:AddMessage('M')";
+    assert_eq!(native_line_tops(messages, 38.4), [0, 14, 29]);
+}
