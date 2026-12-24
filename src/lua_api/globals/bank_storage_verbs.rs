@@ -3,10 +3,9 @@
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::wrath_arguments::convert_number;
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 use sim_inventory::BagItem;
 
 const MAX_BANK_BAG_SLOTS: i32 = 7;
@@ -204,9 +203,9 @@ fn edit_guild_tab_permission(
 
 #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
-    let argument = stack_val(state, 1);
-    let tab = convert_number(state, argument)?
-        .ok_or_else(|| runtime_error("Usage: GetGuildBankTabPermissions(tab)"))?
+    let argument = crate::lua_bridge::stack_val(state, 1);
+    let tab = crate::lua_api::wrath_arguments::convert_number(state, argument)?
+        .ok_or_else(|| rilua::runtime_error("Usage: GetGuildBankTabPermissions(tab)"))?
         as i64;
     let sim = borrow_state(state)?;
     let row = sim
