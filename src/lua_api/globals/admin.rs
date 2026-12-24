@@ -1797,6 +1797,7 @@ fn set_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let duration = f64::from_stack(state, 2)?;
     let mut st = borrow_state_mut(state)?;
     let now = st.clock_elapsed().as_secs_f64();
+    super::combat_verbs::recovery::restore_charges(&mut st, spell_id);
     st.spell_cooldowns.insert(
         spell_id,
         SpellCooldownState {

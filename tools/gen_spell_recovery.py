@@ -1,7 +1,8 @@
 """Generate data/spell_recovery/<client>.rs and data/spell_power/<client>.rs.
 
-Recovery: SpellCooldowns and SpellCategories, difficulty 0, one row for each
-spell with a cooldown, a shared cooldown category or the global cooldown.
+Recovery: SpellCooldowns, SpellCategories, SpellCategory and SpellMisc,
+difficulty 0, one row for each spell with a cooldown, a shared cooldown category,
+charges or the global cooldown.
 Power: SpellPower, in the units of the table. Both files are slices, sorted by
 spell ID. Retail, PTR and Forever have rows only for the spells of the simulator
 catalogue. Anniversary uses the files of Era.
@@ -17,16 +18,35 @@ from gen_cast_times import ROOT, catalogue_ids
 CLIENTS = ("era", "wrath", "mists", *MAINLINE_BUILDS)
 # The StartRecoveryCategory of the global cooldown.
 GLOBAL_CATEGORY = 133
+# Haste does not change the global cooldown of these spells (clean room answer
+# 147, item 2): SpellCategories.DefenseType and bits of SpellMisc.Attributes_0.
+UNHASTED_DEFENSE_TYPES = ("2", "3")
+UNHASTED_ATTRIBUTES = 0x02 | 0x10
+NO_CHARGES = "(0, 0, 0)"
 
 
 def default_rows(tables, table):
     return {int(row["SpellID"]): row for row in tables.rows(table) if row["DifficultyID"] == "0"}
 
 
+def charge_text(categories, category):
+    """(category, charges, milliseconds of one charge), or zeros without charges."""
+    row = categories.get(int(category), {})
+    charges, time = int(row.get("MaxCharges", 0)), int(row.get("ChargeRecoveryTime", 0))
+    return f"({category}, {charges}, {time})" if charges > 0 and time > 0 else NO_CHARGES
+
+
+def is_hasted(groups, misc):
+    attributes = int(misc.get("Attributes_0", 0))
+    return groups.get("DefenseType") not in UNHASTED_DEFENSE_TYPES and not attributes & UNHASTED_ATTRIBUTES
+
+
 def recovery_rows(tables, selected):
-    """Yield (spell, own ms, category, category ms, global ms or -1)."""
+    """Yield (spell, own ms, category, category ms, global ms or -1, hasted, charges)."""
     cooldowns = default_rows(tables, "SpellCooldowns")
     categories = default_rows(tables, "SpellCategories")
+    misc = default_rows(tables, "SpellMisc")
+    charge_categories = tables.by_id("SpellCategory")
     rows = []
     for spell in sorted(filter(selected, cooldowns.keys() | categories.keys())):
         times, groups = cooldowns.get(spell, {}), categories.get(spell, {})
@@ -37,9 +57,15 @@ def recovery_rows(tables, selected):
             int(groups.get("Category", 0)),
             int(times.get("CategoryRecoveryTime", 0)),
             int(times.get("StartRecoveryTime", 0)) if uses_global else -1,
+            uses_global and is_hasted(groups, misc.get(spell, {})),
+            charge_text(charge_categories, groups.get("ChargeCategory", "0")),
         ))
-    shared = {category for _, _, category, time, _ in rows if time and category}
-    return [row for row in rows if row[1] or row[3] or row[4] >= 0 or row[2] in shared]
+    shared = {row[2] for row in rows if row[2] and row[3]}
+    return [
+        f"({', '.join(map(str, row[:5]))}, {str(row[5]).lower()}, {row[6]})"
+        for row in rows
+        if row[1] or row[3] or row[4] >= 0 or row[2] in shared or row[6] != NO_CHARGES
+    ]
 
 
 def decimal(value):
@@ -54,7 +80,7 @@ def power_rows(tables, selected):
     for row in rows:
         yield (
             f"cost({row['SpellID']}, {row['PowerType']}, {row['ManaCost']}, "
-            f"{decimal(row['PowerCostPct'])}, {decimal(row['ManaPerSecond'])}, "
+            f"({decimal(row['PowerCostPct'])}, {decimal(row['PowerCostMaxPct'])}), {decimal(row['ManaPerSecond'])}, "
             f"{row['RequiredAuraSpellID']}, {row['OptionalCost']})"
         )
 

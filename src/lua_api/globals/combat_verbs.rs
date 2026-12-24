@@ -14,6 +14,7 @@
 //! - `SpellIsTargeting()`     — false until the sim models spell targeting
 //! - `SpellStopCasting()`     — clears the active cast marker and reports
 //!   whether anything was interrupted
+//! - `SpellCancelQueuedSpell()` — drops the cast that waits for its cooldown
 //! - `SpellCanTargetItem()`   — false until item-targeting cursor exists
 //! - `SpellCanTargetItemID()` — false until item-targeting cursor exists
 //! - `SpellStopTargeting()`   — cancels Forever's pending pet move-to command;
@@ -319,7 +320,7 @@ fn execute_spell(
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED_QUIET");
     }
     if !spell_is_ready(&borrow_state(state)?, spell_id, recipient) {
-        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
+        return queue_or_refuse_cast(state, spell_id, recipient);
     }
     let cast_id = send_cast(state, spell_id, recipient)?;
     if start_timed_spell_cast(state, cast_id, spell_id, recipient)? {
@@ -331,6 +332,53 @@ fn execute_spell(
 fn spell_is_ready(sim: &SimState, spell_id: u32, recipient: Option<&TargetInfo>) -> bool {
     let target = recipient.or_else(|| current_target_for(sim, spell_id));
     refusal::cast_is_ready(sim, spell_id, target)
+}
+
+/// Keep the cast until its cooldown is over if that is soon, or refuse it. VERIFIED: the cast checks
+/// of Retail and Mists consider the queue window (clean room answer 147, item 1). INFERRED: one cast
+/// waits, the last one, and it sends its events when it starts.
+fn queue_or_refuse_cast(
+    state: &mut LuaState,
+    spell_id: u32,
+    recipient: Option<&TargetInfo>,
+) -> LuaResult<()> {
+    let can_wait = {
+        let sim = borrow_state(state)?;
+        let target = recipient.or_else(|| current_target_for(&sim, spell_id));
+        refusal::cast_can_wait(&sim, spell_id, target)
+    };
+    if !can_wait {
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
+    }
+    borrow_state_mut(state)?.queued_cast = Some((spell_id, recipient.cloned()));
+    Ok(())
+}
+
+/// Start the queued cast when its cooldown is over.
+pub(crate) fn run_queued_cast(state: &mut LuaState) -> LuaResult<()> {
+    let is_due = {
+        let sim = borrow_state(state)?;
+        !spell_cast_in_progress(&sim)
+            && sim
+                .queued_cast
+                .as_ref()
+                .is_some_and(|(spell_id, _)| refusal::remaining_cooldown(&sim, *spell_id) <= 0.0)
+    };
+    if !is_due {
+        return Ok(());
+    }
+    let queued = borrow_state_mut(state)?.queued_cast.take();
+    let Some((spell_id, recipient)) = queued else {
+        return Ok(());
+    };
+    execute_spell(state, spell_id, recipient.as_ref())
+}
+
+/// `SpellCancelQueuedSpell()`, for the `/cancelqueuedspell` command.
+#[cfg(not(feature = "client-wrath"))]
+fn spell_cancel_queued_spell(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.queued_cast = None;
+    Ok(0)
 }
 
 /// A channel does not count: a new cast ends it. The Auto Attack marker is not a spell.
@@ -920,6 +968,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SpellCanTargetItem", spell_can_target_item)?;
     LuaApiMut::register_function(lua, "SpellCanTargetItemID", spell_can_target_item_id)?;
     LuaApiMut::register_function(lua, "SpellStopCasting", spell_stop_casting)?;
+    #[cfg(not(feature = "client-wrath"))]
+    LuaApiMut::register_function(lua, "SpellCancelQueuedSpell", spell_cancel_queued_spell)?;
     LuaApiMut::register_function(lua, "SpellStopTargeting", spell_stop_targeting)?;
     Ok(())
 }

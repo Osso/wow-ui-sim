@@ -5,11 +5,10 @@ mod supplemental;
 
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
-use crate::c_api::spell_affordability::spell_power_min_cost;
 use crate::lua_api::globals::{combat_verbs, spellbook_data};
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
-    create_table_with_capacity, frame_ref, table_set_num, table_set_static,
+    borrow_state, borrow_state_mut, create_string, create_string_static,
+    create_table_with_capacity, frame_ref, table_set_static,
 };
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_event_listeners, get_scripts_for_dispatch,
@@ -587,88 +586,6 @@ fn register_spell_flyout_queries(
     Ok(())
 }
 
-fn set_spell_power_cost_identity_fields(
-    state: &mut LuaState,
-    info: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-    cost: &crate::spell_power::SpellPowerCost,
-    power_name: Val,
-) {
-    let info = Val::Table(info);
-    table_set_static(state, info, "type", Val::Num(cost.power_type as f64));
-    table_set_static(state, info, "name", power_name);
-    table_set_static(
-        state,
-        info,
-        "requiredAuraID",
-        Val::Num(cost.required_aura_id as f64),
-    );
-    table_set_static(
-        state,
-        info,
-        "hasRequiredAura",
-        Val::Bool(cost.required_aura_id == 0),
-    );
-}
-
-fn set_spell_power_cost_amount_fields(
-    state: &mut LuaState,
-    info: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-    cost: &crate::spell_power::SpellPowerCost,
-    min_cost: i32,
-    total_cost: i32,
-) {
-    let info = Val::Table(info);
-    table_set_static(state, info, "cost", Val::Num(total_cost as f64));
-    table_set_static(state, info, "minCost", Val::Num(min_cost as f64));
-    table_set_static(state, info, "costPercent", Val::Num(cost.cost_pct as f64));
-    table_set_static(
-        state,
-        info,
-        "costPerSec",
-        Val::Num(cost.cost_per_sec as f64),
-    );
-}
-
-fn build_spell_power_cost_info(
-    state: &mut LuaState,
-    cost: &crate::spell_power::SpellPowerCost,
-    player_power_max: f32,
-) -> Option<Val> {
-    let Val::Table(info) = create_table(state) else {
-        return None;
-    };
-
-    let min_cost = spell_power_min_cost(player_power_max, cost);
-    let total_cost = min_cost + cost.optional_cost.max(0);
-    let power_name = create_string(state, crate::spell_power::power_type_name(cost.power_type));
-
-    set_spell_power_cost_identity_fields(state, info, cost, power_name);
-    set_spell_power_cost_amount_fields(state, info, cost, min_cost, total_cost);
-
-    Some(Val::Table(info))
-}
-
-fn spell_power_costs_table(state: &mut LuaState, spell_id: u32) -> Option<Val> {
-    let costs = crate::spell_power::get_spell_power(spell_id)?;
-    if costs.is_empty() {
-        return None;
-    }
-
-    let player_power_max = borrow_state(state).ok()?.player.power_max.max(0) as f32;
-    let Val::Table(power_costs) = create_table(state) else {
-        return None;
-    };
-
-    for (index, cost) in costs.iter().enumerate() {
-        let Some(info) = build_spell_power_cost_info(state, cost, player_power_max) else {
-            continue;
-        };
-        table_set_num(state, power_costs, (index + 1) as f64, info);
-    }
-
-    Some(Val::Table(power_costs))
-}
-
 fn fire_cursor_changed(state: &mut LuaState) {
     for widget_id in get_event_listeners(state, "CURSOR_CHANGED") {
         let Ok(frame) = frame_ref(state, widget_id) else {
@@ -988,10 +905,8 @@ mod cooldown_query {
     any(feature = "profile-retail", feature = "client-ptr")
 )))]
 mod cooldown_query {
-    use super::{
-        FromStack, LuaResult, LuaState, Val, create_table, spellbook_data, table_set_static,
-    };
-    use crate::lua_api::methods::table_set;
+    use super::{FromStack, LuaResult, LuaState, Val, spellbook_data, table_set_static};
+    use crate::lua_api::methods::{create_table, table_set};
 
     #[cfg(feature = "client-wowforever")]
     pub(super) fn get(state: &mut LuaState) -> LuaResult<u32> {
@@ -1407,10 +1322,8 @@ fn c_spell_book_get_spell_book_item_power_cost(state: &mut LuaState) -> LuaResul
         state.push(Val::Nil);
         return Ok(1);
     };
-    match spell_power_costs_table(state, entry.spell_id) {
-        Some(power_costs) => state.push(power_costs),
-        None => state.push(Val::Nil),
-    }
+    let costs = super::c_spell::spell_power_costs_value(state, entry.spell_id)?;
+    state.push(costs);
     Ok(1)
 }
 

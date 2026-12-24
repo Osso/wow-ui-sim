@@ -1145,6 +1145,10 @@ pub struct SimState {
     pub gcd: Option<(f64, f64)>,
     pub spell_cooldowns: HashMap<u32, SpellCooldownState>,
     pub spell_charges: HashMap<u32, crate::c_api::charge_state::SpellChargeState>,
+    /// By charge category: the time at which all charges that casts spent are back.
+    pub spell_charges_full_at: HashMap<u32, f64>,
+    /// The spell that is cast when its cooldown is over, and its unit if the caller named one.
+    pub queued_cast: Option<(u32, Option<TargetInfo>)>,
     /// Explicit ranged identifier input; zero is the pre-runtime image value, not a login claim.
     pub ranged_auto_attack_spell_id: u32,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

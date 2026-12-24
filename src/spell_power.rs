@@ -9,18 +9,21 @@ pub struct SpellPowerCost {
     spell_id: u32,
     pub power_type: i8,
     pub mana_cost: i32,
+    /// A percentage of the base mana.
     pub cost_pct: f32,
+    /// A percentage of the maximum power.
+    pub cost_max_pct: f32,
     pub cost_per_sec: f32,
     pub required_aura_id: u32,
     pub optional_cost: i32,
 }
 
-/// A row of the generated tables.
+/// A row of the generated tables: (`PowerCostPct`, `PowerCostMaxPct`) is the fourth value.
 const fn cost(
     spell_id: u32,
     power_type: i8,
     mana_cost: i32,
-    cost_pct: f32,
+    (cost_pct, cost_max_pct): (f32, f32),
     cost_per_sec: f32,
     required_aura_id: u32,
     optional_cost: i32,
@@ -30,6 +33,7 @@ const fn cost(
         power_type,
         mana_cost,
         cost_pct,
+        cost_max_pct,
         cost_per_sec,
         required_aura_id,
         optional_cost,

@@ -23,10 +23,8 @@ pub(crate) fn snapshot(sim: &SimState, spell_id: u32, now: f64) -> SpellCooldown
     // and a spell that does not wait for the GCD report false.
     let is_on_gcd = sim.gcd.map(|(gcd_start, gcd_duration)| {
         let gcd_end = gcd_start + gcd_duration;
-        let spell_ends_later = sim
-            .spell_cooldowns
-            .get(&spell_id)
-            .is_some_and(|cooldown| cooldown.start + cooldown.duration > gcd_end);
+        let own = super::cooldown_duration::running_spell_cooldown(sim, spell_id, now);
+        let spell_ends_later = own.is_some_and(|(start, duration)| start + duration > gcd_end);
         recovery_remaining.is_some() && !spell_ends_later
     });
     SpellCooldownSnapshot {

@@ -209,7 +209,7 @@ fn the_cooldown_of_hearthstone_starts_when_its_cast_is_complete() {
     } else {
         3600.0
     };
-    run(&env, "A_Admin.SetManualClock(1000); CastSpellByID(8690)");
+    run(&env, "CastSpellByID(8690)");
     assert_eq!(cooldown_seconds(&env, 8690), None);
     run(&env, "A_Admin.AdvanceTime(11)");
     tick_casting(&env);

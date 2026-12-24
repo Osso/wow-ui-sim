@@ -943,7 +943,6 @@ SpellCanTargetGarrisonFollower # not-yet
 SpellCanTargetGarrisonFollowerAbility # not-yet
 SpellCanTargetGarrisonMission # not-yet
 SpellCanTargetUnit # not-yet
-SpellCancelQueuedSpell # not-yet
 SpellTargetItem # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet
