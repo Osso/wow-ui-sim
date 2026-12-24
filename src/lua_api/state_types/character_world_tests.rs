@@ -41,18 +41,22 @@ fn seeded_world_populates_collections_and_seed_fields() {
     assert_eq!(world.pvp_type, "contested");
     assert!(world.guild_can_speak_in_chat);
     assert_seeded_guild_event_log(&world);
-    assert_eq!(world.world_pvp_areas.len(), 2);
-    assert_eq!(world.world_pvp_areas[0].name, "Wintergrasp");
-    assert_eq!(world.world_pvp_areas[1].name, "Tol Barad");
-    assert_eq!(
-        world
-            .holiday_bg_info
-            .as_ref()
-            .expect("holiday bg info should be seeded")
-            .name,
-        "Warsong Scramble"
-    );
+    assert_seeded_battlegrounds(&world);
     assert!(world.locklist_maps.is_empty());
+}
+
+fn assert_seeded_battlegrounds(world: &WorldState) {
+    let areas: Vec<_> = world.world_pvp_areas.iter().map(|a| &*a.name).collect();
+    let holiday = world.holiday_bg_info.as_ref().map(|info| &*info.name);
+    if crate::client_profile::ACTIVE.is_vanilla_client() {
+        assert!(areas.is_empty());
+        assert_eq!(holiday, None);
+        assert!(world.random_bg_info.is_none());
+        assert!(world.random_epic_bg_info.is_none());
+    } else {
+        assert_eq!(areas, ["Wintergrasp", "Tol Barad"]);
+        assert_eq!(holiday, Some("Warsong Scramble"));
+    }
 }
 
 fn assert_seeded_guild_event_log(world: &WorldState) {

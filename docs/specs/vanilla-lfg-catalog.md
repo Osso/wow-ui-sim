@@ -10,6 +10,7 @@ The group finder of Era, Anniversary and Forever shows the dungeons, raids, zone
 - [ ] `GetLFGDungeonInfo` gives the names, IDs and types of the client table `LFGDungeons`: 67 rows on Era and Anniversary, 71 on Forever. There is no random queue, raid finder or follower dungeon.
 - [ ] The dungeon levels of Era are those of its table. The Forever table has none: the 67 shared IDs use the Era levels (INFERRED), and 3271 to 3274 give 0 (unknown).
 - [ ] The table gives no group size or texture, so these values are 0 and empty. The recommended level is the maximum level (INFERRED).
+- [ ] `GetNumBattlegroundTypes` and `GetBattlegroundInfo` of Era and Anniversary list Alterac Valley, Warsong Gulch and Arathi Basin, the battleground rows of `LFGDungeons`. The order by battleground ID is INFERRED. The Vanilla world has no outdoor PvP zone with a queue and no random, holiday or epic queue, so `C_PvP.GetWorldPVPAreaInfo`, `GetRandomBGInfo`, `GetHolidayBGInfo` and `GetRandomEpicBGInfo` return nothing (INFERRED).
 - [ ] The example listings name activities that are in both catalogs. The listings are authored (INFERRED), not client data.
 
 ## Implementation inventory
@@ -25,4 +26,4 @@ The group finder of Era, Anniversary and Forever shows the dungeons, raids, zone
 
 ## Tests
 
-`tests/lfd_globals.rs`, `tests/lfd_random_globals.rs`, `tests/lfg_categories.rs`, `tests/test_premade_groups.rs`, `tests/c_lfg_info_probes.rs`, `tests/classic_group_finder_panel.rs`.
+`tests/pvp_info.rs`, `tests/battlefield_lfg_probes.rs`, `tests/lfd_globals.rs`, `tests/lfd_random_globals.rs`, `tests/lfg_categories.rs`, `tests/test_premade_groups.rs`, `tests/c_lfg_info_probes.rs`, `tests/classic_group_finder_panel.rs`.

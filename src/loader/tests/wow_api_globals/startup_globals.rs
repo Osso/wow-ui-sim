@@ -1377,6 +1377,26 @@ fn test_startup_pvp_queue_surfaces_are_safe() {
             if type(weeklyProgress.unlocksCompleted) ~= "number" then return "weekly_unlocks" end
             if type(weeklyProgress.maxUnlocks) ~= "number" then return "weekly_max_unlocks" end
 
+            SetPVPRoles(true, false, true)
+            local tank, healer, dps = GetPVPRoles()
+            if tank ~= true or healer ~= false or dps ~= true then return "roles" end
+            if ClearBattlemaster() ~= nil then return "clear" end
+            return "ok"
+            "#,
+        )
+        .unwrap();
+
+    assert_eq!(result, "ok");
+}
+
+// The Vanilla clients have no random battleground queue.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+#[test]
+fn test_startup_random_battlegrounds_are_seeded() {
+    let env = WowLuaEnv::new().unwrap();
+    let result: String = env
+        .eval(
+            r#"
             local randomBGInfo = C_PvP.GetRandomBGInfo()
             if type(randomBGInfo) ~= "table" then return "random_bg_type" end
             if type(randomBGInfo.canQueue) ~= "boolean" then return "random_bg_queue" end
@@ -1388,11 +1408,6 @@ fn test_startup_pvp_queue_surfaces_are_safe() {
             if type(epicBGInfo.canQueue) ~= "boolean" then return "epic_bg_queue" end
             if type(epicBGInfo.minLevel) ~= "number" then return "epic_bg_min" end
             if epicBGInfo.name ~= "Random Epic Battleground" then return "epic_bg_name" end
-
-            SetPVPRoles(true, false, true)
-            local tank, healer, dps = GetPVPRoles()
-            if tank ~= true or healer ~= false or dps ~= true then return "roles" end
-            if ClearBattlemaster() ~= nil then return "clear" end
             return "ok"
             "#,
         )
