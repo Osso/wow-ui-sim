@@ -24,6 +24,7 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 - [ ] A currency loot slot, and a currency part of a cost, show the lines of `C_TooltipInfo.GetCurrencyByID` of the client. No `OnTooltipSet*` script runs.
 - [ ] The cost index is compact and one-based: the currencies with a nonzero ID first, then the items. INFERRED: `GetMerchantItemCostItem` uses the same index. Wrath indexes the items first, because its getters count items only.
 - [ ] An empty or unknown row raises no error and keeps the old content.
+- [ ] `SetBagItem` and `SetInventoryItem` of an item run `OnTooltipSetItem` on their lines before the tooltip shows, on Mists (VERIFIED, answer 195), Era and Anniversary (INFERRED).
 
 ### Currency loot button
 
@@ -39,4 +40,4 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 ## Known gaps (current cycle)
 
 - [ ] Native item rows can show conditional lines of the item object: binding, refund time, trade time and price (with `OnTooltipAddMoney`). The simulator shows the item data only. UNKNOWN: the price and stack format.
-- [ ] `SetBagItem`, `SetInventoryItem` and the other item setters run `OnTooltipSetItem` after the tooltip shows.
+- [ ] `SetHyperlink`, `SetItemByID`, the trade and the mail item setters run `OnTooltipSetItem` after the tooltip shows. On Wrath `SetBagItem` does too, and `SetInventoryItem` runs no item script.

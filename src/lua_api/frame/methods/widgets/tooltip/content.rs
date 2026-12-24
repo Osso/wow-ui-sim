@@ -602,10 +602,8 @@ pub(super) fn set_action(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_bag_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let args = [stack_val(state, 2), stack_val(state, 3)];
-    let has_lines = populate_tooltip_from_method(state, tooltip_id, "GetBagItem", &args, None)?;
-    if has_lines {
-        fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
-    }
+    let script = Some("OnTooltipSetItem");
+    apply_carried_item(state, tooltip_id, "GetBagItem", &args, script)?;
     let cost = match args {
         [Val::Num(bag), Val::Num(slot)] => original_repair_cost(state, |sim| {
             bag_repair_quote(sim, (bag as i32, slot as i32))
@@ -742,8 +740,8 @@ pub(super) fn set_unit_aura_by_aura_instance_id(state: &mut LuaState) -> LuaResu
 pub(super) fn set_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let args = [stack_val(state, 2), stack_val(state, 3)];
-    let has_lines =
-        populate_tooltip_from_method(state, tooltip_id, "GetInventoryItem", &args, None)?;
+    // The other clients have no evidence for an item script on this setter.
+    let has_lines = apply_carried_item(state, tooltip_id, "GetInventoryItem", &args, None)?;
     state.push(Val::Bool(has_lines));
     if ACTIVE.shares_retail_12_api() {
         return Ok(1);
@@ -819,18 +817,53 @@ pub(super) fn replace_then_show(
     if !matches!(tooltip, Val::Table(_)) {
         return Ok(());
     }
+    match script {
+        Some(script) => apply_then_show(state, tooltip_id, tooltip, script)?,
+        None => apply_tooltip_table(state, tooltip_id, tooltip, None)?,
+    };
+    Ok(())
+}
+
+/// Applies a payload and runs `script` on its lines before the tooltip shows. A payload
+/// without lines runs no script. Returns whether the payload has lines.
+fn apply_then_show(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    tooltip: Val,
+    script: &str,
+) -> LuaResult<bool> {
     let was_visible = borrow_state(state)?
         .widgets
         .get(tooltip_id)
         .is_some_and(|frame| frame.visible);
-    if apply_tooltip_table(state, tooltip_id, tooltip, None)?
-        && let Some(script) = script
-    {
+    let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, None)?;
+    if has_lines {
         borrow_state_mut(state)?.set_frame_visible(tooltip_id, was_visible);
         fire_tooltip_script(state, tooltip_id, script);
         borrow_state_mut(state)?.set_frame_visible(tooltip_id, true);
     }
-    Ok(())
+    Ok(has_lines)
+}
+
+/// The rows of `SetBagItem` and `SetInventoryItem`. The clients with the Mists rules run
+/// `OnTooltipSetItem` before the tooltip shows; `other_script` is what the other clients
+/// run after it shows.
+fn apply_carried_item(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    getter: &str,
+    args: &[Val],
+    other_script: Option<&str>,
+) -> LuaResult<bool> {
+    let tooltip = c_tooltip_info_method(state, getter, args)?;
+    if ACTIVE.follows_mists_tooltip_rules() {
+        return apply_then_show(state, tooltip_id, tooltip, "OnTooltipSetItem");
+    }
+    let has_lines = apply_tooltip_table(state, tooltip_id, tooltip, None)?;
+    if has_lines && let Some(script) = other_script {
+        fire_tooltip_script(state, tooltip_id, script);
+    }
+    Ok(has_lines)
 }
 
 /// A number argument of a tooltip setter. Numeric strings count.

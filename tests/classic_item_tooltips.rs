@@ -117,6 +117,29 @@ fn a_loot_slot_and_a_loot_roll_show_the_item() {
     );
 }
 
+#[test]
+fn a_bag_item_and_a_worn_item_run_the_item_script_before_the_tooltip_shows() {
+    const HELM: u32 = 12640;
+    let env = env_with_hover();
+    run(
+        &env,
+        &format!(
+            r#"
+            A_Admin.ClearBags()
+            A_Admin.AddBagItem(0, 1, {BREAD}, 1)
+            A_Admin.EquipItem(1, {HELM})
+            local shown = {{}}
+            GameTooltip:HookScript('OnTooltipSetItem', function(self)
+                shown[#shown + 1] = self:IsShown()
+            end)
+            assert(added('SetBagItem', 0, 1) > 0 and GameTooltip:IsShown())
+            assert(added('SetInventoryItem', 'player', 1) > 0 and GameTooltip:IsShown())
+            assert(#shown == 2 and not shown[1] and not shown[2], #shown)
+            "#
+        ),
+    );
+}
+
 #[cfg(feature = "client-mists")]
 #[test]
 fn a_currency_loot_slot_and_a_currency_price_show_the_currency() {
