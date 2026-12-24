@@ -105,73 +105,14 @@ fn write_attribute(state: &mut LuaState, id: u64, name: &str, value: Val) -> Lua
         Ok(())
     };
     if value == Val::Bool(false) {
-        let _ = store_simple_attribute(state, id, name, Val::Nil)?;
+        store_simple_attribute(state, id, name, Val::Nil)?;
         dispatch(state)?;
     }
-    let changed = store_simple_attribute(state, id, name, value)?;
+    store_simple_attribute(state, id, name, value)?;
     if value != Val::Bool(false) {
         dispatch(state)?;
     }
-    if changed {
-        run_state_attribute_snippet(state, id, name, value)?;
-    }
     Ok(0)
-}
-
-fn run_state_attribute_snippet(
-    state: &mut LuaState,
-    id: u64,
-    attribute: &str,
-    value: Val,
-) -> LuaResult<()> {
-    let Some(state_name) = attribute.strip_prefix("state-") else {
-        return Ok(());
-    };
-    let snippet_body = {
-        let sim = borrow_state(state)?;
-        // The vendor callback supplies the restricted handle and owns dispatch.
-        if sim.secure_state_dispatch_ready {
-            return Ok(());
-        }
-        let snippet_attribute = format!("_onstate-{state_name}");
-        sim.widgets
-            .get(id)
-            .and_then(|frame| frame.attributes.get(&snippet_attribute))
-            .and_then(attribute_string)
-            .map(str::to_string)
-    };
-    let Some(snippet_body) = snippet_body else {
-        return Ok(());
-    };
-
-    let snippet = compile_state_attribute_snippet(state, &snippet_body)?;
-    let frame = frame_ref(state, id)?;
-    if let Err(error) =
-        protected_lua_pcall_state(state, Val::Function(snippet.gc_ref()), &[frame, value])
-    {
-        call_error_handler_state(state, &error);
-    }
-    Ok(())
-}
-
-fn attribute_string(attribute: &crate::widget::AttributeValue) -> Option<&str> {
-    match attribute {
-        crate::widget::AttributeValue::String(value) => Some(value.as_str()),
-        _ => None,
-    }
-}
-
-fn compile_state_attribute_snippet(state: &mut LuaState, body: &str) -> LuaResult<rilua::Function> {
-    let loader = state.load(&format!(
-        "return function(self, newstate) local strsub = string.sub; {body} end"
-    ))?;
-    let closure = call_function_state(state, Val::Function(loader.gc_ref()), &[])?;
-    let Val::Function(func_ref) = closure else {
-        return Err(runtime_error(
-            "state attribute snippet loader did not return a function",
-        ));
-    };
-    Ok(rilua::Function::from_gc_ref(func_ref))
 }
 
 /// True when the caller cannot mutate protected state for the current frame.
@@ -251,7 +192,7 @@ pub(super) fn set_attribute_no_handler(state: &mut LuaState) -> LuaResult<u32> {
     if protected_write_blocked(state, id) {
         return Ok(0);
     }
-    let _ = store_simple_attribute(state, id, &name, value)?;
+    store_simple_attribute(state, id, &name, value)?;
     Ok(0)
 }
 
@@ -271,7 +212,7 @@ pub(super) fn clear_attribute(state: &mut LuaState) -> LuaResult<u32> {
     // No OnAttributeChanged: VERIFIED for Retail and Forever (clean-room 98).
     // Forever SecureHelper.lua:49,80 clears the attribute its handler serves.
     if existed {
-        let _ = store_simple_attribute(state, id, &name, Val::Nil)?;
+        store_simple_attribute(state, id, &name, Val::Nil)?;
     }
     state.push(Val::Bool(existed));
     Ok(1)
@@ -341,6 +282,13 @@ fn child_update_snippets(
         })
         .collect();
     Ok(updates)
+}
+
+fn attribute_string(attribute: &crate::widget::AttributeValue) -> Option<&str> {
+    match attribute {
+        crate::widget::AttributeValue::String(value) => Some(value.as_str()),
+        _ => None,
+    }
 }
 
 fn compile_child_update_snippet(state: &mut LuaState, body: &str) -> LuaResult<rilua::Function> {
@@ -482,7 +430,7 @@ pub(super) fn set_frame_ref(state: &mut LuaState) -> LuaResult<u32> {
     let Some(label) = val_to_string(state, label_val) else {
         return Ok(0);
     };
-    let _ = store_simple_attribute(state, id, &format!("_frame-{label}"), frame_val)?;
+    store_simple_attribute(state, id, &format!("_frame-{label}"), frame_val)?;
     Ok(0)
 }
 

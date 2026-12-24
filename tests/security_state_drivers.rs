@@ -150,11 +150,11 @@ fn test_state_driver_resolves_first_matching_clause_and_runs_state_snippet() {
 
 #[test]
 fn test_state_attribute_set_runs_matching_state_snippet() {
-    let env = env();
+    let env = driver_env();
     let (shown, ran_state): (bool, String) = env
         .eval(
             r#"
-            local frame = CreateFrame("Frame")
+            local frame = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
             frame:Show()
             frame:SetAttribute("_onstate-vis", [[
                 self:SetAttribute("ran", tostring(newstate))
@@ -176,6 +176,25 @@ fn test_state_attribute_set_runs_matching_state_snippet() {
         "state attribute changes should execute matching _onstate snippets"
     );
     assert_eq!(ran_state, "hide");
+}
+
+#[test]
+fn state_snippets_need_the_state_template() {
+    let env = driver_env();
+    let ignored: bool = env
+        .eval(
+            r#"
+            local frame = CreateFrame("Frame", nil, nil, "SecureFrameTemplate")
+            frame:SetAttribute("_onstate-vis", [[ self:SetAttribute("ran", true) ]])
+            frame:SetAttribute("state-vis", "hide")
+            return frame:GetAttribute("ran") == nil
+            "#,
+        )
+        .unwrap();
+    assert!(
+        ignored,
+        "only SecureHandlerStateTemplate runs _onstate snippets"
+    );
 }
 
 #[test]

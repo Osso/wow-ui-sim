@@ -122,32 +122,3 @@ fn forever_secure_state_dispatch_leaves_plain_frames_to_their_callbacks() {
     .unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
 }
-
-#[test]
-fn forever_secure_state_dispatch_preserves_pre_vendor_fallback() {
-    let env = WowLuaEnv::new().unwrap();
-    assert!(wow_ui_sim::xml::get_template("SecureHandlerStateTemplate").is_none());
-    env.exec(
-        r#"
-        assert(rawget(__secureenv, 'SecureHandler_StateOnAttributeChanged') == nil)
-        SecureHandler_StateOnAttributeChanged = function() error('addon shadow') end
-        local frame = CreateFrame('Frame')
-        local deliveries = 0
-        frame:SetScript('OnAttributeChanged', function(_, name)
-            if name == 'state-probe' then deliveries = deliveries + 1 end
-        end)
-        frame:SetAttribute('_onstate-probe', [[
-            self:SetAttribute('runs', (self:GetAttribute('runs') or 0) + 1)
-            self:SetAttribute('received-value', newstate)
-        ]])
-        frame:SetAttribute('state-probe', 'first')
-        assert(deliveries == 1 and frame:GetAttribute('runs') == 1)
-        assert(frame:GetAttribute('received-value') == 'first')
-        frame:SetAttribute('state-probe', 'second')
-        assert(frame:GetAttribute('runs') == 2)
-        assert(frame:GetAttribute('received-value') == 'second')
-        "#,
-    )
-    .unwrap();
-    assert!(env.state().borrow().lua_errors.is_empty());
-}

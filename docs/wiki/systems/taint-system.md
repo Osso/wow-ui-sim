@@ -130,9 +130,9 @@ Current simulator-owned secret values include party/raid identity strings return
 The client's `SecureStateDriver.lua` owns the driver globals
 ([State drivers](../../specs/state-drivers.md)).
 
-The vendor state template supplies a restricted handle so `RunAttribute` and
-frame references use the managed environment. Its untainted declaration
-retires the raw-frame `_onstate-*` fallback for that VM.
+`SecureHandlerStateTemplate` supplies a restricted handle so `RunAttribute` and
+frame references use the managed environment; other frames run no `_onstate-*`
+snippet.
 [State snippet ownership](../../specs/secure-attribute-delegation.md#state-snippet-ownership)
 
 ## Blizzard `issecure()` Call-Sites
