@@ -4,6 +4,14 @@
 use super::WidgetRegistry;
 use crate::widget::{Frame, FrameStrata, WidgetType};
 
+/// A part of a Cooldown that a region draws at its own key (clean-room answer
+/// 209, section 1). The Cooldown itself draws the swipe and the bling.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CooldownPart {
+    Edge,
+    Countdown,
+}
+
 pub(crate) fn is_region(widget_type: WidgetType) -> bool {
     matches!(
         widget_type,
@@ -27,6 +35,19 @@ pub(crate) fn starts_render_group(frame: &Frame, parent: Option<&Frame>) -> bool
 }
 
 impl WidgetRegistry {
+    /// The Cooldown that `region` draws a part of.
+    pub fn cooldown_part(&self, region: &Frame) -> Option<(&Frame, CooldownPart)> {
+        let cooldown = self.get(region.parent_id?)?;
+        let part = if cooldown.cooldown_edge_region_id == Some(region.id) {
+            CooldownPart::Edge
+        } else if cooldown.cooldown_countdown_font_string_id == Some(region.id) {
+            CooldownPart::Countdown
+        } else {
+            return None;
+        };
+        Some((cooldown, part))
+    }
+
     /// The strata whose bucket draws a frame or region: that of its outermost
     /// render group. Without a group: of the frame, or of a region's parent.
     pub(crate) fn draw_strata(&self, id: u64) -> Option<FrameStrata> {

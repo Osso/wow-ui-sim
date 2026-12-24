@@ -134,6 +134,36 @@ fn font_field_number(
     }
 }
 
+/// A region that draws one part of a Cooldown in OVERLAY (clean-room answer 209).
+fn new_part_region(
+    sim: &mut crate::lua_api::SimState,
+    cooldown: u64,
+    widget_type: crate::widget::WidgetType,
+) -> u64 {
+    let mut region = crate::widget::Frame::new(widget_type, None, Some(cooldown));
+    region.object_type_name = Some(format!("{widget_type:?}"));
+    region.draw_layer = crate::widget::DrawLayer::Overlay;
+    let id = region.id;
+    sim.widgets.register(region);
+    sim.widgets.add_child(cooldown, id);
+    sim.invalidate_strata_buckets();
+    id
+}
+
+fn ensure_edge_region(sim: &mut crate::lua_api::SimState, cooldown: u64) {
+    if sim
+        .widgets
+        .get(cooldown)
+        .is_none_or(|frame| frame.cooldown_edge_region_id.is_some())
+    {
+        return;
+    }
+    let region = new_part_region(sim, cooldown, crate::widget::WidgetType::Texture);
+    if let Some(frame) = sim.widgets.get_mut_visual(cooldown) {
+        frame.cooldown_edge_region_id = Some(region);
+    }
+}
+
 fn ensure_countdown_font_string(state: &mut LuaState, parent_id: u64) -> Option<u64> {
     if let Ok(sim) = borrow_state(state)
         && let Some(existing) = sim
@@ -146,12 +176,7 @@ fn ensure_countdown_font_string(state: &mut LuaState, parent_id: u64) -> Option<
 
     let child_id = {
         let mut sim = borrow_state_mut(state).ok()?;
-        let mut child =
-            crate::widget::Frame::new(crate::widget::WidgetType::FontString, None, Some(parent_id));
-        child.object_type_name = Some("FontString".to_string());
-        let child_id = child.id;
-        sim.widgets.register(child);
-        sim.widgets.add_child(parent_id, child_id);
+        let child_id = new_part_region(&mut sim, parent_id, crate::widget::WidgetType::FontString);
         if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
             parent.cooldown_countdown_font_string_id = Some(child_id);
         }
@@ -736,6 +761,9 @@ pub(super) fn set_edge_texture(state: &mut LuaState) -> LuaResult<u32> {
     let path = opt_string(state, 2);
     let tint = super::shared::rgba_from_stack(state, 3);
     let mut sim = borrow_state_mut(state)?;
+    if path.is_some() {
+        ensure_edge_region(&mut sim, id);
+    }
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.cooldown_edge_texture = path;
         if let Some(tint) = tint {

@@ -564,6 +564,9 @@ fn dispatch_widget_quads(
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
     frame: &FrameQuadEmit<'_>,
 ) {
+    if let Some(part) = frame.registry.cooldown_part(frame.widget) {
+        return cooldown::emit_cooldown_part(batch, text_ctx, frame, part);
+    }
     match frame.widget.widget_type {
         WidgetType::Frame | WidgetType::StatusBar => {
             build_frame_quads(batch, frame.bounds, frame.widget, frame.eff_alpha)
@@ -587,7 +590,7 @@ fn dispatch_widget_quads(
             text_ctx,
             frame.eff_alpha,
         ),
-        WidgetType::Cooldown => cooldown::emit_cooldown_quads(batch, text_ctx, frame),
+        WidgetType::Cooldown => cooldown::emit_cooldown_quads(batch, frame),
         WidgetType::Line => super::quad_builders_line::build_line_quads(
             batch,
             frame.widget,

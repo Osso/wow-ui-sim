@@ -571,6 +571,8 @@ pub struct FrameCold {
     pub cooldown_tex_coord_range: Option<(f32, f32, f32, f32)>,
     /// Countdown font string child used by GetCountdownFontString.
     pub cooldown_countdown_font_string_id: Option<u64>,
+    /// The Texture region that draws the edge of a Cooldown.
+    pub cooldown_edge_region_id: Option<u64>,
     /// Whether private Lua registry storage holds a live countdown formatter.
     pub cooldown_has_countdown_formatter: bool,
     /// Trusted renderer-only text; never assigned to Lua-readable child text.

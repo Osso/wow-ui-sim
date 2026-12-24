@@ -121,3 +121,25 @@ fn merged_ids_take_the_places_of_a_full_build() {
 
     assert_eq!(buckets, build_buckets(&widgets, all));
 }
+
+#[test]
+fn cooldown_parts_mix_with_the_regions_of_a_frame_at_its_level() {
+    let mut widgets = WidgetRegistry::default();
+    frame(&mut widgets, 2, None, 1);
+    add(&mut widgets, 4, WidgetType::Cooldown, Some(2), 1);
+    // Created after the Cooldown, at the key of the swipe: still below it.
+    region(&mut widgets, 3, 2, DrawLayer::Artwork);
+    region(&mut widgets, 5, 2, DrawLayer::Artwork);
+    widgets.get_mut(5).unwrap().draw_sub_layer = 1;
+    region(&mut widgets, 6, 2, DrawLayer::Overlay);
+    region(&mut widgets, 7, 4, DrawLayer::Overlay);
+    add(&mut widgets, 9, WidgetType::FontString, Some(2), 0);
+    add(&mut widgets, 8, WidgetType::FontString, Some(4), 0);
+    for text in [8, 9] {
+        widgets.get_mut(text).unwrap().draw_layer = DrawLayer::Overlay;
+    }
+
+    let order = medium(&widgets, &[2, 3, 4, 5, 6, 7, 8, 9]);
+
+    assert_eq!(order, [2, 3, 4, 5, 6, 7, 9, 8]);
+}

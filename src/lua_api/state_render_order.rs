@@ -14,10 +14,17 @@ use crate::widget::{
 const GROUP_LAYER: u8 = 0;
 /// The slot of a frame that draws only a fill or a backdrop.
 const FILL_LAYER: u8 = 1;
+/// Sublevels count twice, so that the swipe has a place between two of them.
+const fn sublevel_rank(sublevel: i32) -> i32 {
+    2 * sublevel
+}
+
 /// Font strings and text slots are above each texture sublevel of their layer.
-const TEXT_SUBLEVEL: i32 = 8;
-/// SIM, clean-room question 209: the native layer of the swipe is unknown.
-const COOLDOWN_SLOT: (u8, i32) = (region_layer(DrawLayer::Artwork), 7);
+const TEXT_SUBLEVEL: i32 = sublevel_rank(8);
+/// A Cooldown draws swipe and bling with the key of an ARTWORK 0 texture
+/// (clean-room answer 209). Native order in that tie is unknown; the swipe is
+/// above the icon, as the player sees it (SIM).
+const SWIPE_RANK: (u8, i32) = (region_layer(DrawLayer::Artwork), sublevel_rank(0) + 1);
 
 const fn region_layer(layer: DrawLayer) -> u8 {
     layer as u8 + FILL_LAYER
@@ -51,7 +58,7 @@ fn entry(owner: &Frame, item: &Frame, (layer, sublevel): (u8, i32)) -> Entry {
 fn region_rank(region: &Frame) -> (u8, i32) {
     let sublevel = match region.widget_type {
         WidgetType::FontString => TEXT_SUBLEVEL,
-        _ => region.draw_sub_layer,
+        _ => sublevel_rank(region.draw_sub_layer),
     };
     (region_layer(region.draw_layer), sublevel)
 }
@@ -63,7 +70,7 @@ fn slot_rank(frame: &Frame) -> (u8, i32) {
         | WidgetType::GameTooltip
         | WidgetType::MessageFrame
         | WidgetType::SimpleHTML => (region_layer(DrawLayer::Artwork), TEXT_SUBLEVEL),
-        WidgetType::Cooldown => COOLDOWN_SLOT,
+        WidgetType::Cooldown => SWIPE_RANK,
         _ => (FILL_LAYER, 0),
     }
 }

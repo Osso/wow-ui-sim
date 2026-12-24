@@ -338,8 +338,11 @@ frame or region (contract: [render groups](specs/toplevel-render-groups.md)):
 - Layers from the bottom: render group, frame slot with a fill or backdrop, then
   `BACKGROUND` to `HIGHLIGHT`. A font string is above each texture sublevel of its
   layer. Slots that draw text (EditBox, GameTooltip, MessageFrame, SimpleHTML,
-  CheckButton) are at the top of `ARTWORK`. The Cooldown slot is `ARTWORK` 7
-  (simulator choice).
+  CheckButton) are at the top of `ARTWORK`.
+- A Cooldown draws swipe and bling with the key of an `ARTWORK` 0 texture, above
+  such textures (simulator choice). Its edge is a Texture region in `OVERLAY` 0,
+  created by `SetEdgeTexture`, and its countdown text is the FontString region
+  in `OVERLAY`; both draw in the rect of the Cooldown.
 - Key: the group entry of each enclosing render group, outermost first, then the
   own entry. Groups are toplevel, flattened, frame-buffer, clipping and
   scroll-child frames. The first entry selects the bucket, so a member of another

@@ -8,6 +8,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 - [x] Preserve independent HIGH, DIALOG, plain TOOLTIP and UIParent-parented GameTooltip controls above MEDIUM panels. Tooltip ownership is not parenting or raised-level inheritance.
 - [ ] Toplevel, flattened, frame-buffer, clipping and scroll-child frames make render groups. A member of another strata stays in the group; members sort by strata, raised value, level, layer and sublevel.
 - [ ] Outside a group, strata, then raised value, then frame level, then layer and sublevel decide, across frame subtrees. A higher level is above a lower one wherever the two frames are in the tree.
+- [ ] A Cooldown's swipe and bling have the key of an `ARTWORK` 0 texture and are above it, its edge is in `OVERLAY` 0 and its countdown text is a FontString in `OVERLAY`. Against the regions of a frame at the same level (`useParentLevel`) the parts mix by these keys.
 - [ ] A group is below the regions of other frames with its strata, raised value and level.
 - [ ] Show and hide give the same order as a new sort, with each visible member once.
 - [x] Stop group and raised-level ancestry at UIParent and WorldFrame.
@@ -27,7 +28,7 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 
 - `src/lua_api/state_render.rs` — listed IDs, buckets and visibility.
 - `src/lua_api/state_render_order.rs` — draw key, sort and merge.
-- `src/widget/registry/render_groups.rs` — which frames are groups; strata of the drawing bucket.
+- `src/widget/registry/render_groups.rs` — which frames are groups; strata of the drawing bucket; which region draws a Cooldown part.
 - `src/lua_api/state_raise.rs` — raise operation and raised value; `widget/registry` copies it.
 - `src/lua_api/frame/methods/misc/frame_level.rs` — parent-derived GetRaisedFrameLevel.
 - `src/iced_app/frame_collect.rs`, `hit_grid.rs`, `update_helpers.rs`, `update_runtime.rs` — flattened render-bucket rank drives hit order.

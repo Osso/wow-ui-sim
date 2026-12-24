@@ -17,6 +17,7 @@ mod storage;
 use super::Frame;
 pub use anchor::AnchorCyclePath;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
+pub use render_groups::CooldownPart;
 pub(crate) use render_groups::{is_region, is_strata_root_boundary, starts_render_group};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
