@@ -313,6 +313,7 @@ fn quest_load_result_reports_a_listener_error() {
     feature = "client-ptr",
     feature = "client-wowforever"
 ))]
+/// The event is not a callback event (docs/specs/global-event-callbacks.md), so only frames get it.
 #[test]
 fn quest_load_result_reaches_event_callbacks() {
     let env = env_with_object_api();
@@ -320,8 +321,12 @@ fn quest_load_result_reaches_event_callbacks() {
         .eval(
             r#"
             local quest, loaded
-            RegisterEventCallback('QUEST_DATA_LOAD_RESULT', function(_, id, ok)
-                quest, loaded = id, ok
+            local ok, message = pcall(RegisterEventCallback, 'QUEST_DATA_LOAD_RESULT', print)
+            assert(not ok and message:find('unknown event "QUEST_DATA_LOAD_RESULT"', 1, true), message)
+            local listener = CreateFrame('Frame')
+            listener:RegisterEvent('QUEST_DATA_LOAD_RESULT')
+            listener:SetScript('OnEvent', function(_, _, id, success)
+                quest, loaded = id, success
             end)
             C_QuestLog.RequestLoadQuestByID(80000)
             return quest, loaded
