@@ -234,3 +234,54 @@ fn message_frame_font_string_element_gives_the_frame_its_text_properties() {
         "LEFT|RIGHT|true|true",
     );
 }
+
+#[test]
+fn xml_font_height_element_gives_font_objects_their_height() {
+    let ctx = load_test_xml(
+        "xml-font-height-element",
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Font name="ElementHeightFont" font="Fonts\FRIZQT__.TTF" virtual="true">
+                <FontHeight><AbsValue val="9"/></FontHeight>
+            </Font>
+            <Font name="ElementHeightValFont" font="Fonts\FRIZQT__.TTF" virtual="true">
+                <FontHeight val="16"/>
+            </Font>
+            <Font name="ElementHeightChildFont" inherits="ElementHeightFont" virtual="true"/>
+            <Font name="ElementHeightOverrideFont" inherits="ElementHeightFont" virtual="true">
+                <FontHeight><AbsValue val="20"/></FontHeight>
+            </Font>
+            <FontFamily name="ElementHeightFamily" virtual="true">
+                <Member alphabet="roman">
+                    <Font font="Fonts\FRIZQT__.TTF">
+                        <FontHeight><AbsValue val="14"/></FontHeight>
+                    </Font>
+                </Member>
+            </FontFamily>
+            <Frame name="ElementHeightOwner" parent="UIParent">
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString name="ElementHeightString" inherits="ElementHeightChildFont" text="a"/>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Ui>
+        "#,
+    );
+
+    ctx.assert_lua_str(
+        r#"
+        return (function()
+            local out = {}
+            for _, object in ipairs({ ElementHeightFont, ElementHeightValFont,
+                ElementHeightChildFont, ElementHeightOverrideFont, ElementHeightFamily,
+                ElementHeightString }) do
+                local _, height = object:GetFont()
+                table.insert(out, tostring(height))
+            end
+            return table.concat(out, "|")
+        end)()
+        "#,
+        "9|16|9|20|14|9",
+    );
+}

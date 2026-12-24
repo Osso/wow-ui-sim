@@ -13,6 +13,9 @@ pub struct FontXml {
     pub font: Option<String>,
     #[serde(rename = "@height")]
     pub height: Option<f32>,
+    /// `<FontHeight>` child, the form of the Wrath `FrameXML/Fonts.xml`.
+    #[serde(rename = "FontHeight")]
+    pub font_height: Option<crate::types_elements::FontHeightXml>,
     #[serde(rename = "@outline")]
     pub outline: Option<String>,
     #[serde(rename = "@justifyH")]
@@ -29,6 +32,17 @@ pub struct FontXml {
     /// `color="NORMAL_FONT_COLOR"`, the number fonts explicit r/g/b.
     #[serde(rename = "Color")]
     pub color: Option<crate::ColorXml>,
+}
+
+impl FontXml {
+    /// Height that this element names: its `<FontHeight>` child, else its
+    /// `height` attribute.
+    pub fn xml_height(&self) -> Option<f32> {
+        self.font_height
+            .as_ref()
+            .and_then(|font_height| font_height.value())
+            .or(self.height)
+    }
 }
 
 /// FontFamily definition - collection of fonts for different alphabets.
