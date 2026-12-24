@@ -163,14 +163,9 @@ fn update_anchor_dependents(
     point: AnchorPoint,
     new_target: Option<u64>,
 ) {
-    if let Some(frame) = state.widgets.get(frame_id)
-        && let Some(old_anchor) = frame.anchors.iter().find(|a| a.point == point)
-        && let Some(old_target) = old_anchor.relative_to_id
-    {
-        state
-            .widgets
-            .remove_anchor_dependent(old_target as u64, frame_id);
-    }
+    state
+        .widgets
+        .release_anchor_point_dependency(frame_id, point);
     if let Some(rel_id) = new_target {
         state.widgets.add_anchor_dependent(rel_id, frame_id);
     }

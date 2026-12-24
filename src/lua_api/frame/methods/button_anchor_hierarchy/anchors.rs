@@ -318,14 +318,7 @@ fn clear_anchor_dependency_for_point(
     if uses_retail_clamp_producers() {
         return;
     }
-    let target_id = sim
-        .widgets
-        .get(id)
-        .and_then(|frame| frame.anchors.iter().find(|anchor| anchor.point == point))
-        .and_then(|anchor| anchor.relative_to_id);
-    if let Some(target) = target_id {
-        sim.widgets.remove_anchor_dependent(target as u64, id);
-    }
+    sim.widgets.release_anchor_point_dependency(id, point);
 }
 
 fn finish_clear_point_retail(sim: &mut crate::lua_api::SimState, id: u64) {
@@ -774,14 +767,8 @@ fn reindex_legacy_point_dependency(
     id: u64,
     request: &SetPointRequest,
 ) {
-    if let Some(old_target) = sim.widgets.get(id).and_then(|f| {
-        f.anchors
-            .iter()
-            .find(|a| a.point == request.point)
-            .and_then(|a| a.relative_to_id)
-    }) {
-        sim.widgets.remove_anchor_dependent(old_target as u64, id);
-    }
+    sim.widgets
+        .release_anchor_point_dependency(id, request.point);
     if let Some(rel_id) = request.relative_to {
         sim.widgets.add_anchor_dependent(rel_id as u64, id);
     }
