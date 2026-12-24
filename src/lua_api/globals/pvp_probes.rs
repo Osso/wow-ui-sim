@@ -14,7 +14,7 @@
 //! - `GetHolidayBGInfo()`       — seeded random BG info table.
 //! - `GetRandomBGInfo()`        — random BG table; default row when unseeded.
 //! - `GetRandomEpicBGInfo()`    — random epic BG table; default row when unseeded.
-//! - `GetNumBattlegroundTypes()` — seeded world/specific battleground rows.
+//! - `GetNumBattlegroundTypes()` — battleground catalog rows; seeded world/specific rows on the older clients.
 //! - `GetBattlegroundInfo(idx)`  — legacy row tuple for Mists HonorFrame.
 //! - `GetLocklistMap(idx)`      — mutable locklist slot lookup.
 //! - `GetLocklistMapName(idx)`  — locklist slot name lookup.
@@ -30,14 +30,6 @@ use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use std::collections::HashSet;
-
-/// Vanilla: the battlegrounds of the 1.15.9 `LFGDungeons` table. Forever: the rows of
-/// `BattlemasterList` whose map is in `Map` (1.60.1.70707).
-const SPECIFIC_BATTLEGROUND_COUNT: usize = match ACTIVE {
-    ClientProfile::Era | ClientProfile::Anniversary => 3,
-    ClientProfile::Wrath => 6,
-    _ => 4,
-};
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -295,13 +287,20 @@ fn push_random_bg_info(state: &mut LuaState, info: RandomBGInfo) -> LuaResult<u3
 }
 
 fn get_num_battleground_types(state: &mut LuaState) -> LuaResult<u32> {
-    let world_rows = borrow_state(state)?.world.world_pvp_areas.len();
-    let row_count = world_rows + SPECIFIC_BATTLEGROUND_COUNT;
+    let row_count = battleground_count(&borrow_state(state)?);
     state.push(Val::Num(row_count as f64));
     Ok(1)
 }
 
-#[cfg(not(feature = "retail-12-0-0"))]
+#[cfg(modern_retail_api)]
+fn battleground_count(sim: &crate::lua_api::state::SimState) -> usize {
+    sim.pvp_catalog.battlegrounds.len()
+}
+#[cfg(not(modern_retail_api))]
+use legacy_battleground::battleground_count;
+
+/// `GetBattlegroundInfo` of the clients that do not have `C_PvP.GetBattlegroundInfo`.
+#[cfg(not(modern_retail_api))]
 mod legacy_battleground {
     use super::*;
     struct SpecificBattlegroundInfo {
@@ -370,26 +369,11 @@ mod legacy_battleground {
         icon_texture: "Interface\\Icons\\Achievement_BG_winIOC",
     };
 
-    /// The table has no game type, and its icon is file 462827, whose path is not known here.
-    const DARKSPEAR_ISLANDS: SpecificBattlegroundInfo = SpecificBattlegroundInfo {
-        name: "Darkspear Islands",
-        bg_id: 1157,
-        map_id: 2997,
-        max_players: 15,
-        game_type: "",
-        icon_texture: DEFAULT_BATTLEGROUND_ICON,
-    };
-
+    /// Vanilla: the battlegrounds of the 1.15.9 `LFGDungeons` table.
     const SPECIFIC_BATTLEGROUND_ROWS: &[SpecificBattlegroundInfo] = match ACTIVE {
         ClientProfile::Era | ClientProfile::Anniversary => {
             &[ALTERAC_VALLEY, WARSONG_GULCH, ARATHI_BASIN]
         }
-        ClientProfile::WowForever => &[
-            ALTERAC_VALLEY,
-            WARSONG_GULCH,
-            ARATHI_BASIN,
-            DARKSPEAR_ISLANDS,
-        ],
         ClientProfile::Wrath => &[
             WARSONG_GULCH,
             ARATHI_BASIN,
@@ -405,7 +389,10 @@ mod legacy_battleground {
             SILVERSHARD_MINES,
         ],
     };
-    const _: () = assert!(SPECIFIC_BATTLEGROUND_ROWS.len() == SPECIFIC_BATTLEGROUND_COUNT);
+
+    pub(super) fn battleground_count(sim: &crate::lua_api::state::SimState) -> usize {
+        sim.world.world_pvp_areas.len() + SPECIFIC_BATTLEGROUND_ROWS.len()
+    }
 
     /// Name of the row that `GetBattlegroundInfo(index)` returns.
     #[cfg(feature = "client-wrath")]
@@ -653,7 +640,7 @@ fn register_honor_stat_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_battleground_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumBattlegroundTypes", get_num_battleground_types)?;
-    #[cfg(not(feature = "retail-12-0-0"))]
+    #[cfg(not(modern_retail_api))]
     LuaApiMut::register_function(
         lua,
         "GetBattlegroundInfo",

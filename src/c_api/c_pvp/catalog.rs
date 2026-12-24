@@ -25,7 +25,19 @@ pub struct BattlegroundInfo {
     pub is_holiday: bool,
     pub is_random: bool,
     pub can_enter: bool,
+    /// Lowest and highest player level that can enter; `None` has no limit.
+    pub level_range: Option<(i32, i32)>,
     pub is_training_ground: bool,
+}
+
+impl BattlegroundInfo {
+    /// The row for a player of this level. INFERRED: `canEnter` follows the level range.
+    fn for_level(mut self, level: i32) -> Self {
+        self.can_enter &= self
+            .level_range
+            .is_none_or(|(low, high)| (low..=high).contains(&level));
+        self
+    }
 }
 
 /// INFERRED mapping from a local UI declaration; native field mapping is unknown.
@@ -36,11 +48,13 @@ pub struct HonorRewardInfo {
     pub achievement_rewarded_id: u32,
 }
 
-/// INFERRED empty/disabled defaults; no reward records are fabricated.
+/// INFERRED empty/disabled defaults; no reward records are fabricated. `shipped` adds the
+/// battlegrounds of the client tables.
 #[derive(Debug, Default)]
 pub struct PvpCatalog {
     /// Host-supplied reward rows keyed by honor level; empty by default.
     pub honor_rewards: BTreeMap<i32, HonorRewardInfo>,
+    /// The source of `GetNumBattlegroundTypes` and `C_PvP.GetBattlegroundInfo`.
     pub battlegrounds: Vec<BattlegroundInfo>,
     pub skirmishes: BTreeMap<i32, SkirmishInfo>,
     pub training_enabled: bool,
@@ -51,6 +65,16 @@ pub struct PvpCatalog {
     pub random_training_win_today: bool,
     pub match_completed: bool,
     pub(super) rated_season: super::rated_season::RatedSeason,
+}
+
+impl PvpCatalog {
+    pub(crate) fn shipped() -> Self {
+        Self {
+            #[cfg(modern_retail_api)]
+            battlegrounds: super::battleground_rows::shipped_battlegrounds(),
+            ..Default::default()
+        }
+    }
 }
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -220,11 +244,11 @@ fn read_battleground_index(state: &LuaState) -> LuaResult<i32> {
 fn battleground_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = read_battleground_index(state)?;
     let record = if index >= 0 {
-        borrow_state(state)?
-            .pvp_catalog
+        let sim = borrow_state(state)?;
+        sim.pvp_catalog
             .battlegrounds
             .get(index as usize)
-            .cloned()
+            .map(|row| row.clone().for_level(sim.player.level))
     } else {
         None
     };

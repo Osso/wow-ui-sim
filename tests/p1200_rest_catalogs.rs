@@ -43,7 +43,7 @@ fn p1200_rest_crafting_quality_missing() {
 }
 
 #[test]
-fn p1200_rest_pvp_catalog_empty() {
+fn p1200_rest_pvp_catalog_rows_and_training_defaults() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
@@ -51,7 +51,11 @@ fn p1200_rest_pvp_catalog_empty() {
         local allowed, reason = C_PvP.CanPlayerUseTrainingGroundsUI()
         assert(allowed == false and type(reason) == 'string')
         assert(#C_PvP.GetTrainingGrounds() == 0)
-        assert(C_PvP.GetBattlegroundInfo(1) == nil)
+        local first = C_PvP.GetBattlegroundInfo(1)
+        assert(first.name == 'Alterac Valley' and first.battlegroundID == 1 and first.mapID == 30)
+        assert(first.maxPlayers == 40 and not first.isRandom and not first.isTrainingGround)
+        assert(C_PvP.GetBattlegroundInfo(GetNumBattlegroundTypes()) ~= nil)
+        assert(C_PvP.GetBattlegroundInfo(GetNumBattlegroundTypes() + 1) == nil)
         assert(C_PvP.HasRandomTrainingGroundWinToday() == false)
         assert(C_PvP.HasMatchStarted() == false)
         assert(not pcall(C_PvP.JoinTrainingGround, 999999))
@@ -64,6 +68,7 @@ fn p1200_rest_pvp_catalog_empty() {
         state.pvp_catalog.training_enabled = true;
         state.pvp_catalog.training_eligible = true;
         state.pvp_catalog.random_training_win_today = true;
+        state.pvp_catalog.battlegrounds.clear();
         state.pvp_catalog.battlegrounds.push(BattlegroundInfo {
             name: "Training Arena".into(),
             lfg_dungeon_id: Some(1001),
@@ -85,6 +90,7 @@ fn p1200_rest_pvp_catalog_empty() {
         local allowed,reason = C_PvP.CanPlayerUseTrainingGroundsUI()
         assert(allowed and reason == '')
         assert(C_PvP.HasRandomTrainingGroundWinToday())
+        assert(GetNumBattlegroundTypes() == 2)
         assert(C_PvP.GetBattlegroundInfo(1).battlegroundID == 22)
         local list = C_PvP.GetTrainingGrounds()
         assert(#list == 1 and list[1].lfgDungeonID == 1001 and list[1].maxPlayers == 6)

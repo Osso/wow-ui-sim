@@ -134,9 +134,10 @@ fn forever_battlegrounds_follow_its_battlemaster_list() {
         r#"
         local rows = {}
         for index = 1, GetNumBattlegroundTypes() do
-            local name, _, _, _, id, _, map, players = GetBattlegroundInfo(index)
-            rows[index] = table.concat({name, id, map, players}, ':')
+            local info = C_PvP.GetBattlegroundInfo(index)
+            rows[index] = table.concat({info.name, info.battlegroundID, info.mapID, info.maxPlayers}, ':')
         end
+        if GetBattlegroundInfo ~= nil then return 'global of the older clients' end
         local list = table.concat(rows, ',')
         if list ~= 'Alterac Valley:1:30:40,Warsong Gulch:2:489:10,Arathi Basin:3:529:15,Darkspear Islands:1157:2997:15' then return list end
         local random, epic = C_PvP.GetRandomBGInfo(), C_PvP.GetRandomEpicBGInfo()
@@ -147,6 +148,35 @@ fn forever_battlegrounds_follow_its_battlemaster_list() {
         if C_PvP.GetHolidayBGInfo() ~= nil then return 'holiday battleground' end
         return 'ok'
         "#,
+    );
+}
+
+/// `BattlemasterList` of 12.1.5.70783 and 12.1.7.70493. The player has level 70.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn retail_battlegrounds_follow_the_battlemaster_list() {
+    let env = env();
+    let rows = || -> String {
+        env.eval(
+            r#"
+            local rows = {}
+            for index = 1, GetNumBattlegroundTypes() do
+                local info = C_PvP.GetBattlegroundInfo(index)
+                rows[index] = info.battlegroundID..(info.canEnter and '' or '-')
+            end
+            return table.concat(rows, ' ')
+            "#,
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        rows(),
+        "1 7 30 108 120 699 708 894 1014 1017 1018 1020 1037 1110- 1141-"
+    );
+    env.state().borrow_mut().player.level = 90;
+    assert_eq!(
+        rows(),
+        "1 7 30 108 120 699 708 894 1014 1017 1018 1020 1037 1110 1141"
     );
 }
 

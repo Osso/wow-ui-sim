@@ -878,7 +878,7 @@ macro_rules! build_empty_sim_state {
             recipe_quality_inputs: Default::default(),
             recipe_source_text: Default::default(),
             crafted_item_quality: Default::default(),
-            pvp_catalog: Default::default(),
+            pvp_catalog: crate::c_api::c_pvp::catalog::PvpCatalog::shipped(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             prey_inputs: Default::default(),
             button_header_inputs: Default::default(),
