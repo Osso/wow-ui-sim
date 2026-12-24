@@ -1,11 +1,11 @@
 # Difficulty selection of Mists, Era and Anniversary
 
-Evidence: clean room answer 112 (Mists 5.5.4.70631 image, 5.5.4.71089 rows). For Era and Anniversary the behavior is INFERRED from their vendor callers (`Blizzard_UnitPopup`, `DifficultyUtil.lua`); their rows are their own exports. Wrath has [its own functions](wrath-unit-menus.md); Retail, PTR and Forever do not use this contract.
+Evidence: clean room answer 112 (Mists 5.5.4.70631 image, 5.5.4.71089 rows). For Era and Anniversary the behavior is INFERRED from their vendor callers (`Blizzard_UnitPopup`, `DifficultyUtil.lua`); their rows are the Era export 1.15.9.70576, because the Anniversary profile is 1.15.9. Known mix of builds: the Mists behavior comes from 5.5.4.70631 and its rows from 5.5.4.71089. Wrath has [its own functions](wrath-unit-menus.md); Retail, PTR and Forever do not use this contract.
 
 ## What it must do
 
 - [ ] `GetDifficultyInfo(id)` returns 11 values from the `Difficulty` rows of the client; value 11 is the user-selectable flag. Challenge mode is only ID 8 and LFR only IDs 7 and 17 (VERIFIED for Mists). An unknown ID returns nothing.
-- [ ] A new character has dungeon 1 and legacy raid 0 (VERIFIED for Mists). The raid value is the highest raid row marked as default: 4 on Mists and Anniversary, 0 on Era, which has no such row (INFERRED).
+- [ ] A new character has dungeon 1 and legacy raid 0 (VERIFIED for Mists). The raid value is the highest raid row marked as default: 4 on Mists, 0 on Era and Anniversary, which have no such row (INFERRED).
 - [ ] The getters return the selection. The difficulty of the current instance does not change them (INFERRED).
 - [ ] The setters accept only a user-selectable ID, and the raid setters only a raid row. Any other ID does nothing. Without a number they raise an error.
 - [ ] A group member who is not the leader gets `ERR_NOT_LEADER` as a system line, and nothing changes.
@@ -22,7 +22,7 @@ The simulator is also the server. It accepts a valid request at once. INFERRED: 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/classic_difficulty.rs`: selection. `difficulty_info.rs`: rows, shared with Retail.
-- `data/db2/{mists-5.5.4.71089,era-1.15.9.70576,anniversary-2.5.6.70577}/Difficulty.csv` with `difficulty-provenance.json`.
+- `data/db2/{mists-5.5.4.71089,era-1.15.9.70576}/Difficulty.csv` with `difficulty-provenance.json`.
 
 ## Tests
 

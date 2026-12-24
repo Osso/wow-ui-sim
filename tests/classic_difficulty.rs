@@ -33,7 +33,7 @@ fn new_character_has_the_default_rows() {
     let selected: (i32, i32, i32) = env()
         .eval("return GetDungeonDifficultyID(), GetRaidDifficultyID(), GetLegacyRaidDifficultyID()")
         .unwrap();
-    let raid = if cfg!(feature = "client-era") { 0 } else { 4 };
+    let raid = if cfg!(feature = "client-mists") { 4 } else { 0 };
     assert_eq!(selected, (1, raid, 0));
 }
 
@@ -77,7 +77,8 @@ fn unselectable_and_unknown_requests_do_nothing() {
         .unwrap();
 }
 
-#[cfg(any(feature = "client-mists", feature = "client-anniversary"))]
+// The 1.15.9 rows of Era and Anniversary have no difficulty 2.
+#[cfg(feature = "client-mists")]
 #[test]
 fn dungeon_change_prints_one_line_and_no_event() {
     env()
@@ -131,7 +132,7 @@ fn mists_rows_name_challenge_mode_and_raid_toggles() {
         .unwrap();
 }
 
-#[cfg(any(feature = "client-mists", feature = "client-anniversary"))]
+#[cfg(feature = "client-mists")]
 #[test]
 fn a_member_who_is_not_the_leader_gets_only_a_chat_line() {
     env()

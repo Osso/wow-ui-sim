@@ -63,13 +63,10 @@ fn raid_difficulty_queries_follow_two_supplied_instances() {
 
     // The classic clients read only the selection, which an instance does not change:
     // `docs/specs/classic-difficulty.md`.
-    let expected = if cfg!(feature = "client-era") {
-        (0, 0, 0, 0)
-    } else if cfg!(any(
-        feature = "client-mists",
-        feature = "client-anniversary"
-    )) {
+    let expected = if cfg!(feature = "client-mists") {
         (4, 0, 4, 0)
+    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        (0, 0, 0, 0)
     } else {
         (14, 3, 16, 3)
     };
