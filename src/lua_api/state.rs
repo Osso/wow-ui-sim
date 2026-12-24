@@ -1510,7 +1510,7 @@ macro_rules! build_empty_sim_state {
             watched_faction_index: 0,
             #[cfg(feature = "client-mists")]
             watched_reputation_slot: None,
-            #[cfg(classic_client_api)]
+            #[cfg(not(modern_retail_api))]
             watched_faction_requests: Default::default(),
             battlefield_vehicles: ::std::collections::HashMap::new(),
             pvp_match_observations: Default::default(),

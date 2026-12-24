@@ -1857,7 +1857,7 @@ pub struct SimState {
     pub watched_reputation_slot: Option<i16>,
     /// Requests of `SetWatchedFactionIndex` that the server did not answer yet, oldest first:
     /// a reputation slot on Mists (-1 clears), a faction ID on the other clients (0 clears).
-    #[cfg(classic_client_api)]
+    #[cfg(not(modern_retail_api))]
     pub(crate) watched_faction_requests: VecDeque<i32>,
     /// Explicit map observations, visible only while is_active_battlefield is true.
     pub battlefield_vehicles: ::std::collections::HashMap<
