@@ -1015,6 +1015,53 @@ fn duration_end_set_object_derives_each_start_from_its_end() {
     .expect("an end-set object keeps its end for both modifiers");
 }
 
+// Answer 223: end 10 and duration 30 at time 5.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn duration_end_set_object_keeps_its_end_when_the_start_is_limited() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local clock = C_DurationUtil.CreateManualClock(5)
+        local d = C_DurationUtil.CreateDuration()
+        d:SetClock(clock)
+        d:SetTimeFromEnd(10, 30, 1)
+        assert(d:GetStartTime() == 0 and d:GetEndTime() == 10 and d:GetTotalDuration() == 30)
+        assert(d:GetRemainingDuration() == 5 and d:GetElapsedDuration() == 25)
+        assert(d:HasStarted() and d:IsActive() and not d:HasExpired())
+        clock:SetTime(10)
+        assert(d:GetRemainingDuration() == 0 and d:GetElapsedPercent() == 1)
+        assert(d:HasStarted() and not d:IsActive() and d:HasExpired())
+    "#,
+    )
+    .expect("the start limit does not move the end");
+}
+
+#[test]
+fn duration_predicates_use_the_span_of_their_modifier() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local base = Enum.DurationTimeModifier.BaseTime
+        local d = C_DurationUtil.CreateDuration()
+        d:SetClock(C_DurationUtil.CreateManualClock(125))
+        d:SetTimeFromStart(110, 20, 2)
+        assert(d:IsActive() and not d:HasExpired())
+        assert(not d:IsActive(base) and d:HasExpired(base))
+        d:SetTimeFromEnd(130, 20, 4)
+        assert(d:HasStarted() and d:HasStarted(base))
+        d:SetTimeFromEnd(132, 20, 4)
+        assert(d:HasStarted() and not d:HasStarted(base))
+        assert(d:IsActive() and not d:IsActive(base))
+    "#,
+    )
+    .expect("each predicate takes its own modifier");
+}
+
 // Answer 222 A2: Retail, PTR and Forever stop the start of an end-set object at 0; Mists does
 // not. The other Classic clients following Mists is inferred.
 #[test]
@@ -1025,12 +1072,12 @@ fn duration_end_set_start_stops_at_zero_by_client() {
         feature = "client-ptr",
         feature = "client-wowforever"
     ));
-    let (start, end) = if clamps { (0, 40) } else { (-10, 30) };
+    let start = if clamps { 0 } else { -10 };
     env.exec(&format!(
         r#"
         local d = C_DurationUtil.CreateDuration()
         d:SetTimeFromEnd(30, 40, 2)
-        assert(d:GetStartTime() == {start} and d:GetEndTime() == {end})
+        assert(d:GetStartTime() == {start} and d:GetEndTime() == 30)
         assert(d:GetTotalDuration() == 40)
         assert(d:GetStartTime(Enum.DurationTimeModifier.BaseTime) == 10)
     "#

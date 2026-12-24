@@ -136,11 +136,12 @@ impl Timing {
             let (start, end) = (self.endpoint, self.endpoint + total);
             return Span { start, total, end };
         }
-        let start = self.endpoint - total;
-        if start < 0.0 && CLAMPS_END_SET_START {
-            let (start, end) = (0.0, total);
-            return Span { start, total, end };
-        }
+        // Only the start has the limit; the end stays as configured (answer 223).
+        let start = if CLAMPS_END_SET_START {
+            (self.endpoint - total).max(0.0)
+        } else {
+            self.endpoint - total
+        };
         let end = self.endpoint;
         Span { start, total, end }
     }
@@ -434,14 +435,15 @@ fn duration_value(
     Ok(if is_elapsed { 1.0 } else { 0.0 })
 }
 
-/// `HasStarted`, `HasExpired` and `IsActive` read `RealTime`.
+/// `HasStarted`, `HasExpired` and `IsActive` compare with the span of their own modifier.
 fn predicate_value(
     state: &mut LuaState,
     object: Val,
     timing: Timing,
     query: Query,
+    modifier: i32,
 ) -> LuaResult<bool> {
-    let span = timing.real_span();
+    let span = timing.span(modifier)?;
     let has_span = timing.duration > 0.0;
     Ok(match query {
         Query::Started => has_span && clock_time(state, object)? >= span.start,
@@ -455,24 +457,21 @@ fn predicate_value(
     })
 }
 
-fn authenticate_activity_modifier(state: &LuaState) -> LuaResult<()> {
+fn read_activity_modifier(state: &LuaState) -> LuaResult<i32> {
     crate::c_api::duration_clock::authenticate_arguments(state)?;
     let modifier = unwrap_secret(state, stack_val(state, 2))?;
     // INFERRED: nil acts as omitted/default RealTime; the cache declares nonnil with a default.
     match modifier {
-        Val::Nil | Val::Num(0.0) | Val::Num(1.0) => Ok(()),
+        Val::Nil | Val::Num(0.0) => Ok(0),
+        Val::Num(1.0) => Ok(1),
         _ => Err(rilua::runtime_error("unknown DurationTimeModifier")),
     }
 }
 
 fn query(state: &mut LuaState, kind: Query) -> LuaResult<u32> {
-    if matches!(kind, Query::Started | Query::Active)
-        || (cfg!(feature = "retail-12-0-7") && matches!(kind, Query::Expired))
-    {
-        authenticate_activity_modifier(state)?;
-    }
     let object = stack_val(state, 1);
     let modifier = match kind {
+        Query::Started | Query::Active | Query::Expired => read_activity_modifier(state)?,
         Query::Start
         | Query::End
         | Query::Total
@@ -502,7 +501,7 @@ pub(crate) fn read_query_value(
         Query::Clock => Val::Num(clock_time(state, object)?),
         Query::Zero => Val::Bool(timing.duration == 0.0),
         Query::Started | Query::Expired | Query::Active => {
-            Val::Bool(predicate_value(state, object, timing, kind)?)
+            Val::Bool(predicate_value(state, object, timing, kind, modifier)?)
         }
         _ => Val::Num(duration_value(state, object, timing, kind, modifier)?),
     };

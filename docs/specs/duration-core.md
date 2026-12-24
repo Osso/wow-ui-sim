@@ -58,7 +58,7 @@ The object holds the duration `D >= 0`, the rate `r >= 0` and one endpoint: the 
 
 - `RealTime` total is `D`. `BaseTime` total is `D / r` (`D` for `r == 0`).
 - Start set: start `s`, end `s + total`.
-- End set: start `e - total`, end `e`. On R, P and F a start below 0 is 0, and then end = total.
+- End set: start `e - total`, end `e`. On R, P and F a start below 0 is 0; the end stays `e` (answer 223, V).
 - `remaining = 0` when `now >= end`, else `min(total, end - now)`. `elapsed = total - remaining`.
 - Fractions are `elapsed / total` and `remaining / total`. For total 0, elapsed is 1 and remaining is 0 on R, P, F and M (V); Wrath, Era and Anniversary keep elapsed 0 (simulator choice).
 - Example, `SetTimeFromStart(now, 20, 2)` read at `now + 5`: total 20 | 10, end `now + 20` | `now + 10`, remaining 15 | 5, elapsed 5 | 5, elapsed fraction 0.25 | 0.5 (`RealTime` | `BaseTime`).
@@ -76,7 +76,7 @@ Not from answer 222 (simulator choices):
 - Wrath, Era and Anniversary follow M for the start limit.
 - Negative rates are unknown and are rejected.
 - `SetTimeSpan(s,e)` stores `D = e - s`, `r = 1`. Times are not quantized to milliseconds.
-- `IsZero` means `D == 0`. `HasStarted` (`now >= start`), `HasExpired` (`now >= end`) and `IsActive` use `RealTime` for each modifier. Zero durations report false for `HasStarted` and `IsActive`; `HasExpired` is true on Retail 12.0.5+ (from “fully elapsed”) and false on earlier profiles.
+- `IsZero` means `D == 0`. `HasStarted` (`now >= start`), `HasExpired` (`now >= end`) and `IsActive` use the span of their own modifier, default `RealTime` (answer 223: V on R, P, F and M). Zero durations report false for `HasStarted` and `IsActive`; `HasExpired` is true on Retail 12.0.5+ (from “fully elapsed”) and false on earlier profiles.
 - Unknown modifiers and invalid bound clocks error. Clock rewind changes later observations without changing configured timing.
 
 `Reset` produces `s=0,D=0,r=1` and retains the clock. `SetToDefaults` additionally selects the default simulator clock. Manual clocks now store finite time in host-owned userdata with only the five declared methods; lowercase `time` reads nil and is plain per-instance storage per clean-room answer (2026-12-17). `GetTime` returns one number; Set/Advance/Rewind/Reset return no values. Reset selects zero, not the optional initial timestamp. Fractional independent clock state and live duration reads are modeled. Cached declarations may postdate 12.0.7.
@@ -131,7 +131,7 @@ Batch5 compiled `e0a46d691` supersedes the prior primitive-text/raw-93 boundary:
 ## Known gaps (current cycle)
 
 - [ ] Native negative-rate, activity-predicate, reset, validation, and clock-binding semantics have no evidence.
-- [ ] The getters of an end-set object whose start is limited to 0 report end = total, later than the configured end; the Cooldown keeps the configured end. Answer 222 does not say which end the native getters report (clean-room request 223).
+- [ ] Mists, answer 223 (V): the native start of an end-set object wraps to unsigned 32-bit milliseconds when the end is less than the duration, and remaining and elapsed are then 0. The simulator keeps the negative start and a correct remaining time. Its clock starts at 0, so this case occurs here in normal use; it needs an end time less than one duration after clock zero.
 - [ ] Text bindings test expiry with `RealTime`, so with `BaseTime` the text can show 0 before expiry, or expiry text while `BaseTime` remaining is above 0.
 - [x] **INFERRED (Retail, R88h192; R88h207 pending):** `SetCooldownFromDurationObject` transfers timing from a genuine duration object with secret contents to the widget without invoking Lua getters or altering caller taint. The cooldown timing readout stays restricted, including when a secret zero preserves current timing. Ordinary Lua duration-proxy dispatch and the Forever secret caller guard do not change. The Retail declaration is `FrameAPICooldownDocumentation.lua:308–316`; its argument annotation does not describe access to fields inside a duration object.
 - [ ] The PTR protected-function and forbidden-object boundaries remain unproven.
