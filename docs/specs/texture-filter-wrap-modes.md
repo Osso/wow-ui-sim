@@ -19,6 +19,7 @@ The tests of this spec were written without a build and have not run, so no item
 ### XML
 
 - [ ] Precedence on one axis: `TexCoords` outside 0..1 (`REPEAT`), then `hWrapMode`/`vWrapMode`, then `horizTile`/`vertTile`, then `CLAMP`.
+- [ ] `horizTile`/`vertTile` tile only an axis whose wrap mode is `REPEAT`. With another stated mode, `GetHorizTile`/`GetVertTile` return `false` (INFERRED).
 - [ ] XML has no `filterMode`.
 
 ### Rendering

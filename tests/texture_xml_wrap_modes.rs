@@ -18,6 +18,9 @@ const XML: &str = r#"<Ui>
                     <TexCoords left="0" right="1" top="-1" bottom="1"/>
                 </Texture>
                 <Texture name="XmlWrapTiled" file="Interface\Buttons\WHITE8X8" vertTile="true"/>
+                <Texture name="XmlWrapTiledH" file="Interface\Buttons\WHITE8X8" horizTile="true"/>
+                <Texture name="XmlWrapClampedH" file="Interface\Buttons\WHITE8X8" horizTile="true" hWrapMode="CLAMP"/>
+                <Texture name="XmlWrapUnknownV" file="Interface\Buttons\WHITE8X8" vertTile="true" vWrapMode="NOTAMODE"/>
                 <Texture name="XmlWrapAtlas" atlas="common-button-tertiary-normal" vWrapMode="MIRROR"/>
                 <Texture name="XmlWrapOwnFile" inherits="XmlWrapInherited" file="Interface\Buttons\WHITE8X8"/>
                 <MaskTexture name="XmlWrapSourceless" hWrapMode="CLAMPTOBLACKADDITIVE"/>
@@ -46,6 +49,13 @@ fn modes(env: &WowLuaEnv, name: &str) -> [WrapMode; 2] {
     state.widgets.get(id).unwrap().wrap_modes
 }
 
+fn tile_flags(env: &WowLuaEnv, name: &str) -> [bool; 2] {
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name(name).expect(name);
+    let frame = state.widgets.get(id).unwrap();
+    [frame.horiz_tile, frame.vert_tile]
+}
+
 #[test]
 fn xml_textures_take_their_wrap_modes() {
     let env = load();
@@ -59,5 +69,20 @@ fn xml_textures_take_their_wrap_modes() {
         ("XmlWrapNormal", [Repeat, Clamp]),
     ] {
         assert_eq!(modes(&env, name), expected, "{name}");
+    }
+}
+
+/// `horizTile`/`vertTile` tile only where the wrap mode of the axis is REPEAT.
+#[test]
+fn a_stated_wrap_mode_wins_over_the_tile_attribute() {
+    let env = load();
+    for (name, wraps, tiles) in [
+        ("XmlWrapTiledH", [Repeat, Clamp], [true, false]),
+        ("XmlWrapTiled", [Clamp, Repeat], [false, true]),
+        ("XmlWrapClampedH", [Clamp, Clamp], [false, false]),
+        ("XmlWrapUnknownV", [Clamp, Clamp], [false, false]),
+    ] {
+        assert_eq!(modes(&env, name), wraps, "{name}");
+        assert_eq!(tile_flags(&env, name), tiles, "{name}");
     }
 }
