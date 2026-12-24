@@ -1,11 +1,10 @@
 //! `C_ActionBar.GetActionCharges` and `GetActionChargeDuration`: the spell of each action kind.
 //! See `docs/specs/spell-recovery.md`.
 
-use crate::c_api::action_macros::{macro_at_action_slot, macro_tooltip_directive};
+use crate::c_api::action_macros::{macro_at_action_slot, macro_cast_name};
 use crate::c_api::item_spell::selected_use_spell;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name;
-use crate::lua_api::globals::security::resolve_cmd_option;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state_types::CollectionAction;
 use rilua::LuaResult;
@@ -63,7 +62,8 @@ fn action_spell(state: &LuaState, slot: u32) -> LuaResult<Option<u32>> {
     {
         return Ok(item_spell(*item));
     }
-    let Some(name) = macro_at_action_slot(&sim, slot).and_then(|row| cast_name(&row.body, &sim))
+    let Some(name) =
+        macro_at_action_slot(&sim, slot).and_then(|row| macro_cast_name(&row.body, &sim))
     else {
         return Ok(None);
     };
@@ -77,22 +77,6 @@ fn action_spell(state: &LuaState, slot: u32) -> LuaResult<Option<u32>> {
 
 fn item_spell(item: u32) -> Option<u32> {
     selected_use_spell(item).map(|(spell, _)| spell)
-}
-
-/// INFERRED: the argument of `#showtooltip` names the action, else the first cast line does.
-fn cast_name(body: &str, sim: &SimState) -> Option<String> {
-    let options = macro_tooltip_directive(body)
-        .filter(|options| !options.is_empty())
-        .or_else(|| body.lines().find_map(cast_arguments))?;
-    resolve_cmd_option(options, sim).map(|name| name.trim_start_matches('!').to_owned())
-}
-
-fn cast_arguments(line: &str) -> Option<&str> {
-    let (command, arguments) = line.trim().split_once(char::is_whitespace)?;
-    ["/cast", "/spell", "/use"]
-        .iter()
-        .any(|cast| command.eq_ignore_ascii_case(cast))
-        .then_some(arguments.trim())
 }
 
 /// INFERRED: a macro names an item only when the player wears or carries it.

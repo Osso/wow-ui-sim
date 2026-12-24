@@ -43,6 +43,24 @@ pub(crate) fn macro_tooltip_directive(body: &str) -> Option<&str> {
     })
 }
 
+/// The name that a macro casts or uses now.
+///
+/// INFERRED: the argument of `#showtooltip` names the action, else the first cast line does.
+pub(crate) fn macro_cast_name(body: &str, sim: &SimState) -> Option<String> {
+    let options = macro_tooltip_directive(body)
+        .filter(|options| !options.is_empty())
+        .or_else(|| body.lines().find_map(cast_arguments))?;
+    resolve_cmd_option(options, sim).map(|name| name.trim_start_matches('!').to_owned())
+}
+
+fn cast_arguments(line: &str) -> Option<&str> {
+    let (command, arguments) = line.trim().split_once(char::is_whitespace)?;
+    ["/cast", "/spell", "/use"]
+        .iter()
+        .any(|cast| command.eq_ignore_ascii_case(cast))
+        .then_some(arguments.trim())
+}
+
 pub(crate) fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
     use crate::lua_api::globals::spellbook_data;
     let name = macro_tooltip_directive(body)?;

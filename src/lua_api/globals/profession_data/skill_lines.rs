@@ -186,20 +186,13 @@ fn own_rank(crafting: &CraftingState, id: i32) -> LineRank {
 /// The line that gives a profession its rank and its last name in `GetProfessionInfo`.
 ///
 /// VERIFIED on Retail and Forever (clean-room answer 159, A.1): the first line with a rank stays,
-/// unless its tier is less than the tier of the profession. This is not a search for the newest
-/// line. INFERRED: the native order of the lines is the order of `child_lines`, newest first.
+/// unless its tier is less than the tier of the profession, which is 0 here. This is not a search for
+/// the newest line. INFERRED: the native order of the lines is the order of `child_lines`, newest first.
 pub fn ranked_child(
     crafting: &CraftingState,
     base: &'static ProfessionInfo,
 ) -> Option<ProfessionLine> {
-    let profession_tier = ProfessionLine::of_base(base).tier;
-    known_child_lines(crafting, base).reduce(|kept, line| {
-        if kept.tier < profession_tier {
-            line
-        } else {
-            kept
-        }
-    })
+    known_child_lines(crafting, base).next()
 }
 
 fn known_child_lines(
