@@ -194,6 +194,7 @@ post_wrath_ui_fixture! {
 fn artifact_bar_round_trips_through_artifact_xp_update_event() {
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        common::supply_levelling_forever_player(env);
         assert_cold_globals_resolve(env);
         assert_cold_artifact_bar_unset(env);
         seed_equipped_artifact(env);

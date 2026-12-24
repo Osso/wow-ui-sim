@@ -39,9 +39,10 @@ fn equipped_repair_refuses_short_funds_without_pickup(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn equipped_repair_without_quote_does_not_pick_up(env: &WowLuaEnv) {
     // An item of another class than weapon and armor has no repair cost.
-    let mut unclassed = wow_ui_sim::items::get_item(1728).unwrap().clone();
-    unclassed.item_class = None;
-    env.state().borrow_mut().item_overrides.insert(1728, unclassed);
+    // An override without a class keeps the listed class, so supply Trade Goods.
+    let mut trade_good = wow_ui_sim::items::get_item(1728).unwrap().clone();
+    trade_good.item_class = Some(7);
+    env.state().borrow_mut().item_overrides.insert(1728, trade_good);
     replay(env, "local wear, price, wallet = 67, 0, 100", REPAIR);
 }
 }

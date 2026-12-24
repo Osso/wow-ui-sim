@@ -146,6 +146,7 @@ post_wrath_ui_fixture! {
 fn azerite_bar_round_trips_through_azerite_item_experience_changed_event() {
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        common::supply_levelling_forever_player(env);
         assert_cold_globals_resolve(env);
         assert_cold_azerite_bar_unset(env);
         seed_azerite_item(env);

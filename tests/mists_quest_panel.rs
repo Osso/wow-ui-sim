@@ -95,7 +95,8 @@ fn mists_quest_log_selects_entries_and_refreshes_tracker() {
             local poiButton = WatchFrameLines.poiTable and WatchFrameLines.poiTable.numeric[1]
             local poiTexture = poiButton and poiButton.Display and poiButton.Display.Icon
             local poiPath = poiTexture and poiTexture:GetTexture()
-            if not poiPath or not poiPath:find("UI-QuestPoi-NumberIcons", 1, true) then
+            -- GetTexture gives the FileID of Interface/WorldMap/UI-QuestPoi-NumberIcons.
+            if poiPath ~= 334391 then
                 error("watch frame quest POI texture was missing")
             end
             if not poiButton:IsVisible()

@@ -174,6 +174,15 @@ fn forever_login_screen_uses_the_display_record_assets() {
         assert_eq!(logo, 8205333);
         let background: i32 = env.eval(FOREVER_LOGIN_BACKGROUND).unwrap();
         assert_eq!(background, 7955575);
+        // The full-screen photosensitivity warning holds back the login screen and its sound.
+        env.exec(
+            r#"
+            assert(GlueParent_GetSecondaryScreen() == "photosensitivity")
+            GlueParent_CloseSecondaryScreen()
+            assert(GlueParent_GetCurrentScreen() == "login")
+            "#,
+        )
+        .unwrap();
         let requests = env.state().borrow().glue_state.audio.requests.clone();
         assert!(
             requests.iter().any(|request| matches!(request, GlueAudioRequest::StartMusic { kit: 47598, .. })),

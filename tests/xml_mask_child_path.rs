@@ -138,8 +138,15 @@ fn player_and_target_masks_cover_the_health_prediction_bars(env: &WowLuaEnv) {
                 glow = bar.OverAbsorbGlow,
                 shadow = bar.HealAbsorbBar.LeftShadow,
             }) do
-                assert(texture:GetNumMaskTextures() == 1, name)
-                assert(texture:GetMaskTexture(1) == mask, name)
+                -- `StatusBarOverlaySegment.xml:23` masks each Fill with its own FillMask too.
+                local expected = {mask}
+                if texture == texture:GetParent().Fill then
+                    expected = {texture:GetParent().FillMask, mask}
+                end
+                assert(texture:GetNumMaskTextures() == #expected, name)
+                for index, expectedMask in ipairs(expected) do
+                    assert(texture:GetMaskTexture(index) == expectedMask, name)
+                end
             end
         end
         "#,

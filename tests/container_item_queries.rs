@@ -162,7 +162,12 @@ fn original_container_headers_show_equipped_bag_names_and_icons() {
     common::load_game_startup_inventory(&env);
     env.exec(r#"
         SetCVar("combinedBags", "0")
-        A_Admin.EquipItem(C_Container.ContainerIDToInventoryID(2), 804)
+        A_Admin.SetManualClock(100)
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 2, 804, 1)
+        C_Container.PickupContainerItem(0, 2)
+        PutItemInBag(C_Container.ContainerIDToInventoryID(2))
+        A_Admin.AdvanceTime(.1)
         for _, expected in ipairs({
             {1, 4500, "Traveler's Backpack", 133633},
             {2, 804, "Large Blue Sack", 133641},

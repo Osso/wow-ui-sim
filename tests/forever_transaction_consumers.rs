@@ -311,7 +311,7 @@ OpenBackpack(); A_Admin.AdvanceTime(.4)
 local search = GuildItemSearchBox
 assert(search:IsVisible())
 local buttons = GuildBankFrame.Columns[1].Buttons
-for _, case in ipairs({{'',true,true},{'Copper',false,true},{'Teebu',true,false},{'',true,true}}) do
+for _, case in ipairs({{'',true,true},{'Copper',false,true},{C_Item.GetItemNameByID(19168),true,false},{'',true,true}}) do
     search:SetFocus(); search:SetText(case[1]); A_Admin.AdvanceTime(.4)
     for slot=1,2 do
         local button, matches = buttons[slot], case[slot+1]
