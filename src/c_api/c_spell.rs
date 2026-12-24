@@ -415,7 +415,7 @@ fn override_spec_for_player(sim: &crate::lua_api::SimState) -> u32 {
 }
 
 /// The spell that replaces `spell_id` for the current player, or `spell_id` itself.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn effective_player_spell(sim: &crate::lua_api::SimState, spell_id: u32) -> u32 {
     let request = SpellOverrideRequest {
         spell_id,
@@ -1561,7 +1561,7 @@ fn effective_spell_for_name(state: &LuaState) -> LuaResult<Option<u32>> {
     let known = val_to_string(state, name).and_then(|name| {
         crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
     });
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let known = {
         let sim = borrow_state(state)?;
         known.map(|id| effective_player_spell(&sim, id))
