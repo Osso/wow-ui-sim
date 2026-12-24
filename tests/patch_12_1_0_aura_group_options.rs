@@ -57,7 +57,9 @@ fn patch_12_1_0_aura_group_options_initialize_each_native_button_without_extra_t
         local callbacks, seen = 0, {}
         local function initialize(frame)
             assert(debug.getstacktaint() == 'AuditInitAddon', 'callback retains addon taint')
-            assert(frame:GetObjectType() == 'AuraButton' and frame:GetParent() == container)
+            -- An XML intrinsic reports its base type; the intrinsic's own method tells it from a plain frame.
+            assert(frame:GetObjectType() == 'Button' and type(frame.GetTooltipAnchorPoint) == 'function')
+            assert(frame:GetParent() == container)
             assert(not seen[frame], 'callback exactly once per created frame')
             seen[frame] = true
             callbacks = callbacks + 1
