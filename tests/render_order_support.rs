@@ -310,8 +310,7 @@ pub(crate) use event_helpers::fire_player_entering_world;
 
 pub(crate) fn env_with_isolated_world_map() -> WowLuaEnv {
     let env = env_with_isolated_world_map_ui();
-    #[cfg(feature = "client-wowforever")]
-    crate::quest_scenario::supply(&env);
+    crate::quest_scenario::supply_to_vanilla_world(&env);
     open_world_map(&env);
     env
 }

@@ -1,12 +1,14 @@
 use super::*;
 use crate::client_profile::capped_character_level;
 
+mod catalog;
+mod era;
 mod forever;
 
 pub(in crate::lua_api::state) fn default_lfg_category_info()
 -> std::collections::HashMap<i32, LfgCategoryInfo> {
-    if cfg!(feature = "client-wowforever") {
-        return forever::category_info();
+    if let Some(catalog) = catalog::active() {
+        return catalog.category_info();
     }
     let cat = |name: &str, order: i32, allow_cross_faction: bool| -> LfgCategoryInfo {
         LfgCategoryInfo {
@@ -29,8 +31,8 @@ pub(in crate::lua_api::state) fn default_lfg_category_info()
 }
 
 pub(in crate::lua_api::state) fn default_lfg_activity_groups() -> Vec<LfgActivityGroupInfo> {
-    if cfg!(feature = "client-wowforever") {
-        return forever::groups();
+    if let Some(catalog) = catalog::active() {
+        return catalog.activity_groups();
     }
     vec![
         lfg_activity_group(295, 2, "The War Within Mythic+", 1, LFG_MYTHIC_PLUS_FILTERS),
@@ -123,8 +125,8 @@ fn lfg_activity_group(
 }
 
 pub(in crate::lua_api::state) fn default_lfg_activities() -> Vec<LfgActivityInfo> {
-    if cfg!(feature = "client-wowforever") {
-        return forever::activities();
+    if let Some(catalog) = catalog::active() {
+        return catalog.activity_infos();
     }
     mythic_plus_activity_seeds()
         .into_iter()

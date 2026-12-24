@@ -66,7 +66,7 @@ pub(super) fn default_party_member() -> PartyMember {
         connected: true,
         race_index: None,
         class_index: 1,
-        level: 80,
+        level: crate::client_profile::capped_character_level(80),
         health: 100_000,
         health_max: 100_000,
         power: 0,

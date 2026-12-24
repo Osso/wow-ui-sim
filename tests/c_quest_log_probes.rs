@@ -3,6 +3,7 @@
 //! Covers all 17 ported C_QuestLog methods against the seeded
 //! `SimState.quest_log_entries` store.
 
+use wow_ui_sim::client_profile::ClientProfile;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const TEST_QUEST_MAP: i32 = if cfg!(feature = "client-wowforever") {
@@ -13,10 +14,8 @@ const TEST_QUEST_MAP: i32 = if cfg!(feature = "client-wowforever") {
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
-    #[cfg(feature = "client-wowforever")]
-    crate::quest_scenario::supply(&env);
-    env.exec(&format!("TEST_QUEST_MAP={TEST_QUEST_MAP}"))
-        .unwrap();
+    crate::quest_scenario::supply_to_vanilla_world(&env);
+    env.exec(&format!("TEST_QUEST_MAP={TEST_QUEST_MAP}")).unwrap();
     env
 }
 
@@ -77,14 +76,12 @@ fn get_info_exposes_header_at_first_index() {
             "#,
         )
         .unwrap();
-    assert_eq!(
-        title,
-        if cfg!(feature = "client-wowforever") {
-            "Westfall"
-        } else {
-            "Khaz Algar"
-        }
-    );
+    let expected = match wow_ui_sim::client_profile::ACTIVE {
+        ClientProfile::WowForever => "Westfall",
+        ClientProfile::Era | ClientProfile::Anniversary => "Elwynn Forest",
+        _ => "Khaz Algar",
+    };
+    assert_eq!(title, expected);
     assert_eq!(quest_id, 0);
     assert!(is_header);
 }
@@ -112,6 +109,22 @@ fn get_info_fields_match_entry() {
     assert_eq!(title, "Defending the Gates");
     assert_eq!(level, 80);
     assert!(is_complete);
+}
+
+/// The shipped Era and Anniversary log: two quests at the level cap, no world quest.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn the_vanilla_log_has_no_world_quest_and_no_level_above_the_cap() {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec(
+        r#"
+        local shown, total = C_QuestLog.GetNumQuestLogEntries()
+        assert(shown == 3 and total == 2, shown .. '/' .. total)
+        for index = 2, shown do assert(C_QuestLog.GetInfo(index).level == 60) end
+        assert(not C_QuestLog.IsWorldQuest(90101) and not C_TaskQuest.IsActive(90101))
+        "#,
+    )
+    .unwrap();
 }
 
 // ── GetLogIndexForQuestID ─────────────────────────────────────────────────────

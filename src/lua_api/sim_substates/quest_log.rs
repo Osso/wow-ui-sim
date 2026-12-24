@@ -322,12 +322,10 @@ impl QuestLogState {
                 ..Self::default()
             };
         }
-        let entries = vec![
-            lost_expedition_entry(),
-            defending_the_gates_entry(),
-            glittering_geodes_entry(),
-            earthen_relic_recovery_entry(),
-        ];
+        let mut entries = vec![lost_expedition_entry(), defending_the_gates_entry()];
+        if !crate::client_profile::ACTIVE.has_vanilla_world() {
+            entries.extend([glittering_geodes_entry(), earthen_relic_recovery_entry()]);
+        }
         #[cfg(feature = "client-wrath")]
         let entries = wrath_seed::with_wrath_attributes(entries);
         Self {
@@ -420,15 +418,15 @@ fn ordinary_offer_entry(quest_id: i32, offer: &GossipQuestRow) -> QuestLogEntry 
     }
 }
 
-/// Shared field defaults for seeded entries: level 80, Khaz Algar map
-/// (2248), tag 0, all bool flags false, no waypoint / details theme.
+/// Shared field defaults for seeded entries: level 80 or the level cap of the
+/// client, player map 2248, tag 0, all bool flags false, no waypoint / details theme.
 /// Per-quest builders override the distinctive fields via struct-update
 /// syntax.
 fn seed_quest_defaults() -> QuestLogEntry {
     QuestLogEntry {
         quest_id: 0,
         title: String::new(),
-        level: 80,
+        level: crate::client_profile::capped_character_level(80),
         suggested_group_size: None,
         is_complete: false,
         is_failed: false,

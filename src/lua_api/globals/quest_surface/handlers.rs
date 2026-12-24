@@ -280,7 +280,7 @@ pub fn get_quest_log_title(state: &mut LuaState) -> LuaResult<u32> {
                 state,
                 LegacyQuestLogTitle {
                     title,
-                    level: 80,
+                    level: crate::client_profile::capped_character_level(80),
                     quest_id: Some(*quest_id),
                     is_complete,
                     is_on_map: true,

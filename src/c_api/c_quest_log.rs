@@ -63,10 +63,11 @@ pub struct QuestInfoEntryFlags {
     pub is_bounty: bool,
 }
 
-const QUEST_LOG_HEADER_TITLE: &str = if cfg!(feature = "client-wowforever") {
-    "Westfall"
-} else {
-    "Khaz Algar"
+/// Zone header of the authored quests.
+pub(crate) const QUEST_LOG_HEADER_TITLE: &str = match ACTIVE {
+    ClientProfile::WowForever => "Westfall",
+    ClientProfile::Era | ClientProfile::Anniversary => "Elwynn Forest",
+    _ => "Khaz Algar",
 };
 #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
 const SET_QUEST_TIMER_ERROR: &str =

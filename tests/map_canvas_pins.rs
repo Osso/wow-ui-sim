@@ -40,8 +40,7 @@ fn test_default_map_is_isle_of_dorn() {
 #[test]
 fn test_isle_of_dorn_has_seeded_world_quests() {
     let env = env();
-    #[cfg(feature = "client-wowforever")]
-    crate::quest_scenario::supply(&env);
+    crate::quest_scenario::supply_to_vanilla_world(&env);
     let map_id = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
     let count: i32 = env.eval(&format!("return #C_TaskQuest.GetQuestsOnMap({map_id})")).unwrap();
     assert_eq!(count, 2, "current fixture has exactly two map tasks");
@@ -50,10 +49,9 @@ fn test_isle_of_dorn_has_seeded_world_quests() {
 #[test]
 fn test_default_map_has_world_quests() {
     let env = env();
-    #[cfg(feature = "client-wowforever")]
-    {
+    if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
         let empty: i32 = env.eval("return #C_TaskQuest.GetQuestsOnMap(C_Map.GetCurrentMapID())").unwrap();
-        assert_eq!(empty, 0, "shipped Westfall scenario starts without world tasks");
+        assert_eq!(empty, 0, "the original game world has no world tasks");
         crate::quest_scenario::supply(&env);
     }
     let count: i32 = env
