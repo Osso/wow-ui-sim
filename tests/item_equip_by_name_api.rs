@@ -23,6 +23,8 @@ fn first_matching_locked_copy_prevents_fallthrough() {
     {
         let mut sim = env.state().borrow_mut();
         sim.bag_items.clear();
+        // An empty main hand, so no old weapon goes back into the bag slot.
+        sim.player.equipped_items.remove(&16);
         sim.bag_items.insert((0, 2), item(1009, Some(31)));
         sim.bag_items.insert((0, 3), item(1009, Some(32)));
         sim.item_equip.inputs.insert(
@@ -147,6 +149,9 @@ fn unbound_bop_and_ineligible_boe_items_do_not_open_a_binding_prompt() {
     {
         let mut sim = env.state().borrow_mut();
         sim.bag_items.clear();
+        // 211993 needs level 80, and the default character already wears one.
+        sim.player.level = 80;
+        sim.player.equipped_items.remove(&1);
         // 211993 has Bonding 1; 25 has Bonding 2 in the 70391 source data.
         sim.bag_items.insert((0, 1), item(211993, Some(11)));
         sim.bag_items.insert((0, 2), item(25, Some(12)));
@@ -273,6 +278,8 @@ fn refused_staging_processes_the_previous_stored_item() {
     {
         let mut sim = env.state().borrow_mut();
         sim.bag_items.clear();
+        // An empty main hand, so no old weapon goes back into the bag slot.
+        sim.player.equipped_items.remove(&16);
         sim.bag_items.insert((0, 1), item(1009, Some(42)));
         sim.bag_items.insert((0, 2), item(6948, Some(43)));
         sim.item_equip.inputs.insert(
