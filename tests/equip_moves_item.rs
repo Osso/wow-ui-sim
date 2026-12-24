@@ -5,7 +5,7 @@
 use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Gives `openBackpack` and `bagButton` over the Mainline container frames.
+/// Gives `openBackpack`, `bagButton` and `drawBags` over the Mainline container frames.
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -20,10 +20,13 @@ fn vendor_env() -> WowLuaEnv {
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.exec(
         r#"
+        A_Admin.SetManualClock(100)
         function openBackpack()
             OpenBackpack()
             A_Admin.AdvanceTime(.6)
         end
+        -- The Mainline bag window draws a changed bag on its next OnUpdate.
+        function drawBags() A_Admin.AdvanceTime(.1) end
         function bagButton(bag, slot)
             local frame = assert(ContainerFrameUtil_GetShownFrameForID(bag), "bag is not shown")
             for _, button in frame:EnumerateValidItems() do
@@ -37,7 +40,7 @@ fn vendor_env() -> WowLuaEnv {
     env
 }
 
-/// Gives `openBackpack` and `bagButton` over the classic container frames.
+/// Gives `openBackpack`, `bagButton` and `drawBags` over the classic container frames.
 #[cfg(any(
     feature = "client-mists",
     feature = "client-wrath",
@@ -46,7 +49,7 @@ fn vendor_env() -> WowLuaEnv {
 ))]
 fn vendor_env() -> WowLuaEnv {
     let env = crate::classic_bags_bank::classic_env();
-    env.exec("openBackpack, bagButton = showBackpack, slotButton")
+    env.exec("openBackpack, bagButton, drawBags = showBackpack, slotButton, function() end")
         .expect("bag helpers");
     env
 }
@@ -69,6 +72,7 @@ const RIGHT_CLICK_WEAPON: &str = r#"
     assert(newIcon ~= oldIcon, "the two weapons have their own icons")
 
     carried:Click("RightButton")
+    drawBags()
 
     assert(GetInventoryItemID("player", 16) == 1009, "main hand")
     assert(GetInventoryItemID("player", 17) == 876, "off hand")
