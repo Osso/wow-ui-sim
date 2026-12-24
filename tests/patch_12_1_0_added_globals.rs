@@ -45,13 +45,15 @@ fn battle_net_search_friends_filters_seeded_friends() {
         ))
         .unwrap()
     };
+    let uther = crate::common::bnet_friend_index(&env, "Uther").to_string();
+    let thrall = crate::common::bnet_friend_index(&env, "Thrall").to_string();
     assert_eq!(search(""), "1,2");
-    assert_eq!(search(r#"searchText = "THR""#), "2");
-    assert_eq!(search(r#"searchText = "lightbringer""#), "1");
-    assert_eq!(search("isOnline = true"), "1");
-    assert_eq!(search("isOffline = true"), "2");
+    assert_eq!(search(r#"searchText = "THR""#), thrall);
+    assert_eq!(search(r#"searchText = "lightbringer""#), uther);
+    assert_eq!(search("isOnline = true"), uther);
+    assert_eq!(search("isOffline = true"), thrall);
     assert_eq!(search("isOnline = true, isOffline = true"), "1,2");
-    assert_eq!(search(r#"tags = { "raid" }"#), "2");
+    assert_eq!(search(r#"tags = { "raid" }"#), thrall);
     assert_eq!(search("isInQueue = true"), "");
 }
 

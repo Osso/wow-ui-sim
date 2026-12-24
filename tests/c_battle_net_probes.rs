@@ -7,19 +7,6 @@ use wow_ui_sim::lua_api::state::{BnetFriend, BnetGameAccount};
 #[cfg(feature = "client-wowforever")]
 use std::fs;
 
-/// The seeded online friend. Retail, PTR and Forever list the offline favorite before him.
-const UTHER_INDEX: i32 = if cfg!(any(
-    feature = "client-wrath",
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)) {
-    1
-} else {
-    2
-};
-const THRALL_INDEX: i32 = 3 - UTHER_INDEX;
-
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -78,10 +65,11 @@ fn bnet_offline_toast_reads_friend_account_by_id() {
         .unwrap();
     assert_eq!(top, "friend:Uther");
     assert_eq!(bottom, "Offline");
+    let uther = crate::common::bnet_friend_index(&env, "Uther");
     let (count, character_name): (i32, String) = env
-        .eval(
-            "return C_BattleNet.GetFriendNumGameAccounts(1), C_BattleNet.GetFriendGameAccountInfo(1, 1).characterName",
-        )
+        .eval(&format!(
+            "return C_BattleNet.GetFriendNumGameAccounts({uther}), C_BattleNet.GetFriendGameAccountInfo({uther}, 1).characterName"
+        ))
         .unwrap();
     assert_eq!(count, 2);
     assert_eq!(character_name, "Uther");
@@ -97,10 +85,11 @@ fn get_num_friends_returns_seeded_count() {
 #[test]
 fn get_friend_account_info_returns_table_for_valid_index() {
     let env = env();
+    let uther = crate::common::bnet_friend_index(&env, "Uther");
     let (battle_tag, account_name, is_friend, is_battle_tag): (String, String, bool, bool) = env
         .eval(&format!(
             r#"
-            local info = C_BattleNet.GetFriendAccountInfo({UTHER_INDEX})
+            local info = C_BattleNet.GetFriendAccountInfo({uther})
             return info.battleTag, info.accountName, info.isFriend, info.isBattleTagFriend
             "#
         ))
@@ -114,10 +103,11 @@ fn get_friend_account_info_returns_table_for_valid_index() {
 #[test]
 fn get_friend_account_info_returns_nested_game_account() {
     let env = env();
+    let uther = crate::common::bnet_friend_index(&env, "Uther");
     let (character_name, realm_name, class_id, level, faction): (String, String, i32, i32, String) =
         env.eval(&format!(
             r#"
-            local info = C_BattleNet.GetFriendAccountInfo({UTHER_INDEX})
+            local info = C_BattleNet.GetFriendAccountInfo({uther})
             local ga = info.gameAccountInfo
             return ga.characterName, ga.realmName, ga.classID, ga.characterLevel, ga.factionName
             "#
@@ -200,11 +190,13 @@ fn get_game_account_info_by_guid_not_found_returns_nil() {
 #[test]
 fn get_friend_num_accounts_returns_correct_count() {
     let env = env();
+    let uther = crate::common::bnet_friend_index(&env, "Uther");
+    let thrall = crate::common::bnet_friend_index(&env, "Thrall");
     let (first, second, out_of_range): (i32, i32, i32) = env
         .eval(&format!(
             r#"
-            return C_BattleNet.GetFriendNumAccounts({UTHER_INDEX}),
-                   C_BattleNet.GetFriendNumAccounts({THRALL_INDEX}),
+            return C_BattleNet.GetFriendNumAccounts({uther}),
+                   C_BattleNet.GetFriendNumAccounts({thrall}),
                    C_BattleNet.GetFriendNumAccounts(99)
             "#
         ))

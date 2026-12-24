@@ -56,6 +56,11 @@ fn seed_bnet_title_friend(env: &WowLuaEnv) {
     let account = &mut friend.game_accounts[0];
     account.class_id = 6;
     account.class_name = "Death Knight".into();
+    drop(state);
+    let uther = crate::common::bnet_friend_index(env, "Uther");
+    let thrall = crate::common::bnet_friend_index(env, "Thrall");
+    env.exec(&format!("TitleFriend, OtherFriend = {uther}, {thrall}"))
+        .unwrap();
 }
 
 /// Publish one CHAT_MSG_SAY from the host queue and keep its payload in
@@ -429,12 +434,12 @@ const CASES: &[ShapeCase] = &[
         doc_file: "BattleNetDocumentation.lua",
         struct_name: "BNetAccountInfo",
         seed: seed_bnet_title_friend,
-        getter: "return C_BattleNet.GetFriendAccountInfo(2)",
+        getter: "return C_BattleNet.GetFriendAccountInfo(TitleFriend)",
         added: &["friendLevel", "friendTags"],
         removed: &[],
         values: r#"
             if info.friendLevel ~= Enum.BattleNetFriendLevel.Title then return "friendLevel" end
-            local other = C_BattleNet.GetFriendAccountInfo(1)
+            local other = C_BattleNet.GetFriendAccountInfo(OtherFriend)
             if other.friendLevel ~= Enum.BattleNetFriendLevel.BattleTag then return "default-level" end
             return "ok"
         "#,
@@ -447,7 +452,7 @@ const CASES: &[ShapeCase] = &[
         doc_file: "BattleNetDocumentation.lua",
         struct_name: "BNetGameAccountInfo",
         seed: seed_bnet_title_friend,
-        getter: "return C_BattleNet.GetFriendAccountInfo(2).gameAccountInfo",
+        getter: "return C_BattleNet.GetFriendAccountInfo(TitleFriend).gameAccountInfo",
         added: &["classFilename"],
         removed: &[],
         values: r#"return info.classFilename == "DEATHKNIGHT" and "ok" or tostring(info.classFilename)"#,
