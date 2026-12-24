@@ -12,6 +12,7 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 - [x] `CastSpell(slot, "pet")` does the same as `CastPetAction` on the pet bar slot of that spell, and never casts the player spell with that number.
 - [x] VERIFIED (`SpellDocumentation.lua:341`): Mists, Era and Anniversary have `C_Spell.GetSpellSubtext`; the spellbook and the pet bar tooltip read it. It gives the subtext of the pet row, then the rank of a class spell of that client (Era, Anniversary), else an empty string.
 - [x] VERIFIED (`ActionBarFrameDocumentation.lua` of each client with API documentation): `C_ActionBar.FindPetActionButtons` and `GetPetActionPetBarIndices` return a slot list, or nothing without a match; `HasPetActionButtons` and `HasPetActionPetBarIndices` return a boolean. VERIFIED on Mists: the two player-bar functions find nothing. VERIFIED on Mists and Retail: the comparison uses the mask `0x3FFFFFFF`, commands and modes included, and the pet bar search needs a pet. UNKNOWN on the other clients: the comparison uses the low 24 bits.
+- [x] `C_PetInfo.IsPetActionPassive(petActionID)` reads the passive rows of the pet book and the passive slots of the pet bar. VERIFIED (`ActionButtonUtil.lua:319`): the argument is a pet action.
 
 ## Gaps
 

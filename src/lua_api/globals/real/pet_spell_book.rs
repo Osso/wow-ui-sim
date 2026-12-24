@@ -76,6 +76,19 @@ pub(crate) fn is_pet_book(state: &LuaState, position: i32) -> bool {
         && val_to_string(state, book).is_some_and(|book| book.eq_ignore_ascii_case("pet"))
 }
 
+/// `C_PetInfo.IsPetActionPassive(petActionID)`: the argument is a packed pet action
+/// (`ActionButtonUtil.lua:319`). The pet book and the pet bar hold the rows.
+pub(crate) fn is_passive_action(sim: &SimState, action: u32) -> bool {
+    let is_passive_ability = sim.pet.spells.iter().any(|spell| {
+        spell.passive && actions::is_same_action(actions::ability_action(spell.spell_id), action)
+    });
+    is_passive_ability
+        || sim
+            .pet_actions
+            .iter()
+            .any(|slot| slot.passive && actions::holds_action(slot, action))
+}
+
 fn book_index(state: &LuaState, position: i32) -> Option<usize> {
     match stack_val(state, position) {
         Val::Num(slot) if slot >= 1.0 => Some(slot as usize - 1),
