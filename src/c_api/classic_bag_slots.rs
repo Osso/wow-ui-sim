@@ -107,7 +107,7 @@ pub(crate) fn take_bag(sim: &mut SimState, bag: i32) -> Option<BagItem> {
     Some(item)
 }
 
-fn equip_bag(sim: &mut SimState, bag: i32, item: BagItem) {
+pub(crate) fn equip_bag(sim: &mut SimState, bag: i32, item: BagItem) {
     let name = items::get_item(item.item_id).map(|row| row.name.to_owned());
     let equipped = crate::c_api::item_spell::equipped_from_bag_item(&item);
     if let Some(info) = sim.bag_info.get_mut(&bag) {
@@ -296,18 +296,22 @@ pub(crate) fn transfer_at_bank(state: &mut LuaState, bag: i32, slot: i32) -> Lua
     Ok(true)
 }
 
-/// Put a held bag back into the empty bag slot that it came from.
-pub(crate) fn return_held_bag(state: &mut LuaState, inventory_slot: i32) -> LuaResult<bool> {
-    let held = read_cursor_bag_item(&*borrow_state(state)?);
+pub(crate) fn is_empty_bag_slot(sim: &SimState, bag: i32) -> bool {
+    slot_bag_item(sim, bag).is_none()
+}
+
+/// Announce a held bag that went back into its slot. `false`: no bag slot.
+pub(crate) fn publish_returned_bag(state: &mut LuaState, inventory_slot: i32) -> LuaResult<bool> {
     let bag = bag_of_slot(&*borrow_state(state)?, inventory_slot);
-    let (Some(held), Some(bag)) = (held, bag) else {
+    let Some(bag) = bag else {
         return Ok(false);
     };
-    let empty_slot = slot_bag_item(&*borrow_state(state)?, bag).is_none();
-    if empty_slot {
-        equip_held_bag(state, bag, inventory_slot, held)?;
-    }
-    Ok(empty_slot)
+    let change = BagChange {
+        removed: false,
+        added: true,
+    };
+    publish_bag_change(state, bag, change)?;
+    Ok(true)
 }
 
 /// Pick a bag up from its slot, or drop the held item there.

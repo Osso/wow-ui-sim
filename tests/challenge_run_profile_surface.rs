@@ -210,6 +210,7 @@ fn forever_keystone_selection_preserves_bag_and_projects_two_maps() {
             C_Container.PickupContainerItem(0,{slot})
             C_ChallengeMode.SlotKeystone()
             assert(C_ChallengeMode.RemoveKeystone())
+            ClearCursor()
             assert(select('#',C_ChallengeMode.GetSlottedKeystoneInfo()) == 0)
         "#)).unwrap();
         assert!(env.state().borrow().keystone.receptacle_guid.is_none());

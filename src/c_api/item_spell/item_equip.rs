@@ -230,7 +230,7 @@ pub(crate) fn set_lock_reason(
     was_locked != is_locked
 }
 
-#[cfg(feature = "retail-12-1-5")]
+/// The item is attached to the outgoing letter and stays locked in its bag slot.
 pub(crate) fn is_selected_for_mail(sim: &SimState, slot: ItemSlot) -> bool {
     use crate::lua_api::globals::mail_verbs::MAIL_SELECTION_LOCK;
     identity_at(sim, slot)
@@ -354,6 +354,7 @@ pub(crate) fn is_locked_at(sim: &SimState, slot: ItemSlot) -> bool {
     let owned_locks = crate::client_profile::ACTIVE.shares_retail_12_api();
     sim.keystone.is_locked(keystone_slot)
         || (owned_locks && sim.item_equip.is_locked(identity_at(sim, slot)))
+        || is_selected_for_mail(sim, slot)
 }
 
 pub(super) fn is_locked(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
@@ -471,7 +472,9 @@ fn cursor_for_item(sim: &SimState, staged: StagedEquip) -> Option<CursorInfo> {
 fn stage_item(state: &mut rilua::vm::state::LuaState, staged: StagedEquip) -> rilua::LuaResult<()> {
     use crate::lua_api::globals::real::cursor_model;
     use crate::lua_api::methods::borrow_state;
-    cursor_model::clear(state)?;
+    if !crate::c_api::cursor_return::return_then(state, cursor_model::clear)? {
+        return Ok(());
+    }
     let cursor = {
         let sim = borrow_state(state)?;
         if staged.source.item_id(&sim) != Some(staged.item_id)
@@ -482,7 +485,7 @@ fn stage_item(state: &mut rilua::vm::state::LuaState, staged: StagedEquip) -> ri
         cursor_for_item(&sim, staged)
     };
     if let Some(cursor) = cursor {
-        cursor_model::place_staged_after_clear(state, cursor, staged)?;
+        cursor_model::place_after_clear(state, cursor, Some(staged))?;
     }
     Ok(())
 }

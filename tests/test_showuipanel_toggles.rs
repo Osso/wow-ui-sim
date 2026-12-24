@@ -1154,6 +1154,7 @@ fn admin_open_mailbox_opens_and_closes_mail_panel() {
             return;
         }
 
+        common::panel_fixtures::clear_recorded_lua_errors(&env);
         let result: String = env.eval(r#"
             A_Admin.ClearInbox()
             A_Admin.AddMail("Thrall", "Unread Orders", "Meet me in Orgrimmar.")
@@ -1190,6 +1191,8 @@ fn admin_open_mailbox_opens_and_closes_mail_panel() {
             "ok",
             "A_Admin mailbox interaction should open and close the mail panel: {result}"
         );
+        let errors = common::panel_fixtures::recorded_lua_errors(&env);
+        assert!(errors.is_empty(), "mailbox interaction errors: {errors:?}");
     }
 }
 

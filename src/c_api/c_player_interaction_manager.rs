@@ -13,6 +13,7 @@
 //! is wired up. New interaction types should add a row to
 //! [`close_event_for_interaction`] when their addon code lands.
 
+use crate::c_api::c_item_interaction::{ITEM_INTERACTION_CLOSE_SELECTOR, release_pending_item};
 use crate::c_api::helpers::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -30,6 +31,15 @@ pub(crate) mod shard_transfer;
 pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
 /// `Enum.PlayerInteractionType.MailInfo`.
 pub(crate) const MAIL_INTERACTION: i32 = 17;
+/// `Enum.PlayerInteractionType.None`.
+const NO_INTERACTION: i32 = 0;
+/// The mailbox opens with `MAIL_SHOW` before the manager event. VERIFIED for Mists (5.5.4.70631,
+/// clean room request 114). INFERRED for Era and Anniversary: they load the same
+/// `Shared/PlayerInteractionFrameManager.lua`.
+pub(crate) const HAS_CLASSIC_MAIL_EVENTS: bool = matches!(
+    ACTIVE,
+    ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+);
 
 pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInteractionManager")?;
@@ -178,19 +188,31 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
         if interaction_type == MAIL_INTERACTION {
             crate::lua_api::globals::mail_verbs::cancel_mail_work(state)?;
         }
+        if interaction_type == ITEM_INTERACTION_CLOSE_SELECTOR {
+            release_pending_item(state)?;
+        }
         if let Some(event) = close_event_for_interaction(interaction_type) {
             fire_named_event_state(state, event, &[]);
         }
         if ACTIVE != ClientProfile::Wrath {
-            // PlayerInteractionManagerDocumentation.lua:95-103 declares the type payload.
-            fire_named_event_state(
-                state,
-                "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",
-                &[rilua::Val::Num(f64::from(interaction_type))],
-            );
+            fire_frame_hide(state, interaction_type);
+            // VERIFIED for Retail and Mists (clean room 121), INFERRED for the others: the closed
+            // mailbox is the tracked one, so a second hide of type `None` follows.
+            if interaction_type == MAIL_INTERACTION {
+                fire_frame_hide(state, NO_INTERACTION);
+            }
         }
     }
     Ok(())
+}
+
+/// PlayerInteractionManagerDocumentation.lua:95-103 declares the type payload.
+fn fire_frame_hide(state: &mut LuaState, interaction_type: i32) {
+    fire_named_event_state(
+        state,
+        "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",
+        &[rilua::Val::Num(f64::from(interaction_type))],
+    );
 }
 
 fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
@@ -207,7 +229,7 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
     match interaction_type {
         ALLIED_RACE_DETAILS_GIVER => Some("ALLIED_RACE_CLOSE"),
         // VERIFIED: only the Wrath `FrameXML/MailFrame.lua:30,79` listens to it. INFERRED:
-        // Retail, Forever and PTR never send it; Mists can send it, but no vendor file reads it.
+        // the other clients never send it.
         MAIL_INTERACTION if ACTIVE == ClientProfile::Wrath => Some("MAIL_CLOSED"),
         _ => None,
     }

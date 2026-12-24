@@ -14,7 +14,7 @@ use rilua::{LuaResult, Val};
 
 const SET_PENDING_ITEM_USAGE: &str =
     "Usage: local success = C_ItemInteraction.SetPendingItem([item])";
-const ITEM_INTERACTION_CLOSE_SELECTOR: i32 = 44;
+pub(super) const ITEM_INTERACTION_CLOSE_SELECTOR: i32 = 44;
 // INFERRED (simulator representation): this dedicated bit is not a native reason value.
 const ITEM_INTERACTION_SELECTION_LOCK_REASON: u32 = 2;
 
@@ -393,15 +393,28 @@ fn update_pending_selection(
         return Ok(false);
     };
     let kind = current_interaction_kind(state)?;
-    if !host_observes_item_acceptance(state, kind, candidate.item_id)? {
+    // INFERRED: a held item without a free source stays on the cursor, so nothing is selected.
+    let accepted = super::cursor_return::can_return(&*borrow_state(state)?)
+        && host_observes_item_acceptance(state, kind, candidate.item_id)?;
+    if !accepted {
         fire_selection_updated(state, Val::Nil)?;
         return Ok(false);
     }
     store_selected_object(state, kind, &candidate)?;
     set_selection_lock(state, &candidate, true)?;
     fire_selection_updated(state, event_location)?;
-    crate::lua_api::globals::inventory_verbs::clear_cursor_payload(state)?;
-    Ok(true)
+    crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)
+}
+
+/// VERIFIED (clean room 125, Retail 70688): a closed interaction forgets the pending item and
+/// releases its lock. The item does not go on the cursor. INFERRED: no selection event.
+pub(super) fn release_pending_item(state: &mut LuaState) -> LuaResult<()> {
+    let pending = selected_pending_item(state)?;
+    clear_selected_object(state)?;
+    match pending {
+        Some(pending) => set_selection_lock(state, &pending, false),
+        None => Ok(()),
+    }
 }
 
 fn is_selected_item(state: &LuaState, item: &PendingItem) -> LuaResult<bool> {

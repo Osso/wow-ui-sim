@@ -106,7 +106,8 @@ fn pickup_talent_with_pvp_flag(state: &mut LuaState, pvp: bool) -> LuaResult<u32
     let Some(talent_id) = stack_u32(state, 1) else {
         return Ok(0);
     };
-    borrow_state_mut(state)?.cursor_item = Some(CursorInfo::Talent { talent_id, pvp });
+    let cursor = CursorInfo::Talent { talent_id, pvp };
+    crate::lua_api::globals::real::cursor_model::place(state, cursor)?;
     Ok(0)
 }
 

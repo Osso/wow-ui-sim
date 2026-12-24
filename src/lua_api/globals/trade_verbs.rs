@@ -205,7 +205,8 @@ fn free_slots_for_plan(
     (free.len() == needed).then_some(free)
 }
 
-fn rejoin_split_stack(original: &BagItem, offered: &BagItem) -> Option<BagItem> {
+/// The source stack with its split part back, if both belong together.
+pub(crate) fn rejoin_split_stack(original: &BagItem, offered: &BagItem) -> Option<BagItem> {
     if offered.owned_identity.is_some()
         || original.item_id != offered.item_id
         || original.hyperlink != offered.hyperlink

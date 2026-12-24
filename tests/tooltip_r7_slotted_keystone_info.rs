@@ -111,7 +111,7 @@ fn challenges_ui_slotted_event_reads_and_clears_selected_keystone_info(env: &Wow
         .unwrap();
         slot_keystone(&env, slot, item, selector, map, level, a, b);
         assert_slotted_info(&env, map, name, level, damage, health, a, b);
-        env.exec("assert(C_ChallengeMode.RemoveKeystone()); assert(not C_ChallengeMode.HasSlottedKeystone()); assert(select('#', C_ChallengeMode.GetSlottedKeystoneInfo()) == 0)")
+        env.exec("assert(C_ChallengeMode.RemoveKeystone()); ClearCursor(); assert(not C_ChallengeMode.HasSlottedKeystone()); assert(select('#', C_ChallengeMode.GetSlottedKeystoneInfo()) == 0)")
             .unwrap();
     }
 }
