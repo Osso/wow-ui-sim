@@ -799,11 +799,10 @@ fn font_object_indented_word_wrap_keeps_the_rect_valid() {
         .unwrap();
 }
 
-// Preservation: FontString dispatches SetMaxLines/GetMaxLines to the shared
-// message-frame methods (pre-existing method-index shadowing).
+// SetMaxLines stores the FontString's own limit and leaves the rect valid.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn fontstring_max_lines_preserves_message_frame_dispatch() {
+fn fontstring_max_lines_keeps_the_rect_valid() {
     fontstring_with_pending_wrap()
         .exec(
             r#"

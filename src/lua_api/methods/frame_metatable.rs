@@ -120,24 +120,38 @@ fn build_widget_metatable(
     widget_type: WidgetType,
     variant: MethodVariant,
 ) -> Option<Val> {
-    use crate::lua_api::frame::methods::widgets;
-
     let source_index = metatable_index_table(state, base_mt_ref)?;
     let index_clone = clone_index_for_widget(state, source_index, widget_type, variant)?;
+    apply_own_methods(state, index_clone, widget_type, variant);
+    let mt_clone = clone_metatable_with_index(state, base_mt_ref, index_clone)?;
+    Some(Val::Table(mt_clone))
+}
+
+/// Methods that only this widget type or variant has, over the shared index.
+fn apply_own_methods(
+    state: &mut LuaState,
+    index: GcRef<Table>,
+    widget_type: WidgetType,
+    variant: MethodVariant,
+) {
+    use crate::lua_api::frame::methods::{text_attribute_event, widgets};
+
     match variant {
         MethodVariant::WrathMessageFrame => {
-            widgets::message_frame::retain_plain_message_frame_methods(state, index_clone);
+            widgets::message_frame::retain_plain_message_frame_methods(state, index);
         }
-        MethodVariant::CinematicModel => widgets::register_cinematic_methods(state, index_clone)
+        MethodVariant::CinematicModel => widgets::register_cinematic_methods(state, index)
             .expect("register CinematicModel methods"),
         MethodVariant::ModelSceneActor => {
-            widgets::register_model_scene_actor_methods(state, index_clone)
+            widgets::register_model_scene_actor_methods(state, index)
                 .expect("register ModelSceneActor methods");
         }
         MethodVariant::Standard | MethodVariant::Browser | MethodVariant::Checkout => {}
     }
-    let mt_clone = clone_metatable_with_index(state, base_mt_ref, index_clone)?;
-    Some(Val::Table(mt_clone))
+    if widget_type == WidgetType::FontString {
+        text_attribute_event::register_font_string_line_limit(state, index)
+            .expect("register FontString line limit");
+    }
 }
 
 fn metatable_index_table(state: &mut LuaState, mt_ref: GcRef<Table>) -> Option<GcRef<Table>> {
