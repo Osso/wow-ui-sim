@@ -134,5 +134,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::wrath_spellbook::register_actions(lua)?;
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
     super::classic_spellbook::register(lua)?;
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    super::legacy_spell_book_verbs::register(lua)?;
     Ok(())
 }

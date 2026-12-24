@@ -1,0 +1,75 @@
+//! `PickupSpellBookItem`, `GetSpellLink` and `GetSpellTradeSkillLink` of Mists, Vanilla and
+//! TBC, which name a spell by its slot in the legacy book or in the pet book.
+
+use super::pet_spell_book::{is_pet_book, slot_spell};
+use crate::c_api::c_spell_book::place_spell_on_cursor;
+use crate::c_api::item_spell::spell_link_for_id;
+use crate::lua_api::globals::combat_verbs::spell_id_for_spellbook_slot;
+use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_bridge::{FromStack, stack_val};
+use rilua::vm::state::LuaState;
+use rilua::{LuaApiMut, LuaResult, Val};
+
+type Global = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
+
+const GLOBALS: &[Global] = &[
+    ("PickupSpellBookItem", pickup_item),
+    ("GetSpellLink", get_link),
+    ("GetSpellTradeSkillLink", get_trade_skill_link),
+];
+
+pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
+    for &(name, function) in GLOBALS {
+        LuaApiMut::register_function(lua, name, function)?;
+    }
+    Ok(())
+}
+
+/// The spell of the arguments `slot, bookType`. A pet command slot holds none.
+fn book_spell(state: &LuaState) -> LuaResult<Option<u32>> {
+    if is_pet_book(state, 2) {
+        return Ok(slot_spell(state, 1)?.map(|spell| spell.spell_id));
+    }
+    let slot = match stack_val(state, 1) {
+        Val::Num(slot) if slot >= 1.0 => slot as u32,
+        _ => return Ok(None),
+    };
+    Ok(spell_id_for_spellbook_slot(state, slot))
+}
+
+fn pickup_item(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(spell_id) = book_spell(state)? {
+        place_spell_on_cursor(state, spell_id)?;
+    }
+    Ok(0)
+}
+
+/// `GetSpellLink(slot, bookType)` or `GetSpellLink(spellID)`.
+fn get_link(state: &mut LuaState) -> LuaResult<u32> {
+    let spell = match stack_val(state, 2) {
+        Val::Str(_) => book_spell(state)?,
+        _ => Some(u32::from_stack(state, 1)?),
+    };
+    let link = match spell.and_then(spell_link_for_id) {
+        Some(link) => create_string(state, &link),
+        None => Val::Nil,
+    };
+    state.push(link);
+    Ok(1)
+}
+
+/// `link, spellID` for a spell with a supplied trade skill link, else two nils.
+fn get_trade_skill_link(state: &mut LuaState) -> LuaResult<u32> {
+    let spell = book_spell(state)?;
+    let supplied = {
+        let sim = borrow_state(state)?;
+        spell.and_then(|id| Some((sim.spell_trade_skill_links.get(&id)?.clone(), id)))
+    };
+    let (link, spell) = match supplied {
+        Some((link, id)) => (create_string(state, &link), Val::Num(id.into())),
+        None => (Val::Nil, Val::Nil),
+    };
+    state.push(link);
+    state.push(spell);
+    Ok(2)
+}

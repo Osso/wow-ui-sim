@@ -1357,14 +1357,17 @@ fn c_spell_book_pickup_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         return Ok(0);
     };
-    let cursor = CursorInfo::Spell {
-        spell_id: entry.spell_id,
-    };
-    crate::lua_api::globals::real::cursor_model::place(state, cursor)?;
+    place_spell_on_cursor(state, entry.spell_id)?;
+    Ok(0)
+}
+
+/// Put a spell of a spell book on the cursor.
+pub(crate) fn place_spell_on_cursor(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    crate::lua_api::globals::real::cursor_model::place(state, CursorInfo::Spell { spell_id })?;
     if !crate::lua_api::globals::real::cursor_model::modeled() {
         fire_cursor_changed(state);
     }
-    Ok(0)
+    Ok(())
 }
 
 fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
