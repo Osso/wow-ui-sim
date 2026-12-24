@@ -223,7 +223,7 @@ fn line_endpoint_bounds(
     frame: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<wow_ui_sim::LayoutRect> {
-    let (start, end) = drawn_line_ends(frame, registry)?;
+    let (start, end, _) = drawn_line_ends(frame, registry)?;
     let min_x = start.0.min(end.0);
     let min_y = start.1.min(end.1);
     let max_x = start.0.max(end.0);

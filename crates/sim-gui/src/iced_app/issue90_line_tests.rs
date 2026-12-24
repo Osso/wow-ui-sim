@@ -329,7 +329,7 @@ fn issue90_line_scale_changes_the_line_about_its_origin() {
     }
 }
 
-/// INFERRED: the offset moves both ends, y up.
+/// VERIFIED (clean-room 132): positive y moves a horizontal line down.
 #[test]
 fn issue90_line_translation_moves_both_ends_until_stop() {
     let env = env_with(ANIMATED_LINE);
@@ -345,7 +345,7 @@ fn issue90_line_translation_moves_both_ends_until_stop() {
     .unwrap();
     assert_close(&line_bounds(&env), &AS_SET);
     env.fire_on_update(1.0).unwrap();
-    assert_close(&line_bounds(&env), &[135.0, 135.0, 335.0, 145.0]);
+    assert_close(&line_bounds(&env), &[135.0, 155.0, 335.0, 165.0]);
     env.exec("Group:Stop()").unwrap();
     assert_close(&line_bounds(&env), &AS_SET);
 }
@@ -407,7 +407,8 @@ fn issue90_line_scale_from_xml_grows_from_the_start_point() {
     assert_close(&line_bounds(&env), &[120.0, 145.0, 240.0, 155.0]);
 }
 
-/// INFERRED: the mask covers screen x 150 to 250 of the line from 120 to 320.
+/// VERIFIED (clean-room 132): the mask works in screen space. It covers x 150
+/// to 250 of the line from 120 to 320.
 #[test]
 fn issue90_mask_cuts_a_line() {
     let env = env_with(ANIMATED_LINE);
@@ -434,4 +435,201 @@ fn issue90_mask_cuts_a_line() {
             &[(x - 150.0) / 100.0, (y - 100.0) / 100.0],
         );
     }
+}
+
+/// Start a `LineScale` to `scale` on the line and return the drawn bounds at its
+/// half time.
+fn half_scaled_bounds(setup: &str, scale: (f32, f32), origin: &str) -> [f32; 4] {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(&format!(
+        r#"
+        {setup}
+        local scale = Group:CreateAnimation("LineScale")
+        scale:SetChildKey("Fill")
+        scale:SetScaleFrom(1, 1)
+        scale:SetScaleTo({x}, {y})
+        scale:SetOrigin({origin})
+        scale:SetDuration(2)
+        Group:Play()
+        "#,
+        x = scale.0,
+        y = scale.1,
+    ))
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    line_bounds(&env)
+}
+
+/// VERIFIED (clean-room 132): `TOPLEFT` and `BOTTOMLEFT` keep opposite edges
+/// when the thickness grows, and act as `LEFT` for the length.
+#[test]
+fn issue90_line_scale_corner_origins_keep_one_edge() {
+    for (origin, expected) in [
+        (r#""LEFT", 0, 0"#, [120.0, 140.0, 220.0, 160.0]),
+        (r#""TOPLEFT", 0, 0"#, [120.0, 145.0, 220.0, 165.0]),
+        (r#""BOTTOMLEFT", 0, 0"#, [120.0, 135.0, 220.0, 155.0]),
+    ] {
+        assert_close(&half_scaled_bounds("", (0.0, 3.0), origin), &expected);
+    }
+}
+
+/// VERIFIED (clean-room 132): `LEFT` is the start point of a line from right to
+/// left, and origin offsets follow the axes of the line.
+#[test]
+fn issue90_line_scale_axes_follow_the_direction_of_the_line() {
+    let reversed = r#"
+        Owner.Fill:SetStartPoint("TOPLEFT", Owner, 220, -50)
+        Owner.Fill:SetEndPoint("TOPLEFT", Owner, 20, -50)
+        "#;
+    assert_close(
+        &half_scaled_bounds(reversed, (0.0, 1.0), r#""LEFT", 0, 0"#),
+        &[220.0, 145.0, 320.0, 155.0],
+    );
+    // 40 along the line is 40 to the left on the screen; 10 toward its top edge
+    // is 10 down.
+    assert_close(
+        &half_scaled_bounds(reversed, (0.0, 3.0), r#""LEFT", 40, 10"#),
+        &[200.0, 130.0, 300.0, 150.0],
+    );
+}
+
+/// Ends of the drawn stroke: the midpoints of its two short sides.
+fn drawn_ends(env: &WowLuaEnv) -> [f32; 4] {
+    let vertices = drawn(&build_batch(env), 0.25);
+    // Indices are TL, BL, BR, TL, BR, TR of the stroke.
+    let middle = |a: usize, b: usize| {
+        let (a, b) = (vertices[a].position, vertices[b].position);
+        [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
+    };
+    let [start, end] = [middle(0, 1), middle(2, 5)];
+    [start[0], start[1], end[0], end[1]]
+}
+
+/// VERIFIED (clean-room 132): the line's own effective scale applies. INFERRED:
+/// the slope formula, and no movement of a vertical line.
+#[test]
+fn issue90_line_translation_depends_on_the_slope_and_own_scale() {
+    // Screen ends before the animation, and after half of (30, 40) at scale 2.
+    for (ends, expected) in [
+        // Slope 4/3 (y up): (15 + 4/3 * 20, 4/3 * 15 - 20) * 3/5 * 2 = (50, 0).
+        ([20, -90, 50, -50], [170.0, 190.0, 200.0, 150.0]),
+        // Vertical: no movement.
+        ([20, -90, 20, -50], [120.0, 190.0, 120.0, 150.0]),
+        // Horizontal from right to left: (30, 40) on the screen.
+        ([220, -50, 20, -50], [350.0, 190.0, 150.0, 190.0]),
+    ] {
+        let env = env_with(ANIMATED_LINE);
+        let [x1, y1, x2, y2] = ends;
+        env.exec(&format!(
+            r#"
+            Owner.Fill:SetScale(2)
+            Owner.Fill:SetStartPoint("TOPLEFT", Owner, {x1}, {y1})
+            Owner.Fill:SetEndPoint("TOPLEFT", Owner, {x2}, {y2})
+            local move = Group:CreateAnimation("LineTranslation")
+            move:SetChildKey("Fill")
+            move:SetOffset(30, 40)
+            move:SetDuration(2)
+            Group:Play()
+            "#
+        ))
+        .unwrap();
+        env.fire_on_update(1.0).unwrap();
+        assert_close(&drawn_ends(&env), &expected);
+    }
+}
+
+/// VERIFIED (clean-room 132): plain `Translation` and `Scale` act on a Line in
+/// screen axes, y up; `GetRect` keeps the set line.
+#[test]
+fn issue90_plain_translation_and_scale_act_on_a_line() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        local move = Group:CreateAnimation("Translation")
+        move:SetChildKey("Fill")
+        move:SetOffset(30, 20)
+        move:SetDuration(2)
+        local scale = Group:CreateAnimation("Scale")
+        scale:SetChildKey("Fill")
+        scale:SetScaleFrom(1, 1)
+        scale:SetScaleTo(0, 5)
+        scale:SetDuration(2)
+        Group:Play()
+        "#,
+    )
+    .unwrap();
+    let rect = layout_rect(&env, "Issue90Fill");
+    env.fire_on_update(1.0).unwrap();
+    // Scale (0.5, 3) about the centre (220, 150), then (15, 10 up).
+    assert_close(&line_bounds(&env), &[185.0, 125.0, 285.0, 155.0]);
+    assert_eq!(layout_rect(&env, "Issue90Fill"), rect);
+    env.exec("Group:Stop()").unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
+}
+
+/// VERIFIED (clean-room 132): a mask is not stretched along a diagonal line, and
+/// a region takes at most three masks.
+#[test]
+fn issue90_diagonal_line_mask_is_in_screen_space_and_limited_to_three() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        Owner.Fill:SetStartPoint("TOPLEFT", Owner, 20, -90)
+        Owner.Fill:SetEndPoint("TOPLEFT", Owner, 220, -10)
+        for index = 1, 4 do
+            local mask = Owner:CreateMaskTexture()
+            mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+            mask:SetSize(100, 100)
+            mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 50, 0)
+            Owner.Fill:AddMaskTexture(mask)
+        end
+        assert(Owner.Fill:GetNumMaskTextures() == 3)
+        "#,
+    )
+    .unwrap();
+    let vertices = drawn(&build_batch(&env), 0.25);
+    assert!(!vertices.is_empty());
+    for vertex in vertices {
+        let [x, y] = vertex.position;
+        assert!((149.99..=250.01).contains(&x), "{x}");
+        assert_close(
+            &vertex.mask_tex_coords,
+            &[(x - 150.0) / 100.0, (y - 100.0) / 100.0],
+        );
+    }
+}
+
+/// VERIFIED (clean-room 132): during and after the animations the getters keep
+/// the set values, and after the finish the line is drawn as set.
+#[test]
+fn issue90_line_getters_keep_set_values_and_finish_restores() {
+    let env = env_with(ANIMATED_LINE);
+    env.exec(
+        r#"
+        function Values()
+            local _, _, x, y = Owner.Fill:GetStartPoint()
+            local left, bottom, width, height = Owner.Fill:GetRect()
+            return table.concat({ x, y, Owner.Fill:GetThickness(), left, bottom, width, height }, " ")
+        end
+        SetValues = Values()
+        local scale = Group:CreateAnimation("LineScale")
+        scale:SetScaleFrom(0.2, 4)
+        scale:SetScaleTo(0.5, 2)
+        local move = Group:CreateAnimation("LineTranslation")
+        move:SetOffset(30, 20)
+        for _, animation in ipairs({ scale, move }) do
+            animation:SetChildKey("Fill")
+            animation:SetDuration(2)
+        end
+        Group:SetToFinalAlpha(true)
+        Group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("assert(Values() == SetValues, Values())").unwrap();
+    env.fire_on_update(1.5).unwrap();
+    env.exec("assert(Group:IsDone() and Values() == SetValues, Values())")
+        .unwrap();
+    assert_close(&line_bounds(&env), &AS_SET);
 }

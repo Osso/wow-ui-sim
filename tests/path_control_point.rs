@@ -55,10 +55,11 @@ fn frame_rect(env: &WowLuaEnv, name: &str) -> LayoutRect {
     compute_frame_rect(&state.widgets, id, 1024.0, 768.0)
 }
 
+/// `dx` and `dy` are animation offsets: y points up, screen y points down.
 fn assert_shift(env: &WowLuaEnv, name: &str, baseline: LayoutRect, dx: f32, dy: f32) {
     let actual = frame_rect(env, name);
     let expected_x = baseline.x + dx;
-    let expected_y = baseline.y + dy;
+    let expected_y = baseline.y - dy;
     assert!(
         (actual.x - expected_x).abs() < 0.0001,
         "{name}: x={} expected {expected_x}",

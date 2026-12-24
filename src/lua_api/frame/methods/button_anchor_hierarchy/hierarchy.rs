@@ -679,11 +679,12 @@ pub(crate) fn warn_unresolved_mask_for_xml(state: &mut LuaState) -> LuaResult<u3
     Ok(0)
 }
 
+/// VERIFIED (clean-room 132): the ordinary limit of masks on a region.
+const MASK_TEXTURE_LIMIT: usize = 3;
+
+/// INFERRED: an add beyond the limit changes nothing.
 fn add_mask_texture_id(texture: &mut crate::widget::Frame, mask_id: u64) {
-    if texture
-        .mask_textures
-        .iter()
-        .any(|existing| *existing == mask_id)
+    if texture.mask_textures.len() >= MASK_TEXTURE_LIMIT || texture.mask_textures.contains(&mask_id)
     {
         return;
     }

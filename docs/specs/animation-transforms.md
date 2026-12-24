@@ -10,7 +10,11 @@ Translation, Scale and Rotation preserve supplied Lua/XML configuration. Transla
 - [ ] Scale `SetScaleFrom/To(x,y)` / `GetScaleFrom/To()` preserve separate supplied pairs. `SetScale/GetScale` preserve a separate legacy two-number pair; **stage policy:** no inferred linkage to endpoint pairs and no scalar Frame-scale mutation. Scale/Rotation `SetOrigin(point,x,y)` / `GetOrigin()` preserve the three supplied values independently.
 - [ ] Rotation `SetDegrees/GetDegrees` and `SetRadians/GetRadians` address one angle: degree/radian conversion, without wrapping. This mutual conversion is a simulator policy, not inferred from Wowless's independent stored fields.
 - [ ] Normal addon XML loading applies `offsetX/Y`, `scaleX/Y`, `fromScaleX/Y`, `toScaleX/Y`, `degrees` and `<Origin point x y>` through the same public state. No synthetic `fromScale`/`toScale` scalar XML aliases are introduced.
-- [ ] **Stage policy:** one positive-duration, order-1 Translation on a target in a NONE-looping group adds interpolated displacement to its pre-play presentation offset in existing screen-layout axes, at unit scale. NONE is linear; OUT uses existing VertexColor quadratic easing. Owner/default and childKey targets work; child-target motion leaves owner/sibling rectangles and target dimensions unchanged. Pause freezes, resume preserves baseline, Stop/natural finish/hidden-owner stop restore baseline, and replay snapshots changed baseline. `SetToFinalAlpha(true)` remains alpha-only; it does not retain offsets. No native restoration or coordinate-sign claim.
+- [ ] VERIFIED (clean-room 132, Retail 70688 and Mists 70631): positive `Translation` y moves up. Both offsets use the effective scale of the affected region, its own scale included. A frame passes the translation to its regions and children.
+- [ ] **Stage policy:** one positive-duration, order-1 Translation on a target in a NONE-looping group adds interpolated displacement to its pre-play presentation offset (UI units, y up). NONE is linear; OUT uses existing VertexColor quadratic easing. Owner/default and childKey targets work; child-target motion leaves owner/sibling rectangles and target dimensions unchanged. Pause freezes, resume preserves baseline, Stop/natural finish/hidden-owner stop restore baseline, and replay snapshots changed baseline. `SetToFinalAlpha(true)` remains alpha-only; it does not retain offsets. No native restoration claim.
+- [ ] VERIFIED (clean-room 132): in forward play, an animation of a later order applies nothing while an earlier order plays, and finished orders keep their final values. This applies to all animation types that the simulator renders.
+- [ ] INFERRED: translation offsets of successive orders add.
+- [ ] Simulator limit: translation is part of the computed rect. A descendant anchored outside its translated ancestor does not move, and a region anchored to a translated region moves with it.
 
 ## How it works
 
@@ -30,7 +34,7 @@ Producer `269ed6f17` replaces the tests-stage neutral queries with per-animation
 | `animations/{creation,path_runtime,play,runtime}.rs` and `animations.rs` | Attach endpoints before template application; reuse target resolution, offset application/restoration and existing lifecycle. |
 | `animations/vertex_color.rs` | Share the already-modeled progress/easing calculation without changing color output. |
 | `src/xml/types_animation.rs`, `src/loader/helpers_anim.rs` | Existing parsed attributes and setter emission, unchanged. |
-| `src/layout.rs` | Existing `anim_offset_x/y` projection, unchanged. |
+| `src/layout.rs` | `translation_shift`: offsets (y up) times the effective scale of the region, in computed rects. |
 
 ## Tests asserting this spec
 
@@ -68,4 +72,4 @@ Historical tests/passive scaffold: `680a35a1e`; producer: `269ed6f17`. The indep
 
 ## Out of scope
 
-Native defaults/coercion/errors/security/aliasing, full supported-profile certification, non-unit scale, native coordinate conversion, multi-animation/group composition, ordered translation accumulation, loop/reverse geometry proof, zero-duration behavior, callback ordering, SetTarget-family redesign, LineTranslation/LineScale (see [line geometry](line-geometry.md)), GPU/quads, and vendor changes. Neutral new field defaults (zero offset/angle, identity scale pairs, CENTER origin) are implementation initialization, not native-contract assertions. Existing Path behavior must remain unchanged; its tests are preservation controls, not new A1 credit.
+Native defaults/coercion/errors/security/aliasing, full supported-profile certification, native coordinate conversion, multi-animation/group composition, ordered translation accumulation, loop/reverse geometry proof, zero-duration behavior, callback ordering, SetTarget-family redesign, LineTranslation/LineScale (see [line geometry](line-geometry.md)), GPU/quads, and vendor changes. Neutral new field defaults (zero offset/angle, identity scale pairs, CENTER origin) are implementation initialization, not native-contract assertions. Existing Path behavior must remain unchanged; its tests are preservation controls, not new A1 credit.

@@ -526,13 +526,15 @@ fn group_current_alpha_for_target(
         groups.entry(animation.order).or_default().push(index);
     }
     let mut remaining = elapsed;
+    // VERIFIED (clean-room 132): finished orders keep their final values.
+    let mut current = None;
     for (_order, animation_indices) in groups {
         let order_duration = animation_indices
             .iter()
             .map(|&index| group.animations[index].total_time())
             .fold(0.0, f64::max);
-        let within_order = remaining.min(order_duration);
-        let mut current = None;
+        let finished = remaining > order_duration;
+        let within_order = if finished { f64::INFINITY } else { remaining };
         for &index in &animation_indices {
             if alpha_targets_by_animation.get(index).copied().flatten() != Some(target_id) {
                 continue;
@@ -541,12 +543,12 @@ fn group_current_alpha_for_target(
                 current = Some(alpha);
             }
         }
-        if remaining <= order_duration {
-            return current;
+        if !finished {
+            break;
         }
         remaining -= order_duration;
     }
-    None
+    current
 }
 
 fn current_animation_alpha(
@@ -585,9 +587,8 @@ pub(super) fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimSta
 fn collect_group_flipbook_updates(
     group: &crate::lua_api::animation::AnimGroupState,
 ) -> Vec<FlipbookUpdate> {
-    group
-        .animations
-        .iter()
+    super::vertex_color::started_animations(group)
+        .into_iter()
         .filter_map(|animation| {
             flipbook_frame_index(animation).map(|frame_index| FlipbookUpdate {
                 target: animation.target.clone(),
