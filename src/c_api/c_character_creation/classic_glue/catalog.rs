@@ -40,12 +40,12 @@ pub(crate) struct ClassRow {
 
 #[cfg(feature = "client-mists")]
 include!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
+    env!("WOW_UI_SIM_SOURCE_ROOT"),
     "/data/character-creation/mists-5.5.4.70268-classic.rs"
 ));
 #[cfg(not(feature = "client-mists"))]
 include!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
+    env!("WOW_UI_SIM_SOURCE_ROOT"),
     "/data/character-creation/era-1.15.9.70003-classic.rs"
 ));
 
