@@ -315,9 +315,8 @@ fn c_class_talents_switch_to_specialization_by_name(state: &mut LuaState) -> Lua
     else {
         return Ok(0);
     };
-    let mut sim = borrow_state_mut(state)?;
-    sim.player.active_spec_index = index as i32 + 1;
-    sim.talents.switch_to_spec(spec.id);
+    borrow_state_mut(state)?.talents.switch_to_spec(spec.id);
+    crate::lua_api::globals::admin::change_specialization(state, index as i32 + 1)?;
     Ok(0)
 }
 
@@ -328,9 +327,8 @@ fn c_class_talents_switch_to_specialization_by_index(state: &mut LuaState) -> Lu
     let Some(spec) = specializations::specs_for_class(class_id).nth(spec_index) else {
         return Ok(0);
     };
-    let mut sim = borrow_state_mut(state)?;
-    sim.player.active_spec_index = spec_index as i32 + 1;
-    sim.talents.switch_to_spec(spec.id);
+    borrow_state_mut(state)?.talents.switch_to_spec(spec.id);
+    crate::lua_api::globals::admin::change_specialization(state, spec_index as i32 + 1)?;
     Ok(0)
 }
 

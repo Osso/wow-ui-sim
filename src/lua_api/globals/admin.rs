@@ -1471,6 +1471,18 @@ pub(super) fn publish_slot_changes(state: &mut LuaState, slots: &[u32]) -> LuaRe
     Ok(())
 }
 
+/// Change the specialization, from the game or the host. The known spells and the
+/// seeded bar follow, as for a class change. INFERRED: the action slot events and then
+/// `SPELLS_CHANGED` come before the specialization events.
+pub(crate) fn change_specialization(state: &mut LuaState, spec_index: i32) -> LuaResult<()> {
+    let ((), slots) = change_and_compare_bar(state, |sim| {
+        sim.player.active_spec_index = spec_index;
+        sim.refresh_class_kit();
+    })?;
+    publish_slot_changes(state, &slots)?;
+    super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])
+}
+
 /// INFERRED: a host change of class, race or level refreshes an open Classic spellbook.
 fn notify_classic_spells_changed(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::LEARNS_FROM_CLASS_DATA {
