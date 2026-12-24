@@ -92,7 +92,7 @@ fn anchor_binding(
     Ok((target.or(parent_id), None))
 }
 
-fn starts_with_parent_key(key: &str) -> bool {
+pub(crate) fn starts_with_parent_key(key: &str) -> bool {
     let bytes = key.as_bytes();
     bytes.len() >= 7
         && bytes[0] == b'$'
@@ -104,9 +104,7 @@ fn starts_with_parent_key(key: &str) -> bool {
         && bytes[6].eq_ignore_ascii_case(&b't')
 }
 
-/// Follow a dotted key from `frame_id`: `$parent` is the parent, any other
-/// segment is a `parentKey` child.
-pub(crate) fn navigate_relative_key(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
+fn navigate_relative_key(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
     let mut current = frame_id;
     for segment in key.split('.').filter(|segment| !segment.is_empty()) {
         if starts_with_parent_key(segment) {

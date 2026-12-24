@@ -261,6 +261,78 @@ fn set_target_key_animates_the_named_child_and_not_the_owner() {
     .unwrap();
 }
 
+/// A missing field stops at the last object, which must be a region. Clean-room answer 115:
+/// Retail 12.1.5.70688 and Mists 5.5.4.70631.
+#[test]
+fn a_missing_target_key_stops_at_the_last_region() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", nil, UIParent)
+        root.Icon = root:CreateTexture()
+        root:CreateTexture("MissingTargetKeyName")
+        local anim = root:CreateAnimationGroup():CreateAnimation("Alpha")
+        local function check(method, key, expected)
+            local count = select("#", anim[method](anim, key))
+            assert(count == 1 and anim[method](anim, key) == true, key)
+            assert(select("#", anim:GetTarget()) == 1 and anim:GetTarget() == expected, key)
+        end
+        check("SetTargetKey", "$parent.$parent.Icon", root.Icon)
+        check("SetTargetKey", "Missing", nil)
+        check("SetTargetKey", "$parent.Missing", nil)
+        check("SetTargetKey", "$parent.$parent.Missing", root)
+        check("SetChildKey", "Missing", root)
+        check("SetChildKey", "MissingTargetKeyName", root)
+        check("SetChildKey", "Icon.Missing", root.Icon)
+        check("SetChildKey", "Icon.Missing.$parent", root.Icon)
+        check("SetChildKey", "$parent.$parent.$parent.$parent.$parent", nil)
+
+        check("SetChildKey", "Icon", root.Icon)
+        for _, method in ipairs({"SetChildKey", "SetTargetKey"}) do
+            assert(not pcall(anim[method], anim))
+            assert(not pcall(anim[method], anim, nil))
+        end
+        assert(anim:GetTarget() == root.Icon, "an error keeps the selection")
+        root.Icon = root:CreateTexture()
+        assert(anim:GetTarget() == root.Icon, "GetTarget resolves the path again")
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_missing_child_key_animates_the_owner() {
+    let env = setup();
+    env.exec(
+        r#"
+        MissingKeyOwner = CreateFrame("Frame", nil, UIParent)
+        MissingKeyIdle = CreateFrame("Frame", nil, UIParent)
+        for frame, key in pairs({
+            [MissingKeyOwner] = "$parent.$parent.Missing",
+            [MissingKeyIdle] = "Missing",
+        }) do
+            local group = frame:CreateAnimationGroup()
+            local anim = group:CreateAnimation("Alpha")
+            anim:SetDuration(1)
+            anim:SetFromAlpha(0)
+            anim:SetToAlpha(1)
+            anim:SetTargetKey(key)
+            group:Play()
+        end
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local alpha = MissingKeyOwner:GetAlpha()
+        assert(math.abs(alpha - 0.5) < 0.1, alpha)
+        assert(MissingKeyIdle:GetAlpha() == 1, "no target, no effect")
+        "#,
+    )
+    .unwrap();
+}
+
 /// The template names the child before any instance has it.
 #[test]
 fn xml_target_key_animates_the_child_of_each_instance() {
