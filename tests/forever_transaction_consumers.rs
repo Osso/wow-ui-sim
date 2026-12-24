@@ -1,5 +1,7 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
+#[cfg(feature = "client-wowforever")]
+use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn game_env() -> WowLuaEnv {
@@ -13,6 +15,34 @@ fn game_env() -> WowLuaEnv {
 
 fn run_consumer(script: &'static str) {
     crate::common::with_timeout(120, move || game_env().exec(script).unwrap());
+}
+
+/// Gamepad buttons without an action have action 0 and ask for its count on each bag change.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn bag_change_with_empty_gamepad_buttons_gives_no_lua_error() {
+    crate::common::with_timeout(120, || {
+        let env = game_env();
+        env.exec(
+            r#"
+            local button = GamepadMainActionBarFramePageUnitTopCenteredAnchorTopBarActionButton5
+            assert(button.action == 0 and button:IsEventRegistered('BAG_UPDATE'))
+            A_Admin.ClearBags()
+            A_Admin.AddBagItem(0, 1, 6948, 1)
+            bagUpdates = 0
+            local listener = CreateFrame('Frame')
+            listener:RegisterEvent('BAG_UPDATE')
+            listener:SetScript('OnEvent', function() bagUpdates = bagUpdates + 1 end)
+            "#,
+        )
+        .unwrap();
+        clear_recorded_lua_errors(&env);
+        env.exec(
+            "C_Container.PickupContainerItem(0, 1) assert(CursorHasItem() and bagUpdates > 0)",
+        )
+        .unwrap();
+        assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+    });
 }
 
 const LOOT: &str = r#"

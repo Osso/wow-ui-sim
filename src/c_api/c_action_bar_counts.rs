@@ -56,17 +56,18 @@ fn authenticate_argument(state: &LuaState, api: &str, position: i32) -> LuaResul
 
 fn parse_slot(value: Val, api: &str) -> LuaResult<u32> {
     if let Val::Num(number) = value {
-        if is_positive_u32(number) {
+        if is_u32(number) {
             return Ok(number as u32);
         }
     }
     Err(runtime_error(format!(
-        "{api}: argument 1 requires a finite integral positive u32 number"
+        "{api}: argument 1 requires a finite integral u32 number"
     )))
 }
 
-fn is_positive_u32(number: f64) -> bool {
-    number.is_finite() && number > 0.0 && f64::from(number as u32) == number
+/// Slot 0 is valid: the Forever gamepad buttons without an action ask for its count.
+fn is_u32(number: f64) -> bool {
+    number.is_finite() && number >= 0.0 && f64::from(number as u32) == number
 }
 
 pub(crate) fn parse_maximum(value: Val, api: &str) -> LuaResult<f64> {
