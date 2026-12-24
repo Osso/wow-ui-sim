@@ -1099,7 +1099,7 @@ fn issue90_xml_line_keeps_its_main_anchors() {
     .unwrap();
 }
 
-/// VERIFIED (clean-room 154 and 165): `IsMouseOver` compares strictly with the
+/// VERIFIED (clean-room 154, 164 and 165): `IsMouseOver` compares strictly with the
 /// layout rect, so a horizontal line is never under the pointer and a frame does
 /// not hold its edges.
 #[test]
@@ -1120,6 +1120,9 @@ fn issue90_line_is_mouse_over_compares_strictly() {
     };
     // Screen ends (140, 200) and (540, 200): on the center line.
     assert!(!over((300.0, 200.0), "Line"));
+    env.exec(r#"Line:SetEndPoint("TOPLEFT", Anchor, 20, -100)"#)
+        .unwrap();
+    assert!(!over((140.0, 250.0), "Line"), "on a vertical line");
     env.exec(r#"Line:SetEndPoint("TOPLEFT", Anchor, 220, -100)"#)
         .unwrap();
     // Rect x 140..540, y 200..300.
