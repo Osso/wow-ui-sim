@@ -19,6 +19,7 @@ use std::ops::Range;
 use crate::Result;
 use crate::lua_api::methods::{call_function_state, create_string, frame_ref};
 use crate::lua_api::script_helpers::{get_dispatch_script, run_script_entry};
+use crate::lua_api::sim_substates::{ModifierKeys, PendingRelease};
 use rilua::{LuaApiMut, Val};
 
 use super::env::WowLuaEnv;
@@ -159,20 +160,57 @@ impl WowLuaEnv {
 
     /// Dispatch a physical key-down while retaining its held state until key-up.
     pub fn send_key_down(&self, key: &str, text: Option<&str>) -> Result<()> {
+        self.dispatch_held_key(key, text, false)
+    }
+
+    /// Dispatch an operating-system repeat of a held key. Scripts, text input
+    /// and cursor movement run again; no key binding does.
+    pub fn send_key_repeat(&self, key: &str, text: Option<&str>) -> Result<()> {
+        self.dispatch_held_key(key, text, true)
+    }
+
+    /// `send_key_down` or, with `repeat`, `send_key_repeat`.
+    pub fn dispatch_held_key(&self, key: &str, text: Option<&str>, repeat: bool) -> Result<()> {
         self.with_host_input_operation(|| {
             super::editbox_update::flush(self)?;
             let normalized = normalized_key_name(key);
             let key = normalized.as_str();
+            let name = unmodified_key_name(key);
             self.state
                 .borrow_mut()
                 .pressed_keys
-                .insert(unmodified_key_name(key).to_string());
-            if key == "ESCAPE" {
-                self.dispatch_escape()
+                .insert(name.to_string());
+            // SHIFT, CTRL and ALT change nothing for these in a focused EditBox.
+            if matches!(name, "ENTER" | "ESCAPE" | "TAB") && self.focused_editbox().is_some() {
+                self.with_named_modifiers(key, || self.route_key(name, text, repeat))
             } else {
-                self.dispatch_key(key, text)
+                self.route_key(key, text, repeat)
             }
         })
+    }
+
+    fn route_key(&self, key: &str, text: Option<&str>, repeat: bool) -> Result<()> {
+        if key == "ESCAPE" {
+            self.dispatch_escape(repeat)
+        } else {
+            self.dispatch_key(key, text, repeat)
+        }
+    }
+
+    /// Run `dispatch` with the modifiers that `key` names held, for the
+    /// handlers that ask `IsShiftKeyDown()`.
+    fn with_named_modifiers(&self, key: &str, dispatch: impl FnOnce() -> Result<()>) -> Result<()> {
+        let held = self.state.borrow().modifier_keys;
+        let named = |modifier| key.split('-').any(|part| part == modifier);
+        self.state.borrow_mut().modifier_keys = ModifierKeys {
+            shift: held.shift || named("SHIFT"),
+            control: held.control || named("CTRL"),
+            alt: held.alt || named("ALT"),
+            ..held
+        };
+        let result = dispatch();
+        self.state.borrow_mut().modifier_keys = held;
+        result
     }
 
     /// Release a physical key without dispatching another key-down event.
@@ -195,61 +233,115 @@ impl WowLuaEnv {
 
     // ── Escape ────────────────────────────────────────────────────────────────
 
-    /// Priority: focused EditBox OnEscapePressed → keybinding dispatch.
+    /// A focused EditBox takes Escape, whatever `OnEscapePressed` returns or
+    /// does with the focus. Without one the ESCAPE binding runs.
     ///
     /// The default ESCAPE binding runs Blizzard's `ToggleGameMenu()`, whose
     /// retail ordering closes Settings, static popups, menus, spell targeting,
     /// and the game menu itself. Duplicating that close stack here causes drift.
-    fn dispatch_escape(&self) -> Result<()> {
-        let focused = self.state.borrow().focused_frame_id;
-        if let Some(fid) = focused {
-            if self.fire_handler_returns_truthy(fid, "OnEscapePressed")? {
-                return Ok(());
-            }
+    fn dispatch_escape(&self, repeat: bool) -> Result<()> {
+        if !repeat {
+            self.hold_focused_editbox_release("ESCAPE");
         }
-        let mut lua = self.lua.borrow_mut();
-        super::globals::keybindings::dispatch_key_binding(&mut lua, "ESCAPE", "ESCAPE")?;
+        if let Some(fid) = self.focused_editbox() {
+            self.fire_handler_returns_truthy(fid, "OnEscapePressed")?;
+        } else if !repeat {
+            self.run_key_binding("ESCAPE")?;
+        }
         Ok(())
+    }
+
+    /// The focused frame, if it is an EditBox.
+    fn focused_editbox(&self) -> Option<u64> {
+        let state = self.state.borrow();
+        state.focused_frame_id.filter(|&id| {
+            state
+                .widgets
+                .get(id)
+                .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::EditBox)
+        })
+    }
+
+    /// The release of `key` goes to the EditBox that has the focus now, also
+    /// after it loses the focus.
+    fn hold_focused_editbox_release(&self, key: &str) {
+        let Some(editbox) = self.focused_editbox() else {
+            return;
+        };
+        self.state
+            .borrow_mut()
+            .keybindings
+            .pending_releases
+            .insert(key.to_string(), PendingRelease::EditBox(editbox));
+    }
+
+    /// Run the binding of `key`; `false` when the key has none that handles it.
+    fn run_key_binding(&self, key: &str) -> Result<bool> {
+        let mut lua = self.lua.borrow_mut();
+        super::globals::keybindings::dispatch_key_binding(&mut lua, key, unmodified_key_name(key))
     }
 
     // ── General key dispatch ──────────────────────────────────────────────────
 
     /// Dispatch a non-Escape key: special EditBox handlers → keybinding →
     /// OnKeyDown propagation → EditBox text input.
-    fn dispatch_key(&self, key: &str, text: Option<&str>) -> Result<()> {
+    fn dispatch_key(&self, key: &str, text: Option<&str>, repeat: bool) -> Result<()> {
         let focused = self.state.borrow().focused_frame_id;
-        if let Some(fid) = focused {
-            let special = match key {
-                "ENTER" => Some("OnEnterPressed"),
-                "TAB" => Some("OnTabPressed"),
-                "SPACE" => Some("OnSpacePressed"),
-                _ => None,
-            };
-            if let Some(handler) = special {
-                if self.fire_handler_returns_truthy(fid, handler)? {
-                    return Ok(());
-                }
-            }
+        if !repeat && matches!(key, "ENTER" | "TAB") {
+            self.hold_focused_editbox_release(key);
         }
+        if self.editbox_handler_consumes(focused, key)? {
+            return Ok(());
+        }
+        self.insert_unhandled_newline(focused, key)?;
 
         let editbox_input = self.focused_editbox_accepts_key(focused, key);
-        if !editbox_input {
-            let mut lua = self.lua.borrow_mut();
-            if super::globals::keybindings::dispatch_key_binding(
-                &mut lua,
-                key,
-                unmodified_key_name(key),
-            )? {
-                return Ok(());
-            }
+        if !editbox_input && !repeat && self.run_key_binding(key)? {
+            return Ok(());
         }
 
-        self.dispatch_on_key_down(key)?;
+        self.dispatch_on_key_down(key, focused.filter(|_| editbox_input))?;
 
         if let Some(fid) = focused.filter(|_| editbox_input) {
             self.dispatch_editbox_key(fid, key, text)?;
         }
 
+        Ok(())
+    }
+
+    /// Run the focused frame's handler for this key; a truthy return consumes it.
+    fn editbox_handler_consumes(&self, focused: Option<u64>, key: &str) -> Result<bool> {
+        let handler = match key {
+            "ENTER" => "OnEnterPressed",
+            "TAB" => "OnTabPressed",
+            "SPACE" => "OnSpacePressed",
+            _ => return Ok(false),
+        };
+        match focused {
+            Some(fid) => self.fire_handler_returns_truthy(fid, handler),
+            None => Ok(false),
+        }
+    }
+
+    /// Enter in a multiline edit box without `OnEnterPressed` types a newline,
+    /// before the key goes further.
+    fn insert_unhandled_newline(&self, focused: Option<u64>, key: &str) -> Result<()> {
+        let Some(fid) = focused.filter(|_| key == "ENTER") else {
+            return Ok(());
+        };
+        let is_multiline = self
+            .state
+            .borrow()
+            .widgets
+            .get(fid)
+            .is_some_and(|frame| frame.editbox_multi_line);
+        let has_handler = || {
+            let mut lua = self.lua.borrow_mut();
+            get_dispatch_script(lua.state_mut(), fid, "OnEnterPressed").is_some()
+        };
+        if is_multiline && !has_handler() {
+            self.editbox_insert_text(fid, "\n")?;
+        }
         Ok(())
     }
 
@@ -312,12 +404,12 @@ impl WowLuaEnv {
 
     // ── OnKeyDown propagation ─────────────────────────────────────────────────
 
-    /// Fire OnKeyDown starting from the focused frame (or the first
-    /// keyboard-enabled visible frame if nothing is focused).
-    fn dispatch_on_key_down(&self, key: &str) -> Result<()> {
+    /// Fire OnKeyDown starting from the EditBox that takes the key, else from the
+    /// focused frame or the first keyboard-enabled visible frame.
+    fn dispatch_on_key_down(&self, key: &str, editbox: Option<u64>) -> Result<()> {
         let start_id = {
             let state = self.state.borrow();
-            state.focused_frame_id.or_else(|| {
+            editbox.or(state.focused_frame_id).or_else(|| {
                 state.widgets.iter_ids().find(|&id| {
                     state
                         .widgets

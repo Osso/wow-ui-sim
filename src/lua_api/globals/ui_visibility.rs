@@ -7,6 +7,7 @@
 //! `SetInWorldUIVisibility` is currently a compatibility no-op: the simulator
 //! does not model a separate in-world UI layer yet.
 
+use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::taint::is_active_stack_tainted;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -33,6 +34,7 @@ fn set_ui_visibility(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     set_ui_parent_visibility(state, visible)?;
+    release_invisible_focus(state)?;
     Ok(0)
 }
 

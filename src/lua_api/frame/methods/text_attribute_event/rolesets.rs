@@ -6,6 +6,7 @@ use crate::c_api::c_roleset::{push_names, split_roleset_list, update_frame_roles
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
+use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -38,12 +39,12 @@ fn is_roleset_filtered(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn update_rolesets(
-    state: &LuaState,
+    state: &mut LuaState,
     id: u64,
     update: impl FnOnce(&mut Vec<String>),
 ) -> LuaResult<()> {
     update_frame_rolesets(&mut *borrow_state_mut(state)?, id, update);
-    Ok(())
+    release_invisible_focus(state)
 }
 
 fn roleset_arg(state: &LuaState) -> Option<String> {

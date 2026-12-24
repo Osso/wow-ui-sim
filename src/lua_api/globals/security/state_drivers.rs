@@ -8,6 +8,7 @@
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
+use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, val_to_string,
 };
@@ -109,7 +110,7 @@ fn apply_driver(state: &mut LuaState, id: u64, attribute: &str, values: &str) ->
 
     if attribute == "state-visibility" {
         apply_visibility_driver(state, id, &resolved);
-        return Ok(());
+        return release_invisible_focus(state);
     }
 
     let attr = coerce_driver_attribute(&resolved);

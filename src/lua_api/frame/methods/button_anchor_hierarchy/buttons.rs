@@ -13,7 +13,9 @@ use crate::lua_api::script_helpers::{
     ScriptSource, call_error_handler_state, get_scripts_for_dispatch, run_script_entry,
     run_script_entry_from,
 };
+use crate::lua_api::sim_substates::ClickBinding;
 use crate::lua_bridge::{FromStack, stack_val};
+use crate::widget::{frame_is_button, frame_key_click_registration_matches};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -366,25 +368,63 @@ pub(super) fn click(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_click_not_forbidden(state, id)?;
     ensure_forbidden_aspect_absent(state, id, "ScriptedInput")?;
-    crate::lua_api::frame::methods::widgets::toggle_checkbutton_for_click(state, id)?;
-    if !begin_click(state, id)? {
-        return Ok(0);
-    }
-    let result = dispatch_click_scripts(state, id);
-    end_click(state, id);
-    result?;
+    let button_name =
+        val_to_string(state, stack_val(state, 2)).unwrap_or_else(|| "LeftButton".to_string());
+    let down = bool::from_stack(state, 3).unwrap_or(false);
+    perform_click(state, id, &button_name, down)?;
     Ok(0)
 }
 
-fn dispatch_click_scripts(state: &mut LuaState, id: u64) -> LuaResult<()> {
+/// The Button or CheckButton that a click binding names, if it exists.
+pub(crate) fn find_bound_button(sim: &crate::lua_api::SimState, name: &str) -> Option<u64> {
+    sim.widgets
+        .get_id_by_name(name)
+        .filter(|id| sim.widgets.get(*id).is_some_and(frame_is_button))
+}
+
+/// A key press (`down`) or release on a click binding. The key is a hardware
+/// input: the button clicks only on an edge that it registered for some mouse
+/// button, and a hidden button still clicks.
+pub(crate) fn click_from_key_binding(
+    state: &mut LuaState,
+    binding: &ClickBinding,
+    down: bool,
+) -> LuaResult<()> {
+    let target = {
+        let sim = borrow_state(state)?;
+        find_bound_button(&sim, &binding.button_name).filter(|id| {
+            sim.widgets.get(*id).is_some_and(|frame| {
+                button_enabled(frame) && frame_key_click_registration_matches(frame, down)
+            })
+        })
+    };
+    match target {
+        Some(id) => perform_click(state, id, &binding.mouse_button, down),
+        None => Ok(()),
+    }
+}
+
+fn perform_click(state: &mut LuaState, id: u64, button_name: &str, down: bool) -> LuaResult<()> {
+    crate::lua_api::frame::methods::widgets::toggle_checkbutton_for_click(state, id)?;
+    if !begin_click(state, id)? {
+        return Ok(());
+    }
+    let result = dispatch_click_scripts(state, id, button_name, down);
+    end_click(state, id);
+    result
+}
+
+fn dispatch_click_scripts(
+    state: &mut LuaState,
+    id: u64,
+    button_name: &str,
+    down: bool,
+) -> LuaResult<()> {
     let self_ref = frame_ref(state, id)?;
-    let button_name =
-        val_to_string(state, stack_val(state, 2)).unwrap_or_else(|| "LeftButton".to_string());
-    let button = create_string(state, &button_name);
-    let down = bool::from_stack(state, 3).unwrap_or(false);
+    let button = create_string(state, button_name);
     let args = [self_ref, button, Val::Bool(down)];
     let click_button =
-        crate::lua_api::globals::real::modifier_keys::click_button_number(&button_name);
+        crate::lua_api::globals::real::modifier_keys::click_button_number(button_name);
     let previous = if let Some(button) = click_button {
         Some(
             borrow_state_mut(state)?

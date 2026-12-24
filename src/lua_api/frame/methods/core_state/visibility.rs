@@ -5,6 +5,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
 use crate::lua_api::frame::methods::secret_origin::{require_shown_readable, unwrap_input};
+use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
@@ -75,7 +76,7 @@ pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaRes
     });
     borrow_state_mut(state)?.set_frame_visible(id, shown);
     if in_handler || !parent_visible {
-        return Ok(());
+        return release_invisible_focus(state);
     }
     dispatch_visibility_transition(state, id, shown)
 }
@@ -83,7 +84,7 @@ pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaRes
 fn dispatch_visibility_transition(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
     let depth = borrow_state(state)?.global_show_hide_depth;
     if depth >= GLOBAL_SHOW_HIDE_DEPTH_LIMIT {
-        return Ok(());
+        return release_invisible_focus(state);
     }
     borrow_state_mut(state)?.global_show_hide_depth = depth + 1;
     let result = drain_visibility_handlers(state, id, shown);
@@ -216,6 +217,8 @@ fn drain_visibility_handlers(state: &mut LuaState, id: u64, initial_target: bool
     let mut target = initial_target;
     for _ in 0..SHOW_HIDE_HANDLER_LIMIT {
         let handler_name = if target { "OnShow" } else { "OnHide" };
+        // Here a Show from OnEditFocusLost only records the state, as in OnHide.
+        release_invisible_focus(state)?;
         fire_visibility_handler_recursive(state, id, handler_name)?;
 
         let visible_after = borrow_state(state)?
@@ -300,6 +303,7 @@ pub(crate) fn apply_xml_node_hidden(
 ) -> LuaResult<()> {
     let was_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
     crate::lua_api::globals::template::direct::apply_xml_hidden(state_rc, frame_id, node, inherits);
+    release_invisible_focus(state)?;
     let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
     if was_visible != is_visible {
         let handler_name = if is_visible { "OnShow" } else { "OnHide" };
