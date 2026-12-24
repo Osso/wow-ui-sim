@@ -704,16 +704,8 @@ fn get_time(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     Ok(1)
 }
 
-/// The server time, in Unix seconds. The only source of it.
-pub(crate) fn server_time_seconds() -> f64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_secs_f64())
-        .unwrap_or(0.0)
-}
-
 fn get_server_time(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
-    state.push(rilua::Val::Num(server_time_seconds()));
+    state.push(rilua::Val::Num(crate::server_time::server_time_seconds()));
     Ok(1)
 }
 

@@ -91,6 +91,7 @@ pub mod screen;
 pub mod screenshot_output;
 pub mod self_test;
 pub mod server_snapshot_import;
+mod server_time;
 pub mod sound;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::specializations;

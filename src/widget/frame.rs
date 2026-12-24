@@ -692,7 +692,7 @@ impl Frame {
             1.0
         };
         if self.cooldown_unix {
-            let now = crate::lua_api::globals::register::server_time_seconds().floor();
+            let now = crate::server_time::server_time_seconds().floor();
             return ((now - self.cooldown_start).max(0.0) / mod_rate).round();
         }
         (elapsed_secs - self.cooldown_start) * mod_rate
