@@ -1,7 +1,13 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Two maps that the client knows: a zone and Stormwind City.
-const ZONE_MAP: i32 = if cfg!(client_map_tables) { 1429 } else { 2248 };
+const ZONE_MAP: i32 = if cfg!(client_map_tables) {
+    1429
+} else if cfg!(feature = "client-mists") {
+    37
+} else {
+    2248
+};
 const CITY_MAP: i32 = if cfg!(client_map_tables) { 1453 } else { 84 };
 
 fn env() -> WowLuaEnv {

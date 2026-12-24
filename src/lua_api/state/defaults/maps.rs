@@ -1,10 +1,10 @@
 use super::*;
 
-#[cfg(client_map_tables)]
+#[cfg(client_ui_map_table)]
 #[path = "maps_client.rs"]
 mod client;
 
-#[cfg(not(client_map_tables))]
+#[cfg(not(client_ui_map_table))]
 struct DefaultMapSeed {
     ui_map_id: i32,
     name: &'static str,
@@ -13,7 +13,7 @@ struct DefaultMapSeed {
     child_map_ids: &'static [i32],
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(not(client_ui_map_table))]
 const DEFAULT_MAP_SEEDS: &[DefaultMapSeed] = &[
     // UiMap.db2: 946 is Cosmic (type 0, no parent), 947 is Azeroth (type 1,
     // parent 946). They were swapped here for a long time.
@@ -401,7 +401,7 @@ const DEFAULT_MAP_SEEDS: &[DefaultMapSeed] = &[
     },
 ];
 
-#[cfg(client_map_tables)]
+#[cfg(client_ui_map_table)]
 pub(in crate::lua_api::state) fn default_maps() -> HashMap<i32, MapData> {
     client::maps()
 }
@@ -409,12 +409,12 @@ pub(in crate::lua_api::state) fn default_maps() -> HashMap<i32, MapData> {
 /// Seed the `SimState.maps` table with the handful of ui-map ids
 /// commonly referenced by Blizzard UI and bundled addons. Retail ids from
 /// UiMap.db2 references mirrored by Warcraft Wiki / Wowpedia.
-#[cfg(not(client_map_tables))]
+#[cfg(not(client_ui_map_table))]
 pub(in crate::lua_api::state) fn default_maps() -> HashMap<i32, MapData> {
     DEFAULT_MAP_SEEDS.iter().map(default_map_entry).collect()
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(not(client_ui_map_table))]
 fn default_map_entry(seed: &DefaultMapSeed) -> (i32, MapData) {
     let map = MapData {
         ui_map_id: seed.ui_map_id,

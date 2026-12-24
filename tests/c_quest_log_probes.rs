@@ -10,7 +10,7 @@ const TEST_QUEST_MAP: i32 = crate::quest_scenario::HOME_MAP;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
-    crate::quest_scenario::supply_to_vanilla_world(&env);
+    crate::quest_scenario::supply_where_no_world_quests_ship(&env);
     env.exec(&format!("TEST_QUEST_MAP={TEST_QUEST_MAP}")).unwrap();
     env
 }
@@ -72,7 +72,7 @@ fn get_info_exposes_header_at_first_index() {
         .unwrap();
     let expected = match wow_ui_sim::client_profile::ACTIVE {
         ClientProfile::WowForever => "Westfall",
-        ClientProfile::Era | ClientProfile::Anniversary => "Elwynn Forest",
+        ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::Mists => "Elwynn Forest",
         _ => "Khaz Algar",
     };
     assert_eq!(title, expected);
@@ -105,16 +105,18 @@ fn get_info_fields_match_entry() {
     assert!(is_complete);
 }
 
-/// The shipped Era and Anniversary log: two quests at the level cap, no world quest.
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+/// The shipped Era, Anniversary and Mists log: two quests of level 80 or the level cap, no world quest.
+#[cfg(classic_client_api)]
 #[test]
-fn the_vanilla_log_has_no_world_quest_and_no_level_above_the_cap() {
+fn the_classic_log_has_no_world_quest_and_no_level_above_the_cap() {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    let level = 80.min(wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL);
+    env.exec(&format!("QUEST_LEVEL={level}")).unwrap();
     env.exec(
         r#"
         local shown, total = C_QuestLog.GetNumQuestLogEntries()
         assert(shown == 3 and total == 2, shown .. '/' .. total)
-        for index = 2, shown do assert(C_QuestLog.GetInfo(index).level == 60) end
+        for index = 2, shown do assert(C_QuestLog.GetInfo(index).level == QUEST_LEVEL) end
         assert(not C_QuestLog.IsWorldQuest(90101) and not C_TaskQuest.IsActive(90101))
         "#,
     )

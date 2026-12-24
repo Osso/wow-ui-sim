@@ -288,14 +288,15 @@ pub(crate) const DEFAULT_PLAYER_MAP_ID: i32 = if cfg!(feature = "client-wowforev
     1436 // Westfall
 } else if crate::client_profile::ACTIVE.is_vanilla_client() {
     1429 // Elwynn Forest
+} else if cfg!(feature = "client-mists") {
+    37 // Elwynn Forest
 } else {
     2248 // Isle of Dorn
 };
 
-/// Start position on the default map. Era and Anniversary: Goldshire (INFERRED from the example quests).
-#[cfg(client_map_tables)]
+/// Start position on the default map. In Elwynn Forest: Goldshire (INFERRED from the example quests).
 pub(crate) const DEFAULT_PLAYER_MAP_POSITION: (f64, f64) =
-    if crate::client_profile::ACTIVE.is_vanilla_client() {
+    if crate::client_profile::ACTIVE.starts_in_elwynn_forest() {
         (0.42, 0.65)
     } else {
         (0.5, 0.5)

@@ -58,11 +58,13 @@ const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
 } else if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
     1429
+} else if cfg!(feature = "client-mists") {
+    37
 } else {
     2248
 };
 /// Seeded player position on `DEFAULT_MAP`.
-const START: (f64, f64) = if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
+const START: (f64, f64) = if wow_ui_sim::client_profile::ACTIVE.starts_in_elwynn_forest() {
     (0.42, 0.65)
 } else {
     (0.5, 0.5)
@@ -351,6 +353,24 @@ fn get_map_art_apis_share_generated_relation() {
         .unwrap();
         return;
     }
+    if cfg!(feature = "client-mists") {
+        env.exec(
+            r#"
+            for map, art in pairs({ [37] = 41, [84] = 89 }) do
+                assert(C_Map.GetMapArtID(map) == art and C_Map.MapHasArt(map))
+                local layer = C_Map.GetMapArtLayers(map)[1]
+                assert(layer.layerWidth == 1002 and layer.layerHeight == 668)
+                assert(#C_Map.GetMapArtLayerTextures(map, 1) == 12)
+            end
+            -- The Mists Wintergrasp row has no record in the shared art.
+            assert(C_Map.GetMapArtID(2104) == 0 and not C_Map.MapHasArt(2104))
+            -- The Mists export has no Isle of Dorn.
+            assert(select('#', C_Map.GetMapArtID(2248)) == 0 and not C_Map.MapHasArt(2248))
+        "#,
+        )
+        .unwrap();
+        return;
+    }
     env.exec(
         r#"
         for _, entry in ipairs({
@@ -419,7 +439,14 @@ const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     azeroth_zones: 49,
     stormwind: 0,
 };
-#[cfg(not(any(feature = "retail-12-1-5", client_map_tables)))]
+#[cfg(feature = "client-mists")]
+const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
+    eastern_kingdoms: 37,
+    azeroth_descendants: 477,
+    azeroth_zones: 106,
+    stormwind: 3,
+};
+#[cfg(not(any(feature = "retail-12-1-5", client_ui_map_table)))]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     eastern_kingdoms: 1,
     azeroth_descendants: 2,
@@ -486,6 +513,11 @@ fn get_map_info_exposes_cosmic_parent_for_seeded_world_maps() {
     if cfg!(client_map_tables) {
         let actual: (i32, i32, i32, i32, i32) = env.eval("return C_Map.GetMapInfo(947).mapType, C_Map.GetMapInfo(947).parentMapID, C_Map.GetMapInfo(1415).parentMapID, C_Map.GetMapInfo(1436).parentMapID, C_Map.GetMapInfo(1411).parentMapID").unwrap();
         assert_eq!(actual, (1, 0, 947, 1415, 1414));
+        return;
+    }
+    if cfg!(feature = "client-mists") {
+        let actual: (i32, i32, i32, i32) = env.eval("return C_Map.GetMapInfo(946).mapType, C_Map.GetMapInfo(947).parentMapID, C_Map.GetMapInfo(13).parentMapID, C_Map.GetMapInfo(37).parentMapID").unwrap();
+        assert_eq!(actual, (0, 946, 947, 13));
         return;
     }
     let (cosmic_type, azeroth_parent, dorn_parent): (i32, i32, i32) = env

@@ -323,7 +323,7 @@ impl QuestLogState {
             };
         }
         let mut entries = vec![lost_expedition_entry(), defending_the_gates_entry()];
-        if !crate::client_profile::ACTIVE.has_vanilla_world() {
+        if crate::client_profile::ACTIVE.ships_world_quests() {
             entries.extend([glittering_geodes_entry(), earthen_relic_recovery_entry()]);
         }
         #[cfg(feature = "client-wrath")]

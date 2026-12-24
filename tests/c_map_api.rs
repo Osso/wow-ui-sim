@@ -10,6 +10,8 @@ const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
 } else if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
     1429
+} else if cfg!(feature = "client-mists") {
+    37
 } else {
     2248
 };
@@ -88,6 +90,13 @@ fn test_get_map_info_names_maps_of_the_client() {
             .eval("return C_Map.GetMapInfo(1459).name, C_Map.GetMapInfo(1429).name")
             .unwrap();
         assert_eq!(names, ("Alterac Valley".into(), "Elwynn Forest".into()));
+        return;
+    }
+    if cfg!(feature = "client-mists") {
+        let names: (String, String) = env
+            .eval("return C_Map.GetMapInfo(37).name, C_Map.GetMapInfo(378).name")
+            .unwrap();
+        assert_eq!(names, ("Elwynn Forest".into(), "The Wandering Isle".into()));
         return;
     }
     let (exiles_reach, oribos): (String, String) = env

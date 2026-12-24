@@ -66,7 +66,7 @@ pub struct QuestInfoEntryFlags {
 /// Zone header of the authored quests.
 pub(crate) const QUEST_LOG_HEADER_TITLE: &str = match ACTIVE {
     ClientProfile::WowForever => "Westfall",
-    ClientProfile::Era | ClientProfile::Anniversary => "Elwynn Forest",
+    ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::Mists => "Elwynn Forest",
     _ => "Khaz Algar",
 };
 #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]

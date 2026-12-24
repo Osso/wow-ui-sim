@@ -1,4 +1,4 @@
-//! Map list of a client that has its own `UiMap` and `UiMapAssignment` exports.
+//! Map list of a client that has its own `UiMap` export.
 
 use super::*;
 use crate::client_map_tables as tables;
