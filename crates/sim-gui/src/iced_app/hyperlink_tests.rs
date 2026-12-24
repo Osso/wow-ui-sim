@@ -198,9 +198,13 @@ fn a_propagating_frame_gives_its_link_to_the_parent() {
         Text = linkText(Lines)
     "#,
     );
+    app.handle_mouse_move(ON_LINK);
     click(&mut app, ON_LINK);
-    assert_eq!(log(&app), "OnHyperlinkClick item:1 LeftButton");
-    assert!(holds(&app, "calls[1].self == Chat and calls[1][4] == Text"));
+    assert_eq!(
+        log(&app),
+        "OnHyperlinkEnter item:1;OnHyperlinkClick item:1 LeftButton"
+    );
+    assert!(holds(&app, "calls[2].self == Chat and calls[2][4] == Text"));
 }
 
 /// Clicks and motion are separate channels: a frame above that takes only one
