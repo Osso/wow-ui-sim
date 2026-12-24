@@ -75,3 +75,56 @@ fn reregistering_and_unregistering_clear_the_second_unit_filter() {
     )
     .expect("unit-event filter lifecycle preserves single-unit and unregister behavior");
 }
+
+/// Registers `UNIT_HEALTH` for `units`, fires it for `fired`, and returns the
+/// payload units that reach the handler.
+fn received_units(env: &WowLuaEnv, units: &str, fired: &[&str]) -> String {
+    let fired = fired.join("','");
+    env.eval(&format!(
+        r#"
+        local calls = {{}}
+        local frame = CreateFrame("Frame")
+        frame:SetScript("OnEvent", function(_, _, unit) calls[#calls + 1] = unit end)
+        frame:RegisterUnitEvent("UNIT_HEALTH", {units})
+        for _, unit in ipairs({{'{fired}'}}) do FireEvent("UNIT_HEALTH", unit) end
+        frame:UnregisterAllEvents()
+        return table.concat(calls, ",")
+        "#
+    ))
+    .expect("unit-event filter should register and dispatch")
+}
+
+#[test]
+fn unit_filter_ignores_case_and_delivers_the_client_token() {
+    let env = WowLuaEnv::new().expect("create unit-event environment");
+    let fired = ["target", "player", "targettarget", "focustarget"];
+    assert_eq!(received_units(&env, "'Player'", &fired), "player");
+    assert_eq!(
+        received_units(&env, "'TargetTarget', 'FOCUSTARGET'", &fired),
+        "targettarget,focustarget"
+    );
+}
+
+#[test]
+fn unit_filter_reads_four_units_and_skips_unknown_units() {
+    let env = WowLuaEnv::new().expect("create unit-event environment");
+    let five = "'party1', 'party2', 'party3', 'party4', 'player'";
+    assert_eq!(
+        received_units(&env, five, &["player", "party1", "party4"]),
+        "party1,party4"
+    );
+    assert_eq!(
+        received_units(&env, "'bogus', 'player'", &["target", "player"]),
+        "player"
+    );
+}
+
+#[test]
+fn unit_filter_with_only_unknown_units_is_no_filter() {
+    let env = WowLuaEnv::new().expect("create unit-event environment");
+    let unknown = "'party1target', 'targetpet', 'playertarget'";
+    assert_eq!(
+        received_units(&env, unknown, &["player", "target"]),
+        "player,target"
+    );
+}
