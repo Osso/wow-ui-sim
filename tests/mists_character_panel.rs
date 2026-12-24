@@ -24,6 +24,10 @@ fn mists_character_panel_populates_gear_and_reputation() {
             if not CharacterFrame or not CharacterFrame:IsShown() then
                 error("CharacterFrame did not open")
             end
+            local title = CharacterFrameTitleText
+            if not title:IsVisible() or title:GetText() ~= UnitPVPName("player") then
+                error("CharacterFrame does not show the player title: " .. tostring(title:GetText()))
+            end
 
             local gearSlots = {
                 "CharacterHeadSlot",
@@ -418,4 +422,3 @@ fn mists_character_subpanels_drive_titles_and_equipment_sets() {
         "character dump did not include the selected equipment-manager row\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
 }
-
