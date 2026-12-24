@@ -1,6 +1,7 @@
 //! Widget system implementing WoW's UI object hierarchy.
 
 use sim_widget::widget::anchor;
+mod affine;
 pub mod clamp_geometry;
 pub(crate) mod editbox;
 mod editbox_history;
@@ -16,6 +17,7 @@ mod registry;
 mod vertex_color;
 
 pub use crate::atlas::NineSliceAtlasInfo;
+pub use affine::{Affine2, Quad, point_in_quad};
 pub use anchor::{Anchor, AnchorPoint};
 pub use clamp_geometry::{ClampGeometryAuxWord, ClampInsetAccessInput};
 pub use editbox::{EditBoxLayoutInput, EditBoxLayoutSettings, EditBoxPresentation};
@@ -30,7 +32,8 @@ pub use frame_types::{TextSegment, texture_alpha_byte, texture_alpha_from_byte};
 #[cfg(feature = "client-wrath")]
 pub(crate) use registry::has_queryable_rect;
 pub use registry::{
-    AnchorCyclePath, RegionTransform, RenderDirtyBatch, RenderDirtySource, WidgetRegistry,
+    AnchorCyclePath, PivotChange, PivotTransform, RegionTransform, RenderDirtyBatch,
+    RenderDirtySource, WidgetRegistry,
 };
 pub use vertex_color::VertexColor;
 pub(crate) use vertex_color::decode_vertex_color_byte;

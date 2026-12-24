@@ -1,5 +1,5 @@
-//! `LineScale`, `LineTranslation` and `Scale` change how a Line region is drawn.
-//! `Translation` uses the region offsets of `path_runtime`.
+//! `LineScale` and `LineTranslation` change how a Line region is drawn.
+//! `Translation` and `Scale` use the region transforms of `path_runtime`.
 //! Labels of the rules are in `docs/specs/line-geometry.md`.
 use super::resolve_anim_target_id;
 use super::vertex_color::{animation_progress, elapsed_within_order, started_animations};
@@ -64,11 +64,6 @@ fn clear_animated(anim_type: AnimationType, line: &mut LinePresentation) {
             line.scale = neutral.scale;
             (line.pivot, line.pivot_offset) = (neutral.pivot, neutral.pivot_offset);
         }
-        AnimationType::Scale => {
-            line.screen_scale = neutral.screen_scale;
-            line.screen_origin = neutral.screen_origin;
-            line.screen_origin_offset = neutral.screen_origin_offset;
-        }
         _ => line.offset = neutral.offset,
     }
 }
@@ -83,11 +78,6 @@ fn compose_animation(group: &AnimGroupState, animation: &AnimState, line: &mut L
             line.pivot = pivot_fraction(&animation.origin_point);
             line.pivot_offset = origin_offset;
         }
-        AnimationType::Scale => {
-            line.screen_scale = multiplied(line.screen_scale, scale_at(animation, progress));
-            line.screen_origin = screen_fraction(&animation.origin_point);
-            line.screen_origin_offset = origin_offset;
-        }
         _ => {
             let offset = animation.translation_offset.map(|v| (v * progress) as f32);
             line.offset = [line.offset[0] + offset[0], line.offset[1] + offset[1]];
@@ -99,8 +89,8 @@ fn multiplied(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
     [a[0] * b[0], a[1] * b[1]]
 }
 
-/// Origin point as fractions of a rect from its left and top.
-fn screen_fraction(origin_point: &str) -> [f32; 2] {
+/// Origin point as fractions of a quad from its left and top.
+pub(super) fn origin_fraction(origin_point: &str) -> [f32; 2] {
     let [along, across] = pivot_fraction(origin_point);
     [along, 0.5 - across]
 }
@@ -108,11 +98,11 @@ fn screen_fraction(origin_point: &str) -> [f32; 2] {
 fn is_line_animation(animation: &AnimState) -> bool {
     matches!(
         animation.anim_type,
-        AnimationType::LineScale | AnimationType::LineTranslation | AnimationType::Scale
+        AnimationType::LineScale | AnimationType::LineTranslation
     )
 }
 
-fn scale_at(animation: &AnimState, progress: f64) -> [f32; 2] {
+pub(super) fn scale_at(animation: &AnimState, progress: f64) -> [f32; 2] {
     std::array::from_fn(|axis| {
         let from = animation.scale_from[axis];
         (from + (animation.scale_to[axis] - from) * progress) as f32

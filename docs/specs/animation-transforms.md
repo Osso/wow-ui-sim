@@ -19,6 +19,16 @@ Translation, Scale and Rotation preserve supplied Lua/XML configuration. Transla
 - [ ] VERIFIED (clean-room 132): in forward play, an animation of a later order applies nothing while an earlier order plays, and finished orders keep their final values. This applies to all animation types that the simulator renders.
 - [ ] INFERRED: translation offsets of successive orders and of several groups add.
 
+Plain `Scale` (from and to apply):
+
+- [ ] VERIFIED (clean-room 132, 136): `Scale` changes only what is drawn. A texture and a line scale around a point of their current quad, in screen x and y. A line's quad is its stroke, thickness included, not the upright rect around it.
+- [ ] VERIFIED (clean-room 136): a frame passes the origin, the origin offsets and the factors to its regions and child frames. Each recipient takes the point from its own quad.
+- [ ] INFERRED: `TOPLEFT` of a line is the corner at the start on the left of the direction from start to end.
+- [ ] INFERRED: successive factors multiply. UNKNOWN: the order of several changes; the offsets apply first, then each change about the point of the quad as changed so far, the region's own before its ancestors'.
+- [ ] UNKNOWN: how a `FontString` takes a `Scale`. It scales like a texture.
+- [ ] A mask that a `Scale` or `Translation` changes cuts where it is drawn.
+- [ ] Simulator limit: the quad of a region is its rect; vertex offsets and `SetRotation` of a texture do not move the origin point.
+
 ## How it works
 
 - [Layout system](../layout-system.md)
@@ -36,6 +46,7 @@ Producer `269ed6f17` replaces the tests-stage neutral queries with per-animation
 | `src/lua_api/frame/methods/button_anchor_hierarchy/animations/transforms.rs` | Type-local configuration/query methods. |
 | `animations/{creation,path_runtime,play,runtime}.rs` and `animations.rs` | Attach endpoints before template application; write what each group draws differently. |
 | `src/widget/registry/region_animation.rs` | Per target and group: what is drawn differently, and what each region takes from its ancestors. |
+| `src/widget/affine.rs` | The affine maps of drawn geometry. |
 | `crates/sim-gui/src/iced_app/quad_builders_animation.rs` | The drawing step. |
 | `animations/vertex_color.rs` | Share the already-modeled progress/easing calculation without changing color output. |
 | `src/xml/types_animation.rs`, `src/loader/helpers_anim.rs` | Existing parsed attributes and setter emission, unchanged. |
@@ -72,7 +83,7 @@ Historical tests/passive scaffold: `680a35a1e`; producer: `269ed6f17`. The indep
 
 - [x] Saved passive-scaffold value/layout RED accepted; exact reached boundaries are above. Existing setter-callability tests in `animation_anim.rs` earn no new A1 credit.
 - [ ] Producer and preservation acceptance is bounded by the resolved receipts above; format/check/startup and other profiles remain separate.
-- [ ] Scale/Rotation visual effects remain unmodeled. Frame scalar scaling and static texture rotation exist but are not per-axis region animation/pivot hooks; this stage does not repurpose them or claim effective-size/pixel motion.
+- [ ] `SetScale` / XML `scaleX`, `scaleY` of a `Scale` draw nothing. Rotation animations draw nothing.
 
 ## Out of scope
 

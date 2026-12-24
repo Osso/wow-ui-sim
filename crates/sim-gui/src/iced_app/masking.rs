@@ -2,9 +2,10 @@
 
 use iced::Rectangle;
 
-use super::quad_builders::{clip_deformed_texture_to_cells, drawn_rect, slice_source_size};
+use super::quad_builders::{clip_deformed_texture_to_cells, region_transform, slice_source_size};
 use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::render::{QuadBatch, TextureRequest};
+use wow_ui_sim::widget::Affine2;
 
 /// Apply mask texture to recently emitted quads by setting mask_tex_index/mask_tex_coords
 /// for GPU alpha sampling (resolved to atlas coords during prepare).
@@ -128,9 +129,7 @@ fn resolve_mask_info(
 ) -> Option<MaskInfo> {
     let mask_frame = registry.get(mask_textures[0])?;
     let path = mask_frame.texture.clone()?;
-    let mask_rect =
-        wow_ui_sim::layout::apply_scroll_offsets(registry, mask_frame.id, mask_frame.layout_rect?);
-    let mask_screen = drawn_rect(registry, mask_frame.id, mask_to_screen_rect(mask_rect));
+    let mask_screen = layout_mask_bounds(registry, mask_frame)?;
     if !rects_overlap(icon_bounds, mask_screen) {
         truncate_masked_vertices(batch, vert_before);
         return None;
@@ -141,6 +140,30 @@ fn resolve_mask_info(
         tex_coords: mask_frame.tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0)),
         slice: mask_slice(mask_frame, mask_screen),
     })
+}
+
+/// Screen rect of a mask as laid out.
+fn layout_mask_bounds(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    mask: &wow_ui_sim::widget::Frame,
+) -> Option<Rectangle> {
+    let rect = wow_ui_sim::layout::apply_scroll_offsets(registry, mask.id, mask.layout_rect?);
+    Some(mask_to_screen_rect(rect))
+}
+
+/// What animations apply to the mask that cuts a region.
+pub(super) fn mask_transform(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    mask_textures: &[u64],
+) -> Option<Affine2> {
+    let mask = registry.get(*mask_textures.first()?)?;
+    let bounds = layout_mask_bounds(registry, mask)?;
+    region_transform(registry, mask.id, bounds)
+}
+
+/// Draw nothing of the region that was emitted since `vert_before`.
+pub(super) fn hide_region_quads(batch: &mut QuadBatch, vert_before: usize) {
+    truncate_masked_vertices(batch, vert_before);
 }
 
 fn truncate_masked_vertices(batch: &mut QuadBatch, vert_before: usize) {

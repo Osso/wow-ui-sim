@@ -101,3 +101,63 @@ fn a_region_moved_into_a_clip_is_drawn() {
     ));
     assert_close(&bounds(&square(&env, 0.25)), &[220.0, 210.0, 240.0, 230.0]);
 }
+
+/// Scale x from 1 to 3 over two seconds: a factor of 2 after one.
+const WIDEN: &str = r#"
+    local scale = Group:CreateAnimation("Scale")
+    scale:SetScaleFrom(1, 1)
+    scale:SetScaleTo(3, 1)
+    scale:SetDuration(2)
+"#;
+
+#[test]
+fn a_frame_scale_uses_the_pivot_of_each_region() {
+    let env = played(&format!(
+        r#"
+        Square(Owner, "AnimNear", 0.25, Owner, 10, -10)
+        Square(Owner, "AnimFar", 0.5, Owner, 60, -60)
+        {WIDEN}
+        "#
+    ));
+    assert_close(&bounds(&square(&env, 0.25)), &[200.0, 210.0, 240.0, 230.0]);
+    assert_close(&bounds(&square(&env, 0.5)), &[250.0, 260.0, 290.0, 280.0]);
+    assert_eq!(layout_rect(&env, "AnimNear").width, 20.0);
+    env.exec("Group:Stop()").unwrap();
+    assert_close(&bounds(&square(&env, 0.25)), &[210.0, 210.0, 230.0, 230.0]);
+}
+
+#[test]
+fn a_scale_origin_is_a_point_of_the_region() {
+    let env = played(&format!(
+        r#"
+        Square(Owner, "AnimCorner", 0.25, Owner, 10, -10)
+        {WIDEN}
+        scale:SetOrigin("TOPLEFT", 0, 0)
+        "#
+    ));
+    assert_close(&bounds(&square(&env, 0.25)), &[210.0, 210.0, 250.0, 230.0]);
+}
+
+#[test]
+fn a_scaled_mask_cuts_in_its_drawn_place() {
+    let env = played(&format!(
+        r#"
+        local texture = Square(Owner, "AnimMasked", 0.25, Owner, 10, -10)
+        local mask = Owner:CreateMaskTexture()
+        mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+        mask:SetSize(20, 20)
+        mask:SetPoint("TOPLEFT", Owner, "TOPLEFT", 10, -10)
+        texture:AddMaskTexture(mask)
+        {WIDEN}
+        "#
+    ));
+    let vertices = square(&env, 0.25);
+    assert_close(&bounds(&vertices), &[200.0, 210.0, 240.0, 230.0]);
+    for vertex in vertices {
+        let [x, y] = vertex.position;
+        assert_close(
+            &vertex.mask_tex_coords,
+            &[(x - 200.0) / 40.0, (y - 210.0) / 20.0],
+        );
+    }
+}

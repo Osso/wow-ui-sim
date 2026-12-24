@@ -15,7 +15,7 @@ mod storage;
 
 use super::Frame;
 pub use anchor::AnchorCyclePath;
-pub use region_animation::RegionTransform;
+pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 

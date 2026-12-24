@@ -4,6 +4,7 @@
 //! do not use it. A frame passes it to its regions and child frames.
 
 use super::WidgetRegistry;
+use crate::widget::affine::{Affine2, Quad, point_in_quad};
 use rustc_hash::FxHashMap;
 
 /// What one animation group currently draws differently for its target.
@@ -11,6 +12,39 @@ use rustc_hash::FxHashMap;
 pub struct RegionTransform {
     /// Translation and Path offset as sampled: UI units, y up, without a scale.
     pub offset: [f32; 2],
+    /// Changes about a point of each recipient, earlier orders first.
+    pub pivots: Vec<PivotTransform>,
+}
+
+/// A change about an origin point of the region that receives it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PivotTransform {
+    pub change: PivotChange,
+    /// The origin point as fractions of the quad from its left and its top.
+    pub origin: [f32; 2],
+    /// The origin offsets as set, y up.
+    pub origin_offset: [f32; 2],
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum PivotChange {
+    /// Factors in screen x and y.
+    Scale([f32; 2]),
+}
+
+impl PivotTransform {
+    /// The map on a region whose corners are `quad` now.
+    ///
+    /// VERIFIED (clean-room 136): each recipient takes the origin from its own
+    /// current quad and scales in screen axes.
+    fn map(&self, quad: Quad, effective_scale: f32) -> Affine2 {
+        let [x, y] = point_in_quad(quad, self.origin);
+        let [dx, dy] = self.origin_offset;
+        let pivot = [x + dx * effective_scale, y - dy * effective_scale];
+        match self.change {
+            PivotChange::Scale([sx, sy]) => Affine2::about(pivot, [[sx, 0.0], [0.0, sy]]),
+        }
+    }
 }
 
 impl RegionTransform {
@@ -120,5 +154,22 @@ impl WidgetRegistry {
                 [x + transform.offset[0], y + transform.offset[1]]
             });
         [x * scale, -y * scale]
+    }
+
+    /// The map from where region `id` with corners `quad` is laid out to where
+    /// it is drawn: the offsets, then each pivot change about a point of the
+    /// quad as moved so far. `None` when no animation changes the region.
+    ///
+    /// UNKNOWN: the native order of several changes.
+    pub fn drawn_transform(&self, id: u64, quad: Quad) -> Option<Affine2> {
+        if !self.is_region_animated(id) {
+            return None;
+        }
+        let scale = self.get(id)?.effective_scale;
+        let moved = Affine2::translation(self.drawn_offset(id));
+        let pivots = self.region_transforms(id).flat_map(|t| &t.pivots);
+        Some(pivots.fold(moved, |map, pivot| {
+            map.then(pivot.map(quad.map(|corner| map.apply(corner)), scale))
+        }))
     }
 }

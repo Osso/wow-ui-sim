@@ -41,8 +41,9 @@ found.
   drawn movement is `(x + s*y, s*x - y) / sqrt(1 + s*s)`. A vertical line does
   not move.
 - [ ] VERIFIED (clean-room 132): plain `Translation` moves the whole line in
-  screen axes, y up. Plain `Scale` scales its quad in screen x and y. INFERRED:
-  the `Scale` origin is a point of the set line's rect.
+  screen axes, y up. Plain `Scale` scales its quad in screen x and y.
+- [ ] VERIFIED (clean-room 136): the `Scale` origin is a point of the drawn
+  stroke quad, thickness included ([animation transforms](animation-transforms.md)).
 - [ ] VERIFIED (clean-room 132): an animation of a later order does not change
   the line before its turn, and finished orders keep their final values. After
   the finish the line has its set geometry, also with `setToFinalAlpha`.

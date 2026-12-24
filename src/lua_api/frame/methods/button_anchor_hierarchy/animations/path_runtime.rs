@@ -1,11 +1,13 @@
-//! Path and Translation move the drawing of a region, not its layout.
+//! Path, Translation and Scale change the drawing of a region, not its layout.
 //! SMOOTH is simulator policy: uniform Catmull–Rom, not established native parity.
-use super::line_runtime::{reset_group_line_presentation, write_group_line_presentation};
+use super::line_runtime::{
+    origin_fraction, reset_group_line_presentation, scale_at, write_group_line_presentation,
+};
 use super::resolve_anim_target_id;
-use super::vertex_color::{animation_progress, elapsed_within_order, has_started};
+use super::vertex_color::{animation_progress, elapsed_within_order, started_animations};
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType, LoopType};
-use crate::widget::RegionTransform;
+use crate::widget::{PivotChange, PivotTransform, RegionTransform};
 
 /// Write what the group draws differently. A stopped or finished group draws
 /// nothing differently; a paused one keeps what it drew last.
@@ -31,26 +33,40 @@ pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
         .set_group_region_transforms(group_id, transforms);
 }
 
-/// Per target, the summed displacement of the started Translation and Path
-/// animations of the group.
+/// What one animation changes in the drawing of its target.
+enum Change {
+    Move([f32; 2]),
+    Pivot(PivotTransform),
+}
+
+/// Per target, what the started Translation, Path and Scale animations of the
+/// group draw differently.
 fn collect_region_transforms(sim: &SimState, group_id: u64) -> Vec<(u64, RegionTransform)> {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return Vec::new();
     };
     let mut transforms: Vec<(u64, RegionTransform)> = Vec::new();
-    let started = group.animations.iter().filter(|a| has_started(group, a));
-    for animation in started {
-        let Some(displacement) = motion_displacement(animation, group) else {
+    for animation in started_animations(group) {
+        let Some(change) = sampled_change(animation, group) else {
             continue;
         };
         let target = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target);
         let Some(target) = target.filter(|id| sim.widgets.get(*id).is_some()) else {
             continue;
         };
-        let sum = &mut transform_of(&mut transforms, target).offset;
-        *sum = [sum[0] + displacement[0], sum[1] + displacement[1]];
+        add_change(transform_of(&mut transforms, target), change);
     }
     transforms
+}
+
+/// Successive offsets add and successive pivot changes follow each other.
+fn add_change(transform: &mut RegionTransform, change: Change) {
+    match change {
+        Change::Move([x, y]) => {
+            transform.offset = [transform.offset[0] + x, transform.offset[1] + y];
+        }
+        Change::Pivot(pivot) => transform.pivots.push(pivot),
+    }
 }
 
 fn transform_of(transforms: &mut Vec<(u64, RegionTransform)>, target: u64) -> &mut RegionTransform {
@@ -62,11 +78,22 @@ fn transform_of(transforms: &mut Vec<(u64, RegionTransform)>, target: u64) -> &m
     &mut transforms[index].1
 }
 
-fn motion_displacement(animation: &AnimState, group: &AnimGroupState) -> Option<[f32; 2]> {
+fn sampled_change(animation: &AnimState, group: &AnimGroupState) -> Option<Change> {
     match animation.anim_type {
-        AnimationType::Translation => interpolate_translation(animation, group),
-        _ => interpolate_path(animation),
+        AnimationType::Translation => interpolate_translation(animation, group).map(Change::Move),
+        AnimationType::Scale => sampled_scale(animation, group).map(Change::Pivot),
+        _ => interpolate_path(animation).map(Change::Move),
     }
+}
+
+fn sampled_scale(animation: &AnimState, group: &AnimGroupState) -> Option<PivotTransform> {
+    let elapsed = elapsed_within_order(group, animation.order);
+    let factors = scale_at(animation, animation_progress(animation, elapsed));
+    (factors != [1.0; 2]).then(|| PivotTransform {
+        change: PivotChange::Scale(factors),
+        origin: origin_fraction(&animation.origin_point),
+        origin_offset: animation.origin_offset.map(|v| v as f32),
+    })
 }
 
 // Model policy: use the existing eased time and layout axes, not native geometry.

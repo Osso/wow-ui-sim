@@ -12,8 +12,8 @@ use wow_ui_sim::widget::WidgetType;
 
 use super::frame_collect::{CollectedFrames, collect_subtree_ids};
 use super::quad_builders::{
-    FrameQuadEmit, animate_region_quads, build_texture_quads, emit_button_highlight,
-    emit_frame_quads,
+    FrameQuadEmit, animate_region_quads, build_texture_quads, draws_deformed,
+    emit_button_highlight, emit_frame_quads, region_transform, transformed_bounds,
 };
 use super::quad_builders_line::drawn_line_ends;
 use super::statusbar::collect_statusbar_fills;
@@ -401,17 +401,26 @@ fn resolve_clip_rect(
     clip_rect
 }
 
-/// The area a clipping frame clips to while an animation moves it.
+/// The area a clipping frame clips to while an animation changes it: the
+/// upright rect around the frame as drawn.
 ///
 /// UNKNOWN: whether the native clip follows the drawn frame; here it does.
 fn drawn_clip_rect(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     id: u64,
-    mut rect: wow_ui_sim::LayoutRect,
+    rect: wow_ui_sim::LayoutRect,
 ) -> wow_ui_sim::LayoutRect {
-    let [x, y] = registry.drawn_offset(id);
-    (rect.x, rect.y) = (rect.x + x, rect.y + y);
-    rect
+    let bounds = layout_rect_to_screen_rect(rect);
+    let Some(map) = region_transform(registry, id, bounds) else {
+        return rect;
+    };
+    let drawn = transformed_bounds(&map, bounds);
+    wow_ui_sim::LayoutRect {
+        x: drawn.x / UI_SCALE,
+        y: drawn.y / UI_SCALE,
+        width: drawn.width / UI_SCALE,
+        height: drawn.height / UI_SCALE,
+    }
 }
 
 fn intersect_rects(
@@ -633,8 +642,9 @@ fn append_hover_highlight_from_frame(
             let rect = wow_ui_sim::layout::apply_scroll_offsets(registry, frame.id, rect);
             let before = batch.vertices.len();
             emit_button_highlight(batch, layout_rect_to_screen_rect(rect), frame, frame.alpha);
-            animate_region_quads(batch, registry, frame.id, before);
-            clip_hover_highlight(batch, before, frame.id, registry);
+            let bounds = layout_rect_to_screen_rect(rect);
+            animate_region_quads(batch, registry, frame.id, bounds, before);
+            clip_hover_highlight(batch, before, frame.id, bounds, registry);
         }
         return;
     }
@@ -664,17 +674,25 @@ fn append_texture_hover_highlight(
             None,
             super::quad_builders::texture_render_alpha(highlight, registry, highlight.alpha),
         );
-        animate_region_quads(batch, registry, highlight_id, before);
-        clip_hover_highlight(batch, before, highlight_id, registry);
+        let bounds = layout_rect_to_screen_rect(rect);
+        animate_region_quads(batch, registry, highlight_id, bounds, before);
+        clip_hover_highlight(batch, before, highlight_id, bounds, registry);
     }
 }
 
-fn clip_hover_highlight(batch: &mut QuadBatch, before: usize, id: u64, registry: &WidgetRegistry) {
+fn clip_hover_highlight(
+    batch: &mut QuadBatch,
+    before: usize,
+    id: u64,
+    bounds: iced::Rectangle,
+    registry: &WidgetRegistry,
+) {
     if let Some(clip) = resolve_clip_rect(id, registry, &mut Default::default()) {
         let clip = layout_rect_to_screen_rect(clip);
+        let map = region_transform(registry, id, bounds);
         if registry
             .get(id)
-            .is_some_and(super::quad_builders::texture_is_deformed)
+            .is_some_and(|region| draws_deformed(region, map.as_ref()))
         {
             super::quad_builders::clip_deformed_texture(batch, before, clip);
         } else {

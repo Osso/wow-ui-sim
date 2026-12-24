@@ -9,9 +9,11 @@ use wow_ui_sim::render::glyph::{
 };
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::{BlendMode, QuadBatch};
-use wow_ui_sim::widget::{TextJustify, WidgetType};
+use wow_ui_sim::widget::{Affine2, TextJustify, WidgetType};
 
-use super::masking::{apply_mask_texture, apply_mask_to_deformed_texture};
+use super::masking::{
+    apply_mask_texture, apply_mask_to_deformed_texture, hide_region_quads, mask_transform,
+};
 use super::message_frame_render::{MessageFrameTextRenderer, emit_message_frame_text};
 use super::statusbar::StatusBarFill;
 use super::tooltip::TooltipRenderData;
@@ -31,7 +33,9 @@ mod cooldown;
 #[path = "quad_builders_button.rs"]
 mod button;
 
-pub(super) use animation::{animate_region_quads, drawn_rect};
+pub(super) use animation::{
+    animate_region_quads, region_transform, transform_vertices, transformed_bounds,
+};
 pub(super) use button::emit_button_highlight;
 pub(super) use clipping::{
     clip_deformed_texture, clip_deformed_texture_to_cells, clip_recent_quads,
@@ -468,20 +472,39 @@ pub fn emit_frame_quads(
 ) {
     let vert_before = batch.vertices.len();
     dispatch_widget_quads(batch, text_ctx, &frame);
-    animate_region_quads(batch, frame.registry, frame.id, vert_before);
-    apply_region_masks(batch, &frame, vert_before);
-
-    if let Some(clip_bounds) = frame.clip_bounds {
-        if needs_triangle_clip(frame.widget) {
-            clip_deformed_texture(batch, vert_before, clip_bounds);
-        } else {
-            clip_recent_quads(batch, vert_before, clip_bounds);
-        }
+    let map = region_transform(frame.registry, frame.id, frame.bounds);
+    if let Some(map) = &map {
+        transform_vertices(&mut batch.vertices[vert_before..], map);
     }
+    apply_region_masks(batch, &frame, map.as_ref(), vert_before);
+    clip_region_quads(batch, &frame, map.as_ref(), vert_before);
 
     let blob_start = batch.vertices.len();
     emit_quest_blob_quads(batch, &frame);
-    animate_region_quads(batch, frame.registry, frame.id, blob_start);
+    if let Some(map) = &map {
+        transform_vertices(&mut batch.vertices[blob_start..], map);
+    }
+}
+
+/// Whether the drawn quads of the region are not upright rects.
+pub(super) fn draws_deformed(widget: &wow_ui_sim::widget::Frame, map: Option<&Affine2>) -> bool {
+    needs_triangle_clip(widget) || map.is_some_and(|map| !map.keeps_upright())
+}
+
+fn clip_region_quads(
+    batch: &mut QuadBatch,
+    frame: &FrameQuadEmit<'_>,
+    map: Option<&Affine2>,
+    vert_before: usize,
+) {
+    let Some(clip_bounds) = frame.clip_bounds else {
+        return;
+    };
+    if draws_deformed(frame.widget, map) {
+        clip_deformed_texture(batch, vert_before, clip_bounds);
+    } else {
+        clip_recent_quads(batch, vert_before, clip_bounds);
+    }
 }
 
 fn dispatch_widget_quads(
@@ -587,34 +610,57 @@ fn emit_texture_region_quads(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
 /// Cut a drawn texture or line by its masks.
 ///
 /// INFERRED: a mask cuts a line at its screen rect, as it cuts a texture.
-fn apply_region_masks(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>, vert_before: usize) {
+fn apply_region_masks(
+    batch: &mut QuadBatch,
+    frame: &FrameQuadEmit<'_>,
+    map: Option<&Affine2>,
+    vert_before: usize,
+) {
     let maskable = matches!(
         frame.widget.widget_type,
         WidgetType::Texture | WidgetType::Line
     );
     let drawn = batch.vertices.len() > vert_before;
-    if maskable && drawn && !frame.widget.mask_textures.is_empty() {
-        apply_frame_masks(batch, frame, vert_before);
+    if !maskable || !drawn || frame.widget.mask_textures.is_empty() {
+        return;
+    }
+    match mask_transform(frame.registry, &frame.widget.mask_textures) {
+        Some(mask_map) => apply_animated_mask(batch, frame, mask_map, vert_before),
+        None => apply_still_mask(batch, frame, map, vert_before),
     }
 }
 
-fn apply_frame_masks(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>, vert_before: usize) {
-    if needs_triangle_clip(frame.widget) {
-        apply_mask_to_deformed_texture(
-            batch,
-            vert_before,
-            &frame.widget.mask_textures,
-            frame.registry,
-        );
+fn apply_still_mask(
+    batch: &mut QuadBatch,
+    frame: &FrameQuadEmit<'_>,
+    map: Option<&Affine2>,
+    vert_before: usize,
+) {
+    let (masks, registry) = (&frame.widget.mask_textures, frame.registry);
+    if draws_deformed(frame.widget, map) {
+        apply_mask_to_deformed_texture(batch, vert_before, masks, registry);
     } else {
-        apply_mask_texture(
-            batch,
-            vert_before,
-            drawn_rect(frame.registry, frame.id, frame.bounds),
-            &frame.widget.mask_textures,
-            frame.registry,
-        );
+        let bounds = map.map_or(frame.bounds, |map| transformed_bounds(map, frame.bounds));
+        apply_mask_texture(batch, vert_before, bounds, masks, registry);
     }
+}
+
+/// Cut by a mask that an animation changes: take the region into the space of
+/// the laid out mask, cut it there and take it back.
+fn apply_animated_mask(
+    batch: &mut QuadBatch,
+    frame: &FrameQuadEmit<'_>,
+    mask_map: Affine2,
+    vert_before: usize,
+) {
+    let Some(inverse) = mask_map.inverse() else {
+        hide_region_quads(batch, vert_before);
+        return;
+    };
+    let (masks, registry) = (&frame.widget.mask_textures, frame.registry);
+    transform_vertices(&mut batch.vertices[vert_before..], &inverse);
+    apply_mask_to_deformed_texture(batch, vert_before, masks, registry);
+    transform_vertices(&mut batch.vertices[vert_before..], &mask_map);
 }
 
 fn is_inactive_button_highlight_texture(frame: &FrameQuadEmit<'_>) -> bool {
