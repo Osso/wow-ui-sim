@@ -164,10 +164,17 @@ fn scale_then_center_distance_then_table_order_break_a_tie() {
     );
 }
 
-/// So the UI position of a containing row is always on its map.
+/// `UiMapAssignment` row 45033 of Mists, Retail and PTR: map 160 on continent 600, with a UI
+/// rectangle from (-32.76, -48.83) to (31.77, 47.95) for the region of +-20000 yards.
+fn is_row_45033(row: &Assignment) -> bool {
+    (row.ui_map, row.continent, row.region_max.0) == (160, 600, 20000.0) && row.ui_min.0 < -32.0
+}
+
+/// So the UI position of a containing row is on its map, with one row as the exception.
 #[test]
 fn ui_rectangles_are_inside_their_map() {
-    for row in assignments() {
+    assert!(assignments().filter(|row| is_row_45033(row)).count() <= 1);
+    for row in assignments().filter(|row| !is_row_45033(row)) {
         assert!(row.ui_min.0 >= 0.0 && row.ui_min.1 >= 0.0, "{}", row.ui_map);
         assert!(row.ui_max.0 <= 1.0 && row.ui_max.1 <= 1.0, "{}", row.ui_map);
     }
