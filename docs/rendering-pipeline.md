@@ -110,7 +110,7 @@ produces `src + dst`.
 - tex_index 0-4: tiered RGBA atlas (64/128/256/512/2048 cells)
 - tex_index 5: glyph atlas
 - tex_index 6-7: BC1 and BC3 compressed atlases
-- Sampling: `textureSampleLevel(..., uv, 0.0)` (no mipmapping)
+- Sampling: RGBA tiers minify trilinearly over mip levels made per cell (`atlas_mipmaps.rs`); glyph and BC textures sample level 0. `NEAREST` and border wrap modes: [spec](specs/texture-filter-wrap-modes.md)
 - UV clamping: `clamp(tex_coords, 0.0, 0.9999)` to avoid edge bleeding
 
 Mask requests use the same deferred resolution path: RGBA entries are checked first, then BC1/BC3 entries. The resolved binding and UV rectangle are written to `mask_tex_index` and `mask_tex_coords`; unresolved pending masks become `-1` and are skipped.
