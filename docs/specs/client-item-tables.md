@@ -24,7 +24,16 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Anniversary
 - A required quest item has a name but no ID in the supplied quest data. `missing_required_item_id` finds its ID in the detailed rows.
 - Anniversary gives placeholder values ("Unknown", class 15) for each other ID above 0.
 
-Tests: `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
+## Default data
+
+- `src/lua_api/state_defaults/client_items.rs` holds one list per client: worn equipment, bags, toys, heirlooms, auction rows and the mail gift. Each ID must have a row on its client. The lists are:
+  - Retail and PTR: the Retail items. Anniversary keeps them until it has a table.
+  - Era, Wrath, Mists: the Judgement set with items of the same raids. Forever: the level-20 outfit of its scenario.
+  - Era, Wrath and Forever have no toys. Mists has the seven Retail toys that have a row. These four clients have no heirlooms.
+- A modeled recipe has no output item on a client that does not have that item. Its reagents stay listed.
+- `CLIENT_ITEMS` alone is checked at the start. An ID from a saved state or from the host can have no row: the item then has no values.
+
+Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
 
 ## Known gaps
 

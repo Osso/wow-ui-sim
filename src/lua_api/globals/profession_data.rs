@@ -2,6 +2,8 @@
 //!
 //! Provides static profession info and Blacksmithing recipes for the crafting panel UI.
 
+use std::sync::LazyLock;
+
 /// A profession known by the player.
 pub struct ProfessionInfo {
     pub profession_id: i32,
@@ -36,6 +38,7 @@ pub struct ReagentSlot {
 }
 
 /// A crafting recipe.
+#[derive(Clone)]
 pub struct RecipeEntry {
     pub recipe_id: i32,
     pub name: &'static str,
@@ -44,6 +47,7 @@ pub struct RecipeEntry {
     pub difficulty: i32,
     pub category_id: i32,
     pub item_level: i32,
+    /// 0 without an output item.
     pub output_item_id: u32,
     pub output_quantity: i32,
     pub reagents: &'static [ReagentSlot],
@@ -176,7 +180,19 @@ static AQIRITE_INGOT_REAGENTS: &[ReagentSlot] = &[reagent(210931, 3)];
 static SPIKE_REAGENTS: &[ReagentSlot] = &[reagent(210934, 6), reagent(210937, 1)];
 static CHAIN_REAGENTS: &[ReagentSlot] = &[reagent(210934, 8), reagent(210937, 1)];
 
-pub static BLACKSMITHING_RECIPES: &[RecipeEntry] = &[
+/// The recipes of the active client. An output that the client does not have is absent.
+pub static BLACKSMITHING_RECIPES: LazyLock<Vec<RecipeEntry>> =
+    LazyLock::new(|| RECIPES.iter().map(recipe_of_active_client).collect());
+
+fn recipe_of_active_client(recipe: &RecipeEntry) -> RecipeEntry {
+    let mut recipe = recipe.clone();
+    if crate::items::get_item(recipe.output_item_id).is_none() {
+        recipe.output_item_id = 0;
+    }
+    recipe
+}
+
+static RECIPES: &[RecipeEntry] = &[
     wago_blacksmithing_recipe(
         2660,
         "Rough Sharpening Stone",

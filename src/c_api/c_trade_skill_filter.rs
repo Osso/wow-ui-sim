@@ -156,7 +156,7 @@ fn filter_recipe_ids(sim: &SimState) -> LuaResult<Vec<i32>> {
     let filters = &sim.crafting.recipe_filters;
     let needle = sim.crafting.recipe_name_filter.to_lowercase();
     let mut ids = Vec::new();
-    for recipe in profession_data::BLACKSMITHING_RECIPES {
+    for recipe in profession_data::BLACKSMITHING_RECIPES.iter() {
         if !filters_show(filters, recipe) || !recipe.name.to_lowercase().contains(&needle) {
             continue;
         }
