@@ -413,6 +413,10 @@ fn register_c_item_inventory_queries(
         register_c_item_retail_inventory_queries(state, table_ref)?;
     } else if ACTIVE == ClientProfile::WowForever {
         register_forever_inventory_queries(state, table_ref)?;
+    } else if ACTIVE != ClientProfile::Wrath {
+        // Mists, Era, Anniversary: ItemDocumentation.lua:1052. Wrath has only
+        // the global.
+        register_item_use_by_name(state, table_ref)?;
     }
     register_c_item_general_inventory_queries(state, table_ref)
 }
@@ -572,13 +576,17 @@ fn register_c_item_use_confirmations(
     )
 }
 
-fn register_item_use_and_drop(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+fn register_item_use_by_name(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         table_ref,
         "UseItemByName",
         super::item_use_by_name::use_item_by_name,
-    )?;
+    )
+}
+
+fn register_item_use_and_drop(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    register_item_use_by_name(state, table_ref)?;
     table_set_rust_fn_static(
         state,
         table_ref,

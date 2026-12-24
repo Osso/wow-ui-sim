@@ -1,4 +1,5 @@
-//! Retail `C_Item.UseItemByName` ordinary path (WM34-B, WM68).
+//! Retail `C_Item.UseItemByName` ordinary path (WM34-B, WM68); the other
+//! clients register the same path (INFERRED).
 //!
 //! The optional target is read but not modeled; the special-item and early
 //! `END_BOUND_TRADEABLE` paths have UNKNOWN conditions.
