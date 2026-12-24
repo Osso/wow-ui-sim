@@ -520,12 +520,7 @@ fn append_weekly_cap_row(
         .local_quantity
         .ok_or_else(|| runtime_error("currency weekly cap requires local quantity input"))?;
     let current = scale_quantity(current, flags_0);
-    let color_name = if current >= maximum {
-        "ERROR_COLOR"
-    } else {
-        "HIGHLIGHT_FONT_COLOR"
-    };
-    let prefix = currency_color_prefix(state, color_name);
+    let prefix = currency_cap_color_prefix(state, current, maximum);
     let current_text = formatted_number(inputs, current, "weekly current quantity")?;
     let maximum_text = formatted_number(inputs, maximum, "weekly maximum")?;
     append_formatted_currency_row(
@@ -610,8 +605,12 @@ fn append_total_cap_row(
     maximum: i32,
     normal_color: (f64, f64, f64),
 ) -> LuaResult<()> {
-    let prefix = total_row_prefix(inputs)?;
+    // INFERRED: the shown balance is the amount that the native cap test reads.
     let balance = balance_text(inputs)?;
+    let amount = inputs
+        .balance_helper_result
+        .ok_or_else(|| runtime_error("currency total row requires balance-helper input"))?;
+    let prefix = currency_cap_color_prefix(state, amount, maximum);
     let maximum_text = formatted_number(inputs, maximum, "total maximum")?;
     append_formatted_currency_row(
         state,
@@ -765,6 +764,18 @@ fn format_global_strings(state: &mut LuaState, key: &str, values: &[String]) -> 
     })();
     state.top = saved_top;
     result
+}
+
+/// Color prefix of an amount with a maximum. VERIFIED (answers 177 and 178,
+/// Retail and Mists): a signed less-than selects `HIGHLIGHT_FONT_COLOR`; at or
+/// above the maximum it is `ERROR_COLOR`.
+pub(crate) fn currency_cap_color_prefix(state: &mut LuaState, amount: i32, maximum: i32) -> String {
+    let key = if amount < maximum {
+        "HIGHLIGHT_FONT_COLOR"
+    } else {
+        "ERROR_COLOR"
+    };
+    currency_color_prefix(state, key)
 }
 
 /// `|c` and the hex string of the client row of `key`.

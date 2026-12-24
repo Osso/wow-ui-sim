@@ -25,4 +25,4 @@ The shared glyph renderer applies hexadecimal WoW color escapes to visible glyph
 
 ## Out of scope
 
-Named color lookup, embedded texture rendering in these messages, and native pixel equivalence.
+Named color lookup ([colour markup](colour-markup.md)), embedded texture rendering in these messages, and native pixel equivalence.

@@ -5,6 +5,7 @@ edition = "2024"
 license = "GPL-3.0-only"
 
 [dependencies]
+sim-data-profile = { path = "../sim-data-profile" }
 sim-widget = { path = "../sim-widget" }
 sim-texture = { path = "../sim-texture" }
 iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }

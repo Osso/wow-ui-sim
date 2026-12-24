@@ -35,6 +35,9 @@ pub struct RenderDirtyBatch {
 /// Registry of all widgets in the UI.
 #[derive(Debug, Default)]
 pub struct WidgetRegistry {
+    /// Override word of each item quality 0..=8, derived from the
+    /// `C_ColorOverrides` store for the glyph build.
+    pub item_quality_overrides: [Option<u32>; 9],
     layout_pixel_scale: pixel_scale::LayoutPixelScale,
     /// Widgets by ID.
     widgets: frame_storage::FrameStorage,

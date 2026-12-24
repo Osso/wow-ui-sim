@@ -14,9 +14,10 @@ pub mod texture;
 
 /// Strip WoW markup from text: textures (`|T...|t`), atlases (`|A...|a`),
 /// colors (`|cXXXXXXXX`/`|r`), and hyperlinks (`|H...|h`/`|h`).
-/// Preserves plain text content visible to the player.
+/// Preserves plain text content visible to the player. A rejected `|cn` escape
+/// stays.
 pub fn strip_wow_markup(text: &str) -> String {
-    wow_markup::strip_markup(text, None)
+    wow_markup::strip_markup(text, &Default::default(), None)
 }
 
 /// Select English singular/plural grammar after `|` using the preceding visible number.
@@ -79,40 +80,13 @@ fn consume_escape(chars: &mut std::iter::Peekable<std::str::Chars>, result: &mut
     match next {
         'T' | 'A' => skip_delimited_span(chars, if next == 'T' { 't' } else { 'a' }),
         'H' => skip_delimited_span(chars, 'h'),
-        'h' | 'r' => {
+        'h' => {
             chars.next();
             true
         }
         'n' => {
             chars.next();
             result.push('\n');
-            true
-        }
-        'c' => {
-            chars.next();
-            // Two color forms: the classic `|cAARRGGBB` and the named
-            // `|cn<colorName>:` the client uses for item quality. Consuming a
-            // fixed eight characters from a named code eats past its colon and
-            // into whatever escape follows it.
-            if chars.peek() == Some(&'n') {
-                chars.next();
-                // A named code ends at its colon. Stop at a `|` too: a color
-                // name cannot contain one, so a code missing its colon costs
-                // the code rather than the rest of the string.
-                while let Some(&ch) = chars.peek() {
-                    if ch == '|' {
-                        break;
-                    }
-                    chars.next();
-                    if ch == ':' {
-                        break;
-                    }
-                }
-            } else {
-                for _ in 0..8 {
-                    chars.next();
-                }
-            }
             true
         }
         _ => false,

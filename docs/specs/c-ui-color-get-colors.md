@@ -36,7 +36,7 @@
 
 - **VERIFIED (active Retail UI cache and consumer test):** after normal Retail startup, `Blizzard_SharedXMLBase/Color.lua` consumes `GetColors()` and publishes catalog-backed globals and `_CODE` values in the current environment. The original-consumer test checks both `_G` and `__secureenv`.
 - [ ] On Retail, PTR, Mists, Era, Anniversary and Forever, only `Blizzard_SharedXMLBase/Color.lua` creates the color globals. Before it runs they are nil; `GetColors` creates none. Wrath has the hand-set values from startup.
-- [ ] Before `Color.lua`, `|cnNAME:` markup on those clients does not resolve: no error, and the text keeps the line color.
+- [ ] `|cnNAME:` markup reads the rows, so it resolves before `Color.lua` too ([colour markup](colour-markup.md)).
 - [ ] A color constant that the client does not define is nil on every client. The `_G` index creates no color.
 - **VERIFIED (simulator source):** Retail, PTR, Forever, Mists, Era and Anniversary each use rows of their own client; Anniversary uses the Era table ([below](#mists-era-and-anniversary)). Wrath has no `C_UIColor`.
 - **VERIFIED (PTR pin):** `UIColorDocumentation.lua:11` declares `C_UIColor.GetColors`, and the byte-identical PTR `Blizzard_SharedXMLBase/Color.lua:82` publishes `_G` `*_COLOR` globals from it.
@@ -45,10 +45,10 @@
 
 ## Colours of native text
 
-- [ ] Text that native code makes reads the colour from the rows of the client (Forever: the supplied catalog), not from a Lua global: tooltip lines and their default colour, item quality and item level colour getters, currency weekly-cap prefix, PvP talent link, companion link. **VERIFIED** (answer 177, Retail 70688, Mists 70631) that native named-colour lookups read GlobalColor records; **INFERRED** for the producers that the answer does not trace and for the other clients.
+- [ ] Text that native code makes reads the colour from the rows of the client (Forever: the supplied catalog), not from a Lua global: tooltip lines and their default colour, item quality and item level colour getters, currency cap prefixes, PvP talent link, companion link. **VERIFIED** (answer 177, Retail 70688, Mists 70631) that native named-colour lookups read GlobalColor records; **INFERRED** for the producers that the answer does not trace and for the other clients.
 - [ ] A changed Lua colour global has no effect on that text.
-- [ ] VERIFIED (answer 177, Retail and Mists): the currency weekly cap uses `HIGHLIGHT_FONT_COLOR` below the cap and `ERROR_COLOR` at or above it; the line uses `NORMAL_FONT_COLOR`.
-- **UNKNOWN**: the colour source of `|cnNAME:` escapes, so they still follow the Lua global. The Mists currency total-cap line still uses `RED_FONT_COLOR`, which has no native use on Mists.
+- [ ] VERIFIED (answers 177 and 178, Retail and Mists): the currency weekly and total cap lines use `HIGHLIGHT_FONT_COLOR` below the cap and `ERROR_COLOR` at or above it; the line uses `NORMAL_FONT_COLOR`.
+- `|cnNAME:` markup: [colour markup](colour-markup.md).
 - Wrath has no rows. Its producers read the FrameXML constants.
 
 ## Implementation Inventory
@@ -69,7 +69,7 @@
 - `tests/ui_fix_64.rs::retail_color_loader_preserves_first_catalog_color`: preservation of the existing first-winner catalog at the stock consumer boundary. The pinned 70783 CSV has `PURE_RED_COLOR` rows 30 and 98 with different packed colors; the selected published color is row 30 (`ffcc0000`). The control is `COMPACT_UNIT_FRAME_FRIENDLY_HEALTH_COLOR` (`ff2b9305`). **INFERRED:** the matched 70688 base export has the same single conflicting name; live overrides remain UNKNOWN.
 - `tests/classic_global_colors.rs` — Mists, Era and Anniversary: no color tables before the original `Color.lua`, the catalog after it, nil names, and no namespace on Wrath.
 - `tests/client_color_rows.rs` — a changed Lua global does not change native tooltip text.
-- `tests/color_globals.rs` — an unknown color constant is nil on every client; PTR rows; `NORMAL_FONT_COLOR` of each client; `|cnNAME:` before `Color.lua` (Retail and PTR).
+- `tests/color_globals.rs` — an unknown color constant is nil on every client; PTR rows; `NORMAL_FONT_COLOR` of each client; `|cnNAME:` before `Color.lua` (Retail and PTR); [colour markup](colour-markup.md).
 - `tests/script_taint_source.rs` — a read by an addon does not taint a color constant.
 - `src/bin/wow_cli/gen_global_colors.rs` — unit test for main-before-auxiliary duplicate selection, empty-tag preservation, and unsigned-byte ordering.
 
