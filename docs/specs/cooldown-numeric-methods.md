@@ -14,7 +14,7 @@ Ordinary simulator state behavior for cooldown methods in `src/lua_api/frame/met
 - [ ] `GetCooldownDuration` returns duration × 1000 × modRate; `GetCooldownDisplayDuration` returns milliseconds independently of rate.
 - [ ] RuneFrame's `(start + duration) / 1000` end-time comparison matches the seconds supplied to `SetCooldown`.
 
-Pinned Forever `FrameAPICooldownDocumentation.lua:22,37` specifies the duration-query units and rate distinction. `GetCooldownTimes` has only numeric return declarations there; unchanged `Blizzard_UnitFrame/Mainline/RuneFrame.lua:250–252` explicitly documents milliseconds and divides the sum by 1000. Display duration remains nonnegative duration × 1000. The large numeric UNIX fixture proves literal storage only, **not native UNIX-to-frame-time conversion**.
+Pinned Forever `FrameAPICooldownDocumentation.lua:22,37` specifies the duration-query units and rate distinction. `GetCooldownTimes` has only numeric return declarations there; unchanged `Blizzard_UnitFrame/Mainline/RuneFrame.lua:250–252` explicitly documents milliseconds and divides the sum by 1000. Display duration remains nonnegative duration × 1000. The Unix fixture proves whole-second storage only, **not native UNIX-to-frame-time conversion**.
 
 Pinned base and target both declare these four methods. PTR adds protection annotations to all four and changes the duration argument types of `SetCooldown`/`SetCooldownDuration` from `DurationSeconds` to `Seconds`; `SetCooldownUNIX` retains numeric arguments. Both profiles declare rate default one.
 
