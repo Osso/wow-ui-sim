@@ -6,7 +6,7 @@ SimpleHTML retains its plain-text API projection separately from document layout
 
 `Frame.text` retains source text; `text_stripped` supplies the existing flattened projection. Optional `Frame.simple_html` stores `SimpleHtmlData` styles and hyperlink options; the former separate `SimState.simple_htmls` map is removed.
 
-`simple_html/document.rs` produces ordered p/h1/h2/h3 blocks and anchor byte ranges. `simple_html/layout.rs` shapes them with the configured font/width/spacing, returning block positions, content height and per-glyph link regions. Content-height queries, `simple_html_render.rs` and `simple_html_input.rs` share that layout rather than reconstructing independent wrapping.
+`simple_html/document.rs` produces ordered p/h1/h2/h3 blocks and anchor byte ranges. `simple_html/layout.rs` shapes them with the configured font/width/spacing, returning block positions, content height and per-glyph link regions. Content-height queries, `simple_html_render.rs` and `hyperlink_input.rs` share that layout rather than reconstructing independent wrapping.
 
 Direct XML FontString/header declarations configure roles, not child FontString widgets. Loader role application uses the actual resolved frame global name; an invented `__frame_ID` alias is not available at that phase.
 

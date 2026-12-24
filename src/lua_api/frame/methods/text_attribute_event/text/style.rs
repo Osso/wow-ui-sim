@@ -31,9 +31,9 @@ pub(crate) fn set_hyperlinks_enabled(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetHyperlinksEnabled");
         return Ok(0);
     }
-    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
-        frame.hyperlinks_enabled = enabled;
-    }
+    let mut sim = borrow_state_mut(state)?;
+    sim.change_hit_grid_input(id, |frame| frame.hyperlinks_enabled = enabled);
+    sim.widgets.mark_visual_dirty(id);
     Ok(0)
 }
 

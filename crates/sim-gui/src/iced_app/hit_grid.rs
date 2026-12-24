@@ -110,11 +110,11 @@ impl HitGrid {
     }
 
     /// Select a target from the first containing frame that yields one.
-    pub(super) fn topmost_target_at(
+    pub(super) fn topmost_target_at<T>(
         &self,
         pos: Point,
-        select: impl FnMut(u64) -> Option<u64>,
-    ) -> Option<u64> {
+        select: impl FnMut(u64) -> Option<T>,
+    ) -> Option<T> {
         let col = ((pos.x / CELL_SIZE) as usize).min(self.cols.saturating_sub(1));
         let row = ((pos.y / CELL_SIZE) as usize).min(self.rows.saturating_sub(1));
         let cell = &self.cells[row * self.cols + col];

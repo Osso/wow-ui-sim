@@ -14,13 +14,14 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 - [ ] Raw `|Htype:data|h[text]|h` in the text is a hyperlink, without `<a href>`; `SetHyperlinkFormat` does not gate it. **VERIFIED** (answer 194, Retail and Mists); other clients **INFERRED**.
 - [ ] `<a href>` becomes hyperlink markup by the hyperlink format, default `|H%s|h%s|h`: the target, then the label. **VERIFIED** (answer 194, Retail and Mists): the default and that the format converts anchors only; other clients **INFERRED**.
 - [ ] A link has one hit rectangle for each line it is on, not the whole paragraph rectangle. It covers the glyphs where the block draws them, with its justification and inline icons; in a block with icons it is as high as the line.
+- [ ] Which frame runs the scripts and how the pointer reaches a link: [hyperlinks in frame text](fontstring-hyperlinks.md).
 - [ ] Hyperlinks are enabled by default. `SetHyperlinksEnabled(false)` stops all three scripts (**VERIFIED** Retail; **INFERRED** other clients).
-- [ ] The XML attribute `hyperlinksEnabled` of any frame and `SetHyperlinksEnabled` set one frame flag, which `GetHyperlinksEnabled` reads. Frames other than SimpleHTML start with it off (**UNKNOWN** natively).
+- [ ] The XML attribute `hyperlinksEnabled` of any frame and `SetHyperlinksEnabled` set one frame flag, which `GetHyperlinksEnabled` reads.
 - [ ] Script arguments: `OnHyperlinkEnter(self, link, text, region, left, top, width, height)`, `OnHyperlinkClick(self, link, text, button, region, left, top, width, height)`, `OnHyperlinkLeave(self)`. `link` is the link data and `text` the full marked-up link. **VERIFIED** (answer 194, Retail and Mists); other clients **INFERRED**. **INFERRED:** `text` includes a color and `|r` that enclose the link directly.
-- [ ] A left-button press and release within a link clicks it; the pointer enters and leaves it (**INFERRED** order: enter, click, leave). Blank and header clicks, disabled links and replaced content do not click stale targets.
+- [ ] A press and release on the same link clicks it; the pointer enters and leaves it (**INFERRED** order: enter, click, leave). Blank and header clicks, disabled links and replaced content do not click stale targets.
 - [ ] `region` is the FontString of the text block (P, H1, H2, H3) that holds the link, a child of the SimpleHTML frame and in its `GetRegions()`. The links of one block share it. **VERIFIED** (answer 196, Retail and Mists); other clients **INFERRED**.
 - [ ] `left` and `top` are offsets from the TOPLEFT of `region`: right is positive, below the top is negative. `top` is the TOP edge of the link, although stock `InlineHyperlinkFrame_OnEnter` names it `bottom`; the bottom edge is `top - height`. The values are in the units of the FontString's effective scale. **VERIFIED** (answer 196, Retail and Mists); other clients **INFERRED**.
-- [ ] A move from one line of a wrapped link to the next runs `OnHyperlinkLeave` and then `OnHyperlinkEnter`. **UNKNOWN** natively.
+- [ ] `OnHyperlinkEnter` and `left`/`top`/`width`/`height` are those of the line segment under the pointer.
 - [ ] Execute original cached Wrath ItemTextFrame ITEM_TEXT_READY content producer and Retail GlueDialog SimpleHTML callback in isolated dependency fixtures. URL sink is capture-only, never an OS launch.
 
 ## How it works
@@ -32,7 +33,7 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 
 - `src/lua_api/simple_html.rs` and `simple_html/`: structured content and layout.
 - `src/lua_api/frame/methods/text_attribute_event/text/`: styles and measurement.
-- `src/iced_app/quad_builders.rs`, `simple_html_render.rs`, `simple_html_input.rs`, `mouse.rs`: presentation/input.
+- `src/iced_app/quad_builders.rs`, `simple_html_render.rs`, `hyperlink_input.rs`, `mouse.rs`: presentation/input.
 
 ## Tests asserting this spec
 
@@ -48,8 +49,6 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 - [ ] An inline icon is not a click target, also when it is inside a link.
 - [ ] The simulator makes the FontString of a block when a hyperlink script first names it, so `GetRegions()` does not list the other blocks or any block before that. The client lists all block FontStrings (**INFERRED** Mists, **UNKNOWN** Retail).
 - [ ] The block FontString has no text, because the frame draws the text: `GetText()` on it is not modeled. **UNKNOWN** whether a region that a script keeps stays valid after `SetText`.
-- [ ] Only SimpleHTML frames have hyperlink input: links in native MessageFrame lines, chat lines and FontString children of a frame run no script.
-- [ ] Only the left button clicks a link. The parent propagation of hyperlinks is not modeled (**UNKNOWN** combinations).
 - [ ] A build without `gui` measures a block with icons from its text only.
 - [ ] Full glue/game startup and routing, other-profile/native/asset acceptance remain unproved. Final verifier gates remain separate from these bounded builds/tests.
 

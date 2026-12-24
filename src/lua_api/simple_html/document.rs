@@ -57,7 +57,8 @@ fn format_hyperlink(format: &str, target: &str, label: &str) -> String {
     link
 }
 
-fn hyperlinks(marked: &str) -> Vec<Hyperlink> {
+/// The hyperlinks of marked-up text, with their place in its visible text.
+pub fn hyperlinks(marked: &str) -> Vec<Hyperlink> {
     let visible_length = |end: usize| strip_wow_markup(&marked[..end]).len();
     HYPERLINK
         .captures_iter(marked)
@@ -73,17 +74,22 @@ fn hyperlinks(marked: &str) -> Vec<Hyperlink> {
         .collect()
 }
 
+/// The characters of the visible text each link covers, in the order of `links`.
+pub fn character_spans(visible: &str, links: &[Hyperlink]) -> Vec<Range<usize>> {
+    let characters = |end: usize| {
+        let before = visible.char_indices().take_while(|&(at, _)| at < end);
+        before.count()
+    };
+    links
+        .iter()
+        .map(|link| characters(link.range.start)..characters(link.range.end))
+        .collect()
+}
+
 impl Block {
     /// The characters of `text` each link covers, in the order of `links`.
     pub fn link_spans(&self) -> Vec<Range<usize>> {
-        let characters = |end: usize| {
-            let before = self.text.char_indices().take_while(|&(at, _)| at < end);
-            before.count()
-        };
-        self.links
-            .iter()
-            .map(|link| characters(link.range.start)..characters(link.range.end))
-            .collect()
+        character_spans(&self.text, &self.links)
     }
 }
 

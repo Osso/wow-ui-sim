@@ -1,5 +1,6 @@
 use crate::iced_app::app::App;
 use crate::iced_app::hit_area::{line_contains, passes_line_test};
+use crate::iced_app::hyperlink_input::{PointedLink, TextLayouts, link_in_frame};
 use crate::iced_app::mouse::mouse_wheel_handler;
 use rustc_hash::FxHashSet;
 use wow_ui_sim::layout::ScrollOffsetCache;
@@ -33,6 +34,40 @@ impl App {
     /// whose visual rect contains the point — even non-mouse-enabled containers — so
     /// hittable descendants of a transparent panning/scroll container are still reachable.
     pub(crate) fn hit_test(&self, pos: iced::Point) -> Option<u64> {
+        self.hover_target(pos, self.link_at(pos).as_ref())
+    }
+
+    /// The hyperlink at `pos`: that of the first frame from the top with one
+    /// there, unless a mouse-enabled frame is above it.
+    pub(crate) fn link_at(&self, pos: iced::Point) -> Option<PointedLink> {
+        self.apply_hit_grid_changes();
+        let cache = self.cached_hittable.borrow();
+        let grid = cache.as_ref()?;
+
+        let env = self.env.borrow();
+        let state = env.state().borrow();
+        let mut fonts = self.font_system.borrow_mut();
+        let mut atlas = self.glyph_atlas.borrow_mut();
+        let mut text = TextLayouts {
+            fonts: &mut fonts,
+            atlas: &mut atlas,
+        };
+        grid.topmost_target_at(pos, |id| {
+            deepest_target_through_visible_children(&state.widgets, id, pos, |frame, id| {
+                let link = link_in_frame(&state, id, &mut text, pos);
+                // A mouse-enabled frame without a link covers what is below it.
+                link.map(Some)
+                    .or_else(|| frame.accepts_mouse().then_some(None))
+            })
+        })
+        .flatten()
+    }
+
+    /// The frame that takes pointer motion at `pos`, where `link` is under it.
+    pub(crate) fn hover_target(&self, pos: iced::Point, link: Option<&PointedLink>) -> Option<u64> {
+        if let Some(link) = link {
+            return self.link_owner_if(link, |frame, _, _| accepts_hover(frame));
+        }
         self.apply_hit_grid_changes();
         let cache = self.cached_hittable.borrow();
         let grid = cache.as_ref()?;
@@ -48,6 +83,19 @@ impl App {
         deepest_hover_target_through_visible_children(&state.widgets, initial_id, pos)
     }
 
+    /// A link covers everything below it, so only the frame under the pointer
+    /// that holds the link can take the input with it.
+    fn link_owner_if(
+        &self,
+        link: &PointedLink,
+        takes: impl FnOnce(&wow_ui_sim::widget::Frame, &wow_ui_sim::lua_api::WowLuaEnv, u64) -> bool,
+    ) -> Option<u64> {
+        let env = self.env.borrow();
+        let state = env.state().borrow();
+        let frame = state.widgets.get(link.owner)?;
+        takes(frame, &env, link.owner).then_some(link.owner)
+    }
+
     pub(crate) fn hit_test_mouse_wheel(&self, pos: iced::Point) -> Option<u64> {
         self.apply_hit_grid_changes();
         let cache = self.cached_hittable.borrow();
@@ -57,24 +105,49 @@ impl App {
         let state = env.state().borrow();
         let mut offsets = ScrollOffsetCache::default();
         grid.topmost_target_at(pos, |id| {
-            if !target_contains_point(&state.widgets, id, pos, &mut offsets) {
+            let takes_input = (state.widgets.get(id))
+                .is_some_and(|frame| frame.accepts_mouse() || frame.mouse_wheel_enabled);
+            if !takes_input || !target_contains_point(&state.widgets, id, pos, &mut offsets) {
                 return None;
             }
             deepest_target_through_visible_children(&state.widgets, id, pos, |frame, id| {
-                accepts_hover(frame)
+                let takes = accepts_hover(frame)
                     || frame.mouse_wheel_enabled
                     || (frame.mouse_enabled
-                        && mouse_wheel_handler(&state.widgets, &env, id).is_some())
+                        && mouse_wheel_handler(&state.widgets, &env, id).is_some());
+                takes.then_some(id)
             })
         })
     }
 
+    #[cfg(test)]
     pub(crate) fn hit_test_mouse_button(
         &self,
         pos: iced::Point,
         button_name: &str,
         down: bool,
     ) -> Option<u64> {
+        self.button_target(self.link_at(pos).as_ref(), pos, button_name, down)
+    }
+
+    /// The frame that takes `button_name` at `pos`, where `link` is under it.
+    pub(crate) fn button_target(
+        &self,
+        link: Option<&PointedLink>,
+        pos: iced::Point,
+        button_name: &str,
+        down: bool,
+    ) -> Option<u64> {
+        match link {
+            Some(link) => self.link_owner_if(link, |frame, env, id| {
+                frame_has_mouse_button_action(frame, env, id, button_name, down)
+            }),
+            None => self.clicked_frame(pos, button_name, down),
+        }
+    }
+
+    /// The frame that takes `button_name` at `pos`, where no link is.
+    fn clicked_frame(&self, pos: iced::Point, button_name: &str, down: bool) -> Option<u64> {
         self.apply_hit_grid_changes();
         let cache = self.cached_hittable.borrow();
         let grid = cache.as_ref()?;
@@ -106,7 +179,9 @@ fn deepest_hover_target_through_visible_children(
     frame_id: u64,
     pos: iced::Point,
 ) -> Option<u64> {
-    deepest_target_through_visible_children(widgets, frame_id, pos, |frame, _| accepts_hover(frame))
+    deepest_target_through_visible_children(widgets, frame_id, pos, |frame, id| {
+        accepts_hover(frame).then_some(id)
+    })
 }
 
 fn accepts_hover(frame: &wow_ui_sim::widget::Frame) -> bool {
@@ -123,16 +198,18 @@ fn deepest_click_target_through_visible_children(
     down: bool,
 ) -> Option<u64> {
     deepest_target_through_visible_children(widgets, frame_id, pos, |frame, id| {
-        frame_has_mouse_button_action(frame, env, id, button_name, down)
+        frame_has_mouse_button_action(frame, env, id, button_name, down).then_some(id)
     })
 }
 
-fn deepest_target_through_visible_children(
+/// What `select` makes of the first frame at `pos` that yields something,
+/// children before their parent.
+fn deepest_target_through_visible_children<T>(
     widgets: &wow_ui_sim::widget::WidgetRegistry,
     frame_id: u64,
     pos: iced::Point,
-    accepts_frame: impl Fn(&wow_ui_sim::widget::Frame, u64) -> bool,
-) -> Option<u64> {
+    mut select: impl FnMut(&wow_ui_sim::widget::Frame, u64) -> Option<T>,
+) -> Option<T> {
     let mut stack = vec![HitVisit::Enter(frame_id)];
     let mut seen = FxHashSet::default();
     let mut offsets = ScrollOffsetCache::default();
@@ -158,9 +235,9 @@ fn deepest_target_through_visible_children(
                     continue;
                 };
                 if target_contains_point(widgets, current_id, pos, &mut offsets)
-                    && accepts_frame(frame, current_id)
+                    && let Some(target) = select(frame, current_id)
                 {
-                    return Some(current_id);
+                    return Some(target);
                 }
             }
         }
@@ -260,7 +337,8 @@ fn direct_parent_clip_contains(
     rect_contains_screen_point(rect, pos)
 }
 
-fn ancestor_clips_contain(
+/// Whether no clipping ancestor of the frame cuts off `pos`.
+pub(in crate::iced_app) fn ancestor_clips_contain(
     widgets: &wow_ui_sim::widget::WidgetRegistry,
     frame_id: u64,
     pos: iced::Point,
@@ -326,11 +404,6 @@ fn frame_has_mouse_button_action(
     }
 
     if down {
-        return true;
-    }
-    if frame.widget_type == wow_ui_sim::widget::WidgetType::SimpleHTML
-        && env.has_script_handler(frame_id, "OnHyperlinkClick")
-    {
         return true;
     }
 

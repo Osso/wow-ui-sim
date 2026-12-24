@@ -835,8 +835,14 @@ impl Frame {
         self.is_enabled() || self.motion_scripts_while_disabled
     }
 
+    /// The pointer can be on a hyperlink of this frame's text. A link needs no
+    /// mouse input (clean-room answer 199a).
+    pub fn takes_hyperlinks(&self) -> bool {
+        self.hyperlinks_enabled || self.propagate_hyperlinks_to_parent
+    }
+
     pub fn has_hit_grid_input(&self) -> bool {
-        self.accepts_mouse() || self.mouse_wheel_enabled
+        self.accepts_mouse() || self.mouse_wheel_enabled || self.takes_hyperlinks()
     }
 
     pub(crate) fn fits_simple_html_contents(&self) -> bool {
