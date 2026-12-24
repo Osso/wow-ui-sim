@@ -821,6 +821,20 @@ impl Frame {
         self.mouse_enabled || self.mouse_motion_enabled || self.widget_type == WidgetType::EditBox
     }
 
+    /// False only after `Disable` or `SetEnabled(false)`.
+    pub fn is_enabled(&self) -> bool {
+        !matches!(
+            self.attributes.get("__enabled"),
+            Some(AttributeValue::Boolean(false))
+        )
+    }
+
+    /// Whether the frame runs `OnEnter` and `OnLeave`: a disabled button needs
+    /// `SetMotionScriptsWhileDisabled`.
+    pub fn allows_motion_scripts(&self) -> bool {
+        self.is_enabled() || self.motion_scripts_while_disabled
+    }
+
     pub fn has_hit_grid_input(&self) -> bool {
         self.accepts_mouse() || self.mouse_wheel_enabled
     }

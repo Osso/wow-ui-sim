@@ -791,6 +791,23 @@ impl SimState {
             self.update_buckets_after_show(id, toplevel_order_changed);
         }
         self.pending_hit_grid_changes.push((id, visible));
+        self.note_display_change_for_pointer(id);
+    }
+
+    /// A frame under a hidden parent changes nothing under the pointer.
+    fn note_display_change_for_pointer(&mut self, id: u64) {
+        let parent_id = self.widgets.get(id).and_then(|frame| frame.parent_id);
+        if parent_id.is_none_or(|parent| self.widgets.is_ancestor_visible(parent)) {
+            self.note_mouse_input_change(id);
+        }
+    }
+
+    /// The frame or a shown descendant appeared or disappeared: if one takes the
+    /// mouse, the resting pointer needs a new hit test.
+    pub(crate) fn note_mouse_input_change(&mut self, id: u64) {
+        if self.mouse_position.is_some() && !self.pointer_focus_stale {
+            self.pointer_focus_stale = subtree_takes_mouse(&self.widgets, id);
+        }
     }
 
     fn update_buckets_after_show(&mut self, id: u64, toplevel_order_changed: bool) {
@@ -1169,6 +1186,16 @@ fn anchor_toplevel_owner(ids: &mut Vec<u64>, owner_id: u64) {
         let owner = ids.remove(owner_position);
         ids.insert(0, owner);
     }
+}
+
+fn subtree_takes_mouse(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool {
+    widgets.get(id).is_some_and(|frame| {
+        frame.accepts_mouse()
+            || frame.children.iter().any(|&child| {
+                widgets.get(child).is_some_and(|c| c.is_displayed())
+                    && subtree_takes_mouse(widgets, child)
+            })
+    })
 }
 
 fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {

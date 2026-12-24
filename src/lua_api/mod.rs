@@ -42,6 +42,7 @@ pub(crate) mod manual_clock;
 mod manual_timers;
 pub mod message_frame;
 pub(crate) mod methods;
+pub(crate) mod mouseover;
 pub(crate) mod on_update;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 pub mod performance_inputs;

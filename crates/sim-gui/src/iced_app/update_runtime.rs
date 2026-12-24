@@ -35,6 +35,7 @@ impl App {
             return;
         }
         self.env.borrow().state().borrow_mut().ensure_layout_rects();
+        self.rehit_resting_pointer();
         if let Err(e) = self.env.borrow().fire_on_update(0.016) {
             wow_ui_sim::logging::eprintln_elapsed(&format!(
                 "[OnUpdate] post-script flush error: {e}"

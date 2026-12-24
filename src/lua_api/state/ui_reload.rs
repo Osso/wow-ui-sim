@@ -122,6 +122,7 @@ impl SimState {
     fn discard_ui_input(&mut self) {
         self.focused_frame_id = None;
         self.hovered_frame = None;
+        self.mouseover = Default::default();
         self.active_drag_frame = None;
         self.active_slider_thumb_drag_frame = None;
         self.chat_edit_open_state = None;
