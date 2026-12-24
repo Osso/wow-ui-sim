@@ -3,7 +3,13 @@ use super::test_support::build_test_app;
 #[cfg(feature = "client-retail")]
 use super::test_support::rebuild_hittable_cache;
 use super::*;
+#[cfg(feature = "client-retail")]
+use crate::iced_app::simple_html_render::{block_bounds, block_link_rects};
 use iced::{Point, Rectangle, Size};
+#[cfg(feature = "client-retail")]
+use wow_ui_sim::lua_api::simple_html::layout::layout_document;
+#[cfg(feature = "client-retail")]
+use wow_ui_sim::render::glyph::SpanRect;
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 
@@ -447,32 +453,43 @@ fn create_tooltip_html(app: &App) {
 /// the document. Both links are below the first line of the second block.
 #[cfg(feature = "client-retail")]
 fn wrapped_link_points(app: &App) -> (Vec<Point>, Vec<(f32, f32)>) {
+    let (links, document, scale) = second_block_links(app);
+    assert_eq!(links.len(), 2);
+    links
+        .iter()
+        .map(|link| {
+            let right = link.rect.x + link.rect.width - document.x;
+            let top = link.rect.y - document.y;
+            (link.rect.center(), (right / scale, top / scale))
+        })
+        .unzip()
+}
+
+/// The link rectangles of the second block, the screen position of the
+/// document and its pixels per UI unit of the frame.
+#[cfg(feature = "client-retail")]
+fn second_block_links(app: &App) -> (Vec<SpanRect>, Point, f32) {
     let env = app.env.borrow();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
     let widget = state.widgets.get(simple_html_id(&state.widgets)).unwrap();
     let rect = widget.layout_rect.unwrap();
     let scale = widget.effective_scale;
-    let layout = wow_ui_sim::lua_api::simple_html::layout::layout_document(
-        widget,
-        rect.width / scale,
-        &mut app.font_system.borrow_mut(),
+    let mut fonts = app.font_system.borrow_mut();
+    let layout = layout_document(widget, rect.width / scale, &mut fonts);
+    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
+    let screen = Rectangle::new(
+        Point::new(rect.x * ui_scale, rect.y * ui_scale),
+        Size::new(rect.width * ui_scale, rect.height * ui_scale),
     );
-    assert_eq!(layout.links.len(), 2);
+    let pixels = scale * ui_scale;
+    let block = &layout.blocks[1];
+    let bounds = block_bounds(screen, block, pixels);
+    let mut atlas = app.glyph_atlas.borrow_mut();
+    let links = block_link_rects(&mut fonts, &mut atlas, block, bounds, pixels);
     assert!(
-        layout.links[0].y > layout.blocks[1].y,
+        links[0].rect.y > bounds.y,
         "link must be below the top of its block"
     );
-    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
-    layout
-        .links
-        .iter()
-        .map(|link| {
-            let point = Point::new(
-                (rect.x + (link.x + link.width / 2.0) * scale) * ui_scale,
-                (rect.y + (link.y + link.height / 2.0) * scale) * ui_scale,
-            );
-            (point, (link.x + link.width, link.y))
-        })
-        .unzip()
+    (links, screen.position(), pixels)
 }

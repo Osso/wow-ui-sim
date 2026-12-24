@@ -4,6 +4,7 @@
 
 pub(crate) mod editbox_layout;
 pub mod indented_wrap;
+pub mod inline_layout;
 
 pub mod font {
     pub use crate::font::*;

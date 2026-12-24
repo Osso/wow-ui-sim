@@ -73,6 +73,20 @@ fn hyperlinks(marked: &str) -> Vec<Hyperlink> {
         .collect()
 }
 
+impl Block {
+    /// The characters of `text` each link covers, in the order of `links`.
+    pub fn link_spans(&self) -> Vec<Range<usize>> {
+        let characters = |end: usize| {
+            let before = self.text.char_indices().take_while(|&(at, _)| at < end);
+            before.count()
+        };
+        self.links
+            .iter()
+            .map(|link| characters(link.range.start)..characters(link.range.end))
+            .collect()
+    }
+}
+
 struct DocumentParser<'a> {
     blocks: Vec<Block>,
     current: Block,

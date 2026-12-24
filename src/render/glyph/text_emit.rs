@@ -88,33 +88,45 @@ pub fn emit_styled_text_quads(
     glyph_atlas: &mut GlyphAtlas,
     request: StyledTextRequest<'_>,
 ) {
-    let shape = request.shape;
-    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
+    let bounds = request.shape.bounds;
+    let (shape, style) = (request.shape, request.style);
+    let Some((layout, colors)) =
+        laid_out_styled_text(glyph_atlas, font_system, shape, request.pre_stripped)
+    else {
         return;
+    };
+    let pass = styled_text_pass(bounds, &layout, &style);
+    paint_styled_text(batch, glyph_atlas, font_system, &pass, &style, &colors);
+}
+
+/// The layout of the text a styled request draws and its `|c` changes, or
+/// `None` when it draws nothing.
+pub(super) fn laid_out_styled_text(
+    glyph_atlas: &mut GlyphAtlas,
+    font_system: &mut WowFontSystem,
+    shape: TextLayoutCacheRequest<'_>,
+    pre_stripped: Option<&str>,
+) -> Option<(
+    CachedTextLayout,
+    Vec<sim_render::wow_markup::InlineColorChange>,
+)> {
+    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
+        return None;
     }
     let (visible, colors) = styled_visible_text(
         shape.text,
-        request.pre_stripped,
+        pre_stripped,
         &glyph_atlas.item_quality_overrides,
     );
     if visible.is_empty() {
-        return;
+        return None;
     }
-    let bounds = shape.bounds;
     let shape = TextLayoutCacheRequest {
         text: &visible,
         ..shape
     };
     let layout = cached_text_layout(glyph_atlas, font_system, shape);
-    let pass = styled_text_pass(bounds, &layout, &request.style);
-    paint_styled_text(
-        batch,
-        glyph_atlas,
-        font_system,
-        &pass,
-        &request.style,
-        &colors,
-    );
+    Some((layout, colors))
 }
 
 fn styled_visible_text<'a>(
@@ -276,9 +288,9 @@ fn stripped_text<'a>(text: &'a str, pre_stripped: Option<&'a str>) -> Cow<'a, st
     }
 }
 
-struct CachedTextLayout {
-    runs: Vec<CachedLayoutRun>,
-    total_height: f32,
+pub(super) struct CachedTextLayout {
+    pub(super) runs: Vec<CachedLayoutRun>,
+    pub(super) total_height: f32,
 }
 
 pub struct TextLayoutCacheRequest<'a> {
@@ -356,7 +368,11 @@ fn populate_text_layout_cache(
     });
 }
 
-fn vertical_text_offset(justify_v: TextJustify, bounds_height: f32, total_height: f32) -> f32 {
+pub(super) fn vertical_text_offset(
+    justify_v: TextJustify,
+    bounds_height: f32,
+    total_height: f32,
+) -> f32 {
     match justify_v {
         TextJustify::Left => 0.0, // TOP
         TextJustify::Center => (bounds_height - total_height) / 2.0,

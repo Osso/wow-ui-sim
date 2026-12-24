@@ -9,7 +9,7 @@ use super::mouse_drag::{
     SliderDragTrack, active_motion_drag_frame, apply_sizing, find_drag_script_target,
     moving_drag_anchor_update, reanchor_moving_drag_frame, sizing_drag_update,
 };
-use super::simple_html_input::{PointedLink, find_link};
+use super::simple_html_input::{PointedLink, TextLayouts, find_link};
 pub(crate) use wow_ui_sim::widget::frame_click_registration_matches;
 
 /// Minimum distance (in pixels) the mouse must move while held to start a drag.
@@ -405,12 +405,11 @@ impl App {
         let (Some(pos), Some(down)) = (self.mouse_position, self.mouse_down_pos) else {
             return;
         };
-        let link = find_link(
-            &env.state().borrow(),
-            id,
-            &mut self.font_system.borrow_mut(),
-            &[down, pos],
-        );
+        let layouts = TextLayouts {
+            fonts: &mut self.font_system.borrow_mut(),
+            atlas: &mut self.glyph_atlas.borrow_mut(),
+        };
+        let link = find_link(&env.state().borrow(), id, layouts, &[down, pos]);
         if let Some(link) = link {
             link.fire(env, "OnHyperlinkClick", Some("LeftButton"));
         }
@@ -436,7 +435,11 @@ impl App {
         let (id, pos) = self.hovered_frame.zip(self.mouse_position)?;
         let env = self.env.borrow();
         let state = env.state().borrow();
-        find_link(&state, id, &mut self.font_system.borrow_mut(), &[pos])
+        let layouts = TextLayouts {
+            fonts: &mut self.font_system.borrow_mut(),
+            atlas: &mut self.glyph_atlas.borrow_mut(),
+        };
+        find_link(&state, id, layouts, &[pos])
     }
 
     fn cursor_holds_item(&self) -> bool {

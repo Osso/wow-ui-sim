@@ -7,6 +7,7 @@
 //! multiplication produces correctly tinted text from vertex color.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use cosmic_text::{Buffer, CacheKey, Metrics, Shaping, SwashContent};
 use iced::Rectangle;
@@ -15,15 +16,16 @@ use super::font::{WowFontSystem, line_height_for_font_size, spaced_text_height};
 use super::indented_wrap::{
     IndentedTail, PlacedRun, line_x, placed_runs, second_line_start, shape_tail,
 };
+use super::inline_layout::InlineBlock;
 use super::shader::{BlendMode, QuadBatch};
 use crate::widget::TextJustify;
 
 mod inline_emit;
+mod span_rects;
 mod text_emit;
-pub use inline_emit::{
-    InlineTextBox, InlineTextRequest, InlineTextRun, emit_inline_markup_quads,
-    inline_markup_height, inline_text_layout,
-};
+pub use super::inline_layout::InlineTextRun;
+pub use inline_emit::{InlineTextRequest, emit_inline_markup_quads, inline_markup_height};
+pub use span_rects::{SpanRect, inline_text_span_rects, styled_text_span_rects};
 pub use text_emit::{
     PreparedBufferTextRequest, emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
@@ -72,12 +74,17 @@ struct CachedGlyph {
     x: i32,
     y: i32,
     scalar_position: usize,
+    /// Edges of the glyph's advance from the left of its line, in layout units.
+    left: f32,
+    right: f32,
 }
 
 /// Extracted layout run data for cache replay.
 #[derive(Clone)]
 struct CachedLayoutRun {
     line_y: f32,
+    /// Top of the line's box, in the coordinates of `line_y`.
+    line_top: f32,
     line_w: f32,
     /// Indented-wrap offset of this line.
     indent: f32,
@@ -110,6 +117,8 @@ pub struct GlyphAtlas {
     dirty: bool,
     /// Cache of shaped text layout runs keyed by u64 hash of shaping inputs.
     shape_cache: HashMap<u64, ShapeCacheEntry>,
+    /// Line breaks of texts with inline icons, with the generation of last use.
+    inline_cache: HashMap<u64, (Arc<InlineBlock>, u64)>,
     /// Generation counter for LRU eviction.
     shape_cache_generation: u64,
     /// Unique path used to register this atlas in the GpuTextureAtlas.
@@ -149,6 +158,7 @@ impl GlyphAtlas {
             entries: HashMap::new(),
             dirty: false,
             shape_cache: HashMap::new(),
+            inline_cache: HashMap::new(),
             shape_cache_generation: 0,
             atlas_path: "__glyph_atlas__".to_string(),
             item_quality_overrides: Default::default(),
@@ -185,6 +195,8 @@ impl GlyphAtlas {
             let generation = self.shape_cache_generation;
             self.shape_cache
                 .retain(|_, entry| generation - entry.last_used < 120);
+            self.inline_cache
+                .retain(|_, (_, last_used)| generation - *last_used < 120);
         }
     }
 
@@ -568,8 +580,10 @@ fn extract_layout_runs(
         .enumerate()
         .map(|(line_index, placed)| {
             let (run, line_y, indent) = placed;
+            let spaced = line_index as f32 * spacing;
             CachedLayoutRun {
-                line_y: line_y + line_index as f32 * spacing,
+                line_y: line_y + spaced,
+                line_top: run.line_top + (line_y - run.line_y) + spaced,
                 line_w: font_system.natural_line_width(run),
                 indent: *indent,
                 glyphs: cached_glyphs(&scalar_positions, placed, raster_scale),
@@ -640,6 +654,8 @@ fn cached_glyphs(
                 x: pg.x,
                 y: pg.y,
                 scalar_position: scalar_positions.get(placed, g.start),
+                left: g.x,
+                right: g.x + g.w,
             }
         })
         .collect()
@@ -665,7 +681,7 @@ fn emit_glyphs_from_cache(
     request: GlyphCacheEmitRequest<'_>,
 ) {
     for run in request.runs {
-        let x_offset = cached_run_x_offset(&request, run);
+        let origin = line_origin(request.bounds, request.y_offset, request.justify_h, run);
         for glyph in &run.glyphs {
             emit_cached_glyph(
                 batch,
@@ -673,24 +689,27 @@ fn emit_glyphs_from_cache(
                 font_system,
                 &request,
                 run,
-                x_offset,
+                origin,
                 glyph,
             );
         }
     }
 }
 
-fn cached_run_x_offset(request: &GlyphCacheEmitRequest<'_>, run: &CachedLayoutRun) -> f32 {
-    if request.bounds.width <= 0.0 {
-        return 0.0;
-    }
-
-    line_x(
-        request.justify_h,
-        request.bounds.width,
-        run.line_w,
-        run.indent,
-    )
+/// The point the glyphs and the box of one line are placed from: its left edge
+/// and the top of the text block. Drawing and hit tests both read it.
+fn line_origin(
+    bounds: Rectangle,
+    y_offset: f32,
+    justify_h: TextJustify,
+    run: &CachedLayoutRun,
+) -> iced::Point {
+    let x_offset = if bounds.width <= 0.0 {
+        0.0
+    } else {
+        line_x(justify_h, bounds.width, run.line_w, run.indent)
+    };
+    iced::Point::new(bounds.x + x_offset, bounds.y + y_offset)
 }
 
 fn emit_cached_glyph(
@@ -699,7 +718,7 @@ fn emit_cached_glyph(
     font_system: &mut WowFontSystem,
     request: &GlyphCacheEmitRequest<'_>,
     run: &CachedLayoutRun,
-    x_offset: f32,
+    origin: iced::Point,
     glyph: &CachedGlyph,
 ) {
     let Some(entry) = glyph_atlas.ensure_glyph(font_system, glyph.cache_key) else {
@@ -708,14 +727,7 @@ fn emit_cached_glyph(
 
     let color = cached_glyph_color(request, glyph.scalar_position);
     batch.push_quad(
-        cached_glyph_bounds(
-            request,
-            run,
-            x_offset,
-            glyph,
-            entry,
-            glyph_atlas.raster_scale,
-        ),
+        cached_glyph_bounds(request, run, origin, glyph, entry, glyph_atlas.raster_scale),
         cached_glyph_uv(entry),
         color,
         request.glyph_tex_index,
@@ -749,22 +761,19 @@ fn cached_glyph_color(request: &GlyphCacheEmitRequest<'_>, position: usize) -> [
 fn cached_glyph_bounds(
     request: &GlyphCacheEmitRequest<'_>,
     run: &CachedLayoutRun,
-    x_offset: f32,
+    origin: iced::Point,
     glyph: &CachedGlyph,
     entry: GlyphEntry,
     raster_scale: f32,
 ) -> Rectangle {
     let (glyph_x, glyph_y) = if raster_scale == 1.0 {
-        let x = request.bounds.x + x_offset + glyph.x as f32 + entry.left as f32 + request.offset.0;
-        let y = request.bounds.y + request.y_offset + run.line_y + glyph.y as f32
-            - entry.top as f32
-            + request.offset.1;
+        let x = origin.x + glyph.x as f32 + entry.left as f32 + request.offset.0;
+        let y = origin.y + run.line_y + glyph.y as f32 - entry.top as f32 + request.offset.1;
         (x, y)
     } else {
         // Align the line's origin to the same pixel grid as the glyph bitmap.
-        let origin_x = (request.bounds.x + x_offset + request.offset.0) * raster_scale;
-        let origin_y =
-            (request.bounds.y + request.y_offset + run.line_y + request.offset.1) * raster_scale;
+        let origin_x = (origin.x + request.offset.0) * raster_scale;
+        let origin_y = (origin.y + run.line_y + request.offset.1) * raster_scale;
         (
             (origin_x.round() + glyph.x as f32 + entry.left as f32) / raster_scale,
             (origin_y.round() + glyph.y as f32 - entry.top as f32) / raster_scale,
