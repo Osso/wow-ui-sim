@@ -23,10 +23,10 @@ use crate::lua_api::state::{MerchantCostRecord, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
-use sim_inventory::BagItem;
+use sim_inventory::{BagItem, CARRIED_BAG_IDS};
 use std::ops::RangeInclusive;
 
-const CARRIED_BAGS: RangeInclusive<i32> = 0..=4;
+const GENERAL_BAGS: RangeInclusive<i32> = 0..=4;
 
 /// One selectable extended cost: an item stack or a currency amount.
 #[derive(Clone, Copy)]
@@ -257,8 +257,8 @@ fn store_purchase(
                 occupied: true,
             });
         }
-        Destination::AnyBag => find_purchase_slot(sim, CARRIED_BAGS, &incoming),
-        Destination::Bag(bag) if CARRIED_BAGS.contains(&bag) => {
+        Destination::AnyBag => find_purchase_slot(sim, GENERAL_BAGS, &incoming),
+        Destination::Bag(bag) if GENERAL_BAGS.contains(&bag) => {
             find_purchase_slot(sim, bag..=bag, &incoming)
         }
         Destination::Bag(_) => None,
@@ -320,7 +320,7 @@ fn purchase(
 }
 
 fn empty_purchase_slot(sim: &SimState, (bag, slot): (i32, i32)) -> Option<(i32, i32)> {
-    if !CARRIED_BAGS.contains(&bag) || !(1..=sim.inventory().bag_num_slots(bag)).contains(&slot) {
+    if !GENERAL_BAGS.contains(&bag) || !(1..=sim.inventory().bag_num_slots(bag)).contains(&slot) {
         return None;
     }
     (!sim.bag_items.contains_key(&(bag, slot))).then_some((bag, slot))
@@ -419,7 +419,7 @@ pub(crate) fn checkout_held_offer(
 
 pub(crate) fn sell_player_bag_slot(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
-    if !sim.merchant_frame_open || !(0..=5).contains(&slot.0) {
+    if !sim.merchant_frame_open || !CARRIED_BAG_IDS.contains(&slot.0) {
         return Ok(false);
     }
     let sold = sell_stack(&mut sim, slot).is_some();
@@ -487,7 +487,7 @@ fn sell_held_stack(sim: &mut SimState) -> Option<Changed> {
     let item = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
     let changed = match origin {
         CursorItemOrigin::Bag { bag, slot }
-            if (0..=5).contains(&bag) && !is_partial_split(sim, (bag, slot), &item) =>
+            if CARRIED_BAG_IDS.contains(&bag) && !is_partial_split(sim, (bag, slot), &item) =>
         {
             Changed::Bag(bag)
         }

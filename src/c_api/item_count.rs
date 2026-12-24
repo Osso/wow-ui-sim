@@ -9,7 +9,7 @@ use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_data_profile::item_charges::ITEM_CHARGES;
-use sim_inventory::{ACCOUNT_BANK_TYPE, LAST_CARRIED_BAG_ID, modern_bank_type};
+use sim_inventory::{ACCOUNT_BANK_TYPE, CARRIED_BAG_IDS, modern_bank_type};
 
 /// `Enum.BagIndex.Keyring` of Forever; Retail and PTR keep a bank there.
 const FOREVER_KEYRING: i32 = -1;
@@ -56,7 +56,7 @@ impl CountScope {
 }
 
 fn store_of_container(bag: i32) -> Option<Store> {
-    if (0..=LAST_CARRIED_BAG_ID).contains(&bag) {
+    if CARRIED_BAG_IDS.contains(&bag) {
         return Some(Store::Carried);
     }
     if let Some(layout) = layout() {

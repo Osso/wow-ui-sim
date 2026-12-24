@@ -28,6 +28,8 @@ pub const LAST_CARRIED_BAG_ID: i32 = if uses_distinct_profession_slots() {
 } else {
     LAST_GENERAL_BAG_ID
 };
+/// The backpack and the equipped bags that the character carries.
+pub const CARRIED_BAG_IDS: std::ops::RangeInclusive<i32> = 0..=LAST_CARRIED_BAG_ID;
 
 pub const fn is_reagent_bag_id(bag: i32) -> bool {
     bag > LAST_GENERAL_BAG_ID && bag <= LAST_CARRIED_BAG_ID

@@ -9,6 +9,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_inventory::CARRIED_BAG_IDS;
 use std::collections::BTreeSet;
 
 /// Count known sellable junk units in one slot without changing inventory.
@@ -21,7 +22,11 @@ pub fn junk_stack_quantity(
     excluded: bool,
     capacity: i32,
 ) -> u64 {
-    if excluded || !(0..=5).contains(&bag) || !(1..=capacity).contains(&slot) || quantity <= 0 {
+    if excluded
+        || !CARRIED_BAG_IDS.contains(&bag)
+        || !(1..=capacity).contains(&slot)
+        || quantity <= 0
+    {
         return 0;
     }
     match item {
