@@ -210,3 +210,23 @@ fn display_error_reaches_ui_errors_frame(env: &WowLuaEnv) {
     .expect("PING_SYSTEM_ERROR reaches the original error frame consumer");
 }
 }
+
+#[test]
+fn a_reload_lets_create_frame_build_the_radial_frame_again() {
+    let mut env = WowLuaEnv::new().unwrap();
+    env.exec("__secureenv.C_PingSecure.CreateFrame()").unwrap();
+
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+
+    env.exec(
+        r#"
+        local created
+        local Ping = __secureenv.C_PingSecure
+        Ping.SetPingRadialWheelCreatedCallback(function(frame) created = frame end)
+        Ping.CreateFrame()
+        assert(created and created:GetObjectType() == 'Frame')
+        "#,
+    )
+    .expect("the new environment gets its own radial frame");
+}

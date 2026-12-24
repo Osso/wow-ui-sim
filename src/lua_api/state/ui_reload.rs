@@ -12,6 +12,7 @@ impl SimState {
 
     pub(crate) fn discard_ui_environment(&mut self) {
         self.discard_ui_registries();
+        self.discard_frame_handles();
         self.discard_ui_callbacks();
         self.discard_addon_runtime();
         self.discard_ui_xml_state();
@@ -33,6 +34,18 @@ impl SimState {
         self.texture_manager
             .borrow_mut()
             .invalidate_source_generation();
+    }
+
+    /// Handles to frames of the retired registry. A kept one stops the creation of the frame
+    /// in the new environment, or names a frame that no longer exists.
+    fn discard_frame_handles(&mut self) {
+        self.ping_radial_frame = None;
+        #[cfg(feature = "client-wrath")]
+        {
+            self.wrath_legacy.mini_map_arrows = None;
+        }
+        #[cfg(feature = "retail-12-0-7")]
+        self.url_texture_inputs.pending.clear();
     }
 
     fn discard_ui_registries(&mut self) {
