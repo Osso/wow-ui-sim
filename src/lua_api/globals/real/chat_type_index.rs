@@ -102,7 +102,7 @@ const CHAT_TYPE_NAMES: &[&str] = &[
 
 pub(crate) fn register_all(lua: &mut Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetChatTypeIndex", get_chat_type_index)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, classic_client_api))]
     register_chat_info_queries(lua.state_mut())?;
     Ok(())
 }
@@ -110,7 +110,7 @@ pub(crate) fn register_all(lua: &mut Lua) -> LuaResult<()> {
 /// ChatInfoDocumentation: byte-identical Retail/Forever blocks. Original consumers:
 /// TextToSpeechFrame.lua (GetChatTypeName) and Blizzard_Channels ChannelButton /
 /// VoiceChatPrompt (IsPartyChannelType).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, classic_client_api))]
 fn register_chat_info_queries(state: &mut LuaState) -> LuaResult<()> {
     let namespace = crate::c_api::ensure_namespace(state, "C_ChatInfo")?;
     crate::lua_bridge::table_set_rust_fn_static(
@@ -128,7 +128,7 @@ fn register_chat_info_queries(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// Inverse of `GetChatTypeIndex`; nil for ids no chat type occupies.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, classic_client_api))]
 fn get_chat_type_name(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(id) = stack_val(state, 1) else {
         return Err(runtime_error(
@@ -140,7 +140,7 @@ fn get_chat_type_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, classic_client_api))]
 fn chat_type_name(id: f64) -> Option<String> {
     if id.fract() != 0.0 || id < 1.0 {
         return None;
@@ -154,7 +154,7 @@ fn chat_type_name(id: f64) -> Option<String> {
 }
 
 /// Enum.ChatChannelType: PrivateParty (2) and PublicParty (3) are party channels.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(modern_retail_api, classic_client_api))]
 fn is_party_channel_type(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(kind) = stack_val(state, 1) else {
         return Err(runtime_error(

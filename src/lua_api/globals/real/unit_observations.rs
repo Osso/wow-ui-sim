@@ -17,17 +17,24 @@ pub(crate) struct UnitObservations {
 struct UnitReading {
     trivial: bool,
     power_bar_timers: u32,
+    #[cfg(modern_retail_api)]
     health_modifier: f64,
+    #[cfg(modern_retail_api)]
     power_modifier: f64,
+    #[cfg(modern_retail_api)]
     allied_race: bool,
+    #[cfg(modern_retail_api)]
     heritage_armor_unlocked: bool,
     show_name: Option<bool>,
     widget_set: Option<u32>,
     widgets_only: bool,
     pvp_classification: Option<u32>,
+    #[cfg(modern_retail_api)]
     mercenary: bool,
     pvp_sanctuary: bool,
+    #[cfg(modern_retail_api)]
     chromie_time_id: u32,
+    #[cfg(modern_retail_api)]
     in_party_shard: bool,
     #[cfg(feature = "retail-12-1-5")]
     quest_trivial_range: Option<u32>,
@@ -49,9 +56,12 @@ const PRESENTATION_AND_PHASE_QUERIES: &[(&str, RustFn)] = &[
     ("UnitShouldDisplayName", should_display_name),
     ("UnitWidgetSet", widget_set),
     ("UnitPvpClassification", pvp_classification),
+    #[cfg(modern_retail_api)]
     ("UnitIsMercenary", is_mercenary),
     ("UnitIsPVPSanctuary", is_pvp_sanctuary),
+    #[cfg(modern_retail_api)]
     ("UnitChromieTimeID", chromie_time_id),
+    #[cfg(modern_retail_api)]
     ("UnitInPartyShard", in_party_shard),
     #[cfg(feature = "retail-12-1-5")]
     ("UnitQuestTrivialLevelRange", quest_trivial_range),
@@ -64,15 +74,22 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "UnitIsTrivial", is_trivial)?;
     // Retail UnitDocumentation.lua:2466; Forever:2555.
     LuaApiMut::register_function(lua, "UnitNumPowerBarTimers", power_bar_timers)?;
-    // Retail and Forever UnitDocumentation.lua:183,320.
-    LuaApiMut::register_function(lua, "GetUnitHealthModifier", health_modifier)?;
-    LuaApiMut::register_function(lua, "GetUnitPowerModifier", power_modifier)?;
-    // Retail UnitDocumentation.lua:619; Forever:629.
-    LuaApiMut::register_function(lua, "UnitAlliedRaceInfo", allied_race_info)?;
+    #[cfg(modern_retail_api)]
+    register_modern_queries(lua)?;
     for &(name, handler) in PRESENTATION_AND_PHASE_QUERIES {
         LuaApiMut::register_function(lua, name, handler)?;
     }
     Ok(())
+}
+
+/// The Classic clients have no allied races and register their own unit modifiers.
+#[cfg(modern_retail_api)]
+fn register_modern_queries(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // Retail and Forever UnitDocumentation.lua:183,320.
+    LuaApiMut::register_function(lua, "GetUnitHealthModifier", health_modifier)?;
+    LuaApiMut::register_function(lua, "GetUnitPowerModifier", power_modifier)?;
+    // Retail UnitDocumentation.lua:619; Forever:629.
+    LuaApiMut::register_function(lua, "UnitAlliedRaceInfo", allied_race_info)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -109,18 +126,21 @@ fn power_bar_timers(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn health_modifier(state: &mut LuaState) -> LuaResult<u32> {
     let row = read_unit(state)?;
     state.push(Val::Num(row.health_modifier));
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn power_modifier(state: &mut LuaState) -> LuaResult<u32> {
     let row = read_unit(state)?;
     state.push(Val::Num(row.power_modifier));
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn allied_race_info(state: &mut LuaState) -> LuaResult<u32> {
     let row = read_unit(state)?;
     state.push(Val::Bool(row.allied_race));
@@ -162,6 +182,7 @@ fn pvp_classification(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn is_mercenary(state: &mut LuaState) -> LuaResult<u32> {
     let row = read_unit(state)?;
     state.push(Val::Bool(row.mercenary));
@@ -179,12 +200,14 @@ fn is_pvp_sanctuary(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn chromie_time_id(state: &mut LuaState) -> LuaResult<u32> {
     let row = read_unit(state)?;
     state.push(Val::Num(f64::from(row.chromie_time_id)));
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn in_party_shard(state: &mut LuaState) -> LuaResult<u32> {
     let row = read_unit(state)?;
     state.push(Val::Bool(row.in_party_shard));
@@ -220,7 +243,7 @@ fn push_quest_range(state: &mut LuaState, supplied: Option<u32>) -> LuaResult<u3
     Ok(1)
 }
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 #[test]
 fn unit_observations_distinguish_unit_tokens_and_clear() {
     crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"

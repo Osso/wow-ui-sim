@@ -111,6 +111,8 @@ fn register_bootstrap_client_globals(
     super::real::instance_legacy::register_all(lua)?;
     #[cfg(classic_client_api)]
     super::real::classic_difficulty::register_all(lua)?;
+    #[cfg(classic_client_api)]
+    super::real::unit_observations::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::spell_confirmation_prompts::register_query(lua)?;
     super::real::chat_type_index::register_all(lua)?;

@@ -27,7 +27,7 @@ pub struct SimState {
     pub(crate) gamepad_configuration_ids: Vec<crate::c_api::gamepad_configuration::ConfigId>,
     #[cfg(modern_retail_api)]
     pub(crate) gamepad_runtime: crate::c_api::gamepad_runtime::GamepadRuntime,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(modern_retail_api, classic_client_api))]
     pub(crate) unit_observations:
         crate::lua_api::globals::real::unit_observations::UnitObservations,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
