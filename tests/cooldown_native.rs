@@ -105,6 +105,48 @@ fn a_done_handler_that_restarts_keeps_the_widget_shown() {
 }
 
 #[test]
+fn a_done_handler_that_sets_a_finished_cooldown_clears_the_widget() {
+    run(r#"
+        local cooldown = hidden_cooldown()
+        local done = 0
+        cooldown:SetScript("OnCooldownDone", function(self)
+            done = done + 1
+            self:SetCooldown(GetTime() - 20, 10)
+        end)
+        cooldown:SetCooldown(GetTime(), 2)
+        events()
+        A_Admin.AdvanceTime(3)
+        local seen = events()
+        assert(done == 1 and not cooldown:IsShown() and seen == "hide", seen)
+        assert(times(cooldown) == "0 0", times(cooldown))
+        A_Admin.AdvanceTime(3)
+        assert(done == 1, done)
+    "#);
+}
+
+/// Both cooldowns are due in one tick; the first handler restarts the other.
+#[test]
+fn a_done_handler_that_restarts_another_due_cooldown_keeps_the_new_one() {
+    run(r#"
+        local first, second = hidden_cooldown(), hidden_cooldown()
+        local done = 0
+        for cooldown, other in pairs({ [first] = second, [second] = first }) do
+            cooldown:SetScript("OnCooldownDone", function()
+                done = done + 1
+                if done == 1 then other:SetCooldown(GetTime(), 5) end
+            end)
+            cooldown:SetCooldown(GetTime(), 2)
+        end
+        A_Admin.AdvanceTime(3)
+        assert(done == 1 and first:IsShown() ~= second:IsShown(), done)
+        local restarted = first:IsShown() and first or second
+        assert(times(restarted) == "103000 5000", times(restarted))
+        A_Admin.AdvanceTime(6)
+        assert(done == 2 and not restarted:IsShown(), done)
+    "#);
+}
+
+#[test]
 fn a_cooldown_under_a_hidden_parent_does_not_expire() {
     run(r#"
         local parent = CreateFrame("Frame", nil, UIParent)

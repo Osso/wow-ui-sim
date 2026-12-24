@@ -124,13 +124,23 @@ enum Due {
 /// Update the cooldowns that run or wait to hide. Idle cooldowns are not in
 /// that set.
 pub(crate) fn tick_cooldowns(state: &mut LuaState) -> LuaResult<()> {
-    for (id, due) in due_cooldowns(state)? {
-        match due {
-            Due::Expired => expire(state, id)?,
-            Due::Ended => hide_ended(state, id)?,
+    for id in due_cooldowns(state)? {
+        // A handler that ran earlier in this tick can restart or hide this one.
+        match due_now(state, id)? {
+            Some(Due::Expired) => expire(state, id)?,
+            Some(Due::Ended) => hide_ended(state, id)?,
+            None => {}
         }
     }
     Ok(())
+}
+
+/// What a widget waits for now. Only visible widgets expire.
+fn due_now(state: &LuaState, id: u64) -> LuaResult<Option<Due>> {
+    let sim = borrow_state(state)?;
+    let now = sim.clock_elapsed().as_secs_f64();
+    let due = sim.widgets.get(id).and_then(|frame| due_of(frame, now));
+    Ok(due.filter(|_| sim.widgets.is_ancestor_visible(id)))
 }
 
 fn due_of(frame: &Frame, now: f64) -> Option<Due> {
@@ -144,9 +154,9 @@ fn due_of(frame: &Frame, now: f64) -> Option<Due> {
     (!frame.cooldown_paused && elapsed >= frame.cooldown_duration).then_some(Due::Expired)
 }
 
-/// Only visible widgets expire. A hidden widget that only waits to hide leaves
-/// the set.
-fn due_cooldowns(state: &mut LuaState) -> LuaResult<Vec<(u64, Due)>> {
+/// The visible widgets that are due. A hidden widget that only waits to hide
+/// leaves the set.
+fn due_cooldowns(state: &mut LuaState) -> LuaResult<Vec<u64>> {
     let mut sim = borrow_state_mut(state)?;
     let now = sim.clock_elapsed().as_secs_f64();
     let (mut due, mut idle) = (Vec::new(), Vec::new());
@@ -156,7 +166,7 @@ fn due_cooldowns(state: &mut LuaState) -> LuaResult<Vec<(u64, Due)>> {
             continue;
         };
         match due_of(frame, now) {
-            Some(end) if sim.widgets.is_ancestor_visible(id) => due.push((id, end)),
+            Some(_) if sim.widgets.is_ancestor_visible(id) => due.push(id),
             Some(Due::Ended) if !frame.visible => idle.push(id),
             _ => {}
         }
@@ -181,16 +191,20 @@ fn expire(state: &mut LuaState, id: u64) -> LuaResult<()> {
     hide_ended(state, id)
 }
 
-/// Keep the widget shown while a new cooldown or the bling runs.
+/// Keep the widget shown while a new cooldown or the bling runs. A cooldown
+/// that `OnCooldownDone` set and that is already over is cleared.
 fn hide_ended(state: &mut LuaState, id: u64) -> LuaResult<()> {
     {
         let mut sim = borrow_state_mut(state)?;
         let now = sim.clock_elapsed().as_secs_f64();
-        let running = sim.widgets.get(id).is_some_and(|frame| {
-            frame.cooldown_duration > 0.0 || frame.cooldown_bling_end.is_some_and(|end| now < end)
-        });
-        if running {
-            return Ok(());
+        match sim.widgets.get(id).map(|frame| due_of(frame, now)) {
+            Some(None) => return Ok(()),
+            Some(Some(Due::Expired)) => {
+                if let Some(frame) = sim.widgets.get_mut_visual(id) {
+                    end_timing(frame, None);
+                }
+            }
+            Some(Some(Due::Ended)) | None => {}
         }
         sim.widgets.disarm_cooldown(id);
     }
