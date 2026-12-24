@@ -8,7 +8,7 @@
 use super::state_backed_queries::dispatch_event_now;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
-use crate::lua_api::state::GuildMember;
+use crate::lua_api::state::{GuildMember, SimState};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -100,6 +100,12 @@ pub(super) fn set_mouse_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn frame_center(st: &mut SimState, id: u64) -> Option<(f32, f32)> {
+    st.resolve_rect_if_dirty(id);
+    let rect = st.widgets.get(id)?.layout_rect?;
+    Some((rect.x + rect.width / 2.0, rect.y + rect.height / 2.0))
+}
+
 /// `A_Admin.SetMouseOverFrame(frame)` moves the simulated cursor to the
 /// frame's resolved screen-space center and marks that frame as hovered.
 /// Passing nil clears both mouse-over fields.
@@ -112,14 +118,7 @@ pub(super) fn set_mouse_over_frame(state: &mut LuaState) -> LuaResult<u32> {
     let (old_hovered, new_hovered, mouseover_changed) = {
         let mut st = borrow_state_mut(state)?;
         let old_hovered = st.hovered_frame;
-        let position = target.and_then(|id| {
-            st.resolve_rect_if_dirty(id);
-            st.widgets.get(id).and_then(|frame| {
-                frame
-                    .layout_rect
-                    .map(|rect| (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0))
-            })
-        });
+        let position = target.and_then(|id| frame_center(&mut st, id));
         let changed = st.set_hovered_frame(target.filter(|_| position.is_some()));
         st.set_mouse_position(position);
         (old_hovered, st.hovered_frame, changed)
