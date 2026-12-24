@@ -8,9 +8,8 @@
 //! - `PickupPvpTalent(talentId)`   — cursor = Talent(talentId, pvp=true)
 //! - `PickupPetAction(slot)`       — Retail transfers supplied pet action records.
 //! - `PickupMacro(index)`          — cursor = Macro(macro_index)
-//! - `RunMacro(index_or_name)`     — record the slot in `running_macro` and
-//!                                     run its body. Silent no-op for unknown.
-//! - `StopMacro()`                 — skip the later lines of this macro.
+//! - `RunMacro(index_or_name [, button])` — run the body. Silent no-op for unknown.
+//! - `StopMacro()`                 — skip the later lines of the active macro.
 //! - `EditMacro(index_or_name, name?, icon?, body?)` — update macro
 //!                                     name / icon / body in-place. Auto-
 //!                                     grows the macro table when passing
@@ -18,21 +17,33 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-#[cfg(not(feature = "retail-12-0-7"))]
-use crate::lua_api::globals::real::macro_mutations::stack_string;
 use crate::lua_api::globals::real::macro_mutations::{
     create_macro, delete_macro, edit_macro, get_macro_index_by_name, resolve_macro_slot,
+    stack_string,
 };
 use crate::lua_api::globals::real::protected_globals::protected_call_refused;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::call_function_state;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
+use crate::lua_api::script_helpers::call_error_handler_state;
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
+use std::time::Instant;
+
+/// The active macro record of the native client.
+#[derive(Default)]
+pub struct MacroRun {
+    /// `StopMacro` clears it, also while the line that called it still runs.
+    active: bool,
+    /// The mouse button that the caller of the macro gave.
+    pub(crate) button: Option<String>,
+    /// End of the time limit of the outermost macro.
+    deadline: Option<Instant>,
+}
 
 const PET_ACTION_SPELL_OFFSET: u32 = 1_000_000;
 
@@ -171,23 +182,24 @@ fn run_macro(state: &mut LuaState) -> LuaResult<u32> {
     if protected_call_refused(state, "RunMacro", false)? {
         return Ok(0);
     }
-    borrow_state_mut(state)?.running_macro = Some((zero_based + 1) as u32);
-    execute_macro_text(state, &entry.body)?;
+    let button = stack_string(state, 2);
+    execute_macro_text(state, &entry.body, button)?;
     Ok(0)
 }
 
-/// `StopMacro()` — clear `running_macro` and end the innermost macro that runs.
+/// `StopMacro()` — clear the active record. The macro ends before its next line, not in the
+/// line that runs now (clean room answer 113: VERIFIED on Mists and Retail).
 fn stop_macro(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
-    sim.running_macro = None;
-    sim.macro_stop_requested = true;
+    sim.macro_run.active = false;
+    sim.macro_run.button = None;
     Ok(0)
 }
 
 /// `C_Macro.RunMacroText(text [, button])` — execute the supported secure macro
 /// slash commands through the same globals SecureTemplates would have called.
 #[cfg(feature = "retail-12-0-7")]
-fn read_authenticated_macro_text(state: &LuaState) -> LuaResult<String> {
+fn read_authenticated_macro_text(state: &LuaState) -> LuaResult<(String, Option<String>)> {
     // Authenticate all declared inputs and extras before validating text.
     for value in state.stack.iter().take(state.top).skip(state.base) {
         rilua::table_security::unwrap_secret(state, *value)?;
@@ -195,10 +207,11 @@ fn read_authenticated_macro_text(state: &LuaState) -> LuaResult<String> {
     let text = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let button = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
     // INFERRED: nil button remains accepted for existing cached/host callers.
-    if !matches!(button, Val::Nil) {
-        read_macro_string(state, button)?;
-    }
-    read_macro_string(state, text)
+    let button = match button {
+        Val::Nil => None,
+        button => Some(read_macro_string(state, button)?),
+    };
+    Ok((read_macro_string(state, text)?, button))
 }
 
 #[cfg(feature = "retail-12-0-7")]
@@ -214,29 +227,70 @@ fn read_macro_string(state: &LuaState, value: Val) -> LuaResult<String> {
 
 fn run_macro_text(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "retail-12-0-7")]
-    let text = read_authenticated_macro_text(state)?;
+    let (text, button) = read_authenticated_macro_text(state)?;
     #[cfg(not(feature = "retail-12-0-7"))]
     let Some(text) = stack_string(state, 1) else {
         return Ok(0);
     };
+    #[cfg(not(feature = "retail-12-0-7"))]
+    let button = stack_string(state, 2);
 
-    execute_macro_text(state, &text)?;
+    execute_macro_text(state, &text, button)?;
     Ok(0)
 }
 
-/// Run each line until `StopMacro`. INFERRED: a macro that a line starts, for example with
-/// `/click`, has its own stop request.
-pub(crate) fn execute_macro_text(state: &mut LuaState, text: &str) -> LuaResult<()> {
-    let outer_request = std::mem::take(&mut borrow_state_mut(state)?.macro_stop_requested);
-    let result = run_macro_lines(state, text);
-    borrow_state_mut(state)?.macro_stop_requested = outer_request;
+/// Run each line until `StopMacro`. While a macro is active, a second macro is refused without
+/// an error (clean room answer 113: VERIFIED on Mists and Retail, INFERRED on the other clients
+/// and for a macro on an action slot). `StopMacro` lifts this guard, so one time limit covers
+/// the outermost macro and all macros that its lines start.
+pub(crate) fn execute_macro_text(
+    state: &mut LuaState,
+    text: &str,
+    button: Option<String>,
+) -> LuaResult<()> {
+    if borrow_state(state)?.macro_run.active {
+        return Ok(());
+    }
+    let deadline = macro_deadline(state)?;
+    let run = MacroRun {
+        active: true,
+        button,
+        deadline: Some(deadline),
+    };
+    let outer = std::mem::replace(&mut borrow_state_mut(state)?.macro_run, run);
+    let result = crate::lua_api::execution_budget::with_macro_watchdog(
+        state,
+        deadline.saturating_duration_since(Instant::now()),
+        |state| run_macro_lines(state, text, deadline),
+    );
+    borrow_state_mut(state)?.macro_run = outer;
     result
 }
 
-fn run_macro_lines(state: &mut LuaState, text: &str) -> LuaResult<()> {
-    for line in text.lines() {
-        run_macro_text_line(state, line)?;
-        if borrow_state(state)?.macro_stop_requested {
+/// A macro that starts after `StopMacro` in a line keeps the limit of the outermost macro.
+fn macro_deadline(state: &LuaState) -> LuaResult<Instant> {
+    let Some(deadline) = borrow_state(state)?.macro_run.deadline else {
+        return Ok(Instant::now() + crate::lua_api::execution_budget::watchdog_timeout(state)?);
+    };
+    check_macro_deadline(deadline)?;
+    Ok(deadline)
+}
+
+fn check_macro_deadline(deadline: Instant) -> LuaResult<()> {
+    if Instant::now() >= deadline {
+        return Err(rilua::runtime_error("script ran too long"));
+    }
+    Ok(())
+}
+
+/// INFERRED (clean room answer 113): an error in one line does not stop the later lines.
+fn run_macro_lines(state: &mut LuaState, text: &str, deadline: Instant) -> LuaResult<()> {
+    for line in text.split(['\r', '\n']).filter(|line| !line.is_empty()) {
+        check_macro_deadline(deadline)?;
+        if let Err(error) = run_macro_text_line(state, line) {
+            call_error_handler_state(state, &error.to_string());
+        }
+        if !borrow_state(state)?.macro_run.active {
             break;
         }
     }
@@ -248,7 +302,7 @@ fn run_macro_lines(state: &mut LuaState, text: &str) -> LuaResult<()> {
 /// of Retail (W24); the original parser would send them to the chat.
 #[cfg(feature = "client-wrath")]
 fn run_macro_text_line(state: &mut LuaState, line: &str) -> LuaResult<()> {
-    if line.is_empty() || line.starts_with(['#', '-']) {
+    if line.starts_with(['#', '-']) {
         return Ok(());
     }
     let line = create_string(state, line);

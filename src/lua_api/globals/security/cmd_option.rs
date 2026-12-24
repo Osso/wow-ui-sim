@@ -143,6 +143,8 @@ fn condition_matches(condition: &str, unit: &str, sim: &crate::lua_api::SimState
         },
         "mod" => modifier_condition_matches(argument, sim, true),
         "nomod" => modifier_condition_matches(argument, sim, false),
+        "button" | "btn" => button_condition_matches(argument, sim),
+        "nobutton" | "nobtn" => !button_condition_matches(argument, sim),
         "harm" => unit_is_harmful(unit, sim),
         "noharm" => !unit_is_harmful(unit, sim),
         "help" => unit_is_helpful(unit, sim),
@@ -168,6 +170,37 @@ fn modifier_condition_matches(
         argument.split('/').any(|key| modifier_key_down(key, sim))
     };
     actual == expected
+}
+
+/// VERIFIED on Mists and Retail (clean room answer 113): the click button or the button of the
+/// active macro can match, a number names a button, and `LeftButton` is the default without both.
+/// INFERRED: the other clients, and the match of a button name.
+fn button_condition_matches(argument: &str, sim: &crate::lua_api::SimState) -> bool {
+    let click = sim.mouse_buttons.script_button.map(mouse_button_name);
+    let mut pressed: Vec<String> = click
+        .into_iter()
+        .chain(sim.macro_run.button.clone())
+        .collect();
+    if pressed.is_empty() {
+        pressed.push(mouse_button_name(1));
+    }
+    argument.split('/').map(str::trim).any(|wanted| {
+        let wanted = wanted
+            .parse()
+            .map_or_else(|_| wanted.to_owned(), mouse_button_name);
+        pressed
+            .iter()
+            .any(|button| button.eq_ignore_ascii_case(&wanted))
+    })
+}
+
+fn mouse_button_name(number: u8) -> String {
+    match number {
+        1 => "LeftButton".to_owned(),
+        2 => "RightButton".to_owned(),
+        3 => "MiddleButton".to_owned(),
+        _ => format!("Button{number}"),
+    }
 }
 
 fn modifier_key_down(key: &str, sim: &crate::lua_api::SimState) -> bool {

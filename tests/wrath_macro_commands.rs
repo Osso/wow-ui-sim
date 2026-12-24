@@ -176,9 +176,9 @@ fn a_macro_button_runs_a_stored_macro_until_stopmacro() {
     );
 }
 
-/// INFERRED: `/stopmacro` ends only the macro that has the line.
+/// Clean room answer 113: VERIFIED on Mists and Retail, INFERRED here.
 #[test]
-fn a_click_line_runs_another_macro_and_then_continues() {
+fn a_click_line_does_not_run_another_macro_and_the_outer_macro_continues() {
     let env = macro_env();
     run(&env, STORED_MACRO);
     run(
@@ -186,7 +186,75 @@ fn a_click_line_runs_another_macro_and_then_continues() {
         r#"
         ClearTarget()
         click("/click StoredMacroButton\n/focus player\n/stopmacro\n/clearfocus")
-        assert(UnitIsUnit("target", "player") and UnitIsUnit("focus", "player"))
+        assert(not UnitExists("target") and UnitIsUnit("focus", "player"))
+        "#,
+    );
+}
+
+#[test]
+fn a_run_line_cannot_start_a_macro_while_a_macro_runs() {
+    let env = macro_env();
+    run(&env, STORED_MACRO);
+    run(
+        &env,
+        r#"
+        PickupMacro(stored) PlaceAction(1) ClearCursor()
+        CreateMacro("Loop", "INV_Misc_QuestionMark",
+            '/run runs = runs + 1 RunMacro("Loop")\n/run runs = runs + 1 RunMacro("Loop")')
+        ClearTarget()
+        runs = 0
+        RunMacro("Loop")
+        assert(runs == 2 and #errors == 0, errors[1])
+        for _, call in ipairs({
+            'RunMacro("Stored")', 'RunMacroText("/target player")', 'UseAction(1)',
+        }) do
+            ClearFocus()
+            click("/run " .. call .. "\n/focus player")
+            assert(not UnitExists("target") and UnitIsUnit("focus", "player"), call)
+        end
+        "#,
+    );
+}
+
+/// `StopMacro` lifts the guard, so only the time limit ends these macros.
+#[test]
+fn a_macro_that_restarts_itself_after_stopmacro_ends_at_the_time_limit() {
+    let env = macro_env();
+    env.set_script_watchdog_timeout_for_tests(std::time::Duration::from_millis(50));
+    run(&env, STORED_MACRO);
+    run(
+        &env,
+        r#"
+        runs = 0
+        CreateMacro("Loop", "INV_Misc_QuestionMark",
+            '/run runs = runs + 1 StopMacro() RunMacro("Loop") RunMacro("Loop")')
+        CreateMacro("Endless", "INV_Misc_QuestionMark", '/run while true do end\n/target player')
+        ClearTarget()
+        RunMacro("Loop")
+        assert(runs > 1 and #errors > 0)
+        errors = {}
+        local ok, message = pcall(RunMacro, "Endless")
+        assert(not ok and tostring(message):find("script ran too long", 1, true), message)
+        assert(#errors == 1 and errors[1]:find("script ran too long", 1, true), errors[1])
+        assert(not UnitExists("target"))
+        RunMacro("Stored")
+        assert(UnitIsUnit("target", "player"), "the next macro has its own limit")
+        "#,
+    );
+}
+
+#[test]
+fn a_target_line_reads_the_mouse_button_of_the_macro() {
+    let env = macro_env();
+    run(
+        &env,
+        r#"
+        for button, matches in pairs({ LeftButton = false, RightButton = true }) do
+            ClearTarget()
+            RunMacroText("/target [btn:2] player", button)
+            assert((UnitExists("target") and true or false) == matches, button)
+        end
+        assert(#errors == 0, errors[1])
         "#,
     );
 }

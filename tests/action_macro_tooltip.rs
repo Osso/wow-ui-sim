@@ -106,7 +106,6 @@ fn action_macro_tooltip_tracks_edits_and_directive_boundaries() {
         assert(C_ActionBar.IsMacroActionWithShowTooltip(201) == false)
     "##).unwrap();
     assert!(env.state().borrow().cursor_item.is_none());
-    assert!(env.state().borrow().running_macro.is_none());
 }
 
 #[cfg(feature = "retail-12-1-5")]
