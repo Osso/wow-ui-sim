@@ -26,6 +26,8 @@ use crate::c_api::c_quest_log::quest_log_row;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::event::{Event, EventArg};
 use crate::lua_api::frame::methods::methods_hierarchy::reparent_widget;
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::{borrow_state_mut, extract_frame_id};
 use crate::lua_api::sim_substates::QuestLogState;
 use crate::lua_api::state::QuestPortraitState;
@@ -180,6 +182,28 @@ pub(super) fn notify_wrath_log_changed(state: &mut LuaState) -> LuaResult<()> {
         .events
         .push_unique("QUEST_LOG_UPDATE");
     Ok(())
+}
+
+/// `QuestFlagsPVP()` for the offered quest.
+// VERIFIED (R88h223, Retail): one Boolean, with a local player and a clear player gate.
+// INFERRED: Classic uses the same predicate.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED (R88h223): bit 13 of the current quest-flags word.
+    const QUEST_FLAG_PVP: u32 = 8192;
+    let value = {
+        let sim = borrow_state(state)?;
+        // INFERRED: project the current offer from the supplied quest-record flags.
+        let flags = sim.pending_quest_offer.as_ref().and_then(|offer| {
+            sim.quest_log_entries
+                .abandon_record_flags
+                .get(&offer.quest_id)
+        });
+        let gate_open = sim.player.present && !sim.player.quest_pvp_gate_blocked;
+        gate_open && flags.is_some_and(|flags| flags & QUEST_FLAG_PVP != 0)
+    };
+    state.push(Val::Bool(value));
+    Ok(1)
 }
 
 /// `CloseQuestFrame()` — clear the pending offer and dialog. `QUEST_FINISHED`
@@ -437,6 +461,9 @@ fn register_quest_state_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AcceptQuest", accept_quest)?;
     LuaApiMut::register_function(lua, "ConfirmAcceptQuest", confirm_accept_quest)?;
     LuaApiMut::register_function(lua, "CloseQuestFrame", close_quest_frame)?;
+    // Retail registers it with its other offer dialog reads.
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "QuestFlagsPVP", pvp_offer)?;
     #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(lua, "CloseQuest", close_wrath_quest)?;
     if crate::c_api::quest_objectives::ENABLED {
