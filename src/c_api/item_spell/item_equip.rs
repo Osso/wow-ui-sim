@@ -474,7 +474,9 @@ fn cursor_for_item(sim: &SimState, staged: StagedEquip) -> Option<CursorInfo> {
 fn stage_item(state: &mut rilua::vm::state::LuaState, staged: StagedEquip) -> rilua::LuaResult<()> {
     use crate::lua_api::globals::real::cursor_model;
     use crate::lua_api::methods::borrow_state;
-    cursor_model::clear(state)?;
+    if !crate::c_api::cursor_return::return_then(state, cursor_model::clear)? {
+        return Ok(());
+    }
     let cursor = {
         let sim = borrow_state(state)?;
         if staged.source.item_id(&sim) != Some(staged.item_id)

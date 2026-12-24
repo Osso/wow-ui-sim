@@ -1,0 +1,209 @@
+//! A canceled or replaced drag returns the held item or copper (`docs/specs/cursor-item-transfer.md`).
+
+use std::collections::BTreeMap;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
+
+/// Copper Bars in the bag and the bank, a Worn Shortsword in the bag, another worn item.
+const SETUP: &str = r#"
+    container = C_Container or _G
+    pickupSpell = (C_Spell and C_Spell.PickupSpell) or PickupSpell
+    bank = (Enum and Enum.BagIndex and Enum.BagIndex.CharacterBankTab_1) or -1
+    ClearCursor()
+    A_Admin.ClearBags()
+    A_Admin.SetMoney(1000)
+    A_Admin.EquipItem(16, 2092)
+    A_Admin.AddBagItem(0, 1, 2840, 8)
+    A_Admin.AddBagItem(0, 2, 25, 1)
+    A_Admin.AddBagItem(bank, 1, 2840, 5)
+"#;
+
+const HELD: [&str; 5] = [
+    "container.PickupContainerItem(0, 1)",
+    "PickupInventoryItem(16)",
+    "container.SplitContainerItem(0, 1, 3)",
+    "container.PickupContainerItem(bank, 1)",
+    "PickupPlayerMoney(400)",
+];
+
+const NEXT: [&str; 8] = [
+    "PickupPlayerMoney(100)",
+    "PickupPlayerMoney(700)",
+    "pickupSpell(6603)",
+    "PickupMacro(1)",
+    "if C_Item and C_Item.PickupItem then C_Item.PickupItem(1728) end",
+    "container.PickupContainerItem(0, 2)",
+    "PickupInventoryItem(16)",
+    "container.SplitContainerItem(0, 1, 3)",
+];
+
+fn supplied_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    env.exec(SETUP).unwrap();
+    env
+}
+
+/// The count of each owned item, held ones included, and the copper of wallet and cursor.
+fn property(env: &WowLuaEnv) -> (BTreeMap<u32, i32>, i64) {
+    let sim = env.state().borrow();
+    let mut items = BTreeMap::new();
+    let stacks = sim.bag_items.values();
+    for (item, count) in stacks.map(|item| (item.item_id, item.stack_count)) {
+        *items.entry(item).or_default() += count;
+    }
+    for item in sim.player.equipped_items.values() {
+        *items.entry(item.item_id).or_default() += 1;
+    }
+    let mut copper = sim.player.money;
+    match &sim.cursor_item {
+        Some(CursorInfo::Item {
+            item_id,
+            stack_count,
+            origin: CursorItemOrigin::Bag { .. } | CursorItemOrigin::Equipped { .. },
+            ..
+        }) => *items.entry(*item_id).or_default() += stack_count,
+        Some(CursorInfo::Money { copper: held }) => copper += *held as i64,
+        _ => {}
+    }
+    (items, copper)
+}
+
+fn places(env: &WowLuaEnv) -> (BTreeMap<(i32, i32), (u32, i32)>, Option<u32>, i64) {
+    let sim = env.state().borrow();
+    let bags = sim
+        .bag_items
+        .iter()
+        .map(|(place, item)| (*place, (item.item_id, item.stack_count)))
+        .collect();
+    let worn = sim.player.equipped_items.get(&16);
+    (bags, worn.map(|item| item.item_id), sim.player.money)
+}
+
+fn holds_something(env: &WowLuaEnv) -> bool {
+    env.state().borrow().cursor_item.is_some()
+}
+
+#[test]
+fn clear_cursor_returns_each_kind_of_payload_to_its_place() {
+    for held in HELD {
+        let env = supplied_env();
+        let before = places(&env);
+        env.exec(held).unwrap();
+        assert!(holds_something(&env), "{held}");
+        assert_ne!(places(&env), before, "{held}");
+        env.exec("ClearCursor()").unwrap();
+        assert!(!holds_something(&env), "{held}");
+        assert_eq!(places(&env), before, "{held}");
+    }
+}
+
+#[test]
+fn a_new_pickup_with_a_full_cursor_loses_and_doubles_nothing() {
+    for held in HELD {
+        for next in NEXT {
+            let env = supplied_env();
+            let before = property(&env);
+            for step in [held, next, "ClearCursor()"] {
+                env.exec(step).unwrap();
+                assert_eq!(property(&env), before, "{held}; {next}: after {step}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_displaced_item_returns_to_the_slot_of_the_dropped_item() {
+    let env = supplied_env();
+    env.exec(
+        "container.PickupContainerItem(0, 1); container.PickupContainerItem(0, 2); ClearCursor()",
+    )
+    .unwrap();
+    assert!(!holds_something(&env));
+    let (bags, ..) = places(&env);
+    assert_eq!(bags[&(0, 1)], (25, 1));
+    assert_eq!(bags[&(0, 2)], (2840, 8));
+}
+
+#[test]
+fn a_held_item_without_a_free_place_stays_on_the_cursor() {
+    let env = supplied_env();
+    env.exec("container.PickupContainerItem(0, 1)").unwrap();
+    env.exec("A_Admin.AddBagItem(0, 1, 25, 1)").unwrap();
+    let before = property(&env);
+    for call in [
+        "ClearCursor()",
+        "PickupPlayerMoney(100)",
+        "pickupSpell(6603)",
+    ] {
+        env.exec(call).unwrap();
+        assert_eq!(property(&env), before, "{call}");
+        let held = env.state().borrow().cursor_item.clone();
+        assert!(
+            matches!(
+                held,
+                Some(CursorInfo::Item {
+                    item_id: 2840,
+                    stack_count: 8,
+                    ..
+                })
+            ),
+            "{call}"
+        );
+    }
+}
+
+#[test]
+fn delete_cursor_item_still_destroys_the_held_part() {
+    let env = supplied_env();
+    env.exec("container.SplitContainerItem(0, 1, 3); DeleteCursorItem(); ClearCursor()")
+        .unwrap();
+    assert!(!holds_something(&env));
+    assert_eq!(places(&env).0[&(0, 1)], (2840, 5));
+}
+
+/// INFERRED: `SetTradeCurrency` leaves the copper in the wallet until the trade.
+#[test]
+fn copper_from_a_trade_offer_is_not_doubled() {
+    let env = supplied_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        let trade = sim.active_trade.insert(Default::default());
+        (trade.player_money, trade.deposited_money) = (100, 30);
+        sim.player.money = 970;
+    }
+    env.exec(
+        "local pickup = (C_TradeInfo and C_TradeInfo.PickupTradeMoney) or PickupTradeMoney; \
+         pickup(40); assert(GetCursorMoney() == 40); ClearCursor()",
+    )
+    .unwrap();
+    let sim = env.state().borrow();
+    let trade = sim.active_trade.as_ref().unwrap();
+    assert_eq!((trade.player_money, trade.deposited_money), (60, 0));
+    assert_eq!(sim.player.money, 1000);
+}
+
+#[test]
+fn a_canceled_guild_bank_split_returns_to_its_slot() {
+    let env = supplied_env();
+    env.exec(
+        r#"
+        A_Admin.ClearGuildBank()
+        A_Admin.ClearGuildBankTabs()
+        A_Admin.AddGuildBankTab("Supplies", "", true, false, 4, 0, false)
+        A_Admin.AddGuildBankItem(1, 1, 2840, 9)
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().guild_bank_frame_open = true;
+    let supplied = env.state().borrow().guild_bank_tabs[0].remaining_withdrawals;
+    env.exec("SplitGuildBankItem(1, 1, 4)").unwrap();
+    assert_eq!(
+        env.state().borrow().guild_bank_items[&(1, 1)].stack_count,
+        5
+    );
+    env.exec("ClearCursor()").unwrap();
+    assert!(!holds_something(&env));
+    let sim = env.state().borrow();
+    assert_eq!(sim.guild_bank_items[&(1, 1)].stack_count, 9);
+    assert_eq!(sim.guild_bank_tabs[0].remaining_withdrawals, supplied);
+}

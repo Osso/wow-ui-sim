@@ -42,6 +42,10 @@ pub(crate) fn pickup_trade_money(state: &mut LuaState) -> LuaResult<u32> {
     }
 
     let amount = read_money_amount(state, "PickupTradeMoney")?;
+    // INFERRED — a held item without a free source keeps the cursor and the offer.
+    if !crate::c_api::cursor_return::can_return(&*borrow_state(state)?) {
+        return Ok(0);
+    }
     if !deduct_trade_offer_amount(state, amount)? {
         // INFERRED — this simulator returns no values; native response is unknown.
         return Ok(0);
@@ -67,7 +71,10 @@ fn deduct_trade_offer_amount(state: &mut LuaState, amount: u64) -> LuaResult<boo
     if amount > 0 {
         trade.player_money -= amount;
         if amount < CURSOR_MONEY_LIMIT {
-            trade.deposited_money = trade.deposited_money.saturating_sub(amount);
+            // INFERRED — copper that `SetTradeCurrency` offered is still in the wallet.
+            let deposited = amount.min(trade.deposited_money);
+            trade.deposited_money -= deposited;
+            sim.player.money -= (amount - deposited) as i64;
         }
         // UNKNOWN — packet submission, trade flag, optional hook and change counter are not modeled.
     }

@@ -201,6 +201,13 @@ pub(crate) fn discard_bags(sim: &mut SimState) {
         .retain(|slot, _| matches!(slot, ItemSlot::Equipment(_)));
 }
 
+/// Follow a cursor item whose source changed.
+pub(crate) fn set_cursor_origin(sim: &mut SimState, source: CursorItemOrigin) {
+    if let Some((origin, _)) = &mut sim.item_upgrade_eligibility.cursor {
+        *origin = source;
+    }
+}
+
 pub(crate) fn discard_cursor(sim: &mut SimState) {
     sim.item_upgrade_eligibility.cursor = None;
 }

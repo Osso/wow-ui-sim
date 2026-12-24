@@ -27,7 +27,7 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 - [ ] `A_Admin.OpenBank()` opens the bank. VERIFIED (Mists): `CloseBankFrame()` fires `BANKFRAME_CLOSED`, then `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(8)`, only while the bank is open.
 - [ ] Items move between bags, bank, bank bags and keyring by click and drag. A right click at the open bank moves the item to the first free slot on the other side.
 - [ ] A bag goes into a bought bank bag slot and opens from its button. A bag with contents stays in its slot.
-- [ ] `ClearCursor()` puts a held item back (INFERRED).
+- [ ] `ClearCursor()` puts a held item back: see [cursor item transfer](cursor-item-transfer.md#cancel-and-replacement).
 - [ ] The keyring takes items of class 13. Uncataloged items pass, because the catalog has one key.
 - [ ] VERIFIED (Mists): `IsKeyRingEnabled()` is false while container -2 has 32 slots. INFERRED: Era and Anniversary enable it.
 - [ ] Wrath `GetContainerItemInfo` returns `texture, count, locked, quality, readable, lootable, link`, `locked` as 1 or nil; `HasKey` returns 1 or nil.

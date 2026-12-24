@@ -23,6 +23,7 @@ use crate::c_api::container_inventory::{
     equip_cursor_item, pickup_container_item, pickup_inventory_item, split_container_item,
     use_container_item,
 };
+use crate::c_api::cursor_return;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{
@@ -203,6 +204,9 @@ fn pickup_action_slot(state: &mut LuaState, slot: u32, ignore_removal: bool) -> 
     let Some(cursor) = action_cursor(&st, slot) else {
         return Ok(0);
     };
+    if !cursor_return::can_return(&st) {
+        return Ok(0);
+    }
     if !ignore_removal {
         crate::c_api::action_macros::clear_slot(&mut st, slot);
     }
@@ -335,11 +339,11 @@ fn pickup_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
         return pickup_legacy_merchant_item(state);
     }
     let Some(index) = parse_merchant_index(state)? else {
-        cursor_model::clear_merchant(state)?;
+        cursor_return::return_then(state, cursor_model::clear_merchant)?;
         return Ok(0);
     };
     if index <= 0 {
-        cursor_model::clear_merchant(state)?;
+        cursor_return::return_then(state, cursor_model::clear_merchant)?;
         return Ok(0);
     }
     let item_id = borrow_state(state)?
@@ -348,7 +352,7 @@ fn pickup_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
         .copied()
         .filter(|item_id| *item_id != 0);
     let Some(item_id) = item_id else {
-        cursor_model::clear_merchant(state)?;
+        cursor_return::return_then(state, cursor_model::clear_merchant)?;
         return Ok(0);
     };
     if cursor_has_item_id(state, item_id)? {
@@ -452,31 +456,15 @@ fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     clear_cursor_payload(state)
 }
 
-/// `ClearCursor()` — clear any cursor payload and fire `CURSOR_CHANGED`.
+/// `ClearCursor()` — return the held item or copper, then clear the cursor. The
+/// cursor keeps an item whose place is taken.
 fn clear_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::c_api::container_inventory::return_classic_cursor_item(state)? {
-        return Ok(0);
-    }
-    #[cfg(feature = "client-retail")]
     cancel_cursor_payload(state)?;
-    #[cfg(not(feature = "client-retail"))]
-    clear_cursor_payload(state)?;
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
 pub(crate) fn cancel_cursor_payload(state: &mut LuaState) -> LuaResult<bool> {
-    let restored = crate::c_api::container_inventory::return_bag_cursor_to_source(
-        &mut *borrow_state_mut(state)?,
-    );
-    let Ok(bag) = restored else {
-        return Ok(false);
-    };
-    clear_cursor_payload(state)?;
-    if let Some(bag) = bag {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
-    Ok(true)
+    cursor_return::return_then(state, |state| clear_cursor_payload(state).map(|_| ()))
 }
 
 pub(crate) fn clear_cursor_payload(state: &mut LuaState) -> LuaResult<u32> {
@@ -964,7 +952,7 @@ fn assign_legacy_action(state: &mut LuaState, slot: u32, cursor: &CursorInfo) ->
 }
 
 /// `PickupPlayerMoney(amount)` — move `amount` copper from `player.money`
-/// onto the cursor as a `Money` payload, replacing whatever was there. If
+/// onto the cursor as a `Money` payload; a held payload returns first. If
 /// the player doesn't have enough money the call is a silent no-op (matches
 /// the live client, which clamps below the available balance).
 fn pickup_player_money(state: &mut LuaState) -> LuaResult<u32> {
@@ -978,8 +966,13 @@ fn pickup_player_money(state: &mut LuaState) -> LuaResult<u32> {
         Ok(s) => s,
         Err(_) => return Ok(0),
     };
-    let available = u64::try_from(st.player.money.max(0)).unwrap_or(0);
-    if amount > available {
+    // Held copper goes back before the new amount is taken.
+    let held = match st.cursor_item {
+        Some(CursorInfo::Money { copper }) => copper,
+        _ => 0,
+    };
+    let available = u64::try_from(st.player.money.max(0)).unwrap_or(0) + held;
+    if amount > available || !cursor_return::can_return(&st) {
         return Ok(0);
     }
     st.player.money -= amount as i64;

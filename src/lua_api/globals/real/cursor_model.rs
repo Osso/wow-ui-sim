@@ -3,6 +3,7 @@
 //! Retail uses this model for all represented cursor producers. PTR uses it for
 //! `PickupAction` and `PlaceAction`; other PTR producers keep their prior path.
 
+use crate::c_api::cursor_return;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -267,8 +268,14 @@ fn clear_legacy_cursor(state: &mut LuaState, restore: bool) -> LuaResult<()> {
 ///
 /// It fires only when that previous mode differs from the new one, so a
 /// same-mode typed replacement reports only the clear.
+///
+/// A held item or held copper returns first; without a free source the pickup is
+/// refused. Owned-item setters differ: their caller already stored the held item.
 pub(crate) fn place(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<()> {
-    place_with_staged(state, cursor, None, modeled(), None)
+    cursor_return::return_then(state, |state| {
+        place_with_staged(state, cursor, None, modeled(), None)
+    })?;
+    Ok(())
 }
 
 pub(crate) fn place_bag_item(
@@ -303,18 +310,19 @@ pub(crate) fn place_owned_item(
 
 /// Place a cursor payload through the ActionBar native transition path.
 pub(crate) fn place_action_bar(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<()> {
-    place_with_staged(
-        state,
-        cursor,
-        None,
-        retail_and_ptr_transitions_modeled(),
-        None,
-    )
+    let native_model = retail_and_ptr_transitions_modeled();
+    cursor_return::return_then(state, |state| {
+        place_with_staged(state, cursor, None, native_model, None)
+    })?;
+    Ok(())
 }
 
 /// Place a merchant cursor using the PTR R37 transition model.
 pub(crate) fn place_merchant(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<()> {
-    place_with_staged(state, cursor, None, ACTIVE == ClientProfile::Ptr, None)
+    cursor_return::return_then(state, |state| {
+        place_with_staged(state, cursor, None, ACTIVE == ClientProfile::Ptr, None)
+    })?;
+    Ok(())
 }
 
 /// Install an owned item after the caller cleared and re-resolved its identity.

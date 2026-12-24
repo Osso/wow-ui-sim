@@ -111,7 +111,7 @@ pub(super) fn pickup_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     }
     let item_id = offer_at(state, index)?.map(|(item_id, _)| item_id);
     let Some((item_id, row)) = item_id.zip(u32::try_from(index).ok()) else {
-        cursor_model::clear_merchant(state)?;
+        crate::c_api::cursor_return::return_then(state, cursor_model::clear_merchant)?;
         return Ok(0);
     };
     let cursor = CursorInfo::Item {
