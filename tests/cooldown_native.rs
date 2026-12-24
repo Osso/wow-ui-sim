@@ -270,6 +270,29 @@ fn vendor_cooldown_frame_shows_and_hides_after_its_bling() {
     });
 }
 
+/// A rate of 2 ends a cooldown of 10 seconds after 5 seconds. The bling starts then.
+#[test]
+fn a_mod_rate_ends_the_cooldown_early_and_starts_the_bling() {
+    with_blizzard_addon_closure(&["Blizzard_FrameXMLUtil"], &[], |env, _| {
+        env.exec(
+            r#"
+            A_Admin.SetManualClock(100)
+            local cooldown = CreateFrame("Cooldown", nil, UIParent, "CooldownFrameTemplate")
+            local done = 0
+            cooldown:SetScript("OnCooldownDone", function() done = done + 1 end)
+            cooldown:SetCooldown(GetTime(), 10, 2)
+            A_Admin.AdvanceTime(4.9)
+            assert(done == 0 and cooldown:IsShown(), "still runs just before 5 seconds")
+            A_Admin.AdvanceTime(0.2)
+            assert(done == 1 and cooldown:IsShown(), "done after 5 seconds, the bling runs")
+            A_Admin.AdvanceTime(1.1)
+            assert(done == 1 and not cooldown:IsShown(), "hidden after the bling")
+            "#,
+        )
+        .unwrap();
+    });
+}
+
 /// The form of `ActionButtonTemplate.xml:111` next to a cooldown without the
 /// attributes, both children of a template.
 const ATTRIBUTE_XML: &str = r#"<Ui>
