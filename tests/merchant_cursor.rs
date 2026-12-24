@@ -1,4 +1,4 @@
-#![cfg(any(feature = "client-ptr", feature = "client-retail"))]
+//! `PickupMerchantItem` and the targets of a held offer (answer 130, R37).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -8,7 +8,7 @@ fn env_with_merchant_items(items: &[u32]) -> WowLuaEnv {
     env
 }
 
-#[cfg(feature = "client-ptr")]
+#[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 #[test]
 fn pickup_merchant_item_returns_the_selected_row() {
     let env = env_with_merchant_items(&[6948, 6256]);
@@ -32,7 +32,6 @@ fn pickup_merchant_item_returns_the_selected_row() {
         local kind, merchantIndex = GetCursorInfo()
         assert(select('#', GetCursorInfo()) == 2, 'GetCursorInfo must return exactly two values')
         assert(kind == 'merchant' and merchantIndex == 2, 'merchant tuple must contain the selected row')
-        -- R37 does not specify CursorHasItem() for a merchant cursor.
         assert(not gridShown, 'merchant pickup must not show the action-bar grid')
         assert(#cursorChanges == 1, 'merchant pickup must emit one cursor change')
         assert(cursorChanges[1][1] == false, 'cursor change must report a nonempty cursor')
@@ -54,22 +53,7 @@ fn pickup_merchant_item_returns_the_selected_row() {
     ));
 }
 
-#[cfg(feature = "client-retail")]
-#[test]
-fn retail_pickup_merchant_item_keeps_legacy_wrapper_and_projection() {
-    let env = env_with_merchant_items(&[]);
-    env.exec(
-        r#"
-        PickupMerchantItem(2)
-        local kind, merchantIndex = GetCursorInfo()
-        assert(select('#', GetCursorInfo()) == 2)
-        assert(kind == 'merchant' and merchantIndex == 2)
-        "#,
-    )
-    .unwrap();
-}
-
-#[cfg(feature = "client-ptr")]
+#[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 #[test]
 fn pickup_merchant_item_clears_for_invalid_inputs() {
     let env = env_with_merchant_items(&[6948, 6256]);
@@ -94,7 +78,6 @@ fn pickup_merchant_item_clears_for_invalid_inputs() {
     .unwrap();
 }
 
-#[cfg(feature = "client-ptr")]
 #[test]
 fn pickup_merchant_item_truncates_fractional_index_and_errors_on_overflow() {
     let env = env_with_merchant_items(&[6948, 6256]);
@@ -152,5 +135,174 @@ fn place_action_leaves_normal_merchant_cursor_and_slot_unchanged() {
         assert(#events == 0, table.concat(events, ','))
         "#,
     )
+    .unwrap();
+}
+
+const HEARTHSTONE: u32 = 6948;
+const BREAD: u32 = 4540;
+const SWORD: u32 = 1728;
+const MAIN_HAND: i32 = 16;
+
+/// An open merchant that sells each item for 100 copper, a purse of 1000 and empty bags.
+fn open_merchant(items: &[u32]) -> WowLuaEnv {
+    let env = env_with_merchant_items(items);
+    env.state().borrow_mut().player.equipped_items.clear();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.SetMoney(1000)
+        for index = 1, 3 do A_Admin.SetMerchantOfferCost(index, 100) end
+        A_Admin.OpenMerchant(true)
+        "#,
+    )
+    .unwrap();
+    env
+}
+
+/// The places of an item in the bags, in order.
+fn bag_places(env: &WowLuaEnv, item_id: u32) -> Vec<(i32, i32)> {
+    let sim = env.state().borrow();
+    let mut places: Vec<_> = sim
+        .bag_items
+        .iter()
+        .filter(|(_, item)| item.item_id == item_id)
+        .map(|(place, _)| *place)
+        .collect();
+    places.sort();
+    places
+}
+
+fn worn(env: &WowLuaEnv, slot: i32) -> Option<u32> {
+    let sim = env.state().borrow();
+    sim.player
+        .equipped_items
+        .get(&slot)
+        .map(|item| item.item_id)
+}
+
+fn money(env: &WowLuaEnv) -> i64 {
+    env.state().borrow().player.money
+}
+
+#[test]
+fn a_second_pickup_releases_the_same_item_and_replaces_another() {
+    let env = open_merchant(&[HEARTHSTONE, SWORD, HEARTHSTONE]);
+    env.exec(
+        r#"
+        local function held() return (select(2, GetCursorInfo())) end
+        for _, second in ipairs({1, 3}) do
+            PickupMerchantItem(1)
+            assert(held() == 1)
+            PickupMerchantItem(second)
+            assert(GetCursorInfo() == nil, 'the same item at index ' .. second)
+        end
+        PickupMerchantItem(1)
+        PickupMerchantItem(2)
+        assert(held() == 2, 'another item replaces the offer')
+        PickupMerchantItem(4)
+        assert(GetCursorInfo() == nil, 'no offer')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_held_offer_is_not_an_own_item() {
+    let env = open_merchant(&[SWORD]);
+    env.exec(&format!(
+        r#"
+        PickupMerchantItem(1)
+        assert(select('#', GetCursorInfo()) == 2)
+        assert(select('#', C_Cursor.GetCursorItem()) == 0)
+        assert(not CursorHasItem())
+        EquipCursorItem({MAIN_HAND})
+        assert(GetCursorInfo() == 'merchant', 'an equip request needs an own item')
+        "#
+    ))
+    .unwrap();
+    assert_eq!((worn(&env, MAIN_HAND), money(&env)), (None, 1000));
+}
+
+#[test]
+fn a_bag_target_names_the_bag_of_the_purchase() {
+    let env = open_merchant(&[HEARTHSTONE]);
+    let bag_slot = env.state().borrow().bag_info[&2].inventory_slot.unwrap();
+    let mut expected = Vec::new();
+    for (drop, place) in [
+        (format!("PutItemInBag({bag_slot})"), (2, 1)),
+        ("PutItemInBackpack()".to_owned(), (0, 1)),
+    ] {
+        env.exec(&format!("PickupMerchantItem(1); {drop}")).unwrap();
+        env.exec("assert(GetCursorInfo() == nil)").unwrap();
+        expected.push(place);
+        expected.sort();
+        assert_eq!(bag_places(&env, HEARTHSTONE), expected, "{drop}");
+    }
+    assert_eq!(money(&env), 800);
+}
+
+/// INFERRED: a purchase needs an empty slot that fits the item.
+#[test]
+fn an_equipment_slot_wears_the_purchase() {
+    let env = open_merchant(&[SWORD]);
+    env.exec(&format!(
+        r#"
+        changes = {{}}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('PLAYER_EQUIPMENT_CHANGED')
+        listener:SetScript('OnEvent', function(_, _, slot) table.insert(changes, slot) end)
+        for _, slot in ipairs({{ 1, {MAIN_HAND}, {MAIN_HAND} }}) do
+            PickupMerchantItem(1)
+            PickupInventoryItem(slot)
+            assert(GetCursorInfo() == nil, 'slot ' .. slot)
+        end
+        assert(#changes == 1 and changes[1] == {MAIN_HAND}, table.concat(changes, ','))
+        "#
+    ))
+    .unwrap();
+    assert_eq!((worn(&env, 1), worn(&env, MAIN_HAND)), (None, Some(SWORD)));
+    assert_eq!(money(&env), 900, "one purchase");
+    assert!(bag_places(&env, SWORD).is_empty());
+}
+
+#[test]
+fn an_own_item_is_sold_before_the_index_is_read() {
+    let env = open_merchant(&[HEARTHSTONE]);
+    env.exec(&format!(
+        r#"
+        A_Admin.AddBagItem(0, 1, {BREAD}, 2)
+        A_Admin.EquipItem({MAIN_HAND}, {SWORD})
+        local before = GetMoney()
+        for count, pickup in ipairs({{
+            function() (C_Container and C_Container.PickupContainerItem or PickupContainerItem)(0, 1) end,
+            function() PickupInventoryItem({MAIN_HAND}) end,
+        }}) do
+            pickup()
+            assert(CursorHasItem())
+            PickupMerchantItem(0)
+            assert(GetCursorInfo() == nil and GetNumBuybackItems() == count)
+            assert(GetMoney() > before)
+            before = GetMoney()
+        end
+        "#
+    ))
+    .unwrap();
+    assert_eq!(worn(&env, MAIN_HAND), None);
+}
+
+#[test]
+fn a_part_of_a_stack_is_not_sold() {
+    let env = open_merchant(&[HEARTHSTONE]);
+    env.exec(&format!(
+        r#"
+        A_Admin.AddBagItem(0, 1, {BREAD}, 5)
+        local split = C_Container and C_Container.SplitContainerItem or SplitContainerItem
+        split(0, 1, 2)
+        assert(CursorHasItem())
+        PickupMerchantItem(1)
+        assert(CursorHasItem(), 'the part stays on the cursor')
+        assert(GetNumBuybackItems() == 0 and GetMoney() == 1000)
+        "#
+    ))
     .unwrap();
 }

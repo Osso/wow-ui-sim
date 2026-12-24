@@ -82,7 +82,7 @@ fn a_left_click_holds_the_offer_and_a_bag_slot_buys_it() {
 }
 
 #[test]
-fn every_drop_target_takes_the_price_and_leaves_the_equipment() {
+fn a_bag_button_takes_the_price_of_the_offer() {
     let env = classic_env();
     env.exec(&format!(
         r#"
@@ -90,10 +90,7 @@ fn every_drop_target_takes_the_price_and_leaves_the_equipment() {
         A_Admin.SetMerchantOfferCost(1, 100)
         A_Admin.OpenMerchant()
         local function count() return C_Item.GetItemCount({HEARTHSTONE}) end
-        local head = GetInventoryItemID('player', 1)
         local targets = {{
-            slot = function() PickupInventoryItem(1) end,
-            equip = function() EquipCursorItem(1) end,
             backpack = function() PutItemInBackpack() end,
             bag = function() PutItemInBag(C_Container.ContainerIDToInventoryID(1)) end,
         }}
@@ -107,7 +104,6 @@ fn every_drop_target_takes_the_price_and_leaves_the_equipment() {
                 assert(count() == before + bought, name .. ' count at ' .. money)
                 assert(GetMoney() == money - 100 * bought, name .. ' money at ' .. money)
                 assert(GetCursorInfo() == nil, name .. ' cursor')
-                assert(GetInventoryItemID('player', 1) == head, name .. ' equipment')
             end
         end
         "#

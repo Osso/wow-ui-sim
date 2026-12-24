@@ -14,9 +14,14 @@ The original `MerchantFrame` (`Blizzard_UIPanels_Game_Classic.toc:59-60`: `Vanil
 
 - [ ] A left click puts the offer on the cursor: `GetCursorInfo()` returns `"merchant", index`, the kind that `Classic/ContainerFrame_Shared.lua:1302` and `PaperDollFrame.lua:801` read. The money does not change.
 - [ ] A drop on an empty slot of a carried bag buys one item into that slot and clears the cursor. A drop on an occupied slot, a drop without enough money, and a drop after the merchant closed buy nothing and clear the cursor.
-- [ ] INFERRED: a drop on an equipment slot, the backpack button or a bag button buys the item into the bags, as a right click does. It does not equip the item.
+- [ ] The rules below apply to all clients. They are VERIFIED (answer 130) for Retail 70688 and Mists 70631, and INFERRED for the other clients.
+- [ ] A drop on the backpack button or on a bag button buys the item into that bag. The client selects the slot.
+- [ ] A drop on an equipment slot (`PickupInventoryItem`) buys the item directly into that slot. INFERRED: the slot must be empty and must fit the item; if not, nothing is bought. The answer of the server is UNKNOWN.
+- [ ] `EquipCursorItem` and `PlaceAction` buy and assign nothing.
+- [ ] A purchase clears the offer. `C_Cursor.GetCursorItem()` returns no values for an offer.
 - [ ] An offer is not an owned item: mail, trade, auction house, guild bank and equipment never take it. This rule applies to all clients.
-- [ ] `PickupMerchantItem` sells a held bag item. Index 0 (a drop on the window) and a row without an offer clear a held offer. Wrath uses the same function.
+- [ ] `PickupMerchantItem` sells a held own item from a bag or from an equipment slot, before it reads the index. Index 0 is the drop on the window. A part of a split stack is refused and stays on the cursor.
+- [ ] A second pickup of the same item ID, also at another index, clears the offer. Another offer replaces it. An index without an offer clears it.
 - [ ] INFERRED from Retail: `BuyMerchantItem` releases a held offer, so the confirmation dialog buys one time.
 
 ## Repair
@@ -58,11 +63,11 @@ VERIFIED from `data/db2/mists-5.5.4.70268/CurrencyTypes.csv`, column `Flags_0`. 
 
 - UNKNOWN: the amount in the currency link of `GetMerchantItemCostItem`; the simulator writes the stored amount. UNKNOWN: a scaled price on Era and Anniversary; the simulator returns the stored price.
 - The client's `GetMerchantItemInfo` also checks currency eligibility (VERIFIED, answer 116). The offer model has no such requirement.
-- Retail and Forever `PickupMerchantItem` still puts an invented item ID on the cursor. The native result is UNKNOWN.
+- An offer that is dropped on a bag slot through `PickupInventoryItem` buys nothing.
 - A repair with guild bank money is not modeled.
 - The item table holds only a few original items. An item without a row has no sell price: it cannot be sold. Its repair cost is 0, because its level, quality and class are not known.
 - `hasCooldown` is always false.
 
 ## Tests
 
-`tests/classic_merchant.rs`, `tests/keep_models_88.rs`.
+`tests/classic_merchant.rs`, `tests/merchant_cursor.rs` (all clients), `tests/keep_models_88.rs`.

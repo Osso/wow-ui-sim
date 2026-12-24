@@ -39,15 +39,16 @@ fn item_setters_report_stored_ids_and_clears_zero_them() {
         local log = record(function() C_Item.PickupItem(6948) end)
         assert(log == 'ACTIONBAR_SHOWGRID;CURSOR_CHANGED,false,6,0,0', log)
         -- The merchant setter reports S after clearing mode 6, which zeros it.
+        A_Admin.SetMerchantItems({6948, 2589, 6256})
         log = record(function() PickupMerchantItem(3) end)
         assert(log == 'ACTIONBAR_HIDEGRID;CURSOR_CHANGED,true,0,6,6948;CURSOR_CHANGED,false,5,0,0', log)
         assert(select('#', GetCursorInfo()) == 2)
         local kind, index = GetCursorInfo()
         assert(kind == 'merchant' and index == 3)
         assert(not CursorHasItem())
-        -- Merchant row 3 stores synthesized item 100003 in S.
+        -- The merchant setter stores the item of the offer in S.
         log = record(ClearCursor)
-        assert(log == 'CURSOR_CHANGED,true,0,5,100003', log)
+        assert(log == 'CURSOR_CHANGED,true,0,5,6256', log)
         assert(record(ClearCursor) == '')
     "#,
     )

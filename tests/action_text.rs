@@ -101,15 +101,9 @@ fn action_text_requires_a_populated_macro_name() {
 #[cfg(not(feature = "client-ptr"))]
 #[test]
 fn action_text_empty_spell_and_unplaceable_item_controls() {
-    // Forever projects a merchant row as an item; the other clients as "merchant" (WM46).
-    let merchant_kind = if cfg!(feature = "client-wowforever") {
-        "item"
-    } else {
-        "merchant"
-    };
     let env = WowLuaEnv::new().unwrap();
     env.exec(
-        &r##"
+        r##"
         assert(C_ActionBar.UsesActionText(201) == false)
         assert(type(C_ActionBar.UsesActionText(201)) == "boolean")
         assert(not issecretvalue(C_ActionBar.UsesActionText(201)))
@@ -122,13 +116,12 @@ fn action_text_empty_spell_and_unplaceable_item_controls() {
         -- The current model rejects item action placement: this is not a real item-slot fixture.
         A_Admin.SetMerchantItems({6948})
         PickupMerchantItem(1)
-        assert(GetCursorInfo() == "MERCHANT_KIND")
+        assert(GetCursorInfo() == "merchant")
         PlaceAction(202)
         assert(GetActionInfo(202) == nil)
         assert(C_ActionBar.UsesActionText(202) == false)
         assert(C_ActionBar.GetActionText(202) == nil)
-        "##
-        .replace("MERCHANT_KIND", merchant_kind),
+        "##,
     )
     .unwrap();
 }

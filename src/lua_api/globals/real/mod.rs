@@ -232,7 +232,6 @@ pub mod merchant_buyback;
 pub(crate) mod merchant_filter;
 pub mod merchant_item_link;
 pub(crate) mod merchant_offer_cost;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod merchant_pickup;
 pub(crate) mod merchant_purchases;
 #[cfg(any(modern_retail_api, classic_client_api))]

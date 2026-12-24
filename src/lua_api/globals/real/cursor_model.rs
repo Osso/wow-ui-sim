@@ -89,10 +89,9 @@ pub(crate) fn retail_and_ptr_transitions_modeled() -> bool {
 /// Whether this payload uses a native `GetCursorInfo` projection on this profile.
 pub(crate) fn native_projection_supported(cursor: &CursorInfo) -> bool {
     modeled()
-        // Wrath `ContainerFrame.lua:707` and `Classic/ContainerFrame_Shared.lua:1302` confirm
-        // a purchase on a ("merchant", index) cursor.
-        || (!ACTIVE.shares_retail_12_api()
-            && native_mode(cursor) == Some(MODE_MERCHANT))
+        // VERIFIED (answer 130) for Mists. Wrath `ContainerFrame.lua:707` and
+        // `Classic/ContainerFrame_Shared.lua:1302` read the same ("merchant", index).
+        || native_mode(cursor) == Some(MODE_MERCHANT)
         || (ACTIVE == ClientProfile::WowForever
             && matches!(
                 cursor,
@@ -181,11 +180,6 @@ pub(crate) fn clear(state: &mut LuaState) -> LuaResult<()> {
 
 /// Clear an ActionBar cursor using the PTR R29 transition model.
 pub(crate) fn clear_action_bar(state: &mut LuaState) -> LuaResult<()> {
-    clear_with_restoration(state, true, ACTIVE == ClientProfile::Ptr)
-}
-
-/// Clear a merchant cursor using the PTR R37 transition model.
-pub(crate) fn clear_merchant(state: &mut LuaState) -> LuaResult<()> {
     clear_with_restoration(state, true, ACTIVE == ClientProfile::Ptr)
 }
 
@@ -311,11 +305,6 @@ pub(crate) fn place_action_bar(state: &mut LuaState, cursor: CursorInfo) -> LuaR
         retail_and_ptr_transitions_modeled(),
         None,
     )
-}
-
-/// Place a merchant cursor using the PTR R37 transition model.
-pub(crate) fn place_merchant(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<()> {
-    place_with_staged(state, cursor, None, ACTIVE == ClientProfile::Ptr, None)
 }
 
 /// Install an owned item after the caller cleared and re-resolved its identity.

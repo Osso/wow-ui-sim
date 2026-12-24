@@ -8,6 +8,7 @@ use std::ops::RangeInclusive;
 use super::item_spec_derive::{ItemSpecInput, item_spec_input};
 use crate::c_api::classic_bag_slots;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::inventory_probes::is_equipment_slot;
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::globals::real::cursor_model::{MODE_ITEM, native_mode};
 use crate::lua_api::state::{CursorInfo, CursorItemOrigin, SimState};
@@ -164,6 +165,17 @@ fn is_cursor_compatible(sim: &SimState, native_slot: u32, primaries: [Option<i32
     let Some((item_id, origin)) = cursor_owned_item(sim) else {
         return false;
     };
+    let contents_allowed =
+        is_container_exempt(native_slot) || !holds_contents(sim, origin, item_id);
+    contents_allowed && is_item_compatible(sim, item_id, native_slot, primaries)
+}
+
+fn is_item_compatible(
+    sim: &SimState,
+    item_id: u32,
+    native_slot: u32,
+    primaries: [Option<i32>; 2],
+) -> bool {
     let Some(item) = item_spec_input(item_id).filter(|_| sim.player.present) else {
         return false;
     };
@@ -171,11 +183,19 @@ fn is_cursor_compatible(sim: &SimState, native_slot: u32, primaries: [Option<i32
     let slot_fits = !is_excluded_slot(native_slot)
         && !has_child_in_slot(sim, item_id, native_slot)
         && matches_inventory_type(&item, native_slot, marker);
-    let contents_allowed =
-        is_container_exempt(native_slot) || !holds_contents(sim, origin, item_id);
     let profession_allowed =
         item.class != PROFESSION_CLASS || is_profession_slot(&item, native_slot, primaries);
-    slot_fits && contents_allowed && profession_allowed
+    slot_fits && profession_allowed
+}
+
+/// Whether a new item can go straight into an equipment slot. INFERRED: only into an empty
+/// slot that fits the item.
+pub(crate) fn empty_slot_accepts(state: &LuaState, slot: i32, item_id: u32) -> LuaResult<bool> {
+    let primaries = primary_profession_skill_lines(state);
+    let sim = crate::lua_api::methods::borrow_state(state)?;
+    Ok(is_equipment_slot(slot)
+        && !sim.player.equipped_items.contains_key(&slot)
+        && is_item_compatible(&sim, item_id, (slot - 1) as u32, primaries))
 }
 
 /// Only cursor mode 1 supplies an owned item.

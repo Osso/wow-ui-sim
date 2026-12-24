@@ -7,7 +7,7 @@ use crate::c_api::container_actions::ContainerUseRequest;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_upgrade_eligibility;
 use crate::lua_api::globals::real::cursor_model;
-use crate::lua_api::globals::real::merchant_purchases::checkout_held_offer;
+use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::classic_bag_layout;
 use crate::lua_api::state::{CursorInfo, CursorItemOrigin, EquippedItem, SimState};
@@ -175,7 +175,7 @@ fn retail_pickup_locked(state: &LuaState, bag: i32, slot: i32) -> LuaResult<bool
 }
 
 fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {
-    if checkout_held_offer(state, Some((bag, slot)))? {
+    if checkout_held_offer(state, Destination::BagSlot(bag, slot))? {
         return Ok(());
     }
     let refused = refuses_held_item(&*borrow_state(state)?, bag);
@@ -345,7 +345,9 @@ pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     if super::merchant_repair::repair_equipped_click(state, slot)? {
         return Ok(0);
     }
-    if checkout_held_offer(state, None)? || container_inventory_pickup(state, slot)? {
+    if checkout_held_offer(state, Destination::Equipment(slot))?
+        || container_inventory_pickup(state, slot)?
+    {
         return Ok(0);
     }
     let next = swap_equipped_item_from_cursor(&mut *borrow_state_mut(state)?, slot, true);
@@ -405,11 +407,12 @@ fn return_to_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<bo
     Ok(read_cursor_bag_item(&*borrow_state(state)?).is_some())
 }
 
+/// VERIFIED (answer 130): only an own item. A merchant offer stays on the cursor.
 pub(crate) fn equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
-    if checkout_held_offer(state, None)? {
+    if read_cursor_bag_item(&*borrow_state(state)?).is_none() {
         return Ok(0);
     }
     let bag_slot = classic_bag_slots::bag_of_slot(&*borrow_state(state)?, slot);
