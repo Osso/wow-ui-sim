@@ -1,6 +1,6 @@
 # Native CVar defaults
 
-Evidence: clean-room 2026-12-20 item 11, native registrations in Retail 12.1.5.70688 and Forever 1.60.1.70707. The simulator applies Retail evidence to its 12.1.5 profile. Wrath and earlier Retail epochs retain their existing defaults. Mists, Era and Anniversary: see [Classic clients](#classic-clients).
+Evidence: clean-room 2026-12-20 item 11, native registrations in Retail 12.1.5.70688 and Forever 1.60.1.70707. The simulator applies Retail evidence to its 12.1.5 profile. Earlier Retail epochs retain their existing defaults. Wrath does too, except [`worldMapOpacity`](#classic-world-map). Mists, Era and Anniversary: see [Classic clients](#classic-clients).
 
 ## What it must do
 
