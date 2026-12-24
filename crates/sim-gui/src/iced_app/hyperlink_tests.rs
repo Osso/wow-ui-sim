@@ -56,6 +56,16 @@ const SETUP_LUA: &str = r#"
         end
         return count
     end
+    -- Clicks on "item:1" with an empty text, as a cut link sends them.
+    function cutClicks()
+        local count = 0
+        for _, call in ipairs(calls) do
+            if call.name == "OnHyperlinkClick" and call[1] == "item:1" and call[2] == "" then
+                count = count + 1
+            end
+        end
+        return count
+    end
     function log()
         local out = {}
         for _, call in ipairs(calls) do
@@ -136,15 +146,6 @@ fn a_link_that_the_dots_cut_includes_the_dots_and_sends_no_text() {
         Text:SetText("|Hitem:1|h[Item of the Northrend]|h")
         Text:SetWidth(width)
         DotsAt = 20 + width - 2
-        function cutClicks()
-            local count = 0
-            for _, call in ipairs(calls) do
-                if call.name == "OnHyperlinkClick" and call[1] == "item:1" and call[2] == "" then
-                    count = count + 1
-                end
-            end
-            return count
-        end
     "#,
     );
     click(&mut app, ON_LINK);

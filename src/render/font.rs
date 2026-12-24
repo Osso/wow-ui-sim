@@ -401,6 +401,14 @@ fn try_casc_font_bytes(_font_file: &WowFontFile) -> Option<Vec<u8>> {
     None
 }
 
+fn extent_wrap(wrap_width: Option<f32>, glyph_wrap: bool) -> cosmic_text::Wrap {
+    match wrap_width {
+        Some(_) if glyph_wrap => cosmic_text::Wrap::WordOrGlyph,
+        Some(_) => cosmic_text::Wrap::Word,
+        None => cosmic_text::Wrap::None,
+    }
+}
+
 impl WowFontSystem {
     /// Create a new font system with WoW fonts loaded from CASC (or system fallback).
     pub fn new() -> Self {
@@ -754,12 +762,7 @@ impl WowFontSystem {
         let attrs = self.attrs_owned(font_path);
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
-        let wrap = match wrap_width {
-            Some(_) if glyph_wrap => cosmic_text::Wrap::WordOrGlyph,
-            Some(_) => cosmic_text::Wrap::Word,
-            None => cosmic_text::Wrap::None,
-        };
-        buffer.set_wrap(&mut self.font_system, wrap);
+        buffer.set_wrap(&mut self.font_system, extent_wrap(wrap_width, glyph_wrap));
         buffer.set_size(&mut self.font_system, wrap_width, None);
         buffer.set_text(
             &mut self.font_system,

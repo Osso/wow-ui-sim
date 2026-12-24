@@ -108,32 +108,33 @@ pub(crate) fn ensure_button_text_child(state: &mut LuaState, id: u64) -> LuaResu
         return Ok(Some(tid));
     }
 
-    let fallback = {
-        let sim = borrow_state(state)?;
-        sim.widgets.get(id).map(|frame| {
-            (
-                matches!(
-                    frame.widget_type,
-                    crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
-                ),
-                frame.name.as_ref().map(|name| format!("{name}Text")),
-                frame.text.clone(),
-            )
-        })
-    };
-
-    let Some((is_button, child_name, text_value)) = fallback else {
+    let Some((child_name, text_value)) = button_text_child_seed(state, id)? else {
         return Ok(None);
     };
-    if !is_button {
-        return Ok(None);
-    }
 
     let child_id = register_font_string_child(state, id, child_name, text_value)?;
     let _ = sync_child_to_rilua(state, id, "Text", child_id);
     // The text gives the region its size.
     refresh_text_measurements(state, child_id);
     Ok(Some(child_id))
+}
+
+/// The name and text of a new "Text" child, `None` when `id` is not a button.
+fn button_text_child_seed(
+    state: &LuaState,
+    id: u64,
+) -> LuaResult<Option<(Option<String>, Option<String>)>> {
+    let sim = borrow_state(state)?;
+    let button = sim.widgets.get(id).filter(|frame| {
+        matches!(
+            frame.widget_type,
+            crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
+        )
+    });
+    Ok(button.map(|frame| {
+        let name = frame.name.as_ref().map(|name| format!("{name}Text"));
+        (name, frame.text.clone())
+    }))
 }
 
 fn register_font_string_child(

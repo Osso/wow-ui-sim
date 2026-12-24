@@ -878,12 +878,22 @@ pub(super) fn fontstring_span_rects(
     }
     let cut = line.as_ref().and_then(|line| line.cut);
     let cut_span = cut.and_then(|cut| spans.iter().position(|span| cut_runs_through(span, cut)));
-    let spans = &clamp_spans(spans, cut);
+    let rects = layout_span_rects((fonts, atlas), f, layout, &clamp_spans(spans, cut));
+    (rects, cut_span)
+}
+
+/// The rectangles of `spans` in the text that `layout` draws.
+fn layout_span_rects(
+    (fonts, atlas): (&mut WowFontSystem, &mut GlyphAtlas),
+    f: &wow_ui_sim::widget::Frame,
+    mut layout: WidgetTextLayout<'_>,
+    spans: &[std::ops::Range<usize>],
+) -> Vec<SpanRect> {
     let text = layout.text;
     layout.word_wrap = effective_word_wrap(f, layout.word_wrap);
     let color = color_with_alpha(&f.text_color, layout.alpha);
     let raster_scale = atlas.raster_scale();
-    let rects = if widget_text_has_inline_icons(f, text) {
+    if widget_text_has_inline_icons(f, text) {
         let runs = inline_text_runs(f, &layout, color);
         let request = inline_text_request(f, &layout, &runs, (raster_scale, None));
         inline_text_span_rects(fonts, atlas, &request, true, spans)
@@ -892,8 +902,7 @@ pub(super) fn fontstring_span_rects(
         styled_text_span_rects(fonts, atlas, request, spans)
     } else {
         Vec::new()
-    };
-    (rects, cut_span)
+    }
 }
 
 fn cut_runs_through(span: &std::ops::Range<usize>, cut: Cut) -> bool {
