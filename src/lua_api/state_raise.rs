@@ -51,9 +51,10 @@ impl SimState {
 
     fn write_raised(&mut self, target: u64, value: u64) {
         if self.widgets.spread_raised(target, value) {
-            // The raised value is part of the draw and hit order.
+            // The raised value is part of the draw and hit order. It changes keys
+            // under `target` only, and no strata: the other ids keep their places.
             self.pending_hit_grid_changes.push((target, true));
-            self.invalidate_strata_buckets();
+            self.refresh_subtree_in_buckets(target);
         }
     }
 }

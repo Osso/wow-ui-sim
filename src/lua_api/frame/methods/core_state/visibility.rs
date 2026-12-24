@@ -74,7 +74,7 @@ pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaRes
     let parent_visible = parent_id.is_none_or(|parent| {
         borrow_state(state).is_ok_and(|sim| sim.widgets.is_ancestor_visible(parent))
     });
-    borrow_state_mut(state)?.set_frame_visible(id, shown);
+    write_shown(state, id, shown, !in_handler && parent_visible)?;
     if !shown {
         crate::lua_api::mouseover::leave_hidden_focus(state)?;
     }
@@ -82,6 +82,18 @@ pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaRes
         return release_invisible_focus(state);
     }
     dispatch_visibility_transition(state, id, shown)
+}
+
+/// Write the shown state. `may_walk` is whether `show_or_hide` goes on to the
+/// handler walk; the walk limit can still stop it.
+fn write_shown(state: &mut LuaState, id: u64, shown: bool, may_walk: bool) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if may_walk && sim.global_show_hide_depth < GLOBAL_SHOW_HIDE_DEPTH_LIMIT {
+        sim.set_frame_visible_before_walk(id, shown);
+    } else {
+        sim.set_frame_visible(id, shown);
+    }
+    Ok(())
 }
 
 fn dispatch_visibility_transition(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
@@ -210,11 +222,8 @@ fn read_show_hide_state(
 }
 
 fn drain_visibility_handlers(state: &mut LuaState, id: u64, initial_target: bool) -> LuaResult<()> {
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if let Some(frame) = sim.widgets.get_mut(id) {
-            frame.show_hide_depth = 1;
-        }
+    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
+        frame.show_hide_depth = 1;
     }
 
     let mut target = initial_target;
@@ -227,24 +236,14 @@ fn drain_visibility_handlers(state: &mut LuaState, id: u64, initial_target: bool
         let visible_after = borrow_state(state)?
             .widgets
             .get(id)
-            .map(|frame| frame.visible)
-            .unwrap_or(false);
-
-        {
-            let mut sim = borrow_state_mut(state)?;
-            sim.set_frame_visible(id, target);
-        }
-
+            .is_some_and(|frame| frame.visible);
+        borrow_state_mut(state)?.set_frame_visible_before_walk(id, target);
         if visible_after == target {
             break;
         }
 
         target = visible_after;
-
-        {
-            let mut sim = borrow_state_mut(state)?;
-            sim.set_frame_visible(id, target);
-        }
+        borrow_state_mut(state)?.set_frame_visible_before_walk(id, target);
     }
 
     Ok(())

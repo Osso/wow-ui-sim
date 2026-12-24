@@ -165,3 +165,27 @@ fn toplevel_child_shows_then_its_parent_raises_above_it() {
     assert!(raised(&env, "RaisedShowParent") > raised(&env, "RaisedShowChild"));
     assert!(raised(&env, "RaisedShowChild") > 0);
 }
+
+#[test]
+fn a_show_raises_the_toplevel_frame_once() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local parent = CreateFrame("Frame", "RaisedOnceParent", UIParent)
+        parent:SetToplevel(true)
+        parent:Hide()
+        local child = CreateFrame("Frame", "RaisedOnceChild", parent)
+        child:SetToplevel(true)
+        child:SetFrameStrata("HIGH")
+        local other = CreateFrame("Frame", "RaisedOnceOther", UIParent)
+        other:SetToplevel(true)
+        other:Raise()
+    "#,
+    )
+    .unwrap();
+    let last = raised(&env, "RaisedOnceOther");
+    env.exec("RaisedOnceParent:Show()").unwrap();
+
+    assert_eq!(raised(&env, "RaisedOnceChild"), last + 1);
+    assert_eq!(raised(&env, "RaisedOnceParent"), last + 2);
+}

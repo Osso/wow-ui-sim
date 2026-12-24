@@ -496,9 +496,19 @@ impl SimState {
     /// Set a frame's visibility and eagerly propagate effective_alpha.
     /// Surgically updates strata_buckets: inserts on show, removes on hide.
     pub fn set_frame_visible(&mut self, id: u64, visible: bool) {
+        self.change_frame_visible(id, visible, true);
+    }
+
+    /// `set_frame_visible` before the OnShow walk, which raises after the
+    /// children (answer 208, section 5): a show raises once.
+    pub(crate) fn set_frame_visible_before_walk(&mut self, id: u64, visible: bool) {
+        self.change_frame_visible(id, visible, false);
+    }
+
+    fn change_frame_visible(&mut self, id: u64, visible: bool, raise: bool) {
         let was_displayed = self.is_frame_displayed(id);
         self.widgets.set_visible(id, visible);
-        self.apply_display_change(id, was_displayed);
+        self.apply_display_change(id, was_displayed, raise);
     }
 
     /// Set whether active roleset filters hide a frame, keeping its shown state.
@@ -512,7 +522,7 @@ impl SimState {
         }
         frame.roleset_filtered = filtered;
         self.widgets.mark_visual_dirty(id);
-        self.apply_display_change(id, was_displayed);
+        self.apply_display_change(id, was_displayed, true);
         if !was_displayed && self.is_frame_displayed(id) {
             self.widgets.wake_deferred_roots_in_subtree(id);
         }
@@ -522,14 +532,13 @@ impl SimState {
         self.widgets.get(id).is_some_and(|f| f.is_displayed())
     }
 
-    fn apply_display_change(&mut self, id: u64, was_displayed: bool) {
+    fn apply_display_change(&mut self, id: u64, was_displayed: bool, raise: bool) {
         let visible = self.is_frame_displayed(id);
         if was_displayed == visible {
             return;
         }
-        // The OnShow walk raises again after the children (answer 208, section 5).
-        // Show paths without a walk (tooltip, dropdown list) end here.
-        if visible && self.widgets.is_ancestor_visible(id) {
+        // Show paths without a walk (tooltip, dropdown list) raise here.
+        if raise && visible && self.widgets.is_ancestor_visible(id) {
             self.raise_shown_toplevel(id);
         }
         self.update_on_update_cache(id, visible);
@@ -588,8 +597,8 @@ impl SimState {
         }
     }
 
-    /// Put the subtree at its places again. Show, hide and a new mouse entry
-    /// change which of its ids are listed and their mouse ties, no other keys.
+    /// Put the subtree at its places again. Show, hide, a new mouse entry and a
+    /// raise change listed ids and keys under `root_id` only.
     pub(super) fn refresh_subtree_in_buckets(&mut self, root_id: u64) {
         if self.strata_buckets.is_none() && self.mouse_buckets.is_none() {
             return;
@@ -622,7 +631,7 @@ impl SimState {
     }
 
     /// Invalidate draw and mouse buckets so they rebuild on next access.
-    /// Used after changes of a draw key: raise, level, strata, parent, layer, group.
+    /// Used after changes of a draw key: level, strata, parent, layer, group.
     #[track_caller]
     pub(crate) fn invalidate_strata_buckets(&mut self) {
         if should_trace_strata_invalidations(&self.start_time) {
