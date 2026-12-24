@@ -10,6 +10,7 @@ use super::mouse_drag::{
     frame_enabled, frame_motion_scripts_allowed, moving_drag_anchor_update,
     reanchor_moving_drag_frame, sizing_drag_update,
 };
+pub(crate) use wow_ui_sim::widget::frame_click_registration_matches;
 
 /// Minimum distance (in pixels) the mouse must move while held to start a drag.
 const DRAG_THRESHOLD: f32 = 5.0;
@@ -826,48 +827,12 @@ pub(super) fn mouse_wheel_handler(
     None
 }
 
-pub(crate) fn frame_click_registration_matches(
-    frame: &wow_ui_sim::widget::Frame,
-    button_name: &str,
-    down: bool,
-) -> bool {
-    if frame.registered_click_buttons.is_empty() {
-        return matches!(frame.widget_type, wow_ui_sim::widget::WidgetType::Button)
-            && !down
-            && button_name == "LeftButton";
-    }
-
-    let edge = if down { "Down" } else { "Up" };
-    registration_set_matches(
-        &frame.registered_click_buttons,
-        &format!("{button_name}{edge}"),
-    ) || registration_set_matches(&frame.registered_click_buttons, &format!("Any{edge}"))
-}
-
 pub(crate) fn frame_click_registration_accepts_button(
     frame: &wow_ui_sim::widget::Frame,
     button_name: &str,
 ) -> bool {
-    if frame.registered_click_buttons.is_empty() {
-        return matches!(frame.widget_type, wow_ui_sim::widget::WidgetType::Button)
-            && button_name == "LeftButton";
-    }
-
-    registration_set_matches(
-        &frame.registered_click_buttons,
-        &format!("{button_name}Down"),
-    ) || registration_set_matches(&frame.registered_click_buttons, &format!("{button_name}Up"))
-        || registration_set_matches(&frame.registered_click_buttons, "AnyDown")
-        || registration_set_matches(&frame.registered_click_buttons, "AnyUp")
-}
-
-fn registration_set_matches(
-    registrations: &std::collections::HashSet<String>,
-    target: &str,
-) -> bool {
-    registrations
-        .iter()
-        .any(|registered| registered.eq_ignore_ascii_case(target))
+    frame_click_registration_matches(frame, button_name, true)
+        || frame_click_registration_matches(frame, button_name, false)
 }
 
 fn mark_button_state_visuals_dirty(
