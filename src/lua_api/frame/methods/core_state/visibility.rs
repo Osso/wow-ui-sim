@@ -5,6 +5,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
 use crate::lua_api::frame::methods::secret_origin::{require_shown_readable, unwrap_input};
+use crate::lua_api::frame::methods::widgets::release_focus_lost_by;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
@@ -63,6 +64,10 @@ pub fn set_shown(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
+    release_focus_lost_by(state, |state| apply_show_or_hide(state, id, shown))
+}
+
+fn apply_show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
     // WM63 L4: an ownerless or disallowed empty Show takes the Hide path.
     let shown = shown && !tooltip_show_is_rejected(state, id)?;
     let (needs_change, in_handler, parent_id) = read_show_hide_state(state, id, shown)?;

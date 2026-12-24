@@ -7,6 +7,7 @@
 //! `SetInWorldUIVisibility` is currently a compatibility no-op: the simulator
 //! does not model a separate in-world UI layer yet.
 
+use crate::lua_api::frame::methods::widgets::release_focus_lost_by;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::taint::is_active_stack_tainted;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -14,6 +15,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 
 fn set_ui_parent_visibility(state: &mut LuaState, visible: bool) -> LuaResult<()> {
+    release_focus_lost_by(state, |state| apply_ui_parent_visibility(state, visible))
+}
+
+fn apply_ui_parent_visibility(state: &mut LuaState, visible: bool) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let Some(ui_parent_id) = sim.widgets.get_id_by_name("UIParent") else {
         return Ok(());

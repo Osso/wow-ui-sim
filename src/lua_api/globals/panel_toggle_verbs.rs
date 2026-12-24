@@ -22,6 +22,7 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
+use crate::lua_api::frame::methods::widgets::release_focus_lost_by;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, table_get,
 };
@@ -59,8 +60,10 @@ fn toggle_panel(state: &mut LuaState, panel: &'static str, frame: &'static str) 
             true
         }
     };
-    sync_frame_visibility(state, frame, is_now_open);
-    Ok(())
+    release_focus_lost_by(state, |state| {
+        sync_frame_visibility(state, frame, is_now_open);
+        Ok(())
+    })
 }
 
 fn try_toggle_player_spells_helper(

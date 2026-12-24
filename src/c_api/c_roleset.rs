@@ -7,6 +7,7 @@
 
 use super::helpers::ensure_namespace;
 use crate::lua_api::SimState;
+use crate::lua_api::frame::methods::widgets::release_focus_lost_by;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_num, val_to_string,
 };
@@ -41,11 +42,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 fn apply_filters(state: &mut LuaState) -> LuaResult<u32> {
     let blocked = roleset_names(state, 1)?;
     let allowed = roleset_names(state, 2)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.active_blocked_rolesets = blocked;
-    sim.active_allowed_rolesets = allowed;
-    refresh_all_roleset_filters(&mut sim);
-    Ok(0)
+    release_focus_lost_by(state, |state| {
+        let mut sim = borrow_state_mut(state)?;
+        sim.active_blocked_rolesets = blocked;
+        sim.active_allowed_rolesets = allowed;
+        refresh_all_roleset_filters(&mut sim);
+        Ok(0)
+    })
 }
 
 /// Roleset that hides its frames whatever filters are active.

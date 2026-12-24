@@ -33,7 +33,8 @@ pub(super) fn set_focus(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Engine auto-focus when an autoFocus EditBox becomes visible. 12.1.0: skipped while the
+/// Engine auto-focus when an autoFocus EditBox becomes visible. Skipped when an OnShow
+/// handler made the box invisible again. 12.1.0: skipped while the
 /// Shown secret aspect applies. INFERRED: the aspect counts on the box or any ancestor,
 /// matching the IsVisible readability rule; focus is taken after OnShow handlers run.
 pub(crate) fn auto_focus_shown_editbox(state: &mut LuaState, id: u64) -> LuaResult<()> {
@@ -44,6 +45,7 @@ pub(crate) fn auto_focus_shown_editbox(state: &mut LuaState, id: u64) -> LuaResu
         };
         frame.widget_type == WidgetType::EditBox
             && frame.editbox_auto_focus
+            && sim.widgets.is_ancestor_visible(id)
             && !has_secret_shown_in_chain(&sim.widgets, id)
     };
     if wants_focus {
@@ -114,23 +116,56 @@ fn fire_focus_script(state: &mut LuaState, id: u64, handler_name: &str) -> LuaRe
 pub(super) fn clear_focus(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "ScriptedInput")?;
-    let cleared = {
-        let mut sim = borrow_state_mut(state)?;
-        if sim.focused_frame_id == Some(id) {
-            sim.focused_frame_id = None;
-            if let Some(f) = sim.widgets.get_mut_visual(id) {
-                f.editbox_focused = false;
-            }
-            sim.widgets.mark_visual_dirty(id);
-            true
-        } else {
-            false
-        }
+    release_focus(state, id)?;
+    Ok(0)
+}
+
+/// Run a change of visibility or parentage, then release the keyboard focus if that
+/// change made the focused widget invisible. OnHide handlers that run inside `change`
+/// still see the focus; OnEditFocusLost follows them (INFERRED order). Only the ancestors
+/// of the focused frame are read, and nothing is read when no frame has the focus.
+pub(crate) fn release_focus_lost_by<T>(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut LuaState) -> LuaResult<T>,
+) -> LuaResult<T> {
+    let watched = visible_focused_frame(state)?;
+    let value = change(state)?;
+    let Some(id) = watched else {
+        return Ok(value);
     };
-    if cleared {
+    let still_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
+    if !still_visible {
+        release_focus(state, id)?;
+    }
+    Ok(value)
+}
+
+fn visible_focused_frame(state: &LuaState) -> LuaResult<Option<u64>> {
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .focused_frame_id
+        .filter(|&id| sim.widgets.is_ancestor_visible(id)))
+}
+
+/// Drop the focus if `id` still has it, then fire OnEditFocusLost.
+fn release_focus(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    if drop_editbox_focus(state, id)? {
         fire_focus_script(state, id, "OnEditFocusLost")?;
     }
-    Ok(0)
+    Ok(())
+}
+
+fn drop_editbox_focus(state: &mut LuaState, id: u64) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.focused_frame_id != Some(id) {
+        return Ok(false);
+    }
+    sim.focused_frame_id = None;
+    if let Some(frame) = sim.widgets.get_mut_visual(id) {
+        frame.editbox_focused = false;
+    }
+    sim.widgets.mark_visual_dirty(id);
+    Ok(true)
 }
 
 pub(super) fn has_focus(state: &mut LuaState) -> LuaResult<u32> {
