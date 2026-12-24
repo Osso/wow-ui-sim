@@ -175,6 +175,8 @@ fn the_format_cvar_of_the_call_selects_the_file_type() {
         ("Tga", ".tga", &[0, 0][..]),
     ] {
         let env = hosted_env();
+        // The rounds share the directory of the process.
+        let earlier = saved_files(&env);
         env.exec(&format!("SetCVar('screenshotFormat', '{format}')"))
             .expect("set the format");
         call_screenshot(&env);
@@ -183,7 +185,9 @@ fn the_format_cvar_of_the_call_selects_the_file_type() {
 
         complete_pending(&env);
 
-        let files = saved_files(&env);
+        let mut files = saved_files(&env);
+        files.retain(|name| !earlier.contains(name));
+        assert_eq!(files.len(), 1, "{format}: {files:?}");
         assert!(files[0].ends_with(extension), "{format}: {files:?}");
         let directory = env.state().borrow().session_wtf_path.join("Screenshots");
         let bytes = std::fs::read(directory.join(&files[0])).expect("read the screenshot");
