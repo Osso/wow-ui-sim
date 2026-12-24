@@ -178,7 +178,11 @@ pub(crate) mod c_action_bar;
 pub(crate) mod c_action_bar_counts;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod c_action_bar_loss_of_control;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-0-0",
+    feature = "client-wowforever",
+    classic_client_api
+))]
 pub mod c_action_bar_queries;
 pub(crate) mod c_action_bar_spell_slots;
 pub mod c_addon_profiler;

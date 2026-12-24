@@ -1,4 +1,4 @@
-#![cfg(feature = "client-wowforever")]
+#![cfg(any(feature = "client-wowforever", classic_client_api))]
 
 #[cfg(target_os = "linux")]
 extern crate wow_ui_sim_dylib;
@@ -10,7 +10,7 @@ use wow_ui_sim::screen::ScreenKind;
 
 fn selected_deprecated_action_bar() -> PathBuf {
     let addons = wow_ui_sim::blizzard_ui_sync::cached_blizzard_ui_addons_path()
-        .expect("a complete Forever source cache is required");
+        .expect("a complete source cache of the client is required");
     let toc = addons.join("Blizzard_DeprecatedActionBar/Blizzard_DeprecatedActionBar.toc");
     assert!(
         discover_blizzard_addons_for_screen(&addons, ScreenKind::Game)

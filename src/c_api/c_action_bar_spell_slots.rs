@@ -10,7 +10,7 @@ use rilua::{LuaResult, Val};
 /// VERIFIED: `ActionBarFrameDocumentation.lua` declares the queries for Retail (12.0.5), Forever
 /// (74-88), Mists and Era (48, 471, 696). Wrath has no documentation of this namespace.
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", classic_client_api))]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -151,7 +151,7 @@ fn collect_sorted_spell_slots(sim: &SimState, spell_id: u32) -> Vec<u32> {
     slots
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", classic_client_api))]
 fn find_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     let slots = {
         let sim = borrow_state(state)?;
