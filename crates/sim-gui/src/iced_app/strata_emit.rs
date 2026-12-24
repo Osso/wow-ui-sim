@@ -223,9 +223,8 @@ fn line_endpoint_bounds(
     frame: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<wow_ui_sim::LayoutRect> {
-    let endpoint = |anchor: &wow_ui_sim::widget::LineAnchor| {
-        resolve_line_endpoint(anchor, registry, frame.effective_scale)
-    };
+    let endpoint =
+        |anchor: &wow_ui_sim::widget::LineAnchor| resolve_line_endpoint(anchor, registry, frame);
     let start = endpoint(frame.line_start.as_ref()?)?;
     let end = endpoint(frame.line_end.as_ref()?)?;
     let min_x = start.0.min(end.0);

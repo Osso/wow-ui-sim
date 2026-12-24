@@ -147,7 +147,7 @@ fn issue90_unscaled_unclipped_line_is_one_plain_quad() {
     assert_eq!(uvs, expected);
 }
 
-/// The endpoint offsets use the scale of the line, not of the anchor target.
+/// The parent's scale moves the offsets; the scale of the target (3) does not.
 #[test]
 fn issue90_line_follows_a_later_scale_of_its_parent() {
     let env = env_with(
@@ -174,6 +174,53 @@ fn issue90_line_follows_a_later_scale_of_its_parent() {
     env.exec("Issue90Holder:SetScale(2)").unwrap();
     let after = bounds(&drawn(&build_batch(&env), 0.25));
     assert_close(&after, &[150.0, 146.0, 350.0, 154.0]);
+}
+
+/// A parent with scale 0.5 and a target with scale 3, whose screen rect is
+/// (100, 100, 30, 30). The first line has its own scale 2.
+const LINE_SCALE_IN_SCALED_PARENT: &str = r#"
+    local root = CreateFrame("Frame", "Issue90Root", UIParent)
+    root:SetAllPoints(UIParent)
+    local holder = CreateFrame("Frame", nil, root)
+    holder:SetScale(0.5)
+    holder:SetSize(10, 10)
+    holder:SetPoint("TOPLEFT")
+    local target = CreateFrame("Frame", nil, root)
+    target:SetScale(3)
+    target:SetSize(10, 10)
+    target:SetPoint("TOPLEFT", 100 / 3, -100 / 3)
+    local function draw(name, red, thickness, y)
+        local line = holder:CreateLine(name, "ARTWORK")
+        line:SetColorTexture(red, 0.6, 1, 1)
+        line:SetThickness(thickness)
+        line:SetStartPoint("BOTTOMRIGHT", target, 20, y)
+        line:SetEndPoint("BOTTOMRIGHT", target, 220, y)
+        return line
+    end
+    draw("Issue90Scaled", 0.25, 4, -20):SetScale(2)
+    draw("Issue90Thin", 0.5, 0.5, -60)
+"#;
+
+/// VERIFIED (clean-room 126): offsets x 0.5 (parent), thickness x 1 (line).
+#[test]
+fn issue90_offsets_skip_the_own_scale_of_the_line() {
+    let env = env_with(LINE_SCALE_IN_SCALED_PARENT);
+    let drawn_bounds = bounds(&drawn(&build_batch(&env), 0.25));
+    assert_close(&drawn_bounds, &[140.0, 138.0, 240.0, 142.0]);
+    let rect = layout_rect(&env, "Issue90Scaled");
+    assert_close(
+        &[rect.x, rect.y, rect.width, rect.height],
+        &[140.0, 138.0, 100.0, 4.0],
+    );
+}
+
+/// VERIFIED (clean-room 126): no minimum of one pixel; 0.5 x 0.5 is 0.25.
+#[test]
+fn issue90_thin_line_is_not_raised_to_one_pixel() {
+    let env = env_with(LINE_SCALE_IN_SCALED_PARENT);
+    let drawn_bounds = bounds(&drawn(&build_batch(&env), 0.5));
+    assert_close(&drawn_bounds, &[140.0, 159.875, 240.0, 160.125]);
+    assert_close(&[layout_rect(&env, "Issue90Thin").height], &[0.25]);
 }
 
 /// Each line of the report's example is cut where its edges cross the clip

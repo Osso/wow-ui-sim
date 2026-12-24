@@ -12,10 +12,10 @@ fn is_talent_arrow_line(f: &wow_ui_sim::widget::Frame) -> bool {
 pub(super) fn resolve_line_endpoint(
     anchor: &wow_ui_sim::widget::LineAnchor,
     registry: &wow_ui_sim::widget::WidgetRegistry,
-    line_scale: f32,
+    line: &wow_ui_sim::widget::Frame,
 ) -> Option<(f32, f32)> {
     let target = registry.get(anchor.target_id?)?.layout_rect?;
-    let (x, y) = wow_ui_sim::layout::line_endpoint(anchor, target, line_scale);
+    let (x, y) = wow_ui_sim::layout::line_endpoint(registry, line, anchor, target);
     let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
     Some((x * ui_scale, y * ui_scale))
 }
@@ -89,8 +89,8 @@ fn resolve_line_quad_inputs(
     let (Some(start_anchor), Some(end_anchor)) = (&f.line_start, &f.line_end) else {
         return None;
     };
-    let sp = resolve_line_endpoint(start_anchor, registry, f.effective_scale)?;
-    let ep = resolve_line_endpoint(end_anchor, registry, f.effective_scale)?;
+    let sp = resolve_line_endpoint(start_anchor, registry, f)?;
+    let ep = resolve_line_endpoint(end_anchor, registry, f)?;
     // Endpoints anchor to logical geometry, but the line moves with its own subtree.
     let offset = wow_ui_sim::layout::apply_scroll_offsets(
         registry,

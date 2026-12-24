@@ -1,5 +1,5 @@
 use crate::LayoutRect;
-use crate::widget::{LineAnchor, WidgetRegistry, WidgetType};
+use crate::widget::{Frame, LineAnchor, WidgetRegistry, WidgetType};
 
 use super::{LayoutCache, anchor_position, compute_frame_rect_cached};
 
@@ -23,7 +23,7 @@ pub(super) fn resolve_line_frame_rect(
         let target_id = anchor.target_id?;
         let target =
             compute_frame_rect_cached(registry, target_id, screen_width, screen_height, cache);
-        Some(line_endpoint(anchor, target.rect, scale))
+        Some(line_endpoint(registry, frame, anchor, target.rect))
     };
     let (start_point, end_point) = (endpoint(start)?, endpoint(end)?);
 
@@ -34,12 +34,22 @@ pub(super) fn resolve_line_frame_rect(
     ))
 }
 
-/// Screen position of a line end on the rect of its anchor target.
+/// Screen position of the `anchor` end of `line` on `target`, the rect of its
+/// anchor target.
 ///
-/// INFERRED (issue #90): offsets, like the thickness, are in the units of the
-/// line, so its effective scale applies, as for `SetPoint` offsets. The rect of
-/// the target already holds the scale of the target.
-pub fn line_endpoint(anchor: &LineAnchor, target: LayoutRect, line_scale: f32) -> (f32, f32) {
+/// VERIFIED (clean-room 126): the offsets use the effective scale that the line
+/// inherits from its parent. Neither the scale of `relativeTo` nor the line's own
+/// scale applies to them. The rect of the target already holds its scale.
+pub fn line_endpoint(
+    registry: &WidgetRegistry,
+    line: &Frame,
+    anchor: &LineAnchor,
+    target: LayoutRect,
+) -> (f32, f32) {
+    let offset_scale = line
+        .parent_id
+        .and_then(|parent_id| registry.get(parent_id))
+        .map_or(1.0, |parent| parent.effective_scale);
     let (x, y) = anchor_position(
         anchor.point,
         target.x,
@@ -49,8 +59,8 @@ pub fn line_endpoint(anchor: &LineAnchor, target: LayoutRect, line_scale: f32) -
     );
     // WoW y offsets point up, screen y points down.
     (
-        x + anchor.x_offset * line_scale,
-        y - anchor.y_offset * line_scale,
+        x + anchor.x_offset * offset_scale,
+        y - anchor.y_offset * offset_scale,
     )
 }
 
