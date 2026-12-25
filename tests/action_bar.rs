@@ -634,6 +634,10 @@ fn test_status_tracking_xp_and_reputation_bars_layout_locked() {
     wrath_action_case!(status_layout);
 
     let env = env_with_action_bar();
+    // The seeded player is at the level cap there, where the XP bar is hidden.
+    #[cfg(vanilla_client_api)]
+    env.exec("A_Admin.SetPlayerLevel(GetMaxPlayerLevel() - 1)")
+        .expect("a level below the cap");
     supply_watched_reputation_row(&env);
     if cfg!(classic_client_api) {
         env.exec(include_str!("action_bar/classic_status_bars.lua"))
