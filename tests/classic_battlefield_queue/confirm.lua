@@ -16,3 +16,9 @@ assert(shown, "the minimap must show the time to enter")
 assert(PVPReadyDialog.activeIndex == 1 and PVPReadyDialog:GetNumPoints() > 0,
     "the client must ask the player to enter")
 assert(PVPReadyDialog.text:GetText() == format(CONFIRM_BATTLEFIELD_ENTRY, "Warsong Gulch", nil))
+
+-- The stock button hides the death dialog only when the port request succeeds.
+assert(StaticPopup_Show("DEATH") and StaticPopup_Visible("DEATH"))
+PVPReadyDialog.enterButton:Click()
+assert(GetBattlefieldStatus(1) == "active", "the button must enter the battleground")
+assert(not StaticPopup_Visible("DEATH"), "the request must report success")

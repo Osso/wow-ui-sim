@@ -73,7 +73,8 @@ fn the_highest_slot_id_rises_with_a_queue_and_stays_after_it() {
 fn accept_battlefield_port_true_activates_queue() {
     let env = env();
     env.exec("C_PvP.JoinBattlefield(2)").unwrap();
-    env.exec("AcceptBattlefieldPort(1, 1)").unwrap();
+    env.exec("assert(AcceptBattlefieldPort(1, 1) == true)")
+        .unwrap();
     let st = env.state().borrow();
     assert_eq!(st.battlefield_queue.status, BattlefieldStatus::Active);
 }
@@ -82,7 +83,8 @@ fn accept_battlefield_port_true_activates_queue() {
 fn accept_battlefield_port_false_clears_queue() {
     let env = env();
     env.exec("C_PvP.JoinBattlefield(2)").unwrap();
-    env.exec("AcceptBattlefieldPort(1, nil)").unwrap();
+    env.exec("assert(AcceptBattlefieldPort(1, false) == true)")
+        .unwrap();
     let st = env.state().borrow();
     assert_eq!(st.battlefield_queue.status, BattlefieldStatus::None);
     assert_eq!(st.battlefield_queue.index, 0);
@@ -92,7 +94,8 @@ fn accept_battlefield_port_false_clears_queue() {
 #[test]
 fn accept_battlefield_port_of_a_slot_without_a_queue_changes_nothing() {
     let env = env();
-    env.exec("AcceptBattlefieldPort(1, true)").unwrap();
+    env.exec("assert(AcceptBattlefieldPort(1, true) == false)")
+        .unwrap();
     assert_eq!(
         env.state().borrow().battlefield_queue.status,
         BattlefieldStatus::None
@@ -104,8 +107,8 @@ fn accept_battlefield_port_of_a_slot_without_a_queue_changes_nothing() {
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("UPDATE_BATTLEFIELD_STATUS")
         listener:SetScript("OnEvent", function() updates = updates + 1 end)
-        AcceptBattlefieldPort(2, true)
-        AcceptBattlefieldPort(2, false)
+        assert(AcceptBattlefieldPort(2, true) == false)
+        assert(AcceptBattlefieldPort(2, false) == false)
         assert(updates == 0 and GetBattlefieldStatus(1) == "queued")
         "#,
     )

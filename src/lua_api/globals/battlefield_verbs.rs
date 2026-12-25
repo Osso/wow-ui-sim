@@ -140,29 +140,38 @@ fn report_status(state: &mut LuaState, index: i32) -> LuaResult<()> {
 /// `AcceptBattlefieldPort(index, accept)` — accept/decline the port
 /// dialog. Truthy `accept` transitions to `Active`; falsy clears to `None`.
 /// INFERRED: a slot without a queue changes nothing. Every stock caller passes the slot.
+/// The result is a boolean (VERIFIED, wowless lists); INFERRED: true when the slot had a queue.
 fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = stack_i32(state, 1);
+    let slot = stack_i32(state, 1).unwrap_or(0);
     let accept = stack_truthy(state, 2);
-    let index = {
-        let mut st = borrow_state_mut(state)?;
-        let index = st.battlefield_queue.index;
-        if st.battlefield_queue.status == BattlefieldStatus::None || slot != Some(index) {
-            return Ok(0);
-        }
-        if accept {
-            st.battlefield_queue.expiration_deadline = None;
-            st.battlefield_queue.assigned_spec = None;
-            st.battlefield_queue.queued_at = None;
-            st.battlefield_queue.estimated_wait_ms = 0;
-            st.battlefield_queue.suspended = false;
-            st.battlefield_queue.status = BattlefieldStatus::Active;
-        } else {
-            st.battlefield_queue = Default::default();
-        }
-        index
-    };
-    report_status(state, index)?;
-    Ok(0)
+    let answered = answer_port_offer(
+        &mut borrow_state_mut(state)?.battlefield_queue,
+        slot,
+        accept,
+    );
+    if answered {
+        report_status(state, slot)?;
+    }
+    state.push(Val::Bool(answered));
+    Ok(1)
+}
+
+/// Returns false when `slot` has no queue.
+fn answer_port_offer(queue: &mut BattlefieldQueue, slot: i32, accept: bool) -> bool {
+    if queue.status == BattlefieldStatus::None || queue.index != slot {
+        return false;
+    }
+    if accept {
+        queue.expiration_deadline = None;
+        queue.assigned_spec = None;
+        queue.queued_at = None;
+        queue.estimated_wait_ms = 0;
+        queue.suspended = false;
+        queue.status = BattlefieldStatus::Active;
+    } else {
+        *queue = Default::default();
+    }
+    true
 }
 
 /// `LeaveBattlefield()` — drop the queue slot. Fires
