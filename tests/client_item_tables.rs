@@ -26,6 +26,10 @@ fn an_item_that_is_not_equippable_has_the_class_of_its_item_row() {
     let era = matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary);
     let water_subclass = if era { 0 } else { 5 };
     let bar_subclass = if era { 0 } else { 7 };
+    let location = match ACTIVE {
+        ClientProfile::Wrath => "",
+        _ => "INVTYPE_NON_EQUIP_IGNORE",
+    };
     for (item, class, subclass) in [
         (159, 0, water_subclass), // Refreshing Spring Water, a consumable
         (2840, 7, bar_subclass),  // Copper Bar, a trade good
@@ -35,8 +39,9 @@ fn an_item_that_is_not_equippable_has_the_class_of_its_item_row() {
             r#"
             local _, _, _, equipLoc, _, class, subclass = C_Item.GetItemInfoInstant({item})
             assert(class == {class} and subclass == {subclass}, class .. "/" .. subclass)
-            assert(equipLoc == "", equipLoc)
+            assert(equipLoc == "{location}", equipLoc)
             local info = {{ C_Item.GetItemInfo({item}) }}
+            assert(info[9] == "{location}", info[9])
             assert(info[12] == {class} and info[13] == {subclass}, info[12] .. "/" .. info[13])
             assert(info[6] == C_Item.GetItemClassInfo({class}), info[6])
             assert(info[7] == C_Item.GetItemSubClassInfo({class}, {subclass}), info[7])

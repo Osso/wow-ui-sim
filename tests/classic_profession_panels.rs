@@ -98,13 +98,20 @@ fn assert_no_lua_errors(env: &WowLuaEnv) {
 #[test]
 fn profession_items_have_item_info() {
     let env = WowLuaEnv::new().unwrap();
+    let location = if cfg!(feature = "client-wrath") {
+        ""
+    } else {
+        "INVTYPE_NON_EQUIP_IGNORE"
+    };
     run(
         &env,
-        r#"
+        &format!(
+            r#"
         local name, _, quality, level, required, _, _, stack, slot, _, price = GetItemInfo(2589)
         assert(name == "Linen Cloth" and quality == 1 and level == 5 and required == 0, name)
-        assert(stack == 20 and slot == "" and price == 13, tostring(price))
-        "#,
+        assert(stack == 20 and slot == "{location}" and price == 13, tostring(price))
+        "#
+        ),
     );
 }
 

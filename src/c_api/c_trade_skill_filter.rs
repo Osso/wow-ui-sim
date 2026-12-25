@@ -330,7 +330,7 @@ static FILTERABLE_INVENTORY_TYPES: LazyLock<Vec<u8>> = LazyLock::new(|| {
 
 fn recipe_inventory_type(recipe: &RecipeEntry) -> Option<u8> {
     let inventory_type = crate::items::get_item(recipe.output_item_id)?.inventory_type;
-    (!equip_location_token(inventory_type).is_empty()).then_some(inventory_type)
+    (inventory_type != 0).then_some(inventory_type)
 }
 
 fn recipe_slot_index(recipe: &RecipeEntry) -> Option<i32> {
