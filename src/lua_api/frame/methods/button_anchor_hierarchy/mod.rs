@@ -414,22 +414,6 @@ const ANIMATION_GROUP_CONTROL_METHODS: &[MethodBinding] = &[
         func: animations::animation_group_is_reverse,
     },
     MethodBinding {
-        name: "GetDuration",
-        func: animations::animation_group_get_duration,
-    },
-    MethodBinding {
-        name: "GetElapsed",
-        func: animations::animation_group_get_elapsed,
-    },
-    MethodBinding {
-        name: "GetProgress",
-        func: animations::animation_group_get_progress,
-    },
-    MethodBinding {
-        name: "GetSmoothProgress",
-        func: animations::animation_group_get_smooth_progress,
-    },
-    MethodBinding {
         name: "SetLooping",
         func: animations::animation_group_set_looping,
     },

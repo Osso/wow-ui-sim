@@ -400,19 +400,6 @@ pub(super) fn animation_group_is_done(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(super) fn animation_group_get_duration(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_id = frame_id_from_stack(state, 1)?;
-    let duration = {
-        let sim = borrow_state(state)?;
-        resolve_animation_group_id(&sim, frame_id)
-            .and_then(|group_id| sim.animation_groups.get(&group_id))
-            .map(animation_group_total_duration)
-            .unwrap_or(0.0)
-    };
-    state.push(Val::Num(duration));
-    Ok(1)
-}
-
 pub(super) fn animation_group_set_looping(state: &mut LuaState) -> LuaResult<u32> {
     use super::shared::opt_string;
     let group_frame_id = frame_id_from_stack(state, 1)?;
@@ -523,34 +510,6 @@ pub(super) fn animation_group_is_reverse(state: &mut LuaState) -> LuaResult<u32>
             .is_some_and(|group| group.reverse)
     };
     push_group_bool(state, value)
-}
-
-pub(super) fn animation_group_get_elapsed(state: &mut LuaState) -> LuaResult<u32> {
-    let group_frame_id = frame_id_from_stack(state, 1)?;
-    let value = {
-        let sim = borrow_state(state)?;
-        resolve_animation_group_id(&sim, group_frame_id)
-            .and_then(|group_id| sim.animation_groups.get(&group_id))
-            .map(|group| group.elapsed)
-            .unwrap_or(0.0)
-    };
-    push_group_num(state, value)
-}
-
-pub(super) fn animation_group_get_progress(state: &mut LuaState) -> LuaResult<u32> {
-    let group_frame_id = frame_id_from_stack(state, 1)?;
-    let value = {
-        let sim = borrow_state(state)?;
-        resolve_animation_group_id(&sim, group_frame_id)
-            .and_then(|group_id| sim.animation_groups.get(&group_id))
-            .map(group_elapsed_progress)
-            .unwrap_or(0.0)
-    };
-    push_group_num(state, value)
-}
-
-pub(super) fn animation_group_get_smooth_progress(state: &mut LuaState) -> LuaResult<u32> {
-    animation_group_get_progress(state)
 }
 
 pub(super) fn animation_group_remove_animations(state: &mut LuaState) -> LuaResult<u32> {
