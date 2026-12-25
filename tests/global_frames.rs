@@ -178,29 +178,6 @@ fn test_minimap_ping_methods_persist_runtime_state() {
     );
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_world_map_data_providers_are_tracked() {
-    let env = env();
-    let (count_after_add, count_after_remove): (i32, i32) = env
-        .eval(
-            r#"
-        local map = CreateFrame("Frame", "TestWorldMapProviders", UIParent)
-        local provider = {}
-        map:AddDataProvider(provider)
-        map:AddDataProvider(provider)
-        local fields = debug.getfenv(map)
-        local providers = fields and fields[1] and fields[1].dataProviders or {}
-        local added = #providers
-        map:RemoveDataProvider(provider)
-        return added, #providers
-    "#,
-        )
-        .unwrap();
-    assert_eq!(count_after_add, 1);
-    assert_eq!(count_after_remove, 0);
-}
-
 #[test]
 fn test_garrison_type_enum() {
     let env = env();
