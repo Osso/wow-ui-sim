@@ -559,7 +559,7 @@ fn action_charges_of_items_and_macros_use_their_spell() {
 fn a_macro_slot_has_the_charges_of_its_spell() {
     let env = caster_with_two_charges();
     let name: String = env
-        .eval("A_Admin.LearnSpell(SPELL) return C_Spell.GetSpellName(SPELL)")
+        .eval("A_Admin.LearnSpell(SPELL); return C_Spell.GetSpellName(SPELL)")
         .expect("the spell of the macro");
     place_macros(&env, 202, &[&format!("/cast {name}")]);
     run(
