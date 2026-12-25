@@ -83,7 +83,7 @@ fn editbox_set_text_clips_partial_highlight_and_cursor_to_new_utf8_text_for_inse
 }
 
 #[test]
-fn editbox_set_formatted_text_dispatches_hooks_and_routes_errors_without_reentry_loop() {
+fn editbox_text_setters_dispatch_hooks_and_routes_errors_without_reentry_loop() {
     let env = env();
     let root = tempfile::tempdir().unwrap();
     let toc = root.path().join("EditBoxBindings.toc");
@@ -121,7 +121,8 @@ fn editbox_set_formatted_text_dispatches_hooks_and_routes_errors_without_reentry
             events[#events + 1] = "changed:" .. self:GetText() .. ":" .. tostring(userInput)
         end)
         eb:HookScript("OnTextChanged", function() events[#events + 1] = "changed hook" end)
-        eb:SetFormattedText("%s%d", "é", 2)
+        -- Only Wrath gives an EditBox the method SetFormattedText.
+        if eb.SetFormattedText then eb:SetFormattedText("%s%d", "é", 2) else eb:SetText("é2") end
         assert(eb:GetText() == "é2")
         assert(table.concat(events, ",") == "set:é2,set hook:é2", table.concat(events, ","))
     "#).unwrap();
@@ -159,7 +160,6 @@ fn non_editbox_set_text_does_not_dispatch_editbox_callbacks() {
             r#"
         local widgets = {
             CreateFrame("Button", nil, UIParent),
-            CreateFrame("GameTooltip", nil, UIParent),
             UIParent:CreateFontString(nil, "ARTWORK"),
         }
         for _, widget in ipairs(widgets) do
@@ -167,6 +167,7 @@ fn non_editbox_set_text_does_not_dispatch_editbox_callbacks() {
             widget:SetText("new")
             assert(widget:GetText() == "new")
         end
+        CreateFrame("GameTooltip", nil, UIParent):SetText("new")
     "#,
         )
         .unwrap();

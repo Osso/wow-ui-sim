@@ -137,6 +137,12 @@ fn test_forbidden_scrollbar_track_has_thumb() {
     );
 }
 
+// Not a native method on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn has_access_constraints_reports_forbidden_frames_without_restrictions() {
     let env = WowLuaEnv::new().unwrap();

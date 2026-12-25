@@ -438,6 +438,12 @@ fn test_set_custom_line_spacing_stores_in_tooltip_data() {
     assert_eq!(td.line_spacing, Some(5.0));
 }
 
+// Not a native method on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_set_custom_line_spacing_on_custom_tooltip() {
     let env = WowLuaEnv::new().unwrap();

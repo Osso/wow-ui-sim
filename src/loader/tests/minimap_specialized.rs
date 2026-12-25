@@ -122,6 +122,12 @@ fn test_minimap_player_texture_and_defaults_follow_runtime_state() {
     }
 }
 
+// No native blob methods on Mists, Era and Anniversary.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_minimap_blob_setters_persist_blob_style_state() {
     let env = WowLuaEnv::new().unwrap();
