@@ -178,7 +178,8 @@ const SPELLBOOK: &str = r#"
     end
     assert(button, 'original Hearthstone icon not found')
     assert(Lane42Hover(button) == 'Hearthstone')
-    local desc = GameTooltip:GetLeftLine(2):GetText()
+    -- Line 2 is the cast time.
+    local desc = GameTooltip:GetLeftLine(3):GetText()
     assert(desc:find(GetBindLocation(), 1, true), 'Hearthstone description lost bind location: ' .. desc)
-    assert(GameTooltip:GetLeftLine(3):GetText() == "You haven't added this to your action bars")
+    assert(GameTooltip:GetLeftLine(4):GetText() == "You haven't added this to your action bars")
 "#;
