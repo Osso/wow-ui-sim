@@ -914,7 +914,7 @@ fn next_animation_wake(state: &wow_ui_sim::lua_api::SimState) -> Option<std::tim
         .active_animation_groups
         .iter()
         .filter_map(|&group_id| Some((group_id, state.animation_groups.get(&group_id)?)))
-        .filter(|(_, g)| g.playing && g.has_visual_effects())
+        .filter(|(_, g)| (g.playing || g.paused) && g.has_visual_effects())
         .filter_map(|(group_id, g)| {
             if g.paused {
                 return has_own_on_update(state, g).then_some(std::time::Duration::ZERO);
