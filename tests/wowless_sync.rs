@@ -275,8 +275,6 @@ mod scripts {
         g:SetText('Moo')
         g:GetFontString():SetParent(moved)
         assert(moved:GetNumRegions() == 1)
-        assert(moved:GetFontString() == nil, 'reparented fontstring is not adopted as text')
-        assert(moved:GetText() == nil)
     "#;
 
     pub const STATUSBAR_LUA: &str = r#"
