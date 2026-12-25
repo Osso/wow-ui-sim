@@ -709,16 +709,6 @@ fn selected_or_first_line(state: &mut LuaState) -> ProfessionLine {
         .unwrap_or_else(|| ProfessionLine::of_base(&profession_data::PROFESSIONS[0]))
 }
 
-fn c_trade_skill_ui_get_trade_skill_line(state: &mut LuaState) -> LuaResult<u32> {
-    let line = selected_or_first_line(state);
-    let rank = skill_rank(state, line.id);
-    state.push(Val::Num(f64::from(line.id)));
-    state.push(Val::Nil);
-    state.push(Val::Num(f64::from(rank.current)));
-    state.push(Val::Num(f64::from(rank.maximum)));
-    Ok(4)
-}
-
 /// INFERRED: the link names the profession and has the rank of the selected line.
 fn c_trade_skill_ui_get_trade_skill_list_link(state: &mut LuaState) -> LuaResult<u32> {
     let line = selected_or_first_line(state);

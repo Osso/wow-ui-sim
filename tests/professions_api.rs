@@ -1028,8 +1028,6 @@ fn a_changed_rank_is_the_same_for_every_reader() {
     } else {
         env.exec(
             r#"
-            local _, _, listRank, listMaximum = C_TradeSkillUI.GetTradeSkillLine()
-            assert(listRank == 60 and listMaximum == 125, "C_TradeSkillUI.GetTradeSkillLine")
             assert(C_TradeSkillUI.OpenTradeSkill(164))
             local _, rank, maximum = GetTradeSkillLine()
             assert(rank == 60 and maximum == 125, "the Classic window")
@@ -1184,8 +1182,7 @@ fn each_recipe_sends_a_response_with_two_skill_lines() {
 }
 
 /// VERIFIED on Retail and Forever (clean-room answer 233, a): no native `GetTradeSkillLine` in
-/// `C_TradeSkillUI`. No stock PTR source has it either.
-#[cfg(modern_retail_api)]
+/// `C_TradeSkillUI`. INFERRED on the other clients: no stock source and no wowless list has it.
 #[test]
 fn the_trade_skill_namespace_has_no_trade_skill_line() {
     let env = env();
