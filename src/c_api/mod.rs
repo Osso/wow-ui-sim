@@ -851,7 +851,7 @@ pub mod world_loot_object;
 #[cfg(modern_retail_api)]
 pub mod c_game_pad;
 pub(crate) mod c_game_pad_retail;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 pub(crate) mod c_gamepad_ui;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_edit_mode_enums;

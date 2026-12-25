@@ -58,7 +58,7 @@ enum SlotKind {
 }
 
 /// The second argument is an `Enum.ActionBarSet`. INFERRED: the pet bar splits at its gamepad part.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn restrict_to_set(state: &LuaState, mut slots: Vec<u32>, kind: SlotKind) -> Vec<u32> {
     use crate::c_api::c_gamepad_ui::{is_pet_storage_slot, is_player_storage_slot, set_includes};
     let is_gamepad: fn(u32) -> bool = match kind {
@@ -70,8 +70,8 @@ fn restrict_to_set(state: &LuaState, mut slots: Vec<u32>, kind: SlotKind) -> Vec
     slots
 }
 
-/// PTR has the set too; it has no gamepad storage in the simulator yet.
-#[cfg(not(feature = "client-wowforever"))]
+/// The other clients have no gamepad storage.
+#[cfg(not(ptr_forever_api))]
 fn restrict_to_set(_state: &LuaState, slots: Vec<u32>, _kind: SlotKind) -> Vec<u32> {
     slots
 }

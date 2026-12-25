@@ -40,7 +40,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 // Forever ActionBarFrameDocumentation.lua:590–603,1131–1141.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn has_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = super::c_spell::read_public_spell_identifier_at(
         state,
@@ -59,7 +59,7 @@ fn has_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// VERIFIED (clean room answer 235): the ordinary set is each slot outside the gamepad storage.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn slot_matches_set(slot: u32, set: Val) -> bool {
     use super::c_gamepad_ui::{is_player_storage_slot, set_includes};
     set_includes(set, is_player_storage_slot(slot))
@@ -115,9 +115,9 @@ fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
         }
         None => Vec::new(),
     };
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     let slots = restrict_spell_slots_to_set(state, slots);
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     let Some(slots) = slots else { return Ok(0) };
     // The existing default search returns one empty table on miss.
     let table = create_table(state);
@@ -130,7 +130,7 @@ fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
 
 // Forever 70707 ActionBarFrameDocumentation.lua:74–89,1131–1141.
 // ActionButtonUtil.lua:418–424 distinguishes no results from a list with a first slot.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn restrict_spell_slots_to_set(state: &LuaState, mut slots: Vec<u32>) -> Option<Vec<u32>> {
     const GAMEPAD_SET: Val = Val::Num(2.0);
     let set = crate::lua_bridge::stack_val(state, 2);
@@ -170,7 +170,7 @@ fn find_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(ptr_forever_api))]
 fn has_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     let has_slots =
         query_public_direct_spell_membership(state, "C_ActionBar.HasSpellActionButtons")?;
@@ -198,7 +198,7 @@ fn is_on_bar_or_special_bar(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(ptr_forever_api))]
 fn query_public_direct_spell_membership(state: &LuaState, api_name: &str) -> LuaResult<bool> {
     let spell_id = super::c_spell::read_public_spell_identifier_at(state, 1, api_name)?;
     match spell_id {

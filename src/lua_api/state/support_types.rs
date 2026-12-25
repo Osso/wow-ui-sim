@@ -138,12 +138,7 @@ pub const FIRST_PET_ACTION_SLOT: i32 = 1;
 
 /// VERIFIED (clean room answer 235): `GetPetActionInfo` accepts 1..=18 on PTR and Forever.
 /// INFERRED: 11..=18 is the gamepad part.
-pub const PET_ACTION_SLOT_COUNT: usize =
-    if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
-        18
-    } else {
-        10
-    };
+pub const PET_ACTION_SLOT_COUNT: usize = if cfg!(ptr_forever_api) { 18 } else { 10 };
 
 /// Compact simulator unit tokens retained by the combat-audio targeting list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

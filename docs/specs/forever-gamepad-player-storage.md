@@ -10,6 +10,8 @@ The original Forever gamepad consumers require a non-nil player-action storage b
 
 ## Storage of the client
 
+PTR and Forever have the namespace `C_GamepadUI` with the same five functions. The other clients do not have it.
+
 - [ ] VERIFIED: the storage is slots **181–360**, 180 slots, and the getter returns **181**. `IsValidGamepadActionStorageSlotIndex` accepts exactly this range.
 - [ ] VERIFIED: slots 1–180 and 361–408 are the ordinary set (`Enum.ActionBarSet.Mkb`).
 - [ ] VERIFIED from the stock Lua: the three standard pages use 181–264, 28 slots each without the reserved positions 5–8 (`ActionBindingUtil.lua:88`, `ActionButtonUtil.lua:388`).
@@ -27,11 +29,12 @@ The original Forever gamepad consumers require a non-nil player-action storage b
 
 ## Implementation inventory
 
-- `src/c_api/c_gamepad_ui.rs`: Forever-only namespace publishes the player and pet storage of the client. Existing player action maps supply storage; no legacy API changes.
+- `src/c_api/c_gamepad_ui.rs`: the PTR and Forever namespace publishes the player and pet storage of the client. Existing player action maps supply storage; no legacy API changes.
 - `tests/wowforever_batch5_surface.rs`: original cache binding consumer and dependency-closure XML lifecycle regressions; no vendor changes.
 
 ## Tests asserting this spec
 
+- `gamepad_storage_has_the_numbers_and_the_bar_set_of_the_client`, `gamepad_storage_is_profile_scoped`: PTR and Forever.
 - `forever_stance_bars_and_validator_follow_the_storage_of_the_client`.
 - `forever_player_storage_original_binding_consumer_uses_relative_offsets`.
 - `forever_player_storage_normal_xml_initializes_both_page_units`.

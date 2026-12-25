@@ -1,4 +1,4 @@
-//! The gamepad action storage of Forever: ranges of the existing player and pet action maps.
+//! The gamepad action storage of PTR and Forever: ranges of the player and pet action maps.
 //! The numbers are VERIFIED (clean room answer 235).
 //! See `docs/specs/forever-gamepad-player-storage.md`.
 
@@ -68,7 +68,7 @@ fn first_stance_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// Forever GamepadUIDocumentation.lua:38-66.
+// GamepadUIDocumentation.lua:38-66 on both clients.
 fn register_validators(
     state: &mut LuaState,
     table: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,

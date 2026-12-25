@@ -7,7 +7,7 @@ The pet action array of PTR and Forever has a part for the gamepad after the ten
 - [ ] VERIFIED: the array has slots 1–18 on PTR and Forever: `GetPetActionInfo` accepts them. The other clients keep ten slots.
 - [ ] VERIFIED: `C_GamepadUI.GetFirstGamepadPetActionStorageSlotIndex()` returns **11**. INFERRED: 1–10 is the normal pet bar and 11–18 the gamepad part.
 - [ ] `C_GamepadUI.IsValidGamepadPossessBarStorageSlotIndex` accepts 11–18: VERIFIED on PTR, INFERRED on Forever. Answer 235 does not find this function in the Forever image, but the documentation of the same build declares it (`GamepadUIDocumentation.lua:53`) and the stock Lua calls it (`ActionBindingUtil.lua:193`).
-- [ ] INFERRED, Forever: `C_ActionBar.GetPetActionPetBarIndices` and `HasPetActionPetBarIndices` split the array at slot 11 for `Enum.ActionBarSet`. `FindPetActionButtons` and `HasPetActionButtons` split the player slots at the [player storage](forever-gamepad-player-storage.md).
+- [ ] INFERRED: `C_ActionBar.GetPetActionPetBarIndices` and `HasPetActionPetBarIndices` split the array at slot 11 for `Enum.ActionBarSet`. `FindPetActionButtons` and `HasPetActionButtons` split the player slots at the [player storage](forever-gamepad-player-storage.md).
 - [ ] `GetNumPetActions` stays 10. UNKNOWN: its value in these clients.
 
 The gamepad possess buttons use slots 11–18 with the pet queries, cooldowns, pickup and casts. A write to a pet slot does not change a player action slot.
@@ -15,7 +15,6 @@ The gamepad possess buttons use slots 11–18 with the pet queries, cooldowns, p
 ## Known gaps
 
 - UNKNOWN: which commands the client puts in 11–18 for a new pet. The simulator leaves them empty, so the possess bar is empty after a summon.
-- PTR has no `C_GamepadUI` in the simulator yet.
 
 ## Implementation inventory
 
@@ -25,6 +24,7 @@ The gamepad possess buttons use slots 11–18 with the pet queries, cooldowns, p
 
 ## Tests asserting this spec
 
+- `gamepad_storage_has_the_numbers_and_the_bar_set_of_the_client`, `gamepad_storage_is_profile_scoped` (`tests/wowforever_gamepad_constants.rs`).
 - `the_pet_action_array_has_eight_slots_after_the_normal_bar` (`tests/c_pet_bar_globals.rs`).
 - `forever_gamepad_pet_storage_follows_the_normal_pet_bar` (`tests/wowforever_gamepad_constants.rs`).
 - `forever_pet_searches_split_at_the_gamepad_part_of_the_pet_array`, `forever_original_gamepad_slot_clear_validates_storage_ranges` (`tests/wowforever_batch5_surface.rs`).

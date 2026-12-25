@@ -49,6 +49,52 @@ fn gamepad_constants_are_profile_scoped() {
 }
 
 #[test]
+fn gamepad_storage_is_profile_scoped() {
+    let env = WowLuaEnv::new().unwrap();
+    let published: bool = env.eval("return C_GamepadUI ~= nil").unwrap();
+    assert_eq!(
+        published,
+        cfg!(any(feature = "client-wowforever", feature = "client-ptr"))
+    );
+}
+
+/// Clean room answer 235, PTR and Forever.
+#[test]
+#[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
+fn gamepad_storage_has_the_numbers_and_the_bar_set_of_the_client() {
+    let env = WowLuaEnv::new().unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.action_bars.clear();
+        sim.action_macros.clear();
+        sim.action_outfits.clear();
+        sim.action_bars
+            .extend([(1, 853), (360, 853), (361, 853), (181, 19750)]);
+        sim.bonus_bar_index = 7;
+    }
+    env.exec(
+        r#"
+        local ui, sets = C_GamepadUI, Enum.ActionBarSet
+        assert(ui.GetFirstGamepadActionStorageSlotIndex() == 181)
+        assert(ui.GetFirstGamepadPetActionStorageSlotIndex() == 11)
+        assert(ui.GetFirstGamepadActionBarStorageSlotIndexForActiveStance() == 265)
+        local valid, possess = ui.IsValidGamepadActionStorageSlotIndex, ui.IsValidGamepadPossessBarStorageSlotIndex
+        assert(not valid(180) and valid(181) and valid(360) and not valid(361))
+        assert(not possess(10) and possess(11) and possess(18) and not possess(19))
+        local function slots(set)
+            return table.concat(C_ActionBar.FindSpellActionButtons(853, set), ' ')
+        end
+        assert(slots(sets.Mkb) == '1 361' and slots(sets.Gamepad) == '360')
+        assert(slots() == '1 360 361')
+        assert(select('#', C_ActionBar.FindSpellActionButtons(635, sets.Gamepad)) == 0)
+        assert(C_ActionBar.HasSpellActionButtons(19750, sets.Gamepad))
+        assert(not C_ActionBar.HasSpellActionButtons(19750, sets.Mkb))
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 #[cfg(feature = "client-wowforever")]
 fn forever_gamepad_cvar_defaults_drive_vendor_mapping_and_events() {
     let env = WowLuaEnv::new().unwrap();
