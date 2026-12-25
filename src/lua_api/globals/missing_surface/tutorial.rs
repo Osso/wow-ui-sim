@@ -1,6 +1,7 @@
 //! Minimal `C_Tutorial` surface with per-id flag storage.
 
 use crate::lua_api::SimState;
+use crate::lua_api::globals::set_cvar_verb::set_native_cvar;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -62,15 +63,28 @@ fn acknowledge_tutorial(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?
         .cvars
-        .get("showTutorials")
-        .is_none_or(|value| value == "1");
+        .cached_integer_nonzero("showTutorials")
+        .unwrap_or(true);
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
-// R88fh VERIFIED: IDs 1–65 read one supplied bit; other IDs return no values.
+/// VERIFIED: 61 for Mists (answer 253) and 65 for Retail and Forever (R88fh).
+/// INFERRED: 61 for Era and Anniversary, 65 for PTR and Wrath.
+const LAST_TUTORIAL_ID: u32 = if cfg!(classic_client_api) { 61 } else { 65 };
+
+const TRIGGER_USAGE: &str = "Usage: Trigger(\"tutorial\")";
+
+/// VERIFIED for Mists only; the text of the other clients is not known.
+const FLAG_USAGE: &str = if cfg!(feature = "client-mists") {
+    "Usage: FlagTutorial(\"tutorial\")"
+} else {
+    TRIGGER_USAGE
+};
+
+// R88fh, answer 253, VERIFIED: a valid ID reads one bit; other IDs return no values.
 pub(crate) fn is_tutorial_flagged(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(tutorial_id) = tutorial_id(state)? else {
+    let Some(tutorial_id) = tutorial_id(state, TRIGGER_USAGE)? else {
         return Ok(0);
     };
     let flagged = borrow_state(state)?.tutorial_flags.contains(&tutorial_id);
@@ -78,40 +92,71 @@ pub(crate) fn is_tutorial_flagged(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// R88fh VERIFIED: an in-range ID sets its tutorial bit and returns no values.
+// R88fh, answer 253, VERIFIED: a valid ID sets its tutorial bit and returns no values.
 pub(crate) fn flag_tutorial(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(tutorial_id) = tutorial_id(state)? {
+    if let Some(tutorial_id) = tutorial_id(state, FLAG_USAGE)? {
         borrow_state_mut(state)?.tutorial_flags.insert(tutorial_id);
     }
     Ok(0)
 }
 
-// R88fh VERIFIED (partial model): clear the tutorial-bit state; native also resets settings.
+/// VERIFIED for Mists (answer 253); a client without one of them skips it.
+const TUTORIAL_CVARS: [&str; 5] = [
+    "lastVoidStorageTutorial",
+    "lastGarrisonMissionTutorial",
+    "shipyardMissionTutorialFirst",
+    "shipyardMissionTutorialBlockade",
+    "shipyardMissionTutorialAreaBuff",
+];
+
+/// VERIFIED for Mists (answer 253): clears every flag, resets the tutorial CVars and does not
+/// touch `showTutorials`.
 pub(crate) fn reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.tutorial_flags.clear();
+    for name in TUTORIAL_CVARS {
+        let changed_default = {
+            let cvars = &borrow_state(state)?.cvars;
+            cvars
+                .get_default(name)
+                .filter(|default| cvars.get(name).as_ref() != Some(default))
+        };
+        if let Some(default) = changed_default {
+            set_native_cvar(state, name, &default)?;
+        }
+    }
     Ok(0)
 }
 
-/// INFERRED: public API references describe this as "disables contextual tutorial display".
-/// `Classic/TutorialFrame.lua:17` calls it when the player turns the tutorials off.
+/// VERIFIED for Mists (answer 253): marks every tutorial as seen and writes no CVar.
 #[cfg(classic_client_api)]
 pub(super) fn clear_tutorials(state: &mut LuaState) -> LuaResult<u32> {
-    crate::lua_api::globals::set_cvar_verb::set_admin_cvar(state, "showTutorials", "0")
+    borrow_state_mut(state)?
+        .tutorial_flags
+        .extend(1..=LAST_TUTORIAL_ID);
+    Ok(0)
 }
 
-fn tutorial_id(state: &mut LuaState) -> LuaResult<Option<u32>> {
+/// VERIFIED for Mists (answer 253), INFERRED for the other clients: true after the player saw
+/// a tutorial. The native restriction (INFERRED: kiosk mode) is not modeled.
+pub(super) fn can_reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
+    let seen = !borrow_state(state)?.tutorial_flags.is_empty();
+    state.push(Val::Bool(seen));
+    Ok(1)
+}
+
+fn tutorial_id(state: &mut LuaState, usage: &str) -> LuaResult<Option<u32>> {
     let Val::Num(value) = stack_val(state, 1) else {
-        return Err(runtime_error("Usage: Trigger(\"tutorial\")"));
+        return Err(runtime_error(usage));
     };
     let value = value.trunc();
-    if !(1.0..=65.0).contains(&value) {
+    if !(1.0..=f64::from(LAST_TUTORIAL_ID)).contains(&value) {
         return Ok(None);
     }
     Ok(Some(value as u32))
 }
 
 pub(crate) fn set_tutorial_flag(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(tutorial_id) = tutorial_id(state)? else {
+    let Some(tutorial_id) = tutorial_id(state, TRIGGER_USAGE)? else {
         return Ok(0);
     };
     let flagged = Option::<bool>::from_stack(state, 2)?.unwrap_or(true);

@@ -4,9 +4,12 @@ Retail and WoW Forever expose simulator inputs for the Blizzard Graphics and tut
 
 - `A_Admin.SetCameraFOV(value)` changes the `cameraFov` CVar and dispatches its update, so the original Graphics proxy setting refreshes. `GetCameraFOVDefaults()` returns the native verified values `90, 50, 90`; it has no scenario override.
 - `A_Admin.SetTutorialFlag(id, flagged?)` adds or removes one ID in the simulator tutorial set. Omitted `flagged` means `true`; the set is empty by default. IDs outside 1–65 are ignored. `IsTutorialFlagged` uses the verified native 1-based range and returns no values outside that range. Native account-versus-character scope is unknown.
-- `FlagTutorial(id)` adds an in-range ID to the set. `ResetTutorials()` clears it. R88fh verifies that ResetTutorials also resets tutorial settings, but the setting identities are unknown and are not modeled.
+- `FlagTutorial(id)` adds an in-range ID to the set. `ResetTutorials()` clears the set and resets `lastVoidStorageTutorial`, `lastGarrisonMissionTutorial`, `shipyardMissionTutorialFirst`, `shipyardMissionTutorialBlockade` and `shipyardMissionTutorialAreaBuff` to their defaults, when the client has them. It does not write `showTutorials`. VERIFIED for Mists (answer 253), INFERRED for the other clients.
+- `CanResetTutorials()` is true when the set is not empty. INFERRED: the native function also tests kiosk mode, which is not modeled here.
 - `A_Admin.SetTutorialsEnabled(enabled)` changes the inferred `showTutorials` setting through the CVar model. The setting identity is inferred from the Blizzard UI cache. `GetTutorialsEnabled()` uses this stored setting; the simulator defaults to enabled when no CVar value is available. Native master-gate state is not modeled.
-- All clients read `showTutorials` in `GetTutorialsEnabled()`. Mists, Era and Anniversary also have `FlagTutorial`, `IsTutorialFlagged`, `ResetTutorials` and `ClearTutorials`, which `Classic/TutorialFrame.lua` and the tutorial button of the settings use. INFERRED: `ClearTutorials()` sets `showTutorials` to `0`. No client has a `SetTutorialsEnabled` global; the stock files write the CVar.
+- All clients read `showTutorials` in `GetTutorialsEnabled()`; every number but zero is true. No client has a `SetTutorialsEnabled` global; the stock files write the CVar.
+- Mists, Era and Anniversary use the IDs 1–61 (VERIFIED for Mists, INFERRED for the others) and have `ClearTutorials()`, which marks every tutorial as seen and writes no CVar. `Classic/TutorialFrame.lua:16` calls it and then writes `showTutorials` itself.
+- None of these functions fires a tutorial event.
 - `A_Admin.SetPlayerNPERestricted(restricted)` supplies the New Player Experience restriction state used by its bootstrap consumer.
 
 ## Audit-only globals

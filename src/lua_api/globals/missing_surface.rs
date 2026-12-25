@@ -105,6 +105,7 @@ fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, "IsTutorialFlagged", tutorial::is_tutorial_flagged)?;
         LuaApiMut::register_function(lua, "FlagTutorial", tutorial::flag_tutorial)?;
         LuaApiMut::register_function(lua, "ResetTutorials", tutorial::reset_tutorials)?;
+        LuaApiMut::register_function(lua, "CanResetTutorials", tutorial::can_reset_tutorials)?;
     }
     register_audio_and_utility_globals(lua)?;
     register_item_spell_globals(lua)?;

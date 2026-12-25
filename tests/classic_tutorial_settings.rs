@@ -15,3 +15,44 @@ fn the_stock_tutorial_button_enables_and_resets_tutorials() {
     env.exec(include_str!("classic_tutorial_settings/reset.lua"))
         .expect("stock tutorial window and settings button");
 }
+
+#[test]
+fn the_tutorial_functions_do_not_write_the_setting() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r##"
+        SetCVar("showTutorials", "1")
+        assert(select("#", ClearTutorials()) == 0)
+        assert(IsTutorialFlagged(1) and IsTutorialFlagged(61.9) and CanResetTutorials())
+        assert(select("#", IsTutorialFlagged(0)) == 0 and select("#", IsTutorialFlagged(62)) == 0)
+        assert(GetCVar("showTutorials") == "1")
+
+        SetCVar("showTutorials", "0")
+        assert(select("#", ResetTutorials()) == 0)
+        assert(IsTutorialFlagged(1) == false and not CanResetTutorials())
+        assert(GetCVar("showTutorials") == "0")
+        FlagTutorial(62)
+        assert(CanResetTutorials() == false, "an unknown tutorial sets no flag")
+
+        SetCVar("showTutorials", "2")
+        assert(GetTutorialsEnabled() == true, "every value but zero turns the tutorials on")
+
+        local ok, message = pcall(IsTutorialFlagged, "text")
+        assert(not ok and message:find('Usage: Trigger("tutorial")', 1, true))
+        "##,
+    )
+    .expect("tutorial functions");
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn flag_tutorial_names_itself_in_the_usage_error() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        local ok, message = pcall(FlagTutorial, "text")
+        assert(not ok and message:find('Usage: FlagTutorial("tutorial")', 1, true))
+        "#,
+    )
+    .expect("usage error");
+}
