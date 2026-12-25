@@ -1,0 +1,10 @@
+-- Another player offers a resurrection to a ghost.
+A_Admin.SetManualClock(100)
+A_Admin.SetPlayerHealth(0, 650)
+RepopMe()
+assert(UnitIsGhost('player'))
+A_Admin.OfferResurrect({ offerer = 'Arlen', hasSickness = true, hasTimer = true })
+local offer = assert(StaticPopup_FindVisible('RESURRECT'), 'an offer with sickness')
+offer:GetButton1():Click()
+assert(not UnitIsGhost('player') and UnitHealth('player') == 650)
+assert(not StaticPopup_FindVisible('RESURRECT'))

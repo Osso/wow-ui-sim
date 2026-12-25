@@ -63,7 +63,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-/// No Wrath FrameXML file calls these.
+/// Every client but Wrath: no Wrath FrameXML file calls these.
 fn register_later_functions(lua: &mut rilua::Lua) -> LuaResult<()> {
     let functions: [(&str, rilua::vm::closure::RustFn); 4] = [
         ("TimeoutResurrect", timeout_resurrect),

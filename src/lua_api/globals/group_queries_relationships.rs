@@ -548,7 +548,7 @@ pub(super) fn unit_is_dead(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let dead = {
         let st = borrow_state(state)?;
-        is_unit_dead(&st, &unit) && !(unit == "player" && player_is_ghost(&st))
+        is_unit_dead(&st, &unit) && !(unit == "player" && st.death_release.is_ghost)
     };
     state.push(Val::Bool(dead));
     Ok(1)
@@ -557,27 +557,9 @@ pub(super) fn unit_is_dead(state: &mut LuaState) -> LuaResult<u32> {
 /// `UnitIsGhost(unit)` — only the player's released-spirit form is modeled.
 pub(super) fn unit_is_ghost(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let ghost = unit == "player" && player_is_ghost(&*borrow_state(state)?);
+    let ghost = unit == "player" && borrow_state(state)?.death_release.is_ghost;
     state.push(Val::Bool(ghost));
     Ok(1)
-}
-
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
-fn player_is_ghost(st: &SimState) -> bool {
-    st.death_release.is_ghost
-}
-
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-)))]
-fn player_is_ghost(_st: &SimState) -> bool {
-    false
 }
 
 /// `UnitIsConnected(unit)` — party tokens read modeled connection state;

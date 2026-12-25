@@ -109,6 +109,22 @@ fn the_death_dialog_revives_only_with_a_usable_option() {
     assert_no_lua_errors(&env);
 }
 
+#[test]
+fn a_released_player_comes_back_at_the_corpse() {
+    let env = classic_env();
+    env.exec(include_str!("fixtures/classic_death_release.lua"))
+        .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_ghost_accepts_a_resurrect_offer() {
+    let env = classic_env();
+    env.exec(include_str!("fixtures/classic_resurrect_offer.lua"))
+        .unwrap();
+    assert_no_lua_errors(&env);
+}
+
 const SHOW_DEATH: &str = r#"
 A_Admin.SetManualClock(100)
 A_Admin.SetPlayerHealth(0, 650)

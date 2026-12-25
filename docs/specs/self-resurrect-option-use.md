@@ -8,7 +8,9 @@ VERIFIED: Forever and Retail `DeathInfoDocumentation.lua:66–76` declare `C_Dea
 
 - [ ] INFERRED: Mists, Era and Anniversary have the same contract (`DeathInfoDocumentation.lua:53,63`). Their death dialog also reads the release timer, the cannot-release effect (`PlayerScriptDocumentation.lua:378,455`) and the encounter policy (`InstanceEncounterDocumentation.lua:11,20,29,38`).
 
-- [ ] Wrath: `PLAYER_DEAD` opens the death window only with a release timer (VERIFIED: `UIParent.lua:488`). The host supplies it with `A_Admin.SetReleaseTimeRemaining`. INFERRED: `RepopMe`, `CannotBeResurrected` and the resurrect-offer and spirit-healer globals follow the model of Retail and Forever.
+- [ ] Wrath: `PLAYER_DEAD` opens the death window only with a release timer (VERIFIED: `UIParent.lua:488`). The host supplies it with `A_Admin.SetReleaseTimeRemaining`.
+
+- [ ] INFERRED: `RepopMe`, the resurrect-offer globals and the area-spirit-healer globals have one model on every client. The stock files of each client call them. `UnitIsGhost` and `UnitIsDead` follow the ghost state. `PortGraveyard` and the map graveyards stay on Retail, PTR and Forever.
 
 - [ ] INFERRED (Wrath `StaticPopup.lua:1131,1160,1174,1183`): `HasSoulstone()` returns the name of the first supplied option with `canUse`, else nil. `UseSoulstone()` uses that option with the effect above.
 
@@ -32,4 +34,4 @@ VERIFIED: Forever and Retail `DeathInfoDocumentation.lua:66–76` declare `C_Dea
 
 ## Out of scope
 
-Spirit release, graveyard selection, corpse recovery and native server settlement.
+The spirit healer NPC (`XP_LOSS` windows), graveyard selection, corpse recovery and native server settlement.

@@ -21,6 +21,7 @@
 //! Registered from `register_tail_globals` after `missing_surface`.
 
 use crate::event::Event;
+use crate::lua_api::globals::real::death_release::leave_ghost_form;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -44,24 +45,6 @@ fn push_revival_event(state: &mut LuaState, was_ghost: bool) -> LuaResult<()> {
             "PLAYER_ALIVE"
         },
     )
-}
-
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
-fn left_ghost_form(st: &mut crate::lua_api::SimState) -> bool {
-    crate::lua_api::globals::real::death_release::leave_ghost_form(st)
-}
-
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-)))]
-fn left_ghost_form(_st: &mut crate::lua_api::SimState) -> bool {
-    false
 }
 
 /// `AcceptDuel()` — clear the pending offer, fire `DUEL_FINISHED`.
@@ -90,7 +73,7 @@ fn accept_resurrect(state: &mut LuaState) -> LuaResult<u32> {
         let mut st = borrow_state_mut(state)?;
         if st.pending_resurrect.take().is_some() {
             st.player.health = st.player.health_max;
-            Some(left_ghost_form(&mut st))
+            Some(leave_ghost_form(&mut st))
         } else {
             None
         }
@@ -116,7 +99,7 @@ fn retrieve_corpse(state: &mut LuaState) -> LuaResult<u32> {
         if st.corpse_available {
             st.corpse_available = false;
             st.player.health = st.player.health_max;
-            Some(left_ghost_form(&mut st))
+            Some(leave_ghost_form(&mut st))
         } else {
             None
         }
