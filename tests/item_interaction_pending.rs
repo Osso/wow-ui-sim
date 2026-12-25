@@ -310,6 +310,25 @@ fn pending_item_selection_releases_another_held_item() {
     assert_item_locked(&env, 3, false);
 }
 
+/// VERIFIED (clean room 269): an argument that is no item is an argument error.
+#[test]
+fn pending_item_bad_argument_names_the_first_argument() {
+    let env = pending_env(&[ITEM_A]);
+    env.exec(
+        r##"
+        for _, value in ipairs({5, {}, ItemLocation:CreateFromBagAndSlot(0, 4)}) do
+            local ok, reason = pcall(C_ItemInteraction.SetPendingItem, value)
+            assert(not ok)
+            assert(tostring(reason):find("bad argument #1", 1, true), tostring(reason))
+            assert(tostring(reason):find(
+                "Usage: local success = C_ItemInteraction.SetPendingItem([item])", 1, true))
+        end
+        assert(#PendingOrderEvents == 0)
+        "##,
+    )
+    .unwrap();
+}
+
 #[test]
 fn pending_item_rejection_does_not_restore_old_selection() {
     let env = pending_env(&[ITEM_A]);

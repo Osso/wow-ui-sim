@@ -278,14 +278,15 @@ fn find_or_assign_pending_item(
         return Ok(None);
     }
     let slot = read_r88s_item_slot(state, location.clone())
-        .map_err(|_| rilua::runtime_error(SET_PENDING_ITEM_USAGE))?;
+        .map_err(|_| rilua::stdlib::arg_error(state, 1, SET_PENDING_ITEM_USAGE))?;
     let item = {
         let mut sim = borrow_state_mut(state)?;
         slot.item_id(&sim)
             .filter(|&item_id| item_id != 0)
             .and_then(|item_id| Some((item_id, ensure_identity(&mut sim, slot)?)))
     };
-    let (item_id, identity) = item.ok_or_else(|| rilua::runtime_error(SET_PENDING_ITEM_USAGE))?;
+    let (item_id, identity) =
+        item.ok_or_else(|| rilua::stdlib::arg_error(state, 1, SET_PENDING_ITEM_USAGE))?;
     Ok(Some(pending_item(item_id, slot, identity)))
 }
 
