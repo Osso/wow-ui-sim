@@ -131,7 +131,7 @@ fn right_click_conversion_holds_the_item_so_the_popup_stays(env: &WowLuaEnv) {
             ..Default::default()
         },
     );
-    env.exec(&format!("C_Container.UseContainerItem(0, 7); A_Admin.AdvanceTime(.1); assert(CursorHasItem()); assert({CONVERSION_POPUP}, 'the popup stays')")).unwrap();
+    env.exec(&format!("A_Admin.SetManualClock(100); C_Container.UseContainerItem(0, 7); A_Admin.AdvanceTime(.1); assert(CursorHasItem()); assert({CONVERSION_POPUP}, 'the popup stays')")).unwrap();
     click_conversion_popup(env, 1);
     env.exec("assert(not CursorHasItem()); assert(not C_Container.GetContainerItemInfo(0, 7).isLocked)").unwrap();
     assert_eq!(env.state().borrow().item_equip.conversion_requests, vec![25]);
