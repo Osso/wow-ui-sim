@@ -34,7 +34,9 @@ pub(super) fn attach_transform_methods(
     anim_type: AnimationType,
 ) -> LuaResult<()> {
     let methods = match anim_type {
-        AnimationType::Translation | AnimationType::LineTranslation => TRANSLATION_METHODS,
+        AnimationType::Translation
+        | AnimationType::LineTranslation
+        | AnimationType::TextureCoordTranslation => TRANSLATION_METHODS,
         AnimationType::Scale | AnimationType::LineScale => SCALE_METHODS,
         AnimationType::Rotation => ROTATION_METHODS,
         _ => return Ok(()),

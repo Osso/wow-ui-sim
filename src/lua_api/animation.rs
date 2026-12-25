@@ -31,7 +31,10 @@ impl AnimationType {
             "FLIPBOOK" => Self::FlipBook,
             "VERTEXCOLOR" => Self::VertexColor,
             "TEXTURECOORDTRANSLATION" => Self::TextureCoordTranslation,
-            "RADIALPROGRESS" => Self::RadialProgress,
+            // The Classic clients do not have this type.
+            "RADIALPROGRESS" if crate::client_profile::ACTIVE.shares_retail_12_api() => {
+                Self::RadialProgress
+            }
             _ => Self::Animation,
         }
     }
@@ -48,7 +51,8 @@ impl AnimationType {
             Self::FlipBook => "FlipBook",
             Self::VertexColor => "VertexColor",
             Self::RadialProgress => "RadialProgress",
-            Self::TextureCoordTranslation | Self::Animation => "Animation",
+            Self::TextureCoordTranslation => "TextureCoordTranslation",
+            Self::Animation => "Animation",
         }
     }
 }
