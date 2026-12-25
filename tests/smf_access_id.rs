@@ -44,9 +44,7 @@ fn wrath_plain_message_frame_has_only_native_message_methods() {
     "#).unwrap();
 }
 
-#[test]
-fn xml_message_frame_aliases_keep_distinct_history_surfaces() {
-    let env = WowLuaEnv::new().unwrap();
+fn load_message_frame_aliases(env: &WowLuaEnv) {
     let directory = tempfile::tempdir().unwrap();
     let toc = directory.path().join("MessageAliases.toc");
     std::fs::write(&toc, "## Title: MessageAliases\nframes.xml\n").unwrap();
@@ -68,13 +66,34 @@ fn xml_message_frame_aliases_keep_distinct_history_surfaces() {
     assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
     env.exec("CreateFrame('Frame', 'RuntimeMessages', nil, 'MessageAliasesTemplate')")
         .unwrap();
-    let wrath = cfg!(feature = "client-wrath");
-    for name in ["XmlPlainMessages", "RuntimeMessagesPlain"] {
-        let has_history: bool = env
-            .eval(&format!("return type({name}.GetNumMessages) == 'function'"))
-            .unwrap();
-        assert_eq!(has_history, !wrath, "{name}");
+}
+
+#[test]
+fn xml_message_frame_aliases_keep_distinct_history_surfaces() {
+    let env = WowLuaEnv::new().unwrap();
+    load_message_frame_aliases(&env);
+    env.exec(
+        r#"
+        assert(XmlPlainMessages.GetNumMessages == nil)
+        assert(RuntimeMessagesPlain.GetNumMessages == nil)
+        XmlScrollingMessages:AddMessage('retained')
+        RuntimeMessagesScrolling:AddMessage('retained')
+    "#,
+    )
+    .unwrap();
+    let sim = env.state().borrow();
+    for name in ["XmlScrollingMessages", "RuntimeMessagesScrolling"] {
+        let id = sim.widgets.get_id_by_name(name).unwrap();
+        assert_eq!(sim.message_frames[&id].messages[0].text, "retained");
     }
+}
+
+/// The other clients get the history methods from the stock `ScrollingMessageFrameMixin`.
+#[test]
+#[cfg(feature = "client-wrath")]
+fn xml_scrolling_message_frames_have_the_history_methods() {
+    let env = WowLuaEnv::new().unwrap();
+    load_message_frame_aliases(&env);
     env.exec(
         r#"
         for _, f in ipairs({XmlScrollingMessages, RuntimeMessagesScrolling}) do

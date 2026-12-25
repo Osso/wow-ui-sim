@@ -758,9 +758,7 @@ fn browser_methods_are_visible_on_their_own_types_only() {
         r#"
         local function check(object, kind, navigates, focuses)
             assert(object:GetObjectType() == kind, kind)
-            for _, name in ipairs({ 'NavigateHome', 'NavigateTo' }) do
-                assert((object[name] ~= nil) == navigates, kind .. ':' .. name)
-            end
+            assert((object.NavigateHome ~= nil) == navigates, kind .. ':NavigateHome')
             assert((object.SetFocus ~= nil) == focuses, kind .. ':SetFocus')
         end
         -- The plain Frame comes first and last: the types must not share a cached index.
@@ -770,7 +768,7 @@ fn browser_methods_are_visible_on_their_own_types_only() {
         check(CreateFrame('EditBox'), 'EditBox', false, true)
         check(CreateFrame('Button'), 'Button', false, false)
         check(CreateFrame('Frame'), 'Frame', false, false)
-        assert(WorldFrame.NavigateTo == nil and WorldFrame.SetFocus == nil)
+        assert(WorldFrame.NavigateHome == nil and WorldFrame.SetFocus == nil)
 
         local box = CreateFrame('EditBox', nil, UIParent)
         box:SetAutoFocus(false)

@@ -59,6 +59,8 @@ fn names_of_mixins_are_not_native_methods() {
             local frame = CreateFrame("Frame")
             lacks(frame, "CallMethod SetFrameRef GetFrameRef SetupMenu SetAlertContainer")
             lacks(frame, "GetOrCreateGroup ForceUpdateTimers SetUpdateCallback NotifyUpdate")
+            lacks(frame, "SetSelectionText SetIsDefaultCallback EnableRegenerateOnResponse")
+            lacks(CreateFrame("ScrollingMessageFrame"), "GetNumMessages SetMaxLines ScrollUp")
             lacks(CreateFrame("CheckButton"), "CalculateAction UpdateItemContextMatching")
             lacks(CreateFrame("Button"), "SetItemButtonScale SetLeftTexture SetRightTexture")
             lacks(CreateFrame("ModelScene"), "TransitionToModelSceneID GetActorByTag ClearScene")
