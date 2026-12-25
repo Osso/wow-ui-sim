@@ -1,7 +1,11 @@
 //! Animation ownership transfer; existing group timelines are not restarted.
+use super::step::animation_of;
 use crate::lua_api::SimState;
+use crate::lua_api::animation::{AnimGroupState, AnimState};
 use crate::lua_api::frame::methods::methods_helpers::format_object_method;
-use crate::lua_api::methods::{borrow_state_mut, extract_frame_id};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack,
+};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -10,26 +14,38 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn reparent_anim
     state: &mut LuaState,
     frame_id: u64,
 ) -> LuaResult<bool> {
-    let mut sim = borrow_state_mut(state)?;
+    let sim = borrow_state(state)?;
     let Some((old_group_id, old_index)) = sim.anim_frame_to_anim.get(&frame_id).copied() else {
         return Ok(false);
     };
     let parent_id = read_parent_id(state, &sim, frame_id)?;
-    let order_value = stack_val(state, 3);
     let new_group_id = validate_destination(&sim, parent_id)?;
-    let order = read_order(order_value)?;
+    let order = read_order(stack_val(state, 3))?;
     validate_source(&sim, old_group_id, old_index)?;
-    update_animation_owner(
-        &mut sim,
-        frame_id,
-        (old_group_id, old_index),
-        new_group_id,
-        order,
-    );
-    super::super::hierarchy::apply_parent_change(&mut sim, frame_id, Some(parent_id));
     drop(sim);
-    super::control::stop_without_running_order(state, old_group_id)?;
+    move_animation(state, frame_id, new_group_id, order)?;
+    let mut sim = borrow_state_mut(state)?;
+    super::super::hierarchy::apply_parent_change(&mut sim, frame_id, Some(parent_id));
     Ok(true)
+}
+
+/// `SetOrder` is `SetParent` in the same group (VERIFIED, clean-room 267).
+pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn animation_set_order(
+    state: &mut LuaState,
+) -> LuaResult<u32> {
+    let animation_id = frame_id_from_stack(state, 1)?;
+    let order = match stack_val(state, 2) {
+        Val::Num(value) => limited_order(value),
+        _ => 0,
+    };
+    let group_id = borrow_state(state)?
+        .anim_frame_to_anim
+        .get(&animation_id)
+        .map(|&(group_id, _)| group_id);
+    if let Some(group_id) = group_id {
+        move_animation(state, animation_id, group_id, Some(order))?;
+    }
+    Ok(0)
 }
 
 fn read_parent_id(state: &LuaState, sim: &SimState, frame_id: u64) -> LuaResult<u64> {
@@ -75,59 +91,79 @@ fn validate_source(sim: &SimState, group_id: u64, index: usize) -> LuaResult<()>
 fn read_order(value: Val) -> LuaResult<Option<u32>> {
     match value {
         Val::Nil => Ok(None),
-        Val::Num(order) if order.is_finite() && (0.0..=u32::MAX as f64).contains(&order) => {
-            Ok(Some(order as u32))
-        }
-        _ => Err(runtime_error(
-            "animation order must be a finite number in the u32 range",
-        )),
+        Val::Num(order) if !order.is_nan() => Ok(Some(limited_order(order))),
+        _ => Err(runtime_error("animation order must be a number")),
     }
 }
 
-fn update_animation_owner(
-    sim: &mut SimState,
-    frame_id: u64,
-    source: (u64, usize),
-    new_group_id: u64,
+/// VERIFIED (clean-room 267).
+fn limited_order(order: f64) -> u32 {
+    order.clamp(0.0, 99.0) as u32
+}
+
+/// Take an animation out of its order and put it at the end of another one. The
+/// same order of the same group changes nothing.
+///
+/// VERIFIED (clean-room 267): the animation keeps its state and time and gets no
+/// script. Its old group can stop, before the animation joins the new order.
+fn move_animation(
+    state: &mut LuaState,
+    animation_id: u64,
+    group_id: u64,
     order: Option<u32>,
-) {
-    let index = if source.0 == new_group_id {
-        source.1
-    } else {
-        transfer_animation(sim, frame_id, source, new_group_id)
+) -> LuaResult<()> {
+    let old_group_id = {
+        let mut sim = borrow_state_mut(state)?;
+        let old_group_id = sim.anim_frame_to_anim[&animation_id].0;
+        let Some(animation) = animation_of(&mut sim, animation_id) else {
+            return Ok(());
+        };
+        let order = order.unwrap_or(animation.order);
+        if old_group_id == group_id && order == animation.order {
+            return Ok(());
+        }
+        let mut animation = remove_animation(&mut sim, animation_id);
+        animation.order = order;
+        if old_group_id != group_id {
+            animation.path_target = None;
+        }
+        detach_animations(&mut sim, vec![animation]);
+        old_group_id
     };
-    if let Some(order) = order {
-        sim.animation_groups
-            .get_mut(&new_group_id)
-            .unwrap()
-            .animations[index]
-            .order = order;
+    super::control::stop_past_last_order(state, old_group_id)?;
+    let mut sim = borrow_state_mut(state)?;
+    let animation = remove_animation(&mut sim, animation_id);
+    sim.animation_groups
+        .get_mut(&group_id)
+        .unwrap()
+        .animations
+        .push(animation);
+    index_animations(&mut sim, group_id);
+    Ok(())
+}
+
+/// Keep animations that leave their group, see [`AnimGroupState::detached`].
+pub(super) fn detach_animations(sim: &mut SimState, animations: Vec<AnimState>) {
+    let group_id = sim.next_anim_group_id;
+    sim.next_anim_group_id += 1;
+    sim.animation_groups
+        .insert(group_id, AnimGroupState::detached(animations));
+    index_animations(sim, group_id);
+}
+
+fn index_animations(sim: &mut SimState, group_id: u64) {
+    let animations = &sim.animation_groups[&group_id].animations;
+    for (index, animation) in animations.iter().enumerate() {
+        sim.anim_frame_to_anim
+            .insert(animation.object_id, (group_id, index));
     }
 }
 
-fn transfer_animation(
-    sim: &mut SimState,
-    frame_id: u64,
-    source: (u64, usize),
-    new_group_id: u64,
-) -> usize {
-    let mut animation = remove_animation(sim, source);
-    animation.reset_time();
-    animation.path_target = None;
-    let group = sim.animation_groups.get_mut(&new_group_id).unwrap();
-    let new_index = group.animations.len();
-    group.animations.push(animation);
-    sim.anim_frame_to_anim
-        .insert(frame_id, (new_group_id, new_index));
-    new_index
-}
-
-fn remove_animation(
-    sim: &mut SimState,
-    source: (u64, usize),
-) -> crate::lua_api::animation::AnimState {
-    let (group_id, index) = source;
-    let animations = &mut sim.animation_groups.get_mut(&group_id).unwrap().animations;
+/// The last animation of the same order takes the free place.
+fn remove_animation(sim: &mut SimState, animation_id: u64) -> AnimState {
+    let (group_id, index) = sim.anim_frame_to_anim[&animation_id];
+    let group = sim.animation_groups.get_mut(&group_id).unwrap();
+    let animations = &mut group.animations;
     let last = if super::uses_verified_animation_contract() {
         let order = animations[index].order;
         animations
@@ -139,15 +175,10 @@ fn remove_animation(
     };
     animations.swap(index, last);
     let removed = animations.remove(last);
-    for (mapped_group, mapped_index) in sim.anim_frame_to_anim.values_mut() {
-        if *mapped_group != group_id {
-            continue;
-        }
-        if *mapped_index == last {
-            *mapped_index = index;
-        } else if *mapped_index > last {
-            *mapped_index -= 1;
-        }
+    if group.is_detached() && group.animations.is_empty() {
+        sim.animation_groups.remove(&group_id);
+    } else {
+        index_animations(sim, group_id);
     }
     removed
 }

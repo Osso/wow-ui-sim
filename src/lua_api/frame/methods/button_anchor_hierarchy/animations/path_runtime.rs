@@ -4,7 +4,7 @@
 use super::line_runtime::{
     origin_fraction, reset_group_line_presentation, scale_at, write_group_line_presentation,
 };
-use super::runtime::started_animations;
+use super::runtime::{DrawnAnimation, drawn_animations};
 use super::sampled_target_id;
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimState, AnimationType};
@@ -37,7 +37,7 @@ enum Change {
     Pivot(PivotTransform),
 }
 
-/// Per target, what the started animations of the group draw differently.
+/// Per target, what the animations of the group draw differently.
 ///
 /// VERIFIED (clean-room 140): finished orders apply at progress 1 before the
 /// current order, so their scale factors multiply.
@@ -46,11 +46,11 @@ fn collect_region_transforms(sim: &SimState, group_id: u64) -> Vec<(u64, RegionT
         return Vec::new();
     };
     let mut transforms: Vec<(u64, RegionTransform)> = Vec::new();
-    for animation in started_animations(group) {
-        let Some(change) = sampled_change(animation) else {
+    for drawn in drawn_animations(group) {
+        let Some(change) = sampled_change(&drawn) else {
             continue;
         };
-        let target = sampled_target_id(sim, group.owner_frame_id, animation);
+        let target = sampled_target_id(sim, group.owner_frame_id, drawn.animation);
         let Some(target) = target.filter(|id| sim.widgets.get(*id).is_some()) else {
             continue;
         };
@@ -78,23 +78,24 @@ fn transform_of(transforms: &mut Vec<(u64, RegionTransform)>, target: u64) -> &m
     &mut transforms[index].1
 }
 
-fn sampled_change(animation: &AnimState) -> Option<Change> {
+fn sampled_change(drawn: &DrawnAnimation) -> Option<Change> {
+    let (animation, progress) = (drawn.animation, drawn.progress);
     match animation.anim_type {
-        AnimationType::Translation => Some(Change::Move(sampled_translation(animation))),
-        AnimationType::Scale => Some(Change::Pivot(sampled_scale(animation))),
-        AnimationType::Rotation => sampled_rotation(animation).map(Change::Pivot),
-        _ => interpolate_path(animation).map(Change::Move),
+        AnimationType::Translation => Some(Change::Move(sampled_translation(animation, progress))),
+        AnimationType::Scale => Some(Change::Pivot(sampled_scale(animation, progress))),
+        AnimationType::Rotation => sampled_rotation(animation, progress).map(Change::Pivot),
+        _ => interpolate_path(animation, progress).map(Change::Move),
     }
 }
 
 /// A factor of 1 stays a change: a FontString takes only the current one.
-fn sampled_scale(animation: &AnimState) -> PivotTransform {
-    let factors = scale_at(animation, animation.smooth_progress);
+fn sampled_scale(animation: &AnimState, progress: f64) -> PivotTransform {
+    let factors = scale_at(animation, progress);
     pivot_transform(animation, PivotChange::Scale(factors))
 }
 
-fn sampled_rotation(animation: &AnimState) -> Option<PivotTransform> {
-    let degrees = animation.rotation_degrees * animation.smooth_progress;
+fn sampled_rotation(animation: &AnimState, progress: f64) -> Option<PivotTransform> {
+    let degrees = animation.rotation_degrees * progress;
     let angle = degrees.to_radians() as f32;
     (degrees % 360.0 != 0.0).then(|| pivot_transform(animation, PivotChange::Rotate(angle)))
 }
@@ -108,15 +109,15 @@ fn pivot_transform(animation: &AnimState, change: PivotChange) -> PivotTransform
 }
 
 // VERIFIED (clean-room 136): `Translation` and Path offsets are UI units, y up.
-fn sampled_translation(animation: &AnimState) -> [f32; 2] {
+fn sampled_translation(animation: &AnimState, progress: f64) -> [f32; 2] {
     animation
         .translation_offset
-        .map(|offset| (offset * animation.smooth_progress) as f32)
+        .map(|offset| (offset * progress) as f32)
 }
 
 /// VERIFIED (clean-room 258): smooth progress selects the segment and the
 /// position in it; the curve type is a different setting.
-fn interpolate_path(animation: &AnimState) -> Option<[f32; 2]> {
+fn interpolate_path(animation: &AnimState, progress: f64) -> Option<[f32; 2]> {
     if animation.anim_type != AnimationType::Path {
         return None;
     }
@@ -125,7 +126,7 @@ fn interpolate_path(animation: &AnimState) -> Option<[f32; 2]> {
         return None;
     }
     let segment_count = points.len() - 1;
-    let segment_position = animation.smooth_progress * segment_count as f64;
+    let segment_position = progress * segment_count as f64;
     let index = (segment_position.floor() as usize).min(segment_count - 1);
     let fraction = segment_position - index as f64;
     let offsets = [

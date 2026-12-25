@@ -266,8 +266,12 @@ pub struct AnimGroupState {
     pub playing: bool,
     pub paused: bool,
     pub done: bool,
-    /// The order that plays now.
-    pub running_order: Option<u32>,
+    /// The order that plays now, as an index into the orders that have an
+    /// animation, lowest first.
+    ///
+    /// VERIFIED (clean-room 267): an order that appears or disappears does not
+    /// correct the index, so the index can then point to another order.
+    pub running_order: Option<usize>,
     /// Whether `Play` calls its `OnPlay` scripts now.
     pub starting: bool,
     /// Whether one of those scripts called `Stop`.
@@ -307,6 +311,20 @@ impl AnimGroupState {
         }
     }
 
+    /// A group for animations that are in no group: the script object of an
+    /// animation keeps its values (VERIFIED, clean-room 267). No frame has the
+    /// ID 0, so it has no owner.
+    pub fn detached(animations: Vec<AnimState>) -> Self {
+        Self {
+            animations,
+            ..Self::new(0)
+        }
+    }
+
+    pub fn is_detached(&self) -> bool {
+        self.owner_frame_id == 0
+    }
+
     pub fn has_visual_effects(&self) -> bool {
         !self.animations.is_empty()
     }
@@ -338,11 +356,40 @@ impl AnimGroupState {
         self.playing || self.paused
     }
 
+    /// The orders that have an animation, lowest first.
+    fn orders(&self) -> Vec<u32> {
+        let mut orders: Vec<u32> = self.animations.iter().map(|a| a.order).collect();
+        orders.sort_unstable();
+        orders.dedup();
+        orders
+    }
+
     pub fn in_running_order(&self) -> impl Iterator<Item = &AnimState> {
-        let running = self.running_order;
+        let running = self
+            .running_order
+            .and_then(|index| self.orders().get(index).copied());
         self.animations
             .iter()
             .filter(move |animation| Some(animation.order) == running)
+    }
+
+    /// The index of the order that playback reaches next.
+    pub fn next_order(&self) -> Option<usize> {
+        let count = self.orders().len();
+        let next = match (self.running_order, self.reverse) {
+            (None, false) => Some(0),
+            (None, true) => count.checked_sub(1),
+            (Some(index), false) => Some(index + 1),
+            (Some(index), true) => index.checked_sub(1),
+        };
+        next.filter(|&index| index < count)
+    }
+
+    /// Whether the running order is past the last one: the last animation of an
+    /// order left the group.
+    pub fn is_past_last_order(&self) -> bool {
+        self.running_order
+            .is_some_and(|index| index >= self.orders().len())
     }
 
     /// Whether an animation of the running order moves. A pause inside a start
@@ -352,23 +399,16 @@ impl AnimGroupState {
             .any(|animation| animation.phase == AnimPhase::Started)
     }
 
-    /// The orders after the running one, as playback reaches them, and their
-    /// lengths.
-    pub fn later_orders(&self) -> Vec<(u32, f64)> {
-        let mut lengths = std::collections::BTreeMap::<u32, f64>::new();
-        for animation in &self.animations {
-            let length = lengths.entry(animation.order).or_default();
-            *length = length.max(animation.total_time());
+    /// The orders after the running one, as playback reaches them.
+    fn later_orders(&self) -> Vec<u32> {
+        let mut orders = self.orders();
+        match (self.running_order, self.reverse) {
+            (Some(index), true) => orders.truncate(index),
+            (Some(index), false) => {
+                orders.drain(..orders.len().min(index + 1));
+            }
+            (None, _) => {}
         }
-        let is_later = |order: u32| match self.running_order {
-            Some(running) if self.reverse => order < running,
-            Some(running) => order > running,
-            None => true,
-        };
-        let mut orders: Vec<(u32, f64)> = lengths
-            .into_iter()
-            .filter(|&(order, _)| is_later(order))
-            .collect();
         if self.reverse {
             orders.reverse();
         }
@@ -387,13 +427,16 @@ impl AnimGroupState {
 
     fn animation_time_to_next_script(&self) -> f64 {
         let (mut next, mut order_begins) = self.running_order_script_and_end();
-        for (order, length) in self.later_orders() {
+        for order in self.later_orders() {
+            let mut length = 0.0_f64;
             for animation in self.animations.iter().filter(|a| a.order == order) {
+                let left = animation.time_left(self.reverse);
+                length = length.max(left);
                 if animation.has_on_play {
                     next = next.min(order_begins);
                 }
                 if animation.has_on_finished {
-                    next = next.min(order_begins + animation.time_left(self.reverse));
+                    next = next.min(order_begins + left);
                 }
             }
             order_begins += length;

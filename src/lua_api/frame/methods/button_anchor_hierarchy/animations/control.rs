@@ -242,13 +242,21 @@ fn stop_animation(state: &mut LuaState, animation_id: u64, requested: bool) -> c
     fire_script_handler_state(state, animation_id, "OnStop", arguments)
 }
 
-/// Stop a group whose running order has lost its last animation. INFERRED: the
-/// stop happens at the removal.
-pub(super) fn stop_without_running_order(state: &mut LuaState, group_id: u64) -> LuaResult<()> {
-    let is_empty = active_group(&mut *borrow_state_mut(state)?, group_id)
-        .is_some_and(|group| group.in_running_order().next().is_none());
-    if is_empty {
-        stop_group(state, group_id, false).map_err(|error| runtime_error(error.to_string()))?;
+/// Stop a group that has no order left at its running index. The animation that
+/// left it gets no script.
+///
+/// VERIFIED (clean-room 267): at the removal, before the animation joins its new
+/// order.
+pub(super) fn stop_past_last_order(state: &mut LuaState, group_id: u64) -> LuaResult<()> {
+    let is_past = active_group(&mut *borrow_state_mut(state)?, group_id)
+        .is_some_and(|group| group.is_past_last_order());
+    if is_past {
+        stop_without_request(state, group_id)?;
     }
     Ok(())
+}
+
+/// The internal stop: its scripts get false.
+pub(super) fn stop_without_request(state: &mut LuaState, group_id: u64) -> LuaResult<()> {
+    stop_group(state, group_id, false).map_err(|error| runtime_error(error.to_string()))
 }

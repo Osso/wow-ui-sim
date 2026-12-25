@@ -226,13 +226,13 @@ fn current_alpha_of(
     target_id: u64,
     targets_by_animation: &[Option<u64>],
 ) -> Option<f64> {
-    let writes = |index: &usize| {
-        targets_by_animation[*index] == Some(target_id) && !group.animations[*index].in_delay
+    let writes = |drawn: &DrawnAnimation| {
+        targets_by_animation[drawn.index] == Some(target_id) && !drawn.in_delay
     };
-    let index = started_indices(group).filter(writes).last()?;
-    let animation = &group.animations[index];
+    let drawn = drawn_animations(group).into_iter().filter(writes).last()?;
+    let animation = drawn.animation;
     let change = animation.to_alpha - animation.from_alpha;
-    Some(animation.from_alpha + change * animation.smooth_progress)
+    Some(animation.from_alpha + change * drawn.progress)
 }
 
 fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimState, group_id: u64) {
@@ -247,14 +247,15 @@ fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimState, group_i
 fn collect_group_flipbook_updates(
     group: &crate::lua_api::animation::AnimGroupState,
 ) -> Vec<FlipbookUpdate> {
-    started_animations(group)
+    drawn_animations(group)
         .into_iter()
-        .filter_map(|animation| {
+        .filter_map(|drawn| {
+            let animation = drawn.animation;
             let target = match super::kept_path_target(animation) {
                 Some(kept) => crate::lua_api::animation::AnimationTarget::Object(kept?),
                 None => animation.target.clone(),
             };
-            flipbook_frame_index(animation).map(|frame_index| FlipbookUpdate {
+            flipbook_frame_index(&drawn).map(|frame_index| FlipbookUpdate {
                 target,
                 frame_index,
                 grid: animation.flipbook,
@@ -332,7 +333,8 @@ fn apply_group_flipbook_updates(
     }
 }
 
-fn flipbook_frame_index(animation: &crate::lua_api::animation::AnimState) -> Option<u32> {
+fn flipbook_frame_index(drawn: &DrawnAnimation) -> Option<u32> {
+    let animation = drawn.animation;
     if !matches!(
         animation.anim_type,
         crate::lua_api::animation::AnimationType::FlipBook
@@ -342,10 +344,10 @@ fn flipbook_frame_index(animation: &crate::lua_api::animation::AnimState) -> Opt
     let frames = animation.flipbook.frames;
     let columns = animation.flipbook.columns;
     let rows = animation.flipbook.rows;
-    if animation.in_delay || frames == 0 || columns == 0 || rows == 0 {
+    if drawn.in_delay || frames == 0 || columns == 0 || rows == 0 {
         return None;
     }
-    let frame_index = (animation.smooth_progress * f64::from(frames)).floor() as u32;
+    let frame_index = (drawn.progress * f64::from(frames)).floor() as u32;
     Some(frame_index.min(frames - 1))
 }
 
@@ -375,9 +377,8 @@ fn flipbook_tex_coords(
     Some((left, right, top, bottom))
 }
 
-/// An order and the group times at which it begins and ends.
+/// The animations of an order and the group times at which it begins and ends.
 pub(super) struct OrderSpan {
-    pub(super) order: u32,
     pub(super) begin: f64,
     pub(super) end: f64,
     indices: Vec<usize>,
@@ -393,9 +394,18 @@ impl OrderSpan {
 }
 
 pub(super) fn running_span(group: &AnimGroupState) -> Option<OrderSpan> {
-    let running = group.running_order?;
-    let mut orders = playback_orders(group).into_iter();
-    orders.find(|span| span.order == running)
+    let mut orders = playback_orders(group);
+    let position = running_position(group, orders.len())?;
+    Some(orders.swap_remove(position))
+}
+
+/// The place of the running order in [`playback_orders`].
+fn running_position(group: &AnimGroupState, count: usize) -> Option<usize> {
+    let index = group.running_order.filter(|&index| index < count)?;
+    Some(match group.reverse {
+        true => count - 1 - index,
+        false => index,
+    })
 }
 
 /// The orders as playback passes them.
@@ -404,9 +414,7 @@ pub(super) fn playback_orders(group: &AnimGroupState) -> Vec<OrderSpan> {
     let mut orders: Vec<OrderSpan> = animations_by_order(group)
         .into_iter()
         .map(|(duration, indices)| {
-            let order = group.animations[indices[0]].order;
             let span = OrderSpan {
-                order,
                 begin,
                 end: begin + duration,
                 indices,
@@ -421,25 +429,60 @@ pub(super) fn playback_orders(group: &AnimGroupState) -> Vec<OrderSpan> {
     orders
 }
 
+/// An animation and the smooth progress that it draws.
+pub(super) struct DrawnAnimation<'a> {
+    pub(super) animation: &'a AnimState,
+    pub(super) index: usize,
+    pub(super) progress: f64,
+    /// Whether it is still in the delay before its change.
+    in_delay: bool,
+}
+
 /// Animations that apply to their targets, in the order of playback. The order
 /// that plays comes last: its changes are the current ones.
 ///
 /// VERIFIED (clean-room 132): in forward play a later order applies nothing
-/// while an earlier one plays, and finished orders keep their final values.
-/// VERIFIED (clean-room 136): reverse play starts at the highest order; the
-/// higher orders apply at progress 0, and a lower order applies nothing.
-/// VERIFIED (clean-room 263): a stopped animation applies nothing.
-pub(super) fn started_animations(group: &AnimGroupState) -> Vec<&AnimState> {
-    started_indices(group)
-        .map(|index| &group.animations[index])
-        .collect()
+/// while an earlier one plays.
+/// VERIFIED (clean-room 136): reverse play starts at the highest order, and a
+/// lower order applies nothing.
+/// VERIFIED (clean-room 263): a stopped animation of the running order applies
+/// nothing.
+pub(super) fn drawn_animations(group: &AnimGroupState) -> Vec<DrawnAnimation<'_>> {
+    let orders = playback_orders(group);
+    let Some(running) = running_position(group, orders.len()) else {
+        return Vec::new();
+    };
+    let mut drawn = Vec::new();
+    for (position, span) in orders.into_iter().enumerate().take(running + 1) {
+        let of_order = span.indices.into_iter();
+        if position < running {
+            drawn.extend(of_order.map(|index| draw_end(group, index)));
+        } else {
+            drawn.extend(of_order.filter_map(|index| draw_current(group, index)));
+        }
+    }
+    drawn
 }
 
-fn started_indices(group: &AnimGroupState) -> impl Iterator<Item = usize> + '_ {
-    let orders = playback_orders(group).into_iter();
-    orders
-        .flat_map(|span| span.indices)
-        .filter(|&index| group.animations[index].phase != AnimPhase::Stopped)
+/// VERIFIED (clean-room 267): an order that playback has passed applies the end
+/// values in each state of its animations, also when it never played.
+fn draw_end(group: &AnimGroupState, index: usize) -> DrawnAnimation<'_> {
+    DrawnAnimation {
+        animation: &group.animations[index],
+        index,
+        progress: f64::from(u8::from(!group.reverse)),
+        in_delay: false,
+    }
+}
+
+fn draw_current(group: &AnimGroupState, index: usize) -> Option<DrawnAnimation<'_>> {
+    let animation = &group.animations[index];
+    (animation.phase != AnimPhase::Stopped).then_some(DrawnAnimation {
+        animation,
+        index,
+        progress: animation.smooth_progress,
+        in_delay: animation.in_delay,
+    })
 }
 
 /// Set the group back to the start of its first order, which starts next.
@@ -450,7 +493,8 @@ fn started_indices(group: &AnimGroupState) -> impl Iterator<Item = usize> + '_ {
 /// animation of its order is longer.
 pub(super) fn rewind(group: &mut AnimGroupState) {
     let orders = playback_orders(group);
-    group.running_order = orders.first().map(|span| span.order);
+    group.running_order = None;
+    group.running_order = group.next_order();
     group.elapsed = match group.reverse {
         true => orders.first().map_or(0.0, |span| span.end),
         false => 0.0,

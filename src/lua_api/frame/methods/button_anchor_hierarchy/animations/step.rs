@@ -251,7 +251,8 @@ fn run_animation_finished(
 
 /// VERIFIED (clean-room 257 and 263): the animations of an order call `OnPlay`
 /// when the order starts, in each loop. After a pause all that are not started
-/// call it, so one that had finished before calls `OnFinished` again.
+/// call it, so one that had finished before calls `OnFinished` again. No time
+/// is written (VERIFIED, clean-room 267).
 fn run_order_play(state: &mut LuaState, group_id: u64) -> crate::Result<()> {
     let order: Vec<u64> = {
         let sim = borrow_state(state)?;
@@ -318,8 +319,8 @@ fn finish_pass(sim: &mut SimState, group_id: u64) -> Next {
     if group.paused || !order_is_done(group) {
         return Next::Nothing;
     }
-    if let Some(&(order, _)) = group.later_orders().first() {
-        group.running_order = Some(order);
+    if let Some(next) = group.next_order() {
+        group.running_order = Some(next);
         return Next::Order;
     }
     if group_ends(group) {
@@ -378,10 +379,7 @@ fn run_group_update(state: &mut LuaState, group_id: u64, elapsed: f64) -> crate:
 fn finish_or_settle(state: &LuaState, group_id: u64) -> crate::Result<bool> {
     let mut sim = borrow_state_mut(state)?;
     let finished = active_group(&mut sim, group_id).is_some_and(|group| {
-        group.playing
-            && order_is_done(group)
-            && group.later_orders().is_empty()
-            && group_ends(group)
+        group.playing && order_is_done(group) && group.next_order().is_none() && group_ends(group)
     });
     if finished {
         finish_playing_group(&mut sim, group_id);

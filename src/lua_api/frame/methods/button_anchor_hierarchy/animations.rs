@@ -33,7 +33,7 @@ pub(crate) use control::{
     animation_group_set_playing, animation_group_stop,
 };
 pub(super) use ownership::resolve_animation_group_id;
-pub(super) use parent::reparent_animation;
+pub(super) use parent::{animation_set_order, reparent_animation};
 
 pub(super) use creation::{
     animation_config_noop, create_animation, create_animation_group, set_scale_dispatch,
@@ -43,8 +43,8 @@ pub(super) use fields::{
     animation_get_flipbook_frame_width, animation_get_flipbook_frames, animation_get_flipbook_rows,
     animation_set_duration, animation_set_end_delay, animation_set_flipbook_columns,
     animation_set_flipbook_frame_height, animation_set_flipbook_frame_width,
-    animation_set_flipbook_frames, animation_set_flipbook_rows, animation_set_order,
-    animation_set_start_delay, set_animation_child_key, set_animation_target_key,
+    animation_set_flipbook_frames, animation_set_flipbook_rows, animation_set_start_delay,
+    set_animation_child_key, set_animation_target_key,
 };
 pub(crate) use step::{advance_animation_groups, advance_animation_groups_state};
 
@@ -104,7 +104,7 @@ pub(super) fn resolve_anim_target_id(
     target: &AnimationTarget,
 ) -> Option<u64> {
     match target {
-        AnimationTarget::Owner => Some(owner_id),
+        AnimationTarget::Owner => sim.widgets.get(owner_id).map(|_| owner_id),
         AnimationTarget::Object(id) => sim.widgets.get(*id).map(|_| *id),
         AnimationTarget::ChildKey(key) if key.is_empty() => None,
         AnimationTarget::ChildKey(key) => last_region_on_path(sim, owner_id, key),
@@ -353,9 +353,11 @@ pub(super) fn get_region_parent(state: &mut LuaState) -> LuaResult<u32> {
         sim.animation_groups
             .get(group_id)
             .map(|group| group.owner_frame_id)
+            .filter(|&owner_id| sim.widgets.get(owner_id).is_some())
     };
     let Some(owner_id) = owner_id else {
-        return Ok(0);
+        state.push(Val::Nil);
+        return Ok(1);
     };
     let owner_ref = frame_ref(state, owner_id)?;
     state.push(owner_ref);
@@ -476,31 +478,30 @@ pub(super) fn animation_group_is_reverse(state: &mut LuaState) -> LuaResult<u32>
     push_group_bool(state, value)
 }
 
+/// VERIFIED (clean-room 267): an active group stops first, without a request.
+/// The animations then belong to no group and keep their values.
 pub(super) fn animation_group_remove_animations(state: &mut LuaState) -> LuaResult<u32> {
     let group_frame_id = frame_id_from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    let Some(group_id) = sim.anim_frame_to_group.get(&group_frame_id).copied() else {
+    let group_id = borrow_state(state)?
+        .anim_frame_to_group
+        .get(&group_frame_id)
+        .copied();
+    let Some(group_id) = group_id else {
         return Ok(0);
     };
-    let removed: Vec<u64> = sim
-        .anim_frame_to_anim
-        .iter()
-        .filter_map(|(&frame_id, &(mapped_group_id, _))| {
-            (mapped_group_id == group_id).then_some(frame_id)
-        })
-        .collect();
-    sim.anim_frame_to_anim
-        .retain(|_, (mapped_group_id, _)| *mapped_group_id != group_id);
-    if let Some(group) = sim.animation_groups.get_mut(&group_id) {
-        group.animations.clear();
+    control::stop_without_request(state, group_id)?;
+    let mut sim = borrow_state_mut(state)?;
+    let Some(group) = sim.animation_groups.get_mut(&group_id) else {
+        return Ok(0);
+    };
+    let animations = std::mem::take(&mut group.animations);
+    for animation in &animations {
+        super::hierarchy::apply_parent_change(&mut sim, animation.object_id, None);
     }
-    for frame_id in removed {
-        if let Some(frame) = sim.widgets.get_mut(frame_id) {
-            frame.parent_id = Some(group_frame_id);
-        }
+    if !animations.is_empty() {
+        parent::detach_animations(&mut sim, animations);
     }
-    drop(sim);
-    control::stop_without_running_order(state, group_id)?;
+    refresh_active_animation_group(&mut sim, group_id);
     Ok(0)
 }
 

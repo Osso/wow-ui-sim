@@ -1,7 +1,7 @@
 //! `LineScale` and `LineTranslation` change how a Line region is drawn.
 //! `Translation` and `Scale` use the region transforms of `path_runtime`.
 //! Labels of the rules are in `docs/specs/line-geometry.md`.
-use super::runtime::started_animations;
+use super::runtime::{DrawnAnimation, drawn_animations};
 use super::sampled_target_id;
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType};
@@ -28,7 +28,7 @@ fn present_group_lines(sim: &mut SimState, group_id: u64, apply: bool) {
         return;
     }
     if apply {
-        compose_started(sim, group, &mut updates);
+        compose_drawn(sim, group, &mut updates);
     }
     for (id, presentation) in updates {
         write_presentation(sim, id, presentation);
@@ -52,16 +52,12 @@ fn cleared_presentations(sim: &SimState, group: &AnimGroupState) -> Vec<(u64, Li
     updates
 }
 
-fn compose_started(
-    sim: &SimState,
-    group: &AnimGroupState,
-    updates: &mut [(u64, LinePresentation)],
-) {
-    for animation in started_animations(group) {
-        let line_id = target_line(sim, group, animation).map(|line| line.id);
+fn compose_drawn(sim: &SimState, group: &AnimGroupState, updates: &mut [(u64, LinePresentation)]) {
+    for drawn in drawn_animations(group) {
+        let line_id = target_line(sim, group, drawn.animation).map(|line| line.id);
         let update = updates.iter_mut().find(|(id, _)| Some(*id) == line_id);
-        if let Some((_, presentation)) = update.filter(|_| is_line_animation(animation)) {
-            compose_animation(animation, presentation);
+        if let Some((_, presentation)) = update.filter(|_| is_line_animation(drawn.animation)) {
+            compose_animation(&drawn, presentation);
         }
     }
 }
@@ -88,8 +84,8 @@ fn clear_animated(anim_type: AnimationType, line: &mut LinePresentation) {
 }
 
 /// Successive scales multiply and successive offsets add.
-fn compose_animation(animation: &AnimState, line: &mut LinePresentation) {
-    let progress = animation.smooth_progress;
+fn compose_animation(drawn: &DrawnAnimation, line: &mut LinePresentation) {
+    let (animation, progress) = (drawn.animation, drawn.progress);
     let origin_offset = animation.origin_offset.map(|v| v as f32);
     match animation.anim_type {
         AnimationType::LineScale => {

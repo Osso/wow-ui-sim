@@ -479,13 +479,13 @@ fn play_inside_the_stop_script_of_an_animation_or_the_group_is_safe() {
 }
 
 /// VERIFIED (clean-room 263): a stop that no script asked for passes false.
-/// INFERRED: it happens at the removal.
+/// VERIFIED (clean-room 267): it happens at the removal.
 #[test]
 fn a_group_that_loses_its_running_order_stops() {
     let env = control_fixture();
     assert_eq!(
         run(&env, "group:RemoveAnimations()"),
-        "group stops false 0.00 false"
+        "a stops false 0.00 true; b stops false 0.00 true; group stops false 0.00 false"
     );
     assert_eq!(tick(&env, 0.25), "");
 }

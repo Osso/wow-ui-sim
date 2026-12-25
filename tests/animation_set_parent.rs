@@ -96,7 +96,7 @@ fn stopped_transfer_preserves_configuration_and_repairs_remaining_indexes() {
 }
 
 #[test]
-fn playing_transfer_resets_local_time_and_moves_finished_callback_ownership() {
+fn playing_transfer_keeps_local_time_and_moves_finished_callback_ownership() {
     let env = setup();
     env.exec(
         r#"
@@ -121,8 +121,8 @@ fn playing_transfer_resets_local_time_and_moves_finished_callback_ownership() {
         r#"
         near(moved:GetElapsed(), 0.5)
         moved:SetParent(new)
-        near(moved:GetElapsed(), 0)
-        near(moved:GetProgress(), 0)
+        near(moved:GetElapsed(), 0.5)
+        near(moved:GetProgress(), 0.25)
         near(old:GetElapsed(), 0.5)
         near(new:GetElapsed(), 0.5)
         assert(old:IsPlaying() and new:IsPlaying())
@@ -146,7 +146,7 @@ fn playing_transfer_resets_local_time_and_moves_finished_callback_ownership() {
 }
 
 #[test]
-fn sequence_order_is_not_insertion_position_and_same_parent_does_not_reset() {
+fn sequence_order_is_not_insertion_position_and_a_playing_animation_skips_an_order() {
     let env = setup();
     env.exec(
         r#"
@@ -180,7 +180,7 @@ fn sequence_order_is_not_insertion_position_and_same_parent_does_not_reset() {
     )
     .unwrap();
     env.fire_on_update(1.0).unwrap();
-    env.exec("near(last:GetElapsed(), 1); near(moved:GetElapsed(), 0.25)")
+    env.exec("near(last:GetElapsed(), 0); near(moved:GetElapsed(), 1.25)")
         .unwrap();
 }
 
@@ -198,10 +198,10 @@ fn transfer_to_stopped_owner_stays_idle_until_destination_is_played() {
     )
     .unwrap();
     env.fire_on_update(0.5).unwrap();
-    env.exec("moved:SetParent(new); near(moved:GetElapsed(), 0); assert(not moved:IsPlaying())")
+    env.exec("moved:SetParent(new); near(moved:GetElapsed(), 0.5); assert(moved:IsPlaying())")
         .unwrap();
     env.fire_on_update(3.0).unwrap();
-    env.exec("near(moved:GetElapsed(), 0); assert(finished == 0); new:Play()")
+    env.exec("near(moved:GetElapsed(), 0.5); assert(finished == 0); new:Play()")
         .unwrap();
     env.fire_on_update(2.0).unwrap();
     env.exec("assert(finished == 1); near(moved:GetElapsed(), 2)")
@@ -223,7 +223,7 @@ fn stopped_animation_joins_destination_timeline_without_restarting_it() {
     env.exec(
         r#"
         moved:SetParent(new, 2)
-        assert(not old:IsPlaying() and new:IsPlaying() and moved:IsPlaying())
+        assert(not old:IsPlaying() and new:IsPlaying() and moved:IsStopped())
         near(new:GetElapsed(), 0.5)
         near(moved:GetElapsed(), 0)
         "#,
@@ -249,7 +249,7 @@ fn invalid_target_and_order_leave_ownership_unchanged() {
             assert(moved:GetParent() == old and old:GetAnimations() == moved)
         end
         assert(not pcall(moved.SetParent, moved, nil))
-        for _, invalid in ipairs({-1, math.huge, 0/0, "bad", {}, false}) do
+        for _, invalid in ipairs({0/0, "bad", {}, false}) do
             assert(not pcall(moved.SetParent, moved, new, invalid))
             assert(moved:GetParent() == old and old:GetAnimations() == moved)
             assert(moved:GetOrder() == 7)
