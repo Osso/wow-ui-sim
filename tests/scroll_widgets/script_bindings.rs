@@ -19,7 +19,7 @@ const SCROLL_BINDINGS_XML: &str = r#"
 </Ui>
 "#;
 
-fn synthetic_bindings_env(xml: &str) -> WowLuaEnv {
+pub(super) fn synthetic_bindings_env(xml: &str) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let root = tempfile::tempdir().unwrap();
     let toc = root.path().join("ScrollBindings.toc");

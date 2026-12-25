@@ -9,6 +9,8 @@ use common::env_with_shared_xml;
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "scroll_widgets/callback_registry.rs"]
+mod callback_registry;
 #[path = "scroll_widgets/script_bindings.rs"]
 mod script_bindings;
 #[path = "scroll_widgets/xml_arguments.rs"]

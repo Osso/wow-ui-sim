@@ -980,18 +980,6 @@ pub(super) fn sim_state_rc(state: &LuaState) -> LuaResult<Rc<RefCell<crate::lua_
         .ok_or_else(|| rilua::runtime_error("missing WowLuaAppData"))
 }
 
-fn template_child_type<'a>(
-    frame: &'a crate::xml::FrameXml,
-    tag: &'static str,
-) -> Option<(&'a crate::xml::FrameXml, &'static str, Option<&'static str>)> {
-    match tag {
-        "DropDownToggleButton" => Some((frame, "Button", Some("DropDownToggleButton"))),
-        "EventButton" => Some((frame, "Button", Some("EventButton"))),
-        _ => crate::xml::widget_type_for_tag(tag)
-            .map(|(widget_type, intrinsic)| (frame, widget_type, intrinsic)),
-    }
-}
-
 fn resolve_inherited_string(
     frame: &crate::xml::FrameXml,
     project: impl Fn(&crate::xml::FrameXml) -> Option<&String>,

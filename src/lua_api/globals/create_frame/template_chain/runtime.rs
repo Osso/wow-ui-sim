@@ -123,7 +123,7 @@ fn create_template_child_frame(
     deferred_on_loads: &mut Vec<u64>,
 ) -> LuaResult<Option<u64>> {
     let Some((frame, widget_type_name, intrinsic)) =
-        super::template_child_type(child_frame, child_tag)
+        crate::loader::frame_element_to_type(child_frame, child_tag)
     else {
         return Ok(None);
     };
