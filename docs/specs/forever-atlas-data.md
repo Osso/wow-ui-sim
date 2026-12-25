@@ -12,13 +12,13 @@
 
 ## Member selection
 
-The native rule, from the decompiled client (clean-room answer 216). It holds for every client table.
+The native rule, from the decompiled client (clean-room answers 216 and 225). It holds for every client table.
 
 1. The wanted atlas set is `1` if `UiTextureAtlasSet` has the row with ID `1`, else `0`. An atlas of a client without the set field is in set `0`. Forever 70707 has the row; Retail and PTR have no such table and use `--no-atlas-sets`.
 2. A member whose atlas set is neither `0` nor the wanted set is not used.
-3. The canvas of a member is its own `UiCanvasID` if not `0`, else that of its atlas, else `1`.
+3. The canvas of a member is its own `UiCanvasID` if not `0`, else that of its atlas, even if that is `0` too. A member without a `UiCanvas` row has canvas height `0`: it ranks below every canvas.
 4. The first member on the preferred canvas in the wanted set wins. Else the members of the wanted set come before those of set `0`; in that group the largest canvas height not above the preferred one wins, else the smallest; of equal heights the first.
-5. Logical size is the pixel size scaled by `1024 / canvas width` and `768 / canvas height`. `OverrideWidth` and `OverrideHeight` are logical sizes and replace it.
+5. The size is `OverrideWidth` and `OverrideHeight` where above `0`, else the committed rectangle. Logical size is that size scaled by `1024 / width` and `768 / height` of the canvas of the chosen member, override too. Without a canvas row it is not scaled. The client does not round; the table holds whole units and drops a fraction.
 6. A member with no name or an empty rectangle is not used if the element has another member.
 7. The client does not look at the texture file when it chooses (clean-room answer 218). A chosen file with no listfile path keeps its entry and size, as `filedataid\<FDID>`; only the picture can be absent. No other member takes its place.
 8. A chosen atlas with file ID `0`, or a member with no atlas row, gives no entry, as for an unknown name.

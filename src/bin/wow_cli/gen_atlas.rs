@@ -249,7 +249,7 @@ const ATLAS_INFO_STRUCT: &[&str] = &[
     "    pub tiles_horizontally: bool,",
     "    pub tiles_vertically: bool,",
     "    /// `width`/`height` are logical sizes. This says that they come from the",
-    "    /// member's OverrideWidth/Height, not from its pixel rect and canvas.",
+    "    /// member's OverrideWidth/Height, not from its rectangle.",
     "    pub size_is_override: bool,",
     "}",
     "",
@@ -394,14 +394,11 @@ fn candidates_by_element(
         let Some(atlas) = data.atlases.get(&member.atlas_id) else {
             continue;
         };
-        let canvas_id = [member.canvas_id, atlas.canvas_id]
-            .into_iter()
-            .find(|id| *id != 0)
-            .unwrap_or(1);
-        let canvas = *data
-            .canvases
-            .get(&canvas_id)
-            .ok_or_else(|| format!("UiCanvas CSV has no canvas {canvas_id}"))?;
+        let canvas_id = match member.canvas_id {
+            0 => atlas.canvas_id,
+            id => id,
+        };
+        let canvas = data.canvases.get(&canvas_id).copied();
         let candidate = Candidate {
             member,
             atlas,
@@ -535,19 +532,7 @@ fn format_atlas_entry(
     let tiles_v = (member.flags & 0x2) != 0;
     let key = key.replace('\\', "\\\\").replace('"', "\\\"");
 
-    // OverrideWidth/OverrideHeight are logical sizes. A pixel size is scaled
-    // from its canvas to the 1024x768 base.
-    let display_w = if member.override_width > 0 {
-        member.override_width
-    } else {
-        member.width * 1024 / canvas.width
-    };
-    let display_h = if member.override_height > 0 {
-        member.override_height
-    } else {
-        member.height * 768 / canvas.height
-    };
-
+    let (display_w, display_h) = logical_size(member, canvas);
     let size_is_override = member.override_width > 0 || member.override_height > 0;
 
     Some(format!(
@@ -567,6 +552,19 @@ fn format_atlas_entry(
         tiles_v,
         size_is_override
     ))
+}
+
+/// The override size, else the rectangle size, scaled from the member's canvas
+/// to the 1024x768 base. Without a canvas row it is not scaled. The table holds
+/// whole units, so a fraction is dropped.
+fn logical_size(member: &MemberEntry, canvas: Option<Canvas>) -> (u32, u32) {
+    let pick = |given: u32, rect: u32| if given > 0 { given } else { rect };
+    let width = pick(member.override_width, member.right - member.left);
+    let height = pick(member.override_height, member.bottom - member.top);
+    match canvas {
+        Some(canvas) => (width * 1024 / canvas.width, height * 768 / canvas.height),
+        None => (width, height),
+    }
 }
 
 fn normalize_atlas_path(file_path: &str) -> String {
@@ -602,8 +600,6 @@ struct MemberEntry {
     name: String,
     element_id: u32,
     atlas_id: u32,
-    width: u32,
-    height: u32,
     left: u32,
     right: u32,
     top: u32,
@@ -828,8 +824,6 @@ fn load_members(path: &Path) -> Result<Vec<MemberEntry>, Box<dyn std::error::Err
             name: fields[0].clone(),
             element_id: fields[9].parse()?,
             atlas_id: fields[2].parse()?,
-            width: fields[3].parse()?,
-            height: fields[4].parse()?,
             left: fields[5].parse()?,
             right: fields[6].parse()?,
             top: fields[7].parse()?,

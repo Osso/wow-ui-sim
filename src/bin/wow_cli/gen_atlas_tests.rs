@@ -258,7 +258,7 @@ fn file_id_0_or_no_atlas_row_gives_no_entry() {
 }
 
 #[test]
-fn a_member_without_a_canvas_has_the_canvas_of_its_atlas_else_canvas_1() {
+fn a_member_without_a_canvas_has_the_canvas_of_its_atlas_else_none() {
     let generated = generate(
         "Name,ID\nA,10\nB,11\n",
         &[member("a", 3, 80, 10, 0), member("b", 5, 80, 11, 0)],
@@ -266,6 +266,22 @@ fn a_member_without_a_canvas_has_the_canvas_of_its_atlas_else_canvas_1() {
     );
     assert_eq!(width_of(&generated, "a"), Some(40));
     assert_eq!(width_of(&generated, "b"), Some(80));
+}
+
+#[test]
+fn a_member_on_canvas_0_ranks_below_canvas_1_and_above_canvas_2() {
+    let generated = generate(
+        "Name,ID\nA,10\nB,11\n",
+        &[
+            member("a-none", 5, 40, 10, 0),
+            member("a", 1, 50, 10, 1),
+            member("b-2x", 1, 80, 11, 2),
+            member("b-none", 5, 60, 11, 0),
+        ],
+        None,
+    );
+    assert_eq!(width_of(&generated, "a"), Some(50));
+    assert_eq!(width_of(&generated, "b"), Some(60));
 }
 
 #[test]
@@ -285,11 +301,11 @@ fn a_member_without_name_or_rectangle_does_not_replace_a_real_one() {
 }
 
 #[test]
-fn override_sizes_are_logical_sizes() {
-    let members = ["plate,1,1,64,82,0,64,0,82,10,32,41,0,2".to_string()];
+fn an_override_size_is_scaled_by_the_canvas_like_a_rectangle() {
+    let members = ["plate,1,1,128,156,0,128,0,156,10,64,78,0,2".to_string()];
     let generated = generate("Name,ID\nPlate,10\n", &members, None);
     let plate = entry_line(&generated, "plate").unwrap();
-    assert!(plate.contains("width: 32, height: 41"), "{plate}");
+    assert!(plate.contains("width: 32, height: 39"), "{plate}");
     assert!(plate.contains("size_is_override: true"), "{plate}");
 }
 

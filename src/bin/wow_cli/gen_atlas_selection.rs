@@ -1,4 +1,4 @@
-//! Which member of an atlas element the client uses (clean-room answer 216).
+//! Which member of an atlas element the client uses (clean-room answers 216 and 225).
 
 use super::{AtlasEntry, Canvas, MemberEntry};
 use std::cmp::Reverse;
@@ -14,15 +14,21 @@ pub(super) const HIGH_RESOLUTION_CANVAS: u32 = 2;
 pub(super) struct Candidate<'a> {
     pub member: &'a MemberEntry,
     pub atlas: &'a AtlasEntry,
-    /// The member canvas if not 0, else the atlas canvas, else 1.
+    /// The member canvas if not 0, else the atlas canvas, which can be 0 too.
     pub canvas_id: u32,
-    pub canvas: Canvas,
+    /// `None` if `UiCanvas` has no row for `canvas_id`.
+    pub canvas: Option<Canvas>,
 }
 
 impl Candidate<'_> {
     /// Clients without the set field have every atlas in set 0.
     fn set(&self) -> u32 {
         self.atlas.set_id.unwrap_or(0)
+    }
+
+    /// A member without a canvas row ranks below every canvas height.
+    fn canvas_height(&self) -> u32 {
+        self.canvas.map_or(0, |canvas| canvas.height)
     }
 }
 
@@ -60,8 +66,8 @@ pub(super) fn choose<'a>(
     // `min_by_key` keeps the first of equal keys.
     group
         .clone()
-        .filter(|candidate| candidate.canvas.height <= preferred_height)
-        .min_by_key(|candidate| Reverse(candidate.canvas.height))
-        .or_else(|| group.min_by_key(|candidate| candidate.canvas.height))
+        .filter(|candidate| candidate.canvas_height() <= preferred_height)
+        .min_by_key(|candidate| Reverse(candidate.canvas_height()))
+        .or_else(|| group.min_by_key(|candidate| candidate.canvas_height()))
         .copied()
 }
