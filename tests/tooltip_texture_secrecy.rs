@@ -37,6 +37,7 @@ fn create_tooltip_texture_secret_env() -> WowLuaEnv {
             assert(text == expected, 'actual content, not placeholder')
             assert(not issecretvalue(text))
         end
+        function TTTextureTitle(tooltip) return tooltip:GetLeftLine(1) end
         -- WM63 S8L: images attach to the last row; count shown attachments.
         function TTTextureAttached(tooltip)
             local count = 0
@@ -69,15 +70,15 @@ fn tooltip_texture_secrecy_public_texture_and_atlas_preserve_readability() {
         r#"
         local tooltip = CreateFrame('GameTooltip')
         tooltip:SetText('Public tooltip content')
-        TTTextureAddon(function() TTTexturePublic(tooltip, 'Public tooltip content') end)
+        TTTextureAddon(function() TTTexturePublic(TTTextureTitle(tooltip), 'Public tooltip content') end)
         tooltip:AddTexture(134400)
         assert(tooltip:NumLines() == 1 and TTTextureAttached(tooltip) == 1,
             'texture insertion actually occurred')
-        TTTextureAddon(function() TTTexturePublic(tooltip, 'Public tooltip content') end)
+        TTTextureAddon(function() TTTexturePublic(TTTextureTitle(tooltip), 'Public tooltip content') end)
         tooltip:AddAtlas('UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health')
         assert(tooltip:NumLines() == 1 and TTTextureAttached(tooltip) == 2,
             'atlas insertion actually occurred')
-        TTTextureAddon(function() TTTexturePublic(tooltip, 'Public tooltip content') end)
+        TTTextureAddon(function() TTTexturePublic(TTTextureTitle(tooltip), 'Public tooltip content') end)
         "#,
     )
     .expect("ordinary textures cannot make public tooltip text unreadable");
@@ -90,15 +91,15 @@ fn tooltip_texture_secrecy_private_texture_and_atlas_preserve_denial() {
         r#"
         local tooltip = CreateFrame('GameTooltip')
         tooltip:SetText(TTTextureSecret)
-        assert(tooltip:GetText() == 'Private tooltip content', 'secure decoded content')
-        TTTextureAddon(function() TTTexturePrivate(tooltip) end)
+        assert(TTTextureTitle(tooltip):GetText() == 'Private tooltip content', 'secure decoded content')
+        TTTextureAddon(function() TTTexturePrivate(TTTextureTitle(tooltip)) end)
         tooltip:AddTexture(134400)
         assert(tooltip:NumLines() == 1 and TTTextureAttached(tooltip) == 1)
-        TTTextureAddon(function() TTTexturePrivate(tooltip) end)
+        TTTextureAddon(function() TTTexturePrivate(TTTextureTitle(tooltip)) end)
         tooltip:AddAtlas('UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health')
         assert(tooltip:NumLines() == 1 and TTTextureAttached(tooltip) == 2)
-        TTTextureAddon(function() TTTexturePrivate(tooltip) end)
-        assert(tooltip:GetText() == 'Private tooltip content', 'no content loss')
+        TTTextureAddon(function() TTTexturePrivate(TTTextureTitle(tooltip)) end)
+        assert(TTTextureTitle(tooltip):GetText() == 'Private tooltip content', 'no content loss')
         "#,
     )
     .expect("texture and atlas insertion do not declassify existing secret text");
@@ -113,16 +114,16 @@ fn tooltip_texture_secrecy_cleared_textures_allow_public_repopulation() {
         tooltip:SetText(TTTextureSecret)
         tooltip:AddTexture(134400)
         tooltip:AddAtlas('UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health')
-        TTTextureAddon(function() TTTexturePrivate(tooltip) end)
+        TTTextureAddon(function() TTTexturePrivate(TTTextureTitle(tooltip)) end)
         tooltip:ClearLines()
         assert(tooltip:NumLines() == 0)
         assert(tooltip:GetLeftLine(1) == nil)
         tooltip:SetText('Public replacement')
         assert(tooltip:NumLines() == 1 and TTTextureAttached(tooltip) == 0)
-        TTTextureAddon(function() TTTexturePublic(tooltip, 'Public replacement') end)
+        TTTextureAddon(function() TTTexturePublic(TTTextureTitle(tooltip), 'Public replacement') end)
         tooltip:AddTexture(134400)
         assert(tooltip:NumLines() == 1 and TTTextureAttached(tooltip) == 1)
-        TTTextureAddon(function() TTTexturePublic(tooltip, 'Public replacement') end)
+        TTTextureAddon(function() TTTexturePublic(TTTextureTitle(tooltip), 'Public replacement') end)
         "#,
     )
     .expect("cleared texture history cannot poison replacement content");
@@ -140,20 +141,20 @@ fn tooltip_texture_secrecy_isolated_between_public_and_private_tooltips() {
         private:AddTexture(134400)
         public:AddAtlas('UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health')
         TTTextureAddon(function()
-            TTTexturePublic(public, 'Independent public tooltip')
-            TTTexturePrivate(private)
+            TTTexturePublic(TTTextureTitle(public), 'Independent public tooltip')
+            TTTexturePrivate(TTTextureTitle(private))
         end)
         public:ClearLines()
         public:SetText('Reused public tooltip')
         public:AddTexture(134400)
         TTTextureAddon(function()
-            TTTexturePublic(public, 'Reused public tooltip')
-            TTTexturePrivate(private)
+            TTTexturePublic(TTTextureTitle(public), 'Reused public tooltip')
+            TTTexturePrivate(TTTextureTitle(private))
         end)
         private:SetText('Declassified by replacement')
         TTTextureAddon(function()
-            TTTexturePublic(private, 'Declassified by replacement')
-            TTTexturePublic(public, 'Reused public tooltip')
+            TTTexturePublic(TTTextureTitle(private), 'Declassified by replacement')
+            TTTexturePublic(TTTextureTitle(public), 'Reused public tooltip')
         end)
         "#,
     )

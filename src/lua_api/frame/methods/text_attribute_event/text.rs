@@ -154,6 +154,7 @@ fn commit_frame_text(
     refresh_text_measurements(state, id);
     if is_tooltip {
         sync_tooltip_text(state, id, text, tooltip)?;
+        set_tooltip_title_secret_origin(state, id, secret)?;
     }
     if editbox_text_changed {
         fire_editbox_text_script(state, id, "OnTextSet", &[], source)?;
@@ -680,6 +681,21 @@ fn set_text_secret_origin(state: &LuaState, id: u64, secret: bool) -> LuaResult<
         if let Some(frame) = sim.widgets.get_mut(frame_id) {
             frame.secret_text = secret;
         }
+    }
+    Ok(())
+}
+
+/// `GameTooltip:SetText` writes its first line: that FontString holds the text.
+fn set_tooltip_title_secret_origin(state: &LuaState, id: u64, secret: bool) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let title = sim
+        .tooltips
+        .get(&id)
+        .and_then(|tooltip| tooltip.left_line_ids.first().copied());
+    if let Some(title) = title
+        && let Some(line) = sim.widgets.get_mut(title)
+    {
+        line.secret_text = secret;
     }
     Ok(())
 }
