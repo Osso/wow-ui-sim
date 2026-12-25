@@ -1,3 +1,7 @@
+## [2026-12-25] implementation | Eight integration test targets
+
+The test modules compile into `integration_00` to `integration_07` from committed lists; `prefork_full_ui` needs its feature by name ([rules and commands](../remote-builds.md#integration-test-targets)).
+
 ## [2026-12-25] implementation | Native method lists for widget types
 
 On six clients an object has only the methods that the native list of its type has ([rule](../specs/method-surface-baselines.md)). Wrath has no list and keeps its hand-written exclusions. Not compiled yet when this entry was written.

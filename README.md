@@ -201,7 +201,7 @@ cargo build --bin wow-sim --no-default-features --features sound,gui,casc,client
 python3 scripts/build-host.py --run
 python3 scripts/build-host.py --build-host local --run
 python3 scripts/build-host.py --check
-python3 scripts/build-host.py --test --test integration FILTER -- --nocapture
+python3 scripts/build-host.py --test --test 'integration_*' FILTER -- --nocapture
 scripts/start-profile.sh live
 ```
 

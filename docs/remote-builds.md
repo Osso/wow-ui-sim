@@ -9,9 +9,9 @@ python3 scripts/build-host.py --run
 python3 scripts/build-host.py --build-host local --run
 python3 scripts/build-host.py --bin wow-cli --features tools --run -- --no-addons --no-saved-vars lua-errors
 python3 scripts/build-host.py --check
-python3 scripts/build-host.py --test --test integration FILTER -- --nocapture
+python3 scripts/build-host.py --test --test 'integration_*' FILTER -- --nocapture
 python3 scripts/build-host.py --no-default-features --features sound,gui,casc,client-ptr --check
-python3 scripts/build-host.py --no-default-features --features sound,gui,casc,client-ptr --test --test integration FILTER -- --nocapture
+python3 scripts/build-host.py --no-default-features --features sound,gui,casc,client-ptr --test --test 'integration_*' FILTER -- --nocapture
 ```
 
 `--test` is the last helper option: everything after it goes to Cargo, including test filters and the test-executable separator. `--check` checks the selected binary; `--bin wow-cli` selects the CLI. Alternate profiles disable default features. `--release` selects release output; `--no-build --run` runs an existing selected-host binary without Cargo.
@@ -91,7 +91,7 @@ select a named target.
 The request records the effective job count. Arguments after `--` are unchanged.
 
 ```sh
-scripts/slot-build.py --slot auto --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test integration --no-run --message-format=json
+scripts/slot-build.py --slot auto --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test 'integration_*' --no-run --message-format=json
 scripts/slot-build.py --status lane-build
 scripts/slot-build.py --run --slot 3 --owner lane-owner -- path/to/test-binary
 scripts/slot-build.py --release --slot 3 --owner lane-owner
@@ -119,9 +119,27 @@ the file's last change are not stored, so a write in the same timestamp tick is
 re-read. Each build keeps only the entries it used. Output realpaths in dep-info
 are resolved on every build.
 
+### Integration test targets
+
+The modules of `tests/` compile into eight targets, `integration_00` to `integration_07`, so a test edit compiles one of them. `tests/shards/s00.rs` to `s07.rs` are the committed module lists, equal for all client profiles. Test names stay `module::test`.
+
+- `cargo xtask test-shards` writes the lists and the `[[test]]` entries. A module in the list keeps its target; a new one goes to the target with the fewest lines. Modules that use each other share a target.
+- `tests/test_shards.rs` fails when a module is in no target or a list names a removed module.
+- `cargo test --test 'integration_*' FILTER` compiles and runs all eight, one after the other. Quote the pattern. `--test integration_03 FILTER` compiles one; `rg 'mod NAME;' tests/shards` tells which.
+- Commands and measurements in older text name the former single target `integration`.
+
+`prefork_full_ui` runs on Retail and Mists only, and only with the feature `prefork-full-ui`, which no client feature enables. Cargo omits the target without a message when `--all-targets` or `--tests` runs without the feature. The full commands are:
+
+```sh
+cargo test --features prefork-full-ui --test prefork_full_ui
+cargo test --no-default-features --features sound,gui,casc,client-mists,prefork-full-ui --test prefork_full_ui
+```
+
+The full suite passes the feature on these two profiles and fails when the target is absent or runs no test.
+
 ### Linux test dylib and codegen units
 
-On Linux, `tests/integration.rs` links `crates/wow-ui-sim-dylib` (a `dylib` re-export of `wow-ui-sim`), so a library edit relinks one shared object, not the whole simulator into the test executable. Windows and release builds stay static: a Rust dylib of this size exceeds the 65,535-export DLL limit. `[profile.dev]` sets `lto = "off"` and `[profile.dev.package.wow-ui-sim-core]` sets `codegen-units = 256` (2026-12-20).
+On Linux, the integration test targets link `crates/wow-ui-sim-dylib` (a `dylib` re-export of `wow-ui-sim`), so a library edit relinks one shared object, not the whole simulator into each test executable. Windows and release builds stay static: a Rust dylib of this size exceeds the 65,535-export DLL limit. `[profile.dev]` sets `lto = "off"` and `[profile.dev.package.wow-ui-sim-core]` sets `codegen-units = 256` (2026-12-20).
 
 Measured 2026-10-29 on an incremental-primed slot (one-line library edit, `CPUUsageNSec` of the slot unit): static ~98 CPU-s; dylib only 78–95; dylib + 16 codegen units 58–75 (median 68). The first cold build with 16 codegen units cost ~488 CPU-s. The ≤60 CPU-s target is not yet met. Raw receipts and the Cargo timing report are kept in the private handoff (compile-edit-60).
 
@@ -593,11 +611,11 @@ A separate local temporary-marker discovery/execution/cleanup control passes, an
 
 The suite flock serializes runs. Each SHA uses a detached worktree at `~/.worktrees/wow-ui-sim-fullsuite-<sha12>`. The worker rejects a mismatched or dirty worktree. It admits the explicitly selected slot through `capacity.sh`, then claims `.owner` exclusively. After the run, it moves the claim to `~/.local/state/wow-ui-sim/handoff/full-suite/<sha12>-<profile>/`. If the build unit's state remains unknown after three checks, it retains the claim, records a failure, and exits nonzero for reconciliation.
 
-The build uses `scripts/slot-build.py` and `cargo test --no-run --all-targets --locked --offline --message-format=json`, with the selected profile features. The slot guard supplies the stable source mount, admission, artifact certification, and receipt. Only a successful service and receipt admit test execution. The integration and library binaries run for every profile; `prefork_full_ui` runs for Retail and Mists. Other profiles record it as not applicable. Test services bind the same source mount and use isolated CVar data. Build services use `MemoryMax=9G` and `MemorySwapMax=0`. Each test attempt has a private `agents-fullsuite-<id>.slice` under capacity-accounted `agents.slice`. `--test-cpus` and `--test-mem-gib` request and enforce the aggregate CPU/RAM ceilings, defaulting to 16 CPUs and 24 GiB; only lower positive overrides are supported. Swap is disabled. Capacity must report ADD both before claiming the build slot and before starting the test slice. This gate is not an exclusive host-RAM reservation. Ordinary target services retain a 9 GiB ceiling, limited further by a smaller aggregate budget.
+The build uses `scripts/slot-build.py` and `cargo test --no-run --all-targets --locked --offline --message-format=json`, with the selected profile features, and `prefork-full-ui` for Retail and Mists. The slot guard supplies the stable source mount, admission, artifact certification, and receipt. Only a successful service and receipt admit test execution. The integration and library binaries run for every profile; `prefork_full_ui` runs for Retail and Mists. Other profiles record it as not applicable. Test services bind the same source mount and use isolated CVar data. Build services use `MemoryMax=9G` and `MemorySwapMax=0`. Each test attempt has a private `agents-fullsuite-<id>.slice` under capacity-accounted `agents.slice`. `--test-cpus` and `--test-mem-gib` request and enforce the aggregate CPU/RAM ceilings, defaulting to 16 CPUs and 24 GiB; only lower positive overrides are supported. Swap is disabled. Capacity must report ADD both before claiming the build slot and before starting the test slice. This gate is not an exclusive host-RAM reservation. Ordinary target services retain a 9 GiB ceiling, limited further by a smaller aggregate budget.
 
 `--build-jobs` defaults to 1; `FULL_SUITE_JOBS` defaults to 16 test threads. The `wow-sim` bin test target is capped at three threads (or a lower requested `FULL_SUITE_JOBS`): its full-UI cases reached the 9G cgroup limit at 16 threads in the measured warm run.
 
-Retail integration uses one shared work queue. Stable `--list --format=terse` discovery supplies exact test names; the timeout re-execution conformance module runs first and alone, because its capacity fixtures acquire the exclusive workload gate and competing shared holders caused measured waits of 180–296 seconds. Remaining names are ordered by `tools/integration-costs.json` from the frozen checkout, and new tests have unit weight. Each lane pulls a small cost-bounded batch (target 20 measured seconds, at most 25 names) until the queue is empty, instead of receiving a fixed partition. Lanes therefore reuse capacity freed by a fast batch; measured static partitions left six of sixteen workers idle for hundreds of seconds.
+Retail integration uses one shared work queue for the names of all `integration_NN` binaries: the lanes and the memory limit are the total for the eight, a batch uses one binary, and the result has one step `integration`. A test name in two binaries is an error. Stable `--list --format=terse` discovery supplies exact test names; the timeout re-execution conformance module runs first and alone, because its capacity fixtures acquire the exclusive workload gate and competing shared holders caused measured waits of 180–296 seconds. Remaining names are ordered by `tools/integration-costs.json` from the frozen checkout, and new tests have unit weight. Each lane pulls a small cost-bounded batch (target 20 measured seconds, at most 25 names) until the queue is empty, instead of receiving a fixed partition. Lanes therefore reuse capacity freed by a fast batch; measured static partitions left six of sixteen workers idle for hundreds of seconds.
 
 A batch is one `systemd-run` service that executes `tools/full_suite_worker.py`. By default the whole batch runs in one native process with `--test-threads=1 --format=pretty --color=never --exact NAME...` (stable libtest; no unstable flags), and each case's wall time comes from its own completed `test NAME ... ok` line. Per-name CPU is apportioned from the batch's wait4 CPU by wall share and labelled `batch_share`. One native process per case instead costs about 0.3 s of harness startup and linking per case: a measured attempt with 11,986 launches used 2,892 extra CPU-seconds (+33%) and took longer overall, so process isolation is reserved for cases where it pays. Cases whose saved cost is at least 5 seconds, or that have a reserved memory envelope, run alone and record their own wait4 CPU and kernel memory peak (`isolated`).
 
