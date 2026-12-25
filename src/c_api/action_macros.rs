@@ -8,11 +8,15 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
 mod action_info;
+#[cfg(modern_retail_api)]
+mod known_spell;
 mod resolved;
 pub(crate) use action_info::macro_action_info;
+#[cfg(modern_retail_api)]
+pub(crate) use known_spell::find_known_spell;
 pub(crate) use resolved::{
-    MacroTarget, ResolvedAction, is_attack_spell, resolve_action, resolve_macro,
-    resolve_macro_action, resolve_slot_macro,
+    MacroTarget, ResolvedAction, resolve_action, resolve_macro, resolve_macro_action,
+    resolve_slot_macro, takes_attack_branch,
 };
 
 pub fn clear_slot(sim: &mut SimState, slot: u32) {

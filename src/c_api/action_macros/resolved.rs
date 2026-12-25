@@ -39,8 +39,13 @@ impl ResolvedAction {
         self.target
     }
 
-    /// The target of the tooltip. Only `#showtooltip` shows it, but the Attack spell is
-    /// shown without it.
+    /// The macro is of the kind that the client evaluates again.
+    pub(crate) fn re_evaluated(&self) -> bool {
+        self.re_evaluated
+    }
+
+    /// The target of the tooltip. Only `#showtooltip` shows it, but on the Classic clients
+    /// the Attack spell is shown without it.
     pub(crate) fn shown(&self) -> Option<MacroTarget> {
         self.target
             .filter(|&target| self.shows_tooltip || is_attack(target))
@@ -78,13 +83,16 @@ pub(crate) fn counts_down(sim: &SimState, target: MacroTarget) -> bool {
 /// Spell effect `4e`, the Attack spell.
 const ATTACK_EFFECT: u32 = 0x4e;
 
-/// The Attack action shows only the `ATTACK` text and gives no spell to `GetSpell`.
-pub(crate) fn is_attack_spell(spell: u32) -> bool {
-    sim_data::spell_effects::spell_effect_0(spell) == Some(ATTACK_EFFECT)
+/// On Wrath, Mists, Era and Anniversary the Attack action shows only the `ATTACK` text and
+/// gives no spell to `GetSpell`. Retail, PTR and Forever have no such branch (clean room
+/// answer 243 section 3).
+pub(crate) fn takes_attack_branch(spell: u32) -> bool {
+    !ACTIVE.shares_retail_12_api()
+        && sim_data::spell_effects::spell_effect_0(spell) == Some(ATTACK_EFFECT)
 }
 
 fn is_attack(target: MacroTarget) -> bool {
-    matches!(target, MacroTarget::Spell(spell) if is_attack_spell(spell))
+    matches!(target, MacroTarget::Spell(spell) if takes_attack_branch(spell))
 }
 
 /// The result of the macro, spell or item in `slot`, on the original clients only. A plain
@@ -366,7 +374,8 @@ fn read_named(
     if starts_with_digit(name) || item_string_id(name).is_some() {
         return Ok(item);
     }
-    let spell = spell_by_name(state, name)?.map(MacroTarget::Spell);
+    // The spell lookup removes one `!` only and keeps a space before `(`.
+    let spell = spell_by_name(state, text.trim())?.map(MacroTarget::Spell);
     Ok(if item_first {
         item.or(spell)
     } else {
@@ -374,13 +383,14 @@ fn read_named(
     })
 }
 
-/// A known spell of the name. INFERRED: a collected mount is such a spell. The clients that
+/// A known spell of the text. INFERRED: a collected mount is such a spell. The clients that
 /// share the Retail API have no mount in their spell lists, so the journal names it.
-fn spell_by_name(state: &LuaState, name: &str) -> LuaResult<Option<u32>> {
-    let spell = known_macro_spell(state, name);
+fn spell_by_name(state: &mut LuaState, text: &str) -> LuaResult<Option<u32>> {
+    let spell = known_macro_spell(state, text);
     if spell.is_some() || !ACTIVE.shares_retail_12_api() {
         return Ok(spell);
     }
+    let name = text.strip_prefix('!').unwrap_or(text);
     let sim = borrow_state(state)?;
     let mut mounts = sim.world.mounts.iter();
     Ok(mounts

@@ -3,7 +3,9 @@
 use super::super::shared::opt_string;
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
-use crate::c_api::action_macros::{MacroTarget, ResolvedAction, is_attack_spell, resolve_action};
+use crate::c_api::action_macros::{
+    MacroTarget, ResolvedAction, resolve_action, takes_attack_branch,
+};
 use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
@@ -616,7 +618,7 @@ fn set_resolved_action(
 ) -> LuaResult<u32> {
     // `GetSpell` reads this ID.
     let spell = match resolved.shown() {
-        Some(MacroTarget::Spell(spell)) => (!is_attack_spell(spell)).then_some(spell),
+        Some(MacroTarget::Spell(spell)) => (!takes_attack_branch(spell)).then_some(spell),
         Some(MacroTarget::Item(_) | MacroTarget::EquipmentSet(_)) | None => None,
     };
     populate_tooltip_from_method(state, tooltip_id, "GetAction", &[slot], spell)?;

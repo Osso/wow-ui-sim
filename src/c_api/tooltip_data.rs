@@ -2,9 +2,10 @@
 //!
 //! Getter miss decisions remain with their producers. No GUID is synthesized.
 use crate::lua_api::methods::{
-    create_string, create_table, registry_get, registry_set, table_get, table_set,
+    create_string, create_table, registry_get, registry_set, table_get, table_set, table_set_num,
 };
-use rilua::{Val, vm::state::LuaState};
+use rilua::Val;
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 
 #[cfg(all(test, any(feature = "profile-retail", feature = "client-ptr")))]
 #[path = "tooltip_data_tests.rs"]
@@ -24,7 +25,7 @@ pub(crate) fn push_string_lines(state: &mut LuaState, lines: &[String]) {
     if let Val::Table(array) = array {
         for (index, line) in lines.iter().enumerate() {
             let line = create_string(state, line);
-            crate::lua_api::methods::table_set_num(state, array, (index + 1) as f64, line);
+            table_set_num(state, array, (index + 1) as f64, line);
         }
     }
 }
@@ -137,26 +138,61 @@ pub(crate) fn assign_identity(
         }
         return;
     }
-    let lines = table_get(state, tooltip, "lines");
-    let Val::Table(lines_ref) = lines else {
+    let Val::Table(lines) = table_get(state, tooltip, "lines") else {
         return;
     };
-    let mut index = 1;
+    let index = line_count(state, lines) + 1;
+    store_nested_line(state, lines, index, tooltip_type, id, left_color);
+}
+
+/// Puts the nested block of a second identity before the content lines. A macro shows its
+/// spell or item this way (clean room answer 243 section 2).
+pub(crate) fn insert_first_nested_line(
+    state: &mut LuaState,
+    tooltip: Val,
+    tooltip_type: f64,
+    id: u32,
+) {
+    let Val::Table(lines) = table_get(state, tooltip, "lines") else {
+        return;
+    };
+    for index in (1..=line_count(state, lines)).rev() {
+        let line = state.gc.tables.get(lines).map(|table| table.get_int(index));
+        let line = line.unwrap_or(Val::Nil);
+        table_set_num(state, lines, (index + 1) as f64, line);
+    }
+    store_nested_line(state, lines, 1, tooltip_type, id, Val::Nil);
+}
+
+fn line_count(state: &LuaState, lines: GcRef<Table>) -> i64 {
+    let mut count = 0;
     while state
         .gc
         .tables
-        .get(lines_ref)
-        .is_some_and(|table| table.get_int(index) != Val::Nil)
+        .get(lines)
+        .is_some_and(|table| table.get_int(count + 1) != Val::Nil)
     {
-        index += 1;
+        count += 1;
     }
+    count
+}
+
+/// Line type `NestedBlock` (19) with an empty text, the shown type and its ID if not 0.
+fn store_nested_line(
+    state: &mut LuaState,
+    lines: GcRef<Table>,
+    index: i64,
+    tooltip_type: f64,
+    id: u32,
+    left_color: Val,
+) {
     let line = create_table(state);
-    if let Some(table) = state.gc.tables.get_mut(lines_ref) {
+    if let Some(table) = state.gc.tables.get_mut(lines) {
         table
             .raw_set(Val::Num(index as f64), line, &state.gc.string_arena)
             .expect("valid line index");
     }
-    state.gc.barrier_back(lines_ref);
+    state.gc.barrier_back(lines);
     table_set(state, line, "type", Val::Num(19.0));
     publish_side(state, line, false, Some(""), left_color);
     table_set(state, line, "tooltipType", Val::Num(tooltip_type));

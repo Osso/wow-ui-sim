@@ -1,5 +1,11 @@
 //! Simulator assumptions for macro directives, not native macro evaluation.
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+use wow_ui_sim::lua_api::state::ToyData;
 
 #[test]
 fn explicit_macro_icon_is_returned_by_both_action_texture_queries_after_edit() {
@@ -131,8 +137,9 @@ fn macro_action_info_names_what_the_macro_shows() {
     .unwrap();
 }
 
-/// A paladin with the macro `Heal` on action slot 201. `Data` checks the type Macro and the
-/// macro index, which the data of each macro slot has.
+/// A paladin with the macro `Heal` on action slot 201. `Data` checks the values that the data
+/// of each macro slot has. `Shown` checks the nested block of the shown spell or item and
+/// gives the text of the line after it. `Cast` gives the spell that `/cast text` names.
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -150,10 +157,23 @@ fn macro_tooltip_env() -> WowLuaEnv {
             local data = assert(C_TooltipInfo.GetAction(201), body)
             assert(data.type == 25 and data.id == ID,
                 body .. ": " .. tostring(data.type) .. " " .. tostring(data.id))
+            assert(type(data.dataInstanceID) == "number", body)
+            assert(data.guid == nil and data.hyperlink == nil and data.overrideItemLevel == nil, body)
             return data
         end
-        function Title(body)
-            return Data(body).lines[1].leftText
+        function Shown(body, tooltipType, tooltipID)
+            local lines = Data(body).lines
+            local nested = lines[1]
+            assert(nested.type == 19 and nested.leftText == "",
+                body .. ": " .. tostring(nested.type) .. " " .. tostring(nested.leftText))
+            assert(nested.tooltipType == tooltipType and nested.tooltipID == tooltipID,
+                body .. ": " .. tostring(nested.tooltipType) .. " " .. tostring(nested.tooltipID))
+            return lines[2].leftText
+        end
+        function Cast(text)
+            EditMacro(ID, "Heal", "134400", "/cast " .. text)
+            local _, value, subtype = GetActionInfo(201)
+            return subtype == "spell" and value or nil
         end
         function NameOnly(body)
             local lines = Data(body).lines
@@ -180,10 +200,14 @@ fn macro_tooltip_shows_the_spell_or_item_of_the_command_lines() {
         local flash = C_Spell.GetSpellName(19750)
         local hammer = C_Spell.GetSpellName(853)
         local hearthstone = C_Item.GetItemInfo(6948)
-        assert(Title("#showtooltip\n/cast " .. flash) == flash)
-        assert(Title("#showtooltip\n/cast [combat] " .. flash .. "; " .. hammer) == hammer)
-        assert(Title("#showtooltip\n/use item:6948") == hearthstone)
-        assert(Title("#showtooltip item:6948") == hearthstone)
+        assert(Shown("#showtooltip\n/cast " .. flash, 1, 19750) == flash)
+        local choice = "#showtooltip\n/cast [combat] " .. flash .. "; " .. hammer
+        assert(Shown(choice, 1, 853) == hammer)
+        assert(Shown("#showtooltip\n/use item:6948", 0, 6948) == hearthstone)
+        assert(Shown("#showtooltip item:6948", 0, 6948) == hearthstone)
+        -- Only a macro of the re-evaluated kind has dynamic data.
+        assert(Data(choice).hasDynamicData == true)
+        assert(Data("/say x").hasDynamicData == nil)
         "##,
         )
         .unwrap();
@@ -223,7 +247,7 @@ fn macro_tooltip_shows_a_spell_only_when_the_player_knows_it() {
         local body = "#showtooltip\n/cast " .. frostbolt
         NameOnly(body)
         A_Admin.LearnSpell(116)
-        assert(Title(body) == frostbolt, Title(body))
+        assert(Shown(body, 1, 116) == frostbolt)
         "##,
         )
         .unwrap();
@@ -235,17 +259,112 @@ fn macro_tooltip_shows_a_spell_only_when_the_player_knows_it() {
     feature = "client-wowforever"
 ))]
 #[test]
-fn macro_tooltip_shows_an_equipment_set_and_the_attack_text() {
+fn macro_tooltip_shows_an_equipment_set_and_a_collected_toy() {
+    let env = macro_tooltip_env();
+    env.state().borrow_mut().world.toys.push(ToyData {
+        item_id: 6948,
+        name: "Hearthstone".to_string(),
+        icon: 134414,
+        is_collected: true,
+        is_usable: true,
+    });
+    env.exec(
+        r##"
+        A_Admin.EquipItem(1, 12640)
+        C_EquipmentSet.CreateEquipmentSet("Tank", 132089)
+        local set = C_EquipmentSet.GetEquipmentSetID("Tank")
+        assert(Shown("#showtooltip\n/equipset Tank", 14, set ~= 0 and set or nil) == "Tank")
+        assert(Shown("#showtooltip\n/use item:6948", 19, 6948) == "Hearthstone")
+        "##,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 243 section 3: these clients have no `ATTACK` branch.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_attack_spell_is_a_spell_like_any_other() {
     macro_tooltip_env()
         .exec(
             r##"
-        A_Admin.EquipItem(1, 12640)
-        C_EquipmentSet.CreateEquipmentSet("Tank", 132089)
-        assert(Title("#showtooltip\n/equipset Tank") == "Tank")
-        -- The Attack spell needs no directive.
-        local body = "/cast " .. C_Spell.GetSpellName(6603)
-        assert(Title(body) == ATTACK, Title(body))
-        assert(#Data(body).lines == 1)
+        local attack = C_Spell.GetSpellName(6603)
+        NameOnly("/cast " .. attack)
+        assert(Shown("#showtooltip\n/cast " .. attack, 1, 6603) == attack)
+        A_Admin.SetActionSlot(202, 6603)
+        local data = C_TooltipInfo.GetAction(202)
+        assert(data.type == 1 and data.lines[1].leftText == attack, tostring(data.lines[1].leftText))
+        "##,
+        )
+        .unwrap();
+}
+
+/// Clean room answer 243 section 4. Of two spells of one name, the higher number in the
+/// subtext is first.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn macro_name_lookup_removes_one_mark_and_reads_the_subtext() {
+    macro_tooltip_env()
+        .exec(
+            r##"
+        A_Admin.SetPetSpells('[{"spellId": 2649, "name": "Growl", "subtext": "Rank 1", "icon": 132270},'
+            .. '{"spellId": 17253, "name": "Growl", "subtext": "Rank 2", "icon": 132270}]')
+        assert(Cast("Growl") == 17253)
+        assert(Cast("!growl") == 17253)
+        assert(Cast("!!Growl") == nil)
+        assert(Cast("Growl()") == 17253)
+        assert(Cast("growl(rank 1)") == 2649)
+        assert(Cast("Growl (Rank 1)") == nil)
+        assert(Cast("Growl(Rank 3)") == nil)
+        "##,
+        )
+        .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn macro_name_lookup_puts_pet_spells_last_and_names_passives() {
+    macro_tooltip_env()
+        .exec(
+            r##"
+        local flash = C_Spell.GetSpellName(19750)
+        local own = Cast(flash)
+        assert(own)
+        A_Admin.SetPetSpells('[{"spellId": 2649, "name": "Flash of Light", "subtext": "Rank 99", "icon": 132270},'
+            .. '{"spellId": 17253, "name": "Growl", "icon": 132270, "passive": true},'
+            .. '{"spellId": 3716, "name": "Growl", "icon": 132270}]')
+        assert(Cast(flash) == own, tostring(Cast(flash)))
+        -- The spell without a subtext wins over the passive one, which arrived first.
+        assert(Cast("Growl") == 3716)
+        assert(Cast("Growl(" .. SPELL_PASSIVE .. ")") == 17253)
+        "##,
+        )
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn macro_name_lookup_gives_the_highest_known_rank() {
+    macro_tooltip_env()
+        .exec(
+            r##"
+        A_Admin.SetPlayerLevel(30)
+        A_Admin.LearnSpell(19939)
+        A_Admin.LearnSpell(19750)
+        assert(Cast("Flash of Light") == 19939, tostring(Cast("Flash of Light")))
+        assert(Cast("Flash of Light(Rank 1)") == 19750)
+        assert(Cast("Flash of Light(Rank 3)") == nil)
         "##,
         )
         .unwrap();

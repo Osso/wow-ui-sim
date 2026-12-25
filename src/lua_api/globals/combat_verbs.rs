@@ -225,14 +225,13 @@ pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u
     })
 }
 
-/// The spell that a macro names: only a spell that the player knows (clean room answer 241
-/// section 4). Retail and PTR have no book, so they compare the whole name.
-pub(crate) fn known_macro_spell(state: &LuaState, name: &str) -> Option<u32> {
-    if crate::client_profile::ACTIVE.uses_retail_model() {
-        let sim = crate::lua_api::methods::borrow_state(state).ok()?;
-        return spellbook_data::find_known_spell(&sim, name);
-    }
-    known_spell_by_name(state, name)
+/// The spell that a macro names: only a spell that the player knows (clean room answers 241
+/// section 4 and 243 section 4). One leading `!` is not part of the name.
+pub(crate) fn known_macro_spell(state: &mut LuaState, text: &str) -> Option<u32> {
+    #[cfg(modern_retail_api)]
+    return crate::c_api::action_macros::find_known_spell(state, text);
+    #[cfg(not(modern_retail_api))]
+    known_spell_by_name(state, text.strip_prefix('!').unwrap_or(text))
 }
 
 /// The known spell of `Name` or `Name(subtext)`. Retail and PTR have no such rule.
