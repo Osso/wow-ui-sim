@@ -424,6 +424,19 @@ fn apply_child_template_properties(
     if let Some(intrinsic) = intrinsic {
         crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic);
     }
+    apply_child_node_data(state, child_id, frame)?;
+    if let Some(scripts) = frame.scripts_merged() {
+        super::apply_template_scripts(state, child_id, &scripts)?;
+    }
+    Ok(())
+}
+
+/// Apply the data of a template child's own node, before its scripts.
+fn apply_child_node_data(
+    state: &mut LuaState,
+    child_id: u64,
+    frame: &crate::xml::FrameXml,
+) -> LuaResult<()> {
     crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
         state, child_id, frame,
     )?;
@@ -441,9 +454,6 @@ fn apply_child_template_properties(
         child_id,
         frame,
     );
-    if let Some(scripts) = frame.scripts_merged() {
-        super::apply_template_scripts(state, child_id, &scripts)?;
-    }
     Ok(())
 }
 

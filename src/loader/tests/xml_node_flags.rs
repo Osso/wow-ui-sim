@@ -58,35 +58,34 @@ fn assert_flags(t: &TestCtx, cases: &[(&str, &str)]) {
     }
 }
 
-#[test]
-fn xml_elements_apply_inherited_and_own_flags() {
-    let t = load_flags_xml(
-        "node-flags-element",
-        r#"
-        <Frame name="ZElementPlain" parent="UIParent"/>
-        <Frame name="ZElementInherits" parent="UIParent" inherits="ZFlagsOnTemplate"/>
-        <Frame name="ZElementOff" parent="UIParent" inherits="ZFlagsOnTemplate"
-               toplevel="false" movable="false" resizable="false" clampedToScreen="false"
-               flattenRenderLayers="false" dontSavePosition="false" enableMouse="false"
-               enableMouseClicks="false" enableMouseMotion="false" enableKeyboard="false"/>
-        <Frame name="ZElementPartial" parent="UIParent" inherits="ZFlagsOnTemplate"
-               movable="false">
+const ELEMENTS: &str = r#"
+<Frame name="ZElementPlain" parent="UIParent"/>
+<Frame name="ZElementInherits" parent="UIParent" inherits="ZFlagsOnTemplate"/>
+<Frame name="ZElementOff" parent="UIParent" inherits="ZFlagsOnTemplate"
+       toplevel="false" movable="false" resizable="false" clampedToScreen="false"
+       flattenRenderLayers="false" dontSavePosition="false" enableMouse="false"
+       enableMouseClicks="false" enableMouseMotion="false" enableKeyboard="false"/>
+<Frame name="ZElementPartial" parent="UIParent" inherits="ZFlagsOnTemplate"
+       movable="false">
+    <HitRectInsets left="9"/>
+</Frame>
+<Frame name="ZElementOwn" parent="UIParent" toplevel="true" movable="true"
+       resizable="true" clampedToScreen="true" flattenRenderLayers="true"
+       dontSavePosition="true" enableMouse="true" enableKeyboard="true">
+    <HitRectInsets left="1" right="2" top="3" bottom="4"/>
+</Frame>
+<Frame name="ZElementHost" parent="UIParent">
+    <Frames>
+        <Frame parentKey="Child" inherits="ZFlagsOnTemplate" movable="false">
             <HitRectInsets left="9"/>
         </Frame>
-        <Frame name="ZElementOwn" parent="UIParent" toplevel="true" movable="true"
-               resizable="true" clampedToScreen="true" flattenRenderLayers="true"
-               dontSavePosition="true" enableMouse="true" enableKeyboard="true">
-            <HitRectInsets left="1" right="2" top="3" bottom="4"/>
-        </Frame>
-        <Frame name="ZElementHost" parent="UIParent">
-            <Frames>
-                <Frame parentKey="Child" inherits="ZFlagsOnTemplate" movable="false">
-                    <HitRectInsets left="9"/>
-                </Frame>
-            </Frames>
-        </Frame>
-        "#,
-    );
+    </Frames>
+</Frame>
+"#;
+
+#[test]
+fn xml_elements_apply_inherited_and_own_flags() {
+    let t = load_flags_xml("node-flags-element", ELEMENTS);
 
     assert_flags(
         &t,
@@ -126,30 +125,29 @@ fn create_frame_templates_apply_flags_in_order() {
     );
 }
 
+const HOST_TEMPLATE: &str = r#"
+<Frame name="ZFlagsHostTemplate" virtual="true">
+    <Frames>
+        <Frame parentKey="Inherits" inherits="ZFlagsOnTemplate"/>
+        <Frame parentKey="Off" inherits="ZFlagsOnTemplate" toplevel="false"
+               movable="false" resizable="false" clampedToScreen="false"
+               flattenRenderLayers="false" dontSavePosition="false"
+               enableMouse="false" enableKeyboard="false"/>
+        <Frame parentKey="Partial" inherits="ZFlagsOnTemplate" movable="false">
+            <HitRectInsets left="9"/>
+        </Frame>
+        <Frame parentKey="Own" toplevel="true" movable="true" resizable="true"
+               clampedToScreen="true" flattenRenderLayers="true"
+               dontSavePosition="true" enableMouse="true" enableKeyboard="true">
+            <HitRectInsets left="1" right="2" top="3" bottom="4"/>
+        </Frame>
+    </Frames>
+</Frame>
+"#;
+
 #[test]
 fn template_children_apply_inherited_and_own_flags() {
-    let t = load_flags_xml(
-        "node-flags-template-child",
-        r#"
-        <Frame name="ZFlagsHostTemplate" virtual="true">
-            <Frames>
-                <Frame parentKey="Inherits" inherits="ZFlagsOnTemplate"/>
-                <Frame parentKey="Off" inherits="ZFlagsOnTemplate" toplevel="false"
-                       movable="false" resizable="false" clampedToScreen="false"
-                       flattenRenderLayers="false" dontSavePosition="false"
-                       enableMouse="false" enableKeyboard="false"/>
-                <Frame parentKey="Partial" inherits="ZFlagsOnTemplate" movable="false">
-                    <HitRectInsets left="9"/>
-                </Frame>
-                <Frame parentKey="Own" toplevel="true" movable="true" resizable="true"
-                       clampedToScreen="true" flattenRenderLayers="true"
-                       dontSavePosition="true" enableMouse="true" enableKeyboard="true">
-                    <HitRectInsets left="1" right="2" top="3" bottom="4"/>
-                </Frame>
-            </Frames>
-        </Frame>
-        "#,
-    );
+    let t = load_flags_xml("node-flags-template-child", HOST_TEMPLATE);
     t.env
         .exec("ZHost = CreateFrame('Frame', nil, UIParent, 'ZFlagsHostTemplate')")
         .unwrap();
@@ -183,19 +181,18 @@ fn intrinsic_flags_apply_before_templates() {
     );
 }
 
+const MOUSE_NODES: &str = r#"
+<Frame name="ZClicksTemplate" virtual="true" enableMouseClicks="true"/>
+<Frame name="ZMotionTemplate" virtual="true" enableMouseMotion="true"/>
+<Frame name="ZClicksElement" parent="UIParent" enableMouseClicks="true"/>
+<Frame name="ZMotionElement" parent="UIParent" enableMouseMotion="true"/>
+<Button name="ZButtonOptOut" parent="UIParent" enableMouse="false"
+        enableMouseClicks="false" enableMouseMotion="false"/>
+"#;
+
 #[test]
 fn mouse_attributes_switch_their_own_input() {
-    let t = load_flags_xml(
-        "node-flags-mouse",
-        r#"
-        <Frame name="ZClicksTemplate" virtual="true" enableMouseClicks="true"/>
-        <Frame name="ZMotionTemplate" virtual="true" enableMouseMotion="true"/>
-        <Frame name="ZClicksElement" parent="UIParent" enableMouseClicks="true"/>
-        <Frame name="ZMotionElement" parent="UIParent" enableMouseMotion="true"/>
-        <Button name="ZButtonOptOut" parent="UIParent" enableMouse="false"
-                enableMouseClicks="false" enableMouseMotion="false"/>
-        "#,
-    );
+    let t = load_flags_xml("node-flags-mouse", MOUSE_NODES);
     t.env
         .exec(
             r#"
@@ -223,22 +220,21 @@ fn mouse_attributes_switch_their_own_input() {
     );
 }
 
+const ID_NODES: &str = r#"
+<Frame name="ZIdTemplate" virtual="true" id="7"/>
+<Frame name="ZIdInherits" parent="UIParent" inherits="ZIdTemplate"/>
+<Frame name="ZIdOwn" parent="UIParent" inherits="ZIdTemplate" id="3"/>
+<Frame name="ZIdHostTemplate" virtual="true">
+    <Frames>
+        <Frame parentKey="Inherits" inherits="ZIdTemplate"/>
+        <Frame parentKey="Own" inherits="ZIdTemplate" id="3"/>
+    </Frames>
+</Frame>
+"#;
+
 #[test]
 fn id_is_not_inherited_from_templates() {
-    let t = load_flags_xml(
-        "node-flags-id",
-        r#"
-        <Frame name="ZIdTemplate" virtual="true" id="7"/>
-        <Frame name="ZIdInherits" parent="UIParent" inherits="ZIdTemplate"/>
-        <Frame name="ZIdOwn" parent="UIParent" inherits="ZIdTemplate" id="3"/>
-        <Frame name="ZIdHostTemplate" virtual="true">
-            <Frames>
-                <Frame parentKey="Inherits" inherits="ZIdTemplate"/>
-                <Frame parentKey="Own" inherits="ZIdTemplate" id="3"/>
-            </Frames>
-        </Frame>
-        "#,
-    );
+    let t = load_flags_xml("node-flags-id", ID_NODES);
     t.env
         .exec(
             r#"
