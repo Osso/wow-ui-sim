@@ -1279,8 +1279,14 @@ fn take_data_source_log(env: &wow_ui_sim::lua_api::WowLuaEnv) -> String {
 #[cfg(modern_retail_api)]
 fn switch_from_mining(env: &wow_ui_sim::lua_api::WowLuaEnv) -> i32 {
     record_data_source(env);
-    env.exec("assert(C_TradeSkillUI.OpenTradeSkill(186)); TradeLog = {}")
-        .unwrap();
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.OpenTradeSkill(186))
+        MiningCategories = table.concat({C_TradeSkillUI.GetCategories()}, " ")
+        TradeLog = {}
+        "#,
+    )
+    .unwrap();
     let mining = env
         .eval("return C_TradeSkillUI.GetChildProfessionInfo().professionID")
         .unwrap();
@@ -1300,6 +1306,9 @@ fn a_recipe_of_another_profession_changes_the_data_source_over_ticks() {
     env.fire_on_update(0.016).unwrap();
     let changing = format!("TRADE_SKILL_DATA_SOURCE_CHANGING true 164 {mining}");
     assert_eq!(take_data_source_log(&env), changing);
+    // Clean-room answer 236, d: the categories are those of the old profession until the tick.
+    env.exec("assert(table.concat({C_TradeSkillUI.GetCategories()}, ' ') == MiningCategories)")
+        .unwrap();
     env.fire_on_update(0.016).unwrap();
     // Clean-room answer 232: Forever has no candidate line of Blacksmithing, so the child is 0.
     let line = if HAS_EXPANSION_WINDOW { 2907 } else { 0 };
@@ -1309,6 +1318,69 @@ fn a_recipe_of_another_profession_changes_the_data_source_over_ticks() {
     assert_eq!(take_data_source_log(&env), changed);
     env.fire_on_update(0.016).unwrap();
     assert_eq!(take_data_source_log(&env), "");
+}
+
+/// VERIFIED on Retail, PTR and Forever (clean-room answer 236, d): a favorite of the new profession
+/// is accepted before `..._CHANGED`. INFERRED: the change sends the only list update.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_favorite_set_during_a_data_source_change_is_kept() {
+    let env = env();
+    switch_from_mining(&env);
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.IsDataSourceChanging())
+        C_TradeSkillUI.SetRecipeFavorite(2660, true)
+        assert(C_TradeSkillUI.IsRecipeFavorite(2660))
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let changing = take_data_source_log(&env);
+    assert!(!changing.contains("TRADE_SKILL_LIST_UPDATE"), "{changing}");
+    env.fire_on_update(0.016).unwrap();
+    let changed = take_data_source_log(&env);
+    let updates = changed.matches("TRADE_SKILL_LIST_UPDATE").count();
+    assert_eq!(updates, 1, "{changed}");
+    env.exec("assert(C_TradeSkillUI.IsRecipeFavorite(2660))")
+        .unwrap();
+}
+
+/// INFERRED: a favorite of a profession that is not open sends no list update. Clean-room answer
+/// 236, d: a recipe that the player's data does not have changes nothing, without an error.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_favorite_updates_only_the_list_of_its_profession() {
+    let env = env();
+    record_data_source(&env);
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.OpenTradeSkill(186))
+        TradeLog = {}
+        C_TradeSkillUI.SetRecipeFavorite(2662, true)
+        C_TradeSkillUI.SetRecipeFavorite(99999999, true)
+        assert(C_TradeSkillUI.IsRecipeFavorite(2662))
+        assert(select('#', C_TradeSkillUI.IsRecipeFavorite(99999999)) == 0)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(take_data_source_log(&env), "");
+    env.exec("assert(C_TradeSkillUI.OpenTradeSkill(164)); TradeLog = {}")
+        .unwrap();
+    env.exec("C_TradeSkillUI.SetRecipeFavorite(2662, false)")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let own = take_data_source_log(&env);
+    assert!(own.starts_with("TRADE_SKILL_LIST_UPDATE"), "{own}");
+    env.exec(
+        r#"
+        A_Admin.UnlearnProfession(164)
+        C_TradeSkillUI.SetRecipeFavorite(2660, true)
+        assert(not C_TradeSkillUI.IsRecipeFavorite(2660))
+        "#,
+    )
+    .unwrap();
 }
 
 /// Clean-room answer 230: the open profession gets the response only; an unknown recipe nothing.

@@ -19,10 +19,10 @@ local api = C_TradeSkillUI
             end
         end)
         assert(select('#', api.SetRecipeFavorite(2662, true)) == 0)
-        assert(api.IsRecipeFavorite(2662) == false, 'no active context means no write')
+        assert(api.IsRecipeFavorite(2662) == true, 'no window is necessary')
         A_Admin.SetSelectedProfession(186)
-        api.SetRecipeFavorite(2662, true)
-        assert(api.IsRecipeFavorite(2662) == false, 'different profession means no write')
+        api.SetRecipeFavorite(2662, false)
+        assert(api.IsRecipeFavorite(2662) == false, 'another profession can be selected')
         A_Admin.SetSelectedProfession(164)
         api.SetRecipeFavorite(99999999, true)
         assert(select('#', api.SetRecipeFavorite(' 2662.9 ', 0)) == 0)
