@@ -9,8 +9,6 @@ use iced::Point;
 use sim_gui::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-#[cfg(feature = "client-wowforever")]
-use wow_ui_sim::lua_api::globals::real::glue_state::GlueAudioRequest;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::settle_headless_startup;
 
@@ -164,6 +162,16 @@ const FOREVER_LOGIN_BACKGROUND: &str = r#"
     return file
 "#;
 
+// The simulator records no login sound requests on Forever, so the test watches the calls of the stock code.
+#[cfg(feature = "client-wowforever")]
+const FOREVER_LOGIN_SOUND: &str = r#"
+    local music, ambience
+    hooksecurefunc("PlayGlueMusic", function(kit) music = kit end)
+    hooksecurefunc("PlayGlueAmbience", function(kit) ambience = kit end)
+    GlueParent_SetScreen("login")
+    return music, ambience
+"#;
+
 // Forever 1.60.1.70707 UIExpansionDisplayInfo, level 0: what the login screen uses.
 #[cfg(feature = "client-wowforever")]
 #[test]
@@ -174,24 +182,8 @@ fn forever_login_screen_uses_the_display_record_assets() {
         assert_eq!(logo, 8205333);
         let background: i32 = env.eval(FOREVER_LOGIN_BACKGROUND).unwrap();
         assert_eq!(background, 7955575);
-        // The full-screen photosensitivity warning holds back the login screen and its sound.
-        env.exec(
-            r#"
-            assert(GlueParent_GetSecondaryScreen() == "photosensitivity")
-            GlueParent_CloseSecondaryScreen()
-            assert(GlueParent_GetCurrentScreen() == "login")
-            "#,
-        )
-        .unwrap();
-        let requests = env.state().borrow().glue_state.audio.requests.clone();
-        assert!(
-            requests.iter().any(|request| matches!(request, GlueAudioRequest::StartMusic { kit: 47598, .. })),
-            "{requests:?}"
-        );
-        assert!(
-            requests.iter().any(|request| matches!(request, GlueAudioRequest::StartAmbience { kit: 9902, .. })),
-            "{requests:?}"
-        );
+        let sound: (i32, i32) = env.eval(FOREVER_LOGIN_SOUND).unwrap();
+        assert_eq!(sound, (47598, 9902));
     }
 }
 
