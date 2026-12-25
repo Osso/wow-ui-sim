@@ -2,12 +2,13 @@
 """Generate the WowlessData addon from wowless YAML files.
 
 Usage:
-    python3 tools/gen_wowless_data.py
+    python3 tools/gen_wowless_data.py [--client CLIENT] [--wowless DIR] [--output DIR]
 
-Reads YAML from ~/Repos/wowless/data/ and outputs to ./Interface/AddOns/WowlessData/
+Use the client that the simulator is built for; the data differs for each client.
+Wrath has no wowless product.
 """
 
-import os
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -20,9 +21,12 @@ except ImportError:
     )
     sys.exit(1)
 
-WOWLESS_DIR = Path(os.path.expanduser("~/Repos/wowless"))
+from gen_widget_methods import PRODUCTS
+
+WOWLESS_DIR = Path.home() / "Repos" / "wowless"
 OUTPUT_DIR = Path("./Interface/AddOns/WowlessData")
-PRODUCT = "wow"
+# Anniversary uses the native lists of Era.
+CLIENT_PRODUCTS = PRODUCTS | {"anniversary": PRODUCTS["era"]}
 
 
 class _StringBoolLoader(yaml.SafeLoader):
@@ -347,7 +351,7 @@ def _normalize_uiobject(cfg):
 
 def gen_uiobjectapis(product: str) -> str:
     uiobjects_raw = perproduct(product, "uiobjects") or {}
-    allscripts = read_yaml(WOWLESS_DIR / "data" / "scripttypes.yaml") or {}
+    allscripts = perproduct(product, "scripttypes") or {}
 
     # Normalize all objects
     uiobjects = {name: _normalize_uiobject(cfg) for name, cfg in uiobjects_raw.items()}
@@ -473,13 +477,18 @@ def gen_uiobjectapis(product: str) -> str:
     return f"_G.WowlessData.UIObjectApis = {lua_repr(t)}\n"
 
 
-def main():
-    output_dir = OUTPUT_DIR
-    output_dir.mkdir(parents=True, exist_ok=True)
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--client", choices=CLIENT_PRODUCTS, default="retail")
+    parser.add_argument("--wowless", type=Path, default=WOWLESS_DIR)
+    parser.add_argument("--output", type=Path, default=OUTPUT_DIR)
+    return parser.parse_args()
 
-    product = PRODUCT
 
-    files = {
+def data_files(product: str):
+    return {
         "WowlessData.toc": lambda: gen_toc(product),
         "product.lua": lambda: gen_product(product),
         "build.lua": lambda: gen_simple(product, "build", "Build"),
@@ -493,6 +502,15 @@ def main():
         "namespaceapis.lua": lambda: gen_namespaceapis(product),
         "uiobjectapis.lua": lambda: gen_uiobjectapis(product),
     }
+
+
+def main():
+    global WOWLESS_DIR
+    args = parse_args()
+    WOWLESS_DIR = args.wowless
+    output_dir = args.output
+    output_dir.mkdir(parents=True, exist_ok=True)
+    files = data_files(CLIENT_PRODUCTS[args.client])
 
     print(f"Reading data from {WOWLESS_DIR}", file=sys.stderr)
     for filename, gen_fn in files.items():
