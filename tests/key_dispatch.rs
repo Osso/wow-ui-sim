@@ -883,6 +883,41 @@ fn focused_editbox_takes_enter_escape_and_tab() {
     }
 }
 
+/// An EditBox has its keyboard input on from creation, but takes a key only
+/// with the focus.
+#[test]
+fn visible_editbox_without_focus_leaves_keys_to_the_binding() {
+    let env = env();
+    env.exec(
+        r#"
+        ran = 0
+        local button = CreateFrame("Button", "BoundButton", UIParent)
+        button:RegisterForClicks("AnyDown", "AnyUp")
+        button:SetScript("OnClick", function() ran = ran + 1 end)
+        SetBindingClick("W", "BoundButton")
+        SetBindingClick("ESCAPE", "BoundButton")
+        box = CreateFrame("EditBox", nil, UIParent)
+        box:SetSize(100, 20)
+        box:SetPoint("CENTER")
+        box:ClearFocus()
+        "#,
+    )
+    .unwrap();
+    let ready: bool = env
+        .eval("return box:IsVisible() and box:IsKeyboardEnabled() and not box:HasFocus()")
+        .unwrap();
+    assert!(ready);
+
+    for (key, text) in [("W", Some("w")), ("ESCAPE", None)] {
+        env.exec("ran = 0").unwrap();
+        env.send_key_press(key, text).unwrap();
+        let ran: i32 = env.eval("return ran").unwrap();
+        assert_eq!(ran, 2, "{key} runs the binding");
+    }
+    let text: String = env.eval("return box:GetText()").unwrap();
+    assert_eq!(text, "");
+}
+
 /// `OnKeyUp` of an EditBox runs only while it has the focus (clean-room
 /// answer 170). This test expected it after `ClearFocus()` too.
 #[test]

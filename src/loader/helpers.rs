@@ -507,7 +507,8 @@ fn emit_ordinary(
     new_handler: &str,
 ) {
     let setter = script_setter(target, handler_name, script);
-    let chain = |prepend| chained_handler_lua(target, handler_name, &setter, new_handler, prepend);
+    let chain =
+        |new_first| chained_handler_lua(target, handler_name, &setter, new_handler, new_first);
     match script.inherit.as_deref() {
         Some("prepend") => code.push_str(&chain(false)),
         Some("append") => code.push_str(&chain(true)),
