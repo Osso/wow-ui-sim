@@ -446,36 +446,22 @@ fn started_indices(group: &AnimGroupState) -> impl Iterator<Item = usize> + '_ {
 ///
 /// VERIFIED (clean-room 136): a new cycle sets the timer, progress and state of
 /// all orders back; reverse play starts with every animation at its end.
+/// VERIFIED (clean-room 265): that end is its own total time, also when another
+/// animation of its order is longer.
 pub(super) fn rewind(group: &mut AnimGroupState) {
     let orders = playback_orders(group);
-    group.running_order = None;
+    group.running_order = orders.first().map(|span| span.order);
     group.elapsed = match group.reverse {
         true => orders.first().map_or(0.0, |span| span.end),
         false => 0.0,
     };
-    for span in orders.iter().rev() {
-        begin_order(group, span.order);
-        for &index in &span.indices {
-            let animation = &mut group.animations[index];
-            animation.phase = AnimPhase::Stopped;
-            store_progress(animation, group.reverse);
-        }
-    }
-}
-
-/// The clocks run from 0, or from the length of the order in reverse.
-pub(super) fn begin_order(group: &mut AnimGroupState, order: u32) {
-    group.running_order = Some(order);
-    let length = group
-        .in_running_order()
-        .map(AnimState::total_time)
-        .fold(0.0, f64::max);
-    let clock = match group.reverse {
-        true => length,
-        false => 0.0,
-    };
-    for animation in group.animations.iter_mut().filter(|a| a.order == order) {
-        animation.clock = clock;
+    for animation in &mut group.animations {
+        animation.phase = AnimPhase::Stopped;
+        animation.clock = match group.reverse {
+            true => animation.total_time(),
+            false => 0.0,
+        };
+        store_progress(animation, group.reverse);
     }
 }
 
@@ -487,7 +473,6 @@ pub(super) fn store_progress(animation: &mut AnimState, reverse: bool) {
     let within_order = animation.clock;
     let start = animation.start_delay.max(0.0);
     let duration = animation.duration.max(0.0);
-    animation.elapsed = (within_order - start).clamp(0.0, duration);
     animation.in_delay = match reverse {
         true => within_order > start + duration,
         false => within_order < start,
@@ -495,7 +480,9 @@ pub(super) fn store_progress(animation: &mut AnimState, reverse: bool) {
     animation.progress = if animation.phase == AnimPhase::Finished {
         f64::from(u8::from(!reverse))
     } else if duration > 0.0 {
-        animation.elapsed / duration
+        ((within_order - start) / duration).clamp(0.0, 1.0)
+    } else if reverse {
+        f64::from(u8::from(within_order >= start))
     } else {
         f64::from(u8::from(within_order > start))
     };

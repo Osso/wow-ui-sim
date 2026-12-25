@@ -6,8 +6,8 @@
 //! the frame to the next one, which calls `OnPlay` first. `OnUpdate` of the
 //! group follows once, before the group ends.
 use super::runtime::{
-    OrderSpan, apply_group_effects, begin_order, finish_playing_group, rewind, running_span,
-    settle_group, start_group_step, store_progress,
+    OrderSpan, apply_group_effects, finish_playing_group, rewind, running_span, settle_group,
+    start_group_step, store_progress,
 };
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimGroupState, AnimPhase, AnimState, LoopType};
@@ -133,7 +133,7 @@ fn advance_running_order(sim: &mut SimState, group_id: u64, rest: f64) -> Option
         .iter()
         .map(|&i| group.animations[i].time_left(reverse));
     let time = (rest * speed).min(left.fold(0.0, f64::max));
-    let moved = move_animations(group, started, time);
+    let moved = move_animations(group, started, rest * speed);
     if let Some(span) = span {
         move_group_time(group, &span, time);
     }
@@ -148,6 +148,7 @@ fn advance_running_order(sim: &mut SimState, group_id: u64, rest: f64) -> Option
     })
 }
 
+/// VERIFIED (clean-room 265): each animation gets the whole rest of the frame.
 fn move_animations(
     group: &mut AnimGroupState,
     started: Vec<usize>,
@@ -318,7 +319,7 @@ fn finish_pass(sim: &mut SimState, group_id: u64) -> Next {
         return Next::Nothing;
     }
     if let Some(&(order, _)) = group.later_orders().first() {
-        begin_order(group, order);
+        group.running_order = Some(order);
         return Next::Order;
     }
     if group_ends(group) {

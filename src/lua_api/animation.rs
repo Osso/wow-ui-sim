@@ -135,10 +135,10 @@ pub struct AnimState {
     pub duration: f64,
     pub start_delay: f64,
     pub end_delay: f64,
-    pub elapsed: f64,
     pub phase: AnimPhase,
     /// The time of this animation in its order, with the delays. It runs down in
-    /// reverse play.
+    /// reverse play and keeps what the last step had too much, so it can be
+    /// negative or above the total time (VERIFIED, clean-room 265).
     pub clock: f64,
     /// Whether playback is in the delay before the active interval. Alpha and
     /// FlipBook write nothing in it.
@@ -186,7 +186,6 @@ impl AnimState {
             duration: 0.0,
             start_delay: 0.0,
             end_delay: 0.0,
-            elapsed: 0.0,
             phase: AnimPhase::Stopped,
             clock: 0.0,
             in_delay: false,
@@ -222,7 +221,6 @@ impl AnimState {
 
     /// The state before the animation plays.
     pub fn reset_time(&mut self) {
-        self.elapsed = 0.0;
         self.phase = AnimPhase::Stopped;
         self.clock = 0.0;
         self.in_delay = false;
@@ -247,15 +245,8 @@ impl AnimState {
     pub fn advance(&mut self, time: f64, reverse: bool) {
         if time >= self.time_left(reverse) {
             self.phase = AnimPhase::Finished;
-            self.clock = match reverse {
-                true => 0.0,
-                false => self.total_time(),
-            };
-        } else if reverse {
-            self.clock -= time;
-        } else {
-            self.clock += time;
         }
+        self.clock += if reverse { -time } else { time };
     }
 }
 
@@ -394,11 +385,7 @@ impl AnimGroupState {
                     next = next.min(order_begins);
                 }
                 if animation.has_on_finished {
-                    let ends = match self.reverse {
-                        true => length,
-                        false => animation.total_time(),
-                    };
-                    next = next.min(order_begins + ends);
+                    next = next.min(order_begins + animation.time_left(self.reverse));
                 }
             }
             order_begins += length;

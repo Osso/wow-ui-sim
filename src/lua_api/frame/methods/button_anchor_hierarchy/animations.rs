@@ -1,6 +1,6 @@
 //! Animation group and animation creation/control methods.
 
-use crate::lua_api::animation::{AnimationTarget, AnimationType};
+use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationTarget, AnimationType};
 use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, extract_frame_slot_zero_id,
@@ -639,44 +639,48 @@ pub(super) fn animation_get_end_delay(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn animation_get_elapsed(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_id = frame_id_from_stack(state, 1)?;
-    let value = {
-        let sim = borrow_state(state)?;
-        if let Some(group_id) = sim.anim_frame_to_group.get(&frame_id).copied() {
-            sim.animation_groups
-                .get(&group_id)
-                .map(|group| group.elapsed)
-                .unwrap_or(0.0)
-        } else {
-            sim.anim_frame_to_anim
-                .get(&frame_id)
-                .and_then(|(group_id, animation_index)| {
-                    sim.animation_groups
-                        .get(group_id)
-                        .and_then(|group| group.animations.get(*animation_index))
-                        .map(|animation| animation.elapsed)
-                })
-                .unwrap_or(0.0)
-        }
-    };
-    push_group_num(state, value)
+    push_group_or_animation(state, |group| group.elapsed, |animation| animation.clock)
 }
 
 pub(super) fn animation_get_progress(state: &mut LuaState) -> LuaResult<u32> {
-    push_stored_progress(state, |animation| animation.progress)
+    push_group_or_animation(state, group_elapsed_progress, |animation| {
+        animation.progress
+    })
 }
 
 pub(super) fn animation_get_smooth_progress(state: &mut LuaState) -> LuaResult<u32> {
-    push_stored_progress(state, |animation| animation.smooth_progress)
+    push_group_or_animation(state, group_elapsed_progress, |animation| {
+        animation.smooth_progress
+    })
 }
 
-fn push_stored_progress(
+fn push_group_or_animation(
     state: &mut LuaState,
-    select: impl FnOnce(&crate::lua_api::animation::AnimState) -> f64,
+    of_group: impl FnOnce(&AnimGroupState) -> f64,
+    of_animation: impl FnOnce(&AnimState) -> f64,
 ) -> LuaResult<u32> {
+    let value = read_group_or_animation(state, of_group, of_animation)?;
+    push_group_num(state, value.unwrap_or(0.0))
+}
+
+/// VERIFIED (clean-room 265): a getter of an animation reads nothing of the
+/// group.
+fn read_group_or_animation<T>(
+    state: &LuaState,
+    of_group: impl FnOnce(&AnimGroupState) -> T,
+    of_animation: impl FnOnce(&AnimState) -> T,
+) -> LuaResult<Option<T>> {
     let frame_id = frame_id_from_stack(state, 1)?;
-    let value = progress_for_frame(&*borrow_state(state)?, frame_id, select).unwrap_or(0.0);
-    push_group_num(state, value)
+    let sim = borrow_state(state)?;
+    if let Some(group_id) = sim.anim_frame_to_group.get(&frame_id) {
+        return Ok(sim.animation_groups.get(group_id).map(of_group));
+    }
+    let Some((group_id, index)) = sim.anim_frame_to_anim.get(&frame_id) else {
+        return Ok(None);
+    };
+    let group = sim.animation_groups.get(group_id);
+    let animation = group.and_then(|group| group.animations.get(*index));
+    Ok(animation.map(of_animation))
 }
 
 pub(super) fn animation_is_stopped(state: &mut LuaState) -> LuaResult<u32> {
@@ -760,23 +764,6 @@ fn group_elapsed_progress(group: &crate::lua_api::animation::AnimGroupState) -> 
     } else {
         (group.elapsed / duration).clamp(0.0, 1.0)
     }
-}
-
-/// The progress of a group, or the selected progress of an animation.
-fn progress_for_frame(
-    sim: &crate::lua_api::SimState,
-    frame_id: u64,
-    select: impl FnOnce(&crate::lua_api::animation::AnimState) -> f64,
-) -> Option<f64> {
-    if let Some(group_id) = sim.anim_frame_to_group.get(&frame_id) {
-        return sim
-            .animation_groups
-            .get(group_id)
-            .map(group_elapsed_progress);
-    }
-    let (group_id, index) = sim.anim_frame_to_anim.get(&frame_id)?;
-    let group = sim.animation_groups.get(group_id)?;
-    group.animations.get(*index).map(select)
 }
 
 fn animation_smoothing_name(animation: &crate::lua_api::animation::AnimState) -> &str {
