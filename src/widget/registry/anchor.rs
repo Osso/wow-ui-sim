@@ -208,25 +208,12 @@ impl WidgetRegistry {
             return;
         }
         for target in old_set.difference(&new_set) {
-            self.remove_line_endpoint_dependent(*target, line_id);
+            self.line_endpoint_dependents.remove(*target, line_id);
         }
         for target in new_set.difference(&old_set) {
-            self.line_endpoint_dependents
-                .entry(*target)
-                .or_default()
-                .insert(line_id);
+            self.line_endpoint_dependents.insert(*target, line_id);
         }
         self.wake_deferred_roots_reaching(std::iter::once(line_id));
-    }
-
-    fn remove_line_endpoint_dependent(&mut self, target: u64, line_id: u64) {
-        let Some(lines) = self.line_endpoint_dependents.get_mut(&target) else {
-            return;
-        };
-        lines.remove(&line_id);
-        if lines.is_empty() {
-            self.line_endpoint_dependents.remove(&target);
-        }
     }
 
     fn inherit_anchor_propagation(&mut self, target_id: u64, frame_id: u64) {
@@ -299,11 +286,18 @@ impl WidgetRegistry {
     }
 
     /// Frames whose layout reads the rect of `target_id`: the frames anchored to
-    /// it and the lines with an end on it.
+    /// it, then the lines with an end on it. A set that is present is not empty.
+    pub(crate) fn layout_dependent_sets(&self, target_id: u64) -> [Option<&FxHashSet<u64>>; 2] {
+        [
+            self.anchor_dependents.get(&target_id),
+            self.line_endpoint_dependents.get(&target_id),
+        ]
+    }
+
+    /// The members of `layout_dependent_sets`, in the same order.
     pub(crate) fn layout_dependents(&self, target_id: u64) -> impl Iterator<Item = u64> + '_ {
-        let anchored = self.anchor_dependents.get(&target_id);
-        let lines = self.line_endpoint_dependents.get(&target_id);
-        anchored.into_iter().chain(lines).flatten().copied()
+        let sets = self.layout_dependent_sets(target_id);
+        sets.into_iter().flatten().flatten().copied()
     }
 
     fn frame_needs_geometry(&self, id: u64) -> bool {
@@ -400,7 +394,14 @@ impl WidgetRegistry {
     /// Invalidate stored dependent geometry. A dependent without a rectangle
     /// already needs its initial layout and has no cached visual to invalidate.
     pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {
-        let ids: Vec<u64> = self.layout_dependents(target_id).collect();
+        let sets = self.layout_dependent_sets(target_id);
+        if matches!(sets, [None, None]) {
+            return;
+        }
+        let mut ids = Vec::new();
+        for dependents in sets.into_iter().flatten() {
+            ids.extend(dependents.iter().copied());
+        }
         for dependent_id in ids {
             if self
                 .get(dependent_id)
