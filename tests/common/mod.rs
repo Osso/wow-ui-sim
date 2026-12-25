@@ -64,6 +64,7 @@ pub fn declare_bindings(env: &WowLuaEnv, declarations: &str) {
 /// Type `text` into the EditBox that the Lua expression `field` names, as a player does: a
 /// box flagged by `SetSecurityDisableSetText` rejects Lua writes. Shows the box and its
 /// ancestors first, because only a visible box takes the focus.
+#[cfg(not(feature = "client-wrath"))]
 pub fn type_into_editbox(env: &WowLuaEnv, field: &str, text: &str) {
     env.exec(&format!(
         "local box = {field}
