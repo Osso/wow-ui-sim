@@ -79,7 +79,12 @@ fn spell_action_texture_queries_remain_nonempty_and_equal() {
     .unwrap();
 }
 
-/// The macro command words are the strings of the client's GlobalStrings table.
+/// The macro command words are the strings of the client's GlobalStrings table. Sources, in
+/// `crates/sim-data-profile/data/`: `global_strings_retail.rs` (12.1.5.70448),
+/// `global_strings_ptr.rs` (12.1.7.70493), `global_strings_wowforever.rs` (1.60.1.70707),
+/// `global_strings_mists.rs` (5.5.4.70268), `global_strings_classic.rs` (Era 1.15.9.70003;
+/// Anniversary INFERRED same) and `global_strings.rs` for Wrath (CSV export, build unknown;
+/// the Wrath vendor `FrameXML/GlobalStrings.lua` has the same values).
 #[test]
 fn slash_command_words_are_the_strings_of_the_client() {
     let env = WowLuaEnv::new().unwrap();
@@ -140,6 +145,17 @@ fn macro_action_info_names_what_the_macro_shows() {
     .unwrap();
 }
 
+/// Forever: the spell that a bare name gives the seeded level 60 paladin, from the ranks of
+/// `data/spellbook/wowforever.tsv` (DB2 1.60.1.70707) and the rule of clean room answer 243
+/// section 4, the highest number in the subtext: Flash of Light Rank 6 and Hammer of Justice
+/// Rank 4.
+#[cfg(feature = "client-wowforever")]
+const PALADIN_NAME_SPELLS: &str = "FLASH, HAMMER = 19943, 10308";
+/// Retail: one paladin spell per name. The IDs and names are in
+/// `data/db2/retail-12.1.5.70783/SpellName.csv`. PTR has no SpellName table here: INFERRED same.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const PALADIN_NAME_SPELLS: &str = "FLASH, HAMMER = 19750, 853";
+
 /// A paladin with the macro `Heal` on action slot 201. `Data` checks the values that the data
 /// of each macro slot has. `Shown` checks the nested block of the shown spell or item and
 /// gives the text of the line after it. `Cast` gives the spell that `/cast text` names.
@@ -150,6 +166,7 @@ fn macro_action_info_names_what_the_macro_shows() {
 ))]
 fn macro_tooltip_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    env.exec(PALADIN_NAME_SPELLS).unwrap();
     env.exec(
         r##"
         A_Admin.SetPlayerClass(2)
@@ -243,9 +260,9 @@ fn macro_tooltip_shows_the_spell_or_item_of_the_command_lines() {
         local flash = C_Spell.GetSpellName(19750)
         local hammer = C_Spell.GetSpellName(853)
         local hearthstone = C_Item.GetItemInfo(6948)
-        assert(Shown("#showtooltip\n/cast " .. flash, 1, 19750) == flash)
+        assert(Shown("#showtooltip\n/cast " .. flash, 1, FLASH) == flash)
         local choice = "#showtooltip\n/cast [combat] " .. flash .. "; " .. hammer
-        assert(Shown(choice, 1, 853) == hammer)
+        assert(Shown(choice, 1, HAMMER) == hammer)
         assert(Shown("#showtooltip\n/use item:6948", 0, 6948) == hearthstone)
         assert(Shown("#showtooltip item:6948", 0, 6948) == hearthstone)
         -- Only a macro of the re-evaluated kind has dynamic data.
