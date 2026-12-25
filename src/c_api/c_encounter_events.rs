@@ -1,10 +1,14 @@
-//! Host-supplied encounter records. No native catalog IDs are assumed.
+//! Encounter records: the DB2 `EncounterEvent` rows of the client, under the
+//! changes of the host.
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_table_with_fields, table_get, table_set_num,
 };
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
+use sim_data::encounter_events::{EncounterEventRow, PTR, RETAIL};
+use std::collections::{BTreeMap, BTreeSet};
 
 const SUPPLY_USAGE: &str = "Usage: A_Admin.SetEncounterEvent(encounterEventID \
     [, {spellID, severity, icons, iconFileID, enabled}])";
@@ -19,6 +23,67 @@ pub struct EncounterEvent {
     pub icon_file_id: u32,
     pub severity: u32,
     pub icons: u32,
+}
+
+/// The records of one environment. The native rows stay in static data; only
+/// the changes of the host are stored here.
+#[derive(Debug, Default)]
+pub struct EncounterEvents {
+    /// `Some` adds or replaces a record, `None` removes a native row.
+    changes: BTreeMap<u32, Option<EncounterEvent>>,
+}
+
+impl EncounterEvents {
+    pub fn get(&self, id: u32) -> Option<EncounterEvent> {
+        match self.changes.get(&id) {
+            Some(change) => *change,
+            None => native_record(id),
+        }
+    }
+
+    pub fn insert(&mut self, id: u32, row: EncounterEvent) {
+        self.changes.insert(id, Some(row));
+    }
+
+    pub fn remove(&mut self, id: u32) {
+        self.changes.insert(id, None);
+    }
+
+    /// Ascending.
+    fn ids(&self) -> BTreeSet<u32> {
+        let mut ids: BTreeSet<u32> = native_rows().iter().map(|row| row.0).collect();
+        for (&id, change) in &self.changes {
+            if change.is_some() {
+                ids.insert(id);
+            } else {
+                ids.remove(&id);
+            }
+        }
+        ids
+    }
+}
+
+/// VERIFIED (2026-12-25): the Mists, Era and Forever client tables have no
+/// rows. Anniversary is INFERRED from Era; Wrath is UNKNOWN.
+pub(crate) fn native_rows() -> &'static [EncounterEventRow] {
+    match ACTIVE {
+        ClientProfile::Retail => RETAIL,
+        ClientProfile::Ptr => PTR,
+        _ => &[],
+    }
+}
+
+fn native_record(id: u32) -> Option<EncounterEvent> {
+    let rows = native_rows();
+    let index = rows.binary_search_by_key(&id, |row| row.0).ok()?;
+    let (_, spell_id, severity, enabled, icons, icon_file_id) = rows[index];
+    Some(EncounterEvent {
+        enabled,
+        spell_id,
+        icon_file_id,
+        severity,
+        icons,
+    })
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -88,11 +153,7 @@ fn shown_icon(row: &EncounterEvent) -> u32 {
 }
 
 fn list(state: &mut LuaState) -> LuaResult<u32> {
-    let ids: Vec<_> = borrow_state(state)?
-        .encounter_events
-        .keys()
-        .copied()
-        .collect();
+    let ids = borrow_state(state)?.encounter_events.ids();
     let array = state.gc.alloc_table(Table::with_sizes(ids.len(), 0));
     for (index, id) in ids.into_iter().enumerate() {
         table_set_num(state, array, (index + 1) as f64, Val::Num(f64::from(id)));
@@ -102,7 +163,7 @@ fn list(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn contains(state: &LuaState, id: u32) -> LuaResult<bool> {
-    Ok(borrow_state(state)?.encounter_events.contains_key(&id))
+    Ok(borrow_state(state)?.encounter_events.get(id).is_some())
 }
 
 fn has_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -119,7 +180,7 @@ fn info(state: &mut LuaState) -> LuaResult<u32> {
     let Ok(id) = u32::try_from(id) else {
         return Ok(0);
     };
-    let row = borrow_state(state)?.encounter_events.get(&id).copied();
+    let row = borrow_state(state)?.encounter_events.get(id);
     let Some(row) = row else { return Ok(0) };
     let icon_file_id = shown_icon(&row);
     let result = create_table_with_fields(

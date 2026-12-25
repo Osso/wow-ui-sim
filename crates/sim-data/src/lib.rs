@@ -11,6 +11,9 @@ pub mod currency_containers;
 #[rustfmt::skip]
 #[path = "../data/currency_transfer.rs"]
 pub mod currency_transfer;
+#[rustfmt::skip]
+#[path = "../data/encounter_events.rs"]
+pub mod encounter_events;
 #[path = "../data/encounter_journal.rs"]
 pub mod encounter_journal_data;
 #[path = "../data/garrison_auto_spell.rs"]

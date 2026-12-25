@@ -9,8 +9,7 @@ pub(crate) struct RegisteredLoadWith {
 }
 
 pub struct SimState {
-    pub encounter_events:
-        std::collections::BTreeMap<u32, crate::c_api::c_encounter_events::EncounterEvent>,
+    pub encounter_events: crate::c_api::c_encounter_events::EncounterEvents,
     pub unit_portraits: HashMap<String, u32>,
     pub creature_portraits: HashMap<u32, u32>,
     /// FontStrings linked to each Font object. The Lua font-object store keeps the keys alive.

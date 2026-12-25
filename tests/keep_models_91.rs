@@ -83,6 +83,8 @@ fn task_array_reuses_supplied_table() {
         .unwrap();
 }
 
+// Retail and PTR ship the native rows (tests/encounter_events.rs).
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn encounter_event_catalog_is_empty() {
     WowLuaEnv::new()

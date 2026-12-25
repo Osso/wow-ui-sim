@@ -10,17 +10,17 @@ pub(crate) fn fixture() -> WowLuaEnv {
         severity: 2,
         icons: 4,
     };
-    env.state().borrow_mut().encounter_events.extend([
-        (1, row),
-        (
-            2,
-            EncounterEvent {
-                enabled: false,
-                spell_id: 91902,
-                ..row
-            },
-        ),
-    ]);
+    let mut state = env.state().borrow_mut();
+    state.encounter_events.insert(1, row);
+    state.encounter_events.insert(
+        2,
+        EncounterEvent {
+            enabled: false,
+            spell_id: 91902,
+            ..row
+        },
+    );
+    drop(state);
     env
 }
 
@@ -30,8 +30,9 @@ fn encounter_events_read_supplied_records() {
     env.exec(
         r#"
         local ids = C_EncounterEvents.GetEventList()
-        assert(#ids == 2 and ids[1] ~= ids[2])
-        for _, id in ipairs(ids) do
+        assert(ids[1] == 1 and ids[2] == 2)
+        Listed = #ids
+        for id = 1, 2 do
             assert(C_EncounterEvents.HasEventInfo(id))
             local info = C_EncounterEvents.GetEventInfo(id)
             assert(info.encounterEventID == id and info.enabled == (id == 1))
@@ -43,9 +44,13 @@ fn encounter_events_read_supplied_records() {
     "#,
     )
     .unwrap();
-    env.state().borrow_mut().encounter_events.remove(&1);
+    env.state().borrow_mut().encounter_events.remove(1);
     env.exec(
-        "assert(not C_EncounterEvents.HasEventInfo(1) and #C_EncounterEvents.GetEventList() == 1)",
+        r#"
+        local ids = C_EncounterEvents.GetEventList()
+        assert(not C_EncounterEvents.HasEventInfo(1))
+        assert(ids[1] == 2 and #ids == Listed - 1)
+    "#,
     )
     .unwrap();
 }
@@ -57,25 +62,91 @@ fn encounter_events_admin_input_supplies_the_records() {
         .exec(
             r#"
         local events = C_EncounterEvents
-        local magic = Enum.EncounterEventIconmask.MagicEffect
-        assert(#events.GetEventList() == 0)
-        A_Admin.SetEncounterEvent(20, {spellID=19750, severity=1, icons=magic, enabled=false})
-        A_Admin.SetEncounterEvent(10, {spellID=133, iconFileID=81234})
-        A_Admin.SetEncounterEvent(30, {spellID=4294967295})
+        local magic = 8 -- Enum.EncounterEventIconmask.MagicEffect
+        local native = #events.GetEventList()
+        A_Admin.SetEncounterEvent(5020, {spellID=19750, severity=1, icons=magic, enabled=false})
+        A_Admin.SetEncounterEvent(5010, {spellID=133, iconFileID=81234})
+        A_Admin.SetEncounterEvent(5030, {spellID=4294967295})
         local ids = events.GetEventList()
-        assert(#ids == 3 and ids[1] == 10 and ids[2] == 20 and ids[3] == 30)
-        local dispel = events.GetEventInfo(20)
+        assert(#ids == native + 3)
+        assert(ids[native + 1] == 5010 and ids[native + 2] == 5020 and ids[native + 3] == 5030)
+        local dispel = events.GetEventInfo(5020)
         assert(dispel.icons == magic and dispel.severity == 1 and dispel.enabled == false)
         assert(dispel.spellID == 19750 and dispel.iconFileID == 135907, 'icon of the spell')
-        local plain = events.GetEventInfo(10)
+        local plain = events.GetEventInfo(5010)
         assert(plain.iconFileID == 81234 and plain.enabled == true)
         assert(plain.severity == 0 and plain.icons == 0)
-        assert(events.GetEventInfo(30).iconFileID == 0, 'spell outside the catalogue')
-        A_Admin.SetEncounterEvent(20)
-        assert(not events.HasEventInfo(20) and #events.GetEventList() == 2)
+        assert(events.GetEventInfo(5030).iconFileID == 0, 'spell outside the catalogue')
+        A_Admin.SetEncounterEvent(5020)
+        assert(not events.HasEventInfo(5020) and #events.GetEventList() == native + 2)
         assert(not pcall(A_Admin.SetEncounterEvent, 1, {}))
         assert(not pcall(A_Admin.SetEncounterEvent, 'x', {spellID=133}))
     "#,
+        )
+        .unwrap();
+}
+
+/// Rows of DB2 `EncounterEvent`; row 692 differs between Retail and PTR.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn encounter_events_native_rows_are_listed() {
+    let spell_692 = if cfg!(feature = "client-ptr") {
+        1_289_059
+    } else {
+        1_327_777
+    };
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(&format!(
+            r#"
+        local events = C_EncounterEvents
+        local ids = events.GetEventList()
+        assert(#ids == 893 and ids[1] == 1 and ids[893] == 1091, #ids)
+        local dispel = events.GetEventInfo(67)
+        assert(dispel.spellID == 1235548 and dispel.severity == 0 and dispel.enabled == true)
+        assert(dispel.icons == 8 and dispel.iconFileID == 0) -- MagicEffect
+        assert(events.GetEventInfo(8).enabled == false)
+        assert(events.GetEventInfo(692).spellID == {spell_692})
+    "#
+        ))
+        .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn encounter_events_admin_changes_native_rows_per_environment() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local events = C_EncounterEvents
+        A_Admin.SetEncounterEvent(67, {spellID=133})
+        assert(events.GetEventInfo(67).spellID == 133 and events.GetEventInfo(67).icons == 0)
+        assert(#events.GetEventList() == 893)
+        A_Admin.SetEncounterEvent(67)
+        assert(not events.HasEventInfo(67) and #events.GetEventList() == 892)
+    "#,
+        )
+        .unwrap();
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        assert(C_EncounterEvents.GetEventInfo(67).spellID == 1235548)
+        assert(#C_EncounterEvents.GetEventList() == 893)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn encounter_events_list_is_empty_without_native_rows() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            "assert(#C_EncounterEvents.GetEventList() == 0 and \
+                not C_EncounterEvents.HasEventInfo(67))",
         )
         .unwrap();
 }
@@ -85,7 +156,7 @@ fn encounter_events_color_override_round_trip_and_clear() {
     fixture()
         .exec(
             r#"
-        local trigger = Enum.EncounterEventColorTrigger.TextWarning
+        local trigger = 0 -- Enum.EncounterEventColorTrigger.TextWarning
         C_EncounterEvents.SetEventColor(1, trigger, {r=0.11, g=0.22, b=0.33})
         local color = C_EncounterEvents.GetEventColor(1, trigger)
         local r, g, b = color:GetRGBA()
@@ -103,7 +174,8 @@ fn encounter_events_colors_are_separate_per_trigger() {
     fixture()
         .exec(
             r#"
-        local T = Enum.EncounterEventColorTrigger
+        -- Enum.EncounterEventColorTrigger, which Wrath does not define.
+        local T = {TextWarning=0, TimelineEvent=1, TimelineEventHighlight=2}
         C_EncounterEvents.SetEventColor(1, T.TextWarning, {r=0.1, g=0, b=0})
         C_EncounterEvents.SetEventColor(1, T.TimelineEvent, {r=0.2, g=0, b=0})
         assert(C_EncounterEvents.GetEventColor(1, T.TextWarning).r == 0.1)
