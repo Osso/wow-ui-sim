@@ -1082,6 +1082,29 @@ fn plain_animation_timer_with_on_update_keeps_fast_tick() {
 }
 
 #[test]
+fn paused_group_keeps_fast_tick_only_for_its_own_on_update() {
+    let frame_rate = Some(std::time::Duration::from_micros(16_667));
+    for (scripted, expected) in [("group", true), ("step", false)] {
+        let app = build_test_app(ScreenKind::Game);
+        let setup =
+            format!(r#"{scripted}:SetScript("OnUpdate", function() end) testGroup = group"#);
+        play_plain_timer_animation(&app, &setup);
+        app.env
+            .borrow()
+            .exec("testGroup:Pause()")
+            .expect("group should pause");
+        app.strata_dirty.set(0);
+        app.textures_pending.set(false);
+
+        assert_eq!(
+            app.compute_tick_interval() == frame_rate,
+            expected,
+            "{scripted}"
+        );
+    }
+}
+
+#[test]
 fn per_frame_ticker_keeps_sixty_hertz_tick() {
     let app = build_test_app(ScreenKind::Game);
     app.strata_dirty.set(0);

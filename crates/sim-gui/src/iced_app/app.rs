@@ -907,7 +907,7 @@ fn parse_fast_tick_ms(value: &str) -> Option<u64> {
 /// Delay until a playing animation next needs a tick: zero when one is
 /// visible or has an OnUpdate handler, otherwise the nearest loop/finish
 /// boundary of unseen ones (timer-only groups or ones under a transparent
-/// parent).
+/// parent). A paused group only runs its own OnUpdate handler.
 fn next_animation_wake(state: &wow_ui_sim::lua_api::SimState) -> Option<std::time::Duration> {
     let mut groups_with_on_update: Option<rustc_hash::FxHashSet<u64>> = None;
     state
@@ -916,11 +916,13 @@ fn next_animation_wake(state: &wow_ui_sim::lua_api::SimState) -> Option<std::tim
         .filter_map(|&group_id| Some((group_id, state.animation_groups.get(&group_id)?)))
         .filter(|(_, g)| {
             g.playing
-                && !g.paused
                 && g.has_visual_effects()
                 && state.widgets.is_ancestor_visible(g.owner_frame_id)
         })
         .filter_map(|(group_id, g)| {
+            if g.paused {
+                return has_own_on_update(state, g).then_some(std::time::Duration::ZERO);
+            }
             let draws_nothing = g.is_timer_only() || is_hidden_by_parent_alpha(&state.widgets, g);
             let is_unseen = draws_nothing
                 && !groups_with_on_update
@@ -933,6 +935,15 @@ fn next_animation_wake(state: &wow_ui_sim::lua_api::SimState) -> Option<std::tim
             }
         })
         .min()
+}
+
+fn has_own_on_update(
+    state: &wow_ui_sim::lua_api::SimState,
+    group: &wow_ui_sim::lua_api::animation::AnimGroupState,
+) -> bool {
+    group
+        .frame_id
+        .is_some_and(|frame_id| state.on_update_animations.contains(&frame_id))
 }
 
 /// Groups whose own frame or one of whose animations has an OnUpdate
