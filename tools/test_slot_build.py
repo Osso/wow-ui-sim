@@ -1088,6 +1088,13 @@ class StaleGuardDecisionTests(unittest.TestCase):
             self.current([wow_sim]), None, {}, {}, {"files": {}, "aliases": {}})
         self.assertEqual(errors, [])
 
+    def test_glob_selects_each_matching_test_target(self):
+        cargo = ["cargo", "test", "--test", "integration_*"]
+        requested = {name for name in ("integration_00", "integration_07", "run_tests_cli")
+                     if self.module.target_is_requested(
+                         cargo, self.artifact(self.integration, "test", name, True))}
+        self.assertEqual(requested, {"integration_00", "integration_07"})
+
     def test_selected_bin_target_is_still_guarded(self):
         wow_sim = self.artifact(self.wow_sim, "bin", "wow-sim", True)
         current = self.current(
