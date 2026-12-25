@@ -77,6 +77,16 @@ fn unsigned(value: Val) -> LuaResult<u32> {
     }
 }
 
+/// VERIFIED (clean-room 264): a zero icon reads as the icon of the spell. The
+/// spell catalogue of the simulator is partial, so a spell that it lacks keeps
+/// zero; native returns nothing only when the client has no spell record.
+fn shown_icon(row: &EncounterEvent) -> u32 {
+    match row.icon_file_id {
+        0 => crate::spells::get_spell(row.spell_id).map_or(0, |spell| spell.icon_file_data_id),
+        supplied => supplied,
+    }
+}
+
 fn list(state: &mut LuaState) -> LuaResult<u32> {
     let ids: Vec<_> = borrow_state(state)?
         .encounter_events
@@ -111,14 +121,7 @@ fn info(state: &mut LuaState) -> LuaResult<u32> {
     };
     let row = borrow_state(state)?.encounter_events.get(&id).copied();
     let Some(row) = row else { return Ok(0) };
-    // VERIFIED (clean-room 264): no result for an event without its spell record.
-    let Some(spell) = crate::spells::get_spell(row.spell_id) else {
-        return Ok(0);
-    };
-    let icon_file_id = match row.icon_file_id {
-        0 => spell.icon_file_data_id,
-        supplied => supplied,
-    };
+    let icon_file_id = shown_icon(&row);
     let result = create_table_with_fields(
         state,
         &[

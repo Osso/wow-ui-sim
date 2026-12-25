@@ -7,7 +7,7 @@
 - [x] `A_Admin.SetEncounterEvent(encounterEventID, {spellID, severity, icons, iconFileID, enabled})` adds or replaces a record; without a table it removes the record. `spellID` is required. Omitted: `severity` 0, `icons` 0, `enabled` true, `iconFileID` the icon of the spell. A dispel type is a bit of `icons` (`Enum.EncounterEventIconmask`, for example `MagicEffect`).
 - [x] VERIFIED (static reading of the Retail image, clean-room 264): `GetEventList` returns every record, disabled ones included.
 - [x] INFERRED: the order is ascending ID.
-- [x] VERIFIED (clean-room 264): `GetEventInfo` returns nothing for an unknown event or an event whose spell record is missing; a zero icon reads as the icon of the spell (the `SpellMisc` source of that icon is INFERRED).
+- [x] VERIFIED (clean-room 264): `GetEventInfo` returns nothing for an unknown event; a zero icon reads as the icon of the spell (the `SpellMisc` source of that icon is INFERRED).
 
 ## Implementation inventory
 
@@ -21,4 +21,5 @@
 ## Known gaps (current cycle)
 
 - [ ] The native rows of DB2 `EncounterEvent` (FileDataID 7571075) are not shipped; `GetEventList` is empty until a host supplies records.
-- [ ] UNKNOWN: whether `HasEventInfo` also needs the spell record (the simulator does not require it).
+- [ ] Not modeled (VERIFIED natively, clean-room 264): no `GetEventInfo` result for an event whose spell record is missing. The spell catalogue of the simulator is partial, so its absence proves nothing about the client; such an event is described, with icon 0 when none is supplied.
+- [ ] UNKNOWN: whether `HasEventInfo` also needs the spell record (it does not need it here).

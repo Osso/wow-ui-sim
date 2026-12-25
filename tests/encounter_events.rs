@@ -5,7 +5,7 @@ pub(crate) fn fixture() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let row = EncounterEvent {
         enabled: true,
-        spell_id: 19750,
+        spell_id: 91901,
         icon_file_id: 81234,
         severity: 2,
         icons: 4,
@@ -16,7 +16,7 @@ pub(crate) fn fixture() -> WowLuaEnv {
             2,
             EncounterEvent {
                 enabled: false,
-                spell_id: 133,
+                spell_id: 91902,
                 ..row
             },
         ),
@@ -35,11 +35,10 @@ fn encounter_events_read_supplied_records() {
             assert(C_EncounterEvents.HasEventInfo(id))
             local info = C_EncounterEvents.GetEventInfo(id)
             assert(info.encounterEventID == id and info.enabled == (id == 1))
-            local spell = id == 1 and 19750 or 133
-            assert(info.spellID == spell and info.iconFileID == 81234)
+            assert(info.spellID == 91900 + id and info.iconFileID == 81234)
             assert(info.severity == 2 and info.icons == 4)
             info.spellID = 0
-            assert(C_EncounterEvents.GetEventInfo(id).spellID == spell)
+            assert(C_EncounterEvents.GetEventInfo(id).spellID == 91900 + id)
         end
     "#,
     )
@@ -71,7 +70,7 @@ fn encounter_events_admin_input_supplies_the_records() {
         local plain = events.GetEventInfo(10)
         assert(plain.iconFileID == 81234 and plain.enabled == true)
         assert(plain.severity == 0 and plain.icons == 0)
-        assert(events.GetEventInfo(30) == nil, 'no spell record')
+        assert(events.GetEventInfo(30).iconFileID == 0, 'spell outside the catalogue')
         A_Admin.SetEncounterEvent(20)
         assert(not events.HasEventInfo(20) and #events.GetEventList() == 2)
         assert(not pcall(A_Admin.SetEncounterEvent, 1, {}))
