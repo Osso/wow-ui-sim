@@ -95,7 +95,7 @@ fn clear_scrolling_message_frame_history_preserves_other_widgets() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        local frame = CreateFrame("ScrollingMessageFrame", "ClearTarget")
+        local frame = CreateFrame("ScrollingMessageFrame", "ClearedMessages")
         local other = CreateFrame("ScrollingMessageFrame", "ClearOther")
         local cooldown = CreateFrame("Cooldown")
         cooldown:SetCooldown(12, 8, 2)
@@ -109,10 +109,11 @@ fn clear_scrolling_message_frame_history_preserves_other_widgets() {
     "#,
     )
     .unwrap();
-    assert!(message_texts(&env, "ClearTarget").is_empty());
+    assert!(message_texts(&env, "ClearedMessages").is_empty());
     assert_eq!(message_texts(&env, "ClearOther"), ["Keep"]);
-    env.exec("ClearTarget:AddMessage('After clear')").unwrap();
-    assert_eq!(message_texts(&env, "ClearTarget"), ["After clear"]);
+    env.exec("ClearedMessages:AddMessage('After clear')")
+        .unwrap();
+    assert_eq!(message_texts(&env, "ClearedMessages"), ["After clear"]);
 }
 
 #[test]
