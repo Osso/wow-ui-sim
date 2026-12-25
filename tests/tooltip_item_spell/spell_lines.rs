@@ -15,7 +15,7 @@ fn packed_tooltip_color(color: (f32, f32, f32)) -> (f32, f32, f32) {
 
 #[test]
 fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(53600)").unwrap();
 
@@ -56,7 +56,7 @@ fn test_set_spell_by_id_get_left_line_uses_tooltip_line_color() {
 
 #[test]
 fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(53600)").unwrap();
 
@@ -181,7 +181,7 @@ fn test_add_line_preserves_processing_info_inline_colors() {
 // sends the complete parsed description to one AddLine call.
 #[test]
 fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(5143)").unwrap();
     let description: String = env
@@ -225,7 +225,7 @@ fn test_set_spell_by_id_applies_full_line_inline_color_markup() {
 
 #[test]
 fn test_set_spell_by_id_applies_named_inline_color_markup() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
     env.exec("GameTooltip:SetSpellByID(448287)").unwrap();
     let description: String = env
@@ -273,7 +273,7 @@ fn test_set_spell_by_id_applies_named_inline_color_markup() {
 
 #[test]
 fn test_set_spell_by_id_preserves_partial_inline_color_segments() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(1223268)").unwrap();
 
@@ -309,7 +309,7 @@ fn test_set_spell_by_id_preserves_partial_inline_color_segments() {
 
 #[test]
 fn test_set_spell_by_id_makes_tooltip_visible() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     let initially_visible: bool = env.eval("return GameTooltip:IsVisible()").unwrap();
     assert!(!initially_visible);
@@ -347,27 +347,27 @@ fn test_set_spell_by_id_fires_on_tooltip_set_spell() {
 
 #[test]
 fn test_get_spell_returns_spell_data_after_set() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
 
     let name: String = env
-        .eval("local name, id = GameTooltip:GetSpell(); return name")
+        .eval("local name, id = (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip); return name")
         .unwrap();
     assert_eq!(name, "Flash of Light");
 
     let id: i32 = env
-        .eval("local name, id = GameTooltip:GetSpell(); return id")
+        .eval("local name, id = (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip); return id")
         .unwrap();
     assert_eq!(id, 19750);
 }
 
 #[test]
 fn test_get_spell_returns_nil_when_no_spell() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     let is_nil: bool = env
-        .eval("local name, id = GameTooltip:GetSpell(); return name == nil and id == nil")
+        .eval("local name, id = (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip); return name == nil and id == nil")
         .unwrap();
     assert!(
         is_nil,
@@ -375,6 +375,12 @@ fn test_get_spell_returns_nil_when_no_spell() {
     );
 }
 
+// The original handler of the other clients keeps its data until the tooltip hides.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_clear_lines_clears_spell_id() {
     let env = WowLuaEnv::new().unwrap();
@@ -395,7 +401,7 @@ fn test_clear_lines_clears_spell_id() {
 
 #[test]
 fn test_set_spell_by_id_unknown_spell_is_noop() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(999999999)").unwrap();
 

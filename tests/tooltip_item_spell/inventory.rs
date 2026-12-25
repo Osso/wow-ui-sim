@@ -1,8 +1,6 @@
-use super::*;
-
 #[test]
 fn test_set_inventory_item_shows_tooltip() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let result: String = env
         .eval(
             r#"
@@ -24,7 +22,7 @@ fn test_set_inventory_item_shows_tooltip() {
 
 #[test]
 fn test_set_inventory_item_empty_slot() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let result: bool = env
         .eval(
             r#"
@@ -39,7 +37,7 @@ fn test_set_inventory_item_empty_slot() {
 
 #[test]
 fn test_set_bag_item_populates_tooltip() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let result: String = env
         .eval(
             r#"
@@ -71,7 +69,7 @@ fn test_set_bag_item_populates_tooltip() {
 
 #[test]
 fn test_set_inventory_item_tooltip_content() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     env.exec(
         r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")

@@ -27,7 +27,7 @@ fn assert_color_close(actual: (f32, f32, f32), expected: (f32, f32, f32), label:
 
 #[test]
 fn test_set_item_by_id_populates_lines() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     // Item 17193: Sulfuron Hammer, epic (quality 4), Two-Hand
     env.exec("GameTooltip:SetItemByID(17193)").unwrap();
@@ -48,7 +48,7 @@ fn test_set_item_by_id_populates_lines() {
 
 #[test]
 fn test_set_item_by_id_6948_contains_hearthstone_line() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetItemByID(6948)").unwrap();
 
@@ -75,7 +75,7 @@ fn test_set_item_by_id_6948_contains_hearthstone_line() {
 
 #[test]
 fn test_set_item_by_id_makes_tooltip_visible() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     let initially_visible: bool = env.eval("return GameTooltip:IsVisible()").unwrap();
     assert!(!initially_visible);
@@ -88,7 +88,7 @@ fn test_set_item_by_id_makes_tooltip_visible() {
 
 #[test]
 fn test_set_hyperlink_populates_lines() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     // Standard WoW hyperlink format
     env.exec(r#"GameTooltip:SetHyperlink("|Hitem:17193:0:0:0:0:0:0:0:0:0|h[Sulfuron Hammer]|h")"#)
@@ -105,7 +105,7 @@ fn test_set_hyperlink_populates_lines() {
 
 #[test]
 fn test_set_hyperlink_short_format() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec(r#"GameTooltip:SetHyperlink("item:17193")"#)
         .unwrap();
@@ -119,7 +119,7 @@ fn test_set_hyperlink_short_format() {
 
 #[test]
 fn test_set_hyperlink_spell_link_populates_spell_tooltip() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec(r#"GameTooltip:SetHyperlink(GetSpellLink(19750))"#)
         .unwrap();
@@ -141,26 +141,26 @@ fn test_set_hyperlink_spell_link_populates_spell_tooltip() {
 }
 
 #[test]
-fn test_get_num_lines_returns_actual_count() {
-    let env = WowLuaEnv::new().unwrap();
-
-    let zero: i32 = env.eval("return GameTooltip:GetNumLines()").unwrap();
-    assert_eq!(zero, 0, "GetNumLines should return 0 when no lines");
+fn test_num_lines_returns_actual_count() {
+    let env = crate::common::env_with_tooltip_data();
+    let count = || -> i32 { env.eval("return GameTooltip:NumLines()").unwrap() };
+    assert_eq!(count(), 0);
 
     env.exec("GameTooltip:SetItemByID(17193)").unwrap();
-
-    let count: i32 = env.eval("return GameTooltip:GetNumLines()").unwrap();
-    let num_lines: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
-    assert_eq!(
-        count, num_lines,
-        "GetNumLines should match NumLines: got {count} vs {num_lines}"
-    );
-    assert!(count > 0, "GetNumLines should be > 0 after SetItemByID");
+    let id = env
+        .state()
+        .borrow()
+        .widgets
+        .get_id_by_name("GameTooltip")
+        .unwrap();
+    let stored = env.state().borrow().tooltips[&id].lines.len();
+    assert!(stored > 0);
+    assert_eq!(count() as usize, stored);
 }
 
 #[test]
 fn test_set_unit_aura_populates_lines() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     // Player has default buffs; buff 1 should exist
     let has_buff: bool = env.eval("return UnitBuff('player', 1) ~= nil").unwrap();
     assert!(has_buff, "Player should have at least one buff");
@@ -185,7 +185,7 @@ fn test_set_unit_aura_populates_lines() {
 
 #[test]
 fn test_set_unit_aura_colors_like_spell_tooltip() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
     // R81 Q4: remaining-time formula UNKNOWN; final display text is host input.
     let id = env.state().borrow().player.buffs[0].aura_instance_id;
@@ -240,7 +240,7 @@ fn test_set_unit_aura_colors_like_spell_tooltip() {
 
 #[test]
 fn test_set_unit_buff_populates_lines() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     env.exec(r#"GameTooltip:SetUnitBuff("player", 1)"#).unwrap();
     let count: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
     assert!(count > 0, "SetUnitBuff should populate tooltip lines");
@@ -248,7 +248,7 @@ fn test_set_unit_buff_populates_lines() {
 
 #[test]
 fn test_set_unit_aura_by_aura_instance_id_populates_lines() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let aura_instance_id = {
         let state = env.state().borrow();
         state
@@ -273,7 +273,7 @@ fn test_set_unit_aura_by_aura_instance_id_populates_lines() {
 
 #[test]
 fn test_set_unit_debuff_by_aura_instance_id_does_not_show_helpful_buffs() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let aura_instance_id = {
         let state = env.state().borrow();
         state
@@ -298,7 +298,7 @@ fn test_set_unit_debuff_by_aura_instance_id_does_not_show_helpful_buffs() {
 
 #[test]
 fn test_set_unit_buff_by_aura_instance_id_respects_unit() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let aura_instance_id = {
         let state = env.state().borrow();
         state
@@ -323,7 +323,7 @@ fn test_set_unit_buff_by_aura_instance_id_respects_unit() {
 
 #[test]
 fn test_set_unit_aura_invalid_index_no_crash() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     env.exec(r#"GameTooltip:SetUnitAura("player", 999, "HELPFUL")"#)
         .unwrap();
     let count: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
@@ -332,7 +332,7 @@ fn test_set_unit_aura_invalid_index_no_crash() {
 
 #[test]
 fn test_set_unit_player_populates_tooltip() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     let result: bool = env
         .eval(r#"return GameTooltip:SetUnit("player") == true"#)
@@ -357,7 +357,7 @@ fn test_set_unit_player_populates_tooltip() {
 
 #[test]
 fn test_set_unit_party_member_populates_tooltip_and_fires_event() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     env.exec("A_Admin.SetPartySize(1)").unwrap();
 
     let result: String = env
@@ -373,7 +373,7 @@ fn test_set_unit_party_member_populates_tooltip_and_fires_event() {
             end
 
             local hasUnit = GameTooltip:SetUnit("party1")
-            local name, unit, guid = GameTooltip:GetUnit()
+            local name, unit, guid = (GameTooltip.GetUnit or TooltipUtil.GetDisplayedUnit)(GameTooltip)
 
             return table.concat({
                 tostring(hasUnit),
@@ -408,6 +408,12 @@ fn test_set_unit_party_member_populates_tooltip_and_fires_event() {
     );
 }
 
+// On the other clients the original accessor also returns true for data without lines.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_set_unit_invalid_returns_false() {
     let env = WowLuaEnv::new().unwrap();
@@ -445,7 +451,7 @@ fn test_party_unit_tooltips_print_member_race() {
 
 #[test]
 fn test_set_spell_by_id_populates_lines() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     // Flash of Light (19750): has cast time (1.5s), description, and power cost
     env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
@@ -465,7 +471,7 @@ fn test_set_spell_by_id_populates_lines() {
 
 #[test]
 fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(375576)").unwrap();
     prepare_tooltip_layout(&env);
@@ -483,7 +489,7 @@ fn test_set_spell_by_id_uses_wrapped_description_for_tooltip_width() {
 
 #[test]
 fn test_set_spell_by_id_colors_title_and_metadata_lines() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
     // R81 Q2: final helper outputs, not a cost or cast-time formula.
     {
@@ -529,7 +535,7 @@ fn test_set_spell_by_id_colors_title_and_metadata_lines() {
 
 #[test]
 fn test_set_spell_by_id_colors_cooldown_line() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
     // R81 Q3: cooldown helper predicates UNKNOWN; supply its final text.
     env.state()
@@ -587,7 +593,7 @@ fn test_get_action_omits_unsupported_binding_line() {
 
 #[test]
 fn test_set_spell_by_id_shows_cast_time() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     // R81 Q2: final positive helper result is supplied, not computed from catalog.
     env.state()
@@ -615,7 +621,7 @@ fn test_set_spell_by_id_shows_cast_time() {
 
 #[test]
 fn test_set_spell_by_id_instant_cast() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     // R81 Q3: a nonpositive cast result alone does not establish Instant.
     env.state()
@@ -649,7 +655,7 @@ fn test_set_spell_by_id_instant_cast() {
 
 #[test]
 fn test_set_spell_by_id_replaces_damage_placeholders_in_description() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec("GameTooltip:SetSpellByID(31935)").unwrap();
     let avengers_shield_damage: String = env
@@ -682,7 +688,7 @@ fn test_set_spell_by_id_replaces_damage_placeholders_in_description() {
 
 #[test]
 fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.state().borrow_mut().player.health_max = 120_000;
     env.exec("GameTooltip:SetSpellByID(184662)").unwrap();
@@ -716,7 +722,7 @@ fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
 
 #[test]
 fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let expected_armor: i32 = env
         .eval("local str = UnitStat('player', 1); return math.floor(str * 1.60 + 0.5)")
         .unwrap();

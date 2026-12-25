@@ -115,12 +115,12 @@ fn model_scene_set_unit_obeys_identity_contract() {
 
 #[test]
 fn tooltip_set_unit_keeps_content_binding() {
-    let env = WowLuaEnv::new().expect("tooltip environment");
+    let env = crate::common::env_with_tooltip_data();
     env.exec(
         r#"
         assert(GameTooltip:SetUnit('player') == true)
         assert(GameTooltip:NumLines() >= 2 and GameTooltip:IsVisible())
-        local name, unit = GameTooltip:GetUnit()
+        local name, unit = (GameTooltip.GetUnit or TooltipUtil.GetDisplayedUnit)(GameTooltip)
         assert(name == UnitName('player') and unit == 'player')
         "#,
     )

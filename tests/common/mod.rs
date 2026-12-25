@@ -601,6 +601,32 @@ pub fn env_with_shared_xml() -> WowLuaEnv {
     env
 }
 
+/// An owned `GameTooltip` with its data setters (`SetSpellByID`, ...). They are native methods on
+/// Wrath, Mists and Era; Retail, PTR and Forever take them from the original `TooltipDataHandlerMixin`.
+pub fn env_with_tooltip_data() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        let ui = blizzard_ui_dir();
+        for addon in [
+            "Blizzard_SharedXMLBase",
+            "Blizzard_Colors",
+            "Blizzard_SharedXML",
+            "Blizzard_SharedXMLGame",
+        ] {
+            load_required_blizzard_addon(&env, &ui, addon);
+        }
+        env.exec("Mixin(GameTooltip, TooltipDataHandlerMixin)")
+            .expect("add the original tooltip data setters");
+    }
+    env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')")
+        .expect("own GameTooltip");
+    env
+}
+
 /// The original panel templates and `NewScene(name)`: a ModelScene with the original `ModelSceneMixin`.
 /// The Wrath client does not ship that mixin.
 #[cfg(not(feature = "client-wrath"))]

@@ -2,6 +2,13 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// `SetSpellByID` and `GetSpell` are native methods of a GameTooltip.
+const NATIVE_SPELL_TOOLTIP: bool = !cfg!(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+));
+
 #[test]
 fn test_gametooltip_exists_and_has_correct_type() {
     let env = WowLuaEnv::new().unwrap();
@@ -40,7 +47,7 @@ fn test_addline_and_numlines() {
 
 #[test]
 fn test_set_shapeshift_populates_spell_tooltip() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     env.exec("A_Admin.SetPlayerLevel(1); A_Admin.SetPlayerClass(2)")
         .unwrap();
     assert_form_tooltip(&env, 1, 465, "Devotion Aura");
@@ -62,7 +69,8 @@ fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
                 SetCVar('UberTooltips', '{mode}')
                 local data = C_TooltipInfo.GetShapeshift({slot})
                 GameTooltip:SetShapeshift({slot})
-                local name, spellID = GameTooltip:GetSpell()
+                local name, spellID =
+                    (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip)
                 return name, spellID, data.id, #data.lines, GameTooltip:NumLines()
             "#
             ))
@@ -515,7 +523,7 @@ fn test_appendtext() {
 
 #[test]
 fn tooltip_content_lifecycle_setowner_hides_clears_and_retains_new_owner() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let (shown, lines, owned): (bool, i32, bool) = env
         .eval(
             r#"
@@ -583,7 +591,7 @@ fn tooltip_content_lifecycle_settext_shows_owned_populated_tooltip() {
 
 #[test]
 fn tooltip_content_lifecycle_spell_payload_still_shows_after_setowner() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let (shown, owned, count): (bool, bool, i32) = env
         .eval(
             r#"
@@ -624,6 +632,12 @@ fn tooltip_content_lifecycle_explicit_hide_releases_owner_when_already_hidden() 
     }
 }
 
+// The setter is a native method on these clients only.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_repeated_identical_tooltip_refresh_keeps_cached_strata_buckets() {
     let env = WowLuaEnv::new().unwrap();
@@ -706,7 +720,7 @@ fn test_other_tooltip_frames_exist() {
 
 #[test]
 fn test_copy_tooltip_copies_lines_and_spell_data_without_reowning() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     // R81 Q2: keep the original copied-row count with a supplied final cast result.
     env.state()
         .borrow_mut()
@@ -731,23 +745,21 @@ fn test_copy_tooltip_copies_lines_and_spell_data_without_reowning() {
         "CopyTooltip should copy the source tooltip lines into ShoppingTooltip1"
     );
 
-    let copied_spell_name: String = env
-        .eval("local name = ShoppingTooltip1:GetSpell(); return name or ''")
-        .unwrap();
-    let copied_spell_id: i32 = env
-        .eval("local _, id = ShoppingTooltip1:GetSpell(); return id or 0")
-        .unwrap();
     let owner_name: String = env
         .eval("return ShoppingTooltip1:GetOwner():GetName()")
         .unwrap();
 
-    assert_eq!(copied_spell_name, "Flash of Light");
-    assert_eq!(copied_spell_id, 19750);
     assert_eq!(owner_name, "CopyTooltipOwner");
 
     let state = env.state().borrow();
     let shopping_id = state.widgets.get_id_by_name("ShoppingTooltip1").unwrap();
     let td = state.tooltips.get(&shopping_id).unwrap();
     assert_eq!(td.lines[0].left_text, "Flash of Light");
-    assert_eq!(td.spell_id, Some(19750));
+    // Without a native setter the tooltip has only lines; its data is in the original Lua handler.
+    if NATIVE_SPELL_TOOLTIP {
+        assert_eq!(td.spell_id, Some(19750));
+        drop(state);
+        let copied: (String, i32) = env.eval("return ShoppingTooltip1:GetSpell()").unwrap();
+        assert_eq!(copied, ("Flash of Light".to_string(), 19750));
+    }
 }

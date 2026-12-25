@@ -204,7 +204,7 @@ fn a_detailed_row_without_a_table_row_does_not_exist() {
 /// A saved state of another client can name an item that this client does not have.
 #[test]
 fn an_owned_item_without_a_row_has_no_values() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     assert!(wow_ui_sim::items::get_item(99_999_999).is_none());
     env.exec(
         r##"

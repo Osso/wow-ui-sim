@@ -1,7 +1,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    let env = crate::common::env_with_tooltip_data();
     crate::common::collection_rows::supply_toys(&env);
     env
 }
