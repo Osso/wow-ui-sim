@@ -86,7 +86,8 @@ fn encounter_events_admin_input_supplies_the_records() {
         .unwrap();
 }
 
-/// Rows of DB2 `EncounterEvent`; row 692 differs between Retail and PTR.
+/// Rows of DB2 `EncounterEvent` with the SpellMisc icons of their spells; row 692
+/// differs between Retail and PTR. Row 497 has its own icon.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn encounter_events_native_rows_are_listed() {
@@ -104,9 +105,18 @@ fn encounter_events_native_rows_are_listed() {
         assert(#ids == 893 and ids[1] == 1 and ids[893] == 1091, #ids)
         local dispel = events.GetEventInfo(67)
         assert(dispel.spellID == 1235548 and dispel.severity == 0 and dispel.enabled == true)
-        assert(dispel.icons == 8 and dispel.iconFileID == 0) -- MagicEffect
+        assert(dispel.icons == 8 and dispel.iconFileID == 7636557) -- MagicEffect
         assert(events.GetEventInfo(8).enabled == false)
-        assert(events.GetEventInfo(692).spellID == {spell_692})
+        assert(events.GetEventInfo(497).iconFileID == 7636524, 'icon of the row')
+        local other = events.GetEventInfo(692)
+        assert(other.spellID == {spell_692} and other.iconFileID == 1029585)
+        local without_icon = 0
+        for _, id in ipairs(ids) do
+            if events.GetEventInfo(id).iconFileID == 0 then
+                without_icon = without_icon + 1
+            end
+        end
+        assert(without_icon == 9, without_icon) -- no SpellMisc row
     "#
         ))
         .unwrap();
@@ -120,8 +130,14 @@ fn encounter_events_admin_changes_native_rows_per_environment() {
         .exec(
             r#"
         local events = C_EncounterEvents
-        A_Admin.SetEncounterEvent(67, {spellID=133})
-        assert(events.GetEventInfo(67).spellID == 133 and events.GetEventInfo(67).icons == 0)
+        A_Admin.SetEncounterEvent(67, {spellID=19750})
+        local changed = events.GetEventInfo(67)
+        assert(changed.spellID == 19750 and changed.icons == 0)
+        assert(changed.iconFileID == 135907, 'spell of the catalogue')
+        A_Admin.SetEncounterEvent(67, {spellID=426734})
+        assert(events.GetEventInfo(67).iconFileID == 136181, 'spell of another row')
+        A_Admin.SetEncounterEvent(67, {spellID=4294967295})
+        assert(events.GetEventInfo(67).iconFileID == 0, 'no icon of the replaced row')
         assert(#events.GetEventList() == 893)
         A_Admin.SetEncounterEvent(67)
         assert(not events.HasEventInfo(67) and #events.GetEventList() == 892)

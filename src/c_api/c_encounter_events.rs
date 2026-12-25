@@ -7,7 +7,9 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
-use sim_data::encounter_events::{EncounterEventRow, PTR, RETAIL};
+use sim_data::encounter_events::{
+    EncounterEventRow, PTR, PTR_SPELL_ICONS, RETAIL, RETAIL_SPELL_ICONS,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 const SUPPLY_USAGE: &str = "Usage: A_Admin.SetEncounterEvent(encounterEventID \
@@ -63,14 +65,19 @@ impl EncounterEvents {
     }
 }
 
+/// The rows of the client and the `(spellID, iconFileID)` pairs of their spells.
 /// VERIFIED (2026-12-25): the Mists, Era and Forever client tables have no
 /// rows. Anniversary is INFERRED from Era; Wrath is UNKNOWN.
-pub(crate) fn native_rows() -> &'static [EncounterEventRow] {
+fn native_tables() -> (&'static [EncounterEventRow], &'static [(u32, u32)]) {
     match ACTIVE {
-        ClientProfile::Retail => RETAIL,
-        ClientProfile::Ptr => PTR,
-        _ => &[],
+        ClientProfile::Retail => (RETAIL, RETAIL_SPELL_ICONS),
+        ClientProfile::Ptr => (PTR, PTR_SPELL_ICONS),
+        _ => (&[], &[]),
     }
+}
+
+pub(crate) fn native_rows() -> &'static [EncounterEventRow] {
+    native_tables().0
 }
 
 fn native_record(id: u32) -> Option<EncounterEvent> {
@@ -142,14 +149,27 @@ fn unsigned(value: Val) -> LuaResult<u32> {
     }
 }
 
-/// VERIFIED (clean-room 264): a zero icon reads as the icon of the spell. The
-/// spell catalogue of the simulator is partial, so a spell that it lacks keeps
-/// zero; native returns nothing only when the client has no spell record.
+/// VERIFIED (clean-room 264): a zero icon reads as the icon of the spell.
 fn shown_icon(row: &EncounterEvent) -> u32 {
     match row.icon_file_id {
-        0 => crate::spells::get_spell(row.spell_id).map_or(0, |spell| spell.icon_file_data_id),
-        supplied => supplied,
+        0 => spell_icon(row.spell_id),
+        own => own,
     }
+}
+
+/// The spells of the native rows are not in the spell catalogue. Their icons
+/// stay in the encounter table, so that no other API reports these spells.
+fn spell_icon(spell_id: u32) -> u32 {
+    crate::spells::get_spell(spell_id)
+        .map(|spell| spell.icon_file_data_id)
+        .or_else(|| native_spell_icon(spell_id))
+        .unwrap_or(0)
+}
+
+fn native_spell_icon(spell_id: u32) -> Option<u32> {
+    let icons = native_tables().1;
+    let index = icons.binary_search_by_key(&spell_id, |&(spell, _)| spell);
+    Some(icons[index.ok()?].1)
 }
 
 fn list(state: &mut LuaState) -> LuaResult<u32> {
