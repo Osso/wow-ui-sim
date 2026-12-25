@@ -117,6 +117,25 @@ fn an_unlisted_native_type_has_the_methods_of_its_parent() {
         .unwrap();
 }
 
+/// Clean room answer 238: the name getter of the type does not return the `CreateFrame` name.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_checkout_names_its_type_blizzard_checkout() {
+    env()
+        .exec(
+            r#"
+            assert(CreateFrame("Checkout"):GetObjectType() == "BlizzardCheckout")
+            assert(CreateFrame("checkout"):GetObjectType() == "BlizzardCheckout")
+            assert(not pcall(CreateFrame, "BlizzardCheckout"))
+            "#,
+        )
+        .unwrap();
+}
+
 /// The client has the XML tags of these types, but not the types.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]

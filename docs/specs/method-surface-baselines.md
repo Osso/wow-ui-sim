@@ -8,6 +8,7 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [x] A type name without a list is an error (`no native method list for widget type '...'`). The exceptions are the XML intrinsics before their template is loaded and `SimpleWindow`; they use the list of their `WidgetType`.
 - [x] `ModelFFX`, `MapScene`, `UiCamera` and `TaxiRouteFrame` are native types that wowless does not list. `CreateFrame` accepts them. `ModelFFX` has the methods of `Model` and the others those of `Frame`. Evidence: `UI.xsd` of the six clients declares the tags; stock login screens use `ModelFFX` on all six and `MapScene` on Retail, PTR and Forever.
 - [x] `CreateFrame` rejects a name that the client does not have. Era and Anniversary have no `ArchaeologyDigSiteFrame`, `QuestPOIFrame` and `ScenarioPOIFrame`; only Retail, PTR and Forever have `RadialProgress`.
+- [x] On Retail, PTR and Forever, `CreateFrame` knows the type `Checkout` and `GetObjectType()` of that object returns `BlizzardCheckout`. **VERIFIED** (clean room answer 238). **INFERRED:** `CreateFrame("BlizzardCheckout")` fails.
 - [x] `WorldFrame` has the methods of `Frame`.
 - [x] Wrath has no native list. It keeps the hand-written exclusions in `wrath_filter.rs`.
 - [x] A test compares each type with the native list. It accepts no extra method. The missing methods must be the rows of `docs/wow-client-diff/missing-methods/<client>.txt`: a new row and an outdated row both fail.
