@@ -302,3 +302,34 @@ fn play_makes_one_step_with_its_offset() {
         "an offset that covers the group ends it inside Play"
     );
 }
+
+#[test]
+fn a_paused_group_calls_only_its_own_update() {
+    let env = fixture(r#"a = add("a", 1, 1); group:Play(false, 0.25); group:Pause(); take()"#);
+    assert_eq!(tick(&env, 0.25), "group 0.25 false");
+    assert_eq!(tick(&env, 0.5), "group 0.50 false");
+    env.exec("assert(group:IsPaused() and a:GetProgress() == 0.25); group:Stop()")
+        .unwrap();
+    assert_eq!(
+        tick(&env, 0.25),
+        "",
+        "a stopped group must call no OnUpdate"
+    );
+}
+
+#[test]
+fn stop_clears_the_progress_of_the_orders_that_started() {
+    let env = fixture(r#"a = add("a", 1, 1); b = add("b", 2, 1); group:Play(true, 0.25)"#);
+    env.exec(
+        r#"
+        assert(b:GetProgress() == 0.75 and a:GetProgress() == 1)
+        group:Stop()
+        assert(b:GetProgress() == 0 and b:GetSmoothProgress() == 0)
+        assert(a:GetProgress() == 1 and a:GetSmoothProgress() == 1, "never started in reverse")
+        group:Play(false, 0.25)
+        group:Stop()
+        assert(a:GetProgress() == 0 and b:GetProgress() == 0)
+        "#,
+    )
+    .unwrap();
+}

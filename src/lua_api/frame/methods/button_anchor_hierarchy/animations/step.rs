@@ -48,7 +48,7 @@ pub(crate) fn advance_animation_groups_state(
 
 fn step_group(state: &mut LuaState, group_id: u64, elapsed: f64) -> crate::Result<()> {
     if !start_group_step(&mut *borrow_state_mut(state)?, group_id) {
-        return Ok(());
+        return run_group_update(state, group_id, elapsed);
     }
     run_passes(state, group_id, elapsed.clamp(0.0, LONGEST_STEP))?;
     run_group_update(state, group_id, elapsed)?;
@@ -301,12 +301,16 @@ fn group_frame_id(sim: &SimState, group_id: u64) -> Option<u64> {
     sim.animation_groups.get(&group_id)?.frame_id
 }
 
-/// VERIFIED (clean-room 257): the argument is the whole frame time.
+/// VERIFIED (clean-room 257): the argument is the whole frame time, and a
+/// paused group gets the call in each frame.
 fn run_group_update(state: &mut LuaState, group_id: u64, elapsed: f64) -> crate::Result<()> {
     let frame_id = {
-        let mut sim = borrow_state_mut(state)?;
-        let frame_id = playing_group(&mut sim, group_id).and_then(|group| group.frame_id);
-        frame_id.filter(|id| sim.on_update_animations.contains(id))
+        let sim = borrow_state(state)?;
+        sim.animation_groups
+            .get(&group_id)
+            .filter(|group| group.playing || group.paused)
+            .and_then(|group| group.frame_id)
+            .filter(|id| sim.on_update_animations.contains(id))
     };
     if let Some(frame_id) = frame_id {
         dispatch_animation_on_update(state, frame_id, elapsed)?;

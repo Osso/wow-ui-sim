@@ -93,15 +93,17 @@ fn frame_is_in_subtree(
     false
 }
 
+/// VERIFIED (clean-room 257): the progress of each animation that started goes
+/// to 0. An order that was not reached keeps its value: 0, or 1 in reverse.
 pub(super) fn stop_group(group: &mut crate::lua_api::animation::AnimGroupState) {
+    for index in started_indices(group) {
+        group.animations[index].reset_time();
+    }
     group.playing = false;
     group.paused = false;
     group.done = true;
     group.pending_finish = false;
     group.elapsed = 0.0;
-    for animation in &mut group.animations {
-        animation.reset_time();
-    }
 }
 
 struct AlphaUpdate {
