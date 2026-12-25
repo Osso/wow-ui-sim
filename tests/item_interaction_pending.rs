@@ -407,6 +407,30 @@ fn script_unlock_keeps_a_left_over_pickup_lock() {
     assert_item_locked(&env, 2, true);
 }
 
+/// VERIFIED (clean room 270): the return to life removes the pickup reason from all carried
+/// items, just before PLAYER_ALIVE. Another reason keeps its lock.
+#[test]
+fn return_to_life_releases_a_left_over_pickup_lock() {
+    let env = env_with_left_over_lock();
+    env.exec(
+        "C_ItemInteraction.ClearPendingItem()
+         C_Item.LockItem(ItemLocation:CreateFromBagAndSlot(0, 1))
+         PendingEventProbe:RegisterEvent('PLAYER_ALIVE')",
+    )
+    .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.pending_resurrect = Some("Tyrande".into());
+        sim.player.health = 0;
+    }
+    clear_event_history(&env);
+    env.exec("AcceptResurrect()").unwrap();
+    env.process_timers().unwrap();
+    assert_event_sequence(&env, "ITEM_LOCK_CHANGED ITEM_UNLOCKED PLAYER_ALIVE");
+    assert_item_locked(&env, 1, true);
+    assert_item_locked(&env, 2, false);
+}
+
 /// VERIFIED (clean room 269): no nil selection event comes between the two items.
 #[test]
 fn pending_item_replacement_and_clear_send_lock_events_before_one_selection_event() {

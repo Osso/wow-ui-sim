@@ -49,11 +49,15 @@ fn push_revival_event(state: &mut LuaState, was_ghost: bool) -> LuaResult<()> {
 
 /// Every revival gives full health and ends ghost form.
 fn revive(state: &mut LuaState) -> LuaResult<()> {
-    let was_ghost = {
+    let (was_dead, was_ghost) = {
         let mut st = borrow_state_mut(state)?;
+        let was_dead = st.player.health <= 0;
         st.player.health = st.player.health_max;
-        leave_ghost_form(&mut st)
+        (was_dead, leave_ghost_form(&mut st))
     };
+    if was_dead {
+        crate::c_api::item_spell::item_equip::release_pickup_locks(state)?;
+    }
     push_revival_event(state, was_ghost)
 }
 

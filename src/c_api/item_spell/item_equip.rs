@@ -127,6 +127,10 @@ const NATIVE_LOCK_FLAG: u32 = 2048;
 /// Ammunition goes into no slot that the model has.
 const PROJECTILE_CLASS: u8 = 6;
 pub(crate) const EQUIP_REQUEST_REASON: u32 = 1;
+/// VERIFIED (clean room 269, Retail 70688): a pickup and a pending item have one lock reason. The
+/// lock of a held item comes from the cursor, so this bit is the reason after the cursor clear.
+/// INFERRED (simulator representation): the bit is not a native reason value.
+pub(crate) const PICKUP_LOCK_REASON: u32 = 2;
 
 impl ItemEquipState {
     pub fn is_locked(&self, identity: Option<u64>) -> bool {
@@ -334,6 +338,42 @@ pub(crate) fn restore_staged_lock(sim: &mut SimState) -> Option<ItemSlot> {
         item.lock_reasons &= !EQUIP_REQUEST_REASON;
     }
     (was_locked && !is_locked_at(sim, slot)).then_some(slot)
+}
+
+/// VERIFIED (clean room 270, Retail 70688): the return to life removes the pickup reason from all
+/// carried and worn items. An update of the item or its slot also does; that is not modeled.
+pub(crate) fn release_pickup_locks(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
+    let unlocked = clear_pickup_reasons(&mut *crate::lua_api::methods::borrow_state_mut(state)?);
+    for slot in unlocked {
+        dispatch_lock_transition(state, slot, false)?;
+    }
+    Ok(())
+}
+
+/// The slots that have no lock now. INFERRED: the order of the items.
+fn clear_pickup_reasons(sim: &mut SimState) -> Vec<ItemSlot> {
+    let has_reason = |item: &OwnedItemEquipInputs| item.lock_reasons & PICKUP_LOCK_REASON != 0;
+    let mut identities: Vec<u64> = sim
+        .item_equip
+        .inputs
+        .iter()
+        .filter_map(|(&identity, item)| has_reason(item).then_some(identity))
+        .collect();
+    identities.sort_unstable();
+    identities
+        .into_iter()
+        .filter_map(|identity| {
+            let slot = find_identity_slot(sim, identity).filter(|&slot| is_with_player(slot))?;
+            set_lock_reason(sim, slot, identity, PICKUP_LOCK_REASON, false).then_some(slot)
+        })
+        .collect()
+}
+
+fn is_with_player(slot: ItemSlot) -> bool {
+    match slot {
+        ItemSlot::Bag(bag, _) => sim_inventory::CARRIED_BAG_IDS.contains(&bag),
+        ItemSlot::Equipment(_) => true,
+    }
 }
 
 /// Effective item lock: identity-owned reasons, the keystone and the cursor.

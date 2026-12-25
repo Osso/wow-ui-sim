@@ -1,7 +1,7 @@
 //! Host-provided item-interaction frame data and pending-item lifecycle.
 use super::helpers::ensure_namespace;
 use crate::c_api::item_location::{ItemSlot, read_r88s_item_slot};
-use crate::c_api::item_spell::item_equip::ensure_identity;
+use crate::c_api::item_spell::item_equip::{PICKUP_LOCK_REASON, ensure_identity};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -16,10 +16,6 @@ use rilua::{LuaResult, Val};
 const SET_PENDING_ITEM_USAGE: &str =
     "Usage: local success = C_ItemInteraction.SetPendingItem([item])";
 pub(super) const ITEM_INTERACTION_CLOSE_SELECTOR: i32 = 44;
-// VERIFIED (clean room 269, Retail 70688): a pickup and a selection have one lock reason. The
-// lock of a held item comes from the cursor, so this bit is the reason after the cursor clear.
-// INFERRED (simulator representation): the bit is not a native reason value.
-const ITEM_INTERACTION_SELECTION_LOCK_REASON: u32 = 2;
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -369,7 +365,7 @@ fn update_pending_selection(
 }
 
 /// VERIFIED (clean room 269, Retail 70688): this cursor clear does not remove the pickup lock,
-/// also not that of another item. UNKNOWN: when native removes the lock of that other item.
+/// also not that of another item. `release_pickup_locks` names what removes it later.
 fn keep_lock_of_held_item(state: &mut LuaState) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let Some(slot) = super::cursor_hold::held_slot(&sim) else {
@@ -380,7 +376,7 @@ fn keep_lock_of_held_item(state: &mut LuaState) -> LuaResult<()> {
             &mut sim,
             slot,
             identity,
-            ITEM_INTERACTION_SELECTION_LOCK_REASON,
+            PICKUP_LOCK_REASON,
             true,
         );
     }
@@ -436,7 +432,7 @@ fn set_selection_lock(state: &mut LuaState, item: &PendingItem, locked: bool) ->
             &mut sim,
             item.slot,
             item.identity,
-            ITEM_INTERACTION_SELECTION_LOCK_REASON,
+            PICKUP_LOCK_REASON,
             locked,
         )
     };
