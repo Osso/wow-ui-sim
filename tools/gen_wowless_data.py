@@ -404,15 +404,12 @@ def gen_uiobjectapis(product: str) -> str:
         ft = {}
         for fk, fv in v["fields"].items():
             fv = fv or {}
-            init = fv.get("init")
-            override = v["fieldinitoverrides"].get(fk)
-            if override is not None:
-                init = override
-            ft[fk] = {
-                "dynamicinit": fv.get("dynamicinit"),
-                "getters": [],
-                "init": init,
-            }
+            ft[fk] = {"dynamicinit": fv.get("dynamicinit"), "getters": []}
+            # Without the key the default is nil; an explicit null is an empty table (lua_repr).
+            for source, key in ((v["fieldinitoverrides"], fk), (fv, "init")):
+                if key in source:
+                    ft[fk]["init"] = source[key]
+                    break
 
         # Build methods table and collect getters
         mt = {}
