@@ -306,11 +306,15 @@ mod forever {
             .eval("return IsDualWielding(), IsRangedWeapon()")
             .unwrap();
         assert_eq!((dual, ranged), (false, false));
-        env.state()
-            .borrow_mut()
-            .player
-            .equipped_items
-            .insert(18, item(234492)); // ranged-right, invtype 26
+        {
+            // The Forever item table has no ranged-right item; the host supplies one.
+            let state = env.state();
+            let mut sim = state.borrow_mut();
+            let mut ranged_right = wow_ui_sim::items::get_item(2504).unwrap().clone();
+            ranged_right.inventory_type = 26;
+            sim.item_overrides.insert(234492, ranged_right);
+            sim.player.equipped_items.insert(18, item(234492));
+        }
         assert!(env.eval::<bool>("return IsRangedWeapon()").unwrap());
     }
 }
