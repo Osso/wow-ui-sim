@@ -5,7 +5,7 @@ use crate::common;
 
 #[test]
 fn defense_and_rating_columns_show_values() {
-    let env = common::panel_fixtures::setup_env();
+    let env = scenario_env();
     env.exec(
         r#"
         ShowUIPanel(CharacterFrame)
