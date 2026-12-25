@@ -20,7 +20,7 @@ The source is `data/products/<product>/globals.yaml` of wowless. Each table file
 | Mists | `wow_classic` | 5.5.4.71317 | 5.5.4.70268 and 5.5.4.70631 | 1178 | VERIFIED for the names that the vendor files read (requests 109 and 111) |
 | Era, Anniversary | `wow_classic_era` | 1.15.9.71313 | 1.15.9.70003 and 1.15.9.70576 | 1178 | UNKNOWN |
 
-INFERRED: the table of each pinned build equals the table of its source build. The wowless history shows no change of these names or numbers between the two, but it does not have each pinned build.
+VERIFIED: the wowless history has each PTR, Mists and Era pin build, and its names and numbers equal the source table. INFERRED (Forever): the history does not have 70707; builds 70532 and 70790 equal the source table.
 
 ## Delivery
 
