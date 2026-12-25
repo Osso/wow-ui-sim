@@ -17,6 +17,12 @@ const POINTS: u32 = if cfg!(feature = "client-wrath") {
 } else {
     51
 };
+/// Values of `CHARACTER_POINTS_CHANGED` for one learned rank.
+const CHANGE: &str = if cfg!(feature = "client-wrath") {
+    "-1,0"
+} else {
+    "-1"
+};
 /// Holy talent button of a tier-1 talent with five ranks.
 const FIRST_TIER: (u32, &str) = if cfg!(feature = "client-wrath") {
     (1, "Spiritual Focus")
@@ -62,6 +68,7 @@ fn check(env: &WowLuaEnv, lua: &str) {
     let (button, name) = FIRST_TIER;
     let code = lua
         .replace("%POINTS%", &POINTS.to_string())
+        .replace("%CHANGE%", CHANGE)
         .replace("ICON_HOLY", ICONS[0])
         .replace("ICON_PROTECTION", ICONS[1])
         .replace("ICON_RETRIBUTION", ICONS[2])
@@ -105,7 +112,7 @@ fn clicking_a_talent_learns_one_rank_within_the_tier_rules() {
         local changes = {}
         local watcher = CreateFrame("Frame")
         watcher:RegisterEvent("CHARACTER_POINTS_CHANGED")
-        watcher:SetScript("OnEvent", function(_, _, delta) changes[#changes + 1] = delta end)
+        watcher:SetScript("OnEvent", function(_, _, ...) changes[#changes + 1] = strjoin(",", tostringall(...)) end)
 
         SECOND_BUTTON:Click()
         assert(GetUnspentTalentPoints() == %POINTS%, "tier 2 needs five points")
@@ -114,7 +121,7 @@ fn clicking_a_talent_learns_one_rank_within_the_tier_rules() {
         for _ = 1, 6 do FIRST_BUTTON:Click() end
         assert(_G[FIRST_BUTTON:GetName() .. "Rank"]:GetText() == "5", "five ranks at most")
         assert(GetUnspentTalentPoints() == %POINTS% - 5)
-        assert(#changes == 5 and changes[1] == -1)
+        assert(#changes == 5 and changes[1] == "%CHANGE%", tostring(changes[1]))
 
         SECOND_BUTTON:Click()
         assert(GetUnspentTalentPoints() == %POINTS% - 6, "tier 2 is open")
