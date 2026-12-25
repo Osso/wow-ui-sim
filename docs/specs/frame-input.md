@@ -25,7 +25,7 @@ inline text):
   client keeps key input and character input apart; the simulator has one flag,
   and `IsKeyboardEnabled` is true for either.
 - [ ] `OnGamePadButtonDown` and `OnGamePadButtonUp` switch on gamepad buttons,
-  and `OnGamePadStick` the gamepad stick.
+  and `OnGamePadStick` the gamepad stick. The alias `OnGamepadStick` does the same.
 - [ ] No other handler switches input on.
 - [ ] `autoEnableInput="false"` stops its own script only. The script is set.
 - [ ] No script switches input off.
