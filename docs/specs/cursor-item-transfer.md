@@ -99,4 +99,4 @@ The rules hold on all clients.
 - [ ] A stack does not go into an equipment slot, because the slot holds one item.
 - [ ] INFERRED: a merchant offer is not paid and an item that waits for the equip confirmation is still in its slot. So a drop into a bag, a bag slot, an equipment slot, a trade or a guild bank stores no copy. `PutItemInBackpack()` and `PutItemInBag()` do not buy a held offer (native behavior UNKNOWN).
 - [ ] `PutItemInBackpack()` keeps the link and the durability of the held item.
-- [ ] INFERRED: the repair cursor, `C_ItemInteraction.SetPendingItem` and the Retail keystone slot return a detached item before they clear the cursor. If another item has its source, they refuse and the cursor keeps its item.
+- [ ] INFERRED: the repair cursor and the Retail keystone slot return a detached item before they clear the cursor. If another item has its source, they refuse and the cursor keeps its item. `C_ItemInteraction.SetPendingItem` also returns it, but it does not refuse: a detached item without a free source stays on the cursor.
