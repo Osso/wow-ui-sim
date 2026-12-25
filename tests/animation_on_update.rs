@@ -289,8 +289,8 @@ fn play_makes_one_step_with_its_offset() {
     assert_eq!(played("group:Play()"), "", "the group plays already");
     assert_eq!(
         played("group:Pause(); group:Play()"),
-        "play; a 0.00 p=0.00; group 0.00 true",
-        "the order goes on after a pause"
+        "play; a plays; a 0.00 p=0.00; group 0.00 true",
+        "a paused animation plays again"
     );
     assert_eq!(
         played("group:Stop(); group:Play(false, 0.25)"),
@@ -332,4 +332,160 @@ fn stop_clears_the_progress_of_the_orders_that_started() {
         "#,
     )
     .unwrap();
+}
+
+/// `a` and `b` in order 1, `c` in order 2, all with the control scripts.
+fn control_fixture() -> WowLuaEnv {
+    let env = logged_fixture(
+        r##"
+        local function log_control(name, object)
+            object:SetScript("OnPause", function(self, ...)
+                write("%s pauses %d", name, select("#", ...))
+            end)
+            object:SetScript("OnStop", function(self, requested)
+                write("%s stops %s %.2f %s", name, tostring(requested), self:GetProgress(),
+                    tostring(group:IsPlaying()))
+            end)
+        end
+        a = add("a", 1, 0.5); b = add("b", 1, 1); c = add("c", 2, 1)
+        log_control("a", a); log_control("b", b); log_control("c", c)
+        log_control("group", group)
+        c:SetScript("OnPlay", function() write("c plays") end)
+        "##,
+    );
+    env.exec("group:Play(); take()").unwrap();
+    env
+}
+
+fn run(env: &WowLuaEnv, code: &str) -> String {
+    env.exec(code).unwrap();
+    env.eval("return take()").unwrap()
+}
+
+/// VERIFIED (clean-room 263).
+#[test]
+fn pause_calls_the_started_animations_and_play_starts_the_order_again() {
+    let env = control_fixture();
+    tick(&env, 0.75);
+    assert_eq!(run(&env, "group:Pause()"), "b pauses 0; group pauses 0");
+    assert_eq!(run(&env, "group:Pause()"), "", "it is paused already");
+    assert_eq!(
+        run(&env, "group:Play(true)"),
+        "play; a plays; b plays; a 0.00 p=1.00; a ends; b 0.00 p=0.75; group 0.00 true",
+        "a finished animation of the order plays its end again"
+    );
+    env.exec("assert(not group:IsReverse())").unwrap();
+}
+
+/// VERIFIED (clean-room 263).
+#[test]
+fn stop_calls_each_animation_that_started() {
+    let env = control_fixture();
+    tick(&env, 0.75);
+    let stopped = "a stops true 0.00 true; b stops true 0.00 true; group stops true 0.00 false";
+    assert_eq!(run(&env, "group:Stop()"), stopped);
+    assert_eq!(run(&env, "group:Stop()"), "", "it does not play");
+    env.exec("group:Play(); group:Pause(); take()").unwrap();
+    assert_eq!(
+        run(&env, "group:Stop()"),
+        "a stops true 0.00 false; b stops true 0.00 false; group stops true 0.00 false"
+    );
+}
+
+/// VERIFIED (clean-room 263).
+#[test]
+fn restart_stops_and_plays_from_the_start_with_its_arguments() {
+    let env = control_fixture();
+    tick(&env, 0.75);
+    env.exec("group:Pause(); take()").unwrap();
+    assert_eq!(
+        run(&env, "group:Restart(true, 0.25)"),
+        "a stops true 0.00 false; b stops true 0.00 false; group stops true 0.00 false; \
+         play; c plays; c 0.25 p=0.75; group 0.25 true"
+    );
+    env.exec("group:Restart(); assert(not group:IsReverse())")
+        .unwrap();
+}
+
+/// VERIFIED (clean-room 263).
+#[test]
+fn stop_and_play_of_one_animation_leave_the_group_alone() {
+    let env = control_fixture();
+    tick(&env, 0.25);
+    assert_eq!(run(&env, "b:Stop()"), "b stops true 0.00 true");
+    assert_eq!(run(&env, "b:Stop()"), "", "it is stopped");
+    assert_eq!(tick(&env, 0.125), "a 0.12 p=0.75; group 0.12 true");
+    assert_eq!(run(&env, "b:Play()"), "b plays");
+    assert_eq!(
+        run(&env, "a:Restart()"),
+        "a stops true 0.00 true; a plays",
+        "no step and no script of the group"
+    );
+    env.exec("a:Stop(); b:Stop(); take()").unwrap();
+    assert_eq!(
+        tick(&env, 0.25),
+        "c plays; c 0.25 p=0.25; group 0.25 true",
+        "a stopped animation counts as done for its order"
+    );
+}
+
+/// VERIFIED (clean-room 263).
+#[test]
+fn pause_inside_on_play_lets_the_order_go_on_but_not_end() {
+    let env = fixture(
+        r#"
+        a = add("a", 1, 0.5); add("b", 2, 1)
+        group:SetScript("OnPause", function() write("pauses") end)
+        a:SetScript("OnPause", function() write("a pauses") end)
+        a:SetScript("OnPlay", function() group:Pause() end)
+        group:Play()
+        "#,
+    );
+    assert_eq!(run(&env, ""), "a 0.00 p=0.00; group 0.00 false");
+    assert_eq!(tick(&env, 0.75), "a 0.75 p=1.00; group 0.75 false");
+    assert_eq!(tick(&env, 0.25), "group 0.25 false");
+    env.exec("assert(group:IsPaused()); a:SetScript('OnPlay', nil)")
+        .unwrap();
+    assert_eq!(
+        run(&env, "group:Play(false, 0.25)"),
+        "a 0.25 p=1.00; b 0.25 p=0.25; group 0.25 true"
+    );
+}
+
+/// The state is read again after each script.
+#[test]
+fn play_inside_the_stop_script_of_an_animation_or_the_group_is_safe() {
+    let env = control_fixture();
+    env.exec("a:SetScript('OnStop', function() group:Play() end)")
+        .unwrap();
+    assert_eq!(
+        run(&env, "group:Stop()"),
+        "b stops true 0.00 true; group stops true 0.00 false",
+        "the group still plays when its animations stop"
+    );
+    env.exec(
+        r#"
+        a:SetScript("OnStop", nil)
+        group:SetScript("OnStop", function(self) self:Play() end)
+        group:Play(); group:Stop(); take()
+        assert(group:IsPlaying())
+        "#,
+    )
+    .unwrap();
+    assert_eq!(
+        tick(&env, 0.25),
+        "a 0.25 p=0.50; b 0.25 p=0.25; group 0.25 true"
+    );
+}
+
+/// VERIFIED (clean-room 263): a stop that no script asked for passes false.
+/// INFERRED: it happens at the removal.
+#[test]
+fn a_group_that_loses_its_running_order_stops() {
+    let env = control_fixture();
+    assert_eq!(
+        run(&env, "group:RemoveAnimations()"),
+        "group stops false 0.00 false"
+    );
+    assert_eq!(tick(&env, 0.25), "");
 }

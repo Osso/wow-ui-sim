@@ -27,6 +27,8 @@ pub(in crate::lua_api::frame::methods::button_anchor_hierarchy) fn reparent_anim
         order,
     );
     super::super::hierarchy::apply_parent_change(&mut sim, frame_id, Some(parent_id));
+    drop(sim);
+    super::control::stop_without_running_order(state, old_group_id)?;
     Ok(true)
 }
 

@@ -68,7 +68,7 @@ fn owner_queries_follow_pause_resume_restart_and_stop() {
         r#"
         near(group:GetProgress(), 0.5)
         near(animation:GetSmoothProgress(), 1 - math.cos(0.5 * math.pi / 2))
-        animation:Restart()
+        group:Restart()
         state(true, false, false, false)
         near(group:GetElapsed(), 0)
         near(animation:GetElapsed(), 0)
@@ -79,7 +79,7 @@ fn owner_queries_follow_pause_resume_restart_and_stop() {
     env.exec(
         r#"
         near(animation:GetProgress(), 0.125)
-        animation:Stop()
+        group:Stop()
         state(false, false, true, false)
         near(group:GetElapsed(), 0)
         near(animation:GetProgress(), 0)
@@ -113,6 +113,8 @@ fn pending_finish_queries_are_settled_before_callbacks() {
         r#"
         animation:Pause()
         group:Finish()
+        state(false, true, false, true)
+        group:Play()
         state(true, false, false, true)
         near(group:GetElapsed(), 0.25)
         assert(finished == 0)
@@ -294,8 +296,16 @@ fn delaying_uses_order_start_and_longest_parallel_duration() {
             .unwrap();
         assert_eq!(actual, (time, delaying), "ordered timeline at {time}");
     }
-    env.exec("group:Pause(); assert(not animation:IsDelaying()); group:Play(true)")
-        .unwrap();
+    env.exec(
+        r#"
+        group:Pause()
+        assert(not animation:IsDelaying())
+        group:Stop()
+        group:Play(true, group:GetDuration() - 2.75)
+        near(group:GetElapsed(), 2.75)
+        "#,
+    )
+    .unwrap();
     for (delta, time, delaying) in [
         (1.25, 1.5, false),
         (0.25, 1.25, true),
@@ -311,10 +321,10 @@ fn delaying_uses_order_start_and_longest_parallel_duration() {
     env.exec(
         r#"
         group:Pause(); group:Play()
-        assert(group:IsReverse(), 'omitted direction preserves paused playback')
+        assert(group:IsReverse(), 'a paused group keeps its direction')
         near(group:GetElapsed(), 0.75)
         group:Pause(); group:Play(false)
-        assert(not group:IsReverse(), 'explicit false switches paused playback forward')
+        assert(group:IsReverse(), 'the direction argument has no effect after a pause')
         near(group:GetElapsed(), 0.75)
         "#,
     )
@@ -325,7 +335,7 @@ fn delaying_uses_order_start_and_longest_parallel_duration() {
         .unwrap();
     assert_eq!(
         actual,
-        (1.25, true),
-        "forward resume preserves elapsed origin"
+        (0.25, false),
+        "the group goes on backward after the pause"
     );
 }

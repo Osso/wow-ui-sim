@@ -11,21 +11,18 @@ use crate::lua_api::animation::{AnimState, AnimationType};
 use crate::widget::{PivotChange, PivotTransform, RegionTransform};
 
 /// Write what the group draws differently. A stopped or finished group draws
-/// nothing differently; a paused one keeps what it drew last.
+/// nothing differently.
 pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
     };
-    if group.paused {
-        return;
-    }
-    if !group.playing && group.done {
+    if !group.is_active() && group.done {
         sim.widgets
             .set_group_region_transforms(group_id, Vec::new());
         reset_group_line_presentation(sim, group_id);
         return;
     }
-    if !group.playing {
+    if !group.is_active() {
         return;
     }
     write_group_line_presentation(sim, group_id);

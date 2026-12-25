@@ -1,14 +1,14 @@
 use super::{resolve_anim_target_id, sampled_target_id};
 use crate::lua_api::SimState;
-use crate::lua_api::animation::{AnimGroupState, AnimState};
+use crate::lua_api::animation::{AnimGroupState, AnimPhase, AnimState};
 
-/// Start the step of a playing group. The Alpha targets are remembered for the
+/// Start the step of a group that moves. The Alpha targets are remembered for the
 /// end of the group.
 pub(super) fn start_group_step(sim: &mut SimState, group_id: u64) -> bool {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return false;
     };
-    if !group.playing || group.paused {
+    if !group.playing && !(group.paused && group.advances()) {
         return false;
     }
     let targets = unique_alpha_targets(&resolve_group_alpha_targets(sim, group));
@@ -39,6 +39,7 @@ pub(super) fn finish_playing_group(sim: &mut SimState, group_id: u64) {
         group.playing = false;
         group.paused = false;
         group.done = true;
+        group.stop_requested = false;
         group.pending_finish = false;
     }
     apply_group_effects(sim, group_id);
@@ -50,16 +51,16 @@ pub(super) fn settle_group(sim: &mut SimState, group_id: u64) {
     super::refresh_active_animation_group(sim, group_id);
 }
 
-/// VERIFIED (clean-room 257): the progress of each animation that started goes
-/// to 0. An order that was not reached keeps its value: 0, or 1 in reverse.
-pub(super) fn stop_group(group: &mut crate::lua_api::animation::AnimGroupState) {
-    for index in started_indices(group) {
-        group.animations[index].reset_time();
-    }
+/// The state after `OnStop` of the animations. An order that was not reached
+/// keeps its progress: 0, or 1 in reverse (VERIFIED, clean-room 257 and 263).
+pub(super) fn clear_playback(group: &mut AnimGroupState) {
     group.playing = false;
     group.paused = false;
     group.done = true;
+    group.starting = false;
+    group.stop_requested = false;
     group.pending_finish = false;
+    group.running_order = None;
     group.elapsed = 0.0;
 }
 
@@ -227,13 +228,13 @@ fn current_alpha_of(
     let writes = |index: &usize| {
         targets_by_animation[*index] == Some(target_id) && !group.animations[*index].in_delay
     };
-    let index = started_indices(group).into_iter().filter(writes).last()?;
+    let index = started_indices(group).filter(writes).last()?;
     let animation = &group.animations[index];
     let change = animation.to_alpha - animation.from_alpha;
     Some(animation.from_alpha + change * animation.smooth_progress)
 }
 
-pub(super) fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimState, group_id: u64) {
+fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimState, group_id: u64) {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
     };
@@ -383,12 +384,18 @@ pub(super) struct OrderSpan {
 }
 
 impl OrderSpan {
-    pub(super) fn unfinished(&self, group: &AnimGroupState) -> Vec<usize> {
+    pub(super) fn in_phase(&self, group: &AnimGroupState, phase: AnimPhase) -> Vec<usize> {
         let indices = self.indices.iter().copied();
         indices
-            .filter(|&index| !group.animations[index].finished)
+            .filter(|&index| group.animations[index].phase == phase)
             .collect()
     }
+}
+
+pub(super) fn running_span(group: &AnimGroupState) -> Option<OrderSpan> {
+    let running = group.running_order?;
+    let mut orders = playback_orders(group).into_iter();
+    orders.find(|span| span.order == running)
 }
 
 /// The orders as playback passes them.
@@ -421,38 +428,54 @@ pub(super) fn playback_orders(group: &AnimGroupState) -> Vec<OrderSpan> {
 /// while an earlier one plays, and finished orders keep their final values.
 /// VERIFIED (clean-room 136): reverse play starts at the highest order; the
 /// higher orders apply at progress 0, and a lower order applies nothing.
+/// VERIFIED (clean-room 263): a stopped animation applies nothing.
 pub(super) fn started_animations(group: &AnimGroupState) -> Vec<&AnimState> {
-    let indices = started_indices(group).into_iter();
-    indices.map(|index| &group.animations[index]).collect()
+    started_indices(group)
+        .map(|index| &group.animations[index])
+        .collect()
 }
 
-fn started_indices(group: &AnimGroupState) -> Vec<usize> {
-    let mut started = Vec::new();
-    for order in playback_orders(group) {
-        let plays = !order.unfinished(group).is_empty();
-        started.extend(order.indices);
-        if plays {
-            break;
+fn started_indices(group: &AnimGroupState) -> impl Iterator<Item = usize> + '_ {
+    let orders = playback_orders(group).into_iter();
+    orders
+        .flat_map(|span| span.indices)
+        .filter(|&index| group.animations[index].phase != AnimPhase::Stopped)
+}
+
+/// Set the group back to the start of its first order, which starts next.
+///
+/// VERIFIED (clean-room 136): a new cycle sets the timer, progress and state of
+/// all orders back; reverse play starts with every animation at its end.
+pub(super) fn rewind(group: &mut AnimGroupState) {
+    let orders = playback_orders(group);
+    group.running_order = None;
+    group.elapsed = match group.reverse {
+        true => orders.first().map_or(0.0, |span| span.end),
+        false => 0.0,
+    };
+    for span in orders.iter().rev() {
+        begin_order(group, span.order);
+        for &index in &span.indices {
+            let animation = &mut group.animations[index];
+            animation.phase = AnimPhase::Stopped;
+            store_progress(animation, group.reverse);
         }
     }
-    started
 }
 
-/// VERIFIED (clean-room 136): every order takes its timer from the group time,
-/// so a new cycle sets all of them back. An order that playback has only
-/// reached is not finished, also when it has no length.
-pub(super) fn place_animations(group: &mut AnimGroupState) {
-    let (elapsed, reverse) = (group.elapsed, group.reverse);
-    for span in playback_orders(group) {
-        let within_order = (elapsed - span.begin).clamp(0.0, span.end - span.begin);
-        for index in span.indices {
-            let animation = &mut group.animations[index];
-            animation.finished = match reverse {
-                true => elapsed < span.end && elapsed <= span.begin,
-                false => elapsed > span.begin && elapsed >= span.begin + animation.total_time(),
-            };
-            set_animation_time(animation, within_order, reverse);
-        }
+/// The clocks run from 0, or from the length of the order in reverse.
+pub(super) fn begin_order(group: &mut AnimGroupState, order: u32) {
+    group.running_order = Some(order);
+    let length = group
+        .in_running_order()
+        .map(AnimState::total_time)
+        .fold(0.0, f64::max);
+    let clock = match group.reverse {
+        true => length,
+        false => 0.0,
+    };
+    for animation in group.animations.iter_mut().filter(|a| a.order == order) {
+        animation.clock = clock;
     }
 }
 
@@ -460,7 +483,8 @@ pub(super) fn place_animations(group: &mut AnimGroupState) {
 ///
 /// VERIFIED (clean-room 257): both progress values are stored, and a finished
 /// animation keeps 1, or 0 in reverse.
-pub(super) fn set_animation_time(animation: &mut AnimState, within_order: f64, reverse: bool) {
+pub(super) fn store_progress(animation: &mut AnimState, reverse: bool) {
+    let within_order = animation.clock;
     let start = animation.start_delay.max(0.0);
     let duration = animation.duration.max(0.0);
     animation.elapsed = (within_order - start).clamp(0.0, duration);
@@ -468,7 +492,7 @@ pub(super) fn set_animation_time(animation: &mut AnimState, within_order: f64, r
         true => within_order > start + duration,
         false => within_order < start,
     };
-    animation.progress = if animation.finished {
+    animation.progress = if animation.phase == AnimPhase::Finished {
         f64::from(u8::from(!reverse))
     } else if duration > 0.0 {
         animation.elapsed / duration

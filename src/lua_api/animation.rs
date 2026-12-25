@@ -111,6 +111,16 @@ pub struct FlipbookGrid {
     pub frame_height: f64,
 }
 
+/// The state of one animation since the last start of its group or loop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AnimPhase {
+    /// Not reached yet, or stopped by a script.
+    Stopped,
+    Started,
+    Paused,
+    Finished,
+}
+
 #[derive(Debug, Clone)]
 pub struct AnimState {
     /// The widget that Lua holds for this animation.
@@ -126,8 +136,10 @@ pub struct AnimState {
     pub start_delay: f64,
     pub end_delay: f64,
     pub elapsed: f64,
-    /// Whether playback has passed the end of this animation.
-    pub finished: bool,
+    pub phase: AnimPhase,
+    /// The time of this animation in its order, with the delays. It runs down in
+    /// reverse play.
+    pub clock: f64,
     /// Whether playback is in the delay before the active interval. Alpha and
     /// FlipBook write nothing in it.
     pub in_delay: bool,
@@ -157,7 +169,9 @@ pub struct AnimState {
     pub curve: String,
     pub control_points: Vec<ControlPointState>,
     pub flipbook: FlipbookGrid,
-    pub scripts: HashMap<String, ()>,
+    /// Whether these scripts are set; a group that draws nothing wakes for them.
+    pub has_on_play: bool,
+    pub has_on_finished: bool,
 }
 
 impl AnimState {
@@ -173,7 +187,8 @@ impl AnimState {
             start_delay: 0.0,
             end_delay: 0.0,
             elapsed: 0.0,
-            finished: false,
+            phase: AnimPhase::Stopped,
+            clock: 0.0,
             in_delay: false,
             progress: 0.0,
             smooth_progress: 0.0,
@@ -194,7 +209,8 @@ impl AnimState {
             curve: "NONE".to_string(),
             control_points: Vec::new(),
             flipbook: FlipbookGrid::default(),
-            scripts: HashMap::new(),
+            has_on_play: false,
+            has_on_finished: false,
         }
     }
 
@@ -207,7 +223,8 @@ impl AnimState {
     /// The state before the animation plays.
     pub fn reset_time(&mut self) {
         self.elapsed = 0.0;
-        self.finished = false;
+        self.phase = AnimPhase::Stopped;
+        self.clock = 0.0;
         self.in_delay = false;
         self.progress = 0.0;
         self.smooth_progress = 0.0;
@@ -215,6 +232,30 @@ impl AnimState {
 
     pub fn total_time(&self) -> f64 {
         self.start_delay + self.duration + self.end_delay
+    }
+
+    /// Animation time until the end, with the delays.
+    pub fn time_left(&self, reverse: bool) -> f64 {
+        let left = match reverse {
+            true => self.clock,
+            false => self.total_time() - self.clock,
+        };
+        left.max(0.0)
+    }
+
+    /// Move the clock. An animation that reaches its end is finished.
+    pub fn advance(&mut self, time: f64, reverse: bool) {
+        if time >= self.time_left(reverse) {
+            self.phase = AnimPhase::Finished;
+            self.clock = match reverse {
+                true => 0.0,
+                false => self.total_time(),
+            };
+        } else if reverse {
+            self.clock -= time;
+        } else {
+            self.clock += time;
+        }
     }
 }
 
@@ -226,6 +267,12 @@ pub struct AnimGroupState {
     pub playing: bool,
     pub paused: bool,
     pub done: bool,
+    /// The order that plays now.
+    pub running_order: Option<u32>,
+    /// Whether `Play` calls its `OnPlay` scripts now.
+    pub starting: bool,
+    /// Whether one of those scripts called `Stop`.
+    pub stop_requested: bool,
     pub pending_finish: bool,
     pub reverse: bool,
     pub elapsed: f64,
@@ -246,6 +293,9 @@ impl AnimGroupState {
             playing: false,
             paused: false,
             done: false,
+            running_order: None,
+            starting: false,
+            stop_requested: false,
             pending_finish: false,
             reverse: false,
             elapsed: 0.0,
@@ -284,18 +334,90 @@ impl AnimGroupState {
         duration_by_order.into_values().sum()
     }
 
-    /// Real time until playback reaches the next loop or finish boundary,
-    /// where OnLoop/OnFinished fire. `None` when playback is frozen.
-    pub fn time_to_next_boundary(&self) -> Option<std::time::Duration> {
+    /// Whether the group plays or is paused.
+    pub fn is_active(&self) -> bool {
+        self.playing || self.paused
+    }
+
+    pub fn in_running_order(&self) -> impl Iterator<Item = &AnimState> {
+        let running = self.running_order;
+        self.animations
+            .iter()
+            .filter(move |animation| Some(animation.order) == running)
+    }
+
+    /// Whether an animation of the running order moves. A pause inside a start
+    /// script leaves them moving (VERIFIED, clean-room 263).
+    pub fn advances(&self) -> bool {
+        self.in_running_order()
+            .any(|animation| animation.phase == AnimPhase::Started)
+    }
+
+    /// The orders after the running one, as playback reaches them, and their
+    /// lengths.
+    pub fn later_orders(&self) -> Vec<(u32, f64)> {
+        let mut lengths = std::collections::BTreeMap::<u32, f64>::new();
+        for animation in &self.animations {
+            let length = lengths.entry(animation.order).or_default();
+            *length = length.max(animation.total_time());
+        }
+        let is_later = |order: u32| match self.running_order {
+            Some(running) if self.reverse => order < running,
+            Some(running) => order > running,
+            None => true,
+        };
+        let mut orders: Vec<(u32, f64)> = lengths
+            .into_iter()
+            .filter(|&(order, _)| is_later(order))
+            .collect();
+        if self.reverse {
+            orders.reverse();
+        }
+        orders
+    }
+
+    /// Real time until playback calls the next `OnPlay` or `OnFinished` of an
+    /// animation, loops or finishes. `None` when playback is frozen.
+    pub fn time_to_next_script(&self) -> Option<std::time::Duration> {
         if self.speed_multiplier <= 0.0 {
             return None;
         }
-        let remaining = if self.reverse {
-            self.elapsed
-        } else {
-            self.total_duration() - self.elapsed
-        };
-        let real_seconds = remaining.max(0.0) / self.speed_multiplier;
+        let real_seconds = self.animation_time_to_next_script() / self.speed_multiplier;
         Some(std::time::Duration::from_secs_f64(real_seconds))
+    }
+
+    fn animation_time_to_next_script(&self) -> f64 {
+        let (mut next, mut order_begins) = self.running_order_script_and_end();
+        for (order, length) in self.later_orders() {
+            for animation in self.animations.iter().filter(|a| a.order == order) {
+                if animation.has_on_play {
+                    next = next.min(order_begins);
+                }
+                if animation.has_on_finished {
+                    let ends = match self.reverse {
+                        true => length,
+                        false => animation.total_time(),
+                    };
+                    next = next.min(order_begins + ends);
+                }
+            }
+            order_begins += length;
+        }
+        next.min(order_begins)
+    }
+
+    /// Animation time until the first `OnFinished` of the running order, and
+    /// until its end.
+    fn running_order_script_and_end(&self) -> (f64, f64) {
+        let (mut next, mut end) = (f64::INFINITY, 0.0_f64);
+        let started = |animation: &&AnimState| animation.phase == AnimPhase::Started;
+        for animation in self.in_running_order().filter(started) {
+            let left = animation.time_left(self.reverse);
+            end = end.max(left);
+            if animation.has_on_finished {
+                next = next.min(left);
+            }
+        }
+        (next, end)
     }
 }

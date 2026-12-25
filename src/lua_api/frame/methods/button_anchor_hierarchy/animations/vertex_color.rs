@@ -81,15 +81,6 @@ fn push_endpoint_color(
     Ok(1)
 }
 
-pub(super) fn apply_group_vertex_color_state(sim: &mut crate::lua_api::SimState, group_id: u64) {
-    let Some(group) = sim.animation_groups.get(&group_id) else {
-        return;
-    };
-    if group.playing && !group.paused {
-        write_group_vertex_color_sample(sim, group_id);
-    }
-}
-
 pub(super) fn write_group_vertex_color_sample(sim: &mut crate::lua_api::SimState, group_id: u64) {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
