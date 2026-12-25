@@ -88,8 +88,8 @@ fn editbox_set_text_max_letters_repeated_clipping_is_noop() {
         r#"
         local eb = CreateFrame('EditBox', nil, UIParent)
         eb:SetMaxLetters(5)
-        _G.repeated_clip_seen = {}
-        local seen = _G.repeated_clip_seen
+        local seen = {}
+        _G.repeated_clip_seen = seen
         eb:SetScript('OnTextSet', function(self) seen[#seen + 1] = 'set:' .. self:GetText() end)
         eb:SetScript('OnTextChanged', function(self, userInput)
             seen[#seen + 1] = 'changed:' .. self:GetText() .. ':' .. tostring(userInput)
@@ -98,20 +98,18 @@ fn editbox_set_text_max_letters_repeated_clipping_is_noop() {
         eb:SetText('hello again')
         eb:SetText('hello friend')
         assert(eb:GetText() == 'hello')
-        assert(table.concat(seen, ',') == 'set:hello', table.concat(seen, ','))
     "#,
     )
     .unwrap();
-    env.fire_on_update(0.016).unwrap();
-    env.exec(
-        r#"
-        local seen = _G.repeated_clip_seen
-        assert(table.concat(seen, ',') == 'set:hello,changed:hello:false', table.concat(seen, ','))
-    "#,
-    )
-    .unwrap();
-    env.fire_on_update(0.016).unwrap();
-    assert_eq!(env.eval::<i64>("return #_G.repeated_clip_seen").unwrap(), 2);
+    let seen = || {
+        env.eval::<String>("return table.concat(repeated_clip_seen, ',')")
+            .unwrap()
+    };
+    assert_eq!(seen(), "set:hello");
+    for _ in 0..2 {
+        env.fire_on_update(0.016).unwrap();
+        assert_eq!(seen(), "set:hello,changed:hello:false");
+    }
 }
 
 #[test]

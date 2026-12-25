@@ -633,9 +633,7 @@ fn test_execute_attribute_calls_function_attribute_and_returns_success_tuple() {
     assert!(called);
 }
 
-#[test]
-fn test_execute_attribute_runs_protected_string_body() {
-    let env = env();
+fn create_protected_header_with_snippet(env: &WowLuaEnv) {
     env.exec(
         r#"
         local header = CreateFrame("Frame", "ExecuteAttributeProtectedHeader", UIParent)
@@ -654,10 +652,14 @@ fn test_execute_attribute_runs_protected_string_body() {
         .widgets
         .get_id_by_name("ExecuteAttributeProtectedHeader")
         .unwrap();
-    {
-        let mut state = env.state().borrow_mut();
-        state.widgets.get_mut(header_id).unwrap().is_protected = true;
-    }
+    let mut state = env.state().borrow_mut();
+    state.widgets.get_mut(header_id).unwrap().is_protected = true;
+}
+
+#[test]
+fn test_execute_attribute_runs_protected_string_body() {
+    let env = env();
+    create_protected_header_with_snippet(&env);
 
     let (success, returned, target_value): (bool, String, String) = env
         .eval(
