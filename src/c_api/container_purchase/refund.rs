@@ -77,7 +77,7 @@ fn publish_settlement(state: &mut LuaState, location: ItemSlot) -> LuaResult<()>
         ItemSlot::Equipment(slot) => dispatch_event_now(
             state,
             "PLAYER_EQUIPMENT_CHANGED",
-            &[Val::Num(f64::from(slot)), Val::Bool(false)],
+            &[Val::Num(f64::from(slot)), Val::Bool(true)],
         )?,
     }
     dispatch_event_now(state, "MERCHANT_UPDATE", &[])

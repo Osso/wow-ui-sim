@@ -247,7 +247,7 @@ pub(crate) enum Destination {
 #[derive(Clone, Copy)]
 enum Changed {
     Bag(i32),
-    Equipment { slot: i32, occupied: bool },
+    Equipment { slot: i32, is_empty: bool },
 }
 
 fn store_purchase(
@@ -261,7 +261,7 @@ fn store_purchase(
             sim.player.equipped_items.insert(slot, item);
             return Some(Changed::Equipment {
                 slot,
-                occupied: true,
+                is_empty: false,
             });
         }
         Destination::AnyBag => find_purchase_slot(sim, GENERAL_BAGS, &incoming),
@@ -288,10 +288,10 @@ fn fire_purchase(state: &mut LuaState, changed: Changed, currency: bool) -> LuaR
         Changed::Bag(bag) => {
             dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
         }
-        Changed::Equipment { slot, occupied } => dispatch_event_now(
+        Changed::Equipment { slot, is_empty } => dispatch_event_now(
             state,
             "PLAYER_EQUIPMENT_CHANGED",
-            &[Val::Num(f64::from(slot)), Val::Bool(occupied)],
+            &[Val::Num(f64::from(slot)), Val::Bool(is_empty)],
         )?,
     }
     dispatch_event_now(state, "MERCHANT_UPDATE", &[])
@@ -496,7 +496,7 @@ fn sell_held_stack(sim: &mut SimState) -> Option<Changed> {
         ItemSlot::Bag(..) => return None,
         ItemSlot::Equipment(slot) => Changed::Equipment {
             slot,
-            occupied: false,
+            is_empty: true,
         },
     };
     let (quantity, price) = sale_value(sim, &cursor_hold::held_item(sim)?)?;

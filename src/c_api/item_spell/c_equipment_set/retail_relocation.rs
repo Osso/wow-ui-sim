@@ -33,14 +33,15 @@ pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaRe
 
 pub(crate) fn publish_changes(state: &mut LuaState, changes: ChangedSlots) -> LuaResult<()> {
     for slot in changes.equipment {
-        let equipped = crate::lua_api::methods::borrow_state(state)?
+        // VERIFIED (clean room 172, Retail and Mists): the boolean says that the slot is empty.
+        let is_empty = !crate::lua_api::methods::borrow_state(state)?
             .player
             .equipped_items
             .contains_key(&slot);
         dispatch_event_now(
             state,
             "PLAYER_EQUIPMENT_CHANGED",
-            &[Val::Num(f64::from(slot)), Val::Bool(equipped)],
+            &[Val::Num(f64::from(slot)), Val::Bool(is_empty)],
         )?;
     }
     if changes.bags.is_empty() {
