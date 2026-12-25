@@ -16,7 +16,10 @@ fn watch_queue_status(env: &WowLuaEnv) {
         QueueUpdates=0
         local listener=CreateFrame('Frame')
         listener:RegisterEvent('UPDATE_BATTLEFIELD_STATUS')
-        listener:SetScript('OnEvent',function() QueueUpdates=QueueUpdates+1 end)
+        listener:SetScript('OnEvent',function(_,_,index)
+            QueueUpdates=QueueUpdates+1
+            LastQueueIndex=index
+        end)
     "#,
     )
     .unwrap();
@@ -35,6 +38,7 @@ fn join_battlefield_queues_player_and_fires_status() {
     assert!(st.battlefield_queue.name.contains('3'));
     drop(st);
     assert_eq!(env.eval::<i32>("return QueueUpdates").unwrap(), 1);
+    assert_eq!(env.eval::<i32>("return LastQueueIndex").unwrap(), 3);
 }
 
 #[test]
@@ -82,6 +86,7 @@ fn leave_battlefield_clears_and_fires_status() {
     assert_eq!(st.battlefield_queue.index, 0);
     drop(st);
     assert_eq!(env.eval::<i32>("return QueueUpdates").unwrap(), 2);
+    assert_eq!(env.eval::<i32>("return LastQueueIndex").unwrap(), 1);
 }
 
 /// The third value is the instance on Classic and the team size on Mainline; both are 0.
@@ -90,7 +95,7 @@ fn leave_battlefield_clears_and_fires_status() {
 const EMPTY_SLOT: &str = r#"
     local values = { GetBattlefieldStatus(1) }
     local suspended = SUSPENDED_POSITION and values[SUSPENDED_POSITION] or false
-    assert(values[1] == "none" and values[2] == "" and values[3] == 0 and suspended == false,
+    assert(values[1] == "none" and values[2] == EMPTY_NAME and values[3] == 0 and suspended == false,
         "the slot must be empty")
 "#;
 
@@ -102,9 +107,16 @@ fn every_way_out_of_a_suspended_queue_empties_the_slot() {
         ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => "9",
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => "5",
     };
+    let name = if ACTIVE.shares_retail_12_api() {
+        "''"
+    } else {
+        "nil"
+    };
     let env = env();
-    env.exec(&format!("SUSPENDED_POSITION = {position}"))
-        .unwrap();
+    env.exec(&format!(
+        "SUSPENDED_POSITION = {position}; EMPTY_NAME = {name}"
+    ))
+    .unwrap();
     for way_out in [
         "LeaveBattlefield()",
         "AcceptBattlefieldPort(1, false)",

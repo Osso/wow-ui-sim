@@ -54,7 +54,7 @@ use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus};
 use crate::lua_api::state_types::LfdDungeonInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -82,90 +82,116 @@ fn get_max_battlefield_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// One return value of `GetBattlefieldStatus`. `Fixed` and `EmptyText` stand for values
-/// that the queue model does not have.
-enum StatusField {
-    Status,
-    MapName,
-    InstanceId,
-    Suspended,
-    Fixed(Val),
-    EmptyText,
+/// Mainline order: status, mapName, teamSize, registeredMatch, suspend, queueType,
+/// gameType, role, asGroup. The queue model has no team size, types or role.
+fn mainline_battlefield_status(state: &mut LuaState, queue: &BattlefieldQueue) -> Vec<Val> {
+    vec![
+        create_string(state, queue.status.as_wow_str()),
+        create_string(state, &queue.name),
+        Val::Num(0.0),
+        Val::Bool(false),
+        Val::Bool(queue.suspended),
+        Val::Num(0.0),
+        Val::Bool(false),
+        Val::Bool(true),
+        Val::Bool(false),
+    ]
 }
 
-/// The order that the Mainline files read.
-const MAINLINE_STATUS_FIELDS: &[StatusField] = &[
-    StatusField::Status,
-    StatusField::MapName,
-    StatusField::Fixed(Val::Num(0.0)),    // 3: teamSize
-    StatusField::Fixed(Val::Bool(false)), // 4: registeredMatch
-    StatusField::Suspended,               // 5: suspend
-    StatusField::Fixed(Val::Num(0.0)),    // 6: queueType
-    StatusField::Fixed(Val::Bool(false)), // 7: gameType
-    StatusField::Fixed(Val::Bool(true)),  // 8: role
-    StatusField::Fixed(Val::Bool(false)), // 9: asGroup
+/// Values 2 to 15 of an empty Classic slot.
+/// VERIFIED for Mists; INFERRED for Era, Anniversary and the first seven of Wrath.
+const EMPTY_CLASSIC_SLOT: [Val; 14] = [
+    Val::Nil,
+    Val::Num(0.0),
+    Val::Num(0.0),
+    Val::Num(0.0),
+    Val::Num(0.0),
+    Val::Bool(false),
+    Val::Bool(false),
+    Val::Bool(false),
+    Val::Nil,
+    Val::Nil,
+    Val::Nil,
+    Val::Nil,
+    Val::Nil,
+    Val::Nil,
 ];
 
-/// INFERRED: the order that the Classic files read (docs/specs/classic-battleground-queue.md).
-const CLASSIC_STATUS_FIELDS: &[StatusField] = &[
-    StatusField::Status,
-    StatusField::MapName,
-    StatusField::InstanceId,
-    StatusField::Fixed(Val::Num(0.0)),    // 4: levelRangeMin
-    StatusField::Fixed(Val::Num(0.0)),    // 5: levelRangeMax
-    StatusField::Fixed(Val::Num(0.0)),    // 6: teamSize
-    StatusField::Fixed(Val::Bool(false)), // 7: registeredMatch
-    StatusField::Fixed(Val::Bool(true)),  // 8: eligibleInQueue
-    StatusField::Suspended,               // 9: waitingOnOtherActivity
-    StatusField::Fixed(Val::Nil),         // 10: queueType
-    StatusField::Fixed(Val::Nil),         // 11: gameType
-    StatusField::Fixed(Val::Nil),         // 12: role
-    StatusField::Fixed(Val::Bool(false)), // 13: asGroup
-    StatusField::EmptyText,               // 14: shortDescription
-    StatusField::EmptyText,               // 15: longDescription
-];
+/// Classic order (docs/specs/classic-battleground-queue.md). The queue model has no level
+/// range, team size, role, group flag or map texts.
+fn classic_battlefield_status(
+    state: &mut LuaState,
+    queue: &BattlefieldQueue,
+    game_type: Option<&str>,
+) -> Vec<Val> {
+    let mut values = vec![create_string(state, queue.status.as_wow_str())];
+    if queue.status == BattlefieldStatus::None {
+        values.extend(EMPTY_CLASSIC_SLOT);
+        return values;
+    }
+    values.extend([
+        create_string(state, &queue.name),
+        Val::Num(f64::from(queue.instance_id)),
+        // levelRangeMin, levelRangeMax, teamSize, registeredMatch, eligibleInQueue
+        Val::Num(0.0),
+        Val::Num(0.0),
+        Val::Num(0.0),
+        Val::Bool(false),
+        Val::Bool(true),
+        // waitingOnOtherActivity
+        Val::Bool(queue.suspended),
+        create_string(state, "BATTLEGROUND"),
+        game_type.map_or(Val::Nil, |text| create_string(state, text)),
+        // role (UNKNOWN: the native value without a role), asGroup
+        Val::Nil,
+        Val::Bool(false),
+        // shortDescription and longDescription of the map
+        Val::Nil,
+        Val::Nil,
+    ]);
+    values
+}
 
 /// The callers of Wrath read only this many values.
-const WRATH_STATUS_FIELD_COUNT: usize = 7;
+const WRATH_STATUS_VALUE_COUNT: usize = 7;
 
-fn battlefield_status_fields() -> &'static [StatusField] {
-    match ACTIVE {
-        ClientProfile::Wrath => &CLASSIC_STATUS_FIELDS[..WRATH_STATUS_FIELD_COUNT],
-        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => {
-            CLASSIC_STATUS_FIELDS
-        }
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
-            MAINLINE_STATUS_FIELDS
-        }
-    }
-}
-
-/// `GetBattlefieldStatus(index)`. The sim models one queue slot; every other index
-/// reports `"none"` with an empty name.
+/// `GetBattlefieldStatus(index)`. The sim models one queue slot; every other index is empty.
 fn get_battlefield_status(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(1);
-    let queue = {
+    let index = match stack_i32(state, 1) {
+        Some(index) => index,
+        // VERIFIED for Mists, INFERRED for Era and Anniversary.
+        None if cfg!(classic_client_api) => {
+            return Err(runtime_error("Usage: GetBattlefieldStatus(id)"));
+        }
+        None => 1,
+    };
+    let (queue, game_type) = {
         let sim = borrow_state(state)?;
         let queue = &sim.battlefield_queue;
         if queue.index == index && queue.status != BattlefieldStatus::None {
-            queue.clone()
+            let record = sim
+                .pvp_catalog
+                .battlegrounds
+                .iter()
+                .find(|record| record.name == queue.name);
+            (queue.clone(), record.map(|record| record.game_type.clone()))
         } else {
-            BattlefieldQueue::default()
+            (BattlefieldQueue::default(), None)
         }
     };
-    let fields = battlefield_status_fields();
-    for field in fields {
-        let value = match field {
-            StatusField::Status => create_string(state, queue.status.as_wow_str()),
-            StatusField::MapName => create_string(state, &queue.name),
-            StatusField::InstanceId => Val::Num(f64::from(queue.instance_id)),
-            StatusField::Suspended => Val::Bool(queue.suspended),
-            StatusField::Fixed(value) => *value,
-            StatusField::EmptyText => create_string(state, ""),
-        };
+    let mut values = if ACTIVE.shares_retail_12_api() {
+        mainline_battlefield_status(state, &queue)
+    } else {
+        classic_battlefield_status(state, &queue, game_type.as_deref())
+    };
+    if ACTIVE == ClientProfile::Wrath {
+        values.truncate(WRATH_STATUS_VALUE_COUNT);
+    }
+    let count = values.len() as u32;
+    for value in values {
         state.push(value);
     }
-    Ok(fields.len() as u32)
+    Ok(count)
 }
 
 // INFERRED: original PVPHelper.lua:42 converts the remaining milliseconds to seconds.

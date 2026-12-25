@@ -118,6 +118,7 @@ pub(crate) fn queue_battlefield(state: &mut LuaState, index: i32, name: String) 
 
 /// Starts the wait of `queue` and reports it.
 fn enter_queue(state: &mut LuaState, queue: BattlefieldQueue) -> LuaResult<()> {
+    let index = queue.index;
     {
         let mut st = borrow_state_mut(state)?;
         st.battlefield_queue = BattlefieldQueue {
@@ -126,7 +127,13 @@ fn enter_queue(state: &mut LuaState, queue: BattlefieldQueue) -> LuaResult<()> {
             ..queue
         };
     }
-    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])
+    report_status(state, index)
+}
+
+/// VERIFIED (PvpInfoDocumentation.lua): the payload is `battleFieldIndex`, never nil.
+fn report_status(state: &mut LuaState, index: i32) -> LuaResult<()> {
+    let index = Val::Num(f64::from(index));
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[index])
 }
 
 /// `AcceptBattlefieldPort(index, accept)` — accept/decline the port
@@ -134,8 +141,9 @@ fn enter_queue(state: &mut LuaState, queue: BattlefieldQueue) -> LuaResult<()> {
 fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
     let _index = stack_i32(state, 1);
     let accept = stack_truthy(state, 2);
-    {
+    let index = {
         let mut st = borrow_state_mut(state)?;
+        let index = st.battlefield_queue.index;
         if accept {
             st.battlefield_queue.expiration_deadline = None;
             st.battlefield_queue.assigned_spec = None;
@@ -146,8 +154,9 @@ fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
         } else {
             st.battlefield_queue = Default::default();
         }
-    }
-    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
+        index
+    };
+    report_status(state, index)?;
     Ok(0)
 }
 
@@ -155,11 +164,8 @@ fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
 /// `UPDATE_BATTLEFIELD_STATUS` so addons observing the drained edge can
 /// reset their UI.
 fn leave_battlefield(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut st = borrow_state_mut(state)?;
-        st.battlefield_queue = Default::default();
-    }
-    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
+    let index = std::mem::take(&mut borrow_state_mut(state)?.battlefield_queue).index;
+    report_status(state, index)?;
     Ok(0)
 }
 

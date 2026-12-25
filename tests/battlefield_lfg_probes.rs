@@ -13,11 +13,16 @@ fn env() -> WowLuaEnv {
 #[test]
 fn get_battlefield_status_reports_none_when_queue_empty() {
     let env = env();
-    let (status, map_name): (String, String) = env
-        .eval("return select(1, GetBattlefieldStatus(1)), select(2, GetBattlefieldStatus(1))")
-        .unwrap();
-    assert_eq!(status, "none");
-    assert!(map_name.is_empty());
+    let map_name = if ACTIVE.shares_retail_12_api() {
+        "''"
+    } else {
+        "nil"
+    };
+    env.exec(&format!(
+        "local status, name = GetBattlefieldStatus(1)
+         assert(status == 'none' and name == {map_name})"
+    ))
+    .unwrap();
 }
 
 #[test]
@@ -68,6 +73,56 @@ fn get_battlefield_status_returns_the_values_of_the_client() {
         .eval("return select('#', GetBattlefieldStatus(1))")
         .unwrap();
     assert_eq!(arity, expected);
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn classic_battlefield_status_gives_an_empty_slot_a_queue_and_a_usage_error() {
+    let env = env();
+    env.exec(
+        r#"
+        -- `nil` values compare too: every position is checked.
+        function CheckStatus(index, expected)
+            local values = { GetBattlefieldStatus(index) }
+            for position = 1, 15 do
+                assert(values[position] == expected[position],
+                    position .. ": " .. tostring(values[position]))
+            end
+        end
+        EmptySlot = { "none", nil, 0, 0, 0, 0, false, false, false }
+        CheckStatus(1, EmptySlot)
+        CheckStatus(7, EmptySlot)
+        for _, wrong in ipairs({ "text", {}, true }) do
+            local ok, message = pcall(GetBattlefieldStatus, wrong)
+            assert(not ok and message:find("Usage: GetBattlefieldStatus(id)", 1, true))
+        end
+        assert(not pcall(GetBattlefieldStatus))
+        "#,
+    )
+    .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let row = sim
+            .pvp_catalog
+            .battlegrounds
+            .iter_mut()
+            .find(|row| row.name == "Warsong Gulch")
+            .expect("Warsong Gulch in the battleground list");
+        row.game_type = "Capture the Flag".into();
+        sim.battlefield_queue.status = BattlefieldStatus::Queued;
+        sim.battlefield_queue.index = 1;
+        sim.battlefield_queue.name = "Warsong Gulch".into();
+        sim.battlefield_queue.instance_id = 12;
+        sim.battlefield_queue.suspended = true;
+    }
+    env.exec(
+        r#"
+        CheckStatus(1, { "queued", "Warsong Gulch", 12, 0, 0, 0, false, true, true,
+            "BATTLEGROUND", "Capture the Flag", nil, false, nil, nil })
+        CheckStatus(2, EmptySlot)
+        "#,
+    )
+    .unwrap();
 }
 
 // ── GetBattlefieldPortExpiration ─────────────────────────────────────────────
