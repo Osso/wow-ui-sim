@@ -1,5 +1,5 @@
 //! The gamepad action storage of PTR and Forever: ranges of the player and pet action maps.
-//! The numbers are VERIFIED (clean room answer 235).
+//! The numbers are VERIFIED (clean room answers 235 and 236).
 //! See `docs/specs/forever-gamepad-player-storage.md`.
 
 use crate::lua_bridge::table_set_rust_fn_static;

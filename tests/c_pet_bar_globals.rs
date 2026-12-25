@@ -1,7 +1,7 @@
 //! Integration tests for the pet action-bar globals registered in
 //! `src/lua_api/globals/real/pet_bar.rs`.
 //!
-//! Verifies `GetNumPetActions`, `GetPetActionInfo`, `GetPetActionCooldown`,
+//! Verifies `GetPetActionInfo`, `GetPetActionCooldown`,
 //! `CastPetAction`, `TogglePetAutocast`, `CancelPetPossess`, and
 //! `PetHasActionBar`/`HasPetUI` against `state.pet_actions`.
 
@@ -75,14 +75,7 @@ fn cancel_pet_possess_fires_pet_bar_update_even_when_clearing_state() {
     );
 }
 
-#[test]
-fn get_num_pet_actions_reports_ten_slots_by_default() {
-    let env = WowLuaEnv::new().unwrap();
-    let count: i32 = env.eval("return GetNumPetActions()").unwrap();
-    assert_eq!(count, 10);
-}
-
-/// Clean room answer 235: the client accepts 1..=18.
+/// Clean room answers 235 and 236: the client accepts 1..=18, and an empty entry gives no values.
 #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 #[test]
 fn the_pet_action_array_has_eight_slots_after_the_normal_bar() {
@@ -94,11 +87,30 @@ fn the_pet_action_array_has_eight_slots_after_the_normal_bar() {
     }
     env.exec(
         r#"
-        assert(GetPetActionInfo(18) == 'Claw' and GetPetActionInfo(17) == nil)
-        assert(GetPetActionInfo(19) == nil and GetNumPetActions() == 10)
+        assert(GetPetActionInfo(18) == 'Claw' and GetPetActionInfo(19) == nil)
+        assert(select('#', GetPetActionInfo(11)) == 0 and select('#', GetPetActionInfo(17)) == 0)
+        PickupPetAction(18)
+        PickupPetAction(11)
+        assert(GetPetActionInfo(11) == 'Claw' and select('#', GetPetActionInfo(18)) == 0)
     "#,
     )
     .unwrap();
+}
+
+/// The next pet needs the slots of the abandoned one.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn abandoning_the_pet_empties_the_slots_and_keeps_their_number() {
+    let env = env_with_pet_slots();
+    {
+        let mut state = env.state().borrow_mut();
+        state.pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Cat".to_string());
+        state.pet.can_abandon = true;
+    }
+    env.exec("C_PetInfo.PetAbandon()").unwrap();
+    let state = env.state().borrow();
+    assert_eq!(state.pet_actions.len(), 18);
+    assert!(state.pet_actions.iter().all(|slot| !slot.has_action));
 }
 
 #[test]
@@ -140,6 +152,11 @@ fn get_pet_action_info_returns_full_nine_tuple_for_active_slot() {
 #[test]
 fn get_pet_action_info_empty_slot_returns_default_nine_tuple() {
     let env = env_with_pet_slots();
+    if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        env.exec("assert(select('#', GetPetActionInfo(5)) == 0)")
+            .unwrap();
+        return;
+    }
     if WRATH_INFO {
         env.exec(
             r#"

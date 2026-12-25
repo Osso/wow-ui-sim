@@ -136,7 +136,7 @@ pub struct ShapeshiftForm {
 /// First slot of the pet action array and of the normal pet bar.
 pub const FIRST_PET_ACTION_SLOT: i32 = 1;
 
-/// VERIFIED (clean room answer 235): `GetPetActionInfo` accepts 1..=18 on PTR and Forever.
+/// VERIFIED (clean room answers 235, 236): `GetPetActionInfo` accepts 1..=18 on PTR and Forever.
 /// INFERRED: 11..=18 is the gamepad part.
 pub const PET_ACTION_SLOT_COUNT: usize = if cfg!(ptr_forever_api) { 18 } else { 10 };
 
