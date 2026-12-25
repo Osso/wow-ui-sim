@@ -778,18 +778,18 @@ fn reserve_cursor_item(sim: &mut SimState) -> Option<MailDraftAttachment> {
     Some(MailDraftAttachment { item, quality })
 }
 
-/// VERIFIED for Retail and Mists (clean room 121), INFERRED for the others: an attach to an empty
-/// slot sends `MAIL_SEND_INFO_UPDATE` before and after the cursor clear. UNKNOWN: when
-/// `MAIL_LOCK_SEND_ITEMS` precedes the first one, and the events of a replacement.
+/// VERIFIED for Retail and Mists (clean room 121 and 260), INFERRED for the others: an update, the
+/// cursor clear, the old attachment on the cursor, an update. No lock changes. Gap:
+/// `MAIL_LOCK_SEND_ITEMS` before the first update for an item with refund or trade time left; its
+/// dialog needs `RespondMailLockSendItem`, which is not modeled.
 fn publish_attachment_change(
     state: &mut LuaState,
     displaced: Option<MailDraftAttachment>,
 ) -> LuaResult<()> {
+    push_event(state, "MAIL_SEND_INFO_UPDATE")?;
+    super::real::cursor_model::clear_and_announce(state)?;
     if let Some(draft) = displaced {
         hold_attachment(state, &draft)?;
-    } else {
-        push_event(state, "MAIL_SEND_INFO_UPDATE")?;
-        super::real::cursor_model::clear_and_announce(state)?;
     }
     push_event(state, "MAIL_SEND_INFO_UPDATE")
 }

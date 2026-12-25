@@ -687,6 +687,50 @@ fn an_attach_to_an_empty_slot_updates_the_letter_around_the_cursor_clear() {
     );
 }
 
+/// VERIFIED for Retail and Mists (clean room 260), INFERRED for the others.
+#[test]
+fn a_replacement_clears_the_cursor_before_it_takes_the_old_attachment() {
+    let env = env();
+    env.exec(LETTER_WITH_ITEMS).unwrap();
+    env.exec("C_Container.PickupContainerItem(0, 2)").unwrap();
+    event_log::install(&env);
+    env.exec("ClickSendMailItemButton(1)").unwrap();
+    let mut events = event_log::take(&env);
+    events.retain(|event| !event.starts_with("ACTIONBAR_"));
+    let names: Vec<_> = events
+        .iter()
+        .map(|event| event.split('|').next().unwrap())
+        .collect();
+    let expected = [
+        "MAIL_SEND_INFO_UPDATE",
+        "CURSOR_CHANGED",
+        "CURSOR_CHANGED",
+        "MAIL_SEND_INFO_UPDATE",
+    ];
+    assert_eq!(names, expected, "{events:?}");
+    env.exec("ClearCursor()").unwrap();
+    let mut events = event_log::take(&env);
+    events.retain(|event| event.starts_with("ITEM_"));
+    assert_eq!(events, ["ITEM_LOCK_CHANGED|0|1", "ITEM_UNLOCKED|0|1"]);
+}
+
+/// INFERRED: the cursor cannot keep the new attachment when the old one is gone.
+#[test]
+fn a_replacement_of_a_lost_attachment_clears_the_cursor() {
+    let env = env();
+    env.exec(LETTER_WITH_ITEMS).unwrap();
+    env.exec(
+        r#"
+        C_Container.PickupContainerItem(0, 2)
+        A_Admin.RemoveBagItem(0, 1)
+        ClickSendMailItemButton(1)
+        assert(not GetCursorInfo())
+        assertStack(2, 6948, 1, true)
+        "#,
+    )
+    .unwrap();
+}
+
 /// INFERRED: code that runs in the first update cannot take the item twice.
 #[test]
 fn a_cursor_change_during_the_attach_does_not_double_the_item() {
