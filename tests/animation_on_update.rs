@@ -202,3 +202,103 @@ fn a_fade_writes_nothing_in_its_start_delay() {
         "the fade must start after it"
     );
 }
+
+/// Log `OnPlay` and `OnFinished` of the animations, and `OnLoop`.
+const LOG_ALL: &str = r#"
+    group:SetScript("OnPlay", function() write("play") end)
+    group:SetScript("OnLoop", function(_, ...) write("loop %s %d", ..., select("#", ...)) end)
+    for name, animation in pairs({ a = a, b = b }) do
+        animation:SetScript("OnPlay", function() write("%s plays", name) end)
+        animation:SetScript("OnFinished", function() write("%s ends", name) end)
+    end
+"#;
+
+fn logged_fixture(setup: &str) -> WowLuaEnv {
+    let env = fixture(setup);
+    env.exec(LOG_ALL).unwrap();
+    env
+}
+
+#[test]
+fn each_animation_finishes_before_the_next_one_updates() {
+    let env = logged_fixture(r#"a = add("a", 1, 0.5); b = add("b", 1, 1)"#);
+    env.exec("group:Play(); take()").unwrap();
+    assert_eq!(
+        tick(&env, 0.75),
+        "a 0.75 p=1.00; a ends; b 0.75 p=0.75; group 0.75 true",
+        "a does not wait for the end of the group"
+    );
+    assert_eq!(
+        tick(&env, 0.25),
+        "b 0.25 p=1.00; b ends; group 0.25 true; done false"
+    );
+}
+
+#[test]
+fn an_order_plays_in_the_frame_in_which_the_order_before_it_ends() {
+    let env = logged_fixture(r#"a = add("a", 1, 0.5); b = add("b", 2, 1)"#);
+    env.exec("group:Play(); take()").unwrap();
+    assert_eq!(
+        tick(&env, 0.75),
+        "a 0.75 p=1.00; a ends; b plays; b 0.25 p=0.25; group 0.75 true"
+    );
+}
+
+#[test]
+fn a_finished_script_sees_the_last_effect_of_its_animation() {
+    let env = fixture(
+        r#"
+        fade = add("fade", 1, 1, "Alpha")
+        fade:SetFromAlpha(1)
+        fade:SetToAlpha(0.25)
+        fade:SetScript("OnFinished", function() seen = owner:GetAlpha() end)
+        add("later", 2, 1)
+        group:Play()
+        "#,
+    );
+    env.fire_on_update(1.0).unwrap();
+    let seen: f64 = env.eval("return seen").unwrap();
+    assert!((seen - 0.25).abs() < 0.01, "alpha in OnFinished: {seen}");
+}
+
+#[test]
+fn each_loop_finishes_and_plays_its_animations() {
+    let env = logged_fixture(r#"a = add("a", 1, 1); group:SetLooping("BOUNCE")"#);
+    env.exec("group:Play(); take()").unwrap();
+    assert_eq!(
+        tick(&env, 1.25),
+        "a 1.25 p=1.00; a ends; loop REVERSE 1; a plays; a 0.25 p=0.75; group 1.25 true"
+    );
+    assert_eq!(
+        tick(&env, 1.0),
+        "a 1.00 p=0.00; a ends; loop FORWARD 1; a plays; a 0.25 p=0.25; group 1.00 true"
+    );
+}
+
+#[test]
+fn play_makes_one_step_with_its_offset() {
+    let env = logged_fixture(r#"a = add("a", 1, 1)"#);
+    let played = |code: &str| -> String {
+        env.exec(code).unwrap();
+        env.eval("return take()").unwrap()
+    };
+    assert_eq!(
+        played("group:Play()"),
+        "play; a plays; a 0.00 p=0.00; group 0.00 true"
+    );
+    assert_eq!(played("group:Play()"), "", "the group plays already");
+    assert_eq!(
+        played("group:Pause(); group:Play()"),
+        "play; a 0.00 p=0.00; group 0.00 true",
+        "the order goes on after a pause"
+    );
+    assert_eq!(
+        played("group:Stop(); group:Play(false, 0.25)"),
+        "play; a plays; a 0.25 p=0.25; group 0.25 true"
+    );
+    assert_eq!(
+        played("group:Stop(); group:Play(false, 1)"),
+        "play; a plays; a 1.00 p=1.00; a ends; group 1.00 true; done false",
+        "an offset that covers the group ends it inside Play"
+    );
+}

@@ -1,9 +1,10 @@
 //! The step that every playing group makes in each frame.
 //!
-//! VERIFIED (clean-room 257): the group step stores the new progress, calls
-//! `OnUpdate` of the animations of the current order and then draws their
-//! effects. An order that ends gives the rest of the frame to the next one.
-//! `OnUpdate` of the group follows once, before the group ends.
+//! VERIFIED (clean-room 257): the group step stores the new progress. Then each
+//! animation of the current order in turn calls `OnUpdate`, draws its effect
+//! and calls `OnFinished` when it is done. An order that ends gives the rest of
+//! the frame to the next one, which calls `OnPlay` first. `OnUpdate` of the
+//! group follows once, before the group ends.
 use super::runtime::{
     apply_group_effects, finish_playing_group, place_animations, playback_orders,
     set_animation_time, settle_group, start_group_step,
@@ -11,8 +12,9 @@ use super::runtime::{
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimGroupState, LoopType};
 use crate::lua_api::env_events::fire_script_handler_state;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::script_helpers::dispatch_animation_on_update;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::script_helpers::{dispatch_animation_on_update, get_scripts_for_dispatch};
+use rilua::Val;
 use rilua::vm::state::LuaState;
 
 /// VERIFIED (clean-room 257): the longest time of one step, in seconds.
@@ -48,50 +50,62 @@ fn step_group(state: &mut LuaState, group_id: u64, elapsed: f64) -> crate::Resul
     if !start_group_step(&mut *borrow_state_mut(state)?, group_id) {
         return Ok(());
     }
-    let loops = run_passes(state, group_id, elapsed.clamp(0.0, LONGEST_STEP))?;
+    run_passes(state, group_id, elapsed.clamp(0.0, LONGEST_STEP))?;
     run_group_update(state, group_id, elapsed)?;
-    let finished = finish_or_settle(state, group_id)?;
-    for _ in 0..loops {
-        fire_group_script(state, group_id, "OnLoop")?;
-    }
-    if finished {
-        for animation_id in animation_ids(&*borrow_state(state)?, group_id) {
-            fire_script_handler_state(state, animation_id, "OnFinished", Vec::new())?;
-        }
-        fire_group_script(state, group_id, "OnFinished")?;
+    if finish_or_settle(state, group_id)? {
+        fire_group_script(state, group_id, "OnFinished", Vec::new())?;
     }
     Ok(())
 }
 
-/// Play orders until the time of the frame is used. Returns the loops made.
-fn run_passes(state: &mut LuaState, group_id: u64, elapsed: f64) -> crate::Result<u32> {
+/// The part of `Play` after `OnPlay` of the group: the first order starts and
+/// the group makes one step with the offset as its time.
+///
+/// VERIFIED (clean-room 257 and 258). INFERRED: a resumed order does not call
+/// `OnPlay` of its animations again.
+pub(super) fn start_playback(
+    state: &mut LuaState,
+    group_id: u64,
+    offset: f64,
+    resumed: bool,
+) -> crate::Result<()> {
+    if !resumed {
+        run_order_play(state, group_id)?;
+    }
+    step_group(state, group_id, offset.max(0.0))
+}
+
+/// Play orders until the time of the frame is used.
+fn run_passes(state: &mut LuaState, group_id: u64, elapsed: f64) -> crate::Result<()> {
     let mut rest = elapsed;
-    let mut loops = 0;
     loop {
         let Some(pass) = advance_current_order(&mut *borrow_state_mut(state)?, group_id, rest)
         else {
             break;
         };
-        run_animation_updates(state, group_id, &pass, rest)?;
+        run_animation_scripts(state, group_id, &pass, rest)?;
         rest -= pass.used;
         let next = finish_pass(&mut *borrow_state_mut(state)?, group_id, pass.order);
-        loops += u32::from(next == Next::Loop);
         match next {
             Next::Nothing => break,
-            Next::Loop | Next::Order => resolve_new_order_targets(state, group_id)?,
+            Next::Order => {}
+            Next::Loop { reverse } => run_loop_script(state, group_id, reverse)?,
         }
+        resolve_new_order_targets(state, group_id)?;
+        run_order_play(state, group_id)?;
         if rest <= SHORTEST_REST {
             break;
         }
     }
-    Ok(loops)
+    Ok(())
 }
 
 /// What one order did with a part of the frame.
 struct Pass {
     order: u32,
-    /// The animations of the order that were not done before the pass.
-    running: Vec<usize>,
+    /// The animations of the order that were not done before the pass, and
+    /// whether the pass ended them.
+    running: Vec<(u64, bool)>,
     /// The part of the frame that the order used, in seconds.
     used: f64,
 }
@@ -112,14 +126,15 @@ fn advance_current_order(sim: &mut SimState, group_id: u64, rest: f64) -> Option
     };
     let within_order = (group.elapsed - begin).max(0.0);
     let reverse = group.reverse;
-    let running = current.unfinished(group);
-    for &index in &running {
+    let mut running = Vec::new();
+    for index in current.unfinished(group) {
         let animation = &mut group.animations[index];
         animation.finished = match reverse {
             true => within_order <= 0.0,
             false => within_order >= animation.total_time(),
         };
         set_animation_time(animation, within_order, reverse);
+        running.push((animation.object_id, animation.finished));
     }
     Some(Pass {
         order: current.order,
@@ -139,42 +154,99 @@ fn current_order(group: &AnimGroupState) -> Option<super::runtime::OrderSpan> {
         .find(|order| !order.unfinished(group).is_empty())
 }
 
-/// VERIFIED (clean-room 257): the argument is the time that remains when the
-/// order starts, also in a start delay.
-fn run_animation_updates(
+fn run_animation_scripts(
     state: &mut LuaState,
     group_id: u64,
     pass: &Pass,
     rest: f64,
 ) -> crate::Result<()> {
-    let scripted = scripted_animations(&*borrow_state(state)?, group_id, &pass.running);
-    for animation_id in scripted {
-        if playing_group(&mut *borrow_state_mut(state)?, group_id).is_none() {
-            break;
+    for &(animation_id, finished) in &pass.running {
+        run_animation_update(state, group_id, animation_id, rest)?;
+        if finished {
+            run_animation_finished(state, group_id, animation_id)?;
         }
+    }
+    Ok(())
+}
+
+/// VERIFIED (clean-room 257): the argument is the time that remains when the
+/// order starts, also in a start delay.
+fn run_animation_update(
+    state: &mut LuaState,
+    group_id: u64,
+    animation_id: u64,
+    rest: f64,
+) -> crate::Result<()> {
+    let scripted = {
+        let mut sim = borrow_state_mut(state)?;
+        sim.on_update_animations.contains(&animation_id)
+            && playing_group(&mut sim, group_id).is_some()
+    };
+    if scripted {
         dispatch_animation_on_update(state, animation_id, rest)?;
     }
     Ok(())
 }
 
-fn scripted_animations(sim: &SimState, group_id: u64, running: &[usize]) -> Vec<u64> {
-    let mut scripted: Vec<(usize, u64)> = sim
-        .on_update_animations
-        .iter()
-        .filter_map(|&id| {
-            let &(owner, index) = sim.anim_frame_to_anim.get(&id)?;
-            (owner == group_id && running.contains(&index)).then_some((index, id))
-        })
-        .collect();
-    scripted.sort_unstable();
-    scripted.into_iter().map(|(_, id)| id).collect()
+/// The script sees the last effect of its animation.
+fn run_animation_finished(
+    state: &mut LuaState,
+    group_id: u64,
+    animation_id: u64,
+) -> crate::Result<()> {
+    if get_scripts_for_dispatch(state, animation_id, "OnFinished").is_empty() {
+        return Ok(());
+    }
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if playing_group(&mut sim, group_id).is_none() {
+            return Ok(());
+        }
+        apply_group_effects(&mut sim, group_id);
+    }
+    fire_script_handler_state(state, animation_id, "OnFinished", Vec::new())
 }
 
-#[derive(Clone, Copy, PartialEq)]
+/// VERIFIED (clean-room 257): the animations of an order call `OnPlay` when
+/// the order starts, in each loop.
+fn run_order_play(state: &mut LuaState, group_id: u64) -> crate::Result<()> {
+    let starting: Vec<u64> = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(group) = playing_group(&mut sim, group_id) else {
+            return Ok(());
+        };
+        let indices = current_order(group).map(|order| order.unfinished(group));
+        let indices = indices.unwrap_or_default().into_iter();
+        indices
+            .map(|index| group.animations[index].object_id)
+            .collect()
+    };
+    for animation_id in starting {
+        if playing_group(&mut *borrow_state_mut(state)?, group_id).is_none() {
+            break;
+        }
+        fire_script_handler_state(state, animation_id, "OnPlay", Vec::new())?;
+    }
+    Ok(())
+}
+
+/// VERIFIED (clean-room 257): the argument is the direction of the new loop.
+fn run_loop_script(state: &mut LuaState, group_id: u64, reverse: bool) -> crate::Result<()> {
+    let direction = match reverse {
+        true => "REVERSE",
+        false => "FORWARD",
+    };
+    let direction = create_string(state, direction);
+    fire_group_script(state, group_id, "OnLoop", vec![direction])
+}
+
 enum Next {
     Nothing,
     Order,
-    Loop,
+    /// `reverse` is the direction of the new loop.
+    Loop {
+        reverse: bool,
+    },
 }
 
 /// Draw the pass and start what follows a completed order.
@@ -192,7 +264,9 @@ fn finish_pass(sim: &mut SimState, group_id: u64, order: u32) -> Next {
         None if group_ends(group) => Next::Nothing,
         None => {
             start_loop(group);
-            Next::Loop
+            Next::Loop {
+                reverse: group.reverse,
+            }
         }
     }
 }
@@ -252,20 +326,15 @@ fn finish_or_settle(state: &LuaState, group_id: u64) -> crate::Result<bool> {
     Ok(finished)
 }
 
-fn fire_group_script(state: &mut LuaState, group_id: u64, name: &str) -> crate::Result<()> {
+fn fire_group_script(
+    state: &mut LuaState,
+    group_id: u64,
+    name: &str,
+    arguments: Vec<Val>,
+) -> crate::Result<()> {
     let frame_id = group_frame_id(&*borrow_state(state)?, group_id);
     match frame_id {
-        Some(frame_id) => fire_script_handler_state(state, frame_id, name, Vec::new()),
+        Some(frame_id) => fire_script_handler_state(state, frame_id, name, arguments),
         None => Ok(()),
     }
-}
-
-fn animation_ids(sim: &SimState, group_id: u64) -> Vec<u64> {
-    let mut ids: Vec<(usize, u64)> = sim
-        .anim_frame_to_anim
-        .iter()
-        .filter_map(|(&id, &(owner, index))| (owner == group_id).then_some((index, id)))
-        .collect();
-    ids.sort_unstable();
-    ids.into_iter().map(|(_, id)| id).collect()
 }

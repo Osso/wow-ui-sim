@@ -113,6 +113,8 @@ pub struct FlipbookGrid {
 
 #[derive(Debug, Clone)]
 pub struct AnimState {
+    /// The widget that Lua holds for this animation.
+    pub object_id: u64,
     pub anim_type: AnimationType,
     pub name: Option<String>,
     pub target: AnimationTarget,
@@ -159,8 +161,9 @@ pub struct AnimState {
 }
 
 impl AnimState {
-    pub fn new(anim_type: AnimationType) -> Self {
+    pub fn new(object_id: u64, anim_type: AnimationType) -> Self {
         Self {
+            object_id,
             anim_type,
             name: None,
             target: AnimationTarget::Owner,
