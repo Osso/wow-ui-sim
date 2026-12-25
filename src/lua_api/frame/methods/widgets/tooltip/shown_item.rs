@@ -91,13 +91,17 @@ pub(super) fn record(state: &mut LuaState, tooltip_id: u64, tooltip: Val) -> Lua
     Ok(())
 }
 
-/// `name, link` of the shown item, else two nils.
+/// `name, link` of the shown item. With no item the original clients return zero values
+/// and the other clients two nils.
 pub(super) fn get_item(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let link = borrow_state(state)?
         .tooltips
         .get(&id)
         .and_then(|tooltip| tooltip.item_link.clone());
+    if link.is_none() && !ACTIVE.shares_retail_12_api() {
+        return Ok(0);
+    }
     let name = link.as_deref().and_then(link_name).map(str::to_owned);
     for text in [name, link] {
         let value = text.map_or(Val::Nil, |text| create_string(state, &text));

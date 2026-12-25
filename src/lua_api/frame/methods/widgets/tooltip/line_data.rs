@@ -651,9 +651,12 @@ pub(super) fn get_spell(state: &mut LuaState) -> LuaResult<u32> {
         let name = create_string(state, &name);
         state.push(name);
         state.push(Val::Num(f64::from(spell_id)));
+    } else if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        state.push(Val::Nil);
+        state.push(Val::Nil);
     } else {
-        state.push(Val::Nil);
-        state.push(Val::Nil);
+        // The original clients return zero values with no spell.
+        return Ok(0);
     }
     Ok(2)
 }

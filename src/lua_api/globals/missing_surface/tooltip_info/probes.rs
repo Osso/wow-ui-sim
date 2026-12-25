@@ -9,6 +9,7 @@ use super::builders::{
     RetailSellPriceRequest, empty_tooltip, push_plain_line, push_tooltip_line, stamp_data_instance,
     tooltip_for_item_id, tooltip_for_item_id_with_request, tooltip_for_socket_description,
 };
+use super::original_macro::push_original_macro_tooltip;
 use super::sources::{
     inbox_attachment_item_id, merchant_item_id, parse_spell_source, recipe_output_item,
     tooltip_for_bag_item, tooltip_for_currency, tooltip_for_item_source,
@@ -63,6 +64,9 @@ pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     if push_action_outfit(state, slot)? {
+        return Ok(1);
+    }
+    if push_original_macro_tooltip(state, slot)? {
         return Ok(1);
     }
     let (collection, action_spell) = {

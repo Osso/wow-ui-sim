@@ -1,7 +1,9 @@
 //! `C_ActionBar.GetActionCharges` and `GetActionChargeDuration`: the spell of each action kind.
 //! See `docs/specs/spell-recovery.md`.
 
-use crate::c_api::action_macros::{macro_at_action_slot, macro_cast_name};
+use crate::c_api::action_macros::{
+    MacroTarget, macro_at_action_slot, macro_cast_name, resolve_macro_action,
+};
 use crate::c_api::item_spell::selected_use_spell;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name;
@@ -52,7 +54,11 @@ fn read_slot(state: &LuaState) -> LuaResult<Option<u32>> {
     Ok(super::stack_slot(state))
 }
 
-fn action_spell(state: &LuaState, slot: u32) -> LuaResult<Option<u32>> {
+fn action_spell(state: &mut LuaState, slot: u32) -> LuaResult<Option<u32>> {
+    // The original clients read the result of the macro resolver.
+    if let Some((_, resolved)) = resolve_macro_action(state, slot)? {
+        return Ok(target_spell(resolved.target()));
+    }
     let sim = borrow_state(state)?;
     if let Some(&spell_id) = sim.action_bars.get(&slot) {
         return Ok(Some(spell_id));
@@ -73,6 +79,14 @@ fn action_spell(state: &LuaState, slot: u32) -> LuaResult<Option<u32>> {
     }
     drop(sim);
     Ok(resolve_spell_id_by_name(state, &name))
+}
+
+fn target_spell(target: Option<MacroTarget>) -> Option<u32> {
+    match target? {
+        MacroTarget::Spell(spell) => Some(spell),
+        MacroTarget::Item(item) => item_spell(item),
+        MacroTarget::EquipmentSet(_) => None,
+    }
 }
 
 fn item_spell(item: u32) -> Option<u32> {
