@@ -182,7 +182,8 @@ impl AnimState {
             name: None,
             target: AnimationTarget::Owner,
             path_target: None,
-            order: 1,
+            // VERIFIED (clean-room 268).
+            order: 0,
             duration: 0.0,
             start_delay: 0.0,
             end_delay: 0.0,

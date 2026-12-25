@@ -287,3 +287,42 @@ fn the_order_starts_at_0_and_stays_within_0_and_99() {
         assert_eq!(actual, f64::from(order), "{code}");
     }
 }
+
+const ORDER_XML: &str = r#"<Ui>
+    <Animation name="OrderTemplate" virtual="true" duration="1" order="3"/>
+    <Frame name="OrderOwner" parent="UIParent"><Animations>
+        <AnimationGroup parentKey="Group">
+            <Animation parentKey="None" duration="1"/>
+            <Animation parentKey="Empty" duration="1" order=""/>
+            <Animation parentKey="Inherited" inherits="OrderTemplate"/>
+            <Animation parentKey="InheritedEmpty" inherits="OrderTemplate" order=""/>
+            <Animation parentKey="Own" inherits="OrderTemplate" order="0"/>
+            <Animation parentKey="High" duration="1" order="100"/>
+            <Animation parentKey="Low" duration="1" order="-1"/>
+        </AnimationGroup>
+    </Animations></Frame>
+</Ui>"#;
+
+/// VERIFIED (clean-room 268).
+#[test]
+fn an_xml_animation_without_an_order_keeps_that_of_its_template() {
+    let env = fixture("");
+    let addon = tempfile::tempdir().unwrap();
+    let toc = addon.path().join("OrderFixture.toc");
+    std::fs::write(&toc, "## Title: OrderFixture\nOrderFixture.xml\n").unwrap();
+    std::fs::write(addon.path().join("OrderFixture.xml"), ORDER_XML).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    for (key, order) in [
+        ("None", 0),
+        ("Empty", 0),
+        ("Inherited", 3),
+        ("InheritedEmpty", 3),
+        ("Own", 0),
+        ("High", 99),
+        ("Low", 0),
+    ] {
+        let code = format!("return OrderOwner.Group.{key}:GetOrder()");
+        let actual: f64 = env.eval(&code).unwrap();
+        assert_eq!(actual, f64::from(order), "{key}");
+    }
+}
