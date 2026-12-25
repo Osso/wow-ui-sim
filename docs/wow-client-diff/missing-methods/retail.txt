@@ -75,7 +75,6 @@ LineScale:SetSmoothProgress
 LineTranslation:SetSmoothProgress
 Model:GetModelDrawLayer
 Model:GetViewTranslation
-ModelScene:GetAllowOverlappedModels
 ModelScene:GetViewTranslation
 ModelScene:SetCameraOrientationByYawPitchRoll
 MovieFrame:StartMovie

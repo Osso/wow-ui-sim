@@ -79,7 +79,6 @@ Minimap:SetUsingSoftCursor
 Minimap:UpdateMouseoverAtPoint
 Model:GetModelDrawLayer
 Model:GetViewTranslation
-ModelScene:GetAllowOverlappedModels
 ModelScene:GetViewTranslation
 ModelScene:SetCameraOrientationByYawPitchRoll
 MovieFrame:StartMovie

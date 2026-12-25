@@ -134,7 +134,6 @@ Model:ClearScripts
 Model:GetModelDrawLayer
 Model:GetViewTranslation
 ModelScene:ClearScripts
-ModelScene:GetAllowOverlappedModels
 ModelScene:GetViewTranslation
 ModelScene:SetCameraOrientationByYawPitchRoll
 MovieFrame:ClearScripts

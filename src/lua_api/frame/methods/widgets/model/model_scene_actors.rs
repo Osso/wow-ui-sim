@@ -338,7 +338,7 @@ pub(super) fn scene_get_view_insets(state: &mut LuaState) -> LuaResult<u32> {
     (l as f64, r as f64, t as f64, b as f64).into_stack(state)
 }
 
-pub(super) fn scene_is_allow_overlapped_models(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn scene_get_allow_overlapped_models(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let allow = borrow_state(state)?
         .widgets

@@ -908,7 +908,10 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "SetAllowOverlappedModels",
         scene_set_allow_overlapped_models,
     ),
-    ("IsAllowOverlappedModels", scene_is_allow_overlapped_models),
+    (
+        "GetAllowOverlappedModels",
+        scene_get_allow_overlapped_models,
+    ),
     ("SetViewInsets", scene_set_view_insets),
     ("GetViewInsets", scene_get_view_insets),
     ("SetViewTranslation", scene_set_view_translation),

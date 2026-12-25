@@ -680,7 +680,7 @@ fn test_model_scene_overlap_flag_persists_state() {
     .unwrap();
 
     let allow: bool = env
-        .eval("return TestModelSceneOverlap:IsAllowOverlappedModels()")
+        .eval("return TestModelSceneOverlap:GetAllowOverlappedModels()")
         .unwrap();
     assert!(allow);
 

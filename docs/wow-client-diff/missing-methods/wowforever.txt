@@ -207,7 +207,6 @@ Model:MouseDown
 Model:MouseUp
 Model:ResizeToBoundsRect
 ModelScene:ClearScripts
-ModelScene:GetAllowOverlappedModels
 ModelScene:GetViewTranslation
 ModelScene:IsRolesetFiltered
 ModelScene:MouseDown
