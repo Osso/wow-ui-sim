@@ -356,10 +356,11 @@ pub(crate) fn attach_frame_metatable(
         .map(|reg| reg.get_str(mt_key, &state.gc.string_arena))
         .unwrap_or(Val::Nil);
     if let Val::Table(mt_ref) = mt_val {
-        let methods = borrow_state(state)
-            .ok()
-            .and_then(|sim| sim.widgets.get(id).map(MethodSet::of_frame))
-            .unwrap_or_else(|| MethodSet::of_type(WidgetType::Frame))?;
+        let methods = borrow_state(state)?
+            .widgets
+            .get(id)
+            .map(MethodSet::of_frame)
+            .ok_or_else(|| runtime_error(format!("widget {id} is not registered")))??;
         let type_mt = frame_metatable(state, mt_ref, methods)?;
         if let Some(t) = state.gc.tables.get_mut(table_ref) {
             if let Val::Table(type_mt_ref) = type_mt {
@@ -700,6 +701,13 @@ mod tests {
         let second = frame_ref(state, ui_parent_id).expect("second frame ref");
 
         assert_eq!(first, second, "frame_ref should reuse cached table refs");
+    }
+
+    #[test]
+    fn frame_ref_of_an_unregistered_widget_is_an_error() {
+        let env = WowLuaEnv::new().expect("env");
+        let mut lua = env.rilua_mut();
+        assert!(frame_ref(lua.state_mut(), u64::from(u32::MAX)).is_err());
     }
 
     #[test]
