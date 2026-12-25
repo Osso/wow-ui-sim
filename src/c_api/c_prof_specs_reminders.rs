@@ -117,7 +117,7 @@ fn is_unlearned(sim: &SimState, profession: &ProfessionInfo) -> bool {
 }
 
 /// A positive SkillLine held with nonzero current and current-plus-bonus rank.
-fn is_learned(sim: &SimState, skill: u32) -> bool {
+pub(crate) fn is_learned(sim: &SimState, skill: u32) -> bool {
     let base = PROFESSIONS
         .iter()
         .find(|profession| profession.skill_line_id as u32 == skill)

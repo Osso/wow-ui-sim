@@ -1829,3 +1829,54 @@ fn test_is_recipe_tracked_returns_membership_per_bucket() {
     assert!(after_recraft);
     assert!(!other_recipe);
 }
+
+/// The gear line of the Skinning Knife. VERIFIED on Retail (clean-room answer 271): class 19,
+/// subclass 10 is Skinning, and the player needs a skill value above 0.
+#[cfg(feature = "client-retail")]
+#[test]
+fn skill_line_for_gear_needs_the_skill_of_the_player() {
+    use wow_ui_sim::c_api::profession_spec_inputs::SkillRank;
+    let env = env();
+    let knife = |env: &wow_ui_sim::lua_api::WowLuaEnv| -> (i32, Option<i32>) {
+        env.eval(
+            "return select('#', C_TradeSkillUI.GetSkillLineForGear(7005)), \
+             C_TradeSkillUI.GetSkillLineForGear(7005)",
+        )
+        .unwrap()
+    };
+    assert_eq!(knife(&env), (1, None), "without Skinning");
+    let set_skinning = |current| {
+        let mut sim = env.state().borrow_mut();
+        let ranks = &mut sim.profession_spec_inputs.related_skill_ranks;
+        ranks.insert(393, SkillRank { current, bonus: 0 });
+    };
+    set_skinning(1);
+    assert_eq!(knife(&env), (1, Some(393)), "with Skinning");
+    env.exec(
+        "assert(C_TradeSkillUI.GetSkillLineForGear('item:7005') == 393); \
+         assert(C_TradeSkillUI.GetSkillLineForGear(159) == nil)",
+    )
+    .unwrap();
+    set_skinning(0);
+    assert_eq!(knife(&env), (1, None), "Skinning with the value 0");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn skill_line_for_gear_refuses_an_argument_that_is_no_item_info() {
+    env()
+        .exec(
+            r#"
+            local usage = "Usage: local skillLineID = C_TradeSkillUI.GetSkillLineForGear(itemInfo)"
+            local function refused(...)
+                local ok, message = pcall(C_TradeSkillUI.GetSkillLineForGear, ...)
+                assert(not ok and message:find(usage, 1, true), tostring(message))
+            end
+            refused()
+            refused(nil)
+            refused(true)
+            refused({ bagID = 0, slotIndex = 1 })
+            "#,
+        )
+        .unwrap();
+}

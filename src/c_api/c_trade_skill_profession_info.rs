@@ -149,13 +149,26 @@ fn select_opened_line(crafting: &mut CraftingState) {
     }
 }
 
+/// VERIFIED on Retail and Forever (clean-room answer 271): the class and subclass of the item select
+/// the line, and the player needs a skill value above 0 in it. Without a line the result is one nil.
+/// An ItemLocation, nil, a boolean or no argument is an argument error. PTR: INFERRED.
 fn skill_line_for_gear(state: &mut LuaState) -> LuaResult<u32> {
-    let value = crate::lua_bridge::stack_val(state, 1);
+    const API: &str = "C_TradeSkillUI.GetSkillLineForGear";
+    const USAGE: &str = "Usage: local skillLineID = C_TradeSkillUI.GetSkillLineForGear(itemInfo)";
+    let value = super::tooltip_getter_args::allowed_when_untainted(state, 1, API)?;
+    if !matches!(value, Val::Num(_) | Val::Str(_)) {
+        return Err(super::helpers::bad_argument(
+            1,
+            "GetSkillLineForGear",
+            USAGE,
+        ));
+    }
     let item_id = super::item_spell::parse_item_id_key(state, value);
     let sim = borrow_state(state)?;
     let skill_line = item_id
         .and_then(|id| sim.item_info(id))
-        .and_then(profession_gear_skill_line);
+        .and_then(profession_gear_skill_line)
+        .filter(|&line| super::c_prof_specs_reminders::is_learned(&sim, line));
     drop(sim);
     state.push(skill_line.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
@@ -166,8 +179,9 @@ fn profession_gear_skill_line(item: &crate::items::ItemInfo) -> Option<u32> {
     if item.item_class != Some(PROFESSION_ITEM_CLASS) {
         return None;
     }
-    // INFERRED: the 14 named gear subclasses match the Profession rows
-    // beginning at row 2 (Blacksmithing); row 1 is First Aid.
+    // VERIFIED (clean-room answer 271): subclasses 0-13 are the Profession rows from row 2
+    // (Blacksmithing). Row 1, First Aid, never matches. Forever has no rows for subclasses 11-13;
+    // it also has no item of this class.
     let row_id = u32::from(item.item_subclass?) + 2;
     sim_data::profession_rows::PROFESSION_ROWS
         .iter()
