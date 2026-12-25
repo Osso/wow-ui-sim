@@ -593,6 +593,11 @@ impl WidgetRegistry {
         paths.into_iter().collect()
     }
 
+    /// Whether the object is a frame, or `None` when there is no such object.
+    pub fn is_frame(&self, id: u64) -> Option<bool> {
+        self.widgets.get(&id).map(is_frame_type)
+    }
+
     /// The next frame that `EnumerateFrames` returns, in creation order.
     pub fn next_enumerable_id_after(&self, after_id: u64) -> Option<u64> {
         let ids = &self.ordered_ids[self.ordered_ids.partition_point(|&id| id <= after_id)..];

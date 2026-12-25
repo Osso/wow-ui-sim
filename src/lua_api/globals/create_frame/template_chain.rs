@@ -655,6 +655,19 @@ pub(crate) fn apply_template_scripts(
     apply_template_scripts_impl(state, frame_id, scripts, false)
 }
 
+/// Install the scripts of an `<Actor>`, which has no script methods.
+pub(crate) fn apply_actor_scripts(
+    state: &mut LuaState,
+    actor_id: u64,
+    scripts: &crate::xml::ScriptsXml,
+) -> LuaResult<()> {
+    if apply_fast_scripts(state, actor_id, scripts, false)? {
+        return Ok(());
+    }
+    let code = crate::loader::helpers::generate_methodless_scripts_code(scripts);
+    install_generated_scripts(state, actor_id, &code)
+}
+
 fn apply_template_scripts_impl(
     state: &mut LuaState,
     frame_id: u64,

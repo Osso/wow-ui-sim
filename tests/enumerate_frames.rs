@@ -43,3 +43,32 @@ fn enumerate_frames_returns_only_frame_types() {
         )
         .unwrap();
 }
+
+#[test]
+fn enumerate_frames_argument_follows_the_client() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local first = EnumerateFrames()
+            assert(first)
+            for _, value in ipairs({7, "UIParent", true, false}) do
+                assert(EnumerateFrames(value) == first, tostring(value))
+            end
+
+            local function fails(value, text)
+                local ok, message = pcall(EnumerateFrames, value)
+                assert(not ok and message:find(text, 1, true), tostring(message))
+            end
+            fails({}, "EnumerateFrames: Couldn't find 'this' in current object")
+            fails(UIParent:CreateTexture(), "EnumerateFrames: Wrong current object type, expected frame")
+            fails(UIParent:CreateAnimationGroup(), "EnumerateFrames: Wrong current object type, expected frame")
+
+            local forbidden = CreateFrame("Frame")
+            local after = CreateFrame("Frame")
+            forbidden:SetForbidden(true)
+            assert(EnumerateFrames(forbidden) == after)
+            "#,
+        )
+        .unwrap();
+}

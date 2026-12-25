@@ -134,9 +134,7 @@ fn apply_actor_handlers(
     for handler in handlers {
         if crate::lua_api::globals::create_frame::is_actor_script_handler(handler) {
             let filtered = scripts.handler_scripts(handler);
-            crate::lua_api::globals::create_frame::apply_template_scripts(
-                state, actor_id, &filtered,
-            )?;
+            crate::lua_api::globals::create_frame::apply_actor_scripts(state, actor_id, &filtered)?;
         } else if crate::xml::has_script_type(handler) {
             queue_unknown_actor_script(state, handler, scripts.handler_count(handler));
         }

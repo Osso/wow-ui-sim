@@ -693,6 +693,13 @@ pub fn generate_intrinsic_scripts_code(scripts: &crate::xml::ScriptsXml) -> Stri
     generate_scripts_code_for_target_with_options("frame", scripts, Some(0))
 }
 
+/// As [`generate_scripts_code`] for an object without `SetScript`: the client
+/// installs the scripts of an `<Actor>` with no Lua method (clean-room answer 249).
+pub fn generate_methodless_scripts_code(scripts: &crate::xml::ScriptsXml) -> String {
+    let normal = crate::lua_api::script_helpers::ScriptBinding::Normal as u8;
+    generate_scripts_code_for_target_with_options("frame", scripts, Some(normal))
+}
+
 /// Generate Lua code for setting script handlers on a named Lua variable.
 pub fn generate_scripts_code_for_target(target: &str, scripts: &crate::xml::ScriptsXml) -> String {
     generate_scripts_code_for_target_with_options(target, scripts, None)

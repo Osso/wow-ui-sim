@@ -912,25 +912,22 @@ fn test_model_scene_actor_management_tracks_created_indexed_and_taken_actors() {
     assert_scene_actor_registry(&env);
 }
 
+/// The client gives an actor no script methods (clean-room answer 249).
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn test_model_scene_actor_accepts_model_loaded_script() {
+fn model_scene_actor_has_no_script_methods() {
     let env = WowLuaEnv::new().unwrap();
-
     env.exec(
         r#"
-        local scene = CreateFrame("ModelScene", "TestModelSceneActorScripts", UIParent)
-        local actor = scene:CreateActor("ScriptedActor")
-        actor:SetScript("OnModelLoaded", function() end)
-        _G.actor_model_loaded_script_registered = actor:HasScript("OnModelLoaded")
+        local actor = CreateFrame("ModelScene"):CreateActor("ScriptedActor")
+        for _, name in ipairs({"SetScript", "GetScript", "HasScript", "HookScript"}) do
+            assert(actor[name] == nil, name)
+        end
+        actor.SetScript = function() return "mixin" end
+        assert(actor:SetScript() == "mixin")
     "#,
     )
     .unwrap();
-
-    let registered: bool = env
-        .eval("return _G.actor_model_loaded_script_registered")
-        .unwrap();
-
-    assert!(registered);
 }
 
 #[test]
