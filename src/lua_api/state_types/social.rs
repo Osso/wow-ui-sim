@@ -24,6 +24,20 @@ pub struct SocialRestrictionsState {
     pub is_silenced: bool,
 }
 
+impl SocialRestrictionsState {
+    /// Only the modern clients have a silence input.
+    pub(crate) fn silenced(&self) -> bool {
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        {
+            self.is_silenced
+        }
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+        {
+            false
+        }
+    }
+}
+
 /// Seeded local character identity used by in-game player APIs and glue
 /// character-list data. Keeping these aligned prevents UI like AddOnList from
 /// showing a random current-player name that is not present in the account's

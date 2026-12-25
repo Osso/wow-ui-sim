@@ -568,6 +568,12 @@ pub struct AccountTypeState {
     pub restricted_money: i64,
 }
 
+impl AccountTypeState {
+    pub(crate) fn is_veteran_trial(&self) -> bool {
+        self.account_type == 4
+    }
+}
+
 impl Default for AccountTypeState {
     fn default() -> Self {
         Self {
