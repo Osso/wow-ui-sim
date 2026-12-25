@@ -9,7 +9,7 @@ Clock-driven duration state for the existing Lua table proxy in `src/lua_api/glo
 - [x] Query endpoints, total, elapsed, remaining, rate, and zero/activity status consistently while a bound manual clock advances or rewinds.
 - [x] Use simulator elapsed time (the `GetTime` time source) for an unbound clock and `C_DurationUtil.GetCurrentTime`.
 - [x] Reset timing/rate without changing the selected clock; `SetToDefaults` also clears that clock binding.
-- [x] Reject tested nonfinite endpoints/durations, negative durations, reversed spans, and negative rates before changing timing state. A rate of 0 is stored. Additional overflow/nonfinite-rate rejection is implemented but not separately proven.
+- [x] Reject tested nonfinite endpoints/durations, negative durations, reversed spans, and negative rates before changing timing state. A negative rate is simulator policy, native UNKNOWN. A rate of 0 is stored. Additional overflow/nonfinite-rate rejection is implemented but not separately proven.
 
 - [x] Return elapsed/remaining fractions from the same timing state, with clock-boundary clamping, rewind, and modifier validation. Focused proof passed 7/7 on retail 12.0.0 (reused matching hashes), 12.0.5, and 12.0.7; see `/tmp/verify-duration-percent-ledger.json`.
 
@@ -74,7 +74,7 @@ The object holds the duration `D >= 0`, the rate `r >= 0` and one endpoint: the 
 Not from answer 222 (simulator choices):
 
 - Wrath, Era and Anniversary follow M for the start limit.
-- Negative rates are unknown and are rejected.
+- Negative rates are rejected: simulator policy, native UNKNOWN.
 - `SetTimeSpan(s,e)` stores `D = e - s`, `r = 1`. Times are not quantized to milliseconds.
 - `IsZero` means `D == 0`. `HasStarted` (`now >= start`), `HasExpired` (`now >= end`) and `IsActive` use the span of their own modifier, default `RealTime` (answer 223: V on R, P, F and M). Zero durations report false for `HasStarted` and `IsActive`; `HasExpired` is true on Retail 12.0.5+ (from “fully elapsed”) and false on earlier profiles.
 - Unknown modifiers and invalid bound clocks error. Clock rewind changes later observations without changing configured timing.
