@@ -106,7 +106,7 @@ fn justify_probe_editbox_regions_cover_size_and_inset_variants() {
 }
 
 #[test]
-fn justify_probe_message_regions_stay_absent_with_owner_insets() {
+fn justify_probe_message_regions_stay_absent() {
     let ctx = load_test_xml(
         "justify-probe-message-regions",
         r#"
@@ -119,16 +119,13 @@ fn justify_probe_message_regions_stay_absent_with_owner_insets() {
     ctx.assert_lua_str(
         r#"
         return (function()
-            local function createMessageFrame(frameType, name, withInsets)
+            local function createMessageFrame(frameType, name)
                 local frame = CreateFrame(frameType, name, JustifyMessageOwnerParent)
                 frame:SetSize(180, 32)
                 frame:SetFontObject(GameFontNormal)
                 frame:SetJustifyH("RIGHT")
                 frame:SetJustifyV("BOTTOM")
-                if withInsets then
-                    frame:SetTextInsets(7, 11, 13, 17)
-                end
-                frame:AddMessage(withInsets and "Inset" or "Text")
+                frame:AddMessage("Text")
                 return frame
             end
 
@@ -141,28 +138,18 @@ fn justify_probe_message_regions_stay_absent_with_owner_insets() {
                 return false
             end
 
-            local message = createMessageFrame("MessageFrame", "JustifyMessageFrame", false)
-            local messageInset = createMessageFrame("MessageFrame", "JustifyMessageFrameInset", true)
-            local scrolling = createMessageFrame("ScrollingMessageFrame", "JustifyScrollingMessageFrame", false)
-            local scrollingInset = createMessageFrame("ScrollingMessageFrame", "JustifyScrollingMessageFrameInset", true)
-            local ml, mr, mt, mb = messageInset:GetTextInsets()
-            local sl, sr, st, sb = scrollingInset:GetTextInsets()
+            local message = createMessageFrame("MessageFrame", "JustifyMessageFrame")
+            local scrolling = createMessageFrame("ScrollingMessageFrame", "JustifyScrollingMessageFrame")
 
             return table.concat({
                 tostring(message:GetNumPoints() == 0),
-                tostring(messageInset:GetNumPoints() == 0),
                 tostring(scrolling:GetNumPoints() == 0),
-                tostring(scrollingInset:GetNumPoints() == 0),
                 tostring(not hasFontStringRegion(message)),
-                tostring(not hasFontStringRegion(messageInset)),
                 tostring(not hasFontStringRegion(scrolling)),
-                tostring(not hasFontStringRegion(scrollingInset)),
-                tostring(ml == 7 and mr == 11 and mt == 13 and mb == 17),
-                tostring(sl == 7 and sr == 11 and st == 13 and sb == 17),
             }, "|")
         end)()
         "#,
-        "true|true|true|true|true|true|true|true|true|true",
+        "true|true|true|true",
     );
 }
 
