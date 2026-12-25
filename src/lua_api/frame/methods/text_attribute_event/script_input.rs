@@ -25,7 +25,7 @@ impl ScriptInput {
             "OnMouseWheel" => Self::Wheel,
             "OnKeyDown" | "OnKeyUp" | "OnChar" => Self::Keyboard,
             "OnGamePadButtonDown" | "OnGamePadButtonUp" => Self::GamePadButton,
-            "OnGamePadStick" => Self::GamePadStick,
+            "OnGamePadStick" | "OnGamepadStick" => Self::GamePadStick,
             _ => return None,
         })
     }
