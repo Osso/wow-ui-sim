@@ -537,10 +537,11 @@ fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLu
     )
     .expect("the ProfessionsFrame open path should render each supplied specialization");
     run_data_source_change(env);
-    // Retail and PTR: the window goes to the recipe tab. The tab change restores the recipe-tab
-    // filters that it saved for Blacksmithing (Blizzard_ProfessionsFrame.lua, "SetTab"), so it
-    // shows the line of those filters and its first recipe, not the recipe of the response.
-    // Forever has no tabs, so it keeps the line and the recipe of the response.
+    // Retail and PTR (clean-room answer 231 and Blizzard_ProfessionsFrame.lua of Retail): the list
+    // update selects line 2477 of the recipe (:104, :199) and then shows the recipe tab (:133). The
+    // tab change restores the recipe-tab filters saved for Blacksmithing (:440), and
+    // Blizzard_Professions.lua:1195 selects their line 2907. So the window shows the line of those
+    // filters and its first recipe. Forever has no tabs, so it keeps the line and the recipe.
     env.exec(
         r#"
         local mainline = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
@@ -565,6 +566,52 @@ fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLu
         "#,
     )
     .expect("the original window should show the line and the recipe of the response");
+
+    // A closed window keeps the recipe tab, so no filters select a line again
+    // (Blizzard_ProfessionsFrame.lua:419).
+    env.exec("C_TradeSkillUI.CloseTradeSkill() C_TradeSkillUI.OpenRecipe(2662)")
+        .expect("the recipe should open from a closed window");
+    run_data_source_change(env);
+    env.exec(
+        r#"
+        local line = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and 2477 or 2938
+        assert(ProfessionsFrame:IsShown())
+        assert(ProfessionsFrame.professionInfo.professionID == line)
+        assert(ProfessionsFrame.CraftingPage.SchematicForm:GetRecipeInfo().recipeID == 2662)
+        "#,
+    )
+    .expect("a closed window should show the line and the recipe of the response");
+}
+}
+
+#[cfg(modern_retail_api)]
+prefork_full_ui_case! {
+fn a_window_never_opened_applies_the_default_filters_to_an_opened_recipe(env: &WowLuaEnv) {
+    let ui = blizzard_ui_dir();
+    for addon in ["Blizzard_ProfessionsTemplates", "Blizzard_SharedTalentUI"] {
+        let toc = ui.join(addon).join(format!("{addon}.toc"));
+        load_addon(&env.loader_env(), &toc).expect("the profession dependency should load");
+    }
+    load_addon(&env.loader_env(), &professions_toc())
+        .expect("Blizzard_Professions should load");
+
+    env.exec("C_TradeSkillUI.OpenRecipe(2662)")
+        .expect("the recipe should open");
+    run_data_source_change(env);
+    // Retail and PTR (clean-room answer 231): the list update selects line 2477 of the recipe
+    // (Blizzard_ProfessionsFrame.lua:104, :199) and then shows the recipe tab (:133). With no saved
+    // filters the tab change sets the default ones (:440), and Blizzard_Professions.lua:1155 selects
+    // the newest known line 2907. Forever has no tabs, so it keeps the line and the recipe.
+    env.exec(
+        r#"
+        local mainline = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
+        assert(ProfessionsFrame:IsShown())
+        assert(ProfessionsFrame.professionInfo.professionID == (mainline and 2907 or 2938))
+        local info = ProfessionsFrame.CraftingPage.SchematicForm:GetRecipeInfo()
+        assert(info.recipeID == (mainline and 1229598 or 2662), info.recipeID)
+        "#,
+    )
+    .expect("the original window should show the line that its default filters select");
 }
 }
 
