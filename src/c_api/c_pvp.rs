@@ -232,13 +232,13 @@ fn register_patch_12_1_c_pvp_surface(state: &mut LuaState, ns: GcRef<Table>) -> 
 /// named after the PVPUI queue option that issues them.
 fn join_random_training_ground_arena(state: &mut LuaState) -> LuaResult<u32> {
     let name = "Random Training Ground Arena".to_string();
-    crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, 1, name)?;
+    crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, name)?;
     Ok(0)
 }
 
 fn join_random_training_ground_bg(state: &mut LuaState) -> LuaResult<u32> {
     let name = "Random Training Ground".to_string();
-    crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, 1, name)?;
+    crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, name)?;
     Ok(0)
 }
 
@@ -300,12 +300,12 @@ fn supply_active_battlefield_queue(state: &mut LuaState) -> LuaResult<u32> {
         .checked_add(duration)
         .ok_or_else(|| rilua::runtime_error("battlefield expiration deadline overflow"))?;
     sim.world.arena_surrender_requested = false;
-    sim.battlefield_queue = BattlefieldQueue {
+    sim.supply_battlefield_queue(BattlefieldQueue {
         index,
         name,
         status: BattlefieldStatus::Active,
         expiration_deadline: Some(expiration_deadline),
         ..Default::default()
-    };
+    });
     Ok(0)
 }

@@ -34,11 +34,11 @@ fn join_battlefield_queues_player_and_fires_status() {
     env.exec("C_PvP.JoinBattlefield(3)").unwrap();
     let st = env.state().borrow();
     assert_eq!(st.battlefield_queue.status, BattlefieldStatus::Queued);
-    assert_eq!(st.battlefield_queue.index, 3);
+    assert_eq!(st.battlefield_queue.index, 1);
     assert!(st.battlefield_queue.name.contains('3'));
     drop(st);
     assert_eq!(env.eval::<i32>("return QueueUpdates").unwrap(), 1);
-    assert_eq!(env.eval::<i32>("return LastQueueIndex").unwrap(), 3);
+    assert_eq!(env.eval::<i32>("return LastQueueIndex").unwrap(), 1);
 }
 
 #[test]
@@ -46,6 +46,25 @@ fn join_battlefield_defaults_index_to_one() {
     let env = env();
     env.exec("C_PvP.JoinBattlefield()").unwrap();
     assert_eq!(env.state().borrow().battlefield_queue.index, 1);
+}
+
+/// Wrath has no `GetMaxBattlefieldID`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_highest_slot_id_rises_with_a_queue_and_stays_after_it() {
+    env()
+        .exec(
+            r#"
+        assert(GetMaxBattlefieldID() == 0, "no queue slot was given out")
+        C_PvP.JoinBattlefield(3)
+        assert(GetMaxBattlefieldID() == 1, "a new queue takes the lowest free slot")
+        assert(GetBattlefieldStatus(1) == "queued" and GetBattlefieldStatus(3) == "none")
+        LeaveBattlefield()
+        assert(GetMaxBattlefieldID() == 1, "the end of a queue does not lower the maximum")
+        assert(GetBattlefieldStatus(1) == "none")
+    "#,
+        )
+        .unwrap();
 }
 
 // ── AcceptBattlefieldPort ─────────────────────────────────────────────────────
@@ -117,10 +136,15 @@ fn every_way_out_of_a_suspended_queue_empties_the_slot() {
         "SUSPENDED_POSITION = {position}; EMPTY_NAME = {name}"
     ))
     .unwrap();
+    let host_input = if ACTIVE.shares_retail_12_api() {
+        "A_Admin.SetBattlefieldQueue(1, false)"
+    } else {
+        "LeaveBattlefield()"
+    };
     for way_out in [
         "LeaveBattlefield()",
         "AcceptBattlefieldPort(1, false)",
-        "A_Admin.SetBattlefieldQueue(1, false)",
+        host_input,
     ] {
         suspend_queue_for_instance(&env, 12);
         env.exec(way_out).unwrap();

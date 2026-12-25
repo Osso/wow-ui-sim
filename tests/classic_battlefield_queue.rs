@@ -26,13 +26,15 @@ fn the_stock_minimap_shows_a_battleground_queue_and_no_empty_slot() {
 #[test]
 fn the_stock_queue_entry_shows_a_suspended_queue() {
     let env = started_game();
-    env.state().borrow_mut().battlefield_queue = BattlefieldQueue {
-        status: BattlefieldStatus::Queued,
-        index: 1,
-        name: "Warsong Gulch".into(),
-        suspended: true,
-        ..Default::default()
-    };
+    env.state()
+        .borrow_mut()
+        .supply_battlefield_queue(BattlefieldQueue {
+            status: BattlefieldStatus::Queued,
+            index: 1,
+            name: "Warsong Gulch".into(),
+            suspended: true,
+            ..Default::default()
+        });
     env.exec(include_str!("classic_battlefield_queue/suspended.lua"))
         .expect("suspended battleground queue");
 }
@@ -43,13 +45,13 @@ fn the_stock_minimap_shows_the_time_to_enter() {
     {
         let mut sim = env.state().borrow_mut();
         let deadline = sim.clock_elapsed() + std::time::Duration::from_secs(80);
-        sim.battlefield_queue = BattlefieldQueue {
+        sim.supply_battlefield_queue(BattlefieldQueue {
             status: BattlefieldStatus::Confirm,
             index: 1,
             name: "Warsong Gulch".into(),
             expiration_deadline: Some(deadline),
             ..Default::default()
-        };
+        });
         sim.lua_errors.clear();
     }
     env.fire_event_with_args("UPDATE_BATTLEFIELD_STATUS", &[rilua::Val::Num(1.0)])

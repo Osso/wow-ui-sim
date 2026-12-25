@@ -3,21 +3,26 @@
 Clients: Mists, Era, Anniversary.
 
 - The stock minimap icon and queue status list show a joined battleground queue, and nothing for an empty queue slot.
-- `GetMaxBattlefieldID()` reads the queue model on every client except Wrath. INFERRED: the value is 3, from `MAX_BATTLEFIELD_QUEUES = 3` (`Blizzard_Minimap/Classic/Minimap.lua:13`). Wrath has no such function: patch 4.3.0 added it.
+- `GetMaxBattlefieldID()` returns the highest slot ID given out. VERIFIED (Mists): it is 0 before the first queue. VERIFIED (Retail), INFERRED (other clients): a new queue takes the lowest free ID from 1, and the number rises to it. INFERRED: the end of a queue does not lower it, so a slot at or below the maximum can be empty. Wrath has no such function: patch 4.3.0 added it.
+- The simulator models one queue, so a join always takes slot 1. Host input can supply another slot; the maximum rises to it (`SimState::supply_battlefield_queue`).
+- `GetBattlefieldPortExpiration(index)` returns the whole seconds left to enter, only for a slot in state `confirm`; otherwise 0. The host supplies the end (`BattlefieldQueue::expiration_deadline`). INFERRED unit: Wrath `BattlefieldFrame.lua:148` prints the value, and `Minimap.lua:424` gives it to `SecondsToTime`.
+- VERIFIED (documentation): `UPDATE_BATTLEFIELD_STATUS` gives the slot. The stock `PVPReadyDialog` passes it to `GetBattlefieldStatus`.
 - `GetBattlefieldInstanceExpiration` and `GetBattlefieldWinner` read the same model as on Retail. VERIFIED callers for an active battlefield: `Minimap.lua:446`, `Classic/PVPHelper.lua:123`.
 
 ## `GetBattlefieldStatus`
 
-INFERRED: Mists, Era, Anniversary and Wrath return the order that their Classic files read:
+Mists, Era and Anniversary return 15 values. VERIFIED for Mists (answer 252), INFERRED for Era and Anniversary:
 
 `status, mapName, instanceID, levelRangeMin, levelRangeMax, teamSize, registeredMatch, eligibleInQueue, waitingOnOtherActivity, queueType, gameType, role, asGroup, shortDescription, longDescription`
 
-- Callers: `Minimap.lua:297,378,511`, `QueueStatusFrame.lua:381`, `BattlefieldFrame.lua:131`, `UIParent.lua` (`asGroup` 13th). `QueueStatusFrame.lua:381` names the eighth value `registeredMatch` and does not use it.
-- Wrath returns the first seven values. Its callers (`StaticPopup.lua:491`, `BattlefieldFrame.lua:237,364,599`) read no more.
-- Retail, PTR and Forever return the Mainline order: `teamSize` third, `suspend` fifth.
-- An empty slot returns `"none"`, an empty name and the default values.
+- The positions of `status`, `mapName`, `registeredMatch`, `queueType` and `role` are VERIFIED. The names of the other values are INFERRED from the callers: `Minimap.lua:297,378,511`, `QueueStatusFrame.lua:381`, `BattlefieldFrame.lua:131`, `UIParent.lua` (`asGroup` 13th). `QueueStatusFrame.lua:381` names the eighth value `registeredMatch` and does not use it.
+- VERIFIED: an empty slot and an unknown number return `"none", nil, 0, 0, 0, 0, false, false, false, nil, nil, nil, nil, nil, nil`. An argument that is not a number is the error `Usage: GetBattlefieldStatus(id)`.
 - `instanceID` is the instance that the player selected; 0 is the first available one.
-- The queue model has no level range, team size, queue type, game type, role or description. These values are 0, false, nil or empty.
+- `queueType` is `"BATTLEGROUND"`. `gameType` is the text of the battleground record, nil without a record.
+- The queue model has no level range, team size, role, group flag or map texts. These values are 0, false or nil. The descriptions belong to the map, not to the battleground record, so they are nil. UNKNOWN: the native `role` when no role applies.
+- The native states `locked` and `error` are not modeled.
+- INFERRED: Wrath returns the first seven values. Its callers (`StaticPopup.lua:491`, `BattlefieldFrame.lua:237,364,599`) read no more, and they test `mapName` for nil.
+- Retail, PTR and Forever return the Mainline order: `teamSize` third, `suspend` fifth, and an empty name for an empty slot.
 
 Classic also loads files that read the Mainline order: `PVPHelper.lua:80,120`, `QueueStatusFrame.lua:157,621,652,662,875` and, on Mists, `LFGList.lua:3430`. They read other fields there. INFERRED: this is stock behaviour. The visible effects:
 

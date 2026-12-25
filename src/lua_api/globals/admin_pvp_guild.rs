@@ -91,17 +91,18 @@ pub(super) fn set_battlefield_queue(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let queued = bool::from_stack(state, 2)?;
     let mut sim = borrow_state_mut(state)?;
-    sim.battlefield_queue = if queued {
-        crate::lua_api::state::BattlefieldQueue {
+    if queued {
+        let queued_at = Some(sim.clock_elapsed());
+        sim.supply_battlefield_queue(crate::lua_api::state::BattlefieldQueue {
             status: BattlefieldStatus::Queued,
             index,
             name: format!("Battleground {index}"),
-            queued_at: Some(sim.clock_elapsed()),
+            queued_at,
             ..Default::default()
-        }
+        });
     } else {
-        Default::default()
-    };
+        sim.battlefield_queue = Default::default();
+    }
     drop(sim);
     // INFERRED (R88h257): notify after replacing the supplied queue.
     if cfg!(feature = "client-wowforever") {

@@ -1524,7 +1524,7 @@ macro_rules! build_empty_sim_state {
             watched_faction_requests: Default::default(),
             battlefield_vehicles: ::std::collections::HashMap::new(),
             pvp_match_observations: Default::default(),
-            max_battlefield_id: 3,
+            max_battlefield_id: 0,
             battlefield_queue: BattlefieldQueue::default(),
             battlemaster_offer: BattlemasterOffer::default(),
             chat_channels: Vec::new(),

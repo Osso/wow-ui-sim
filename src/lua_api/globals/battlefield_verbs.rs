@@ -49,8 +49,11 @@ fn stack_truthy(state: &mut LuaState, index: i32) -> bool {
     }
 }
 
+/// A new queue takes the lowest free slot ID: VERIFIED for Retail (answer 250), INFERRED for
+/// the other clients. The model has one slot.
+const LOWEST_FREE_SLOT: i32 = 1;
+
 /// `JoinBattlefield(id, joinAsGroup, instanceIndex)` — enter the single modeled queue.
-/// INFERRED: request IDs outside the visible slot range use slot 1.
 /// INFERRED: `instanceIndex` is a line of the battlemaster window; line 1 is "First Available".
 pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     let request_id = stack_i32(state, 1).unwrap_or(1);
@@ -59,16 +62,8 @@ pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or(0);
     let queue = {
         let sim = borrow_state(state)?;
-        if sim.max_battlefield_id < 1 {
-            return Ok(0);
-        }
-        let slot = if (1..=sim.max_battlefield_id).contains(&request_id) {
-            request_id
-        } else {
-            1
-        };
         BattlefieldQueue {
-            index: slot,
+            index: LOWEST_FREE_SLOT,
             name: queued_battleground_name(&sim, request_id),
             instance_id: sim.battlemaster_offer.instance_on_line(line),
             ..Default::default()
@@ -107,9 +102,9 @@ fn queued_battleground_name(sim: &SimState, request_id: i32) -> String {
 }
 
 /// Places the player in the single modeled battlefield queue slot.
-pub(crate) fn queue_battlefield(state: &mut LuaState, index: i32, name: String) -> LuaResult<()> {
+pub(crate) fn queue_battlefield(state: &mut LuaState, name: String) -> LuaResult<()> {
     let queue = BattlefieldQueue {
-        index,
+        index: LOWEST_FREE_SLOT,
         name,
         ..Default::default()
     };
@@ -121,11 +116,12 @@ fn enter_queue(state: &mut LuaState, queue: BattlefieldQueue) -> LuaResult<()> {
     let index = queue.index;
     {
         let mut st = borrow_state_mut(state)?;
-        st.battlefield_queue = BattlefieldQueue {
+        let queued_at = Some(st.clock_elapsed());
+        st.supply_battlefield_queue(BattlefieldQueue {
             status: BattlefieldStatus::Queued,
-            queued_at: Some(st.clock_elapsed()),
+            queued_at,
             ..queue
-        };
+        });
     }
     report_status(state, index)
 }
@@ -172,7 +168,7 @@ fn leave_battlefield(state: &mut LuaState) -> LuaResult<u32> {
 /// `QueueForLFG(dungeon)` — populate the queue with an LFG-sourced name.
 fn queue_for_lfg(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon = stack_i32(state, 1).unwrap_or(0);
-    queue_battlefield(state, 1, format!("LFG Dungeon {dungeon}"))?;
+    queue_battlefield(state, format!("LFG Dungeon {dungeon}"))?;
     Ok(0)
 }
 

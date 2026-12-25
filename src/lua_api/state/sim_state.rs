@@ -1880,7 +1880,8 @@ pub struct SimState {
         Vec<crate::c_api::c_pvp::battlefield_vehicles::BattlefieldVehicle>,
     >,
     pub pvp_match_observations: crate::c_api::c_pvp::match_observations::MatchObservations,
-    /// INFERRED R88ei: three slots by default (wiki/historical MAX_BATTLEFIELD_QUEUES).
+    /// Highest slot ID given out; 0 before the first queue. VERIFIED for Mists (answer 250).
+    /// INFERRED: the end of a queue does not lower it.
     pub max_battlefield_id: i32,
     pub battlefield_queue: BattlefieldQueue,
     pub battlemaster_offer: BattlemasterOffer,
@@ -2099,6 +2100,12 @@ pub struct SimState {
 }
 
 impl SimState {
+    /// Fills the modeled queue slot. The highest slot ID follows it.
+    pub fn supply_battlefield_queue(&mut self, queue: BattlefieldQueue) {
+        self.max_battlefield_id = self.max_battlefield_id.max(queue.index);
+        self.battlefield_queue = queue;
+    }
+
     /// Screen pixels that the simulator draws per unit of the screen size.
     pub fn px_per_unit(&self) -> f32 {
         self.physical_screen_height / self.screen_height

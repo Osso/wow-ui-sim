@@ -75,7 +75,7 @@ fn is_default_lfd_enabled(d: &LfdDungeonInfo, player_level: i32) -> bool {
         && player_level <= d.max_level
 }
 
-/// R88ei: returns the supplied maximum queue slot, independent of active queues.
+/// The highest slot ID given out, independent of active queues.
 fn get_max_battlefield_id(state: &mut LuaState) -> LuaResult<u32> {
     let max_id = borrow_state(state)?.max_battlefield_id;
     state.push(Val::Num(max_id as f64));
