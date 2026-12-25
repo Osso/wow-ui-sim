@@ -1011,16 +1011,25 @@ fn a_changed_rank_is_the_same_for_every_reader() {
         assert(child.skillLevel == 60 and child.maxSkillLevel == 125, "GetChildProfessionInfo")
         local line = C_TradeSkillUI.GetProfessionInfoByRecipeID(2662)
         assert(line.skillLevel == 60 and line.maxSkillLevel == 125, "GetProfessionInfoByRecipeID")
-        local _, _, listRank, listMaximum = C_TradeSkillUI.GetTradeSkillLine()
-        assert(listRank == 60 and listMaximum == 125, "GetTradeSkillLine")
         assert(C_TradeSkillUI.GetTradeSkillListLink():find("Htrade:164:60:125", 1, true), "link")
         assert(C_TradeSkillUI.GetRecipeInfo(2662).relativeDifficulty == 1, "yellow at rank 60")
         "#,
     )
     .unwrap();
-    if !MODERN {
+    if MODERN {
         env.exec(
             r#"
+            assert(C_TradeSkillUI.OpenTradeSkill(164))
+            local base = C_TradeSkillUI.GetBaseProfessionInfo()
+            assert(base.skillLevel == 60 and base.maxSkillLevel == 125, "GetBaseProfessionInfo")
+            "#,
+        )
+        .unwrap();
+    } else {
+        env.exec(
+            r#"
+            local _, _, listRank, listMaximum = C_TradeSkillUI.GetTradeSkillLine()
+            assert(listRank == 60 and listMaximum == 125, "C_TradeSkillUI.GetTradeSkillLine")
             assert(C_TradeSkillUI.OpenTradeSkill(164))
             local _, rank, maximum = GetTradeSkillLine()
             assert(rank == 60 and maximum == 125, "the Classic window")
@@ -1067,9 +1076,9 @@ fn a_profession_opens_with_its_newest_line_and_keeps_a_selected_one() {
     .unwrap();
 }
 
-/// VERIFIED on Forever (clean-room answer 232): the parent category of the recipes is on the line of
-/// the profession, so no line is a candidate and the child is 0. Answer 159, A.2: a reopen keeps the
-/// line.
+/// VERIFIED on Forever (clean-room answers 232 and 233, d): the parent category of the recipes is on
+/// the line of the profession and no first category has the progress bar flag, so no line is a
+/// candidate and the child is 0. Answer 159, A.2: a reopen keeps the line.
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn a_profession_without_a_candidate_has_no_child_line() {
@@ -1085,7 +1094,7 @@ fn a_profession_without_a_candidate_has_no_child_line() {
         local child = trade.GetChildProfessionInfo()
         assert(child.sourceCounter == 0 and child.professionName == "")
         assert(trade.GetBaseProfessionInfo().professionID == 164)
-        assert(select('#', trade.GetCategories()) == 1 and trade.GetTradeSkillLine() == 164)
+        assert(select('#', trade.GetCategories()) == 1)
         trade.SetRecipeFavorite(2662, true)
         assert(trade.IsRecipeFavorite(2662), "the open profession")
         assert(opened(164) == 0 and trade.GetBaseProfessionInfo().sourceCounter == 1, "a reopen")
@@ -1098,27 +1107,93 @@ fn a_profession_without_a_candidate_has_no_child_line() {
     .unwrap();
 }
 
-/// VERIFIED on Retail (clean-room answer 232): without a candidate the child is 0, not the
-/// profession. INFERRED: the same for `OpenTradeSkill`, and a line without a rank is no candidate.
+/// VERIFIED on Retail (clean-room answers 232 and 233, d): a line with a learned recipe is a
+/// candidate without a rank; a line without one needs a rank. Without a candidate the child is 0,
+/// not the profession. INFERRED: the same for `OpenTradeSkill`.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_profession_without_a_candidate_has_no_child_line() {
     let env = env();
+    forget_child_lines(&env, 164);
     forget_child_lines(&env, 186);
     env.exec(
         r#"
         local trade = C_TradeSkillUI
         assert(trade.OpenTradeSkill(164))
-        assert(trade.GetChildProfessionInfo().professionID == 2907, "a candidate")
+        assert(trade.GetChildProfessionInfo().professionID == 2907, "a learned recipe")
 
         assert(trade.OpenTradeSkill(186))
         local child, base = trade.GetChildProfessionInfo(), trade.GetBaseProfessionInfo()
         assert(child.professionID == 0 and child.sourceCounter == 0, child.professionID)
         assert(child.professionName == "" and child.expansionName == "")
-        assert(base.professionID == 186 and trade.GetTradeSkillLine() == 186)
+        assert(base.professionID == 186)
         assert(#trade.GetChildProfessionInfos() == 12)
         assert(trade.OpenTradeSkill(186))
         assert(trade.GetBaseProfessionInfo().sourceCounter == base.sourceCounter, "a reopen")
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Forever (clean-room answer 233, b): the own profession view lists no line with rank 0.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_line_without_a_rank_is_not_listed() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.OpenTradeSkill(164))
+        local lines = C_TradeSkillUI.GetChildProfessionInfos()
+        assert(#lines == 1 and lines[1].professionID == 2938, #lines)
+        "#,
+    )
+    .unwrap();
+    let unlearned = LineRank {
+        current: 0,
+        maximum: 0,
+    };
+    env.state()
+        .borrow_mut()
+        .crafting
+        .skill_ranks
+        .insert(2938, unlearned);
+    env.exec("assert(#C_TradeSkillUI.GetChildProfessionInfos() == 0)")
+        .unwrap();
+}
+
+/// Clean-room answer 233, c: the client sends `OPEN_RECIPE_RESPONSE` only for a recipe with two
+/// nonzero skill lines. Each modeled recipe has both.
+#[cfg(modern_retail_api)]
+#[test]
+fn each_recipe_sends_a_response_with_two_skill_lines() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(C_TradeSkillUI.OpenTradeSkill(164))
+        local responses, frame = 0, CreateFrame("Frame")
+        frame:RegisterEvent("OPEN_RECIPE_RESPONSE")
+        frame:SetScript("OnEvent", function(_, _, _, profession, expansion)
+            if profession ~= 0 and expansion ~= 0 then responses = responses + 1 end
+        end)
+        local recipes = C_TradeSkillUI.GetAllRecipeIDs()
+        for _, id in ipairs(recipes) do C_TradeSkillUI.OpenRecipe(id) end
+        assert(#recipes > 0 and responses == #recipes, responses .. " of " .. #recipes)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail and Forever (clean-room answer 233, a): no native `GetTradeSkillLine` in
+/// `C_TradeSkillUI`. No stock PTR source has it either.
+#[cfg(modern_retail_api)]
+#[test]
+fn the_trade_skill_namespace_has_no_trade_skill_line() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(rawget(C_TradeSkillUI, "GetTradeSkillLine") == nil)
+        assert(C_TradeSkillUI.GetTradeSkillLine == nil)
+        assert(C_TradeSkillUI.GetTradeSkillLine == nil, "a second lookup")
         "#,
     )
     .unwrap();
