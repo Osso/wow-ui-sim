@@ -86,6 +86,11 @@ INTERNAL = {
 INTERNAL_OF_CLIENT = {"wrath": {"Greater Blessing of Sanctuary"}}
 
 
+def class_mask(ability):
+    """Classes of a SkillLineAbility row; 0 is all, as in `race_mask`."""
+    return max(int(ability["ClassMask"]), 0)
+
+
 class Catalog:
     def __init__(self, client, cache):
         self.client = client
@@ -177,7 +182,7 @@ class Catalog:
             self.text.misc[spell]["SpellIconFileDataID"],
             self.levels.get(spell, 1),
             race_mask(ability),
-            int(ability["ClassMask"]),
+            class_mask(ability),
             int(bool(self.attributes(spell) & PASSIVE)),
             self.text.misc[spell]["SchoolMask"],
             self.text.effects.get((spell, 0), {}).get("ImplicitTarget_0", 0),
@@ -195,7 +200,7 @@ class Catalog:
             spell = int(ability["Spell"])
             if self.is_listed(spell):
                 rank = self.text.spells[spell]["NameSubtext_lang"]
-                key = (self.names[spell], rank, race_mask(ability), ability["ClassMask"])
+                key = (self.names[spell], rank, race_mask(ability), class_mask(ability))
                 chosen.setdefault(key, ability)
         if not chosen:
             return []

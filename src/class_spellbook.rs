@@ -337,3 +337,39 @@ fn race_bit(race_index: usize) -> u32 {
     };
     1u32.checked_shl(race_id - 1).unwrap_or(0)
 }
+
+#[cfg(all(test, feature = "client-wowforever"))]
+mod tests {
+    use super::*;
+
+    const BERSERKING: u32 = 20554;
+    const TROLL: usize = 7;
+    const ORC: usize = 1;
+
+    fn has_berserking(race_index: usize, class_id: i32) -> bool {
+        let player = PlayerFilter {
+            class_id,
+            specialization: 0,
+            class_bit: 1 << (class_id - 1),
+            race_bit: race_bit(race_index),
+            level: 1,
+        };
+        kit_of(&player).contains(&BERSERKING)
+    }
+
+    #[test]
+    fn every_row_of_the_forever_table_is_in_the_catalog() {
+        let rows = |kind: &str| ROWS.lines().filter(|row| row.starts_with(kind)).count();
+        assert!(rows("S\t") > 0);
+        assert_eq!(catalog().spells.len(), rows("S\t"));
+        assert_eq!(catalog().tabs.len(), rows("L\t"));
+    }
+
+    #[test]
+    fn berserking_is_for_trolls_of_every_class() {
+        for class_id in [1, 3, 8] {
+            assert!(has_berserking(TROLL, class_id), "troll class {class_id}");
+            assert!(!has_berserking(ORC, class_id), "orc class {class_id}");
+        }
+    }
+}

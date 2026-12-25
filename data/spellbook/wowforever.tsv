@@ -24,7 +24,7 @@ S	18848	Parry	Passive	132269	1	0	64	1	1	0	Gives a chance to parry enemy melee at
 S	20549	War Stomp	Racial	132368	1	32	0	0	1	18	
 S	20550	Endurance	Racial Passive	136112	1	32	0	1	1	1	Total Health increased by 5% and critical strike bonus to damage and healing increased by 2%.
 S	20552	Cultivation	Racial	133938	1	32	0	0	1	18	Cultivate a nearby herb, growing a duplicate you can harvest without requiring Herbalism skill. Each herb may only be cultivated once.
-S	20554	Berserking	Racial	135727	1	128	-1	0	1	1	
+S	20554	Berserking	Racial	135727	1	128	0	0	1	1	
 S	20555	Regeneration	Racial Passive	136077	1	128	0	1	1	1	Health regeneration rate increased by 20%. In addition, 20% of total Health regeneration will continue during combat.
 S	20557	Beast Slaying	Racial Passive	134357	1	128	0	1	1	1	Damage dealt versus Beasts increased by 5%.
 S	20572	Blood Fury	Racial	135726	1	2	0	0	1	1	Increases Attack Power and Spell Power by 10% for 15 sec.
