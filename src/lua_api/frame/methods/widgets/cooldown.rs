@@ -10,7 +10,7 @@ use timing::{
     BLING_SECONDS, Timing, clamp_start, clear_widget, keep_secret_mark, set_timing, start_now,
 };
 
-use super::shared::{animation_group_id_for_frame, opt_string, val_to_bool, val_to_f64};
+use super::shared::{opt_string, val_to_bool, val_to_f64};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
@@ -325,13 +325,6 @@ pub(super) fn clear(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn pause(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    if let Some(group_id) = animation_group_id_for_frame(&sim, id)
-        && let Some(group) = sim.animation_groups.get_mut(&group_id)
-    {
-        group.paused = true;
-        group.playing = false;
-        return Ok(0);
-    }
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.cooldown_paused = true;
     }
@@ -341,13 +334,6 @@ pub(super) fn pause(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn resume(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    if let Some(group_id) = animation_group_id_for_frame(&sim, id)
-        && let Some(group) = sim.animation_groups.get_mut(&group_id)
-    {
-        group.paused = false;
-        group.playing = true;
-        return Ok(0);
-    }
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         f.cooldown_paused = false;
     }
@@ -357,15 +343,6 @@ pub(super) fn resume(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn is_paused(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let sim = borrow_state(state)?;
-    if let Some(group_id) = animation_group_id_for_frame(&sim, id) {
-        let paused = sim
-            .animation_groups
-            .get(&group_id)
-            .map(|group| group.paused)
-            .unwrap_or(false);
-        drop(sim);
-        return paused.into_stack(state);
-    }
     let v = sim
         .widgets
         .get(id)
@@ -858,10 +835,7 @@ const COOLDOWN_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetCooldownTimes", get_cooldown_times),
     ("GetCooldownDuration", get_cooldown_duration),
     ("GetCooldownDisplayDuration", get_cooldown_display_duration),
-    // Playback controls
-    ("Pause", pause),
     ("Resume", resume),
-    ("IsPaused", is_paused),
     // Drawing flags
     ("SetDrawSwipe", set_draw_swipe),
     ("GetDrawSwipe", get_draw_swipe),
@@ -919,6 +893,16 @@ const COOLDOWN_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetEdgeColor", set_edge_color),
     ("SetTexCoordRange", set_tex_coord_range),
 ];
+
+/// `Pause` and `IsPaused` of a Cooldown. The shared index has the methods of the
+/// same name of the animation types; no other native type has them.
+pub(crate) fn register_cooldown_playback_methods(
+    state: &mut LuaState,
+    index: GcRef<Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn(state, index, "Pause", pause)?;
+    table_set_rust_fn(state, index, "IsPaused", is_paused)
+}
 
 pub(super) fn register_cooldown(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {
     for (name, func) in COOLDOWN_METHODS {
