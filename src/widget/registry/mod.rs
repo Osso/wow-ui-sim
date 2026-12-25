@@ -14,6 +14,7 @@ pub(crate) use size_changes::has_queryable_rect;
 mod storage;
 
 use super::{Frame, WidgetType};
+use crate::lua_api::animation::AnimationType;
 pub use anchor::AnchorCyclePath;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -32,24 +33,11 @@ pub struct RenderDirtyBatch {
     pub sources: FxHashMap<u64, FxHashSet<RenderDirtySource>>,
 }
 
-/// Objects that are not frames although they use `WidgetType::Frame`.
-const SCRIPT_OBJECT_TYPES: [&str; 15] = [
-    "Alpha",
-    "Animation",
-    "AnimationGroup",
-    "ControlPoint",
-    "FlipBook",
-    "LineScale",
-    "LineTranslation",
-    "ModelSceneActor",
-    "Path",
-    "RadialProgress",
-    "Rotation",
-    "Scale",
-    "TextureCoordTranslation",
-    "Translation",
-    "VertexColor",
-];
+/// Whether `name` is an object that is not a frame although it uses `WidgetType::Frame`.
+fn is_script_object_type(name: &str) -> bool {
+    matches!(name, "AnimationGroup" | "ControlPoint" | "ModelSceneActor")
+        || AnimationType::of_name(name).is_some()
+}
 
 /// Whether the object is a `Frame` or a type that inherits it.
 fn is_frame_type(frame: &Frame) -> bool {
@@ -58,7 +46,7 @@ fn is_frame_type(frame: &Frame) -> bool {
         WidgetType::Frame => frame
             .object_type_name
             .as_deref()
-            .is_none_or(|name| !SCRIPT_OBJECT_TYPES.contains(&name)),
+            .is_none_or(|name| !is_script_object_type(name)),
         _ => true,
     }
 }
