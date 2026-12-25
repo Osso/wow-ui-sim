@@ -90,6 +90,99 @@ fn right_click_on_a_bag_weapon_shows_it_in_the_character_window() {
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
 }
 
+/// The Mainline bag window sends the type of its bank panel with each right click.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const RIGHT_CLICK_AROUND_A_BANK_VISIT: &str = r#"
+    local function weaponInBag()
+        A_Admin.ClearBags()
+        A_Admin.EquipItem(16, 25)
+        A_Admin.EquipItem(17, 876)
+        A_Admin.AddBagItem(0, 1, 1009)
+        openBackpack()
+        return bagButton(0, 1)
+    end
+    local bank, tab = Enum.BankType.Character, Enum.BagIndex.CharacterBankTab_1
+    A_Admin.SetBankViewableTypes({bank})
+    A_Admin.SetPurchasedBankTabData(bank, {{ID=tab, name='Materials', icon=134400, depositFlags=0,
+        tabCleanupConfirmation='Clean', tabNameEditBoxHeader='Rename'}})
+    A_Admin.SetBankAccess(bank, '{}')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Banker)
+    assert(BankFrame:IsVisible() and BankFrame:GetActiveBankType() == bank, "the bank is open")
+    local carried = weaponInBag()
+    assert(C_Container.GetContainerItemID(tab, 1) == nil, "the bank tab is empty")
+    carried:Click("RightButton")
+    assert(C_Container.GetContainerItemID(tab, 1) == 1009, "an open bank takes the item")
+    assert(GetInventoryItemID("player", 16) == 25, "an open bank does not equip")
+
+    HideUIPanel(BankFrame)
+    assert(not BankFrame:IsShown() and not C_Bank.CanViewBank(bank), "the bank is closed")
+    weaponInBag():Click("RightButton")
+    assert(GetInventoryItemID("player", 16) == 1009, "a closed bank does not take the click")
+    assert(C_Container.GetContainerItemID(tab, 2) == nil, "a closed bank takes no item")
+"#;
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn right_click_deposits_at_an_open_bank_and_equips_after_it_closes() {
+    let env = vendor_env();
+    clear_recorded_lua_errors(&env);
+    // PTR takes the size of a bank tab from its bag record.
+    #[cfg(feature = "client-ptr")]
+    env.state().borrow_mut().bag_info.insert(
+        6, // Enum.BagIndex.CharacterBankTab_1
+        wow_ui_sim::c_api::bag_info::BagInfo {
+            num_slots: 98,
+            family: 0,
+            name: None,
+            inventory_slot: None,
+            item_id: None,
+            hyperlink: None,
+            owned_identity: None,
+        },
+    );
+    env.exec(RIGHT_CLICK_AROUND_A_BANK_VISIT)
+        .unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}
+
+/// Hearthstone (6948) has no equipment slot.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn right_click_on_a_bag_hearthstone_requests_its_use() {
+    let env = vendor_env();
+    env.state()
+        .borrow_mut()
+        .container_actions
+        .usable_items
+        .insert(6948);
+    env.exec(
+        "A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, 6948) openBackpack() \
+         bagButton(0, 1):Click('RightButton')",
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+    let requests: Vec<_> = env
+        .state()
+        .borrow()
+        .container_actions
+        .use_requests
+        .iter()
+        .map(|request| (request.bag, request.slot, request.item_id))
+        .collect();
+    assert_eq!(requests, [(0, 1, 6948)]);
+}
+
 /// The chat edit box of the client. Wrath sends it through `ChatEdit_SendText`.
 const TYPE_LINE: &str = if cfg!(feature = "client-wrath") {
     "function typeLine(text) ChatFrame1EditBox:SetText(text) ChatEdit_SendText(ChatFrame1EditBox) end"
