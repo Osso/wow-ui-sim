@@ -24,8 +24,8 @@ pub fn get_spell(id: u32) -> Option<&'static SpellInfo> {
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    if let Some(spell) = crate::class_spellbook::spell(id) {
-        return Some(&spell.info);
+    if let Some(spell) = crate::class_spellbook::record(id) {
+        return Some(spell);
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         if let Some(spell) = crate::forever_spell_runtime::spell(id) {
@@ -34,8 +34,8 @@ pub fn get_spell(id: u32) -> Option<&'static SpellInfo> {
     }
     // After the supplied Forever cache, before the Retail data.
     #[cfg(feature = "client-wowforever")]
-    if let Some(spell) = crate::class_spellbook::spell(id) {
-        return Some(&spell.info);
+    if let Some(spell) = crate::class_spellbook::record(id) {
+        return Some(spell);
     }
     sim_data::spells::get_spell(id)
 }
