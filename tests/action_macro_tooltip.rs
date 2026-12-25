@@ -73,6 +73,19 @@ fn spell_action_texture_queries_remain_nonempty_and_equal() {
     .unwrap();
 }
 
+/// The macro command words are the strings of the client's GlobalStrings table.
+#[test]
+fn slash_command_words_are_the_strings_of_the_client() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(SLASH_CAST3 == "/cast" and SLASH_CAST4 == "/spell", SLASH_CAST3)
+        assert(SLASH_USE1 == "/use" and SLASH_CASTRANDOM1 == "/castrandom")
+    "#,
+    )
+    .unwrap();
+}
+
 /// Clean room answer 242 section 7: the values of a macro on Retail, PTR and Forever.
 #[cfg(any(
     feature = "client-retail",
@@ -105,6 +118,7 @@ fn macro_action_info_names_what_the_macro_shows() {
         end
         -- The value of an item or a mount is the zero-based slot.
         Expect("/use item:6948", 200, "item")
+        Expect("/castrandom item:6948, item:19168", 200, "item")
         Expect("/cast Brown Horse", 200, "MOUNT")
         -- An item without a spell, a macro with nothing and an unknown name.
         Expect("/equip item:19168", id, "")
