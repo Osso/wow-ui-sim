@@ -12,7 +12,6 @@
   "wt-global-api-SetInsertItemsLeftToRight-374",
   "wt-global-api-SortBags-379",
   "wt-global-api-UseContainerItem-383",
-  "wt-widgets-DressUpModel:IsSlotVisible-416",
   "wt-widgets-GameTooltip:AdvanceSecondaryCompareItem-431",
   "wt-widgets-GameTooltip:GetItem-433",
   "wt-widgets-GameTooltip:GetSpell-434",
@@ -47,6 +46,5 @@
   "wt-widgets-GameTooltip:SetUnitBuff-513",
   "wt-widgets-GameTooltip:SetUnitBuffByAuraInstanceID-514",
   "wt-widgets-GameTooltip:SetUnitDebuff-515",
-  "wt-widgets-GameTooltip:SetUnitDebuffByAuraInstanceID-516",
-  "wt-widgets-ModelSceneActor:IsSlotVisible-419"
+  "wt-widgets-GameTooltip:SetUnitDebuffByAuraInstanceID-516"
 ]

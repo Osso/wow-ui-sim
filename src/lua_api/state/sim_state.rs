@@ -592,7 +592,6 @@ pub struct SimState {
     pub temp_shapeshift_bar_index: i32,
     pub has_bonus_action_bar: bool,
     pub bonus_bar_index: i32,
-    pub gamepad_stance_slots: HashMap<i32, i32>,
     pub action_bar_state: ActionBarStateInfo,
     pub spell_range_visualization: crate::c_api::action_button_hover::SpellRangeVisualizationState,
     pub action_combat_range: crate::c_api::action_combat_range_check::ActionCombatRangeState,

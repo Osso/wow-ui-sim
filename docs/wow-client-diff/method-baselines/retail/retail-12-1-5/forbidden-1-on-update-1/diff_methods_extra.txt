@@ -31,7 +31,6 @@ Button:CanNonSpaceWrap
 Button:CanSetUnit
 Button:CanWordWrap
 Button:CancelOpenCheckout
-Button:ChildUpdate
 Button:Clear
 Button:ClearColorWheelTexture
 Button:ClearFocus
@@ -154,7 +153,6 @@ Button:GetHorizTile
 Button:GetHorizontalScroll
 Button:GetHorizontalScrollRange
 Button:GetHyperlinkFormat
-Button:GetIconScale
 Button:GetIgnoreParentAlpha
 Button:GetIgnoreParentScale
 Button:GetIndentedWordWrap
@@ -232,7 +230,6 @@ Button:GetRotatesTexture
 Button:GetRotation
 Button:GetRoundLayoutToNearestPixel
 Button:GetSVGFileID
-Button:GetScaleAnimationMode
 Button:GetScaledDesiredHeight
 Button:GetScaledDesiredWidth
 Button:GetScrollPercentage
@@ -240,6 +237,7 @@ Button:GetSelectionText
 Button:GetShadowColor
 Button:GetShadowEffect
 Button:GetShadowOffset
+Button:GetSheathed
 Button:GetSmoothProgress
 Button:GetSmoothScaling
 Button:GetSmoothing
@@ -339,6 +337,7 @@ Button:IsRolesetFiltered
 Button:IsSecureText
 Button:IsSetToFinalAlpha
 Button:IsSlotAllowed
+Button:IsSlotVisible
 Button:IsSnappingToPixelGrid
 Button:IsStatusBarDesaturated
 Button:IsStopped
@@ -347,8 +346,6 @@ Button:IsTruncated
 Button:IsUsingModelCenterToTransform
 Button:MakeCurrentCameraCustom
 Button:MarkDisplayDirty
-Button:NavigateHome
-Button:NavigateTo
 Button:NotifyUpdate
 Button:NumLines
 Button:OnReleased
@@ -493,7 +490,6 @@ Button:SetFlipBookFrameHeight
 Button:SetFlipBookFrameWidth
 Button:SetFlipBookFrames
 Button:SetFlipBookRows
-Button:SetFocus
 Button:SetFogColor
 Button:SetFogFar
 Button:SetFogNear
@@ -619,7 +615,6 @@ Button:SetRotatesTexture
 Button:SetRotation
 Button:SetRoundLayoutToNearestPixel
 Button:SetSVG
-Button:SetScaleAnimationMode
 Button:SetScaleFrom
 Button:SetScaleTo
 Button:SetScrollPercentage
@@ -635,6 +630,7 @@ Button:SetShadowColor
 Button:SetShadowEffect
 Button:SetShadowOffset
 Button:SetShapeshift
+Button:SetSheathed
 Button:SetSheathedCategory
 Button:SetShrinkToFitWrapped
 Button:SetSmoothScaling
@@ -782,7 +778,6 @@ CheckButton:CanNonSpaceWrap
 CheckButton:CanSetUnit
 CheckButton:CanWordWrap
 CheckButton:CancelOpenCheckout
-CheckButton:ChildUpdate
 CheckButton:Clear
 CheckButton:ClearColorWheelTexture
 CheckButton:ClearFocus
@@ -902,7 +897,6 @@ CheckButton:GetHorizTile
 CheckButton:GetHorizontalScroll
 CheckButton:GetHorizontalScrollRange
 CheckButton:GetHyperlinkFormat
-CheckButton:GetIconScale
 CheckButton:GetIgnoreParentAlpha
 CheckButton:GetIgnoreParentScale
 CheckButton:GetIndentedWordWrap
@@ -980,7 +974,6 @@ CheckButton:GetRotatesTexture
 CheckButton:GetRotation
 CheckButton:GetRoundLayoutToNearestPixel
 CheckButton:GetSVGFileID
-CheckButton:GetScaleAnimationMode
 CheckButton:GetScaledDesiredHeight
 CheckButton:GetScaledDesiredWidth
 CheckButton:GetScrollPercentage
@@ -988,6 +981,7 @@ CheckButton:GetSelectionText
 CheckButton:GetShadowColor
 CheckButton:GetShadowEffect
 CheckButton:GetShadowOffset
+CheckButton:GetSheathed
 CheckButton:GetSmoothProgress
 CheckButton:GetSmoothScaling
 CheckButton:GetSmoothing
@@ -1087,6 +1081,7 @@ CheckButton:IsRolesetFiltered
 CheckButton:IsSecureText
 CheckButton:IsSetToFinalAlpha
 CheckButton:IsSlotAllowed
+CheckButton:IsSlotVisible
 CheckButton:IsSnappingToPixelGrid
 CheckButton:IsStatusBarDesaturated
 CheckButton:IsStopped
@@ -1095,8 +1090,6 @@ CheckButton:IsTruncated
 CheckButton:IsUsingModelCenterToTransform
 CheckButton:MakeCurrentCameraCustom
 CheckButton:MarkDisplayDirty
-CheckButton:NavigateHome
-CheckButton:NavigateTo
 CheckButton:NotifyUpdate
 CheckButton:NumLines
 CheckButton:OnReleased
@@ -1238,7 +1231,6 @@ CheckButton:SetFlipBookFrameHeight
 CheckButton:SetFlipBookFrameWidth
 CheckButton:SetFlipBookFrames
 CheckButton:SetFlipBookRows
-CheckButton:SetFocus
 CheckButton:SetFogColor
 CheckButton:SetFogFar
 CheckButton:SetFogNear
@@ -1364,7 +1356,6 @@ CheckButton:SetRotatesTexture
 CheckButton:SetRotation
 CheckButton:SetRoundLayoutToNearestPixel
 CheckButton:SetSVG
-CheckButton:SetScaleAnimationMode
 CheckButton:SetScaleFrom
 CheckButton:SetScaleTo
 CheckButton:SetScrollPercentage
@@ -1380,6 +1371,7 @@ CheckButton:SetShadowColor
 CheckButton:SetShadowEffect
 CheckButton:SetShadowOffset
 CheckButton:SetShapeshift
+CheckButton:SetSheathed
 CheckButton:SetSheathedCategory
 CheckButton:SetShrinkToFitWrapped
 CheckButton:SetSmoothScaling
@@ -1527,7 +1519,6 @@ ColorSelect:CanNonSpaceWrap
 ColorSelect:CanSetUnit
 ColorSelect:CanWordWrap
 ColorSelect:CancelOpenCheckout
-ColorSelect:ChildUpdate
 ColorSelect:Clear
 ColorSelect:ClearDisabledTexture
 ColorSelect:ClearFocus
@@ -1653,7 +1644,6 @@ ColorSelect:GetHorizTile
 ColorSelect:GetHorizontalScroll
 ColorSelect:GetHorizontalScrollRange
 ColorSelect:GetHyperlinkFormat
-ColorSelect:GetIconScale
 ColorSelect:GetIgnoreParentAlpha
 ColorSelect:GetIgnoreParentScale
 ColorSelect:GetIndentedWordWrap
@@ -1736,7 +1726,6 @@ ColorSelect:GetRotatesTexture
 ColorSelect:GetRotation
 ColorSelect:GetRoundLayoutToNearestPixel
 ColorSelect:GetSVGFileID
-ColorSelect:GetScaleAnimationMode
 ColorSelect:GetScaledDesiredHeight
 ColorSelect:GetScaledDesiredWidth
 ColorSelect:GetScrollPercentage
@@ -1744,6 +1733,7 @@ ColorSelect:GetSelectionText
 ColorSelect:GetShadowColor
 ColorSelect:GetShadowEffect
 ColorSelect:GetShadowOffset
+ColorSelect:GetSheathed
 ColorSelect:GetSmoothProgress
 ColorSelect:GetSmoothScaling
 ColorSelect:GetSmoothing
@@ -1847,6 +1837,7 @@ ColorSelect:IsRolesetFiltered
 ColorSelect:IsSecureText
 ColorSelect:IsSetToFinalAlpha
 ColorSelect:IsSlotAllowed
+ColorSelect:IsSlotVisible
 ColorSelect:IsSnappingToPixelGrid
 ColorSelect:IsStatusBarDesaturated
 ColorSelect:IsStopped
@@ -1855,8 +1846,6 @@ ColorSelect:IsTruncated
 ColorSelect:IsUsingModelCenterToTransform
 ColorSelect:MakeCurrentCameraCustom
 ColorSelect:MarkDisplayDirty
-ColorSelect:NavigateHome
-ColorSelect:NavigateTo
 ColorSelect:NotifyUpdate
 ColorSelect:NumLines
 ColorSelect:OnReleased
@@ -1999,7 +1988,6 @@ ColorSelect:SetFlipBookFrameHeight
 ColorSelect:SetFlipBookFrameWidth
 ColorSelect:SetFlipBookFrames
 ColorSelect:SetFlipBookRows
-ColorSelect:SetFocus
 ColorSelect:SetFogColor
 ColorSelect:SetFogFar
 ColorSelect:SetFogNear
@@ -2137,7 +2125,6 @@ ColorSelect:SetRotatesTexture
 ColorSelect:SetRotation
 ColorSelect:SetRoundLayoutToNearestPixel
 ColorSelect:SetSVG
-ColorSelect:SetScaleAnimationMode
 ColorSelect:SetScaleFrom
 ColorSelect:SetScaleTo
 ColorSelect:SetScrollPercentage
@@ -2153,6 +2140,7 @@ ColorSelect:SetShadowColor
 ColorSelect:SetShadowEffect
 ColorSelect:SetShadowOffset
 ColorSelect:SetShapeshift
+ColorSelect:SetSheathed
 ColorSelect:SetSheathedCategory
 ColorSelect:SetShrinkToFitWrapped
 ColorSelect:SetSmoothScaling
@@ -2301,7 +2289,6 @@ Cooldown:CanNonSpaceWrap
 Cooldown:CanSetUnit
 Cooldown:CanWordWrap
 Cooldown:CancelOpenCheckout
-Cooldown:ChildUpdate
 Cooldown:ClearColorWheelTexture
 Cooldown:ClearDisabledTexture
 Cooldown:ClearFocus
@@ -2427,7 +2414,6 @@ Cooldown:GetHorizTile
 Cooldown:GetHorizontalScroll
 Cooldown:GetHorizontalScrollRange
 Cooldown:GetHyperlinkFormat
-Cooldown:GetIconScale
 Cooldown:GetIgnoreParentAlpha
 Cooldown:GetIgnoreParentScale
 Cooldown:GetIndentedWordWrap
@@ -2507,7 +2493,6 @@ Cooldown:GetRoll
 Cooldown:GetRotatesTexture
 Cooldown:GetRoundLayoutToNearestPixel
 Cooldown:GetSVGFileID
-Cooldown:GetScaleAnimationMode
 Cooldown:GetScaledDesiredHeight
 Cooldown:GetScaledDesiredWidth
 Cooldown:GetScrollPercentage
@@ -2515,6 +2500,7 @@ Cooldown:GetSelectionText
 Cooldown:GetShadowColor
 Cooldown:GetShadowEffect
 Cooldown:GetShadowOffset
+Cooldown:GetSheathed
 Cooldown:GetSmoothProgress
 Cooldown:GetSmoothScaling
 Cooldown:GetSmoothing
@@ -2616,6 +2602,7 @@ Cooldown:IsRolesetFiltered
 Cooldown:IsSecureText
 Cooldown:IsSetToFinalAlpha
 Cooldown:IsSlotAllowed
+Cooldown:IsSlotVisible
 Cooldown:IsSnappingToPixelGrid
 Cooldown:IsStatusBarDesaturated
 Cooldown:IsStopped
@@ -2624,8 +2611,6 @@ Cooldown:IsTruncated
 Cooldown:IsUsingModelCenterToTransform
 Cooldown:MakeCurrentCameraCustom
 Cooldown:MarkDisplayDirty
-Cooldown:NavigateHome
-Cooldown:NavigateTo
 Cooldown:NotifyUpdate
 Cooldown:NumLines
 Cooldown:OnReleased
@@ -2761,7 +2746,6 @@ Cooldown:SetFlipBookFrameHeight
 Cooldown:SetFlipBookFrameWidth
 Cooldown:SetFlipBookFrames
 Cooldown:SetFlipBookRows
-Cooldown:SetFocus
 Cooldown:SetFogColor
 Cooldown:SetFogFar
 Cooldown:SetFogNear
@@ -2894,7 +2878,6 @@ Cooldown:SetRoll
 Cooldown:SetRotatesTexture
 Cooldown:SetRoundLayoutToNearestPixel
 Cooldown:SetSVG
-Cooldown:SetScaleAnimationMode
 Cooldown:SetScaleFrom
 Cooldown:SetScaleTo
 Cooldown:SetScrollPercentage
@@ -2910,6 +2893,7 @@ Cooldown:SetShadowColor
 Cooldown:SetShadowEffect
 Cooldown:SetShadowOffset
 Cooldown:SetShapeshift
+Cooldown:SetSheathed
 Cooldown:SetSheathedCategory
 Cooldown:SetShrinkToFitWrapped
 Cooldown:SetSmoothScaling
@@ -3052,7 +3036,6 @@ EditBox:CanNonSpaceWrap
 EditBox:CanSetUnit
 EditBox:CanWordWrap
 EditBox:CancelOpenCheckout
-EditBox:ChildUpdate
 EditBox:Clear
 EditBox:ClearColorWheelTexture
 EditBox:ClearDisabledTexture
@@ -3175,7 +3158,6 @@ EditBox:GetHorizTile
 EditBox:GetHorizontalScroll
 EditBox:GetHorizontalScrollRange
 EditBox:GetHyperlinkFormat
-EditBox:GetIconScale
 EditBox:GetIgnoreParentAlpha
 EditBox:GetIgnoreParentScale
 EditBox:GetInheritableForbiddenAspects
@@ -3249,12 +3231,12 @@ EditBox:GetRotatesTexture
 EditBox:GetRotation
 EditBox:GetRoundLayoutToNearestPixel
 EditBox:GetSVGFileID
-EditBox:GetScaleAnimationMode
 EditBox:GetScaledDesiredHeight
 EditBox:GetScaledDesiredWidth
 EditBox:GetScrollPercentage
 EditBox:GetSelectionText
 EditBox:GetShadowEffect
+EditBox:GetSheathed
 EditBox:GetSmoothProgress
 EditBox:GetSmoothScaling
 EditBox:GetSmoothing
@@ -3338,6 +3320,7 @@ EditBox:IsReverse
 EditBox:IsRolesetFiltered
 EditBox:IsSetToFinalAlpha
 EditBox:IsSlotAllowed
+EditBox:IsSlotVisible
 EditBox:IsSnappingToPixelGrid
 EditBox:IsStatusBarDesaturated
 EditBox:IsStopped
@@ -3346,8 +3329,6 @@ EditBox:IsTruncated
 EditBox:IsUsingModelCenterToTransform
 EditBox:MakeCurrentCameraCustom
 EditBox:MarkDisplayDirty
-EditBox:NavigateHome
-EditBox:NavigateTo
 EditBox:NotifyUpdate
 EditBox:NumLines
 EditBox:OnReleased
@@ -3614,7 +3595,6 @@ EditBox:SetRotatesTexture
 EditBox:SetRotation
 EditBox:SetRoundLayoutToNearestPixel
 EditBox:SetSVG
-EditBox:SetScaleAnimationMode
 EditBox:SetScaleFrom
 EditBox:SetScaleTo
 EditBox:SetScrollPercentage
@@ -3625,6 +3605,7 @@ EditBox:SetSequence
 EditBox:SetSequenceTime
 EditBox:SetShadowEffect
 EditBox:SetShapeshift
+EditBox:SetSheathed
 EditBox:SetSheathedCategory
 EditBox:SetShrinkToFitWrapped
 EditBox:SetSmoothScaling
@@ -3767,7 +3748,6 @@ FontString:CanBeAccessedInContext
 FontString:CanChangeAttribute
 FontString:CanSetUnit
 FontString:CancelOpenCheckout
-FontString:ChildUpdate
 FontString:Clear
 FontString:ClearAttribute
 FontString:ClearAttributes
@@ -3927,7 +3907,6 @@ FontString:GetHorizontalScrollRange
 FontString:GetHyperlinkFormat
 FontString:GetHyperlinksEnabled
 FontString:GetID
-FontString:GetIconScale
 FontString:GetIgnoreParentAlpha
 FontString:GetIgnoreParentScale
 FontString:GetInheritableForbiddenAspects
@@ -4014,6 +3993,7 @@ FontString:GetScaledDesiredWidth
 FontString:GetScrollPercentage
 FontString:GetSelectionText
 FontString:GetShadowEffect
+FontString:GetSheathed
 FontString:GetSmoothProgress
 FontString:GetSmoothScaling
 FontString:GetSmoothing
@@ -4124,6 +4104,7 @@ FontString:IsRolesetFiltered
 FontString:IsSecureText
 FontString:IsSetToFinalAlpha
 FontString:IsSlotAllowed
+FontString:IsSlotVisible
 FontString:IsSnappingToPixelGrid
 FontString:IsStatusBarDesaturated
 FontString:IsStopped
@@ -4136,8 +4117,6 @@ FontString:LockHighlight
 FontString:Lower
 FontString:MakeCurrentCameraCustom
 FontString:MarkDisplayDirty
-FontString:NavigateHome
-FontString:NavigateTo
 FontString:NotifyUpdate
 FontString:NumLines
 FontString:OnReleased
@@ -4305,7 +4284,6 @@ FontString:SetFlipBookFrameHeight
 FontString:SetFlipBookFrameWidth
 FontString:SetFlipBookFrames
 FontString:SetFlipBookRows
-FontString:SetFocus
 FontString:SetFogColor
 FontString:SetFogFar
 FontString:SetFogNear
@@ -4459,6 +4437,7 @@ FontString:SetSequence
 FontString:SetSequenceTime
 FontString:SetShadowEffect
 FontString:SetShapeshift
+FontString:SetSheathed
 FontString:SetSheathedCategory
 FontString:SetShrinkToFitWrapped
 FontString:SetSmoothScaling
@@ -4608,7 +4587,6 @@ Frame:CanNonSpaceWrap
 Frame:CanSetUnit
 Frame:CanWordWrap
 Frame:CancelOpenCheckout
-Frame:ChildUpdate
 Frame:Clear
 Frame:ClearColorWheelTexture
 Frame:ClearDisabledTexture
@@ -4744,7 +4722,6 @@ Frame:GetHorizTile
 Frame:GetHorizontalScroll
 Frame:GetHorizontalScrollRange
 Frame:GetHyperlinkFormat
-Frame:GetIconScale
 Frame:GetIgnoreParentAlpha
 Frame:GetIgnoreParentScale
 Frame:GetIndentedWordWrap
@@ -4827,7 +4804,6 @@ Frame:GetRotatesTexture
 Frame:GetRotation
 Frame:GetRoundLayoutToNearestPixel
 Frame:GetSVGFileID
-Frame:GetScaleAnimationMode
 Frame:GetScaledDesiredHeight
 Frame:GetScaledDesiredWidth
 Frame:GetScrollPercentage
@@ -4835,6 +4811,7 @@ Frame:GetSelectionText
 Frame:GetShadowColor
 Frame:GetShadowEffect
 Frame:GetShadowOffset
+Frame:GetSheathed
 Frame:GetSmoothProgress
 Frame:GetSmoothScaling
 Frame:GetSmoothing
@@ -4938,6 +4915,7 @@ Frame:IsRolesetFiltered
 Frame:IsSecureText
 Frame:IsSetToFinalAlpha
 Frame:IsSlotAllowed
+Frame:IsSlotVisible
 Frame:IsSnappingToPixelGrid
 Frame:IsStatusBarDesaturated
 Frame:IsStopped
@@ -4946,8 +4924,6 @@ Frame:IsTruncated
 Frame:IsUsingModelCenterToTransform
 Frame:MakeCurrentCameraCustom
 Frame:MarkDisplayDirty
-Frame:NavigateHome
-Frame:NavigateTo
 Frame:NotifyUpdate
 Frame:NumLines
 Frame:OnReleased
@@ -5099,7 +5075,6 @@ Frame:SetFlipBookFrameHeight
 Frame:SetFlipBookFrameWidth
 Frame:SetFlipBookFrames
 Frame:SetFlipBookRows
-Frame:SetFocus
 Frame:SetFogColor
 Frame:SetFogFar
 Frame:SetFogNear
@@ -5237,7 +5212,6 @@ Frame:SetRotatesTexture
 Frame:SetRotation
 Frame:SetRoundLayoutToNearestPixel
 Frame:SetSVG
-Frame:SetScaleAnimationMode
 Frame:SetScaleFrom
 Frame:SetScaleTo
 Frame:SetScrollPercentage
@@ -5253,6 +5227,7 @@ Frame:SetShadowColor
 Frame:SetShadowEffect
 Frame:SetShadowOffset
 Frame:SetShapeshift
+Frame:SetSheathed
 Frame:SetSheathedCategory
 Frame:SetShrinkToFitWrapped
 Frame:SetSmoothScaling
@@ -5395,7 +5370,6 @@ GameTooltip:CanNonSpaceWrap
 GameTooltip:CanSetUnit
 GameTooltip:CanWordWrap
 GameTooltip:CancelOpenCheckout
-GameTooltip:ChildUpdate
 GameTooltip:Clear
 GameTooltip:ClearColorWheelTexture
 GameTooltip:ClearDisabledTexture
@@ -5525,7 +5499,6 @@ GameTooltip:GetHorizTile
 GameTooltip:GetHorizontalScroll
 GameTooltip:GetHorizontalScrollRange
 GameTooltip:GetHyperlinkFormat
-GameTooltip:GetIconScale
 GameTooltip:GetIgnoreParentAlpha
 GameTooltip:GetIgnoreParentScale
 GameTooltip:GetIndentedWordWrap
@@ -5603,7 +5576,6 @@ GameTooltip:GetRotatesTexture
 GameTooltip:GetRotation
 GameTooltip:GetRoundLayoutToNearestPixel
 GameTooltip:GetSVGFileID
-GameTooltip:GetScaleAnimationMode
 GameTooltip:GetScaledDesiredHeight
 GameTooltip:GetScaledDesiredWidth
 GameTooltip:GetScrollPercentage
@@ -5611,6 +5583,7 @@ GameTooltip:GetSelectionText
 GameTooltip:GetShadowColor
 GameTooltip:GetShadowEffect
 GameTooltip:GetShadowOffset
+GameTooltip:GetSheathed
 GameTooltip:GetSmoothProgress
 GameTooltip:GetSmoothScaling
 GameTooltip:GetSmoothing
@@ -5713,6 +5686,7 @@ GameTooltip:IsRolesetFiltered
 GameTooltip:IsSecureText
 GameTooltip:IsSetToFinalAlpha
 GameTooltip:IsSlotAllowed
+GameTooltip:IsSlotVisible
 GameTooltip:IsSnappingToPixelGrid
 GameTooltip:IsStatusBarDesaturated
 GameTooltip:IsStopped
@@ -5721,8 +5695,6 @@ GameTooltip:IsTruncated
 GameTooltip:IsUsingModelCenterToTransform
 GameTooltip:MakeCurrentCameraCustom
 GameTooltip:MarkDisplayDirty
-GameTooltip:NavigateHome
-GameTooltip:NavigateTo
 GameTooltip:NotifyUpdate
 GameTooltip:OnReleased
 GameTooltip:OnTextScaleUpdated
@@ -5869,7 +5841,6 @@ GameTooltip:SetFlipBookFrameHeight
 GameTooltip:SetFlipBookFrameWidth
 GameTooltip:SetFlipBookFrames
 GameTooltip:SetFlipBookRows
-GameTooltip:SetFocus
 GameTooltip:SetFogColor
 GameTooltip:SetFogFar
 GameTooltip:SetFogNear
@@ -6002,7 +5973,6 @@ GameTooltip:SetRotatesTexture
 GameTooltip:SetRotation
 GameTooltip:SetRoundLayoutToNearestPixel
 GameTooltip:SetSVG
-GameTooltip:SetScaleAnimationMode
 GameTooltip:SetScaleFrom
 GameTooltip:SetScaleTo
 GameTooltip:SetScrollPercentage
@@ -6018,6 +5988,7 @@ GameTooltip:SetShadowColor
 GameTooltip:SetShadowEffect
 GameTooltip:SetShadowOffset
 GameTooltip:SetShapeshift
+GameTooltip:SetSheathed
 GameTooltip:SetSheathedCategory
 GameTooltip:SetSmoothScaling
 GameTooltip:SetSmoothing
@@ -6165,7 +6136,6 @@ MessageFrame:CanNonSpaceWrap
 MessageFrame:CanSetUnit
 MessageFrame:CanWordWrap
 MessageFrame:CancelOpenCheckout
-MessageFrame:ChildUpdate
 MessageFrame:ClearColorWheelTexture
 MessageFrame:ClearDisabledTexture
 MessageFrame:ClearFocus
@@ -6294,7 +6264,6 @@ MessageFrame:GetHorizTile
 MessageFrame:GetHorizontalScroll
 MessageFrame:GetHorizontalScrollRange
 MessageFrame:GetHyperlinkFormat
-MessageFrame:GetIconScale
 MessageFrame:GetIgnoreParentAlpha
 MessageFrame:GetIgnoreParentScale
 MessageFrame:GetInheritableForbiddenAspects
@@ -6374,13 +6343,13 @@ MessageFrame:GetRotatesTexture
 MessageFrame:GetRotation
 MessageFrame:GetRoundLayoutToNearestPixel
 MessageFrame:GetSVGFileID
-MessageFrame:GetScaleAnimationMode
 MessageFrame:GetScaledDesiredHeight
 MessageFrame:GetScaledDesiredWidth
 MessageFrame:GetScrollOffset
 MessageFrame:GetScrollPercentage
 MessageFrame:GetSelectionText
 MessageFrame:GetShadowEffect
+MessageFrame:GetSheathed
 MessageFrame:GetSmoothProgress
 MessageFrame:GetSmoothScaling
 MessageFrame:GetSmoothing
@@ -6481,6 +6450,7 @@ MessageFrame:IsScrollAllowed
 MessageFrame:IsSecureText
 MessageFrame:IsSetToFinalAlpha
 MessageFrame:IsSlotAllowed
+MessageFrame:IsSlotVisible
 MessageFrame:IsSnappingToPixelGrid
 MessageFrame:IsStatusBarDesaturated
 MessageFrame:IsStopped
@@ -6489,8 +6459,6 @@ MessageFrame:IsTruncated
 MessageFrame:IsUsingModelCenterToTransform
 MessageFrame:MakeCurrentCameraCustom
 MessageFrame:MarkDisplayDirty
-MessageFrame:NavigateHome
-MessageFrame:NavigateTo
 MessageFrame:NotifyUpdate
 MessageFrame:NumLines
 MessageFrame:OnReleased
@@ -6645,7 +6613,6 @@ MessageFrame:SetFlipBookFrameHeight
 MessageFrame:SetFlipBookFrameWidth
 MessageFrame:SetFlipBookFrames
 MessageFrame:SetFlipBookRows
-MessageFrame:SetFocus
 MessageFrame:SetFogColor
 MessageFrame:SetFogFar
 MessageFrame:SetFogNear
@@ -6777,7 +6744,6 @@ MessageFrame:SetRotatesTexture
 MessageFrame:SetRotation
 MessageFrame:SetRoundLayoutToNearestPixel
 MessageFrame:SetSVG
-MessageFrame:SetScaleAnimationMode
 MessageFrame:SetScaleFrom
 MessageFrame:SetScaleTo
 MessageFrame:SetScrollAllowed
@@ -6793,6 +6759,7 @@ MessageFrame:SetSequence
 MessageFrame:SetSequenceTime
 MessageFrame:SetShadowEffect
 MessageFrame:SetShapeshift
+MessageFrame:SetSheathed
 MessageFrame:SetSheathedCategory
 MessageFrame:SetShrinkToFitWrapped
 MessageFrame:SetSmoothScaling
@@ -6937,7 +6904,6 @@ Model:CanNonSpaceWrap
 Model:CanSetUnit
 Model:CanWordWrap
 Model:CancelOpenCheckout
-Model:ChildUpdate
 Model:Clear
 Model:ClearColorWheelTexture
 Model:ClearDisabledTexture
@@ -7060,7 +7026,6 @@ Model:GetHorizTile
 Model:GetHorizontalScroll
 Model:GetHorizontalScrollRange
 Model:GetHyperlinkFormat
-Model:GetIconScale
 Model:GetIgnoreParentAlpha
 Model:GetIgnoreParentScale
 Model:GetIndentedWordWrap
@@ -7135,13 +7100,13 @@ Model:GetRotatesTexture
 Model:GetRotation
 Model:GetRoundLayoutToNearestPixel
 Model:GetSVGFileID
-Model:GetScaleAnimationMode
 Model:GetScaledDesiredHeight
 Model:GetScaledDesiredWidth
 Model:GetScrollPercentage
 Model:GetSelectionText
 Model:GetShadowColor
 Model:GetShadowOffset
+Model:GetSheathed
 Model:GetSmoothProgress
 Model:GetSmoothScaling
 Model:GetSmoothing
@@ -7241,14 +7206,13 @@ Model:IsRolesetFiltered
 Model:IsSecureText
 Model:IsSetToFinalAlpha
 Model:IsSlotAllowed
+Model:IsSlotVisible
 Model:IsSnappingToPixelGrid
 Model:IsStatusBarDesaturated
 Model:IsStopped
 Model:IsTextCopyable
 Model:IsTruncated
 Model:MarkDisplayDirty
-Model:NavigateHome
-Model:NavigateTo
 Model:NotifyUpdate
 Model:NumLines
 Model:OnReleased
@@ -7390,7 +7354,6 @@ Model:SetFlipBookFrameHeight
 Model:SetFlipBookFrameWidth
 Model:SetFlipBookFrames
 Model:SetFlipBookRows
-Model:SetFocus
 Model:SetFogOfWarBackgroundAtlas
 Model:SetFogOfWarMaskAtlas
 Model:SetFont
@@ -7513,7 +7476,6 @@ Model:SetRotatesTexture
 Model:SetRotation
 Model:SetRoundLayoutToNearestPixel
 Model:SetSVG
-Model:SetScaleAnimationMode
 Model:SetScaleFrom
 Model:SetScaleTo
 Model:SetScrollPercentage
@@ -7526,6 +7488,7 @@ Model:SetSendMailItem
 Model:SetShadowColor
 Model:SetShadowOffset
 Model:SetShapeshift
+Model:SetSheathed
 Model:SetSheathedCategory
 Model:SetShrinkToFitWrapped
 Model:SetSmoothScaling
@@ -7665,7 +7628,6 @@ PlayerModel:CanBeAccessedInContext
 PlayerModel:CanNonSpaceWrap
 PlayerModel:CanWordWrap
 PlayerModel:CancelOpenCheckout
-PlayerModel:ChildUpdate
 PlayerModel:Clear
 PlayerModel:ClearColorWheelTexture
 PlayerModel:ClearDisabledTexture
@@ -7785,7 +7747,6 @@ PlayerModel:GetHorizTile
 PlayerModel:GetHorizontalScroll
 PlayerModel:GetHorizontalScrollRange
 PlayerModel:GetHyperlinkFormat
-PlayerModel:GetIconScale
 PlayerModel:GetIgnoreParentAlpha
 PlayerModel:GetIgnoreParentScale
 PlayerModel:GetIndentedWordWrap
@@ -7859,13 +7820,13 @@ PlayerModel:GetRotatesTexture
 PlayerModel:GetRotation
 PlayerModel:GetRoundLayoutToNearestPixel
 PlayerModel:GetSVGFileID
-PlayerModel:GetScaleAnimationMode
 PlayerModel:GetScaledDesiredHeight
 PlayerModel:GetScaledDesiredWidth
 PlayerModel:GetScrollPercentage
 PlayerModel:GetSelectionText
 PlayerModel:GetShadowColor
 PlayerModel:GetShadowOffset
+PlayerModel:GetSheathed
 PlayerModel:GetSmoothProgress
 PlayerModel:GetSmoothScaling
 PlayerModel:GetSmoothing
@@ -7964,14 +7925,13 @@ PlayerModel:IsRolesetFiltered
 PlayerModel:IsSecureText
 PlayerModel:IsSetToFinalAlpha
 PlayerModel:IsSlotAllowed
+PlayerModel:IsSlotVisible
 PlayerModel:IsSnappingToPixelGrid
 PlayerModel:IsStatusBarDesaturated
 PlayerModel:IsStopped
 PlayerModel:IsTextCopyable
 PlayerModel:IsTruncated
 PlayerModel:MarkDisplayDirty
-PlayerModel:NavigateHome
-PlayerModel:NavigateTo
 PlayerModel:NotifyUpdate
 PlayerModel:NumLines
 PlayerModel:OnReleased
@@ -8105,7 +8065,6 @@ PlayerModel:SetFlipBookFrameHeight
 PlayerModel:SetFlipBookFrameWidth
 PlayerModel:SetFlipBookFrames
 PlayerModel:SetFlipBookRows
-PlayerModel:SetFocus
 PlayerModel:SetFogOfWarBackgroundAtlas
 PlayerModel:SetFogOfWarMaskAtlas
 PlayerModel:SetFont
@@ -8223,7 +8182,6 @@ PlayerModel:SetRolesets
 PlayerModel:SetRotatesTexture
 PlayerModel:SetRoundLayoutToNearestPixel
 PlayerModel:SetSVG
-PlayerModel:SetScaleAnimationMode
 PlayerModel:SetScaleFrom
 PlayerModel:SetScaleTo
 PlayerModel:SetScrollPercentage
@@ -8236,6 +8194,7 @@ PlayerModel:SetSendMailItem
 PlayerModel:SetShadowColor
 PlayerModel:SetShadowOffset
 PlayerModel:SetShapeshift
+PlayerModel:SetSheathed
 PlayerModel:SetSheathedCategory
 PlayerModel:SetShrinkToFitWrapped
 PlayerModel:SetSmoothScaling
@@ -8376,7 +8335,6 @@ ScrollFrame:CanNonSpaceWrap
 ScrollFrame:CanSetUnit
 ScrollFrame:CanWordWrap
 ScrollFrame:CancelOpenCheckout
-ScrollFrame:ChildUpdate
 ScrollFrame:Clear
 ScrollFrame:ClearColorWheelTexture
 ScrollFrame:ClearDisabledTexture
@@ -8510,7 +8468,6 @@ ScrollFrame:GetHighlightTexture
 ScrollFrame:GetHistoryLines
 ScrollFrame:GetHorizTile
 ScrollFrame:GetHyperlinkFormat
-ScrollFrame:GetIconScale
 ScrollFrame:GetIgnoreParentAlpha
 ScrollFrame:GetIgnoreParentScale
 ScrollFrame:GetIndentedWordWrap
@@ -8593,7 +8550,6 @@ ScrollFrame:GetRotatesTexture
 ScrollFrame:GetRotation
 ScrollFrame:GetRoundLayoutToNearestPixel
 ScrollFrame:GetSVGFileID
-ScrollFrame:GetScaleAnimationMode
 ScrollFrame:GetScaledDesiredHeight
 ScrollFrame:GetScaledDesiredWidth
 ScrollFrame:GetScrollPercentage
@@ -8601,6 +8557,7 @@ ScrollFrame:GetSelectionText
 ScrollFrame:GetShadowColor
 ScrollFrame:GetShadowEffect
 ScrollFrame:GetShadowOffset
+ScrollFrame:GetSheathed
 ScrollFrame:GetSmoothProgress
 ScrollFrame:GetSmoothScaling
 ScrollFrame:GetSmoothing
@@ -8704,6 +8661,7 @@ ScrollFrame:IsRolesetFiltered
 ScrollFrame:IsSecureText
 ScrollFrame:IsSetToFinalAlpha
 ScrollFrame:IsSlotAllowed
+ScrollFrame:IsSlotVisible
 ScrollFrame:IsSnappingToPixelGrid
 ScrollFrame:IsStatusBarDesaturated
 ScrollFrame:IsStopped
@@ -8712,8 +8670,6 @@ ScrollFrame:IsTruncated
 ScrollFrame:IsUsingModelCenterToTransform
 ScrollFrame:MakeCurrentCameraCustom
 ScrollFrame:MarkDisplayDirty
-ScrollFrame:NavigateHome
-ScrollFrame:NavigateTo
 ScrollFrame:NotifyUpdate
 ScrollFrame:NumLines
 ScrollFrame:OnReleased
@@ -8865,7 +8821,6 @@ ScrollFrame:SetFlipBookFrameHeight
 ScrollFrame:SetFlipBookFrameWidth
 ScrollFrame:SetFlipBookFrames
 ScrollFrame:SetFlipBookRows
-ScrollFrame:SetFocus
 ScrollFrame:SetFogColor
 ScrollFrame:SetFogFar
 ScrollFrame:SetFogNear
@@ -9001,7 +8956,6 @@ ScrollFrame:SetRotatesTexture
 ScrollFrame:SetRotation
 ScrollFrame:SetRoundLayoutToNearestPixel
 ScrollFrame:SetSVG
-ScrollFrame:SetScaleAnimationMode
 ScrollFrame:SetScaleFrom
 ScrollFrame:SetScaleTo
 ScrollFrame:SetScrollPercentage
@@ -9017,6 +8971,7 @@ ScrollFrame:SetShadowColor
 ScrollFrame:SetShadowEffect
 ScrollFrame:SetShadowOffset
 ScrollFrame:SetShapeshift
+ScrollFrame:SetSheathed
 ScrollFrame:SetSheathedCategory
 ScrollFrame:SetShrinkToFitWrapped
 ScrollFrame:SetSmoothScaling
@@ -9165,7 +9120,6 @@ SimpleHTML:CanNonSpaceWrap
 SimpleHTML:CanSetUnit
 SimpleHTML:CanWordWrap
 SimpleHTML:CancelOpenCheckout
-SimpleHTML:ChildUpdate
 SimpleHTML:Clear
 SimpleHTML:ClearColorWheelTexture
 SimpleHTML:ClearDisabledTexture
@@ -9297,7 +9251,6 @@ SimpleHTML:GetHistoryLines
 SimpleHTML:GetHorizTile
 SimpleHTML:GetHorizontalScroll
 SimpleHTML:GetHorizontalScrollRange
-SimpleHTML:GetIconScale
 SimpleHTML:GetIgnoreParentAlpha
 SimpleHTML:GetIgnoreParentScale
 SimpleHTML:GetInheritableForbiddenAspects
@@ -9377,12 +9330,12 @@ SimpleHTML:GetRotatesTexture
 SimpleHTML:GetRotation
 SimpleHTML:GetRoundLayoutToNearestPixel
 SimpleHTML:GetSVGFileID
-SimpleHTML:GetScaleAnimationMode
 SimpleHTML:GetScaledDesiredHeight
 SimpleHTML:GetScaledDesiredWidth
 SimpleHTML:GetScrollPercentage
 SimpleHTML:GetSelectionText
 SimpleHTML:GetShadowEffect
+SimpleHTML:GetSheathed
 SimpleHTML:GetSmoothProgress
 SimpleHTML:GetSmoothScaling
 SimpleHTML:GetSmoothing
@@ -9483,6 +9436,7 @@ SimpleHTML:IsRolesetFiltered
 SimpleHTML:IsSecureText
 SimpleHTML:IsSetToFinalAlpha
 SimpleHTML:IsSlotAllowed
+SimpleHTML:IsSlotVisible
 SimpleHTML:IsSnappingToPixelGrid
 SimpleHTML:IsStatusBarDesaturated
 SimpleHTML:IsStopped
@@ -9491,8 +9445,6 @@ SimpleHTML:IsTruncated
 SimpleHTML:IsUsingModelCenterToTransform
 SimpleHTML:MakeCurrentCameraCustom
 SimpleHTML:MarkDisplayDirty
-SimpleHTML:NavigateHome
-SimpleHTML:NavigateTo
 SimpleHTML:NotifyUpdate
 SimpleHTML:NumLines
 SimpleHTML:OnReleased
@@ -9644,7 +9596,6 @@ SimpleHTML:SetFlipBookFrameHeight
 SimpleHTML:SetFlipBookFrameWidth
 SimpleHTML:SetFlipBookFrames
 SimpleHTML:SetFlipBookRows
-SimpleHTML:SetFocus
 SimpleHTML:SetFogColor
 SimpleHTML:SetFogFar
 SimpleHTML:SetFogNear
@@ -9776,7 +9727,6 @@ SimpleHTML:SetRotatesTexture
 SimpleHTML:SetRotation
 SimpleHTML:SetRoundLayoutToNearestPixel
 SimpleHTML:SetSVG
-SimpleHTML:SetScaleAnimationMode
 SimpleHTML:SetScaleFrom
 SimpleHTML:SetScaleTo
 SimpleHTML:SetScrollPercentage
@@ -9790,6 +9740,7 @@ SimpleHTML:SetSequence
 SimpleHTML:SetSequenceTime
 SimpleHTML:SetShadowEffect
 SimpleHTML:SetShapeshift
+SimpleHTML:SetSheathed
 SimpleHTML:SetSheathedCategory
 SimpleHTML:SetShrinkToFitWrapped
 SimpleHTML:SetSmoothScaling
@@ -9935,7 +9886,6 @@ Slider:CanNonSpaceWrap
 Slider:CanSetUnit
 Slider:CanWordWrap
 Slider:CancelOpenCheckout
-Slider:ChildUpdate
 Slider:Clear
 Slider:ClearColorWheelTexture
 Slider:ClearDisabledTexture
@@ -10069,7 +10019,6 @@ Slider:GetHorizTile
 Slider:GetHorizontalScroll
 Slider:GetHorizontalScrollRange
 Slider:GetHyperlinkFormat
-Slider:GetIconScale
 Slider:GetIgnoreParentAlpha
 Slider:GetIgnoreParentScale
 Slider:GetIndentedWordWrap
@@ -10149,7 +10098,6 @@ Slider:GetRotatesTexture
 Slider:GetRotation
 Slider:GetRoundLayoutToNearestPixel
 Slider:GetSVGFileID
-Slider:GetScaleAnimationMode
 Slider:GetScaledDesiredHeight
 Slider:GetScaledDesiredWidth
 Slider:GetScrollPercentage
@@ -10157,6 +10105,7 @@ Slider:GetSelectionText
 Slider:GetShadowColor
 Slider:GetShadowEffect
 Slider:GetShadowOffset
+Slider:GetSheathed
 Slider:GetSmoothProgress
 Slider:GetSmoothScaling
 Slider:GetSmoothing
@@ -10254,6 +10203,7 @@ Slider:IsRolesetFiltered
 Slider:IsSecureText
 Slider:IsSetToFinalAlpha
 Slider:IsSlotAllowed
+Slider:IsSlotVisible
 Slider:IsSnappingToPixelGrid
 Slider:IsStatusBarDesaturated
 Slider:IsStopped
@@ -10262,8 +10212,6 @@ Slider:IsTruncated
 Slider:IsUsingModelCenterToTransform
 Slider:MakeCurrentCameraCustom
 Slider:MarkDisplayDirty
-Slider:NavigateHome
-Slider:NavigateTo
 Slider:NotifyUpdate
 Slider:NumLines
 Slider:OnReleased
@@ -10414,7 +10362,6 @@ Slider:SetFlipBookFrameHeight
 Slider:SetFlipBookFrameWidth
 Slider:SetFlipBookFrames
 Slider:SetFlipBookRows
-Slider:SetFocus
 Slider:SetFogColor
 Slider:SetFogFar
 Slider:SetFogNear
@@ -10549,7 +10496,6 @@ Slider:SetRotatesTexture
 Slider:SetRotation
 Slider:SetRoundLayoutToNearestPixel
 Slider:SetSVG
-Slider:SetScaleAnimationMode
 Slider:SetScaleFrom
 Slider:SetScaleTo
 Slider:SetScrollPercentage
@@ -10565,6 +10511,7 @@ Slider:SetShadowColor
 Slider:SetShadowEffect
 Slider:SetShadowOffset
 Slider:SetShapeshift
+Slider:SetSheathed
 Slider:SetSheathedCategory
 Slider:SetShrinkToFitWrapped
 Slider:SetSmoothScaling
@@ -10711,7 +10658,6 @@ StatusBar:CanNonSpaceWrap
 StatusBar:CanSetUnit
 StatusBar:CanWordWrap
 StatusBar:CancelOpenCheckout
-StatusBar:ChildUpdate
 StatusBar:Clear
 StatusBar:ClearColorWheelTexture
 StatusBar:ClearDisabledTexture
@@ -10846,7 +10792,6 @@ StatusBar:GetHorizTile
 StatusBar:GetHorizontalScroll
 StatusBar:GetHorizontalScrollRange
 StatusBar:GetHyperlinkFormat
-StatusBar:GetIconScale
 StatusBar:GetIgnoreParentAlpha
 StatusBar:GetIgnoreParentScale
 StatusBar:GetIndentedWordWrap
@@ -10925,7 +10870,6 @@ StatusBar:GetRoll
 StatusBar:GetRotation
 StatusBar:GetRoundLayoutToNearestPixel
 StatusBar:GetSVGFileID
-StatusBar:GetScaleAnimationMode
 StatusBar:GetScaledDesiredHeight
 StatusBar:GetScaledDesiredWidth
 StatusBar:GetScrollOffset
@@ -10934,6 +10878,7 @@ StatusBar:GetSelectionText
 StatusBar:GetShadowColor
 StatusBar:GetShadowEffect
 StatusBar:GetShadowOffset
+StatusBar:GetSheathed
 StatusBar:GetSmoothProgress
 StatusBar:GetSmoothScaling
 StatusBar:GetSmoothing
@@ -11032,6 +10977,7 @@ StatusBar:IsScrollAllowed
 StatusBar:IsSecureText
 StatusBar:IsSetToFinalAlpha
 StatusBar:IsSlotAllowed
+StatusBar:IsSlotVisible
 StatusBar:IsSnappingToPixelGrid
 StatusBar:IsStopped
 StatusBar:IsTextCopyable
@@ -11039,8 +10985,6 @@ StatusBar:IsTruncated
 StatusBar:IsUsingModelCenterToTransform
 StatusBar:MakeCurrentCameraCustom
 StatusBar:MarkDisplayDirty
-StatusBar:NavigateHome
-StatusBar:NavigateTo
 StatusBar:NotifyUpdate
 StatusBar:NumLines
 StatusBar:OnReleased
@@ -11196,7 +11140,6 @@ StatusBar:SetFlipBookFrameHeight
 StatusBar:SetFlipBookFrameWidth
 StatusBar:SetFlipBookFrames
 StatusBar:SetFlipBookRows
-StatusBar:SetFocus
 StatusBar:SetFogColor
 StatusBar:SetFogFar
 StatusBar:SetFogNear
@@ -11330,7 +11273,6 @@ StatusBar:SetRoll
 StatusBar:SetRotation
 StatusBar:SetRoundLayoutToNearestPixel
 StatusBar:SetSVG
-StatusBar:SetScaleAnimationMode
 StatusBar:SetScaleFrom
 StatusBar:SetScaleTo
 StatusBar:SetScrollAllowed
@@ -11348,6 +11290,7 @@ StatusBar:SetShadowColor
 StatusBar:SetShadowEffect
 StatusBar:SetShadowOffset
 StatusBar:SetShapeshift
+StatusBar:SetSheathed
 StatusBar:SetSheathedCategory
 StatusBar:SetShrinkToFitWrapped
 StatusBar:SetSmoothScaling
@@ -11490,7 +11433,6 @@ Texture:CanNonSpaceWrap
 Texture:CanSetUnit
 Texture:CanWordWrap
 Texture:CancelOpenCheckout
-Texture:ChildUpdate
 Texture:Clear
 Texture:ClearAlphaGradient
 Texture:ClearAttribute
@@ -11651,7 +11593,6 @@ Texture:GetHorizontalScrollRange
 Texture:GetHyperlinkFormat
 Texture:GetHyperlinksEnabled
 Texture:GetID
-Texture:GetIconScale
 Texture:GetIgnoreParentAlpha
 Texture:GetIgnoreParentScale
 Texture:GetIndentedWordWrap
@@ -11737,7 +11678,6 @@ Texture:GetRoll
 Texture:GetRotatesTexture
 Texture:GetRoundLayoutToNearestPixel
 Texture:GetSVGFileID
-Texture:GetScaleAnimationMode
 Texture:GetScaledDesiredHeight
 Texture:GetScaledDesiredWidth
 Texture:GetScrollPercentage
@@ -11745,6 +11685,7 @@ Texture:GetSelectionText
 Texture:GetShadowColor
 Texture:GetShadowEffect
 Texture:GetShadowOffset
+Texture:GetSheathed
 Texture:GetSmoothProgress
 Texture:GetSmoothScaling
 Texture:GetSmoothing
@@ -11852,6 +11793,7 @@ Texture:IsRolesetFiltered
 Texture:IsSecureText
 Texture:IsSetToFinalAlpha
 Texture:IsSlotAllowed
+Texture:IsSlotVisible
 Texture:IsStatusBarDesaturated
 Texture:IsStopped
 Texture:IsTextCopyable
@@ -11864,8 +11806,6 @@ Texture:LockHighlight
 Texture:Lower
 Texture:MakeCurrentCameraCustom
 Texture:MarkDisplayDirty
-Texture:NavigateHome
-Texture:NavigateTo
 Texture:NotifyUpdate
 Texture:NumLines
 Texture:OnReleased
@@ -12027,7 +11967,6 @@ Texture:SetFlipBookFrameHeight
 Texture:SetFlipBookFrameWidth
 Texture:SetFlipBookFrames
 Texture:SetFlipBookRows
-Texture:SetFocus
 Texture:SetFogColor
 Texture:SetFogFar
 Texture:SetFogNear
@@ -12174,7 +12113,6 @@ Texture:SetRoll
 Texture:SetRotatesTexture
 Texture:SetRoundLayoutToNearestPixel
 Texture:SetSVG
-Texture:SetScaleAnimationMode
 Texture:SetScaleFrom
 Texture:SetScaleTo
 Texture:SetScrollPercentage
@@ -12190,6 +12128,7 @@ Texture:SetShadowColor
 Texture:SetShadowEffect
 Texture:SetShadowOffset
 Texture:SetShapeshift
+Texture:SetSheathed
 Texture:SetSheathedCategory
 Texture:SetShrinkToFitWrapped
 Texture:SetSmoothScaling

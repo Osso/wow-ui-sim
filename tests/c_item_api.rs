@@ -86,8 +86,8 @@ fn equipment_set_is_locked_while_an_item_is_on_the_cursor_or_in_the_mail() {
         C_EquipmentSet.CreateEquipmentSet('Default Gear', '')
         local setID = C_EquipmentSet.GetEquipmentSetID('Default Gear')
         local function isLocked() return C_EquipmentSet.EquipmentSetContainsLockedItems(setID) end
-        local worn = GetInventoryItemID('player', 1)
-        PickupInventoryItem(1)
+        local worn = GetInventoryItemID('player', 5)
+        PickupInventoryItem(5)
         container.PickupContainerItem(0, 1)
         assert(worn and container.GetContainerItemID(0, 1) == worn and isLocked() == false, 'in the bag')
         container.PickupContainerItem(0, 1)

@@ -19,6 +19,10 @@ The Retail profile builds the 12.1.0 surface, so a 12.0.7 row can only be judged
 
 Matching is by exact symbol string. Today no 12.0.7 row has a later add/remove, so every expectation follows its own direction.
 
+An event is published when `RegisterEvent` accepts it, or, for a callback-only event, when `RegisterEventCallback` accepts it.
+
+`tests/data/retail_sweep_expectation_corrections.json` is a last later register for names that the current Retail surface has and no patch register records. Each entry states its source.
+
 ## Implementation inventory
 
 - `tests/common/publication_sweep.rs` — shared classifier, supersession, results output and exact known-gap comparison.

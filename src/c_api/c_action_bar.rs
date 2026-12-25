@@ -1,5 +1,6 @@
 //! State-backed action cooldown and texture queries.
 
+use super::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use super::cooldown_duration::{read_untainted_ignore_gcd, select_cooldown_duration_times};
 use crate::c_api::action_macros::{MacroTarget, resolve_macro_action};
 use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
@@ -127,7 +128,7 @@ fn spell_matches_action_spell_type_restriction(state: &mut LuaState) -> LuaResul
         SPELL_RESTRICTION_USAGE,
     )?;
     let action_id = read_untainted_u32_argument(state, 2)?;
-    if !(1..=408).contains(&action_id) {
+    if !(1..=ACTION_SLOT_COUNT).contains(&action_id) {
         return Ok(0);
     }
     let matches = {
@@ -258,7 +259,10 @@ fn collection_action_texture(
 }
 
 pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
-    let (start, duration) = read_action_cooldown(state)?;
+    let Some(slot) = read_action_slot(state, &action_slot::COOLDOWN)? else {
+        return Ok(0);
+    };
+    let (start, duration) = read_action_cooldown(state, slot)?;
     let restricted = {
         let sim = borrow_state(state)?;
         super::charge_state::cooldowns_are_restricted(&sim)
@@ -287,25 +291,22 @@ pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(crate) fn read_action_cooldown(state: &LuaState) -> LuaResult<(f64, f64)> {
-    if let Some(interval) = simple_macro_action_cooldown(state)? {
+fn read_action_cooldown(state: &LuaState, slot: u32) -> LuaResult<(f64, f64)> {
+    if let Some(interval) = simple_macro_action_cooldown(state, slot)? {
         return Ok(interval);
     }
     use crate::client_profile::ACTIVE;
     let include_item_interval = ACTIVE.shares_retail_12_api();
-    read_action_cooldown_with_gcd(state, false, include_item_interval)
+    read_action_cooldown_with_gcd(state, slot, false, include_item_interval)
 }
 
-fn simple_macro_action_cooldown(state: &LuaState) -> LuaResult<Option<(f64, f64)>> {
+fn simple_macro_action_cooldown(state: &LuaState, slot: u32) -> LuaResult<Option<(f64, f64)>> {
     use crate::client_profile::ACTIVE;
     if !ACTIVE.uses_retail_model() {
         return Ok(None);
     }
-    let Val::Num(slot) = stack_val(state, 1) else {
-        return Ok(None);
-    };
     let sim = borrow_state(state)?;
-    let Some(entry) = super::action_macros::macro_at_action_slot(&sim, slot as u32) else {
+    let Some(entry) = super::action_macros::macro_at_action_slot(&sim, slot) else {
         return Ok(None);
     };
     let spell = super::action_macros::simple_explicit_macro_spell(state, &entry.body);
@@ -315,16 +316,10 @@ fn simple_macro_action_cooldown(state: &LuaState) -> LuaResult<Option<(f64, f64)
 
 fn read_action_cooldown_with_gcd(
     state: &LuaState,
+    slot: u32,
     ignore_gcd: bool,
     include_item_interval: bool,
 ) -> LuaResult<(f64, f64)> {
-    let slot = match stack_val(state, 1) {
-        Val::Num(number) if number >= 0.0 => Some(number as u32),
-        _ => None,
-    };
-    let Some(slot) = slot else {
-        return Ok((0.0, 0.0));
-    };
     let sim = borrow_state(state)?;
     let now = sim.clock_elapsed().as_secs_f64();
     if include_item_interval {
@@ -358,7 +353,12 @@ pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u3
     use crate::client_profile::{ACTIVE, ClientProfile};
     // Retail item duration-object parity remains UNKNOWN (R88h262).
     let include_item_interval = ACTIVE == ClientProfile::WowForever;
-    let (start, seconds) = read_action_cooldown_with_gcd(state, ignore_gcd, include_item_interval)?;
+    let (start, seconds) = match stack_val(state, 1) {
+        Val::Num(slot) if slot >= 0.0 => {
+            read_action_cooldown_with_gcd(state, slot as u32, ignore_gcd, include_item_interval)?
+        }
+        _ => (0.0, 0.0),
+    };
     push_timed_duration_object(state, start, seconds)
 }
 

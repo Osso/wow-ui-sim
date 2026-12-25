@@ -58,7 +58,11 @@ pub(crate) fn use_container_slot(
 ) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let source_bank = purchased_bank_type(&sim, source.0);
-    let Some(bank) = source_bank.or(target_bank) else {
+    // INFERRED: the Camelot bag window sends a bank type also while the bank is closed
+    // (BankPanel stays shown in the hidden BankFrame), so only an open bank takes the item.
+    let open_bank =
+        target_bank.filter(|bank| sim.forever_startup.viewable_bank_types.contains(bank));
+    let Some(bank) = source_bank.or(open_bank) else {
         return Ok(false);
     };
     let destination = if !usable(&sim.forever_startup, bank) {

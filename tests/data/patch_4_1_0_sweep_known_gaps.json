@@ -1,8 +1,4 @@
 [
-  "wt-events-COMBAT_LOG_EVENT-4",
-  "wt-events-COMBAT_LOG_EVENT-86",
-  "wt-events-COMBAT_LOG_EVENT_UNFILTERED-4",
-  "wt-events-COMBAT_LOG_EVENT_UNFILTERED-86",
   "wt-global-api-CalendarContextEventCanRemove-12",
   "wt-global-api-CalendarEventGetTypesDisplayOrdered-13",
   "wt-global-api-GetCurrentEventID-15",

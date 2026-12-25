@@ -17,7 +17,8 @@ fn patch_12_1_0_aura_creation_in_combat_preserves_parent_and_frame_state() {
             assert(InCombatLockdown())
             local parent = CreateFrame('Frame', nil, UIParent)
             local container = CreateFrame('AuraContainer', 'AuditCombatContainer', parent)
-            assert(container:GetObjectType() == 'AuraContainer')
+            -- An XML intrinsic reports its base type; the intrinsic's own method tells it from a plain frame.
+            assert(container:GetObjectType() == 'Frame' and type(container.UpdateAllAuras) == 'function')
             assert(container:GetParent() == parent)
             local ok, err = pcall(CreateFrame, 'AuraButton', 'AuditAddonButton', container)
             assert(not ok and err:find('cannot be created by addons'), tostring(err))
@@ -33,7 +34,7 @@ fn patch_12_1_0_aura_creation_in_combat_preserves_parent_and_frame_state() {
         assert(issecure())
         local container = AuditCombatContainerRef
         local button = CreateFrame('AuraButton', 'AuditCombatButton', container)
-        assert(button:GetObjectType() == 'AuraButton')
+        assert(button:GetObjectType() == 'Button' and type(button.GetTooltipAnchorPoint) == 'function')
         assert(button:GetParent() == container)
         container:SetSize(137, 49)
         button:SetSize(23, 31)

@@ -2,7 +2,7 @@ use crate::common;
 
 #[cfg(all(feature = "optional-tests", feature = "client-retail"))]
 use wow_ui_sim::c_api::c_character_creation::{StartingZoneChoiceInput, StartingZoneChoicesInput};
-#[cfg(all(feature = "optional-tests", feature = "client-retail"))]
+#[cfg(all(feature = "optional-tests", feature = "retail-12-1-5"))]
 use wow_ui_sim::c_api::store_catalog_model::{StoreProductInput, StoreProductSharedData};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -3450,7 +3450,7 @@ const R88Q_REMOVAL_BEFORE: &str = r#"
 // INFERRED (simulator mapping): fixture product rows supply details to the
 // original Glue consumer through C_StoreSecure.GetProductInfo. R88q.q1 proves
 // that the consumer passes the product ID; it does not prove native acquisition.
-#[cfg(all(feature = "optional-tests", feature = "client-retail"))]
+#[cfg(all(feature = "optional-tests", feature = "retail-12-1-5"))]
 fn seed_r88q_product_inputs(env: &WowLuaEnv) {
     let products = [2003, 189].map(|product_id| StoreProductInput {
         product_id,
@@ -3471,7 +3471,7 @@ fn seed_r88q_product_inputs(env: &WowLuaEnv) {
 }
 
 // Other profiles still expose the compatibility bootstrap's Lua product table.
-#[cfg(all(feature = "optional-tests", not(feature = "client-retail")))]
+#[cfg(all(feature = "optional-tests", not(feature = "retail-12-1-5")))]
 fn seed_r88q_product_inputs(env: &WowLuaEnv) {
     env.exec(
         "__wow_store_state.productsByID[189] = {productID=189, sharedData={name='Fixture B'}}",

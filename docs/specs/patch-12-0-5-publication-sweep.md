@@ -46,7 +46,7 @@ These are startup-surface gaps, not proof of native-client absence. The cached R
 
 - [ ] `NamePlate` hit-test methods (5): nameplates are host-created per unit and have no Lua factory, so these rows are unprobeable.
 - [ ] Removed methods that deprecation files republish as aliases of current native methods, with no Deprecated source to attribute: `HousingCatalogSearcher:IsOwnedOnlyActive`, `SetOwnedOnly`, `ToggleOwnedOnly` (`Deprecated_12_0_5.lua`), and `C_UnitAuras.RemovePrivateAuraAppliedSound` (the same gap exists in the 12.1.0 sweep).
-- [ ] `CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX`, `..._SPECIALIZATION_BY_INDEX` and `..._SPECIALIZATION_BY_NAME` are `callback: true, noscript: true` events in Wowless `events.yaml`. `RegisterEvent` rejects them, and the classifier has no callback-event probe. `..._LOADOUT_BY_NAME` registers through `RegisterEvent` because `src/event/valid_events_a.rs` lists it in the registerable `EVENTS_A` table, out of sort order, while Wowless and the cached `ClassTalentsDocumentation.lua` (`CallbackEvent = true`) treat all four alike. That inconsistency is unreviewed.
+- [x] The four `CLASS_TALENTS_SWITCH_TO_*` events are `callback: true, noscript: true` in Wowless `events.yaml`, and the cached `ClassTalentsDocumentation.lua` declares `CallbackEvent`. The classifier counts an event as published when `RegisterEvent` or `RegisterEventCallback` accepts it.
 - [x] CVar `unlockedExpansionLandingPages` (re-added in 12.0.7) is published with an INFERRED `0` default.
 
 ## Out of scope

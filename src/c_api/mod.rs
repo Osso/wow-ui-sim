@@ -154,6 +154,7 @@ pub mod action_button_hover;
 pub mod action_combat_range_check;
 pub mod action_macros;
 pub mod action_repeat;
+pub(crate) mod action_slot;
 #[cfg(feature = "action-spell-range")]
 pub mod action_spell_range;
 pub mod action_usability;
@@ -850,7 +851,7 @@ pub mod world_loot_object;
 #[cfg(modern_retail_api)]
 pub mod c_game_pad;
 pub(crate) mod c_game_pad_retail;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 pub(crate) mod c_gamepad_ui;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_edit_mode_enums;

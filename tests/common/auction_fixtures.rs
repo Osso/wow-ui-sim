@@ -24,7 +24,11 @@ pub fn load_ui_for_model(env: &WowLuaEnv) {
     if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
         return;
     }
-    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
+    if matches!(
+        wow_ui_sim::client_profile::ACTIVE,
+        wow_ui_sim::client_profile::ClientProfile::Retail
+            | wow_ui_sim::client_profile::ClientProfile::Ptr
+    ) {
         let loaded = super::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
             env,
             &super::blizzard_addon_harness::blizzard_ui_dir(),

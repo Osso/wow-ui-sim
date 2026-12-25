@@ -1,6 +1,7 @@
 //! Usability of the spell, spellbook and action queries.
 //! See `docs/specs/spell-usability.md`.
 
+use crate::c_api::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::spell_affordability::lacks_power;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -8,7 +9,6 @@ use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
-use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -107,20 +107,12 @@ fn classify_action(sim: &SimState, slot: u32) -> ActionUsability {
 }
 
 pub(crate) fn is_usable_action(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = match stack_val(state, 1) {
-        Val::Num(number) if number >= 0.0 => Some(number as u32),
-        _ => None,
+    let Some(slot) = read_action_slot(state, &action_slot::USABLE)? else {
+        return Ok(0);
     };
-    let classification = {
-        let sim = borrow_state(state)?;
-        slot.map(|slot| classify_action(&sim, slot))
-            .unwrap_or(ActionUsability::Unusable)
-    };
+    let classification = classify_action(&*borrow_state(state)?, slot);
     Ok(push_usability(state, classification))
 }
-
-/// The action slots that a usability refresh compares.
-const ACTION_SLOTS: u32 = 228;
 
 /// What the usability events report (answer 186). `cached` holds the result of each slot at
 /// the last refresh. A slot that no refresh has read counts as unusable (INFERRED).
@@ -151,7 +143,7 @@ pub(crate) fn refresh_usability(state: &mut LuaState) -> LuaResult<()> {
 
 fn scan_slots(sim: &mut SimState) -> Vec<(u32, ActionUsability)> {
     let mut cached = std::mem::take(&mut sim.usability_watch.cached);
-    cached.resize(ACTION_SLOTS as usize, ActionUsability::Unusable);
+    cached.resize(ACTION_SLOT_COUNT as usize, ActionUsability::Unusable);
     let mut changed = Vec::new();
     for (slot, cached) in (1..).zip(&mut cached) {
         let current = classify_action(sim, slot);

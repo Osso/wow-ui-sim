@@ -4,6 +4,7 @@
 use crate::c_api::action_macros::{
     MacroTarget, macro_at_action_slot, macro_cast_name, resolve_macro_action,
 };
+use crate::c_api::action_slot::{self, read_action_slot};
 use crate::c_api::item_spell::selected_use_spell;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name;
@@ -12,14 +13,10 @@ use crate::lua_api::state_types::CollectionAction;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
-/// VERIFIED on Retail 12.1.5.70688 (clean room answer 159), INFERRED on the other clients.
-const LAST_ACTION_SLOT: u32 = 228;
-
 /// No value for a slot outside the range. Each slot inside it gives one table, also when it
 /// is empty.
 pub(super) fn get_action_charges(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = read_slot(state)?.filter(|slot| (1..=LAST_ACTION_SLOT).contains(slot));
-    let Some(slot) = slot else {
+    let Some(slot) = read_action_slot(state, &action_slot::CHARGES)? else {
         return Ok(0);
     };
     let spell_id = action_spell(state, slot)?;
@@ -33,25 +30,6 @@ pub(super) fn get_action_charge_duration(state: &mut LuaState) -> LuaResult<u32>
         None => None,
     };
     crate::c_api::charge_state::push_charge_duration(state, spell_id)
-}
-
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
-fn read_slot(state: &LuaState) -> LuaResult<Option<u32>> {
-    let slot = crate::c_api::charge_state::read_charge_selector_number(state, 1)?;
-    Ok(slot
-        .filter(|slot| (0.0..=u32::MAX as f64).contains(slot) && slot.fract() == 0.0)
-        .map(|slot| slot as u32))
-}
-
-#[cfg(not(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-)))]
-fn read_slot(state: &LuaState) -> LuaResult<Option<u32>> {
-    Ok(super::stack_slot(state))
 }
 
 fn action_spell(state: &mut LuaState, slot: u32) -> LuaResult<Option<u32>> {

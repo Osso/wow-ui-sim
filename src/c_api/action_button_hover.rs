@@ -68,7 +68,7 @@ pub(crate) fn argument_error(index: i32, function: &str, reason: &str) -> rilua:
 fn read_slot(state: &LuaState, function: &str) -> LuaResult<Option<u32>> {
     let usage = format!("Usage: C_ActionBar.{function}(actionID)");
     let converted = read_converted_slot(state, function, &usage)?;
-    Ok((0..408).contains(&converted).then_some(converted as u32))
+    Ok(super::action_slot::slot_index(converted))
 }
 
 pub(crate) fn read_converted_slot(state: &LuaState, function: &str, usage: &str) -> LuaResult<i32> {

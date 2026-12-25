@@ -140,7 +140,10 @@ fn place_action_leaves_normal_merchant_cursor_and_slot_unchanged() {
 
 const HEARTHSTONE: u32 = 6948;
 const BREAD: u32 = 4540;
+#[cfg(not(feature = "client-wowforever"))]
 const SWORD: u32 = 1728;
+#[cfg(feature = "client-wowforever")]
+const SWORD: u32 = 935;
 const MAIN_HAND: i32 = 16;
 
 /// An open merchant that sells each item for 100 copper, a purse of 1000 and empty bags.

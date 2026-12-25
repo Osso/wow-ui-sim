@@ -58,7 +58,9 @@ fn temporary_weapon_enchants_show_before_aura_groups_and_clear_when_disabled() {
         AuditEnchantHost = AuditContainer({{'buffs', 'HELPFUL'}})
         AuditMainHand = AuditAddEnchant(AuditEnchantHost, AuraContainerItemEnchantmentSlot.MainHand)
         AuditOffHand = AuditAddEnchant(AuditEnchantHost, AuraContainerItemEnchantmentSlot.OffHand)
-        assert(AuditMainHand:GetObjectType() == 'AuraButton' and AuditParentIs(AuditMainHand, AuditEnchantHost))
+        -- An XML intrinsic reports its base type; the intrinsic's own method tells it from a plain frame.
+        assert(AuditMainHand:GetObjectType() == 'Button' and type(AuditMainHand.GetTooltipAnchorPoint) == 'function')
+        assert(AuditParentIs(AuditMainHand, AuditEnchantHost))
     "#,
     )
     .unwrap();

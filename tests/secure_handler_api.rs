@@ -184,12 +184,13 @@ fn execute_restricted_environment_allows_table_maxn_for_click_cast_loops() {
 }
 
 classic_secret_values_fixture! {
-// R88ae.4 supersedes this legacy registry expectation on Retail only.
-#[cfg(not(feature = "profile-retail"))]
+// Retail and PTR run security_api::retail_tainted_callmethod_keeps_plain_strings_public.
+// UNKNOWN (Forever 1.60.1.70707): taint-driven secrecy of CallMethod returns unverified; pending decomp R88bh
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn callmethod_propagates_tainted_args_to_insecure_method() {
     let env = env();
-    let (called, returned_is_secret): (bool, bool) = env
+    let called: bool = env
         .eval(
             r#"
             local owner = CreateFrame("Frame", nil, UIParent)
@@ -204,15 +205,11 @@ fn callmethod_propagates_tainted_args_to_insecure_method() {
             debug.setstacktaint(nil)
 
             local returned = owner:GetAttribute('callmethodReturned')
-            return returned == payload, issecretvalue(returned)
+            return returned == payload
             "#,
         )
         .unwrap();
     assert!(called);
-    // UNKNOWN (Forever 1.60.1.70707): taint-driven secrecy of CallMethod returns unverified; pending decomp R88bh
-    if !cfg!(feature = "client-wowforever") {
-        assert!(returned_is_secret);
-    }
 }
 }
 

@@ -342,6 +342,10 @@ fn reset_model_requests_glue_ambience() {
     }
 }
 
+/// `glueMusicSoundKit` of expansion level 11
+/// (`data/db2/retail-12.1.5.70783/UIExpansionDisplayInfo.csv`, row 149).
+const EXPANSION_MUSIC: i32 = 325_423;
+
 const SET_LOGIN_SCREEN: &str = r#"
     GlueParent_SetScreen("login")
     return tostring(SOUNDKIT.PLUNDERSTORM_QUEUE_SCREEN_MUSIC)
@@ -353,8 +357,11 @@ fn login_screen_change_requests_plunderstorm_music() {
     test_timeout! {
         let env = login_env();
         audio_requests(&env);
+        // `GlueParent.lua:397`: outside Plunderstorm the screen plays the expansion's kit.
         lua(&env, SET_LOGIN_SCREEN);
-        assert_eq!(music_requests(&env), [], "standard mode");
+        let standard = music_requests(&env);
+        assert!(matches!(standard[..], [GlueAudioRequest::StopMusic { handle: 0 },
+            GlueAudioRequest::StartMusic { kit: EXPANSION_MUSIC, .. }]), "{standard:?}");
         env.state().borrow_mut().game_rules.active_game_mode = 2;
         let kit: i32 = lua(&env, SET_LOGIN_SCREEN).parse().expect("music kit");
         let first = music_requests(&env);
@@ -489,12 +496,15 @@ fn play_glue_ambience_converts_fade_input() {
 fn play_glue_music_both_control_flags_suppress_request() {
     test_timeout! {
         let env = login_env();
+        // The login screen already asked for the expansion's kit; a suppressed call keeps it.
+        let retained = env.state().borrow().glue_state.audio.requested_music_kit;
+        assert_eq!(retained, EXPANSION_MUSIC);
         env.state().borrow_mut().glue_state.audio.music_suppressed = [true; 2];
         for kit in [101, 202] {
             audio_requests(&env);
             lua(&env, &format!("PlayGlueMusic({kit}) return ''"));
             assert_eq!(audio_requests(&env), [], "suppressed {kit}");
-            assert_eq!(env.state().borrow().glue_state.audio.requested_music_kit, 0);
+            assert_eq!(env.state().borrow().glue_state.audio.requested_music_kit, retained);
         }
         env.state().borrow_mut().glue_state.audio.music_suppressed = [false; 2];
         lua(&env, "PlayGlueMusic(202) return ''");

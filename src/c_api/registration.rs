@@ -20,7 +20,7 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     ) {
         super::c_input_interface_style::register(state)?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     super::c_gamepad_ui::register(state)?;
     register_gamepad_tables(state)?;
     #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]

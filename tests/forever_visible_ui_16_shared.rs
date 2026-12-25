@@ -266,7 +266,7 @@ fn original_forever_stance_storage() {
     let env = startup();
     env.exec("A_Admin.SetManualClock(100); A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)")
         .unwrap();
-    for (bar, first) in [(7, 4104), (8, 4132)] {
+    for (bar, first) in [(7, 265), (8, 273)] {
         {
             let mut state = env.state().borrow_mut();
             state.has_bonus_action_bar = true;
@@ -274,7 +274,6 @@ fn original_forever_stance_storage() {
         }
         env.exec(&format!(
             r#"
-            A_Admin.SetGamepadStanceStorage({bar}, {first})
             local stance = GamepadMainActionBarFramePageUnit.actionBars.stanceBar
             stance:UpdateStanceBarState()
             assert(#stance.actionButtons>0)

@@ -643,7 +643,7 @@ for _, item in ipairs({19168,7005}) do
 end
 b:Click(); assert(not InRepairMode())
 f:Click('LeftButton'); assert(GetCursorInfo()=='item')
-f:Click('LeftButton'); assert(GetCursorInfo()==nil and GetInventoryItemID('player',16)==160216)
+f:Click('LeftButton'); assert(GetCursorInfo()==nil and GetInventoryItemID('player',16)==7005)
 "#;
 
 #[cfg(feature = "client-wowforever")]

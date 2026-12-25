@@ -231,7 +231,14 @@ fn r81_spell_unknown_outputs_are_omitted_and_action_has_no_guessed_key() {
             assert(not line.leftText:find('Key bound') and line.leftText~='Not bound')
         end
         GameTooltip:SetSpellByID(642)
-        assert(GameTooltip:NumLines()==2)
+        -- PTR loads the vendor `Blizzard_PTRFeedback` (`## OnlyBetaAndPTR`): its spell post-call
+        -- adds a blank line and a report line (`Blizzard_PTRFeedback_Frames.lua:1149-1152`).
+        local report = C_AddOns.IsAddOnLoaded('Blizzard_PTRFeedback')
+        assert(GameTooltip:NumLines() == (report and 4 or 2))
+        if report then
+            assert(GameTooltip:GetLeftLine(3):GetText() == ' ')
+            assert(GameTooltip:GetLeftLine(4):GetText():find('Open Issue Report', 1, true))
+        end
     "#,
     )
     .unwrap();

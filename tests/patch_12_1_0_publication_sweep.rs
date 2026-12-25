@@ -59,6 +59,10 @@ fn inspect_specialization_deprecated_alias_matches_original_publisher(env: &WowL
 #[cfg(feature = "optional-tests")]
 prefork_full_ui_case! {
 fn patch_12_1_0_publication_sweep(env: &WowLuaEnv) {
+    // Both addons are LoadOnDemand. MacroFrame_SaveMacro (Blizzard_MacroUI.lua:20) and the
+    // AchievementFrame functions (Mainline/Blizzard_AchievementUI.lua:408,3148) need them.
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_AchievementUI'))").unwrap();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_MacroUI'))").unwrap();
     sweep::run_publication_sweep(env, &sweep::SweepSpec {
         register: include_str!("../data/patch-api/sources/12.1.0-wikitext-register.json"),
         known_gaps: include_str!("data/patch_12_1_0_sweep_known_gaps.json"),

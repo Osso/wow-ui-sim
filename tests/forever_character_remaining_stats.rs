@@ -310,7 +310,7 @@ mod forever {
             .borrow_mut()
             .player
             .equipped_items
-            .insert(18, item(234492)); // ranged-right, invtype 26
+            .insert(18, item(2508)); // gun, ranged-right, invtype 26
         assert!(env.eval::<bool>("return IsRangedWeapon()").unwrap());
     }
 }
