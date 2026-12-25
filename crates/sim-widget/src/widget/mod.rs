@@ -148,10 +148,14 @@ impl WidgetType {
                 | "archaeologydigsiteframe"
                 | "browser"
                 | "fogofwarframe"
+                | "mapscene"
+                | "modelffx"
                 | "movieframe"
                 | "offscreenframe"
                 | "questpoiframe"
                 | "scenariopoiframe"
+                | "taxirouteframe"
+                | "uicamera"
                 | "unitpositionframe"
         )
     }

@@ -507,11 +507,11 @@ const WIDGET_TAGS: &[WidgetTagMapping] = &[
     ("ScenarioPOIFrame", ("ScenarioPOIFrame", None)),
     ("Browser", ("Browser", None)),
     ("MovieFrame", ("MovieFrame", None)),
-    ("TaxiRouteFrame", ("Frame", None)),
-    ("ModelFFX", ("Frame", None)),
-    ("UiCamera", ("Frame", None)),
+    ("TaxiRouteFrame", ("TaxiRouteFrame", None)),
+    ("ModelFFX", ("ModelFFX", None)),
+    ("UiCamera", ("UiCamera", None)),
     ("UIThemeContainerFrame", ("Frame", None)),
-    ("MapScene", ("Frame", None)),
+    ("MapScene", ("MapScene", None)),
     ("Line", ("Frame", None)),
     ("WorldFrame", ("Frame", None)),
     #[cfg(feature = "aura-xml-widgets")]
@@ -629,13 +629,13 @@ mod tests {
             widget_type_for_tag("DressUpModel"),
             Some(("DressUpModel", None))
         );
-        assert_eq!(widget_type_for_tag("MapScene"), Some(("Frame", None)));
+        assert_eq!(widget_type_for_tag("MapScene"), Some(("MapScene", None)));
         assert_eq!(widget_type_for_tag("UnknownTag"), None);
     }
 
     #[test]
     fn a_type_name_is_found_in_any_case() {
-        assert_eq!(widget_type_for_tag("modelffx"), Some(("Frame", None)));
+        assert_eq!(widget_type_for_tag("modelffx"), Some(("ModelFFX", None)));
         assert_eq!(native_type_spelling("modelffx"), Some("ModelFFX"));
         assert_eq!(native_type_spelling("QUESTPOIFRAME"), Some("QuestPOIFrame"));
         assert_eq!(native_type_spelling("UnknownTag"), None);

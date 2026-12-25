@@ -119,6 +119,47 @@ fn an_unlisted_native_type_has_the_methods_of_its_parent() {
         .unwrap();
 }
 
+/// Stock login screens make their `ModelFFX` frames from XML and call Model methods on them.
+#[test]
+fn an_unlisted_native_type_from_xml_has_the_methods_of_its_parent() {
+    let env = env();
+    crate::xml_mask_child_path::load_xml(
+        &env,
+        r#"
+            <ModelFFX name="TopModelFFX"/>
+            <Frame name="ModelFFXParent">
+                <Frames><ModelFFX parentKey="Child"/></Frames>
+            </Frame>
+            <Frame name="ModelFFXChildTemplate" virtual="true">
+                <Frames><ModelFFX parentKey="Child"/></Frames>
+            </Frame>
+            <ModelFFX name="ModelFFXTemplate" virtual="true"/>
+            <ModelFFX name="InheritedModelFFX" inherits="ModelFFXTemplate"/>
+        "#,
+    );
+    env.exec(
+        r#"
+        local objects = {
+            top = TopModelFFX,
+            child = ModelFFXParent.Child,
+            templateChild = CreateFrame("Frame", nil, nil, "ModelFFXChildTemplate").Child,
+            inherited = InheritedModelFFX,
+            created = CreateFrame("ModelFFX", nil, nil, "ModelFFXTemplate"),
+        }
+        for _, name in ipairs({ "top", "child", "templateChild", "inherited", "created" }) do
+            local object = assert(objects[name], name)
+            object:SetModel("Interface/Glues/Models/UI_MainMenu/UI_MainMenu.m2")
+            object:SetSequence(0)
+            assert(object:GetObjectType() == "ModelFFX", name)
+            assert(object:IsObjectType("ModelFFX") and object:IsObjectType("Frame"), name)
+        end
+        local frame = CreateFrame("Frame", nil, nil, "ModelFFXTemplate")
+        assert(frame:GetObjectType() == "Frame" and not frame.SetModel)
+        "#,
+    )
+    .unwrap();
+}
+
 /// Clean room answer 238: the name getter of the type does not return the `CreateFrame` name.
 #[cfg(any(
     feature = "client-retail",
