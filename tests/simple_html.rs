@@ -171,6 +171,26 @@ fn test_per_texttype_set_text_color() {
     assert_eq!((r, g, b, a), (1.0, 0.0, 0.0, 1.0));
 }
 
+/// A stored style replaces the frame's own text properties, so a read must
+/// not store one.
+#[test]
+fn reading_an_unset_text_type_stores_no_style() {
+    let env = WowLuaEnv::new().unwrap();
+    let count: i32 = env
+        .eval(
+            r#"
+        local f = CreateFrame("SimpleHTML", nil, UIParent)
+        f:GetFont("p")
+        f:GetTextColor("h1")
+        local count = 0
+        for _ in pairs(f:GetTextData().textStyles) do count = count + 1 end
+        return count
+    "#,
+        )
+        .unwrap();
+    assert_eq!(count, 0);
+}
+
 #[test]
 fn test_per_texttype_set_font() {
     let env = WowLuaEnv::new().unwrap();

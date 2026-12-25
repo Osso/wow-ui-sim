@@ -72,20 +72,31 @@ fn simple_html_style<'a>(data: &'a mut SimpleHtmlData, text_type: &str) -> &'a m
     data.text_styles.entry(text_type.to_string()).or_default()
 }
 
+/// The style of a text type, or the default style. A read stores nothing: a
+/// stored style replaces the frame's own text properties in the layout.
+fn read_simple_html_style(state: &LuaState, id: u64, text_type: &str) -> Option<TextStyle> {
+    let sim = borrow_state(state).ok()?;
+    let frame = sim.widgets.get(id)?;
+    if frame.widget_type != WidgetType::SimpleHTML {
+        return None;
+    }
+    let style = frame
+        .simple_html
+        .as_ref()
+        .and_then(|data| data.text_styles.get(text_type));
+    Some(style.cloned().unwrap_or_default())
+}
+
 pub(super) fn get_simple_html_font(
-    state: &mut LuaState,
+    state: &LuaState,
     id: u64,
-    text_type: String,
+    text_type: &str,
 ) -> Option<(String, f32, String)> {
-    with_simple_html_data_mut(state, id, |data| {
-        let style = simple_html_style(data, &text_type);
-        let font = style
-            .font
-            .clone()
-            .unwrap_or_else(|| "Fonts\\FRIZQT__.TTF".to_string());
-        let flags = style.font_object.clone().unwrap_or_default();
-        (font, style.font_size, flags)
-    })
+    let style = read_simple_html_style(state, id, text_type)?;
+    let font = style
+        .font
+        .unwrap_or_else(|| "Fonts\\FRIZQT__.TTF".to_string());
+    Some((font, style.font_size, style.font_object.unwrap_or_default()))
 }
 
 pub(super) fn set_simple_html_font(
@@ -111,13 +122,11 @@ pub(super) fn set_simple_html_font(
 }
 
 pub(super) fn get_simple_html_text_color(
-    state: &mut LuaState,
+    state: &LuaState,
     id: u64,
-    text_type: String,
+    text_type: &str,
 ) -> Option<(f32, f32, f32, f32)> {
-    with_simple_html_data_mut(state, id, |data| {
-        simple_html_style(data, &text_type).text_color
-    })
+    read_simple_html_style(state, id, text_type).map(|style| style.text_color)
 }
 
 pub(super) fn set_simple_html_text_color(

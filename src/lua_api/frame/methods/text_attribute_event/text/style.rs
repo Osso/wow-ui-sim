@@ -199,9 +199,7 @@ pub(crate) fn set_desaturate_embedded_textures(state: &mut LuaState) -> LuaResul
 pub(crate) fn get_text_color(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    if is_simple_html_frame(state, id)
-        && let Some((r, g, b, a)) = get_simple_html_text_color(state, id, text_type)
-    {
+    if let Some((r, g, b, a)) = get_simple_html_text_color(state, id, &text_type) {
         state.push(Val::Num(r as f64));
         state.push(Val::Num(g as f64));
         state.push(Val::Num(b as f64));

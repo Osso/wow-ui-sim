@@ -415,9 +415,7 @@ fn apply_font_args(
 pub(crate) fn get_font(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let text_type = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    if is_simple_html_frame(state, id)
-        && let Some((font_path, font_size, flags)) = get_simple_html_font(state, id, text_type)
-    {
+    if let Some((font_path, font_size, flags)) = get_simple_html_font(state, id, &text_type) {
         let font_path_val = create_string(state, &font_path);
         let flags_val = create_string(state, &flags);
         state.push(font_path_val);
