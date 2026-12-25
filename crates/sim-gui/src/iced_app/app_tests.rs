@@ -1028,6 +1028,31 @@ fn animation_under_hidden_parent_wakes_at_loop_boundary() {
 }
 
 #[test]
+fn animation_under_hidden_parent_wakes_for_the_scripts_of_an_earlier_order() {
+    let later_order = r#"
+        parent:Hide()
+        local later = group:CreateAnimation("Alpha")
+        later:SetOrder(2)
+        later:SetDuration(8)
+    "#;
+    let quarter = std::time::Duration::from_millis(250);
+    let second = std::time::Duration::from_secs(1);
+    for (script, wake) in [
+        ("", second),
+        (r#"later:SetScript("OnPlay", function() end)"#, quarter),
+        (r#"fade:SetScript("OnFinished", function() end)"#, quarter),
+        (r#"later:SetScript("OnFinished", function() end)"#, second),
+    ] {
+        let app = build_test_app(ScreenKind::Game);
+        play_pulse_with_setup(&app, 1.0, &format!("{later_order}{script}"));
+        app.strata_dirty.set(0);
+        app.textures_pending.set(false);
+
+        assert_eq!(app.compute_tick_interval(), Some(wake), "{script}");
+    }
+}
+
+#[test]
 fn unseen_animation_with_on_update_handler_keeps_fast_tick() {
     for setup in [
         r#"fade:SetScript("OnUpdate", function() end)"#,

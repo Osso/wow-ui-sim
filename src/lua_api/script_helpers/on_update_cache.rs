@@ -5,7 +5,10 @@ use rilua::vm::state::LuaState;
 
 use crate::lua_api::SimState;
 
-use super::{ON_POST_UPDATE_SCRIPTS_KEY, ON_UPDATE_SCRIPTS_KEY, registry_table};
+use super::{
+    ON_POST_UPDATE_SCRIPTS_KEY, ON_UPDATE_SCRIPTS_KEY, any_script_binding_present_ref,
+    registry_table, script_handler_key_ref,
+};
 
 pub(super) fn sync_on_update_runtime_cache(state: &mut LuaState, widget_id: u64) {
     use crate::lua_api::env::WowLuaAppData;
@@ -32,6 +35,32 @@ pub(super) fn sync_on_update_runtime_cache(state: &mut LuaState, widget_id: u64)
         tracked.remove(&widget_id);
     }
     sim.visible_on_update_cache = None;
+}
+
+/// Store whether an animation has the scripts that a group wakes for.
+pub(super) fn sync_animation_script_flags(state: &mut LuaState, widget_id: u64) {
+    use crate::lua_api::env::WowLuaAppData;
+
+    let mut has_script = |name| {
+        let handler_key = script_handler_key_ref(state, name);
+        any_script_binding_present_ref(state, widget_id, handler_key)
+    };
+    let (has_on_play, has_on_finished) = (has_script("OnPlay"), has_script("OnFinished"));
+    let Some(app) = state.app_data_mut::<WowLuaAppData>() else {
+        return;
+    };
+    let Ok(mut sim) = app.sim_state.try_borrow_mut() else {
+        app.on_update_cache_dirty = true;
+        return;
+    };
+    let Some(&(group_id, index)) = sim.anim_frame_to_anim.get(&widget_id) else {
+        return;
+    };
+    let group = sim.animation_groups.get_mut(&group_id);
+    if let Some(animation) = group.and_then(|group| group.animations.get_mut(index)) {
+        animation.has_on_play = has_on_play;
+        animation.has_on_finished = has_on_finished;
+    }
 }
 
 fn is_animation_object(sim: &SimState, widget_id: u64) -> bool {
@@ -62,6 +91,7 @@ pub fn reconcile_on_update_runtime_cache_if_dirty(state: &mut LuaState) {
     };
     app.on_update_cache_dirty = false;
 
+    let all_animations: Vec<u64> = sim.anim_frame_to_anim.keys().copied().collect();
     let (animations, frames) = tracked
         .into_iter()
         .partition(|&id| is_animation_object(&sim, id));
@@ -69,6 +99,10 @@ pub fn reconcile_on_update_runtime_cache_if_dirty(state: &mut LuaState) {
     if sim.on_update_frames != frames {
         sim.on_update_frames = frames;
         sim.visible_on_update_cache = None;
+    }
+    drop(sim);
+    for animation_id in all_animations {
+        sync_animation_script_flags(state, animation_id);
     }
 }
 

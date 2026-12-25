@@ -423,6 +423,7 @@ pub fn remove_all_scripts(state: &mut LuaState, widget_id: u64) {
     }
     sync_on_update_cache(state, widget_id, "OnUpdate");
     sync_on_update_cache(state, widget_id, "OnPostUpdate");
+    on_update_cache::sync_animation_script_flags(state, widget_id);
 }
 
 pub fn remove_script_binding(
@@ -626,6 +627,10 @@ fn sync_on_update_cache(state: &mut LuaState, widget_id: u64, handler_name: &str
     let cache_key = match handler_name {
         "OnUpdate" => ON_UPDATE_SCRIPTS_KEY,
         "OnPostUpdate" => ON_POST_UPDATE_SCRIPTS_KEY,
+        "OnPlay" | "OnFinished" => {
+            on_update_cache::sync_animation_script_flags(state, widget_id);
+            return;
+        }
         _ => return,
     };
     let handler_key = script_handler_key_ref(state, handler_name);
