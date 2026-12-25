@@ -1,6 +1,7 @@
 //! State-backed action cooldown and texture queries.
 
 use super::cooldown_duration::{read_untainted_ignore_gcd, select_cooldown_duration_times};
+use crate::c_api::action_macros::{MacroTarget, resolve_macro_action};
 use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set};
 use crate::lua_bridge::stack_val;
@@ -161,7 +162,42 @@ pub(crate) fn unregister_action_ui_button(state: &mut LuaState) -> LuaResult<u32
     Ok(0)
 }
 
-pub(crate) fn action_texture_path(sim: &crate::lua_api::SimState, slot: u32) -> Option<String> {
+/// The texture of `GetActionTexture`. On the original clients a macro with the question
+/// mark icon takes the icon of its result, with or without a directive.
+pub(crate) fn action_texture_path(state: &mut LuaState, slot: u32) -> LuaResult<Option<String>> {
+    let stored = stored_action_texture(&*borrow_state(state)?, slot);
+    if !stored.as_deref().is_some_and(is_question_mark) {
+        return Ok(stored);
+    }
+    let resolved = resolve_macro_action(state, slot)?;
+    let Some(target) = resolved.and_then(|(_, resolved)| resolved.target()) else {
+        return Ok(stored);
+    };
+    // An icon that the data does not have leaves the question mark.
+    Ok(target_texture(&*borrow_state(state)?, target).or(stored))
+}
+
+fn is_question_mark(icon: &str) -> bool {
+    let file = icon.rsplit(['/', '\\']).next().unwrap_or(icon);
+    file == "134400" || file.eq_ignore_ascii_case("INV_Misc_QuestionMark")
+}
+
+fn target_texture(sim: &crate::lua_api::SimState, target: MacroTarget) -> Option<String> {
+    use crate::lua_api::state_types::CollectionAction;
+    let action = match target {
+        MacroTarget::Spell(id) => return spell_texture(id),
+        MacroTarget::Item(id) => CollectionAction::Item(id),
+        MacroTarget::EquipmentSet(id) => CollectionAction::EquipmentSet(id),
+    };
+    collection_action_texture(sim, &action)
+}
+
+fn spell_texture(spell_id: u32) -> Option<String> {
+    let spell = crate::spells::get_spell(spell_id)?;
+    crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id).map(str::to_string)
+}
+
+fn stored_action_texture(sim: &crate::lua_api::SimState, slot: u32) -> Option<String> {
     if let Some(macro_id) = sim.action_macros.get(&slot) {
         let index = macro_id.checked_sub(1)? as usize;
         return sim
@@ -188,8 +224,7 @@ pub(crate) fn action_texture_path(sim: &crate::lua_api::SimState, slot: u32) -> 
     if let Some((_, _, icon)) = crate::lua_api::globals::spellbook_data::spell_metadata(*spell_id) {
         return crate::manifest_interface_data::get_texture_path(icon).map(str::to_string);
     }
-    let spell = crate::spells::get_spell(*spell_id)?;
-    crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id).map(str::to_string)
+    spell_texture(*spell_id)
 }
 
 fn collection_action_texture(

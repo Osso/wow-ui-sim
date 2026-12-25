@@ -354,9 +354,9 @@ fn has_action(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_action_texture(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_slot(state);
-    let texture = {
-        let sim = borrow_state(state)?;
-        slot.and_then(|slot| action_texture_path(&sim, slot))
+    let texture = match slot {
+        Some(slot) => action_texture_path(state, slot)?,
+        None => None,
     };
 
     match texture {
