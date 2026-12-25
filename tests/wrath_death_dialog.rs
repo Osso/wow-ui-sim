@@ -138,3 +138,14 @@ fn the_death_window_offers_the_spectator_mode_in_an_arena() {
     .expect("arena death window");
     assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
 }
+
+#[test]
+fn a_ghost_comes_back_at_the_spirit_healer() {
+    let env = started_game();
+    env.exec(include_str!("fixtures/wrath_spirit_healer.lua"))
+        .expect("spirit healer windows");
+    env.process_timers().expect("deliver queued events");
+    env.exec(r#"assert(UnghostCount == 3, "each revival ends the ghost form")"#)
+        .expect("revival events");
+    assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+}

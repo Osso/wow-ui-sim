@@ -6,6 +6,7 @@
 //! Host inputs live in `inputs.rs`. Native timing and events are INFERRED (R9-6).
 
 mod inputs;
+pub(crate) mod spirit_healer;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
@@ -58,6 +59,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     if ACTIVE != ClientProfile::Wrath {
         register_later_functions(lua)?;
     }
+    #[cfg(feature = "client-wrath")]
+    spirit_healer::register_wrath(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "PortGraveyard", port_graveyard)?;
     Ok(())

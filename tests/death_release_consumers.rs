@@ -83,6 +83,28 @@ const AREA_SPIRIT_HEALER: &str = r#"
     return true
 "#;
 
+const SPIRIT_HEALER: &str = r#"
+    A_Admin.SetManualClock(50)
+    A_Admin.SetPlayerHealth(0, 100)
+    RepopMe()
+    A_Admin.SetResSicknessDuration("10 Min")
+    A_Admin.SetSpiritHealer(true)
+    local window = assert(StaticPopup_FindVisible("XP_LOSS"), "the healer asks")
+    window.button1:Click()
+    assert(window:IsShown() and UnitIsGhost("player"), "the window asks again")
+    A_Admin.SetSpiritHealer(false)
+    window.button1:Click()
+    assert(not window:IsShown() and UnitIsGhost("player"), "the player walked away")
+
+    A_Admin.SetSpiritHealer(true)
+    window = assert(StaticPopup_FindVisible("XP_LOSS"))
+    window.button1:Click()
+    window.button1:Click()
+    assert(not window:IsShown() and not UnitIsDeadOrGhost("player"))
+    assert(UnitHealth("player") == 100, "the healer revives")
+    return true
+"#;
+
 /// Runs `script` and returns the events that the next timer pass delivers.
 fn run(script: &str) -> Vec<String> {
     harness::with_blizzard_addon_startup_shape(
@@ -116,4 +138,13 @@ fn release_and_resurrect_offers_drive_original_dialogs() {
 #[test]
 fn area_spirit_healer_and_cemetery_preference_follow_inputs() {
     run(AREA_SPIRIT_HEALER);
+}
+
+#[test]
+fn the_spirit_healer_revives_a_ghost_after_the_second_confirmation() {
+    let delivered = run(SPIRIT_HEALER);
+    assert!(
+        delivered.iter().any(|name| name == "PLAYER_UNGHOST"),
+        "a revived ghost raises PLAYER_UNGHOST: {delivered:?}"
+    );
 }

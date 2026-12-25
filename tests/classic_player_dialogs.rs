@@ -118,6 +118,17 @@ fn a_released_player_comes_back_at_the_corpse() {
 }
 
 #[test]
+fn a_ghost_comes_back_at_the_spirit_healer() {
+    let env = classic_env();
+    env.exec(include_str!("fixtures/classic_spirit_healer.lua"))
+        .unwrap();
+    env.process_timers().unwrap();
+    env.exec("assert(UnghostCount == 3, 'each revival ends the ghost form')")
+        .unwrap();
+    assert_no_lua_errors(&env);
+}
+
+#[test]
 fn a_ghost_accepts_a_resurrect_offer() {
     let env = classic_env();
     env.exec(include_str!("fixtures/classic_resurrect_offer.lua"))

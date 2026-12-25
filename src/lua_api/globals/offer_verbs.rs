@@ -47,6 +47,26 @@ fn push_revival_event(state: &mut LuaState, was_ghost: bool) -> LuaResult<()> {
     )
 }
 
+/// Every revival gives full health and ends ghost form.
+fn revive(state: &mut LuaState) -> LuaResult<()> {
+    let was_ghost = {
+        let mut st = borrow_state_mut(state)?;
+        st.player.health = st.player.health_max;
+        leave_ghost_form(&mut st)
+    };
+    push_revival_event(state, was_ghost)
+}
+
+/// A revival that is not at the corpse also ends the offer to recover it.
+pub(crate) fn revive_away_from_corpse(state: &mut LuaState) -> LuaResult<()> {
+    let had_corpse = std::mem::take(&mut borrow_state_mut(state)?.corpse_available);
+    revive(state)?;
+    if had_corpse {
+        push_event(state, "CORPSE_OUT_OF_RANGE")?;
+    }
+    Ok(())
+}
+
 /// `AcceptDuel()` — clear the pending offer, fire `DUEL_FINISHED`.
 /// Silent no-op when no offer pending.
 fn accept_duel(state: &mut LuaState) -> LuaResult<u32> {
@@ -69,17 +89,9 @@ fn cancel_duel(state: &mut LuaState) -> LuaResult<u32> {
 /// `AcceptResurrect()` — consume the offer, revive the player, fire
 /// `PLAYER_ALIVE`.
 fn accept_resurrect(state: &mut LuaState) -> LuaResult<u32> {
-    let accepted = {
-        let mut st = borrow_state_mut(state)?;
-        if st.pending_resurrect.take().is_some() {
-            st.player.health = st.player.health_max;
-            Some(leave_ghost_form(&mut st))
-        } else {
-            None
-        }
-    };
-    if let Some(was_ghost) = accepted {
-        push_revival_event(state, was_ghost)?;
+    let accepted = borrow_state_mut(state)?.pending_resurrect.take().is_some();
+    if accepted {
+        revive(state)?;
     }
     Ok(0)
 }
@@ -94,18 +106,9 @@ fn decline_resurrect(state: &mut LuaState) -> LuaResult<u32> {
 /// revive the player, fire `PLAYER_ALIVE` + `CORPSE_OUT_OF_RANGE`, whose
 /// handler hides the recover-corpse popup.
 fn retrieve_corpse(state: &mut LuaState) -> LuaResult<u32> {
-    let retrieved = {
-        let mut st = borrow_state_mut(state)?;
-        if st.corpse_available {
-            st.corpse_available = false;
-            st.player.health = st.player.health_max;
-            Some(leave_ghost_form(&mut st))
-        } else {
-            None
-        }
-    };
-    if let Some(was_ghost) = retrieved {
-        push_revival_event(state, was_ghost)?;
+    let retrieved = std::mem::take(&mut borrow_state_mut(state)?.corpse_available);
+    if retrieved {
+        revive(state)?;
         push_event(state, "CORPSE_OUT_OF_RANGE")?;
     }
     Ok(0)
