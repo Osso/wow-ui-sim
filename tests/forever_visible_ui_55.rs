@@ -36,7 +36,7 @@ const AUDIT55_BOOK: &str = r#"
     A_Admin.ClearActionBars()
     ToggleSpellBook(); A_Admin.AdvanceTime(.6)
     local book = PlayerSpellsFrame.SpellBookFrame
-    book:SetTab(2); A_Admin.AdvanceTime(.6)
+    book:GoToSpell(spell, true); A_Admin.AdvanceTime(.6)
     local row
     book:ForEachDisplayedSpell(function(r)
         local e = r.elementData

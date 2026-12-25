@@ -12,15 +12,14 @@ fn replay(input: &str, script: &str) {
 
 #[test]
 fn fireball_rank_refreshes_open_spellbook() {
-    replay("local class, spell, tab = 8, 133, 3", RANK);
+    replay("local class, spell = 8, 133", RANK);
 }
 
 #[test]
 fn flash_of_light_rank_refreshes_open_spellbook() {
-    replay("local class, spell, tab = 2, 19750, 2", RANK);
+    replay("local class, spell = 2, 19750", RANK);
 }
 
-/// `tab` is the spell school of the class that has the spell: Fire, Holy.
 const RANK: &str = r#"
     A_Admin.SetPlayerClass(class)
     A_Admin.SetPlayerLevel(40)
@@ -28,7 +27,7 @@ const RANK: &str = r#"
     A_Admin.SetSpellBookItemLowRank(spell, false)
     ToggleSpellBook(); A_Admin.AdvanceTime(.6)
     local f = PlayerSpellsFrame.SpellBookFrame
-    f:SetTab(tab); A_Admin.AdvanceTime(.6)
+    f:GoToSpell(spell, true); A_Admin.AdvanceTime(.6)
     local function rows()
         local seen = {}
         f:ForEachDisplayedSpell(function(row)
