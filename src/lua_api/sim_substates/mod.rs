@@ -873,6 +873,7 @@ pub struct BattlefieldQueue {
     pub status: BattlefieldStatus,
     pub index: i32,
     pub name: String,
+    /// End of the offer to enter in state `Confirm`, end of the match in state `Active`.
     pub expiration_deadline: Option<std::time::Duration>,
     pub assigned_spec: Option<i32>,
     pub queued_at: Option<std::time::Duration>,
@@ -880,6 +881,15 @@ pub struct BattlefieldQueue {
     pub suspended: bool,
     /// The battleground instance that the player selected; 0 is the first available one.
     pub instance_id: i32,
+}
+
+impl BattlefieldQueue {
+    pub(crate) fn time_to_expiration(&self, now: std::time::Duration) -> std::time::Duration {
+        self.expiration_deadline
+            .map_or(std::time::Duration::ZERO, |deadline| {
+                deadline.saturating_sub(now)
+            })
+    }
 }
 
 /// The battleground that a battlemaster offers in the stock battleground window of

@@ -173,14 +173,29 @@ fn get_battlefield_instance_expiration(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
     let queue = &sim.battlefield_queue;
     let remaining_ms = if queue.status == BattlefieldStatus::Active {
-        queue.expiration_deadline.map_or(0, |deadline| {
-            deadline.saturating_sub(sim.clock_elapsed()).as_millis()
-        })
+        queue.time_to_expiration(sim.clock_elapsed()).as_millis()
     } else {
         0
     };
     drop(sim);
     state.push(Val::Num(remaining_ms as f64));
+    Ok(1)
+}
+
+/// `GetBattlefieldPortExpiration(index)`: whole seconds left to enter the battleground.
+/// INFERRED: Wrath BattlefieldFrame.lua:148 prints the value; :283 and
+/// Classic/Minimap.lua:424 give it to `SecondsToTime`.
+fn get_battlefield_port_expiration(state: &mut LuaState) -> LuaResult<u32> {
+    let index = stack_i32(state, 1);
+    let sim = borrow_state(state)?;
+    let queue = &sim.battlefield_queue;
+    let seconds = if queue.status == BattlefieldStatus::Confirm && index == Some(queue.index) {
+        queue.time_to_expiration(sim.clock_elapsed()).as_secs()
+    } else {
+        0
+    };
+    drop(sim);
+    state.push(Val::Num(seconds as f64));
     Ok(1)
 }
 
@@ -1091,6 +1106,12 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         lua,
         "GetBattlefieldInstanceExpiration",
         get_battlefield_instance_expiration,
+    )?;
+    // VERIFIED: the wowless lists of the six other clients have it; Wrath files call it.
+    LuaApiMut::register_function(
+        lua,
+        "GetBattlefieldPortExpiration",
+        get_battlefield_port_expiration,
     )?;
     LuaApiMut::register_function(lua, "GetBattlefieldStatus", get_battlefield_status)?;
     register_battlefield_observation_globals(lua)?;

@@ -38,6 +38,28 @@ fn the_stock_queue_entry_shows_a_suspended_queue() {
 }
 
 #[test]
+fn the_stock_minimap_shows_the_time_to_enter() {
+    let env = started_game();
+    {
+        let mut sim = env.state().borrow_mut();
+        let deadline = sim.clock_elapsed() + std::time::Duration::from_secs(80);
+        sim.battlefield_queue = BattlefieldQueue {
+            status: BattlefieldStatus::Confirm,
+            index: 1,
+            name: "Warsong Gulch".into(),
+            expiration_deadline: Some(deadline),
+            ..Default::default()
+        };
+        sim.lua_errors.clear();
+    }
+    env.fire_event_with_args("UPDATE_BATTLEFIELD_STATUS", &[rilua::Val::Num(1.0)])
+        .expect("queue event");
+    env.exec(include_str!("classic_battlefield_queue/confirm.lua"))
+        .expect("offer to enter a battleground");
+    assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+}
+
+#[test]
 fn the_selected_battlefield_starts_at_the_first_available_one() {
     WowLuaEnv::new()
         .expect("Lua environment")

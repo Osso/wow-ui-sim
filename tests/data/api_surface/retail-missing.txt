@@ -702,7 +702,6 @@ GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
 GetAvailableLevel # not-yet
 GetBattlefieldMapIconScale # not-yet
-GetBattlefieldPortExpiration # not-yet
 GetBattlefieldTeamInfo # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet

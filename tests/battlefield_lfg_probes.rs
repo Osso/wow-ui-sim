@@ -70,6 +70,34 @@ fn get_battlefield_status_returns_the_values_of_the_client() {
     assert_eq!(arity, expected);
 }
 
+// ── GetBattlefieldPortExpiration ─────────────────────────────────────────────
+
+#[test]
+fn port_expiration_counts_only_a_confirmed_queue() {
+    let env = env();
+    let seconds = |index: i32| -> i32 {
+        env.eval(&format!("return GetBattlefieldPortExpiration({index})"))
+            .unwrap()
+    };
+    let supply = |status: BattlefieldStatus, seconds: u64| {
+        let mut sim = env.state().borrow_mut();
+        let deadline = sim.clock_elapsed() + std::time::Duration::from_secs(seconds);
+        sim.battlefield_queue.index = 2;
+        sim.battlefield_queue.status = status;
+        sim.battlefield_queue.expiration_deadline = Some(deadline);
+    };
+    assert_eq!(seconds(2), 0, "no queue");
+    supply(BattlefieldStatus::Queued, 80);
+    assert_eq!(seconds(2), 0, "the player still waits");
+    supply(BattlefieldStatus::Confirm, 80);
+    assert!((60..=80).contains(&seconds(2)));
+    assert_eq!(seconds(1), 0, "another slot");
+    supply(BattlefieldStatus::Confirm, 0);
+    assert_eq!(seconds(2), 0, "no time is left");
+    supply(BattlefieldStatus::Active, 80);
+    assert_eq!(seconds(2), 0, "the player is inside");
+}
+
 // ── GetBattlefieldInstanceRunTime ─────────────────────────────────────────────
 
 #[test]
