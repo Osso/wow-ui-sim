@@ -130,16 +130,54 @@ fn macro_action_info_names_what_the_macro_shows() {
         -- The value of an item or a mount is the zero-based slot.
         Expect("/use item:6948", 200, "item")
         Expect("/castrandom item:6948, item:19168", 200, "item")
-        -- A mount is a spell like any other: the player must know it.
-        Expect("/cast Brown Horse", id, "")
-        A_Admin.LearnSpell(458)
-        Expect("/cast Brown Horse", 200, "MOUNT")
         -- An item without a spell, a macro with nothing and an unknown name.
         Expect("/equip item:19168", id, "")
         Expect("/say x", id, "")
         Expect("#showtooltip No Such Spell\n/cast Flash of Light", id, "")
         -- A spell that the player does not know (clean room answer 241 section 4).
         Expect("/cast Frostbolt", id, "")
+    "##,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 248: the spell of a collected mount of the journal is a known name, and
+/// no book spell. A mount that is not collected is not known.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_collected_mount_is_a_known_spell_name() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local id = CreateMacro("Ride", "134400", "/say x", false)
+        A_Admin.SetMacroActionSlot(201, id)
+        local function Expect(text, value, subtype)
+            EditMacro(id, "Ride", "134400", "/cast " .. text)
+            local _, actual, actualSubtype = GetActionInfo(201)
+            assert(actual == value and actualSubtype == subtype,
+                text .. ": " .. tostring(actual) .. " " .. tostring(actualSubtype))
+        end
+        local function Mount(mountID)
+            local name, spell, _, _, _, _, _, _, _, _, collected =
+                C_MountJournal.GetMountInfoByID(mountID)
+            return name, spell, collected
+        end
+        local horse, horseSpell, hasHorse = Mount(6)
+        local brutosaur, _, hasBrutosaur = Mount(1039)
+        assert(hasHorse and not hasBrutosaur, horse .. ", " .. brutosaur)
+        -- The value of a mount is the zero-based slot.
+        Expect(horse, 200, "MOUNT")
+        Expect("!" .. horse:lower() .. "()", 200, "MOUNT")
+        Expect(brutosaur, id, "")
+        assert(not IsSpellKnown(horseSpell) and not C_SpellBook.IsSpellInSpellBook(horseSpell))
+        A_Admin.UncollectMount(6)
+        Expect(horse, id, "")
+        A_Admin.CollectMount(6)
+        Expect(horse, 200, "MOUNT")
     "##,
     )
     .unwrap();
@@ -268,6 +306,35 @@ fn macro_tooltip_shows_the_spell_or_item_of_the_command_lines() {
         -- Only a macro of the re-evaluated kind has dynamic data.
         assert(Data(choice).hasDynamicData == true)
         assert(Data("/say x").hasDynamicData == nil)
+        "##,
+        )
+        .unwrap();
+}
+
+/// A macro whose result is an item has the icon, tooltip, action values and cooldown of the
+/// item. Item data: Hearthstone is item 6948 with icon 134414 (`INV_Misc_Rune_01`) and a use
+/// spell.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_macro_of_an_item_shows_the_item() {
+    macro_tooltip_env()
+        .exec(
+            r##"
+        A_Admin.AddBagItem(0, 1, 6948, 1)
+        assert(Shown("#showtooltip\n/use Hearthstone", 0, 6948) == "Hearthstone")
+        local kind, value, subtype = GetActionInfo(201)
+        -- The value of an item is the zero-based slot.
+        assert(kind == "macro" and value == 200 and subtype == "item", tostring(value))
+        local icon = GetActionTexture(201)
+        assert(icon:lower():find("inv_misc_rune_01", 1, true), icon)
+        assert(C_ActionBar.GetActionCooldown(201).duration == 0)
+        A_Admin.SetItemCooldown(6948, 30)
+        local info = C_ActionBar.GetActionCooldown(201)
+        assert(info.duration == 30, info.duration)
         "##,
         )
         .unwrap();

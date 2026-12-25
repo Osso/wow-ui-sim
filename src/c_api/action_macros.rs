@@ -9,10 +9,12 @@ use rilua::{LuaResult, Val, runtime_error};
 mod action_info;
 #[cfg(modern_retail_api)]
 mod known_spell;
+mod mount_spells;
 mod resolved;
 pub(crate) use action_info::macro_action_info;
 #[cfg(modern_retail_api)]
 pub(crate) use known_spell::find_known_spell;
+pub(crate) use mount_spells::find_mount_spell;
 pub(crate) use resolved::{
     MacroTarget, ResolvedAction, plain_target, resolve_action, resolve_macro, resolve_slot_macro,
     takes_attack_branch,

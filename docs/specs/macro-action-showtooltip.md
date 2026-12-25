@@ -29,6 +29,7 @@ Each macro has one result: a spell, an item, an equipment set or nothing. The to
 - [x] `/cast` and `/usetoy` read a spell, then an item. `/use` reads an item, then a spell. `/equip` and `/equipslot` read items only; `/equipslot` reads the text after its slot number. `/castrandom` reads the first name, spell first; `/userandom` reads it item first. `/equipset` reads an item of the name, then the set of the name. The tooltip tests the item first. INFERRED: the item name has no letter case.
 - [x] `/castsequence` reads the step that `QueryCastSequence` of the client chat code names.
 - [x] A name finds only a spell that the player knows. An unknown name gives nothing. One leading `!` is not part of the name. Retail, PTR and Forever read the name as in [Name lookup](#name-lookup-on-retail-ptr-and-forever).
+- [x] All seven clients: the spell of a collected mount is a known name for macros, also a hidden or unusable mount (VERIFIED on Retail that the known list alone decides, clean room answer 248; INFERRED that a collected mount's spell is in it). On Wrath the mount must also be one that the character can use in the Wrath mount list. This adds no book row and no `IsSpellKnown` result. A mount of the other faction is not excluded: the mount data has no faction.
 - [x] `C_TooltipInfo.GetAction` of a macro gives the tooltip of the result only with `#showtooltip`. In all other cases it gives one line, the macro name in the highlight color.
 - [x] Retail, PTR and Forever: the data of a macro slot has the type `Enum.TooltipDataType.Macro` (25), also for a spell, an item, an equipment set or the name only (Retail VERIFIED, PTR and Forever VERIFIED code). `id` is not the shown spell or item. Natively it is an internal key of the macro (VERIFIED); the simulator uses its macro index as that key.
 - [x] Retail, PTR and Forever: `lines[1]` of a shown spell, item or equipment set is a nested block: line type 19, `leftText` `""`, `tooltipType` (spell 1, item 0, toy 19, equipment set 14) and `tooltipID` if it is not 0. The content lines follow it, so the name is normally on `lines[2]`. VERIFIED for spell and item on Retail; toy type VERIFIED; equipment set INFERRED. A collected toy is such an item (INFERRED). The name only has one line and no nested block.
@@ -88,6 +89,7 @@ Not modeled: `"CRITTER"` for a companion spell, `"pet"` and `"assistedcombat"`, 
 - `src/c_api/action_macros.rs`: slot association operations, recognition and profile publication.
 - `src/c_api/action_macros/resolved.rs`: the resolved result of macros and plain spell and item slots.
 - `src/c_api/action_macros/known_spell.rs`: the name lookup of Retail, PTR and Forever.
+- `src/c_api/action_macros/mount_spells.rs`: the names of the collected mounts' spells, all clients.
 - `src/c_api/action_macros/action_info.rs`: the `GetActionInfo` values of a macro on Retail, PTR and Forever.
 - `src/lua_api/globals/missing_surface/tooltip_info/resolved_action.rs`: the action tooltip of macros, and of plain slots on the original clients.
 - `src/lua_api/frame/methods/widgets/tooltip/{content,line_data,shown_item}.rs`: `SetAction`, `GetSpell`, `GetItem`.
@@ -108,6 +110,9 @@ Not modeled: `"CRITTER"` for a companion spell, `"pet"` and `"assistedcombat"`, 
 
 - [ ] Native directive parsing, validation, secret/taint access and valid-slot boundaries remain unverified. The existing tests exercise positive slots, a nonexistent macro ID, and slot zero; empty-name macro assignment remains an untested simulator rule.
 - [ ] Existing macro UI info/count fixtures and macro execution do not model full native macro storage or execution.
+- [ ] `GetActionDisplayCount` of a macro slot does not read the macro's spell. Native behaviour is unverified.
+- [ ] `/cast <mount>` does not summon by name: the cast does not read the mount names.
+- [ ] The toy step tests ownership and the item-name step reads only owned items; natively neither does (answer 248).
 
 ## Out of scope
 

@@ -265,6 +265,38 @@ fn an_unknown_spell_gives_the_name_without_a_later_line() {
     );
 }
 
+/// Clean room answer 248: the spell of a collected mount is a known name on the original
+/// clients too, and no book spell. Wrath has the mounts of its companion list only; this
+/// test puts Brown Horse on it and not Invincible, which is collected too.
+#[test]
+fn a_collected_mount_is_a_known_name_and_no_book_spell() {
+    let env = paladin();
+    #[cfg(feature = "client-wrath")]
+    env.state()
+        .borrow_mut()
+        .wrath_legacy
+        .eligible_mounts
+        .insert(6);
+    run(
+        &env,
+        r##"
+        Macro("#showtooltip\n/cast Brown Horse")
+        assert(ShownId() == 458, tostring(ShownId()))
+        assert(not IsSpellKnown(458))
+        A_Admin.UncollectMount(6)
+        AssertNameOnly()
+        A_Admin.CollectMount(6)
+        assert(ShownId() == 458, tostring(ShownId()))
+        EditMacro("Heal", nil, nil, "#showtooltip\n/cast Invincible")
+        "##,
+    );
+    if cfg!(feature = "client-wrath") {
+        run(&env, "AssertNameOnly()");
+    } else {
+        run(&env, "assert(ShownId() == 72286, tostring(ShownId()))");
+    }
+}
+
 #[test]
 fn slots_random_lists_and_sequences_name_their_target() {
     let env = paladin();
