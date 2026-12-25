@@ -543,6 +543,36 @@ fn action_charges_of_items_and_macros_use_their_spell() {
     );
 }
 
+/// The macro slot has the charges of the spell that its macro casts, before and after a use.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn a_macro_slot_has_the_charges_of_its_spell() {
+    let env = caster_with_two_charges();
+    let name: String = env
+        .eval("A_Admin.LearnSpell(SPELL) return C_Spell.GetSpellName(SPELL)")
+        .expect("the spell of the macro");
+    place_macros(&env, 202, &[&format!("/cast {name}")]);
+    run(
+        &env,
+        r#"
+        TargetUnit("enemy1")
+        local function expectMacroCharges(count, start)
+            local info = C_ActionBar.GetActionCharges(202)
+            assert(info.currentCharges == count and info.maxCharges == 2, info.currentCharges)
+            near(info.cooldownStartTime, start)
+            near(info.cooldownDuration, SECONDS)
+        end
+        expectMacroCharges(2, 0)
+        UseAction(202)
+        expectMacroCharges(1, 1000)
+    "#,
+    );
+}
+
 /// A spell with all charges gives a zero duration object, an action without charges gives nil.
 #[cfg(any(
     feature = "client-retail",
