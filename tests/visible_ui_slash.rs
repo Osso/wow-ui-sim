@@ -56,6 +56,7 @@ fn original_startattack_addresses_both_requested_enemies() {
 }
 
 /// The Forever tables have no Holy Light (82326), so it is instant there. Redemption has a time.
+/// It costs 400 mana there, more than the test player has by default.
 #[test]
 fn original_cast_submits_two_named_spells() {
     let second_spell = if cfg!(feature = "client-wowforever") {
@@ -64,7 +65,9 @@ fn original_cast_submits_two_named_spells() {
         "Holy Light"
     };
     run_slash_case(
-        &format!("A_Admin.SetPlayerClass(2) secondSpell = '{second_spell}'"),
+        &format!(
+            "A_Admin.SetPlayerClass(2) A_Admin.SetPlayerPower(10000, 10000, 0) secondSpell = '{second_spell}'"
+        ),
         include_str!("fixtures/visible_ui_cast.lua"),
     );
 }
