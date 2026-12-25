@@ -649,6 +649,9 @@ class CertifiedSuiteTests(unittest.TestCase):
         gui = self.repo / 'crates/sim-gui'
         gui.mkdir(parents=True)
         (gui / 'Cargo.toml').write_text('[package]\nname = "sim-gui"\n[lib]\nname = "sim_gui"\n')
+        shards = self.repo / 'tests/shards'
+        shards.mkdir(parents=True)
+        (shards / 's00.rs').write_text('')
         git('add', '-A')
         git('commit', '-qm', 'fixture')
         self.sha = git('rev-parse', 'HEAD')
@@ -702,6 +705,24 @@ class CertifiedSuiteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'certified test artifact missing or ambiguous'):
             runner.test_artifact(receipt, library, 'lib')
         self.assertEqual(runner.additional_test_targets(receipt, simulator_names), [])
+
+    def test_integration_targets_must_match_the_shard_files(self):
+        runner = self.load_runner()
+        def receipt(*names):
+            return {'reported_artifacts': [
+                {'executable': f'/{name}', 'profile': {'test': True}, 'target': {'name': name, 'kind': ['test']}}
+                for name in names]}
+        shards = self.repo / 'tests/shards'
+        (shards / 's01.rs').write_text('')
+        both = receipt('integration_01', 'integration_00', 'enum_diff_coverage')
+        self.assertEqual(runner.require_integration_targets(both, self.repo), ['integration_00', 'integration_01'])
+        for names in (['integration_00'], ['integration_00', 'integration_01', 'integration_02'], []):
+            with self.assertRaisesRegex(ValueError, 'differ from tests/shards'):
+                runner.require_integration_targets(receipt(*names), self.repo)
+        for shard in shards.iterdir():
+            shard.unlink()
+        with self.assertRaisesRegex(ValueError, 'differ from tests/shards'):
+            runner.require_integration_targets(receipt(), self.repo)
 
     def test_optional_suite_includes_other_certified_test_targets(self):
         runner = self.load_runner()

@@ -277,6 +277,15 @@ def integration_targets(receipt):
     return sorted(name for name in names if INTEGRATION_TARGET.fullmatch(name))
 
 
+def require_integration_targets(receipt, checkout):
+    """Names of the integration targets. A shard without its [[test]] entry is a failure."""
+    built = integration_targets(receipt)
+    expected = sorted(f"integration_{root.stem[1:]}" for root in (checkout / "tests/shards").glob("s*.rs"))
+    if not expected or built != expected:
+        raise ValueError(f"certified integration targets {built} differ from tests/shards {expected}")
+    return built
+
+
 def require_prefork_cases(name, step, output):
     """Cargo omits prefork_full_ui without its feature, so an empty run is a failure."""
     if name == "prefork" and not step["exit"] and not PREFORK_CASES.search(output):
@@ -778,10 +787,8 @@ def build_plan(name, artifact, kind, receipt, env, budget, test_slice, sha, prof
         # Three full-UI bin cases peaked at 5.45 GiB; reserve 2 GiB per thread.
         step_env["RUST_TEST_THREADS"] = str(min(3, int(JOBS), budget.cpus,
                                                max(1, budget.mem_gib // 2)))
-    artifacts = integration_targets(receipt) if name == "integration" else [artifact]
+    artifacts = require_integration_targets(receipt, checkout) if name == "integration" else [artifact]
     binaries = [test_artifact(receipt, artifact, kind) for artifact in artifacts]
-    if not binaries:
-        raise ValueError("certified integration targets missing")
     step_env["LD_LIBRARY_PATH"] = dylib_dir(receipt)
     mount = Path.home() / ".cache/wow-ui-sim-srcmount" / target_dir.name
     unit = f"full-suite-test-{sha[:12]}-{profile}-{name}-{time.time_ns()}"
