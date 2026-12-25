@@ -44,6 +44,8 @@ pub struct SpellBookItemAutoCast {
 
 #[cfg(modern_retail_api)]
 pub(crate) mod intro;
+#[cfg(feature = "client-wowforever")]
+mod low_rank;
 
 pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_SpellBook")?;
@@ -80,11 +82,14 @@ fn register_profile_spell_queries(
         crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
+        #[cfg(feature = "client-wowforever")]
+        low_rank::register(state, table_ref)?;
+        #[cfg(feature = "client-ptr")]
         table_set_rust_fn_static(
             state,
             table_ref,
             "IsSpellBookItemLowRank",
-            is_spell_book_item_low_rank,
+            is_supplied_low_rank,
         )?;
         table_set_rust_fn_static(
             state,
@@ -682,8 +687,9 @@ fn push_legacy_book_count(state: &mut LuaState, spell_id: Option<u32>) -> LuaRes
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
-fn is_spell_book_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
+/// The PTR book has no spell levels, so the scenario supplies the result.
+#[cfg(feature = "client-ptr")]
+fn is_supplied_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     read_spell_book_item_flag(state, |sim| &sim.spellbook_low_rank)
 }
 
@@ -1199,6 +1205,11 @@ fn read_spell_book_item_arguments(
     usage: &str,
 ) -> LuaResult<(u32, i32)> {
     let slot = read_untainted_u32_argument(state, 1, function, usage)?;
+    Ok((slot, read_spell_bank_argument(state, function, usage)?))
+}
+
+/// The second argument of a book query: the player bank (0) or the pet bank (1).
+fn read_spell_bank_argument(state: &LuaState, function: &str, usage: &str) -> LuaResult<i32> {
     let bank = read_untainted_signed32_argument(state, 2, function, usage)?;
     if !matches!(bank, 0 | 1) {
         return Err(bad_argument(
@@ -1209,7 +1220,7 @@ fn read_spell_book_item_arguments(
             ),
         ));
     }
-    Ok((slot, bank))
+    Ok(bank)
 }
 
 fn read_untainted_u32_argument(

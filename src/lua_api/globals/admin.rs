@@ -818,6 +818,8 @@ fn register_forever_player_stats(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_combat_casting(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetSpellTargeting", set_spell_targeting)?;
+    #[cfg(feature = "client-ptr")]
+    let b = b.set_function("SetSpellBookItemLowRank", set_spellbook_item_low_rank)?;
     b.set_function("LearnSpell", learn_spell)?
         .set_function("UnlearnSpell", unlearn_spell)?
         .set_function("SetInCombat", set_in_combat)?
@@ -830,7 +832,6 @@ fn register_combat_casting(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetGCD", set_gcd)?
         .set_function("SetSpellCooldown", set_spell_cooldown)?
         .set_function("SetItemCooldown", set_item_cooldown)?
-        .set_function("SetSpellBookItemLowRank", set_spellbook_item_low_rank)?
         .set_function("SetMoving", set_moving)?
         .set_function("SetMounted", set_mounted)?
         .set_function("SetFlying", set_flying)?
@@ -1893,20 +1894,15 @@ fn set_spec_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-ptr")]
 fn set_spellbook_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let low_rank = bool::from_stack(state, 2)?;
-    let changed = {
-        let mut sim = borrow_state_mut(state)?;
-        if low_rank {
-            sim.spellbook_low_rank.insert(spell_id)
-        } else {
-            sim.spellbook_low_rank.remove(&spell_id)
-        }
-    };
-    // INFERRED host notification: R88h255 verifies the stock refresh, not native emission.
-    if cfg!(feature = "client-wowforever") && changed {
-        super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
+    let mut sim = borrow_state_mut(state)?;
+    if low_rank {
+        sim.spellbook_low_rank.insert(spell_id);
+    } else {
+        sim.spellbook_low_rank.remove(&spell_id);
     }
     Ok(0)
 }

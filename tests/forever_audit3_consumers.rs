@@ -199,17 +199,19 @@ fn original_macro_popup_creates_two_named_records() {
 
 #[test]
 fn class_spellbook_selects_camelot_starter_catalogue() {
-    for (class_id, name, spell) in [(1, "Warrior", 78), (8, "Mage", 133)] {
+    // The class tab with the highest ranks of Heroic Strike and Fireball at level 60.
+    for (class_id, tab, name, spell) in [(1, 2, "Arms", 25286), (8, 3, "Fire", 25306)] {
         let env = full_panel_env();
         env.exec(&format!(
-            "A_Admin.SetPlayerClass({class_id}); PlayerSpellsUtil.ToggleSpellBookFrame()"
+            "A_Admin.SetPlayerClass({class_id}); A_Admin.SetPlayerLevel(60)
+             PlayerSpellsUtil.ToggleSpellBookFrame()"
         ))
         .unwrap();
         env.exec(&format!(
             r#"
             local book = PlayerSpellsFrame.SpellBookFrame
             assert(book:IsVisible())
-            local category = book.categoryMixins[2]
+            local category = book.categoryMixins[{tab}]
             assert(category.spellGroups[1].displayName == '{name}', 'class category')
             book.CategoryTabSystem:GetTabButton(category:GetTabID()):Click()
             local seen = {{}}
