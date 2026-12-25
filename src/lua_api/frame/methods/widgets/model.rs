@@ -831,8 +831,6 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("MakeCurrentCameraCustom", SKIP_3D_RENDERING),
     // ModelSceneActorMixin lifecycle methods. The simulator does not render
     // 3D models, but Blizzard's ModelScene pools call these on acquired actors.
-    ("ApplyFromModelSceneActorInfo", stub_variadic),
-    ("OnReleased", stub_variadic),
     // DressUpModel / transmog wardrobe — no real 3D, just absorb the calls
     ("SetUseTransmogSkin", SKIP_3D_RENDERING),
     ("SetUseTransmogChoices", SKIP_3D_RENDERING),
@@ -969,6 +967,13 @@ pub(crate) fn register_model_scene_actor_methods(
             "SetAnimationBlendOperation",
             actor_set_animation_blend_operation,
         ),
+        ("SetUseCenterForOrigin", SKIP_3D_RENDERING),
+        ("PlayAnimationKit", SKIP_3D_RENDERING),
+        ("StopAnimationKit", SKIP_3D_RENDERING),
+        ("SetSpellVisualKit", SKIP_3D_RENDERING),
+        // No model loads, so there is no box; ModelSceneActorMixin.lua accepts nil here.
+        ("GetActiveBoundingBox", SKIP_3D_RENDERING),
+        ("IsLoaded", stub_false),
     ] {
         table_set_rust_fn(state, index, name, function)?;
     }

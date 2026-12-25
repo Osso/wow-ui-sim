@@ -1088,6 +1088,44 @@ fn actor_template_binds_all_six_valid_scripts() {
 }
 
 #[test]
+fn actor_template_mixin_is_on_the_actor_before_its_scripts() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "ActorMixinProbe",
+        "## Title: ActorMixinProbe\nprobe.lua\nprobe.xml\n",
+        &[
+            (
+                "probe.lua",
+                "ActorProbeMixin = { OnLoad = function(self) self.loaded = true end, OnReleased = function() return 'released' end }\n",
+            ),
+            (
+                "probe.xml",
+                r#"<Ui>
+                  <Actor name="ActorWithMixin" mixin="ActorProbeMixin" virtual="true"><Scripts><OnLoad method="OnLoad"/></Scripts></Actor>
+                  <Actor name="ActorMixinOnly" mixin="ActorProbeMixin" virtual="true"/>
+                </Ui>"#,
+            ),
+        ],
+    );
+    load_fixture(&env, &fixture);
+    let result: String = env
+        .eval(
+            r#"
+        local scene = CreateFrame("ModelScene")
+        local actor = scene:CreateActor(nil, "ActorWithMixin")
+        local only = scene:CreateActor(nil, "ActorMixinOnly")
+        local plain = scene:CreateActor()
+        return table.concat({ tostring(actor.loaded), actor:OnReleased(), only:OnReleased(),
+            tostring(plain.OnReleased), tostring(plain.ApplyFromModelSceneActorInfo) }, " ")
+    "#,
+        )
+        .expect("actor mixin");
+    assert_eq!(result, "true released released nil nil");
+    assert_eq!(drain_and_capture(&env), Vec::<String>::new());
+}
+
+#[test]
 fn actor_template_slow_script_install_accepts_actor_handlers() {
     let env = WowLuaEnv::new().expect("Lua environment");
     install_collector(&env);

@@ -96,17 +96,21 @@ fn apply_actor_template(
     actor_id: u64,
     template: &crate::xml::ActorXml,
 ) -> LuaResult<()> {
-    let Some(scripts) = template.scripts.as_ref() else {
-        return Ok(());
-    };
-    let handlers = actor_handlers_in_order(scripts);
     let source = crate::lua_api::globals::create_frame::declaration_source(
         state,
         template.declaration_taint.as_deref(),
         false,
     )?;
     crate::loader::stack_taint::with_source(state, source.as_deref(), |state| {
-        apply_actor_handlers(state, actor_id, scripts, &handlers)
+        crate::lua_api::globals::create_frame::apply_frame_mixins(
+            state,
+            actor_id,
+            template.mixin.as_deref(),
+        )?;
+        let Some(scripts) = template.scripts.as_ref() else {
+            return Ok(());
+        };
+        apply_actor_handlers(state, actor_id, scripts, &actor_handlers_in_order(scripts))
     })?;
     crate::lua_api::globals::create_frame::fire_template_on_load(state, actor_id)
 }

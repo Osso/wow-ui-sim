@@ -812,6 +812,12 @@ fn dress_up_scene_uses_player_fallback_and_exported_race_actor() {
         local tauren = scene:GetActorByTag('tauren-male')
         _G.ModelBlendActor = player
         if not player or not tauren then return false end
+        local info = C_ModelInfo.GetModelSceneActorInfoByID(449)
+        local x, y, z = info.position:GetXYZ()
+        if x ~= 0 or y ~= 0 or math.abs(z - 0.1) > 1e-6 or math.abs(info.yaw + 0.9599311) > 1e-6 then return false end
+        if not info.useCenterForOriginX or info.useCenterForOriginY or info.useCenterForOriginZ then return false end
+        if C_ModelInfo.GetModelSceneActorDisplayInfoByID(info.modelActorDisplayID).scale ~= 1 then return false end
+        if player.OnReleased ~= ModelSceneActorMixin.OnReleased or player:GetRequestedScale() ~= 1 then return false end
         if type(player.SetAnimationBlendOperation) ~= 'function' or CreateFrame('Frame').SetAnimationBlendOperation ~= nil or CreateFrame('PlayerModel').SetAnimationBlendOperation ~= nil then return false end
         if scene:GetPlayerActor(nil, nil, 'Human', 2) ~= player then return false end
         SetupPlayerForModelScene(scene, nil, nil, nil, nil, nil, nil, 'Human', 2)

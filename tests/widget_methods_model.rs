@@ -797,8 +797,6 @@ fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
         local actor = scene:GetPlayerActor()
 
         _G.collectionator_player_actor_state = {
-            lifecycle_methods_visible = type(scene.OnReleased) == "function"
-                and type(scene.ApplyFromModelSceneActorInfo) == "function",
             actor_exists = actor ~= nil,
             actor_type = actor and actor:GetObjectType(),
             set_model_by_unit = actor and actor:SetModelByUnit("player"),
@@ -811,12 +809,11 @@ fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
     )
     .unwrap();
 
-    let actor_state: (bool, bool, String, bool, bool, bool, bool, bool) = env
+    let actor_state: (bool, String, bool, bool, bool, bool, bool) = env
         .eval(
             r#"
             local s = _G.collectionator_player_actor_state
-            return s.lifecycle_methods_visible,
-                   s.actor_exists,
+            return s.actor_exists,
                    s.actor_type,
                    s.set_model_by_unit,
                    s.human_male_actor,
@@ -828,13 +825,12 @@ fn test_model_scene_mixin_transition_resolves_collectionator_player_actor() {
         .unwrap();
 
     assert!(actor_state.0);
-    assert!(actor_state.1);
-    assert_eq!(actor_state.2, "ModelSceneActor");
-    assert!(actor_state.3);
+    assert_eq!(actor_state.1, "ModelSceneActor");
+    assert!(actor_state.2);
+    assert!(!actor_state.3);
     assert!(!actor_state.4);
-    assert!(!actor_state.5);
+    assert!(actor_state.5);
     assert!(actor_state.6);
-    assert!(actor_state.7);
 }
 
 const RUN_SCENE_ACTOR_OPERATIONS: &str = r#"
