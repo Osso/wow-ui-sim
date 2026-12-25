@@ -12,6 +12,10 @@
 #[cfg(target_os = "linux")]
 extern crate wow_ui_sim_dylib;
 
+#[cfg(feature = "client-mists")]
+#[path = "common/watched_reputation.rs"]
+mod watched_reputation;
+
 use std::path::PathBuf;
 use wow_ui_sim::loader::{
     discover_all_blizzard_addons, discover_blizzard_startup_addons_for_screen, load_addon,
@@ -68,6 +72,8 @@ fn create_env() -> WowLuaEnv {
 
     // Same sequence as run_headless_startup in main.rs
     fire_startup_events(&env);
+    #[cfg(feature = "client-mists")]
+    watched_reputation::supply_watched_reputation(&env);
     env.apply_post_event_workarounds();
     env.state().borrow_mut().widgets.rebuild_anchor_index();
     process_pending_timers(&env);
