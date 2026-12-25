@@ -44,14 +44,11 @@ fn register_modern_item_upgrade(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
 }
 
 fn select_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::c_api::{c_cursor, item_location::ItemSlot, item_upgrade_eligibility};
+    use crate::c_api::{c_cursor, item_upgrade_eligibility};
     let slot = item_upgrade_eligibility::eligible_cursor_slot(&*borrow_state(state)?);
-    let Some(slot @ ItemSlot::Bag(bag, index)) = slot else {
+    let Some(slot) = slot else {
         return Ok(0);
     };
-    if !crate::c_api::container_inventory::restore_cursor_to_empty_bag_slot(state, bag, index)? {
-        return Ok(0);
-    }
     let location = c_cursor::item_location_val(state, slot.cursor_origin());
     store_upgrade_location(state, location)?;
     crate::lua_api::globals::real::cursor_model::clear(state)?;

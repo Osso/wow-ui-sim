@@ -200,7 +200,6 @@ local function probe_event()
     -- Callback-only events (CombatLogSecureDocumentation.lua:118-120: CallbackEvent without
     -- SynchronousEvent; Wowless `noscript`) reject RegisterEvent and take a callback.
     local callback = unknown and pcall(frame.RegisterEventCallback, frame, symbol, function() end)
-    if callback then frame:UnregisterEvent(symbol) end
     local ok = (called and registered) or callback
     if removed then ok = (unknown and not callback) or (called and not registered) end
     local detail = 'pcall=' .. tostring(called) .. '; return=' .. tostring(returned)

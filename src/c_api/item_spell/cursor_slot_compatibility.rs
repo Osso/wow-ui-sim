@@ -186,7 +186,7 @@ fn is_cursor_compatible(sim: &SimState, native_slot: u32, primaries: [Option<i32
     contents_allowed && is_item_compatible(sim, item_id, native_slot, primaries)
 }
 
-fn is_item_compatible(
+pub(crate) fn is_item_compatible(
     sim: &SimState,
     item_id: u32,
     native_slot: u32,

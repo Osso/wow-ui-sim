@@ -743,6 +743,7 @@ pub mod charge_state;
 pub mod container_actions;
 pub(crate) mod container_inventory;
 pub(crate) mod cooldown_duration;
+pub(crate) mod cursor_hold;
 pub(crate) mod cursor_return;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod default_zone_channels;

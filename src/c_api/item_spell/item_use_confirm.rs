@@ -8,10 +8,11 @@ use super::item_equip::{
     OwnedItemEquipInputs, ensure_identity, find_identity_slot, identity_at, is_refundable,
 };
 use crate::c_api::container_inventory::submit_item_use;
+use crate::c_api::cursor_hold;
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -28,8 +29,11 @@ enum UsePrompt {
 }
 
 /// Use the item at a slot. The first prompt that applies holds it as pending and
-/// stops; without one the use is submitted.
+/// stops; without one the use is submitted. INFERRED: an item on the cursor cannot be used.
 pub(crate) fn use_item_at(state: &mut LuaState, slot: ItemSlot) -> LuaResult<()> {
+    if cursor_hold::locks(&*borrow_state(state)?, slot) {
+        return Ok(());
+    }
     let prompt = {
         let mut sim = borrow_state_mut(state)?;
         let prompt = select_prompt(&sim, slot);

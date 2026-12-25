@@ -3,13 +3,15 @@
 //! See `docs/specs/wrath-item-socketing.md`.
 
 use super::container_socketing as panel;
+use super::cursor_hold::held_slot;
+use super::item_location::ItemSlot;
 use super::item_spell::{is_gem_item, item_link_for_id, set_link_gem};
 use crate::client_profile::ACTIVE;
-use crate::lua_api::globals::inventory_verbs::clear_cursor_payload;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
+use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get, table_set};
-use crate::lua_api::state::{CursorInfo, CursorItemOrigin, SimState};
+use crate::lua_api::state::SimState;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -32,22 +34,20 @@ fn socket_row(state: &mut LuaState, rows: Val, index: i32) -> Val {
 /// The bag slot and item of a gem held on the cursor.
 fn held_gem(state: &LuaState) -> LuaResult<Option<(u32, i32, i32)>> {
     let sim = borrow_state(state)?;
-    let Some(CursorInfo::Item {
-        item_id,
-        origin: CursorItemOrigin::Bag { bag, slot },
-        ..
-    }) = sim.cursor_item.as_ref()
-    else {
+    let Some(source @ ItemSlot::Bag(bag, slot)) = held_slot(&sim) else {
         return Ok(None);
     };
-    Ok(is_gem_item(&sim, *item_id).then_some((*item_id, *bag, *slot)))
+    let gem = source
+        .item_id(&sim)
+        .filter(|&item_id| is_gem_item(&sim, item_id));
+    Ok(gem.map(|gem| (gem, bag, slot)))
 }
 
 fn is_panel_open(state: &mut LuaState, root: Val) -> bool {
     matches!(table_get(state, root, "isOpen"), Val::Bool(true))
 }
 
-/// Propose the held gem for a socket of the open panel. The gem goes back to its bag slot and is
+/// Propose the held gem for a socket of the open panel. The gem stays in its bag slot and is
 /// used up when the sockets are accepted. False without such a socket or gem.
 pub(crate) fn propose_held_gem(state: &mut LuaState, index: i32) -> LuaResult<bool> {
     let root = ensure_socket_state_table(state);
@@ -58,9 +58,7 @@ pub(crate) fn propose_held_gem(state: &mut LuaState, index: i32) -> LuaResult<bo
     let Some((gem, bag, slot)) = held_gem(state)? else {
         return Ok(false);
     };
-    if !super::cursor_return::return_then(state, |state| clear_cursor_payload(state).map(|_| ()))? {
-        return Ok(false);
-    }
+    cursor_model::clear_and_announce(state)?;
     let proposal = panel::item_info(state, gem)?;
     table_set(state, proposal, "sourceBag", Val::Num(bag.into()));
     table_set(state, proposal, "sourceSlot", Val::Num(slot.into()));

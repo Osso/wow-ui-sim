@@ -9,7 +9,7 @@ pub(crate) use c_currency::set_history;
 pub(crate) use c_currency::{read_backpack_currency_entry, read_currency_list_entry};
 mod c_equipment_set;
 pub(crate) use c_equipment_set::{
-    SetAvailability, owned_set_availability, use_equipment_set_by_id,
+    ChangedSlots, SetAvailability, owned_set_availability, publish_changes, use_equipment_set_by_id,
 };
 mod c_item;
 pub(crate) mod cursor_slot_compatibility;

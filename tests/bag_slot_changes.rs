@@ -63,8 +63,9 @@ fn a_bag_taken_off_leaves_an_empty_slot() {
         assertSlot(1, 4500, 16)
         PickupInventoryItem(first)
         assert(CursorHasItem())
-        assertSlot(1, nil, 0)
-        assertCount(4500, worn - 1)
+        -- A held bag stays in its slot (clean room 172).
+        assertSlot(1, 4500, 16)
+        assertCount(4500, worn)
 
         C_Container.PickupContainerItem(0, 2)
         assert(not CursorHasItem())
@@ -90,14 +91,12 @@ fn two_bags_change_places() {
         local bags = C_Item.GetItemCount(other)
         C_Container.PickupContainerItem(0, 1)
         PickupInventoryItem(first)
-        C_Container.PickupContainerItem(0, 1)
+        assert(not CursorHasItem())
+        assert(C_Container.GetContainerItemID(0, 1) == 4500)
         local worn = C_Item.GetItemCount(other)
 
         PickupInventoryItem(first)
         PickupInventoryItem(second)
-        assertSlot(1, nil, 0)
-        assertSlot(2, 5571, 6)
-        PickupInventoryItem(first)
         assert(not CursorHasItem())
         assertSlot(1, other, 16)
         assertSlot(2, 5571, 6)
@@ -124,7 +123,7 @@ fn a_destroyed_bag_is_gone() {
     .unwrap();
 }
 
-/// INFERRED: the slot keeps a bag with contents, and `ClearCursor` returns a held bag.
+/// INFERRED: the slot keeps a bag with contents.
 #[test]
 fn no_bag_and_no_contents_get_lost() {
     let env = env_with_pouch();
@@ -145,7 +144,8 @@ fn no_bag_and_no_contents_get_lost() {
 
         local other = GetInventoryItemID("player", second)
         PickupInventoryItem(second)
-        assertSlot(2, nil, 0)
+        assert(CursorHasItem())
+        assertSlot(2, other, 16)
         ClearCursor()
         assert(not CursorHasItem())
         assertSlot(2, other, 16)
@@ -190,8 +190,9 @@ fn a_bank_bag_taken_off_leaves_an_empty_slot() {
         assertCount(5571, 0)
         assert(C_Item.GetItemCount(5571, true) == 1)
         PickupInventoryItem(bankSlot)
+        C_Container.PickupContainerItem(0, 1)
         assertSlot(5, nil, 0)
-        assert(C_Item.GetItemCount(5571, true) == 0)
+        assertCount(5571, 1)
         "#,
     )
     .unwrap();

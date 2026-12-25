@@ -8,7 +8,7 @@ VERIFIED: Forever `Blizzard_ItemUpgradeUI.toc:4–8` selects the Mainline panel 
 
 - [ ] An eligible item from a bag can be selected with the original upgrade-slot control, and the preview shows the item that was picked up.
 - [ ] An ineligible or stale cursor does not change the current selection.
-- [ ] VERIFIED (R88h171): selection precedes cursor clear. INFERRED: the simulator restores its displaced bag record to keep the existing selection projection resolvable; this is not a claim of native item movement.
+- [ ] VERIFIED (R88h171): selection precedes cursor clear. The held item never left its slot, so the selection resolves.
 
 ## Implementation inventory
 

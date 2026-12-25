@@ -7,8 +7,8 @@
 - [x] Execute EasyFishing's exact sequence: `C_Container.PickupContainerItem(0, 5)`, `PickupInventoryItem(16)`, then `C_Container.PickupContainerItem(0, 5)` only when `CursorHasItem()` is true. A fishing pole (6256) moves to main hand; the displaced weapon (19019) returns to the original bag slot; cursor clears; item IDs/counts are conserved.
 - [x] Equip the held pole into an empty equipment slot without creating a displaced item.
 - [x] Both namespaced and legacy container pickup entry points pick up occupied slots, exchange incompatible held items with occupied bag slots, and drop held stacks into empty slots without losing stack counts.
-- [x] INFERRED: merge compatible stacks up to the item catalog limit, leaving excess on the cursor. Identical item and payload data with no distinct owned identity are compatible.
-- [x] INFERRED: after a successful ordinary pickup or drop, publish `BAG_UPDATE` for the changed bag followed by `BAG_UPDATE_DELAYED`, after the cursor state settles. Do not publish these events for an empty-slot no-op.
+- [x] INFERRED: merge compatible stacks up to the item catalog limit, leaving excess in the source slot. Identical item and payload data with no distinct owned identity are compatible.
+- [x] INFERRED: after a drop that moves an item, publish `BAG_UPDATE` for each changed bag followed by `BAG_UPDATE_DELAYED`, after the cursor state settles. Do not publish these events for a pickup, a cancel or an empty-slot no-op.
 - [x] Empty-slot pickup with an empty cursor remains a no-op; existing equipment pickup and `EquipCursorItem` swap behavior remain available.
 
 ## How it works
@@ -63,21 +63,38 @@ None for the bounded transfer contract. Independent verification at `d40397025` 
 - Equipment retains the existing one-item, unvalidated slot model. Stack splitting/merging, item eligibility, bag capacity, bank state, security/combat restrictions, and event-lifecycle fidelity are not introduced.
 - No `EquipItemByName`, addon fallback, vendor edit, alternate-slot return, or new inventory subsystem.
 
+## Held item and lock
+
+VERIFIED (clean room 172, Retail and Mists) unless marked. The other clients are INFERRED.
+
+- [ ] A pickup leaves the item in its slot and locks it: `CURSOR_CHANGED`, `ITEM_LOCK_CHANGED`, `ITEM_LOCKED`. The location of a worn item is its slot and nil. INFERRED: count, free slots and `C_Item.GetItemCount` do not change, and no bag or equipment event follows.
+- [ ] A pickup of a locked slot does nothing and reports no error. INFERRED: a held item cannot be used.
+- [ ] Wrath sends no `ITEM_LOCKED`: its interface code has none; the native result is UNKNOWN.
+- [ ] `ClearCursor()` and a drop on the own slot send `ITEM_LOCK_CHANGED` and `ITEM_UNLOCKED`, then `CURSOR_CHANGED`.
+- [ ] A drop on an occupied slot locks the target, then clears the cursor. The displaced item goes into the source slot and never on the cursor. A split drop does not lock the target.
+- [ ] A split holds 1 to the full count. The source shows its full count until the drop. The full count is a normal pickup.
+- [ ] `PLAYER_EQUIPMENT_CHANGED` has the slot and a boolean that says that the slot is empty.
+- [ ] Simulator policy: the server answers at once, first the unlock events, then the inventory events. The native order is UNKNOWN.
+- [ ] INFERRED: an item that left its slot while it was held cannot be dropped, slotted or handed over. The cursor only clears.
+- [ ] INFERRED: a letter and the keystone slot take over the lock of the held item.
+- [ ] A payload that is in no slot (guild bank split, item taken out of a trade or an auction) is detached: the cursor has its data. INFERRED: it fills only an empty slot or a matching stack.
+
+`src/c_api/cursor_hold.rs` owns these rules. `src/c_api/cursor_return.rs` gives a detached payload back. Tests: `tests/cursor_pickup_lock.rs`, `tests/cursor_return.rs`, `tests/container_split_use.rs`, `tests/inventory_verbs.rs`.
+
+Known gaps: the clients without the Retail cursor model send `CURSOR_CHANGED` without arguments. A trade takes the item out of its slot, but the native client only locks it.
+
 ## Cancel and replacement
 
 The rules hold on all clients.
 
 - [ ] VERIFIED (Retail 70688, Mists 70631, clean room 122): `ClearCursor()` uses one path for a bag item, a worn item and a split part. It releases the lock and clears the cursor. INFERRED there: the item does not move, no stack merges, and no `BAG_UPDATE` or `PLAYER_EQUIPMENT_CHANGED` follows. The other clients are INFERRED.
-- [ ] `ClearCursor()` returns a bag item, worn item, bank item, equipped bag or split part to its source, and held copper to the wallet. Nothing is lost or doubled.
+- [ ] `ClearCursor()` returns a detached item to its source and held copper to the wallet. Nothing is lost or doubled.
 - [ ] INFERRED: a new pickup first returns the held payload in the same way.
-- [ ] INFERRED: an item that a drop displaces belongs in the bag slot that the dropped item left; `ClearCursor()` puts it there.
-- [ ] If another item has the source slot, the cursor keeps its item and a new pickup is refused.
+- [ ] If another item has the source of a detached item, the cursor keeps its item and a new pickup is refused.
 - [ ] `DeleteCursorItem()` destroys only the held units (VERIFIED for the Retail delete dialog, R88h237). INFERRED: held copper stays on the cursor.
 - [ ] INFERRED: `PickupPlayerMoney()` sends `PLAYER_MONEY` once, also when it replaces held copper.
 - [ ] INFERRED: copper that `SetTradeCurrency` offered leaves the wallet when `PickupTradeMoney` takes it.
 - [ ] A stack does not go into an equipment slot, because the slot holds one item.
 - [ ] INFERRED: a merchant offer is not paid and an item that waits for the equip confirmation is still in its slot. So a drop into a bag, a bag slot, an equipment slot, a trade or a guild bank stores no copy. `PutItemInBackpack()` and `PutItemInBag()` do not buy a held offer (native behavior UNKNOWN).
 - [ ] `PutItemInBackpack()` keeps the link and the durability of the held item.
-- [ ] INFERRED: the repair cursor, `C_ItemInteraction.SetPendingItem` and the Retail keystone slot return the held item before they clear the cursor. If another item has the source slot, they refuse and the cursor keeps its item.
-
-Difference from the client: the simulator takes the item out of its slot at pickup. So a return changes the slot again and sends the bag events of that change. The native lock events of a drag (`ITEM_LOCK_CHANGED`, `ITEM_UNLOCKED`) are not modeled for ordinary pickups. A worn item returns without its enchant and gems, as in each transfer of this model.
+- [ ] INFERRED: the repair cursor, `C_ItemInteraction.SetPendingItem` and the Retail keystone slot return a detached item before they clear the cursor. If another item has its source, they refuse and the cursor keeps its item.

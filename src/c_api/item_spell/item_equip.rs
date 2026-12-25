@@ -171,23 +171,6 @@ pub(crate) fn ensure_identity(sim: &mut SimState, slot: ItemSlot) -> Option<u64>
     Some(id)
 }
 
-pub(crate) fn ensure_cursor_identity(sim: &mut SimState) -> Option<u64> {
-    if let Some(CursorInfo::Item {
-        owned_identity: Some(identity),
-        ..
-    }) = sim.cursor_item.as_ref()
-    {
-        return Some(*identity);
-    }
-    let identity = allocate_identity(sim)?;
-    let Some(CursorInfo::Item { owned_identity, .. }) = sim.cursor_item.as_mut() else {
-        return None;
-    };
-    *owned_identity = Some(identity);
-    sim.item_equip.next_identity = identity;
-    Some(identity)
-}
-
 fn allocate_identity(sim: &SimState) -> Option<u64> {
     let cursor_id = match sim.cursor_item.as_ref() {
         Some(CursorInfo::Item { owned_identity, .. }) => *owned_identity,
@@ -352,7 +335,7 @@ pub(crate) fn restore_staged_lock(sim: &mut SimState) -> Option<ItemSlot> {
     (was_locked && !is_locked_at(sim, slot)).then_some(slot)
 }
 
-/// Effective item lock from identity-owned reasons and the keystone model.
+/// Effective item lock: identity-owned reasons, the keystone and the cursor.
 pub(crate) fn is_locked_at(sim: &SimState, slot: ItemSlot) -> bool {
     if slot.item_id(sim).is_none() {
         return false;
@@ -368,6 +351,7 @@ pub(crate) fn is_locked_at(sim: &SimState, slot: ItemSlot) -> bool {
     sim.keystone.is_locked(keystone_slot)
         || sim.item_equip.is_locked(identity_at(sim, slot))
         || is_selected_for_mail(sim, slot)
+        || crate::c_api::cursor_hold::locks(sim, slot)
 }
 
 pub(super) fn is_locked(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {

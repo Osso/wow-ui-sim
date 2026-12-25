@@ -181,11 +181,11 @@ fn assert_accept_order(env: &WowLuaEnv) {
         for index, event in ipairs(PendingOrderEvents) do
             positions[event] = positions[event] or index
         end
-        local lockChanged = assert(positions["ITEM_LOCK_CHANGED"])
-        local locked = assert(positions["ITEM_LOCKED"])
+        -- The held item is locked already, so its lock does not change (clean room 172).
+        assert(not positions["ITEM_LOCK_CHANGED"])
         local selected = assert(positions["ITEM_INTERACTION_ITEM_SELECTION_UPDATED"])
         local cursorChanged = assert(positions["CURSOR_CHANGED"])
-        assert(lockChanged < locked and locked < selected and selected < cursorChanged)
+        assert(selected < cursorChanged)
         "#,
     )
     .unwrap();
@@ -281,7 +281,7 @@ fn pending_item_accepts_distinct_backed_items_and_updates_tooltip() {
     env.exec(
         "assert(not CursorHasItem() and C_Container.GetContainerItemInfo(0, 1).itemID == 128910)",
     )
-    .expect("INFERRED: the accepted item is in its bag slot again");
+    .expect("the accepted item stays in its bag slot");
     assert_item_locked(&env, 1, true);
     select_from_original_flyout(&env, 2);
     assert_item_locked(&env, 1, false);
@@ -296,7 +296,7 @@ fn pending_item_accepts_distinct_backed_items_and_updates_tooltip() {
 
 /// INFERRED: the selection clears the cursor without a loss of the held item.
 #[test]
-fn pending_item_selection_returns_another_held_item_or_refuses() {
+fn pending_item_selection_releases_another_held_item() {
     let env = pending_env(&[ITEM_A]);
     stage_cursor_item(&env);
     select_from_original_flyout(&env, 1);
@@ -305,15 +305,7 @@ fn pending_item_selection_returns_another_held_item_or_refuses() {
     )
     .unwrap();
     assert_item_locked(&env, 1, true);
-
-    let env = pending_env(&[ITEM_A]);
-    stage_cursor_item(&env);
-    env.exec(&format!("A_Admin.AddBagItem(0, 3, {ITEM_B}, 1)"))
-        .unwrap();
-    select_from_original_flyout(&env, 1);
-    env.exec("assert(select(2, GetCursorInfo()) == 6948)")
-        .unwrap();
-    assert_item_locked(&env, 1, false);
+    assert_item_locked(&env, 3, false);
 }
 
 #[test]

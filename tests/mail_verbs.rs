@@ -565,7 +565,7 @@ fn a_replaced_attachment_goes_to_the_cursor() {
         ClickSendMailItemButton(1)
         assert(letterName() == 'Hearthstone', letterName())
         assert(select(2, GetCursorInfo()) == 117)
-        assert(C_Container.GetContainerItemInfo(0, 1) == nil, 'the item is on the cursor only')
+        assertStack(1, 117, 2, true)
         assertStack(2, 6948, 1, true)
         C_Container.PickupContainerItem(0, 1)
         assert(not GetCursorInfo())
@@ -710,7 +710,7 @@ fn a_cursor_change_during_the_attach_does_not_double_the_item() {
         let in_bags = count(&env);
         env.exec("ClickSendMailItemButton(2); assert(not GetCursorInfo())")
             .unwrap();
-        assert_eq!(count(&env), in_bags + 1, "{change}");
+        assert_eq!(count(&env), in_bags, "{change}");
         env.exec("assertStack(2, 6948, 1, true); assertStack(3, 6948, 1, false)")
             .unwrap();
     }

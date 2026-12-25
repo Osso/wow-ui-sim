@@ -16,7 +16,9 @@
 use super::cursor_model;
 use super::merchant_filter::visible_merchant_item;
 use crate::c_api::container_inventory::matching_stack_room;
+use crate::c_api::cursor_hold;
 use crate::c_api::item_count::is_carried_container;
+use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::cursor_slot_compatibility::empty_slot_accepts;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -252,7 +254,7 @@ pub(crate) enum Destination {
 #[derive(Clone, Copy)]
 enum Changed {
     Bag(i32),
-    Equipment { slot: i32, occupied: bool },
+    Equipment { slot: i32, is_empty: bool },
 }
 
 fn store_purchase(
@@ -266,7 +268,7 @@ fn store_purchase(
             sim.player.equipped_items.insert(slot, item);
             return Some(Changed::Equipment {
                 slot,
-                occupied: true,
+                is_empty: false,
             });
         }
         Destination::AnyBag => find_purchase_slot(sim, GENERAL_BAGS, &incoming),
@@ -293,10 +295,10 @@ fn fire_purchase(state: &mut LuaState, changed: Changed, currency: bool) -> LuaR
         Changed::Bag(bag) => {
             dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
         }
-        Changed::Equipment { slot, occupied } => dispatch_event_now(
+        Changed::Equipment { slot, is_empty } => dispatch_event_now(
             state,
             "PLAYER_EQUIPMENT_CHANGED",
-            &[Val::Num(f64::from(slot)), Val::Bool(occupied)],
+            &[Val::Num(f64::from(slot)), Val::Bool(is_empty)],
         )?,
     }
     dispatch_event_now(state, "MERCHANT_UPDATE", &[])
@@ -489,43 +491,26 @@ pub(crate) fn sell_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn sell_held_stack(sim: &mut SimState) -> Option<Changed> {
-    use crate::lua_api::state_types::{CursorInfo, CursorItemOrigin};
     if !sim.merchant_frame_open {
         return None;
     }
-    let CursorInfo::Item { origin, .. } = *sim.cursor_item.as_ref()? else {
+    // VERIFIED (answer 130): a merchant refuses a part of a stack.
+    if cursor_hold::is_split(sim) {
         return None;
-    };
-    let item = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
-    let changed = match origin {
-        CursorItemOrigin::Bag { bag, slot }
-            if CARRIED_BAG_IDS.contains(&bag) && !is_partial_split(sim, (bag, slot), &item) =>
-        {
-            Changed::Bag(bag)
-        }
-        CursorItemOrigin::Equipped { slot } => Changed::Equipment {
+    }
+    let changed = match cursor_hold::held_slot(sim)? {
+        ItemSlot::Bag(bag, _) if CARRIED_BAG_IDS.contains(&bag) => Changed::Bag(bag),
+        ItemSlot::Bag(..) => return None,
+        ItemSlot::Equipment(slot) => Changed::Equipment {
             slot,
-            occupied: sim.player.equipped_items.contains_key(&slot),
+            is_empty: true,
         },
-        _ => return None,
     };
-    let (quantity, price) = sale_value(sim, &item)?;
+    let (quantity, price) = sale_value(sim, &cursor_hold::held_item(sim)?)?;
     let balance = sim.player.money.checked_add(i64::try_from(price).ok()?)?;
+    let (item, _) = cursor_hold::take_held_item(sim)?;
     record_sale(sim, item, quantity, price, balance);
     Some(changed)
-}
-
-/// VERIFIED (answer 130): a merchant refuses a part of a stack. The rest of a split stack is
-/// still in the source slot. A full stack there is an exchanged one, and not a rest.
-fn is_partial_split(sim: &SimState, source: (i32, i32), held: &BagItem) -> bool {
-    let is_rest = sim
-        .bag_items
-        .get(&source)
-        .is_some_and(|rest| rest.item_id == held.item_id);
-    let full_stack = sim
-        .item_info(held.item_id)
-        .map_or(1, |item| i64::from(item.stackable.max(1)));
-    is_rest && i64::from(held.stack_count) < full_stack
 }
 
 fn append_sale(sim: &mut SimState, entry: super::merchant_buyback::BuybackItem) {
