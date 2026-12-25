@@ -27,6 +27,21 @@ The preferred canvas of the table is `1`. A `hires:<element>` entry holds the ch
 
 Known limit: the Retail and Forever clients can prefer the high resolution canvas. The table then gives the size, file and crop of the canvas `1` member.
 
+### Size and crop (clean-room answers 225 and 226)
+
+The builds read are Retail 12.1.5.70688 and Mists 5.5.4.70631; what these statements give for the pinned exports is INFERRED.
+
+- Override replaces the unscaled size and is then divided by the canvas factor, as the rectangle is (VERIFIED, both builds). `CommittedFlags` and the member name do not change the size (VERIFIED, both builds).
+- The canvas is that of rule 3: VERIFIED for Mists and Retail 12.1.5; Forever not rechecked.
+- The size function does not round, so 19.5 stays 19.5 (VERIFIED); that Lua receives the fraction is INFERRED.
+- A missing `UiCanvas` row leaves the size unscaled (VERIFIED). A row with width or height `0` gives `1×1` on Retail and the unscaled size on Mists (VERIFIED); no pinned export has such a row.
+- `GetAtlasInfo`, XML `useAtlasSize` and Lua `SetAtlas` use this size. Retail: VERIFIED. Mists: VERIFIED for `GetAtlasInfo` and `SetAtlas`, INFERRED for XML.
+- `rawSize` is the member rectangle: not scaled, override ignored (VERIFIED).
+- UVs come from the atlas row size, not from the file, and the canvas does not change them (VERIFIED).
+- Examples (numbers INFERRED): `UI-Frame-DiamondMetal-Header-CornerLeft` is `32×39` with `rawSize` `64×78` on Mists; `UI-HUD-MicroMenu-SpecTalents-Mouseover` is `16×20.5` and `UI-HUD-MicroMenu-Professions-Mouseover` `32×41` on Retail.
+
+Known gaps: the table holds whole units, so `16×20.5` is `16×20`; `GetAtlasInfo` gives the logical size as `rawSize`.
+
 ### Order
 
 "First" is the order of the member records in the `UiTextureAtlasMember` DB2 file. The plain Retail records are in ascending row ID order (VERIFIED), so the generator sorts the members of an element by row ID. That the files of the other clients have the same order is INFERRED. It matters where members of equal rank differ, for example the Retail `redbutton-exit` pair (18×19 and 36×38, both canvas `1`): the 36×38 member has the lower ID.
