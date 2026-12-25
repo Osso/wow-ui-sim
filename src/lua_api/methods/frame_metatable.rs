@@ -289,3 +289,17 @@ fn raw_set(state: &mut LuaState, table_ref: GcRef<Table>, key: Val, value: Val) 
         let _ = table.raw_set(key, value, &state.gc.string_arena);
     }
 }
+
+#[cfg(all(test, not(feature = "client-wrath")))]
+mod tests {
+    use super::{MethodSet, MethodVariant};
+    use crate::widget::WidgetType;
+
+    #[test]
+    fn a_type_name_without_a_native_list_is_an_error() {
+        let methods = |name| MethodSet::new(WidgetType::Frame, MethodVariant::Standard, Some(name));
+        let error = methods("NoSuchWidgetType").err().unwrap().to_string();
+        assert!(error.contains("no native method list for widget type 'NoSuchWidgetType'"));
+        assert!(methods("EventFrame").is_ok());
+    }
+}

@@ -1,0 +1,112 @@
+//! Which object has which method, as stock Lua sees it. `method_diff_coverage.rs` compares the
+//! full lists. Wrath has no native method list.
+#![cfg(not(feature = "client-wrath"))]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn env() -> WowLuaEnv {
+    WowLuaEnv::new().unwrap()
+}
+
+/// Stock code tests for a method to find the kind of an object.
+#[test]
+fn a_method_of_another_type_is_nil() {
+    env()
+        .exec(
+            r#"
+            local button = CreateFrame("Button")
+            assert(button.GetText and button.SetFormattedText)
+            assert(not button.AddMessage and not button.GetScrollChild and not button.SetPaused)
+            local edit = CreateFrame("EditBox")
+            assert(edit.GetText and not edit.SetFormattedText)
+            local html = CreateFrame("SimpleHTML")
+            assert(html.GetTextData and not html.GetText)
+            local tooltip = CreateFrame("GameTooltip")
+            assert(tooltip.AddLine and not tooltip.GetText and not button.AddLine)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn only_a_tooltip_has_the_merchant_setter() {
+    env()
+        .exec(
+            r#"
+            assert(CreateFrame("Button").SetMerchantItem == nil)
+            assert(type(CreateFrame("GameTooltip").SetMerchantItem) == "function")
+            "#,
+        )
+        .unwrap();
+}
+
+/// These names come from stock mixins or from the simulator; no native type has them.
+#[test]
+fn names_of_mixins_are_not_native_methods() {
+    env()
+        .exec(
+            r#"
+            local function lacks(object, names)
+                for name in names:gmatch("%S+") do
+                    assert(object[name] == nil, object:GetObjectType() .. ":" .. name)
+                end
+            end
+            local frame = CreateFrame("Frame")
+            lacks(frame, "CallMethod SetFrameRef GetFrameRef SetupMenu SetAlertContainer")
+            lacks(frame, "GetOrCreateGroup ForceUpdateTimers SetUpdateCallback NotifyUpdate")
+            lacks(CreateFrame("CheckButton"), "CalculateAction UpdateItemContextMatching")
+            lacks(CreateFrame("Button"), "SetItemButtonScale SetLeftTexture SetRightTexture")
+            lacks(CreateFrame("ModelScene"), "TransitionToModelSceneID GetActorByTag ClearScene")
+            lacks(CreateFrame("ModelScene"), "SetResetCallback GetPaused")
+            lacks(frame:CreateTexture(), "SetVisuals SetRadians GetFileWidth GetFileHeight")
+            "#,
+        )
+        .unwrap();
+}
+
+/// The native class has the name `TextureCoord`, but Lua sees the XML name.
+#[test]
+fn texture_coord_translation_has_the_offset_methods() {
+    env()
+        .exec(
+            r#"
+            local group = CreateFrame("Frame"):CreateAnimationGroup()
+            local animation = group:CreateAnimation("TextureCoordTranslation")
+            assert(animation:GetObjectType() == "TextureCoordTranslation")
+            animation:SetOffset(0.5, -0.25)
+            local u, v = animation:GetOffset()
+            assert(u == 0.5 and v == -0.25)
+            assert(animation.SetRadians == nil and animation.SetScale == nil)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn an_unknown_type_name_is_an_error() {
+    env()
+        .exec(r#"assert(not pcall(CreateFrame, "NoSuchWidgetType"))"#)
+        .unwrap();
+}
+
+/// The client has the XML tags of these types, but not the types.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[test]
+fn era_has_no_map_blob_types() {
+    env()
+        .exec(
+            r#"
+            for _, name in ipairs({
+                "QuestPOIFrame", "ScenarioPOIFrame", "ArchaeologyDigSiteFrame"
+            }) do
+                assert(not pcall(CreateFrame, name), name)
+            end
+            "#,
+        )
+        .unwrap();
+}

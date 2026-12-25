@@ -28,6 +28,7 @@ Each widget type exposes the methods of the same type in the native client, and 
 
 - `tests/method_diff_coverage.rs` — extra, missing and creatable types on the six clients with a list.
 - `tests/widget_type_methods.rs` — method tests of stock code, unknown type names, and the types that Era does not have.
+- `src/lua_api/methods/frame_metatable.rs` (unit test) — a type name without a list is an error.
 - `crates/sim-data-profile/src/native_widget_tests.rs` — inheritance and case of the names.
 
 ## Known gaps (current cycle)
