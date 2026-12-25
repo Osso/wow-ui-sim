@@ -208,7 +208,8 @@ fn a_finished_animation_that_joins_plays_only_in_a_later_order() {
     assert_eq!(joins(2), "a ends; m plays; m ends; group done");
 }
 
-/// It draws the end values, and its getters do not change.
+/// It draws the end values, and its getters do not change. A texture holds alpha
+/// as a byte (clean-room 157); 0.2 is a whole number of 255ths.
 #[test]
 fn an_animation_that_joins_a_passed_order_shows_its_end() {
     let env = fixture(
@@ -216,14 +217,15 @@ fn an_animation_that_joins_a_passed_order_shows_its_end() {
         add("a", 1, 0.25); add("b", 2, 2)
         fade = add("fade", 1, 1, old, "Alpha")
         owner.Icon = owner:CreateTexture()
-        fade:SetChildKey("Icon"); fade:SetFromAlpha(1); fade:SetToAlpha(0.25)
+        fade:SetChildKey("Icon"); fade:SetFromAlpha(1); fade:SetToAlpha(0.2)
         group:Play()
         "#,
     );
     assert_eq!(tick(&env, 0.5), "a ends; b plays");
     env.exec("fade:SetParent(group)").unwrap();
     assert_eq!(tick(&env, 0.25), "");
-    env.exec("assert(owner.Icon:GetAlpha() == 0.25)").unwrap();
+    env.exec("assert(math.abs(owner.Icon:GetAlpha() - 0.2) < 0.0001)")
+        .unwrap();
     assert_eq!(state(&env, "fade"), "IsStopped 0.00 0.00");
 }
 

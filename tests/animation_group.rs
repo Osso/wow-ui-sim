@@ -786,7 +786,7 @@ fn a_group_without_target_stops_after_the_step_of_play() {
         play_logged_group(&env, target);
         env.fire_on_update(2.0).unwrap();
         let (log, playing, progress): (String, bool, f64) = env
-            .eval("group:Play() return log, group:IsPlaying(), animation:GetProgress()")
+            .eval("return log, group:IsPlaying(), animation:GetProgress()")
             .unwrap();
         assert_eq!(
             (log.as_str(), playing, progress),

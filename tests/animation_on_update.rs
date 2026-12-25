@@ -116,7 +116,9 @@ fn a_loop_calls_the_last_update_and_starts_again() {
 #[test]
 fn a_script_that_stops_the_group_ends_the_step() {
     let env = fixture(
-        r#"add("a", 1, 1):HookScript("OnUpdate", function() group:Stop() end)
+        r#"add("a", 1, 1):HookScript("OnUpdate", function(_, elapsed)
+            if elapsed > 0 then group:Stop() end
+        end)
         add("b", 1, 1); group:Play(); take()"#,
     );
     assert_eq!(tick(&env, 0.25), "a 0.25 p=0.25");
