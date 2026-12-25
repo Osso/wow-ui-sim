@@ -632,15 +632,9 @@ fn tooltip_content_lifecycle_explicit_hide_releases_owner_when_already_hidden() 
     }
 }
 
-// The setter is a native method on these clients only.
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
 #[test]
 fn test_repeated_identical_tooltip_refresh_keeps_cached_strata_buckets() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec(
         r#"

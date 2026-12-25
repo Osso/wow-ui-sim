@@ -375,26 +375,27 @@ fn test_get_spell_returns_nil_when_no_spell() {
     );
 }
 
-// The original handler of the other clients keeps its data until the tooltip hides.
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+/// The original data handler of Retail, PTR and Forever keeps its data after `ClearLines`; the
+/// tooltip calls `ClearHandlerInfo` when it hides.
 #[test]
 fn test_clear_lines_clears_spell_id() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
 
     env.exec(
         r#"
         GameTooltip:SetSpellByID(19750)
         GameTooltip:ClearLines()
+        assert(GameTooltip:NumLines() == 0)
+        if GameTooltip.ClearHandlerInfo then
+            assert(select(2, TooltipUtil.GetDisplayedSpell(GameTooltip)) == 19750)
+            GameTooltip:ClearHandlerInfo()
+        end
     "#,
     )
     .unwrap();
 
     let is_nil: bool = env
-        .eval("local name, id = GameTooltip:GetSpell(); return name == nil")
+        .eval("return (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip) == nil")
         .unwrap();
     assert!(is_nil, "ClearLines should clear spell_id");
 }

@@ -408,19 +408,16 @@ fn test_set_unit_party_member_populates_tooltip_and_fires_event() {
     );
 }
 
-// On the other clients the original accessor also returns true for data without lines.
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
+/// On Retail, PTR and Forever the getter returns no data, so the original setter hides the tooltip.
 #[test]
 fn test_set_unit_invalid_returns_false() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     let result: bool = env
         .eval(r#"return GameTooltip:SetUnit("nonexistent")"#)
         .unwrap();
     assert!(!result, "SetUnit with invalid unit should return false");
+    let lines: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
+    assert_eq!(lines, 0);
 }
 
 const PARTY_RACE_LINES_LUA: &str = r#"
@@ -442,7 +439,7 @@ const PARTY_RACE_LINES_LUA: &str = r#"
 
 #[test]
 fn test_party_unit_tooltips_print_member_race() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     env.exec("A_Admin.SetPartySize(4)").unwrap();
     env.exec(PARTY_RACE_LINES_LUA).unwrap();
 }
