@@ -345,7 +345,7 @@ fn refresh_item_search_results_fires_event_with_item_key() {
 }
 
 #[test]
-fn request_more_item_search_results_returns_false_when_full() {
+fn request_more_item_search_results_reports_complete_results() {
     let env = env();
     seed_aqirite_bucket(&env, vec![sample_entry(1, 0, 1_000)], true);
     let result: bool = env
@@ -356,11 +356,12 @@ fn request_more_item_search_results_returns_false_when_full() {
             "#,
         )
         .unwrap();
-    assert!(!result, "already-full bucket has no more pages to load");
+    // Declared result `hasFullResults`; other clients still return the inverse.
+    assert_eq!(result, cfg!(feature = "retail-12-1-5"));
 }
 
 #[test]
-fn request_more_item_search_results_returns_true_when_not_full() {
+fn request_more_item_search_results_reports_partial_results() {
     let env = env();
     seed_aqirite_bucket(&env, vec![sample_entry(1, 0, 1_000)], false);
     let result: bool = env
@@ -371,7 +372,7 @@ fn request_more_item_search_results_returns_true_when_not_full() {
             "#,
         )
         .unwrap();
-    assert!(result, "partial bucket signals more pages are available");
+    assert_eq!(result, !cfg!(feature = "retail-12-1-5"));
 }
 
 #[test]
