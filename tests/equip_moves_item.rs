@@ -259,3 +259,43 @@ fn right_click_fills_an_empty_off_hand_with_a_known_dual_wield() {
     )
     .unwrap_or_else(|error| panic!("{error}"));
 }
+
+/// Two belts that bind on equip: Silver Defias Belt (832) and Support Girdle (1215).
+#[cfg(any(classic_client_api, feature = "client-wrath"))]
+const BIND_QUESTION: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 832)
+    A_Admin.AddBagItem(0, 2, 1215)
+    openBackpack()
+    oldBelt = assert(GetInventoryItemID("player", 6), "a belt is worn")
+    function askToWear(slot)
+        bagButton(0, slot):Click("RightButton")
+        local name = assert(StaticPopup_Visible("EQUIP_BIND"), "the question opens")
+        assert(GetInventoryItemID("player", 6) == oldBelt, "nothing is worn before the answer")
+        return name
+    end
+    function assertBelts(worn, first, second)
+        assert(not StaticPopup_Visible("EQUIP_BIND"), "the question is closed")
+        assert(GetInventoryItemID("player", 6) == worn, "worn belt")
+        assert(C_Container.GetContainerItemID(0, 1) == first, "first bag slot")
+        assert(C_Container.GetContainerItemID(0, 2) == second, "second bag slot")
+        assert(not CursorHasItem(), "the cursor is empty")
+    end
+"#;
+
+#[cfg(any(classic_client_api, feature = "client-wrath"))]
+#[test]
+fn a_right_click_on_a_bind_on_equip_item_asks_and_each_answer_closes_the_question() {
+    let env = vendor_env();
+    clear_recorded_lua_errors(&env);
+    let run = |lua: &str| env.exec(lua).unwrap_or_else(|error| panic!("{error}"));
+    run(BIND_QUESTION);
+
+    run(r#"_G[askToWear(1).."Button2"]:Click() assertBelts(oldBelt, 832, 1215)"#);
+    run("askToWear(1)");
+    env.send_key_press("ESCAPE", None).expect("press Escape");
+    run("assertBelts(oldBelt, 832, 1215)");
+    run(r#"_G[askToWear(2).."Button1"]:Click() assertBelts(1215, 832, oldBelt)"#);
+
+    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+}

@@ -54,6 +54,7 @@ pub(crate) fn cancel_equip(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn convert_pending(state: &mut LuaState) -> LuaResult<u32> {
     let Some(pending) = take_conversion(state)? else {
         return Ok(0);
@@ -76,6 +77,7 @@ pub(crate) fn convert_pending(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn clear_conversion(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(pending) = take_conversion(state)? {
         clear_held_item(state, pending.identity)?;
@@ -83,6 +85,7 @@ pub(crate) fn clear_conversion(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn take_conversion(state: &mut LuaState) -> LuaResult<Option<PendingEquip>> {
     let mut sim = borrow_state_mut(state)?;
     if !sim.player.present {

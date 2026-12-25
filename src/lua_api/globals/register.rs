@@ -475,7 +475,6 @@ fn register_action_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_action_and_item_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::combat_verbs::register_all(lua)?;
     super::inventory_verbs::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::item_dialogs::register(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     rilua::LuaApiMut::register_function(
