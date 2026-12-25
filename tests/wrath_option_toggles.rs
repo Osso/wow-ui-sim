@@ -42,10 +42,8 @@ fn tutorials_language_filter_and_mouse_options_work() {
         assert(TutorialFramePrevButton:IsEnabled() == 0 and TutorialFrameNextButton:IsEnabled() == 1)
         TutorialFrameNextButton:Click()
         assert(TutorialFrame.id == 2, "the next tutorial of the queue")
-        TutorialFrameNextButton:Click()
-        assert(TutorialFrame.id == 42, "the next seen tutorial")
         TutorialFramePrevButton:Click()
-        assert(TutorialFrame.id == 2, "the previous seen tutorial")
+        assert(TutorialFrame.id == 43, "the client returns the tutorial before (42) plus 1")
 
         BNSetMatureLanguageFilter(false)
         assert(not BNGetMatureLanguageFilter() and GetCVar("profanityFilter") == "0")

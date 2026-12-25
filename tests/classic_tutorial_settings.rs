@@ -31,6 +31,7 @@ fn the_tutorial_functions_do_not_write_the_setting() {
         assert(IsTutorialFlagged(1) and IsTutorialFlagged(61.9) and CanResetTutorials())
         assert(select("#", IsTutorialFlagged(0)) == 0 and select("#", IsTutorialFlagged(62)) == 0)
         assert(GetCVar("showTutorials") == "1")
+        assert(select("#", GetNextCompleatedTutorial(1)) == 0, "no entry in the ordered list")
 
         SetCVar("showTutorials", "0")
         assert(select("#", ResetTutorials()) == 0)

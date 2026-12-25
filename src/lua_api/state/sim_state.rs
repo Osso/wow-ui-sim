@@ -1452,6 +1452,9 @@ pub struct SimState {
     pub photo_sharing_enabled: bool,
     /// Tutorials that the player saw (`IsTutorialFlagged`). Each one is also triggered.
     pub tutorial_flags: HashSet<u32>,
+    /// The flagged tutorials in the order in which the player saw them. `ClearTutorials` flags
+    /// without an entry here.
+    pub seen_tutorial_order: Vec<u32>,
     /// Tutorials that `TriggerTutorial` does not start again.
     pub triggered_tutorials: HashSet<u32>,
     pub wowlabs: WowLabsState,

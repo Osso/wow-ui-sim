@@ -1163,6 +1163,7 @@ macro_rules! build_empty_sim_state {
             photo_sharing_authorized: false,
             photo_sharing_enabled: false,
             tutorial_flags: $collections.tutorial_flags,
+            seen_tutorial_order: ::std::vec::Vec::new(),
             triggered_tutorials: ::std::collections::HashSet::new(),
             wowlabs: WowLabsState::default(),
             archaeology: ArchaeologyState::default(),

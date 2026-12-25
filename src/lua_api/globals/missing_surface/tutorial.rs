@@ -59,9 +59,12 @@ fn acknowledge_tutorial(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// VERIFIED (answer 253): a flagged tutorial is also a triggered one.
-fn flag(sim: &mut SimState, tutorial_id: u32) {
-    sim.tutorial_flags.insert(tutorial_id);
+/// VERIFIED (answers 253 and 255): a flagged tutorial is also a triggered one, and a new one
+/// goes to the end of the ordered list.
+pub(crate) fn flag(sim: &mut SimState, tutorial_id: u32) {
+    if sim.tutorial_flags.insert(tutorial_id) {
+        sim.seen_tutorial_order.push(tutorial_id);
+    }
     sim.triggered_tutorials.insert(tutorial_id);
 }
 
@@ -80,7 +83,7 @@ pub(super) fn get_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED: 61 for Mists (answer 253) and 65 for Retail and Forever (R88fh).
 /// INFERRED: 61 for Era and Anniversary, 65 for PTR and Wrath.
-const LAST_TUTORIAL_ID: u32 = if cfg!(classic_client_api) { 61 } else { 65 };
+pub(crate) const LAST_TUTORIAL_ID: u32 = if cfg!(classic_client_api) { 61 } else { 65 };
 
 pub(crate) const TRIGGER_USAGE: &str = "Usage: Trigger(\"tutorial\")";
 
@@ -124,6 +127,7 @@ pub(crate) fn reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.tutorial_flags.clear();
+        sim.seen_tutorial_order.clear();
         sim.triggered_tutorials.clear();
     }
     for name in TUTORIAL_CVARS {
@@ -140,13 +144,13 @@ pub(crate) fn reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// VERIFIED for Mists (answer 253): marks every tutorial as seen and writes no CVar.
+/// VERIFIED for Mists (answers 253 and 255): marks every tutorial as seen, but does not add it
+/// to the ordered list, and writes no CVar.
 #[cfg(classic_client_api)]
 pub(super) fn clear_tutorials(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
-    for tutorial_id in 1..=LAST_TUTORIAL_ID {
-        flag(&mut sim, tutorial_id);
-    }
+    sim.tutorial_flags.extend(1..=LAST_TUTORIAL_ID);
+    sim.triggered_tutorials.extend(1..=LAST_TUTORIAL_ID);
     Ok(0)
 }
 
@@ -179,6 +183,7 @@ pub(crate) fn set_tutorial_flag(state: &mut LuaState) -> LuaResult<u32> {
         flag(&mut sim, tutorial_id);
     } else {
         sim.tutorial_flags.remove(&tutorial_id);
+        sim.seen_tutorial_order.retain(|id| *id != tutorial_id);
         sim.triggered_tutorials.remove(&tutorial_id);
     }
     Ok(0)
