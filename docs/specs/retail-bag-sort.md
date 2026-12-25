@@ -5,7 +5,8 @@ Retail `ContainerDocumentation.lua:554–556` declares `C_Container.SortBags`; `
 ## What it must do
 
 - [x] INFERRED: Cleanup compacts carried-bag items in stable item-ID order, preserving stack sizes.
-- [ ] Respect the existing right-to-left and excluded-bag preferences and locked items.
+- [ ] Respect the existing right-to-left and excluded-bag preferences.
+- [ ] VERIFIED (clean room 270, Retail 70688): one locked carried item refuses the whole sort with `ERR_ITEM_LOCKED`.
 - [ ] Changed bags emit `BAG_UPDATE` and the batch emits `BAG_UPDATE_DELAYED`.
 
 ## How it works
@@ -19,6 +20,7 @@ Retail `ContainerDocumentation.lua:554–556` declares `C_Container.SortBags`; `
 ## Tests asserting this spec
 
 - `tests/retail_visible_ui_13.rs`: original cleanup button, two distinct bag fixtures.
+- `tests/item_interaction_pending.rs`: refusal with a locked item.
 
 ## Known gaps (current cycle)
 

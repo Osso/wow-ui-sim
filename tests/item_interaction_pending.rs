@@ -371,6 +371,29 @@ fn left_over_pickup_lock_refuses_a_pickup_and_a_drop() {
     assert_event_sequence(&env, "");
 }
 
+/// VERIFIED (clean room 270): one locked carried item refuses the whole sort.
+#[test]
+fn left_over_pickup_lock_refuses_the_bag_sort() {
+    let env = env_with_left_over_lock();
+    env.exec("C_ItemInteraction.ClearPendingItem()").unwrap();
+    env.exec(&format!(
+        r#"
+        local code
+        PendingEventProbe:RegisterEvent("UI_ERROR_MESSAGE")
+        PendingEventProbe:SetScript("OnEvent", function(_, event, errorType)
+            if event == "UI_ERROR_MESSAGE" then code = errorType end
+        end)
+        C_Container.SortBags()
+        assert(code and code == LE_GAME_ERR_ITEM_LOCKED, tostring(code))
+        for slot, item in ipairs({{{ITEM_A}, {ITEM_B}, {CURSOR_ITEM}}}) do
+            assert(C_Container.GetContainerItemID(0, slot) == item, slot)
+        end
+        "#
+    ))
+    .unwrap();
+    assert_item_locked(&env, 2, true);
+}
+
 /// VERIFIED (clean room 270): `C_Item.LockItem` and `C_Item.UnlockItem` use another reason.
 #[test]
 fn script_unlock_keeps_a_left_over_pickup_lock() {
