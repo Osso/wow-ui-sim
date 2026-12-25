@@ -24,6 +24,18 @@ fn run_without_ui(script: &str) {
 }
 
 #[test]
+fn the_slot_of_a_spell_comes_with_its_bank() {
+    run_without_ui(
+        r#"
+        local slot, bank = C_SpellBook.FindSpellBookSlotForSpell(8402)
+        assert(bank == Enum.SpellBookSpellBank.Player, tostring(bank))
+        assert(select(2, C_SpellBook.GetSpellBookItemType(slot, bank)) == 8402)
+        assert(select('#', C_SpellBook.FindSpellBookSlotForSpell(10148)) == 0, 'not known')
+    "#,
+    );
+}
+
+#[test]
 fn only_the_highest_known_rank_is_not_low() {
     run_without_ui(
         r#"

@@ -1379,6 +1379,20 @@ pub(crate) fn place_spell_on_cursor(state: &mut LuaState, spell_id: u32) -> LuaR
     Ok(())
 }
 
+/// Slot and bank, or nothing (`SpellBookDocumentation.lua`). The original `GoToSpell` needs both.
+#[cfg(feature = "client-wowforever")]
+fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = u32::from_stack(state, 1)?;
+    let lines = spellbook_data::catalogue_for_lua(state);
+    let Some((slot, bank)) = spellbook_data::find_catalogue_slot(lines, spell_id) else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(slot)));
+    state.push(Val::Num(f64::from(bank)));
+    Ok(2)
+}
+
+#[cfg(not(feature = "client-wowforever"))]
 fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     match spellbook_data::find_catalogue_slot(spellbook_data::catalogue_for_lua(state), spell_id) {
