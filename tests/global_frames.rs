@@ -548,17 +548,14 @@ fn test_all_named_frame_globals_exist() {
 }
 
 #[test]
-fn placeholder_frames_exist_only_where_the_client_ui_has_them() {
+fn frames_of_stock_addons_do_not_exist_before_their_addon() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 
     let (tracker, debuff_frame): (bool, bool) = env()
         .eval("return ObjectiveTrackerFrame ~= nil, DebuffFrame ~= nil")
         .unwrap();
-    let has_tracker = matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    );
-    assert_eq!(tracker, has_tracker, "ObjectiveTrackerFrame");
+    // ManagedFrameSystem.lua:53 calls a method of the stock mixin when the frame exists.
+    assert!(!tracker, "ObjectiveTrackerFrame");
     assert_eq!(debuff_frame, ACTIVE != ClientProfile::Wrath, "DebuffFrame");
 }
 

@@ -374,10 +374,6 @@ const ANIMATION_GROUP_CONTROL_METHODS: &[MethodBinding] = &[
         func: animations::animation_group_play,
     },
     MethodBinding {
-        name: "PlaySynced",
-        func: animations::animation_group_play,
-    },
-    MethodBinding {
         name: "Pause",
         func: animations::animation_group_pause,
     },

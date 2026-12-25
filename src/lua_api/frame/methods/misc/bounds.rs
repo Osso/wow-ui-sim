@@ -22,7 +22,6 @@ pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, mt, "SetMaxResize", set_max_resize)?;
     table_set_rust_fn_static(state, mt, "SetResizeBounds", set_resize_bounds)?;
     table_set_rust_fn_static(state, mt, "SetPointsOffset", set_points_offset)?;
-    table_set_rust_fn_static(state, mt, "UpdateHeight", update_height)?;
     Ok(())
 }
 
@@ -276,8 +275,4 @@ fn read_optional_max_f32(state: &mut LuaState, index: i32) -> Option<f32> {
         Val::Num(value) => Some(value.max(0.0) as f32),
         _ => None,
     }
-}
-
-fn update_height(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }

@@ -77,7 +77,6 @@ fn test_widget_misc_group_timer_method_surface_is_registered() {
                 "GetTooltipIndex",
                 "SetAlertContainer",
                 "SetDefaultText",
-                "UpdateHeight",
                 "SetSelectionTranslator",
                 "SetItemButtonScale",
                 "UpdateItemContextMatching",
@@ -380,7 +379,7 @@ fn test_widget_misc_item_button_methods_delegate_or_store_state() {
 fn test_widget_misc_visual_methods_delegate_or_store_state() {
     let env = WowLuaEnv::new().unwrap();
 
-    let result: (bool, bool, bool, bool) = env
+    let result: (bool, bool, bool) = env
         .eval(
             r##"
             local frame = CreateFrame("Frame", "TestWidgetMiscVisualFrame", UIParent)
@@ -401,9 +400,6 @@ fn test_widget_misc_visual_methods_delegate_or_store_state() {
             overrideFrameFields.SetDefaultText = function(self, text)
                 rawset(overrideFrameFields, "storedDefaultText", text)
             end
-            overrideFrameFields.UpdateHeight = function(self)
-                rawset(overrideFrameFields, "heightUpdated", true)
-            end
 
             local overrideTexture = overrideFrame:CreateTexture(nil, "ARTWORK")
             local overrideTextureFields = debug.getfenv(overrideTexture)[1]
@@ -413,15 +409,13 @@ fn test_widget_misc_visual_methods_delegate_or_store_state() {
             end
 
             overrideFrame:SetDefaultText("override")
-            overrideFrame:UpdateHeight()
             overrideTexture:SetVisuals("tierSlot", 7, false)
 
             return defaultStored,
                 visualStored,
                 overrideFrameFields.storedDefaultText == "override"
                     and overrideTextureFields.visualCount == 3
-                    and overrideTextureFields.visualFirst == "tierSlot",
-                overrideFrameFields.heightUpdated == true
+                    and overrideTextureFields.visualFirst == "tierSlot"
         "##,
         )
         .unwrap();
@@ -437,10 +431,6 @@ fn test_widget_misc_visual_methods_delegate_or_store_state() {
     assert!(
         result.2,
         "SetDefaultText and SetVisuals should delegate to existing mixin overrides"
-    );
-    assert!(
-        result.3,
-        "UpdateHeight should delegate to an existing mixin override"
     );
 }
 

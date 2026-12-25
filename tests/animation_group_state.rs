@@ -167,13 +167,13 @@ fn hook_script_stores_handler() {
 }
 
 #[test]
-fn play_synced_no_error() {
+fn plain_group_has_no_synced_mixin_method() {
     let env = setup();
     env.exec(
         r#"
         local f = CreateFrame("Frame", "TestAnimSync", UIParent)
         local ag = f:CreateAnimationGroup()
-        ag:PlaySynced()
+        assert(ag.PlaySynced == nil, "SyncedAnimGroupMixin defines PlaySynced")
     "#,
     )
     .unwrap();
