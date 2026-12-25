@@ -79,7 +79,7 @@ VERIFIED (WM54 Q1; WM46 and WM44-A for the item-ID row). A same-mode typed repla
 
 The first two `CURSOR_CHANGED` arguments, for both the clear and the set-side events, are read from the cursor when the event fires, so a handler that changes the cursor changes them. The third and fourth are the saved values. VERIFIED (WM54 Q1).
 
-Swapping an owned item with a bag or equipment slot places the displaced item through the same setter, which first clears the held one. INFERRED.
+A swap with a bag or equipment slot only clears the cursor; see [held item and lock](cursor-item-transfer.md#held-item-and-lock).
 
 ### Predicates and projections
 
