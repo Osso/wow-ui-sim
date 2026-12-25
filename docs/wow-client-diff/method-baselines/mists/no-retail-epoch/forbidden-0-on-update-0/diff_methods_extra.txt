@@ -26,7 +26,6 @@ Button:CanNonSpaceWrap
 Button:CanSetUnit
 Button:CanWordWrap
 Button:CancelOpenCheckout
-Button:ChildUpdate
 Button:Clear
 Button:ClearColorWheelTexture
 Button:ClearFocus
@@ -45,7 +44,6 @@ Button:CloseCheckout
 Button:CopyTooltip
 Button:CreateActor
 Button:CreateAnimation
-Button:CreateControlPoint
 Button:CycleVariation
 Button:DrawBlob
 Button:DrawNone
@@ -286,12 +284,9 @@ Button:IsDone
 Button:IsDown
 Button:IsDownOver
 Button:IsDraggingThumb
-Button:IsEditModeDragging
 Button:IsEquippedItem
 Button:IsGeoReady
-Button:IsInDefaultPosition
 Button:IsInIMECompositionMode
-Button:IsInitialized
 Button:IsInterpolating
 Button:IsLightVisible
 Button:IsMenuOpen
@@ -311,14 +306,11 @@ Button:IsSlotAllowed
 Button:IsSnappingToPixelGrid
 Button:IsStatusBarDesaturated
 Button:IsStopped
-Button:IsSystemSettingDefault
 Button:IsTextCopyable
 Button:IsTruncated
 Button:IsUsingModelCenterToTransform
 Button:MakeCurrentCameraCustom
 Button:MarkDisplayDirty
-Button:NavigateHome
-Button:NavigateTo
 Button:NotifyUpdate
 Button:NumLines
 Button:OnReleased
@@ -464,7 +456,6 @@ Button:SetFlipBookFrameHeight
 Button:SetFlipBookFrameWidth
 Button:SetFlipBookFrames
 Button:SetFlipBookRows
-Button:SetFocus
 Button:SetFogColor
 Button:SetFogFar
 Button:SetFogNear
@@ -733,7 +724,6 @@ CheckButton:CanNonSpaceWrap
 CheckButton:CanSetUnit
 CheckButton:CanWordWrap
 CheckButton:CancelOpenCheckout
-CheckButton:ChildUpdate
 CheckButton:Clear
 CheckButton:ClearColorWheelTexture
 CheckButton:ClearFocus
@@ -752,7 +742,6 @@ CheckButton:CloseCheckout
 CheckButton:CopyTooltip
 CheckButton:CreateActor
 CheckButton:CreateAnimation
-CheckButton:CreateControlPoint
 CheckButton:CycleVariation
 CheckButton:DrawBlob
 CheckButton:DrawNone
@@ -990,12 +979,9 @@ CheckButton:IsDone
 CheckButton:IsDown
 CheckButton:IsDownOver
 CheckButton:IsDraggingThumb
-CheckButton:IsEditModeDragging
 CheckButton:IsEquippedItem
 CheckButton:IsGeoReady
-CheckButton:IsInDefaultPosition
 CheckButton:IsInIMECompositionMode
-CheckButton:IsInitialized
 CheckButton:IsInterpolating
 CheckButton:IsLightVisible
 CheckButton:IsMenuOpen
@@ -1015,14 +1001,11 @@ CheckButton:IsSlotAllowed
 CheckButton:IsSnappingToPixelGrid
 CheckButton:IsStatusBarDesaturated
 CheckButton:IsStopped
-CheckButton:IsSystemSettingDefault
 CheckButton:IsTextCopyable
 CheckButton:IsTruncated
 CheckButton:IsUsingModelCenterToTransform
 CheckButton:MakeCurrentCameraCustom
 CheckButton:MarkDisplayDirty
-CheckButton:NavigateHome
-CheckButton:NavigateTo
 CheckButton:NotifyUpdate
 CheckButton:NumLines
 CheckButton:OnReleased
@@ -1165,7 +1148,6 @@ CheckButton:SetFlipBookFrameHeight
 CheckButton:SetFlipBookFrameWidth
 CheckButton:SetFlipBookFrames
 CheckButton:SetFlipBookRows
-CheckButton:SetFocus
 CheckButton:SetFogColor
 CheckButton:SetFogFar
 CheckButton:SetFogNear
@@ -1434,7 +1416,6 @@ ColorSelect:CanNonSpaceWrap
 ColorSelect:CanSetUnit
 ColorSelect:CanWordWrap
 ColorSelect:CancelOpenCheckout
-ColorSelect:ChildUpdate
 ColorSelect:Clear
 ColorSelect:ClearDisabledTexture
 ColorSelect:ClearFocus
@@ -1457,7 +1438,6 @@ ColorSelect:CloseCheckout
 ColorSelect:CopyTooltip
 ColorSelect:CreateActor
 ColorSelect:CreateAnimation
-ColorSelect:CreateControlPoint
 ColorSelect:CycleVariation
 ColorSelect:Disable
 ColorSelect:DrawBlob
@@ -1705,13 +1685,10 @@ ColorSelect:IsDone
 ColorSelect:IsDown
 ColorSelect:IsDownOver
 ColorSelect:IsDraggingThumb
-ColorSelect:IsEditModeDragging
 ColorSelect:IsEnabled
 ColorSelect:IsEquippedItem
 ColorSelect:IsGeoReady
-ColorSelect:IsInDefaultPosition
 ColorSelect:IsInIMECompositionMode
-ColorSelect:IsInitialized
 ColorSelect:IsInterpolating
 ColorSelect:IsLightVisible
 ColorSelect:IsMenuOpen
@@ -1731,14 +1708,11 @@ ColorSelect:IsSlotAllowed
 ColorSelect:IsSnappingToPixelGrid
 ColorSelect:IsStatusBarDesaturated
 ColorSelect:IsStopped
-ColorSelect:IsSystemSettingDefault
 ColorSelect:IsTextCopyable
 ColorSelect:IsTruncated
 ColorSelect:IsUsingModelCenterToTransform
 ColorSelect:MakeCurrentCameraCustom
 ColorSelect:MarkDisplayDirty
-ColorSelect:NavigateHome
-ColorSelect:NavigateTo
 ColorSelect:NotifyUpdate
 ColorSelect:NumLines
 ColorSelect:OnReleased
@@ -1882,7 +1856,6 @@ ColorSelect:SetFlipBookFrameHeight
 ColorSelect:SetFlipBookFrameWidth
 ColorSelect:SetFlipBookFrames
 ColorSelect:SetFlipBookRows
-ColorSelect:SetFocus
 ColorSelect:SetFogColor
 ColorSelect:SetFogFar
 ColorSelect:SetFogNear
@@ -2164,7 +2137,6 @@ Cooldown:CanNonSpaceWrap
 Cooldown:CanSetUnit
 Cooldown:CanWordWrap
 Cooldown:CancelOpenCheckout
-Cooldown:ChildUpdate
 Cooldown:ClearColorWheelTexture
 Cooldown:ClearDisabledTexture
 Cooldown:ClearFocus
@@ -2187,7 +2159,6 @@ Cooldown:CloseCheckout
 Cooldown:CopyTooltip
 Cooldown:CreateActor
 Cooldown:CreateAnimation
-Cooldown:CreateControlPoint
 Cooldown:CycleVariation
 Cooldown:Disable
 Cooldown:DrawBlob
@@ -2431,13 +2402,10 @@ Cooldown:IsDone
 Cooldown:IsDown
 Cooldown:IsDownOver
 Cooldown:IsDraggingThumb
-Cooldown:IsEditModeDragging
 Cooldown:IsEnabled
 Cooldown:IsEquippedItem
 Cooldown:IsGeoReady
-Cooldown:IsInDefaultPosition
 Cooldown:IsInIMECompositionMode
-Cooldown:IsInitialized
 Cooldown:IsInterpolating
 Cooldown:IsLightVisible
 Cooldown:IsMenuOpen
@@ -2456,14 +2424,11 @@ Cooldown:IsSlotAllowed
 Cooldown:IsSnappingToPixelGrid
 Cooldown:IsStatusBarDesaturated
 Cooldown:IsStopped
-Cooldown:IsSystemSettingDefault
 Cooldown:IsTextCopyable
 Cooldown:IsTruncated
 Cooldown:IsUsingModelCenterToTransform
 Cooldown:MakeCurrentCameraCustom
 Cooldown:MarkDisplayDirty
-Cooldown:NavigateHome
-Cooldown:NavigateTo
 Cooldown:NotifyUpdate
 Cooldown:NumLines
 Cooldown:OnReleased
@@ -2600,7 +2565,6 @@ Cooldown:SetFlipBookFrameHeight
 Cooldown:SetFlipBookFrameWidth
 Cooldown:SetFlipBookFrames
 Cooldown:SetFlipBookRows
-Cooldown:SetFocus
 Cooldown:SetFogColor
 Cooldown:SetFogFar
 Cooldown:SetFogNear
@@ -2871,7 +2835,6 @@ EditBox:CanNonSpaceWrap
 EditBox:CanSetUnit
 EditBox:CanWordWrap
 EditBox:CancelOpenCheckout
-EditBox:ChildUpdate
 EditBox:Clear
 EditBox:ClearColorWheelTexture
 EditBox:ClearDisabledTexture
@@ -2892,7 +2855,6 @@ EditBox:CloseCheckout
 EditBox:CopyTooltip
 EditBox:CreateActor
 EditBox:CreateAnimation
-EditBox:CreateControlPoint
 EditBox:CycleVariation
 EditBox:DrawBlob
 EditBox:DrawNone
@@ -3115,11 +3077,8 @@ EditBox:IsDone
 EditBox:IsDown
 EditBox:IsDownOver
 EditBox:IsDraggingThumb
-EditBox:IsEditModeDragging
 EditBox:IsEquippedItem
 EditBox:IsGeoReady
-EditBox:IsInDefaultPosition
-EditBox:IsInitialized
 EditBox:IsInterpolating
 EditBox:IsLightVisible
 EditBox:IsMenuOpen
@@ -3134,14 +3093,11 @@ EditBox:IsSlotAllowed
 EditBox:IsSnappingToPixelGrid
 EditBox:IsStatusBarDesaturated
 EditBox:IsStopped
-EditBox:IsSystemSettingDefault
 EditBox:IsTextCopyable
 EditBox:IsTruncated
 EditBox:IsUsingModelCenterToTransform
 EditBox:MakeCurrentCameraCustom
 EditBox:MarkDisplayDirty
-EditBox:NavigateHome
-EditBox:NavigateTo
 EditBox:NotifyUpdate
 EditBox:NumLines
 EditBox:OnReleased
@@ -3542,7 +3498,6 @@ FontString:CallMethod
 FontString:CanChangeAttribute
 FontString:CanSetUnit
 FontString:CancelOpenCheckout
-FontString:ChildUpdate
 FontString:Clear
 FontString:ClearAttribute
 FontString:ClearAttributes
@@ -3568,7 +3523,6 @@ FontString:CloseCheckout
 FontString:CopyTooltip
 FontString:CreateActor
 FontString:CreateAnimation
-FontString:CreateControlPoint
 FontString:CreateFontString
 FontString:CreateLine
 FontString:CreateMaskTexture
@@ -3843,7 +3797,6 @@ FontString:IsDown
 FontString:IsDownOver
 FontString:IsDraggingThumb
 FontString:IsDrawLayerEnabled
-FontString:IsEditModeDragging
 FontString:IsEnabled
 FontString:IsEquippedItem
 FontString:IsEventRegistered
@@ -3853,9 +3806,7 @@ FontString:IsGamePadStickEnabled
 FontString:IsGeoReady
 FontString:IsHighlightLocked
 FontString:IsIgnoringChildrenForBounds
-FontString:IsInDefaultPosition
 FontString:IsInIMECompositionMode
-FontString:IsInitialized
 FontString:IsInterpolating
 FontString:IsKeyboardEnabled
 FontString:IsLightVisible
@@ -3878,7 +3829,6 @@ FontString:IsSlotAllowed
 FontString:IsSnappingToPixelGrid
 FontString:IsStatusBarDesaturated
 FontString:IsStopped
-FontString:IsSystemSettingDefault
 FontString:IsTextCopyable
 FontString:IsToplevel
 FontString:IsUserPlaced
@@ -3888,8 +3838,6 @@ FontString:LockHighlight
 FontString:Lower
 FontString:MakeCurrentCameraCustom
 FontString:MarkDisplayDirty
-FontString:NavigateHome
-FontString:NavigateTo
 FontString:NotifyUpdate
 FontString:NumLines
 FontString:OnReleased
@@ -4058,7 +4006,6 @@ FontString:SetFlipBookFrameHeight
 FontString:SetFlipBookFrameWidth
 FontString:SetFlipBookFrames
 FontString:SetFlipBookRows
-FontString:SetFocus
 FontString:SetFogColor
 FontString:SetFogFar
 FontString:SetFogNear
@@ -4346,7 +4293,6 @@ Frame:CanNonSpaceWrap
 Frame:CanSetUnit
 Frame:CanWordWrap
 Frame:CancelOpenCheckout
-Frame:ChildUpdate
 Frame:Clear
 Frame:ClearColorWheelTexture
 Frame:ClearDisabledTexture
@@ -4370,7 +4316,6 @@ Frame:CloseCheckout
 Frame:CopyTooltip
 Frame:CreateActor
 Frame:CreateAnimation
-Frame:CreateControlPoint
 Frame:CycleVariation
 Frame:Disable
 Frame:DrawBlob
@@ -4629,13 +4574,10 @@ Frame:IsDone
 Frame:IsDown
 Frame:IsDownOver
 Frame:IsDraggingThumb
-Frame:IsEditModeDragging
 Frame:IsEnabled
 Frame:IsEquippedItem
 Frame:IsGeoReady
-Frame:IsInDefaultPosition
 Frame:IsInIMECompositionMode
-Frame:IsInitialized
 Frame:IsInterpolating
 Frame:IsLightVisible
 Frame:IsMenuOpen
@@ -4655,15 +4597,12 @@ Frame:IsSlotAllowed
 Frame:IsSnappingToPixelGrid
 Frame:IsStatusBarDesaturated
 Frame:IsStopped
-Frame:IsSystemSettingDefault
 Frame:IsTextCopyable
 Frame:IsTruncated
 Frame:IsUsingModelCenterToTransform
 Frame:MakeCurrentCameraCustom
 Frame:MarkDirty
 Frame:MarkDisplayDirty
-Frame:NavigateHome
-Frame:NavigateTo
 Frame:NotifyUpdate
 Frame:NumLines
 Frame:OnReleased
@@ -4820,7 +4759,6 @@ Frame:SetFlipBookFrameHeight
 Frame:SetFlipBookFrameWidth
 Frame:SetFlipBookFrames
 Frame:SetFlipBookRows
-Frame:SetFocus
 Frame:SetFogColor
 Frame:SetFogFar
 Frame:SetFogNear
@@ -5083,6 +5021,7 @@ GameTooltip:AddMaskTexture
 GameTooltip:AddMessage
 GameTooltip:AddMsg
 GameTooltip:AddOnDisplayRefreshedCallback
+GameTooltip:AddSpellByID
 GameTooltip:AddStaticEventMethod
 GameTooltip:AddUnit
 GameTooltip:AdjustMessageColors
@@ -5100,7 +5039,6 @@ GameTooltip:CanNonSpaceWrap
 GameTooltip:CanSetUnit
 GameTooltip:CanWordWrap
 GameTooltip:CancelOpenCheckout
-GameTooltip:ChildUpdate
 GameTooltip:Clear
 GameTooltip:ClearColorWheelTexture
 GameTooltip:ClearDisabledTexture
@@ -5121,7 +5059,6 @@ GameTooltip:Click
 GameTooltip:CloseCheckout
 GameTooltip:CreateActor
 GameTooltip:CreateAnimation
-GameTooltip:CreateControlPoint
 GameTooltip:CycleVariation
 GameTooltip:Disable
 GameTooltip:DrawBlob
@@ -5370,13 +5307,10 @@ GameTooltip:IsDone
 GameTooltip:IsDown
 GameTooltip:IsDownOver
 GameTooltip:IsDraggingThumb
-GameTooltip:IsEditModeDragging
 GameTooltip:IsEnabled
 GameTooltip:IsEquippedItem
 GameTooltip:IsGeoReady
-GameTooltip:IsInDefaultPosition
 GameTooltip:IsInIMECompositionMode
-GameTooltip:IsInitialized
 GameTooltip:IsInterpolating
 GameTooltip:IsLightVisible
 GameTooltip:IsMenuOpen
@@ -5395,14 +5329,11 @@ GameTooltip:IsSlotAllowed
 GameTooltip:IsSnappingToPixelGrid
 GameTooltip:IsStatusBarDesaturated
 GameTooltip:IsStopped
-GameTooltip:IsSystemSettingDefault
 GameTooltip:IsTextCopyable
 GameTooltip:IsTruncated
 GameTooltip:IsUsingModelCenterToTransform
 GameTooltip:MakeCurrentCameraCustom
 GameTooltip:MarkDisplayDirty
-GameTooltip:NavigateHome
-GameTooltip:NavigateTo
 GameTooltip:NotifyUpdate
 GameTooltip:OnReleased
 GameTooltip:OnTextScaleUpdated
@@ -5439,6 +5370,7 @@ GameTooltip:Restart
 GameTooltip:Resume
 GameTooltip:ScaleTextToFit
 GameTooltip:ScrollStepInDirection
+GameTooltip:SetAchievementByID
 GameTooltip:SetAction
 GameTooltip:SetAlertContainer
 GameTooltip:SetAllowOverlappedModels
@@ -5454,6 +5386,8 @@ GameTooltip:SetArchBlobRingAlpha
 GameTooltip:SetArchBlobRingScalar
 GameTooltip:SetArchBlobRingTexture
 GameTooltip:SetAtlas
+GameTooltip:SetAuctionItem
+GameTooltip:SetAuctionSellItem
 GameTooltip:SetAutoDress
 GameTooltip:SetAutoFocus
 GameTooltip:SetBackdropBorderColor
@@ -5469,6 +5403,7 @@ GameTooltip:SetBorderAlpha
 GameTooltip:SetBorderScalar
 GameTooltip:SetBorderTexture
 GameTooltip:SetButtonState
+GameTooltip:SetBuybackItem
 GameTooltip:SetCamDistanceScale
 GameTooltip:SetCamera
 GameTooltip:SetCameraDistance
@@ -5509,6 +5444,7 @@ GameTooltip:SetCountdownAbbrevThreshold
 GameTooltip:SetCountdownFont
 GameTooltip:SetCountdownMillisecondsThreshold
 GameTooltip:SetCreature
+GameTooltip:SetCurrencyByID
 GameTooltip:SetCurrencyToken
 GameTooltip:SetCursorPosition
 GameTooltip:SetCustomCamera
@@ -5535,6 +5471,8 @@ GameTooltip:SetEdgeTexture
 GameTooltip:SetEnabled
 GameTooltip:SetEndDelay
 GameTooltip:SetEndPoint
+GameTooltip:SetEngravingRune
+GameTooltip:SetEquipmentSet
 GameTooltip:SetExistingSocketGem
 GameTooltip:SetFacing
 GameTooltip:SetFadeDuration
@@ -5550,7 +5488,6 @@ GameTooltip:SetFlipBookFrameHeight
 GameTooltip:SetFlipBookFrameWidth
 GameTooltip:SetFlipBookFrames
 GameTooltip:SetFlipBookRows
-GameTooltip:SetFocus
 GameTooltip:SetFogColor
 GameTooltip:SetFogFar
 GameTooltip:SetFogNear
@@ -5567,8 +5504,10 @@ GameTooltip:SetFromAlpha
 GameTooltip:SetFromModelSceneID
 GameTooltip:SetGlow
 GameTooltip:SetGlyph
+GameTooltip:SetGlyphByID
 GameTooltip:SetGradient
 GameTooltip:SetGradientMask
+GameTooltip:SetGuildBankItem
 GameTooltip:SetHeirloomByItemID
 GameTooltip:SetHideCountdownNumbers
 GameTooltip:SetHighlightAtlas
@@ -5602,6 +5541,9 @@ GameTooltip:SetLightPosition
 GameTooltip:SetLightType
 GameTooltip:SetLightVisible
 GameTooltip:SetLooping
+GameTooltip:SetLootCurrency
+GameTooltip:SetLootItem
+GameTooltip:SetLootRollItem
 GameTooltip:SetMapID
 GameTooltip:SetMask
 GameTooltip:SetMaskScalar
@@ -5610,6 +5552,8 @@ GameTooltip:SetMaxBytes
 GameTooltip:SetMaxLetters
 GameTooltip:SetMaxLines
 GameTooltip:SetMaxResize
+GameTooltip:SetMerchantCostItem
+GameTooltip:SetMerchantItem
 GameTooltip:SetMiddleTexture
 GameTooltip:SetMinMaxValues
 GameTooltip:SetMinResize
@@ -5647,6 +5591,7 @@ GameTooltip:SetPanExtentPercentage
 GameTooltip:SetParticlesEnabled
 GameTooltip:SetPassword
 GameTooltip:SetPaused
+GameTooltip:SetPetAction
 GameTooltip:SetPitch
 GameTooltip:SetPlayerPingScale
 GameTooltip:SetPlayerPingTexture
@@ -5656,6 +5601,7 @@ GameTooltip:SetPlayerTextureWidth
 GameTooltip:SetPlaying
 GameTooltip:SetPortraitZoom
 GameTooltip:SetPosition
+GameTooltip:SetPossession
 GameTooltip:SetPushedAtlas
 GameTooltip:SetPushedTextOffset
 GameTooltip:SetPushedTexture
@@ -5666,7 +5612,13 @@ GameTooltip:SetQuestBlobOutsideTexture
 GameTooltip:SetQuestBlobRingAlpha
 GameTooltip:SetQuestBlobRingScalar
 GameTooltip:SetQuestBlobRingTexture
+GameTooltip:SetQuestCurrency
+GameTooltip:SetQuestItem
+GameTooltip:SetQuestLogCurrency
+GameTooltip:SetQuestLogItem
+GameTooltip:SetQuestLogSpecialItem
 GameTooltip:SetRadians
+GameTooltip:SetReforgeItem
 GameTooltip:SetResetCallback
 GameTooltip:SetReverse
 GameTooltip:SetReverseFill
@@ -5738,10 +5690,12 @@ GameTooltip:SetTimerDuration
 GameTooltip:SetToAlpha
 GameTooltip:SetToFinalAlpha
 GameTooltip:SetToTargetValue
+GameTooltip:SetTotem
 GameTooltip:SetToyByItemID
 GameTooltip:SetTradePlayerItem
 GameTooltip:SetTradeSkillItem
 GameTooltip:SetTradeTargetItem
+GameTooltip:SetTrainerService
 GameTooltip:SetTransform
 GameTooltip:SetUiMapID
 GameTooltip:SetUnit
@@ -5753,6 +5707,7 @@ GameTooltip:SetUnitColor
 GameTooltip:SetUnitDebuff
 GameTooltip:SetUnitDebuffByAuraInstanceID
 GameTooltip:SetUpdateCallback
+GameTooltip:SetUpgradeItem
 GameTooltip:SetUseAuraDisplayTime
 GameTooltip:SetUseCircularEdge
 GameTooltip:SetUseGBuffer
@@ -5826,7 +5781,6 @@ MessageFrame:CanNonSpaceWrap
 MessageFrame:CanSetUnit
 MessageFrame:CanWordWrap
 MessageFrame:CancelOpenCheckout
-MessageFrame:ChildUpdate
 MessageFrame:ClearColorWheelTexture
 MessageFrame:ClearDisabledTexture
 MessageFrame:ClearFocus
@@ -5849,7 +5803,6 @@ MessageFrame:CloseCheckout
 MessageFrame:CopyTooltip
 MessageFrame:CreateActor
 MessageFrame:CreateAnimation
-MessageFrame:CreateControlPoint
 MessageFrame:CycleVariation
 MessageFrame:Disable
 MessageFrame:DrawBlob
@@ -6092,13 +6045,10 @@ MessageFrame:IsDone
 MessageFrame:IsDown
 MessageFrame:IsDownOver
 MessageFrame:IsDraggingThumb
-MessageFrame:IsEditModeDragging
 MessageFrame:IsEnabled
 MessageFrame:IsEquippedItem
 MessageFrame:IsGeoReady
-MessageFrame:IsInDefaultPosition
 MessageFrame:IsInIMECompositionMode
-MessageFrame:IsInitialized
 MessageFrame:IsInterpolating
 MessageFrame:IsLightVisible
 MessageFrame:IsMenuOpen
@@ -6119,14 +6069,11 @@ MessageFrame:IsSlotAllowed
 MessageFrame:IsSnappingToPixelGrid
 MessageFrame:IsStatusBarDesaturated
 MessageFrame:IsStopped
-MessageFrame:IsSystemSettingDefault
 MessageFrame:IsTextCopyable
 MessageFrame:IsTruncated
 MessageFrame:IsUsingModelCenterToTransform
 MessageFrame:MakeCurrentCameraCustom
 MessageFrame:MarkDisplayDirty
-MessageFrame:NavigateHome
-MessageFrame:NavigateTo
 MessageFrame:NotifyUpdate
 MessageFrame:NumLines
 MessageFrame:OnReleased
@@ -6281,7 +6228,6 @@ MessageFrame:SetFlipBookFrameHeight
 MessageFrame:SetFlipBookFrameWidth
 MessageFrame:SetFlipBookFrames
 MessageFrame:SetFlipBookRows
-MessageFrame:SetFocus
 MessageFrame:SetFogColor
 MessageFrame:SetFogFar
 MessageFrame:SetFogNear
@@ -6553,7 +6499,6 @@ Model:CanNonSpaceWrap
 Model:CanSetUnit
 Model:CanWordWrap
 Model:CancelOpenCheckout
-Model:ChildUpdate
 Model:Clear
 Model:ClearColorWheelTexture
 Model:ClearDisabledTexture
@@ -6574,7 +6519,6 @@ Model:CloseCheckout
 Model:CopyTooltip
 Model:CreateActor
 Model:CreateAnimation
-Model:CreateControlPoint
 Model:CycleVariation
 Model:Disable
 Model:DrawBlob
@@ -6808,13 +6752,10 @@ Model:IsDone
 Model:IsDown
 Model:IsDownOver
 Model:IsDraggingThumb
-Model:IsEditModeDragging
 Model:IsEnabled
 Model:IsEquippedItem
 Model:IsGeoReady
-Model:IsInDefaultPosition
 Model:IsInIMECompositionMode
-Model:IsInitialized
 Model:IsInterpolating
 Model:IsLightVisible
 Model:IsMenuOpen
@@ -6834,12 +6775,9 @@ Model:IsSlotAllowed
 Model:IsSnappingToPixelGrid
 Model:IsStatusBarDesaturated
 Model:IsStopped
-Model:IsSystemSettingDefault
 Model:IsTextCopyable
 Model:IsTruncated
 Model:MarkDisplayDirty
-Model:NavigateHome
-Model:NavigateTo
 Model:NotifyUpdate
 Model:NumLines
 Model:OnReleased
@@ -6982,7 +6920,6 @@ Model:SetFlipBookFrameHeight
 Model:SetFlipBookFrameWidth
 Model:SetFlipBookFrames
 Model:SetFlipBookRows
-Model:SetFocus
 Model:SetFogOfWarBackgroundAtlas
 Model:SetFogOfWarMaskAtlas
 Model:SetFont
@@ -7237,7 +7174,6 @@ PlayerModel:CallMethod
 PlayerModel:CanNonSpaceWrap
 PlayerModel:CanWordWrap
 PlayerModel:CancelOpenCheckout
-PlayerModel:ChildUpdate
 PlayerModel:Clear
 PlayerModel:ClearColorWheelTexture
 PlayerModel:ClearDisabledTexture
@@ -7258,7 +7194,6 @@ PlayerModel:CloseCheckout
 PlayerModel:CopyTooltip
 PlayerModel:CreateActor
 PlayerModel:CreateAnimation
-PlayerModel:CreateControlPoint
 PlayerModel:CycleVariation
 PlayerModel:Disable
 PlayerModel:DrawBlob
@@ -7487,13 +7422,10 @@ PlayerModel:IsDone
 PlayerModel:IsDown
 PlayerModel:IsDownOver
 PlayerModel:IsDraggingThumb
-PlayerModel:IsEditModeDragging
 PlayerModel:IsEnabled
 PlayerModel:IsEquippedItem
 PlayerModel:IsGeoReady
-PlayerModel:IsInDefaultPosition
 PlayerModel:IsInIMECompositionMode
-PlayerModel:IsInitialized
 PlayerModel:IsInterpolating
 PlayerModel:IsLightVisible
 PlayerModel:IsMenuOpen
@@ -7513,12 +7445,9 @@ PlayerModel:IsSlotAllowed
 PlayerModel:IsSnappingToPixelGrid
 PlayerModel:IsStatusBarDesaturated
 PlayerModel:IsStopped
-PlayerModel:IsSystemSettingDefault
 PlayerModel:IsTextCopyable
 PlayerModel:IsTruncated
 PlayerModel:MarkDisplayDirty
-PlayerModel:NavigateHome
-PlayerModel:NavigateTo
 PlayerModel:NotifyUpdate
 PlayerModel:NumLines
 PlayerModel:OnReleased
@@ -7653,7 +7582,6 @@ PlayerModel:SetFlipBookFrameHeight
 PlayerModel:SetFlipBookFrameWidth
 PlayerModel:SetFlipBookFrames
 PlayerModel:SetFlipBookRows
-PlayerModel:SetFocus
 PlayerModel:SetFogOfWarBackgroundAtlas
 PlayerModel:SetFogOfWarMaskAtlas
 PlayerModel:SetFont
@@ -7904,7 +7832,6 @@ ScrollFrame:CanNonSpaceWrap
 ScrollFrame:CanSetUnit
 ScrollFrame:CanWordWrap
 ScrollFrame:CancelOpenCheckout
-ScrollFrame:ChildUpdate
 ScrollFrame:Clear
 ScrollFrame:ClearColorWheelTexture
 ScrollFrame:ClearDisabledTexture
@@ -7928,7 +7855,6 @@ ScrollFrame:CloseCheckout
 ScrollFrame:CopyTooltip
 ScrollFrame:CreateActor
 ScrollFrame:CreateAnimation
-ScrollFrame:CreateControlPoint
 ScrollFrame:CycleVariation
 ScrollFrame:Disable
 ScrollFrame:DrawBlob
@@ -8183,13 +8109,10 @@ ScrollFrame:IsDone
 ScrollFrame:IsDown
 ScrollFrame:IsDownOver
 ScrollFrame:IsDraggingThumb
-ScrollFrame:IsEditModeDragging
 ScrollFrame:IsEnabled
 ScrollFrame:IsEquippedItem
 ScrollFrame:IsGeoReady
-ScrollFrame:IsInDefaultPosition
 ScrollFrame:IsInIMECompositionMode
-ScrollFrame:IsInitialized
 ScrollFrame:IsInterpolating
 ScrollFrame:IsLightVisible
 ScrollFrame:IsMenuOpen
@@ -8209,14 +8132,11 @@ ScrollFrame:IsSlotAllowed
 ScrollFrame:IsSnappingToPixelGrid
 ScrollFrame:IsStatusBarDesaturated
 ScrollFrame:IsStopped
-ScrollFrame:IsSystemSettingDefault
 ScrollFrame:IsTextCopyable
 ScrollFrame:IsTruncated
 ScrollFrame:IsUsingModelCenterToTransform
 ScrollFrame:MakeCurrentCameraCustom
 ScrollFrame:MarkDisplayDirty
-ScrollFrame:NavigateHome
-ScrollFrame:NavigateTo
 ScrollFrame:NotifyUpdate
 ScrollFrame:NumLines
 ScrollFrame:OnReleased
@@ -8369,7 +8289,6 @@ ScrollFrame:SetFlipBookFrameHeight
 ScrollFrame:SetFlipBookFrameWidth
 ScrollFrame:SetFlipBookFrames
 ScrollFrame:SetFlipBookRows
-ScrollFrame:SetFocus
 ScrollFrame:SetFogColor
 ScrollFrame:SetFogFar
 ScrollFrame:SetFogNear
@@ -8649,7 +8568,6 @@ SimpleHTML:CanNonSpaceWrap
 SimpleHTML:CanSetUnit
 SimpleHTML:CanWordWrap
 SimpleHTML:CancelOpenCheckout
-SimpleHTML:ChildUpdate
 SimpleHTML:Clear
 SimpleHTML:ClearColorWheelTexture
 SimpleHTML:ClearDisabledTexture
@@ -8673,7 +8591,6 @@ SimpleHTML:CloseCheckout
 SimpleHTML:CopyTooltip
 SimpleHTML:CreateActor
 SimpleHTML:CreateAnimation
-SimpleHTML:CreateControlPoint
 SimpleHTML:CycleVariation
 SimpleHTML:Disable
 SimpleHTML:DrawBlob
@@ -8918,13 +8835,10 @@ SimpleHTML:IsDone
 SimpleHTML:IsDown
 SimpleHTML:IsDownOver
 SimpleHTML:IsDraggingThumb
-SimpleHTML:IsEditModeDragging
 SimpleHTML:IsEnabled
 SimpleHTML:IsEquippedItem
 SimpleHTML:IsGeoReady
-SimpleHTML:IsInDefaultPosition
 SimpleHTML:IsInIMECompositionMode
-SimpleHTML:IsInitialized
 SimpleHTML:IsInterpolating
 SimpleHTML:IsLightVisible
 SimpleHTML:IsMenuOpen
@@ -8944,14 +8858,11 @@ SimpleHTML:IsSlotAllowed
 SimpleHTML:IsSnappingToPixelGrid
 SimpleHTML:IsStatusBarDesaturated
 SimpleHTML:IsStopped
-SimpleHTML:IsSystemSettingDefault
 SimpleHTML:IsTextCopyable
 SimpleHTML:IsTruncated
 SimpleHTML:IsUsingModelCenterToTransform
 SimpleHTML:MakeCurrentCameraCustom
 SimpleHTML:MarkDisplayDirty
-SimpleHTML:NavigateHome
-SimpleHTML:NavigateTo
 SimpleHTML:NotifyUpdate
 SimpleHTML:NumLines
 SimpleHTML:OnReleased
@@ -9104,7 +9015,6 @@ SimpleHTML:SetFlipBookFrameHeight
 SimpleHTML:SetFlipBookFrameWidth
 SimpleHTML:SetFlipBookFrames
 SimpleHTML:SetFlipBookRows
-SimpleHTML:SetFocus
 SimpleHTML:SetFogColor
 SimpleHTML:SetFogFar
 SimpleHTML:SetFogNear
@@ -9375,7 +9285,6 @@ Slider:CanNonSpaceWrap
 Slider:CanSetUnit
 Slider:CanWordWrap
 Slider:CancelOpenCheckout
-Slider:ChildUpdate
 Slider:Clear
 Slider:ClearColorWheelTexture
 Slider:ClearDisabledTexture
@@ -9399,7 +9308,6 @@ Slider:CloseCheckout
 Slider:CopyTooltip
 Slider:CreateActor
 Slider:CreateAnimation
-Slider:CreateControlPoint
 Slider:CycleVariation
 Slider:DrawBlob
 Slider:DrawNone
@@ -9646,12 +9554,9 @@ Slider:IsDesaturated
 Slider:IsDone
 Slider:IsDown
 Slider:IsDownOver
-Slider:IsEditModeDragging
 Slider:IsEquippedItem
 Slider:IsGeoReady
-Slider:IsInDefaultPosition
 Slider:IsInIMECompositionMode
-Slider:IsInitialized
 Slider:IsInterpolating
 Slider:IsLightVisible
 Slider:IsMenuOpen
@@ -9671,14 +9576,11 @@ Slider:IsSlotAllowed
 Slider:IsSnappingToPixelGrid
 Slider:IsStatusBarDesaturated
 Slider:IsStopped
-Slider:IsSystemSettingDefault
 Slider:IsTextCopyable
 Slider:IsTruncated
 Slider:IsUsingModelCenterToTransform
 Slider:MakeCurrentCameraCustom
 Slider:MarkDisplayDirty
-Slider:NavigateHome
-Slider:NavigateTo
 Slider:NotifyUpdate
 Slider:NumLines
 Slider:OnReleased
@@ -9830,7 +9732,6 @@ Slider:SetFlipBookFrameHeight
 Slider:SetFlipBookFrameWidth
 Slider:SetFlipBookFrames
 Slider:SetFlipBookRows
-Slider:SetFocus
 Slider:SetFogColor
 Slider:SetFogFar
 Slider:SetFogNear
@@ -10107,7 +10008,6 @@ StatusBar:CanNonSpaceWrap
 StatusBar:CanSetUnit
 StatusBar:CanWordWrap
 StatusBar:CancelOpenCheckout
-StatusBar:ChildUpdate
 StatusBar:Clear
 StatusBar:ClearColorWheelTexture
 StatusBar:ClearDisabledTexture
@@ -10131,7 +10031,6 @@ StatusBar:CloseCheckout
 StatusBar:CopyTooltip
 StatusBar:CreateActor
 StatusBar:CreateAnimation
-StatusBar:CreateControlPoint
 StatusBar:CycleVariation
 StatusBar:Disable
 StatusBar:DrawBlob
@@ -10379,13 +10278,10 @@ StatusBar:IsDone
 StatusBar:IsDown
 StatusBar:IsDownOver
 StatusBar:IsDraggingThumb
-StatusBar:IsEditModeDragging
 StatusBar:IsEnabled
 StatusBar:IsEquippedItem
 StatusBar:IsGeoReady
-StatusBar:IsInDefaultPosition
 StatusBar:IsInIMECompositionMode
-StatusBar:IsInitialized
 StatusBar:IsLightVisible
 StatusBar:IsMenuOpen
 StatusBar:IsMultiLine
@@ -10404,14 +10300,11 @@ StatusBar:IsSetToFinalAlpha
 StatusBar:IsSlotAllowed
 StatusBar:IsSnappingToPixelGrid
 StatusBar:IsStopped
-StatusBar:IsSystemSettingDefault
 StatusBar:IsTextCopyable
 StatusBar:IsTruncated
 StatusBar:IsUsingModelCenterToTransform
 StatusBar:MakeCurrentCameraCustom
 StatusBar:MarkDisplayDirty
-StatusBar:NavigateHome
-StatusBar:NavigateTo
 StatusBar:NotifyUpdate
 StatusBar:NumLines
 StatusBar:OnReleased
@@ -10568,7 +10461,6 @@ StatusBar:SetFlipBookFrameHeight
 StatusBar:SetFlipBookFrameWidth
 StatusBar:SetFlipBookFrames
 StatusBar:SetFlipBookRows
-StatusBar:SetFocus
 StatusBar:SetFogColor
 StatusBar:SetFogFar
 StatusBar:SetFogNear
@@ -10842,7 +10734,6 @@ Texture:CanNonSpaceWrap
 Texture:CanSetUnit
 Texture:CanWordWrap
 Texture:CancelOpenCheckout
-Texture:ChildUpdate
 Texture:Clear
 Texture:ClearAlphaGradient
 Texture:ClearAttribute
@@ -10867,7 +10758,6 @@ Texture:CloseCheckout
 Texture:CopyTooltip
 Texture:CreateActor
 Texture:CreateAnimation
-Texture:CreateControlPoint
 Texture:CreateFontString
 Texture:CreateLine
 Texture:CreateMaskTexture
@@ -11144,7 +11034,6 @@ Texture:IsDown
 Texture:IsDownOver
 Texture:IsDraggingThumb
 Texture:IsDrawLayerEnabled
-Texture:IsEditModeDragging
 Texture:IsEnabled
 Texture:IsEquippedItem
 Texture:IsEventRegistered
@@ -11154,9 +11043,7 @@ Texture:IsGamePadStickEnabled
 Texture:IsGeoReady
 Texture:IsHighlightLocked
 Texture:IsIgnoringChildrenForBounds
-Texture:IsInDefaultPosition
 Texture:IsInIMECompositionMode
-Texture:IsInitialized
 Texture:IsInterpolating
 Texture:IsKeyboardEnabled
 Texture:IsLightVisible
@@ -11178,7 +11065,6 @@ Texture:IsSetToFinalAlpha
 Texture:IsSlotAllowed
 Texture:IsStatusBarDesaturated
 Texture:IsStopped
-Texture:IsSystemSettingDefault
 Texture:IsTextCopyable
 Texture:IsToplevel
 Texture:IsTruncated
@@ -11189,8 +11075,6 @@ Texture:LockHighlight
 Texture:Lower
 Texture:MakeCurrentCameraCustom
 Texture:MarkDisplayDirty
-Texture:NavigateHome
-Texture:NavigateTo
 Texture:NotifyUpdate
 Texture:NumLines
 Texture:OnReleased
@@ -11353,7 +11237,6 @@ Texture:SetFlipBookFrameHeight
 Texture:SetFlipBookFrameWidth
 Texture:SetFlipBookFrames
 Texture:SetFlipBookRows
-Texture:SetFocus
 Texture:SetFogColor
 Texture:SetFogFar
 Texture:SetFogNear

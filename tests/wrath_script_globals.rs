@@ -15,7 +15,7 @@ fn env_with_reader() -> WowLuaEnv {
             assert(got, "the script did not run")
             assert(got.self == self and got.event == name, tostring(got.event))
             assert(got[1] == first and got[2] == second and got[3] == last,
-                strjoin(",", tostringall(got[1], got[2], got[3])))
+                ("%s,%s,%s"):format(tostring(got[1]), tostring(got[2]), tostring(got[3])))
         end
         "#,
     )
