@@ -315,7 +315,7 @@ fn quest_load_result_reports_a_listener_error() {
 ))]
 /// The event is not a callback event (docs/specs/global-event-callbacks.md), so only frames get it.
 #[test]
-fn quest_load_result_reaches_event_callbacks() {
+fn quest_load_result_goes_to_frames_and_not_to_event_callbacks() {
     let env = env_with_object_api();
     let (quest_id, success): (i32, bool) = env
         .eval(

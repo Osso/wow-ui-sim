@@ -528,7 +528,7 @@ fn get_advanced_filter_default_is_permissive() {
 ))]
 /// The event is not a callback event (docs/specs/global-event-callbacks.md), so only frames get it.
 #[test]
-fn application_status_reaches_event_callbacks() {
+fn application_status_goes_to_frames_and_not_to_event_callbacks() {
     let env = env();
     env.exec(
         r#"
