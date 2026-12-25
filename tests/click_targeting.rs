@@ -159,14 +159,12 @@ fn cast_spell_book_item_blocked_while_casting() {
         env.exec(&format!("C_SpellBook.CastSpellBookItem({slot}, 0)"))
             .expect("first cast");
 
-        // Observe numeric castBarID on the new tuple, legacy castID otherwise.
-        let identity_query = if cfg!(feature = "player-cast-durations") {
-            "return select(10, UnitCastingInfo('player'))"
-        } else if cfg!(feature = "client-wrath") {
+        // The numeric castBarID (UnitDocumentation.lua), or the Wrath cast count.
+        let identity_query = if cfg!(feature = "client-wrath") {
             // Value 7 is isTradeSkill (FrameXML/CastingBarFrame.lua:76).
             "return select(8, UnitCastingInfo('player'))"
         } else {
-            "return select(7, UnitCastingInfo('player'))"
+            "return select(10, UnitCastingInfo('player'))"
         };
         let cast_id_1: i64 = env.eval(identity_query).unwrap();
 
@@ -208,6 +206,15 @@ fn cast_spell_by_name_starts_cast() {
         let env = env();
         env.exec("TargetUnit('party1')").expect("target party1");
 
+        // Classic casts only known spells by name. The Mists book has this one; the other books
+        // are empty before the client starts.
+        if cfg!(any(
+            feature = "client-wrath",
+            feature = "client-era",
+            feature = "client-anniversary"
+        )) {
+            env.exec("A_Admin.LearnSpell(19750)").expect("learn Flash of Light");
+        }
         env.exec("CastSpellByName('Flash of Light')").expect("CastSpellByName");
 
         let casting: bool = env
@@ -410,6 +417,15 @@ fn click_binding_profile_round_trips_and_reset_restores_interactions() {
     "#).expect("profile queries, edits, and reset should share modeled state");
 }
 
+/// A second heal with a cast time: Holy Light, or Healing Wave on Forever,
+/// whose tables have no spell 82326.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const RIGHT_CLICK_HEAL: u32 = if cfg!(feature = "client-wowforever") {
+    331
+} else {
+    82326
+};
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const SECURE_CLICK_SPELL_BINDING: &str = r#"
     A_Admin.SetPartySize(2)
@@ -418,7 +434,7 @@ const SECURE_CLICK_SPELL_BINDING: &str = r#"
     TargetUnit('player')
     C_ClickBindings.SetProfileByInfo({
         {type = Enum.ClickBindingType.Spell, actionID = 19750, button = 'LeftButton', modifiers = 0},
-        {type = Enum.ClickBindingType.Spell, actionID = 82326, button = 'RightButton', modifiers = 0},
+        {type = Enum.ClickBindingType.Spell, actionID = RIGHT_CLICK_HEAL, button = 'RightButton', modifiers = 0},
     })
     function CastFromBoundUnit(token, mouseButton)
         local frame = CreateFrame('Button', nil, UIParent, 'SecureUnitButtonTemplate')
@@ -429,6 +445,13 @@ const SECURE_CLICK_SPELL_BINDING: &str = r#"
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn bind_click_spells(env: &WowLuaEnv) {
+    env.exec(&format!("RIGHT_CLICK_HEAL = {RIGHT_CLICK_HEAL}"))
+        .unwrap();
+    env.exec(SECURE_CLICK_SPELL_BINDING).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_secure_unit_click_casts_bound_spell_on_clicked_unit() {
     use common::blizzard_addon_harness::with_blizzard_addon_closure;
@@ -437,7 +460,7 @@ fn original_secure_unit_click_casts_bound_spell_on_clicked_unit() {
             &["Blizzard_AuraContainer", "Blizzard_UnitFrame"],
             &[],
             |env, _| {
-                env.exec(SECURE_CLICK_SPELL_BINDING).unwrap();
+                bind_click_spells(env);
                 env.exec(&format!("CastFromBoundUnit('{unit}', '{button}')"))
                     .unwrap();
                 env.state().borrow().casting.as_ref().and_then(|cast| {
@@ -452,7 +475,7 @@ fn original_secure_unit_click_casts_bound_spell_on_clicked_unit() {
         observed,
         [
             Some((19750, "Healer".into())),
-            Some((82326, "Defender".into()))
+            Some((RIGHT_CLICK_HEAL, "Defender".into()))
         ]
     );
 }
@@ -465,7 +488,7 @@ fn original_click_bound_heal_keeps_its_recipient_after_target_change() {
         &["Blizzard_AuraContainer", "Blizzard_UnitFrame"],
         &[],
         |env, _| {
-            env.exec(SECURE_CLICK_SPELL_BINDING).unwrap();
+            bind_click_spells(env);
             env.exec(
                 "A_Admin.SetPartyMemberHealth(1, 15000, 100000); \
                   A_Admin.SetPartyMemberHealth(2, 15000, 100000); \
@@ -663,7 +686,7 @@ fn click_party_member_frame(env: &WowLuaEnv) {
                 end
             end
 
-            -- Wrath FrameXML/PartyMemberFrame.xml names the frames and has no PartyFrame.
+            -- Wrath FrameXML/PartyFrame.xml names the frames and has no PartyFrame.
             if not PartyFrame then
                 member = PartyMemberFrame1
             end

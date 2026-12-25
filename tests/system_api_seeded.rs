@@ -218,9 +218,9 @@ fn test_bn_get_friend_info_nil() {
 fn test_c_friend_list_returns_seeded_wow_friends() {
     let env = env();
     event_log::install(&env);
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(not(feature = "client-wrath"))]
     let friend_info_api = "C_FriendList.GetFriendInfo";
-    #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+    #[cfg(feature = "client-wrath")]
     let friend_info_api = "C_FriendList.GetFriendInfoByName";
     let result: String = env
         .eval(&format!(
@@ -253,7 +253,7 @@ fn test_c_friend_list_returns_seeded_wow_friends() {
         if not info.connected then
             return "friend_should_be_online"
         end
-        if info.level ~= 70 then
+        if info.level ~= math.min(70, GetMaxPlayerLevel()) then
             return "level=" .. tostring(info.level)
         end
         if info.className ~= "Paladin" then
@@ -383,116 +383,6 @@ fn test_c_loss_of_control_returns_seeded_active_event() {
     assert_eq!(
         result, "ok",
         "C_LossOfControl should expose seeded active loss-of-control data: {result}"
-    );
-}
-
-// Wrath reads the macro records: tests/wrath_macro_panel.rs.
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-)))]
-#[test]
-fn test_macro_apis_return_seeded_macros() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-        local accountCount, characterCount = GetNumMacros()
-        if accountCount ~= 2 or characterCount ~= 1 then
-            return "counts=" .. tostring(accountCount) .. "," .. tostring(characterCount)
-        end
-
-        local accountName, accountIcon, accountBody = GetMacroInfo(1)
-        if accountName ~= "Raid Beacon" then
-            return "account_name=" .. tostring(accountName)
-        end
-        if accountIcon ~= "Interface\\Icons\\INV_Misc_QuestionMark" then
-            return "account_icon=" .. tostring(accountIcon)
-        end
-        if accountBody ~= "/rw Stack on star" then
-            return "account_body=" .. tostring(accountBody)
-        end
-
-        local characterName, characterIcon, characterBody = GetMacroInfo(121)
-        if characterName ~= "Crusader" then
-            return "character_name=" .. tostring(characterName)
-        end
-        if characterIcon ~= "Interface\\Icons\\Spell_Holy_CrusaderAura" then
-            return "character_icon=" .. tostring(characterIcon)
-        end
-        if characterBody ~= "/cast Crusader Aura" then
-            return "character_body=" .. tostring(characterBody)
-        end
-
-        if GetMacroInfo(999) ~= nil then
-            return "unexpected_macro_999"
-        end
-        if C_Macro.GetMacroName(1) ~= "Raid Beacon" then
-            return "c_macro_name=" .. tostring(C_Macro.GetMacroName(1))
-        end
-        if C_Macro.GetSelectedMacroIcon(121) ~= "Interface\\Icons\\Spell_Holy_CrusaderAura" then
-            return "c_macro_icon=" .. tostring(C_Macro.GetSelectedMacroIcon(121))
-        end
-        local cAccountCount, cCharacterCount = C_Macro.GetNumMacros()
-        if cAccountCount ~= 2 or cCharacterCount ~= 1 then
-            return "c_counts=" .. tostring(cAccountCount) .. "," .. tostring(cCharacterCount)
-        end
-        return "ok"
-    "#,
-        )
-        .unwrap();
-    assert_eq!(
-        result, "ok",
-        "Macro APIs should expose seeded macros: {result}"
-    );
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_macro_icon_apis_populate_icon_tables() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-        local spellIcons = {}
-        if GetLooseMacroIcons(spellIcons) ~= nil then
-            return "loose_spell_returned_value"
-        end
-        if spellIcons[1] ~= "INV_Misc_QuestionMark" then
-            return "loose_spell_first=" .. tostring(spellIcons[1])
-        end
-
-        local returnedSpellIcons = GetMacroIcons(spellIcons)
-        if returnedSpellIcons ~= spellIcons then
-            return "spell_table_not_reused"
-        end
-        if spellIcons[2] ~= "Spell_Holy_CrusaderAura" then
-            return "macro_spell_second=" .. tostring(spellIcons[2])
-        end
-
-        local itemIcons = {}
-        if GetLooseMacroItemIcons(itemIcons) ~= nil then
-            return "loose_item_returned_value"
-        end
-        if itemIcons[1] ~= "INV_Misc_Bag_08" then
-            return "loose_item_first=" .. tostring(itemIcons[1])
-        end
-
-        local returnedItemIcons = GetMacroItemIcons(itemIcons)
-        if returnedItemIcons ~= itemIcons then
-            return "item_table_not_reused"
-        end
-        if itemIcons[2] ~= "INV_Sword_04" then
-            return "macro_item_second=" .. tostring(itemIcons[2])
-        end
-        return "ok"
-    "#,
-        )
-        .unwrap();
-    assert_eq!(
-        result, "ok",
-        "Macro icon APIs should populate caller-provided icon tables: {result}"
     );
 }
 

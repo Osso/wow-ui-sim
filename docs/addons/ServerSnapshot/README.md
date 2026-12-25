@@ -49,7 +49,7 @@ Each snapshot includes metadata, action bar slot contents, carried bags when rea
 
 ### Carried bags
 
-`snapshot.bags` captures backpack container 0 and equipped bag containers 1 through `NUM_TOTAL_EQUIPPED_BAG_SLOTS` (including reagent bag 5 on clients with that slot):
+`snapshot.bags` captures backpack container 0 and equipped bag containers 1 through `NUM_TOTAL_EQUIPPED_BAG_SLOTS` (including reagent bag 5), or through `NUM_BAG_SLOTS` on the Classic clients, which do not define the first name:
 
 ```lua
 bags = {

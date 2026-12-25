@@ -2,7 +2,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    let fixture = if cfg!(feature = "client-wowforever") {
+    let fixture = if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
         "ExpectedActivity=799; ExpectedListing='Deadmines chill run'; ExpectedRaidCategory=114"
     } else {
         "ExpectedActivity=1195; ExpectedListing='+15 Mists chill run'; ExpectedRaidCategory=3"
@@ -18,7 +18,8 @@ fn clear_search_cancels_pending_delivery_and_preserves_catalog() {
     }
     let env = env();
     // GroupFinder/Mainline/LFGList.lua:2778 clears, and :2817 searches.
-    env.exec(r#"
+    env.exec(
+        r#"
         observed = 0
         local f = CreateFrame('Frame')
         f:RegisterEvent('LFG_LIST_SEARCH_RESULTS_RECEIVED')
@@ -32,7 +33,9 @@ fn clear_search_cancels_pending_delivery_and_preserves_catalog() {
         assert(C_LFGList.GetSearchResultInfo(ids[1]) == nil)
         assert(C_LFGList.GetSearchResultMemberCounts(ids[1]) == nil)
         assert(select(1, C_LFGList.GetFilteredSearchResults()) == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.process_timers().unwrap();
     env.exec("assert(observed == 0); C_LFGList.Search(2); assert(select(1, C_LFGList.GetSearchResults()) == 2)").unwrap();
     env.process_timers().unwrap();
@@ -52,7 +55,8 @@ fn supplied_quest_search_filters_results() {
         state.world.premade_listings[1].metadata.quest_id = Some(987655);
     }
     // Retail GroupFinder/Mainline/LFGList.lua:796,2779,2817.
-    env.exec(r#"
+    env.exec(
+        r#"
         C_LFGList.SetSearchToQuestID(987654)
         C_LFGList.Search(2)
         local count, ids = C_LFGList.GetSearchResults()
@@ -65,7 +69,9 @@ fn supplied_quest_search_filters_results() {
         C_LFGList.ClearSearchTextFields()
         C_LFGList.Search(2)
         assert(select(1, C_LFGList.GetSearchResults()) == 2)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -295,11 +301,7 @@ fn search_result_info_has_full_blizzard_schema() {
     let env = env();
     // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
     env.exec("C_LFGList.Search(2)").unwrap();
-    let result: String = env
-        .eval(
-            SEARCH_RESULT_FULL_SCHEMA,
-        )
-        .unwrap();
+    let result: String = env.eval(SEARCH_RESULT_FULL_SCHEMA).unwrap();
     assert_eq!(result, "ok", "schema: {result}");
 }
 
@@ -517,4 +519,35 @@ fn get_advanced_filter_default_is_permissive() {
         )
         .unwrap();
     assert_eq!(result, "ok", "GetAdvancedFilter: {result}");
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+/// The event is not a callback event (docs/specs/global-event-callbacks.md), so only frames get it.
+#[test]
+fn application_status_goes_to_frames_and_not_to_event_callbacks() {
+    let env = env();
+    env.exec(
+        r#"
+        C_LFGList.Search(2)
+        local ok, message = pcall(RegisterEventCallback, 'LFG_LIST_APPLICATION_STATUS_UPDATED', print)
+        assert(not ok and message:find('unknown event "LFG_LIST_APPLICATION_STATUS_UPDATED"', 1, true), message)
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('LFG_LIST_APPLICATION_STATUS_UPDATED')
+        listener:SetScript('OnEvent', function(_, _, ...) Delivered = { ... } end)
+        C_LFGList.ApplyToGroup(1, false, true, false)
+        "#,
+    )
+    .unwrap();
+    env.exec(
+        r#"
+        assert(Delivered, 'the frame received the event')
+        assert(Delivered[1] == 1 and Delivered[2] == 'applied' and Delivered[3] == 'none')
+        assert(Delivered[4] == ExpectedListing, Delivered[4])
+        "#,
+    )
+    .unwrap();
 }

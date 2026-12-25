@@ -101,8 +101,8 @@ fn buyout_button_pays_and_mails_the_item() {
 }
 
 /// Per stack `trunc(floor(count * sellPrice * 5 / 100) * minutes / step)`.
-/// Gnoll Casting Gloves sell for 939: floor(46.95) = 46 for each 12-hour factor.
-/// Without the first truncation, factor 3 would give 140 for 12 hours.
+/// On Mists, Gnoll Casting Gloves sell for 370: floor(18.5) = 18 for each 12-hour
+/// factor. Without the first truncation, factor 3 would give 55 for 12 hours.
 #[test]
 fn deposit_follows_the_vendor_price_and_not_the_bids() {
     run(r#"
@@ -110,10 +110,14 @@ fn deposit_follows_the_vendor_price_and_not_the_bids() {
         local pickup = (C_Container and C_Container.PickupContainerItem) or PickupContainerItem
         pickup(0, 1)
         ClickAuctionSellItemButton()
-        assert(GetAuctionDeposit(1, 100, 0, 1, 1) == 46 * DEPOSIT_FACTOR)
-        assert(GetAuctionDeposit(2, 100, 0, 1, 1) == 92 * DEPOSIT_FACTOR)
-        assert(GetAuctionDeposit(3, 900000, 999999, 1, 1) == 184 * DEPOSIT_FACTOR)
-        assert(GetAuctionDeposit(1, 100, 0, 1, 3) == 138 * DEPOSIT_FACTOR)
+        local itemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+        local exact = select(11, itemInfo(892)) * 5 / 100
+        local step = math.floor(exact)
+        assert(step > 0 and exact > step, 'the price needs a truncation')
+        assert(GetAuctionDeposit(1, 100, 0, 1, 1) == step * DEPOSIT_FACTOR)
+        assert(GetAuctionDeposit(2, 100, 0, 1, 1) == 2 * step * DEPOSIT_FACTOR)
+        assert(GetAuctionDeposit(3, 900000, 999999, 1, 1) == 4 * step * DEPOSIT_FACTOR)
+        assert(GetAuctionDeposit(1, 100, 0, 1, 3) == 3 * step * DEPOSIT_FACTOR)
     "#);
 }
 
@@ -146,8 +150,10 @@ fn wrath_calculate_auction_deposit_takes_duration_and_count() {
         A_Admin.AddBagItem(0, 1, 892, 1)
         PickupContainerItem(0, 1)
         ClickAuctionSellItemButton()
-        assert(CalculateAuctionDeposit(2, 1) == 276, CalculateAuctionDeposit(2, 1))
-        assert(CalculateAuctionDeposit(3) == 552)
+        local step = math.floor(select(11, GetItemInfo(892)) * 5 / 100)
+        assert(step > 0, 'the item has a vendor price')
+        assert(CalculateAuctionDeposit(2, 1) == 2 * step * DEPOSIT_FACTOR, CalculateAuctionDeposit(2, 1))
+        assert(CalculateAuctionDeposit(3) == 4 * step * DEPOSIT_FACTOR)
     "#);
 }
 

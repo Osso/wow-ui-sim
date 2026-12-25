@@ -11,10 +11,12 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 
 ### Events (Wrath, Mists, Era, Anniversary)
 
-- [ ] Every `A_Admin.SetPlayerPower(count, max, 4)` updates the vendor ComboFrame without a new target or a world entry.
+- [ ] An `A_Admin.SetPlayerPower(count, max, 4)` with a new count updates the vendor ComboFrame without a new target or a world entry.
 - [ ] Wrath sends `UNIT_COMBO_POINTS("player")`. VERIFIED: `FrameXML/ComboFrame.xml:117` registers it and `FrameXML/ComboFrame.lua:11-15` compares the first argument with `PlayerFrame.unit`.
-- [ ] Mists, Era and Anniversary send `UNIT_MAXPOWER("player", "COMBO_POINTS")` if the maximum changed, then `UNIT_POWER_FREQUENT("player", "COMBO_POINTS")`. VERIFIED: `Blizzard_UnitFrame/Classic/ComboFrame.lua:11-12` registers both and `UnitDocumentation.lua` declares the arguments `unitTarget, powerType`. INFERRED: the token and the order.
-- UNKNOWN: whether the native clients send an event for an equal count. The simulator sends it, because the input can move an equal count to another target.
+- [ ] Mists, Era and Anniversary send `UNIT_MAXPOWER("player", "COMBO_POINTS")` if the maximum changed. VERIFIED: `Blizzard_UnitFrame/Classic/ComboFrame.lua:11-12` registers it and `UnitDocumentation.lua` declares the arguments `unitTarget, powerType`. INFERRED: the token, and the position before the count.
+- [ ] They then send `UNIT_POWER_UPDATE("player", "COMBO_POINTS")` and `UNIT_POWER_FREQUENT("player", "COMBO_POINTS")` if the count changed, and neither event for an equal count. VERIFIED for Mists (server power message); INFERRED for Era and Anniversary. `ComboFrame.lua:11-12` reads the frequent event, and `Blizzard_CombatText/Shared/CombatText.lua:77-91` the update.
+- An equal count that the input moves to another target sends no event on these clients. The vendor ComboFrame reads the count again at the next target change.
+- UNKNOWN: whether Wrath sends an event for an equal count. The simulator sends it.
 
 ## How it works
 
@@ -34,9 +36,9 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 
 `tests/click_targeting/forever_regressions.rs::combo_frame_follows_the_points_without_a_new_target`: the full UI and the events, on the four Classic clients.
 
-## Known gaps (current cycle)
+`tests/click_targeting/forever_regressions.rs::combat_text_shows_the_combo_points`: the vendor `Blizzard_CombatText` on Mists, Era and Anniversary.
 
-- [ ] Mists, Era and Anniversary do not send `UNIT_POWER_UPDATE` for combo points. `Blizzard_CombatText` listens to it, so the combo point combat text does not appear.
+## Known gaps (current cycle)
 
 - [x] Original absent-global RED at ComboFrame.lua:20 on empty and supplied paths; both GREEN in the d11a25154 sealed Wrath43 gate. The resolved nonplayer zero control also passes separately after its fixture assertion was added. Startup no longer fails at ComboFrame:20; it next exposes UnitIsTalking at PlayerFrame.lua:150.
 - [x] Both existing Retail combo tests pass; the identical experiment against exact d4 and current Retail libraries returns byte-identical 535-byte admin/query traces (SHA-256 `27356d533851e86f9773b22db33b73efd8e66ff41e5be53791fba2aa17bff983`). Five unchanged Forever model cases and its corrected original-consumer case pass; Retail/Forever startups both return `[]`. This is bounded observable preservation, not binary/native identity.

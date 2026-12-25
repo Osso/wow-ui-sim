@@ -5,17 +5,11 @@ use crate::lua_api::methods::{create_string, val_to_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-use sim_data::item_sets::{ITEM_SET_MEMBERS, ITEM_SET_NAMES};
+use sim_data::item_sets::ITEM_SET_NAMES;
 
-/// Retail ItemSparse.ItemSet for an item; items outside a set have no ID.
+/// `ItemSparse.ItemSet` of the active client; items outside a set have no ID.
 pub(crate) fn item_set_id(item_id: u32) -> Option<u32> {
-    if !ACTIVE.uses_retail_model() {
-        return None;
-    }
-    ITEM_SET_MEMBERS
-        .binary_search_by_key(&item_id, |entry| entry.0)
-        .ok()
-        .map(|index| ITEM_SET_MEMBERS[index].1)
+    Some(crate::items::item_set(item_id)).filter(|&set| set != 0)
 }
 
 fn parse_set_id(state: &LuaState, value: Val) -> Option<i32> {

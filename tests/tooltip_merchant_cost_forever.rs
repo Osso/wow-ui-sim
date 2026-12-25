@@ -11,7 +11,7 @@ fn seed_currency_cost(env: &WowLuaEnv) {
     let ids = if ACTIVE == ClientProfile::WowForever { [515,3402,0,0,0] } else { [2245,1792,0,0,0] };
     env.exec(&format!("FixtureCurrencyIDs={{{},{}}}", ids[0],ids[1])).unwrap();
     let mut state = env.state().borrow_mut();
-    state.merchant_items = vec![229181];
+    state.merchant_items = vec![17193];
     state.merchant_offer_costs.insert(
         0,
         MerchantCostRecord {

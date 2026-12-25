@@ -52,7 +52,7 @@
 //! - Reputation: `C_Reputation.GetWatchedFactionData()` non-nil and
 //!   `name ~= ""`. Cold simulator returns the canonical War Within
 //!   faction (id 2590, non-empty name) per
-//!   `globals/reputation_data.rs:214-217`, so this arm is **cold true**.
+//!   `workarounds/temporary/reputation_state.rs`, so this arm is **cold true**.
 //! - Honor: `IsWatchingHonorAsXP() or C_PvP.IsActiveBattlefield() or
 //!   IsInActiveWorldPVP()`. All three default false -> **cold false**.
 //! - Artifact: `HasArtifactEquipped() and not IsEquippedArtifactMaxed()
@@ -170,6 +170,7 @@ post_wrath_ui_fixture! {
 fn manager_updates_bars_shown_to_priority_sorted_truncated_indices() {
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        crate::common::supply_levelling_forever_player(env);
         crate::common::supply_watched_reputation(env);
         assert_cold_manager_globals_resolve(env);
         assert_cold_shown_bar_indices_match_priority(env);

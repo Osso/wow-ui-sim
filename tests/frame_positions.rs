@@ -14,7 +14,8 @@ extern crate wow_ui_sim_dylib;
 
 use std::path::PathBuf;
 use wow_ui_sim::loader::{
-    discover_blizzard_startup_addons_for_screen, load_addon, load_startup_addon,
+    discover_all_blizzard_addons, discover_blizzard_startup_addons_for_screen, load_addon,
+    load_startup_addon, register_load_with_addons,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
@@ -27,11 +28,15 @@ fn blizzard_ui_dir() -> PathBuf {
 }
 
 /// Loads the files in the order of wow_sim/addon_loading.rs: Wrath's top-level
-/// FrameXML first, then the startup addons. Unlike the game start it does not
-/// call `register_load_with_addons` first. RaidWarning.xml anchors to
-/// UIErrorsFrame, so Blizzard_UIErrorsFrame must load before it.
+/// FrameXML first, then the startup addons, with the `LoadWith` followers registered
+/// before both. On Era, Anniversary and Mists Blizzard_UIErrorsFrame is such a follower,
+/// and RaidWarning.xml anchors to its UIErrorsFrame.
 fn load_game_ui(env: &WowLuaEnv) {
     env.set_screen_mode(ScreenKind::Game);
+    register_load_with_addons(
+        &env.loader_env(),
+        &discover_all_blizzard_addons(&blizzard_ui_dir()),
+    );
     if let Some(toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
         load_addon(&env.loader_env(), &toc).expect("load the top-level FrameXML");
     }
@@ -242,9 +247,12 @@ fn expected_position(test: TestCase) -> TestCase {
         }
         (ClientProfile::Era | ClientProfile::Anniversary, "bags_bar") => {
             // Classic/MainMenuBarBagButtonsConsts.lua:2-4 sets five buttons to 37 and
-            // Classic/EditModePresetLayoutConstants.lua:5-6 sets padding 5 and offset -6:
-            // width 5*37+4*5, BOTTOMRIGHT (-6,2) of the art frame, whose right side is 1312.
-            (name, frame, 1101.0, 1161.0, 205.0, 37.0, 1.0)
+            // Classic/EditModePresetLayoutConstants.lua:5-6 sets padding 5 and offset -6.
+            // Shared/BagsBar.lua:40-67 counts every registered button, and Classic/Keyring.lua:4-9
+            // registers the 18-wide KeyRingButton while IsKeyRingEnabled() is true (native value
+            // INFERRED): width 5*37+18+5*5 = 228. BOTTOMRIGHT (-6,2) of the art frame, whose right
+            // side is 1312: left 1306-228 = 1078.
+            (name, frame, 1078.0, 1161.0, 228.0, 37.0, 1.0)
         }
         (ClientProfile::Era | ClientProfile::Anniversary, "buff_frame") => {
             (name, frame, 1013.0, 13.0, 400.0, 135.0, 1.0)
@@ -272,9 +280,9 @@ fn expected_position(test: TestCase) -> TestCase {
         }
         // Chat: Classic preset :878-892 gives 430x120 at (35,110).
         // UIParentPanelManagerOverrides.lua:73-78,141-156 adds
-        // Clamp(bottomLeftYOffset - 30, 0, 28) = 15 (XP bar 5, stance bar 30 + 10): y=1200-125-120.
+        // Clamp(bottomLeftYOffset - 30, 0, 28) = 10 (stance bar 30 + 10, no status bar at the level cap): y=1200-120-120.
         (ClientProfile::Era | ClientProfile::Anniversary, "chat_frame") => {
-            (name, frame, 35.0, 955.0, 430.0, 120.0, 1.0)
+            (name, frame, 35.0, 960.0, 430.0, 120.0, 1.0)
         }
         (ClientProfile::Mists, "paladin_power_bar") => {
             // The XML template routes this plain frame through UIParent's managed-frame layout:
@@ -364,11 +372,6 @@ fn expected_position(test: TestCase) -> TestCase {
             // Keep its separate 98x234 compact-group size, not party width128.
             (name, frame, 18.0, 128.0, 98.0, 234.0, 1.0)
         }
-        (ClientProfile::Mists, "chat_edit_box")
-        | (ClientProfile::Era, "chat_edit_box")
-        | (ClientProfile::Anniversary, "chat_edit_box") => {
-            (name, frame, 30.0, 1152.0, 440.0, 32.0, 0.35)
-        }
         // Mainline/EditModePresetLayouts.lua:502-516 (Modern) gives 430x170 at BOTTOMLEFT
         // (35, CHAT_FRAME_ANCHOR_OFFSET_Y). Camelot/EditModePresetLayoutConstants.lua:66
         // sets 145; Standard (Retail:33, PTR:59) sets 50: y = 1200-145-170.
@@ -399,7 +402,7 @@ fn expected_position(test: TestCase) -> TestCase {
         // Shown bar in UIParentBottomManagedFrameContainer, 91 above the screen bottom,
         // with bottomPadding 70.
         (ClientProfile::Era, "casting_bar") | (ClientProfile::Anniversary, "casting_bar") => {
-            (name, frame, 702.5, 1026.0, 195.0, 13.0, 1.0)
+            (name, frame, 702.5, 1031.0, 195.0, 13.0, 1.0)
         }
         (ClientProfile::Mists, "raid_boss_emote_anchor")
         | (ClientProfile::Era, "raid_boss_emote_anchor")
@@ -516,6 +519,8 @@ fn assert_frame_absent(env: &WowLuaEnv, name: &str) {
     );
 }
 
+/// With the captured `chatStyle` "classic" the edit box is hidden until the player types.
+/// Only `Deactivate` with the "im" style sets the alpha 0.35 (`ChatFrameEditBox.lua:549`).
 fn assert_chat_edit_box_layout(env: &WowLuaEnv) {
     let (chat_x, chat_y, chat_width, chat_height) = frame_rect(env, "ChatFrame1");
     env.exec(
@@ -526,6 +531,7 @@ fn assert_chat_edit_box_layout(env: &WowLuaEnv) {
         point, relative, relativePoint, x, y = ChatFrame1EditBox:GetPoint(2)
         assert(point == "TOPRIGHT" and relative == ChatFrame1 and relativePoint == "BOTTOMRIGHT")
         assert(x == 5 and y == -2)
+        assert(not ChatFrame1EditBox:IsShown())
         "#,
     )
     .expect("check native chat edit-box anchors");
@@ -536,7 +542,7 @@ fn assert_chat_edit_box_layout(env: &WowLuaEnv) {
         chat_y + chat_height + 2.0,
         chat_width + 10.0,
         32.0,
-        0.35,
+        1.0,
     );
 }
 

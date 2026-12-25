@@ -355,24 +355,34 @@ fn emit_animation_transform_props(code: &mut String, anim: &crate::xml::Animatio
         anim.offset_y,
         0.0,
     );
-    emit_pair_call(code, "__anim", "SetScale", anim.scale_x, anim.scale_y, 1.0);
+    emit_animation_scale_props(code, anim);
+    emit_num_call(code, "__anim", "SetDegrees", anim.degrees);
+}
+
+/// VERIFIED (clean-room 140): the plain pair applies first, From second and To
+/// third. A missing axis of a supplied pair is 0, which the setters raise to
+/// the minimum; a missing To axis takes the plain attribute if there is one.
+fn emit_animation_scale_props(code: &mut String, anim: &crate::xml::AnimationXml) {
+    emit_pair_call(code, "__anim", "SetScale", anim.scale_x, anim.scale_y, 0.0);
     emit_pair_call(
         code,
         "__anim",
         "SetScaleFrom",
         anim.from_scale_x,
         anim.from_scale_y,
-        1.0,
+        0.0,
     );
+    if anim.to_scale_x.is_none() && anim.to_scale_y.is_none() {
+        return;
+    }
     emit_pair_call(
         code,
         "__anim",
         "SetScaleTo",
-        anim.to_scale_x,
-        anim.to_scale_y,
-        1.0,
+        anim.to_scale_x.or(anim.scale_x),
+        anim.to_scale_y.or(anim.scale_y),
+        0.0,
     );
-    emit_num_call(code, "__anim", "SetDegrees", anim.degrees);
 }
 
 fn emit_animation_target_props(code: &mut String, anim: &crate::xml::AnimationXml) {

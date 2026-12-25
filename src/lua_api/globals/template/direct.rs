@@ -54,7 +54,7 @@ pub(super) fn set_single_anchor(
     );
 }
 
-fn warn_anchor_binding_failure(state: &mut SimState, frame_id: u64, reason: &str) {
+pub(crate) fn warn_anchor_binding_failure(state: &mut SimState, frame_id: u64, reason: &str) {
     let name = state
         .widgets
         .get(frame_id)
@@ -92,7 +92,7 @@ fn anchor_binding(
     Ok((target.or(parent_id), None))
 }
 
-fn starts_with_parent_key(key: &str) -> bool {
+pub(crate) fn starts_with_parent_key(key: &str) -> bool {
     let bytes = key.as_bytes();
     bytes.len() >= 7
         && bytes[0] == b'$'
@@ -172,14 +172,9 @@ fn update_anchor_dependents(
     point: AnchorPoint,
     new_target: Option<u64>,
 ) {
-    if let Some(frame) = state.widgets.get(frame_id)
-        && let Some(old_anchor) = frame.anchors.iter().find(|a| a.point == point)
-        && let Some(old_target) = old_anchor.relative_to_id
-    {
-        state
-            .widgets
-            .remove_anchor_dependent(old_target as u64, frame_id);
-    }
+    state
+        .widgets
+        .release_anchor_point_dependency(frame_id, point);
     if let Some(rel_id) = new_target {
         state.widgets.add_anchor_dependent(rel_id, frame_id);
     }

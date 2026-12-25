@@ -605,7 +605,7 @@ fn make_default_party_member(
         connected: true,
         race_index: Some(race_index),
         class_index,
-        level: 80,
+        level: crate::client_profile::capped_character_level(80),
         health: health_max,
         health_max,
         power,

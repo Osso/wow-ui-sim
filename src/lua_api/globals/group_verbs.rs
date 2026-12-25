@@ -54,7 +54,7 @@ fn synthesize_party_member(name: String) -> PartyMember {
         connected: true,
         race_index: None,
         class_index: 1,
-        level: 80,
+        level: crate::client_profile::capped_character_level(80),
         health: DEFAULT_INVITE_HEALTH,
         health_max: DEFAULT_INVITE_HEALTH,
         power: DEFAULT_INVITE_POWER,

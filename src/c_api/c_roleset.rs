@@ -7,6 +7,7 @@
 
 use super::helpers::ensure_namespace;
 use crate::lua_api::SimState;
+use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_num, val_to_string,
 };
@@ -45,6 +46,8 @@ fn apply_filters(state: &mut LuaState) -> LuaResult<u32> {
     sim.active_blocked_rolesets = blocked;
     sim.active_allowed_rolesets = allowed;
     refresh_all_roleset_filters(&mut sim);
+    drop(sim);
+    release_invisible_focus(state)?;
     Ok(0)
 }
 

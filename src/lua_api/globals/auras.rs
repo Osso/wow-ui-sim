@@ -324,7 +324,7 @@ fn collect_unit_auras(state: &mut LuaState, unit: &str, filter: AuraFilter) -> V
         return Vec::new();
     };
     let token = super::unit_misc::normalize_unit_token(unit);
-    let unit = token.as_ref();
+    let unit = super::unit_api::resolve_mouseover(&sim, token.as_ref());
     if !super::group_queries::unit_exists_in_state(&sim, unit) {
         return Vec::new();
     }
@@ -1121,7 +1121,6 @@ pub(crate) fn full_update_info(state: &mut LuaState, unit: &str) -> Val {
 }
 
 /// Native `UnitAuraUpdateInfo` for an incremental removal.
-#[cfg(feature = "aura-instance-cancel")]
 pub(crate) fn removal_info(state: &mut LuaState, instance_ids: &[i32]) -> Val {
     let info = create_table(state);
     table_set(state, info, "isFullUpdate", Val::Bool(false));

@@ -786,14 +786,15 @@ fn update_screen_widgets_for_dimensions(state: &mut SimState, width: f32, height
 }
 
 fn install_screen_size_globals(env: &WowLuaEnv) {
-    register_screen_dimensions(env.lua.borrow_mut().state_mut());
     let reference_height = UI_REFERENCE_HEIGHT.to_string();
     let script = PIXEL_CONVERSION_LUA.replace("{UI_REFERENCE_HEIGHT}", &reference_height);
     env.exec(&script)
         .expect("install pixel conversion function");
 }
 
-fn register_screen_dimensions(state: &mut LuaState) {
+/// Registered during bootstrap, before the globals are copied into the secure
+/// environment: Blizzard_SimpleCheckout reads the physical size from there.
+pub(super) fn register_screen_dimensions(state: &mut LuaState) {
     let dimensions: [(&str, RustFn); 3] = [
         ("GetScreenWidth", ui_dimension::<true>),
         ("GetScreenHeight", ui_dimension::<false>),
@@ -839,9 +840,8 @@ fn install_screen_mode_globals(env: &WowLuaEnv, screen_kind: ScreenKind) {
     );
     #[cfg(feature = "client-ptr")]
     register_ptr_screen_queries(env);
-    #[cfg(feature = "client-mists")]
     super::globals::real::mouse_probes::update_screen_registration(env, screen_kind.is_glue())
-        .expect("Mists cursor visibility globals should follow Glue screen mode");
+        .expect("Classic cursor visibility globals should follow Glue screen mode");
     #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
     let _ = super::globals::real::glue_feature_status::register_all(&mut env.lua.borrow_mut());
     let is_glue = if screen_kind.is_glue() {

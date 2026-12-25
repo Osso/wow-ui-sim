@@ -5,9 +5,11 @@
 
 use std::ops::RangeInclusive;
 
-use super::item_spec_derive::{ItemSpecInput, item_spec_input};
+use super::item_spec_derive::item_spec_input;
 use crate::c_api::classic_bag_slots;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::items::ItemKind;
+use crate::lua_api::globals::inventory_probes::is_equipment_slot;
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::globals::real::cursor_model::{MODE_ITEM, native_mode};
 use crate::lua_api::state::{CursorInfo, CursorItemOrigin, SimState};
@@ -70,6 +72,14 @@ const UNLISTED_PROFESSION_KEY: u32 = 15;
 /// Fixed keys without a player-field comparison; their names are UNKNOWN.
 const FIXED_KEY_25_26: u32 = 5;
 const FIXED_KEY_27_29: u32 = 10;
+/// The Wrath, Era and Anniversary paper dolls have a ranged slot (slot 18).
+const HAS_RANGED_SLOT: bool = matches!(
+    ACTIVE,
+    ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary
+);
+/// Bow, thrown, gun or wand, and relic.
+const RANGED_TYPES: [u8; 4] = [15, 25, 26, 28];
+const RANGED_NATIVE_SLOT: u32 = 17;
 
 #[cfg(modern_retail_api)]
 pub(crate) fn can_cursor_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
@@ -117,7 +127,7 @@ fn classic_can_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
 fn classic_slot_accepts(sim: &SimState, slot: u32, primaries: [Option<i32>; 2]) -> bool {
     if classic_bag_slots::bag_of_slot(sim, slot as i32).is_some() {
         return cursor_owned_item(sim)
-            .is_some_and(|(item_id, _)| classic_bag_slots::bag_capacity(item_id).is_some());
+            .is_some_and(|(item_id, _)| classic_bag_slots::is_bag(item_id));
     }
     slot.checked_sub(1)
         .is_some_and(|native_slot| is_cursor_compatible(sim, native_slot, primaries))
@@ -164,18 +174,49 @@ fn is_cursor_compatible(sim: &SimState, native_slot: u32, primaries: [Option<i32
     let Some((item_id, origin)) = cursor_owned_item(sim) else {
         return false;
     };
-    let Some(item) = item_spec_input(item_id).filter(|_| sim.player.present) else {
+    let contents_allowed =
+        is_container_exempt(native_slot) || !holds_contents(sim, origin, item_id);
+    contents_allowed && is_item_compatible(sim, item_id, native_slot, primaries)
+}
+
+fn is_item_compatible(
+    sim: &SimState,
+    item_id: u32,
+    native_slot: u32,
+    primaries: [Option<i32>; 2],
+) -> bool {
+    let Some(item) = sim.item_kind(item_id).filter(|_| sim.player.present) else {
         return false;
     };
     let marker = sim.item_equip.offhand_two_hand_marker;
-    let slot_fits = !is_excluded_slot(native_slot)
-        && !has_child_in_slot(sim, item_id, native_slot)
-        && matches_inventory_type(&item, native_slot, marker);
-    let contents_allowed =
-        is_container_exempt(native_slot) || !holds_contents(sim, origin, item_id);
+    let type_fits = if HAS_RANGED_SLOT && RANGED_TYPES.contains(&item.inventory_type) {
+        native_slot == RANGED_NATIVE_SLOT
+    } else {
+        !is_excluded_slot(native_slot) && matches_inventory_type(&item, native_slot, marker)
+    };
+    let slot_fits = type_fits && !has_child_in_slot(sim, item_id, native_slot);
     let profession_allowed =
         item.class != PROFESSION_CLASS || is_profession_slot(&item, native_slot, primaries);
-    slot_fits && contents_allowed && profession_allowed
+    slot_fits && profession_allowed
+}
+
+/// The equipment slots that take the item, in slot order.
+pub(crate) fn equipment_slots(
+    sim: &SimState,
+    item_id: u32,
+    primaries: [Option<i32>; 2],
+) -> impl Iterator<Item = i32> + '_ {
+    (1..=30).filter(move |&slot| is_item_compatible(sim, item_id, (slot - 1) as u32, primaries))
+}
+
+/// Whether a new item can go straight into an equipment slot. INFERRED: only into an empty
+/// slot that fits the item.
+pub(crate) fn empty_slot_accepts(state: &LuaState, slot: i32, item_id: u32) -> LuaResult<bool> {
+    let primaries = primary_profession_skill_lines(state);
+    let sim = crate::lua_api::methods::borrow_state(state)?;
+    Ok(is_equipment_slot(slot)
+        && !sim.player.equipped_items.contains_key(&slot)
+        && is_item_compatible(&sim, item_id, (slot - 1) as u32, primaries))
 }
 
 /// Only cursor mode 1 supplies an owned item.
@@ -208,13 +249,24 @@ fn has_child_in_slot(sim: &SimState, item_id: u32, native_slot: u32) -> bool {
         .is_some_and(|rows| rows.iter().any(|row| names_slot(row.slot_index)))
 }
 
-fn matches_inventory_type(item: &ItemSpecInput, native_slot: u32, marker: bool) -> bool {
+fn is_reagent_bag(inventory_type: u8, subclass: u8) -> bool {
+    inventory_type == BAG_TYPE && subclass == REAGENT_BAG_SUBCLASS
+}
+
+/// A reagent bag and the reagent bag slot take only each other.
+pub(crate) fn bag_fits_container(item_id: u32, bag: i32) -> bool {
+    let reagent_bag = item_spec_input(item_id)
+        .is_some_and(|item| is_reagent_bag(item.inventory_type, item.subclass));
+    reagent_bag == sim_inventory::is_reagent_bag_id(bag)
+}
+
+fn matches_inventory_type(item: &ItemKind, native_slot: u32, marker: bool) -> bool {
     if native_slot >= FIRST_UNMASKED_SLOT {
         return true;
     }
-    let is_reagent_bag = item.inventory_type == BAG_TYPE && item.subclass == REAGENT_BAG_SUBCLASS;
-    if native_slot == REAGENT_BAG_SLOT || is_reagent_bag {
-        return native_slot == REAGENT_BAG_SLOT && is_reagent_bag;
+    let reagent_bag = is_reagent_bag(item.inventory_type, item.subclass);
+    if native_slot == REAGENT_BAG_SLOT || reagent_bag {
+        return native_slot == REAGENT_BAG_SLOT && reagent_bag;
     }
     let two_hand_offhand = item.inventory_type == TWO_HAND_TYPE && native_slot == OFFHAND_SLOT;
     if two_hand_offhand && !allows_two_hand_offhand(item, marker) {
@@ -228,7 +280,7 @@ fn matches_inventory_type(item: &ItemSpecInput, native_slot: u32, marker: bool) 
     mask & (1_u64 << native_slot) != 0
 }
 
-fn allows_two_hand_offhand(item: &ItemSpecInput, marker: bool) -> bool {
+fn allows_two_hand_offhand(item: &ItemKind, marker: bool) -> bool {
     let subclass = item.subclass & SUBCLASS_LOW_BITS;
     marker && item.class == WEAPON_CLASS && OFFHAND_TWO_HAND_SUBCLASSES.contains(&subclass)
 }
@@ -245,7 +297,7 @@ fn holds_contents(sim: &SimState, origin: CursorItemOrigin, item_id: u32) -> boo
     bags.any(|(&bag_id, _)| sim.bag_items.keys().any(|&(bag, _)| bag == bag_id))
 }
 
-fn is_profession_slot(item: &ItemSpecInput, native_slot: u32, primaries: [Option<i32>; 2]) -> bool {
+fn is_profession_slot(item: &ItemKind, native_slot: u32, primaries: [Option<i32>; 2]) -> bool {
     profession_key(item.subclass)
         .and_then(|key| allowed_profession_slots(key, primaries))
         .is_some_and(|slots| slots.contains(&native_slot))

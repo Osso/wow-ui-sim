@@ -1,4 +1,6 @@
-use super::quad::{BlendMode, FrameQuadSnapshot, QuadBatch, QuadVertex, TextureRequest};
+use super::quad::{
+    BlendMode, EXTRA_MASKS, FrameQuadSnapshot, QuadBatch, QuadVertex, TextureRequest,
+};
 use iced::{Point, Rectangle, Size};
 
 struct ThreeSliceParams<'a> {
@@ -82,6 +84,8 @@ impl QuadBatch {
                 local_uv: corner.uv,
                 mask_tex_index: -1,
                 mask_tex_coords: [0.0, 0.0],
+                extra_mask_tex_index: [-1; EXTRA_MASKS],
+                extra_mask_tex_coords: [[0.0; 2]; EXTRA_MASKS],
             });
         }
         self.push_quad_indices(start);

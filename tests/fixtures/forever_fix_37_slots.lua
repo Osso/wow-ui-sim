@@ -21,14 +21,17 @@ local function openSlots()
     if enter then enter(row) end
     tickProfession()
 end
-local samples = {{2662, 'Copper Chain Pants', 2852, 'INVTYPE_LEGS'},
-                 {29545, 'Fel Iron Plate Gloves', 23482, 'INVTYPE_HAND'}}
+-- The second recipe differs: each client has its own list.
+local second = tContains(api.GetAllRecipeIDs(), 29545)
+    and {29545, 'Fel Iron Plate Gloves', 23482, 'INVTYPE_HAND'}
+    or {3319, 'Copper Chain Boots', 3469, 'INVTYPE_FEET'}
+local samples = {{2662, 'Copper Chain Pants', 2852, 'INVTYPE_LEGS'}, second}
 for _, sample in ipairs(samples) do
     local id, name, itemID, equipType = unpack(sample)
     searchRecipe(name)
     local ids = api.GetFilteredRecipeIDs()
     assert(#ids == 1 and ids[1] == id)
-    assert(recipeRows(name)[1]); recipeRows(name)[1]:Click(); tickProfession()
+    assert(recipeListRows(name)[1]):Click(); tickProfession()
     assert(form:GetRecipeInfo().recipeID == id)
     local output = api.GetRecipeOutputItemData(id, {})
     assert(output.itemID == itemID and select(9, C_Item.GetItemInfo(itemID)) == equipType)
@@ -82,9 +85,9 @@ for _, sample in ipairs(samples) do checkRecipeRow(sample[1], sample[2], true) e
 -- The original helper supplies the exclusive flag after clearing the filter.
 Professions.SetInventorySlotFilter(labels[INVTYPE_LEGS]); tickProfession()
 checkRecipeRow(2662, 'Copper Chain Pants', true)
-checkRecipeRow(29545, 'Fel Iron Plate Gloves', false)
-Professions.SetInventorySlotFilter(labels[INVTYPE_HAND]); tickProfession()
+checkRecipeRow(second[1], second[2], false)
+Professions.SetInventorySlotFilter(labels[_G[second[4]]]); tickProfession()
 checkRecipeRow(2662, 'Copper Chain Pants', false)
-checkRecipeRow(29545, 'Fel Iron Plate Gloves', true)
+checkRecipeRow(second[1], second[2], true)
 Professions.ClearSlotFilter(); tickProfession()
 for _, sample in ipairs(samples) do checkRecipeRow(sample[1], sample[2], true) end

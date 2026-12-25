@@ -270,3 +270,29 @@ fn removing_and_restoring_active_region_chain_changes_target_eligibility() {
     )
     .expect("eligibility must follow active anchors rather than historical region dependencies");
 }
+
+#[test]
+fn region_refusal_raises_and_covers_implicit_protection_and_set_all_points() {
+    let env = create_anchor_test_env();
+    env.exec(
+        r#"
+        local region = CreateRegion('Texture')
+        local holder = CreateFrame('Frame', 'ImplicitHolder', AnchorRoot)
+        CreateFrame('Frame', nil, holder, 'L1CandidateProtectedFrameTemplate')
+        local broad, explicit = holder:IsProtected()
+        assert(broad and not explicit, 'holder must be implicitly protected')
+
+        local function refused(method, call)
+            local ok, message = pcall(call)
+            assert(not ok, method .. ' must raise')
+            local expected = 'Action[SetPoint] failed because[Cannot anchor protected frames to regions]: '
+                .. 'attempted from: ImplicitHolder:' .. method .. '.'
+            assert(message:find(expected, 1, true), message)
+            assert(holder:GetNumPoints() == 0, 'refused anchor must not apply')
+        end
+        refused('SetPoint', function() holder:SetPoint('CENTER', region) end)
+        refused('SetAllPoints', function() holder:SetAllPoints(region) end)
+        "#,
+    )
+    .expect("implicit protection forbids region anchors through both methods");
+}

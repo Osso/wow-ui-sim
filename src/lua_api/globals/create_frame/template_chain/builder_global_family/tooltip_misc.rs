@@ -384,6 +384,7 @@ fn build_global_method_then_assign_handler(
         method_name,
         super::GlobalMethodMode::Passthrough,
     )?;
+    state.push(method); // Rooted until install_fast_handler restores the stack.
     let assign = build_assignment_handler(state, field, value)?;
     build_chained_handler(state, method, assign, false)
 }

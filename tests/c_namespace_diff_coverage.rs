@@ -89,7 +89,7 @@ fn seeded_missing_c_namespace_tables_exist_with_representative_methods() {
                 { "C_EncounterEvents", "GetEventList" },
                 { "C_PrototypeDialog", "SelectOption" },
                 { "C_Reincarnation", "StartReincarnation" },
-                { "C_TradeSkillUI", "GetTradeSkillLine" },
+                { "C_TradeSkillUI", "GetTradeSkillTexture" },
                 { "C_Tutorial", "GetTutorialStatus" },
             }
 

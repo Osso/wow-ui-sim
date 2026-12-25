@@ -5,66 +5,21 @@
 use super::state_types::*;
 use std::collections::HashMap;
 
+mod client_items;
+pub(super) use client_items::CLIENT_ITEMS;
+
 pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
-    let e = equipped;
-    [
-        (1, e(211993)),  // Head: Entombed Seraph's Casque
-        (2, e(230637)),  // Neck: Astral Gladiator's Amulet
-        (3, e(211991)),  // Shoulder: Entombed Seraph's Plumes
-        (5, e(211996)),  // Chest: Entombed Seraph's Breastplate
-        (6, e(211990)),  // Waist: Entombed Seraph's Waistguard
-        (7, e(211992)),  // Legs: Entombed Seraph's Greaves
-        (8, e(211995)),  // Feet: Entombed Seraph's Sabatons
-        (9, e(211989)),  // Wrist: Entombed Seraph's Shackles
-        (10, e(211994)), // Hands: Entombed Seraph's Castigation
-        (11, e(225748)), // Ring1: Seal of the Silent Vigil
-        (12, e(215135)), // Ring2: Ring of Earthen Craftsmanship
-        (13, e(218715)), // Trinket1: Forged Gladiator's Emblem
-        (14, e(236914)), // Trinket2: Unbound Vision Journal
-        (15, e(211988)), // Back: Entombed Seraph's Greatcloak
-        (16, e(229181)), // MainHand: Ordained Forge Maul
-    ]
-    .into_iter()
-    .collect()
-}
-
-fn equipped(item_id: u32) -> EquippedItem {
-    EquippedItem {
-        item_id,
-        enchant_id: 0,
-        gem_ids: [0; 3],
-        applied_transmog: None,
-        owned_identity: None,
-    }
-}
-
-// Authored level-20 Paladin outfit. All item IDs, levels and inventory types
-// were checked in the pinned Item/ItemSparse 70707 exports.
-#[cfg(feature = "client-wowforever")]
-pub(super) fn forever_equipment() -> HashMap<i32, EquippedItem> {
-    [
-        (4, 2575),
-        (5, 2866),
-        (6, 2857),
-        (7, 2865),
-        (9, 2854),
-        (15, 5314),
-        (16, 2848),
-        (17, 2217),
-    ]
-    .into_iter()
-    .map(|(slot, id)| (slot, equipped(id)))
-    .collect()
+    let worn = CLIENT_ITEMS.worn.iter();
+    worn.map(|&(slot, id)| (slot, EquippedItem::new(id)))
+        .collect()
 }
 
 pub(super) fn default_bag_info() -> HashMap<i32, sim_inventory::BagInfo> {
     let mut bags = sim_inventory::BagInfo::default_bags();
     if let Some(layout) = crate::lua_api::state::classic_bag_layout::layout() {
         shape_classic_bags(&mut bags, layout);
-        seed_carried_bags(&mut bags, [4500; 4]);
-    } else {
-        seed_carried_bags(&mut bags, [4500, 21841, 4500, 21841]);
     }
+    seed_carried_bags(&mut bags, CLIENT_ITEMS.carried_bags);
     bags
 }
 
@@ -384,7 +339,7 @@ fn retail_pet_identity(species: u32, icon: u32, pet_type: i32) -> (u32, u32, i32
 }
 
 pub(super) fn default_toys() -> Vec<ToyData> {
-    let t = |item_id, collected| {
+    let toy = |&(item_id, collected): &(u32, bool)| {
         let item = crate::items::get_item(item_id).expect("seeded toy item must exist");
         ToyData {
             item_id,
@@ -394,18 +349,7 @@ pub(super) fn default_toys() -> Vec<ToyData> {
             is_usable: collected,
         }
     };
-    vec![
-        t(166779, true),
-        t(13379, true),
-        t(34480, true),
-        t(33927, true),
-        t(119210, true),
-        t(69227, true),
-        t(88589, true),
-        t(86575, true),
-        t(104324, true),
-        t(211946, false),
-    ]
+    CLIENT_ITEMS.toys.iter().map(toy).collect()
 }
 
 struct WarbandSceneSeed {
@@ -494,17 +438,43 @@ fn warband_scene_from_seed(seed: &WarbandSceneSeed) -> WarbandSceneData {
     }
 }
 
-/// Default transmog appearances: ~5 per armor slot + weapon slots.
+/// Default transmog appearances: ~5 per armor slot + weapon slots. Retail, PTR and
+/// Forever also get real looks of their build for every weapon type.
 ///
 /// Category IDs from Enum.TransmogCollectionType:
 ///   Head=1, Shoulder=2, Back=3, Chest=4, Shirt=5, Tabard=6, Wrist=7,
 ///   Hands=8, Waist=9, Legs=10, Feet=11, OneHSword=14, Staff=23, Shield=18
 pub(super) fn default_transmog_appearances() -> Vec<TransmogAppearance> {
-    DEFAULT_TRANSMOG_APPEARANCES
+    let authored = DEFAULT_TRANSMOG_APPEARANCES
         .iter()
         .enumerate()
-        .map(transmog_appearance_from_seed)
-        .collect()
+        .map(transmog_appearance_from_seed);
+    #[cfg(modern_retail_api)]
+    let authored = authored.chain(example_weapon_appearances());
+    authored.collect()
+}
+
+/// Authored membership: four of five looks of each weapon type are collected, as in
+/// the rows below.
+#[cfg(modern_retail_api)]
+fn example_weapon_appearances() -> impl Iterator<Item = TransmogAppearance> {
+    let mut looks_of_type = std::collections::HashMap::<i32, usize>::new();
+    sim_data_profile::wardrobe::SOURCES
+        .iter()
+        .map(move |source| {
+            let look = looks_of_type.entry(source.category).or_default();
+            *look += 1;
+            TransmogAppearance {
+                source_id: source.id,
+                visual_id: source.visual,
+                category_id: source.category,
+                item_id: source.item,
+                is_collected: !look.is_multiple_of(5),
+                source_type: source.source_type,
+                item_mod_id: source.modifier,
+                inventory_type: Some(source.inventory_type),
+            }
+        })
 }
 
 struct TransmogAppearanceSeed {
@@ -613,7 +583,8 @@ fn transmog_appearance_from_seed(
 }
 
 pub(super) fn default_heirlooms() -> Vec<HeirloomData> {
-    DEFAULT_HEIRLOOMS.iter().map(heirloom_from_seed).collect()
+    let seeds = CLIENT_ITEMS.heirlooms.iter();
+    seeds.map(heirloom_from_seed).collect()
 }
 
 struct HeirloomSeed {
@@ -724,8 +695,8 @@ fn heirloom_from_seed(seed: &HeirloomSeed) -> HeirloomData {
 }
 
 pub(super) fn default_premade_listings() -> Vec<PremadeListing> {
-    let seeds = if cfg!(feature = "client-wowforever") {
-        &FOREVER_PREMADE_LISTINGS
+    let seeds = if crate::client_profile::ACTIVE.has_vanilla_world() {
+        &VANILLA_PREMADE_LISTINGS
     } else {
         &DEFAULT_PREMADE_LISTINGS
     };
@@ -859,10 +830,10 @@ const DEFAULT_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
     ),
 ];
 
-// INFERRED authored groups; activity IDs and sizes are from the Camelot
-// GroupFinderActivity catalog in defaults/lfg/forever.rs.
+// INFERRED authored groups; the activity IDs are in both GroupFinderActivity
+// catalogs, defaults/lfg/{era,forever}.rs.
 #[rustfmt::skip]
-const FOREVER_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
+const VANILLA_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
     premade_listing("Deadmines chill run", "Looking for two more", "Thrallx", 799, 1, 1, 1, 5, PLAYSTYLE_FUN_SERIOUS, FACTION_ALLIANCE),
     premade_listing("Wailing Caverns run", "All welcome", "Jainavx", 796, 0, 1, 1, 5, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
     premade_listing("Molten Core fresh", "Bring supplies", "Anduin", 839, 2, 3, 7, 40, PLAYSTYLE_FUN_SERIOUS, FACTION_ALLIANCE),

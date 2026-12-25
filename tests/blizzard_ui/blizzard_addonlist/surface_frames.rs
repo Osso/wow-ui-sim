@@ -39,7 +39,8 @@ const ADDON_LIST_PARENT_KEY_CHILDREN: &[ParentKeyChild] = &[
     ParentKeyChild::new("EnableAllButton", "Button", "Button"),
     ParentKeyChild::new("DisableAllButton", "Button", "Button"),
     ParentKeyChild::new("ScrollBox", "Frame", "Frame"),
-    ParentKeyChild::new("ScrollBar", "EventFrame", "EventFrame"),
+    // `EventFrame` is an intrinsic of `Frame` (`EventFrame.xml`): no own object type.
+    ParentKeyChild::new("ScrollBar", "EventFrame", "Frame"),
 ];
 const ADDON_DIALOG_CHILDREN: &[DialogChild] = &[
     DialogChild::new("AddonDialogText", "FontString", 0),

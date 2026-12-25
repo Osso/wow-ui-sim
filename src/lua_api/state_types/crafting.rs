@@ -1,6 +1,7 @@
 //! Crafting / profession dynamic state.
 
-use std::collections::{BTreeSet, HashSet};
+use crate::lua_api::globals::profession_data::skill_lines::LineRank;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Mutable crafting state. Static profession/recipe catalogue still
 /// lives in `globals::profession_data`; this struct only carries
@@ -22,11 +23,13 @@ pub struct CraftingState {
     pub recipe_bag_update_pending: bool,
     pub(crate) customer_order_favorites: HashSet<i32>,
     pub(crate) recipe_favorites: crate::c_api::c_trade_skill_favorites::RecipeFavorites,
-    /// Currently-selected profession id (Skill Line ID — matches the
-    /// values in `profession_data`). `None` until `C_TradeSkillUI.
+    /// Currently-selected skill line: a profession or its line for one expansion.
+    /// `None` until `C_TradeSkillUI.
     /// SetProfessionChildSkillLineID` is called or the player opens
     /// a trainer.
     pub selected_profession_id: Option<i32>,
+    /// The lines that `SetProfessionChildSkillLineID` selected, by the profession.
+    pub saved_child_lines: HashMap<i32, i32>,
     /// Base skill line of the active trade-skill session, independent of the selected child.
     pub active_base_profession_id: Option<i32>,
     /// Supplied Retail selection context; when present, ignore the base skill-line match.
@@ -37,6 +40,9 @@ pub struct CraftingState {
     pub secondary_profession_selection_skill_line: Option<i32>,
     /// Supplied Garrison NPC trade-skill interaction; independent of the base skill.
     pub garrison_trade_skill_npc_open: bool,
+    /// Ranks that differ from the start of the simulator, by skill line. Read them with
+    /// `profession_data::skill_lines::line_rank`.
+    pub skill_ranks: HashMap<i32, LineRank>,
     /// Recipes the player knows. Populated by
     /// `A_Admin.LearnRecipe(id)` / `UnlearnRecipe(id)`. Drives
     /// `C_TradeSkillUI.IsRecipeLearned(id)`.
@@ -60,9 +66,7 @@ pub struct RecipeListFilters {
     pub show_unlearned: bool,
     pub only_makeable: bool,
     pub only_available_for_orders: bool,
-    /// Stored only: the catalogue records no relative difficulty.
     pub only_skill_up: bool,
-    /// Stored only: the catalogue records no first-craft state.
     pub only_first_craft: bool,
     /// Filtered-out `Enum.BattlePetSources` indices.
     pub filtered_source_types: BTreeSet<i32>,

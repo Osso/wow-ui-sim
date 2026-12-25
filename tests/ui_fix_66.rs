@@ -1,6 +1,5 @@
 #![cfg(feature = "client-retail")]
 
-use wow_ui_sim::c_api::merchant_repair::{RepairCostRow, RepairItemKeys, RepairPricing};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn replay(env: &WowLuaEnv, inputs: &str, probe: &str) {
@@ -25,40 +24,25 @@ fn placed_macro_casts_holy_light(env: &WowLuaEnv) {
 }
 }
 
-fn supply_repair_prices(env: &WowLuaEnv) {
-    // Synthetic rates for Teebu's weapon subclass; no native rates are assumed.
-    let mut pricing = RepairPricing::default();
-    pricing.item_keys.insert(
-        1728,
-        RepairItemKeys {
-            cost: 10,
-            stored_cost: 10,
-            quality: 30,
-        },
-    );
-    let mut row = RepairCostRow::default();
-    row.weapon[7] = 0.5;
-    pricing.costs.insert(10, row);
-    pricing.quality.insert(30, 1.0);
-    env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
-}
-
 prefork_full_ui_case! {
-fn equipped_repair_pays_supplied_quote(env: &WowLuaEnv) {
-    supply_repair_prices(env);
-    replay(env, "local wear, price, wallet = 32, 34, 100", REPAIR);
+fn equipped_repair_pays_the_table_quote(env: &WowLuaEnv) {
+    replay(env, "local wear, price, wallet = 32, 90950, 100000", REPAIR);
 }
 }
 
 prefork_full_ui_case! {
 fn equipped_repair_refuses_short_funds_without_pickup(env: &WowLuaEnv) {
-    supply_repair_prices(env);
-    replay(env, "local wear, price, wallet = 67, 17, 16", REPAIR);
+    replay(env, "local wear, price, wallet = 67, 44138, 44137", REPAIR);
 }
 }
 
 prefork_full_ui_case! {
 fn equipped_repair_without_quote_does_not_pick_up(env: &WowLuaEnv) {
+    // An item of another class than weapon and armor has no repair cost.
+    // An override without a class keeps the listed class, so supply Trade Goods.
+    let mut trade_good = wow_ui_sim::items::get_item(1728).unwrap().clone();
+    trade_good.item_class = Some(7);
+    env.state().borrow_mut().item_overrides.insert(1728, trade_good);
     replay(env, "local wear, price, wallet = 67, 0, 100", REPAIR);
 }
 }

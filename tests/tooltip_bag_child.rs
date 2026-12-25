@@ -8,12 +8,21 @@
 #[path = "tooltip_full_env_helpers.rs"]
 mod tooltip_full_env_helpers;
 
+use wow_ui_sim::c_api::item_spell::item_child::ItemChildEquipment;
 use wow_ui_sim::lua_api::state::BagItem;
 
 #[test]
 fn tooltip_bag_child_original_accessor_selects_catalog_child_not_parent() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
-    for (slot, parent, child, equip_slot) in [(1, 127417, 1728, 16), (2, 127829, 127830, 17)] {
+    for (slot, parent, child, equip_slot) in [(1, 6948, 19168, 16), (2, 159, 17193, 17)] {
+        // No child of the catalog is on every client, so the test supplies the pairs.
+        env.state().borrow_mut().item_children.insert(
+            parent,
+            vec![ItemChildEquipment {
+                slot_index: equip_slot - 1,
+                child_item_id: child,
+            }],
+        );
         let item = wow_ui_sim::items::get_item(child).expect("generated child has item metadata");
         env.state().borrow_mut().bag_items.insert(
             (0, slot),

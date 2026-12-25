@@ -9,6 +9,11 @@ use crate::lua_api::state::BattlefieldStatus;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+use sim_data_profile::battleground_row::BattlegroundRow;
+use sim_data_profile::battlegrounds::BATTLEGROUNDS;
+
+/// `BattlemasterList` row of the random queue. Only Mists and Wrath list it.
+const RANDOM_BATTLEGROUND: u32 = 32;
 
 #[derive(Debug, Clone, Default)]
 pub struct BattlegroundInfo {
@@ -25,7 +30,37 @@ pub struct BattlegroundInfo {
     pub is_holiday: bool,
     pub is_random: bool,
     pub can_enter: bool,
+    /// Lowest and highest level of each bracket that can enter; `None` has no limit.
+    pub entry_levels: Option<&'static [(i32, i32)]>,
     pub is_training_ground: bool,
+}
+
+impl BattlegroundInfo {
+    fn from_table(row: &BattlegroundRow) -> Self {
+        Self {
+            name: row.name.into(),
+            icon: Some(row.icon),
+            game_type: row.game_type.into(),
+            short_description: row.short_description.into(),
+            long_description: row.long_description.into(),
+            max_players: row.max_players,
+            battleground_id: Some(row.id),
+            map_id: Some(row.map_id),
+            entry_levels: Some(row.entry_levels),
+            is_random: row.id == RANDOM_BATTLEGROUND,
+            can_enter: true,
+            ..Default::default()
+        }
+    }
+
+    fn for_level(mut self, level: i32) -> Self {
+        self.can_enter &= self.entry_levels.is_none_or(|brackets| {
+            brackets
+                .iter()
+                .any(|&(low, high)| (low..=high).contains(&level))
+        });
+        self
+    }
 }
 
 /// INFERRED mapping from a local UI declaration; native field mapping is unknown.
@@ -36,11 +71,13 @@ pub struct HonorRewardInfo {
     pub achievement_rewarded_id: u32,
 }
 
-/// INFERRED empty/disabled defaults; no reward records are fabricated.
+/// INFERRED empty/disabled defaults; no reward records are fabricated. `shipped` adds the
+/// battlegrounds of the client tables.
 #[derive(Debug, Default)]
 pub struct PvpCatalog {
     /// Host-supplied reward rows keyed by honor level; empty by default.
     pub honor_rewards: BTreeMap<i32, HonorRewardInfo>,
+    /// The source of `GetNumBattlegroundTypes` and both forms of `GetBattlegroundInfo`.
     pub battlegrounds: Vec<BattlegroundInfo>,
     pub skirmishes: BTreeMap<i32, SkirmishInfo>,
     pub training_enabled: bool,
@@ -51,6 +88,23 @@ pub struct PvpCatalog {
     pub random_training_win_today: bool,
     pub match_completed: bool,
     pub(super) rated_season: super::rated_season::RatedSeason,
+}
+
+impl PvpCatalog {
+    pub(crate) fn shipped() -> Self {
+        Self {
+            battlegrounds: BATTLEGROUNDS
+                .iter()
+                .map(BattlegroundInfo::from_table)
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    /// The list row (from zero) as a player of this level sees it.
+    pub(crate) fn battleground(&self, row: usize, level: i32) -> Option<BattlegroundInfo> {
+        Some(self.battlegrounds.get(row)?.clone().for_level(level))
+    }
 }
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -89,13 +143,13 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         feature = "client-mists"
     ))]
     let builder = super::rating_observations::register_admin(builder)?;
+    let builder = if crate::client_profile::ACTIVE.ships_api_documentation() {
+        super::rated_rewards::register_admin(builder)?
+    } else {
+        builder
+    };
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        let builder = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-            let builder = super::rated_rewards::register_admin(builder)?;
-            super::rated_season::register_admin(builder)?
-        } else {
-            builder
-        };
+        let builder = super::rated_season::register_admin(builder)?;
         builder.set_function("SetHonorReward", set_honor_reward)
     } else {
         Ok(builder)
@@ -220,11 +274,9 @@ fn read_battleground_index(state: &LuaState) -> LuaResult<i32> {
 fn battleground_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = read_battleground_index(state)?;
     let record = if index >= 0 {
-        borrow_state(state)?
-            .pvp_catalog
-            .battlegrounds
-            .get(index as usize)
-            .cloned()
+        let sim = borrow_state(state)?;
+        sim.pvp_catalog
+            .battleground(index as usize, sim.player.level)
     } else {
         None
     };

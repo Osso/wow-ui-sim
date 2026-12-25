@@ -3,15 +3,26 @@
 
 Usage: python3 tools/gen_cvar_profiles.py [WOWLESS_REPO]
 Default repo path is ~/Repos/wowless (honoring HOME). Standard library only.
+The clone must contain each revision in PRODUCTS; its checkout does not matter.
 """
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(os.path.expanduser("~/Repos/wowless"))
 OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
-PRODUCTS = (("retail", "wow"), ("ptr", "wowt"), ("wowforever", "wowf"))
+REVISION = "74352f0cca5771652346baf862081ec87ebbe129"
+# The last capture of product `wow` before it moved from 12.1.5 to 12.1.7.
+RETAIL_12_1_5_REVISION = "10b4a6c1b19c05ca0e0742b8d904038bcf001b67"
+PRODUCTS = (
+    ("retail", "wow", RETAIL_12_1_5_REVISION),
+    ("ptr", "wowt", REVISION),
+    ("wowforever", "wowf", REVISION),
+    ("mists", "wow_classic", REVISION),
+    ("era", "wow_classic_era", REVISION),
+)
 FLAG_BITS = {"account": 1, "character": 2, "locked": 4, "secure": 8, "readonly": 16}
 
 
@@ -56,10 +67,10 @@ def unquote(value, path, number):
     return value
 
 
-def parse_cvars(path):
+def parse_cvars(path, text):
     cvars = {}
     current = None
-    for number, line in enumerate(path.read_text().splitlines(), 1):
+    for number, line in enumerate(text.splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         if not line[0].isspace():
@@ -108,11 +119,26 @@ def rust_string(value):
     return "".join(out)
 
 
-def render(profile, product):
-    data = parse_cvars(REPO / "data" / "products" / product / "cvars.yaml")
+def product_file(commit, product, name):
+    source = f"{commit}:data/products/{product}/{name}"
+    command = ["git", "-C", str(REPO), "show", source]
+    return subprocess.run(command, check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
+
+
+def capture_build(commit, product):
+    fields = {}
+    for line in product_file(commit, product, "build.yaml").splitlines():
+        key, _, value = line.partition(":")
+        fields[key] = value.strip().strip("'")
+    return f"{fields['version']}.{fields['build']}"
+
+
+def render(profile, product, commit):
+    data = parse_cvars(f"{product}/cvars.yaml", product_file(commit, product, "cvars.yaml"))
     lines = [
         f"//! Native CVar defaults and flags for {profile}, product {product}.",
-        "//! Source: wowless data/products/%s/cvars.yaml." % product,
+        f"//! Source: wowless {commit},",
+        f"//! data/products/{product}/cvars.yaml, client build {capture_build(commit, product)}.",
         "//! Regenerate with `python3 tools/gen_cvar_profiles.py`.",
         "",
         "#[rustfmt::skip]",
@@ -132,8 +158,8 @@ def render(profile, product):
 
 
 def main():
-    for profile, product in PRODUCTS:
-        render(profile, product)
+    for profile, product, commit in PRODUCTS:
+        render(profile, product, commit)
 
 
 if __name__ == "__main__":

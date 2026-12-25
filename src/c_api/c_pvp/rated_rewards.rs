@@ -46,10 +46,16 @@ struct RoleShortage {
     reward_item_id: i32,
 }
 
+/// Every client with documentation declares these two with the same results
+/// (PvpInfoDocumentation.lua: Mists 52, 214; Era and Anniversary 61, 223).
+pub(super) fn register_rated_queues(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "GetRatedBGRewards", rated_bg)?;
+    table_set_rust_fn_static(state, ns, "GetArenaRewards", arena)
+}
+
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for (name, func) in [
-        ("GetRatedBGRewards", rated_bg as rilua::RustFn),
-        ("GetRatedSoloShuffleRewards", solo_shuffle),
+        ("GetRatedSoloShuffleRewards", solo_shuffle as rilua::RustFn),
         ("GetRatedSoloRBGRewards", solo_rbg),
         ("GetBrawlRewards", brawl),
     ] {
@@ -59,7 +65,6 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 }
 
 pub(super) fn register_additional(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    table_set_rust_fn_static(state, ns, "GetArenaRewards", arena)?;
     table_set_rust_fn_static(state, ns, "GetRandomTrainingGroundBGRewards", training_bg)?;
     table_set_rust_fn_static(
         state,

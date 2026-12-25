@@ -6,7 +6,7 @@ mod illusion_info;
 #[cfg(feature = "retail-12-0-5")]
 mod illusions;
 pub use illusion_info::IllusionInfo;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-0-5", collections_api))]
 pub(crate) use illusion_info::write_illusion_fields;
 
 mod appearance_source_info;
@@ -69,9 +69,9 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
         hidden_enchantment,
     )?;
     appearance_sources::register(state, table)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(collections_api)]
     register_category_counts(state, table)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(collections_api)]
     table_set_rust_fn_static(state, table, "PlayerCanCollectSource", can_collect_source)?;
     #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
@@ -466,8 +466,9 @@ fn aggregate_filters_follow_existing_individual_controls() {
 }
 
 // Retail TransmogItemsDocumentation.lua:866; Forever:876. Source presence
-// and player eligibility are separate observations; absent policy is not eligible.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+// and player eligibility are separate observations. INFERRED: a source without a
+// supplied policy has no conditions, as its row's `playerCanCollect` says.
+#[cfg(collections_api)]
 fn can_collect_source(state: &mut LuaState) -> LuaResult<u32> {
     let id = appearance_sources::read_source_id(state)?;
     let host = borrow_state(state)?;
@@ -477,7 +478,7 @@ fn can_collect_source(state: &mut LuaState) -> LuaResult<u32> {
             .transmog_collectable_sources
             .get(&id)
             .copied()
-            .unwrap_or(false);
+            .unwrap_or(true);
     drop(host);
     state.push(Val::Bool(has_data));
     state.push(Val::Bool(can_collect));
@@ -486,7 +487,7 @@ fn can_collect_source(state: &mut LuaState) -> LuaResult<u32> {
 
 // TransmogItemsDocumentation.lua:264,316. INFERRED: count distinct visuals, not sources,
 // and ignore the display search and filters (the filtered queries are separate APIs).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 fn register_category_counts(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "GetCategoryCollectedCount", |state| {
         category_count(state, true)
@@ -496,17 +497,20 @@ fn register_category_counts(state: &mut LuaState, table: GcRef<Table>) -> LuaRes
     })
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 fn category_count(state: &mut LuaState, collected_only: bool) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
-    let count = borrow_state(state)?
-        .world
-        .transmog_appearances
-        .iter()
-        .filter(|row| row.category_id == category && (!collected_only || row.is_collected))
-        .map(|row| row.visual_id)
-        .collect::<std::collections::HashSet<_>>()
-        .len();
+    let count = {
+        let sim = borrow_state(state)?;
+        sim.world
+            .transmog_appearances
+            .iter()
+            .filter(|row| row.category_id == category && (!collected_only || row.is_collected))
+            .filter(|row| super::wardrobe_items::suits_player(&sim, row))
+            .map(|row| row.visual_id)
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+    };
     state.push(Val::Num(count as f64));
     Ok(1)
 }

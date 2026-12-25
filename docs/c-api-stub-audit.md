@@ -42,7 +42,6 @@ glue-screen (login/character creation) or legacy/removed APIs.
 | GetFactionDataByID | Implemented |
 | GetFactionDataByIndex | Implemented |
 | GetNumFactions | Implemented |
-| GetFactionInfo | Implemented |
 | GetWatchedFactionData | Implemented |
 | IsFactionParagon | Stubbed |
 | IsFactionParagonForCurrentPlayer | Stubbed |

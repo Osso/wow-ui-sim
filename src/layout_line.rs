@@ -1,128 +1,122 @@
 use crate::LayoutRect;
-use crate::widget::{LineAnchor, WidgetRegistry, WidgetType};
+use crate::widget::{Frame, LineAnchor, WidgetRegistry, WidgetType};
 
 use super::{LayoutCache, anchor_position, compute_frame_rect_cached};
 
+/// The anchor targets that give a line its layout rect without any `SetPoint`:
+/// those of both ends, or twice that of its only end when the line has a size.
+pub fn line_anchor_targets(frame: &Frame) -> Option<[u64; 2]> {
+    if frame.widget_type != WidgetType::Line {
+        return None;
+    }
+    let target = |end: &Option<LineAnchor>| end.as_ref()?.target_id;
+    match (target(&frame.line_start), target(&frame.line_end)) {
+        (Some(start), Some(end)) => Some([start, end]),
+        (Some(only), None) | (None, Some(only)) if line_size(frame).is_some() => Some([only, only]),
+        _ => None,
+    }
+}
+
+/// The size a line has from `SetSize`, `SetWidth` and `SetHeight`, an atlas
+/// applied with its size, or its texture file. Both dimensions are needed
+/// (VERIFIED, clean-room 154).
+///
+/// INFERRED: a texture file supplies a dimension that is not set. Only a file
+/// texture has `texture_source_dimensions` on a line.
+fn line_size(frame: &Frame) -> Option<(f32, f32)> {
+    let file = frame.texture_source_dimensions;
+    let dimension = |set: f32, file: Option<u32>| {
+        Some(set)
+            .filter(|set| *set > 0.0)
+            .or_else(|| file.map(|size| size as f32).filter(|size| *size > 0.0))
+    };
+    Some((
+        dimension(frame.width, file.map(|size| size.0))?,
+        dimension(frame.height, file.map(|size| size.1))?,
+    ))
+}
+
+/// The bounds of the two ends, without the thickness.
+///
+/// VERIFIED (clean-room 152): the rect getters return these bounds. A horizontal
+/// or vertical line has zero height or width.
 pub(super) fn resolve_line_frame_rect(
-    frame: &crate::widget::Frame,
+    frame: &Frame,
     registry: &WidgetRegistry,
-    scale: f32,
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> Option<LayoutRect> {
-    if frame.widget_type != WidgetType::Line {
-        return None;
-    }
-
-    let (Some(start), Some(end)) = (&frame.line_start, &frame.line_end) else {
-        return None;
+    line_anchor_targets(frame)?;
+    let mut endpoint = |anchor: &Option<LineAnchor>| {
+        let anchor = anchor.as_ref()?;
+        let target_id = anchor.target_id?;
+        let target =
+            compute_frame_rect_cached(registry, target_id, screen_width, screen_height, cache);
+        Some(line_endpoint(registry, frame, anchor, target.rect))
     };
-
-    let (Some(start_point), Some(end_point)) = (
-        resolve_line_anchor(start, registry, screen_width, screen_height, cache),
-        resolve_line_anchor(end, registry, screen_width, screen_height, cache),
-    ) else {
-        return None;
+    let ends = (endpoint(&frame.line_start), endpoint(&frame.line_end));
+    let (start, end) = match ends {
+        (Some(start), Some(end)) => (start, end),
+        (start, end) => corners_from_one_end(frame, start, end)?,
     };
-
-    Some(line_bounding_box(
-        start_point,
-        end_point,
-        frame.line_thickness * scale,
-    ))
+    Some(endpoint_bounds(start, end))
 }
 
-fn resolve_line_anchor(
-    anchor: &LineAnchor,
+type Corners = ((f32, f32), (f32, f32));
+
+/// VERIFIED (clean-room 154): a single start is the top-left corner of the rect,
+/// a single end its bottom-right corner.
+fn corners_from_one_end(
+    frame: &Frame,
+    start: Option<(f32, f32)>,
+    end: Option<(f32, f32)>,
+) -> Option<Corners> {
+    let (width, height) = line_size(frame)?;
+    let scale = frame.effective_scale;
+    let (width, height) = (width * scale, height * scale);
+    start
+        .map(|(x, y)| ((x, y), (x + width, y + height)))
+        .or_else(|| end.map(|(x, y)| ((x - width, y - height), (x, y))))
+}
+
+/// Screen position of the `anchor` end of `line` on `target`, the rect of its
+/// anchor target.
+///
+/// VERIFIED (clean-room 126, 152): the offsets use the effective scale that the
+/// line inherits from its parent, and no scale when the line ignores its parent's
+/// scale. Neither the scale of `relativeTo` nor the line's own scale applies to
+/// them. The rect of the target already holds its scale.
+pub fn line_endpoint(
     registry: &WidgetRegistry,
-    screen_width: f32,
-    screen_height: f32,
-    cache: &mut LayoutCache,
-) -> Option<(f32, f32)> {
-    let target_id = anchor.target_id?;
-    let target_layout =
-        compute_frame_rect_cached(registry, target_id, screen_width, screen_height, cache);
-    let rect = target_layout.rect;
-    let (anchor_x, anchor_y) =
-        anchor_position(anchor.point, rect.x, rect.y, rect.width, rect.height);
-
-    // WoW y-offset is inverted (positive = up in WoW, but down in screen coords)
-    Some((anchor_x + anchor.x_offset, anchor_y - anchor.y_offset))
+    line: &Frame,
+    anchor: &LineAnchor,
+    target: LayoutRect,
+) -> (f32, f32) {
+    let offset_scale = line
+        .parent_id
+        .filter(|_| !line.ignore_parent_scale)
+        .and_then(|parent_id| registry.get(parent_id))
+        .map_or(1.0, |parent| parent.effective_scale);
+    let (x, y) = anchor_position(
+        anchor.point,
+        target.x,
+        target.y,
+        target.width,
+        target.height,
+    );
+    // WoW y offsets point up, screen y points down.
+    (
+        x + anchor.x_offset * offset_scale,
+        y - anchor.y_offset * offset_scale,
+    )
 }
 
-fn line_bounding_box(start: (f32, f32), end: (f32, f32), thickness: f32) -> LayoutRect {
-    let dx = end.0 - start.0;
-    let dy = end.1 - start.1;
-    let len = (dx * dx + dy * dy).sqrt();
-    if len < 0.001 {
-        return LayoutRect {
-            x: start.0,
-            y: start.1,
-            width: 0.0,
-            height: 0.0,
-        };
-    }
-
-    let corners = line_box_corners(start, end, dx, dy, len, thickness);
-    let ((min_x, max_x), (min_y, max_y)) = corner_bounds(&corners);
+fn endpoint_bounds(start: (f32, f32), end: (f32, f32)) -> LayoutRect {
     LayoutRect {
-        x: min_x,
-        y: min_y,
-        width: max_x - min_x,
-        height: max_y - min_y,
-    }
-}
-
-fn line_box_corners(
-    start: (f32, f32),
-    end: (f32, f32),
-    dx: f32,
-    dy: f32,
-    len: f32,
-    thickness: f32,
-) -> [(f32, f32); 4] {
-    let half_thickness = thickness / 2.0;
-    let perp_x = -dy / len * half_thickness;
-    let perp_y = dx / len * half_thickness;
-    [
-        (start.0 + perp_x, start.1 + perp_y),
-        (start.0 - perp_x, start.1 - perp_y),
-        (end.0 + perp_x, end.1 + perp_y),
-        (end.0 - perp_x, end.1 - perp_y),
-    ]
-}
-
-fn corner_bounds(corners: &[(f32, f32); 4]) -> ((f32, f32), (f32, f32)) {
-    let min_x = corners
-        .iter()
-        .map(|corner| corner.0)
-        .fold(f32::INFINITY, f32::min);
-    let max_x = corners
-        .iter()
-        .map(|corner| corner.0)
-        .fold(f32::NEG_INFINITY, f32::max);
-    let min_y = corners
-        .iter()
-        .map(|corner| corner.1)
-        .fold(f32::INFINITY, f32::min);
-    let max_y = corners
-        .iter()
-        .map(|corner| corner.1)
-        .fold(f32::NEG_INFINITY, f32::max);
-    ((min_x, max_x), (min_y, max_y))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::line_bounding_box;
-
-    #[test]
-    fn test_line_bounding_box_for_horizontal_line() {
-        let rect = line_bounding_box((10.0, 20.0), (30.0, 20.0), 4.0);
-        assert_eq!(rect.x, 10.0);
-        assert_eq!(rect.y, 18.0);
-        assert_eq!(rect.width, 20.0);
-        assert_eq!(rect.height, 4.0);
+        x: start.0.min(end.0),
+        y: start.1.min(end.1),
+        width: (end.0 - start.0).abs(),
+        height: (end.1 - start.1).abs(),
     }
 }

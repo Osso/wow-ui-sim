@@ -27,7 +27,7 @@ fn tooltip_loot_roll_short_admin_call_shows_original_frame() {
     // must populate the roll from the generated item catalog so the
     // original GroupLootFrame stays visible.
     let buttons = loot_button_container();
-    for (roll, item_id, roll_time) in [(1728, 1728, 100000), (6948, 6948, 60000)] {
+    for (roll, item_id, roll_time) in [(19168, 19168, 100000), (6948, 6948, 60000)] {
         let item = wow_ui_sim::items::get_item(item_id).expect("generated catalog item");
         env.exec(&format!(
             r#"
@@ -76,13 +76,13 @@ fn tooltip_loot_roll_original_hover_resolves_stored_descriptor() {
     env.exec(&format!(
         r#"
         A_Admin.StartLootRoll(93, 60000, 'Descriptor Sword', '', 4, 0,
-            'item:1728:0:0:0:0:0:0:0:0:0:0:0:1:591:0:0:0:0::0')
+            'item:19168:0:0:0:0:0:0:0:0:0:0:0:1:591:0:0:0:0::0')
         GroupLootFrame1.rollID = 93
         local icon = GroupLootFrame1.IconFrame
         assert(icon and icon:GetScript('OnEnter'), 'original loot icon hover must load')
         icon:GetScript('OnEnter')(icon)
         local data = GameTooltip:GetPrimaryTooltipData()
-        assert(data and data.id == 1728, 'roll selects its stored descriptor item ID')
+        assert(data and data.id == 19168, 'roll selects its stored descriptor item ID')
         assert(data.lines[2].leftText == 'Item Level {level}', 'stored descriptor must reach the level line')
         assert(GameTooltip:GetLeftLine(2):GetText() == 'Item Level {level}')
         "#,
@@ -101,7 +101,7 @@ fn tooltip_loot_roll_original_hover_resolves_stored_descriptor() {
 #[test]
 fn tooltip_loot_roll_original_hover_selects_roll_link() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
-    for (roll, item_id) in [(71, 1728), (92, 127830)] {
+    for (roll, item_id) in [(71, 19168), (92, 17193)] {
         let item = wow_ui_sim::items::get_item(item_id).expect("generated catalog item");
         env.exec(&format!(
             r#"

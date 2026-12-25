@@ -9,7 +9,7 @@ Account for the pinned historical retail [source](../../data/patch-api/sources/4
 - [x] The sweep applies actual later retail registers, ordered [4.2.0](patch-4-2-0-publication-sweep.md), [4.3.0](patch-4-3-0-publication-sweep.md), [4.3.4](patch-4-3-4-publication-sweep.md), then 5.0.1 onward. Sole overlap: 4.3.0 removes `IsIPv6Available`, yielding 51 matches / 30 gaps; removal proves neither an IPv6 model nor native parity.
 - [x] Evidence validation derives counts from sealed source/accounting files and rejects tampering.
 
-- [x] Retail raw and ordinary `GetPetHappiness` lookups are absent; non-retail default/seeded pet-state outputs are unchanged.
+- [x] Retail raw and ordinary `GetPetHappiness` lookups are absent; the other clients return three values: see [pet functions](classic-command-globals.md).
 
 ## How it works
 

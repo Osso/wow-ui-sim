@@ -293,12 +293,7 @@ impl CVarStorage {
     /// Names exposed as CVar console records in the active native profile.
     pub fn console_keys(&self) -> Vec<String> {
         let keys = self.all_keys();
-        if !matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-                | crate::client_profile::ClientProfile::WowForever
-        ) {
+        if sim_data_profile::cvar_profile::CVARS.is_empty() {
             return keys;
         }
         let registered = self.registered_defaults.read().unwrap();
@@ -443,16 +438,33 @@ fn apply_profile_cvars(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
-    // Wowless fills only keys without stronger curated or profile evidence.
+    // Wowless fills only keys without stronger curated or profile evidence,
+    // and on the Classic clients it also replaces the Retail values of the YAML.
     for (&name, metadata) in sim_data_profile::cvar_profile::CVARS.entries() {
         let key = name.to_lowercase();
         original_names
             .entry(key.clone())
             .or_insert_with(|| name.to_owned());
-        defaults
-            .entry(key)
-            .or_insert_with(|| metadata.default.unwrap_or_default().to_owned());
+        match metadata.default {
+            Some(default) if native_default_replaces_yaml(&key) => {
+                defaults.insert(key, default.to_owned());
+            }
+            _ => {
+                defaults
+                    .entry(key)
+                    .or_insert_with(|| metadata.default.unwrap_or_default().to_owned());
+            }
+        }
     }
+}
+
+/// Values that the simulator chooses for all clients: no tutorial popups and
+/// unlocked action bars. `lastCharacterGuid` is a login value of the capture.
+const SIMULATOR_CVAR_CHOICES: &[&str] = &["lastcharacterguid", "lockactionbars", "showtutorials"];
+
+/// `cvars.yaml` holds Retail values, so a Classic capture is stronger evidence.
+fn native_default_replaces_yaml(key: &str) -> bool {
+    cfg!(classic_client_api) && !SIMULATOR_CVAR_CHOICES.contains(&key)
 }
 
 fn profile_no_default_keys(curated: &HashMap<String, String>) -> HashSet<String> {
@@ -511,8 +523,11 @@ fn insert_retail_fog_cvars(
         "volumeFogUse16BitTexture",
     ] {
         // Fog defaults documented by the 11.2.0 page; other zeros are inferred.
+        // A default from the profile capture is newer evidence and stays.
         let key = name.to_lowercase();
-        defaults.insert(key.clone(), "0".to_owned());
+        defaults
+            .entry(key.clone())
+            .or_insert_with(|| "0".to_owned());
         original_names.insert(key, name.to_owned());
     }
 }

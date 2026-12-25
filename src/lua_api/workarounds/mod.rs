@@ -25,6 +25,8 @@ pub(crate) use temporary::{wrath_arena_roster, wrath_trade_skill_filters};
 pub(crate) use temporary::classic_startup_defaults::register_all as register_classic_startup_defaults;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) use temporary::legacy_quest_timers::register_all as register_legacy_quest_timers;
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_modifier_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) use temporary::wrath_startup_defaults;
 
@@ -239,7 +241,11 @@ fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::ptr_bank_default::apply_bootstrap(lua)?;
     crate::c_api::private_aura_callbacks::apply_bootstrap(lua)?;
     temporary::private_aura_state::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        vanilla_client_api
+    )))]
     temporary::reputation_state::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::zone_story_default::apply_bootstrap(lua)?;
@@ -340,8 +346,6 @@ fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Re
     temporary::debug_environment_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::difficulty_pvp_util_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::equipment_set_lock_defaults::apply_bootstrap(lua)?;
     temporary::global_frame_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::gossip_poi_defaults::apply_bootstrap(lua)?;
@@ -511,11 +515,7 @@ fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         temporary::callback_registry_defaults::apply_bootstrap(lua)?;
     }
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::macro_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::navigation_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::object_api_request_load_callbacks::apply_bootstrap(lua)?;
     temporary::party_info_instance_abandon_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::party_info_static_defaults::apply_bootstrap(lua)?;

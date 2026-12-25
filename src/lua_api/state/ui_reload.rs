@@ -78,8 +78,6 @@ impl SimState {
         self.anim_frame_to_group.clear();
         self.anim_frame_to_anim.clear();
         self.anim_sync_times.clear();
-        self.secure_attribute_drivers.clear();
-        self.secure_state_dispatch_ready = false;
         self.global_show_hide_depth = 0;
     }
 
@@ -122,6 +120,7 @@ impl SimState {
     fn discard_ui_input(&mut self) {
         self.focused_frame_id = None;
         self.hovered_frame = None;
+        self.mouseover = Default::default();
         self.active_drag_frame = None;
         self.active_slider_thumb_drag_frame = None;
         self.chat_edit_open_state = None;

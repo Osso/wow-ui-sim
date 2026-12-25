@@ -1,5 +1,8 @@
 //! Static quest data seeded into the simulator.
 
+use crate::c_api::c_quest_log::QUEST_LOG_HEADER_TITLE;
+use crate::client_profile::ACTIVE;
+
 pub struct Objective {
     pub text: &'static str,
     pub obj_type: &'static str,
@@ -32,7 +35,7 @@ pub struct WorldQuest {
 #[cfg(not(feature = "client-wowforever"))]
 pub static QUEST_LOG: &[QuestLogEntry] = &[
     QuestLogEntry::Header {
-        title: "Khaz Algar",
+        title: QUEST_LOG_HEADER_TITLE,
     },
     QuestLogEntry::Quest {
         quest_id: 80000,
@@ -94,7 +97,9 @@ pub static QUEST_LOG: &[QuestLogEntry] = &[
 // QuestV2.csv. Text, level, and progress are scenario inputs, not extracted quest data.
 #[cfg(feature = "client-wowforever")]
 pub static QUEST_LOG: &[QuestLogEntry] = &[
-    QuestLogEntry::Header { title: "Westfall" },
+    QuestLogEntry::Header {
+        title: QUEST_LOG_HEADER_TITLE,
+    },
     QuestLogEntry::Quest {
         quest_id: 12,
         title: "The People's Militia",
@@ -121,11 +126,13 @@ pub static QUEST_LOG: &[QuestLogEntry] = &[
     },
 ];
 
-#[cfg(feature = "client-wowforever")]
-pub static WORLD_QUESTS: &[WorldQuest] = &[];
+pub static WORLD_QUESTS: &[WorldQuest] = if ACTIVE.ships_world_quests() {
+    AUTHORED_WORLD_QUESTS
+} else {
+    &[]
+};
 
-#[cfg(not(feature = "client-wowforever"))]
-pub static WORLD_QUESTS: &[WorldQuest] = &[
+const AUTHORED_WORLD_QUESTS: &[WorldQuest] = &[
     WorldQuest {
         quest_id: 90101,
         map_id: 2248,

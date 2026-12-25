@@ -5,7 +5,7 @@
 ## What it must do
 
 - [x] Return exactly one numeric count on Forever, including zero for empty or non-junk inventory; retain registration after bootstrap cleanup.
-- [x] Sum positive stack quantities only for known quality-0 items with positive `sell_price`, carried bags 0–4, and valid slots according to existing container capacities.
+- [x] Sum positive stack quantities only for known quality-0 items with positive `sell_price`, carried bags (backpack, bags 1–4 and the reagent bag of Retail, PTR and Forever), and valid slots according to existing container capacities.
 - [x] Exclude banks, unmodeled bags, invalid slots, nonpositive quantities, and bags marked with existing junk-exclusion flag 64.
 - [x] Read current inventory without modifying it or sharing per-environment state; unknown metadata does not establish known-junk eligibility.
 - [ ] Other-profile runtime verification remains separate; registration is Forever-gated.

@@ -1,6 +1,6 @@
 //! Temporary compatibility helpers for profile-specific combat-log APIs.
 //!
-//! Retail and Forever history is modeled in `c_api::combat_log_history`; other
+//! Retail, PTR, Forever and Mists history is modeled in `c_api::combat_log_history`; other
 //! profiles retain this Lua-backed history fixture.
 
 const COMBAT_LOG_INBOUND_PROFILE_FALLBACK_LUA: &str = r#"
@@ -102,7 +102,7 @@ if not modelCombatLogHistory then
     end
 end
 
--- Retail/PTR filter records are owned by c_api::c_combat_log.
+-- Retail/PTR/Mists filter records are owned by c_api::c_combat_log.
 if publishLegacyFilters then
 if rawget(C_CombatLog, "AddEventFilter") == nil then
     function C_CombatLog.AddEventFilter(_filter)
@@ -148,7 +148,7 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "GetCurrentEntryInfo") == n
             -- timestamp/event tuple for the original Classic refilter.
             return
         end
-        -- Scalar fixture for non-model profiles; Retail/Forever use Rust.
+        -- Scalar fixture for non-model profiles; the others use Rust.
         return currentState.currentEntry
     end
 end
@@ -253,7 +253,7 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "RefilterEntries") == nil t
     end
 end
 
--- Secure history fallbacks are for non-model profiles only; Retail/Forever
+-- Secure history fallbacks are for non-model profiles only; the model's
 -- Rust registration already provides these members (retire-workarounds-93).
 if not modelCombatLogHistory then
 if rawget(secureCombatLog, "GetEntryCount") == nil then
@@ -309,7 +309,7 @@ if not modelCombatLogHistory and rawget(secureCombatLog, "CreateCombatLogMessage
     end
 end
 
--- Modern retail leaves legacy publication to cached Blizzard deprecation Lua.
+-- Model profiles leave legacy publication to Blizzard_DeprecatedCombatLog.
 if publishLegacyGlobals then
 if rawget(_G, "CombatLog_Object_IsA") == nil then
     CombatLog_Object_IsA = C_CombatLog.DoesObjectMatchFilter
@@ -359,20 +359,13 @@ if rawget(_G, "CombatLogAdvanceEntry") == nil then
         end
         local amount = tonumber(step) or 0
         currentState.currentEntry = math.max(0, currentState.currentEntry + amount)
-        if modelCombatLogHistory then
-            return __wow_combat_log_advance_entry(amount)
-        end
         return true
     end
 end
 
 if rawget(_G, "CombatLogSetCurrentEntry") == nil then
     function CombatLogSetCurrentEntry(entry)
-        local currentEntry = math.max(0, tonumber(entry) or 0)
-        CombatLogState().currentEntry = currentEntry
-        if modelCombatLogHistory then
-            __wow_combat_log_set_current_entry(currentEntry)
-        end
+        CombatLogState().currentEntry = math.max(0, tonumber(entry) or 0)
     end
 end
 end -- publishLegacyGlobals
@@ -382,12 +375,13 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile::*};
 
     let use_secure_combat_log = crate::client_profile::is_active_retail_12_1_5();
-    let model_combat_log_history = matches!(ACTIVE, Retail | WowForever);
+    let model_combat_log_history = ACTIVE.shares_retail_12_api() || ACTIVE == Mists;
     let publish_legacy = ACTIVE != WowForever;
     let publish_globals = !model_combat_log_history;
-    let classic_empty_history = matches!(ACTIVE, Mists | Era | Anniversary | Wrath);
+    // Mists answers an empty history from the model.
+    let classic_empty_history = matches!(ACTIVE, Era | Anniversary | Wrath);
     let legacy_object_match = !model_combat_log_history;
-    let publish_legacy_filters = !matches!(ACTIVE, Retail | Ptr);
+    let publish_legacy_filters = !matches!(ACTIVE, Retail | Ptr | Mists);
     let original_inbound_owner_selected = matches!(ACTIVE, Retail | Ptr | WowForever);
     if !original_inbound_owner_selected {
         lua.exec(COMBAT_LOG_INBOUND_PROFILE_FALLBACK_LUA)?;
@@ -399,8 +393,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "client-mists")))]
 mod tests {
+    #[cfg(not(feature = "client-mists"))]
     use crate::lua_api::WowLuaEnv;
 
     #[cfg(any(
@@ -544,7 +539,6 @@ mod tests {
 
     #[cfg(any(
         feature = "client-wrath",
-        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     ))]

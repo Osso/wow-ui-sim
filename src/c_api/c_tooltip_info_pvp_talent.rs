@@ -645,7 +645,7 @@ fn append_local_grant_line(
     let Some(item_id) = record.granted_item_id.filter(|item_id| *item_id != 0) else {
         return Ok(false);
     };
-    let Some(item) = crate::items::get_item(item_id) else {
+    let Some(item) = borrow_state(state)?.item_info(item_id) else {
         return Ok(false);
     };
 
@@ -667,7 +667,7 @@ fn append_local_grant_line(
 
 #[cfg(feature = "retail-12-1-5")]
 fn append_inspect_grant_line(state: &mut LuaState, tooltip: Val, talent_id: i32) -> LuaResult<()> {
-    let item_id = {
+    let item = {
         let sim = borrow_state(state)?;
         sim.inspect_specialization_cache
             .as_ref()
@@ -675,10 +675,10 @@ fn append_inspect_grant_line(state: &mut LuaState, tooltip: Val, talent_id: i32)
                 sim.pvp_talent_tooltip
                     .inspect_grant_item_ids
                     .get(&(inspect_guid.clone(), talent_id))
-                    .copied()
             })
+            .and_then(|item_id| sim.item_info(*item_id))
     };
-    let Some(item) = item_id.and_then(crate::items::get_item) else {
+    let Some(item) = item else {
         return Ok(());
     };
     append_item_grant_line(state, tooltip, item.name, "ITEM_LEGENDARY_COLOR")

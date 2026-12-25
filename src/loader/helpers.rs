@@ -375,6 +375,19 @@ fn resolve_relative_key(key: &str, parent_expr: &str) -> String {
     }
 }
 
+/// Resolve the `childKey` of a `MaskedTexture` into a Lua expression.
+///
+/// The key starts at `parent`, the frame that owns the mask, so its first
+/// `$parent` is the parent of that frame: `$parent.GlowSheen.Sheen` of the mask
+/// frame `GlowMasks` is a sibling of `GlowMasks` in Blizzard_ItemUpgradeUI.xml.
+pub(super) fn resolve_masked_texture_key(key: &str) -> String {
+    if strip_parent_prefix(key).is_some() {
+        resolve_relative_key(key, "parent:GetParent()")
+    } else {
+        resolve_relative_key(&format!("$parent.{key}"), "parent")
+    }
+}
+
 /// Resolve a single dot-separated segment of a relativeKey expression.
 ///
 /// `$parent` / `$Parent` / `$parentKey` → navigate to parent.
@@ -391,10 +404,10 @@ fn resolve_segment(segment: &str, parent_expr: &str, expr: &mut String) {
             *expr = format!("{expr}:GetParent()");
         }
         if !suffix.is_empty() {
-            *expr = format!("{expr}[\"{suffix}\"]");
+            *expr = format!("{expr}[\"{}\"]", escape_lua_string(suffix));
         }
     } else if !segment.is_empty() {
-        *expr = format!("{expr}[\"{segment}\"]");
+        *expr = format!("{expr}[\"{}\"]", escape_lua_string(segment));
     }
 }
 
@@ -452,7 +465,7 @@ pub fn generate_set_point_code(
 ) -> String {
     generate_set_point_code_with_refs(
         anchors,
-        target_var,
+        &format!("{target_var}:SetPoint("),
         parent_expr,
         parent_name,
         default_relative,
@@ -460,9 +473,10 @@ pub fn generate_set_point_code(
     )
 }
 
+/// `call` is a `SetPoint` call up to its first argument.
 pub(super) fn generate_set_point_code_with_refs(
     anchors: &crate::xml::AnchorsXml,
-    target_var: &str,
+    call: &str,
     parent_expr: &str,
     parent_name: &str,
     default_relative: &str,
@@ -485,9 +499,8 @@ pub(super) fn generate_set_point_code_with_refs(
             let key = anchor.relative_key.as_deref().unwrap_or_default();
             code.push_str(&format!(
                 r#"
-        {}:SetPoint("{}", "{}", "{}", {}, {})
+        {call}"{}", "{}", "{}", {}, {})
         "#,
-                target_var,
                 point,
                 escape_lua_string(key),
                 relative_point,
@@ -497,9 +510,9 @@ pub(super) fn generate_set_point_code_with_refs(
         } else {
             code.push_str(&format!(
                 r#"
-        {}:SetPoint("{}", {}, "{}", {}, {})
+        {call}"{}", {}, "{}", {}, {})
         "#,
-                target_var, point, rel, relative_point, x, y
+                point, rel, relative_point, x, y
             ));
         }
     }

@@ -3,6 +3,9 @@
 use super::super::shared::opt_string;
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
+use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
+use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::missing_surface::tooltip_info::cast_time_text;
 use crate::lua_api::globals::real::wrath_spell_slots::{SpellSlot, spell_description};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, call_function_state_multi, create_string,
@@ -12,7 +15,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{
     call_void_function_state, get_dispatch_script, run_script_entry,
 };
-use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
+use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -177,7 +180,7 @@ fn populate_tooltip_from_method(
 
 fn unit_guid_for_token(state: &LuaState, unit_token: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
-    match unit_token {
+    match crate::lua_api::globals::unit_api::resolve_mouseover(&sim, unit_token) {
         "player" => Some(SEEDED_LOCAL_CHARACTER_GUID.to_string()),
         "target" => Some(
             sim.current_target
@@ -249,7 +252,7 @@ pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     if let Some(record) = record {
         let spell_id = record.spell_id;
-        let lines = wrath_spell_lines(record);
+        let lines = wrath_spell_lines(state, record)?;
         apply_tooltip_lines(state, tooltip_id, lines, None, Some(spell_id), true)?;
     }
     state.push(Val::Nil);
@@ -270,7 +273,7 @@ pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
         let items: std::collections::BTreeMap<_, _> = set.item_ids.iter().collect();
         let names = items
             .values()
-            .filter_map(|&&item_id| crate::items::get_item(item_id))
+            .filter_map(|&&item_id| sim.item_info(item_id))
             .map(|item| item.name.to_string());
         std::iter::once(name)
             .chain(names)
@@ -281,8 +284,9 @@ pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Name with the rank on the right, then the description.
-fn wrath_spell_lines(record: SpellSlot) -> Vec<TooltipLine> {
+/// Name with the rank on the right, cast time, description.
+fn wrath_spell_lines(state: &mut LuaState, record: SpellSlot) -> LuaResult<Vec<TooltipLine>> {
+    let cast_ms = crate::spell_cast_times::cast_time_ms(record.spell_id);
     let description = spell_description(record.spell_id);
     let title = TooltipLine {
         right_text: Some(record.rank).filter(|rank| !rank.is_empty()),
@@ -295,10 +299,14 @@ fn wrath_spell_lines(record: SpellSlot) -> Vec<TooltipLine> {
         ..plain_tooltip_line(description)
     };
     let mut lines = vec![title];
+    if cast_ms > 0 {
+        let text = cast_time_text(state, cast_ms)?;
+        lines.push(plain_tooltip_line(text));
+    }
     if !body.left_text.is_empty() {
         lines.push(body);
     }
-    lines
+    Ok(lines)
 }
 
 pub(super) fn set_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -597,9 +605,28 @@ pub(super) fn set_bag_item(state: &mut LuaState) -> LuaResult<u32> {
     if has_lines {
         fire_tooltip_script(state, tooltip_id, "OnTooltipSetItem");
     }
+    let cost = match args {
+        [Val::Num(bag), Val::Num(slot)] => original_repair_cost(state, |sim| {
+            bag_repair_quote(sim, (bag as i32, slot as i32))
+        })?,
+        _ => Val::Nil,
+    };
     state.push(Val::Bool(false));
-    state.push(Val::Nil);
+    state.push(cost);
     Ok(2)
+}
+
+/// Repair cost result of `SetBagItem` and `SetInventoryItem`. The Retail family reads the
+/// cost from the tooltip data instead.
+fn original_repair_cost(
+    state: &LuaState,
+    quote: impl FnOnce(&SimState) -> Option<i64>,
+) -> LuaResult<Val> {
+    if ACTIVE.shares_retail_12_api() {
+        return Ok(Val::Nil);
+    }
+    let cost = quote(&*borrow_state(state)?);
+    Ok(cost.map_or(Val::Nil, |cost| Val::Num(cost as f64)))
 }
 
 pub(super) fn set_backpack_token(state: &mut LuaState) -> LuaResult<u32> {
@@ -717,12 +744,30 @@ pub(super) fn set_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let has_lines =
         populate_tooltip_from_method(state, tooltip_id, "GetInventoryItem", &args, None)?;
     state.push(Val::Bool(has_lines));
-    Ok(1)
+    if ACTIVE.shares_retail_12_api() {
+        return Ok(1);
+    }
+    let [unit, slot] = args;
+    let is_player = val_to_string(state, unit).as_deref() == Some("player");
+    let cost = match slot {
+        Val::Num(slot) if is_player => {
+            original_repair_cost(state, |sim| equipped_repair_quote(sim, slot as i32))?
+        }
+        _ => Val::Nil,
+    };
+    // hasItem, hasCooldown, repairCost
+    state.push(Val::Bool(false));
+    state.push(cost);
+    Ok(3)
 }
 
 #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 pub(super) fn set_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
+    #[cfg(feature = "client-mists")]
+    if crate::lua_api::globals::real::pet_spell_book::is_pet_book(state, 3) {
+        return super::profession::set_pet_spell(state, tooltip_id);
+    }
     let slot = stack_val(state, 2);
     let book_type = stack_val(state, 3);
     let has_lines = populate_tooltip_from_method(

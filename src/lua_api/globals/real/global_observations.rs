@@ -1,5 +1,6 @@
 //! Explicit host observations for client, session, player and presentation status.
 //! Empty inputs do not assert native login defaults or determine native policy.
+use super::expansion_display::ExpansionDisplayRecord;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
@@ -53,12 +54,6 @@ pub(crate) struct GlobalObservations {
         feature = "client-wowforever"
     ))]
     character_newly_boosted: bool,
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    current_arena_season: u32,
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub(crate) party_lfg_backfill_allowed: bool,
     cpu_bound: Option<bool>,
@@ -78,38 +73,18 @@ pub(crate) struct GlobalObservations {
     european_numbers: bool,
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-#[derive(Debug, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ExpansionDisplayRecord {
-    expansion_level: u32,
-    release_type: Option<u32>,
-    info: ExpansionDisplayInfo,
+impl GlobalObservations {
+    /// What `CanDualWield` returns.
+    pub(crate) fn allows_dual_wield(&self) -> bool {
+        self.dual_wield_allowed
+    }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-#[derive(Debug, Default, serde::Deserialize, serde::Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ExpansionDisplayInfo {
-    logo: u32,
-    banner: String,
-    features: Vec<ExpansionDisplayFeature>,
-    #[serde(rename = "highResBackgroundID")]
-    high_res_background_id: u32,
-    #[serde(rename = "lowResBackgroundID")]
-    low_res_background_id: u32,
-    texture_kit: String,
-    glue_ambiance_sound_kit: Option<u32>,
-    glue_music_sound_kit: Option<u32>,
-    glue_credits_sound_kit: Option<u32>,
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-#[derive(Debug, serde::Deserialize, serde::Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ExpansionDisplayFeature {
-    icon: u32,
-    text: String,
+impl GlobalObservations {
+    /// The display catalog that replaces the client's records.
+    pub(super) fn expansion_display_records(&self) -> Option<&[ExpansionDisplayRecord]> {
+        self.expansion_display_records.as_deref()
+    }
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -171,9 +146,6 @@ const QUERIES: &[(&str, RustFn)] = &[
     // Retail ExpansionDocumentation.lua:176; Forever:185.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     ("GetUpgradeExpansionLevel", query_upgrade_expansion_level),
-    // Retail ExpansionDocumentation.lua:55–66; Forever:64–75.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    ("GetExpansionDisplayInfo", query_expansion_display_info),
     // Retail ExpansionDocumentation.lua:232; Forever:241.
     (
         "ShouldShowExpansionUpgradeBanner",
@@ -220,13 +192,6 @@ const QUERIES: &[(&str, RustFn)] = &[
     // Undeclared: Retail/PTR Blizzard_GroupFinder/Shared/LFGFrame.lua:179/178.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     ("CanPartyLFGBackfill", party_lfg_backfill_allowed),
-    // Undeclared: Retail/PTR Mainline/Blizzard_PVPUI.lua:1242; Forever Camelot/PVPRankFrame.lua:101.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    ("GetCurrentArenaSeason", current_arena_season),
     // Retail and Forever ClientDocumentation.lua:53.
     ("IsCpuBound", cpu_bound),
     // Retail PlayerScriptDocumentation.lua:121; Forever:130.
@@ -505,46 +470,6 @@ fn query_upgrade_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn query_expansion_display_info(state: &mut LuaState) -> LuaResult<u32> {
-    let level = u32::from_stack(state, 1)?;
-    let release = match crate::lua_bridge::stack_val(state, 2) {
-        Val::Nil => None,
-        _ => Some(u32::from_stack(state, 2)?),
-    };
-    let record = {
-        let sim = borrow_state(state)?;
-        select_expansion_display_info(&sim.global_observations, level, release)?
-    };
-    let value = crate::c_api::allocate_lua_value_from_json(state, &record);
-    state.push(value);
-    Ok(1)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn select_expansion_display_info(
-    observations: &GlobalObservations,
-    level: u32,
-    release: Option<u32>,
-) -> LuaResult<serde_json::Value> {
-    // INFERRED: the unsupplied scenario retains the historical empty display.
-    let Some(records) = &observations.expansion_display_records else {
-        return encode_expansion_display(&ExpansionDisplayInfo::default());
-    };
-    match records
-        .iter()
-        .find(|record| record.expansion_level == level && record.release_type == release)
-    {
-        Some(record) => encode_expansion_display(&record.info),
-        None => Ok(serde_json::Value::Null),
-    }
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn encode_expansion_display(info: &ExpansionDisplayInfo) -> LuaResult<serde_json::Value> {
-    serde_json::to_value(info).map_err(|error| runtime_error(format!("expansion display: {error}")))
-}
-
 fn query_max_warband_group_count(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: retain the former simulator's unsupplied group cap.
     const UNSUPPLIED_MAX_GROUPS: u32 = 4;
@@ -650,19 +575,6 @@ fn party_lfg_backfill_allowed(state: &mut LuaState) -> LuaResult<u32> {
         .global_observations
         .party_lfg_backfill_allowed;
     state.push(Val::Bool(allowed));
-    Ok(1)
-}
-
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
-fn current_arena_season(state: &mut LuaState) -> LuaResult<u32> {
-    let season = borrow_state(state)?
-        .global_observations
-        .current_arena_season;
-    state.push(Val::Num(f64::from(season)));
     Ok(1)
 }
 

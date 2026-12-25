@@ -154,6 +154,7 @@ fn forever_parry_row(env: &WowLuaEnv) -> String {
 
 fn supply_heirloom_specializations(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::item_spell::item_spec::{ItemSpecRecord, level_band};
+    crate::common::collection_rows::supply_heirlooms(env);
     let mut sim = env.state().borrow_mut();
     let band = level_band(sim.player.level);
     let warrior = sim.world.heirlooms[0].clone();
@@ -1002,17 +1003,17 @@ const COMMODITY_BUY: &str = r#"
     A_Admin.ClearAuctionCommoditySearchResults()
     A_Admin.ClearBags()
     A_Admin.SetMoney(1000000)
-    A_Admin.AddAuctionBrowseResult(210934, 0, 97, 10, false)
-    A_Admin.AddAuctionCommoditySearchResult(210934, 2, 300, 301, 'HighSeller')
-    A_Admin.AddAuctionCommoditySearchResult(210934, 3, 100, 302, 'LowSeller')
-    A_Admin.AddAuctionCommoditySearchResult(210934, 5, 200, 303, 'MidSeller')
+    A_Admin.AddAuctionBrowseResult(14342, 0, 97, 10, false)
+    A_Admin.AddAuctionCommoditySearchResult(14342, 2, 300, 301, 'HighSeller')
+    A_Admin.AddAuctionCommoditySearchResult(14342, 3, 100, 302, 'LowSeller')
+    A_Admin.AddAuctionCommoditySearchResult(14342, 5, 200, 303, 'MidSeller')
     ShowAuctionHouseFrame()
     local auction = AuctionHouseFrame
-    auction.SearchBar.SearchBox:SetText('Aqirite')
+    auction.SearchBar.SearchBox:SetText('Mooncloth')
     auction.SearchBar.SearchButton:Click()
     A_Admin.AdvanceTime(0.5)
     local scroll = auction.BrowseResultsFrame.ItemList.ScrollBox
-    local row = assert(scroll:FindFrameByPredicate(function(_, index) return index == 1 end), 'Aqirite browse row')
+    local row = assert(scroll:FindFrameByPredicate(function(_, index) return index == 1 end), 'Mooncloth browse row')
     local buy = auction.CommoditiesBuyFrame.BuyDisplay
     local initialPrice
     hooksecurefunc(buy, 'SetPrice', function(_, unit, total)
@@ -1021,7 +1022,7 @@ const COMMODITY_BUY: &str = r#"
         end
     end)
     row:Click()
-    assert(buy:IsVisible() and buy:GetItemID() == 210934, 'Aqirite buy panel')
+    assert(buy:IsVisible() and buy:GetItemID() == 14342, 'Mooncloth buy panel')
     assert(buy:GetQuantitySelected() == 1, 'initial quantity')
     assert(initialPrice and initialPrice[1] == 97 and initialPrice[2] == 97, 'preview uses the browse minimum')
     A_Admin.AdvanceTime(0.5)
@@ -1047,12 +1048,12 @@ const COMMODITY_BUY: &str = r#"
         assert(dialog.PriceFrame:GetAmount() == total, 'quoted total')
         assert(quote and quote.n == 2 and quote[1] == unitPrice and quote[2] == total, 'price event amounts')
         local money = GetMoney()
-        local stock = C_AuctionHouse.GetCommoditySearchResultsQuantity(210934)
+        local stock = C_AuctionHouse.GetCommoditySearchResultsQuantity(14342)
         dialog.BuyNowButton:Click()
         A_Admin.AdvanceTime(0.5)
         assert(not dialog:IsShown(), 'purchase closes the original dialog')
         assert(GetMoney() == money - total, 'purchase charges the quoted total')
-        assert(C_AuctionHouse.GetCommoditySearchResultsQuantity(210934) == stock - quantity, 'purchase removes stock')
+        assert(C_AuctionHouse.GetCommoditySearchResultsQuantity(14342) == stock - quantity, 'purchase removes stock')
     end
 "#;
 
@@ -1119,9 +1120,13 @@ const RETAIL_BULK_CRAFT: &str = r#"
     A_Admin.AddBagItem(0, 4, 2840, 4)
     ToggleProfessionsBook()
     PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
     A_Admin.AdvanceTime(0.5)
     local page = ProfessionsFrame.CraftingPage
-    assert(page:IsVisible() and page.SchematicForm:GetRecipeInfo().recipeID == 2662, 'Copper Chain Pants')
+    assert(page:IsVisible())
+    page:SelectRecipe(C_TradeSkillUI.GetRecipeInfo(2662))
+    assert(page.SchematicForm:GetRecipeInfo().recipeID == 2662, 'Copper Chain Pants')
     for _, case in ipairs({{4, 1}, {28, 7}}) do
         A_Admin.AddBagItem(0, 4, 2840, case[1])
         A_Admin.FireEvent('BAG_UPDATE_DELAYED')
@@ -1925,7 +1930,7 @@ fn backpack_hover_displays_selected_socket_rows() {
     #[cfg(feature = "client-retail")]
     let items = "local items = {211993, 221125}; local retail = true";
     #[cfg(feature = "client-wowforever")]
-    let items = "local items = {1728, 128934}; local retail = false";
+    let items = "local items = {19168, 17193}; local retail = false";
     env.exec(&format!("{items}\n{BACKPACK_SOCKET_HOVER}"))
         .unwrap();
 }
@@ -1938,7 +1943,7 @@ fn forever_backpack_hover_renders_socket_texture_rows() {
         for inventory in [true, false] {
             let initialize_clock = index == 1 && inventory;
             let input = format!(
-                "local items={{1728,128934}}; local retail=false; local selected={index}; local inventoryOnly={inventory}; local keepClock={}",
+                "local items={{19168,17193}}; local retail=false; local selected={index}; local inventoryOnly={inventory}; local keepClock={}",
                 !initialize_clock
             );
             env.exec(&format!("{input}\n{BACKPACK_SOCKET_HOVER}"))
@@ -2209,8 +2214,14 @@ fn original_equipment_action_second_hover() {
 
 fn assert_required_item_hover(index: u32) {
     let env = item_consumer_env();
+    // A required row has only a name, and the tooltip finds a name in the detailed item rows.
+    let weapon = if cfg!(feature = "client-retail") {
+        1728 // Teebu's Blazing Longsword
+    } else {
+        2848 // Bronze Mace
+    };
     env.exec(&format!(
-        "local INDEX={index}\n{}",
+        "local INDEX, WEAPON = {index}, {weapon}\n{}",
         include_str!("fixtures/quest_required_item_hover.lua")
     ))
     .unwrap();

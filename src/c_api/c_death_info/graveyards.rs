@@ -42,22 +42,26 @@ fn query(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|map| sim.death_release.map_graveyards.get(&map).cloned())
     };
     let output = create_table(state);
+    state.push(output); // Rooted while CreateVector2D runs Lua.
     for (index, graveyard) in rows.iter().flatten().enumerate() {
         let row = project_graveyard(state, graveyard)?;
         set_table_array(state, output, index as i64 + 1, row);
     }
-    state.push(output);
     Ok(1)
 }
 
 fn project_graveyard(state: &mut LuaState, graveyard: &Graveyard) -> LuaResult<Val> {
+    let saved_top = state.top;
     let row = create_table(state);
+    state.push(row);
     let factory = crate::c_api::global_val(state, "CreateVector2D");
     let position = call_function_state(
         state,
         factory,
         &[Val::Num(graveyard.x), Val::Num(graveyard.y)],
-    )?;
+    );
+    state.top = saved_top;
+    let position = position?;
     let name = create_string(state, &graveyard.name);
     table_set(state, row, "position", position);
     table_set(state, row, "name", name);
@@ -119,4 +123,33 @@ fn read_graveyard(state: &mut LuaState, row: Val) -> LuaResult<Graveyard> {
         graveyard_id: fields::unsigned(state, row, INPUT, "graveyardID")?,
         selectable: fields::boolean(state, row, INPUT, "isGraveyardSelectable")?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::lua_api::WowLuaEnv;
+
+    #[test]
+    fn graveyard_rows_survive_a_full_collection_in_create_vector_2d() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            CreateVector2D = function(x, y) return { x = x, y = y } end
+            local function row(id)
+                return { graveyardID = id, areaPoiID = id, x = id / 10, y = 0.5,
+                    name = "Yard " .. id, textureIndex = 0, isGraveyardSelectable = true }
+            end
+            A_Admin.SetMapGraveyards({ mapID = 84, graveyards = { row(1), row(2) } })
+            -- A full collection at every check of the VM.
+            collectgarbage("setpause", 0) collectgarbage("setstepmul", 0) collectgarbage("collect")
+            local rows = C_DeathInfo.GetGraveyardsForMap(84)
+            assert(#rows == 2)
+            for id, graveyard in ipairs(rows) do
+                assert(graveyard.graveyardID == id and graveyard.name == "Yard " .. id)
+                assert(graveyard.position.x == id / 10 and graveyard.position.y == 0.5)
+            end
+            "#,
+        )
+        .unwrap();
+    }
 }

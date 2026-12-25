@@ -22,6 +22,17 @@ mod issue52_render_tests;
 #[cfg(all(test, feature = "gui"))]
 mod issue89_render_tests;
 
+#[cfg(all(test, feature = "gui"))]
+mod issue90_line_tests;
+#[cfg(all(test, feature = "gui"))]
+mod line_scale_clip_tests;
+
+#[cfg(all(test, feature = "gui"))]
+mod animation_draw_tests;
+
+#[cfg(all(test, feature = "gui"))]
+mod mask_draw_tests;
+
 // GUI-only submodules
 #[cfg(feature = "gui")]
 mod app;
@@ -33,6 +44,8 @@ mod benchmark;
 mod button_vis;
 #[cfg(feature = "gui")]
 mod click_probe;
+#[cfg(feature = "gui")]
+mod hit_area;
 #[cfg(feature = "gui")]
 mod hit_grid;
 #[cfg(feature = "gui")]
@@ -186,6 +199,8 @@ pub enum Message {
     /// plus optional raw text for character input into focused EditBox and
     /// the event capture timestamp.
     KeyPress(String, Option<String>, Instant),
+    /// Operating-system repeat of a held key; same payload as `KeyPress`.
+    KeyRepeat(String, Option<String>, Instant),
     /// Physical key released (unmodified WoW key name).
     KeyRelease(String),
     /// Keyboard modifier state changed.

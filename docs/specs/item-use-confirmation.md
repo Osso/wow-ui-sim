@@ -4,13 +4,15 @@ These `C_Item` members are published on Retail (ItemDocumentation.lua:80, :84, :
 
 ## UseItemByName
 
-The item argument converts like `EquipItemByName`: numbers, item links and exact names give an item ID, and an unresolved name gives zero. The optional target is read but not modeled. A missing player, a zero ID or missing item metadata skips the action. The first match is taken from the player root slots, then from the backpack and carried bags, with each bag before its contents. VERIFIED (WM68).
+The item argument converts like `EquipItemByName`: numbers, item links and exact names give an item ID, and an unresolved name gives zero. The optional target is read but not modeled. A missing player, a zero ID or an item without a record in the client's item table skips the action. The first match is taken from the player root slots, then from the backpack and carried bags, with each bag before its contents. VERIFIED (WM68).
 
-The ordinary path tests four prompts in this order: `USE_BIND_CONFIRM`, `CONFIRM_BEFORE_USE`, `USE_NO_REFUND_CONFIRM`, then `END_BOUND_TRADEABLE`. Their conditions are UNKNOWN, so each item's predicate outcomes are supplied simulator inputs. The first selected prompt saves the item as the pending item and stops. The first three events have no arguments; `END_BOUND_TRADEABLE` has one argument, `itemconsume`. VERIFIED (WM68). Without a prompt, a container item enters the accepted-use request model of `C_Container.UseContainerItem`, including its usability input. Use of an equipped item, the special-item path and the early `END_BOUND_TRADEABLE` path are not modeled.
+A bag item that an equipment slot takes is [equipped](item-equip-by-name.md#use-by-name-all-clients) and asks no use prompt (INFERRED). The ordinary path tests four prompts in this order: `USE_BIND_CONFIRM`, `CONFIRM_BEFORE_USE`, `USE_NO_REFUND_CONFIRM`, then `END_BOUND_TRADEABLE`. Their conditions are UNKNOWN, so each item's predicate outcomes are supplied simulator inputs. The first selected prompt saves the item as the pending item and stops. The first three events have no arguments; `END_BOUND_TRADEABLE` has one argument, `itemconsume`. VERIFIED (WM68). Without a prompt, a container item enters the accepted-use request model of `C_Container.UseContainerItem`, including its usability input. Use of an equipped item, the special-item path and the early `END_BOUND_TRADEABLE` path are not modeled.
 
 ## Confirmed use
 
 `ConfirmBindOnUse`, `ConfirmOnUse` and `ConfirmNoRefundOnUse` read no arguments. If the pending item resolves to a container slot, the confirmed use enters the same request model and bypasses the four prompts. After dispatch returns, the pending item is cleared, also on a lookup miss or a refusal. VERIFIED (WM44-C, WM68). The item-122284 token prompt, target reselection and restriction notifications are not modeled.
+
+Mists, Era and Anniversary publish `C_Item.ConfirmBindOnUse` and `C_Item.ConfirmNoRefundOnUse` (ItemDocumentation.lua:48, :52) with the same behavior; the Accept buttons of their `USE_BIND` and `USE_NO_REFUND_CONFIRM` popups call them. The pending item comes from `C_Item.UseItemByName` with the supplied prompt inputs; a right click on a bag item asks no use prompt. Test: `tests/classic_confirm_bind_on_use.rs`. Wrath documents no `C_Item`; its global `ConfirmBindOnUse` (FrameXML/StaticPopup.lua:1566) is not published.
 
 ## EndBoundTradeable
 

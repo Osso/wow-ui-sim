@@ -80,7 +80,7 @@ pub(super) fn is_active_spell(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         spell.is_some_and(|id| {
             let token = unit.as_deref().unwrap_or_else(|| {
-                if sim.pet_spells.contains(&id) {
+                if sim.pet.spell(id).is_some() {
                     "pet"
                 } else {
                     "player"

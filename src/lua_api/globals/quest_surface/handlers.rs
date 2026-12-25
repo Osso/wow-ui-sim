@@ -1,10 +1,9 @@
 //! Quest surface handler functions registered into the Lua environment.
 
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_string_static,
-    create_table, frame_ref, table_set,
+    borrow_state, borrow_state_mut, create_string, create_string_static, create_table, table_set,
 };
-use crate::lua_api::script_helpers::{get_dispatch_script, get_event_listeners, run_script_entry};
 use crate::lua_bridge::FromStack;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -12,6 +11,9 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 use super::data::{Objective, QUEST_LOG, QuestLogEntry, WORLD_QUESTS, WorldQuest};
+
+#[cfg(classic_client_api)]
+pub(super) mod classic_rows;
 
 #[derive(Clone, Copy)]
 pub(super) struct StaticQuest {
@@ -237,24 +239,6 @@ pub(super) fn push_optional_bool(state: &mut LuaState, value: Option<bool>) {
     }
 }
 
-pub(super) fn fire_event_with_args(state: &mut LuaState, event_name: &'static str, args: &[Val]) {
-    for widget_id in get_event_listeners(state, event_name) {
-        let Some(handler) = get_dispatch_script(state, widget_id, "OnEvent") else {
-            continue;
-        };
-        let Ok(frame) = frame_ref(state, widget_id) else {
-            continue;
-        };
-        let mut call_args = Vec::with_capacity(2 + args.len());
-        call_args.push(frame);
-        call_args.push(create_string_static(state, event_name));
-        call_args.extend_from_slice(args);
-        let _ = run_script_entry(state, &handler, |state, handler| {
-            call_function_state(state, handler, &call_args)
-        });
-    }
-}
-
 pub(super) fn set_array_value(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
@@ -299,7 +283,7 @@ pub fn get_quest_log_title(state: &mut LuaState) -> LuaResult<u32> {
                 state,
                 LegacyQuestLogTitle {
                     title,
-                    level: 80,
+                    level: crate::client_profile::capped_character_level(80),
                     quest_id: Some(*quest_id),
                     is_complete,
                     is_on_map: true,
@@ -444,6 +428,23 @@ pub fn get_abandon_quest_items(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `GetQuestLogIsAutoComplete(questLogIndex)`: the quest completes without a quest giver.
+/// INFERRED: false for a header and for an index without a row.
+#[cfg(classic_client_api)]
+pub fn get_quest_log_is_auto_complete(state: &mut LuaState) -> LuaResult<u32> {
+    let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
+    let auto_complete = match entry_at(index) {
+        Some(QuestLogEntry::Quest { quest_id, .. }) => borrow_state(state)?
+            .quest_log_entries
+            .readiness
+            .auto_complete
+            .contains(quest_id),
+        _ => false,
+    };
+    state.push(Val::Bool(auto_complete));
+    Ok(1)
+}
+
 pub fn get_quest_log_pushable(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let pushable = crate::c_api::c_quest_log::share::selected_quest_is_pushable(state)?;
@@ -461,11 +462,7 @@ pub fn get_quest_ui_map_id(state: &mut LuaState) -> LuaResult<u32> {
         .iter()
         .find(|entry| entry.quest_id == quest_id)
         .and_then(|entry| entry.map_id)
-        .unwrap_or(if cfg!(feature = "client-wowforever") {
-            1436
-        } else {
-            2248
-        });
+        .unwrap_or(crate::c_api::c_map::DEFAULT_PLAYER_MAP_ID);
     state.push(Val::Num(map_id as f64));
     Ok(1)
 }
@@ -781,10 +778,10 @@ pub fn get_selected_quest(state: &mut LuaState) -> LuaResult<u32> {
 pub fn request_load_quest_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
     let success = has_quest_data(state, quest_id)?;
-    fire_event_with_args(
+    dispatch_event_now(
         state,
         "QUEST_DATA_LOAD_RESULT",
         &[Val::Num(quest_id as f64), Val::Bool(success)],
-    );
+    )?;
     Ok(0)
 }

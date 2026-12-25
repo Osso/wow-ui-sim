@@ -28,12 +28,12 @@ fn mail_argument(state: &mut LuaState) -> LuaResult<Option<MailMessage>> {
     Ok(row.and_then(|row| sim.player.inbox.get(row).cloned()))
 }
 
-fn item(item_id: u32) -> Option<&'static ItemInfo> {
-    crate::items::get_item(item_id)
+fn item(state: &LuaState, item_id: u32) -> Option<&'static ItemInfo> {
+    borrow_state(state).ok()?.item_info(item_id)
 }
 
-fn icon(item_id: u32) -> Val {
-    item(item_id).map_or(Val::Nil, |item| Val::Num(f64::from(item.icon_file_data_id)))
+fn icon(state: &LuaState, item_id: u32) -> Val {
+    item(state, item_id).map_or(Val::Nil, |item| Val::Num(f64::from(item.icon_file_data_id)))
 }
 
 /// The letter button shows while the text is takeable and not yet created. A mail
@@ -51,7 +51,7 @@ pub(super) fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
     let package = mail
         .items
         .first()
-        .map_or(Val::Nil, |first| icon(first.item_id));
+        .map_or(Val::Nil, |first| icon(state, first.item_id));
     state.push(package);
     push_stationery(state, mail.stationery_icon);
     for text in [&mail.sender, &mail.subject] {
@@ -100,12 +100,14 @@ pub(super) fn get_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
         let slot = usize::try_from(slot - 1).ok()?;
         mail.items.get(slot).cloned()
     });
-    let Some((attachment, info)) = attachment.and_then(|a| item(a.item_id).map(|i| (a, i))) else {
+    let Some((attachment, info)) = attachment.and_then(|a| item(state, a.item_id).map(|i| (a, i)))
+    else {
         return Ok(0);
     };
     let name = create_string(state, info.name);
     state.push(name);
-    state.push(icon(attachment.item_id));
+    let icon = icon(state, attachment.item_id);
+    state.push(icon);
     state.push(Val::Num(f64::from(attachment.count)));
     state.push(Val::Num(f64::from(info.quality)));
     state.push(flag(true));

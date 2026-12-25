@@ -17,15 +17,13 @@ fn wowless_cvar_profile_metadata_and_listing() {
 
 fn profile_metadata_probe() -> String {
     let retail_nav = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
-    let ptr_archive = ACTIVE == ClientProfile::Ptr;
-    let profile_extra = if ACTIVE == ClientProfile::WowForever {
-        FOREVER_METADATA
-    } else {
-        "assert(C_CVar.GetCVarDefault('encounterTimelineEnabled') == '1')"
+    let retail = ACTIVE == ClientProfile::Retail;
+    let profile_extra = match ACTIVE {
+        ClientProfile::Retail => RETAIL_METADATA.to_owned(),
+        ClientProfile::WowForever => format!("{NEWER_METADATA}\n{FOREVER_METADATA}"),
+        _ => NEWER_METADATA.to_owned(),
     };
-    format!(
-        "local retailNav, ptrArchive = {retail_nav}, {ptr_archive}\n{PROFILE_METADATA}\n{profile_extra}"
-    )
+    format!("local retailNav, retail = {retail_nav}, {retail}\n{PROFILE_METADATA}\n{profile_extra}")
 }
 
 const PROFILE_METADATA: &str = r#"
@@ -49,32 +47,52 @@ const PROFILE_METADATA: &str = r#"
         return false
     end
 
-    local focus = info("gamepadFocusStateOpacity")
-    assert(focus[2] == "0.500000", "default " .. tostring(focus[2]))
-    assert(focus[3] == false and focus[4] == true and focus[5] == false, "character flag")
-    assert(focus[6] == false and focus[7] == false, "secure/readonly flags")
-    assert(listed("gamepadfocusstateopacity"), "new Retail/Forever CVar must be listed")
-
-    local cursor = info("smartNavigationCursorFlipHorizontal")
-    assert(cursor[2] == "0", "default " .. tostring(cursor[2]))
-    assert(listed("smartnavigationcursorfliphorizontal"), "missing cursor CVar")
-
     assert(C_CVar.GetCVarDefault("movieSubtitleBackground") == "1", "curated default")
 
     local kiosk = info("kioskCanSessionExpire")
     assert(kiosk[2] == "1")
     assert(kiosk[3] == false and kiosk[4] == false and kiosk[5] == false)
-    assert(kiosk[6] == true and kiosk[7] == false, "kiosk flags must be secure only")
+    assert(kiosk[6] == true and kiosk[7] == retail, "only Retail has a read-only kiosk flag")
 
     assert(listed("showInGameNavigation") == retailNav, "showInGameNavigation listing")
-    assert(listed("overrideArchive") == ptrArchive, "overrideArchive listing")
-    assert(not listed("volumefogdisablenoise"), "legacy CVar must not be a console command")
+    assert(listed("overrideArchive") == retailNav, "overrideArchive listing")
+    assert(listed("volumefogdisablenoise") == retail, "fog CVar listing")
+    assert(C_CVar.GetCVarDefault("encounterTimelineEnabled") == "1")
+"#;
+
+/// CVars of the 12.1.7 and Forever captures that 12.1.5 does not have.
+const NEWER_METADATA: &str = r#"
+    local focus = info("gamepadFocusStateOpacity")
+    assert(focus[2] == "0.500000", "default " .. tostring(focus[2]))
+    assert(focus[3] == false and focus[4] == true and focus[5] == false, "character flag")
+    assert(focus[6] == false and focus[7] == false, "secure/readonly flags")
+    assert(listed("gamepadfocusstateopacity"), "new CVar must be listed")
+
+    local cursor = info("smartNavigationCursorFlipHorizontal")
+    assert(cursor[2] == "0", "default " .. tostring(cursor[2]))
+    assert(listed("smartnavigationcursorfliphorizontal"), "missing cursor CVar")
+"#;
+
+/// A value that the user stored for a CVar of a newer client stays readable,
+/// but it is not a native CVar of 12.1.5.
+const RETAIL_METADATA: &str = r#"
+    for _, name in ipairs({
+        "gamepadFocusStateOpacity", "smartNavigationCursorFlipHorizontal", "instantQuestText",
+    }) do
+        assert(C_CVar.GetCVar(name) == nil and C_CVar.GetCVarDefault(name) == nil, name)
+        assert(C_CVar.SetCVar(name, "1"), name)
+        assert(C_CVar.GetCVar(name) == "1", name .. " stored value")
+        assert(pack(C_CVar.GetCVarInfo(name)).n == 0, name .. " metadata")
+        assert(not listed(name), name .. " listing")
+    end
+
+    local texture = info("volumeFogUse16BitTexture")
+    assert(texture[1] == "1" and texture[2] == "1", "captured fog default")
 "#;
 
 const FOREVER_METADATA: &str = r#"
     local timeline = info("encounterTimelineEnabled")
     assert(timeline[2] == "1", "Forever timeline curated default")
-    assert(C_CVar.GetCVarDefault("encounterTimelineEnabled") == "1")
     assert(listed("encountertimelineenabled"), "Forever timeline CVar must be listed")
     for name, expected in pairs({
         encounterTimelineHideForOtherRoles = "0",

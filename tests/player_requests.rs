@@ -130,7 +130,7 @@ fn profession_specialization_stages_supplied_config_for_apply_button() {
         env.state().borrow_mut().profession_spec_inputs.path_ranks_by_config.insert(
             (90101, 8101), ProfessionPathRanks { current: 1, effective_max: 4 });
         env.exec(r#"
-            A_Admin.SetProfessionSpecSkillLines({{skillLineID=164,configID=8101,specTabIDs={9101},currency={numAvailable=12,currencyName='Marks'}}})
+            A_Admin.SetProfessionSpecSkillLines({{skillLineID=2907,configID=8101,specTabIDs={9101},currency={numAvailable=12,currencyName='Marks'}}})
             A_Admin.SetProfessionSpecTabInfo(9101,{rootNodeID=90101,name='Test specialization',description='Test',rootIconID=134414,highlights={}})
             ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
             ProfessionsFrame:GetTabButton(ProfessionsFrame.specializationsTabID):Click('LeftButton')
@@ -205,7 +205,8 @@ fn customer_orders_original_list_refreshes_after_cancellation() {
             ShowProfessionsCustomerOrdersFrame()
             for _, ability in ipairs({52333, 52334}) do
                 C_CraftingOrders.PlaceNewOrder({skillLineAbilityID=ability, orderType=0, orderDuration=0, tipAmount=10,
-                    customerNotes='', reagentInfos={{reagent={itemID=238528},quantity=1},{reagent={itemID=237366},quantity=2}}, craftingReagentItems={}})
+                    customerNotes='', reagentInfos={{reagent={itemID=238528},quantity=1},{reagent={itemID=237366},quantity=2},
+                    {reagent={itemID=238204},quantity=5}}, craftingReagentItems={}})
             end
             local frame=ProfessionsCustomerOrdersFrame
             frame.OrdersTab:Click()

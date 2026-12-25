@@ -18,7 +18,7 @@ local function expect(condition, message)
     end
 end
 
-local itemID = 210934
+local itemID = 14342
 local itemLocation = ItemLocation:CreateFromBagAndSlot(0, 1)
 local duration = 2
 local quantity = 1

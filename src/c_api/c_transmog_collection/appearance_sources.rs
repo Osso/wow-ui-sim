@@ -18,7 +18,9 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         get_appearance_source_info,
     )?;
     table_set_rust_fn_static(state, namespace, "IsNewAppearance", is_new_appearance)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if crate::client_profile::ACTIVE.shares_retail_12_api()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+    {
         register_source_details(state, namespace)?;
     }
     Ok(())

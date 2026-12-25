@@ -69,17 +69,9 @@ fn c_transmog_player_has_transmog_by_item_info(state: &mut LuaState) -> LuaResul
         return Ok(1);
     };
 
-    let item_id = item_id as i32;
-    let has_transmog = borrow_state(state)
-        .map(|sim| {
-            sim.world.collected_transmogs.contains(&item_id)
-                || sim
-                    .world
-                    .transmog_appearances
-                    .iter()
-                    .any(|appearance| appearance.item_id == item_id && appearance.is_collected)
-        })
-        .unwrap_or(false);
+    let has_transmog = borrow_state(state)?
+        .world
+        .has_collected_item(item_id as i32, None);
     state.push(Val::Bool(has_transmog));
     Ok(1)
 }

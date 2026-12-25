@@ -2,3 +2,5 @@
 GlobalStrings.csv -text
 UiTextureAtlas*.csv -text
 listfile.csv -text
+Locale.csv -text
+UIExpansionDisplayInfo*.csv -text

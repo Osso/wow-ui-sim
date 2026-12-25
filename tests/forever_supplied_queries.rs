@@ -131,9 +131,18 @@ fn cursor_spell_query_tracks_pickup_and_clear() {
 #[test]
 fn account_item_binding_reads_catalog_metadata() {
     let env = WowLuaEnv::new().unwrap();
+    // The Forever client table has no account-bound item.
+    let bandage = wow_ui_sim::items::ItemInfo {
+        bonding: 9,
+        ..wow_ui_sim::items::get_item(6451).unwrap().clone()
+    };
+    env.state()
+        .borrow_mut()
+        .item_overrides
+        .insert(6451, bandage);
     env.exec(r#"
-        assert(C_Item.IsItemBindToAccount(247776) == true)
-        assert(C_Item.IsItemBindToAccount('item:247776') == true)
+        assert(C_Item.IsItemBindToAccount(6451) == true)
+        assert(C_Item.IsItemBindToAccount('item:6451') == true)
         assert(C_Item.IsItemBindToAccount(19019) == false)
         assert(C_Item.IsItemBindToAccount(99999999) == false)
     "#).unwrap();
@@ -404,11 +413,11 @@ fn selected_queue_status_uses_active_lfg_dungeon_name() {
                 return MenuUtil.GetElementText(row)
             end
         end
-        A_Admin.SetActiveLfgDungeon(1203)
-        local a = GetLFGDungeonInfo(1203)
+        A_Admin.SetActiveLfgDungeon(37)
+        local a = GetLFGDungeonInfo(37)
         assert(a and a ~= '' and title() == a)
-        A_Admin.SetActiveLfgDungeon(1204)
-        local b = GetLFGDungeonInfo(1204)
+        A_Admin.SetActiveLfgDungeon(39)
+        local b = GetLFGDungeonInfo(39)
         assert(b and b ~= '' and b ~= a and title() == b)
     "#).unwrap();
 }

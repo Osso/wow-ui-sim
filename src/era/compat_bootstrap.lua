@@ -84,17 +84,6 @@ if rawget(_G, "GuildControlGetRank") == nil then
   function GuildControlGetRank(_index) return nil end
 end
 
--- ─── Keyring / pet UI (vanilla-only features) ──────────────────────────────
-
--- Vanilla has no currencies (INFERRED), so the backpack token frame shows none.
-if rawget(_G, "GetBackpackCurrencyInfo") == nil then
-  function GetBackpackCurrencyInfo() end
-end
-
-if rawget(_G, "HasPetUI") == nil then
-  function HasPetUI() return false, false end
-end
-
 -- ─── Skills (vanilla-only trade-skills frame) ──────────────────────────────
 
 if rawget(_G, "SetSelectedSkill") == nil then

@@ -23,13 +23,13 @@
 //!   `PET_BAR_UPDATE`. Possession state itself is not modeled.
 //! - `PetHasActionBar()` → true when any slot has `has_action = true`.
 //! - `GetPetIcon()` → the current summoned pet portrait texture, or nil.
-//! - `HasPetUI()` → `(hasPetUI, canGainXP)` from action slots / pet XP state.
+//! - `HasPetUI()` → `(hasPetUI, isHunterPet)` from the pet and its action slots.
 //!
 //! The `runtime_surface_bootstrap.lua` `if ... == nil` guards on
-//! `GetPetActionInfo`, `GetPetActionCooldown`, `PetHasActionBar`, and
-//! per-profile `HasPetUI` bootstrap guards are
+//! `GetPetActionInfo`, `GetPetActionCooldown` and `PetHasActionBar` are
 //! now no-ops — registration here runs before the bootstrap script.
 
+pub(crate) mod change;
 mod commands;
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
@@ -171,18 +171,12 @@ fn get_pet_action_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_pet_slot(state: &LuaState, index: usize) -> LuaResult<Option<PetActionSlot>> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
     let sim = borrow_state(state)?;
     let Some(mut slot) = sim.pet_actions.get(index).cloned() else {
         return Ok(None);
     };
-    if ACTIVE.uses_retail_model() {
+    if crate::client_profile::ACTIVE.uses_retail_model() || sim.pet.is_present() {
         commands::project_command_slot(&sim.pet, &mut slot);
-    } else if ACTIVE == ClientProfile::Ptr
-        && slot.is_token
-        && slot.name.as_deref() == Some("PET_MODE_ASSIST")
-    {
-        slot.is_active = sim.pet.control_mask & 4 == 0 && sim.pet.reaction == 3;
     }
     Ok(Some(slot))
 }
@@ -234,9 +228,16 @@ where
     let Some(index) = stack_i32(state, 1) else {
         return Ok(0);
     };
-    let Some(zero_based) = slot_index_to_zero_based(index) else {
-        return Ok(0);
-    };
+    match slot_index_to_zero_based(index) {
+        Some(zero_based) => mutate_action_and_fire(state, zero_based, mutate),
+        None => Ok(0),
+    }
+}
+
+fn mutate_action_and_fire<F>(state: &mut LuaState, zero_based: usize, mutate: F) -> LuaResult<u32>
+where
+    F: FnOnce(&mut PetActionSlot) -> bool,
+{
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let Some(slot) = sim.pet_actions.get_mut(zero_based) else {
@@ -254,13 +255,21 @@ where
 /// slot and fires `PET_BAR_UPDATE`. Out-of-range / empty / passive slots
 /// are silent no-ops.
 fn cast_pet_action(state: &mut LuaState) -> LuaResult<u32> {
-    mutate_slot_and_fire(state, |slot| {
-        if !slot.has_action || slot.passive {
-            return false;
-        }
-        slot.is_active = !slot.is_active;
-        true
-    })
+    mutate_slot_and_fire(state, activate_action)
+}
+
+/// `CastPetAction` for a zero-based slot.
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn use_pet_action(state: &mut LuaState, zero_based: usize) -> LuaResult<u32> {
+    mutate_action_and_fire(state, zero_based, activate_action)
+}
+
+fn activate_action(slot: &mut PetActionSlot) -> bool {
+    if !slot.has_action || slot.passive {
+        return false;
+    }
+    slot.is_active = !slot.is_active;
+    true
 }
 
 /// `TogglePetAutocast(index)` — flips `auto_cast_enabled` if the slot
@@ -309,14 +318,16 @@ fn get_pet_icon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `HasPetUI()` — `(hasPetUI, canGainXP)`. The first return controls
-/// CharacterFrame's pet tab visibility; the second controls XP/info widgets
-/// in Cataclysm/Mists pet paper-doll code.
+/// `HasPetUI()` — `(hasPetUI, isHunterPet)`. The first return controls
+/// CharacterFrame's pet tab visibility; the second controls the experience of the
+/// pet window and the happiness of `PetFrame`. VERIFIED on Mists and Retail (clean-room answer 161):
+/// two booleans, and the second one tests the class of the owner. INFERRED: true for a pet without
+/// actions.
 fn has_pet_ui(state: &mut LuaState) -> LuaResult<u32> {
     let (has_pet_ui, can_gain_xp) = {
         let sim = borrow_state(state)?;
-        let has_pet_ui = sim.pet_actions.iter().any(|slot| slot.has_action);
-        (has_pet_ui, has_pet_ui && sim.pet.xp_max > 0)
+        let has_pet_ui = sim.pet.is_present() || sim.pet_actions.iter().any(|slot| slot.has_action);
+        (has_pet_ui, has_pet_ui && sim.player_is_hunter())
     };
     state.push(Val::Bool(has_pet_ui));
     state.push(Val::Bool(can_gain_xp));
@@ -324,11 +335,11 @@ fn has_pet_ui(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn pet_move_to(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::client_profile::ACTIVE.uses_retail_model() {
-        return commands::move_to(state);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        crate::c_api::pet_orders::begin_move_to(state)?;
+        return Ok(0);
     }
-    crate::c_api::pet_orders::begin_move_to(state)?;
-    Ok(0)
+    commands::move_to(state)
 }
 
 fn camera_or_select_or_move_start(state: &mut LuaState) -> LuaResult<u32> {
@@ -363,17 +374,21 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetHasActionBar", pet_has_action_bar)?;
     LuaApiMut::register_function(lua, "GetPetIcon", get_pet_icon)?;
     LuaApiMut::register_function(lua, "HasPetUI", has_pet_ui)?;
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
         commands::register(lua)?;
+    }
+    if crate::client_profile::ACTIVE.is_classic() {
+        commands::register_classic(lua)?;
     }
     register_move_to(lua)?;
     register_forever(lua)
 }
 
 fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::ACTIVE;
-    if ACTIVE.shares_retail_12_api() {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // The vendor files of Wrath do not call it.
+    if ACTIVE != ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "PetMoveTo", pet_move_to)?;
     }
     Ok(())

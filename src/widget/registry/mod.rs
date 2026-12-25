@@ -5,6 +5,7 @@ mod anchor_dependents;
 mod anchor_edits;
 mod frame_storage;
 mod pixel_scale;
+mod region_animation;
 mod screen_clamp;
 mod size_changes;
 
@@ -14,6 +15,7 @@ mod storage;
 
 use super::Frame;
 pub use anchor::AnchorCyclePath;
+pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 
@@ -86,6 +88,7 @@ pub struct WidgetRegistry {
     layout_canvas_size: Option<(f32, f32)>,
     /// Script-capable frames whose resolved size changed since the last OnSizeChanged dispatch.
     size_changed_ids: FxHashSet<u64>,
+    region_animations: region_animation::RegionAnimations,
 }
 
 impl WidgetRegistry {

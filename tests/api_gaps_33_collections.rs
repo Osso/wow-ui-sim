@@ -54,6 +54,10 @@ const PREFERRED: &str = r#"
     A_Admin.SetCollectionObservation([=[{"accountCollectableSources":[990102],"appearanceDetails":{
       "990101":{"sourceIsCollectedPermanent":true,"sourceIsCollectedConditional":false,"meetsTransmogPlayerCondition":true,"appearanceHasAnyNonLevelRequirements":false,"appearanceMeetsNonLevelRequirements":true,"appearanceIsUsable":true,"sourceIsKnown":true,"canDisplayOnPlayer":true,"isAnySourceValidForPlayer":true},
       "990102":{"sourceIsCollectedPermanent":true,"sourceIsCollectedConditional":false,"meetsTransmogPlayerCondition":false,"appearanceHasAnyNonLevelRequirements":true,"appearanceMeetsNonLevelRequirements":false,"appearanceIsUsable":false,"sourceIsKnown":true,"canDisplayOnPlayer":false,"isAnySourceValidForPlayer":false}}}]=])
+    for id = 990101, 990102 do
+        local row = C_TransmogCollection.GetAppearanceInfoBySource(id)
+        assert(C_TransmogCollection.PlayerKnowsSource(id) == row.sourceIsKnown, id)
+    end
     local first = C_TransmogCollection.GetAppearanceInfoBySource(990101)
     local second = C_TransmogCollection.GetAppearanceInfoBySource(990102)
     assert(first.appearanceID ~= second.appearanceID and first.appearanceIsUsable and not second.appearanceIsUsable)
@@ -67,6 +71,28 @@ const PREFERRED: &str = r#"
     local known, collect = C_TransmogCollection.AccountCanCollectSource(990999)
     assert(not known and not collect)
 "#;
+
+#[test]
+fn source_without_supplied_policy_has_no_conditions() {
+    let env = original_collections();
+    env.exec(SOURCES).unwrap();
+    env.exec(
+        r#"
+        local C = C_TransmogCollection
+        A_Admin.AddTransmog(990101)
+        A_Admin.RemoveTransmog(990102)
+        for id, collected in pairs({[990101] = true, [990102] = false}) do
+            local known, collect = C.PlayerCanCollectSource(id)
+            assert(known and collect, id)
+            assert(C.PlayerKnowsSource(id) == collected, id)
+            assert(C.GetAppearanceInfoBySource(id).sourceIsKnown == collected, id)
+        end
+        local known, collect = C.PlayerCanCollectSource(990999)
+        assert(not known and not collect)
+        "#,
+    )
+    .unwrap();
+}
 
 #[test]
 fn renown_reward_illusion_uses_the_matching_source() {

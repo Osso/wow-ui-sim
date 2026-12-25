@@ -19,8 +19,6 @@ pub(super) fn register(state: &mut LuaState, index: GcRef<Table>) -> LuaResult<(
         ("GetItemTransmogInfoList", get_preview_list),
         ("SetItemTransmogInfo", set_preview),
         ("UndressSlot", undress_slot),
-        ("GetSheathed", get_sheathed),
-        ("SetSheathed", set_sheathed),
         ("SetSheathedCategory", set_sheathe_category),
     ];
     for &(name, function) in methods {
@@ -151,25 +149,6 @@ fn undress_slot(state: &mut LuaState) -> LuaResult<u32> {
     let actor = frame_id_from_stack(state, 1)?;
     if let Some(index) = slot_index(u32::from_stack(state, 2)? as usize) {
         update_preview(state, actor, index, [0; 3])?;
-    }
-    Ok(0)
-}
-
-fn get_sheathed(state: &mut LuaState) -> LuaResult<u32> {
-    let actor = frame_id_from_stack(state, 1)?;
-    let sheathed = borrow_state(state)?
-        .widgets
-        .get(actor)
-        .is_some_and(|f| f.model_state().sheathed);
-    state.push(Val::Bool(sheathed));
-    Ok(1)
-}
-
-fn set_sheathed(state: &mut LuaState) -> LuaResult<u32> {
-    let actor = frame_id_from_stack(state, 1)?;
-    let sheathed = bool::from_stack(state, 2)?;
-    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(actor) {
-        frame.model_state_mut().sheathed = sheathed;
     }
     Ok(0)
 }

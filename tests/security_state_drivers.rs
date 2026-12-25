@@ -1,14 +1,23 @@
 //! Tests for secure state drivers and secure frame helper globals.
 
+use crate::common::restricted_addon_env as driver_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+/// The restricted name that has `ChildUpdate`. Wrath frame handles do not; its
+/// snippets call it on `control` (wrath/FrameXML/SecureHandlers.lua:869).
+#[cfg(feature = "client-wrath")]
+const CHILD_UPDATE_CALLER: &str = "control";
+#[cfg(not(feature = "client-wrath"))]
+const CHILD_UPDATE_CALLER: &str = "self";
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_state_drivers_apply_visibility_and_attributes() {
-    let env = env();
+    let env = driver_env();
     let (shown, state_hidden, custom_state, numeric_state, nil_state): (
         bool,
         bool,
@@ -56,13 +65,45 @@ fn test_state_drivers_apply_visibility_and_attributes() {
     );
 }
 
+/// Wrath's FrameXML/SecureStateDriver.lua writes the clause text unchanged,
+/// sets no `statehidden` and has no attribute-driver functions.
+#[cfg(feature = "client-wrath")]
 #[test]
-fn test_state_driver_resolves_first_matching_clause_and_runs_state_snippet() {
-    let env = env();
-    let (shown, state_value, fade_value): (bool, String, bool) = env
+fn test_state_drivers_apply_visibility_and_attributes() {
+    let env = driver_env();
+    let result: String = env
         .eval(
             r#"
             local frame = CreateFrame("Frame")
+            frame:Show()
+
+            RegisterStateDriver(frame, "visibility", "hide")
+            RegisterStateDriver(frame, "custom", "active")
+            RegisterStateDriver(frame, "count", "17")
+            RegisterStateDriver(frame, "empty", "nil")
+
+            return table.concat({
+                tostring(frame:IsShown()),
+                tostring(frame:GetAttribute("statehidden")),
+                frame:GetAttribute("state-custom"),
+                type(frame:GetAttribute("state-count")),
+                type(frame:GetAttribute("state-empty")),
+                type(RegisterAttributeDriver),
+                type(UnregisterAttributeDriver),
+            }, ",")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(result, "false,nil,active,string,string,nil,nil");
+}
+
+#[test]
+fn test_state_driver_resolves_first_matching_clause_and_runs_state_snippet() {
+    let env = driver_env();
+    let (shown, state_value, fade_value): (bool, String, bool) = env
+        .eval(
+            r#"
+            local frame = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
             frame:Show()
             frame:SetAttribute("_onstate-vis", [[
                 if newstate == "show" then
@@ -95,11 +136,11 @@ fn test_state_driver_resolves_first_matching_clause_and_runs_state_snippet() {
 
 #[test]
 fn test_state_attribute_set_runs_matching_state_snippet() {
-    let env = env();
+    let env = driver_env();
     let (shown, ran_state): (bool, String) = env
         .eval(
             r#"
-            local frame = CreateFrame("Frame")
+            local frame = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
             frame:Show()
             frame:SetAttribute("_onstate-vis", [[
                 self:SetAttribute("ran", tostring(newstate))
@@ -124,12 +165,32 @@ fn test_state_attribute_set_runs_matching_state_snippet() {
 }
 
 #[test]
-fn test_child_update_runs_matching_protected_child_snippet() {
-    let env = env();
-    let action: i32 = env
+fn state_snippets_need_the_state_template() {
+    let env = driver_env();
+    let ignored: bool = env
         .eval(
             r#"
-            local parent = CreateFrame("Frame", "ChildUpdateParent")
+            local frame = CreateFrame("Frame", nil, nil, "SecureFrameTemplate")
+            frame:SetAttribute("_onstate-vis", [[ self:SetAttribute("ran", true) ]])
+            frame:SetAttribute("state-vis", "hide")
+            return frame:GetAttribute("ran") == nil
+            "#,
+        )
+        .unwrap();
+    assert!(
+        ignored,
+        "only SecureHandlerStateTemplate runs _onstate snippets"
+    );
+}
+
+#[test]
+fn test_child_update_runs_matching_protected_child_snippet() {
+    let env = driver_env();
+    let action: i32 = env
+        .eval(&format!(
+            r#"
+            local parent = CreateFrame(
+                "Frame", "ChildUpdateParent", nil, "SecureHandlerBaseTemplate")
             local child = CreateFrame("Button", "ChildUpdateChild", parent)
             A_Admin.SetFrameProtected("ChildUpdateChild", true)
 
@@ -137,11 +198,11 @@ fn test_child_update_runs_matching_protected_child_snippet() {
                 "_childupdate-page",
                 "self:SetAttribute('action', (tonumber(message) or 1) * 12)"
             )
-            parent:ChildUpdate("page", 3)
+            SecureHandlerExecute(parent, [[ {CHILD_UPDATE_CALLER}:ChildUpdate("page", 3) ]])
 
             return child:GetAttribute("action")
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
     assert_eq!(action, 36);
@@ -149,18 +210,19 @@ fn test_child_update_runs_matching_protected_child_snippet() {
 
 #[test]
 fn test_state_driver_snippet_can_call_child_update() {
-    let env = env();
+    let env = driver_env();
     let action: i32 = env
-        .eval(
+        .eval(&format!(
             r#"
-            local parent = CreateFrame("Frame", "StateDriverChildUpdateParent")
+            local parent = CreateFrame(
+                "Frame", "StateDriverChildUpdateParent", nil, "SecureHandlerStateTemplate")
             local child = CreateFrame("Button", "StateDriverChildUpdateChild", parent)
             A_Admin.SetFrameProtected("StateDriverChildUpdateChild", true)
 
             parent:SetAttributeNoHandler("_onstate-page", [[
                 local page = tonumber(newstate) or 1
                 self:SetAttribute("actionpage", page)
-                self:ChildUpdate("page", page)
+                {CHILD_UPDATE_CALLER}:ChildUpdate("page", page)
             ]])
             child:SetAttributeNoHandler(
                 "_childupdate-page",
@@ -170,16 +232,17 @@ fn test_state_driver_snippet_can_call_child_update() {
             RegisterStateDriver(parent, "page", "3")
 
             return child:GetAttribute("action")
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
     assert_eq!(action, 36);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_unregister_state_drivers_leaves_last_resolved_values_in_place() {
-    let env = env();
+    let env = driver_env();
     let (shown, custom_state): (bool, String) = env
         .eval(
             r#"
@@ -203,6 +266,106 @@ fn test_unregister_state_drivers_leaves_last_resolved_values_in_place() {
         custom_state, "active",
         "unregister should preserve the last resolved attribute value"
     );
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn test_unregister_state_drivers_leaves_last_resolved_values_in_place() {
+    let env = driver_env();
+    let (shown, custom_state): (bool, String) = env
+        .eval(
+            r#"
+            local frame = CreateFrame("Frame")
+            frame:Show()
+
+            RegisterStateDriver(frame, "visibility", "hide")
+            RegisterStateDriver(frame, "custom", "active")
+            UnregisterStateDriver(frame, "visibility")
+            UnregisterStateDriver(frame, "custom")
+
+            return frame:IsShown(), frame:GetAttribute("state-custom")
+            "#,
+        )
+        .unwrap();
+    assert!(
+        !shown,
+        "unregister should stop future updates, not force a visibility reset"
+    );
+    assert_eq!(
+        custom_state, "active",
+        "unregister should preserve the last resolved attribute value"
+    );
+}
+
+#[test]
+fn state_driver_globals_come_from_the_vendor_file() {
+    let env = driver_env();
+    let mut names = vec!["RegisterStateDriver", "UnregisterStateDriver"];
+    if !cfg!(feature = "client-wrath") {
+        names.extend(["RegisterAttributeDriver", "UnregisterAttributeDriver"]);
+    }
+    for func in names {
+        let is_func: bool = env
+            .eval(&format!("return type({func}) == 'function'"))
+            .unwrap();
+        assert!(is_func, "{func} should be a function");
+    }
+}
+
+/// A protected `DriverProbe` frame that records its OnShow and OnHide calls.
+const CREATE_DRIVER_PROBE: &str = r#"
+    DriverLog = {}
+    DriverProbe = CreateFrame("Frame", "DriverProbe", nil, "SecureFrameTemplate")
+    DriverProbe:SetScript("OnShow", function() DriverLog[#DriverLog + 1] = "show" end)
+    DriverProbe:SetScript("OnHide", function() DriverLog[#DriverLog + 1] = "hide" end)
+"#;
+
+fn driver_log(env: &WowLuaEnv) -> String {
+    env.eval("return table.concat(DriverLog, ' ')").unwrap()
+}
+
+#[test]
+fn visibility_driver_runs_show_and_hide_scripts_only_on_a_change() {
+    let env = driver_env();
+    env.exec(CREATE_DRIVER_PROBE).unwrap();
+
+    env.exec("RegisterStateDriver(DriverProbe, 'visibility', 'show')")
+        .unwrap();
+    assert_eq!(driver_log(&env), "");
+    env.exec(
+        r#"
+        RegisterStateDriver(DriverProbe, "visibility", "hide")
+        RegisterStateDriver(DriverProbe, "visibility", "hide")
+        "#,
+    )
+    .unwrap();
+    assert_eq!(driver_log(&env), "hide");
+    env.exec(
+        r#"
+        RegisterStateDriver(DriverProbe, "visibility", "show")
+        RegisterStateDriver(DriverProbe, "visibility", "show")
+        "#,
+    )
+    .unwrap();
+    assert_eq!(driver_log(&env), "hide show");
+}
+
+#[test]
+fn visibility_driver_hides_and_shows_a_protected_frame_across_combat() {
+    let env = driver_env();
+    env.exec(CREATE_DRIVER_PROBE).unwrap();
+    env.exec("RegisterStateDriver(DriverProbe, 'visibility', '[combat]hide;show')")
+        .unwrap();
+
+    env.exec("A_Admin.SetInCombat(true)").unwrap();
+    env.fire_on_update(0.3).unwrap();
+    env.fire_on_update(0.3).unwrap();
+    assert_eq!(driver_log(&env), "hide");
+
+    env.exec("A_Admin.SetInCombat(false)").unwrap();
+    env.fire_on_update(0.3).unwrap();
+    env.fire_on_update(0.3).unwrap();
+    assert_eq!(driver_log(&env), "hide show");
 }
 
 #[test]

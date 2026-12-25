@@ -14,7 +14,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn equipment_hover_env() -> WowLuaEnv {
     let env = setup_full_env();
-    env.exec("A_Admin.EquipItem(1, 268291); A_Admin.EquipItem(2, 250247)")
+    env.exec("A_Admin.EquipItem(1, 12640); A_Admin.EquipItem(2, 18404)")
         .unwrap();
     open_character_panel(&env);
     env
@@ -1355,6 +1355,7 @@ fn test_micro_menu_hover_shows_tooltip() {
 #[test]
 fn test_character_slot_hover_shows_inventory_tooltip() {
     let env = setup_full_env();
+    env.exec("A_Admin.EquipItem(1, 12640)").unwrap();
     open_character_panel(&env);
 
     let slot_id = {
@@ -1387,8 +1388,9 @@ fn test_character_slot_hover_shows_inventory_tooltip() {
         .tooltips
         .get(&gt_id)
         .expect("tooltip data should exist after character slot hover");
-    assert_eq!(td.lines[0].left_text, "Entombed Seraph's Casque");
-    assert_eq!(td.lines[1].left_text, "Item Level 571");
+    assert_eq!(td.lines[0].left_text, "Lionheart Helm");
+    let level = wow_ui_sim::items::get_item(12640).unwrap().item_level;
+    assert_eq!(td.lines[1].left_text, format!("Item Level {level}"));
     assert_eq!(td.lines[2].left_text, "Head");
 }
 
@@ -1561,6 +1563,7 @@ fn inventory_item_tooltip_uses_inventory_getter(env: &WowLuaEnv) -> bool {
     env.eval(
         r#"
         assert(GameTooltip.SetInventoryItem, "GameTooltip:SetInventoryItem should exist")
+        A_Admin.EquipItem(1, 12640)
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         local ok = GameTooltip:SetInventoryItem("player", 1)
         if not ok then
@@ -1577,7 +1580,7 @@ fn inventory_item_tooltip_uses_inventory_getter(env: &WowLuaEnv) -> bool {
         return info.getterName == "GetInventoryItem"
             and nameLine
             and nameLine.type == Enum.TooltipDataLineType.ItemName
-            and nameLine.leftText == "Entombed Seraph's Casque"
+            and nameLine.leftText == "Lionheart Helm"
         "#,
     )
     .unwrap()
@@ -1593,7 +1596,7 @@ fn test_tooltip_data_handler_set_recipe_result_item_uses_recipe_getters() {
             r#"
             assert(GameTooltip.SetRecipeResultItem, "GameTooltip:SetRecipeResultItem should exist")
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
-            GameTooltip:SetRecipeResultItem(100005, {}, nil, nil, nil)
+            GameTooltip:SetRecipeResultItem(2662, {}, nil, nil, nil)
 
             local info = GameTooltip:GetPrimaryTooltipInfo()
             local tooltipData = GameTooltip:GetPrimaryTooltipData()
@@ -1605,7 +1608,7 @@ fn test_tooltip_data_handler_set_recipe_result_item_uses_recipe_getters() {
             return info.getterName == "GetRecipeResultItem"
                 and nameLine
                 and nameLine.type == Enum.TooltipDataLineType.ItemName
-                and nameLine.leftText == "Ordained Forge Maul"
+                and nameLine.leftText == "Copper Chain Pants"
             "#,
         )
         .unwrap();
@@ -1615,7 +1618,7 @@ fn test_tooltip_data_handler_set_recipe_result_item_uses_recipe_getters() {
             r#"
             assert(GameTooltip.SetRecipeResultItemForOrder, "GameTooltip:SetRecipeResultItemForOrder should exist")
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
-            GameTooltip:SetRecipeResultItemForOrder(100005, {}, 1, nil, nil)
+            GameTooltip:SetRecipeResultItemForOrder(2662, {}, 1, nil, nil)
 
             local info = GameTooltip:GetPrimaryTooltipInfo()
             local tooltipData = GameTooltip:GetPrimaryTooltipData()
@@ -1626,7 +1629,7 @@ fn test_tooltip_data_handler_set_recipe_result_item_uses_recipe_getters() {
             local nameLine = tooltipData.lines[1]
             return info.getterName == "GetRecipeResultItemForOrder"
                 and nameLine
-                and nameLine.leftText == "Ordained Forge Maul"
+                and nameLine.leftText == "Copper Chain Pants"
             "#,
         )
         .unwrap();
@@ -1743,7 +1746,7 @@ const INSPECT_EMPTY_TOOLTIP: &str = r#"
         button:GetScript('OnEnter')(button,true); A_Admin.AdvanceTime(.4)
         return GameTooltip:IsVisible(), GameTooltipTextLeft1:GetText()
     end
-    for _, sample in ipairs({{16,1728,'MainHandSlot'}, {1,122245,'HeadSlot'}}) do
+    for _, sample in ipairs({{16,19168,'MainHandSlot'}, {1,12640,'HeadSlot'}}) do
         local slot,id,suffix = unpack(sample)
         A_Admin.UnequipItem(slot)
         InspectUnit('party1'); A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
@@ -1782,7 +1785,7 @@ const BACKPACK_COMPARISON_TOOLTIP: &str = r#"
         button:GetScript('OnEnter')(button,true); A_Admin.AdvanceTime(.4)
         button:OnUpdate(); A_Admin.AdvanceTime(.4)
     end
-    for _, pair in ipairs({{221125,211993},{211993,221125}}) do
+    for _, pair in ipairs({{12633,12640},{12640,12633}}) do
         local equipped,source = unpack(pair)
         A_Admin.ClearBags(); A_Admin.EquipItem(1,equipped); A_Admin.AddBagItem(0,2,source,1)
         if not ContainerFrame1:IsVisible() then OpenBackpack() end

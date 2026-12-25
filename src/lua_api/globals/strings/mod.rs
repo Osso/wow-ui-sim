@@ -8,6 +8,7 @@ use crate::lua_api::methods::{create_string, registry_get, registry_set, table_g
 use rilua::LuaApiMut;
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use sim_data_profile::global_string_flags;
 
 #[derive(Clone, Copy)]
 enum ExistingGlobalPolicy {
@@ -40,7 +41,7 @@ pub fn republish_db2_global_strings_for_screen(
     lua: &mut rilua::Lua,
     screen_kind: crate::screen::ScreenKind,
 ) -> crate::Result<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !global_string_flags::has_flags() {
         return Ok(());
     }
     let state = lua.state_mut();
@@ -48,9 +49,7 @@ pub fn republish_db2_global_strings_for_screen(
         return Ok(());
     }
     let global = Val::Table(state.global);
-    let secure_global = Some(Val::Table(
-        crate::lua_api::globals::security::secure_env_table(state)?,
-    ));
+    let secure_global = retail_secure_env(state)?;
     clear_db2_global_strings(state, global, secure_global);
     publish_db2_global_strings(
         state,
@@ -65,7 +64,7 @@ pub fn republish_db2_global_strings_for_screen(
 
 // Bootstrap mode can differ from the runtime screen until the first selection.
 fn record_applied_global_string_mask(state: &mut LuaState, screen_kind: crate::screen::ScreenKind) {
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if global_string_flags::has_flags() {
         registry_set(state, APPLIED_GLUE_KEY, Val::Bool(screen_kind.is_glue()));
     }
 }
@@ -77,20 +76,22 @@ fn register_ui_strings(
 ) -> crate::Result<()> {
     let state = lua.state_mut();
     let global = Val::Table(state.global);
-    let secure_global =
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-            Some(Val::Table(
-                crate::lua_api::globals::security::secure_env_table(state)?,
-            ))
-        } else {
-            None
-        };
+    let secure_global = retail_secure_env(state)?;
     publish_db2_global_strings(state, global, secure_global, screen_kind, existing_policy);
     record_applied_global_string_mask(state, screen_kind);
     register_integer_constants(state, global, secure_global, existing_policy);
     register_float_constants(state, global, existing_policy);
     register_string_constants(state, global, existing_policy);
     Ok(())
+}
+
+/// Only Retail also publishes GlobalStrings to the secure environment.
+fn retail_secure_env(state: &mut LuaState) -> crate::Result<Option<Val>> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        return Ok(None);
+    }
+    let table = crate::lua_api::globals::security::secure_env_table(state)?;
+    Ok(Some(Val::Table(table)))
 }
 
 fn current_screen_kind(state: &mut LuaState) -> crate::screen::ScreenKind {
@@ -102,17 +103,31 @@ fn current_screen_kind(state: &mut LuaState) -> crate::screen::ScreenKind {
     }
 }
 
-#[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
-fn db2_row_visible(name: &str, screen_kind: crate::screen::ScreenKind) -> bool {
+/// `GlobalStrings.Flags` bit that the screen loads: 1 = Game, 2 = Glue
+/// (VERIFIED Retail R88ac.ac2; INFERRED for the other clients).
+fn flags_visible(flags: u8, screen_kind: crate::screen::ScreenKind) -> bool {
     let mask = if screen_kind.is_glue() { 2 } else { 1 };
-    let flags = sim_data_profile::global_string_flags_retail::get_global_string_flags(name)
-        .expect("Retail GlobalStrings flags must cover every DB2 row");
     flags & mask != 0
 }
 
-#[cfg(not(all(feature = "retail-12-1-5", not(feature = "client-ptr"))))]
-fn db2_row_visible(_: &str, _: crate::screen::ScreenKind) -> bool {
-    true
+/// A `GetBuildInfo` string: empty where its flags keep it off the screen.
+pub(crate) fn build_info_string(
+    name: &str,
+    screen_kind: crate::screen::ScreenKind,
+) -> &'static str {
+    // A table without flags takes the Retail value 2 (INFERRED).
+    let flags = global_string_flags::flags_of(name).unwrap_or(2);
+    if !flags_visible(flags, screen_kind) {
+        return "";
+    }
+    crate::global_strings::GLOBAL_STRINGS
+        .get(name)
+        .expect("every GlobalStrings table has the build strings")
+}
+
+/// A table without flags publishes every row on every screen.
+fn db2_row_visible(name: &str, screen_kind: crate::screen::ScreenKind) -> bool {
+    global_string_flags::flags_of(name).is_none_or(|flags| flags_visible(flags, screen_kind))
 }
 
 fn publish_db2_global_strings(
@@ -139,10 +154,7 @@ fn publish_db2_row(
 ) {
     let preserve_existing = match existing_policy {
         ExistingGlobalPolicy::Preserve => table_get(state, global, name) != Val::Nil,
-        ExistingGlobalPolicy::Replace => {
-            cfg!(feature = "client-wowforever")
-                && matches!(table_get(state, global, name), Val::Function(_))
-        }
+        ExistingGlobalPolicy::Replace => is_forever_function(state, global, name),
     };
     if preserve_existing {
         return;
@@ -156,8 +168,17 @@ fn publish_db2_row(
     }
 }
 
+/// Forever keeps a function that has the name of a GlobalStrings row.
+fn is_forever_function(state: &mut LuaState, global: Val, name: &str) -> bool {
+    cfg!(feature = "client-wowforever")
+        && matches!(table_get(state, global, name), Val::Function(_))
+}
+
 fn clear_db2_global_strings(state: &mut LuaState, global: Val, secure_global: Option<Val>) {
     for (name, _) in crate::global_strings::GLOBAL_STRINGS.entries() {
+        if is_forever_function(state, global, name) {
+            continue;
+        }
         table_set(state, global, name, Val::Nil);
         if let Some(secure_global) = secure_global {
             table_set(state, secure_global, name, Val::Nil);
@@ -247,7 +268,10 @@ const INT_DEFS: &[&[crate::lua_api::globals::strings::string_data::IntDef]] = &[
     string_data::LAIR_LFG_CATEGORY_CONSTANTS,
     #[cfg(feature = "client-wowforever")]
     string_data::FOREVER_LFG_CATEGORY_COUNT,
+    #[cfg(not(feature = "client-mists"))]
     string_data::GAME_ERROR_STRINGS,
+    #[cfg(feature = "client-mists")]
+    string_data::MISTS_GAME_ERRORS,
     string_data::ACTIONBAR_STATE_CONSTANTS,
     string_data::FRAME_TUTORIAL_CONSTANTS,
 ];
@@ -272,6 +296,7 @@ mod tests {
     use super::{register_all_ui_strings, restore_missing_ui_strings};
     use crate::lua_api::WowLuaEnv;
     use crate::screen::ScreenKind;
+    use sim_data_profile::global_string_flags::has_flags;
 
     #[test]
     fn ui_string_restore_preserves_all_non_nil_values_and_fills_deleted_keys() {
@@ -347,6 +372,68 @@ mod tests {
         lua.exec("ACCEPT = nil").unwrap();
         register_all_ui_strings(&mut lua).unwrap();
         lua.exec("assert(IndexCalls == 0); assert(rawget(_G, 'ACCEPT') == 'Accept')")
+            .unwrap();
+    }
+
+    // In every client table with flags, `OKAY` is a Game and Glue row,
+    // `BACKPACK_TOOLTIP` Game only, `ACCOUNT_SAVE_CONFIRM_STRING` Glue only and
+    // the criteria operator neither.
+    fn assert_world_rows(env: &WowLuaEnv) {
+        env.exec(
+            r#"
+            assert(OKAY == 'Okay' and BACKPACK_TOOLTIP == 'Backpack')
+            assert(ACCOUNT_SAVE_CONFIRM_STRING == nil)
+            assert(CRITERIA_TREE_OPERATOR_COMPLETE == nil)
+        "#,
+        )
+        .unwrap();
+    }
+
+    fn assert_login_rows(env: &WowLuaEnv) {
+        env.exec(
+            r#"
+            assert(OKAY == 'Okay' and ACCOUNT_SAVE_CONFIRM_STRING == 'LOCK ACCOUNT')
+            assert(BACKPACK_TOOLTIP == nil)
+            assert(CRITERIA_TREE_OPERATOR_COMPLETE == nil)
+        "#,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn game_world_publishes_only_game_rows() {
+        if has_flags() {
+            assert_world_rows(&WowLuaEnv::new().unwrap());
+        }
+    }
+
+    #[test]
+    fn login_screen_publishes_only_glue_rows() {
+        if has_flags() {
+            assert_login_rows(&WowLuaEnv::new_for_screen(ScreenKind::Login).unwrap());
+        }
+    }
+
+    #[test]
+    fn crossing_between_world_and_login_republishes_rows() {
+        if !has_flags() {
+            return;
+        }
+        let env = WowLuaEnv::new().unwrap();
+        env.set_screen_mode(ScreenKind::Login);
+        assert_login_rows(&env);
+        env.set_screen_mode(ScreenKind::Game);
+        assert_world_rows(&env);
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn crossing_keeps_forever_functions() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec("BACKPACK_TOOLTIP = function() end; SavedTooltip = BACKPACK_TOOLTIP")
+            .unwrap();
+        env.set_screen_mode(ScreenKind::Login);
+        env.exec("assert(rawequal(BACKPACK_TOOLTIP, SavedTooltip))")
             .unwrap();
     }
 

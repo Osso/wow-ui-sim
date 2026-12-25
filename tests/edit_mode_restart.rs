@@ -303,6 +303,8 @@ fn an_edit_mode_session_saves_its_change_for_the_next_start() {
 fn a_moved_status_tracking_bar_stays_shown_after_a_restart() {
     test_timeout! {
         let is_shown = |env: &WowLuaEnv| -> bool {
+            // With the XP bar hidden at the level cap, the watched faction fills the container.
+            crate::common::supply_watched_reputation(env);
             env.eval("return MainStatusTrackingBarContainer:IsShown()").expect("read visibility")
         };
         let (before, env) = save_layout_and_restart(r#"

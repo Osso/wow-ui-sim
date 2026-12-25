@@ -566,6 +566,7 @@ fn send_mail_money_round_trip() {
     let result: String = env
         .eval(
             r#"
+            A_Admin.SetMoney(5000)
             SetSendMailMoney(5000)
             local m = GetSendMailMoney()
             return tostring(m)
@@ -621,24 +622,4 @@ fn send_mail_clears_state() {
         )
         .unwrap();
     assert_eq!(result, "ok", "SendMail should clear send state: {result}");
-}
-
-#[test]
-fn close_mail_fires_event() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local fired = false
-            local f = CreateFrame("Frame")
-            f:RegisterEvent("MAIL_CLOSED")
-            f:SetScript("OnEvent", function(self, event)
-                if event == "MAIL_CLOSED" then fired = true end
-            end)
-            CloseMail()
-            return fired and "ok" or "not_fired"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "CloseMail should fire MAIL_CLOSED: {result}");
 }

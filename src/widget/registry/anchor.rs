@@ -5,6 +5,7 @@ use std::collections::{HashMap, VecDeque};
 use rustc_hash::FxHashSet;
 
 use super::WidgetRegistry;
+use crate::widget::AnchorPoint;
 use crate::widget::clamp_geometry::{
     COORDINATE_ROOT, COORDINATE_ROOT_PROPAGATION, uses_retail_clamp_producers,
 };
@@ -330,6 +331,25 @@ impl WidgetRegistry {
         self.remove_anchor_dependent_from_target(target_id, frame_id);
     }
 
+    /// Call before `point` of `frame_id` changes: drop its reverse dependency,
+    /// unless another point of the frame still uses the same target.
+    pub fn release_anchor_point_dependency(&mut self, frame_id: u64, point: AnchorPoint) {
+        let Some(frame) = self.widgets.get(&frame_id) else {
+            return;
+        };
+        let changing = frame.anchors.iter().find(|anchor| anchor.point == point);
+        let Some(target) = changing.and_then(|anchor| anchor.relative_to_id) else {
+            return;
+        };
+        let shared = frame
+            .anchors
+            .iter()
+            .any(|anchor| anchor.point != point && anchor.relative_to_id == Some(target));
+        if !shared {
+            self.remove_anchor_dependent(target as u64, frame_id);
+        }
+    }
+
     fn remove_anchor_dependent_from_target(&mut self, target_id: u64, frame_id: u64) {
         self.anchor_dependents.remove(target_id, frame_id);
         if uses_retail_clamp_producers()
@@ -354,6 +374,14 @@ impl WidgetRegistry {
     /// Get frame IDs anchored to `target_id`.
     pub fn get_anchor_dependents(&self, target_id: u64) -> Option<&FxHashSet<u64>> {
         self.anchor_dependents.get(&target_id)
+    }
+
+    /// Frames whose layout reads the rect of `target_id`: the frames anchored to
+    /// it and the lines with an end on it.
+    pub(crate) fn layout_dependents(&self, target_id: u64) -> impl Iterator<Item = u64> + '_ {
+        let anchored = self.anchor_dependents.get(&target_id);
+        let lines = self.line_endpoint_dependents.get(&target_id);
+        anchored.into_iter().chain(lines).flatten().copied()
     }
 
     fn frame_needs_geometry(&self, id: u64) -> bool {
@@ -382,7 +410,9 @@ impl WidgetRegistry {
     ) -> (Vec<u64>, bool) {
         let mut unresolved_name = false;
         let targets = if frame.anchors.is_empty() {
-            if has_layout_path {
+            if let Some(line_targets) = crate::layout::line_anchor_targets(frame) {
+                line_targets.to_vec()
+            } else if has_layout_path {
                 frame.parent_id.into_iter().collect()
             } else {
                 Vec::new()
@@ -454,10 +484,7 @@ impl WidgetRegistry {
     /// Invalidate stored dependent geometry. A dependent without a rectangle
     /// already needs its initial layout and has no cached visual to invalidate.
     pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {
-        let Some(dependents) = self.get_anchor_dependents(target_id) else {
-            return;
-        };
-        let ids: Vec<u64> = dependents.iter().copied().collect();
+        let ids: Vec<u64> = self.layout_dependents(target_id).collect();
         for dependent_id in ids {
             if self
                 .get(dependent_id)

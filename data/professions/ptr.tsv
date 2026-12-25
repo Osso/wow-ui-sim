@@ -1,0 +1,137 @@
+C	216	590	20	Weapon Mods	164	0
+C	224	590	100	Legs	164	0
+C	264	1078	0	Smelting	186	0
+C	265	1076	1	Elemental	186	0
+C	389	551	950	Draenor Plans	2472	1
+C	390	389	10	Reagents and Research	164	0
+C	392	389	40	Armor	164	0
+C	425	1066	940	Legion Mining	2566	1
+C	426	545	940	Legion Plans	2454	1
+C	427	426	40	Armor	164	0
+C	541	0	930	Kul Tiran Blacksmithing - Header	164	0
+C	542	541	930	Kul Tiran Plans	2437	1
+C	545	0	940	Legion Plans - Header	164	0
+C	549	542	30	Other	164	0
+C	551	0	950	Draenor Plans - Header	164	0
+C	552	0	960	Pandaren Plans - Header	164	0
+C	553	552	960	Pandaren Plans	2473	1
+C	554	553	30	Helms	164	0
+C	555	553	40	Shoulders	164	0
+C	568	0	970	Cataclysm Plans - Header	164	0
+C	569	568	970	Cataclysm Plans	2474	1
+C	570	569	30	Armor	164	0
+C	572	569	10	Materials	164	0
+C	576	0	980	Northrend Plans - Header	164	0
+C	577	576	980	Northrend Plans	2475	1
+C	579	577	20	Armor	164	0
+C	583	0	990	Outland Plans - Header	164	0
+C	584	583	990	Outland Plans	2476	1
+C	586	584	20	Armor	164	0
+C	589	0	999	Classic Plans - Header	164	0
+C	590	589	999	Blacksmithing Plans	2477	1
+C	1064	0	930	Kul Tiran Mining - Header	186	0
+C	1065	1064	930	Kul Tiran Mining	2565	1
+C	1066	0	940	Legion Mining - Header	186	0
+C	1067	0	950	Draenor Mining - Header	186	0
+C	1068	1067	950	Draenor Mining	2567	1
+C	1069	0	960	Pandaria Mining - Header	186	0
+C	1070	1069	960	Pandaria Mining	2568	1
+C	1071	0	970	Cataclysm Mining - Header	186	0
+C	1072	1071	970	Cataclysm Mining	2569	1
+C	1073	0	980	Northrend Mining - Header	186	0
+C	1074	1073	980	Northrend Mining	2570	1
+C	1075	0	990	Outland Mining - Header	186	0
+C	1076	1075	990	Outland Mining	2571	1
+C	1077	0	999	Classic Mining - Header	186	0
+C	1078	1077	999	Mining	2572	1
+C	1079	1065	0	Mining Techniques	186	0
+C	1080	425	0	Mining Techniques	186	0
+C	1081	1076	2	Smelting	186	0
+C	1082	1074	1	Smelting	186	0
+C	1083	1072	1	Smelting	186	0
+C	1084	1070	1	Smelting	186	0
+C	1310	0	920	Shadowlands Blacksmithing - Header	164	0
+C	1311	1310	920	Shadowlands Plans	2751	1
+C	1312	1311	10	Armor	164	0
+C	1317	1311	25	Reagents	164	0
+C	1319	0	920	Shadowlands Mining - Header	186	0
+C	1320	1319	920	Shadowlands Mining	2761	1
+C	1321	1320	0	Smelting	186	0
+C	1565	0	910	Dragon Isles Blacksmithing - Header	164	0
+C	1566	1565	910	Dragon Isles Plans	2822	1
+C	1571	0	910	Dragon Isles Mining - Header	186	0
+C	1584	1571	910	Dragon Isles Mining	2833	1
+C	1675	1566	50	Weapons	164	0
+C	1694	1584	0	Quest Techniques	186	0
+C	1698	0	0	Tracking	186	0
+C	1753	1584	0	Refinement	186	0
+C	1764	1584	20	Section II - Draconium	186	0
+C	1765	1584	10	Section I - Serevite	186	0
+C	1766	1584	3	Minable Creatures	186	0
+C	1788	1584	110	Appendix II - Overload	186	0
+C	1814	1584	100	Appendix I - Boundless Knowledge	186	0
+C	1818	1584	30	Section III - Khaz'gorite	186	0
+C	1899	0	900	Khaz Algar Blacksmithing - Header	164	0
+C	1900	1899	900	Khaz Algar Plans	2872	1
+C	1917	0	900	Khaz Algar Mining - Header	186	0
+C	1918	1917	900	Khaz Algar Mining	2881	1
+C	1924	1918	10	Section I - Bismuth	186	0
+C	1925	1918	20	Section II - Aqirite	186	0
+C	1926	1918	30	Section III - Ironclaw	186	0
+C	1927	1918	100	Appendix I - Boundless Knowledge	186	0
+C	1928	1918	110	Appendix II - Overload	186	0
+C	2012	1900	80	Competitor's Plate (PvP)	164	0
+C	2016	1900	40	Armor	164	0
+C	2019	1900	10	Smelting	164	0
+C	2021	1900	45	Weapons	164	0
+C	2025	1900	80	Other	164	0
+C	2034	1918	5	Ore Refinement	186	0
+C	2119	1900	75	Stonework	164	0
+C	2142	0	900	Midnight Blacksmithing - Header	164	0
+C	2150	0	900	Midnight Mining - Header	186	0
+C	2155	2142	890	Midnight Plans	2907	1
+C	2164	2150	900	Midnight Mining	2916	1
+C	2203	2164	0	Section I - Refulgent Copper	186	0
+C	2204	2164	1	Section II - Umbral Tin	186	0
+C	2205	2164	2	Section III - Brilliant Silver	186	0
+C	2206	2164	4	Appendix I - Knowledge	186	0
+C	2207	2164	5	Appendix II - Overload	186	0
+C	2227	2155	70	Profession Equipment	164	0
+C	2650	1918	40	Section IV - Desolate Deposits	186	0
+C	2684	2164	6	Appendix III - Terms	186	0
+C	2685	2164	7	Appendix IV - Stats	186	0
+C	2735	2164	3	Section IV - Dazzling Thorium	186	0
+R	2660	Rough Sharpening Stone	216	15	55	1	2862	1	2835:1	2477
+R	2662	Copper Chain Pants	224	50	90	1	2852	1	2840:4	2477
+R	29545	Fel Iron Plate Gloves	586	10	30	1	23482	1	23445:4	2476
+R	29547	Fel Iron Plate Belt	586	15	35	1	23484	1	23445:4	2476
+R	52567	Cobalt Legplates	579	1	10	1	39086	1	36916:5	2475
+R	52568	Cobalt Belt	579	1	5	1	39087	1	36916:4	2475
+R	76178	Folded Obsidium	572	1	5	1	65365	1	54849:2	2474
+R	76179	Hardened Obsidium Bracers	570	10	15	1	54850	1	65365:3,18567:1	2474
+R	122568	Spiritguard Helm	554	40	75	1	80811	1	72096:12	2473
+R	122569	Spiritguard Shoulders	555	25	75	1	82896	1	72096:7	2473
+R	171690	Truesteel Ingot	390	1	100	1	108257	1	109119:20,109118:10	2472
+R	171691	Smoldering Helm	392	50	60	1	116426	1	109118:60	2472
+R	182928	Leystone Armguards	427	20	40	1	123898	1	123918:18	2454
+R	182929	Leystone Waistguard	427	20	40	1	123897	1	123918:24	2454
+R	253110	Monel-Hardened Hoofplates	549	80	100	1	152812	1	152512:25,160298:2	2437
+R	253112	Monel-Hardened Stirrups	549	80	100	1	152813	1	152512:25,160298:2	2437
+R	307611	Shadowghast Ingot	1317	57	60	1	171428	2	171829:1,171832:1,171831:1,171830:1,180733:4	2751
+R	307663	Ceremonious Breastplate	1312	25	35	3	171374	1	171828:12,180733:2	2751
+R	365729	Primal Molten Warglaive	1675	100	100	3	190508	1	189541:17	2822
+R	365730	Primal Molten Shortblade	1675	100	100	3	190505	1	189541:17	2822
+R	438914	Algari Competitor's Plate Breastplate	2012	60	70	2	217143	1	222426:6,222417:2	2872
+R	438915	Algari Competitor's Plate Sabatons	2012	60	70	2	217144	1	222426:4,222417:2	2872
+R	1229598	Sun-Blessed Blacksmith's Hammer	2227	90	100	1	238018	1	238528:1,237366:2,238204:5	2907
+R	1229599	Sun-Blessed Leatherworker's Knife	2227	90	100	1	238017	1	238528:1,237366:2,238204:5	2907
+R	450224	Everforged Helm	2016	100	100	3	222433	1	222423:6,222426:12	2872
+R	450221	Everforged Breastplate	2016	100	100	3	222430	1	222423:6,222426:12	2872
+R	450228	Everforged Gauntlets	2016	100	100	3	222437	1	222423:6,222426:12	2872
+R	450220	Everforged Sabatons	2016	100	100	3	222429	1	222423:6,222426:12	2872
+R	450231	Everforged Longsword	2021	100	100	3	222440	1	219013:1,219901:1,222423:5,222426:12	2872
+R	450234	Everforged Greataxe	2021	100	100	3	222443	1	219013:1,219901:1,222423:8,222426:2	2872
+R	450216	Core Alloy	2019	5	15	1	222417	1	226202:8,210930:10	2872
+R	450217	Charged Alloy	2019	25	35	1	222420	1	226202:5,213610:1,222417:2,210933:5	2872
+R	450291	Coreforged Repair Hammer	2025	15	25	1	222520	1	210930:10,210936:2	2872
+R	450285	Ironclaw Whetstone	2119	5	15	1	222502	4	213610:1,210939:1,222417:1	2872

@@ -1,4 +1,6 @@
 mod builders;
+#[cfg(feature = "client-mists")]
+mod mists_currency;
 mod probes;
 mod recipe_rank;
 mod sources;
@@ -288,7 +290,7 @@ pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
     spell::tooltip_for_spell_options(state, id, true, true)
 }
 
-pub(crate) use spell::tooltip_for_mount_link;
+pub(crate) use spell::{cast_time_text, tooltip_for_mount_link};
 
 pub(crate) fn uses_stance_spell_content() -> bool {
     use crate::client_profile::ACTIVE;
@@ -758,15 +760,13 @@ mod tests {
     use crate::lua_api::env::WowLuaEnv;
     use crate::lua_api::methods::{table_get, val_to_string};
     use rilua::vm::state::LuaState;
-    use rilua::{Lua, LuaApiMut, Val};
+    use rilua::{LuaApiMut, Val};
 
     #[test]
     fn tooltip_for_item_id_populates_name_and_level_lines() {
-        let mut lua = Lua::new().expect("should create rilua state");
-        let tooltip = {
-            let state = lua.state_mut();
-            tooltip_for_item_id(state, 6948)
-        };
+        let env = WowLuaEnv::new().expect("should create WowLuaEnv");
+        let mut lua = env.rilua_mut();
+        let tooltip = tooltip_for_item_id(lua.state_mut(), 6948);
         let mut state = lua.state_mut();
         let lines = table_get(&mut state, tooltip, "lines");
 

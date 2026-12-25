@@ -99,6 +99,7 @@ fn get_options_returns_seeded_option() {
             icon: 1,
             spell_id: None,
             select_option_when_only_option: false,
+            ..Default::default()
         });
     }
     let (count, id, name): (i32, i32, String) = env
@@ -168,6 +169,8 @@ fn get_available_quests_returns_seeded_row() {
     assert!(is_legendary);
 }
 
+// Only these clients declare `rewards` (GossipInfoDocumentation.lua:365).
+#[cfg(modern_retail_api)]
 #[test]
 fn get_options_rewards_field_is_empty_table() {
     let env = env();

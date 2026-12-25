@@ -21,24 +21,19 @@ Registered `OnAttributeChanged` scripts on explicitly protected frames provide t
 
 ## State snippet ownership
 
-Before the state template is ready, changed `state-*` attributes use the
-simulator's `_onstate-*` fallback, including on frames with an unrelated
-`OnAttributeChanged` observer.
-
-An untainted `SecureHandlerStateTemplate` declaration marks its VM ready.
-The selected TOC declares it after loading the restricted handlers and before
-the state-driver files. The vendor callback then dispatches state snippets
-with `self, stateid, newstate`. The restricted `self` handle provides
-`RunAttribute` and frame references in the managed environment. Plain frames
-receive their ordinary attribute callbacks. Lua global shadows and tainted
-template declarations leave VM readiness unchanged. Rebuilding the UI
-environment resets readiness.
+`_onstate-*` snippets run only through the vendor
+`SecureHandler_StateOnAttributeChanged` callback, which frames get from
+`SecureHandlerStateTemplate`. It dispatches them with `self, stateid, newstate`.
+The restricted `self` handle provides `RunAttribute` and frame references in the
+managed environment. Plain frames receive only their ordinary attribute
+callbacks. The simulator has no snippet dispatch of its own.
 
 ## Tests asserting this spec
 
 - `tests/blizzard_restricted_addon_environment_loads.rs` — actual vendor execution/wrapping, host click, caller taint and addon-handler combat denial.
 - `tests/protected_attribute_enforcement.rs` — secure/insecure, combat/out-of-combat write controls.
 - `tests/secure_attribute_delegate.rs` — existing forbidden-frame delegate behavior.
+- `tests/security_state_drivers.rs` — snippets run on the state template and not on a plain protected frame.
 - [Forever state dispatch](../../tests/forever_secure_state_dispatch.rs) — restricted
   callback arguments and exactly-once execution after a late tainted template replacement.
 

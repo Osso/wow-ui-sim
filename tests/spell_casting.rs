@@ -177,6 +177,7 @@ fn env_with_blizzard_ui_from(ui: std::path::PathBuf) -> WowLuaEnv {
         let _ = wow_ui_sim::loader::load_addon(&env.loader_env(), toc_path);
     }
     probe_mists_cast_parent(&env, "after-addon-load/before-post-load-workarounds");
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     probe_mists_cast_parent(&env, "after-post-load-workarounds/before-startup-events");
     fire_startup_events(&env);
@@ -431,6 +432,49 @@ fn assert_cast_bar_shows(env: &WowLuaEnv) {
     assert!(shown, "PlayerCastingBarFrame should be visible during cast");
 }
 
+// Wrath has no charge cooldown on its buttons.
+#[cfg(not(feature = "client-wrath"))]
+prefork_full_ui_case! {
+fn original_action_button_shows_charges_only_for_a_charge_spell(env: &WowLuaEnv) {
+    let slot: u32 = env.eval("return ActionButton1.action").unwrap();
+    let start: f64 = env.eval("return GetTime()").unwrap();
+    env.state().borrow_mut().action_bars.insert(slot, 642);
+    let draw = r#"
+        local button = ActionButton1
+        ActionButton_UpdateCooldown(button)
+        button:UpdateCount()
+        return (button.Count:GetText() or "") .. "/" .. tostring(button.chargeCooldown:IsShown())
+    "#;
+    let maximum: i32 = env
+        .eval(&format!("return C_ActionBar.GetActionCharges({slot}).maxCharges"))
+        .unwrap();
+    assert_eq!(maximum, 0);
+    assert_eq!(env.eval::<String>(draw).unwrap(), "/false");
+
+    env.state().borrow_mut().spell_charges.insert(
+        642,
+        wow_ui_sim::c_api::charge_state::SpellChargeState {
+            current_charges: 2,
+            max_charges: 3,
+            recharge_start: start,
+            recharge_duration: 1000.0,
+            charge_mod_rate: 1.0,
+        },
+    );
+    assert_eq!(env.eval::<String>(draw).unwrap(), "2/true");
+
+    env.state().borrow_mut().spell_charges.clear();
+    assert_eq!(env.eval::<String>(draw).unwrap(), "/false");
+}
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wrath")))]
+#[test]
+fn original_action_button_shows_charges_only_for_a_charge_spell() {
+    let env = env_with_full_blizzard_ui();
+    original_action_button_shows_charges_only_for_a_charge_spell::run(&env);
+}
+
 prefork_full_ui_case! {
 fn cast_bar_visible_during_cast(env: &WowLuaEnv) {
     wrath_action_case!(callbacks::casting_visible);
@@ -641,11 +685,11 @@ fn harmful_spell_succeeds_on_hostile_target() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("create env");
         env.exec("TargetUnit('enemy1')").expect("target enemy1");
-        // Judgment (harmful, instant) on a hostile target should succeed
-        env.exec("CastSpellByID(275779)").expect("CastSpellByID");
+        // Hammer of Justice (harmful, instant) has a cooldown in the table of each client.
+        env.exec("CastSpellByID(853)").expect("CastSpellByID");
         // Instant spell — no cast bar, but cooldown should start
         let on_cd: bool = env
-            .eval("local info = C_Spell.GetSpellCooldown(275779); return info.duration > 0")
+            .eval("local info = C_Spell.GetSpellCooldown(853); return info.duration > 0")
             .unwrap();
         assert!(on_cd, "harmful spell on hostile target should cast and trigger GCD");
     }
@@ -671,7 +715,7 @@ fn self_only_spell_succeeds_with_no_target() {
         let env = WowLuaEnv::new().expect("create env");
         // Divine Shield (self-only) should cast regardless of target
         env.exec("CastSpellByID(642)").expect("CastSpellByID");
-        // Divine Shield is instant and off-GCD, verify it succeeded via cooldown
+        // Divine Shield is instant, verify it succeeded via cooldown
         let on_cd: bool = env
             .eval("local info = C_Spell.GetSpellCooldown(642); return info.duration > 0")
             .unwrap();
@@ -711,7 +755,8 @@ fn paladin_aura_spell_replaces_previous_paladin_aura() {
         env.exec("A_Admin.ClearBuffs()").expect("clear seeded buffs");
 
         env.exec("CastSpellByID(465)").expect("cast Devotion Aura");
-        env.exec("CastSpellByID(32223)").expect("cast Crusader Aura");
+        // Devotion Aura started the global cooldown.
+        env.exec("A_Admin.SetGCD(0); CastSpellByID(32223)").expect("cast Crusader Aura");
 
         let (devotion_present, crusader_name, helpful_count): (bool, Option<String>, i32) = env
             .eval(

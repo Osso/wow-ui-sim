@@ -186,10 +186,10 @@ fn paper_doll_renders_empty_slot_border_and_equipped_icon() {
     env.exec(
         r#"
         CharacterHeadSlot:Show()
-        A_Admin.EquipItem(1, 211993)
+        A_Admin.EquipItem(1, 12640)
         A_Admin.FireEvent('PLAYER_EQUIPMENT_CHANGED', 1, true)
         assert(CharacterHeadSlotIconTexture:IsVisible())
-        assert(GetInventoryItemID('player', 1) == 211993)
+        assert(GetInventoryItemID('player', 1) == 12640)
     "#,
     )
     .unwrap();

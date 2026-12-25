@@ -111,7 +111,7 @@ pub(super) fn seed_reagents_for_recipe(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     let mut plan = BTreeMap::new();
-    for r in recipe.reagents {
+    for r in &recipe.reagents {
         seed_reagent_plan(&mut plan, r, count);
     }
     for (item_id, qty) in plan {

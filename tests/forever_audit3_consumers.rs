@@ -348,7 +348,7 @@ fn original_merchant_money_frame_reads_supplied_offer_prices() {
     let env = full_panel_env();
     env.exec(r#"
         A_Admin.SetManualClock(100)
-        A_Admin.SetMerchantItems({6948,1728})
+        A_Admin.SetMerchantItems({6948,19168})
         A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Merchant)
         assert(MerchantFrame:IsVisible())
         A_Admin.SetMerchantOfferCost(1,12345)

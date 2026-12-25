@@ -67,7 +67,7 @@ fn modern_bag_slots() -> bool {
 /// bag. Mists numbers are clean-room VERIFIED, the others follow the FrameXML.
 fn default_bank_and_inventory() -> (i32, i32, i32, i32) {
     if modern_bag_slots() {
-        (28, 7, 31, 33)
+        (28, 7, 33, 35)
     } else if cfg!(feature = "client-mists") {
         (28, 7, 33, 88)
     } else if cfg!(feature = "client-wrath") {

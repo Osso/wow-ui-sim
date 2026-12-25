@@ -168,7 +168,6 @@ fn item_dressability_is_independent_of_mount_equipment_and_consumable_inputs() {
     let env = WowLuaEnv::new().expect("independent item inputs environment");
     {
         let mut state = env.state().borrow_mut();
-        state.equippable_items.insert(REAL_ITEM);
         state.consumable_items.insert(REAL_ITEM);
         state.mount_item_relations.insert(REAL_ITEM as i32, 401);
     }
@@ -181,7 +180,7 @@ fn item_dressability_is_independent_of_mount_equipment_and_consumable_inputs() {
         assert_real_item_dressability(&env, expected);
         env.exec(
             r#"
-            assert(C_Item.IsEquippableItem(6948) == true)
+            assert(C_Item.IsEquippableItem(6948) == false) -- the Hearthstone
             assert(C_Item.IsConsumableItem(6948) == true)
             assert(C_MountJournal.GetMountFromItem(6948) == 401)
             "#,
@@ -190,14 +189,12 @@ fn item_dressability_is_independent_of_mount_equipment_and_consumable_inputs() {
     }
     {
         let mut state = env.state().borrow_mut();
-        state.equippable_items.remove(&REAL_ITEM);
         state.consumable_items.remove(&REAL_ITEM);
         state.mount_item_relations.remove(&(REAL_ITEM as i32));
         state.item_dressability.insert(REAL_ITEM, true);
     }
     assert_real_item_dressability(&env, true);
     let state = env.state().borrow();
-    assert!(!state.equippable_items.contains(&REAL_ITEM));
     assert!(!state.consumable_items.contains(&REAL_ITEM));
     assert!(!state.mount_item_relations.contains_key(&(REAL_ITEM as i32)));
 }

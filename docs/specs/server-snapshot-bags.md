@@ -4,7 +4,7 @@ The project-owned ServerSnapshot addon captures carried inventory into account S
 
 ## What it must do
 
-- [ ] Capture backpack, equipped carried bags and reagent bag (retail bag IDs 0–5), including capacities, family masks, optional bag identity, occupied item IDs, stack counts and exact available hyperlinks.
+- [ ] Capture backpack, equipped carried bags and reagent bag (bag IDs 0–5 on Retail, PTR and Forever; 0–4 on the Classic clients), including capacities, family masks, optional bag identity, occupied item IDs, stack counts and exact available hyperlinks.
 - [ ] Refresh on `BAG_UPDATE_DELAYED`, `BAG_CONTAINER_UPDATE` and world entry. Missing modern APIs, failed reads or an unready backpack omit the entire `bags` domain; never encode those as empty inventory or silently reuse a previous capture.
 - [ ] Import through the selected/latest character's real SavedVariables path, including snapshots with no action-bar data. Missing `bags` preserves existing inventory; a present domain authoritatively replaces carried containers and clears stale/empty slots and unequipped bags.
 - [ ] Use captured capacities for container size/free-slot queries and inventory placement, including reagent slots beyond the former fixed 16-slot limit. Preserve exact captured item links.

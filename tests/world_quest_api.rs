@@ -4,10 +4,12 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    #[cfg(feature = "client-wowforever")]
-    crate::quest_scenario::supply(&env);
-    let [first,second,third] = if cfg!(feature = "client-wowforever") { [1429,1426,1433] } else { [2025,2024,2023] };
-    env.exec(&format!("TEST_TASK_MAP_A={first}; TEST_TASK_MAP_B={second}; TEST_TASK_MAP_C={third}")).unwrap();
+    crate::quest_scenario::supply_where_no_world_quests_ship(&env);
+    use crate::quest_scenario::{TASK_MAP, TASK_MAP_B, TASK_MAP_C};
+    env.exec(&format!(
+        "TEST_TASK_MAP_A={TASK_MAP}; TEST_TASK_MAP_B={TASK_MAP_B}; TEST_TASK_MAP_C={TASK_MAP_C}"
+    ))
+    .unwrap();
     env
 }
 

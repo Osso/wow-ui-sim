@@ -1,7 +1,10 @@
 //! Character stats, player state, world/instance state, and related helpers.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
+use crate::client_profile::{DEFAULT_MAX_PLAYER_LEVEL, capped_character_level};
+use crate::items::ItemOverrides;
 use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::state_defaults::default_equipped_items;
 
@@ -85,9 +88,13 @@ pub struct CharacterStats {
 impl CharacterStats {
     /// Compute stats from base class stats + equipped item levels.
     /// Uses a simplified model: each equipped piece contributes stats proportional to ilvl.
-    pub fn compute(equipped_items: &HashMap<i32, EquippedItem>, class_index: i32) -> Self {
+    pub fn compute(
+        equipped_items: &HashMap<i32, EquippedItem>,
+        overrides: &ItemOverrides,
+        class_index: i32,
+    ) -> Self {
         let mut stats = Self::base_stats();
-        let total_ilvl = Self::total_equipped_ilvl(equipped_items);
+        let total_ilvl = Self::total_equipped_ilvl(equipped_items, overrides);
         Self::apply_primary_stats(&mut stats, class_index, total_ilvl);
         Self::apply_secondary_and_armor(&mut stats, equipped_items, total_ilvl);
         stats
@@ -100,10 +107,11 @@ impl CharacterStats {
     pub fn recompute_preserving_defense_inputs(
         &mut self,
         equipped_items: &HashMap<i32, EquippedItem>,
+        overrides: &ItemOverrides,
         class_index: i32,
     ) {
         let carried = DefenseInputs::from_stats(&*self);
-        *self = Self::compute(equipped_items, class_index);
+        *self = Self::compute(equipped_items, overrides, class_index);
         carried.apply_to(&mut *self);
     }
 
@@ -122,10 +130,13 @@ impl CharacterStats {
         }
     }
 
-    fn total_equipped_ilvl(equipped_items: &HashMap<i32, EquippedItem>) -> f64 {
+    fn total_equipped_ilvl(
+        equipped_items: &HashMap<i32, EquippedItem>,
+        overrides: &ItemOverrides,
+    ) -> f64 {
         equipped_items
             .values()
-            .filter_map(|e| crate::items::get_item(e.item_id))
+            .filter_map(|e| overrides.item_info(e.item_id))
             .map(|item| item.item_level as f64)
             .sum()
     }
@@ -331,10 +342,14 @@ impl Default for MovementSpeeds {
     }
 }
 
+/// Level of the seeded paladin: 70, or the level cap of a client that ends below
+/// it (Era and Anniversary, 60).
+const SEEDED_PLAYER_LEVEL: i32 = capped_character_level(70);
+
 /// Player character state: identity, combat, power, health, buffs, spec.
 ///
 /// `Default` is derived: every field is its zero/empty value. The seeded
-/// "level 70 paladin" preset lives in [`PlayerState::seeded`].
+/// paladin preset lives in [`PlayerState::seeded`].
 #[derive(Debug, Clone, Default)]
 pub struct PlayerState {
     /// Explicit active-player input for the native guild-info permission predicate.
@@ -423,8 +438,6 @@ pub struct PlayerState {
     pub selected_stationery: Option<usize>,
     /// Items attached to outgoing mail (12 slots max).
     pub send_mail_items: [Option<MailDraftAttachment>; 12],
-    /// Canceled Forever attachments waiting for bag space, no longer sendable.
-    pub(crate) canceled_mail_returns: Vec<MailDraftAttachment>,
     /// Money attached to outgoing mail (copper).
     pub send_mail_money: u64,
     /// COD amount on outgoing mail (copper).
@@ -479,7 +492,14 @@ pub struct PlayerState {
     pub vehicle_skin: Option<String>,
 }
 
+/// The realm of a player without a supplied realm.
+pub const DEFAULT_REALM_NAME: &str = "SimRealm";
+
 impl PlayerState {
+    pub(crate) fn realm_or_default(&self) -> &str {
+        self.realm_name.as_deref().unwrap_or(DEFAULT_REALM_NAME)
+    }
+
     pub(crate) fn deliver_mail(&mut self, mail: MailMessage) {
         self.inbox.push(mail);
         self.refresh_pending_mail_senders();
@@ -497,17 +517,17 @@ impl PlayerState {
             std::array::from_fn(|_| senders.next().map(|mail| mail.sender.clone()));
     }
 
-    /// Seeded "level 70 paladin" preset used to bootstrap a fresh `Sim`.
+    /// Seeded paladin preset used to bootstrap a fresh `Sim`.
     /// All other fields keep their `Default`-derived zero/empty values.
     pub fn seeded() -> Self {
         let equipped_items = default_equipped_items();
-        let stats = CharacterStats::compute(&equipped_items, 2);
+        let stats = CharacterStats::compute(&equipped_items, &ItemOverrides::default(), 2);
         Self {
             present: true,
             health: 100_000,
             health_max: 100_000,
             class_index: 2,
-            level: 70,
+            level: SEEDED_PLAYER_LEVEL,
             sex: 2,
             power: 100,
             power_max: 100,
@@ -560,7 +580,7 @@ impl Default for AccountTypeState {
 }
 
 /// XP / honor / rest globals consumed by `Blizzard_ActionBar/Shared/ExpBar.lua`
-/// and `Mainline/HonorBar.lua`. Default values mirror "level 70 paladin in a
+/// and `Mainline/HonorBar.lua`. Default values mirror "seeded paladin in a
 /// rested inn, no Trial restrictions": no exhaustion XP, rest state 1
 /// ("Rested", 1.5x multiplier), no honor banked, no trial cap.
 /// XP totals (`xp` / `xp_max`) live on [`PlayerState`] alongside health
@@ -577,8 +597,8 @@ pub struct PlayerXpState {
     pub rest_state_name: String,
     /// `GetRestState()` third return — XP gain multiplier (1.5 while rested).
     pub rest_multiplier: f64,
-    /// `IsPlayerAtEffectiveMaxLevel()`. Default false — the seeded paladin
-    /// is at 70, not at the cap.
+    /// `IsPlayerAtEffectiveMaxLevel()`. By default true only if the seeded
+    /// paladin is at the level cap (Era and Anniversary).
     pub is_max_level: bool,
     /// `UnitHonor("player")` — current honor within the level.
     pub honor: i32,
@@ -605,7 +625,7 @@ impl Default for PlayerXpState {
             rest_state: 1,
             rest_state_name: "Rested".to_string(),
             rest_multiplier: 1.5,
-            is_max_level: false,
+            is_max_level: SEEDED_PLAYER_LEVEL == DEFAULT_MAX_PLAYER_LEVEL,
             honor: 0,
             honor_max: 0,
             trial_xp: 0,
@@ -784,11 +804,6 @@ pub struct WorldState {
     pub pending_raid_difficulty: Option<(i32, bool)>,
     #[cfg(feature = "client-wowforever")]
     pub pending_legacy_raid_difficulty: Option<(i32, bool)>,
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     pub instance_reset_requests: u64,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub last_toy_use_request: Option<u32>,
@@ -883,7 +898,7 @@ pub struct WorldState {
     pub collected_toys: HashSet<i32>,
     pub toys: Vec<ToyData>,
     pub toy_fanfare: crate::c_api::c_toy_box_info::ToyFanfare,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(collections_api)]
     pub(crate) toy_box_filters: crate::c_api::c_toy_box_filters::ToyBoxFilters,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) mentorship: crate::c_api::c_player_mentorship::Mentorship,
@@ -967,6 +982,40 @@ pub struct WorldState {
     /// `GetGuildEventInfo`. Newest entries last; the Communities Guild Log
     /// panel iterates from the end. Empty when the player has no guild.
     pub guild_events: Vec<GuildEvent>,
+}
+
+/// `Enum.TransmogSearchType` values with a modeled search.
+#[derive(Clone, Copy, Debug)]
+pub enum TransmogSearch {
+    Items = 1,
+    BaseSets = 2,
+    UsableSets = 3,
+}
+
+impl WorldState {
+    /// Whether the player collected a look of this item; `modifier` selects one look.
+    /// `collected_transmogs` also holds IDs without a row, supplied by `A_Admin.AddTransmog`.
+    pub fn has_collected_item(&self, item_id: i32, modifier: Option<i32>) -> bool {
+        let mut rows = self
+            .transmog_appearances
+            .iter()
+            .filter(|row| {
+                row.item_id == item_id && modifier.is_none_or(|value| row.item_mod_id == value)
+            })
+            .peekable();
+        if rows.peek().is_none() {
+            return self.collected_transmogs.contains(&item_id);
+        }
+        rows.any(|row| row.is_collected)
+    }
+
+    /// The nonblank text of one wardrobe search box.
+    pub fn transmog_search(&self, kind: TransmogSearch) -> Option<&str> {
+        self.transmog_search_text
+            .get(&(kind as i32))
+            .map(String::as_str)
+            .filter(|text| !text.trim().is_empty())
+    }
 }
 
 /// A guild member: display name, optional host-supplied GUID, rank, and online state.
@@ -1069,14 +1118,27 @@ pub struct MacroInfo {
     pub body: String,
 }
 
-/// Host-supplied macro picker inputs. Empty represents an unmodeled source,
-/// not an observation of the installed client. Catalog rows are already filtered.
-#[derive(Debug, Default)]
+/// The four icon sources of the macro window. `spells` and `items` start as the
+/// tables of the client; the loose lists (local icon files) start empty.
+/// A loose name has no folder and keeps its last dot: `MyIcon.tga` is `MyIcon.`.
+#[derive(Debug)]
 pub struct MacroIconInputs {
     pub loose_spells: Vec<Option<String>>,
     pub loose_items: Vec<Option<String>>,
-    pub spells: Vec<i32>,
-    pub items: Vec<i32>,
+    pub spells: Cow<'static, [i32]>,
+    pub items: Cow<'static, [i32]>,
+}
+
+impl Default for MacroIconInputs {
+    fn default() -> Self {
+        let client = &crate::macro_icon_catalog::ICONS;
+        Self {
+            loose_spells: Vec::new(),
+            loose_items: Vec::new(),
+            spells: Cow::Borrowed(client.spells),
+            items: Cow::Borrowed(client.items),
+        }
+    }
 }
 
 /// A single guild rank row. `name` is the display name; `flags` is a bag of
@@ -1210,7 +1272,7 @@ pub struct EquipmentSet {
 pub struct EquipmentManagerState {
     pub sets: Vec<EquipmentSet>,
     /// Explicit item-ID observations, shared by saved copies of the same ID.
-    /// Absence is unknown, not an implicit unlocked observation.
+    /// Without an observation the lock state comes from the inventory models.
     pub item_lock_observations: HashMap<u32, bool>,
     /// Next id handed out by `CreateEquipmentSet`. Starts at 1.
     pub next_id: i32,

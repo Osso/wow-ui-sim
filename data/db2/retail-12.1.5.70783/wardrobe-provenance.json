@@ -1,0 +1,22 @@
+{
+  "build": "12.1.5.70783",
+  "source": "Wago DB2 CSV",
+  "retrieved": "2026-12-23",
+  "urls": {
+    "ItemModifiedAppearance": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=12.1.5.70783",
+    "ItemAppearance": "https://wago.tools/db2/ItemAppearance/csv?build=12.1.5.70783",
+    "Item": "https://wago.tools/db2/Item/csv?build=12.1.5.70783",
+    "ItemSparse": "https://wago.tools/db2/ItemSparse/csv?build=12.1.5.70783"
+  },
+  "sha256": {
+    "ItemModifiedAppearance": "5f9227e5a57fd6c4fe70e4684e4dda4222459a5b4754b6294828210b1d46b7d8",
+    "ItemAppearance": "4b9c6c64a63b94bef55f64e4ea9606757b1aaa353a2a46ea3f2c921516a27b9c",
+    "Item": "9dc76656a83fa67f036b7748b29c534949f08ca7cdd9d861ee3317378a5ab7b3",
+    "ItemSparse": "89910dad9e9a56a4446a0f8ad9c64f79c10267c26ee4f866bd7265db32e433a8"
+  },
+  "generator": "tools/gen_wardrobe.py",
+  "output": "crates/sim-data-profile/data/wardrobe_retail.rs",
+  "output_sha256": "4b7f3b8cfb3f216f06e1ec0093f3886de7d4232f5fe8ddf444e96c8785a9c6dc",
+  "sources": 384,
+  "regenerate": "python3 tools/gen_wardrobe.py --client retail --tables DIRECTORY"
+}

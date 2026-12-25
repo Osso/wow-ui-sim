@@ -8,6 +8,7 @@ use super::ensure_namespace;
 use crate::c_api::c_friend_list::{
     build_friend_info_table, friends_in_display_order, show_friends,
 };
+use crate::client_profile::capped_character_level;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
 use crate::lua_api::state::SocialFriend;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -30,7 +31,7 @@ struct FriendListRow {
 const FRIEND_LIST_ROWS: &[FriendListRow] = &[
     FriendListRow {
         name: "Alyth",
-        level: 80,
+        level: capped_character_level(80),
         area: "Stormwind City",
         class_name: "Paladin",
         class_id: 2,
@@ -41,7 +42,7 @@ const FRIEND_LIST_ROWS: &[FriendListRow] = &[
     },
     FriendListRow {
         name: "Brennor",
-        level: 80,
+        level: capped_character_level(80),
         area: "Duskwood",
         class_name: "Warrior",
         class_id: 1,
@@ -109,35 +110,13 @@ fn get_num_online_friends(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_ignores(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     let count = borrow_state(state)?.social_ignores.len().min(50);
-    #[cfg(not(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
-    let count = 0;
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
 fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    #[cfg(not(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
-    let _ = index;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     let name = {
         let ignores = &borrow_state(state)?.social_ignores;
         index
@@ -145,12 +124,6 @@ fn get_ignore_name(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|index| usize::try_from(index).ok())
             .and_then(|index| ignores.get(index).cloned())
     };
-    #[cfg(not(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    )))]
-    let name: Option<String> = None;
     let value = name.map_or_else(|| Val::Nil, |name| create_string(state, &name));
     state.push(value);
     Ok(1)
@@ -301,34 +274,25 @@ fn who_row_by_index(state: &LuaState, index: i32) -> LuaResult<Option<&'static F
 }
 
 fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static FriendListRow> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    let query = matches!(
-        ACTIVE,
-        ClientProfile::Retail
-            | ClientProfile::Ptr
-            | ClientProfile::WowForever
-            | ClientProfile::Wrath
-    )
-    .then(|| {
-        sim.who_routing
-            .ui_query
-            .as_deref()
-            .unwrap_or("")
-            .trim()
-            .to_lowercase()
-    });
+    let query = sim.who_routing.ui_query.as_deref().unwrap_or("");
+    let query = query.trim().to_lowercase();
     FRIEND_LIST_ROWS.iter().filter(move |row| {
         !sim.who_routing.excluded_classes.contains(&row.class_id)
             && !sim.who_routing.excluded_races.contains(&row.race_id)
-            && query
-                .as_deref()
-                .is_none_or(|query| matches_who_query(row, query))
+            && matches_who_query(row, &query)
     })
+}
+
+/// Forever selects classes and races with structured exclusions, and Wrath keeps
+/// name and zone matching.
+fn types_who_filters() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    ACTIVE.ships_api_documentation() && ACTIVE != ClientProfile::WowForever
 }
 
 fn matches_who_query(row: &FriendListRow, query: &str) -> bool {
     use crate::c_api::who_routing::{matches_local_row, matches_retail_typed_filter};
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    if types_who_filters() {
         if let Some(matched) =
             matches_retail_typed_filter(row.class_name, row.race_str, row.level, query)
         {

@@ -2,8 +2,6 @@
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 C_ActionBar.FindAssistedCombatActionButtons # not-yet
-C_ActionBar.HasPetActionButtons # not-yet
-C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
@@ -455,7 +453,6 @@ DoesCurrentLocaleSellExpansionLevels # not-yet
 GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetEventTime # not-yet
-GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet
 GetScriptBucketThrottleLimits # not-yet

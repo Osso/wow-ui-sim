@@ -1,5 +1,6 @@
 //! Tests for security API functions (security_api.rs) and Elune taint tracking.
 
+use crate::common::restricted_addon_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-retail")]
 use wow_ui_sim::lua_api::state::PowerRegen;
@@ -414,21 +415,17 @@ fn addon_tainted_global_helper_taints_blizzard_call_path() {
 }
 
 // ============================================================================
-// SecureHandler stubs
+// SecureHandler functions (vendor SecureHandlers.lua)
 // ============================================================================
 
 #[test]
-fn test_secure_handler_stubs_exist() {
-    let env = env();
+fn test_secure_handler_functions_exist() {
+    let env = restricted_addon_env();
     for func in &[
         "SecureHandlerSetFrameRef",
         "SecureHandlerExecute",
         "SecureHandlerWrapScript",
         "SecureHandlerUnwrapScript",
-        "RegisterStateDriver",
-        "UnregisterStateDriver",
-        "RegisterAttributeDriver",
-        "UnregisterAttributeDriver",
     ] {
         let is_func: bool = env
             .eval(&format!("return type({}) == 'function'", func))
@@ -439,12 +436,12 @@ fn test_secure_handler_stubs_exist() {
 
 #[test]
 fn test_secure_handlers_store_frame_refs_and_execute_snippets() {
-    let env = env();
+    let env = restricted_addon_env();
     let (ran_original, updated_attribute, stored_ref): (bool, bool, bool) = env
         .eval(
             r#"
-            local frame = CreateFrame("Frame")
-            local ref = CreateFrame("Frame")
+            local frame = CreateFrame("Frame", nil, nil, "SecureHandlerBaseTemplate")
+            local ref = CreateFrame("Frame", "SecurityFrameRefTarget")
             local originalRan = false
 
             frame:SetAttribute("testAttr", "before")
@@ -453,13 +450,15 @@ fn test_secure_handlers_store_frame_refs_and_execute_snippets() {
 
             SecureHandlerSetFrameRef(frame, "target", ref)
             SecureHandlerExecute(frame, "self:SetAttribute('testAttr', 'after')")
-            SecureHandlerWrapScript(frame, "OnShow", "self:SetAttribute('wrapped', true)")
+            SecureHandlerWrapScript(frame, "OnShow", frame, "self:SetAttribute('wrapped', true)")
 
             frame:Show()
 
+            SecureHandlerExecute(frame,
+                "self:SetAttribute('refName', self:GetFrameRef('target'):GetName())")
             return originalRan,
                 frame:GetAttribute("testAttr") == "after",
-                SecureHandlerGetFrameRef(frame, "target") == ref
+                frame:GetAttribute("refName") == "SecurityFrameRefTarget"
             "#,
         )
         .unwrap();
@@ -476,12 +475,13 @@ fn test_secure_handlers_store_frame_refs_and_execute_snippets() {
 
 #[test]
 fn test_secure_handler_unwrap_script_restores_original_handler() {
-    let env = env();
+    let env = restricted_addon_env();
     let order: String = env
         .eval(
             r#"
             local frame = CreateFrame("Button", "SecurityUnwrapScriptButton", UIParent)
-            local header = CreateFrame("Frame", "SecurityUnwrapScriptHeader", UIParent)
+            local header = CreateFrame(
+                "Frame", "SecurityUnwrapScriptHeader", UIParent, "SecureHandlerBaseTemplate")
             local log = {}
 
             frame:SetScript("OnClick", function()
@@ -724,8 +724,8 @@ fn test_can_change_protected_state_matches_lockdown_rules() {
     assert!(!protected, "protected frame should be blocked");
     assert!(!parent, "ancestor of protected frame should be blocked");
     assert!(
-        !anchored,
-        "frame anchored to protected relation should be blocked"
+        anchored,
+        "a frame anchored TO a protected frame is not protected"
     );
 }
 

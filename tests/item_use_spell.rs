@@ -165,11 +165,8 @@ fn item_use_spell_retail_catalog_preserves_existing_and_new_associations() {
     env.state().borrow_mut().player.equipped_items.insert(
         1,
         EquippedItem {
-            item_id: 278743,
-            owned_identity: None,
-            enchant_id: 3290,
-            gem_ids: [0; 3],
-            applied_transmog: None,
+            hyperlink: Some("item:278743:3290".into()),
+            ..EquippedItem::new(278743)
         },
     );
     env.exec(
@@ -212,11 +209,8 @@ fn item_use_spell_unnamed_selection_suppresses_enchantment_fallback() {
         sim.player.equipped_items.insert(
             1,
             EquippedItem {
-                item_id: 1165,
-                owned_identity: None,
-                enchant_id: 3290,
-                gem_ids: [0; 3],
-                applied_transmog: None,
+                hyperlink: Some("item:1165:3290".into()),
+                ..EquippedItem::new(1165)
             },
         );
         sim.item_use_eligibility.insert((1165, 7291), true);
@@ -236,28 +230,25 @@ fn item_use_spell_keeps_equipped_enchantment_fallback_scoped_to_retail() {
     use wow_ui_sim::lua_api::state::EquippedItem;
 
     let env = WowLuaEnv::new().unwrap();
-    env.exec("assert(select('#', C_Item.GetItemSpell(211993)) == 0)")
+    env.exec("assert(select('#', C_Item.GetItemSpell(12640)) == 0)")
         .unwrap();
     env.state().borrow_mut().player.equipped_items.insert(
         1,
         EquippedItem {
-            item_id: 211993,
-            owned_identity: None,
-            enchant_id: 3290,
-            gem_ids: [0; 3],
-            applied_transmog: None,
+            hyperlink: Some("item:12640:3290".into()),
+            ..EquippedItem::new(12640)
         },
     );
     if cfg!(feature = "profile-retail") {
-        let (name, id): (String, i64) = env.eval("return C_Item.GetItemSpell(211993)").unwrap();
+        let (name, id): (String, i64) = env.eval("return C_Item.GetItemSpell(12640)").unwrap();
         assert_eq!(name, "Spring Loaded Cape");
         assert_eq!(id, 52641);
     } else {
-        env.exec("assert(select('#', C_Item.GetItemSpell(211993)) == 0)")
+        env.exec("assert(select('#', C_Item.GetItemSpell(12640)) == 0)")
             .unwrap();
     }
     env.state().borrow_mut().player.equipped_items.clear();
-    env.exec("assert(select('#', C_Item.GetItemSpell(211993)) == 0)")
+    env.exec("assert(select('#', C_Item.GetItemSpell(12640)) == 0)")
         .unwrap();
 }
 

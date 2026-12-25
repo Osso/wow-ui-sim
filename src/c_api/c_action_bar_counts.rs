@@ -1,7 +1,7 @@
-//! Retail 12.0.5 action counts over explicit slot inputs and existing charges.
+//! Action counts over explicit slot inputs and existing charges.
 //! Selection, strict domains and empty/zero privacy policies are inferred.
 
-use super::charge_state::{cooldowns_are_restricted, read_charge_input};
+use super::charge_state::{cooldowns_are_restricted, read_charge_state};
 use super::helpers::parse_replacement;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -56,17 +56,18 @@ fn authenticate_argument(state: &LuaState, api: &str, position: i32) -> LuaResul
 
 fn parse_slot(value: Val, api: &str) -> LuaResult<u32> {
     if let Val::Num(number) = value {
-        if is_positive_u32(number) {
+        if is_u32(number) {
             return Ok(number as u32);
         }
     }
     Err(runtime_error(format!(
-        "{api}: argument 1 requires a finite integral positive u32 number"
+        "{api}: argument 1 requires a finite integral u32 number"
     )))
 }
 
-fn is_positive_u32(number: f64) -> bool {
-    number.is_finite() && number > 0.0 && f64::from(number as u32) == number
+/// Slot 0 is valid: the Forever gamepad buttons without an action ask for its count.
+fn is_u32(number: f64) -> bool {
+    number.is_finite() && number >= 0.0 && f64::from(number as u32) == number
 }
 
 pub(crate) fn parse_maximum(value: Val, api: &str) -> LuaResult<f64> {
@@ -95,10 +96,9 @@ fn read_count_snapshot(state: &LuaState, slot: u32) -> LuaResult<(Option<u32>, O
     let display_quantity = if spell_id.is_none() {
         ordinary_item_display_quantity(&sim, slot)
     } else {
-        match read_charge_input(&sim, spell_id) {
-            Some(charge) => Some(charge.current_charges),
-            None => use_quantity,
-        }
+        read_charge_state(&sim, spell_id)
+            .and_then(|charge| charge.displayed_count())
+            .or(use_quantity)
     };
     Ok((
         use_quantity,
@@ -118,7 +118,7 @@ fn ordinary_item_display_quantity(sim: &SimState, slot: u32) -> Option<u32> {
     let Some(CollectionAction::Item(id)) = sim.action_collections.get(&slot) else {
         return None;
     };
-    let item = crate::items::get_item(*id)?;
+    let item = sim.item_info(*id)?;
     if item.stackable <= 1 {
         return None;
     }

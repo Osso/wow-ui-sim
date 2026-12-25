@@ -8,7 +8,7 @@
 - [x] Return a duration object with the selected start, duration, and rate `1`; elapsed and remaining queries use the simulator clock.
 - [x] Return zero timing for empty valid slots or assigned slots without an active cooldown/GCD.
 - [x] Snapshot timing at query time: later slot/cooldown changes affect a new query, not the earlier object's configured interval.
-- [ ] On Forever and Retail-family 12.1+ builds, `C_ActionBar.GetActionCooldown` includes non-nil `isActive`, true when the selected cooldown is enabled and both start and duration are nonzero. Clear/expired intervals return false. Earlier profiles retain their existing four-field payload; no whole Retail epoch is enabled for Forever. Implementation committed with targeted GREEN pending integration.
+- [ ] On Forever, Mists, Era, Anniversary and Retail-family 12.1+ builds, `C_ActionBar.GetActionCooldown` includes non-nil `isActive`, true when the selected cooldown is enabled and both start and duration are nonzero. Clear/expired intervals return false. INFERRED: it is also true during the global cooldown. Wrath and earlier Retail builds retain their four-field payload; no whole Retail epoch is enabled for Forever. Implementation committed with targeted GREEN pending integration.
 
 ## 12.0.5 ignoreGCD contract (GREEN pending)
 
@@ -38,9 +38,9 @@ Grouped `tests/cooldown_probes/ignore_gcd.rs` RED at `9a50d8a5c` records 0/6 pas
 
 ### Active-field contract and regression
 
-Pinned Forever `ActionBarFrameDocumentation.lua:164–180` and current Retail/PTR declarations return `SpellCooldownInfo`. `SpellSharedDocumentation.lua:19–30` requires `isActive` and defines disabled/zero-start/zero-duration cases as inactive. The committed 12.0.0 source register instead describes four-field `C_ActionBar.ActionBarCooldownInfo`. The bounded gate covers the inspected current profiles and preserves older epochs; it does not establish the historical introduction version.
+Pinned Forever `ActionBarFrameDocumentation.lua:164–180` and the current Retail, PTR, Mists, Era and Anniversary declarations return `SpellCooldownInfo`. `SpellSharedDocumentation.lua:19–30` requires `isActive` and defines disabled/zero-start/zero-duration cases as inactive. The committed 12.0.0 source register instead describes four-field `C_ActionBar.ActionBarCooldownInfo`. The bounded gate covers the inspected current profiles and preserves older epochs; it does not establish the historical introduction version.
 
-`tests/cooldown_probes.rs::get_action_cooldown_active_*` covers actual admin assignment of slot 1 to spell 19750 with a five-second cooldown, clearing, expiration, zero start, and earlier-profile absence of the field. No addon or acceptance assertion is changed. Runtime RED: `/tmp/ellesmere-forever/runtime-data-trace-ledger.json` records action start `43.98364306`, duration `5`, enabled `true`, but absent `isActive` after roughly `0.665` seconds; the spell query reports active. Compiled GREEN remains integration-owned.
+`tests/cooldown_probes.rs::get_action_cooldown_active_*` covers actual admin assignment of slot 1 to spell 19750 with a five-second cooldown, clearing, expiration, zero start, and the absence of the field on Wrath and earlier Retail builds. `tests/classic_action_cooldown.rs` covers the swipe of the stock buttons on Mists, Era and Anniversary. No addon or acceptance assertion is changed. Runtime RED: `/tmp/ellesmere-forever/runtime-data-trace-ledger.json` records action start `43.98364306`, duration `5`, enabled `true`, but absent `isActive` after roughly `0.665` seconds; the spell query reports active. Compiled GREEN remains integration-owned.
 
 ## Known gaps (current cycle)
 

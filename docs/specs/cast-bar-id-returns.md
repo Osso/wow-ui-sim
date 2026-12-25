@@ -8,7 +8,8 @@
 - [x] `castBarID` uses the existing allocated `CastingState.cast_id`; repeated queries and timing/empower-state updates retain identity.
 - [x] New admin-created casts receive new allocated identities; casting and channeling queries read their respective states.
 - [x] Inactive and unsupported-unit queries retain existing nil-observable behavior.
-- [ ] Profiles before `retail-12-1-0` retain their existing nine casting and ten channeling returns.
+- [x] Mists, Era and Anniversary return the same eleven values: their `UnitDocumentation.lua` declares the tuples below. The original `CastingBarMixin:HandleCastStop` compares the event `castGUID` with `castID`, so both must be the same value.
+- Wrath has its own tuples: [Wrath casting](wrath-casting-aura-contracts.md).
 
 ### Complete pinned tuples
 

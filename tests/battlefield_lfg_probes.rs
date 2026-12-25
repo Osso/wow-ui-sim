@@ -1,5 +1,6 @@
 //! Integration tests for `src/lua_api/globals/battlefield_lfg_probes.rs`.
 
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::BattlefieldStatus;
 
@@ -94,9 +95,15 @@ fn get_num_battleground_entries_one_when_queued() {
 fn get_num_battleground_types_reports_seeded_battlegrounds() {
     let env = env();
     let n: i32 = env.eval("return GetNumBattlegroundTypes()").unwrap();
-    // Wrath lists Alterac Valley, Strand of the Ancients and Isle of Conquest
-    // (vendor PVPBattlegroundFrame.lua textures 1, 9, 30), not Silvershard Mines.
-    assert_eq!(n, if cfg!(feature = "client-wrath") { 8 } else { 6 });
+    // The rows of each `BattlemasterList` with flag 16. Vanilla: the rows with a known map.
+    let expected = match ACTIVE {
+        ClientProfile::Era | ClientProfile::Anniversary => 3,
+        ClientProfile::Wrath => 7,
+        ClientProfile::WowForever => 3,
+        ClientProfile::Retail | ClientProfile::Ptr => 15,
+        ClientProfile::Mists => 14,
+    };
+    assert_eq!(n, expected);
 }
 
 // ── GetLFGDungeonInfo / Mode / NumEncounters ──────────────────────────────────
@@ -104,7 +111,7 @@ fn get_num_battleground_types_reports_seeded_battlegrounds() {
 #[test]
 fn get_lfg_dungeon_info_nil() {
     let env = env();
-    let v: Option<String> = env.eval("return GetLFGDungeonInfo(1)").unwrap();
+    let v: Option<String> = env.eval("return GetLFGDungeonInfo(9999)").unwrap();
     assert_eq!(v, None);
 }
 
@@ -126,6 +133,6 @@ fn get_lfg_random_cooldown_expiration_is_inert() {
 #[test]
 fn get_lfg_dungeon_num_encounters_zero() {
     let env = env();
-    let n: i32 = env.eval("return GetLFGDungeonNumEncounters(1)").unwrap();
+    let n: i32 = env.eval("return GetLFGDungeonNumEncounters(9999)").unwrap();
     assert_eq!(n, 0);
 }

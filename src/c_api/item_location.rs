@@ -186,7 +186,8 @@ fn location_integer_field(state: &LuaState, value: Val) -> Result<i32, ItemLocat
         .ok_or(ItemLocationReadError::Invalid)
 }
 
-fn location_number(state: &LuaState, value: Val) -> Option<f64> {
+/// The number of a bag or slot argument. The slash commands give it as text.
+pub(crate) fn location_number(state: &LuaState, value: Val) -> Option<f64> {
     match value {
         Val::Num(number) => Some(number),
         Val::Str(reference) => state

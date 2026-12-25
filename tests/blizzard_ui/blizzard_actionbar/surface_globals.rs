@@ -153,6 +153,7 @@ const PLAN_NAMED_EXTRA_BAR_GLOBALS: &[&str] = &[
     "ExtraActionBar_ForceShowIfNeeded",
     "ExtraActionBar_CancelForceShow",
 ];
+#[cfg(feature = "retail-12-1-5")]
 const PLAN_NAMED_BAR_HELPER_GLOBALS: &[&str] = &[
     "ArtifactBarGetNumArtifactTraitsPurchasableFromXP",
     "ReputationParagonWatchBar_OnEnter",
@@ -608,7 +609,8 @@ post_wrath_ui_fixture! {
 /// `Mainline/ArtifactBar.lua` chunk into a TOC flavor branch the
 /// harness doesn't pick up (e.g. moved to a Classic/Cataclysm-only
 /// path while the test still loads Mainline).
-#[cfg(feature = "optional-tests")]
+// Only the Retail and PTR TOC loads `ArtifactBar.lua`.
+#[cfg(all(feature = "optional-tests", feature = "retail-12-1-5"))]
 #[test]
 fn action_bar_plan_named_bar_helper_globals_are_functions() {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {

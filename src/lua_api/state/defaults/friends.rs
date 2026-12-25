@@ -1,4 +1,5 @@
 use super::*;
+use crate::client_profile::capped_character_level;
 
 /// Seed the `SimState.bnet_friends` list with two representative
 /// entries: one online Alliance Paladin with two game accounts, and
@@ -45,7 +46,7 @@ fn uther_stormwind_account() -> BnetGameAccount {
         realm_id: 1,
         class_id: 2,
         class_name: "Paladin".into(),
-        character_level: 70,
+        character_level: capped_character_level(70),
         area_name: "Stormwind City".into(),
         is_online: true,
         is_game_afk: false,
@@ -127,7 +128,7 @@ pub(in crate::lua_api::state) fn default_social_friends() -> Vec<SocialFriend> {
     vec![
         SocialFriend {
             name: "Arthax".into(),
-            level: 70,
+            level: capped_character_level(70),
             area: "Stormwind City".into(),
             class_name: "Paladin".into(),
             note: String::new(),
@@ -136,7 +137,7 @@ pub(in crate::lua_api::state) fn default_social_friends() -> Vec<SocialFriend> {
         },
         SocialFriend {
             name: "Durotan".into(),
-            level: 65,
+            level: capped_character_level(65),
             area: "Orgrimmar".into(),
             class_name: "Shaman".into(),
             note: "old guildie".into(),

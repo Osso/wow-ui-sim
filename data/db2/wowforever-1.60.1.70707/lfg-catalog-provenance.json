@@ -18,5 +18,5 @@
       "sha256": "68f9ff89f406131935d8295bb3a776276648935d70f53bfa72c82bb0a56130d0"
     }
   },
-  "projection": "VERIFIED: 109 activity rows; five category rows; six referenced nonzero activity group IDs. LFGDungeons contains 71 rows with separate dungeon IDs and no category or suggested level columns; its names corroborate the dungeon catalog but are not GroupFinderActivity IDs. Level filtering uses GroupFinderActivity.MinLevel and MaxLevelSuggestion (the selected Lua consumer uses both). INFERRED: PvE/PvP filter projection by category, false cross-faction/current-raid/playstyle flags pending native evidence. The unrelated legacy LFD queue defaults are unchanged."
+  "projection": "VERIFIED: 109 activity rows; five category rows; six referenced nonzero activity group IDs. LFGDungeons contains 71 rows with separate dungeon IDs and no category or suggested level columns; its names corroborate the dungeon catalog but are not GroupFinderActivity IDs. Level filtering uses GroupFinderActivity.MinLevel and MaxLevelSuggestion (the selected Lua consumer uses both). INFERRED: PvE/PvP filter projection by category, false cross-faction/current-raid/playstyle flags pending native evidence. Dungeon names, IDs and types come from LFGDungeons; the levels of the 67 IDs that Era also has come from the Era table (INFERRED), and the levels of 3271-3274 are unknown (0)."
 }

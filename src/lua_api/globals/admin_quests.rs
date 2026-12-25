@@ -1,5 +1,6 @@
 //! Rilua A_Admin handlers — quest NPC / gossip dialog seeding.
 
+use crate::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
 use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, QuestLogEntry};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
@@ -20,6 +21,12 @@ const DEFAULT_QUEST_TITLE: &str = "The Lost Expedition";
 const COMPLETED_REWARD_QUEST_ID: u32 = 80001;
 const INCOMPLETE_ACTIVE_QUEST_ID: u32 = 80000;
 const AVAILABLE_MULTI_QUEST_ID: u32 = 80002;
+/// Level of an invented quest. Forever follows the level cap; the other clients keep 80.
+const ADMIN_QUEST_LEVEL: i32 = if matches!(ACTIVE, ClientProfile::WowForever) {
+    DEFAULT_MAX_PLAYER_LEVEL
+} else {
+    80
+};
 const COMPLETED_REWARD_NAME: &str = "Earthen Lockbox";
 const COMPLETED_REWARD_TEXTURE: &str = "Interface\\Icons\\INV_Box_01";
 const QUEST_GREETING_TEXT: &str = "How can I help you, adventurer?";
@@ -67,7 +74,7 @@ fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = b.set_function("SetQuestLogEntry", set_quest_log_entry)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetQuestLogRewardItems", set_quest_log_reward_items)?;
-    #[cfg(feature = "quest-giver-requests")]
+    #[cfg(all(feature = "quest-giver-requests", not(classic_client_api)))]
     let b = b.set_function("SetQuestRewardChoices", set_quest_reward_choices)?;
     #[cfg(feature = "retail-12-1-5")]
     let b = b.set_function(
@@ -187,7 +194,7 @@ fn set_quest_log_reward_items(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Same rows as `SetQuestLogRewardItems`, stored as the choices `GetQuestReward` claims.
-#[cfg(feature = "quest-giver-requests")]
+#[cfg(all(feature = "quest-giver-requests", not(classic_client_api)))]
 fn set_quest_reward_choices(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let items = decode_quest_reward_items(state)?;
@@ -314,7 +321,7 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
         sim.gossip.available_quests = vec![GossipQuestRow {
             quest_id,
             quest_info_id: quest_id,
-            quest_level: 80,
+            quest_level: ADMIN_QUEST_LEVEL,
             title,
             is_complete: Some(false),
             ..Default::default()
@@ -478,7 +485,7 @@ fn quest_row(quest_id: u32, is_complete: bool) -> GossipQuestRow {
     GossipQuestRow {
         quest_id,
         quest_info_id: quest_id,
-        quest_level: 80,
+        quest_level: ADMIN_QUEST_LEVEL,
         title: quest_title(quest_id),
         is_complete: Some(is_complete),
         ..Default::default()

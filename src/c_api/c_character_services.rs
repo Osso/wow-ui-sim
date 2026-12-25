@@ -221,12 +221,14 @@ fn register_automatic_boost_surface(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.has_classic_glue()
+        || matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::Ptr
+                | crate::client_profile::ClientProfile::WowForever
+        )
+    {
         // Normal initial registration precedes the existing protected wrappers.
         for (name, function) in [
             ("GetAutomaticBoost", get_automatic_boost as rilua::RustFn),
@@ -252,10 +254,11 @@ pub(crate) fn update_queued_upgrade_registration(
 ) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_CharacterServices")?;
     let should_register_queued_upgrade = screen_kind.is_glue()
-        && matches!(
-            ACTIVE,
-            ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-        );
+        && (ACTIVE.has_classic_glue()
+            || matches!(
+                ACTIVE,
+                ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+            ));
     if should_register_queued_upgrade {
         table_set_rust_fn_static(state, namespace, "HasQueuedUpgrade", has_queued_upgrade)?;
     } else {

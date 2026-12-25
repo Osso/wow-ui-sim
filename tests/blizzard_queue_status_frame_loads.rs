@@ -162,6 +162,7 @@ fn load_full_game_ui() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
 
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
 
@@ -593,17 +594,17 @@ fn forever_queue_status_title_uses_first_visible_supplied_lfg_entry() {
         r#"
         A_Admin.SetLfgQueueData(
             {
-                { categoryID = LE_LFG_CATEGORY_BATTLEFIELD, entryID = 1203, hideName = true },
-                { categoryID = LE_LFG_CATEGORY_BATTLEFIELD, entryID = 1204, hideName = false },
+                { categoryID = LE_LFG_CATEGORY_BATTLEFIELD, entryID = 37, hideName = true },
+                { categoryID = LE_LFG_CATEGORY_BATTLEFIELD, entryID = 39, hideName = false },
             },
             {}
         )
         local description = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
         QueueStatusDropdown_AddLFGButtons(description, LE_LFG_CATEGORY_BATTLEFIELD)
         local entries = C_LFGInfo.GetAllEntriesForCategory(LE_LFG_CATEGORY_BATTLEFIELD)
-        assert(#entries == 2 and entries[1] == 1203 and entries[2] == 1204,
+        assert(#entries == 2 and entries[1] == 37 and entries[2] == 39,
             'both distinct queue entries must reach the selected consumer')
-        assert(C_LFGInfo.HideNameFromUI(1203) and not C_LFGInfo.HideNameFromUI(1204),
+        assert(C_LFGInfo.HideNameFromUI(37) and not C_LFGInfo.HideNameFromUI(39),
             'only the first supplied entry must hide its name')
         local title
         for _, row in description:EnumerateElementDescriptions() do
@@ -611,7 +612,7 @@ fn forever_queue_status_title_uses_first_visible_supplied_lfg_entry() {
             break
         end
         assert(type(title) == 'string' and title ~= '', 'the queue title must be a non-empty dungeon name')
-        assert(title == GetLFGDungeonInfo(1204),
+        assert(title == GetLFGDungeonInfo(39),
             'the selected queue-status consumer must show the unhidden entry, not the hidden first entry')
         "#,
     )

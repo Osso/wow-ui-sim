@@ -12,7 +12,6 @@ mod quest_actions;
 mod quest_log;
 mod quest_rewards;
 mod quest_timers;
-mod reputation;
 pub(crate) mod roster_events;
 mod social;
 mod social_guild;
@@ -21,8 +20,7 @@ mod spellbook;
 mod unit_menu;
 mod world_trade;
 
-use crate::lua_api::globals::channel_verbs::publish_chat_list_message;
-use crate::lua_api::methods::{call_function_state, create_string, table_get};
+use crate::lua_api::methods::table_get;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
 pub(crate) use world_trade::{register_blob_methods, register_stable_admin};
@@ -43,7 +41,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         interface_options::ALIASES,
     )?;
     register_group(lua, macros::FUNCTIONS, macros::ALIASES)?;
-    register_group(lua, reputation::FUNCTIONS, reputation::ALIASES)?;
     register_group(lua, spellbook::FUNCTIONS, spellbook::ALIASES)?;
     register_group(lua, world_trade::FUNCTIONS, world_trade::ALIASES)?;
     register_group(lua, social_quest::FUNCTIONS, social_quest::ALIASES)?;
@@ -65,16 +62,6 @@ fn register_group(lua: &mut rilua::Lua, functions: Functions, aliases: Aliases) 
         lua.set_global_val(name, function)?;
     }
     Ok(())
-}
-
-/// Prints the system line of a `GlobalStrings` format with one name.
-fn system_line(state: &mut LuaState, key: &str, name: &str) -> LuaResult<()> {
-    let globals = Val::Table(state.global);
-    let format = table_get(state, globals, "format");
-    let template = table_get(state, globals, key);
-    let name = create_string(state, name);
-    let message = call_function_state(state, format, &[template, name])?;
-    publish_chat_list_message(state, "CHAT_MSG_SYSTEM", message, 0, "")
 }
 
 /// Wrath predicates give 1 or nil, not a boolean.

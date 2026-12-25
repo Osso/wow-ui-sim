@@ -22,12 +22,6 @@ mod source_metadata;
 #[cfg(test)]
 mod tests;
 
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-ptr",
-    feature = "client-retail",
-    feature = "client-wowforever"
-))]
 pub(crate) use event_dispatch::dispatch_script_state;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use event_dispatch::registered_frame_ids;

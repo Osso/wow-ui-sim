@@ -5,7 +5,6 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 use serde_json::Value;
-use sim_data::spell_power::SpellPowerCost;
 use sim_data::spells::SpellInfo;
 
 static CATALOG: OnceLock<Result<Catalog, String>> = OnceLock::new();
@@ -26,7 +25,6 @@ struct Catalog {
     spells: BTreeMap<u32, SpellInfo>,
     descriptions: BTreeMap<u32, &'static str>,
     aura_descriptions: BTreeMap<u32, &'static str>,
-    power: BTreeMap<u32, Vec<SpellPowerCost>>,
     #[cfg(feature = "client-wowforever")]
     effects: BTreeMap<u32, EffectRow>,
 }
@@ -99,12 +97,6 @@ fn number(row: &BTreeMap<String, Value>, key: &str) -> Result<i64, String> {
 fn integer(row: &BTreeMap<String, Value>, key: &str) -> Result<u32, String> {
     u32::try_from(number(row, key)?).map_err(|_| format!("Forever spell row has invalid {key}"))
 }
-fn float(row: &BTreeMap<String, Value>, key: &str) -> Result<f32, String> {
-    row.get(key)
-        .and_then(Value::as_f64)
-        .map(|v| v as f32)
-        .ok_or_else(|| format!("Forever spell row missing number {key}"))
-}
 fn text(row: &BTreeMap<String, Value>, key: &str) -> Result<&'static str, String> {
     let value = row
         .get(key)
@@ -116,7 +108,6 @@ fn keyed_rows<'a>(
     rows: &'a [BTreeMap<String, Value>],
     field: &str,
     selected: &BTreeSet<u32>,
-    require_complete: bool,
 ) -> Result<BTreeMap<u32, Vec<&'a BTreeMap<String, Value>>>, String> {
     let mut result: BTreeMap<u32, Vec<_>> = BTreeMap::new();
     for row in rows {
@@ -126,7 +117,7 @@ fn keyed_rows<'a>(
         }
         result.entry(id).or_default().push(row);
     }
-    if require_complete && result.keys().copied().collect::<BTreeSet<_>>() != *selected {
+    if result.keys().copied().collect::<BTreeSet<_>>() != *selected {
         return Err(format!("Forever spell cache is missing {field} records"));
     }
     Ok(result)
@@ -150,32 +141,15 @@ struct SpellTables<'a> {
     texts: KeyedSpellRows<'a>,
     misc: KeyedSpellRows<'a>,
     effects: KeyedSpellRows<'a>,
-    costs: KeyedSpellRows<'a>,
 }
 
 impl<'a> SpellTables<'a> {
     fn load(data: &'a FileData, selected: &BTreeSet<u32>) -> Result<Self, String> {
         Ok(Self {
-            names: keyed_rows(table(data, "SpellName", "782EE721")?, "ID", selected, true)?,
-            texts: keyed_rows(table(data, "Spell", "E3D134FB")?, "ID", selected, true)?,
-            misc: keyed_rows(
-                table(data, "SpellMisc", "434B3607")?,
-                "SpellID",
-                selected,
-                true,
-            )?,
-            effects: keyed_rows(
-                table(data, "SpellEffect", "5362E3D4")?,
-                "SpellID",
-                selected,
-                true,
-            )?,
-            costs: keyed_rows(
-                table(data, "SpellPower", "61AD223F")?,
-                "SpellID",
-                selected,
-                false,
-            )?,
+            names: keyed_rows(table(data, "SpellName", "782EE721")?, "ID", selected)?,
+            texts: keyed_rows(table(data, "Spell", "E3D134FB")?, "ID", selected)?,
+            misc: keyed_rows(table(data, "SpellMisc", "434B3607")?, "SpellID", selected)?,
+            effects: keyed_rows(table(data, "SpellEffect", "5362E3D4")?, "SpellID", selected)?,
         })
     }
 }
@@ -190,7 +164,6 @@ fn parse(data: FileData) -> Result<Catalog, String> {
         spells: BTreeMap::new(),
         descriptions: BTreeMap::new(),
         aura_descriptions: BTreeMap::new(),
-        power: BTreeMap::new(),
         #[cfg(feature = "client-wowforever")]
         effects: BTreeMap::new(),
     };
@@ -213,9 +186,6 @@ fn insert_spell(catalog: &mut Catalog, tables: &SpellTables<'_>, id: u32) -> Res
     catalog
         .aura_descriptions
         .insert(id, text(texts, "AuraDescription_lang")?);
-    catalog
-        .power
-        .insert(id, parse_power_costs(&tables.costs, id)?);
     #[cfg(feature = "client-wowforever")]
     catalog.effects.insert(id, parse_effect_row(misc, effect)?);
     Ok(())
@@ -274,35 +244,6 @@ fn parse_effect_row(misc: &SpellRow, row: &SpellRow) -> Result<EffectRow, String
     })
 }
 
-fn parse_power_costs(costs: &KeyedSpellRows<'_>, id: u32) -> Result<Vec<SpellPowerCost>, String> {
-    let mut ordered = costs
-        .get(&id)
-        .into_iter()
-        .flatten()
-        .map(|row| number(row, "OrderIndex").map(|order| (order, *row)))
-        .collect::<Result<Vec<_>, _>>()?;
-    ordered.sort_by_key(|(order, _)| *order);
-    ordered
-        .iter()
-        .map(|(_, row)| parse_power_cost(row, id))
-        .collect()
-}
-
-fn parse_power_cost(row: &SpellRow, id: u32) -> Result<SpellPowerCost, String> {
-    Ok(SpellPowerCost {
-        power_type: i8::try_from(number(row, "PowerType")?)
-            .map_err(|_| format!("Forever spell {id} has invalid power type"))?,
-        mana_cost: i32::try_from(number(row, "ManaCost")?)
-            .map_err(|_| format!("Forever spell {id} has invalid mana cost"))?,
-        cost_pct: float(row, "PowerCostPct")?,
-        cost_max_pct: float(row, "PowerCostMaxPct")?,
-        cost_per_sec: number(row, "ManaPerSecond")? as f32,
-        required_aura_id: integer(row, "RequiredAuraSpellID")?,
-        optional_cost: i32::try_from(number(row, "OptionalCost")?)
-            .map_err(|_| format!("Forever spell {id} has invalid optional cost"))?,
-    })
-}
-
 fn catalog() -> Result<&'static Catalog, String> {
     CATALOG.get_or_init(load).as_ref().map_err(Clone::clone)
 }
@@ -326,13 +267,6 @@ pub fn aura_description(id: u32) -> Option<&'static str> {
         .aura_descriptions
         .get(&id)
         .copied()
-}
-pub fn power(id: u32) -> Option<&'static [SpellPowerCost]> {
-    catalog()
-        .unwrap_or_else(|e| panic!("{e}"))
-        .power
-        .get(&id)
-        .map(Vec::as_slice)
 }
 pub fn spell_id_by_name(name: &str, subtext: Option<&str>) -> Option<u32> {
     catalog()

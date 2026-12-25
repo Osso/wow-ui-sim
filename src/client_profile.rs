@@ -97,23 +97,42 @@ pub(crate) const HAS_FONT_STRING_SCALE_ANIMATION_MODE: bool = cfg!(any(
 pub const SIMULATOR_LOCALE: &str = "enUS";
 
 /// Midnight level cap: Blizzard, "Level Up Your Talents in Midnight" (2025-10-01).
-/// Keep the existing compatibility cap for other profiles.
-pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = if cfg!(feature = "client-retail") {
-    90
-} else {
-    80
+/// Classic clients use the cap of the expansion that they run
+/// (`Blizzard_FrameXMLBase/{Vanilla,Wrath,Mists}/Constants.lua`).
+/// PTR 12.1.7.70668: VERIFIED native constant 90 (clean-room request 104).
+/// Forever 1.60.1: VERIFIED native constant 60 (clean-room request 139).
+pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = match ACTIVE {
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => 90,
+    ClientProfile::Wrath => 80,
+    ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever => 60,
 };
 
-/// Pinned Classic FrameXMLBase caps; Retail also supplies the last two expansion caps.
-pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[
+/// Character level of a seeded row, lowered to the cap of the active client.
+pub(crate) const fn capped_character_level(level: i32) -> i32 {
+    if level > DEFAULT_MAX_PLAYER_LEVEL {
+        DEFAULT_MAX_PLAYER_LEVEL
+    } else {
+        level
+    }
+}
+
+/// Player level cap of each expansion index. Forever has a level at index 0 only:
+/// every other index has cap 0 (clean-room request 139).
+pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = match ACTIVE {
+    ClientProfile::WowForever => &[(0, DEFAULT_MAX_PLAYER_LEVEL)],
+    _ => PINNED_EXPANSION_LEVEL_CAPS,
+};
+
+/// Pinned Classic FrameXMLBase caps; Retail and PTR also supply the last two expansion caps.
+const PINNED_EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[
     (0, 60),
     (1, 70),
     (2, 80),
     (3, 85),
     (4, 90),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (10, 80),
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     (11, DEFAULT_MAX_PLAYER_LEVEL),
 ];
 
@@ -161,13 +180,11 @@ pub(crate) const CLIENT_BUILD: &str = if cfg!(feature = "client-wowforever") {
     "68256"
 };
 
-/// Forever keeps its earlier compatibility value; no source gives the native one.
-pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 =
-    if matches!(ACTIVE, ClientProfile::WowForever) {
-        10
-    } else {
-        ACTIVE.current_expansion_level() as u32
-    };
+/// Expansion that the client shows. VERIFIED (clean-room request 141): the client
+/// reads `Locale.ClientDisplayExpansion`, which is 0 for Forever 1.60.1.70707
+/// enUS and 11 for Retail 12.1.5.70783 and PTR 12.1.7.70493 enUS. INFERRED for
+/// the other clients: the expansion that they run.
+pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 = ACTIVE.current_expansion_level() as u32;
 
 pub(crate) const CLIENT_INTERFACE: u32 =
     if matches!(ACTIVE, ClientProfile::Retail) && !cfg!(feature = "retail-12-1-0") {
@@ -218,6 +235,11 @@ impl ClientProfile {
         }
     }
 
+    /// The four official Classic clients: Wrath, Mists, Era and Anniversary.
+    pub const fn is_classic(self) -> bool {
+        !self.shares_retail_12_api()
+    }
+
     /// Retail, PTR and Forever publish these Retail 12.x API surfaces: Forever's
     /// generated documentation declares byte-identical blocks, and the models
     /// read profile-neutral supplied state.
@@ -225,10 +247,37 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr | Self::WowForever)
     }
 
+    /// These clients ship `Blizzard_APIDocumentationGenerated`. Wrath 3.3.5a has none:
+    /// its API is known from its own vendor Lua.
+    pub const fn ships_api_documentation(self) -> bool {
+        !matches!(self, Self::Wrath)
+    }
+
     /// PTR (12.1.7) uses the Retail 12.1 models. Compile-time counterpart:
     /// `feature = "retail-12-1-5"`, which only `client-retail` and `client-ptr` enable.
     pub const fn uses_retail_model(self) -> bool {
         matches!(self, Self::Retail | Self::Ptr)
+    }
+
+    /// The game world of these clients is the original one: Vanilla zones, dungeons and quests.
+    pub const fn has_vanilla_world(self) -> bool {
+        matches!(self, Self::Era | Self::Anniversary | Self::WowForever)
+    }
+
+    /// The start character stands in Goldshire, on the client's own map of Elwynn Forest.
+    pub const fn starts_in_elwynn_forest(self) -> bool {
+        self.is_vanilla_client() || matches!(self, Self::Mists)
+    }
+
+    /// World quests came with a later expansion than the original world and Mists.
+    /// Wrath keeps the authored example rows.
+    pub const fn ships_world_quests(self) -> bool {
+        !self.has_vanilla_world() && !matches!(self, Self::Mists)
+    }
+
+    /// Both run the 1.15.9 client with the same data and start character.
+    pub const fn is_vanilla_client(self) -> bool {
+        matches!(self, Self::Era | Self::Anniversary)
     }
 
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
@@ -269,6 +318,12 @@ impl ClientProfile {
     /// Retail and Forever use the generated tracked Mythic+ season-map rows.
     pub const fn uses_tracked_season_maps(self) -> bool {
         matches!(self, Self::Retail | Self::WowForever)
+    }
+
+    /// Mists, Era and Anniversary run the `Blizzard_GlueXML/Classic` screens.
+    /// Wrath has no glue UI.
+    pub(crate) const fn has_classic_glue(self) -> bool {
+        matches!(self, Self::Mists | Self::Era | Self::Anniversary)
     }
 
     /// Expansion that the client runs: wowless `LE_EXPANSION_LEVEL_CURRENT`.
@@ -567,6 +622,15 @@ mod tests {
         } else {
             assert_eq!(cached, Some(format!("{version}.{build}").as_str()));
         }
+    }
+
+    #[test]
+    fn classic_player_cap_is_the_cap_of_the_running_expansion() {
+        if ACTIVE.shares_retail_12_api() {
+            return;
+        }
+        let running = (ACTIVE.current_expansion_level(), DEFAULT_MAX_PLAYER_LEVEL);
+        assert!(EXPANSION_LEVEL_CAPS.contains(&running), "{running:?}");
     }
 
     #[test]

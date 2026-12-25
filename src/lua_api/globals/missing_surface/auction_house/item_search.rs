@@ -51,7 +51,8 @@ fn c_auction_house_get_item_key_from_item(state: &mut LuaState) -> LuaResult<u32
         state.push(Val::Nil);
         return Ok(1);
     };
-    let item_level = items::get_item(item_id)
+    let item_level = borrow_state(state)?
+        .item_info(item_id)
         .map(|item| item.item_level as i32)
         .unwrap_or(0);
     let item_key = push_item_key_table(state, item_id as i32, item_level);
@@ -83,9 +84,7 @@ fn c_auction_house_should_auto_populate_price(state: &mut LuaState) -> LuaResult
 
 fn c_auction_house_is_sell_item_valid(state: &mut LuaState) -> LuaResult<u32> {
     let location = Val::from_stack(state, 1)?;
-    let valid = extract_item_id_from_location(state, location)
-        .and_then(items::get_item)
-        .is_some_and(item_is_sellable);
+    let valid = item_from_location(state, location).is_some_and(item_is_sellable);
     state.push(Val::Bool(valid));
     Ok(1)
 }
@@ -117,9 +116,14 @@ fn c_auction_house_get_available_post_count(state: &mut LuaState) -> LuaResult<u
     Ok(1)
 }
 
+fn item_from_location(state: &mut LuaState, location: Val) -> Option<&'static items::ItemInfo> {
+    let item_id = extract_item_id_from_location(state, location)?;
+    borrow_state(state).ok()?.item_info(item_id)
+}
+
 fn c_auction_house_get_item_commodity_status(state: &mut LuaState) -> LuaResult<u32> {
     let location = Val::from_stack(state, 1)?;
-    let status = match extract_item_id_from_location(state, location).and_then(items::get_item) {
+    let status = match item_from_location(state, location) {
         Some(item) if item_is_commodity(item) => ITEM_COMMODITY_STATUS_COMMODITY,
         Some(_) => ITEM_COMMODITY_STATUS_ITEM,
         None => ITEM_COMMODITY_STATUS_UNKNOWN,
@@ -195,7 +199,8 @@ fn available_post_count_for_location(state: &mut LuaState, location: Val) -> Lua
     let Some(item_id) = extract_item_id_from_location(state, location) else {
         return Ok(0);
     };
-    let max_stack = items::get_item(item_id)
+    let max_stack = borrow_state(state)?
+        .item_info(item_id)
         .map(|item| item.stackable.max(1) as i32)
         .unwrap_or(1);
     let already_listed: i32 = borrow_state(state)?
@@ -254,25 +259,29 @@ const ITEM_SEARCH_RESULTS_UPDATED: &str = "ITEM_SEARCH_RESULTS_UPDATED";
 #[cfg(modern_retail_api)]
 fn sample_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
-    let link = with_item_search_buckets(state, arg, |buckets| {
+    let sample = with_item_search_buckets(state, arg, |buckets| {
         buckets
             .first()
             .and_then(|(_, bucket)| bucket.entries.first())
-            .and_then(|row| row.item_link.as_deref().and_then(clean_sample_link))
+            .and_then(|row| row.item_link.clone())
     })?
     .flatten();
+    let link = sample.and_then(|link| {
+        let sim = borrow_state(state).ok()?;
+        clean_sample_link(&sim, &link)
+    });
     let result = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(result);
     Ok(1)
 }
 
 #[cfg(modern_retail_api)]
-fn clean_sample_link(link: &str) -> Option<String> {
+fn clean_sample_link(sim: &crate::lua_api::SimState, link: &str) -> Option<String> {
     let (_, payload) = link.split_once("item:")?;
     let payload = payload.split('|').next()?;
     let mut parts: Vec<_> = payload.split(':').collect();
     let item_id = parts.first()?.parse::<u32>().ok()?;
-    let item = items::get_item(item_id)?;
+    let item = sim.item_info(item_id)?;
     // Item payload fields 2–6 are enchant and gem IDs (item_descriptor/link.rs).
     for field in parts.iter_mut().skip(1).take(5) {
         *field = "";
@@ -426,8 +435,18 @@ fn c_auction_house_request_more_item_search_results(state: &mut LuaState) -> Lua
     };
     let item_key = push_item_key_table_from_search_key(state, key);
     dispatch_event_now(state, ITEM_SEARCH_RESULTS_UPDATED, &[item_key])?;
-    state.push(Val::Bool(!already_full));
+    state.push(Val::Bool(request_more_item_result(already_full)));
     Ok(1)
+}
+
+/// The declared result is `hasFullResults`: the original buy view stops asking when it is
+/// true. The other clients keep the inverse until their programs are built again.
+fn request_more_item_result(already_full: bool) -> bool {
+    if cfg!(feature = "retail-12-1-5") {
+        already_full
+    } else {
+        !already_full
+    }
 }
 
 fn c_auction_house_has_search_results(state: &mut LuaState) -> LuaResult<u32> {
@@ -451,18 +470,19 @@ fn sum_quantity(bucket: &ItemSearchResults) -> i64 {
 
 // R88h263: the standard equipment sale request clears level and suffix.
 // INFERRED: compare all supplied ordinary equipment buckets for this item.
-fn is_equipment_search_key(key: ItemSearchKey) -> bool {
+fn is_equipment_search_key(sim: &crate::lua_api::SimState, key: ItemSearchKey) -> bool {
     if !retail_auction_results() || (key.1, key.2, key.3) != (0, 0, 0) {
         return false;
     }
-    items::get_item(key.0 as u32).is_some_and(item_is_ordinary_equipment)
+    sim.item_info(key.0 as u32)
+        .is_some_and(item_is_ordinary_equipment)
 }
 
 fn item_search_buckets(
     sim: &crate::lua_api::SimState,
     key: ItemSearchKey,
 ) -> Vec<(ItemSearchKey, &ItemSearchResults)> {
-    if !is_equipment_search_key(key) {
+    if !is_equipment_search_key(sim, key) {
         return sim
             .auction_item_searches
             .get(&key)

@@ -154,9 +154,13 @@ fn quest_map_log_title_button_click_records_selected_id() {
 
 // ── SetAbandonQuest ───────────────────────────────────────────────────────────
 
-/// Wrath `SetAbandonQuest` only names the quest; `AbandonQuest` removes it
-/// (docs/specs/wrath-quest-abandon.md).
-#[cfg(not(feature = "client-wrath"))]
+/// Wrath and Classic `SetAbandonQuest` only names the quest; `AbandonQuest` removes it
+/// (docs/specs/wrath-quest-abandon.md, tests/classic_quest_log_rows.rs).
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn set_abandon_quest_removes_selected_and_fires_removed() {
     let env = env();
@@ -170,16 +174,7 @@ fn set_abandon_quest_removes_selected_and_fires_removed() {
     assert_eq!(st.quest_log, vec![1, 3]);
     assert_eq!(st.abandon_quest_id, Some(2));
     drop(st);
-    let expected = if cfg!(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )) {
-        "QUEST_REMOVED|2|false"
-    } else {
-        "QUEST_REMOVED|2"
-    };
-    assert_eq!(delivered(&env, "QUEST_REMOVED"), [expected]);
+    assert_eq!(delivered(&env, "QUEST_REMOVED"), ["QUEST_REMOVED|2|false"]);
 }
 
 #[test]

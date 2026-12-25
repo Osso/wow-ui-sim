@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [x] Insecure combat calls on protected frames or frames anchored to protected state leave all offsets unchanged and emit `ADDON_ACTION_BLOCKED` naming the blocked method.
+- [x] Insecure combat calls on [broadly protected](protected-frame-state.md) frames leave all offsets unchanged and emit `ADDON_ACTION_BLOCKED` naming the blocked method.
 - [x] Insecure combat calls on plain frames preserve normal offset behavior without a blocked event.
 - [x] Secure combat and insecure out-of-combat calls on protected frames preserve additive `AdjustPointsOffset` and absolute `SetPointsOffset` behavior without blocked events.
 

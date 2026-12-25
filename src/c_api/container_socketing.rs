@@ -1,5 +1,6 @@
 //! Owned-item socket selection and shared socket panel publication.
 use super::item_location::ItemSlot;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 #[cfg(not(feature = "client-wrath"))]
@@ -35,6 +36,15 @@ pub(crate) fn selected_item(
     let Some(item) = sim.bag_items.get(&(bag, slot)) else {
         return Ok(None);
     };
+    // Wrath has no supplied rows: a bag item reads its record and link, as a worn one.
+    if ACTIVE == ClientProfile::Wrath {
+        let gems = super::item_spell::equipped_from_bag_item(item).gem_ids();
+        let rows = sim
+            .item_info(item.item_id)
+            .and_then(|info| equipped_socket_rows(info.socket_types, gems))
+            .filter(|rows| !rows.is_empty());
+        return Ok(rows.map(|rows| (item.item_id, rows)));
+    }
     let rows = sim.inventory().owned_socket_rows(item.owned_identity);
     // INFERRED: only an owned item with supplied, typed sockets is eligible.
     if rows.is_empty() || rows.iter().any(|row| row.socket_type.is_none()) {
@@ -75,7 +85,7 @@ pub(crate) fn selected_equipped_item(
     let Some(item) = sim.item_info(equipped.item_id) else {
         return Ok(None);
     };
-    let rows = equipped_socket_rows(item.socket_types, equipped.gem_ids);
+    let rows = equipped_socket_rows(item.socket_types, equipped.gem_ids());
     Ok(rows
         .filter(|rows| !rows.is_empty())
         .map(|rows| (equipped.item_id, rows)))
@@ -145,12 +155,12 @@ fn open_socket_panel(
 ) -> LuaResult<()> {
     let level = owned_description_level(state, location)?;
     let root = ensure_socket_state_table(state);
-    let info = item_info(state, id);
+    let info = item_info(state, id)?;
     if let Some(level) = level {
         table_set(state, info, "ownedItemLevel", Val::Num(f64::from(level)));
     }
     table_set(state, root, "itemInfo", info);
-    publish_socket_rows(state, root, rows);
+    publish_socket_rows(state, root, rows)?;
     table_set(state, root, "isOpen", Val::Bool(true));
     record_location(state, root, location);
     show_socket_panel(state)
@@ -192,30 +202,32 @@ fn owned_description_level(state: &LuaState, location: ItemSlot) -> LuaResult<Op
     ))
 }
 
-pub(crate) fn item_info(state: &mut LuaState, id: u32) -> Val {
+pub(crate) fn item_info(state: &mut LuaState, id: u32) -> LuaResult<Val> {
     let row = create_table(state);
     table_set(state, row, "itemID", Val::Num(f64::from(id)));
-    if let Some(item) = crate::items::get_item(id) {
-        let name = create_string(state, item.name);
-        table_set(state, row, "name", name);
-        table_set(
-            state,
-            row,
-            "icon",
-            Val::Num(f64::from(item.icon_file_data_id)),
-        );
-        table_set(state, row, "quality", Val::Num(f64::from(item.quality)));
-    } else if let Some((name, quality)) = super::item_spell::lookup_gem(id) {
-        // Gems without an item record still have a name in the gem table.
+    let (item, gem, link) = {
+        let sim = borrow_state(state)?;
+        let link = super::item_spell::item_link_for_id(&sim, id);
+        (
+            sim.item_info(id),
+            super::item_spell::lookup_gem(&sim, id),
+            link,
+        )
+    };
+    if let Some((name, quality)) = gem {
         let name = create_string(state, name);
         table_set(state, row, "name", name);
         table_set(state, row, "quality", Val::Num(f64::from(quality)));
     }
-    if let Some(link) = super::item_spell::item_link_for_id(id) {
+    if let Some(item) = item {
+        let icon = Val::Num(f64::from(item.icon_file_data_id));
+        table_set(state, row, "icon", icon);
+    }
+    if let Some(link) = link {
         let link = create_string(state, &link);
         table_set(state, row, "link", link);
     }
-    row
+    Ok(row)
 }
 
 /// Wrath `GEM_TYPE_INFO` names the prismatic socket "Socket".
@@ -231,7 +243,7 @@ pub(crate) fn publish_socket_rows(
     state: &mut LuaState,
     root: Val,
     rows: &[ItemSocketProjectionRow],
-) {
+) -> LuaResult<()> {
     let types = create_table(state);
     let gems = create_table(state);
     for (index, row) in rows.iter().enumerate() {
@@ -241,7 +253,7 @@ pub(crate) fn publish_socket_rows(
             super::helpers::set_table_array(state, types, index, kind);
         }
         if let Some(id) = row.gem_item_id {
-            let gem = item_info(state, id);
+            let gem = item_info(state, id)?;
             super::helpers::set_table_array(state, gems, index, gem);
         }
     }
@@ -253,4 +265,5 @@ pub(crate) fn publish_socket_rows(
         table_set(state, root, key, empty);
     }
     table_set(state, root, "hasBoundGemProposed", Val::Bool(false));
+    Ok(())
 }

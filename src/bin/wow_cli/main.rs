@@ -33,7 +33,6 @@ mod gen_quest_poi;
 #[path = "../../../crates/sim-data/data/gen_spell_names.rs"]
 mod gen_spell_names;
 mod gen_spells;
-mod gen_spells_power;
 mod gen_teleport_selection;
 mod gen_traits;
 mod gen_traits_emit;
@@ -294,11 +293,11 @@ enum GenerateTarget {
     Traits,
     /// Generate crates/sim-data/data/zones.rs from AreaTable CSV
     Zones,
-    /// Generate crates/sim-data/data/ui_maps.rs and Retail UiMapAssignment data
+    /// Generate crates/sim-data/data/ui_maps.rs and Retail and PTR UiMapAssignment data
     UiMaps,
     /// Generate Retail and Forever UiMap.HelpTextPosition data from the pinned UiMap CSVs
     UiMapHelpTextPositions,
-    /// Regenerate Retail UiMapAssignment rows from data/db2/retail-12.1.5.70783
+    /// Regenerate Retail and PTR UiMapAssignment rows from their pinned DB2 CSVs
     UiMapAssignments,
     /// Generate the Retail AreaTable ID/u16 lookup from the pinned DB2 CSV
     AreaTable,

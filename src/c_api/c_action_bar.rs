@@ -11,7 +11,8 @@ use rilua::{LuaResult, Val};
 // four-field ActionBarCooldownInfo payload. This does not date its introduction.
 const HAS_ACTIVE_FIELD: bool = cfg!(any(
     feature = "retail-12-1-0",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    classic_client_api
 ));
 const ACTION_COOLDOWN_HASH_FIELDS: usize = 4 + HAS_ACTIVE_FIELD as usize;
 
@@ -205,7 +206,7 @@ fn collection_action_texture(
                 .find(|set| set.id == *id)
                 .map(|set| set.icon.clone());
         }
-        CollectionAction::Item(id) => crate::items::icon_for_item(*id)?,
+        CollectionAction::Item(id) => sim.item_icon(*id)?,
         CollectionAction::Toy(id) => sim.world.toys.iter().find(|toy| toy.item_id == *id)?.icon,
         CollectionAction::Mount { mount_id, .. } => {
             sim.world

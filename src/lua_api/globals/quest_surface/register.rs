@@ -144,6 +144,9 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetAbandonQuestItems", get_abandon_quest_items),
     ("GetAbandonQuestName", get_abandon_quest_name),
     ("GetQuestLogIndexByID", get_quest_log_index_by_id),
+    // The Classic `WatchFrame.lua` passes a quest log index.
+    #[cfg(classic_client_api)]
+    ("GetQuestLogIsAutoComplete", get_quest_log_is_auto_complete),
     ("GetQuestLogPushable", get_quest_log_pushable),
     ("GetQuestLogRequiredMoney", get_required_money),
     ("GetQuestLogSelection", get_quest_log_selection),
@@ -327,6 +330,10 @@ fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::wrath_gossip::register_all(lua)?;
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_quest_dialog::register_all(lua)?;
+    #[cfg(classic_client_api)]
+    for (name, func) in super::handlers::classic_rows::LEGACY_READS {
+        LuaApiMut::register_function(lua, name, *func)?;
+    }
     #[cfg(feature = "client-wrath")]
     for (name, func) in super::wrath_quest_log::LEGACY_READS {
         LuaApiMut::register_function(lua, name, *func)?;
@@ -364,7 +371,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         }
     } else if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Era
+        crate::client_profile::ClientProfile::Mists
+            | crate::client_profile::ClientProfile::Era
             | crate::client_profile::ClientProfile::Anniversary
     ) {
         LuaApiMut::register_function(
@@ -373,6 +381,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
             get_quest_background_material,
         )?;
     }
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(
+        lua,
+        "IsActiveQuestLegendary",
+        super::legacy_globals::is_active_quest_legendary,
+    )?;
     let state = lua.state_mut();
     register_quest_info_handlers(state)?;
     register_task_quest_handlers(state)?;

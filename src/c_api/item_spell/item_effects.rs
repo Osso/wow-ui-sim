@@ -70,7 +70,8 @@ fn equipped_enchant_spell(
     else {
         return Ok(None);
     };
-    let Ok(index) = ENCHANT_SPELLS.binary_search_by_key(&owned.enchant_id, |entry| entry.0) else {
+    let Ok(index) = ENCHANT_SPELLS.binary_search_by_key(&owned.enchant_id(), |entry| entry.0)
+    else {
         return Ok(None);
     };
     let (_, spell, name) = ENCHANT_SPELLS[index];
@@ -197,7 +198,6 @@ mod tests {
             (239695, 227869, 1229308, 6, 1),
         ];
         for profile in [
-            ClientProfile::Ptr,
             ClientProfile::Wrath,
             ClientProfile::Mists,
             ClientProfile::Era,
@@ -210,10 +210,13 @@ mod tests {
                 "{profile:?}"
             );
         }
-        assert_eq!(
-            use_spell_for_item(239695, &effects, ClientProfile::Retail),
-            None
-        );
+        for profile in [ClientProfile::Retail, ClientProfile::Ptr] {
+            assert_eq!(
+                use_spell_for_item(239695, &effects, profile),
+                None,
+                "{profile:?}"
+            );
+        }
     }
 
     #[test]

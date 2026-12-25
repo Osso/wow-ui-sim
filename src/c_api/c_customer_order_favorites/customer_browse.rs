@@ -335,7 +335,7 @@ fn rows(state: &LuaState, search: &Search) -> LuaResult<Vec<ResultRow>> {
         .iter()
         .filter_map(|option| {
             let recipe = profession_data::get_recipe(option.spell)?;
-            let item = crate::items::get_item(recipe.output_item_id)?;
+            let item = sim.item_info(recipe.output_item_id)?;
             let can_use = sim.player.level as i32 >= i32::from(item.required_level);
             Some(ResultRow {
                 option,

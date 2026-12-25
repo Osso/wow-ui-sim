@@ -16,7 +16,9 @@ Colors:
 Events:
 
 - [ ] **VERIFIED:** `UPDATE_CHAT_WINDOWS` comes first. Then each record sends `UPDATE_CHAT_COLOR(name, r, g, b)` and `UPDATE_CHAT_COLOR_NAME_BY_CLASS(name, flag)`, in row order, then the channel slots, then the separate record.
-- [ ] **INFERRED:** login sends this after `UPDATE_BINDINGS`. The native time relative to `PLAYER_LOGIN` and `PLAYER_ENTERING_WORLD` is **UNKNOWN**.
+- [ ] The UI loader sends one `UPDATE_CHAT_WINDOWS` without colors before `VARIABLES_LOADED` and `PLAYER_LOGIN`. **VERIFIED** on Retail (clean room 121), **INFERRED** on the other clients.
+- [ ] With a chat cache the full send comes before `PLAYER_ENTERING_WORLD`. **VERIFIED** on Retail and Mists (clean room 121), **INFERRED** on the other clients. The simulator has no cache file; a UI reload keeps the windows and colors, so it is this case. The place after `PLAYER_LOGIN` is **INFERRED**.
+- [ ] Without a chat cache (first login) the native time is **UNKNOWN**. The simulator sends after `UPDATE_BINDINGS` (**INFERRED**).
 - [ ] Until the send, the `ChatTypeInfo` entries keep the white that the vendor files set.
 - [ ] The class-color flag is false until `SetChatColorNameByClass` sets it (**VERIFIED** default).
 
@@ -24,8 +26,8 @@ User changes:
 
 - [ ] A `ChangeChatColor` color stays through later sends, and `C_ChatInfo.GetColorForChatType` returns it. Without a change it returns the client's color; it returns nil for an unknown type.
 - [ ] **INFERRED:** `ChangeChatColor` sends `UPDATE_CHAT_COLOR` for its type. The chat frames recolor the stored lines of that type only.
-- [ ] `ResetChatWindows` (Retail, Forever) restores the client colors and sends all the events again. **VERIFIED** on Mists, **INFERRED** on Retail and Forever.
-- [ ] `ResetChatColors` (Retail) restores the client colors and sends no event, so the chat frames keep their colors until the next send. **VERIFIED** on Mists, **INFERRED** on Retail.
+- [ ] `ResetChatWindows` (Retail, Forever, Mists) restores the client colors and sends all the events again. **VERIFIED** on Mists, **INFERRED** on Retail and Forever.
+- [ ] `ResetChatColors` (Retail, Mists) restores the client colors and sends no event, so the chat frames keep their colors until the next send. **VERIFIED** on Mists, **INFERRED** on Retail.
 - [ ] **UNKNOWN:** whether a reset clears the class-color flags. The simulator keeps them.
 
 Chat-type ids:
@@ -37,7 +39,8 @@ Chat-type ids:
 ## Implementation inventory
 
 - `src/lua_api/globals/chat_window_verbs/chat_colors.rs`: rows, publication order, color lookup.
-- `src/lua_api/globals/chat_window_verbs.rs`: `ChangeChatColor`, `SetChatColorNameByClass`, resets.
+- `src/lua_api/globals/chat_window_verbs.rs`: `ChangeChatColor`, `SetChatColorNameByClass`.
+- `src/lua_api/globals/chat_window_verbs/layout.rs`: resets.
 - `src/startup.rs`: login send.
 - `src/lua_api/globals/real/chat_type_index.rs`: ids.
 - `src/lua_api/frame/methods/widgets/message_frame/transform.rs`: Wrath `UpdateColorByID`.
@@ -50,5 +53,5 @@ Chat-type ids:
 
 ## Out of scope
 
-- `ResetChatWindows` and `ResetChatColors` on clients where the simulator does not have them: PTR, Mists, Wrath, Era, Anniversary (and `ResetChatColors` on Forever).
+- `ResetChatWindows` and `ResetChatColors` on clients where the simulator does not have them: PTR, Wrath, Era, Anniversary (and `ResetChatColors` on Forever).
 - Wrath `BATTLEGROUND` and `BATTLEGROUND_LEADER` colors: no native row. They stay white.

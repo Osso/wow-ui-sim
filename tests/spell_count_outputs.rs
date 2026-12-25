@@ -1170,13 +1170,7 @@ fn r88p_numeric_replacements_convert_without_replacing_count_output() {
 #[test]
 fn r88p_cast_traversal_counts_carried_root_items() {
     let env = fixture(false);
-    let mut first = wow_ui_sim::lua_api::state::EquippedItem {
-        owned_identity: None,
-        item_id: 0,
-        enchant_id: 0,
-        gem_ids: [0; 3],
-        applied_transmog: None,
-    };
+    let mut first = wow_ui_sim::lua_api::state::EquippedItem::new(0);
     let mut second = first.clone();
     first.item_id = reagent_item_id(19750);
     second.item_id = reagent_item_id(642);
@@ -1295,13 +1289,7 @@ fn equip_reagent_container(env: &WowLuaEnv, spell: u32, bag: i32, slot: i32) {
         .insert(bag, reagent_container_info(spell, Some(slot)));
     sim.player.equipped_items.insert(
         slot,
-        wow_ui_sim::lua_api::state::EquippedItem {
-            owned_identity: None,
-            item_id: reagent_item_id(spell),
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-        },
+        wow_ui_sim::lua_api::state::EquippedItem::new(reagent_item_id(spell)),
     );
 }
 

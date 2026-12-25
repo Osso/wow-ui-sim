@@ -26,6 +26,8 @@ Retail, PTR and Forever. Other profiles keep only the name search
     is true, keep only recipes that pass the existing `IsRecipeFirstCraft`
     completion predicate. A successfully crafted recipe disappears; clearing
     the filter restores it without resetting completion.
+  - INFERRED: when `GetOnlyShowSkillUpRecipes` is true, keep only recipes that
+    are not Trivial and whose line can rise (`canSkillUp`).
   - `SetRecipeCategoryFilter(categoryID, filtered)` hides that category;
   - `SetRecipeItemLevelFilter(min, max)` keeps recipes whose item level is in
     the inclusive range; `(0, 0)` clears the range.
@@ -89,5 +91,4 @@ learned-only list; native startup defaults are UNKNOWN (INFERRED).
 
 ## Known gaps
 
-- Skill-up is stored only: the catalogue has no relative difficulty.
 - Source-type filters never exclude a recipe: the catalogue has no recipe source data.

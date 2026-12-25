@@ -7,6 +7,7 @@
 - [ ] An ordinary specific result has the actual item key and an optional exact listing link. INFERRED: if no link is supplied, use the row key for tooltip identity and represented item level; do not synthesize a template link. Preserve seller and time-left presentation.
 - [ ] INFERRED: ordinary equipment search with a cleared level and suffix exposes supplied matching equipment listings with their actual keys. Exact nonzero-level requests remain exact. The original sell comparison can select the cheaper listing at the carried item's level, not the cheapest different-level listing.
 - [ ] INFERRED: ordinary catalog weapon and armor keys report equipment true, ordinary non-equipment false. The original browse cells display the represented level only when the level is not hidden.
+- [ ] Retail and PTR: `RequestMoreItemSearchResults` returns `hasFullResults` (`AuctionHouseDocumentation.lua:954–966`): true for complete results. The original buy view then stops asking, and a hovered row keeps its tooltip.
 - [ ] All three nullable prices preserve independent presence. INFERRED: the admin's Retail bid-only zero buyout sentinel represents no buyout. A supplied positive buyout appears in the Buyout Price cell, and other numeric zeros retain their presence. The purchase logic retains its existing numeric boundary behavior.
 
 ## How it works
@@ -28,6 +29,8 @@ See [auction item buyout](auction-item-buyout.md), [auction buyout sorting](auct
 ## Known gaps (current cycle)
 
 - [ ] UNKNOWN (R88h263): native 70783 listing link bytes/absence policy, exact result matching/grouping, sort and pagination, special equipment classification, and price triplets for bid-only/buyout-only/no current bid. The supplied fixtures are not captured native listings.
+
+- [ ] `RequestMoreCommoditySearchResults` has the same declaration and still returns the inverse; its one consumer ignores the value. Forever, Mists, Era and Anniversary also keep the inverse for items.
 
 ## Out of scope
 

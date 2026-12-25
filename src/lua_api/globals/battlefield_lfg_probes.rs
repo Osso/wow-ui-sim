@@ -869,7 +869,7 @@ fn push_reward_info(
     state: &mut LuaState,
     reward: &crate::lua_api::state::LfgTooltipReward,
 ) -> LuaResult<u32> {
-    let Some((name, icon, quality, kind)) = reward_display(reward) else {
+    let Some((name, icon, quality, kind)) = reward_display(&*borrow_state(state)?, reward) else {
         return Ok(0);
     };
     let name = crate::lua_api::methods::create_string(state, name);
@@ -886,12 +886,15 @@ fn push_reward_info(
 
 type RewardDisplay = (&'static str, u32, i32, &'static str);
 
-fn reward_display(reward: &crate::lua_api::state::LfgTooltipReward) -> Option<RewardDisplay> {
+fn reward_display(
+    sim: &crate::lua_api::SimState,
+    reward: &crate::lua_api::state::LfgTooltipReward,
+) -> Option<RewardDisplay> {
     if reward.is_currency {
         let row = super::currency_data::get_currency_by_id(reward.reward_id as i32)?;
         Some((row.name, row.icon_file_id, row.quality, "currency"))
     } else {
-        let row = crate::items::get_item(reward.reward_id)?;
+        let row = sim.item_info(reward.reward_id)?;
         Some((
             row.name,
             row.icon_file_data_id,
@@ -913,16 +916,21 @@ fn get_lfg_dungeon_reward_cap_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `DungeonAppearsInRandomLFD(dungeonID)` returns the LFG category id when
 /// the dungeon is represented in the random/specific LFD pool. Blizzard's
-/// Adventure Journal path uses this as the gate for selecting a dungeon by id.
+/// Adventure Journal path uses this as the gate for selecting a dungeon by id. A client without
+/// a random queue has no such dungeon.
 fn dungeon_appears_in_random_lfd(state: &mut LuaState) -> LuaResult<u32> {
     let Some(dungeon_id) = stack_i32(state, 1) else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let appears = borrow_state(state)?
-        .lfd_dungeons
-        .iter()
-        .any(|d| d.dungeon_id == dungeon_id && d.dungeon_id > 0);
+    let appears = {
+        let sim = borrow_state(state)?;
+        let rows = &sim.lfd_dungeons;
+        rows.iter().any(|d| d.is_random)
+            && rows
+                .iter()
+                .any(|d| d.dungeon_id == dungeon_id && dungeon_id > 0)
+    };
     if appears {
         state.push(Val::Num(1.0)); // LE_LFG_CATEGORY_LFD
     } else {

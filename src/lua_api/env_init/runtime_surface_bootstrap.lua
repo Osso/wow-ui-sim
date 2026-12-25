@@ -683,6 +683,8 @@ local __wow_store_realms = {
   { realmName = "Kalimdor", virtualRealmAddress = 102 },
 }
 
+local storeCharacterLevel = forever and GetMaxPlayerLevel() or 70
+
 local __wow_store_characters = {
   [101] = {
     {
@@ -692,7 +694,7 @@ local __wow_store_characters = {
       currentServer = 101,
       classFileName = "WARRIOR",
       className = "Warrior",
-      level = 70,
+      level = storeCharacterLevel,
       raceName = "Human",
       faction = 0,
       wowAccount = 1001,
@@ -705,7 +707,7 @@ local __wow_store_characters = {
       currentServer = 101,
       classFileName = "MAGE",
       className = "Mage",
-      level = 70,
+      level = storeCharacterLevel,
       raceName = "Void Elf",
       faction = 1,
       wowAccount = 1002,
@@ -720,7 +722,7 @@ local __wow_store_characters = {
       currentServer = 102,
       classFileName = "PRIEST",
       className = "Priest",
-      level = 70,
+      level = storeCharacterLevel,
       raceName = "Night Elf",
       faction = 1,
       wowAccount = 2001,

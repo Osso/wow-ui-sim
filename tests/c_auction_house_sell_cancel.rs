@@ -9,10 +9,10 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::OwnedAuction;
 
-const AQIRITE_ID: i32 = 210934;
-const AQIRITE_BAG_LOCATION: &str = "{ bagID = 0, slotIndex = 1 }";
-const AQIRITE_SELL_PRICE: i64 = 1500;
-const AQIRITE_ITEM_LEVEL: i32 = 70;
+const MOONCLOTH_ID: i32 = 14342;
+const MOONCLOTH_BAG_LOCATION: &str = "{ bagID = 0, slotIndex = 1 }";
+const MOONCLOTH_SELL_PRICE: i64 = 4000;
+const MOONCLOTH_ITEM_LEVEL: i32 = 70;
 const ACTIVE_STATUS: i32 = 0;
 const SOLD_STATUS: i32 = 1;
 const STARTING_MONEY: i64 = 1_000_000;
@@ -23,24 +23,24 @@ fn env_with_money() -> WowLuaEnv {
     env
 }
 
-fn env_with_aqirite_stack(quantity: i32) -> WowLuaEnv {
+fn env_with_mooncloth_stack(quantity: i32) -> WowLuaEnv {
     let env = env_with_money();
     env.exec(&format!(
-        "A_Admin.AddBagItem(0, 1, {AQIRITE_ID}, {quantity})"
+        "A_Admin.AddBagItem(0, 1, {MOONCLOTH_ID}, {quantity})"
     ))
     .unwrap();
     env
 }
 
-fn aqirite_location_lua() -> &'static str {
-    "{ itemID = 210934 }"
+fn mooncloth_location_lua() -> &'static str {
+    "{ itemID = 14342 }"
 }
 
 fn seed_owned_auction(env: &WowLuaEnv, auction_id: i32, bid: i64, buyout: i64) {
     env.state().borrow_mut().auction_owned.push(OwnedAuction {
         auction_id,
-        item_id: AQIRITE_ID,
-        item_level: AQIRITE_ITEM_LEVEL,
+        item_id: MOONCLOTH_ID,
+        item_level: MOONCLOTH_ITEM_LEVEL,
         quantity: 1,
         bid_amount: bid,
         buyout_amount: buyout,
@@ -71,10 +71,10 @@ fn calculate_item_deposit_returns_15_percent_scaled_by_quantity_and_duration() {
         r#"
         return C_AuctionHouse.CalculateItemDeposit({location}, 2, 5)
         "#,
-        location = aqirite_location_lua(),
+        location = mooncloth_location_lua(),
     );
     let deposit: i64 = env.eval(&script).unwrap();
-    let expected = (AQIRITE_SELL_PRICE * 5 * 15 * 2) / 100;
+    let expected = (MOONCLOTH_SELL_PRICE * 5 * 15 * 2) / 100;
     assert_eq!(deposit, expected, "expected 15%*sell_price*qty*duration");
 }
 
@@ -91,22 +91,25 @@ fn calculate_item_deposit_returns_nil_for_unresolved_location() {
 fn calculate_commodity_deposit_matches_item_formula() {
     let env = env_with_money();
     let item_deposit: i64 = env
-        .eval("return C_AuctionHouse.CalculateItemDeposit({ itemID = 210934 }, 3, 100)")
+        .eval("return C_AuctionHouse.CalculateItemDeposit({ itemID = 14342 }, 3, 100)")
         .unwrap();
     let commodity_deposit: i64 = env
-        .eval("return C_AuctionHouse.CalculateCommodityDeposit(210934, 3, 100)")
+        .eval("return C_AuctionHouse.CalculateCommodityDeposit(14342, 3, 100)")
         .unwrap();
     assert_eq!(item_deposit, commodity_deposit);
-    assert_eq!(commodity_deposit, (AQIRITE_SELL_PRICE * 100 * 15 * 3) / 100);
+    assert_eq!(
+        commodity_deposit,
+        (MOONCLOTH_SELL_PRICE * 100 * 15 * 3) / 100
+    );
 }
 
 #[test]
 fn post_item_appends_owned_auction_fires_events_and_deducts_deposit() {
-    let env = env_with_aqirite_stack(1);
+    let env = env_with_mooncloth_stack(1);
     let script = format!(
         r#"
         {AUCTION_CREATED_LISTENER}
-        local needsConfirmation = C_AuctionHouse.PostItem({AQIRITE_BAG_LOCATION}, 1, 1, 500, 1500)
+        local needsConfirmation = C_AuctionHouse.PostItem({MOONCLOTH_BAG_LOCATION}, 1, 1, 500, 1500)
         return needsConfirmation, created_count, last_created_id, owned_count
         "#,
     );
@@ -116,22 +119,22 @@ fn post_item_appends_owned_auction_fires_events_and_deducts_deposit() {
     assert_eq!(created_count, 1);
     assert_eq!(owned_count, 1);
     assert!(last_id > 0);
-    assert_owned_aqirite_post(&env, last_id);
+    assert_owned_mooncloth_post(&env, last_id);
 }
 
-fn assert_owned_aqirite_post(env: &WowLuaEnv, last_id: i32) {
+fn assert_owned_mooncloth_post(env: &WowLuaEnv, last_id: i32) {
     let state = env.state().borrow();
     assert!(!state.bag_items.contains_key(&(0, 1)));
     assert_eq!(state.auction_owned.len(), 1);
     let row = &state.auction_owned[0];
     assert_eq!(row.auction_id, last_id);
-    assert_eq!(row.item_id, AQIRITE_ID);
+    assert_eq!(row.item_id, MOONCLOTH_ID);
     assert_eq!(row.bid_amount, 500);
     assert_eq!(row.buyout_amount, 1500);
     assert_eq!(row.quantity, 1);
     assert_eq!(row.status, ACTIVE_STATUS);
 
-    let expected_deposit = (AQIRITE_SELL_PRICE * 1 * 15 * 1) / 100;
+    let expected_deposit = (MOONCLOTH_SELL_PRICE * 1 * 15 * 1) / 100;
     assert_eq!(state.player.money, STARTING_MONEY - expected_deposit);
     assert!(
         state.auction_sell_quote.is_none(),
@@ -152,11 +155,11 @@ fn post_item_returns_false_when_location_is_unresolvable() {
 
 #[test]
 fn post_commodity_buyout_is_unit_price_times_quantity() {
-    let env = env_with_aqirite_stack(12);
+    let env = env_with_mooncloth_stack(12);
     let script = format!(
         r#"
         {AUCTION_CREATED_LISTENER}
-        local needsConfirmation = C_AuctionHouse.PostCommodity({AQIRITE_BAG_LOCATION}, 2, 10, 250)
+        local needsConfirmation = C_AuctionHouse.PostCommodity({MOONCLOTH_BAG_LOCATION}, 2, 10, 250)
         return needsConfirmation, created_count
         "#,
     );
@@ -174,11 +177,11 @@ fn post_commodity_buyout_is_unit_price_times_quantity() {
 
 #[test]
 fn confirm_post_item_finalizes_listing_same_as_post_item() {
-    let env = env_with_aqirite_stack(2);
+    let env = env_with_mooncloth_stack(2);
     let script = format!(
         r#"
         {AUCTION_CREATED_LISTENER}
-        local returns = select('#', C_AuctionHouse.ConfirmPostItem({AQIRITE_BAG_LOCATION}, 1, 1, 100, 200))
+        local returns = select('#', C_AuctionHouse.ConfirmPostItem({MOONCLOTH_BAG_LOCATION}, 1, 1, 100, 200))
         return returns, created_count, owned_count
         "#,
     );
@@ -193,14 +196,14 @@ fn confirm_post_item_finalizes_listing_same_as_post_item() {
 
 #[test]
 fn cancel_sell_clears_pending_quote_without_firing_events() {
-    let env = env_with_aqirite_stack(1);
+    let env = env_with_mooncloth_stack(1);
     let script = format!(
         r#"
         local owned_count = 0
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("OWNED_AUCTIONS_UPDATED")
         listener:SetScript("OnEvent", function() owned_count = owned_count + 1 end)
-        C_AuctionHouse.PostItem({AQIRITE_BAG_LOCATION}, 1, 1, 100, 200)
+        C_AuctionHouse.PostItem({MOONCLOTH_BAG_LOCATION}, 1, 1, 100, 200)
         local before = owned_count
         C_AuctionHouse.CancelSell()
         return before, owned_count
@@ -220,9 +223,9 @@ fn cancel_sell_clears_pending_quote_without_firing_events() {
 
 #[test]
 fn cancel_sell_after_post_item_leaves_quote_none_and_owned_intact() {
-    let env = env_with_aqirite_stack(1);
+    let env = env_with_mooncloth_stack(1);
     env.exec(&format!(
-        "C_AuctionHouse.PostItem({AQIRITE_BAG_LOCATION}, 1, 1, 100, 200)"
+        "C_AuctionHouse.PostItem({MOONCLOTH_BAG_LOCATION}, 1, 1, 100, 200)"
     ))
     .unwrap();
     env.exec("C_AuctionHouse.CancelSell()").unwrap();
@@ -335,9 +338,9 @@ fn cancel_auction_skips_already_sold_row() {
 #[test]
 fn post_commodity_captures_quote_kind_commodity_before_finalization() {
     // The immediate post consumes the quote; its commodity prices remain observable on the row.
-    let env = env_with_aqirite_stack(8);
+    let env = env_with_mooncloth_stack(8);
     env.exec(&format!(
-        "C_AuctionHouse.PostCommodity({AQIRITE_BAG_LOCATION}, 2, 5, 333)"
+        "C_AuctionHouse.PostCommodity({MOONCLOTH_BAG_LOCATION}, 2, 5, 333)"
     ))
     .unwrap();
     let state = env.state().borrow();

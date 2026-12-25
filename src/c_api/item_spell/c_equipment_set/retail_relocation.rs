@@ -6,16 +6,16 @@ use crate::c_api::item_location::ItemSlot;
 use crate::c_api::{item_upgrade_eligibility, new_items};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::state::{EquippedItem, SimState};
+use crate::lua_api::state::SimState;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_inventory::BagItem;
 use std::collections::BTreeSet;
 
 #[derive(Default)]
-pub(super) struct ChangedSlots {
-    pub(super) bags: BTreeSet<i32>,
-    pub(super) equipment: BTreeSet<i32>,
+pub(in crate::c_api::item_spell) struct ChangedSlots {
+    pub(in crate::c_api::item_spell) bags: BTreeSet<i32>,
+    pub(in crate::c_api::item_spell) equipment: BTreeSet<i32>,
 }
 
 pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaResult<bool> {
@@ -31,7 +31,10 @@ pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaRe
     Ok(true)
 }
 
-pub(super) fn publish_changes(state: &mut LuaState, changes: ChangedSlots) -> LuaResult<()> {
+pub(in crate::c_api::item_spell) fn publish_changes(
+    state: &mut LuaState,
+    changes: ChangedSlots,
+) -> LuaResult<()> {
     for slot in changes.equipment {
         let equipped = crate::lua_api::methods::borrow_state(state)?
             .player
@@ -43,10 +46,10 @@ pub(super) fn publish_changes(state: &mut LuaState, changes: ChangedSlots) -> Lu
             &[Val::Num(f64::from(slot)), Val::Bool(equipped)],
         )?;
     }
-    for bag in changes.bags {
-        new_items::publish_bag_receipt(state, bag)?;
+    if changes.bags.is_empty() {
+        return Ok(());
     }
-    Ok(())
+    new_items::publish_bag_receipts(state, changes.bags)
 }
 
 // VERIFIED (R88h237): saved equipment slots refer to instances. INFERRED:
@@ -73,7 +76,7 @@ fn relocate_saved_items(sim: &mut SimState, set: &EquipmentSet) -> Option<Change
     Some(changes)
 }
 
-pub(super) fn equip_from_source(
+pub(in crate::c_api::item_spell) fn equip_from_source(
     sim: &mut SimState,
     source: ItemSlot,
     slot: i32,
@@ -140,13 +143,7 @@ fn swap_equipment_and_bag(sim: &mut SimState, source: (i32, i32), target: i32) {
 }
 
 fn replace_equipped_item(sim: &mut SimState, target: i32, incoming: BagItem) -> Option<BagItem> {
-    let equipped = EquippedItem {
-        item_id: incoming.item_id,
-        owned_identity: incoming.owned_identity,
-        applied_transmog: incoming.applied_transmog,
-        enchant_id: 0,
-        gem_ids: [0; 3],
-    };
+    let equipped = crate::c_api::item_spell::equipped_from_bag_item(&incoming);
     let displaced = sim.player.equipped_items.insert(target, equipped);
     let durability = sim.equipped_item_durability.remove(&target);
     if let Some(value) = incoming.durability {

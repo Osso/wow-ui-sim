@@ -26,6 +26,7 @@ fn load_benchmark_ui() -> LoadedBenchmarkUi {
     let started = Instant::now();
     let env = perf_base_game::new_game_env();
     load_game_ui_addons(&env);
+    common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
 
     LoadedBenchmarkUi {

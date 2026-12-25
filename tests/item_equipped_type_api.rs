@@ -10,13 +10,7 @@ fn equipped_item_type_matches_equipped_item_categories(env: &WowLuaEnv) {
         let state = env.state();
         let mut sim = state.borrow_mut();
         sim.player.equipped_items.clear();
-        sim.player.equipped_items.insert(1, EquippedItem {
-            item_id: 211993,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-            owned_identity: None,
-        });
+        sim.player.equipped_items.insert(1, EquippedItem::new(211993));
     }
     env.exec(r#"
         assert(C_Item.IsEquippedItemType('INVTYPE_HEAD'))
@@ -32,13 +26,7 @@ fn equipped_item_type_matches_equipped_item_categories(env: &WowLuaEnv) {
         let state = env.state();
         let mut sim = state.borrow_mut();
         sim.player.equipped_items.clear();
-        sim.player.equipped_items.insert(16, EquippedItem {
-            item_id: 128872,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-            owned_identity: None,
-        });
+        sim.player.equipped_items.insert(16, EquippedItem::new(128872));
     }
     env.exec(r#"
         assert(C_Item.IsEquippedItemType('INVTYPE_WEAPONMAINHAND'))

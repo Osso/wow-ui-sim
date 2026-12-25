@@ -6,12 +6,15 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// spellbook of the default paladin.
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        env.exec("A_Admin.LearnSpell(19750)").unwrap();
+    }
     env.state().borrow_mut().learn_wrath_class_spells();
     env
 }
 
-/// Wrath `UnitCastingInfo` reports only spells of its catalogue and has no spell ID
-/// (docs/specs/wrath-casting-aura-contracts.md), so its casts use Flash of Light Rank 1.
+/// Classic casts only known spells by name (docs/specs/spell-cast-times.md), so its casts use
+/// Flash of Light. Era and Anniversary learn it in `env`.
 struct NamedCast {
     argument: &'static str,
     reported: &'static str,
@@ -20,7 +23,16 @@ struct NamedCast {
 const fn named_cast(name: &'static str) -> NamedCast {
     if cfg!(feature = "client-wrath") {
         NamedCast {
-            argument: "Flash of Light(Rank 1)",
+            argument: "Flash of Light(Rank 2)",
+            reported: "Flash of Light",
+        }
+    } else if cfg!(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )) {
+        NamedCast {
+            argument: "Flash of Light",
             reported: "Flash of Light",
         }
     } else {
@@ -43,17 +55,19 @@ fn cast_marker(env: &WowLuaEnv) -> Option<String> {
 #[cfg(feature = "client-wrath")]
 #[test]
 fn wrath_cast_spell_by_id_populates_the_nine_casting_values() {
-    env()
-        .exec(
-            r#"
-            CastSpellByID(19750)
+    for (spell_id, rank) in [(19750, "Rank 1"), (19939, "Rank 2")] {
+        env()
+            .exec(&format!(
+                r#"
+            CastSpellByID({spell_id})
             assert(select('#', UnitCastingInfo("player")) == 9)
             local name, rank, text, _, startTime, endTime = UnitCastingInfo("player")
-            assert(name == "Flash of Light" and rank == "Rank 1" and text == name)
+            assert(name == "Flash of Light" and rank == "{rank}" and text == name)
             assert(math.abs(endTime - startTime - 1500) < 0.01)
-            "#,
-        )
-        .unwrap();
+            "#
+            ))
+            .unwrap();
+    }
 }
 
 #[cfg(not(feature = "client-wrath"))]
@@ -251,15 +265,16 @@ fn spell_item_targeting_helpers_default_false() {
 fn spell_stop_casting_clears_active_cast_and_reports_result() {
     let env = env();
     let (stopped, active_cleared, stopped_again): (bool, bool, bool) = env
-        .eval(
+        .eval(&format!(
             r#"
-            CastSpellByName("Fireball")
+            CastSpellByName("{}")
             local stopped = SpellStopCasting()
             local activeAfterStop = UnitCastingInfo("player")
             local stoppedAgain = SpellStopCasting()
             return stopped, activeAfterStop == nil, stoppedAgain
             "#,
-        )
+            named_cast("Fireball").argument
+        ))
         .unwrap();
 
     assert!(stopped, "active cast should be interrupted");
@@ -278,18 +293,15 @@ fn spell_stop_casting_clears_active_cast_and_reports_result() {
 #[test]
 fn successive_casts_advance_cast_id() {
     let env = env();
-    // The cast GUID tuple (player-cast-durations, also on Forever since 180d08b696)
-    // moves numeric identity to the castBarID slot.
-    // Wrath has the rank at slot 2, so the ID is one slot later.
-    let identity_slot = if cfg!(feature = "player-cast-durations") {
-        10
-    } else if cfg!(feature = "client-wrath") {
+    // The numeric identity is castBarID (UnitDocumentation.lua); Wrath has the
+    // numeric cast count at slot 8.
+    let identity_slot = if cfg!(feature = "client-wrath") {
         8
     } else {
-        7
+        10
     };
     let (first, second) = if cfg!(feature = "client-wrath") {
-        (19750, 19750)
+        (19750, 19939)
     } else {
         (1, 2)
     };
@@ -298,6 +310,7 @@ fn successive_casts_advance_cast_id() {
             r#"
             CastSpellByID({first})
             local castId1 = select({identity_slot}, UnitCastingInfo("player"))
+            assert(SpellStopCasting())
             CastSpellByID({second})
             local castId2 = select({identity_slot}, UnitCastingInfo("player"))
             return castId1, castId2
@@ -305,4 +318,389 @@ fn successive_casts_advance_cast_id() {
         ))
         .unwrap();
     assert!(id2 > id1, "cast id must advance between casts");
+}
+
+// ── Cast events ───────────────────────────────────────────────────────────────
+
+/// The number of the event value that identifies the cast: the cast count on Wrath, else the
+/// cast GUID. SENT has the target name before it.
+const CAST_IDENTITY: u32 = if cfg!(feature = "client-wrath") { 4 } else { 2 };
+
+const CAST_EVENT_LOG: &str = r##"
+    castEvents = {}
+    local names = {"SENT", "START", "STOP", "SUCCEEDED", "FAILED", "FAILED_QUIET", "INTERRUPTED"}
+    local watcher = CreateFrame("Frame")
+    for _, name in ipairs(names) do watcher:RegisterEvent("UNIT_SPELLCAST_" .. name) end
+    watcher:SetScript("OnEvent", function(_, event, ...)
+        local row = { count = select("#", ...), ... }
+        row.name = event:gsub("UNIT_SPELLCAST_", "")
+        castEvents[#castEvents + 1] = row
+    end)
+    function eventNames()
+        local seen = {}
+        for index, row in ipairs(castEvents) do seen[index] = row.name end
+        return table.concat(seen, ",")
+    end
+"##;
+
+/// Clean room answer 119: a spell in progress gives FAILED_QUIET. The refusal instead of a queue
+/// is the best guess of docs/specs/spell-cast-times.md.
+#[test]
+fn a_cast_during_a_cast_is_refused_and_the_first_cast_continues() {
+    let env = env();
+    env.exec(CAST_EVENT_LOG).unwrap();
+    env.exec(&format!(
+        r#"
+        ClearTarget()
+        CastSpellByID(19750)
+        CastSpellByID(19750)
+        CastSpellByID(642)
+        assert(eventNames() == "SENT,START,FAILED_QUIET,FAILED_QUIET", eventNames())
+        local running = castEvents[2][{CAST_IDENTITY}]
+        local second, third = castEvents[3][{CAST_IDENTITY}], castEvents[4][{CAST_IDENTITY}]
+        assert(running and second and third)
+        assert(second ~= running and third ~= running and second ~= third)
+        "#
+    ))
+    .unwrap();
+    assert_eq!(cast_marker(&env).as_deref(), Some("Flash of Light"));
+}
+
+#[test]
+fn a_cast_without_its_enemy_sends_failed_only() {
+    let env = env();
+    env.exec(CAST_EVENT_LOG).unwrap();
+    env.exec(
+        r#"
+        ClearTarget()
+        CastSpellByID(35395)
+        assert(eventNames() == "FAILED" and castEvents[1][1] == "player", eventNames())
+        "#,
+    )
+    .unwrap();
+    assert_eq!(cast_marker(&env), None);
+}
+
+/// Clean room answer 117, item 1.
+#[test]
+fn the_sent_event_has_no_target_name_without_a_target() {
+    let env = env();
+    env.state().borrow_mut().party_group_active = true;
+    env.exec(CAST_EVENT_LOG).unwrap();
+    let (count, target) = if cfg!(feature = "client-wrath") {
+        (5, 4)
+    } else {
+        (4, 2)
+    };
+    env.exec(&format!(
+        r#"
+        ClearTarget()
+        CastSpellByID(19750)
+        local sent = castEvents[1]
+        assert(sent.name == "SENT" and sent.count == {count} and sent[{target}] == nil)
+        assert(SpellStopCasting())
+        TargetUnit("party1")
+        assert(UnitName("target"))
+        CastSpellByID(19750)
+        sent = castEvents[#castEvents - 1]
+        assert(sent.name == "SENT" and sent[{target}] == UnitName("target"), sent[{target}])
+        "#
+    ))
+    .unwrap();
+}
+
+// ── Refusals and the unit argument ────────────────────────────────────────────
+
+/// SENT has the target name after the unit; Wrath has the name and the rank before it.
+const SENT_TARGET: u32 = if cfg!(feature = "client-wrath") { 4 } else { 2 };
+
+fn env_with_enemy() -> WowLuaEnv {
+    let env = env();
+    env.exec(CAST_EVENT_LOG).unwrap();
+    env.exec(r#"A_Admin.SetManualClock(1000); A_Admin.SetTarget("Boss", 63, 1, true)"#)
+        .unwrap();
+    env
+}
+
+#[test]
+fn a_cast_during_the_global_cooldown_is_refused() {
+    let env = env_with_enemy();
+    // Moonfire has the global cooldown and no other cooldown on every client.
+    env.exec(
+        r#"
+        CastSpellByID(8921)
+        CastSpellByID(8921)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(8921)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED,SENT,SUCCEEDED", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_cast_during_the_cooldown_of_its_spell_is_refused() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        A_Admin.SetSpellCooldown(642, 30)
+        CastSpellByID(642)
+        assert(eventNames() == "FAILED", eventNames())
+        A_Admin.AdvanceTime(31)
+        CastSpellByID(642)
+        assert(eventNames() == "FAILED,SENT,SUCCEEDED", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+/// Divine Shield has no cast time and no target unit.
+#[test]
+fn an_instant_spell_on_the_player_starts_the_global_cooldown_and_waits_for_it() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        CastSpellByID(642)
+        CastSpellByID(8921)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
+        A_Admin.AdvanceTime(301)
+        CastSpellByID(8921)
+        CastSpellByID(642)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED,SENT,SUCCEEDED,FAILED", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+/// Shield of the Righteous. The ID is another spell on Wrath.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn a_spell_without_the_global_cooldown_neither_starts_it_nor_waits() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        CastSpellByID(53600)
+        CastSpellByID(8921)
+        -- More than SpellQueueWindow is left: the cast is refused, not queued.
+        A_Admin.AdvanceTime(0.5)
+        CastSpellByID(8921)
+        assert(eventNames() == "SENT,SUCCEEDED,SENT,SUCCEEDED,FAILED", eventNames())
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(8921)
+        CastSpellByID(53600)
+        assert(eventNames():sub(-29) == "SENT,SUCCEEDED,SENT,SUCCEEDED", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+/// Earth Shock and Flame Shock.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn a_cast_puts_the_spells_of_its_category_on_cooldown() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        CastSpellByID(8042)
+        A_Admin.AdvanceTime(2)
+        CastSpellByID(8050)
+        assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
+        A_Admin.AdvanceTime(5)
+        CastSpellByID(8050)
+        assert(castEvents[4].name == "SENT", eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+/// A healing spell of the client, and its cost with 10000 maximum mana.
+const HEAL_COST: (u32, i32) = if cfg!(feature = "client-wrath") {
+    (19750, 700)
+} else if cfg!(feature = "client-mists") {
+    (19750, 3780)
+} else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    (82326, 700)
+} else {
+    (19750, 35)
+};
+
+#[test]
+fn a_cast_without_enough_mana_is_refused() {
+    let (spell, cost) = HEAL_COST;
+    let env = env_with_enemy();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetPlayerPower({cost} - 1, 10000, 0)
+        CastSpellByID({spell})
+        assert(eventNames() == "FAILED", eventNames())
+        A_Admin.SetPlayerPower({cost}, 10000, 0)
+        CastSpellByID({spell})
+        assert(castEvents[2].name == "SENT", eventNames())
+        "#
+    ))
+    .unwrap();
+}
+
+/// Slam. The tables hold ten units for each point of rage.
+#[test]
+fn a_cast_without_enough_rage_is_refused() {
+    let rage = if cfg!(feature = "client-mists") {
+        25
+    } else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        20
+    } else {
+        15
+    };
+    let env = env_with_enemy();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetPlayerPower({rage} - 1, 100, 1)
+        CastSpellByID(1464)
+        assert(eventNames() == "FAILED", eventNames())
+        A_Admin.SetPlayerPower({rage}, 100, 1)
+        CastSpellByID(1464)
+        assert(castEvents[2].name == "SENT", eventNames())
+        "#
+    ))
+    .unwrap();
+}
+
+#[cfg(feature = "action-spell-range")]
+#[test]
+fn a_cast_on_a_target_out_of_range_is_refused() {
+    let env = env_with_enemy();
+    let guid: String = env.eval(r#"return UnitGUID("target")"#).unwrap();
+    let supply = |in_range: bool| {
+        env.state()
+            .borrow_mut()
+            .action_spell_ranges
+            .entry(35395)
+            .or_insert_with(|| wow_ui_sim::c_api::action_spell_range::ActionSpellRange {
+                has_range_requirements: true,
+                in_range_by_guid: Default::default(),
+            })
+            .in_range_by_guid
+            .insert(guid.clone(), in_range);
+    };
+    supply(false);
+    env.exec(r#"CastSpellByID(35395); assert(eventNames() == "FAILED", eventNames())"#)
+        .unwrap();
+    supply(true);
+    env.exec(
+        r#"CastSpellByID(35395); assert(eventNames() == "FAILED,SENT,SUCCEEDED", eventNames())"#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_unit_argument_selects_the_recipient_of_the_cast() {
+    let env = env_with_enemy();
+    env.state().borrow_mut().party_group_active = true;
+    env.exec(&format!(
+        r#"
+        CastSpellByID(19750, "party1")
+        assert(castEvents[1].name == "SENT" and castEvents[1][{SENT_TARGET}] == UnitName("party1"))
+        assert(SpellStopCasting())
+        CastSpellByName("Flash of Light", "party1")
+        local sent = castEvents[#castEvents - 1]
+        assert(sent.name == "SENT" and sent[{SENT_TARGET}] == UnitName("party1"), eventNames())
+        assert(SpellStopCasting())
+
+        TargetUnit("party1")
+        local before = UnitHealth("party1")
+        A_Admin.SetPlayerHealth(50000, 200000)
+        CastSpellByID(85673, "player")
+        assert(UnitHealth("player") == 70000 and UnitHealth("party1") == before)
+        "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn a_cast_on_the_pet_goes_on_only_if_the_pet_exists() {
+    let env = env_with_enemy();
+    env.state().borrow_mut().pet.icon = None;
+    env.exec(
+        r#"
+        assert(not UnitExists("pet") and not UnitExists("mouseover"))
+        CastSpellByID(19750, "pet")
+        CastSpellByID(19750, "mouseover")
+        assert(eventNames() == "FAILED,FAILED", eventNames())
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+    env.exec(&format!(
+        r#"
+        assert(UnitExists("pet"))
+        local health = UnitHealth("target")
+        CastSpellByID(85673, "pet")
+        local sent = castEvents[3]
+        assert(sent.name == "SENT" and sent[{SENT_TARGET}] == UnitName("pet"), eventNames())
+        assert(castEvents[4].name == "SUCCEEDED" and UnitHealth("target") == health)
+        "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn a_cast_on_the_target_of_the_target_uses_its_guid() {
+    let env = env_with_enemy();
+    let player: String = env.eval(r#"return UnitGUID("player")"#).unwrap();
+    env.state()
+        .borrow_mut()
+        .unit_target_guids
+        .insert("target".into(), player);
+    env.exec(
+        r#"
+        assert(UnitExists("targettarget"))
+        A_Admin.SetPlayerHealth(50000, 200000)
+        CastSpellByID(85673, "targettarget")
+        assert(eventNames() == "SENT,SUCCEEDED" and UnitHealth("player") == 70000, eventNames())
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn use_action_casts_on_its_unit_argument() {
+    let env = env_with_enemy();
+    env.state().borrow_mut().party_group_active = true;
+    env.state().borrow_mut().action_bars.insert(1, 19750);
+    env.exec(&format!(
+        r#"
+        UseAction(1, "party1")
+        assert(castEvents[1].name == "SENT" and castEvents[1][{SENT_TARGET}] == UnitName("party1"))
+        assert(SpellStopCasting())
+        UseAction(1, "party9")
+        assert(castEvents[#castEvents].name == "FAILED", eventNames())
+        "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn a_unit_argument_without_a_unit_is_a_bad_target() {
+    let env = env_with_enemy();
+    env.exec(
+        r#"
+        CastSpellByID(35395, "party9")
+        assert(eventNames() == "FAILED", eventNames())
+        CastSpellByID(35395, "player")
+        assert(eventNames() == "FAILED,FAILED", "the player is not an enemy")
+        CastSpellByID(642, "party9")
+        assert(eventNames() == "FAILED,FAILED,SENT,SUCCEEDED", eventNames())
+        "#,
+    )
+    .unwrap();
 }

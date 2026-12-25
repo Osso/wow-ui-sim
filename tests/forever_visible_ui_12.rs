@@ -151,9 +151,9 @@ A_Admin.SetManualClock(100);
 A_Admin.ClearAuctionBrowseResults();
 A_Admin.ClearAuctionItemSearchResults();
 A_Admin.SetMoney(500000);
-A_Admin.AddAuctionBrowseResult(1728,29,2500,1,false,7001);
-A_Admin.AddAuctionItemSearchResult(1728,29,101,1,1000,1100,2500,1,1800,'SellerOne');
-A_Admin.AddAuctionItemSearchResult(1728,29,102,1,1200,1300,2700,2,3600,'SellerTwo');
+A_Admin.AddAuctionBrowseResult(19168,29,2500,1,false,7001);
+A_Admin.AddAuctionItemSearchResult(19168,29,101,1,1000,1100,2500,1,1800,'SellerOne');
+A_Admin.AddAuctionItemSearchResult(19168,29,102,1,1200,1300,2700,2,3600,'SellerTwo');
 ShowAuctionHouseFrame();
 AuctionHouseFrame.SearchBar.SearchButton:Click();
 local f=AuctionHouseFrame.BrowseResultsFrame;
@@ -166,12 +166,12 @@ local item=C_AuctionHouse.GetItemSearchResultInfo(row.itemKey,1);
 buy:OnAuctionSelected(item);
 local b=buy.ItemDisplay.ItemButton;
 local k=buy.ItemDisplay:GetItemKey();
-print('AUDIT_ITEM_HOVER',b:IsVisible(),k and k.itemID,k and k.itemLevel,debug.getinfo(b:GetScript('OnEnter'),'S').source,GetItemInfo(1728));
-assert(b:IsVisible() and k and k.itemID==1728);
+print('AUDIT_ITEM_HOVER',b:IsVisible(),k and k.itemID,k and k.itemLevel,debug.getinfo(b:GetScript('OnEnter'),'S').source,GetItemInfo(19168));
+assert(b:IsVisible() and k and k.itemID==19168);
 b:GetScript('OnEnter')(b);
 A_Admin.AdvanceTime(.5);
 print('AUDIT_TOOLTIP',GameTooltip:IsVisible(),GameTooltipTextLeft1:GetText());
-assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText()==GetItemInfo(1728))
+assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText()==GetItemInfo(19168))
 "#;
 
 const PANTS: &str = r#"

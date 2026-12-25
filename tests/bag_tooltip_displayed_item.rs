@@ -16,14 +16,17 @@ return link and link:match("|Hitem:(%d+):") or "none", itemID or 0
 
 fn hover_bag_slot(env: &WowLuaEnv, slot: i32) -> (String, i64) {
     let chunk = format!("return (function(...) {HOVER_BAG_SLOT} end)({slot})");
-    env.eval(&chunk).expect("the original tooltip should show the bag item")
+    env.eval(&chunk)
+        .expect("the original tooltip should show the bag item")
 }
 
 fn assert_hovered_bag_items_resolve_by_guid(env: &WowLuaEnv) {
-    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948); A_Admin.AddBagItem(0, 2, 1728)")
-        .expect("supply two bag items");
+    env.exec(
+        "A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948); A_Admin.AddBagItem(0, 2, 19168)",
+    )
+    .expect("supply two bag items");
     assert_eq!(hover_bag_slot(env, 1), ("6948".to_owned(), 6948));
-    assert_eq!(hover_bag_slot(env, 2), ("1728".to_owned(), 1728));
+    assert_eq!(hover_bag_slot(env, 2), ("19168".to_owned(), 19168));
 }
 
 #[cfg(feature = "client-retail")]

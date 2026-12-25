@@ -14,11 +14,12 @@
 //! - `IsUsableSpell(idOrName)`            — known AND not on cooldown
 //! - `IsHarmfulSpell(id)`                 — harmful_spells.contains(id)
 //! - `IsHelpfulSpell(id)`                 — helpful_spells.contains(id)
-//! - `HasPetSpells()`                     — pet_spells non-empty
+//! - `HasPetSpells()`                     — the pet spellbook
 
 use crate::c_api::item_spell::c_item_is_item_in_range;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::pet_spell_book::has_pet_spells;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -78,7 +79,7 @@ fn is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn is_known_spell(st: &SimState, spell_id: u32) -> bool {
+pub(crate) fn is_known_spell(st: &SimState, spell_id: u32) -> bool {
     st.known_spells.contains(&spell_id)
         || super::spellbook_data::player_knows_catalogue_spell(st, spell_id)
 }
@@ -152,10 +153,9 @@ fn is_usable_spell(state: &mut LuaState) -> LuaResult<u32> {
     let (usable, no_mana) = {
         let st = borrow_state(state)?;
         let known = is_known_spell(&st, id);
-        let on_cooldown = st
-            .spell_cooldowns
-            .get(&id)
-            .is_some_and(|cd| cd.duration > 0.0);
+        let now = st.clock_elapsed().as_secs_f64();
+        let on_cooldown =
+            crate::c_api::cooldown_duration::running_spell_cooldown(&st, id, now).is_some();
         (known && !on_cooldown, false)
     };
     state.push(Val::Bool(usable));
@@ -197,19 +197,6 @@ fn is_helpful_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_helpful_spell_id(st: &SimState, spell_id: u32) -> bool {
     st.helpful_spells.contains(&spell_id)
-}
-
-/// `HasPetSpells()` — retail returns `(count, petType)` when a pet is
-/// active, `nil` otherwise. The sim returns `count` when `pet_spells`
-/// is non-empty else `nil` (callers only check truthiness).
-fn has_pet_spells(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.pet_spells.len();
-    if count == 0 {
-        state.push(Val::Nil);
-    } else {
-        state.push(Val::Num(count as f64));
-    }
-    Ok(1)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

@@ -196,14 +196,8 @@ fn hidden_method_for_widget(widget_type: WidgetType, variant: MethodVariant, nam
         return widget_type != WidgetType::EditBox
             && !matches!(variant, MethodVariant::Browser | MethodVariant::Checkout);
     }
-    if matches!(name, "GetFileWidth" | "GetFileHeight") {
-        return widget_type != WidgetType::Texture;
-    }
-    if name == "AllowAttributeChanges" {
-        return is_region(widget_type);
-    }
-    if matches!(name, "GetScaleAnimationMode" | "SetScaleAnimationMode") {
-        return widget_type != WidgetType::FontString;
+    if let Some(hidden) = hidden_type_specific_method(widget_type, name) {
+        return hidden;
     }
     match widget_type {
         WidgetType::WorldFrame => false,
@@ -214,6 +208,19 @@ fn hidden_method_for_widget(widget_type: WidgetType, variant: MethodVariant, nam
                 || matches!(name, "SetStatusBarAtlas" | "RemoveMessagesByAccessID")
         }
         _ => hidden_scroll_frame_method(name) || hidden_message_frame_method(name),
+    }
+}
+
+/// Methods whose visibility depends only on the widget type.
+fn hidden_type_specific_method(widget_type: WidgetType, name: &str) -> Option<bool> {
+    match name {
+        "GetFileWidth" | "GetFileHeight" => Some(widget_type != WidgetType::Texture),
+        "AllowAttributeChanges" => Some(is_region(widget_type)),
+        "GetHitRectThickness" | "SetHitRectThickness" => Some(widget_type != WidgetType::Line),
+        "GetScaleAnimationMode" | "SetScaleAnimationMode" => {
+            Some(widget_type != WidgetType::FontString)
+        }
+        _ => None,
     }
 }
 

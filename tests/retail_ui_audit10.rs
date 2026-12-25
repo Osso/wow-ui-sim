@@ -94,9 +94,14 @@ fn create_button_conserves_reagents_and_creates_pants(env: &WowLuaEnv) {
 }
 const CRAFT: &str = r#"
     A_Admin.ClearBags(); A_Admin.AddBagItem(0,4,2840,28)
-    ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click(); A_Admin.AdvanceTime(.5)
+    ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+    A_Admin.AdvanceTime(.5)
     local page = ProfessionsFrame.CraftingPage
-    assert(page:IsVisible() and page.SchematicForm:GetRecipeInfo().recipeID == 2662)
+    assert(page:IsVisible())
+    page:SelectRecipe(C_TradeSkillUI.GetRecipeInfo(2662)); A_Admin.AdvanceTime(.5)
+    assert(page.SchematicForm:GetRecipeInfo().recipeID == 2662)
     for _, bars in ipairs({28,24}) do
         assert(C_Item.GetItemCount(2840) == bars and page.CreateButton:IsEnabled())
         page.CreateButton:Click(); A_Admin.AdvanceTime(5)

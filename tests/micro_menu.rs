@@ -919,6 +919,25 @@ fn micro_menu_guild_button_loads_and_opens_panel() {
             assert!(frame_is_shown(env, "GuildFrame"));
             return;
         }
+        // `useClassicGuildUI` 1 replaces the guild button with the socials button
+        // (`Classic/MainMenuBarMicroButtons.lua:348,446`).
+        if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+            assert!(!frame_is_shown(env, "GuildMicroButton"));
+            assert!(frame_is_shown(env, "SocialsMicroButton"));
+            click_button(env, "SocialsMicroButton").expect("socials button click");
+            env.exec(
+                r#"
+                assert(FriendsFrame:IsShown(), "the socials button opens the friends panel")
+                assert(FriendsFrameTab3:IsShown(), "the guild tab is available")
+                FriendsFrameTab3:Click()
+                assert(PanelTemplates_GetSelectedTab(FriendsFrame) == FRIEND_TAB_GUILD)
+                assert(GuildFrame:IsVisible(), "the guild tab shows the guild frame")
+                assert(not (CommunitiesFrame and CommunitiesFrame:IsShown()))
+                "#,
+            )
+            .unwrap();
+            return;
+        }
         // Click may error in post-show setup; we only care that the frame exists
         let _ = click_button(env, "GuildMicroButton");
         assert!(

@@ -26,7 +26,7 @@ pub(crate) mod relationships;
 #[path = "real/raid_assignments.rs"]
 mod raid_assignments;
 
-use super::unit_api::{active_group_member_index, canonical_raid_player, is_raid_group};
+use super::unit_api::{active_group_member_index, canonical_unit, is_raid_group};
 use super::unit_misc::identity_output;
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::methods::{
@@ -580,14 +580,14 @@ fn unit_has_lfg_random_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_exists(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let unit = super::unit_misc::read_unit_name_token(state)?;
     let exists = unit_exists_in_state(&*borrow_state(state)?, &unit);
     state.push(Val::Bool(exists));
     Ok(1)
 }
 
 pub(crate) fn unit_exists_in_state(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
-    let unit = canonical_raid_player(st, unit);
+    let unit = canonical_unit(st, unit);
     if let Some(base) = unit.strip_suffix("target") {
         let supported = matches!(base, "target" | "focus")
             || crate::lua_api::globals::unit_api::parse_party_index(base).is_some();
@@ -691,8 +691,9 @@ fn unit_identity_is_secret(
 pub(crate) fn unit_name_for(state: &mut LuaState, unit: &str) -> LuaResult<String> {
     let name = {
         let st = borrow_state(state)?;
-        match canonical_raid_player(&st, unit) {
-            "player" | "pet" | "vehicle" => st.player.name.clone(),
+        match canonical_unit(&st, unit) {
+            "player" | "vehicle" => st.player.name.clone(),
+            "pet" => super::unit_api::pet_name(&st),
             "npc" => st.merchant_npc_name(),
             "questnpc" => {
                 if st.gossip.active {
@@ -723,8 +724,13 @@ fn unit_level(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let level = {
         let st = borrow_state(state)?;
-        match canonical_raid_player(&st, &unit) {
-            "player" | "pet" | "vehicle" => st.player.level,
+        match canonical_unit(&st, &unit) {
+            "pet" => st
+                .pet
+                .vitals
+                .as_ref()
+                .map_or(st.player.level, |pet| pet.level),
+            "player" | "vehicle" => st.player.level,
             "target" => st
                 .current_target
                 .as_ref()
@@ -749,7 +755,7 @@ fn unit_effective_level(state: &mut LuaState) -> LuaResult<u32> {
         let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
         let supplied = {
             let sim = borrow_state(state)?;
-            (canonical_raid_player(&sim, &unit) == "player")
+            (canonical_unit(&sim, &unit) == "player")
                 .then_some(sim.player.effective_level)
                 .filter(|level| *level != 0)
         };
@@ -765,7 +771,7 @@ fn unit_class(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let class_index = {
         let st = borrow_state(state)?;
-        match canonical_raid_player(&st, &unit) {
+        match canonical_unit(&st, &unit) {
             "player" | "pet" | "vehicle" => st.player.class_index,
             "target" => st
                 .current_target
@@ -809,7 +815,7 @@ fn unit_classification(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let classification = {
         let st = borrow_state(state)?;
-        match unit.as_str() {
+        match canonical_unit(&st, &unit) {
             "target" => st
                 .current_target
                 .as_ref()
@@ -832,7 +838,7 @@ fn unit_creature_type(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let creature_type = {
         let st = borrow_state(state)?;
-        match unit.as_str() {
+        match canonical_unit(&st, &unit) {
             "target" => st
                 .current_target
                 .as_ref()

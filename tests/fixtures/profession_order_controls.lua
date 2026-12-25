@@ -4,7 +4,13 @@ local button = CreateFrame('Button',nil,page)
 button.Icon = button:CreateTexture()
 page.BrowseFrame = {FavoritesSearchButton=button}
 C_TradeSkillUI.SetProfessionChildSkillLineID(164)
-for _,id in ipairs({365729,365730}) do
+-- Forever has no recipe with crafting order data.
+local orderRecipes = tContains(C_TradeSkillUI.GetAllRecipeIDs(),365729) and {365729,365730} or {}
+C_TradeSkillUI.SetRecipeFavorite(2662,true)
+page:UpdateFavoritesButton()
+assert(not button:IsEnabled() and button.Icon:IsDesaturated())
+C_TradeSkillUI.SetRecipeFavorite(2662,false)
+for _,id in ipairs(orderRecipes) do
     C_TradeSkillUI.SetRecipeFavorite(id,false)
     page:UpdateFavoritesButton()
     assert(not button:IsEnabled() and button.Icon:IsDesaturated())
@@ -36,12 +42,12 @@ function page:CheckForClaimedOrder() end
 function page:StoreCollapses() end
 C_TradeSkillUI.SetShowLearned(true)
 C_TradeSkillUI.SetShowUnlearned(true)
-for _,id in ipairs({365729,365730}) do
+for _ = 1,2 do
     assert(tContains(C_TradeSkillUI.GetFilteredRecipeIDs(),2662))
-    assert(tContains(C_TradeSkillUI.GetFilteredRecipeIDs(),id))
+    for _,id in ipairs(orderRecipes) do assert(tContains(C_TradeSkillUI.GetFilteredRecipeIDs(),id)) end
     page:OnShow()
     assert(not tContains(C_TradeSkillUI.GetFilteredRecipeIDs(),2662))
-    assert(tContains(C_TradeSkillUI.GetFilteredRecipeIDs(),id))
+    for _,id in ipairs(orderRecipes) do assert(tContains(C_TradeSkillUI.GetFilteredRecipeIDs(),id)) end
     page:OnHide()
     assert(tContains(C_TradeSkillUI.GetFilteredRecipeIDs(),2662))
 end

@@ -4,10 +4,15 @@ use crate::common::blizzard_ui_dir;
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn env_with_object_api() -> WowLuaEnv {
+fn env_with_quests() -> WowLuaEnv {
     let env = common::env_with_shared_xml();
     #[cfg(feature = "client-wowforever")]
     crate::quest_scenario::supply(&env);
+    env
+}
+
+fn env_with_object_api() -> WowLuaEnv {
+    let env = env_with_quests();
     let ui = blizzard_ui_dir();
 
     let colors_toc =
@@ -142,11 +147,32 @@ fn spell_event_listener_callback_runs_from_request_load() {
 }
 }
 
+/// `Classic/Spell.lua:47` reads the description through the global function.
+#[cfg(classic_client_api)]
+#[test]
+fn a_loaded_spell_gives_its_description() {
+    let env = env_with_object_api();
+    let description: String = env
+        .eval(
+            r#"
+            local description
+            local spell = Spell:CreateFromSpellID(8690)
+            spell:ContinueOnSpellLoad(function() description = spell:GetSpellDescription() end)
+            assert(description == C_Spell.GetSpellDescription(8690))
+            return description
+            "#,
+        )
+        .unwrap();
+    assert!(!description.is_empty());
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_spell_load_callbacks_distinguish_catalog_membership() {
     let env = env_with_object_api();
-    let fired: String = env.eval(r#"
+    let fired: String = env
+        .eval(
+            r#"
         local fired = {}
         for _, spellID in ipairs({35395, 116}) do
             Spell:CreateFromSpellID(spellID):ContinueOnSpellLoad(function(id, success)
@@ -156,14 +182,17 @@ fn original_spell_load_callbacks_distinguish_catalog_membership() {
         assert(Spell:CreateFromSpellID(2147483647):IsSpellEmpty())
         SpellEventListener:AddCallback(2147483647, function() fired[#fired + 1] = 'unknown' end)
         return table.concat(fired, ',')
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     let expected = if cfg!(feature = "client-wowforever") {
         "35395:35395:true,116:116:true"
     } else {
         "35395:nil:nil,116:nil:nil"
     };
     assert_eq!(fired, expected);
-    let rejected = env.exec("Spell:CreateFromSpellID(2147483647):ContinueOnSpellLoad(function() end)");
+    let rejected =
+        env.exec("Spell:CreateFromSpellID(2147483647):ContinueOnSpellLoad(function() end)");
     assert!(rejected.unwrap_err().to_string().contains("NonEmptySpell"));
 }
 
@@ -254,4 +283,55 @@ fn continuable_container_satisfies_mixed_item_and_spell_loads() {
         "ContinuableContainer should not leave outstanding loads after completion"
     );
 }
+}
+
+#[test]
+fn quest_load_result_reports_a_listener_error() {
+    let env = env_with_quests();
+    let (calls, error): (i32, String) = env
+        .eval(
+            r#"
+            local calls, reported = 0, ''
+            seterrorhandler(function(message) reported = tostring(message) end)
+            local failing = CreateFrame('Frame')
+            failing:RegisterEvent('QUEST_DATA_LOAD_RESULT')
+            failing:SetScript('OnEvent', function() error('listener failed') end)
+            local listener = CreateFrame('Frame')
+            listener:RegisterEvent('QUEST_DATA_LOAD_RESULT')
+            listener:SetScript('OnEvent', function() calls = calls + 1 end)
+            C_QuestLog.RequestLoadQuestByID(80000)
+            return calls, reported
+            "#,
+        )
+        .unwrap();
+    assert_eq!(calls, 1, "the next listener still receives the event");
+    assert!(error.contains("listener failed"), "reported: {error}");
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+/// The event is not a callback event (docs/specs/global-event-callbacks.md), so only frames get it.
+#[test]
+fn quest_load_result_goes_to_frames_and_not_to_event_callbacks() {
+    let env = env_with_object_api();
+    let (quest_id, success): (i32, bool) = env
+        .eval(
+            r#"
+            local quest, loaded
+            local ok, message = pcall(RegisterEventCallback, 'QUEST_DATA_LOAD_RESULT', print)
+            assert(not ok and message:find('unknown event "QUEST_DATA_LOAD_RESULT"', 1, true), message)
+            local listener = CreateFrame('Frame')
+            listener:RegisterEvent('QUEST_DATA_LOAD_RESULT')
+            listener:SetScript('OnEvent', function(_, _, id, success)
+                quest, loaded = id, success
+            end)
+            C_QuestLog.RequestLoadQuestByID(80000)
+            return quest, loaded
+            "#,
+        )
+        .unwrap();
+    assert_eq!((quest_id, success), (80000, true));
 }

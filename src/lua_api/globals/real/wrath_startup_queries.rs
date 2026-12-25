@@ -53,18 +53,16 @@ fn register_legacy_friend_count(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn offhand_has_weapon(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = borrow_state(state)?
-        .player
-        .equipped_items
-        .get(&OFFHAND_SLOT)
-        .map(|item| item.item_id);
-    let weapon = item_id.is_some_and(catalogued_item_is_weapon);
+    let sim = borrow_state(state)?;
+    let offhand = sim.player.equipped_items.get(&OFFHAND_SLOT);
+    let weapon = offhand.is_some_and(|item| catalogued_item_is_weapon(&sim, item.item_id));
+    drop(sim);
     state.push(Val::Bool(weapon));
     Ok(1)
 }
 
-fn catalogued_item_is_weapon(item_id: u32) -> bool {
-    let Some(item) = crate::items::get_item(item_id) else {
+fn catalogued_item_is_weapon(sim: &crate::lua_api::SimState, item_id: u32) -> bool {
+    let Some(item) = sim.item_info(item_id) else {
         return crate::lua_api::workarounds::wrath_startup_defaults::unknown_offhand_is_weapon();
     };
     // Weapon, two-hand weapon, main-hand weapon and off-hand weapon. Shields
@@ -121,7 +119,7 @@ fn set_bag_portrait_texture(state: &mut LuaState) -> LuaResult<u32> {
         sim.bag_info
             .get(&bag)
             .and_then(|info| info.item_id)
-            .and_then(crate::items::get_item)
+            .and_then(|id| sim.item_info(id))
             .map(|item| Val::Num(f64::from(item.icon_file_data_id)))
             .unwrap_or(Val::Nil)
     };

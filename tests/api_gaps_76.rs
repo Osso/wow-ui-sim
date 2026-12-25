@@ -160,6 +160,23 @@ fn retail_cinematics_pauses_only_the_clicked_movie() {
 }
 
 #[test]
+fn retail_unsupplied_expansion_display_comes_from_client_records() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            assert(GetClientDisplayExpansionLevel() == 11)
+            local current = GetExpansionDisplayInfo(11)
+            assert(current.logo == 7242277 and current.textureKit == "midnight")
+            assert(#current.features == 3 and current.features ~= GetExpansionDisplayInfo(11).features)
+            assert(GetExpansionDisplayInfo(0).logo == 538639)
+            assert(GetExpansionDisplayInfo(12) == nil and GetExpansionDisplayInfo(11, 2) == nil)
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn retail_character_lock_uses_current_expansion_offer() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_glue_smoke_shape(
         &["Blizzard_GlueXML"],

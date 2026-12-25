@@ -4,12 +4,10 @@
   "target": {
     "flavor": "retail",
     "build": "12.0.7",
-    "cache_manifest": "data/blizzard-ui-files/retail.txt",
-    "cache_hash": "4c597e051c5162c6b0c33b61ceb7cc9927925e7d59eb938bf6c097a1f8af3e3b"
+    "cache_manifest": "data/blizzard-ui-files/retail.txt"
   },
   "source": {
     "path": "data/patch-api/sources/12.0.7-register.json",
-    "hash": "389e3b19174bf77c3646028f764cf186ccfe1b7dddaca2a3b3fcba75e3bdec60",
     "added_count": 79,
     "changed_count": 29,
     "removed_count": 23
@@ -31,8 +29,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -55,8 +52,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -79,8 +75,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -103,8 +98,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -127,8 +121,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -151,8 +144,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -175,8 +167,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -199,8 +190,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -223,8 +213,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -247,8 +236,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -271,8 +259,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -295,8 +282,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -319,8 +305,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -343,8 +328,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -367,8 +351,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -391,8 +374,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -415,8 +397,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -439,8 +420,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -463,8 +443,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -487,8 +466,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -511,8 +489,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -535,8 +512,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -559,8 +535,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -583,8 +558,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -607,8 +581,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -631,8 +604,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -655,8 +627,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -679,8 +650,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -703,8 +673,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -727,8 +696,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -751,8 +719,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -775,20 +742,17 @@
         {
           "kind": "test",
           "reference": "tests/tooltip_money_line.rs::tooltip_money_line_mail_enclosed_money_keeps_label_order_and_highlight",
-          "summary": "Unmodified loaded InboxFrameItem_OnEnter consumes a seeded 12345-copper mail and inserts ENCLOSED_MONEY before literal coin-atlas text in highlight color.",
-          "source_hash": "05bb78d9afd32648dbc688551596e27bdebb229c9f850c94f4e630b3e41a6bff"
+          "summary": "Unmodified loaded InboxFrameItem_OnEnter consumes a seeded 12345-copper mail and inserts ENCLOSED_MONEY before literal coin-atlas text in highlight color."
         },
         {
           "kind": "test",
           "reference": "tests/tooltip_money_line.rs::tooltip_money_line_mail_unaffordable_cod_keeps_label_order_and_red",
-          "summary": "Unmodified loaded inbox consumer inserts COD_AMOUNT before literal 12345-copper atlas text in red when player money is12344.",
-          "source_hash": "05bb78d9afd32648dbc688551596e27bdebb229c9f850c94f4e630b3e41a6bff"
+          "summary": "Unmodified loaded inbox consumer inserts COD_AMOUNT before literal 12345-copper atlas text in red when player money is12344."
         },
         {
           "kind": "test",
           "reference": "tests/tooltip_money_line.rs::tooltip_money_line_loaded_helper_formats_zero_and_boolean_colors",
-          "summary": "Loaded Blizzard helper appends single-space zero text, highlight for false and red for true, with literal12345-copper coin-atlas text.",
-          "source_hash": "05bb78d9afd32648dbc688551596e27bdebb229c9f850c94f4e630b3e41a6bff"
+          "summary": "Loaded Blizzard helper appends single-space zero text, highlight for false and red for true, with literal12345-copper coin-atlas text."
         }
       ],
       "tests": [
@@ -813,8 +777,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -837,8 +800,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -861,8 +823,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_safe_global_bridges",
-          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 safe-global bridge test exercises this API contract."
         }
       ],
       "tests": [
@@ -885,8 +846,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -909,8 +869,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -933,8 +892,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -957,8 +915,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -981,8 +938,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1005,8 +961,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1029,8 +984,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1053,8 +1007,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1077,8 +1030,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1101,8 +1053,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1125,8 +1076,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1149,8 +1099,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1173,8 +1122,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1197,8 +1145,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1221,8 +1168,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1245,8 +1191,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1269,8 +1214,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1293,8 +1237,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1317,8 +1260,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1341,8 +1283,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1365,8 +1306,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1389,8 +1329,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1413,8 +1352,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1437,8 +1375,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1461,8 +1398,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1485,8 +1421,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1509,8 +1444,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1533,8 +1467,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1557,8 +1490,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1581,8 +1513,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1605,8 +1536,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1629,8 +1559,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1653,8 +1582,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1677,8 +1605,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1701,8 +1628,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1725,8 +1651,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
-          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 duration test exercises this exact modeled method or its unreachable stale-object family."
         }
       ],
       "tests": [
@@ -1749,8 +1674,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this event successfully.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this event successfully."
         }
       ],
       "tests": [
@@ -1773,8 +1697,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this event successfully.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this event successfully."
         }
       ],
       "tests": [
@@ -1797,8 +1720,7 @@
         {
           "kind": "test",
           "reference": "src/cvars.rs::patch_12_0_7_cvar_defaults_match_retail",
-          "summary": "Profile-gated retail 12.0.7 CVar default is 1; focused test verifies runtime and registered default values.",
-          "source_hash": "2595c64cf734c089793938172dbf7991d9aab2a45550244fd0bbd6365e800686"
+          "summary": "Profile-gated retail 12.0.7 CVar default is 1; focused test verifies runtime and registered default values."
         }
       ],
       "tests": [
@@ -1821,8 +1743,7 @@
         {
           "kind": "test",
           "reference": "src/cvars.rs::patch_12_0_7_cvar_defaults_match_retail",
-          "summary": "Profile-gated retail 12.0.7 CVar default is 0; focused test verifies runtime and registered default values.",
-          "source_hash": "2595c64cf734c089793938172dbf7991d9aab2a45550244fd0bbd6365e800686"
+          "summary": "Profile-gated retail 12.0.7 CVar default is 0; focused test verifies runtime and registered default values."
         }
       ],
       "tests": [
@@ -1845,8 +1766,7 @@
         {
           "kind": "test",
           "reference": "src/cvars.rs::patch_12_0_7_cvar_defaults_match_retail",
-          "summary": "Profile-gated retail 12.0.7 CVar default is 1; focused test verifies runtime and registered default values.",
-          "source_hash": "2595c64cf734c089793938172dbf7991d9aab2a45550244fd0bbd6365e800686"
+          "summary": "Profile-gated retail 12.0.7 CVar default is 1; focused test verifies runtime and registered default values."
         }
       ],
       "tests": [
@@ -1869,8 +1789,7 @@
         {
           "kind": "test",
           "reference": "src/cvars.rs::patch_12_0_7_cvar_defaults_match_retail",
-          "summary": "Profile-gated retail 12.0.7 CVar default is 1; focused test verifies runtime and registered default values.",
-          "source_hash": "2595c64cf734c089793938172dbf7991d9aab2a45550244fd0bbd6365e800686"
+          "summary": "Profile-gated retail 12.0.7 CVar default is 1; focused test verifies runtime and registered default values."
         }
       ],
       "tests": [
@@ -1893,8 +1812,7 @@
         {
           "kind": "test",
           "reference": "src/cvars.rs::patch_12_0_7_cvar_defaults_match_retail",
-          "summary": "Profile-gated retail 12.0.7 CVar default is 1; focused test verifies runtime and registered default values.",
-          "source_hash": "2595c64cf734c089793938172dbf7991d9aab2a45550244fd0bbd6365e800686"
+          "summary": "Profile-gated retail 12.0.7 CVar default is 1; focused test verifies runtime and registered default values."
         }
       ],
       "tests": [
@@ -1917,8 +1835,7 @@
         {
           "kind": "test",
           "reference": "src/cvars.rs::patch_12_0_7_cvar_defaults_match_retail",
-          "summary": "Profile-gated retail 12.0.7 CVar default is 0; focused test verifies runtime and registered default values.",
-          "source_hash": "2595c64cf734c089793938172dbf7991d9aab2a45550244fd0bbd6365e800686"
+          "summary": "Profile-gated retail 12.0.7 CVar default is 0; focused test verifies runtime and registered default values."
         }
       ],
       "tests": [
@@ -1941,8 +1858,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -1965,8 +1881,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -1989,8 +1904,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2013,8 +1927,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2037,8 +1950,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2061,8 +1973,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2085,8 +1996,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2109,8 +2019,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2133,8 +2042,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2162,8 +2070,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2186,8 +2093,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2210,8 +2116,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2234,8 +2139,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2258,8 +2162,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies method availability.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies method availability."
         }
       ],
       "tests": [
@@ -2282,8 +2185,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2306,8 +2208,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2330,8 +2231,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2354,8 +2254,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2378,8 +2277,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2402,8 +2300,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2426,8 +2323,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2450,8 +2346,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2474,8 +2369,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2498,8 +2392,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2522,8 +2415,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2546,8 +2438,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2570,8 +2461,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2594,8 +2484,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 event-surface test registers this changed event.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 event-surface test registers this changed event."
         }
       ],
       "tests": [
@@ -2618,32 +2507,27 @@
         {
           "kind": "source",
           "reference": "data/patch-api/sources/12.0.7-api-changes.txt",
-          "summary": "Pinned added encounterUnitStatus list and fields.",
-          "source_hash": "014f7d51eca1b2fc5d76071978e09c537efd66d14069e21d163e58ccd04a561e"
+          "summary": "Pinned added encounterUnitStatus list and fields."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/admin_encounter.rs",
-          "summary": "Explicit admin input and ordered event dispatch.",
-          "source_hash": "d09924d99c5751f7e32a0d62df28df359696e6f3f35c73bfc4b0d0ac080716bf"
+          "summary": "Explicit admin input and ordered event dispatch."
         },
         {
           "kind": "source",
           "reference": "src/lua_api/globals/admin_encounter/unit_status.rs",
-          "summary": "Atomic validation and fresh copied records.",
-          "source_hash": "f445af0c5be10c5b3d45be645f2893fa37a047e721010d017b375d0084eda5d1"
+          "summary": "Atomic validation and fresh copied records."
         },
         {
           "kind": "source",
           "reference": "docs/specs/encounter-end-unit-status.md",
-          "summary": "Bounded producer contract and profile proof.",
-          "source_hash": "f74b0ec22bf3690a41e6009e483883e1a0fd51c3a845e1a47fb169786396cab5"
+          "summary": "Bounded producer contract and profile proof."
         },
         {
           "kind": "test",
           "reference": "tests/admin_encounter_api.rs",
-          "summary": "Fourteen12.0.7 admin cases and twelve12.0.5 controls pass; exact payload/order, isolation and atomic rejection.",
-          "source_hash": "562cbf8e434488e2d321dd1ceb6877b26f7b5898bc648e980c0b1d8d40e18350"
+          "summary": "Fourteen12.0.7 admin cases and twelve12.0.5 controls pass; exact payload/order, isolation and atomic rejection."
         }
       ],
       "tests": [
@@ -2666,8 +2550,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -2690,8 +2573,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function."
         }
       ],
       "tests": [
@@ -2714,8 +2596,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function."
         }
       ],
       "tests": [
@@ -2738,8 +2619,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function."
         }
       ],
       "tests": [
@@ -2762,8 +2642,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -2786,8 +2665,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -2810,8 +2688,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -2834,8 +2711,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -2858,8 +2734,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -2882,8 +2757,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -2906,8 +2780,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -2930,8 +2803,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -2954,8 +2826,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function."
         }
       ],
       "tests": [
@@ -2978,8 +2849,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -3002,8 +2872,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function."
         }
       ],
       "tests": [
@@ -3026,8 +2895,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the retained compatibility function."
         }
       ],
       "tests": [
@@ -3050,8 +2918,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_removal_and_event_surface",
-          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 removal-surface test records the symbol absent at initialization."
         }
       ],
       "tests": [
@@ -3074,8 +2941,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method."
         }
       ],
       "tests": [
@@ -3098,8 +2964,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method."
         }
       ],
       "tests": [
@@ -3122,8 +2987,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method."
         }
       ],
       "tests": [
@@ -3146,8 +3010,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method."
         }
       ],
       "tests": [
@@ -3170,8 +3033,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method."
         }
       ],
       "tests": [
@@ -3194,8 +3056,7 @@
         {
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_widget_compatibility_surface",
-          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "summary": "Focused 12.0.7 widget compatibility test verifies the retained Minimap method."
         }
       ],
       "tests": [

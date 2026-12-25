@@ -4,6 +4,7 @@
 
 use crate::c_api::item_descriptor::{ItemDescriptor, parse_bounded_item_link};
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::SimState;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_item_context;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
@@ -36,7 +37,7 @@ pub(crate) fn item_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
     let Some(entry) = reward_entry(state, key)? else {
         return Ok(0);
     };
-    let Some(link) = rendered_reward_link(entry) else {
+    let Some(link) = rendered_reward_link(&*borrow_state(state)?, entry) else {
         return Ok(0);
     };
     let value = crate::lua_api::methods::create_string(state, &link);
@@ -44,11 +45,11 @@ pub(crate) fn item_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn rendered_reward_link(entry: WeeklyRewardEntry) -> Option<String> {
+fn rendered_reward_link(sim: &SimState, entry: WeeklyRewardEntry) -> Option<String> {
     if entry.link.starts_with('|') {
         return Some(entry.link);
     }
-    let item = crate::items::get_item(entry.descriptor.item_id)?;
+    let item = sim.item_info(entry.descriptor.item_id)?;
     Some(format!(
         "|cnIQ{}:|H{}|h[{}]|h|r",
         item.quality, entry.link, item.name
@@ -135,7 +136,7 @@ fn get_weekly_reward(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     let item = descriptor
-        .resolve(player_level)
+        .resolve(&*borrow_state(state)?, player_level)
         .map_err(|error| runtime_error(format!("{API_NAME}: {error}")))?;
     let tooltip = tooltip_for_item_context(state, descriptor.item_id, item.as_ref());
     state.push(tooltip);

@@ -3,7 +3,7 @@
 ## What it must do
 
 - [ ] `Blizzard_ItemSocketingUI` loads, opens and closes without a Lua error.
-- [ ] `SocketInventoryItem` opens the panel for an equipped item with sockets; `SocketContainerItem` for a bag item with supplied sockets. Socket types and gems come from the same model as `C_ItemSocketInfo`; the prismatic socket reads "Socket".
+- [ ] `SocketInventoryItem` opens the panel for an equipped item with sockets; `SocketContainerItem` for a bag item with catalog sockets (gems come from its [link](item-attachments.md)). Socket types and gems come from the same model as `C_ItemSocketInfo`; the prismatic socket reads "Socket".
 - [ ] `ClickSocketButton` proposes a gem held from a bag and leaves it in the bag. `AcceptSockets` writes it into the item and uses up one gem. `CloseSocketInfo` drops proposals. INFERRED: event order and the gem returning to its slot.
 - [ ] `Frame:SetBackdrop(info or nil)` replaces or removes the frame backdrop on Wrath. VERIFIED consumer: `Blizzard_ItemSocketingUI.xml:273`, `FrameXML/LootFrame.lua:347`.
 
@@ -18,7 +18,7 @@
 
 ## Known gaps
 
-- [ ] The item dataset has no Wrath-era socket data: only items with a supplied or catalog socket type open.
+- [ ] The item dataset has no Wrath-era socket data: only items with a catalog socket type open.
 - [ ] Meta sockets accept any gem, and `gemMatchesSocket` and socket bonuses are not modeled.
 - [ ] Gems without an item record have no icon.
 - [ ] Backdrop textures are not drawn ([backdrops](wrath-backdrop.md)).

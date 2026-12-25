@@ -8,14 +8,10 @@ use crate::lua_api::methods::{create_string_static, create_table, table_set};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::PetData;
-#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-0", collections_api))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "retail-12-1-0",
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-1-0", collections_api))]
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -24,7 +20,7 @@ use rilua::{LuaResult, Val};
 pub(super) mod abilities;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod mutations;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 mod summon;
 
 #[cfg(feature = "retail-12-1-5")]
@@ -33,17 +29,26 @@ pub(crate) fn activate_owned_pet(state: &mut LuaState, guid: String) -> LuaResul
     summon::request_owned_pet(state, guid, false)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PetJournal")?;
-    table_set_rust_fn_static(state, namespace, "GetOwnedPetIDs", get_owned_pet_ids)?;
     table_set_rust_fn_static(
         state,
         namespace,
         "IsCurrentlySummoned",
         is_currently_summoned,
     )?;
-    mutations::register_collection(state, namespace)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetNonBattlePetLinkByIndex",
+        companion_link_at_index,
+    )?;
+    #[cfg(modern_retail_api)]
+    {
+        table_set_rust_fn_static(state, namespace, "GetOwnedPetIDs", get_owned_pet_ids)?;
+        mutations::register_collection(state, namespace)?;
+    }
     #[cfg(feature = "retail-12-1-5")]
     register_retail_journal(state, namespace)?;
     #[cfg(feature = "client-wowforever")]
@@ -66,12 +71,6 @@ fn register_forever_journal(
         namespace,
         "GetBattlePetLink",
         forever_battle_pet_link,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetNonBattlePetLinkByIndex",
-        companion_link_at_index,
     )
 }
 
@@ -89,7 +88,6 @@ fn register_retail_journal(
         ("ClearSearchFilter", clear_search_filter),
         ("GetOwnedBattlePetString", owned_pet_string),
         ("GetBattlePetLink", retail_battle_pet_link),
-        ("GetNonBattlePetLinkByIndex", companion_link_at_index),
     ] {
         table_set_rust_fn_static(state, namespace, name, producer)?;
     }
@@ -243,7 +241,7 @@ fn set_pet_release_allowed(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 fn is_currently_summoned(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let pet_guid = val_to_string(state, value)
@@ -572,9 +570,9 @@ fn encode_retail_battle_pet_link(pet: &PetData) -> String {
     )
 }
 
-// Retail and Forever PetJournalInfoDocumentation.lua:61. VERIFIED R88h239 (Forever): the index selects a species; no pet stats or nickname
+// Retail, Forever and Mists PetJournalInfoDocumentation.lua. VERIFIED R88h239 (Forever): the index selects a species; no pet stats or nickname
 // are part of the native nonbattlepet link. The catalog supplies its caption.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(collections_api)]
 fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)?;
     let row = {
@@ -593,9 +591,9 @@ fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
 fn normal_font_argb(state: &mut LuaState) -> [u8; 4] {
-    // INFERRED: the Retail companion caption uses the published normal text color.
+    // INFERRED: the Retail and Mists companion caption uses the published normal text color.
     let Some((r, g, b, a)) =
         crate::lua_api::global_colors::global_color_rgba(state, "NORMAL_FONT_COLOR")
     else {

@@ -27,8 +27,12 @@ const STRANGE_DUST: u32 = 10940;
 const PANTS_REAGENTS: [(u32, i32); 3] =
     [(COPPER_BAR, 8), (FINE_THREAD, 2), (ROUGH_GRINDING_STONE, 3)];
 /// Known Blacksmithing recipes and their item subclasses.
-const BLACKSMITHING_RECIPES: u32 = if cfg!(feature = "client-era") { 22 } else { 20 };
-const BLACKSMITHING_HEADERS: u32 = if cfg!(feature = "client-era") { 6 } else { 7 };
+const BLACKSMITHING_RECIPES: u32 = if cfg!(feature = "client-wrath") {
+    20
+} else {
+    22
+};
+const BLACKSMITHING_HEADERS: u32 = if cfg!(feature = "client-wrath") { 7 } else { 6 };
 const BLACKSMITHING_ROWS: u32 = BLACKSMITHING_RECIPES + BLACKSMITHING_HEADERS;
 
 fn open_window(spell: u32, bags: &[(u32, i32)]) -> WowLuaEnv {
@@ -161,25 +165,64 @@ fn creating_an_orange_item_uses_reagents_and_raises_the_skill() {
 }
 
 /// Only the Vanilla recipes name the Blacksmith Hammer as a tool.
-#[cfg(feature = "client-era")]
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]
 fn creating_without_the_tool_reports_it_and_keeps_the_reagents() {
     let env = open_window(BLACKSMITHING_SPELL, &PANTS_REAGENTS);
     run(
         &env,
         r#"
-        local message
+        local number, message
         local watcher = CreateFrame("Frame")
         watcher:RegisterEvent("UI_ERROR_MESSAGE")
-        watcher:SetScript("OnEvent", function(_, _, _, text) message = text end)
+        watcher:SetScript("OnEvent", function(_, _, ...) number, message = ... end)
 
         TradeSkillFrame_SetSelection(tradeRow("Runed Copper Pants"))
         TradeSkillCreateButton:Click()
         assert(message == "Requires Blacksmith Hammer", tostring(message))
+        assert(number == LE_GAME_ERR_SPELL_FAILED_TOTEMS, tostring(number))
     "#,
     );
     assert_eq!(carried(&env, COPPER_BAR), 8);
     assert_eq!(carried(&env, RUNED_COPPER_PANTS), 0);
+    assert_no_lua_errors(&env);
+}
+
+/// Container 5 is the first bank bag: its stacks are not reagents.
+#[test]
+fn reagents_in_the_first_bank_bag_are_not_counted_or_used() {
+    let env = open_window(BLACKSMITHING_SPELL, &[(BLACKSMITH_HAMMER, 1)]);
+    for (slot, &(item_id, stack_count)) in (1..).zip(&PANTS_REAGENTS) {
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.insert((5, slot), stack(item_id, stack_count));
+    }
+    run(
+        &env,
+        r#"
+        local index = tradeRow("Runed Copper Pants")
+        TradeSkillFrame_SetSelection(index)
+        local _, _, _, inBags = GetTradeSkillReagentInfo(index, 1)
+        assert(inBags == 0, inBags)
+        DoTradeSkill(index)
+    "#,
+    );
+    assert_eq!(carried(&env, COPPER_BAR), 8);
+    assert_eq!(carried(&env, RUNED_COPPER_PANTS), 0);
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_crafted_item_does_not_stack_in_the_first_bank_bag() {
+    let mut bags = PANTS_REAGENTS.to_vec();
+    bags.push((BLACKSMITH_HAMMER, 1));
+    let env = open_window(BLACKSMITHING_SPELL, &bags);
+    env.state()
+        .borrow_mut()
+        .bag_items
+        .insert((5, 1), stack(RUNED_COPPER_PANTS, 1));
+    run(&env, r#"DoTradeSkill(tradeRow("Runed Copper Pants"))"#);
+    assert_eq!(env.state().borrow().bag_items[&(5, 1)].stack_count, 1);
+    assert_eq!(carried(&env, RUNED_COPPER_PANTS), 2);
     assert_no_lua_errors(&env);
 }
 
@@ -201,7 +244,7 @@ fn trade_skill_tooltips_show_the_product_and_its_reagents() {
 }
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const ENCHANTMENTS: u32 = if cfg!(feature = "client-era") { 10 } else { 8 };
+const ENCHANTMENTS: u32 = 10;
 
 /// Vanilla and TBC show enchanting in the CraftFrame.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]

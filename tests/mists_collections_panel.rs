@@ -12,7 +12,7 @@ mod bounded_process;
 mod wow_sim_binary;
 
 #[test]
-fn mists_collections_tabs_render_without_wardrobe() {
+fn mists_collections_tabs_render() {
     let output = bounded_process::output(
         90,
         Command::new(wow_sim_binary::path()).args([
@@ -28,6 +28,7 @@ fn mists_collections_tabs_render_without_wardrobe() {
                 { "PetJournal", PetJournal },
                 { "ToyBox", ToyBox },
                 { "HeirloomsJournal", HeirloomsJournal },
+                { "WardrobeCollectionFrame", WardrobeCollectionFrame },
             }
             for _, entry in ipairs(requiredFrames) do
                 if entry[2] == nil then
@@ -35,10 +36,7 @@ fn mists_collections_tabs_render_without_wardrobe() {
                 end
             end
 
-            if WardrobeCollectionFrame ~= nil or CollectionsJournalTab5 ~= nil then
-                error("Mists Collections should not expose Wardrobe")
-            end
-            if CollectionsJournal.numTabs ~= 4 then
+            if CollectionsJournal.numTabs ~= 5 then
                 error("Mists Collections tab count mismatch")
             end
 
@@ -47,6 +45,7 @@ fn mists_collections_tabs_render_without_wardrobe() {
                 { 2, PetJournal },
                 { 3, ToyBox },
                 { 4, HeirloomsJournal },
+                { 5, WardrobeCollectionFrame },
             }
             for _, check in ipairs(panelChecks) do
                 CollectionsJournal_SetTab(CollectionsJournal, check[1])
@@ -202,5 +201,108 @@ fn mists_collections_pet_row_selects_and_shows_tooltip() {
     )
     .expect("failed to run wow-sim");
 
+    lua_error_output::assert_no_lua_errors("Collections panel", &output);
+}
+
+#[test]
+fn mists_collections_summon_pets_and_pick_up_a_mount() {
+    let output = bounded_process::output(
+        90,
+        Command::new(wow_sim_binary::path()).args([
+            "--no-addons",
+            "--no-saved-vars",
+            "--exec-lua",
+            r#"
+            ToggleCollectionsJournal(2)
+            local petID
+            for index = 1, C_PetJournal.GetNumPets() do
+                local id, _, owned = C_PetJournal.GetPetInfoByIndex(index)
+                if owned then petID = id break end
+            end
+            PetJournal_ShowPetCardByID(petID)
+            local summon = PetJournal.SummonButton
+            summon:Click()
+            assert(C_PetJournal.GetSummonedPetGUID() == petID, "the button summons the pet")
+            assert(C_PetJournal.IsCurrentlySummoned(petID), "the pet is current")
+            assert(summon:GetText() == PET_DISMISS, "the button offers dismiss")
+            summon:Click()
+            assert(C_PetJournal.GetSummonedPetGUID() == nil, "the button dismisses the pet")
+            C_PetJournal.SummonPetByGUID(petID)
+            C_PetJournal.DismissSummonedPet(petID)
+            assert(not C_PetJournal.IsCurrentlySummoned(petID), "the pet is dismissed")
+            local link = C_PetJournal.GetNonBattlePetLinkByIndex(1)
+            assert(link:find("|Hnonbattlepet:%d+|h%[.+%]|h"), link)
+
+            ToggleCollectionsJournal(1)
+            for index = 1, C_MountJournal.GetNumDisplayedMounts() do
+                if select(11, C_MountJournal.GetDisplayedMountInfo(index)) then
+                    C_MountJournal.Pickup(index)
+                    break
+                end
+            end
+            assert(GetCursorInfo() == "mount", "a mount is on the cursor")
+            ClearCursor()
+            "#,
+            "lua-errors",
+        ]),
+    )
+    .expect("failed to run wow-sim");
+    lua_error_output::assert_no_lua_errors("Collections panel", &output);
+}
+
+/// The boxes send `OnTextChanged` with the next update, so the script calls the
+/// panel's handler itself after it types the text.
+#[test]
+fn mists_collections_search_and_filter_toys_and_heirlooms() {
+    let output = bounded_process::output(
+        90,
+        Command::new(wow_sim_binary::path()).args([
+            "--no-addons",
+            "--no-saved-vars",
+            "--exec-lua",
+            r#"
+            local function search(box, text)
+                box:SetText(text)
+                box:GetScript("OnTextChanged")(box, false)
+            end
+            local function openTab(tab)
+                CollectionsJournal_SetTab(CollectionsJournal, tab)
+                CollectionsJournal_UpdateSelectedTab(CollectionsJournal)
+            end
+
+            ToggleCollectionsJournal()
+            openTab(3)
+            local first, second = ToyBox.iconsFrame.spellButton1, ToyBox.iconsFrame.spellButton2
+            local allToys = C_ToyBox.GetNumFilteredToys()
+            search(ToyBox.searchBox, "Piccolo")
+            assert(C_ToyBox.GetNumFilteredToys() == 1, "the toy search finds one toy")
+            assert(first.itemID == 13379 and not second:IsShown(), "the page shows the found toy")
+            first:GetScript("OnDragStart")(first)
+            local kind, itemID = GetCursorInfo()
+            assert(kind == "item" and itemID == 13379, "a drag puts the toy on the cursor")
+            ClearCursor()
+            search(ToyBox.searchBox, "")
+            assert(C_ToyBox.GetNumFilteredToys() == allToys, "an empty search shows all toys")
+            C_ToyBox.SetCollectedShown(false)
+            assert(first.itemID == 104324 and not second:IsShown(), "only the missing toy is left")
+            C_ToyBox.SetCollectedShown(true)
+
+            openTab(4)
+            local journal = HeirloomsJournal
+            journal:SetClassAndSpecFilters(0, 0)
+            local allHeirlooms = journal.numPossibleHeirlooms
+            assert(allHeirlooms > 1, "the journal lists heirlooms")
+            search(journal.SearchBox, "breastplate of valor")
+            assert(journal.numPossibleHeirlooms == 1, "the heirloom search finds one item")
+            search(journal.SearchBox, "")
+            assert(journal.numPossibleHeirlooms == allHeirlooms, "an empty search shows all heirlooms")
+            journal:SetCollectedHeirloomFilter(false)
+            journal:FullRefreshIfVisible()
+            assert(journal.numPossibleHeirlooms == 0, "the collected heirlooms are hidden")
+            "#,
+            "lua-errors",
+        ]),
+    )
+    .expect("failed to run wow-sim");
     lua_error_output::assert_no_lua_errors("Collections panel", &output);
 }

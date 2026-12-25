@@ -27,9 +27,7 @@ const CAPTURE_BAG_APIS: &str = r#"
 "#;
 
 fn expected_capture_bag_slot() -> i32 {
-    if cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever")) {
-        29
-    } else if cfg!(feature = "client-wrath") {
+    if cfg!(feature = "client-wrath") {
         20
     } else {
         31
@@ -46,7 +44,12 @@ fn write_producer_bag_snapshot(root: &std::path::Path) {
             writer.init_for_addon(state, "ServerSnapshot", &["ServerSnapshotDB".into()], &[])
         })
         .unwrap();
-    source.exec(&format!("CAPTURE_BAG_FIRST_SLOT = {}\n{CAPTURE_BAG_APIS}", expected_capture_bag_slot())).unwrap();
+    source
+        .exec(&format!(
+            "CAPTURE_BAG_FIRST_SLOT = {}\n{CAPTURE_BAG_APIS}",
+            expected_capture_bag_slot()
+        ))
+        .unwrap();
     source.exec(SERVER_SNAPSHOT_ADDON_LUA).unwrap();
     source.fire_event("BAG_UPDATE_DELAYED").unwrap();
     source
@@ -64,13 +67,17 @@ fn import_producer_bag_snapshot(root: &std::path::Path, env: &WowLuaEnv) {
         "Character",
     ));
     wow_ui_sim::server_snapshot_import::load_from_saved_variables(env, &mut reader).unwrap();
-    env.exec(&format!("CAPTURE_BAG_FIRST_SLOT = {}", expected_capture_bag_slot())).unwrap();
+    env.exec(&format!(
+        "CAPTURE_BAG_FIRST_SLOT = {}",
+        expected_capture_bag_slot()
+    ))
+    .unwrap();
 }
 
 const BAG_ROUNDTRIP_SETUP: &str = r#"
         A_Admin.AddBagItem(1, 1, 6948, 9)
         A_Admin.AddBagItem(-1, 1, 6948, 2)
-        HeaderItemBeforeBagImport = GetInventoryItemID('player', 1)
+        HeaderItemBeforeBagImport = GetInventoryItemID('player', 16)
         BagImportEvents = {}
         local listener = CreateFrame('Frame')
         listener:RegisterEvent('BAG_UPDATE')
@@ -94,7 +101,7 @@ const BAG_ROUNDTRIP_ASSERTIONS: &str = r#"
         assert(bagSlot == CAPTURE_BAG_FIRST_SLOT)
         assert(GetInventoryItemID('player', C_Container.ContainerIDToInventoryID(1)) == 200000)
         assert(GetInventoryItemLink('player', C_Container.ContainerIDToInventoryID(1)) == 'item:200000')
-        assert(GetInventoryItemID('player', 1) == HeaderItemBeforeBagImport)
+        assert(GetInventoryItemID('player', 16) == HeaderItemBeforeBagImport)
         assert(C_Container.GetContainerItemInfo(1, 1) == nil)
         assert(C_Container.GetContainerItemInfo(0, 1).itemID == 6948)
         assert(C_Container.GetContainerItemInfo(5, 30).itemID == 190315)
@@ -117,10 +124,7 @@ fn server_snapshot_bags_roundtrip_actual_producer_saved_variables_and_queries() 
     let root = tempfile::tempdir().unwrap();
     write_producer_bag_snapshot(root.path());
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        BAG_ROUNDTRIP_SETUP,
-    )
-    .unwrap();
+    env.exec(BAG_ROUNDTRIP_SETUP).unwrap();
     import_producer_bag_snapshot(root.path(), &env);
     env.exec(BAG_ROUNDTRIP_ASSERTIONS).unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
@@ -157,20 +161,11 @@ fn server_snapshot_empty_bags_clear_stale_items_but_missing_domain_preserves_sta
     write_producer_bag_snapshot(root.path());
     let env = WowLuaEnv::new().unwrap();
     import_producer_bag_snapshot(root.path(), &env);
-    env.exec(
-        REMOVE_BAG_DOMAIN,
-    )
-    .unwrap();
+    env.exec(REMOVE_BAG_DOMAIN).unwrap();
     wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).unwrap();
-    env.exec(
-        CLEAR_BAG_ITEMS,
-    )
-    .unwrap();
+    env.exec(CLEAR_BAG_ITEMS).unwrap();
     wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).unwrap();
-    env.exec(
-        EMPTY_BAG_ASSERTIONS,
-    )
-    .unwrap();
+    env.exec(EMPTY_BAG_ASSERTIONS).unwrap();
 }
 
 #[test]
@@ -211,16 +206,11 @@ fn server_snapshot_rejects_invalid_bags_before_mutating_inventory_or_actions() {
 #[test]
 fn server_snapshot_rejects_bag_mapping_to_profession_equipment() {
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().player.equipped_items.insert(
-        26,
-        wow_ui_sim::lua_api::state::EquippedItem {
-            item_id: 6256,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-            owned_identity: None,
-        },
-    );
+    env.state()
+        .borrow_mut()
+        .player
+        .equipped_items
+        .insert(26, wow_ui_sim::lua_api::state::EquippedItem::new(6256));
     env.exec(
         r#"
         ServerSnapshotDB = {lastCharacterKey='Bad', characters={Bad={bags={

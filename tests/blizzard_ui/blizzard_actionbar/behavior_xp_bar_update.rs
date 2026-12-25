@@ -232,6 +232,7 @@
 
 use crate::common;
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
+use wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const ROOT: &str = "Blizzard_ActionBar";
@@ -353,6 +354,10 @@ fn assert_cold_exhaustion_state(env: &WowLuaEnv) {
 
 fn seed_player_xp(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
+    // The exhaustion tick is hidden at the level cap (ExpBar.lua:135), where the
+    // seeded Forever, Era and Anniversary player is.
+    state.player.level = state.player.level.min(DEFAULT_MAX_PLAYER_LEVEL - 1);
+    state.player_xp.is_max_level = false;
     state.player.xp = NEW_XP;
     state.player.xp_max = NEW_XP_MAX;
     state.player_xp.exhaustion = Some(NEW_EXHAUSTION);

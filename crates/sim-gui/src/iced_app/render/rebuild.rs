@@ -347,7 +347,9 @@ fn try_use_cached(
     let Some(dirty_ids) = dirty_ids else {
         return false;
     };
-    if frame_or_ancestor_is_dirty(id, dirty_ids, registry) {
+    if frame_or_ancestor_is_dirty(id, dirty_ids, registry)
+        || has_dirty_mask(id, dirty_ids, registry)
+    {
         return false;
     }
 
@@ -371,6 +373,19 @@ fn frame_or_ancestor_is_dirty(
         current_id = registry.get(frame_id).and_then(|frame| frame.parent_id);
     }
     false
+}
+
+/// A region draws what its masks leave, so a change of a mask changes the
+/// region. A change of an ancestor of a mask can move the mask.
+fn has_dirty_mask(
+    id: u64,
+    dirty_ids: &FxHashSet<u64>,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> bool {
+    registry.get(id).is_some_and(|frame| {
+        let mut masks = frame.mask_textures.iter();
+        masks.any(|&mask| frame_or_ancestor_is_dirty(mask, dirty_ids, registry))
+    })
 }
 
 fn snapshot_offsets(batch: &QuadBatch) -> (usize, usize, usize, usize) {
@@ -477,6 +492,9 @@ fn snapshot_frame_or_dirty_ancestor_needs_rebuild(
     let snapshot_has_quads = snapshots
         .get(&id)
         .is_some_and(|snapshot| !snapshot.vertices.is_empty());
+    if has_dirty_mask(id, dirty_ids, registry) {
+        return true;
+    }
     let mut current_id = Some(id);
     while let Some(frame_id) = current_id {
         if dirty_bucket_frame_needs_rebuild(frame_id, dirty_ids, registry, snapshots) {

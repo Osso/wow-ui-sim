@@ -27,10 +27,8 @@ fn assert_show_macro_frame_loads_and_populates_selector() {
     if load_wrath_macro_fixture(&env) {
         return;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     seed_macro_consumer_rows(&env);
-    let (expected_name, expected_body) = expected_macro_selection();
-    assert_macro_panel_selection(&env, expected_name, expected_body);
+    assert_macro_panel_selection(&env, "MacroAlpha", "/say alpha");
     assert_macro_panel_counts(&env);
 }
 
@@ -49,17 +47,6 @@ fn load_wrath_macro_fixture(env: &wow_ui_sim::lua_api::WowLuaEnv) -> bool {
     env.exec(include_str!("fixtures/wrath_f03/macros.lua"))
         .expect("native macro lazy loader, selection and populated rows");
     true
-}
-
-fn expected_macro_selection() -> (&'static str, &'static str) {
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        ("MacroAlpha", "/say alpha")
-    } else {
-        ("Raid Beacon", "/rw Stack on star")
-    }
 }
 
 fn assert_macro_panel_selection(
@@ -131,7 +118,7 @@ fn seed_macro_consumer_rows(env: &wow_ui_sim::lua_api::WowLuaEnv) {
 fn show_mail_frame_loads_and_populates_inbox_rows() {
     test_timeout! {
         let env = setup_env();
-        if cfg!(feature = "client-wrath") {
+        if cfg!(feature = "client-wrath") || common::is_classic_ui_profile() {
             // Proves native MAIL_SHOW consumption, not the admin producer's event bridge.
             env.exec(r#"
                 A_Admin.ClearInbox()
@@ -139,7 +126,11 @@ fn show_mail_frame_loads_and_populates_inbox_rows() {
                 A_Admin.AddMail("Jaina", "Arcane Invoice", "The Kirin Tor still expects payment.")
             "#).expect("supplied inbox fixture");
             common::panel_fixtures::clear_recorded_lua_errors(&env);
-            env.fire_event("MAIL_SHOW").expect("dispatch native mail interaction event");
+            if cfg!(feature = "client-wrath") {
+                env.fire_event("MAIL_SHOW").expect("dispatch native mail interaction event");
+            } else {
+                env.exec("A_Admin.OpenMailbox()").expect("open the mail interaction");
+            }
             let errors = common::panel_fixtures::recorded_lua_errors(&env);
             assert!(errors.is_empty(), "native MAIL_SHOW errors: {errors:?}");
             env.exec(include_str!("fixtures/wrath_f03/mail.lua"))
@@ -280,6 +271,9 @@ const ENTER_SOCKET_PRESERVES_TOOLTIPS: &str = r#"
             "comparison tooltip shows the existing gem")
         "#;
 
+// No file that Era and Anniversary load defines ItemSocketingFrame_LoadUI (Vanilla/UIParent.lua:810
+// only calls it), and none of the 24442 rows of the Era ItemSparse table has a SocketType.
+vanilla_absent_panel_fixture! {
 #[test]
 fn item_socketing_frame_loads_and_populates_socket_buttons() {
     test_timeout! {
@@ -295,6 +289,7 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
             "ItemSocketingFrame should load and populate from seeded C_ItemSocketInfo state: {result}"
         );
     }
+}
 }
 
 const ITEM_SOCKETING_PANEL_SEED: &str = r#"
@@ -386,7 +381,8 @@ const ITEM_SOCKETING_PANEL_SEED: &str = r#"
             return "ok"
         "#;
 
-#[cfg(feature = "optional-tests")]
+// The addon has the game type `standard`, which only Retail and PTR have.
+#[cfg(all(feature = "optional-tests", feature = "retail-12-1-5"))]
 #[test]
 fn encounter_timeline_loads_and_populates_track_view_event_frames() {
     test_timeout! {
@@ -448,7 +444,8 @@ fn encounter_timeline_loads_and_populates_track_view_event_frames() {
     }
 }
 
-post_wrath_ui_fixture! {
+// The Classic clients ship Blizzard_DamageMeter with AllowLoadGameType: standard.
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn damage_meter_loads_and_populates_primary_session_window() {
     test_timeout! {
@@ -839,7 +836,8 @@ fn professions_frame_loads_and_populates_specialization_tab() {
     }
 }
 
-post_wrath_ui_fixture! {
+// No Classic cache has Blizzard_Professions or Blizzard_ProfessionsTemplates.
+retail_ptr_forever_toc_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 const PROFESSIONS_FRAME_PAGES_LUA: &str = r#"
     if not ProfessionsFrame then return "professions_frame_missing" end
@@ -900,6 +898,7 @@ fn professions_frame_xml_pages_are_parent_keyed() {
 }
 
 post_wrath_ui_fixture! {
+vanilla_absent_panel_fixture! {
 #[test]
 fn loss_of_control_frame_shows_seeded_overlay_on_added_event() {
     test_timeout! {
@@ -947,6 +946,7 @@ fn loss_of_control_frame_shows_seeded_overlay_on_added_event() {
             "LossOfControlFrame should show the seeded loss-of-control overlay: {result}"
         );
     }
+}
 }
 }
 

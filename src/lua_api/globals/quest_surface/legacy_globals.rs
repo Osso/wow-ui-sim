@@ -1,6 +1,7 @@
 //! Legacy global quest handlers shared by classic profile quest panels.
 
 use crate::c_api::quest_objectives;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
 };
@@ -11,8 +12,8 @@ use rilua::{LuaResult, Val};
 
 use super::data::QuestLogEntry;
 use super::handlers::{
-    entry_at, find_quest_by_id, fire_event_with_args, has_quest_data, join_objective_text,
-    objective_at, push_optional_bool, push_optional_i32, quest_list_index, reward_items_for_quest,
+    entry_at, find_quest_by_id, has_quest_data, join_objective_text, objective_at,
+    push_optional_bool, push_optional_i32, quest_list_index, reward_items_for_quest,
     selected_criteria_spell, selected_log_index, selected_quest_id, selected_static_quest,
     set_selected_quest_id,
 };
@@ -118,6 +119,19 @@ pub fn get_available_quest_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(8)
 }
 
+/// The greeting panel calls it for each complete active quest (`Classic/QuestFrame.lua:342`).
+#[cfg(classic_client_api)]
+pub fn is_active_quest_legendary(state: &mut LuaState) -> LuaResult<u32> {
+    let index = quest_list_index(state)?;
+    let legendary = borrow_state(state)?
+        .gossip
+        .active_quests
+        .get(index)
+        .is_some_and(|row| row.is_legendary);
+    state.push(Val::Bool(legendary));
+    Ok(1)
+}
+
 pub fn select_active_quest(state: &mut LuaState) -> LuaResult<u32> {
     let index = quest_list_index(state)?;
     let row = borrow_state(state)?
@@ -137,7 +151,7 @@ pub fn select_active_quest(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         "QUEST_PROGRESS"
     };
-    fire_event_with_args(state, event, &[]);
+    dispatch_event_now(state, event, &[])?;
     Ok(0)
 }
 
@@ -161,7 +175,7 @@ pub fn select_available_quest(state: &mut LuaState) -> LuaResult<u32> {
         sim.pending_quest_offer = Some(offer);
         sim.selected_quest_log_id = Some(row.quest_id);
     }
-    fire_event_with_args(state, "QUEST_DETAIL", &[]);
+    dispatch_event_now(state, "QUEST_DETAIL", &[])?;
     Ok(0)
 }
 

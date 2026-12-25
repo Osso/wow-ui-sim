@@ -1,5 +1,6 @@
 //! Tests for `C_Social` probes backed by `SimState.social_friends`.
 
+use wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::SocialFriend;
 
@@ -26,7 +27,7 @@ fn get_friend_info_returns_table_for_valid_index() {
         )
         .unwrap();
     assert_eq!(name, "Arthax");
-    assert_eq!(level, 70);
+    assert_eq!(level, DEFAULT_MAX_PLAYER_LEVEL.min(70));
     assert_eq!(area, "Stormwind City");
     assert_eq!(class, "Paladin");
     assert!(connected);

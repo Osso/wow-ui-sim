@@ -2,8 +2,9 @@
 //! INFERRED: Retail SpellBookDocumentation.lua:23,100,126,511,528,545,596,648,742;
 //! Forever:33,120,146,531,548,565,616,702,807.
 
-use super::{catalog_entry, catalog_spell_id, spell_power_min_cost};
+use super::{catalog_entry, catalog_spell_id};
 use crate::c_api::helpers::set_table_array;
+use crate::c_api::spell_affordability::{applicable_costs, min_cost_points, power_pool};
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_api::state::SimState;
@@ -174,37 +175,8 @@ fn is_usable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn insufficient_power(sim: &SimState, spell_id: u32) -> bool {
-    let Some(costs) = crate::spell_power::get_spell_power(spell_id) else {
-        return false;
-    };
-    costs
-        .iter()
-        .filter(|cost| cost_applies(sim, cost))
-        .any(|cost| {
-            let power_type = i32::from(cost.power_type);
-            let (current, maximum) = power_pool(sim, power_type);
-            current < spell_power_min_cost(maximum as f32, cost)
-        })
-}
-
-fn cost_applies(sim: &SimState, cost: &crate::spell_power::SpellPowerCost) -> bool {
-    cost.required_aura_id == 0
-        || sim
-            .player
-            .buffs
-            .iter()
-            .any(|aura| aura.spell_id as u32 == cost.required_aura_id)
-}
-
-fn power_pool(sim: &SimState, power_type: i32) -> (i32, i32) {
-    if power_type == -2 {
-        return (sim.player.health, sim.player.health_max);
-    }
-    if sim.player.power_type == power_type {
-        return (sim.player.power, sim.player.power_max);
-    }
-    sim.player
-        .secondary_powers
-        .get(&power_type)
-        .map_or((0, 0), |pool| (pool.current, pool.max))
+    applicable_costs(sim, spell_id).any(|cost| {
+        let current = power_pool(sim, cost.power_type).map_or(0, |(current, _)| current);
+        current < min_cost_points(sim, cost)
+    })
 }

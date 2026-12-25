@@ -1,4 +1,5 @@
-//! Retail Toy Box search and category controls (R88h136).
+//! Toy Box search, visibility and category controls (R88h136) of the shared
+//! collections model: Retail, Forever and Mists.
 
 use std::collections::{HashMap, HashSet};
 
@@ -109,7 +110,6 @@ pub(crate) fn register(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetToyFromIndex", filtered_toy_id)?
         .set_function("SetFilterString", set_search_text)?;
     let builder = register_visibility_filters(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder.set_function("PickupToyBoxItem", pickup_toy)?;
     register_category_filters(builder)
 }
@@ -298,8 +298,7 @@ fn publish_toy_update(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// Retail and Forever Mainline/Blizzard_ToyBox.lua forward the owned item ID.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+// Blizzard_ToyBox.lua forwards the owned item ID on Retail, Forever and Mists.
 fn pickup_toy(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::real::cursor_model;
     use crate::lua_api::state::CursorInfo;

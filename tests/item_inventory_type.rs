@@ -17,8 +17,8 @@ fn env_with_object_api() -> WowLuaEnv {
     env
 }
 
-// 212440 Devotee's Discarded Headdress (InventoryType 1) and 268208
-// Strongblood's Ceremonial Cleaver (InventoryType 13) come from the item
+// 12640 Lionheart Helm (InventoryType 1) and 19168
+// Blackguard (InventoryType 13) come from the item
 // catalog; 1999999999 is absent from it.
 const INVENTORY_TYPE_READS: &str = r#"
     local head = Enum.InventoryType.IndexHeadType
@@ -28,12 +28,12 @@ const INVENTORY_TYPE_READS: &str = r#"
         assert(actual == expected, label .. ": " .. tostring(actual))
     end
 
-    check(Item:CreateFromItemID(212440):GetInventoryType(), head, "head by ID")
-    check(Item:CreateFromItemID(268208):GetInventoryType(), weapon, "weapon by ID")
+    check(Item:CreateFromItemID(12640):GetInventoryType(), head, "head by ID")
+    check(Item:CreateFromItemID(19168):GetInventoryType(), weapon, "weapon by ID")
 
     A_Admin.ClearBags()
-    A_Admin.AddBagItem(0, 1, 268208, 1)
-    A_Admin.AddBagItem(0, 3, 212440, 1)
+    A_Admin.AddBagItem(0, 1, 19168, 1)
+    A_Admin.AddBagItem(0, 3, 12640, 1)
     check(Item:CreateFromBagAndSlot(0, 1):GetInventoryType(), weapon, "weapon in bag")
     check(Item:CreateFromBagAndSlot(0, 3):GetInventoryType(), head, "head in bag")
 

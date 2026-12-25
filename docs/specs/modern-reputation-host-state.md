@@ -57,6 +57,8 @@ packet or list-order claim.
 
 **VERIFIED (R, F) consumers (not a break):** the original Retail `Mainline/ReputationFrame.lua:286` (`ReputationEntryMixin:OnClick`) and `:751` (`ClearSelectedFaction`), and Forever `Camelot/ReputationFrame.lua:175` and `:829`, pass literal `0` to `SetSelectedFaction` to deselect/clear; Retail `:832` and Forever `:917` pass literal `0` to `SetWatchedFactionByIndex` on watch uncheck. With the corrected Q7 semantics those paths clear selection / unwatch without a Lua error, matching native behaviour. No vendor Lua is changed. PTR `Mainline/ReputationFrame.lua:772/:853` passes 0 the same way (**INFERRED identical**).
 
+**VERIFIED (Retail 12.1.5.70688, clean-room request 102):** the headers `Inactive` (ID -1) and `Other` (ID 0) have no faction record. Their row has reaction 2, faction ID 0, an empty description and an empty bar. **INFERRED (PTR, Forever):** the same. The simulator applies this to a supplied header with an ID of 0 or less and without reputation.
+
 **UNKNOWN:** authoritative faction acquisition, locale and Faction/Group DB2
 relations, native nested/inactive/collapsed list ordering, player/account
 sources, guild membership lifetime, and server events are not filled from

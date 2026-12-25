@@ -136,17 +136,18 @@ fn mists_character_bottom_tabs_size_their_text() {
                 if not normalVisible and not activeVisible then
                     error(name .. " has no visible tab texture set")
                 end
-                for _, suffix in ipairs({
-                    "Left",
-                    "Middle",
-                    "Right",
-                    "LeftDisabled",
-                    "MiddleDisabled",
-                    "RightDisabled",
+                -- File IDs of UI-Character-InActiveTab and UI-Character-ActiveTab.
+                for suffix, fileID in pairs({
+                    Left = 136564,
+                    Middle = 136564,
+                    Right = 136564,
+                    LeftDisabled = 136544,
+                    MiddleDisabled = 136544,
+                    RightDisabled = 136544,
                 }) do
                     local texture = _G[name .. suffix]
-                    if not texture or type(texture:GetTexture()) ~= "string" then
-                        error(name .. suffix .. " has no texture")
+                    if not texture or texture:GetTexture() ~= fileID then
+                        error(name .. suffix .. " has the wrong texture")
                     end
                 end
             end
@@ -289,7 +290,7 @@ fn mists_character_pet_tab_hides_when_pet_ui_is_absent() {
 }
 
 #[test]
-fn mists_character_pet_tab_rehides_stale_tab_when_panel_opens() {
+fn mists_character_pet_tab_rehides_stale_tab_on_a_pet_event() {
     let output = bounded_process::output(
         90,
         Command::new(wow_sim_binary::path()).args([
@@ -297,13 +298,12 @@ fn mists_character_pet_tab_rehides_stale_tab_when_panel_opens() {
             "--no-saved-vars",
             "--exec-lua",
             r#"
-            FireEvent("PET_UI_UPDATE")
-            CharacterFrameTab2:Show()
-
             ToggleCharacter("PaperDollFrame")
             if not CharacterFrame or not CharacterFrame:IsShown() then
                 error("CharacterFrame did not open")
             end
+            CharacterFrameTab2:Show()
+            FireEvent("PET_UI_UPDATE")
             if CharacterFrameTab2:IsShown() then
                 error("stale pet tab stayed visible despite absent pet UI")
             end

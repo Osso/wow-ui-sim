@@ -40,13 +40,13 @@ fn toy_get_num_toys(state: &mut LuaState) -> LuaResult<u32> {
     count.into_stack(state)
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(collections_api))]
 fn toy_get_num_filtered(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.world.toys.len() as i32;
     count.into_stack(state)
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(collections_api))]
 fn toy_get_from_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let item_id = {
@@ -183,7 +183,7 @@ fn toy_get_link(state: &mut LuaState) -> LuaResult<u32> {
             .toys
             .iter()
             .find(|t| t.item_id == item_id as u32)
-            .and_then(|toy| toy_item_link(toy.item_id, &toy.name))
+            .and_then(|toy| toy_item_link(&st, toy.item_id, &toy.name))
     };
     match link {
         Some(s) => create_string(state, &s).into_stack(state),
@@ -193,11 +193,12 @@ fn toy_get_link(state: &mut LuaState) -> LuaResult<u32> {
 
 // R88h261 VERIFIED older ordinary Toy Box path calls the shared item-link
 // formatter. Exact target descriptor and hotfix overrides remain UNKNOWN.
-fn toy_item_link(item_id: u32, name: &str) -> Option<String> {
+fn toy_item_link(sim: &crate::lua_api::SimState, item_id: u32, name: &str) -> Option<String> {
     use crate::client_profile::ACTIVE;
     if ACTIVE.uses_retail_model() {
         // Preserve the represented toy context; do not invent player fields.
         return crate::c_api::item_spell::item_link_with_fields(
+            sim,
             item_id,
             &[0, 0, 0, 0, 0, 0, 0, 1, 0],
         );
@@ -208,7 +209,7 @@ fn toy_item_link(item_id: u32, name: &str) -> Option<String> {
 }
 
 fn register_toy_queries(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(collections_api))]
     let b = b
         .set_function("GetNumFilteredToys", toy_get_num_filtered)?
         .set_function("GetToyFromIndex", toy_get_from_index)?;
@@ -238,13 +239,13 @@ fn register_toy_favorites(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_toy_filters(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(collections_api)]
     return crate::c_api::c_toy_box_filters::register(b);
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(collections_api))]
     register_toy_type_filter_stubs(register_toy_visibility_filter_stubs(b)?)
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(collections_api))]
 fn register_toy_visibility_filter_stubs(b: TableBuilder) -> LuaResult<TableBuilder> {
     b.set_function("GetCollectedShown", |state| true.into_stack(state))?
         .set_function("GetUncollectedShown", |state| true.into_stack(state))?
@@ -255,7 +256,7 @@ fn register_toy_visibility_filter_stubs(b: TableBuilder) -> LuaResult<TableBuild
         .set_function("ForceToyRefilter", |_state| Ok(0))
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(collections_api))]
 fn register_toy_type_filter_stubs(b: TableBuilder) -> LuaResult<TableBuilder> {
     b.set_function("IsExpansionTypeFilterChecked", |state| {
         let _filter_index = i32::from_stack(state, 1)?;
@@ -274,9 +275,9 @@ fn register_toy_box_info(lua: &mut rilua::Lua) -> LuaResult<()> {
         let source_index = i32::from_stack(state, 1)?;
         (source_index > 0).into_stack(state)
     })?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(collections_api)]
     let table = crate::c_api::c_toy_box_filters::register_info(table)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(collections_api))]
     let table = table
         .set_function("IsUsingDefaultFilters", |state| true.into_stack(state))?
         .set_function("SetDefaultFilters", |_state| Ok(0))?;

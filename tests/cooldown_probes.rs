@@ -27,15 +27,22 @@ fn env() -> WowLuaEnv {
 #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
 #[test]
 fn charge_duration_earlier_profiles_preserve_spell_book_publication_boundaries() {
-    env()
-        .exec(
-            r#"
-            assert(C_Spell.GetSpellChargeDuration(19750) == nil)
-            assert(C_SpellBook.GetSpellBookItemChargeDuration(5, 0) == nil)
-            assert(C_ActionBar.GetActionChargeDuration(99) == nil)
-            "#,
-        )
-        .expect("earlier spell/book publication and globally modeled action no-data behavior");
+    // SpellDocumentation.lua of Mists, Era and Anniversary declares the spell query; their
+    // SpellBookDocumentation.lua does not declare the book query. Wrath has neither.
+    let spell_query = if cfg!(feature = "client-wrath") {
+        "assert(not (C_Spell and C_Spell.GetSpellChargeDuration))"
+    } else {
+        "assert(C_Spell.GetSpellChargeDuration(19750) == nil)"
+    };
+    let env = env();
+    env.exec(spell_query).expect("spell query without charges");
+    env.exec(
+        r#"
+        assert(not (C_SpellBook and C_SpellBook.GetSpellBookItemChargeDuration))
+        assert(C_ActionBar.GetActionChargeDuration(99) == nil)
+        "#,
+    )
+    .expect("no book query, and an action query without data");
 }
 
 fn assert_close(actual: f64, expected: f64) {
@@ -399,9 +406,23 @@ fn get_spell_cooldown_duration_inactive_numeric_and_unresolved_alias() {
 
 // Forever SpellDocumentation.lua:327 declares the modeled duration query;
 // R17 verifies native Game registration, so the older nil control does not apply.
-#[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
+#[cfg(feature = "client-wrath")]
 #[test]
-fn get_spell_cooldown_duration_keeps_pre_retail_12_0_0_nil_result() {
+fn get_spell_cooldown_duration_is_absent_on_wrath() {
+    env()
+        .exec("assert(not (C_Spell and C_Spell.GetSpellCooldownDuration))")
+        .expect("Wrath does not declare the duration query");
+}
+
+/// SpellDocumentation.lua of Mists, Era and Anniversary declares `GetSpellCooldownDuration`
+/// with a `LuaDurationObject` result.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn get_spell_cooldown_duration_gives_the_running_cooldown_on_classic() {
     let env = env();
     let now = env.state().borrow().start_time.elapsed().as_secs_f64();
     env.state().borrow_mut().spell_cooldowns.insert(
@@ -411,10 +432,16 @@ fn get_spell_cooldown_duration_keeps_pre_retail_12_0_0_nil_result() {
             duration: 30.0,
         },
     );
-    let unchanged: bool = env
-        .eval("return C_Spell.GetSpellCooldownDuration(12345) == nil")
+    let (start, total): (f64, f64) = env
+        .eval(
+            r#"
+            local duration = C_Spell.GetSpellCooldownDuration(12345)
+            return duration:GetStartTime(), duration:GetTotalDuration()
+            "#,
+        )
         .unwrap();
-    assert!(unchanged, "preserve the earlier-profile nil result");
+    assert_close(start, now);
+    assert_close(total, 30.0);
 }
 
 // ── GetActionCooldown ─────────────────────────────────────────────────────────
@@ -455,9 +482,13 @@ fn assert_action_cooldown_active(env: &WowLuaEnv, active: bool) {
     use wow_ui_sim::client_profile::{ACTIVE, ACTIVE_INTERFACE_VERSION, ClientProfile};
 
     let has_active_field = match ACTIVE {
-        ClientProfile::WowForever => true,
+        // `ActionBarFrameDocumentation.lua` of these clients returns `SpellCooldownInfo`.
+        ClientProfile::WowForever
+        | ClientProfile::Mists
+        | ClientProfile::Era
+        | ClientProfile::Anniversary => true,
         ClientProfile::Retail | ClientProfile::Ptr => ACTIVE_INTERFACE_VERSION >= 120100,
-        _ => false,
+        ClientProfile::Wrath => false,
     };
     let expected = if has_active_field {
         active.to_string()
@@ -617,6 +648,32 @@ fn get_action_cooldown_duration_reads_active_slot_and_runtime_clock() {
     assert_close(total, 30.0);
     assert_close(end, start + 30.0);
     assert_close(rate, 1.0);
+}
+
+/// `ActionBarFrameDocumentation.lua` of Mists, Era and Anniversary declares `ignoreGCD`.
+#[cfg(classic_client_api)]
+#[test]
+fn get_action_cooldown_duration_ignores_the_global_cooldown_on_request() {
+    let env = env();
+    env.exec("A_Admin.SetManualClock(1000)").unwrap();
+    {
+        let mut state = env.state().borrow_mut();
+        let now = state.clock_elapsed().as_secs_f64();
+        state.action_bars.insert(1, 12345);
+        state.spell_cooldowns.clear();
+        state.gcd = Some((now, 30.0));
+    }
+    let totals: (f64, f64, f64) = env
+        .eval(
+            r#"
+            local function total(...)
+                return C_ActionBar.GetActionCooldownDuration(1, ...):GetTotalDuration()
+            end
+            return total(), total(false), total(true)
+            "#,
+        )
+        .unwrap();
+    assert_eq!(totals, (30.0, 30.0, 0.0));
 }
 
 #[test]

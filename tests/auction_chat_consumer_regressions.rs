@@ -43,9 +43,9 @@ end
 const BROWSE: &str = r#"
 A_Admin.ClearAuctionBrowseResults()
 A_Admin.ClearAuctionItemSearchResults()
-A_Admin.AddAuctionBrowseResult(1728,29,price1,1,false,7001)
+A_Admin.AddAuctionBrowseResult(19168,29,price1,1,false,7001)
 A_Admin.AddAuctionBrowseResult(2840,1,price2,8,true,7002)
-A_Admin.AddAuctionBrowseResult(221125,610,price3,1,false,7003)
+A_Admin.AddAuctionBrowseResult(2852,610,price3,1,false,7003)
 ShowAuctionHouseFrame()
 AuctionHouseFrame.SearchBar.SearchButton:Click()
 tick()
@@ -88,7 +88,7 @@ check(C_AuctionHouse.GetBrowseResults(), ascending)
 
 #[test]
 fn original_favorite_button_enables_and_filters_search() {
-    for item in [1728, 2840] {
+    for item in [19168, 2840] {
         replay(&format!(
             "{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\nlocal item={item}\n{FAVORITES}"
         ));
@@ -208,10 +208,10 @@ local function check(minimum, maximum, expected)
     assert(ids(C_AuctionHouse.GetBrowseResults()) == expected, 'API range '..minimum..'-'..maximum..': '..ids(C_AuctionHouse.GetBrowseResults()))
     assert(ids(root.browseResults) == expected, 'visible level range')
 end
-check('1', '10', '2840')
-check('20', '30', '1728')
-check('60', '80', '221125')
-check('', '', '1728,2840,221125')
+-- Copper Bar needs no level, so a lower bound of 1 excludes it.
+check('1', '10', '2852')
+check('20', '80', '19168')
+check('', '', '2840,2852,19168')
 "#;
 
 #[test]
@@ -228,9 +228,9 @@ fn original_buyout_header_sorts_individual_listings() {
 
 const ITEM_BUYOUT: &str = r#"
 A_Admin.ClearAuctionBrowseResults(); A_Admin.ClearAuctionItemSearchResults()
-A_Admin.AddAuctionBrowseResult(1728,29,200,3,false,7001)
+A_Admin.AddAuctionBrowseResult(19168,29,200,3,false,7001)
 for i, price in ipairs(prices) do
-    A_Admin.AddAuctionItemSearchResult(1728,29,100+i,1,price-10,price-5,price,1,1800,'Seller'..i)
+    A_Admin.AddAuctionItemSearchResult(19168,29,100+i,1,price-10,price-5,price,1,1800,'Seller'..i)
 end
 ShowAuctionHouseFrame(); AuctionHouseFrame.SearchBar.SearchButton:Click(); tick()
 local row = assert(C_AuctionHouse.GetBrowseResults()[1])
@@ -266,30 +266,31 @@ header:Click(); tick(); check(ascending)
 #[test]
 fn original_first_craft_label_clears_on_success() {
     replay(&format!(
-        "{HELPERS}\nlocal forever={}\n{FIRST_CRAFT}",
+        "{HELPERS}\n{RECIPE_ROWS}\nlocal forever={}\n{FIRST_CRAFT}",
         cfg!(feature = "client-wowforever")
     ));
 }
+
+const RECIPE_ROWS: &str = include_str!("fixtures/recipe_list_rows.lua");
 
 const FIRST_CRAFT: &str = r#"
 A_Admin.ClearBags()
 A_Admin.AddBagItem(0,4,2840,28)
 A_Admin.AddBagItem(0,5,2835,28)
 if forever then OpenProfessionUIToSkillLine(164)
-else ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click() end
+else
+    ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+end
 tick(); tick()
 local page = ProfessionsFrame.CraftingPage
 local form = page.SchematicForm
 assert(page:IsVisible())
 local samples = {{2662,'Copper Chain Pants',2840,2852,4}, {2660,'Rough Sharpening Stone',2835,2862,1}}
 local function selectRecipe(sample)
-    for _, row in page.RecipeList.ScrollBox:EnumerateFrames() do
-        if row:IsVisible() and row.Label and row.Label:GetText() == sample[2] then
-            row:Click(); tick()
-            assert(form:GetRecipeInfo().recipeID == sample[1]); return
-        end
-    end
-    error('missing recipe row '..sample[2])
+    assert(recipeListRows(sample[2])[1], 'missing recipe row '..sample[2]):Click(); tick()
+    assert(form:GetRecipeInfo().recipeID == sample[1])
 end
 local function first(sample, expected)
     assert(C_TradeSkillUI.IsRecipeFirstCraft(sample[1]) == expected, 'first craft state '..sample[1])
@@ -311,12 +312,12 @@ for _, sample in ipairs(samples) do selectRecipe(sample); first(sample, false) e
 
 #[test]
 fn original_category_filter_weapons() {
-    category_filter("weapon", 1728);
+    category_filter("weapon", 19168);
 }
 
 #[test]
 fn original_category_filter_armor() {
-    category_filter("armor", 221125);
+    category_filter("armor", 2852);
 }
 
 fn category_filter(category: &str, item: i32) {
@@ -348,8 +349,8 @@ check(root.browseResults, tostring(item))
 button():Click(); tick()
 assert(panel:GetCategoriesList():GetSelectedCategory() == nil)
 panel.SearchBar.SearchButton:Click(); tick()
-check(C_AuctionHouse.GetBrowseResults(), '1728,2840,221125')
-check(root.browseResults, '1728,2840,221125')
+check(C_AuctionHouse.GetBrowseResults(), '2840,2852,19168')
+check(root.browseResults, '2840,2852,19168')
 "#;
 
 #[test]
@@ -388,7 +389,7 @@ fn first_craft_filter(
     other_name: &str,
 ) {
     replay(&format!(
-        "{HELPERS}\nlocal forever={}\nlocal recipe,name,reagent,output,cost,other,otherName={recipe},'{name}',{reagent},{output},{cost},{other},'{other_name}'\n{FIRST_CRAFT_FILTER}",
+        "{HELPERS}\n{RECIPE_ROWS}\nlocal forever={}\nlocal recipe,name,reagent,output,cost,other,otherName={recipe},'{name}',{reagent},{output},{cost},{other},'{other_name}'\n{FIRST_CRAFT_FILTER}",
         cfg!(feature = "client-wowforever")
     ));
 }
@@ -396,15 +397,17 @@ fn first_craft_filter(
 const FIRST_CRAFT_FILTER: &str = r#"
 A_Admin.ClearBags(); A_Admin.AddBagItem(0,4,reagent,28)
 if forever then OpenProfessionUIToSkillLine(164)
-else ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click() end
+else
+    ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+end
 tick(); tick()
 local page = ProfessionsFrame.CraftingPage
 local list = page.RecipeList
 assert(page:IsVisible())
 local function row(label)
-    for _, r in list.ScrollBox:EnumerateFrames() do
-        if r:IsVisible() and r.Label and r.Label:GetText() == label then return r end
-    end
+    return recipeListRows(label)[1]
 end
 local function check(completedVisible)
     local seen = {}

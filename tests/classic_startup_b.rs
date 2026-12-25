@@ -424,7 +424,7 @@ fn classic_b_r18_original_reputation_bar_has_no_retail_watch_fixture() {
         assert(bar.Update == ReputationStatusBarMixin.Update)
         bar:Update()
         assert(C_Reputation.GetWatchedFactionData() == nil)
-        assert(C_Reputation.GetNumFactions() == 0)
+        assert(GetNumFactions() == 0)
         assert(REPUTATION_STATUS_BAR_LABEL_ACCOUNT_WIDE == nil)
     "#,
     );
@@ -437,30 +437,24 @@ fn classic_b_r18_original_reputation_bar_has_no_retail_watch_fixture() {
         .cloned()
         .collect();
     assert!(errors.is_empty(), "{errors:?}");
-    // A pre-existing supplied snapshot is not replaced by profile seeding.
-    run_targeted(
-        &env,
-        r#"
-        -- Existing query closures own this table; supply its fields in place,
-        -- rather than replacing the debug global with an unrelated table.
-        ClassicBSuppliedReputation = __wow_reputation_state
-        local state = ClassicBSuppliedReputation
-        state.selectedFaction=0; state.watchedFactionID=72; state.sortType=0; state.showLegacy=true
-        state.factions={{factionID=72, name='Stormwind', reaction=5,
-            standing=1000, bottom=0, top=3000, isHeader=false,
-            currentStanding=1000, currentReactionThreshold=0, nextReactionThreshold=3000,
-            isAccountWide=false, isLegacy=true}}
-    "#,
-    );
+    // Supplied rows stay through the post-load step.
+    env.state().borrow_mut().factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
+        faction_id: 72,
+        name: "Stormwind".into(),
+        standing: 5,
+        top: 3000,
+        earned: 1000,
+        is_watched: true,
+        ..Default::default()
+    }];
     env.apply_post_load_workarounds();
     run_targeted(
         &env,
         r#"
-        assert(__wow_reputation_state == ClassicBSuppliedReputation)
         local data = C_Reputation.GetWatchedFactionData()
         assert(data.factionID == 72 and data.name == 'Stormwind')
         assert(data.currentStanding == 1000 and not data.isAccountWide)
-        assert(C_Reputation.GetNumFactions() == 1)
+        assert(GetNumFactions() == 1)
     "#,
     );
 }

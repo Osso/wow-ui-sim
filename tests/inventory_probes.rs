@@ -40,16 +40,9 @@ fn get_inventory_item_durability_returns_full_durability_for_equipped_items() {
     let env = env();
     {
         let mut st = env.state().borrow_mut();
-        st.player.equipped_items.insert(
-            16,
-            wow_ui_sim::lua_api::state::EquippedItem {
-                item_id: 19019,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
-                owned_identity: None,
-            },
-        );
+        st.player
+            .equipped_items
+            .insert(16, wow_ui_sim::lua_api::state::EquippedItem::new(19019));
     }
 
     let (current, max): (i32, i32) = env
@@ -70,9 +63,8 @@ fn get_inventory_item_durability_returns_nil_for_empty_slots() {
 // ── IsEquippableItem / IsConsumableItem ───────────────────────────────────────
 
 #[test]
-fn is_equippable_item_reads_state_set() {
+fn is_equippable_item_follows_the_inventory_type() {
     let env = env();
-    env.state().borrow_mut().equippable_items.insert(19019);
     let function = if wow_ui_sim::client_profile::ACTIVE.has_legacy_item_globals() {
         "IsEquippableItem"
     } else {

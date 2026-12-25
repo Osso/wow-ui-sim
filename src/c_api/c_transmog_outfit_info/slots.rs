@@ -254,7 +254,7 @@ fn get_equipped_option(state: &mut LuaState) -> LuaResult<u32> {
         sim.player
             .equipped_items
             .get(&INVENTORY_SLOTS[slot as usize])
-            .and_then(|equipped| crate::items::get_item(equipped.item_id))
+            .and_then(|equipped| sim.item_info(equipped.item_id))
             .map(|item| item.inventory_type)
     };
     let Some(inventory_type) = inventory_type else {

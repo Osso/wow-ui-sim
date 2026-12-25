@@ -12,6 +12,7 @@ pub mod auction_fixtures;
 pub mod aura_container_harness;
 pub mod blizzard_addon_harness;
 pub mod blizzard_addon_manifest;
+pub mod collection_rows;
 mod event_helpers;
 pub mod event_log;
 pub mod game_menu_fixture;
@@ -378,6 +379,22 @@ pub fn load_profile_framexml(env: &WowLuaEnv) {
     }
 }
 
+/// Load the client's restricted environment. The `SecureHandler*` and state
+/// driver globals exist only through these vendor files.
+#[cfg(not(feature = "client-wrath"))]
+pub fn restricted_addon_env() -> WowLuaEnv {
+    let roots = ["Blizzard_RestrictedAddOnEnvironment"];
+    blizzard_addon_harness::build_blizzard_addon_closure_env(&blizzard_ui_dir(), &roots, &[]).0
+}
+
+/// Wrath loads these files from FrameXML.
+#[cfg(feature = "client-wrath")]
+pub fn restricted_addon_env() -> WowLuaEnv {
+    let env = blizzard_addon_harness::new_blizzard_addon_env(&blizzard_ui_dir());
+    load_profile_framexml(&env);
+    env
+}
+
 /// Explicit Forever scenario: the player has no outfits. Camelot's spellbook
 /// creates a transmog category (Camelot/SpellBook/Blizzard_SpellBookFrame.lua:138+).
 /// Transmog is unavailable in this scenario, explicitly supplied as required by
@@ -409,6 +426,22 @@ pub fn load_startup_addon_bootstrap(env: &WowLuaEnv, ui: &Path, addon_name: &str
         None,
     )
     .unwrap_or_else(|error| panic!("load {addon_name} startup bootstrap: {error}"));
+}
+
+/// Start the bootstrap-only addons of the current screen after a fixture loaded the eager ones through
+/// `discover_blizzard_addons*`. The login handlers call functions from these files, for
+/// example `TimeManager_LoadUI`. Clients without `[Bootstrap]` TOCs have none.
+pub fn load_startup_bootstraps(env: &WowLuaEnv) {
+    use wow_ui_sim::loader::{
+        StartupAddonLoadKind, discover_blizzard_startup_addons_for_screen, load_startup_addon,
+    };
+    let screen = env.state().borrow().screen_kind;
+    for addon in discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), screen) {
+        if addon.kind == StartupAddonLoadKind::BootstrapOnly {
+            load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
+                .unwrap_or_else(|error| panic!("start {} bootstrap: {error}", addon.name));
+        }
+    }
 }
 
 pub fn load_game_startup_inventory(env: &WowLuaEnv) {
@@ -596,6 +629,35 @@ pub fn supply_watched_reputation(env: &WowLuaEnv) {
     ) {
         env.exec(WATCHED_REPUTATION_LUA)
             .expect("A_Admin.SetReputationFactions accepts one watched faction");
+    }
+    #[cfg(vanilla_client_api)]
+    supply_vanilla_watched_reputation(env);
+}
+
+/// Era and Anniversary read `SimState.factions`. Their seeded player is at the level cap,
+/// so without a watched faction no status bar is shown.
+#[cfg(vanilla_client_api)]
+fn supply_vanilla_watched_reputation(env: &WowLuaEnv) {
+    env.state().borrow_mut().factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
+        faction_id: 72,
+        name: "Stormwind".into(),
+        standing: 5,
+        bottom: 3000,
+        top: 9000,
+        earned: 4500,
+        is_watched: true,
+        ..Default::default()
+    }];
+    env.exec("StatusTrackingBarManager:UpdateBarsShown()")
+        .expect("the original manager reads the watched faction");
+}
+
+/// The seeded Forever player is at the level cap, where the XP bar is hidden
+/// (GameRulesUtil.lua:134-140). Tests of that bar need a player below the cap.
+pub fn supply_levelling_forever_player(env: &WowLuaEnv) {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
+    if ACTIVE == ClientProfile::WowForever {
+        env.state().borrow_mut().player.level = DEFAULT_MAX_PLAYER_LEVEL - 1;
     }
 }
 

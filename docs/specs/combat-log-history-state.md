@@ -1,6 +1,6 @@
 # Combat-log history state
 
-Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/combat_log_history.rs`. The model preserves the prior temporary fixture's Lua-visible behavior as **INFERRED** simulator behavior; it does not claim native parity. See the [combat-log history system](../wiki/systems/combat-log-history.md).
+Retail, WoW Forever and Mists expose a shared Rust-backed history model in `src/c_api/combat_log_history.rs`. The model preserves the prior temporary fixture's Lua-visible behavior as **INFERRED** simulator behavior; it does not claim native parity. See the [combat-log history system](../wiki/systems/combat-log-history.md).
 
 ## What it must do
 
@@ -13,6 +13,8 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 - [x] Keep retention time, message limit, filtered-event enablement and current-entry state isolated per simulator environment. `ApplyFilterSettings` does not retain the supplied value in the simulator (no Rust handle, no Lua `_state`/`filterSettings` field); it dispatches the payload to the processor, which stores it on `self` (see Clear and refilter commands). Defaults `300`, `300`, `false` and `0` are **INFERRED** from the previous fixture.
 - [x] Run the selected original Blizzard_CombatLogProcessor against empty history and at least two distinct host records on Retail and Forever.
 - [x] Keep other profiles on their existing compatibility shims.
+- [ ] Mists declares the cursor in public `C_CombatLog` (`GetEntryCount`, `GetCurrentEntryInfo`, `GetCurrentEventInfo`, `SeekToNewestEntry`, `SeekToPreviousEntry`; `CombatLogDocumentation.lua`) and has no `Blizzard_CombatLogProcessor`. Public count and seeks use the public event filters; an absent entry returns no values. **INFERRED** from the `ignoreFilter` arguments and `Classic/Blizzard_CombatLog.lua:574-626`.
+- [ ] Mists login loads the original panel: `COMBAT_LOG_EVENT` appends the current event, and each quick filter button shows only its records.
 
 ### Clear and refilter commands
 
@@ -35,7 +37,7 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 
 ## Implementation inventory
 
-- `src/c_api/combat_log_history.rs`: Rust-owned Retail/Forever history records, cursor, and C API publication. `apply_filter_settings` retains nothing; it dispatches `COMBAT_LOG_APPLY_FILTER_SETTINGS` with the supplied value.
+- `src/c_api/combat_log_history.rs`: Rust-owned Retail/Forever/Mists history records, cursor, and C API publication. `apply_filter_settings` retains nothing; it dispatches `COMBAT_LOG_APPLY_FILTER_SETTINGS` with the supplied value.
 - `src/lua_api/globals/missing_surface.rs`: registers the model during the runtime-surface bootstrap.
 - `src/lua_api/state/sim_state.rs`: per-environment history ownership.
 - `src/lua_api/workarounds/temporary/combat_log_state.rs`: non-history compatibility helpers and other-profile shims.
@@ -45,6 +47,7 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 
 `tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history` covers empty result shapes, delivery of supplied filter settings to the loaded original processor (`__secureenv.CombatLogProcessor:GetFilterSettings()` returns the supplied table after `C_CombatLog.ApplyFilterSettings`), and two distinct host records through the selected original processor's refilter path. `original_processor_respects_distinct_message_limits` also verifies the emitted text, color and order. Exact Retail and Forever results are recorded in the lane report.
 
+- `tests/mists_combat_log_panel.rs`: the original Mists panel after login: live messages, two filter buttons, clear, no Lua errors.
 - `tests/visible_ui_17_combat_log.rs`: Original My Actions and What Happened to Me controls show different rows exactly once.
 
 ## Known gaps (current cycle)

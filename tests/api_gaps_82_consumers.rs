@@ -239,8 +239,8 @@ fn shadow_quality_menu_marks_the_unsupplied_level(env: &WowLuaEnv) {
     for supported in [0, 1] {
         let mut sim = state.borrow_mut();
         let codes = &mut sim.video_capability_bytes.graphics.quality_option_codes;
-        // Fixture-only bytes. The Retail Graphics.lua reason table maps 2 to VRN_UNSUPPORTED;
-        // 0 has no text. R88h232 does not establish the native supported byte.
+        // Fixture codes. The Retail Graphics.lua reason table maps 2 to VRN_UNSUPPORTED;
+        // 0 has no text.
         codes.insert(("graphicsshadowquality".into(), supported), 0);
         codes.insert(("graphicsshadowquality".into(), 1 - supported), 2);
         drop(sim);

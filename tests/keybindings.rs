@@ -178,13 +178,21 @@ fn override_shadows_base_for_get_binding_action() {
             SetBinding("SPACE", "JUMP")
             local before = GetBindingAction("SPACE")
             SetOverrideBinding(nil, false, "SPACE", "TOGGLEAUTORUN")
-            local after = GetBindingAction("SPACE")
+            local after = GetBindingAction("SPACE", true)
             return before, after
             "#,
         )
         .unwrap();
     assert_eq!(base_then, "JUMP");
     assert_eq!(override_then, "TOGGLEAUTORUN");
+
+    // Only the boolean `true` includes overrides.
+    for second in ["", ", false", ", 1", ", 'x'"] {
+        let normal: String = env
+            .eval(&format!("return GetBindingAction('SPACE'{second})"))
+            .unwrap();
+        assert_eq!(normal, "JUMP", "GetBindingAction(key{second})");
+    }
 }
 
 #[test]
@@ -281,6 +289,30 @@ fn explicit_unbind_blocks_default_key_dispatch() {
     assert!(!has_target, "explicit unbind should shadow the F1 default");
 }
 
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn profession_book_binding_is_not_listed() {
+    let env = env();
+    env.exec(
+        r#"
+        for index = 1, GetNumBindings() do
+            assert(GetBinding(index) ~= "TOGGLEPROFESSIONBOOK")
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+// Mists calls another function: `classic_named_bindings.rs`.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 #[test]
 fn profession_book_binding_dispatches_registered_toggle() {
     let env = env();

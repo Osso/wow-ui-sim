@@ -53,6 +53,13 @@ const PROTECTED: &[&str] = &[
     "C_Item.ConfirmNoRefundOnUse",
     "C_Item.UseItemByName",
     "C_ItemUpgrade.UpgradeItem",
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    "C_Macro.RunMacroText",
     #[cfg(not(feature = "retail-12-1-5"))]
     "C_MountJournal.ApplyMountEquipment",
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -95,6 +102,13 @@ const PROTECTED: &[&str] = &[
     "PlaceRaidMarker",
     "PortGraveyard",
     "Quit",
+    // Classic checks after the macro lookup, in `spell_macro_verbs::run_macro`.
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
     "RunMacro",
     "RunMacroText",
     "SetMoveEnabled",
@@ -130,6 +144,10 @@ const PROTECTED: &[&str] = &[
     "TogglePetAutocast",
     "UseAction",
     "UseInventoryItem",
+    // INFERRED from `C_Item.UseItemByName`. Only Wrath registers this global; the
+    // other clients alias the member, which is in this list.
+    #[cfg(feature = "client-wrath")]
+    "UseItemByName",
 ];
 
 const PROTECTED_MOVEMENT: &[&str] = &[

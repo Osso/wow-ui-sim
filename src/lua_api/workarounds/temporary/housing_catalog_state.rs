@@ -101,7 +101,7 @@ mod tests {
             env.set_server_mirrored_cvar("shop2Enabled", "1")
                 .expect("Shop2 default input should be accepted");
         }
-        if ACTIVE.shares_retail_12_api() {
+        if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Mists {
             supply_category_products(&env);
             env.exec("local ids = C_CatalogShop.GetProductIDsForCategory(Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID); assert(#ids == 2 and ids[1] == 91001 and ids[2] == 91003)").unwrap();
         }

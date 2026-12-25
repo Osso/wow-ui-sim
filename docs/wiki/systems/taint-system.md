@@ -1,6 +1,6 @@
 # Taint System
 
-The taint system enforces WoW's secure/insecure execution boundary. The simulator keeps the practical pieces that addons rely on: protected-frame gating, the dual-environment split (`genv` vs `secureenv`), SecureHandler fallbacks, and shallow state/attribute driver application. Per-call taint tracking comes from the rilua VM, which implements Elune-compatible taint natively.
+The taint system enforces WoW's secure/insecure execution boundary. The simulator keeps the practical pieces that addons rely on: protected-frame gating, the dual-environment split (`genv` vs `secureenv`), and the frame surface behind the vendor secure handlers and state drivers. Per-call taint tracking comes from the rilua VM, which implements Elune-compatible taint natively.
 
 ## Design Scope
 
@@ -11,12 +11,12 @@ Full retail taint simulation remains out of scope. What the simulator does imple
 - **VM taint**: `debug.*taint*` helpers come from rilua; `issecure`, `securecall`, `issecurevariable` and `forceinsecure` follow Elune semantics
 - **securecallmethod()**: simulator-provided helper
 - **Secret values**: simulator-owned identity values and tainted `CallMethod` payloads/results are tracked by fallback accessors
-- **SecureHandler fallback**: `SecureHandlerSetFrameRef`, `SecureHandlerGetFrameRef`, `SecureHandlerExecute`, `SecureHandlerWrapScript`, and `SecureHandlerUnwrapScript` are backed by the Lua-side fallback in `src/lua_api/globals/security/`
-- **State/attribute drivers**: `RegisterStateDriver`, `UnregisterStateDriver`, `RegisterAttributeDriver`, `UnregisterAttributeDriver` store raw driver text in `SimState.secure_attribute_drivers` and eagerly apply the resolved state
+- **Secure handlers**: no simulator implementation; the vendor `SecureHandlers.lua` owns them ([spec](../../specs/secure-handlers.md))
+- **State/attribute drivers**: no simulator implementation; the vendor `SecureStateDriver.lua` owns them ([spec](../../specs/state-drivers.md))
 
 ## Protected Frame Gating (`src/lua_api/frame/methods/methods_helpers.rs`)
 
-`can_change_protected_state_for(state, id)` returns true when the caller is secure or the player is out of combat. In combat, it blocks if `frame_blocks_protected_state()` says the target frame is protected, has a protected descendant, or anchors to protected state.
+`can_change_protected_state_for(state, id)` returns true when the caller is secure or the player is out of combat (`CanChangeProtectedState` ignores the caller). In combat, it blocks if the target is [broadly protected](../../specs/protected-frame-state.md) (`frame_blocks_protected_state()`).
 
 The frame methods that use this gate live under `src/lua_api/frame/methods/`, primarily:
 
@@ -113,35 +113,19 @@ Frame method `CallMethod` is registered in `src/lua_api/frame/methods/text_attri
 
 Current simulator-owned secret values include party/raid identity strings returned through unit/group APIs and tainted `CallMethod` payloads/results.
 
-## SecureHandler Fallback
+## Secure Handlers
 
-`src/lua_api/globals/security/` installs a Lua-side fallback for the SecureHandler APIs before `Blizzard_RestrictedAddOnEnvironment` arrives.
-
-- `SecureHandlerSetFrameRef(frame, label, refFrame)` stores frame refs in weak-keyed registries
-- `SecureHandlerGetFrameRef(frame, label)` reads those stored refs back
-- `SecureHandlerExecute(frame, body, ...)` compiles `body` into a restricted closure and runs it with `pcall`
-- `SecureHandlerWrapScript(frame, script, header, preBody, postBody)` wraps the original handler with pre/original/post callbacks
-- `SecureHandlerUnwrapScript(frame, script)` restores the original handler
-
-`SecureHandlerExecute` snippets run in a locked restricted environment, not the full `_G`. The fallback exposes utility functions/tables such as `assert`, `error`, `ipairs`, `math`, `next`, `pairs`, `print`, `select`, `string`, `tonumber`, `tostring`, `type`, and `unpack`; the `math` and `string` tables are read-only copies.
+The client's `SecureHandlers.lua` owns the `SecureHandler*` globals
+([Secure handlers](../../specs/secure-handlers.md)).
 
 ## State Drivers
 
-Before Blizzard's restricted runtime loads, the fallback `RegisterStateDriver`, `UnregisterStateDriver`, `RegisterAttributeDriver` and `UnregisterAttributeDriver` use `SimState.secure_attribute_drivers`.
+The client's `SecureStateDriver.lua` owns the driver globals
+([State drivers](../../specs/state-drivers.md)).
 
-- `RegisterStateDriver(frame, "visibility", ...)` maps to the `state-visibility` special case and toggles visibility plus `statehidden`
-- Other state/attribute drivers resolve the final clause of the driver string and write that value directly onto the frame
-- `Unregister*` removes the stored driver text but leaves the last applied frame state in place
-
-Driver limitations:
-
-- Conditional grammar is not fully evaluated in this path.
-- Driver values are not automatically reevaluated on every relevant state transition.
-- This is a compatibility fallback for addon bootstrap, not a full `SecureStateDriverManager`.
-
-The vendor state template supplies a restricted handle so `RunAttribute` and
-frame references use the managed environment. Its untainted declaration
-retires the raw-frame `_onstate-*` fallback for that VM.
+`SecureHandlerStateTemplate` supplies a restricted handle so `RunAttribute` and
+frame references use the managed environment; other frames run no `_onstate-*`
+snippet.
 [State snippet ownership](../../specs/secure-attribute-delegation.md#state-snippet-ownership)
 
 ## Blizzard `issecure()` Call-Sites
@@ -162,7 +146,7 @@ The secure-file and restricted-environment startup-test citations below have [pr
 | Edit Mode secure delegate | `Blizzard_EditMode/Shared/EditModeManager.lua` | `ClearSelectedSystem` uses a secure delegate when secure or out of combat, otherwise runs direct cleanup. | `Blizzard_EditMode` is in startup, panel, keybinding, action-bar, and frame-position lanes. |
 | Group Finder protected searches | `Blizzard_GroupFinder/Mainline/LFGList.lua` | Secure pending quest/scenario searches start directly; insecure paths show confirmation popups. | `Blizzard_GroupFinder` loads in full load-order and keybinding panel lanes; no focused insecure pending-search branch test yet. |
 | Unit popup protected actions | `Blizzard_UnitPopupShared/UnitPopupSharedButtonMixins.lua` | Target, Battle.net target, and raid-role buttons are hidden/disabled for insecure callers. | `Blizzard_UnitPopupShared` / `Blizzard_UnitPopup` load in full load-order and interaction lanes; no focused tainted unit-popup branch test yet. |
-| Restricted add-on environment | `Blizzard_RestrictedAddOnEnvironment/RestrictedExecution.lua`, `RestrictedInfrastructure.lua`, `SecureHandlers.lua`, `SecureHoverDriver.lua` | Secure callers can create restricted closures/tables/frame handles and direct auto-hide operations; insecure callers error or route through attribute-mediated updates. | Load and exported-surface coverage in `tests/startup_warnings.rs::test_secure_env_annotated_files_load_cleanly` and `test_restricted_addon_environment_exposes_execution_surface`; fallback API coverage in `tests/secure_handler_fallback.rs`; state/driver/security coverage in `tests/security_api.rs`. |
+| Restricted add-on environment | `Blizzard_RestrictedAddOnEnvironment/RestrictedExecution.lua`, `RestrictedInfrastructure.lua`, `SecureHandlers.lua`, `SecureHoverDriver.lua` | Secure callers can create restricted closures/tables/frame handles and direct auto-hide operations; insecure callers error or route through attribute-mediated updates. | Load and exported-surface coverage in `tests/startup_warnings.rs::test_secure_env_annotated_files_load_cleanly` and `test_restricted_addon_environment_exposes_execution_surface`; vendor API coverage in `tests/secure_handler_api.rs`; state/driver/security coverage in `tests/security_api.rs`. |
 | Nameplate secure flag forwarding | `Blizzard_NamePlates/Blizzard_NamePlates.lua`, `Blizzard_NewPlayerExperience/Blizzard_TutorialTutorials.lua` | Current secure state is passed to `C_NamePlate.GetNamePlateForUnit` / `GetNamePlates`. | NamePlate addon is in full load-order; startup API stubs cover nameplate API presence. NewPlayerExperience file is present in the source tree but not part of the current normal load-order snapshot. |
 | Script error registration | `Blizzard_ScriptErrors/Blizzard_ScriptErrors.lua`, `Blizzard_ScriptErrorsFrame/Blizzard_ScriptErrorsFrame.lua` | Internal handler registration asserts secure execution. | ScriptErrorsFrame is in full load-order; startup/load warning lanes catch load-time assertion failures. |
 | Debug/menu probes | `Blizzard_DebugTools/DebugObjectUtil.lua`, `Blizzard_Menu/MenuTemplates.lua` | Debug object access permits secure callers or non-forbidden objects; menu debug path prints current secure state. | DebugTools and Menu load in full/panel/click lanes. These are diagnostic/passive branches, not core compatibility gates. |
@@ -172,7 +156,7 @@ End-to-end coverage summary:
 - `tests/security_api.rs` covers the base Elune-compatible contract: `issecure()`, `forceinsecure()`, `loadstring()` tainting, and `securecall()` restoring secure execution.
 - `tests/blizzard_private_auras_ui_loads.rs` covers the Retail `hooksecurefunc` dispatcher across post-load restoration and a tainted AuraContainer consumer.
 - `tests/protected_frame_enforcement.rs` covers the combat/insecure gates that many `issecure()` branches are protecting.
-- `tests/secure_handler_fallback.rs` covers the SecureHandler fallback path that runs before `Blizzard_RestrictedAddOnEnvironment` loads.
+- `tests/secure_handler_api.rs` covers the vendor `SecureHandler*` functions.
 - `tests/secure_group_headers.rs` covers the secure group-header path after `Blizzard_RestrictedAddOnEnvironment` loads.
 - `tests/startup_warnings.rs` and `tests/load_order.rs` cover the Blizzard addon startup/load path where these call sites are exercised together.
 - Startup, panel, tooltip, action-bar, keybinding, and click-targeting tests exercise several interaction branches through real Blizzard Lua.
@@ -191,7 +175,7 @@ Remaining audit gaps are branch-specific coverage gaps, not known missing implem
 - `src/lua_api/globals/security/environment.rs` — `SwapToGlobalEnvironment` success route
 - `src/c_api/helpers.rs` and `crates/sim-lua-bridge/src/table_builder.rs` — paired namespace creation and flag-3 Rust function closure construction
 - R88 series, Retail 12.1.5.70688 decomp line 13165 — separate no-capture native C closure objects for flag-3 publication
-- `src/lua_api/globals/security/` — taint helpers, `securecallmethod`, SecureHandler fallback, state/attribute drivers
+- `src/lua_api/globals/security/` — taint helpers, `securecallmethod`, macro-option evaluation
 - `src/lua_api/globals/security/secret_values.rs`, `src/lua_api/globals/utility_system_spell/mod.rs` — Retail `securecallfunction` and taint-clearing `securecall` call paths
 - `src/lua_api/env_init/shared_bootstrap.lua` — `hooksecurefunc` dispatcher factory
 - `tests/blizzard_private_auras_ui_loads.rs` — full-UI AuraContainer hook regression
@@ -201,7 +185,7 @@ Remaining audit gaps are branch-specific coverage gaps, not known missing implem
 - `src/loader/lua_file.rs` — per-addon compiled-closure taint stamping
 - `src/lua_api/env.rs` — frame script-handler taint stamping
 - `tests/protected_frame_enforcement.rs` — combat lockdown coverage
-- `tests/secure_handler_fallback.rs` — SecureHandler fallback coverage
+- `tests/secure_handler_api.rs` — vendor `SecureHandler*` coverage
 - `tests/security_api.rs` — state driver and `securecallmethod` coverage
 - `tests/blizzard_private_auras_ui_loads.rs` — secure TooltipDataProcessor provenance and the exact `TextureUtil.lua:122` / `PrivateAurasUI.lua:1398` boundary
 - `tests/secureenv_isolation.rs` — Retail fixed-base and R88n.11b member identity, producer-gap, and representative result checks Evidence: pr46-49-decomp-answers.md, sections R88n.11b.

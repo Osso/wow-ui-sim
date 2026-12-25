@@ -10,6 +10,10 @@ use sim_inventory::BagInfo;
 mod delve_background;
 #[cfg(feature = "client-retail")]
 mod honor;
+#[cfg(feature = "client-mists")]
+mod mists_wardrobe;
+#[cfg(vanilla_client_api)]
+mod vanilla;
 #[cfg(feature = "client-retail")]
 mod wardrobe;
 #[cfg(feature = "client-wrath")]
@@ -28,21 +32,7 @@ impl SimState {
             self.seed_scenario_reputation();
         }
         #[cfg(feature = "client-retail")]
-        {
-            self.seed_scenario_endgame_level();
-            self.seed_scenario_dungeon_rewards();
-            self.seed_scenario_catalog_shop();
-            self.seed_scenario_delve_background();
-            self.seed_scenario_journeys();
-            self.seed_scenario_bank();
-            self.seed_scenario_bags();
-            self.seed_scenario_merchant();
-            self.seed_scenario_raid_finder();
-            self.seed_scenario_vault();
-            self.seed_scenario_mythic_plus();
-            self.seed_scenario_wardrobe();
-            self.seed_scenario_honor();
-        }
+        self.seed_retail_scenario();
         // The stock Dungeon Finder fills LFGLockList only from LFG_LOCK_INFO_RECEIVED,
         // the reply to a request that needs a connection. Retail sets it with its raids.
         #[cfg(feature = "client-ptr")]
@@ -51,13 +41,37 @@ impl SimState {
         }
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
+        #[cfg(feature = "client-mists")]
+        {
+            self.seed_scenario_catalog_shop();
+            self.seed_scenario_mists_wardrobe();
+        }
         self.learn_wrath_class_spells();
         #[cfg(feature = "client-wrath")]
         {
             self.seed_wrath_character_lists();
             self.seed_scenario_achievements();
         }
+        #[cfg(vanilla_client_api)]
+        self.seed_vanilla_reputation();
         self.seed_scenario_mail();
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_retail_scenario(&mut self) {
+        self.seed_scenario_endgame_level();
+        self.seed_scenario_dungeon_rewards();
+        self.seed_scenario_catalog_shop();
+        self.seed_scenario_delve_background();
+        self.seed_scenario_journeys();
+        self.seed_scenario_bank();
+        self.seed_scenario_bags();
+        self.seed_scenario_merchant();
+        self.seed_scenario_raid_finder();
+        self.seed_scenario_vault();
+        self.seed_scenario_mythic_plus();
+        self.seed_scenario_wardrobe();
+        self.seed_scenario_honor();
     }
 
     #[cfg(feature = "client-wowforever")]
@@ -65,11 +79,13 @@ impl SimState {
         let level = 20; // Authored Westfall leveling scenario, not native default.
         self.player.level = level;
         self.player.effective_level = 0; // Unscaled: effective level follows the actual level.
+        self.player_xp.is_max_level = false; // The default seed is at the cap; this one is not.
         self.update_class_stances();
         self.player.item_level = 20.0;
-        self.player.equipped_items = crate::lua_api::state_defaults::forever_equipment();
+        self.player.equipped_items = crate::lua_api::state_defaults::default_equipped_items();
         self.player.stats = crate::lua_api::state_types::CharacterStats::compute(
             &self.player.equipped_items,
+            &self.item_overrides,
             self.player.class_index,
         );
         self.player.health = 650;
@@ -180,7 +196,7 @@ impl SimState {
         crate::c_api::c_content_tracking::seed_scenario_achievement_catalog(self);
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
     fn seed_scenario_catalog_shop(&mut self) {
         use crate::c_api::c_catalog_shop_products::CatalogShopSectionInfo;
         let catalog = &mut self.catalog_shop_products;
@@ -303,16 +319,8 @@ impl SimState {
             let mut bag = scenario_bag("Netherweave Bag", 16, Some(inventory_slot));
             bag.item_id = Some(NETHERWEAVE_BAG);
             self.bag_info.insert(id, bag);
-            self.player.equipped_items.insert(
-                inventory_slot,
-                EquippedItem {
-                    owned_identity: None,
-                    item_id: NETHERWEAVE_BAG,
-                    enchant_id: 0,
-                    gem_ids: [0; 3],
-                    applied_transmog: None,
-                },
-            );
+            let worn = EquippedItem::new(NETHERWEAVE_BAG);
+            self.player.equipped_items.insert(inventory_slot, worn);
         }
         self.insert_scenario_items(&[
             (1, 1, 159, 10),
@@ -383,10 +391,11 @@ impl SimState {
         ) {
             return;
         }
+        let (gift_subject, gift) = crate::lua_api::state_defaults::CLIENT_ITEMS.mail_gift;
         self.player.inbox = vec![
             scenario_mail(1, "Arthax", "Crafting materials", 2840, 20, 18.0),
             scenario_mail(2, "Sylvara", "Spare supplies", 159, 10, 12.0),
-            scenario_mail(3, "Jaina", "A gift from Northrend", 36916, 15, 26.0),
+            scenario_mail(3, "Jaina", gift_subject, gift, 15, 26.0),
         ];
         self.player.refresh_pending_mail_senders();
         self.player.next_mail_id = 4;
@@ -738,10 +747,11 @@ fn scenario_mail_attachment(item_id: u32, count: i32) -> MailAttachment {
         item_id,
         count,
         quality: item.quality.into(),
+        owned_item: None,
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn seed_featured_catalog_product(
     catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
 ) -> i32 {
@@ -762,7 +772,7 @@ fn seed_featured_catalog_product(
     PRODUCT_ID
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn seed_featured_bundle_children(
     catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
     bundle_id: i32,
@@ -788,7 +798,7 @@ fn seed_featured_bundle_children(
     catalog.bundle_children.insert(bundle_id, children);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn seed_bundle_mount(
     catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
     id: i32,
@@ -818,7 +828,7 @@ fn seed_bundle_mount(
     catalog.displays.insert(id, display);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
 fn featured_product_info(id: i32) -> crate::c_api::c_catalog_shop_products::CatalogShopProductInfo {
     use crate::c_api::c_catalog_shop_products::CatalogShopProductInfo;
     CatalogShopProductInfo {

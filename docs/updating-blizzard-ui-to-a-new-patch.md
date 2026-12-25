@@ -28,7 +28,7 @@ Profile → Gethe branch:
 | ptr | `ptr` (immutable revision in `data/blizzard-ui-builds/ptr.json`; [selected identity](ptr-cdn-content-index.md#selected-identity-and-regeneration-evidence)) |
 | mists | `classic` (current Classic = Mists of Pandaria) |
 | era | `classic_era` |
-| anniversary | `classic_anniversary` |
+| anniversary | `classic_era` |
 | wowforever | `forever` (current selected target 1.60.1.70532; distinct runtime profile, cache, and manifest) |
 
 ## Retail selected target — November 12, 2026

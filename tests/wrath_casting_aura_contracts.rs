@@ -5,7 +5,14 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn casting_tuple_and_produced_events_use_legacy_slots() {
+    assert_cast_uses_legacy_slots(19750, "Rank 1");
+    assert_cast_uses_legacy_slots(19939, "Rank 2");
+}
+
+fn assert_cast_uses_legacy_slots(spell_id: u32, rank: &str) {
     let env = WowLuaEnv::new().unwrap();
+    env.exec(&format!("castSpell, expectedRank = {spell_id}, '{rank}'"))
+        .unwrap();
     env.exec(
         r#"
         observed = {}
@@ -17,10 +24,10 @@ fn casting_tuple_and_produced_events_use_legacy_slots() {
         watcher:SetScript('OnEvent', function(_, event, ...)
             observed[#observed + 1] = {event, n = select('#', ...), ...}
         end)
-        CastSpellByID(19750)
+        CastSpellByID(castSpell)
         local name, rank, text, icon, first, last, trade, count, locked = UnitCastingInfo('player')
         assert(select('#', UnitCastingInfo('player')) == 9)
-        assert(name == 'Flash of Light' and type(rank) == 'string' and text == name)
+        assert(name == 'Flash of Light' and rank == expectedRank and text == name)
         assert(type(icon) == 'string' and type(first) == 'number' and last > first)
         assert(math.abs(last - first - 1500) < 0.000001, 'supplied cast span stays in milliseconds')
         assert(trade == false and type(count) == 'number' and locked == false)
@@ -82,7 +89,7 @@ fn channel_tuple_drives_original_native_bar() {
         let mut state = env.state().borrow_mut();
         state.channeling = state.casting.take();
     }
-    // Supplied incoming notification: Wrath has no modeled channel transport.
+    // Supplied incoming notification: Flash of Light is not a channeled spell.
     env.fire_event_with_args(
         "UNIT_SPELLCAST_CHANNEL_START",
         &[

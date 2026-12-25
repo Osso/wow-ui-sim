@@ -415,7 +415,7 @@ const EVOKER_POPUP_OPENER_LUA: &str = r##"
 // auto-advances past the step without showing the warning.
 // Eligibility runs through the real
 // IsBoostFlowValidForCharacter predicate (level < flowData.level);
-// the seeded roster is level 70/60, so the test boosts to 71. The
+// the seeded roster is below level 71, so the test boosts to 71. The
 // click is contained with pcall: step-2 spec setup downstream reads
 // basic-info fields the headless account model does not carry
 // (genderID), and step-1 advancement completes before that setup.

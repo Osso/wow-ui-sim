@@ -14,11 +14,12 @@
 //! - `SpellIsTargeting()`     — false until the sim models spell targeting
 //! - `SpellStopCasting()`     — clears the active cast marker and reports
 //!   whether anything was interrupted
+//! - `SpellCancelQueuedSpell()` — drops the cast that waits for its cooldown
 //! - `SpellCanTargetItem()`   — false until item-targeting cursor exists
 //! - `SpellCanTargetItemID()` — false until item-targeting cursor exists
 //! - `SpellStopTargeting()`   — cancels Forever's pending pet move-to command;
 //!   spell-targeting cursors remain unmodeled
-//! - `UseAction(slot)`        — cast/execute the spell in an action bar slot
+//! - `UseAction(slot [, unit])` — cast/execute the spell in an action bar slot
 //! - `ActionButtonDown(id)` / `ActionButtonUp(id)` — main bar key dispatch
 //! - `MultiActionButtonDown(barName, id)` / `MultiActionButtonUp(...)` —
 //!   multi-bar key dispatch into the bar's `actionButtons` table
@@ -30,11 +31,11 @@
 //! `missing_surface` so the real Rust bodies overwrite any pre-existing
 //! stub_nil entries that slipped through the stubs pass.
 
+use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
-    self, CastTargetSnapshot, CastingState, SpellCooldownState, SpellEffectResult, SpellTargetType,
+    self, CastTargetSnapshot, CastingState, SpellEffectResult, SpellTargetType,
 };
-use crate::lua_api::globals::spell_api::spell_cast_time;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, table_get,
@@ -47,13 +48,17 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
 
+pub(crate) mod recovery;
+mod refusal;
+
+use recovery::CooldownNotice;
+
 const BUTTON_STATE_PUSHED: &str = "PUSHED";
 const BUTTON_STATE_NORMAL: &str = "NORMAL";
 
 const DEFAULT_CAST_DURATION: f64 = 1.5;
 const AUTO_ATTACK_NAME: &str = "Auto Attack";
 const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
-const DEFAULT_GCD_SECONDS: f64 = 1.5;
 
 fn spell_name(spell_id: u32) -> String {
     crate::spells::get_spell(spell_id)
@@ -75,10 +80,16 @@ fn start_cast(
     icon_path: &str,
     duration: f64,
 ) -> Option<u32> {
-    publish_cast(
-        state,
-        cast_payload(spell_id, spell_name, icon_path, duration),
-    )
+    let mut cast = cast_payload(spell_id, spell_name, icon_path, duration);
+    cast.cast_id = reserve_cast_id(state).ok()?;
+    publish_cast(state, cast)
+}
+
+fn reserve_cast_id(state: &LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let cast_id = sim.next_cast_id;
+    sim.next_cast_id = cast_id.wrapping_add(1);
+    Ok(cast_id)
 }
 
 fn cast_payload(spell_id: u32, name: &str, icon: &str, duration: f64) -> CastingState {
@@ -97,15 +108,11 @@ fn cast_payload(spell_id: u32, name: &str, icon: &str, duration: f64) -> Casting
 
 fn publish_cast(state: &mut LuaState, mut cast: CastingState) -> Option<u32> {
     let mut st = borrow_state_mut(state).ok()?;
-    let cast_id = st.next_cast_id;
-    st.next_cast_id = st.next_cast_id.wrapping_add(1);
-    #[cfg(feature = "player-cast-durations")]
+    let cast_id = cast.cast_id;
     crate::lua_api::spellcast_events::clear_replaced_specialization(&mut st);
     cast.start_time = st.clock_elapsed().as_secs_f64();
-    cast.cast_id = cast_id;
     st.casting = Some(cast);
     drop(st);
-    #[cfg(feature = "player-cast-durations")]
     if let Err(error) = crate::lua_api::channeling::cancel_for_cast(state) {
         tracing::error!(%error, "failed to cancel replaced channel");
         return None;
@@ -202,19 +209,23 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     }
 }
 
-pub(super) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+/// The Classic clients find only known spells.
+pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "client-wrath")]
-    if let Some(spell_id) = super::real::wrath_spell_slots::spell_id_for_text(state, name) {
-        return Some(spell_id);
-    }
+    return super::real::wrath_spell_slots::spell_id_for_text(state, name);
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    return super::real::known_spell_names::known_spell_for_text(state, name);
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
     spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
-}
-
-fn instant_spell_cooldown_seconds(spell_id: u32) -> f64 {
-    match spell_id {
-        642 => 300.0,
-        _ => 0.0,
-    }
 }
 
 fn spell_can_execute_now(
@@ -224,73 +235,64 @@ fn spell_can_execute_now(
 ) -> LuaResult<bool> {
     let target_type = game_data::spell_target_type(spell_id);
     if let Some(unit) = recipient {
-        return Ok(unit.health > 0
-            && match target_type {
-                SpellTargetType::Harmful => unit.is_enemy,
-                SpellTargetType::Helpful => !unit.is_enemy,
-                SpellTargetType::SelfOnly => true,
-            });
+        return Ok(match target_type {
+            SpellTargetType::Harmful => unit.is_enemy && unit.health > 0,
+            SpellTargetType::Helpful => !unit.is_enemy && unit.health > 0,
+            SpellTargetType::SelfOnly => true,
+        });
     }
     let st = borrow_state(state)?;
     Ok(target_type != SpellTargetType::Harmful
         || st.current_target.as_ref().is_some_and(|unit| unit.is_enemy))
 }
 
-fn start_gcd(state: &mut LuaState, duration: f64) {
-    if duration <= 0.0 {
-        return;
+fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let mut notice = CooldownNotice::default();
+    {
+        let mut sim = borrow_state_mut(state)?;
+        notice.start_global_cooldown(&mut sim, spell_id);
+        notice.start_spell_cooldowns(&mut sim, spell_id);
     }
-    let Ok(mut st) = borrow_state_mut(state) else {
-        return;
-    };
-    let now = st.clock_elapsed().as_secs_f64();
-    st.gcd = Some((now, duration));
+    notice.publish(state);
+    Ok(())
 }
 
-fn start_spell_cooldown(state: &mut LuaState, spell_id: u32, duration: f64) {
-    if duration <= 0.0 {
-        return;
-    }
-    let Ok(mut st) = borrow_state_mut(state) else {
-        return;
-    };
-    let now = st.clock_elapsed().as_secs_f64();
-    st.spell_cooldowns.insert(
-        spell_id,
-        SpellCooldownState {
-            start: now,
-            duration,
-        },
-    );
-}
-
-fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) {
-    match game_data::spell_target_type(spell_id) {
-        SpellTargetType::Harmful | SpellTargetType::Helpful => {
-            start_gcd(state, DEFAULT_GCD_SECONDS)
-        }
-        SpellTargetType::SelfOnly => {}
-    }
-    start_spell_cooldown(state, spell_id, instant_spell_cooldown_seconds(spell_id));
-    fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
-}
-
+/// Cast on the unit of the token, not on the current target. INFERRED: a unit for which `UnitExists`
+/// is false is a bad target, and a spell that needs no target unit is cast anyway.
 pub(crate) fn execute_spell_on_unit(
     state: &mut LuaState,
     spell_id: u32,
     token: &str,
 ) -> LuaResult<()> {
-    if crate::spells::get_spell(spell_id).is_none() {
-        return Ok(());
-    }
-    let target = {
-        let sim = borrow_state(state)?;
-        super::targeting_verbs::resolve_unit_snapshot(&sim, token)
+    let token = super::unit_misc::normalize_unit_token(token);
+    // The cast keeps the unit, not the pointer: `mouseover` is read once.
+    let token = super::unit_api::resolve_mouseover(&*borrow_state(state)?, &token).to_owned();
+    let target_type = game_data::spell_target_type(spell_id);
+    let target = super::targeting_verbs::cast_target_for_unit(
+        &*borrow_state(state)?,
+        &token,
+        target_type == SpellTargetType::Harmful,
+    );
+    let Some(mut target) = target else {
+        if target_type == SpellTargetType::SelfOnly {
+            return execute_spell(state, spell_id, None);
+        }
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     };
-    if let Some(target) = target {
-        execute_spell(state, spell_id, Some(&target))?;
+    target.name = super::group_queries::unit_name_for(state, &token)?;
+    execute_spell(state, spell_id, Some(&target))
+}
+
+/// Cast on the unit, or on the current target without a unit.
+fn execute_spell_on_optional_unit(
+    state: &mut LuaState,
+    spell_id: u32,
+    unit: Option<&str>,
+) -> LuaResult<()> {
+    match unit {
+        Some(unit) if !unit.is_empty() => execute_spell_on_unit(state, spell_id, unit),
+        _ => execute_spell_by_id(state, spell_id),
     }
-    Ok(())
 }
 
 pub(crate) fn execute_spell_by_id(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
@@ -310,20 +312,146 @@ fn execute_spell(
         crate::logging::eprintln_elapsed(&format!(
             "[spellcast] BLOCKED spell_id={spell_id} reason=spell_can_execute_now_false"
         ));
-        return Ok(());
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     }
 
     #[cfg(feature = "client-wowforever")]
     if crate::c_api::c_spell::auto_repeat::start_auto_repeat_if_capable(state, spell_id)? {
         return Ok(());
     }
-    if start_timed_spell_cast(state, spell_id, recipient) {
+    // UNKNOWN: native can also queue the cast (clean room answer 119, item 1). INFERRED: the player
+    // sees "Another action is in progress", and the running cast continues.
+    if spell_cast_in_progress(&*borrow_state(state)?) {
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED_QUIET");
+    }
+    if !spell_is_ready(&*borrow_state(state)?, spell_id, recipient) {
+        return queue_or_refuse_cast(state, spell_id, recipient);
+    }
+    let cast_id = send_cast(state, spell_id, recipient)?;
+    if start_timed_spell_cast(state, cast_id, spell_id, recipient)? {
         return Ok(());
     }
+    execute_instant_spell(state, cast_id, spell_id, recipient)
+}
 
+fn spell_is_ready(sim: &SimState, spell_id: u32, recipient: Option<&TargetInfo>) -> bool {
+    let target = recipient.or_else(|| current_target_for(sim, spell_id));
+    refusal::cast_is_ready(sim, spell_id, target)
+}
+
+/// Keep the cast until its cooldown is over if that is soon, or refuse it. VERIFIED: the cast checks
+/// of Retail and Mists consider the queue window (clean room answer 147, item 1). INFERRED: one cast
+/// waits, the last one, and it sends its events when it starts.
+fn queue_or_refuse_cast(
+    state: &mut LuaState,
+    spell_id: u32,
+    recipient: Option<&TargetInfo>,
+) -> LuaResult<()> {
+    let can_wait = {
+        let sim = borrow_state(state)?;
+        let target = recipient.or_else(|| current_target_for(&sim, spell_id));
+        refusal::cast_can_wait(&sim, spell_id, target)
+    };
+    if !can_wait {
+        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
+    }
+    borrow_state_mut(state)?.queued_cast = Some((spell_id, recipient.cloned()));
+    Ok(())
+}
+
+/// Start the queued cast when its cooldown is over.
+pub(crate) fn run_queued_cast(state: &mut LuaState) -> LuaResult<()> {
+    let is_due = {
+        let sim = borrow_state(state)?;
+        !spell_cast_in_progress(&sim)
+            && sim
+                .queued_cast
+                .as_ref()
+                .is_some_and(|(spell_id, _)| refusal::remaining_cooldown(&sim, *spell_id) <= 0.0)
+    };
+    if !is_due {
+        return Ok(());
+    }
+    let queued = borrow_state_mut(state)?.queued_cast.take();
+    let Some((spell_id, recipient)) = queued else {
+        return Ok(());
+    };
+    execute_spell(state, spell_id, recipient.as_ref())
+}
+
+/// `SpellCancelQueuedSpell()`, for the `/cancelqueuedspell` command.
+#[cfg(not(feature = "client-wrath"))]
+fn spell_cancel_queued_spell(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.queued_cast = None;
+    Ok(0)
+}
+
+/// A channel does not count: a new cast ends it. The Auto Attack marker is not a spell.
+fn spell_cast_in_progress(sim: &SimState) -> bool {
+    let now = sim.clock_elapsed().as_secs_f64();
+    sim.casting
+        .as_ref()
+        .is_some_and(|cast| cast.spell_id != 0 && now < cast.end_time())
+}
+
+/// A local refusal sends no SENT. VERIFIED (clean room answer 119): a spell in progress gives
+/// FAILED_QUIET, an ordinary failure FAILED. INFERRED: the event has the ID of the refused attempt.
+fn refuse_cast(state: &mut LuaState, spell_id: u32, event: &str) -> LuaResult<()> {
+    let cast_id = reserve_cast_id(state)?;
+    crate::lua_api::spellcast_events::fire_player_cast_event(state, event, cast_id, spell_id);
+    Ok(())
+}
+
+fn execute_instant_spell(
+    state: &mut LuaState,
+    cast_id: u32,
+    spell_id: u32,
+    recipient: Option<&TargetInfo>,
+) -> LuaResult<()> {
     crate::logging::eprintln_elapsed(&format!("[spellcast] INSTANT spell_id={spell_id}"));
-    start_instant_spell_cooldowns(state, spell_id);
+    // INFERRED: before the channel, as after a cast time (clean room request 106, item 6).
+    crate::lua_api::spellcast_events::fire_player_cast_event(
+        state,
+        "UNIT_SPELLCAST_SUCCEEDED",
+        cast_id,
+        spell_id,
+    );
+    start_spell_channel(state, spell_id)?;
+    start_instant_spell_cooldowns(state, spell_id)?;
     dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))
+}
+
+/// Reserve the ID that all events of the cast carry, and publish the request to the server.
+fn send_cast(
+    state: &mut LuaState,
+    spell_id: u32,
+    recipient: Option<&TargetInfo>,
+) -> LuaResult<u32> {
+    let cast_id = reserve_cast_id(state)?;
+    let target_name = match recipient {
+        Some(unit) => Some(unit.name.clone()),
+        None => current_target_for(&*borrow_state(state)?, spell_id).map(|unit| unit.name.clone()),
+    };
+    crate::lua_api::spellcast_events::fire_player_cast_sent(
+        state,
+        cast_id,
+        spell_id,
+        target_name.as_deref(),
+    );
+    Ok(cast_id)
+}
+
+/// The current target if it is a valid target of the spell. UNKNOWN: the native SENT name for a
+/// helpful spell that falls back to the player.
+fn current_target_for(sim: &SimState, spell_id: u32) -> Option<&TargetInfo> {
+    let wants_enemy = match game_data::spell_target_type(spell_id) {
+        SpellTargetType::Harmful => true,
+        SpellTargetType::Helpful => false,
+        SpellTargetType::SelfOnly => return None,
+    };
+    sim.current_target
+        .as_ref()
+        .filter(|unit| unit.is_enemy == wants_enemy)
 }
 
 fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -> LuaResult<()> {
@@ -336,26 +464,48 @@ fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -
 
 fn start_timed_spell_cast(
     state: &mut LuaState,
+    cast_id: u32,
     spell_id: u32,
     recipient: Option<&TargetInfo>,
-) -> bool {
+) -> LuaResult<bool> {
     let cast_time_ms = cast_time_ms_for_spell(spell_id);
     if cast_time_ms <= 0 {
-        return false;
+        return Ok(false);
     }
 
     let spell_name = spell_name(spell_id);
-    let cast = timed_cast_payload(spell_id, &spell_name, cast_time_ms, recipient);
-    start_gcd(state, DEFAULT_GCD_SECONDS);
+    let mut cast = timed_cast_payload(spell_id, &spell_name, cast_time_ms, recipient);
+    cast.cast_id = cast_id;
+    let mut notice = CooldownNotice::default();
+    notice.start_global_cooldown(&mut *borrow_state_mut(state)?, spell_id);
     let Some(cast_id) = publish_cast(state, cast) else {
-        return false;
+        return Ok(false);
     };
     crate::logging::eprintln_elapsed(&format!(
         "[spellcast] START spell_id={spell_id} name={spell_name} duration_ms={cast_time_ms}"
     ));
     crate::lua_api::spellcast_events::fire_player_cast_start(state, cast_id, spell_id);
-    fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
-    true
+    notice.publish(state);
+    Ok(true)
+}
+
+/// Start the channel of a known spell that has one: at once, or after its cast time.
+pub(crate) fn start_spell_channel(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let Some(millis) = crate::spell_channel_times::channel_time_ms(spell_id) else {
+        return Ok(());
+    };
+    if crate::spells::get_spell(spell_id).is_none() {
+        return Ok(());
+    }
+    let duration = f64::from(millis) / 1000.0;
+    let mut channel = cast_payload(
+        spell_id,
+        &spell_name(spell_id),
+        &spell_icon(spell_id),
+        duration,
+    );
+    channel.start_time = borrow_state(state)?.clock_elapsed().as_secs_f64();
+    crate::lua_api::channeling::replace(state, channel)
 }
 
 fn timed_cast_payload(
@@ -380,7 +530,7 @@ fn timed_cast_payload(
 
 fn cast_time_ms_for_spell(spell_id: u32) -> i32 {
     if crate::spells::get_spell(spell_id).is_some() {
-        return spell_cast_time(spell_id as i32);
+        return crate::spell_cast_times::cast_time_ms(spell_id);
     }
     (DEFAULT_CAST_DURATION * 1000.0) as i32
 }
@@ -451,18 +601,27 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
     let Some(slot) = read_action_slot(state, button) else {
         return Ok(false);
     };
-    dispatch_action_slot(state, slot)
+    dispatch_action_slot(state, slot, None, None)
 }
 
-fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
-    if crate::client_profile::ACTIVE.uses_retail_model() && dispatch_placed_macro(state, slot)? {
+fn dispatch_action_slot(
+    state: &mut LuaState,
+    slot: u32,
+    unit: Option<&str>,
+    mouse_button: Option<String>,
+) -> LuaResult<bool> {
+    if dispatch_placed_macro(state, slot, mouse_button)? {
         return Ok(true);
     }
-    dispatch_nonmacro_action_slot(state, slot)
+    dispatch_nonmacro_action_slot(state, slot, unit)
 }
 
-// INFERRED (R88h234): use the existing macro-body executor. The tooltip is independent.
-fn dispatch_placed_macro(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+// INFERRED (R88h234 on Retail, all clients): use the existing macro-body executor. The tooltip is independent.
+fn dispatch_placed_macro(
+    state: &mut LuaState,
+    slot: u32,
+    mouse_button: Option<String>,
+) -> LuaResult<bool> {
     let body = {
         let sim = borrow_state(state)?;
         crate::c_api::action_macros::macro_at_action_slot(&sim, slot)
@@ -471,11 +630,15 @@ fn dispatch_placed_macro(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
     let Some(body) = body else {
         return Ok(false);
     };
-    super::spell_macro_verbs::execute_macro_text(state, &body)?;
+    super::spell_macro_verbs::execute_macro_text(state, &body, mouse_button)?;
     Ok(true)
 }
 
-fn dispatch_nonmacro_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+fn dispatch_nonmacro_action_slot(
+    state: &mut LuaState,
+    slot: u32,
+    unit: Option<&str>,
+) -> LuaResult<bool> {
     use crate::lua_api::state_types::CollectionAction;
     let (collection, spell_id) = {
         let sim = borrow_state(state)?;
@@ -501,7 +664,7 @@ fn dispatch_nonmacro_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<b
     let Some(spell_id) = spell_id else {
         return Ok(false);
     };
-    execute_spell_by_id(state, spell_id)?;
+    execute_spell_on_optional_unit(state, spell_id, unit)?;
     Ok(true)
 }
 
@@ -532,8 +695,8 @@ pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = stack_u32(state, 1) else {
         return Ok(0);
     };
-    let _unit = Option::<String>::from_stack(state, 2)?;
-    execute_spell_by_id(state, spell_id)?;
+    let unit = Option::<String>::from_stack(state, 2)?;
+    execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
     Ok(0)
 }
 
@@ -557,6 +720,9 @@ fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
 
+    if super::real::pet_spell_book::is_pet_book(state, 2) {
+        return super::real::pet_spell_book::cast_from_book(state);
+    }
     if let Some(book_type) = Option::<String>::from_stack(state, 2)?
         && is_spellbook_book_type(&book_type)
     {
@@ -566,14 +732,14 @@ fn cast_modern_spell(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
 
-    let _unit = Option::<String>::from_stack(state, 2)?;
-    execute_spell_by_id(state, first_arg)?;
+    let unit = Option::<String>::from_stack(state, 2)?;
+    execute_spell_on_optional_unit(state, first_arg, unit.as_deref())?;
     Ok(0)
 }
 
 #[cfg(not(feature = "client-wrath"))]
 fn is_spellbook_book_type(book_type: &str) -> bool {
-    matches!(book_type, "spell" | "pet" | "professions")
+    matches!(book_type, "spell" | "professions")
 }
 
 #[cfg(not(feature = "client-wrath"))]
@@ -594,7 +760,8 @@ fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
 }
 
-/// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell.
+/// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. On Classic
+/// a name or rank that the player does not know casts nothing (clean room request 105).
 pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = Option::<String>::from_stack(state, 1)? else {
         return Ok(0);
@@ -605,9 +772,9 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
-        let _unit = Option::<String>::from_stack(state, 2)?;
-        execute_spell_by_id(state, spell_id)?;
-    } else {
+        let unit = Option::<String>::from_stack(state, 2)?;
+        execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
+    } else if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let _ = start_cast(state, 0, &name, DEFAULT_ICON, DEFAULT_CAST_DURATION);
     }
     Ok(0)
@@ -634,25 +801,27 @@ fn spell_is_targeting(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `SpellStopCasting()` — interrupt the active cast marker when one exists.
+/// On the Classic clients the Auto Attack marker is not a cast. INFERRED: native auto
+/// attack has no cast bar and `/stopcasting` does not end it.
+pub(crate) fn can_stop_casting(cast: &CastingState) -> bool {
+    crate::client_profile::ACTIVE.shares_retail_12_api() || cast.spell_id != 0
+}
+
+/// `SpellStopCasting()` — cancel the active cast or channel.
 fn spell_stop_casting(state: &mut LuaState) -> LuaResult<u32> {
-    let cast = borrow_state_mut(state)?.casting.take();
-    #[cfg(feature = "player-cast-durations")]
+    let cast = borrow_state_mut(state)?
+        .casting
+        .take_if(|cast| can_stop_casting(cast));
     if let Some(cast) = &cast {
-        let interrupted_by = {
-            let sim = borrow_state(state)?;
-            super::unit_misc::guid_for_unit(&sim, "player")
-        };
-        crate::lua_api::spellcast_events::fire_player_cast_interrupted(
+        crate::lua_api::spellcast_events::fire_player_cast_canceled(
             state,
             cast.cast_id,
             cast.spell_id,
-            &interrupted_by,
-        );
+        )?;
     }
-    let stopped = cast.is_some();
-    #[cfg(feature = "player-cast-durations")]
-    let stopped = stopped || crate::lua_api::channeling::stop(state, false)?;
+    // INFERRED on the Classic clients: the native client waits for the server before it sends
+    // CHANNEL_STOP. The simulator has no server delay, so the channel ends here.
+    let stopped = cast.is_some() || crate::lua_api::channeling::stop(state, false)?;
     state.push(Val::Bool(stopped));
     Ok(1)
 }
@@ -687,7 +856,9 @@ fn use_action(state: &mut LuaState) -> LuaResult<u32> {
         crate::logging::eprintln_elapsed("[spellcast] UseAction ignored reason=missing_slot");
         return Ok(0);
     };
-    dispatch_action_slot(state, slot)?;
+    let unit = super::real::macro_mutations::stack_string(state, 2);
+    let mouse_button = super::real::macro_mutations::stack_string(state, 3);
+    dispatch_action_slot(state, slot, unit.as_deref(), mouse_button)?;
     Ok(0)
 }
 
@@ -806,6 +977,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SpellCanTargetItem", spell_can_target_item)?;
     LuaApiMut::register_function(lua, "SpellCanTargetItemID", spell_can_target_item_id)?;
     LuaApiMut::register_function(lua, "SpellStopCasting", spell_stop_casting)?;
+    #[cfg(not(feature = "client-wrath"))]
+    LuaApiMut::register_function(lua, "SpellCancelQueuedSpell", spell_cancel_queued_spell)?;
     LuaApiMut::register_function(lua, "SpellStopTargeting", spell_stop_targeting)?;
     Ok(())
 }
@@ -813,7 +986,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_attack_commands(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "AttackTarget", attack_target)?;
     LuaApiMut::register_function(lua, "StopAttack", stop_attack)?;
-    if has_mainline_combat_commands() {
+    // Wrath callers: FrameXML/ChatFrame.lua:1019 and Bindings.xml:590.
+    if has_mainline_combat_commands() || cfg!(feature = "client-wrath") {
         LuaApiMut::register_function(lua, "StartAttack", start_attack)?;
     }
     Ok(())

@@ -2,20 +2,20 @@
 //!
 //! See `docs/specs/classic-professions.md`.
 
-pub mod catalog;
 pub mod list;
 pub mod trainer;
 
 use crate::c_api::crafting_execution::{add_output_item, consume_item_stacks, free_bag0_slot};
+use crate::c_api::item_count::is_carried_container;
+pub use crate::c_api::profession_catalog as catalog;
+use crate::lua_api::globals::profession_data::RelativeDifficulty;
+use crate::lua_api::globals::profession_data::skill_lines::{LineRank, line_rank};
 use crate::lua_api::state::SimState;
 use catalog::Recipe;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 
 pub const BLACKSMITHING: u32 = 164;
 pub const ENCHANTING: u32 = 333;
-/// The character is a journeyman of both professions.
-const START_RANK: u32 = 80;
-const MAX_RANK: u32 = 150;
 
 /// Selection, collapsed headers and filters of one profession window.
 #[derive(Debug, Default)]
@@ -35,7 +35,6 @@ pub struct Window {
 
 #[derive(Debug, Default)]
 pub struct ClassicProfessionState {
-    ranks: HashMap<u32, u32>,
     /// Profession of the trade skill window; kept after the window closes.
     pub trade_line: Option<u32>,
     pub trade: Window,
@@ -50,14 +49,6 @@ pub struct ClassicProfessionState {
 }
 
 impl ClassicProfessionState {
-    pub fn rank(&self, skill_line: u32) -> u32 {
-        self.ranks.get(&skill_line).copied().unwrap_or(START_RANK)
-    }
-
-    pub fn max_rank(&self) -> u32 {
-        MAX_RANK
-    }
-
     pub fn knows(&self, recipe: &Recipe) -> bool {
         !recipe.from_trainer || self.learned.contains(&recipe.spell)
     }
@@ -67,24 +58,25 @@ impl ClassicProfessionState {
     }
 }
 
+/// The rank of the character in the profession.
+pub fn rank(sim: &SimState, skill_line: u32) -> u32 {
+    line_rank(&sim.crafting, skill_line as i32).current as u32
+}
+
+pub fn max_rank(sim: &SimState, skill_line: u32) -> u32 {
+    line_rank(&sim.crafting, skill_line as i32).maximum as u32
+}
+
 /// Orange, yellow, green or grey at the given skill rank.
 pub fn difficulty(recipe: &Recipe, rank: u32) -> &'static str {
-    if rank >= recipe.grey {
-        "trivial"
-    } else if rank >= (recipe.yellow + recipe.grey) / 2 {
-        "easy"
-    } else if rank >= recipe.yellow {
-        "medium"
-    } else {
-        "optimal"
-    }
+    RelativeDifficulty::at_rank(recipe.yellow as i32, recipe.grey as i32, rank as i32).token()
 }
 
 pub fn item_count(sim: &SimState, item_id: u32) -> u32 {
     sim.bag_items
-        .values()
-        .filter(|slot| slot.item_id == item_id)
-        .map(|slot| slot.stack_count.max(0) as u32)
+        .iter()
+        .filter(|((bag, _), slot)| slot.item_id == item_id && is_carried_container(*bag))
+        .map(|(_, slot)| slot.stack_count.max(0) as u32)
         .sum()
 }
 
@@ -132,22 +124,26 @@ fn has_room(sim: &SimState, recipe: &Recipe) -> bool {
 }
 
 fn craft_once(sim: &mut SimState, recipe: &Recipe, crafted: &mut Crafted) {
-    let rank = sim.classic_professions.rank(recipe.skill_line);
+    let skill_line = recipe.skill_line as i32;
+    let LineRank { current, maximum } = line_rank(&sim.crafting, skill_line);
     let capacity = sim.inventory().bag_num_slots(0);
     for &(item, needed) in &recipe.reagents {
-        consume_item_stacks(&mut sim.bag_items, item, needed as i32, &mut crafted.bags);
+        let stacks = sim.bag_items.iter_mut();
+        let carried = stacks.filter(|((bag, _), _)| is_carried_container(*bag));
+        consume_item_stacks(carried, item, needed as i32, &mut crafted.bags);
     }
     sim.bag_items.retain(|_, item| item.stack_count > 0);
     if recipe.item != 0 {
         let made = recipe.min_made.max(1) as i32;
-        let slot = add_output_item(&mut sim.bag_items, capacity, recipe.item, made);
+        let bags = &mut sim.bag_items;
+        let slot = add_output_item(bags, capacity, recipe.item, made, is_carried_container);
         sim.new_bag_items.insert(slot);
         crafted.bags.insert(slot.0);
     }
-    if rank < MAX_RANK && difficulty(recipe, rank) == "optimal" {
-        sim.classic_professions
-            .ranks
-            .insert(recipe.skill_line, rank + 1);
+    if current < maximum && difficulty(recipe, current as u32) == "optimal" {
+        let current = current + 1;
+        let raised = LineRank { current, maximum };
+        sim.crafting.skill_ranks.insert(skill_line, raised);
         crafted.ranks_gained += 1;
     }
     crafted.count += 1;

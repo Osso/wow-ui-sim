@@ -41,6 +41,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             | ClientProfile::Ptr
             | ClientProfile::WowForever
             | ClientProfile::Mists
+            | ClientProfile::Era
+            | ClientProfile::Anniversary
     ) {
         return Ok(());
     }
@@ -236,7 +238,9 @@ fn crafted_item_quality(state: &mut LuaState) -> LuaResult<u32> {
 
 fn reagent_item_quality(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
-    if ACTIVE == ClientProfile::Mists && !matches!(value, Val::Num(_)) {
+    // The Classic TradeSkillUIDocumentation.lua declares a numeric item ID.
+    let takes_item_id_only = ACTIVE == ClientProfile::Mists || ACTIVE.is_vanilla_client();
+    if takes_item_id_only && !matches!(value, Val::Num(_)) {
         return Err(rilua::runtime_error(
             "C_TradeSkillUI.GetItemReagentQualityInfo: itemID must be a number",
         ));

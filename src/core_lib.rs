@@ -71,7 +71,10 @@ pub mod lua_server;
 #[cfg(not(unix))]
 #[path = "lua_server_windows.rs"]
 pub mod lua_server;
+mod macro_icon_catalog;
 pub use sim_data::manifest_interface_data;
+#[cfg(not(feature = "client-wrath"))]
+mod client_map_tables;
 pub mod map_art;
 pub mod map_exploration;
 #[cfg(feature = "client-mists")]
@@ -80,7 +83,7 @@ pub mod paths;
 pub use sim_data::profession_item_overrides;
 #[cfg(feature = "retail-12-1-0")]
 pub mod ptr;
-pub use sim_data::quest_poi_blobs;
+pub mod quest_poi_blobs;
 pub use sim_data::quest_ui_map;
 pub mod render;
 pub mod saved_variables;
@@ -95,10 +98,13 @@ pub use c_api::forever_talents::specializations;
 pub use sim_data::spec_display_spells;
 #[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::specializations;
+pub mod spell_cast_times;
+pub mod spell_channel_times;
 pub mod spell_description_resolver;
 pub mod spell_descriptions;
 pub mod spell_lookup;
 pub mod spell_power;
+pub mod spell_recovery;
 pub mod spells;
 pub mod stack;
 pub mod startup;

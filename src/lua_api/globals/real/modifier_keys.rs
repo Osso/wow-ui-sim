@@ -272,7 +272,10 @@ fn matches_modified_click(
             .split('-')
             .all(|part| modifier_down(part) == Some(true)));
     }
-    let button = borrow_state(state)?.mouse_buttons.script_button;
+    let button = borrow_state(state)?
+        .mouse_buttons
+        .script_button
+        .filter(|_| uses_click_button_in_bindings());
     Ok(
         modified_click_binding(state, action)?.is_some_and(|binding| {
             if let Some(button) = button {
@@ -300,11 +303,12 @@ fn binding_part_matches(
         == Some(button)
 }
 
+fn uses_click_button_in_bindings() -> bool {
+    crate::client_profile::ACTIVE.shares_retail_12_api()
+}
+
 // INFERRED: a click callback carries a button even on the release edge.
 pub(crate) fn click_button_number(name: &str) -> Option<u8> {
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return None;
-    }
     match name {
         "LeftButton" => Some(1),
         "RightButton" => Some(2),

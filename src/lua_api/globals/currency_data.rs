@@ -3,6 +3,9 @@
 //! Provides a static list of currencies with quantities for the token frame UI.
 //! The list is hierarchical: headers group currencies into categories.
 
+#[cfg(feature = "client-mists")]
+pub(crate) mod mists;
+
 /// A currency entry in the currency list.
 #[derive(Clone, Copy)]
 pub struct CurrencyEntry {
@@ -64,6 +67,7 @@ const fn watched(mut c: CurrencyEntry) -> CurrencyEntry {
 }
 
 /// Static currency list (headers + entries).
+#[cfg(not(feature = "client-mists"))]
 static SHARED_CURRENCY_LIST: &[CurrencyEntry] = &[
     header("The War Within"),
     watched(currency(2245, "Valorstones", 1847, 0, 5868905, 3)),
@@ -88,6 +92,7 @@ static SHARED_CURRENCY_LIST: &[CurrencyEntry] = &[
 
 // Exact Camelot rows and categories, 1.60.1.70707. The level-20 Westfall
 // scenario has a few Faire tickets and merchant favors; no PvP or dungeon earnings.
+#[cfg(not(feature = "client-mists"))]
 static FOREVER_CURRENCY_LIST: &[CurrencyEntry] = &[
     header("Miscellaneous"),
     watched(currency(515, "Darkmoon Prize Ticket", 3, 0, 134481, 1)),
@@ -100,6 +105,12 @@ static FOREVER_CURRENCY_LIST: &[CurrencyEntry] = &[
     watched(currency(3402, "Merchant's Favor", 2, 0, 135725, 2)),
 ];
 
+#[cfg(feature = "client-mists")]
+fn currency_list() -> &'static [CurrencyEntry] {
+    mists::CURRENCY_LIST
+}
+
+#[cfg(not(feature = "client-mists"))]
 fn currency_list() -> &'static [CurrencyEntry] {
     if cfg!(feature = "client-wowforever") {
         FOREVER_CURRENCY_LIST
@@ -132,12 +143,13 @@ pub fn backpack_currencies() -> impl Iterator<Item = &'static CurrencyEntry> {
         .filter(|c| c.is_show_in_backpack && !c.is_header)
 }
 
-/// Build the initial `SimState.currency_info` map from generated
-/// `CurrencyTypes` DB2 rows, then overlay the small visible-token list with
-/// simulator quantities/backpack flags.
-pub fn seeded_currency_info_map()
--> std::collections::HashMap<i32, crate::lua_api::state::CurrencyInfo> {
-    let mut currencies = crate::currencies::CURRENCY_TYPES
+#[cfg(feature = "client-mists")]
+use mists::currency_types;
+
+/// The generated `CurrencyTypes` DB2 rows.
+#[cfg(not(feature = "client-mists"))]
+fn currency_types() -> std::collections::HashMap<i32, crate::lua_api::state::CurrencyInfo> {
+    crate::currencies::CURRENCY_TYPES
         .entries()
         .map(|(currency_id, currency_type)| {
             (
@@ -145,7 +157,15 @@ pub fn seeded_currency_info_map()
                 currency_type_to_info(*currency_id, currency_type),
             )
         })
-        .collect::<std::collections::HashMap<_, _>>();
+        .collect()
+}
+
+/// Build the initial `SimState.currency_info` map from the client's currency
+/// types, then overlay the small visible-token list with
+/// simulator quantities/backpack flags.
+pub fn seeded_currency_info_map()
+-> std::collections::HashMap<i32, crate::lua_api::state::CurrencyInfo> {
+    let mut currencies = currency_types();
 
     #[cfg(feature = "client-wowforever")]
     overlay_forever_metadata(&mut currencies);

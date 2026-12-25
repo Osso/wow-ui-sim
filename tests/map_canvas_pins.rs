@@ -34,24 +34,14 @@ fn env() -> WowLuaEnv {
 fn test_default_map_is_isle_of_dorn() {
     let env = env();
     let map_id: i32 = env.eval(r#"return C_Map.GetCurrentMapID()"#).unwrap();
-    let expected = if cfg!(feature = "client-wowforever") {
-        1436
-    } else {
-        2248
-    };
-    assert_eq!(map_id, expected);
+    assert_eq!(map_id, crate::quest_scenario::HOME_MAP);
 }
 
 #[test]
 fn test_isle_of_dorn_has_seeded_world_quests() {
     let env = env();
-    #[cfg(feature = "client-wowforever")]
-    crate::quest_scenario::supply(&env);
-    let map_id = if cfg!(feature = "client-wowforever") {
-        1436
-    } else {
-        2248
-    };
+    crate::quest_scenario::supply_where_no_world_quests_ship(&env);
+    let map_id = crate::quest_scenario::HOME_MAP;
     let count: i32 = env
         .eval(&format!("return #C_TaskQuest.GetQuestsOnMap({map_id})"))
         .unwrap();
@@ -61,15 +51,11 @@ fn test_isle_of_dorn_has_seeded_world_quests() {
 #[test]
 fn test_default_map_has_world_quests() {
     let env = env();
-    #[cfg(feature = "client-wowforever")]
-    {
+    if !wow_ui_sim::client_profile::ACTIVE.ships_world_quests() {
         let empty: i32 = env
             .eval("return #C_TaskQuest.GetQuestsOnMap(C_Map.GetCurrentMapID())")
             .unwrap();
-        assert_eq!(
-            empty, 0,
-            "shipped Westfall scenario starts without world tasks"
-        );
+        assert_eq!(empty, 0, "a client without world quests has no world tasks");
         crate::quest_scenario::supply(&env);
     }
     let count: i32 = env
@@ -106,7 +92,11 @@ fn world_map_fog_pin_refreshes_for_two_maps_and_hides_stale_assets() {
 fn world_map_zone_map_shows_seeded_quest_pins() {
     let env = env_with_isolated_world_map();
     #[cfg(not(feature = "client-wowforever"))]
-    env.exec("TEST_QUEST_MAP=2248").unwrap();
+    env.exec(&format!(
+        "TEST_QUEST_MAP={}",
+        crate::quest_scenario::HOME_MAP
+    ))
+    .unwrap();
 
     let (pin_count, debug): (i32, String) = env
         .eval(

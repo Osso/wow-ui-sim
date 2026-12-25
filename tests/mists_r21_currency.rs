@@ -48,22 +48,21 @@ fn mists_r21_watch_membership_survives_currency_info_refresh() {
     env.exec("SetCurrencyBackpack(2, 1)").unwrap();
     {
         let mut state = env.state().borrow_mut();
-        let info = state.currency_info.get_mut(&2245).unwrap();
-        info.name = "Updated Valorstones".into();
+        let info = state.currency_info.get_mut(&738).unwrap();
+        info.name = "Updated Lesser Charm".into();
         info.is_show_in_backpack = false;
     }
 
     let actual: (bool, i32, i32) = env
         .eval(
             r#"
-            local listed = C_CurrencyInfo.GetCurrencyListInfo(2)
-            local namespaceRow = C_CurrencyInfo.GetBackpackCurrencyInfo(1)
-            local _, _, _, legacyId = GetBackpackCurrencyInfo(1)
-            return listed.isShowInBackpack, namespaceRow.currencyTypesID, legacyId
+            local listed = {GetCurrencyListInfo(2)}
+            local _, _, _, watchedId = GetBackpackCurrencyInfo(1)
+            return listed[5], listed[12], watchedId
             "#,
         )
         .unwrap();
-    assert_eq!(actual, (true, 2245, 2245));
+    assert_eq!(actual, (true, 738, 738));
 }
 
 #[test]
@@ -105,5 +104,106 @@ fn mists_r21_currency_original_backpack_ui_observes_watch_changes() {
                 assert(BackpackTokenFrameToken3.currencyID == select(12, GetCurrencyListInfo(R21CurrencyRows[4])))
             "#).unwrap();
         },
+    );
+}
+
+#[test]
+fn legacy_currency_rows_have_the_native_result_shape() {
+    let env = WowLuaEnv::new().unwrap();
+    {
+        let mut state = env.state().borrow_mut();
+        let info = state.currency_info.get_mut(&738).unwrap();
+        info.icon_file_id = 0;
+        info.max_weekly_quantity = 1000;
+        info.quantity_earned_this_week = 250;
+        info.is_tradeable = true;
+    }
+    env.exec(
+        r#"
+        local header = {GetCurrencyListInfo(1)}
+        assert(select('#', GetCurrencyListInfo(1)) == 5, 'header without a currency')
+        assert(header[2] == true and header[3] == true and header[4] == false and header[5] == false)
+        local row = {GetCurrencyListInfo(2)}
+        assert(row[7] == nil and row[9] == true and row[10] == 250)
+        assert(row[11] == true and row[12] == 738)
+        assert(select(9, GetCurrencyListInfo(3)) == false, 'no weekly maximum')
+        for _, index in ipairs({0, -1, GetCurrencyListSize() + 1}) do
+            assert(select('#', GetCurrencyListInfo(index)) == 0, index)
+        end
+        assert(not pcall(GetCurrencyListInfo) and not pcall(GetCurrencyListInfo, {}))
+        local name, _, icon, id = GetBackpackCurrencyInfo(1)
+        assert(name == 'Lesser Charm of Good Fortune' and icon == nil and id == 738)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Justice Points have record flag 8. The legacy getters divide the count only;
+/// `C_CurrencyInfo` divides the maximum too. Clean room answers 104 and 110.
+#[test]
+fn legacy_getters_divide_the_count_of_a_scaled_currency_by_100() {
+    let env = WowLuaEnv::new().unwrap();
+    let (stored, maximum) = {
+        let state = env.state().borrow();
+        let justice = &state.currency_info[&395];
+        (justice.quantity, justice.max_quantity)
+    };
+    assert_eq!((stored, maximum), (125_000, 400_000));
+    env.exec(
+        r#"
+        local row = {GetCurrencyListInfo(8)}
+        assert(row[1] == 'Justice Points' and row[12] == 395)
+        assert(row[6] == 1250 and row[8] == 400000)
+        assert(C_CurrencyInfo.GetCurrencyListInfo == nil)
+        assert(C_CurrencyInfo.GetBackpackCurrencyInfo == nil)
+        local name, count, icon, id = GetBackpackCurrencyInfo(3)
+        assert(name == 'Justice Points' and count == 1250 and icon == 463446 and id == 395)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_currency_list_holds_mists_currencies_only() {
+    let env = WowLuaEnv::new().unwrap();
+    let rows: String = env
+        .eval(
+            r#"
+            local rows = {}
+            for index = 1, GetCurrencyListSize() do
+                local name, isHeader = GetCurrencyListInfo(index)
+                rows[index] = (isHeader and '# ' or '') .. name
+            end
+            return table.concat(rows, '\n')
+            "#,
+        )
+        .unwrap();
+    assert_eq!(
+        rows.lines().collect::<Vec<_>>(),
+        [
+            "# Mists of Pandaria",
+            "Lesser Charm of Good Fortune",
+            "Elder Charm of Good Fortune",
+            "Mogu Rune of Fate",
+            "Warforged Seal",
+            "Timeless Coin",
+            "# Dungeon and Raid",
+            "Justice Points",
+            "Valor Points",
+            "# Player vs. Player",
+            "Honor Points",
+            "Conquest Points",
+            "# Miscellaneous",
+            "Ironpaw Token",
+            "Darkmoon Prize Ticket",
+            "Champion's Seal",
+        ]
+    );
+    let valorstones: bool = env
+        .eval("return C_CurrencyInfo.GetCurrencyInfo(2245) == nil")
+        .unwrap();
+    assert!(
+        valorstones,
+        "The War Within currencies do not exist on Mists"
     );
 }

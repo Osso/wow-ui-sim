@@ -1,4 +1,4 @@
-//! Craft globals of the Vanilla and TBC `CraftFrame` (enchanting).
+//! Craft globals of the Era and Anniversary `CraftFrame` (enchanting).
 //!
 //! Enchantments list without headers, so the expand and collapse globals have
 //! nothing to change. Beast training is not modeled.
@@ -6,11 +6,9 @@
 use super::classic_profession_values::{
     self as values, Global, int_arg, push_number, push_optional, push_text,
 };
-use crate::c_api::classic_professions;
-#[cfg(feature = "client-anniversary")]
-use crate::c_api::classic_professions::Window;
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{self, List};
+use crate::c_api::classic_professions::{self, Window};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -39,8 +37,8 @@ const GLOBALS: &[Global] = &[
     ("CollapseCraftSkillLine", no_headers),
 ];
 
-#[cfg(feature = "client-anniversary")]
-const TBC: &[Global] = &[
+/// The 1.15.9 client has these functions; its CraftFrame does not call them.
+const UNUSED_BY_FRAME: &[Global] = &[
     ("CraftIsEnchanting", is_enchanting),
     ("CraftOnlyShowMakeable", only_show_makeable),
     ("GetCraftCooldown", get_cooldown),
@@ -51,11 +49,8 @@ const TBC: &[Global] = &[
     ("SetCraftFilter", set_filter),
 ];
 
-#[cfg(not(feature = "client-anniversary"))]
-const TBC: &[Global] = &[];
-
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    for (name, function) in [GLOBALS, TBC].into_iter().flatten() {
+    for (name, function) in [GLOBALS, UNUSED_BY_FRAME].into_iter().flatten() {
         table_set_rust_fn_static(state, state.global, name, *function)?;
     }
     Ok(())
@@ -92,7 +87,7 @@ fn get_craft_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     let (difficulty, available) = {
         let sim = borrow_state(state)?;
-        let rank = sim.classic_professions.rank(recipe.skill_line);
+        let rank = classic_professions::rank(&sim, recipe.skill_line);
         (
             classic_professions::difficulty(recipe, rank),
             classic_professions::available(&sim, recipe),
@@ -110,10 +105,13 @@ fn get_craft_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn craft_line_name(state: &LuaState) -> LuaResult<Option<(&'static str, u32, u32)>> {
     let sim = borrow_state(state)?;
-    let professions = &sim.classic_professions;
-    Ok(professions.craft_line.and_then(|line| {
+    Ok(sim.classic_professions.craft_line.and_then(|line| {
         let name = catalog::profession_name(line)?;
-        Some((name, professions.rank(line), professions.max_rank()))
+        Some((
+            name,
+            classic_professions::rank(&sim, line),
+            classic_professions::max_rank(&sim, line),
+        ))
     }))
 }
 
@@ -223,21 +221,18 @@ fn no_headers(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-anniversary")]
 fn update_window(state: &mut LuaState, change: impl FnOnce(&mut Window)) -> LuaResult<()> {
     change(&mut borrow_state_mut(state)?.classic_professions.craft);
     fire_named_event_state(state, "CRAFT_UPDATE", &[]);
     Ok(())
 }
 
-#[cfg(feature = "client-anniversary")]
 fn is_enchanting(state: &mut LuaState) -> LuaResult<u32> {
     let line = borrow_state(state)?.classic_professions.craft_line;
     values::push_checked(state, line == Some(classic_professions::ENCHANTING));
     Ok(1)
 }
 
-#[cfg(feature = "client-anniversary")]
 fn only_show_makeable(state: &mut LuaState) -> LuaResult<u32> {
     let makeable = values::flag_arg(state, 1);
     if borrow_state(state)?.classic_professions.craft.makeable_only != makeable {
@@ -247,13 +242,11 @@ fn only_show_makeable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// No modeled enchantment has a cooldown.
-#[cfg(feature = "client-anniversary")]
 fn get_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Nil);
     Ok(1)
 }
 
-#[cfg(feature = "client-anniversary")]
 fn get_num_made(state: &mut LuaState) -> LuaResult<u32> {
     let (min, max) = recipe_argument(state)?.map_or((1, 1), |recipe| {
         (recipe.min_made.max(1), recipe.max_made.max(1))
@@ -263,13 +256,11 @@ fn get_num_made(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(feature = "client-anniversary")]
 fn get_recipe_link(state: &mut LuaState) -> LuaResult<u32> {
     let link = recipe_argument(state)?.map(values::recipe_link);
     push_optional(state, link)
 }
 
-#[cfg(feature = "client-anniversary")]
 fn get_slots(state: &mut LuaState) -> LuaResult<u32> {
     let slots = {
         let sim = borrow_state(state)?;
@@ -286,14 +277,12 @@ fn get_slots(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `GetCraftFilter(index)`: whether this dropdown entry is selected.
-#[cfg(feature = "client-anniversary")]
 fn get_filter(state: &mut LuaState) -> LuaResult<u32> {
     let selected = borrow_state(state)?.classic_professions.craft.slot;
     state.push(Val::Bool(selected == int_arg(state, 1).max(0) as usize));
     Ok(1)
 }
 
-#[cfg(feature = "client-anniversary")]
 fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
     let slot = int_arg(state, 1).max(0) as usize;
     if borrow_state(state)?.classic_professions.craft.slot != slot {

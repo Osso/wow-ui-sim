@@ -56,15 +56,16 @@ fn blizzard_player_world_entry_updates_combo_frame_from_target_power() {
     });
 }
 
-/// The events that the vendor ComboFrame of the client listens to, for the inputs 3, 5, 0.
+/// The events that the vendor UI of the client listens to, for the inputs 3, 5, 5, 0.
+/// The equal count sends no event on Mists (clean-room VERIFIED).
 #[cfg(classic_client_api)]
 const COMBO_POINT_EVENTS: &str = "UNIT_MAXPOWER|player|COMBO_POINTS;\
-    UNIT_POWER_FREQUENT|player|COMBO_POINTS;\
-    UNIT_POWER_FREQUENT|player|COMBO_POINTS;\
-    UNIT_POWER_FREQUENT|player|COMBO_POINTS";
+    UNIT_POWER_UPDATE|player|COMBO_POINTS;UNIT_POWER_FREQUENT|player|COMBO_POINTS;\
+    UNIT_POWER_UPDATE|player|COMBO_POINTS;UNIT_POWER_FREQUENT|player|COMBO_POINTS;\
+    UNIT_POWER_UPDATE|player|COMBO_POINTS;UNIT_POWER_FREQUENT|player|COMBO_POINTS";
 #[cfg(feature = "client-wrath")]
-const COMBO_POINT_EVENTS: &str =
-    "UNIT_COMBO_POINTS|player|nil;UNIT_COMBO_POINTS|player|nil;UNIT_COMBO_POINTS|player|nil";
+const COMBO_POINT_EVENTS: &str = "UNIT_COMBO_POINTS|player|nil;UNIT_COMBO_POINTS|player|nil;\
+    UNIT_COMBO_POINTS|player|nil;UNIT_COMBO_POINTS|player|nil";
 
 #[cfg(any(classic_client_api, feature = "client-wrath"))]
 #[test]
@@ -78,13 +79,15 @@ fn combo_frame_follows_the_points_without_a_new_target() {
                 assert(not ComboFrame:IsShown(), 'no points yet')
                 local events = {}
                 local listener = CreateFrame('Frame')
-                for _, name in ipairs({'UNIT_MAXPOWER', 'UNIT_POWER_FREQUENT', 'UNIT_COMBO_POINTS'}) do
+                for _, name in ipairs({
+                    'UNIT_MAXPOWER', 'UNIT_POWER_FREQUENT', 'UNIT_POWER_UPDATE', 'UNIT_COMBO_POINTS',
+                }) do
                     listener:RegisterEvent(name)
                 end
                 listener:SetScript('OnEvent', function(_, event, unit, power)
                     table.insert(events, event .. '|' .. unit .. '|' .. tostring(power))
                 end)
-                for _, count in ipairs({3, 5, 0}) do
+                for _, count in ipairs({3, 5, 5, 0}) do
                     A_Admin.SetPlayerPower(count, 5, 4)
                     assert(COMBO_FRAME_LAST_NUM_POINTS == count, 'points on the frame: ' .. count)
                     assert(not ComboFrame:IsShown() == (count == 0), 'frame shown: ' .. count)
@@ -94,6 +97,43 @@ fn combo_frame_follows_the_points_without_a_new_target() {
             assert_eq!(events, COMBO_POINT_EVENTS);
             let errors = drain_test_errors(&env);
             assert!(errors.is_empty(), "combo point event errors: {errors:?}");
+        }
+    });
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn combat_text_shows_the_combo_points() {
+    common::with_perf_lock(|| {
+        test_timeout! {
+            let env = env_with_full_ui();
+            install_test_error_handler(&env);
+            env.exec(r#"
+                -- The second CVar loads the addon, which reads the message CVars once.
+                C_CVar.SetCVar('floatingCombatTextComboPoints_v2', '1')
+                C_CVar.SetCVar('enableFloatingCombatText', '1')
+                assert(C_AddOns.LoadAddOn('Blizzard_CombatText'))
+                assert(CombatText:IsVisible() and CombatText:IsEventRegistered('UNIT_POWER_UPDATE'))
+                TargetUnit('enemy1')
+                local function shown()
+                    local texts = {}
+                    for _, line in CombatText:EnumerateActiveFontStrings() do
+                        texts[#texts + 1] = line:GetText()
+                    end
+                    return texts
+                end
+                local before = #shown()
+                A_Admin.SetPlayerPower(3, 5, 4)
+                assert(#shown() == before + 1, 'three points show one line')
+                assert(table.concat(shown(), ';'):find('<3 Combo', 1, true), 'three points')
+                A_Admin.SetPlayerPower(5, 5, 4)
+                assert(#shown() == before + 2, 'five points show one more line')
+                assert(table.concat(shown(), ';'):find('<5 Combo', 1, true), 'five points')
+                A_Admin.SetPlayerPower(0, 5, 4)
+                assert(#shown() == before + 2, 'zero points show no line')
+            "#).expect("the vendor combat text shows the points");
+            let errors = drain_test_errors(&env);
+            assert!(errors.is_empty(), "combat text errors: {errors:?}");
         }
     });
 }

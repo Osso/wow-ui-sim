@@ -3,6 +3,9 @@
 //! Verifies the OnLoad → Mixin Hide → SetTargetsShown → GetTarget → SetShown chain
 //! that hides animation targets (like cast bar Flakes textures) on load.
 
+#[cfg(classic_client_api)]
+use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
+use crate::xml_mask_child_path::load_xml;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn setup() -> WowLuaEnv {
@@ -182,6 +185,277 @@ fn get_target_resolves_child_key() {
     "#,
     )
     .unwrap();
+}
+
+/// Vendor forms: `Button.GlyphIcon`, and `$parent.BackgroundFlash` from an
+/// `AnimationHolder` frame beside the texture.
+#[test]
+fn a_dotted_child_key_animates_only_the_nested_texture() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", "DottedAnimRoot", UIParent)
+        root.Flash = root:CreateTexture()
+        root.Holder = CreateFrame("Frame", nil, root)
+        root.Holder.Button = CreateFrame("Frame", nil, root.Holder)
+        root.Holder.Button.Icon = root.Holder.Button:CreateTexture()
+        local group = root.Holder:CreateAnimationGroup()
+        local function fade(key)
+            local anim = group:CreateAnimation("Alpha")
+            anim:SetDuration(1)
+            anim:SetFromAlpha(0)
+            anim:SetToAlpha(1)
+            anim:SetChildKey(key)
+            return anim
+        end
+        assert(fade("$parent.Flash"):GetTarget() == root.Flash)
+        assert(fade("Button.Icon"):GetTarget() == root.Holder.Button.Icon)
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local root = DottedAnimRoot
+        for _, texture in ipairs({root.Flash, root.Holder.Button.Icon}) do
+            assert(math.abs(texture:GetAlpha() - 0.5) < 0.1, texture:GetAlpha())
+        end
+        for _, frame in ipairs({root, root.Holder, root.Holder.Button}) do
+            assert(frame:GetAlpha() == 1)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// A path field is a raw field: a mixin field counts, a metatable field does not. A missing
+/// field stops the walk at the last object.
+#[test]
+fn key_paths_read_fields_of_a_mixin_and_of_a_metatable() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", "PathFieldRoot", UIParent)
+        local icon, glow = root:CreateTexture(), root:CreateTexture()
+        Mixin(root, { Icon = icon })
+        local native = getmetatable(root)
+        local glowReads = 0
+        setmetatable(root, {
+            __index = function(_, key)
+                if key == "Glow" then
+                    glowReads = glowReads + 1
+                    return glow
+                end
+                return native.__index[key]
+            end,
+            __newindex = native.__newindex,
+        })
+        local group = root:CreateAnimationGroup()
+        local function fade(setKey, key)
+            local anim = group:CreateAnimation("Alpha")
+            anim:SetDuration(1)
+            anim:SetFromAlpha(0)
+            anim:SetToAlpha(1)
+            anim[setKey](anim, key)
+            return anim:GetTarget()
+        end
+        assert(fade("SetChildKey", "Icon") == icon)
+        assert(fade("SetTargetKey", "$parent.$parent.Glow") == root)
+        group:Play()
+        assert(glowReads == 0, glowReads)
+        PathFieldRegions = { icon, root, glow }
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local icon, root, glow = unpack(PathFieldRegions)
+        assert(math.abs(icon:GetAlpha() - 0.5) < 0.1, icon:GetAlpha())
+        assert(math.abs(root:GetAlpha() - 0.5) < 0.1, root:GetAlpha())
+        assert(glow:GetAlpha() == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+/// `$parent` of an animation is its group, `$parent.$parent` the group owner.
+#[test]
+fn set_target_key_animates_the_named_child_and_not_the_owner() {
+    let env = setup();
+    env.exec(
+        r#"
+        local root = CreateFrame("Frame", "TargetKeyRoot", UIParent)
+        root.Panel = CreateFrame("Frame", nil, root)
+        root.Panel.Label = root.Panel:CreateFontString()
+        local group = root:CreateAnimationGroup()
+        local anim = group:CreateAnimation("Alpha")
+        anim:SetDuration(1)
+        anim:SetFromAlpha(0)
+        anim:SetToAlpha(1)
+        anim:SetTargetKey("$parent.$parent.Panel.Label")
+        assert(anim:GetTarget() == root.Panel.Label)
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local root = TargetKeyRoot
+        local alpha = root.Panel.Label:GetAlpha()
+        assert(math.abs(alpha - 0.5) < 0.1, alpha)
+        assert(root:GetAlpha() == 1 and root.Panel:GetAlpha() == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+/// A missing field stops at the last object, which must be a region. Clean-room answer 115:
+/// Retail 12.1.5.70688 and Mists 5.5.4.70631.
+#[test]
+fn a_missing_target_key_stops_at_the_last_region() {
+    let env = setup();
+    env.exec(
+        r##"
+        local root = CreateFrame("Frame", nil, UIParent)
+        root.Icon = root:CreateTexture()
+        root:CreateTexture("MissingTargetKeyName")
+        local anim = root:CreateAnimationGroup():CreateAnimation("Alpha")
+        local function check(method, key, expected)
+            local count = select("#", anim[method](anim, key))
+            assert(count == 1 and anim[method](anim, key) == true, key)
+            assert(select("#", anim:GetTarget()) == 1 and anim:GetTarget() == expected, key)
+        end
+        check("SetTargetKey", "$parent.$parent.Icon", root.Icon)
+        check("SetTargetKey", "Missing", nil)
+        check("SetTargetKey", "$parent.Missing", nil)
+        check("SetTargetKey", "$parent.$parent.Missing", root)
+        check("SetChildKey", "Missing", root)
+        check("SetChildKey", "MissingTargetKeyName", root)
+        check("SetChildKey", "Icon.Missing", root.Icon)
+        check("SetChildKey", "Icon.Missing.$parent", root.Icon)
+        check("SetChildKey", "$parent.$parent.$parent.$parent.$parent", nil)
+
+        check("SetChildKey", "Icon", root.Icon)
+        for _, method in ipairs({"SetChildKey", "SetTargetKey"}) do
+            assert(not pcall(anim[method], anim))
+            assert(not pcall(anim[method], anim, nil))
+        end
+        assert(anim:GetTarget() == root.Icon, "an error keeps the selection")
+        root.Icon = root:CreateTexture()
+        assert(anim:GetTarget() == root.Icon, "GetTarget resolves the path again")
+        "##,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_missing_child_key_animates_the_owner() {
+    let env = setup();
+    env.exec(
+        r#"
+        MissingKeyOwner = CreateFrame("Frame", nil, UIParent)
+        MissingKeyIdle = CreateFrame("Frame", nil, UIParent)
+        for frame, key in pairs({
+            [MissingKeyOwner] = "$parent.$parent.Missing",
+            [MissingKeyIdle] = "Missing",
+        }) do
+            local group = frame:CreateAnimationGroup()
+            local anim = group:CreateAnimation("Alpha")
+            anim:SetDuration(1)
+            anim:SetFromAlpha(0)
+            anim:SetToAlpha(1)
+            anim:SetTargetKey(key)
+            group:Play()
+        end
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        local alpha = MissingKeyOwner:GetAlpha()
+        assert(math.abs(alpha - 0.5) < 0.1, alpha)
+        assert(MissingKeyIdle:GetAlpha() == 1, "no target, no effect")
+        "#,
+    )
+    .unwrap();
+}
+
+/// The template names the child before any instance has it.
+#[test]
+fn xml_target_key_animates_the_child_of_each_instance() {
+    let env = setup();
+    load_xml(
+        &env,
+        r#"<Frame name="TargetKeyTemplate" virtual="true">
+            <Animations><AnimationGroup parentKey="Fade">
+                <Alpha fromAlpha="0" toAlpha="1" duration="1" targetKey="$parent.$parent.Icon"/>
+            </AnimationGroup></Animations>
+            <Layers><Layer><Texture parentKey="Icon"/></Layer></Layers>
+        </Frame>
+        <Frame name="TargetKeyXml" inherits="TargetKeyTemplate"/>"#,
+    );
+    env.exec(
+        r#"
+        TargetKeyMade = CreateFrame("Frame", nil, UIParent, "TargetKeyTemplate")
+        TargetKeyXml.Fade:Play()
+        TargetKeyMade.Fade:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec(
+        r#"
+        for _, frame in ipairs({TargetKeyXml, TargetKeyMade}) do
+            assert(math.abs(frame.Icon:GetAlpha() - 0.5) < 0.1, frame.Icon:GetAlpha())
+            assert(frame:GetAlpha() == 1)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+/// Consumer: `Blizzard_UIPanels_Game/Classic/LootFrame.xml:160-184`.
+#[cfg(classic_client_api)]
+#[test]
+fn bonus_roll_fades_its_parts_and_not_the_whole_frame() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        env.exec(
+            r#"
+            BonusRollFrame:Show()
+            BonusRollFrame.StartRollAnim:Play()
+            "#,
+        )
+        .unwrap();
+        env.fire_on_update(0.125).unwrap();
+        env.exec(
+            r#"
+            local frame = BonusRollFrame
+            local alpha = frame.PromptFrame:GetAlpha()
+            assert(math.abs(alpha - 0.5) < 0.1, alpha)
+            assert(frame.RollingFrame:GetAlpha() == 0)
+            assert(frame:GetAlpha() == 1)
+            frame.StartRollAnim:Stop()
+            frame.RollingFrame:SetAlpha(1)
+            frame.FinishRollAnim:Play()
+            "#,
+        )
+        .unwrap();
+        env.fire_on_update(0.1).unwrap();
+        env.exec(
+            r#"
+            local frame = BonusRollFrame
+            local alpha = frame.RollingFrame.Label:GetAlpha()
+            assert(math.abs(alpha - 0.5) < 0.1, alpha)
+            assert(frame.RollingFrame:GetAlpha() == 1 and frame:GetAlpha() == 1)
+            frame.FinishRollAnim:Stop()
+            "#,
+        )
+        .unwrap();
+    });
 }
 
 #[test]

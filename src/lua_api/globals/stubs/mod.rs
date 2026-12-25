@@ -54,13 +54,6 @@ pub fn stub_zero(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Returns `(0, false)` for merchant repair cost checks.
-pub fn stub_repair_all_cost(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    state.push(Val::Bool(false));
-    Ok(2)
-}
-
 /// Returns a fresh empty table `{}`.
 pub fn stub_empty_table(state: &mut LuaState) -> LuaResult<u32> {
     let table_ref = state.gc.alloc_table(Table::new());

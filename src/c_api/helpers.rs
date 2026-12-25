@@ -720,7 +720,6 @@ pub(crate) fn set_table_array(state: &mut LuaState, table: Val, index: i64, valu
     state.gc.barrier_back(table_ref);
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn parse_replacement(state: &LuaState, value: Val, api: &str) -> LuaResult<String> {
     if value == Val::Nil {
         return Ok("*".to_owned());
@@ -736,3 +735,24 @@ pub(crate) fn parse_replacement(state: &LuaState, value: Val, api: &str) -> LuaR
 
 mod json_records;
 pub(crate) use json_records::allocate_lua_value_from_json;
+
+/// Decode the JSON document of a host observation setter.
+#[cfg(collections_api)]
+pub(crate) fn read_input<T: serde::de::DeserializeOwned>(state: &mut LuaState) -> LuaResult<T> {
+    let json = <String as crate::lua_bridge::FromStack>::from_stack(state, 1)?;
+    serde_json::from_str(&json)
+        .map_err(|error| rilua::runtime_error(format!("invalid scenario observation: {error}")))
+}
+
+#[cfg(collections_api)]
+pub(crate) fn register_methods(
+    state: &mut LuaState,
+    namespace: &'static str,
+    methods: &[(&'static str, rilua::RustFn)],
+) -> LuaResult<()> {
+    let ns = ensure_namespace(state, namespace)?;
+    for &(name, handler) in methods {
+        crate::lua_bridge::table_set_rust_fn_static(state, ns, name, handler)?;
+    }
+    Ok(())
+}

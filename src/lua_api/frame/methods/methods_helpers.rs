@@ -5,6 +5,7 @@ use crate::lua_api::methods::borrow_state;
 use crate::widget::{Anchor, AnchorPoint, Frame, WidgetRegistry, WidgetType};
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use rustc_hash::FxHashSet;
 
 pub(crate) fn numeric_f32(state: &LuaState, value: Val) -> Option<f32> {
     numeric_f64(state, value).map(|number| number as f32)
@@ -64,11 +65,6 @@ pub fn can_change_protected_state_for(state: &mut LuaState, id: u64) -> bool {
     !lockdown_covers_frame(&sim, id)
 }
 
-/// Combat lockdown on a protected frame, whoever the caller is.
-pub(crate) fn lockdown_covers_frame(sim: &crate::lua_api::SimState, id: u64) -> bool {
-    sim.in_combat_lockdown() && frame_blocks_protected_state(&sim.widgets, id)
-}
-
 /// The one decision behind `SetAttribute`, `SetAttributeNoHandler` and
 /// `CanChangeAttribute`: only lockdown on a protected frame refuses a tainted
 /// caller (VERIFIED on Mists, clean-room 103). A Wrath grant from
@@ -78,10 +74,54 @@ pub fn can_change_attribute_for(state: &mut LuaState, id: u64) -> bool {
         || borrow_state(state).is_ok_and(|sim| sim.attribute_permissions.allows(id))
 }
 
+/// Combat lockdown on a protected frame, whoever the caller is.
+pub(crate) fn lockdown_covers_frame(sim: &crate::lua_api::SimState, id: u64) -> bool {
+    sim.in_combat_lockdown() && frame_blocks_protected_state(&sim.widgets, id)
+}
+
+/// Broad protection, the first result of `IsProtected` (clean-room 144, 149): a
+/// frame is protected when it is explicitly protected, or when a child or a
+/// frame anchored to it is protected, recursively. Nothing comes from its parent
+/// or from its anchor targets. Wrath follows the same rules (INFERRED).
+///
+/// Derived on demand: the cost is the subtree plus the anchor dependents of `id`,
+/// never a registry scan. Gates must test taint and lockdown first.
 pub fn frame_blocks_protected_state(widgets: &WidgetRegistry, id: u64) -> bool {
-    frame_is_protected(widgets, id)
-        || frame_has_protected_descendant(widgets, id)
-        || frame_anchor_references_protected_state(widgets, id)
+    let mut pending = vec![id];
+    let mut seen = FxHashSet::default();
+    while let Some(id) = pending.pop() {
+        let Some(frame) = widgets.get(id) else {
+            continue;
+        };
+        if !seen.insert(id) {
+            continue;
+        }
+        if frame.is_protected {
+            return true;
+        }
+        let children = frame.children.iter().copied();
+        pending.extend(children.filter(|&child| is_child_of(widgets, child, id)));
+        pending.extend(frames_anchored_to(widgets, id));
+    }
+    false
+}
+
+/// `children` is the hierarchy `GetChildren` reports; skip entries since moved.
+fn is_child_of(widgets: &WidgetRegistry, child: u64, parent: u64) -> bool {
+    widgets
+        .get(child)
+        .is_some_and(|frame| frame.parent_id == Some(parent))
+}
+
+/// The reverse index can keep dropped dependencies, so check the active anchors.
+fn frames_anchored_to(widgets: &WidgetRegistry, target: u64) -> impl Iterator<Item = u64> {
+    let dependents = widgets.get_anchor_dependents(target).into_iter().flatten();
+    dependents.copied().filter(move |&id| {
+        widgets.get(id).is_some_and(|frame| {
+            let mut targets = frame.anchors.iter().map(|anchor| anchor.relative_to_id);
+            targets.any(|relative_to| relative_to == Some(target as usize))
+        })
+    })
 }
 
 pub(crate) fn format_object_method(name: Option<&str>, object_type: &str, method: &str) -> String {
@@ -98,7 +138,8 @@ pub fn emit_addon_action_blocked(state: &mut LuaState, frame_id: u64, action: &s
                 .and_then(|frame| frame.name.as_deref())
                 .map(|name| format!("{name}:{action}()"))
         })
-        .unwrap_or_else(|| action.to_string());
+        // The prefix for an unnamed object is UNKNOWN; `()` is always appended.
+        .unwrap_or_else(|| format!("{action}()"));
     let owner = state.call_stack[..=state.ci]
         .iter()
         .rev()
@@ -232,46 +273,6 @@ fn apply_button_texture_defaults(
     }
 }
 
-fn frame_is_protected(widgets: &WidgetRegistry, id: u64) -> bool {
-    widgets.get(id).is_some_and(|frame| frame.is_protected)
-}
-
-/// Walks the frame's `children` lists (the hierarchy `GetChildren` reports),
-/// so a check costs the subtree size rather than a registry scan per level:
-/// it runs on every insecure protected-state call in combat, and the registry
-/// holds the whole Blizzard UI.
-fn frame_has_protected_descendant(widgets: &WidgetRegistry, id: u64) -> bool {
-    let mut pending = vec![id];
-    while let Some(parent_id) = pending.pop() {
-        let Some(parent) = widgets.get(parent_id) else {
-            continue;
-        };
-        for &child_id in &parent.children {
-            let Some(child) = widgets.get(child_id) else {
-                continue;
-            };
-            if child.parent_id != Some(parent_id) {
-                continue;
-            }
-            if child.is_protected {
-                return true;
-            }
-            pending.push(child_id);
-        }
-    }
-    false
-}
-
-fn frame_anchor_references_protected_state(widgets: &WidgetRegistry, id: u64) -> bool {
-    widgets.get(id).is_some_and(|frame| {
-        frame.anchors.iter().any(|anchor| {
-            anchor
-                .relative_to_id
-                .is_some_and(|relative_to_id| frame_is_protected(widgets, relative_to_id as u64))
-        })
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -297,6 +298,19 @@ mod tests {
         widgets
     }
 
+    fn anchor(widgets: &mut WidgetRegistry, id: u64, target: u64) {
+        let frame = widgets.get_mut(id).expect("registered frame");
+        let point = AnchorPoint::TopLeft;
+        frame.set_point(point, Some(target as usize), point, 0.0, 0.0);
+        widgets.add_anchor_dependent(target, id);
+    }
+
+    fn protected_ids(widgets: &WidgetRegistry, count: u64) -> Vec<u64> {
+        (1..=count)
+            .filter(|&id| frame_blocks_protected_state(widgets, id))
+            .collect()
+    }
+
     #[test]
     fn protected_grandchild_blocks_every_ancestor() {
         let widgets = registry(&[
@@ -305,12 +319,13 @@ mod tests {
             (3, Some(2), true),
             (4, None, false),
         ]);
-        assert!(frame_has_protected_descendant(&widgets, 1));
-        assert!(frame_has_protected_descendant(&widgets, 2));
-        assert!(!frame_has_protected_descendant(&widgets, 3));
-        assert!(!frame_has_protected_descendant(&widgets, 4));
-        assert!(frame_blocks_protected_state(&widgets, 1));
-        assert!(!frame_blocks_protected_state(&widgets, 4));
+        assert_eq!(protected_ids(&widgets, 4), [1, 2, 3]);
+    }
+
+    #[test]
+    fn protection_does_not_pass_to_children() {
+        let widgets = registry(&[(1, None, true), (2, Some(1), false), (3, Some(1), false)]);
+        assert_eq!(protected_ids(&widgets, 3), [1]);
     }
 
     #[test]
@@ -322,8 +337,25 @@ mod tests {
             (4, None, false),
         ]);
         widgets.add_child(4, 3);
-        assert!(!frame_has_protected_descendant(&widgets, 1));
-        assert!(!frame_has_protected_descendant(&widgets, 2));
-        assert!(frame_has_protected_descendant(&widgets, 4));
+        assert_eq!(protected_ids(&widgets, 4), [3, 4]);
+    }
+
+    /// Protected 1 anchors to 2, 2 anchors to 3 and 3 has parent 4; 5 anchors to 1.
+    #[test]
+    fn protection_follows_anchor_targets_and_their_parents() {
+        let mut widgets = registry(&[
+            (1, None, true),
+            (2, None, false),
+            (4, None, false),
+            (3, Some(4), false),
+            (5, None, false),
+        ]);
+        anchor(&mut widgets, 1, 2);
+        anchor(&mut widgets, 2, 3);
+        anchor(&mut widgets, 5, 1);
+        assert_eq!(protected_ids(&widgets, 5), [1, 2, 3, 4]);
+
+        widgets.get_mut(2).expect("frame 2").clear_all_points();
+        assert_eq!(protected_ids(&widgets, 5), [1, 2], "dropped anchor");
     }
 }

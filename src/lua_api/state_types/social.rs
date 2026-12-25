@@ -265,8 +265,8 @@ pub struct SummonRequestState {
     pub active: bool,
     /// Numeric summon reason code (see `Enum.SummonReason`).
     pub reason: i32,
-    /// Time remaining on the summon confirmation timer, in milliseconds.
-    pub time_left_ms: i32,
+    /// Time remaining on the summon confirmation timer, in seconds.
+    pub time_left_seconds: i32,
     /// Whether the summon skips the start experience flow.
     pub skips_start_experience: bool,
     /// Name of the player who initiated the summon.

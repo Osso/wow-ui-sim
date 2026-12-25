@@ -81,10 +81,6 @@ pub struct Frame {
     pub width_is_text_auto: bool,
     /// Whether height was set by text auto-sizing (vs explicit SetHeight/anchors).
     pub height_is_text_auto: bool,
-    /// Additive animation translation offset (from Animation Translation, not anchors).
-    pub anim_offset_x: f32,
-    /// Additive animation translation offset (from Animation Translation, not anchors).
-    pub anim_offset_y: f32,
     /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
     pub clamp_rect_insets: (f32, f32, f32, f32),
     pub clamped_to_screen: bool,
@@ -586,6 +582,10 @@ pub struct FrameCold {
     pub line_end: Option<LineAnchor>,
     /// Line thickness in pixels (for Line widgets).
     pub line_thickness: f32,
+    /// Extra width of the pointer area of a Line (`SetHitRectThickness`).
+    pub line_hit_thickness: f32,
+    /// What Line animations currently change in the drawing.
+    pub line_presentation: LinePresentation,
 
     // --- Rendering effect fields ---
     /// Whether this texture/frame is desaturated (greyscale).
@@ -817,6 +817,20 @@ impl Frame {
     /// INFERRED: either click or motion input qualifies; EditBoxes always do.
     pub fn accepts_mouse(&self) -> bool {
         self.mouse_enabled || self.mouse_motion_enabled || self.widget_type == WidgetType::EditBox
+    }
+
+    /// False only after `Disable` or `SetEnabled(false)`.
+    pub fn is_enabled(&self) -> bool {
+        !matches!(
+            self.attributes.get("__enabled"),
+            Some(AttributeValue::Boolean(false))
+        )
+    }
+
+    /// Whether the frame runs `OnEnter` and `OnLeave`: a disabled button needs
+    /// `SetMotionScriptsWhileDisabled`.
+    pub fn allows_motion_scripts(&self) -> bool {
+        self.is_enabled() || self.motion_scripts_while_disabled
     }
 
     pub fn has_hit_grid_input(&self) -> bool {

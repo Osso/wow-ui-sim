@@ -1,8 +1,8 @@
 # EditBox focus callbacks
 
-INFERRED (Retail 12.1.5): `GetCurrentKeyBoardFocus()` returns the currently focused frame, or nil if there is none. The original `Blizzard_Game/Mainline/EventImplementation.lua:117-140` consumes it to clear focus on an outside left mouse down. No matching generated declaration was found; the native publication data lists the global. `retail_visible_ui_audit6::outside_click_releases_each_current_keyboard_focus` exercises two distinct edit boxes and the original global mouse handler. Native no-focus return arity remains UNKNOWN.
+Retail, PTR, Forever, Mists, Era and Anniversary have `GetCurrentKeyBoardFocus` (VERIFIED: wowless API lists of their products); no evidence was found for Wrath, which does not register it. INFERRED (Retail 12.1.5): `GetCurrentKeyBoardFocus()` returns the currently focused frame, or nil if there is none. The original `Blizzard_Game/Mainline/EventImplementation.lua:117-140` consumes it to clear focus on an outside left mouse down. No matching generated declaration was found; the native publication data lists the global. `retail_visible_ui_audit6::outside_click_releases_each_current_keyboard_focus` exercises two distinct edit boxes and the original global mouse handler. Native no-focus return arity remains UNKNOWN.
 
-Lua-driven `EditBox:SetFocus` and `EditBox:ClearFocus` transitions notify focus scripts. The implementation is in `src/lua_api/frame/methods/widgets/editbox.rs`; see [event dispatch](../event-system.md).
+Lua-driven `EditBox:SetFocus` and `EditBox:ClearFocus` transitions, autoFocus, and visibility changes notify focus scripts. The implementation is in `src/lua_api/frame/methods/widgets/editbox.rs`; see [event dispatch](../event-system.md).
 
 ## What it must do
 
@@ -11,22 +11,43 @@ Lua-driven `EditBox:SetFocus` and `EditBox:ClearFocus` transitions notify focus 
 - [x] When a loss callback redirects focus, the displaced requested owner receives no stale gained callback.
 - [x] Dispatch normal scripts and `HookScript` callbacks; report handler errors and continue the transfer to the new owner's gained callback. Focus-loss hooks can clean up popups.
 
+### Visibility
+
+VERIFIED on Retail 12.1.5.70688 and Mists 5.5.4.70631; INFERRED on PTR, Wrath, Era, Anniversary and WoW Forever.
+
+- [x] A focused widget that stops being visible releases the focus: `Hide`, `SetShown(false)`, a hidden ancestor, or `SetParent` under a hidden frame. `OnEditFocusLost` fires once.
+- [x] `OnEditFocusLost` fires before `OnHide`; `HasFocus()` is false in both.
+- [x] `SetFocus()` on an invisible widget does nothing: no focus, no event, no later focus on `Show`.
+- [x] A shown `autoFocus` edit box takes the focus only when no widget has it. Nothing restores an earlier focus on `Show`.
+- [x] `SetParent(nil)` keeps the focus: `IsVisible()` and `HasFocus()` stay true.
+- [x] `SetUIVisibility(false)` releases the focus and fires `OnEditFocusLost`.
+
+Simulator behavior without native evidence:
+
+- [x] A `visibility` state driver and a roleset filter release the focus.
+- [x] A handler cannot give the focus back to an invisible widget. A `Show` from `OnEditFocusLost` fires `OnShow` after the queued `OnHide`.
+
 ## How it works
 
 - [Event system](../event-system.md)
+- `release_invisible_focus` runs after each visibility or parentage change. It reads only the focused frame and its ancestors.
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/editbox.rs` — Lua-method focus transitions and script dispatch.
+- `src/lua_api/frame/methods/widgets/editbox.rs` — focus transitions, autoFocus, release of invisible focus and script dispatch.
+- `src/lua_api/frame/methods/core_state/visibility.rs` — release on `Show`/`Hide` paths; `button_anchor_hierarchy/hierarchy.rs` on `SetParent`.
 - `src/lua_api/script_helpers.rs` — ordered script bindings, protected calls, and error reporting.
 
 ## Tests asserting this spec
 
 - `tests/widget_methods.rs` — transitions, no-ops, reentry, hook cleanup, and error reporting.
+- `tests/editbox_hide_focus.rs` — visibility rules, reentry, and the original chat box followed by a key binding.
 
 ## Known gaps (current cycle)
 
-- [ ] Native-client callback ordering and reentrant focus semantics are not verified.
+- [ ] Native callback order on a focus transfer and reentrant focus or visibility changes are not verified.
+- [ ] When the old owner's `OnEditFocusLost` hides the new owner during a transfer, the new owner gets `OnEditFocusLost` without `OnEditFocusGained`.
+- [ ] When an ancestor hides, or the box moves under a hidden frame, and `OnEditFocusLost` hides the box itself (classic chat style), the box's `OnHide` does not run.
 
 ## Out of scope
 

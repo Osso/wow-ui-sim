@@ -1,6 +1,8 @@
 //! Shared modeled player-cast payload; GUID spelling is simulator-specific.
-use rilua::Val;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+use crate::client_profile::{ACTIVE, ClientProfile};
 
 use super::methods::create_string;
 use super::script_helpers::fire_named_event_state;
@@ -29,18 +31,23 @@ pub(crate) fn build_player_cast_event_args(
     spell_id: u32,
     mut lua_string: impl FnMut(&str) -> Val,
 ) -> Vec<Val> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        return player_cast_args(cast_id, spell_id, lua_string).to_vec();
-    }
-    let Some(spell) = crate::spells::get_spell(spell_id) else {
-        return vec![lua_string("player")];
-    };
     let channel_event = matches!(
         event,
         "UNIT_SPELLCAST_CHANNEL_START"
             | "UNIT_SPELLCAST_CHANNEL_UPDATE"
             | "UNIT_SPELLCAST_CHANNEL_STOP"
     );
+    if ACTIVE != ClientProfile::Wrath {
+        let mut args = player_cast_args(cast_id, spell_id, lua_string);
+        // VERIFIED on Mists (clean room request 106), INFERRED on Era and Anniversary.
+        if channel_event && !ACTIVE.shares_retail_12_api() {
+            args[1] = Val::Nil;
+        }
+        return args.to_vec();
+    }
+    let Some(spell) = crate::spells::get_spell(spell_id) else {
+        return vec![lua_string("player")];
+    };
     let cast_count = if channel_event { 0 } else { cast_id };
     vec![
         lua_string("player"),
@@ -50,23 +57,41 @@ pub(crate) fn build_player_cast_event_args(
     ]
 }
 
+/// The client asks the server for a cast. The payload of the six clients with a documentation is
+/// unit, target name, cast GUID, spell ID (VERIFIED, `UnitDocumentation.lua`). INFERRED: Wrath
+/// sends unit, name, rank, target name, cast count. A cast without a target GUID gives nil
+/// (VERIFIED on Mists and Retail, clean room answer 117; INFERRED elsewhere).
+pub(crate) fn fire_player_cast_sent(
+    state: &mut LuaState,
+    cast_id: u32,
+    spell_id: u32,
+    target_name: Option<&str>,
+) {
+    let event = "UNIT_SPELLCAST_SENT";
+    let mut args =
+        build_player_cast_event_args(event, cast_id, spell_id, |text| create_string(state, text));
+    let target = target_name.map_or(Val::Nil, |name| create_string(state, name));
+    if ACTIVE != ClientProfile::Wrath {
+        args = vec![args[0], target, args[1], args[2]];
+    } else if args.len() > 1 {
+        args.insert(3, target);
+    }
+    fire_named_event_state(state, event, &args);
+}
+
 pub(crate) fn fire_player_cast_start(state: &mut LuaState, cast_id: u32, spell_id: u32) {
-    #[cfg(feature = "player-cast-durations")]
-    {
-        // A replacement callback can supersede this producer before it publishes START.
-        if !is_current_cast(state, cast_id) {
-            return;
-        }
-        crate::lua_api::channeling::cancel_for_cast(state)
-            .expect("registered cast producer has simulator state");
-        if !is_current_cast(state, cast_id) {
-            return;
-        }
+    // A replacement callback can supersede this producer before it publishes START.
+    if !is_current_cast(state, cast_id) {
+        return;
+    }
+    crate::lua_api::channeling::cancel_for_cast(state)
+        .expect("registered cast producer has simulator state");
+    if !is_current_cast(state, cast_id) {
+        return;
     }
     fire_player_cast_event(state, "UNIT_SPELLCAST_START", cast_id, spell_id);
 }
 
-#[cfg(feature = "player-cast-durations")]
 fn is_current_cast(state: &LuaState, cast_id: u32) -> bool {
     super::methods::borrow_state(state)
         .expect("registered cast producer has simulator state")
@@ -76,7 +101,6 @@ fn is_current_cast(state: &LuaState, cast_id: u32) -> bool {
 }
 
 /// Discard a deferred specialization only when replacing its owning cast.
-#[cfg(feature = "player-cast-durations")]
 pub(crate) fn clear_replaced_specialization(sim: &mut super::SimState) {
     if sim
         .casting
@@ -98,17 +122,48 @@ pub(crate) fn fire_player_cast_event(
     fire_named_event_state(state, event, &args);
 }
 
-/// Self-cancel policy: interruption first, then STOP for non-interruption listeners.
-#[cfg(feature = "player-cast-durations")]
-pub(crate) fn fire_player_cast_interrupted(
+/// A cast that ends before its time gives the global cooldown back. INFERRED: a player can cast at
+/// once after a cancelled cast.
+pub(crate) fn release_global_cooldown(state: &mut LuaState) -> LuaResult<()> {
+    let released = super::methods::borrow_state_mut(state)?.gcd.take();
+    if released.is_some() {
+        super::globals::combat_verbs::recovery::CooldownNotice::without_spell().publish(state);
+    }
+    Ok(())
+}
+
+/// The player cancels the cast. VERIFIED on Mists (clean room request 106, item 4):
+/// FAILED_QUIET, then STOP, without INTERRUPTED. INFERRED on the other Classic clients.
+pub(crate) fn fire_player_cast_canceled(
     state: &mut LuaState,
     cast_id: u32,
     spell_id: u32,
-    interrupted_by: &str,
-) {
+) -> LuaResult<()> {
+    // The Auto Attack marker has no spell and no global cooldown.
+    if spell_id != 0 {
+        release_global_cooldown(state)?;
+    }
+    if ACTIVE.shares_retail_12_api() {
+        return fire_player_cast_interrupted(state, cast_id, spell_id);
+    }
+    fire_player_cast_event(state, "UNIT_SPELLCAST_FAILED_QUIET", cast_id, spell_id);
+    fire_player_cast_event(state, "UNIT_SPELLCAST_STOP", cast_id, spell_id);
+    Ok(())
+}
+
+/// Self-cancel policy: interruption first, then STOP for non-interruption listeners.
+fn fire_player_cast_interrupted(
+    state: &mut LuaState,
+    cast_id: u32,
+    spell_id: u32,
+) -> LuaResult<()> {
+    let interrupted_by = {
+        let sim = super::methods::borrow_state(state)?;
+        super::globals::unit_misc::guid_for_unit(&sim, "player")
+    };
     let [unit, guid, spell, bar_id] =
         player_cast_args(cast_id, spell_id, |text| create_string(state, text));
-    let actor = create_string(state, interrupted_by);
+    let actor = create_string(state, &interrupted_by);
     fire_named_event_state(
         state,
         "UNIT_SPELLCAST_INTERRUPTED",
@@ -117,4 +172,5 @@ pub(crate) fn fire_player_cast_interrupted(
     // Recreate Lua values after callbacks; IDs still describe the canceled cast.
     let stopped = player_cast_args(cast_id, spell_id, |text| create_string(state, text));
     fire_named_event_state(state, "UNIT_SPELLCAST_STOP", &stopped);
+    Ok(())
 }

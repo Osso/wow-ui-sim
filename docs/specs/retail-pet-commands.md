@@ -2,6 +2,8 @@
 
 Retail 12.1.5 build 70688 native evidence (R88h191) distinguishes the legacy reaction commands, positioning and dismissal requests, and pet capabilities. The selected original consumers are `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:660–711,744–750`, `Blizzard_UnitPopupShared/UnitPopupSharedButtonMixins.lua:1053–1084`, and `Blizzard_PlayerSpells/SpellBook/Blizzard_SpellBookCategory.lua:339–341` (included by `SpellBook/Blizzard_SpellBookFrame.xml:3`). No declaration for these legacy globals was found in the pinned generated Retail API documentation.
 
+The Classic clients use the same model with other stances: see [Classic command globals](classic-command-globals.md).
+
 ## What it must do
 
 - [ ] VERIFIED: `PetAggressiveMode` and `PetDefensiveMode` return zero values without changing reaction or firing a pet event. These are preservation cases, not active stance producers.

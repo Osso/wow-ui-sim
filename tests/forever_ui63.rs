@@ -215,7 +215,7 @@ fn defense_inputs_survive_equipment_set_use() {
 const EQUIPMENT_SET: &str = r#"
     A_Admin.SetPlayerClass(1)
     A_Admin.SetPlayerLevel(60)
-    A_Admin.EquipItem(1, 229181)
+    A_Admin.EquipItem(1, 17193)
     Tick()
     C_EquipmentSet.CreateEquipmentSet('UI63', '')
     local setID = C_EquipmentSet.GetEquipmentSetID('UI63')
@@ -235,7 +235,7 @@ const EQUIPMENT_SET: &str = r#"
     assert(select(2, UnitDefenseSkill('player')) == 20, 'supplied defense before set use')
     assert(C_EquipmentSet.UseEquipmentSet(setID), 'UseEquipmentSet applies the saved set')
     Tick()
-    assert(GetInventoryItemID('player', 1) == 229181, 'saved helm equipped by set use')
+    assert(GetInventoryItemID('player', 1) == 17193, 'saved helm equipped by set use')
     assert(GetDodgeChance() == 11.25, 'dodge must survive equipment-set recompute')
     assert(GetParryChance() == 13.5, 'parry must survive equipment-set recompute')
     assert(select(2, UnitDefenseSkill('player')) == 20, 'defense modifier must survive equipment-set recompute')

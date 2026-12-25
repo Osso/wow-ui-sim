@@ -5,6 +5,7 @@
 pub mod catalog;
 mod tooltip;
 
+use crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
 use crate::lua_api::state::{SimState, WrathTalentPrerequisite, WrathTalentRow};
 use std::collections::HashMap;
 
@@ -12,12 +13,6 @@ pub(crate) use tooltip::{talent_link, tooltip_lines};
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod spec_info;
 
-#[cfg(feature = "client-era")]
-const MAX_PLAYER_LEVEL: i32 = 60;
-#[cfg(feature = "client-anniversary")]
-const MAX_PLAYER_LEVEL: i32 = 70;
-#[cfg(feature = "client-wrath")]
-const MAX_PLAYER_LEVEL: i32 = 80;
 /// The first talent point arrives at level 10.
 const LEVELS_WITHOUT_POINTS: i32 = 9;
 const POINTS_PER_TIER: u32 = 5;
@@ -181,7 +176,7 @@ pub fn unspent_points(sim: &SimState, group: u32) -> u32 {
     if let Some(&supplied) = sim.wrath_unspent_talent_points.get(&group) {
         return supplied;
     }
-    let level = sim.player.level.min(MAX_PLAYER_LEVEL);
+    let level = sim.player.level.min(DEFAULT_MAX_PLAYER_LEVEL);
     let total = (level - LEVELS_WITHOUT_POINTS).max(0) as u32;
     let spent: u32 = catalog::class_tabs(class_id(sim))
         .map(|tab| {

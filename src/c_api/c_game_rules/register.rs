@@ -55,6 +55,9 @@ fn register_profile_queries(state: &mut LuaState, table: GcRef<Table>) -> LuaRes
     }
     if ACTIVE == ClientProfile::WowForever {
         table_set_rust_fn_static(state, table, "IsHardcoreActive", is_hardcore_active)?;
+    }
+    // Classic Glue gates self-found on the same rule; its ID there is INFERRED.
+    if ACTIVE == ClientProfile::WowForever || ACTIVE.has_classic_glue() {
         table_set_rust_fn_static(state, table, "IsSelfFoundAllowed", is_self_found_allowed)?;
     }
     Ok(())

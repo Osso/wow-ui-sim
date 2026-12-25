@@ -153,6 +153,8 @@ fn first_host_video_capabilities() -> VideoCapabilityBytes {
         multisample_anti_aliasing_groups: Vec::new(),
         cmaa_supported: false,
         cmaa2_supported: false,
+        monitors: Vec::new(),
+        graphics: Default::default(),
     }
 }
 
@@ -166,15 +168,24 @@ fn alternate_host_video_capabilities() -> VideoCapabilityBytes {
         multisample_anti_aliasing_groups: Vec::new(),
         cmaa_supported: false,
         cmaa2_supported: false,
+        monitors: Vec::new(),
+        graphics: Default::default(),
     }
 }
 
 fn assert_no_graphics_definition_errors(env: &WowLuaEnv, label: &str) {
-    let errors: Vec<_> = env.state().borrow().lua_errors.iter()
+    let errors: Vec<_> = env
+        .state()
+        .borrow()
+        .lua_errors
+        .iter()
         .filter(|error| error.contains("Blizzard_SettingsDefinitions_Shared/Graphics.lua"))
         .cloned()
         .collect();
-    assert!(errors.is_empty(), "{label} graphics definition errors: {errors:#?}");
+    assert!(
+        errors.is_empty(),
+        "{label} graphics definition errors: {errors:#?}"
+    );
 }
 
 #[test]

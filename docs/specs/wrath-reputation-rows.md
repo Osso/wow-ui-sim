@@ -1,7 +1,35 @@
-# Wrath reputation rows
+# Wrath, Era and Anniversary reputation rows
 
 Wrath `GetNumFactions()` and `GetFactionInfo(index)` read supplied `SimState.factions` rows in order. `FrameXML/ReputationFrame.lua:124` consumes the count; lines 158 and 278 consume the 13 fields. The historical signature is in `data/patch-api/sources/3.0.2-api-changes.wikitext:454`. `FrameXML/ReputationFrame.xml:776–778` wires the load, show and event handlers; `FrameXML/ReputationFrame.lua:23–41` registers `UPDATE_FACTION` and invokes the update on show or on the event while visible.
 
-The initial empty list and the absence of Lua return values for indices outside the supplied list are best-guess simulator scenario defaults: native behavior is unknown. All 13 row fields come from supplied state, including at-war, header, collapsed, watched, and child flags; none is a fixed native default. `FactionEntry::default()` provides zero, empty, and false values when a scenario omits fields; those are simulator scenario defaults, not native values. The returned flags describe supplied rows only: native population, filtering, header expansion and collapse policies are outside this contract.
+The initial empty list is a simulator scenario default. All 13 fields of a row with a faction record come from supplied state, including at-war, header, collapsed, watched, and child flags; none is a fixed native default. `FactionEntry::default()` provides zero, empty, and false values when a scenario omits fields; those are simulator scenario defaults, not native values. The returned flags describe supplied rows only: native population and filtering are outside this contract.
 
-`ReputationFrame_Update` uses the standing of a header too, and it needs a value from 1 to 8. The headers of the game scenario have standing 4. The "Inactive" header has no faction record: standing 1 and bar values 0, 0, 0. Both are VERIFIED on Mists 5.5.4 (clean room request 102) and INFERRED on Wrath.
+Headers collapse and expand, a faction can move to the "Inactive" header at the end, and the selection stays on its faction when rows move. `src/lua_api/globals/real/legacy_reputation.rs` implements the list for all three clients.
+
+Era and Anniversary load `Blizzard_UIPanels_Game/Vanilla/ReputationFrame.lua` (VERIFIED from the TOC). It unpacks 16 values, so these clients also get `factionID`, `hasBonusRepGain` and `canBeLFGBonus`.
+
+INFERRED from Mists 5.5.4 (clean room requests 102 and 104), on all three clients:
+
+- A header without a faction record ("Inactive", "Other", faction ID 0) has standing 1 and bar values 0, 0, 0. `isHeader` and `isCollapsed` are booleans; the other flags are nil. It returns 14 values, on Wrath 13.
+- The headers of the game scenario have a faction record without reputation: standing 4, bar 0 to 3000, value 0, `hasRep` false.
+- An index outside the list returns the "Other" header if the list has it, else `nil, nil, 1, 0, 0, 0` and seven nils. A non-number is a usage error.
+- `SetSelectedFaction` outside the list clears the selection, and it fires no event. The panel refreshes itself.
+- `IsFactionInactive` returns one boolean.
+
+Tests: `tests/wrath_character_pane.rs`, `tests/classic_reputation_pane.rs`, `tests/faction_probes.rs`.
+
+## Era and Anniversary
+
+`SimState.factions` is the one reputation model: the legacy globals, `C_Reputation`, the merchant reputation requirement and the watch bar use it. These clients have no Lua reputation state.
+
+- `C_Reputation` has `GetGuildFactionData`, `GetWatchedFactionData`, `IsAccountWideReputation`, `RequestFactionParagonPreloadRewardData` and the paragon and major faction queries (VERIFIED: wowless `wow_classic_era` and `wow_anniversary` have these members).
+- `GetWatchedFactionData` returns the watched row, else nil. While no faction is watched the watch bar is hidden.
+- `IsAccountWideReputation` returns false (INFERRED).
+- `GetGuildFactionData` returns nil outside a guild; in a guild faction 1168, reaction 8, value 1000 of 0 to 1000 (INFERRED).
+- The clients have no `SetWatchedFaction` and `GetWatchedFactionInfo` globals (VERIFIED: wowless).
+
+The game scenario gives the default character the factions of client build 1.15.9.70576 (`data/factions/era.tsv`, VERIFIED IDs, headers, names, descriptions and base reputations): the side header of the race, "Steamwheedle Cartel", then `FACTION_OTHER`, each with its factions by name. These are simulator choices: the factions listed, the order, each standing as the base reputation for race and class, and no watched faction. At war follows faction flag 2. War cannot be toggled on a header, with flag 16 or below Unfriendly (INFERRED).
+
+Tests: `tests/classic_reputation_pane.rs`.
+
+Not modeled: reputation gain (`CHAT_MSG_COMBAT_FACTION_CHANGE`), `CollapseAllFactionHeaders` and `ExpandAllFactionHeaders`.

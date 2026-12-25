@@ -9,7 +9,7 @@ Retail and Forever `C_Map.GetMapArtHelpTextPosition(uiMapID)` read `HelpTextPosi
 - [x] Retail's original `FlightMapFrame` consumer uses the returned value to place its ClickToZoom labels after the normal taxi-map open event.
 - [x] Forever returns the exported value for a present map ID and the Retail-equivalent miss result for an absent map ID.
 - [x] Forever's original `FlightMapFrame` consumer reads the provider for present map 947 and absent map 14 without applying the retired BottomRight fallback style.
-- [x] PTR keeps its existing temporary value; this change does not register the producer on PTR.
+- [x] PTR uses the Retail producer and the Retail table (**INFERRED**: same `UiMap` rows).
 
 **Native evidence:** **VERIFIED — Retail 12.1.5.70688 and Forever 1.60.1.70707:** the handler reads `UiMap.HelpTextPosition` for a matching `UiMap` row and sets the result byte to zero when the numeric map ID has no row. **INFERRED — R88g9:** the complete API returns `0` for an unknown numeric map ID because the documented result is non-nil and the separately recovered publisher returns the byte; the full entry-to-publisher path is unresolved. See `pr46-49-decomp-answers.md`, `R88fu`.
 
@@ -36,12 +36,11 @@ Retail and Forever `C_Map.GetMapArtHelpTextPosition(uiMapID)` read `HelpTextPosi
 | `data/db2/retail-12.1.5.70961/UiMap.provenance.json` | Build, source, schema, and hash evidence for the export. |
 | `data/db2/wowforever-1.60.1.70707/UiMap.csv` | Exact-build Forever source export. |
 | `data/db2/wowforever-1.60.1.70707/UiMap.provenance.json` | Forever export source, hash, row count, and value counts. |
-| `src/lua_api/workarounds/temporary/map_art_help_text_defaults.rs` | Retained for PTR, Mists, Wrath, Era, and Anniversary. |
+| `src/lua_api/workarounds/temporary/map_art_help_text_defaults.rs` | Retained for Mists, Wrath, Era, and Anniversary. |
 
 ## Tests asserting this spec
 
-- `tests/c_map_probes.rs::get_map_art_help_text_position_reads_retail_uimap_records`
-- `tests/c_map_probes.rs::ptr_map_art_help_text_position_keeps_existing_temporary_default`
+- `tests/c_map_probes.rs::get_map_art_help_text_position_reads_retail_uimap_records` (Retail and PTR)
 - `tests/blizzard_flight_map_loads.rs::flight_map_open_path_places_click_to_zoom_labels_from_uimap_positions`
 - `tests/blizzard_flight_map_loads.rs::flight_map_hide_closes_taxi_interaction_without_clearing_map_id`
 - `tests/forever_shim_retirement.rs::forever_map_help_position_consumer_reads_present_and_missing_rows`

@@ -108,7 +108,7 @@ const HEARTHSTONE_USE: &str = r#"
     local hearth = table.concat(lines_for(6948), ' || ')
     assert(hearth:find('Use: Returns you to Stormwind City', 1, true),
         'Hearthstone Use line: ' .. hearth)
-    local sword = table.concat(lines_for(1728), ' || ')
+    local sword = table.concat(lines_for(19168), ' || ')
     assert(not sword:find('Use:', 1, true), 'sword must have no Use line: ' .. sword)
 "#;
 

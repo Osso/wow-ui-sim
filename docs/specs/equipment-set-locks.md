@@ -1,16 +1,18 @@
-# Supplied equipment-set item locks
+# Locked items of an equipment set
 
-`C_EquipmentSet.EquipmentSetContainsLockedItems` projects supplied observations onto the existing saved equipment sets on Retail, PTR, Forever and Mists. Native acquisition and lock policy are not inferred. See the [model and proof](../wiki/systems/equipment-set-locks.md).
+`C_EquipmentSet.EquipmentSetContainsLockedItems` tells whether a saved equipment set has a locked item, on every client. The simulator derives the lock from its inventory models; a script can supply it. See the [model](../wiki/systems/equipment-set-locks.md).
 
 ## What it must do
 
-- [x] Publish the numeric saved-set-ID query on Retail/PTR/Forever/Mists. Preserve excluded Wrath/Era/Anniversary behavior.
-- [x] `A_Admin.SetEquipmentItemLock(itemID, locked)` supplies or replaces one explicit boolean observation; missing/nil/non-boolean inputs error without mutation. `A_Admin.ClearEquipmentItemLock(itemID)` removes only that observation; neither operation equips gear or infers native event timing.
-- [x] Join observations to the current saved set's slot-to-item-ID contents. With an observation for every referenced item, return exactly one boolean: whether any referenced item is locked. A lock outside the saved set does not affect the result; resaving changes membership immediately.
-- [x] Unknown sets and missing observations raise explicit simulator errors prefixed `native-unknown: C_EquipmentSet.EquipmentSetContainsLockedItems`. Clearing an observation restores the missing-observation error. This wording is simulator policy, not a native error contract.
+- [ ] Publish the numeric saved-set-ID query on every client, from one model. INFERRED on Era and Anniversary: they use the Mists rule; their selected vendor files do not call it. Wrath 3.3.5 has no `C_EquipmentSet`; the namespace there is a simulator model.
+- [ ] Return exactly one boolean and never raise an error for a numeric set ID. VERIFIED on Mists 5.5.4.70631 (clean room request 118): the lock test is that of `IsInventoryItemLocked` and the container `isLocked`; one locked item is enough; ignored slots and missing items do not count; an empty set gives false; combat has no effect. The simulator reads the lock from the cursor, the mail draft, the player's trade offer and the inventory slot. INFERRED: Retail does the same; its native helper is equal, but its link to the Lua function is UNKNOWN. INFERRED: PTR and Forever follow Retail. UNKNOWN: items in the bank while it is closed.
+- [ ] INFERRED: an unknown set ID gives false.
+- [ ] The original "Equip Set" button equips the set without any admin call, and refuses while an item of the set is on the cursor.
+- [x] `A_Admin.SetEquipmentItemLock(itemID, locked)` supplies or replaces one explicit boolean observation, which wins over the derived state; missing/nil/non-boolean inputs error without mutation. `A_Admin.ClearEquipmentItemLock(itemID)` removes only that observation and returns to the derived state. Neither operation equips gear or sends events.
+- [x] A lock outside the saved set does not affect the result; resaving changes membership immediately.
 - [x] The original runtime-selected `EquipmentManager_EquipSet` rejects locked saved sets without changing equipment or starting a swap, equips unlocked sets, and follows replacements/relocking without leaking observations between environments.
 
-The saved-set representation is slot→item ID, not item-instance identity. Observations therefore use item IDs; two copies of the same item ID share one observation. This is a model limit, not a native claim. No lock flag is seeded implicitly. The query requires complete observations rather than treating unknown items as unlocked. Empty known contents have no referenced locked item under this supplied-state projection; this does not establish native empty-set policy.
+Retail and Forever save the item instance, so another copy of the same item does not lock the set. The other clients save only the item ID: there, any held copy locks the set. Observations use item IDs on all clients. These are model limits, not native claims.
 
 Declarations: pinned `Blizzard_APIDocumentationGenerated/EquipmentManagerDocumentation.lua:56–69` on Retail/PTR/Forever and `:53–65` on Mists. All require numeric `equipmentSetID` and return non-null boolean `hasLockedItems`. PTR line numbers were re-authenticated. Selected original consumers are Mainline `EquipmentManager.lua:259–266` on R/P/F and Wrath `EquipmentManager.lua:307–314` on Mists. FrameXML TOC selects `[Family]` at Retail `:99`, PTR/Forever `:105`; Mists selects `Wrath` at `:70`.
 
@@ -20,25 +22,24 @@ Declarations: pinned `Blizzard_APIDocumentationGenerated/EquipmentManagerDocumen
 
 ## Implementation inventory
 
-- `src/c_api/equipment_set_locks.rs` — supplied observations, profile gate and locked-item query.
+- `src/c_api/equipment_set_locks.rs` — derived lock state, supplied observations and query.
 - `src/lua_api/state_types/character_world.rs` — observation map beside existing saved sets.
 - `src/c_api/item_spell/c_equipment_set.rs` — namespace publication.
 - `src/lua_api/globals/admin.rs` — host input publication.
-- `src/lua_api/workarounds/temporary/equipment_set_lock_defaults.rs` — excluded-profile legacy workaround only.
 
 ## Tests asserting this spec
 
-- `tests/api_shape_equipment_set.rs` — restored coverage uses real original-consumer equipment/swap transitions, saved-set changes, explicit errors and independent environments, not boolean shape alone.
+- `tests/api_shape_equipment_set.rs` — original-consumer equipment/swap transitions, the "Equip Set" button, cursor/mail/trade locks, saved-set changes, unknown sets and independent environments.
 
-- `tests/c_item_api.rs` — the previous implicit-unlocked test now requires explicit missing-observation errors on supported profiles and retains the old assertion on excluded profiles.
+- `tests/c_item_api.rs` — on every client: a new set is not locked; an item on the cursor or in the mail draft locks it.
 
 ## Known gaps (current cycle)
 
-The supplied-observation slice is verified below. Native-policy limits remain out of scope.
+The derived lock state (2026-12-23) is not compiled or tested yet. The proof below covers only the supplied observations; its missing-observation and unknown-set errors no longer exist.
 
 ## Out of scope
 
-Wrath/Era/Anniversary contracts, item upgrades and `C_ItemUpgrade`, item-instance identity, native lock acquisition/defaults/criteria, ignored-slot lock policy, missing-item policy, combat/casting restrictions beyond the unchanged original consumer, native unknown-set/invalid-input wording, native secrecy and event-timing parity. Existing saved-set equip transitions are reused, not redesigned.
+The Wrath global `EquipmentSetContainsLockedItems(name)`, item upgrades and `C_ItemUpgrade`, item-instance identity, combat/casting restrictions beyond the unchanged original consumer, native invalid-input wording, native secrecy and event-timing parity. Existing saved-set equip transitions are reused, not redesigned.
 
 ## Bounded proof — 2026-10-26
 

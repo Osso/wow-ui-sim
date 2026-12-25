@@ -36,7 +36,7 @@ fn seed_pending_equip(env: &WowLuaEnv, slot: i32, id: u32) {
 }
 
 prefork_full_ui_case! {
-fn equip_accept_locks_the_item_selected_by_the_confirmation(env: &WowLuaEnv) {
+fn equip_accept_equips_the_item_selected_by_the_confirmation(env: &WowLuaEnv) {
     seed_pending_equip(env, 7, 25);
     seed_pending_equip(env, 8, 36);
     for (token, slot, id) in [(1, 8, 36), (0, 7, 25)] {
@@ -44,7 +44,8 @@ fn equip_accept_locks_the_item_selected_by_the_confirmation(env: &WowLuaEnv) {
         let sim = env.state().borrow();
         let request = sim.item_equip.requests.last().expect("one equip request");
         assert_eq!((request.source, request.item_id), (EquipSource::Bag(0, slot), id));
-        assert!(sim.item_equip.is_locked(Some(u64::from(id))));
+        assert_eq!(sim.player.equipped_items[&16].item_id, id);
+        assert!(!sim.item_equip.is_locked(Some(u64::from(id))));
     }
     assert_eq!(env.state().borrow().item_equip.requests.len(), 2);
 }
@@ -259,7 +260,6 @@ fn lane84_item(id: u32, identity: u64) -> BagItem {
     }
 }
 
-
 const REFUND_POPUP: &str = r#"
     MerchantFrame.refundBag, MerchantFrame.refundSlot, MerchantFrame.refundItemEquipped = 1, REFUND_SLOT, false
     StackSplitFrame:Show()
@@ -350,7 +350,6 @@ fn lane84_merchant_confirmation_sells_distinct_cursor_stacks(env: &WowLuaEnv) {
 }
 }
 
-
 const REMOVE_RECRUIT: &str = r#"
     local popup = assert(StaticPopup_Show('CONFIRM_RAF_REMOVE_RECRUIT', 'Recruit', nil, %GUID%))
     local yes, edit = popup:GetButton1(), popup:GetEditBox()
@@ -412,7 +411,6 @@ fn lane84_inbox_displays_canceled_and_expired_crafting_orders(env: &WowLuaEnv) {
     env.exec(ORDER_MAIL).unwrap();
 }
 }
-
 
 const LANE84_OFFER_ROWS: &str = r#"
     QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())

@@ -6,9 +6,7 @@ use rilua::vm::state::LuaState;
 use crate::lua_api::workarounds::CLASSIC_EXPANSION_LEVEL;
 use crate::lua_bridge::{FromStack, stack_val};
 
-use super::{
-    is_nil_global, set_global_fn, stub_false, stub_nil, stub_repair_all_cost, stub_true, stub_zero,
-};
+use super::{is_nil_global, set_global_fn, stub_false, stub_nil, stub_true, stub_zero};
 
 const NUM_EXPANSIONS: f64 = 11.0;
 
@@ -39,7 +37,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "PlayMusic",
     "PlaySoundFile",
     "RaidGroupSetRole",
-    "RepairAllItems",
     "ReportCheating",
     "RequestInspectData",
     "RequestGuildPartyState",
@@ -88,7 +85,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "UntrackAchievement",
     "UpdateTransmogrifyOutfit",
     "UseAction",
-    "UseInventoryItem",
     "WardrobeFrame_OpenTransmogToItem",
 ];
 
@@ -107,7 +103,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     // battlefield_lfg_probes.rs, not a stub.
     "HasLFGRestrictions",
     "InActiveBattlefield",
-    "InRepairMode",
     #[cfg(not(any(
         feature = "client-retail",
         feature = "client-ptr",
@@ -123,7 +118,7 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     "IsThreatWarningEnabled",
     "NeedToDisplayDisclaimer",
-    "PetUsesPetFrame",
+    // PetUsesPetFrame is SimState-backed in globals::real::pet_bar, not a stub.
     "PlayerIsPVPInactive",
     "SupportsClipCursor",
     "ShouldShowMawBuffs",
@@ -160,7 +155,8 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
         feature = "client-retail",
         feature = "client-ptr",
         feature = "client-wowforever",
-        feature = "client-wrath"
+        feature = "client-wrath",
+        feature = "client-mists"
     )))]
     "GetCurrentArenaSeason",
     "GetCurrentGuildBankTab",
@@ -230,19 +226,17 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetTradePlayerItemInfo / GetTradeTargetItemInfo are SimState-backed
     // in trade_verbs.rs, not stubs.
     // GetXPExhaustion is SimState-backed in real/xp_honor_rest.rs, not a stub.
-    // UnitArmor / UnitAttackPower / UnitCriticalStrike / UnitDamage /
+    // UnitArmor / UnitAttackBothHands / UnitAttackPower / UnitAttackSpeed /
+    // UnitRangedAttack / UnitCriticalStrike / UnitDamage /
     // UnitDefense / UnitDodge / UnitParry / UnitSpellHaste / UnitStat /
     // UnitResistance / UnitRangedAttackPower / UnitRangedCriticalStrike /
     // UnitRangedDamage / UnitReaction / UnitHealthMax / UnitPowerMax /
     // UnitXP / UnitXPMax are SimState-backed in unit_stats.rs, not stubs.
-    "UnitAttackBothHands",
-    "UnitAttackSpeed",
     "UnitBattlePetLevel",
     "UnitBattlePetType",
     "UnitIsAFK",
     "UnitIsDND",
     "UnitIsUnit",
-    "UnitRangedAttack",
 ];
 
 static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
@@ -257,7 +251,6 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
     #[cfg(not(feature = "retail-12-1-5"))]
     ("GetServerExpansionLevel", stub_server_expansion_level),
     ("GetNumExpansions", stub_num_expansions),
-    ("GetRepairAllCost", stub_repair_all_cost),
     // Transmog wardrobe needs `IsUnitModelReadyForUI("player")` to return
     // true so model-reload paths progress instead of bailing out. We don't
     // simulate model load timing — the model is always "ready".
@@ -274,10 +267,10 @@ fn stub_current_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
 }
 
 /// The server runs the expansion of the client, so that ReputationFrame.lua sees an
-/// owned current expansion. Forever keeps its earlier compatibility value.
+/// owned current expansion. Forever 0: clean-room request 139.
 #[cfg(not(feature = "retail-12-1-5"))]
 fn stub_server_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
-    let level = crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL;
+    let level = crate::client_profile::ACTIVE.current_expansion_level();
     state.push(rilua::Val::Num(f64::from(level)));
     Ok(1)
 }

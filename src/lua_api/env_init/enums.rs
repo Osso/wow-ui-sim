@@ -422,6 +422,8 @@ fn register_base_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
     let publish_generated_constants = crate::client_profile::is_active_retail_12_1_5();
     install_lazy_constant_tables(lua, publish_generated_constants)?;
     lua.exec(MISSING_CONSTANTS_LUA)?;
+    #[cfg(feature = "client-mists")]
+    lua.exec(include_str!("../globals/enum_data/mists_constants.lua"))?;
     #[cfg(feature = "client-wowforever")]
     lua.exec(include_str!("../globals/enum_data/forever_constants.lua"))?;
     lua.exec(CONSTANTS_VALUES_LUA)?;

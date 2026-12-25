@@ -323,6 +323,12 @@ pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Optio
     })
 }
 
+/// The name and the subtext of `Name(subtext)`. The name keeps a space before the parenthesis.
+pub(crate) fn split_spell_subtext(text: &str) -> Option<(&str, &str)> {
+    let (name, rest) = text.rsplit_once('(')?;
+    Some((name, rest.split(')').next().unwrap_or(rest)))
+}
+
 pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static str, u32)> {
     #[cfg(feature = "retail-12-1-5")]
     if let Some((name, icon)) = retail::metadata(spell_id) {

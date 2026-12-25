@@ -85,6 +85,29 @@ fn click_socket_button_applies_configured_proposal() {
     );
 }
 
+#[test]
+fn proposing_a_gem_announces_the_socket_change() {
+    let env = env();
+    env.exec(
+        r#"
+        local socketState = debug.getregistry().__wow_C_ItemSocketInfo_state
+        socketState.numSockets = 2
+        socketState.clickProposals = { [1] = { name = "Parity Ruby", icon = 111 } }
+        local updates = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("SOCKET_INFO_UPDATE")
+        listener:SetScript("OnEvent", function()
+            table.insert(updates, (C_ItemSocketInfo.GetNewSocketInfo(1)))
+        end)
+        C_ItemSocketInfo.ClickSocketButton(1)
+        assert(#updates == 1 and updates[1] == "Parity Ruby", "gem is visible in the event")
+        C_ItemSocketInfo.ClickSocketButton(2)
+        assert(#updates == 1, "a click without a gem changes nothing")
+        "#,
+    )
+    .unwrap();
+}
+
 const CLICK_SOCKET_PROPOSAL: &str = r#"
             debug.getregistry().__wow_C_ItemSocketInfo_state.numSockets = 2
             debug.getregistry().__wow_C_ItemSocketInfo_state.clickProposals = {

@@ -22,7 +22,7 @@ use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 // Focused sub-modules — each holds one A_Admin section and keeps the
 // entry-point file small. The parent TableBuilder chain wires these up.
@@ -108,8 +108,6 @@ use super::admin_zone_economy::{
 
 /// Register the `A_Admin` namespace on rilua's global table.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    use rilua::LuaApiMut;
-
     let builder = TableBuilder::new(lua.state_mut());
     let builder = register_admin_player_services(builder)?;
     #[cfg(feature = "client-wowforever")]
@@ -130,6 +128,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         classic_client_api
     ))]
     let builder = super::real::game_message_info::register_admin(builder)?;
+    #[cfg(collections_api)]
+    let builder = super::real::arena_season::register_admin(builder)?;
     let admin_val = builder.build();
 
     LuaApiMut::set_global_val(lua, "A_Admin", admin_val)?;
@@ -235,12 +235,6 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = register_admin_modeled_services(builder)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_navigation::register_admin(builder)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     let builder = crate::c_api::c_trade_info::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::scripted_animations::register_admin(builder)?;
@@ -393,7 +387,11 @@ fn register_admin_combat(mut builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "player-cast-durations")]
     let builder = register_channel_inputs(builder)?;
     let builder = register_targeting_party(builder)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-0-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     let builder = crate::c_api::combat_log_history::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell_deadly_debuff::register_admin(builder)?;
@@ -581,6 +579,8 @@ fn register_admin_social_names(builder: TableBuilder) -> LuaResult<TableBuilder>
 fn register_admin_location_observations(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::scenario_observations::register_admin(builder)?;
+    #[cfg(collections_api)]
+    let builder = crate::c_api::collection_observation::register_admin(builder)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -669,7 +669,7 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
         builder
     };
     let builder = super::real::unit_threat::register_admin(builder)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
@@ -1184,6 +1184,7 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("OpenWorldMapInteraction", open_world_map_interaction)?
         .set_function("OpenContributionCollector", open_contribution_collector)?;
     let b = register_mists_openers(b)?;
+    let b = super::real::pet_bar::change::register_admin(b)?;
     b.set_function("OpenGuildBank", open_guild_bank)?
         .set_function("SetPossessBarVisible", set_possess_bar_visible)?
         .set_function("SetActionSlot", set_action_slot)?
@@ -1196,6 +1197,7 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
             crate::c_api::action_macros::set_macro_action_slot,
         )?
         .set_function("SetPetActionSlot", set_pet_action_slot)?
+        .set_function("SetPetSpells", super::real::pet_spell_book::set_pet_spells)?
         .set_function("ClearActionSlot", clear_action_slot)?
         .set_function("ClearActionBars", clear_action_bars)?
         .set_function("AddBagItem", add_bag_item)?
@@ -1342,17 +1344,7 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::interaction_dialogs::register_admin(b)?;
     #[cfg(feature = "player-requests")]
     let b = super::real::player_requests::register_admin(b)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     let b = super::real::merchant_offer_cost::register_admin(b)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     let b = super::real::merchant_purchases::register_admin(b)?;
     #[cfg(any(
         feature = "client-wrath",
@@ -1729,7 +1721,6 @@ fn set_casting(state: &mut LuaState) -> LuaResult<u32> {
     let now = st.clock_elapsed().as_secs_f64();
     let cast_id = st.next_cast_id;
     st.next_cast_id += 1;
-    #[cfg(feature = "player-cast-durations")]
     crate::lua_api::spellcast_events::clear_replaced_specialization(&mut st);
     st.casting = Some(CastingState {
         spell_id,
@@ -1743,7 +1734,6 @@ fn set_casting(state: &mut LuaState) -> LuaResult<u32> {
         delay_time: 0.0,
     });
     drop(st);
-    #[cfg(feature = "player-cast-durations")]
     crate::lua_api::channeling::cancel_for_cast(state)?;
     Ok(0)
 }
@@ -1790,6 +1780,7 @@ fn set_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let duration = f64::from_stack(state, 2)?;
     let mut st = borrow_state_mut(state)?;
     let now = st.clock_elapsed().as_secs_f64();
+    crate::c_api::charge_state::restore_charges(&mut st, spell_id);
     st.spell_cooldowns.insert(
         spell_id,
         SpellCooldownState {
@@ -1801,10 +1792,11 @@ fn set_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-wowforever")]
     {
         super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_COOLDOWN", &[])?;
+        // INFERRED (R88h266): refresh slot-based action buttons. The order is VERIFIED on Retail
+        // and Mists (clean room answer 156, item 5).
+        super::state_backed_queries::dispatch_event_now(state, "ACTIONBAR_UPDATE_COOLDOWN", &[])?;
         // INFERRED (R88h264): nil spell identifier requests the original book refresh.
         super::state_backed_queries::dispatch_event_now(state, "SPELL_UPDATE_COOLDOWN", &[])?;
-        // INFERRED (R88h266): refresh slot-based action buttons; native order is UNKNOWN.
-        super::state_backed_queries::dispatch_event_now(state, "ACTIONBAR_UPDATE_COOLDOWN", &[])?;
     }
     Ok(0)
 }
@@ -1902,12 +1894,19 @@ fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
     if power_type == Some(super::real::essence::POWER_TYPE) {
         return super::real::essence::supply_pips(state, cur, max);
     }
-    let (power_type, max_changed) = update_player_power(state, cur, max, power_type)?;
-    dispatch_power_events(state, "player", power_type, max_changed)?;
-    if power_type == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
-        super::real::combo_points::dispatch_combo_point_events(state, max_changed)?;
+    let change = update_player_power(state, cur, max, power_type)?;
+    dispatch_power_events(state, "player", change.power_type, change.max)?;
+    if change.power_type == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
+        super::real::combo_points::dispatch_combo_point_events(state, change.max, change.current)?;
     }
     Ok(0)
+}
+
+/// The pool that an input set, and which of its two values changed.
+struct PowerChange {
+    power_type: i32,
+    max: bool,
+    current: bool,
 }
 
 fn update_player_power(
@@ -1915,7 +1914,7 @@ fn update_player_power(
     cur: i32,
     max: i32,
     power_type: Option<i32>,
-) -> LuaResult<(i32, bool)> {
+) -> LuaResult<PowerChange> {
     let mut st = borrow_state_mut(state)?;
     if let Some(pt) = power_type {
         if is_secondary_player_power_type(pt) {
@@ -1926,14 +1925,22 @@ fn update_player_power(
             if pt == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
                 super::real::combo_points::bind_player_combo_points(&mut st);
             }
-            return Ok((pt, previous.is_none_or(|pool| pool.max != max)));
+            return Ok(PowerChange {
+                power_type: pt,
+                max: previous.as_ref().is_none_or(|pool| pool.max != max),
+                current: previous.map_or(0, |pool| pool.current) != cur,
+            });
         }
         st.player.power_type = pt;
     }
-    let max_changed = st.player.power_max != max;
+    let change = PowerChange {
+        power_type: st.player.power_type,
+        max: st.player.power_max != max,
+        current: st.player.power != cur,
+    };
     st.player.power = cur;
     st.player.power_max = max;
-    Ok((st.player.power_type, max_changed))
+    Ok(change)
 }
 
 pub(super) fn dispatch_power_events(

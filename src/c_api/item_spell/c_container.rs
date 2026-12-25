@@ -1,9 +1,11 @@
 use crate::c_api::ensure_namespace;
+use crate::c_api::item_location::location_number;
 use crate::c_api::item_spell::{
     helpers::{global_table, item_cooldown_pair},
     item_link_for_id,
 };
-use crate::items;
+use crate::items::ItemInfo;
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
     table_set_static,
@@ -108,6 +110,13 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
         register_bank_sorts(state, table_ref)?;
         crate::c_api::container_purchase::register(state, table_ref)?;
     }
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "ShowContainerSellCursor",
+        crate::c_api::container_item_queries::show_sell_cursor,
+    )?;
     crate::c_api::container_quest::register(state)?;
     crate::c_api::container_socketing::register(state, table_ref)?;
     if has_modern_container_queries() {
@@ -204,6 +213,11 @@ fn register_cleanup_and_search_methods(
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
+    if ACTIVE.ships_api_documentation() {
+        // ContainerDocumentation.lua:140 (Retail and Forever), :107 (Mists).
+        let durability = c_container_get_item_durability;
+        table_set_rust_fn_static(state, table_ref, "GetContainerItemDurability", durability)?;
+    }
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
@@ -213,11 +227,6 @@ fn register_cleanup_and_search_methods(
         table_ref,
         &[
             ("IsContainerFiltered", c_container_is_container_filtered),
-            // ContainerDocumentation.lua:140 (Retail and Forever).
-            (
-                "GetContainerItemDurability",
-                c_container_get_item_durability,
-            ),
             (
                 "SetBackpackAutosortDisabled",
                 c_container_set_backpack_autosort_disabled,
@@ -279,7 +288,7 @@ fn c_container_get_num_free_slots(state: &mut LuaState) -> LuaResult<u32> {
 fn c_container_calculate_total_number_of_free_bag_slots(state: &mut LuaState) -> LuaResult<u32> {
     let free_slots = {
         let sim = borrow_state(state)?;
-        (0..=sim_inventory::LAST_CARRIED_BAG_ID)
+        sim_inventory::CARRIED_BAG_IDS
             .map(|bag| sim.inventory().bag_free_slots(bag))
             .sum::<i32>()
     };
@@ -344,7 +353,7 @@ pub(crate) fn container_bag_item(
 
 /// Best guess, native UNKNOWN: native search also matches tooltip text; only the
 /// item name is modeled. Items without a known name never match a search.
-pub(crate) fn is_filtered_by_search(search: &str, item: Option<&items::ItemInfo>) -> bool {
+pub(crate) fn is_filtered_by_search(search: &str, item: Option<&ItemInfo>) -> bool {
     if search.is_empty() {
         return false;
     }
@@ -365,12 +374,14 @@ fn build_container_item_info(
     locked: bool,
 ) -> LuaResult<Val> {
     let item_id = bag_item.item_id;
-    let item = items::get_item(item_id);
     let info = create_table(state);
     table_set_static(state, info, "itemID", Val::Num(item_id as f64));
-    let (icon_file_id, quality) = container_item_look(item_id);
+    let ((icon_file_id, quality), is_filtered) = {
+        let sim = borrow_state(state)?;
+        let filtered = is_filtered_by_search(&sim.item_search_text, sim.item_info(item_id));
+        (container_item_look(&sim, item_id), filtered)
+    };
     set_container_item_stack_and_quality(state, info, bag_item, icon_file_id, quality);
-    let is_filtered = is_filtered_by_search(&borrow_state(state)?.item_search_text, item);
     table_set_static(state, info, "isFiltered", Val::Bool(is_filtered));
     table_set_static(state, info, "isLocked", Val::Bool(locked));
     table_set_static(state, info, "isBound", Val::Bool(false));
@@ -382,13 +393,10 @@ fn build_container_item_info(
 }
 
 /// Icon and quality of an item; an item without a catalog row has the question mark.
-pub(crate) fn container_item_look(item_id: u32) -> (u32, u8) {
-    let item = items::get_item(item_id);
-    let icon = item
-        .map(|item| item.icon_file_data_id)
-        .filter(|icon| *icon != 0)
-        .unwrap_or(134400);
-    (icon, item.map_or(0, |item| item.quality))
+pub(crate) fn container_item_look(sim: &SimState, item_id: u32) -> (u32, u8) {
+    let icon = sim.item_icon(item_id).unwrap_or(134400);
+    let quality = sim.item_info(item_id).map_or(0, |item| item.quality);
+    (icon, quality)
 }
 
 pub(crate) fn is_container_slot_locked(state: &LuaState, bag: i32, slot: i32) -> LuaResult<bool> {
@@ -415,7 +423,9 @@ fn set_container_item_stack_and_quality(
 }
 
 fn set_container_item_hyperlink(state: &mut LuaState, info: Val, bag_item: &BagItem) {
-    let hyperlink = container_item_link(bag_item);
+    let hyperlink = borrow_state(state)
+        .ok()
+        .and_then(|sim| container_item_link(&sim, bag_item));
 
     match hyperlink {
         Some(link) => {
@@ -426,11 +436,11 @@ fn set_container_item_hyperlink(state: &mut LuaState, info: Val, bag_item: &BagI
     }
 }
 
-pub(crate) fn container_item_link(bag_item: &BagItem) -> Option<String> {
+pub(crate) fn container_item_link(sim: &SimState, bag_item: &BagItem) -> Option<String> {
     bag_item
         .hyperlink
         .clone()
-        .or_else(|| item_link_for_id(bag_item.item_id))
+        .or_else(|| item_link_for_id(sim, bag_item.item_id))
 }
 
 fn c_container_get_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
@@ -476,10 +486,21 @@ pub(crate) fn c_container_get_item_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `/equip <bag> <slot>` gives both numbers as text.
+fn read_location_argument(state: &LuaState, index: i32) -> LuaResult<i32> {
+    match location_number(state, stack_val(state, index)) {
+        Some(number) => Ok(number as i32),
+        None => i32::from_stack(state, index),
+    }
+}
+
 pub(crate) fn c_container_get_item_link(state: &mut LuaState) -> LuaResult<u32> {
-    let bag = i32::from_stack(state, 1)?;
-    let slot = i32::from_stack(state, 2)?;
-    let link = container_bag_item(state, bag, slot)?.and_then(|item| container_item_link(&item));
+    let bag = read_location_argument(state, 1)?;
+    let slot = read_location_argument(state, 2)?;
+    let link = match container_bag_item(state, bag, slot)? {
+        Some(item) => container_item_link(&*borrow_state(state)?, &item),
+        None => None,
+    };
     match link {
         Some(link) => {
             let link = create_string(state, &link);
@@ -596,7 +617,7 @@ fn c_container_is_container_filtered(state: &mut LuaState) -> LuaResult<u32> {
         !search.is_empty()
             && (1..=sim.inventory().bag_num_slots(bag))
                 .filter_map(|slot| sim.inventory().get_bag_item(bag, slot))
-                .all(|(item_id, _)| is_filtered_by_search(search, items::get_item(item_id)))
+                .all(|(item_id, _)| is_filtered_by_search(search, sim.item_info(item_id)))
     };
     state.push(Val::Bool(filtered));
     Ok(1)

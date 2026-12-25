@@ -213,7 +213,7 @@ fn has_wand_equipped(state: &mut LuaState) -> LuaResult<u32> {
 fn is_wand_equipped(sim: &SimState) -> bool {
     let ranged = sim.player.equipped_items.get(&RANGED_SLOT);
     ranged
-        .and_then(|equipped| crate::items::get_item(equipped.item_id))
+        .and_then(|equipped| sim.item_info(equipped.item_id))
         .is_some_and(|item| {
             item.item_class == Some(WEAPON_CLASS) && item.item_subclass == Some(WAND_SUBCLASS)
         })

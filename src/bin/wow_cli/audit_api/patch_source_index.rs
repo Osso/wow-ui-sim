@@ -215,19 +215,17 @@ fn toc_source_references(toc: &TocFile) -> Vec<SourceReference> {
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or_default();
-    toc.files
-        .iter()
-        .zip(toc.file_paths())
+    toc.file_paths()
+        .into_iter()
         .enumerate()
-        .filter(|(index, (relative, _))| {
-            !wow_ui_sim::loader::is_addon_toc_file_excluded_for_active_profile(toc, relative)
-                && wow_ui_sim::loader::is_addon_toc_file_loaded_for_active_profile(
-                    folder_name,
-                    toc,
-                    *index,
-                )
+        .filter(|(index, _)| {
+            wow_ui_sim::loader::is_addon_toc_file_loaded_for_active_profile(
+                folder_name,
+                toc,
+                *index,
+            )
         })
-        .filter_map(|(_, (_, absolute))| {
+        .filter_map(|(_, absolute)| {
             toc_source_kind(&absolute).map(|kind| SourceReference {
                 path: absolute,
                 kind,

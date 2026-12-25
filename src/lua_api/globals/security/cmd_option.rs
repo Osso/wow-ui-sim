@@ -4,8 +4,8 @@
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-use crate::lua_api::globals::group_queries::visible_party_member;
-use crate::lua_api::globals::unit_api::{canonical_raid_player, is_raid_group};
+use crate::lua_api::globals::group_queries::{unit_exists_in_state, visible_party_member};
+use crate::lua_api::globals::unit_api::{canonical_unit, is_raid_group};
 use crate::lua_api::methods::borrow_state;
 
 pub(super) fn secure_cmd_option_parse(state: &mut LuaState) -> LuaResult<u32> {
@@ -52,9 +52,10 @@ pub(crate) fn resolve_cmd_option<'a>(
     text: &'a str,
     sim: &crate::lua_api::SimState,
 ) -> Option<&'a str> {
-    resolve_cmd_option_with_unit(text, sim).map(|(value, _)| value)
+    resolve_cmd_option_with_explicit_unit(text, sim).map(|(value, _)| value)
 }
 
+#[cfg(feature = "retail-12-0-5")]
 /// Select one clause using the existing condition grammar and unit selector.
 pub(crate) fn resolve_cmd_option_with_unit<'a>(
     text: &'a str,
@@ -96,7 +97,7 @@ fn match_cmd_option_clause<'a>(
 }
 
 fn condition_list_matches(conditions: &str, sim: &crate::lua_api::SimState) -> bool {
-    let unit = canonical_raid_player(sim, condition_unit(conditions));
+    let unit = canonical_unit(sim, condition_unit(conditions));
     conditions
         .split(',')
         .map(str::trim)
@@ -143,6 +144,8 @@ fn condition_matches(condition: &str, unit: &str, sim: &crate::lua_api::SimState
         },
         "mod" => modifier_condition_matches(argument, sim, true),
         "nomod" => modifier_condition_matches(argument, sim, false),
+        "button" | "btn" => button_condition_matches(argument, sim),
+        "nobutton" | "nobtn" => !button_condition_matches(argument, sim),
         "harm" => unit_is_harmful(unit, sim),
         "noharm" => !unit_is_harmful(unit, sim),
         "help" => unit_is_helpful(unit, sim),
@@ -170,6 +173,37 @@ fn modifier_condition_matches(
     actual == expected
 }
 
+/// VERIFIED on Mists and Retail (clean room answer 113): the click button or the button of the
+/// active macro can match, a number names a button, and `LeftButton` is the default without both.
+/// INFERRED: the other clients, and the match of a button name.
+fn button_condition_matches(argument: &str, sim: &crate::lua_api::SimState) -> bool {
+    let click = sim.mouse_buttons.script_button.map(mouse_button_name);
+    let mut pressed: Vec<String> = click
+        .into_iter()
+        .chain(sim.macro_run.button.clone())
+        .collect();
+    if pressed.is_empty() {
+        pressed.push(mouse_button_name(1));
+    }
+    argument.split('/').map(str::trim).any(|wanted| {
+        let wanted = wanted
+            .parse()
+            .map_or_else(|_| wanted.to_owned(), mouse_button_name);
+        pressed
+            .iter()
+            .any(|button| button.eq_ignore_ascii_case(&wanted))
+    })
+}
+
+fn mouse_button_name(number: u8) -> String {
+    match number {
+        1 => "LeftButton".to_owned(),
+        2 => "RightButton".to_owned(),
+        3 => "MiddleButton".to_owned(),
+        _ => format!("Button{number}"),
+    }
+}
+
 fn modifier_key_down(key: &str, sim: &crate::lua_api::SimState) -> bool {
     match key.trim() {
         "shift" => sim.modifier_keys.shift,
@@ -191,10 +225,8 @@ fn group_condition_matches(argument: &str, sim: &crate::lua_api::SimState) -> bo
 
 fn unit_exists_for_option(unit: &str, sim: &crate::lua_api::SimState) -> bool {
     match unit {
-        "player" | "pet" | "vehicle" => true,
-        "target" => sim.current_target.is_some(),
-        "focus" => sim.current_focus.is_some(),
-        other => visible_party_member(sim, other).is_some(),
+        "pet" | "vehicle" => true,
+        other => unit_exists_in_state(sim, other),
     }
 }
 

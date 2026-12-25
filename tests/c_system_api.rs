@@ -290,6 +290,7 @@ fn test_c_tts_settings_set_voice_option_noop() {
 // C_Reputation
 // ============================================================================
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_reputation_get_faction_data_by_id_nil() {
     let env = env();
@@ -315,41 +316,18 @@ fn test_c_reputation_get_faction_paragon_info_nil() {
     assert!(is_nil);
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_reputation_get_num_factions() {
     let env = env();
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     supply_reputation_row(&env);
     let count: i32 = env.eval("return C_Reputation.GetNumFactions()").unwrap();
     assert!(count > 0, "expected faction list to have entries");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_c_reputation_get_faction_info() {
-    let env = env();
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    supply_reputation_row(&env);
-    let name: String = env
-        .eval("return C_Reputation.GetFactionInfo(1).name")
-        .unwrap();
-    assert!(!name.is_empty(), "expected first faction to have a name");
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_c_reputation_get_faction_info_out_of_range_nil() {
-    let env = env();
-    let is_nil: bool = env
-        .eval("return C_Reputation.GetFactionInfo(9999) == nil")
-        .unwrap();
-    assert!(is_nil);
-}
-
 #[test]
 fn test_c_reputation_get_watched_faction_data() {
     let env = env();
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     supply_reputation_row(&env);
     let name: String = env
         .eval("return C_Reputation.GetWatchedFactionData().name")
@@ -372,6 +350,7 @@ fn ptr_shipped_scenario_fills_reputation_and_achievements() {
     assert_eq!((factions, watched, completed), (6, 2710, true));
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn test_c_reputation_set_watched_faction_by_id_noop() {
     let env = env();
@@ -873,4 +852,29 @@ fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         ..Default::default()
     });
     state.reputation.watched_faction_id = Some(899_101);
+}
+
+#[cfg(vanilla_client_api)]
+fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    env.state().borrow_mut().factions = vec![wow_ui_sim::lua_api::state::FactionEntry {
+        faction_id: 899_101,
+        name: "Fixture reputation".to_owned(),
+        is_watched: true,
+        ..Default::default()
+    }];
+}
+
+#[cfg(not(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    vanilla_client_api
+)))]
+fn supply_reputation_row(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    env.exec(
+        r#"
+        __wow_reputation_state.factions = { { factionID = 899101, name = "Fixture reputation" } }
+        __wow_reputation_state.watchedFactionID = 899101
+        "#,
+    )
+    .expect("supply reputation row");
 }

@@ -1,7 +1,7 @@
 //! The rows each classic auction list shows, in the order its frame indexes them.
 
 use super::query;
-use crate::items::{self, ItemInfo};
+use crate::items::ItemInfo;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::state::{AuctionBrowseResult, BidAuction, LegacyAuctionSort, OwnedAuction};
@@ -21,6 +21,7 @@ pub(super) struct LegacyRow {
     pub source: usize,
     pub auction_id: i64,
     pub item_id: i32,
+    pub item: Option<&'static ItemInfo>,
     pub quantity: i32,
     pub min_bid: i64,
     pub min_increment: i64,
@@ -34,10 +35,6 @@ pub(super) struct LegacyRow {
 }
 
 impl LegacyRow {
-    pub(super) fn item(&self) -> Option<&'static ItemInfo> {
-        u32::try_from(self.item_id).ok().and_then(items::get_item)
-    }
-
     /// The least amount the next bid can be.
     pub(super) fn required_bid(&self) -> i64 {
         if self.bid > 0 {
@@ -52,7 +49,7 @@ impl LegacyRow {
     }
 
     fn name(&self) -> &str {
-        self.item().map_or("", |item| item.name)
+        self.item.map_or("", |item| item.name)
     }
 }
 
@@ -113,6 +110,7 @@ fn browse_row(sim: &SimState, source: usize, entry: &AuctionBrowseResult) -> Leg
         source,
         auction_id,
         item_id: entry.item_id,
+        item: listed_item(sim, entry.item_id),
         quantity: entry.total_quantity,
         min_bid: entry.min_price,
         min_increment: bid_increment(bid),
@@ -135,6 +133,7 @@ fn owned_row(sim: &SimState, source: usize, entry: &OwnedAuction) -> LegacyRow {
         source,
         auction_id,
         item_id: entry.item_id,
+        item: listed_item(sim, entry.item_id),
         quantity: entry.quantity,
         min_bid: entry.bid_amount.max(start_bid),
         min_increment: bid_increment(entry.bid_amount),
@@ -152,6 +151,7 @@ fn bid_row(sim: &SimState, source: usize, entry: &BidAuction) -> LegacyRow {
         source,
         auction_id: i64::from(entry.auction_id),
         item_id: entry.item_id,
+        item: listed_item(sim, entry.item_id),
         quantity: entry.quantity,
         min_bid: entry.bid_amount,
         min_increment: bid_increment(entry.bid_amount),
@@ -162,6 +162,10 @@ fn bid_row(sim: &SimState, source: usize, entry: &BidAuction) -> LegacyRow {
         sale_status: STATUS_ACTIVE,
         time_left: entry.time_left,
     }
+}
+
+fn listed_item(sim: &SimState, item_id: i32) -> Option<&'static ItemInfo> {
+    sim.item_info(u32::try_from(item_id).ok()?)
 }
 
 fn is_player_bid(sim: &SimState, bid: &BidAuction) -> bool {
@@ -206,8 +210,8 @@ fn compare(column: &str, left: &LegacyRow, right: &LegacyRow) -> Ordering {
 fn numeric_key(column: &str, row: &LegacyRow) -> i64 {
     let per_unit = |price: i64| price / i64::from(row.quantity.max(1));
     match column {
-        "quality" => row.item().map_or(0, |item| i64::from(item.quality)),
-        "level" => row.item().map_or(0, |item| i64::from(item.required_level)),
+        "quality" => row.item.map_or(0, |item| i64::from(item.quality)),
+        "level" => row.item.map_or(0, |item| i64::from(item.required_level)),
         "duration" => i64::from(row.time_left),
         "quantity" => i64::from(row.quantity),
         "status" => i64::from(row.sale_status) * 2 + i64::from(row.high_bidder),

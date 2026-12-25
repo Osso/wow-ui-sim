@@ -216,17 +216,22 @@ fn toc_raw_bytes_pin_directives() {
 
 post_wrath_ui_fixture! {
 #[test]
-fn directory_holds_four_entries_with_bootstrap() {
-    let entries: Vec<String> = std::fs::read_dir(wow_survey_dir())
+fn directory_holds_only_the_listed_files() {
+    let mut entries: Vec<String> = std::fs::read_dir(wow_survey_dir())
         .expect("Blizzard_WowSurveyUI directory should exist")
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
-    assert_eq!(
-        entries.len(),
-        4,
-        "Retail 12.1.0.69497 directory holds the TOC, bootstrap Lua, main Lua, and XML. \
-         Got: {entries:?}"
-    );
+    entries.sort();
+    let mut expected = vec![
+        "Blizzard_WowSurveyUI.lua",
+        "Blizzard_WowSurveyUI.toc",
+        "Blizzard_WowSurveyUI.xml",
+    ];
+    // Mists, Era and Anniversary have no bootstrap file.
+    if cfg!(modern_retail_api) {
+        expected.push("Blizzard_WowSurveyUI_Bootstrap.lua");
+    }
+    assert_eq!(entries, expected);
 }
 }
 
@@ -448,6 +453,18 @@ fn wow_survey_status_frame_publishes_with_inherited_template(env: &WowLuaEnv) {
 }
 }
 
+/// `LATER` has `GlobalStrings.Flags` 2 on these clients, so their world has no
+/// such global and the middle button has no text.
+fn later_global() -> Option<&'static str> {
+    let glue_only = cfg!(any(
+        feature = "client-wowforever",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
+    (!glue_only).then_some("LATER")
+}
+
 prefork_full_ui_case! {
 fn static_popup_dialog_registers_with_three_buttons(env: &WowLuaEnv) {
     load_wow_survey_ui_with_dependency(env);
@@ -474,22 +491,19 @@ fn static_popup_dialog_registers_with_three_buttons(env: &WowLuaEnv) {
          answered without opening the survey URL"
     );
 
-    for (button_idx, expected_global) in [(1, "YES"), (2, "LATER"), (3, "NO")] {
-        let button_text: String = env
-            .eval(&format!(
-                "return StaticPopupDialogs['WOW_SURVEY'].button{button_idx}"
-            ))
+    for (button_idx, global) in [(1, Some("YES")), (2, later_global()), (3, Some("NO"))] {
+        let button = format!("StaticPopupDialogs['WOW_SURVEY'].button{button_idx}");
+        let probe = match global {
+            Some(global) => format!("return type({global}) == 'string' and {button} == {global}"),
+            None => format!("return LATER == nil and {button} == nil"),
+        };
+        let matches: bool = env
+            .eval(&probe)
             .unwrap_or_else(|err| panic!("button{button_idx} probe failed: {err}"));
-        let expected_text: String = env
-            .eval(&format!(
-                "return type({expected_global}) == 'string' and {expected_global} or ''"
-            ))
-            .unwrap_or_else(|err| panic!("global {expected_global} probe failed: {err}"));
-        assert_eq!(
-            button_text, expected_text,
-            "button{button_idx} must be the global `{expected_global}` localized string — the \
-             dialog reuses the standard YES/LATER/NO localizations from the global string \
-             table rather than declaring its own"
+        assert!(
+            matches,
+            "button{button_idx} must be the localized `{global:?}` GlobalString — the dialog \
+             reuses the standard YES/LATER/NO localizations from the global string table"
         );
     }
 

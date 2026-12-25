@@ -20,6 +20,8 @@ fn mists_macro_selection_and_keybindings_mutate_state() {
             "--no-saved-vars",
             "--exec-lua",
             r#"
+            CreateMacro("Account", "INV_Misc_QuestionMark", "/say account")
+            CreateMacro("Character", "INV_Misc_QuestionMark", "/say character", true)
             ShowMacroFrame()
             if MacroFrame == nil or MacroFrame:IsShown() ~= true then
                 error("MacroFrame did not open")
@@ -36,7 +38,7 @@ fn mists_macro_selection_and_keybindings_mutate_state() {
                 error("macro counts are empty")
             end
             local name, icon, body = GetMacroInfo(1)
-            if type(name) ~= "string" or type(icon) ~= "string" or type(body) ~= "string" then
+            if type(name) ~= "string" or type(icon) ~= "number" or type(body) ~= "string" then
                 error("macro info did not populate")
             end
             RunMacro(1)

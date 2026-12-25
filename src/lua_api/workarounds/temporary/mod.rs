@@ -6,6 +6,8 @@ pub(crate) mod classic_startup_defaults;
 pub(crate) mod legacy_quest_timers;
 pub(crate) mod lfg_encounters;
 pub(crate) mod pet_spec_catalog_default;
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+pub(crate) mod unit_modifier_defaults;
 
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_attack_action;
@@ -105,8 +107,6 @@ pub(crate) mod dye_color_defaults;
 pub(crate) mod encounter_state;
 pub(crate) mod environment_cleanup_restore;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod equipment_set_lock_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod event_scheduler_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod fog_of_war_pin;
@@ -157,8 +157,6 @@ pub(crate) mod level_link_spell_lock_state;
 pub(crate) mod lfg_lock_list;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod loot_journal_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod macro_defaults;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod main_menu_microbutton_click;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -184,8 +182,6 @@ pub(crate) mod mount_journal_dynamic_flight_popup;
 pub(crate) mod mythic_plus_cache_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod navigation_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod object_api_request_load_callbacks;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod paging_controls_page_text;
 #[cfg(not(feature = "retail-12-0-0"))]
@@ -218,7 +214,11 @@ pub(crate) mod pvp_talent_defaults;
 pub(crate) mod quest_objective_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    vanilla_client_api
+)))]
 pub(crate) mod reputation_state;
 pub(crate) mod restricted_actions_protected;
 #[cfg(not(any(

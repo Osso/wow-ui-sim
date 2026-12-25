@@ -118,8 +118,8 @@ fn supply_pet_action_slot(
     };
     *entry = action;
     drop(sim);
-    fire_named_event_state(state, "PET_UI_UPDATE", &[]);
     fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
+    fire_named_event_state(state, "PET_UI_UPDATE", &[]);
     Ok(0)
 }
 

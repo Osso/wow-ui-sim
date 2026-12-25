@@ -88,6 +88,7 @@ fn load_full_game_ui() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
 
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
@@ -119,7 +120,9 @@ fn hidden_currency_transfer_input_waits_for_menu_visibility() {
     assert_eq!(maxima, (76.0, 79.0));
     let errors = env.state().borrow().lua_errors.clone();
     assert!(
-        !errors.iter().any(|error| error.contains("GetMaxTransferableAmountFromQuantity")),
+        !errors
+            .iter()
+            .any(|error| error.contains("GetMaxTransferableAmountFromQuantity")),
         "the hidden original input must not dispatch before currency initialization: {errors:?}"
     );
 }
@@ -180,7 +183,8 @@ fn original_transfer_editbox_notifies_for_changes_not_empty_or_equal_writes() {
     // R88h259: the constructor has a pending change even without SetText.
     assert_eq!((&initial.0[..], initial.1), ("0", Some(0)));
     assert!(initial.2.contains("changed:0:false"));
-    env.exec("TransferEdits = {}; TransferProbe:SetText(TransferProbe:GetText())").unwrap();
+    env.exec("TransferEdits = {}; TransferProbe:SetText(TransferProbe:GetText())")
+        .unwrap();
     env.fire_on_update(0.016).unwrap();
     assert!(env.eval::<bool>("return #TransferEdits == 0").unwrap());
     for number in [11, 29] {
@@ -193,12 +197,16 @@ fn assert_transfer_edit(env: &WowLuaEnv, number: i32) {
     env.exec(&format!(
         "TransferEdits = {{}}; TransferProbe:SetNumber({number}); \
         TransferProbe:SetText('{number}'); TransferProbe:SetNumber({number})"
-    )).unwrap();
+    ))
+    .unwrap();
     env.fire_on_update(0.016).unwrap();
     let observed: (i32, String) = env
         .eval("return TransferProbe.currentValue, table.concat(TransferEdits, ',')")
         .unwrap();
-    assert_eq!(observed, (number, format!("set:{number},changed:{number}:false")));
+    assert_eq!(
+        observed,
+        (number, format!("set:{number},changed:{number}:false"))
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -231,7 +239,10 @@ fn assert_currency_input_clamp(env: &WowLuaEnv, currency: i32, expected: i32) {
     assert_eq!((amount, enabled), (expected, true), "currency {currency}");
     let state = env.state().borrow();
     assert!(
-        !state.lua_errors.iter().any(|error| error.contains("GetMaxTransferableAmountFromQuantity")),
+        !state
+            .lua_errors
+            .iter()
+            .any(|error| error.contains("GetMaxTransferableAmountFromQuantity")),
         "currency {currency}: hidden startup or typed input logged a Usage error: {:?}",
         state.lua_errors
     );
@@ -323,7 +334,8 @@ const FOREVER_CURRENCY_LIST: &str = r#"
 #[test]
 fn forever_currency_list_uses_original_character_panel() {
     let env = load_forever_game_ui();
-    env.exec(FOREVER_CURRENCY_LIST).expect("selected Camelot currency list, watch and checkbox behavior");
+    env.exec(FOREVER_CURRENCY_LIST)
+        .expect("selected Camelot currency list, watch and checkbox behavior");
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -367,14 +379,16 @@ const FOREVER_CURRENCY_ACCOUNT: &str = r#"
 #[test]
 fn forever_currency_account_filters_and_transfer_state() {
     let env = load_forever_game_ui();
-    env.exec(FOREVER_CURRENCY_ACCOUNT).expect("original Camelot currency filter waits for supplied response and transfer state");
+    env.exec(FOREVER_CURRENCY_ACCOUNT)
+        .expect("original Camelot currency filter waits for supplied response and transfer state");
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_currency_container_alert_uses_amount_threshold() {
     let env = load_forever_game_ui();
-    env.exec(r#"
+    env.exec(
+        r#"
         local alert = CurrencyContainerUtil.GetCurrencyContainerInfoForAlert
         local expected = C_CurrencyInfo.GetCurrencyContainerInfo(2003, 25)
         assert(C_CurrencyInfo.IsCurrencyContainer(2003, 25))
@@ -385,7 +399,9 @@ fn forever_currency_container_alert_uses_amount_threshold() {
         name, icon, amount, quality = alert(2003, 24, 'raw', 123, 7)
         assert(name == 'raw' and icon == 123 and amount == 24 and quality == 7)
         assert(not C_CurrencyInfo.IsCurrencyContainer(999999, 100))
-    "#).expect("selected CurrencyContainerUtil preserves the amount-dependent display branch");
+    "#,
+    )
+    .expect("selected CurrencyContainerUtil preserves the amount-dependent display branch");
 }
 
 #[cfg(feature = "client-retail")]
@@ -895,12 +911,24 @@ fn token_ui_is_addon_loaded_after_game_sweep(env: &WowLuaEnv) {
 #[test]
 fn forever_currency_detail_displays_distinct_descriptions() {
     let env = load_forever_game_ui();
-    for (id, description) in [(515, "First currency description"), (1792, "Second currency description")] {
-        env.state().borrow_mut().currency_info.get_mut(&id).unwrap().description = description.into();
+    for (id, description) in [
+        (515, "First currency description"),
+        (1792, "Second currency description"),
+    ] {
+        env.state()
+            .borrow_mut()
+            .currency_info
+            .get_mut(&id)
+            .unwrap()
+            .description = description.into();
     }
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
     env.exec(FOREVER_CURRENCY_DESCRIPTIONS).unwrap();
-    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{:?}",
+        env.state().borrow().lua_errors
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -929,7 +957,11 @@ fn forever_skills_panel_shows_profession_ranks_and_selection() {
     let env = load_forever_game_ui();
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
     env.exec(SKILLS_PANEL_SCENARIO).unwrap();
-    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{:?}",
+        env.state().borrow().lua_errors
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -948,7 +980,10 @@ const SKILLS_PANEL_SCENARIO: &str = r#"
 "#;
 
 #[cfg(feature = "client-wowforever")]
-fn pvp_rank_fixture(level: i32, earned: i32) -> wow_ui_sim::c_api::c_major_factions::MajorFactionData {
+fn pvp_rank_fixture(
+    level: i32,
+    earned: i32,
+) -> wow_ui_sim::c_api::c_major_factions::MajorFactionData {
     use wow_ui_sim::c_api::c_major_factions::{MajorFactionData, ProgressionCaps};
     MajorFactionData {
         faction_id: 2800,
@@ -970,18 +1005,33 @@ fn pvp_rank_fixture(level: i32, earned: i32) -> wow_ui_sim::c_api::c_major_facti
 #[test]
 fn forever_pvp_rank_panel_displays_changed_progress() {
     let env = load_forever_game_ui();
-    env.state().borrow_mut().major_factions.insert(2800, pvp_rank_fixture(1, 300));
+    env.state()
+        .borrow_mut()
+        .major_factions
+        .insert(2800, pvp_rank_fixture(1, 300));
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
-    env.exec("ToggleCharacter('PVPRankFrame'); assert(PVPRankFrame:IsVisible())").unwrap();
+    env.exec("ToggleCharacter('PVPRankFrame'); assert(PVPRankFrame:IsVisible())")
+        .unwrap();
     for (rank, points) in [(1, 300), (2, 700)] {
-        env.state().borrow_mut().major_factions.insert(2800, pvp_rank_fixture(rank, points));
+        env.state()
+            .borrow_mut()
+            .major_factions
+            .insert(2800, pvp_rank_fixture(rank, points));
         env.exec("A_Admin.FireEvent('UPDATE_FACTION')").unwrap();
         let visible: (String, String) = env.eval("return PVPRankFrame.MainInfoFrame.RankProgressBarDisplay.NextRewardLevel.LevelLabel:GetText(), PVPRankFrame.MainInfoFrame.CurrentRankProgressField:GetText()").unwrap();
         assert_eq!(visible.0, rank.to_string());
-        let expected: String = env.eval(&format!("return string.format(PVP_RANK_CURRENT_PROGRESS, {points}, 1000)")).unwrap();
+        let expected: String = env
+            .eval(&format!(
+                "return string.format(PVP_RANK_CURRENT_PROGRESS, {points}, 1000)"
+            ))
+            .unwrap();
         assert_eq!(visible.1, expected);
     }
-    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{:?}",
+        env.state().borrow().lua_errors
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -990,7 +1040,11 @@ fn forever_settings_preset_header_updates_after_observation_change() {
     let env = load_forever_game_ui();
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
     env.exec(SETTINGS_PRESET_HEADER).unwrap();
-    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{:?}",
+        env.state().borrow().lua_errors
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -1018,11 +1072,19 @@ const SETTINGS_PRESET_HEADER: &str = r#"
 #[test]
 fn forever_transmogrifier_custom_set_button_uses_actor_preview() {
     let env = load_forever_game_ui();
-    env.exec("A_Admin.AddTransmogAppearance(99123, 1, 221125)").unwrap();
-    env.state().borrow_mut().transmog_collectable_sources.insert(99123, true);
+    env.exec("A_Admin.AddTransmogAppearance(99123, 1, 221125)")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .transmog_collectable_sources
+        .insert(99123, true);
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
     env.exec(TRANSMOG_PREVIEW_SCENARIO).unwrap();
-    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{:?}",
+        env.state().borrow().lua_errors
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -1051,19 +1113,25 @@ const TRANSMOG_PREVIEW_SCENARIO: &str = r#"
 #[test]
 fn forever_pvp_rank_panel_displays_current_season() {
     let env = load_forever_game_ui();
-    env.state().borrow_mut().major_factions.insert(2800, pvp_rank_fixture(1, 300));
-    env.exec(r#"
-        A_Admin.SetGlobalObservations('{"currentArenaSeason":38}')
+    env.state()
+        .borrow_mut()
+        .major_factions
+        .insert(2800, pvp_rank_fixture(1, 300));
+    env.exec(
+        r#"
+        A_Admin.SetCurrentArenaSeason(38)
         ToggleCharacter('PVPRankFrame')
         local field = PVPRankFrame.MainInfoFrame.CurrentSeasonField
         assert(field:IsVisible() and field:GetText() == EXPANSION_SEASON_NAME:format('',38))
-        A_Admin.SetGlobalObservations('{"currentArenaSeason":39}')
+        A_Admin.SetCurrentArenaSeason(39)
         A_Admin.FireEvent('UPDATE_FACTION')
         assert(field:IsVisible() and field:GetText() == EXPANSION_SEASON_NAME:format('',39))
-        A_Admin.SetGlobalObservations('{"currentArenaSeason":0}')
+        A_Admin.SetCurrentArenaSeason(0)
         A_Admin.FireEvent('UPDATE_FACTION')
         assert(not field:IsShown())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -1079,7 +1147,11 @@ fn forever_pvp_rank_detail_uses_reputation_difference() {
         caps.total_reputation_by_level.insert(3, previous);
         caps.total_reputation_by_level.insert(4, current);
         env.state().borrow_mut().major_factions.insert(2800, row);
-        env.exec(&format!("local increase, week = {}, {week}; {PVP_CAP_DETAILS}", current - previous)).unwrap();
+        env.exec(&format!(
+            "local increase, week = {}, {week}; {PVP_CAP_DETAILS}",
+            current - previous
+        ))
+        .unwrap();
     }
     let mut row = pvp_rank_fixture(2, 12);
     row.renown_level_threshold = 120;

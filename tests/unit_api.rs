@@ -418,18 +418,29 @@ fn test_unit_creature_id_target_from_guid() {
 // UnitLevel / UnitEffectiveLevel
 // ============================================================================
 
+/// Forever, Era and Anniversary end at level 60, below the usual seeded level.
+const SEEDED_PLAYER_LEVEL: i32 = if cfg!(any(
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
+)) {
+    60
+} else {
+    70
+};
+
 #[test]
 fn test_unit_level() {
     let env = env();
     let level: i32 = env.eval("return UnitLevel('player')").unwrap();
-    assert_eq!(level, 70);
+    assert_eq!(level, SEEDED_PLAYER_LEVEL);
 }
 
 #[test]
 fn test_unit_effective_level() {
     let env = env();
     let level: i32 = env.eval("return UnitEffectiveLevel('player')").unwrap();
-    assert_eq!(level, 70);
+    assert_eq!(level, SEEDED_PLAYER_LEVEL);
 }
 
 // ============================================================================

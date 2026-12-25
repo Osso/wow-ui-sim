@@ -13,6 +13,12 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub mod backgrounds;
 pub mod character_roster;
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+mod classic_cached_credentials;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_state;
 mod retail_lifecycle;
@@ -41,10 +47,8 @@ pub struct ConnectionInfo {
 pub struct LoginState {
     pub characters: Vec<character_roster::CharacterSlot>,
     /// Host dispatch queue, not a native cadence/debounce contract (R74).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     world_entry_requests: std::collections::VecDeque<character_roster::CharacterRecord>,
     /// Latest accepted R76 order, separate from the live roster.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) saved_character_order: Vec<i32>,
     /// Explicit host DB2 projections; empty until a data provider supplies rows.
     pub backgrounds: backgrounds::BackgroundRows,
@@ -64,6 +68,8 @@ pub struct LoginState {
     pub ptr_connection: ptr_state::PtrConnectionState,
     pub(crate) received_connection_info: ConnectionInfo,
     pub(crate) submitted: bool,
+    /// `characters` holds the roster after a creation or deletion.
+    pub(crate) roster_edited: bool,
     aurora_state: i32,
     connected_to_wow: bool,
     pending_step: u8,
@@ -74,9 +80,7 @@ impl Default for LoginState {
     fn default() -> Self {
         Self {
             characters: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             world_entry_requests: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             saved_character_order: Vec::new(),
             backgrounds: Default::default(),
             saved_character_index: None,
@@ -92,6 +96,7 @@ impl Default for LoginState {
             ),
             received_connection_info: Default::default(),
             submitted: false,
+            roster_edited: false,
             aurora_state: 1,
             connected_to_wow: false,
             pending_step: 0,
@@ -101,17 +106,14 @@ impl Default for LoginState {
 }
 
 impl LoginState {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn queue_world_entry_request(&mut self, record: character_roster::CharacterRecord) {
         self.world_entry_requests.push_back(record);
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn take_world_entry_request(&mut self) -> Option<character_roster::CharacterRecord> {
         self.world_entry_requests.pop_front()
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) fn has_world_entry_request(&self) -> bool {
         !self.world_entry_requests.is_empty()
     }
@@ -215,13 +217,37 @@ fn register_ptr_glue_producers(state: &mut LuaState) -> LuaResult<()> {
     crate::lua_api::globals::real::glue_background::register_model_ffx_only(state)
 }
 
+/// Globals the Classic character-select screen calls, with the Retail-shared
+/// disconnect. Lua requests the Classic list, so its pending query comes last.
+fn register_classic_character_select(env: &WowLuaEnv, is_glue: bool) {
+    if !ACTIVE.has_classic_glue() {
+        return;
+    }
+    let mut lua = env.lua.borrow_mut();
+    let state = lua.state_mut();
+    retail_lifecycle::update_screen_registration(state, is_glue)
+        .and_then(|()| {
+            use crate::lua_api::globals::real::classic_character_select as classic;
+            classic::update_registration(state, is_glue)
+        })
+        .expect("register Classic Glue character-select APIs");
+}
+
 /// Update screen-scoped C_Login members.
 pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
-    #[cfg(feature = "client-mists")]
-    if ACTIVE == ClientProfile::Mists {
+    register_classic_character_select(env, screen.is_glue());
+    #[cfg(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))]
+    if matches!(
+        ACTIVE,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    ) {
         let mut lua = env.lua.borrow_mut();
-        update_mists_cached_credentials_registration(lua.state_mut(), screen.is_glue())
-            .expect("register Mists Glue C_Login.GetCachedCredentials");
+        classic_cached_credentials::update_registration(lua.state_mut(), screen.is_glue())
+            .expect("register Classic Glue C_Login.GetCachedCredentials");
         return;
     }
     if ACTIVE.uses_retail_model() {
@@ -243,37 +269,6 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
         borrow_state_mut(state)
             .expect("borrow login state when starting the login screen")
             .selected_super_district_id = 0;
-    }
-}
-
-// INFERRED (R88am 70631 applied to 70268): expose this for the selected Classic Glue consumer.
-// UNKNOWN native: Game availability and ordinary/secure publication classification.
-#[cfg(feature = "client-mists")]
-fn update_mists_cached_credentials_registration(
-    state: &mut LuaState,
-    is_glue: bool,
-) -> LuaResult<()> {
-    let namespace = match LuaApiMut::get_global_val(state, "C_Login") {
-        Val::Table(namespace) => namespace,
-        _ if is_glue => ensure_namespace(state, "C_Login")?,
-        _ => return Ok(()),
-    };
-
-    if is_glue {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetCachedCredentials",
-            mists_get_cached_credentials,
-        )
-    } else {
-        table_set_static(
-            state,
-            Val::Table(namespace),
-            "GetCachedCredentials",
-            Val::Nil,
-        );
-        Ok(())
     }
 }
 
@@ -304,11 +299,6 @@ fn update_selected_super_district_registration(
         );
         LuaApiMut::set_global_val(state, "SelectSuperDistrict", Val::Nil)
     }
-}
-
-#[cfg(feature = "client-mists")]
-fn mists_get_cached_credentials(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 fn get_selected_super_district_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -349,11 +339,16 @@ fn c_login_get_state(state: &mut LuaState) -> LuaResult<u32> {
     push_standard_login_state(state, values)
 }
 
+/// Whether the client holds a server connection, as `C_Login.GetState` reports it.
+pub(crate) fn is_connected_to_wow(state: &mut LuaState) -> LuaResult<bool> {
+    get_login_state_values(state).map(|values| values.1)
+}
+
 fn get_login_state_values(state: &mut LuaState) -> LuaResult<(i32, bool, i32, bool)> {
     let sim = borrow_state(state)?;
     let login = &sim.glue_login;
-    let disconnected =
-        ACTIVE.uses_retail_model() && login.retail_glue.disconnect_state_is_authoritative;
+    let disconnected = (ACTIVE.uses_retail_model() || ACTIVE.has_classic_glue())
+        && login.retail_glue.disconnect_state_is_authoritative;
     if login.submitted || disconnected {
         Ok((
             login.aurora_state,

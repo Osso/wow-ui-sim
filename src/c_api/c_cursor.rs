@@ -31,8 +31,8 @@ pub(crate) fn register_c_cursor_surface(state: &mut LuaState) -> LuaResult<()> {
 
 fn get_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(origin) = locatable_cursor_origin(state)? else {
-        state.push(Val::Nil);
-        return Ok(1);
+        // The documentation has `MayReturnNothing`; VERIFIED (answer 130) for an offer.
+        return Ok(0);
     };
     let location = item_location_val(state, origin);
     state.push(location);
@@ -49,7 +49,7 @@ pub(crate) fn item_location_val(state: &mut LuaState, origin: CursorItemOrigin) 
 
 /// Reads the cursor's current item origin and returns it only when it
 /// resolves to an `ItemLocation` (bag-slot or equipment-slot). Merchant and
-/// Unknown origins return `None` so callers see nil — those origins don't
+/// Unknown origins return `None` so callers get no value — those origins don't
 /// have a stable `ItemLocation`-style identity.
 fn locatable_cursor_origin(state: &mut LuaState) -> LuaResult<Option<CursorItemOrigin>> {
     let sim = borrow_state(state)?;

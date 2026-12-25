@@ -2,8 +2,8 @@
 //! `social_ignores`, and the raid button. An empty name does nothing. An accepted list change
 //! prints the client's system line.
 
-use super::system_line;
 use crate::c_api::c_friend_list_edit as edit;
+use crate::lua_api::globals::channel_verbs::publish_system_line;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_bridge::stack_val;
@@ -36,13 +36,13 @@ fn add_named_friend(state: &mut LuaState, name: String, note: String) -> LuaResu
             "ERR_FRIEND_ADDED_S"
         }
     };
-    system_line(state, line, &name)
+    publish_system_line(state, line, Some(&name))
 }
 
 fn remove_named_friend(state: &mut LuaState, name: &str) -> LuaResult<()> {
     let removed = edit::delete_friend(&mut *borrow_state_mut(state)?, name);
     if removed {
-        system_line(state, "ERR_FRIEND_REMOVED_S", name)?;
+        publish_system_line(state, "ERR_FRIEND_REMOVED_S", Some(name))?;
     }
     Ok(())
 }
@@ -94,7 +94,7 @@ fn add_named_ignore(state: &mut LuaState, name: String) -> LuaResult<()> {
             "ERR_IGNORE_ALREADY_S"
         }
     };
-    system_line(state, line, &name)
+    publish_system_line(state, line, Some(&name))
 }
 
 /// False when the name is not on the list.
@@ -105,7 +105,7 @@ fn remove_named_ignore(state: &mut LuaState, name: &str) -> LuaResult<bool> {
         edit::delete_ignore(&mut sim, slot)
     };
     if removed {
-        system_line(state, "ERR_IGNORE_REMOVED_S", name)?;
+        publish_system_line(state, "ERR_IGNORE_REMOVED_S", Some(name))?;
     }
     Ok(removed)
 }

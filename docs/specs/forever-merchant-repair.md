@@ -12,6 +12,18 @@ VERIFIED: Forever `Mainline/MerchantFrame.lua:961,977` and `MerchantFrame.xml:26
 
 - [ ] **VERIFIED R88h222 (Forever 70707):** `GetInventoryAlertStatus(alertIndex)` returns one number for an ordinary alert slot, including `0` for a cleared alert. `GetInventoryItemDurability(equipmentSlot)` returns two numbers when maximum durability is positive, including `0` current durability for a broken item. An empty slot or zero maximum returns no values.
 
+### Repair cost
+
+VERIFIED (answer 130) for Retail 70688 and Mists 70631; INFERRED for the other clients.
+
+- [ ] Base cost = quality factor × subclass cost × lost points, plus 0.5, truncated, at least 1. The subclass cost is in the `DurabilityCosts` row of the item level; a level without a row uses the last row. The factor is in `DurabilityQuality` row 2 × quality + 2.
+- [ ] One item costs the base cost with the discount, rounded. Repair All rounds the discounted sum of the base costs.
+- [ ] Discount: Friendly 5 %, Honored 10 %, Revered 15 %, Exalted 20 %.
+- [ ] An undamaged item, and an item that is not a weapon or armor, costs 0.
+- [ ] Without the full price, nothing is repaired and `UI_ERROR_MESSAGE` gives `ERR_NOT_ENOUGH_MONEY`.
+- [ ] Repair covers the equipment and the carried bags: backpack, bags 1–4 and the reagent bag (container 5) of Retail, PTR and Forever. On Mists, Wrath, Era and Anniversary container 5 is a bank bag and is not repaired.
+- [ ] Each client reads its own build. Anniversary is the 1.15.9 client and reads the Era tables.
+
 ## How it works
 
 - [Retail inventory transactions](retail-inventory-transactions.md)
@@ -19,15 +31,22 @@ VERIFIED: Forever `Mainline/MerchantFrame.lua:961,977` and `MerchantFrame.xml:26
 ## Implementation inventory
 
 - `src/c_api/merchant_repair.rs`: shared quote and settlement.
+- `tools/gen_repair_costs.py`: the two tables of each client.
 
 ## Tests asserting this spec
 
 - `tests/forever_visible_ui_15.rs`: distinct equipped durability inputs through the original repair button.
+- `tests/classic_merchant.rs`: two published costs (Mists), the last row, the discount of Repair All, the shortage error.
+- `tests/retail_visible_ui_43.rs`: Retail costs and discounts.
+- `tests/carried_bag_range.rs`: which bags Repair All and the repair cursor cover, on all clients.
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: native pricing and guild-funded repair.
+- [ ] UNKNOWN: guild-funded repair.
+- [ ] The merchant has no faction in the model. A host sets `merchant_repair_discount`; without it there is no discount.
+- [ ] UNKNOWN: the item's repair cost modifier. No `ItemSparse` column has that name; the model uses 1.
+- [ ] The shared item table has Retail levels and classes, so a cost on another client can differ from the native cost.
 
 ## Out of scope
 
-Native server settlement, discounts, and guild funding.
+Native server settlement and guild funding.

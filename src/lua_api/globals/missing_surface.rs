@@ -62,10 +62,6 @@ const LINE_TYPE_ITEM_NAME: f64 = 22.0;
 const LINE_TYPE_ITEM_LEVEL: f64 = 31.0;
 const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
 
-pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
-    item_spell::item_link_for_id(item_id)
-}
-
 pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_string_globals(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -79,7 +75,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::scripted_animations::register(state)?;
     register_item_trait_surfaces(state)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-0-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
     c_api::combat_log_history::register(state)?;
     register_world_namespace_surfaces(state)?;
     register_social_namespace_surfaces(state)?;
@@ -125,7 +125,7 @@ fn register_item_spell_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetSpellLink", get_spell_link_global)?;
     LuaApiMut::register_function(lua, "GetSpellIcon", get_spell_icon_global)?;
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
-        LuaApiMut::register_function(lua, "GetItemInfo", get_item_info_global)?;
+        LuaApiMut::register_function(lua, "GetItemInfo", item_spell::c_item_get_item_info)?;
         LuaApiMut::register_function(lua, "GetItemClassInfo", get_item_class_info_global)?;
     }
     Ok(())
@@ -154,8 +154,6 @@ fn register_scene_and_ui_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         "GetMaxLevelForLatestExpansion",
         get_max_level_for_latest_expansion,
     )?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    LuaApiMut::register_function(lua, "GetRepairAllCost", get_repair_all_cost)?;
     LuaApiMut::register_function(lua, "SetActionUIButton", set_action_ui_button)?;
     Ok(())
 }
@@ -308,27 +306,23 @@ fn register_social_namespace_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_club_finder::register(state)?;
     c_api::c_club::register_club_info_surface(state)?;
     friend_list::register_friend_list_surface(state)?;
-    // Forever FriendListDocumentation.lua:90-106,343-359 declares the same
-    // GetFriendInfo/SetFriendNotes and no GetFriendInfoByName.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    // Every cached FriendListDocumentation.lua except Wrath's (which has none)
+    // declares GetFriendInfo/SetFriendNotes and no GetFriendInfoByName.
+    #[cfg(not(feature = "client-wrath"))]
     c_api::c_friend_list::current::register(state)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        feature = "client-wrath"
-    ))]
     {
         c_api::c_friend_list::selected_ignore::register(state)?;
         c_api::c_friend_list_edit::register(state)?;
     }
     recruit_a_friend::register_recruit_a_friend_surface(state)?;
     voice_chat::register_voice_chat_surface(state)?;
-    // Forever VoiceChatDocumentation.lua:177-191 declares GetChannelForCommunityStream.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    // Forever, Mists, Era and Anniversary VoiceChatDocumentation.lua declare
+    // GetChannelForCommunityStream, GetChannelForChannelType and IsTranscribing.
+    #[cfg(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever",
+        classic_client_api
+    ))]
     c_api::c_voice_chat_channels::register(state)?;
     #[cfg(feature = "lfg-endgame-edit-policy")]
     c_api::c_lfg_list_policy::register(state)?;
@@ -429,20 +423,6 @@ fn get_item_class_info_global(state: &mut LuaState) -> LuaResult<u32> {
     let name = create_string(state, item_spell::item_class_name(class_id));
     state.push(name);
     Ok(1)
-}
-
-fn get_item_info_global(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(item_id) = item_spell::parse_item_id_key(state, stack_val(state, 1)) else {
-        return Ok(0);
-    };
-    item_spell::push_item_info(state, item_id)
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn get_repair_all_cost(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    state.push(Val::Bool(false));
-    Ok(2)
 }
 
 fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {

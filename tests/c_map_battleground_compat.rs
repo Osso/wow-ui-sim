@@ -3,14 +3,14 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn get_map_info_has_battleground_names_used_by_addons() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    let expected = if cfg!(feature = "client-wowforever") {
-        // The three battlegrounds of the 70707 UiMap catalog.
+    let expected = if cfg!(client_map_tables) {
+        // The three battlegrounds of the Era and Forever UiMap exports.
         "{[1459]='Alterac Valley', [1460]='Warsong Gulch', [1461]='Arathi Basin'}"
     } else {
         r#"{
             [93] = "Arathi Basin",
             [91] = "Alterac Valley",
-            [121] = "Eye of the Storm",
+            [112] = "Eye of the Storm",
             [169] = "Isle of Conquest",
             [128] = "Strand of the Ancients",
         }"#
@@ -41,6 +41,9 @@ fn get_map_info_has_battleground_names_used_by_addons() {
     );
 }
 
+// Maps up to The War Within: 22 of them are not in the Mists export, and none is in the Era
+// and Forever exports.
+#[cfg(not(client_ui_map_table))]
 #[test]
 fn get_map_info_has_bounty_helper_waypoint_maps() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

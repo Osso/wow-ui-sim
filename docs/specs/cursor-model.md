@@ -34,9 +34,11 @@ VERIFIED (WM46): the mode names and the PickupAction rule that the slot's conten
 - [x] PTR action slots are 1–360; Retail action slots are 1–180.
 - [x] PTR PetAction categories 6 and 7 return a book index or 0 as the third value and nil as the fourth. Retail returns nil as the third value for these categories.
 
-### PTR and Retail merchant cursor contract (R37)
+### Merchant cursor contract (R37, answer 130)
 
-- [ ] A successful `PickupMerchantItem(index)` returns no usage error and `GetCursorInfo()` returns exactly two values: `"merchant"` and the 1-based merchant index. There is no item ID or item link in this tuple. VERIFIED (R37, PTR and Retail).
+The pickup, sale and drop rules of all clients are in [offers on the cursor](classic-merchant.md#offers-on-the-cursor).
+
+- [ ] A successful `PickupMerchantItem(index)` returns no usage error and `GetCursorInfo()` returns exactly two values: `"merchant"` and the 1-based merchant index. There is no item ID or item link in this tuple. VERIFIED (R37, PTR and Retail; answer 130, Mists). INFERRED for the other clients.
 - [ ] Omitted, nil, non-number, zero and past-end indexes clear the cursor. Numeric fractions truncate toward zero. Signed 32-bit overflow raises `integer overflow attempting to store %f`. VERIFIED (R37, PTR).
 - [ ] A successful PTR merchant pickup fires `CURSOR_CHANGED(false, 5, 0, …)` and does not show the action-bar grid. VERIFIED (R37).
 - [ ] INFERRED (R37): in the normal state, `PlaceAction(slot)` ignores a merchant cursor, leaves the cursor and slot unchanged, and fires no events. A tainted or insecure call is blocked and then clears the cursor. VERIFIED for the block-and-clear exception (R37, PTR).

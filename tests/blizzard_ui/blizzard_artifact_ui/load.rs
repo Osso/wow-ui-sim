@@ -79,7 +79,8 @@ fn artifact_ui_is_load_on_demand_until_explicitly_loaded() {
 }
 }
 
-#[cfg(feature = "optional-tests")]
+// The Classic clients have no `Blizzard_ArtifactUI`.
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 #[test]
 fn artifact_item_quality_color_surface_is_available_after_load() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {
@@ -109,7 +110,7 @@ fn artifact_item_quality_color_surface_is_available_after_load() {
     });
 }
 
-#[cfg(feature = "optional-tests")]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 const ARTIFACT_QUALITY_PROBE: &str = r#"
                 local failures = {}
 

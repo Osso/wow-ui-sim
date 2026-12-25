@@ -8,8 +8,7 @@ visibility, hierarchy, and frame-property methods we actually implement:
 - block only when all three conditions are true:
   - the caller is insecure
   - the player is in combat
-  - the target frame is protected, an ancestor/descendant of a protected frame,
-    or anchored to a protected relation
+  - the target frame is [broadly protected](specs/protected-frame-state.md)
 - silently no-op and fire `ADDON_ACTION_BLOCKED`
 - allow the same calls from secure code during combat
 - allow the same calls from insecure code out of combat

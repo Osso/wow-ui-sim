@@ -53,7 +53,7 @@ pub(crate) fn slots_for_sim(sim: &SimState) -> Vec<CharacterSlot> {
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) && sim.screen_kind == crate::screen::ScreenKind::Login;
-    if sim.glue_login.submitted || host_login {
+    if sim.glue_login.submitted || host_login || sim.glue_login.roster_edited {
         return sim.glue_login.characters.clone();
     }
     sim.bnet_friends
@@ -63,6 +63,16 @@ pub(crate) fn slots_for_sim(sim: &SimState) -> Vec<CharacterSlot> {
         .cloned()
         .map(CharacterSlot::from)
         .collect()
+}
+
+/// Roster to mutate. The first creation or deletion makes the shown characters
+/// the simulator's own list, so the change persists.
+pub(crate) fn edit_roster(sim: &mut SimState) -> &mut Vec<CharacterSlot> {
+    if !sim.glue_login.roster_edited {
+        sim.glue_login.characters = slots_for_sim(sim);
+        sim.glue_login.roster_edited = true;
+    }
+    &mut sim.glue_login.characters
 }
 
 /// R45 clamp/search rule. The host input/output are zero-based; neither is a

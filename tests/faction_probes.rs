@@ -148,27 +148,33 @@ fn get_selected_faction_defaults_zero() {
 }
 
 #[test]
-fn set_selected_faction_clamps_and_fires_event() {
+fn set_selected_faction_stores_the_row_without_an_event() {
     let env = env();
     seed_factions(&env);
     event_log::install(&env);
     env.exec("SetSelectedFaction(2)").unwrap();
     let idx: i32 = env.eval("return GetSelectedFaction()").unwrap();
     assert_eq!(idx, 2);
-    assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 1);
+    assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 0);
 }
 
 #[test]
-fn set_selected_faction_clamps_to_range() {
+fn set_selected_faction_outside_the_list_clears_the_selection() {
     let env = env();
     seed_factions(&env);
-    env.exec("SetSelectedFaction(99)").unwrap();
-    let idx: i32 = env.eval("return GetSelectedFaction()").unwrap();
-    assert_eq!(idx, 2, "out-of-range index clamps to factions.len()");
+    for index in [0, -1, 99] {
+        env.exec(&format!(
+            "SetSelectedFaction(2); SetSelectedFaction({index})"
+        ))
+        .unwrap();
+        let selected: i32 = env.eval("return GetSelectedFaction()").unwrap();
+        assert_eq!(selected, 0, "index {index}");
+    }
 }
 
 // ── SetWatchedFaction ─────────────────────────────────────────────────────────
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn set_watched_faction_flips_is_watched_flag() {
     let env = env();
@@ -184,6 +190,7 @@ fn set_watched_faction_flips_is_watched_flag() {
     assert_eq!(event_log::count_after_pass(&env, "UPDATE_FACTION"), 1);
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn set_watched_faction_zero_clears_all_flags() {
     let env = env();
@@ -196,6 +203,7 @@ fn set_watched_faction_zero_clears_all_flags() {
     assert!(st.factions.iter().all(|f| !f.is_watched));
 }
 
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn get_watched_faction_info_returns_legacy_status_bar_tuple() {
     let env = env();

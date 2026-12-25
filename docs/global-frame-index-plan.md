@@ -80,7 +80,6 @@ Once `__index` handles both named frames and `__frame_{id}` refs:
 - `global_frames.rs:69` — `globals.set(name, ud)` (pre-registered frames)
 - `global_frames.rs:72` — `globals.set("__frame_{id}", ud)` (pre-registered)
 - `template/mod.rs:465` — `_G["name"] = child` codegen in templates
-- `template/elements.rs:80,307,429,488,587` — `_G["name"] = tex/fs/bar/thumb`
 
 #### Behavior to preserve
 

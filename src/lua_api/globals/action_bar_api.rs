@@ -1,5 +1,7 @@
 //! Native action-bar namespace and helpers kept alive on the rilua path.
 
+mod charges;
+mod pet_actions;
 mod registration;
 pub use registration::register_all;
 
@@ -8,10 +10,10 @@ use crate::c_api::action_usability::is_usable_action;
 use crate::c_api::c_action_bar::{
     action_texture_path, get_action_cooldown, get_action_cooldown_duration,
 };
-#[cfg(feature = "retail-12-0-5")]
 use crate::c_api::c_action_bar_counts::{get_action_display_count, get_action_use_count};
 #[cfg(feature = "retail-12-0-5")]
 use crate::c_api::c_action_bar_loss_of_control::get_action_loss_of_control_cooldown_info;
+use crate::c_api::cooldown_duration;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::lua_duration_object::new_duration_object_value;
 #[cfg(not(feature = "retail-12-0-5"))]
@@ -22,6 +24,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
+use charges::{get_action_charge_duration, get_action_charges};
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -229,19 +232,6 @@ fn get_action_count(state: &mut LuaState) -> LuaResult<u32> {
     push_i32(state, 0)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
-fn get_action_display_count(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    let _ = stack_val(state, 2);
-    push_nil(state)
-}
-
-#[cfg(not(feature = "retail-12-0-5"))]
-fn get_action_use_count(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_i32(state, 0)
-}
-
 fn is_consumable_action(state: &mut LuaState) -> LuaResult<u32> {
     let _ = stack_val(state, 1);
     push_bool(state, false)
@@ -322,17 +312,6 @@ fn get_action_loss_of_control_cooldown_info(state: &mut LuaState) -> LuaResult<u
     Ok(1)
 }
 
-fn read_action_charge_spell(state: &LuaState) -> LuaResult<Option<u32>> {
-    let slot = stack_slot(state);
-    let sim = borrow_state(state)?;
-    Ok(slot.and_then(|slot| sim.action_bars.get(&slot).copied()))
-}
-
-fn get_action_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_action_charge_spell(state)?;
-    crate::c_api::charge_state::push_charge_duration(state, spell_id)
-}
-
 fn get_action_loss_of_control_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     let _ = stack_val(state, 1);
     let duration = new_duration_object_value(state);
@@ -351,16 +330,6 @@ fn get_item_action_on_equip_spell_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn find_flyout_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_empty_table(state)
-}
-
-fn find_pet_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_empty_table(state)
-}
-
-fn get_pet_action_pet_bar_indices(state: &mut LuaState) -> LuaResult<u32> {
     let _ = stack_val(state, 1);
     push_empty_table(state)
 }
@@ -439,25 +408,6 @@ fn is_current_action(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(is_current));
     Ok(1)
-}
-
-fn get_action_charges(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
-    let spell_id = {
-        let slot = crate::c_api::charge_state::read_charge_selector_number(state, 1)?
-            .filter(|slot| (0.0..=u32::MAX as f64).contains(slot) && slot.fract() == 0.0);
-        let sim = borrow_state(state)?;
-        slot.and_then(|slot| sim.action_bars.get(&(slot as u32)).copied())
-    };
-    #[cfg(not(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    )))]
-    let spell_id = read_action_charge_spell(state)?;
-    crate::c_api::charge_state::push_charge_info(state, spell_id)
 }
 
 /// `C_ActionBar.PutActionInSlot(slot, targetSlot)` → `bool`.
@@ -614,7 +564,8 @@ pub fn spell_cooldown_times(state: &SimState, spell_id: u32, now: f64) -> (f64, 
     let mut best_start = 0.0_f64;
     let mut best_end = 0.0_f64;
 
-    if let Some((gcd_start, gcd_duration)) = state.gcd {
+    let global = cooldown_duration::global_cooldown_of(state, spell_id);
+    if let Some((gcd_start, gcd_duration)) = global {
         let gcd_end = gcd_start + gcd_duration;
         if gcd_end > now {
             best_start = gcd_start;
@@ -622,12 +573,12 @@ pub fn spell_cooldown_times(state: &SimState, spell_id: u32, now: f64) -> (f64, 
         }
     }
 
-    if let Some(cooldown) = state.spell_cooldowns.get(&spell_id) {
-        let cooldown_end = cooldown.start + cooldown.duration;
-        if cooldown_end > now && cooldown_end > best_end {
-            best_start = cooldown.start;
-            best_end = cooldown_end;
-        }
+    let own = cooldown_duration::running_spell_cooldown(state, spell_id, now);
+    if let Some((start, duration)) = own
+        && start + duration > best_end
+    {
+        best_start = start;
+        best_end = start + duration;
     }
 
     if best_end > now {

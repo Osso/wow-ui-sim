@@ -26,7 +26,7 @@ fn merchant_item_matches_filter(sim: &SimState, item_id: u32) -> bool {
         FILTER_SPEC1..=FILTER_SPEC4 => {
             item_matches_spec(sim, item_id, (sim.merchant_filter - FILTER_SPEC1) as usize)
         }
-        FILTER_BOE => crate::items::get_item(item_id).is_none_or(|item| item.bonding == 2),
+        FILTER_BOE => sim.item_info(item_id).is_none_or(|item| item.bonding == 2),
         _ => true,
     }
 }
@@ -83,7 +83,7 @@ fn reset_set_merchant_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let Some(index) = index
         .checked_sub(1)
@@ -102,10 +102,10 @@ fn get_merchant_item_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Base gate: only Retail and Forever publish the Rust merchant
-/// trio. Ptr keeps the Lua-local pair plus the inferred reset
-/// (`merchant_filter_state`); Mists, Wrath, Era and Anniversary
-/// keep the Lua-local pair and publish no `GetMerchantItemID`.
+/// Retail, PTR and Forever publish the Rust merchant trio. Mists,
+/// Wrath, Era and Anniversary keep the Lua-local pair
+/// (`merchant_filter_state`). `classic_merchant` publishes
+/// `GetMerchantItemID` for Mists, Era and Anniversary.
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if cfg!(any(
         feature = "retail-12-1-5",

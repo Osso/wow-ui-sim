@@ -9,7 +9,7 @@ use crate::c_api::classic_class_trainer::{self as class_trainer, ClassSpell};
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{List, Row};
 use crate::c_api::classic_professions::trainer::{self, Filters, Teaches};
-use crate::c_api::classic_professions::{BLACKSMITHING, ENCHANTING};
+use crate::c_api::classic_professions::{self, BLACKSMITHING, ENCHANTING};
 use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -413,9 +413,7 @@ fn get_skill_requirement(state: &mut LuaState) -> LuaResult<u32> {
     let Some(Service::Recipe(recipe)) = service_argument(state)? else {
         return Ok(0);
     };
-    let rank = borrow_state(state)?
-        .classic_professions
-        .rank(recipe.skill_line);
+    let rank = classic_professions::rank(&*borrow_state(state)?, recipe.skill_line);
     let required = trainer::required_rank(recipe);
     push_text(
         state,

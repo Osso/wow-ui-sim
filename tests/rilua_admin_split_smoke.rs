@@ -29,7 +29,7 @@ fn admin_buffs_and_equipment_still_update_player_state() {
     let env = env();
     env.exec(r#"A_Admin.AddBuff(99001, "Test Buff", "134973", 30, 2)"#)
         .expect("AddBuff");
-    env.exec("A_Admin.EquipItem(1, 211993)").expect("EquipItem");
+    env.exec("A_Admin.EquipItem(1, 12640)").expect("EquipItem");
 
     let state = env.state().borrow();
     assert!(state.player.buffs.iter().any(|buff| buff.spell_id == 99001));

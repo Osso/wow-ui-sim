@@ -38,7 +38,7 @@ fn merchant_filter_round_trips_distinct_values_and_reset_restores_class() {
 }
 
 /// Mists/Wrath/Era/Anniversary keep the Lua-local pair only: get/set
-/// round-trip, no reset, no `GetMerchantItemID` (base publication).
+/// round-trip and no reset. Only Wrath has no `GetMerchantItemID`.
 #[cfg(any(
     feature = "client-mists",
     feature = "client-wrath",
@@ -56,10 +56,13 @@ fn merchant_filter_lua_local_pair_on_classic_profiles() {
         SetMerchantFilter(nil)
         assert(GetMerchantFilter() == 0)
         assert(ResetSetMerchantFilter == nil)
-        assert(GetMerchantItemID == nil)
         "#,
     )
     .unwrap();
+    // The original MerchantFrame of the other three clients reads the item ID.
+    let wrath = cfg!(feature = "client-wrath");
+    env.exec(&format!("assert((GetMerchantItemID == nil) == {wrath})"))
+        .unwrap();
 }
 
 /// Retail/PTR/Forever: the trio must be the Rust producer, not Lua.
@@ -81,7 +84,7 @@ fn merchant_filter_getter_is_rust_producer() {
 }
 
 /// Retail/PTR/Forever with an extended cost: after the BoE filter only
-/// 1728 (raw slot 2) is visible, so list, item ID, affordability,
+/// 19168 (raw slot 2) is visible, so list, item ID, affordability,
 /// the merchant-cost tooltip, and the merchant-item tooltip at
 /// visible index 1 all select raw slot 2 — never the raw first
 /// offer 6948.
@@ -91,14 +94,14 @@ fn merchant_filtered_index_agrees_for_extended_cost() {
     let env = env();
     env.exec(
         r#"
-        A_Admin.SetMerchantItems({ 6948, 1728 })
+        A_Admin.SetMerchantItems({ 6948, 19168 })
         A_Admin.SetPlayerPresent(true)
         A_Admin.SetMoney(100000)
         A_Admin.SetMerchantOfferCost(1, 1, { { 6948, 1 } })
         A_Admin.SetMerchantOfferCost(2, 99999999, { { 159, 1 } })
         SetMerchantFilter(7)
         assert(GetMerchantNumItems() == 1)
-        assert(GetMerchantItemID(1) == 1728)
+        assert(GetMerchantItemID(1) == 19168)
         assert(CanAffordMerchantItem(1) == false, "visible row is the expensive offer")
         assert(select('#', C_TooltipInfo.GetMerchantCostItem(1, 1)) == 1)
         local cost = C_TooltipInfo.GetMerchantCostItem(1, 1)
@@ -106,12 +109,14 @@ fn merchant_filtered_index_agrees_for_extended_cost() {
         local tooltip = C_TooltipInfo.GetMerchantItem(1)
         assert(tooltip ~= nil and tooltip.lines ~= nil)
         local found = false
+        local name = C_Item.GetItemNameByID(19168)
+        assert(type(name) == "string" and name ~= "" and name ~= C_Item.GetItemNameByID(6948))
         for _, line in ipairs(tooltip.lines) do
-            if line.leftText and tostring(line.leftText):find("Teebu", 1, true) then
+            if line.leftText and tostring(line.leftText):find(name, 1, true) then
                 found = true
             end
         end
-        assert(found, "merchant tooltip at filtered index 1 must name item 1728")
+        assert(found, "merchant tooltip at filtered index 1 must name item 19168")
         "#,
     )
     .unwrap();

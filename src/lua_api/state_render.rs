@@ -706,7 +706,7 @@ impl SimState {
     }
 
     fn queue_hit_grid_layout_changes(&mut self, root_id: u64) {
-        if self.widgets.get_anchor_dependents(root_id).is_none() {
+        if self.widgets.layout_dependents(root_id).next().is_none() {
             self.pending_hit_grid_changes.push((root_id, true));
             return;
         }
@@ -791,6 +791,23 @@ impl SimState {
             self.update_buckets_after_show(id, toplevel_order_changed);
         }
         self.pending_hit_grid_changes.push((id, visible));
+        self.note_display_change_for_pointer(id);
+    }
+
+    /// A frame under a hidden parent changes nothing under the pointer.
+    fn note_display_change_for_pointer(&mut self, id: u64) {
+        let parent_id = self.widgets.get(id).and_then(|frame| frame.parent_id);
+        if parent_id.is_none_or(|parent| self.widgets.is_ancestor_visible(parent)) {
+            self.note_mouse_input_change(id);
+        }
+    }
+
+    /// The frame or a shown descendant appeared or disappeared: if one takes the
+    /// mouse, the resting pointer needs a new hit test.
+    pub(crate) fn note_mouse_input_change(&mut self, id: u64) {
+        if self.mouse_position.is_some() && !self.pointer_focus_stale {
+            self.pointer_focus_stale = subtree_takes_mouse(&self.widgets, id);
+        }
     }
 
     fn update_buckets_after_show(&mut self, id: u64, toplevel_order_changed: bool) {
@@ -1171,6 +1188,16 @@ fn anchor_toplevel_owner(ids: &mut Vec<u64>, owner_id: u64) {
     }
 }
 
+fn subtree_takes_mouse(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool {
+    widgets.get(id).is_some_and(|frame| {
+        frame.accepts_mouse()
+            || frame.children.iter().any(|&child| {
+                widgets.get(child).is_some_and(|c| c.is_displayed())
+                    && subtree_takes_mouse(widgets, child)
+            })
+    })
+}
+
 fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {
     frame.alpha > 0.0 && uses_parent_alpha_fallback(frame)
 }
@@ -1187,20 +1214,15 @@ fn push_anchor_dependents(
     }
     // The reverse index is static during a layout pass: a target with no
     // dependents never pushes, so it needs no walk-depth claim.
-    let Some(dependents) = widgets.get_anchor_dependents(target_id) else {
-        return;
-    };
-    if !cache.claim_anchor_walk(target_id, depth) {
+    let mut dependents = widgets.layout_dependents(target_id).peekable();
+    if dependents.peek().is_none() || !cache.claim_anchor_walk(target_id, depth) {
         return;
     }
     let next_depth = depth + 1;
     // Push in reverse iteration order so pops visit DFS order (the original
     // recursive order), in one pass with no intermediate reversal.
     let base = stack.len();
-    stack.reserve(dependents.len());
-    for &id in dependents.iter() {
-        stack.push((id, next_depth));
-    }
+    stack.extend(dependents.map(|id| (id, next_depth)));
     stack[base..].reverse();
 }
 
@@ -1217,9 +1239,8 @@ fn collect_hit_grid_layout_roots(
     for _ in 0..=16 {
         let end = ids.len();
         for index in start..end {
-            if let Some(dependents) = widgets.get_anchor_dependents(ids[index]) {
-                ids.extend(dependents.iter().copied().filter(|id| visited.insert(*id)));
-            }
+            let dependents = widgets.layout_dependents(ids[index]);
+            ids.extend(dependents.filter(|id| visited.insert(*id)));
         }
         if ids.len() == end {
             break;

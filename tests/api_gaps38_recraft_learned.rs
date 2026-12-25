@@ -56,30 +56,30 @@ const TARGET_FLYOUTS: &str = r#"
     local function transaction(id)
         return CreateProfessionsRecipeTransaction({recipeID=id, reagentSlotSchematics={}, quantityMax=2})
     end
-    local a,b = transaction(100001),transaction(100002)
+    local a,b = transaction(450224),transaction(450221)
     A_Admin.AddBagItem(0, 1, 117, 3)
     A_Admin.AddBagItem(0, 2, 159, 1)
     local guidA = C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(0,1))
     local guidB = C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(0,2))
     assert(guidA and guidB and guidA ~= guidB)
-    A_Admin.SetRecraftEligibleItems(100001,{guidA})
-    A_Admin.SetRecraftEligibleItems(100002,{guidB})
+    A_Admin.SetRecraftEligibleItems(450224,{guidA})
+    A_Admin.SetRecraftEligibleItems(450221,{guidB})
     assert(CreateProfessionsRecraftFlyout(a):GetElements(false).items[1]:GetItemGUID() == guidA)
     assert(CreateProfessionsRecraftFlyout(b):GetElements(false).items[1]:GetItemGUID() == guidB)
     local all = C_TradeSkillUI.GetRecraftItems()
     assert(#all == 2 and tContains(all,guidA) and tContains(all,guidB))
-    A_Admin.SetEnchantEligibleItems(100001,{}, {guidB})
-    A_Admin.SetEnchantEligibleItems(100002,{}, {guidA})
+    A_Admin.SetEnchantEligibleItems(450224,{}, {guidB})
+    A_Admin.SetEnchantEligibleItems(450221,{}, {guidA})
     assert(CreateProfessionsEnchantFlyout(a):GetElements(false).items[1]:GetItemGUID() == guidB)
     assert(CreateProfessionsEnchantFlyout(b):GetElements(false).items[1]:GetItemGUID() == guidA)
-    A_Admin.SetRecipeHideUnownedFlags(100001,true,false)
-    A_Admin.SetRecipeHideUnownedFlags(100002,false,true)
+    A_Admin.SetRecipeHideUnownedFlags(450224,true,false)
+    A_Admin.SetRecipeHideUnownedFlags(450221,false,true)
     local locked,show = CreateProfessionsRecraftFlyout(a):GetUnownedFlags()
     assert(locked and not show)
     locked,show = CreateProfessionsRecraftFlyout(b):GetUnownedFlags()
     assert(not locked and show)
-    A_Admin.SetRecipeSalvageItems(100001,{117})
-    A_Admin.SetRecipeSalvageItems(100002,{159})
+    A_Admin.SetRecipeSalvageItems(450224,{117})
+    A_Admin.SetRecipeSalvageItems(450221,{159})
     local flyA,flyB = CreateProfessionsSalvageFlyout(a),CreateProfessionsSalvageFlyout(b)
     local itemsA,itemsB = flyA:GetElements(false).items,flyB:GetElements(false).items
     assert(#itemsA == 1 and itemsA[1]:GetItemGUID() == guidA)
@@ -99,15 +99,15 @@ fn original_reagent_slot_status_projects_distinct_recipe_locks() {
 
 const REAGENT_LOCKS: &str = r#"
     local schematic = {slotInfo={mcrSlotID=90,requiredSkillRank=0}}
-    local a = {recipeID=100001,skillLineAbilityID=50001,categoryID=1}
-    local b = {recipeID=100002,skillLineAbilityID=50002,categoryID=1}
-    A_Admin.SetCraftingReagentSlotStatus(90,100001,50001,true,'Needs tool')
-    A_Admin.SetCraftingReagentSlotStatus(90,100002,50002,true,'Needs rank')
+    local a = {recipeID=450224,skillLineAbilityID=50974,categoryID=1}
+    local b = {recipeID=450221,skillLineAbilityID=50971,categoryID=1}
+    A_Admin.SetCraftingReagentSlotStatus(90,450224,50974,true,'Needs tool')
+    A_Admin.SetCraftingReagentSlotStatus(90,450221,50971,true,'Needs rank')
     local locked,reason = Professions.GetReagentSlotStatus(schematic,a)
     assert(locked and reason == 'Needs tool')
     locked,reason = Professions.GetReagentSlotStatus(schematic,b)
     assert(locked and reason == 'Needs rank')
-    A_Admin.SetCraftingReagentSlotStatus(90,100002,50002,false,'')
+    A_Admin.SetCraftingReagentSlotStatus(90,450221,50971,false,'')
     locked,reason = Professions.GetReagentSlotStatus(schematic,b)
     assert(not locked and reason == '')
 "#;
@@ -121,18 +121,18 @@ fn original_recraft_transition_uses_item_recipe_identity() {
 #[cfg(feature = "client-retail")]
 const RECRAFT_TRANSITION: &str = r#"
     local first,second = 'Item-0-1-117','Item-0-2-159'
-    A_Admin.SetOriginalCraftRecipe(first,100001,50001)
-    A_Admin.SetOriginalCraftRecipe(second,100002,50002)
+    A_Admin.SetOriginalCraftRecipe(first,450224,50974)
+    A_Admin.SetOriginalCraftRecipe(second,450221,50971)
     local observed
     hooksecurefunc(C_TradeSkillUI,'OpenRecipe',function(id) observed=id end)
     Professions.TransitionToRecraft(first)
-    assert(observed == 100001 and Professions.GetRecraftingTransitionData().itemGUID == first)
+    assert(observed == 450224 and Professions.GetRecraftingTransitionData().itemGUID == first)
     local id,ability = C_TradeSkillUI.GetOriginalCraftRecipeID(first)
-    assert(id == 100001 and ability == 50001)
+    assert(id == 450224 and ability == 50974)
     Professions.TransitionToRecraft(second)
-    assert(observed == 100002 and Professions.GetRecraftingTransitionData().itemGUID == second)
+    assert(observed == 450221 and Professions.GetRecraftingTransitionData().itemGUID == second)
     id,ability = C_TradeSkillUI.GetOriginalCraftRecipeID(second)
-    assert(id == 100002 and ability == 50002)
+    assert(id == 450221 and ability == 50971)
 "#;
 
 #[test]
@@ -151,7 +151,7 @@ const REAGENT_TOOLTIP: &str = r#"
         end
         return false
     end
-    local a,b = transaction(100001),transaction(100002)
+    local a,b = transaction(450224),transaction(450221)
     local rA,rB = Professions.CreateItemReagent(117),Professions.CreateItemReagent(159)
     local aa,bb = Professions.CreateCraftingReagentInfoBonusTbl(rA),Professions.CreateCraftingReagentInfoBonusTbl(rB)
     local guidA,guidB = 'Item-0-1-117','Item-0-2-159'
@@ -159,8 +159,8 @@ const REAGENT_TOOLTIP: &str = r#"
     b:SetRecraftAllocation(guidB)
     A_Admin.SetCraftingReagentDifficulty(1,aa,'Difficulty Alpha')
     A_Admin.SetCraftingReagentDifficulty(1,bb,'Difficulty Beta')
-    A_Admin.SetCraftingReagentBonus(100001,1,aa,guidA,{'Bonus Alpha'})
-    A_Admin.SetCraftingReagentBonus(100002,1,bb,guidB,{'Bonus Beta'})
+    A_Admin.SetCraftingReagentBonus(450224,1,aa,guidA,{'Bonus Alpha'})
+    A_Admin.SetCraftingReagentBonus(450221,1,bb,guidB,{'Bonus Beta'})
     A_Admin.SetRecraftReagentValidity(guidA,rA,true)
     A_Admin.SetRecraftReagentValidity(guidB,rB,false)
     GameTooltip:SetOwner(UIParent,'ANCHOR_NONE')
@@ -179,11 +179,11 @@ const REAGENT_TOOLTIP: &str = r#"
 fn forever_original_recipe_identity_returns_supplied_ability() {
     with_templates(
         r#"
-        A_Admin.SetOriginalCraftRecipe('Item-A',100001,50001)
-        A_Admin.SetOriginalCraftRecipe('Item-B',100002,50002)
+        A_Admin.SetOriginalCraftRecipe('Item-A',450224,50974)
+        A_Admin.SetOriginalCraftRecipe('Item-B',450221,50971)
         local a, x = C_TradeSkillUI.GetOriginalCraftRecipeID('Item-A')
         local b, y = C_TradeSkillUI.GetOriginalCraftRecipeID('Item-B')
-        assert(a == 100001 and x == 50001 and b == 100002 and y == 50002)
+        assert(a == 450224 and x == 50974 and b == 450221 and y == 50971)
     "#,
     );
 }
@@ -211,9 +211,9 @@ const OPERATION_INFO: &str = r#"
         return CreateFromMixins(ProfessionsRecipeSchematicFormMixin, {
             currentRecipeInfo={recipeID=id}, recipeSchematic=schematic, transaction=t})
     end
-    local operation = form(100001, 'Item-0-1-117')
-    A_Admin.SetCraftingOperationInfo(100001, {}, 'Item-0-1-117', false, crafting(100001, 51))
-    A_Admin.SetCraftingOperationInfo(100001, {}, 'Item-0-2-159', true, crafting(100001, 79))
+    local operation = form(450224, 'Item-0-1-117')
+    A_Admin.SetCraftingOperationInfo(450224, {}, 'Item-0-1-117', false, crafting(450224, 51))
+    A_Admin.SetCraftingOperationInfo(450224, {}, 'Item-0-2-159', true, crafting(450224, 79))
     operation.transaction:SetApplyConcentration(true)
     local result = operation:GetRecipeOperationInfo()
     assert(result.baseSkill == 51 and not operation.transaction:IsApplyingConcentration())
@@ -226,17 +226,17 @@ const OPERATION_INFO: &str = r#"
     local t = operation.transaction
     t:GetAllocations(1):Allocate({itemID=210934},2)
     assert(operation:GetRecipeOperationInfo() == nil)
-    A_Admin.SetCraftingOperationInfo(100001, t:CreateCraftingReagentInfoTbl(), 'Item-0-2-159', true, crafting(100001,88))
+    A_Admin.SetCraftingOperationInfo(450224, t:CreateCraftingReagentInfoTbl(), 'Item-0-2-159', true, crafting(450224,88))
     assert(operation:GetRecipeOperationInfo().baseSkill == 88)
     t:GetAllocations(1):Allocate({itemID=210934},3)
     assert(operation:GetRecipeOperationInfo() == nil)
     operation.transaction:SetRecraftAllocation('Item-0-3-6948')
     assert(operation:GetRecipeOperationInfo() == nil)
-    local first, second = form(100001,nil,'21'), form(100001,nil,'22')
-    A_Admin.SetCraftingOrderOperationInfo(100001,{},'21',false,crafting(100001,82))
-    A_Admin.SetCraftingOrderOperationInfo(100001,{},'22',false,crafting(100001,98))
+    local first, second = form(450224,nil,'21'), form(450224,nil,'22')
+    A_Admin.SetCraftingOrderOperationInfo(450224,{},'21',false,crafting(450224,82))
+    A_Admin.SetCraftingOrderOperationInfo(450224,{},'22',false,crafting(450224,98))
     assert(first:GetRecipeOperationInfo().baseSkill == 82 and second:GetRecipeOperationInfo().baseSkill == 98)
-    A_Admin.SetCraftingOrderOperationInfo(100001,{},'21',false,nil)
+    A_Admin.SetCraftingOrderOperationInfo(450224,{},'21',false,nil)
     assert(first:GetRecipeOperationInfo() == nil and second:GetRecipeOperationInfo().baseSkill == 98)
     for _, row in ipairs({{7001,21},{7002,84}}) do
         A_Admin.SetGatheringOperationInfo(row[1], {spellID=row[1],maxDifficulty=125,baseSkill=row[2],bonusSkill=5,bonusStats={}})
@@ -266,7 +266,7 @@ fn original_crafting_transactions_submit_distinct_targets() {
 
 const CRAFT_TRANSACTIONS: &str = r#"
     A_Admin.ClearBags()
-    for i, row in ipairs({{100001,117,2},{100002,159,3}}) do
+    for i, row in ipairs({{450224,117,2},{450221,159,3}}) do
         local recipe,id,count = unpack(row)
         local t = CreateProfessionsRecipeTransaction({recipeID=recipe,reagentSlotSchematics={}})
         A_Admin.AddBagItem(0,i,id,count)
@@ -294,7 +294,7 @@ const CRAFT_TRANSACTIONS: &str = r#"
 fn assert_crafting_requests(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let state = env.state().borrow();
     let requests = &state.crafting.submissions.pending_crafts;
-    let expected = [(100001, "Item-0-1-117", 2), (100002, "Item-0-2-159", 3)]
+    let expected = [(450224, "Item-0-1-117", 2), (450221, "Item-0-2-159", 3)]
         .into_iter()
         .flat_map(|(recipe, item, casts)| expected_targets(recipe, item, casts))
         .collect::<Vec<_>>();
@@ -394,7 +394,7 @@ const RECRAFT_ORDER: &str = r#"
     for _, entry in ipairs({{'21','Item-order-21'},{'22','Item-order-22'}}) do
         local order,item = unpack(entry)
         A_Admin.SetRecraftOrderTarget(order,item)
-        local t = CreateProfessionsRecipeTransaction({recipeID=100001,reagentSlotSchematics={}})
+        local t = CreateProfessionsRecipeTransaction({recipeID=450224,reagentSlotSchematics={}})
         local view = CreateFromMixins(ProfessionsCrafterOrderViewMixin,{
             isOverrideCastBarActive=true,order={orderID=order,outputItemGUID=item},
             OrderDetails={SchematicForm={transaction=t}}})
@@ -437,15 +437,15 @@ const RECRAFT_CONTEXT: &str = r#"
     A_Admin.AddBagItem(0,2,159,1)
     local a,b = ItemLocation:CreateFromBagAndSlot(0,1),ItemLocation:CreateFromBagAndSlot(0,2)
     local ga,gb = C_Item.GetItemGUID(a),C_Item.GetItemGUID(b)
-    A_Admin.SetOriginalCraftRecipe(ga,100001); A_Admin.LearnRecipe(100001)
-    A_Admin.SetOriginalCraftRecipe(gb,100002); A_Admin.LearnRecipe(100002)
-    A_Admin.SetRecraftEligibleItems(100001,{ga})
-    A_Admin.SetRecraftEligibleItems(100002,{gb})
+    A_Admin.SetOriginalCraftRecipe(ga,450224); A_Admin.LearnRecipe(450224)
+    A_Admin.SetOriginalCraftRecipe(gb,450221); A_Admin.LearnRecipe(450221)
+    A_Admin.SetRecraftEligibleItems(450224,{ga})
+    A_Admin.SetRecraftEligibleItems(450221,{gb})
     assert(C_TradeSkillUI.OpenTradeSkill(164))
     local form = ProfessionsFrame.CraftingPage.SchematicForm
     assert(ProfessionsFrame.CraftingPage:IsVisible())
     local match = ItemButtonUtil.ItemContextMatchResult
-    for _, row in ipairs({{100001,a,b},{100002,b,a}}) do
+    for _, row in ipairs({{450224,a,b},{450221,b,a}}) do
         form.currentRecipeInfo = {recipeID=row[1],isRecraft=true}
         assert(ItemButtonUtil.GetItemContextMatchResultForItem(row[2]) == match.Match)
         assert(ItemButtonUtil.GetItemContextMatchResultForItem(row[3]) == match.Mismatch)
@@ -486,12 +486,12 @@ fn supplied_recraft_item_location_acceptance() {
         r#"
         A_Admin.AddBagItem(0,1,117,1); A_Admin.AddBagItem(0,2,159,1)
         local a,b = ItemLocation:CreateFromBagAndSlot(0,1),ItemLocation:CreateFromBagAndSlot(0,2)
-        A_Admin.SetRecraftEligibleItems(100001,{C_Item.GetItemGUID(a)})
-        A_Admin.SetRecraftEligibleItems(100002,{C_Item.GetItemGUID(b)})
-        assert(C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(a,100001))
-        assert(not C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(b,100001))
-        assert(C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(b,100002))
-        assert(not C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(a,100002))
+        A_Admin.SetRecraftEligibleItems(450224,{C_Item.GetItemGUID(a)})
+        A_Admin.SetRecraftEligibleItems(450221,{C_Item.GetItemGUID(b)})
+        assert(C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(a,450224))
+        assert(not C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(b,450224))
+        assert(C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(b,450221))
+        assert(not C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(a,450221))
     "#,
     );
 }

@@ -111,14 +111,17 @@ const RECIPE_ALERT: &str = r#"
         alert.Name = alert:CreateFontString()
         alert.Icon = alert:CreateTexture()
         assert(NewRecipeLearnedAlertFrame_SetUp(alert,2660))
-        assert(alert.Title:GetText() == NEW_RECIPE_LEARNED_TITLE and alert.skillLineID == 164)
+        -- Forever has another expansion line than Retail.
+        local line, lineName = 2477, 'Classic Blacksmithing'
+        if WOW_PROJECT_ID ~= WOW_PROJECT_MAINLINE then line, lineName = 2938, 'Blacksmithing' end
+        assert(alert.Title:GetText() == NEW_RECIPE_LEARNED_TITLE and alert.skillLineID == line)
         assert(alert.Name:GetText():find(C_Spell.GetSpellName(2660),1,true))
         assert(NewRecipeLearnedAlertFrame_SetUp(alert,2662))
         assert(alert.Title:GetText() == UPGRADED_RECIPE_LEARNED_TITLE and alert.tradeSkillID == 164)
         assert(alert.Name:GetText():find(C_Spell.GetSpellName(2662),1,true))
         assert(not NewRecipeLearnedAlertFrame_SetUp(alert,999999))
-        local id, name = C_TradeSkillUI.GetTradeSkillLineForRecipe(2660)
-        assert(id == 164 and name == 'Blacksmithing')
+        local id, name, parent = C_TradeSkillUI.GetTradeSkillLineForRecipe(2660)
+        assert(id == line and name == lineName and parent == 164)
         A_Admin.SetSpellTradeSkillLink(2660,'|Henchant:2660|h[Stone]|h')
         A_Admin.SetSpellTradeSkillLink(2662,'|Henchant:2662|h[Pants]|h')
         assert(C_TradeSkillUI.GetRecipeLink(2660) == '|Henchant:2660|h[Stone]|h')

@@ -5,12 +5,13 @@ use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
+use crate::lua_api::frame::methods::widgets::release_invisible_focus;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, clear_child_from_rilua_parent_key,
     create_string, extract_frame_id, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
 use crate::lua_bridge::{FromStack, IntoStack, stack_val};
-use crate::widget::{AnchorPoint, Frame, WidgetRegistry};
+use crate::widget::{AnchorPoint, Frame, MASK_TEXTURE_LIMIT, WidgetRegistry};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -93,6 +94,7 @@ fn reparent_frame_and_notify(
     }
     super::super::text_attribute_event::refresh_text_wrap_after_scale_change(state, id);
     let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
+    release_invisible_focus(state)?;
     if was_visible != is_visible {
         super::super::core_state::visibility::dispatch_parent_visibility_change(
             state,
@@ -650,20 +652,45 @@ pub(super) fn add_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if let Some(texture) = sim.widgets.get_mut_visual(texture_id) {
-        add_mask_texture_id(texture, mask_id);
+        add_mask_texture_id(texture, mask_id)?;
     }
     Ok(0)
 }
 
-fn add_mask_texture_id(texture: &mut crate::widget::Frame, mask_id: u64) {
-    if texture
-        .mask_textures
-        .iter()
-        .any(|existing| *existing == mask_id)
-    {
-        return;
+/// Report a `MaskedTexture` whose `childKey` names no texture.
+pub(crate) fn warn_unresolved_mask_for_xml(state: &mut LuaState) -> LuaResult<u32> {
+    let mask_id = frame_id_from_stack(state, 1)?;
+    let key = String::from_stack(state, 2)?;
+    let sim = borrow_state(state)?;
+    let mask = sim.widgets.get(mask_id);
+    let owner = mask
+        .and_then(|mask| mask.parent_id)
+        .and_then(|id| sim.widgets.get(id));
+    let label = |frame: Option<&crate::widget::Frame>| {
+        frame
+            .and_then(|frame| frame.parent_key.clone().or_else(|| frame.name.clone()))
+            .unwrap_or_else(|| "unnamed".into())
+    };
+    tracing::warn!(
+        "mask texture '{}' of frame '{}': childKey '{key}' names no texture",
+        label(mask),
+        label(owner)
+    );
+    Ok(0)
+}
+
+/// VERIFIED (clean-room 136): an add beyond the limit is a Lua error. The count
+/// is checked first, so it also errors for a mask that the region has.
+fn add_mask_texture_id(texture: &mut crate::widget::Frame, mask_id: u64) -> LuaResult<()> {
+    if texture.mask_textures.len() >= MASK_TEXTURE_LIMIT {
+        return Err(runtime_error(format!(
+            "Texture already has the maximum number of mask textures ({MASK_TEXTURE_LIMIT})"
+        )));
     }
-    texture.mask_textures.push(mask_id);
+    if !texture.mask_textures.contains(&mask_id) {
+        texture.mask_textures.push(mask_id);
+    }
+    Ok(())
 }
 
 pub(super) fn remove_mask_texture(state: &mut LuaState) -> LuaResult<u32> {

@@ -29,19 +29,20 @@ fn open_equip_confirmation(env: &WowLuaEnv, id: u32, identity: u64, conversion: 
         },
     );
     drop(sim);
-    env.exec(&format!("C_Item.EquipItemByName({id}); assert(CursorHasItem())"))
-        .unwrap();
+    env.exec(&format!(
+        "C_Item.EquipItemByName({id}); assert(CursorHasItem())"
+    ))
+    .unwrap();
 }
 
 const ACCEPT_EQUIP: &str = r#"
     local dialog = assert(StaticPopup_FindVisible('EQUIP_BIND_REFUNDABLE'))
     dialog:GetButton1():Click()
     assert(not dialog:IsShown() and not CursorHasItem())
-    assert(C_Container.GetContainerItemInfo(0, 1).isLocked)
 "#;
 
 #[test]
-fn refundable_popup_accept_submits_the_selected_instance() {
+fn refundable_popup_accept_equips_the_selected_instance() {
     let env = forever_game_env();
     for (id, identity) in [(7005, 41), (5956, 42)] {
         open_equip_confirmation(&env, id, identity, false);
@@ -49,6 +50,10 @@ fn refundable_popup_accept_submits_the_selected_instance() {
         let sim = env.state().borrow();
         let request = sim.item_equip.requests.last().expect("no equip request");
         assert_eq!((request.item_id, request.identity), (id, identity));
+        assert_eq!(
+            sim.player.equipped_items[&16].owned_identity,
+            Some(identity)
+        );
     }
 }
 
@@ -147,9 +152,17 @@ fn merchant_refund_confirmation_credits_only_the_selected_purchase() {
         let identity = u64::from(id);
         let mut sim = env.state().borrow_mut();
         sim.bag_items.insert((1, slot), item(id, identity));
-        sim.purchase_inputs.containers.insert((0, slot - 1), identity);
+        sim.purchase_inputs
+            .containers
+            .insert((0, slot - 1), identity);
         sim.purchase_inputs.container_counts.insert(0, 2);
-        sim.purchase_inputs.records.insert(identity, PurchaseRecord { money: price, ..Default::default() });
+        sim.purchase_inputs.records.insert(
+            identity,
+            PurchaseRecord {
+                money: price,
+                ..Default::default()
+            },
+        );
     }
     for (slot, price) in [(2, 618), (1, 273)] {
         let before: i64 = env.eval("return GetMoney()").unwrap();
@@ -172,9 +185,13 @@ const INTERACT_TAP: &str = r#"
 #[test]
 fn gamepad_loot_tap_distinguishes_manual_and_automatic_claim() {
     let env = forever_game_env();
-    env.exec("A_Admin.SetUsingGamepad(true); A_Admin.SetTarget('Loot source', 20, 1, true)").unwrap();
+    env.exec("A_Admin.SetUsingGamepad(true); A_Admin.SetTarget('Loot source', 20, 1, true)")
+        .unwrap();
     for (automatic, id) in [(false, 117), (true, 159)] {
-        env.exec(&format!("GamepadMainActionBarFrame.autoLootOnTap = {automatic}")).unwrap();
+        env.exec(&format!(
+            "GamepadMainActionBarFrame.autoLootOnTap = {automatic}"
+        ))
+        .unwrap();
         let mut sim = env.state().borrow_mut();
         sim.loot_frame_open = true;
         sim.loot_slots = vec![LootSlot::Item(item(id, u64::from(id)))];
@@ -185,7 +202,10 @@ fn gamepad_loot_tap_distinguishes_manual_and_automatic_claim() {
         env.exec(INTERACT_TAP).unwrap();
         let sim = env.state().borrow();
         assert_eq!(sim.loot_frame_open, !automatic);
-        assert_eq!(sim.bag_items.values().any(|row| row.item_id == id), automatic);
+        assert_eq!(
+            sim.bag_items.values().any(|row| row.item_id == id),
+            automatic
+        );
     }
 }
 
@@ -207,9 +227,13 @@ const DUNGEON_SCORE_LINK: &str = r#"
 #[test]
 fn dungeon_score_chat_tooltip_uses_each_supplied_color_band() {
     let env = forever_game_env();
-    env.exec(r#"A_Admin.SetDungeonScoreColorBands([[{"900":[40,150,210],"1800":[180,90,220]}]])"#).unwrap();
+    env.exec(r#"A_Admin.SetDungeonScoreColorBands([[{"900":[40,150,210],"1800":[180,90,220]}]])"#)
+        .unwrap();
     for (score, markup) in [(1050, "|cff2896d21050|r"), (1950, "|cffb45adc1950|r")] {
-        env.exec(&format!("PROBE_SCORE = {score}; EXPECTED_RATING = {markup:?}")).unwrap();
+        env.exec(&format!(
+            "PROBE_SCORE = {score}; EXPECTED_RATING = {markup:?}"
+        ))
+        .unwrap();
         env.exec(DUNGEON_SCORE_LINK).unwrap();
     }
 }

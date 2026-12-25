@@ -46,9 +46,7 @@ const SLOT_KEYS: &str = r#"
 const BAG_PORTRAITS: &str = r#"
     SetCVar("combinedBags", "0")
     local slot = C_Container.ContainerIDToInventoryID(1)
-    -- The pinned item export has no bag rows; any two exported items with
-    -- distinct icons exercise the equipped-slot lookup.
-    for _, bagItem in ipairs({ 212440, 163924 }) do
+    for _, bagItem in ipairs({ 804, 805 }) do
         CloseAllBags()
         A_Admin.EquipItem(slot, bagItem)
         ToggleBag(1)
@@ -164,9 +162,15 @@ fn original_container_headers_show_equipped_bag_names_and_icons() {
     common::load_game_startup_inventory(&env);
     env.exec(r#"
         SetCVar("combinedBags", "0")
+        A_Admin.SetManualClock(100)
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 2, 804, 1)
+        C_Container.PickupContainerItem(0, 2)
+        PutItemInBag(C_Container.ContainerIDToInventoryID(2))
+        A_Admin.AdvanceTime(.1)
         for _, expected in ipairs({
             {1, 4500, "Traveler's Backpack", 133633},
-            {2, 21841, "Netherweave Bag", 133656},
+            {2, 804, "Large Blue Sack", 133641},
         }) do
             local bag, item, name, icon = unpack(expected)
             CloseAllBags()

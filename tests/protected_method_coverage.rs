@@ -64,6 +64,7 @@ fn loaded_env() -> WowLuaEnv {
     for (name, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|err| panic!("load {name}: {err}"));
     }
+    crate::common::load_startup_bootstraps(&env);
     env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(BLOCKED_ACTION_OBSERVER)
@@ -254,7 +255,8 @@ protected_input_test!(
     "EnableGamePadStick",
     "IsGamePadStickEnabled"
 );
-// Published by core_state/mod.rs for these clients only.
+// wowless data/products/{wow,wowt,wowxptr,wowf}/uiobjects.yaml list the method; the lists of
+// wow_classic, wow_classic_era and wow_anniversary do not.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 protected_input_test!(
     protected_input_round_layout,

@@ -9,6 +9,7 @@ The 12340 static-source findings relayed on 2026-10-21 are authoritative for the
 ### Casting and channel queries
 
 - [x] Active `UnitCastingInfo` returns nine values: name, subtext, display text, icon filename, start/end milliseconds, trade-skill boolean, numeric cast count, and non-interruptible boolean.
+- [x] Every rank of a spell casts with the time of its own record in the client table, not only Flash of Light Rank 1; see [spell cast times](spell-cast-times.md). The channel part of a spell has no producer.
 - [x] Active `UnitChannelInfo` returns eight values: the same first seven fields followed by the non-interruptible boolean, without a cast-count slot.
 - [x] Missing/expired casts, unavailable units and absent spell records return zero values. Non-string unit arguments raise the named usage error.
 - [x] Preserve supplied timing, empty icon strings and catalog subtext. Original `CastingBarFrame_OnEvent` must consume the legacy positions without boolean-time arithmetic errors.
@@ -44,7 +45,7 @@ The 12340 static-source findings relayed on 2026-10-21 are authoritative for the
 
 ## Tests asserting this spec
 
-`tests/wrath_casting_aura_contracts.rs` covers public tuples, expiration, event payloads, numeric-string inputs and original CastingBarFrame/TargetFrame consumers. `tests/common/wrath_callback_assertions.rs` retains native action, casting and buff callbacks selected by the original F05 rows.
+`tests/wrath_casting_aura_contracts.rs` covers public tuples, expiration, event payloads, numeric-string inputs and original CastingBarFrame/TargetFrame consumers; the cast tuple and events run with Rank 1 (19750) and Rank 2 (19939). `tests/combat_verbs.rs` casts Rank 2 by name. `tests/common/wrath_callback_assertions.rs` retains native action, casting and buff callbacks selected by the original F05 rows.
 
 Bound pre-producer evidence: merged baseline `6e54c3602` executes Wrath37 as 16 PASS/21 FAIL (all sixteen report-only rows fail), Retail37 as 37 PASS and both stock Lua-error arrays as empty. Fixture revision `254c42ad2` executes twelve exact cases as 1 PASS/11 FAIL, including all seven new contracts RED. Follow-up `fc67e8727` executes its four changed cases as two corrected controls PASS and two cast/channel contracts RED. Every counted case has a positive completed-test count. At `20f35943a`, all seven new contracts pass, Retail37 stays 37 PASS, both stock arrays remain empty and Wrath check/formatter pass. Wrath37 is 20 PASS/17 FAIL: sixteen report-only rows plus an introduced BuffFrame icon regression (UnitBuff filename versus GetTexture number 135893). Fixture `19c9a906b` reproduces that exact original-consumer failure at its explicit filename-type assertion before the getter correction; one exact completed test FAIL.
 

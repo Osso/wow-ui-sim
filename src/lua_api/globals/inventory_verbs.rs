@@ -23,8 +23,11 @@ use crate::c_api::container_inventory::{
     equip_cursor_item, pickup_container_item, pickup_inventory_item, split_container_item,
     use_container_item,
 };
+use crate::c_api::cursor_return;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::cursor_model;
+use crate::lua_api::globals::real::merchant_pickup::pickup_merchant_item;
+use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref, table_get,
 };
@@ -108,7 +111,13 @@ fn action_outfit_id(state: &mut LuaState, slot: u32) -> Option<i64> {
 }
 
 fn place_cursor_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(item) = take_cursor_item(state) else {
+    if checkout_held_offer(state, Destination::Bag(0))? {
+        state.push(Val::Bool(true));
+        return Ok(1);
+    }
+    crate::c_api::c_challenge_mode::lift_cursor_keystone(state)?;
+    let held = crate::c_api::container_inventory::read_cursor_bag_item(&*borrow_state(state)?);
+    let Some(item) = held else {
         return Ok(0);
     };
     let Some(slot) = find_first_free_backpack_slot(state) else {
@@ -123,31 +132,6 @@ fn place_cursor_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(true));
     Ok(1)
-}
-
-fn take_cursor_item(state: &mut LuaState) -> Option<sim_inventory::BagItem> {
-    let Ok(st) = borrow_state(state) else {
-        return None;
-    };
-    let cursor = st.cursor_item.clone()?;
-    let CursorInfo::Item {
-        item_id,
-        stack_count,
-        applied_transmog,
-        owned_identity,
-        ..
-    } = cursor
-    else {
-        return None;
-    };
-    Some(sim_inventory::BagItem {
-        item_id,
-        stack_count,
-        hyperlink: None,
-        durability: None,
-        applied_transmog,
-        owned_identity,
-    })
 }
 
 fn find_first_free_backpack_slot(state: &mut LuaState) -> Option<i32> {
@@ -203,6 +187,9 @@ fn pickup_action_slot(state: &mut LuaState, slot: u32, ignore_removal: bool) -> 
     let Some(cursor) = action_cursor(&st, slot) else {
         return Ok(0);
     };
+    if !cursor_return::can_return(&st) {
+        return Ok(0);
+    }
     if !ignore_removal {
         crate::c_api::action_macros::clear_slot(&mut st, slot);
     }
@@ -329,117 +316,20 @@ fn push_pet_action_info(state: &mut LuaState, id: &str) -> LuaResult<u32> {
     Ok(3)
 }
 
-/// `PickupMerchantItem(index)` — move a supplied merchant offer to the cursor (R37).
-fn pickup_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
-    if ACTIVE != ClientProfile::Ptr || cursor_has_owned_item(state)? {
-        return pickup_legacy_merchant_item(state);
-    }
-    let Some(index) = parse_merchant_index(state)? else {
-        cursor_model::clear_merchant(state)?;
-        return Ok(0);
-    };
-    if index <= 0 {
-        cursor_model::clear_merchant(state)?;
-        return Ok(0);
-    }
-    let item_id = borrow_state(state)?
-        .merchant_items
-        .get((index - 1) as usize)
-        .copied()
-        .filter(|item_id| *item_id != 0);
-    let Some(item_id) = item_id else {
-        cursor_model::clear_merchant(state)?;
-        return Ok(0);
-    };
-    if cursor_has_item_id(state, item_id)? {
-        return pickup_legacy_merchant_item(state);
-    }
-    let cursor = CursorInfo::Item {
-        owned_identity: None,
-        item_id,
-        stack_count: 1,
-        origin: CursorItemOrigin::Merchant {
-            index: index as u32,
-        },
-        applied_transmog: None,
-    };
-    cursor_model::place_merchant(state, cursor)?;
-    Ok(0)
-}
-
-fn parse_merchant_index(state: &mut LuaState) -> LuaResult<Option<i32>> {
-    let Val::Num(number) = stack_val(state, 1) else {
-        return Ok(None);
-    };
-    if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
-        return Err(rilua::runtime_error(format!(
-            "integer overflow attempting to store {number:.6}"
-        )));
-    }
-    Ok(Some(number.trunc() as i32))
-}
-
-fn cursor_has_owned_item(state: &LuaState) -> LuaResult<bool> {
-    Ok(borrow_state(state)?
-        .cursor_item
-        .as_ref()
-        .is_some_and(|cursor| {
-            matches!(
-                cursor,
-                CursorInfo::Item {
-                    origin: CursorItemOrigin::Bag { .. } | CursorItemOrigin::Equipped { .. },
-                    ..
-                }
-            )
-        }))
-}
-
-fn cursor_has_item_id(state: &LuaState, item_id: u32) -> LuaResult<bool> {
-    Ok(borrow_state(state)?
-        .cursor_item
-        .as_ref()
-        .is_some_and(|cursor| match cursor {
-            CursorInfo::Item { item_id: held, .. } | CursorInfo::ActionBar { item_id: held } => {
-                *held == item_id
-            }
-            _ => false,
-        }))
-}
-
-/// Keep existing behavior for profiles without R37 evidence and R37 paths
-/// whose native results are UNKNOWN.
-fn pickup_legacy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(index) = stack_u32(state, 1) else {
-        return Ok(0);
-    };
-    let cursor = CursorInfo::Item {
-        owned_identity: None,
-        item_id: 100_000 + index,
-        stack_count: 1,
-        origin: CursorItemOrigin::Merchant { index },
-        applied_transmog: None,
-    };
-    cursor_model::place(state, cursor)?;
-    Ok(0)
-}
-
 /// `PutItemInBackpack()` — move a cursor item into the first free backpack
 /// slot. Silent no-op for non-item cursors or when the backpack is full.
 fn put_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
     place_cursor_item_in_backpack(state)
 }
 
-/// `PutItemInBag(slot)` — move a cursor item into an equipped bag slot. Slot 0 is
-/// the backpack; only the classic clients model the other bag slots.
+/// `PutItemInBag(slot)` — put a held bag into a bag slot, or another held item into
+/// the bag there. Slot 0 is the backpack.
 fn put_item_in_bag(state: &mut LuaState) -> LuaResult<u32> {
     let Some(bag_slot) = stack_i32(state, 1) else {
         return Ok(0);
     };
     if bag_slot == 0 {
         return place_cursor_item_in_backpack(state);
-    }
-    if classic_bag_layout::layout().is_none() {
-        return Ok(0);
     }
     let had_item = classic_bag_slots::put_in_bag_slot(state, bag_slot)?;
     state.push(Val::Bool(had_item));
@@ -448,35 +338,27 @@ fn put_item_in_bag(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `DeleteCursorItem()` — clear the cursor. If the cursor was carrying a
 /// bag item, it is NOT returned to the bag (deletion semantics).
+/// INFERRED: held copper is not an item, so it stays on the cursor.
 fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    if matches!(
+        borrow_state(state)?.cursor_item,
+        Some(CursorInfo::Money { .. })
+    ) {
+        return Ok(0);
+    }
+    crate::c_api::c_challenge_mode::lift_cursor_keystone(state)?;
     clear_cursor_payload(state)
 }
 
-/// `ClearCursor()` — clear any cursor payload and fire `CURSOR_CHANGED`.
+/// `ClearCursor()` — return the held item or copper, then clear the cursor. The
+/// cursor keeps an item whose place is taken.
 fn clear_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::c_api::container_inventory::return_classic_cursor_item(state)? {
-        return Ok(0);
-    }
-    #[cfg(feature = "retail-12-1-5")]
     cancel_cursor_payload(state)?;
-    #[cfg(not(feature = "retail-12-1-5"))]
-    clear_cursor_payload(state)?;
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn cancel_cursor_payload(state: &mut LuaState) -> LuaResult<bool> {
-    let restored = crate::c_api::container_inventory::return_bag_cursor_to_source(
-        &mut *borrow_state_mut(state)?,
-    );
-    let Ok(bag) = restored else {
-        return Ok(false);
-    };
-    clear_cursor_payload(state)?;
-    if let Some(bag) = bag {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
-    Ok(true)
+    cursor_return::return_then(state, |state| clear_cursor_payload(state).map(|_| ()))
 }
 
 pub(crate) fn clear_cursor_payload(state: &mut LuaState) -> LuaResult<u32> {
@@ -486,19 +368,10 @@ pub(crate) fn clear_cursor_payload(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `CursorHasItem()` — Retail tests native mode 1 only (WM46); other
-/// profiles accept any item stack, merchant rows included.
+/// `CursorHasItem()`: native mode 1 only (WM46). INFERRED for the clients that do not use the
+/// Retail model: a merchant offer is not an owned item there either.
 fn cursor_has_item(state: &mut LuaState) -> LuaResult<u32> {
-    let has_item = if cursor_model::modeled() {
-        cursor_model::current_mode(state)? == cursor_model::MODE_ITEM
-    } else {
-        borrow_state(state)?
-            .cursor_item
-            .as_ref()
-            .is_some_and(|cursor| matches!(cursor, CursorInfo::Item { .. }))
-    };
-    state.push(Val::Bool(has_item));
-    Ok(1)
+    push_mode_test(state, cursor_model::MODE_ITEM)
 }
 
 fn push_mode_test(state: &mut LuaState, mode: u8) -> LuaResult<u32> {
@@ -585,7 +458,7 @@ fn push_native_projection(state: &mut LuaState, cursor: &CursorInfo) -> LuaResul
         // Mode 1: ("item", owned item ID, generated link or nil). The cursor
         // carries no owned modifiers, so the link is built from the item ID.
         CursorInfo::Item { item_id, .. } => {
-            let link = crate::c_api::item_spell::item_link_for_id(item_id);
+            let link = crate::c_api::item_spell::item_link_for_id(&*borrow_state(state)?, item_id);
             push_cursor_kind_id(state, "item", item_id)?;
             let link = link.map_or(Val::Nil, |link| create_string(state, &link));
             state.push(link);
@@ -715,7 +588,8 @@ fn push_currency_cursor(state: &mut LuaState, currency_id: i32) -> LuaResult<u32
 /// WM44-A mode 6 (ActionBar): `("item", itemID, link)` rebuilt from the ID when item
 /// metadata is present, otherwise zero values.
 fn push_item_id_cursor(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
-    let Some(link) = crate::c_api::item_spell::item_link_for_id(item_id) else {
+    let link = crate::c_api::item_spell::item_link_for_id(&*borrow_state(state)?, item_id);
+    let Some(link) = link else {
         return Ok(0);
     };
     push_cursor_kind_id(state, "item", item_id)?;
@@ -962,7 +836,7 @@ fn assign_legacy_action(state: &mut LuaState, slot: u32, cursor: &CursorInfo) ->
 }
 
 /// `PickupPlayerMoney(amount)` — move `amount` copper from `player.money`
-/// onto the cursor as a `Money` payload, replacing whatever was there. If
+/// onto the cursor as a `Money` payload; a held payload returns first. If
 /// the player doesn't have enough money the call is a silent no-op (matches
 /// the live client, which clamps below the available balance).
 fn pickup_player_money(state: &mut LuaState) -> LuaResult<u32> {
@@ -976,15 +850,23 @@ fn pickup_player_money(state: &mut LuaState) -> LuaResult<u32> {
         Ok(s) => s,
         Err(_) => return Ok(0),
     };
-    let available = u64::try_from(st.player.money.max(0)).unwrap_or(0);
-    if amount > available {
+    // Held copper goes back before the new amount is taken.
+    let held = match st.cursor_item {
+        Some(CursorInfo::Money { copper }) => copper,
+        _ => 0,
+    };
+    let available = u64::try_from(st.player.money.max(0)).unwrap_or(0) + held;
+    if amount > available || !cursor_return::can_return(&st) {
         return Ok(0);
     }
     st.player.money -= amount as i64;
     drop(st);
     cursor_model::place(state, CursorInfo::Money { copper: amount })?;
     cursor_model::legacy_changed(state);
-    fire_named_event_state(state, "PLAYER_MONEY", &[]);
+    // The return of held copper already sent the event.
+    if held == 0 {
+        fire_named_event_state(state, "PLAYER_MONEY", &[]);
+    }
     Ok(0)
 }
 
@@ -1077,6 +959,11 @@ fn register_cursor_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "CursorHasMacro", cursor_has_macro)?;
     }
     LuaApiMut::register_function(lua, "PlaceAction", place_action)?;
+    LuaApiMut::register_function(
+        lua,
+        "UseInventoryItem",
+        crate::c_api::container_inventory::use_inventory_item,
+    )?;
     LuaApiMut::register_function(lua, "PickupPlayerMoney", pickup_player_money)?;
     LuaApiMut::register_function(lua, "DropCursorMoney", drop_cursor_money)?;
     LuaApiMut::register_function(lua, "GetCursorMoney", get_cursor_money)?;

@@ -205,8 +205,8 @@ fn return_cursor_item(
 }
 
 // VERIFIED (request 92): the fee is the vendor sell price, at least 1 gold.
-fn reforge_cost(item_id: u32) -> u32 {
-    match crate::items::get_item(item_id).map_or(0, |item| item.sell_price) {
+fn reforge_cost(sim: &SimState, item_id: u32) -> u32 {
+    match sim.item_info(item_id).map_or(0, |item| item.sell_price) {
         0 => COST_WITHOUT_SELL_PRICE,
         price => price.max(MINIMUM_COST),
     }
@@ -216,7 +216,7 @@ fn item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(selected) = current_selection(state)? else {
         return Ok(0);
     };
-    let Some(item) = crate::items::get_item(selected.item_id) else {
+    let Some(item) = borrow_state(state)?.item_info(selected.item_id) else {
         return Ok(0);
     };
     let name = create_string(state, item.name);
@@ -228,7 +228,8 @@ fn item_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(name);
     state.push(Val::Num(f64::from(item.quality)));
     state.push(Val::Nil);
-    state.push(Val::Num(f64::from(reforge_cost(selected.item_id))));
+    let cost = reforge_cost(&*borrow_state(state)?, selected.item_id);
+    state.push(Val::Num(f64::from(cost)));
     Ok(6)
 }
 
@@ -403,7 +404,7 @@ fn apply(sim: &mut SimState, index: i32) -> Option<(u32, u32)> {
     if selected.reforge.is_some() {
         return None;
     }
-    let cost = reforge_cost(selected.item_id);
+    let cost = reforge_cost(sim, selected.item_id);
     if sim.player.money < i64::from(cost) {
         return None;
     }

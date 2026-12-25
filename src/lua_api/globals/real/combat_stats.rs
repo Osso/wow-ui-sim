@@ -278,19 +278,15 @@ fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> 
         .player
         .equipped_items
         .get(&slot)
-        .and_then(|equipped| crate::items::get_item(equipped.item_id))
+        .and_then(|equipped| sim.item_info(equipped.item_id))
         .map(|item| item.inventory_type))
 }
 
 #[cfg(modern_retail_api)]
 fn is_dual_wielding(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::c_api::item_spell::helpers::inv_type_to_class_id;
-
     let main = equipped_item_inv_type(state, 16)?;
     let off = equipped_item_inv_type(state, 17)?;
-    let weapon = |inv_type: Option<u8>| {
-        inv_type.is_some_and(|kind| matches!(kind, 13 | 21 | 22) && inv_type_to_class_id(kind) == 2)
-    };
+    let weapon = |inv_type: Option<u8>| matches!(inv_type, Some(13 | 21 | 22));
     state.push(Val::Bool(weapon(main) && weapon(off)));
     Ok(1)
 }
@@ -306,12 +302,8 @@ const RANGED_WEAPON_SLOT: i32 = if cfg!(feature = "client-wowforever") {
 
 #[cfg(modern_retail_api)]
 fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::c_api::item_spell::helpers::inv_type_to_class_id;
-
     let inv_type = equipped_item_inv_type(state, RANGED_WEAPON_SLOT)?;
-    let ranged = inv_type.is_some_and(|inv_type| {
-        matches!(inv_type, 15 | 25 | 26) && inv_type_to_class_id(inv_type) == 2
-    });
+    let ranged = matches!(inv_type, Some(15 | 25 | 26));
     state.push(Val::Bool(ranged));
     Ok(1)
 }

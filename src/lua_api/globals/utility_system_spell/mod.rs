@@ -429,8 +429,8 @@ pub fn get_build_option(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// IsPublicTestClient() — true on PTR only. VERIFIED for PTR 12.1.7.70668
-/// (cleanroom answer 162, section 6), with IsBetaBuild false and IsPublicBuild true.
+/// IsPublicTestClient() — true on PTR only, with IsBetaBuild false and IsPublicBuild true.
+/// VERIFIED on PTR 12.1.7.70668 and Mists 5.5.4 (clean room 104 and 162), INFERRED on the others.
 pub fn is_public_test_client(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(
         crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr,

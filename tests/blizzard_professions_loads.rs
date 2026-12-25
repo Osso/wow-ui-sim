@@ -446,7 +446,7 @@ fn blizzard_professions_loads_explicitly_after_dependencies(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 prefork_full_ui_case! {
 fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();
@@ -465,10 +465,13 @@ fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLu
 
     env.exec(
         r#"
+        -- Retail opens the newest expansion line that the character knows.
+        local smithing, mining = 164, 186
+        if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then smithing, mining = 2907, 2916 end
         A_Admin.SetProfessionSpecSkillLines({
-            {skillLineID = 164, configID = 8101, specTabIDs = {9101}},
+            {skillLineID = smithing, configID = 8101, specTabIDs = {9101}},
             {
-                skillLineID = 186,
+                skillLineID = mining,
                 configID = 8202,
                 specTabIDs = {9202},
                 currency = {numAvailable = 12, currencyName = "Mining Marks"},
@@ -487,13 +490,13 @@ fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLu
         assert(ProfessionsFrame:IsShown())
         ProfessionsFrame.TabSystem.tabs[ProfessionsFrame.specializationsTabID]:Click("LeftButton")
         assert(ProfessionsFrame.SpecPage:IsShown())
-        assert(ProfessionsFrame.SpecPage.professionInfo.professionID == 164)
-        assert(C_ProfSpecs.GetDefaultSpecSkillLine() == 164)
+        assert(ProfessionsFrame.SpecPage.professionInfo.professionID == smithing)
+        assert(C_ProfSpecs.GetDefaultSpecSkillLine() == smithing)
         assert(C_ProfSpecs.ShouldShowSpecTab())
-        assert(C_ProfSpecs.SkillLineHasSpecialization(164))
-        assert(C_ProfSpecs.GetConfigIDForSkillLine(164) == 8101)
-        assert(C_ProfSpecs.GetSpecTabIDsForSkillLine(164)[1] == 9101)
-        local currency = C_ProfSpecs.GetCurrencyInfoForSkillLine(164)
+        assert(C_ProfSpecs.SkillLineHasSpecialization(smithing))
+        assert(C_ProfSpecs.GetConfigIDForSkillLine(smithing) == 8101)
+        assert(C_ProfSpecs.GetSpecTabIDsForSkillLine(smithing)[1] == 9101)
+        local currency = C_ProfSpecs.GetCurrencyInfoForSkillLine(smithing)
         assert(currency.numAvailable == 0 and currency.currencyName == "")
         local specTabInfo = C_ProfSpecs.GetSpecTabInfo()
         assert(specTabInfo.enabled and specTabInfo.errorReason == "")
@@ -505,12 +508,12 @@ fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLu
         assert(ProfessionsFrame:IsShown())
         ProfessionsFrame.TabSystem.tabs[ProfessionsFrame.specializationsTabID]:Click("LeftButton")
         assert(ProfessionsFrame.SpecPage:IsShown())
-        assert(ProfessionsFrame.SpecPage.professionInfo.professionID == 186)
-        assert(C_ProfSpecs.GetDefaultSpecSkillLine() == 186)
-        assert(C_ProfSpecs.GetConfigIDForSkillLine(186) == 8202)
-        assert(C_ProfSpecs.GetSpecTabIDsForSkillLine(186)[1] == 9202)
-        assert(C_ProfSpecs.SkillLineHasSpecialization(186))
-        local currency = C_ProfSpecs.GetCurrencyInfoForSkillLine(186)
+        assert(ProfessionsFrame.SpecPage.professionInfo.professionID == mining)
+        assert(C_ProfSpecs.GetDefaultSpecSkillLine() == mining)
+        assert(C_ProfSpecs.GetConfigIDForSkillLine(mining) == 8202)
+        assert(C_ProfSpecs.GetSpecTabIDsForSkillLine(mining)[1] == 9202)
+        assert(C_ProfSpecs.SkillLineHasSpecialization(mining))
+        local currency = C_ProfSpecs.GetCurrencyInfoForSkillLine(mining)
         assert(currency.numAvailable == 12 and currency.currencyName == "Mining Marks")
         local specTabInfo = C_ProfSpecs.GetSpecTabInfo()
         assert(specTabInfo.enabled and specTabInfo.errorReason == "")
@@ -519,6 +522,15 @@ fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLu
         assert(ProfessionsFrame.SpecPage.tabInfo.rootNodeID == 90202)
         assert(C_ProfSpecs.GetTabInfo(9202).rootNodeID == 90202)
         assert(C_ProfSpecs.GetTabInfo(9999) == nil)
+
+        -- The original window selects the line and the recipe of the response.
+        -- No assert that the recipe tab shows: native (clean-room 230) sends the response while the
+        -- data source changes, and the window holds it and then shows the recipe tab. The program
+        -- sends it without the change state (open item, docs/specs/tracked-recipe-open.md).
+        C_TradeSkillUI.OpenRecipe(2662)
+        local line = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and 2477 or 2938
+        assert(ProfessionsFrame.professionInfo.professionID == line)
+        assert(ProfessionsFrame.CraftingPage.SchematicForm:GetRecipeInfo().recipeID == 2662)
         "#,
     )
     .expect("the ProfessionsFrame open path should render each supplied specialization");

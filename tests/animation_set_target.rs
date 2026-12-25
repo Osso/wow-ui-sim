@@ -29,7 +29,7 @@ const TARGET_ARGUMENTS: &str = r#"
     end
     reject('Wrong object type for function - ', {})
     reject('Wrong object type for function - ', group)
-    anim:SetChildKey('MissingTarget')
+    assigned(anim:SetTargetKey('MissingTarget'))
     local function absent(...) assert(select('#', ...) == 1 and (...) == nil) end
     absent(anim:GetTarget())
 "#;

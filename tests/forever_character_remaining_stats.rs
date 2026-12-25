@@ -10,13 +10,7 @@ mod forever {
     }
 
     fn item(item_id: u32) -> EquippedItem {
-        EquippedItem {
-            item_id,
-            enchant_id: 0,
-            gem_ids: [0; 3],
-            applied_transmog: None,
-            owned_identity: None,
-        }
+        EquippedItem::new(item_id)
     }
 
     #[test]
@@ -97,26 +91,57 @@ mod forever {
             assert_eq!(result, (expected, expected, 1));
         }
         env.state().borrow_mut().current_target = Some(TargetInfo {
-            unit_id: "target".into(), name: "Ammo subject".into(), class_index: 3,
-            level: 20, health: 100, health_max: 100, power: 0, power_max: 0,
-            power_type: 0, power_type_name: "MANA".into(), is_player: true,
-            is_enemy: false, guid: "Player-2-3".into(), has_vehicle_ui: false,
-            interaction: Default::default(), classification: "normal".into(),
-            creature_type: "Humanoid".into(), reaction: 5,
+            unit_id: "target".into(),
+            name: "Ammo subject".into(),
+            class_index: 3,
+            level: 20,
+            health: 100,
+            health_max: 100,
+            power: 0,
+            power_max: 0,
+            power_type: 0,
+            power_type_name: "MANA".into(),
+            is_player: true,
+            is_enemy: false,
+            guid: "Player-2-3".into(),
+            has_vehicle_ui: false,
+            interaction: Default::default(),
+            classification: "normal".into(),
+            creature_type: "Humanoid".into(),
+            reaction: 5,
         });
         assert!(env.eval::<bool>("return UnitUsesAmmo('target')").unwrap());
-        env.state().borrow_mut().current_target.as_mut().unwrap().is_player = false;
+        env.state()
+            .borrow_mut()
+            .current_target
+            .as_mut()
+            .unwrap()
+            .is_player = false;
         env.exec("assert(not UnitUsesAmmo('target')); assert(not UnitUsesAmmo('mouseover')); assert(not UnitUsesAmmo(123))").unwrap();
-        for call in ["UnitUsesAmmo()", "UnitUsesAmmo(nil)", "UnitUsesAmmo(false)", "UnitUsesAmmo({})"] {
-            let error = env.exec(call).expect_err("required string-compatible unit").to_string();
-            assert!(error.contains("Usage: local result = UnitUsesAmmo(unit)"), "{error}");
+        for call in [
+            "UnitUsesAmmo()",
+            "UnitUsesAmmo(nil)",
+            "UnitUsesAmmo(false)",
+            "UnitUsesAmmo({})",
+        ] {
+            let error = env
+                .exec(call)
+                .expect_err("required string-compatible unit")
+                .to_string();
+            assert!(
+                error.contains("Usage: local result = UnitUsesAmmo(unit)"),
+                "{error}"
+            );
         }
     }
 
     #[test]
     fn offhand_hit_modifier_reads_independent_state_without_a_weapon() {
         let env = env();
-        assert_eq!(env.eval::<f64>("return GetOffhandHitModifier()").unwrap(), 0.0);
+        assert_eq!(
+            env.eval::<f64>("return GetOffhandHitModifier()").unwrap(),
+            0.0
+        );
         env.state().borrow_mut().player.equipped_items.remove(&17);
         for value in [1.25, -2.5] {
             {
@@ -258,9 +283,9 @@ mod forever {
         {
             let state = env.state();
             let mut sim = state.borrow_mut();
-            sim.player.equipped_items.insert(16, item(221165)); // one-hand weapon, invtype 13
-            sim.player.equipped_items.insert(17, item(249275)); // shield, invtype 14
-            sim.player.equipped_items.insert(18, item(237732)); // bow, invtype 15
+            sim.player.equipped_items.insert(16, item(935)); // one-hand weapon, invtype 13
+            sim.player.equipped_items.insert(17, item(2217)); // shield, invtype 14
+            sim.player.equipped_items.insert(18, item(2504)); // bow, invtype 15
         }
         let (dual, ranged): (bool, bool) = env
             .eval("return IsDualWielding(), IsRangedWeapon()")
@@ -270,7 +295,7 @@ mod forever {
             .borrow_mut()
             .player
             .equipped_items
-            .insert(17, item(268208)); // one-hand weapon, invtype 13
+            .insert(17, item(2194)); // one-hand weapon, invtype 13
         let (dual, ranged): (bool, bool) = env
             .eval("return IsDualWielding(), IsRangedWeapon()")
             .unwrap();

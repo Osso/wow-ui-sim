@@ -1,7 +1,6 @@
 //! Wrath inventory candidates for the original paper-doll flyout.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::items;
 use crate::lua_api::methods::{borrow_state, table_set_num};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -15,8 +14,8 @@ const BAG_SHIFT: u32 = 8;
 const FINGER_INVENTORY_TYPE: u8 = 11;
 
 fn is_ring_candidate(sim: &SimState, item_id: u32) -> bool {
-    sim.equippable_items.contains(&item_id)
-        && items::get_item(item_id).is_some_and(|item| item.inventory_type == FINGER_INVENTORY_TYPE)
+    sim.item_info(item_id)
+        .is_some_and(|item| item.inventory_type == FINGER_INVENTORY_TYPE)
 }
 
 fn ring_candidates(sim: &SimState) -> Vec<(i32, u32)> {
@@ -75,7 +74,7 @@ fn get_inventory_item_gems(state: &mut LuaState) -> LuaResult<u32> {
         .player
         .equipped_items
         .get(&slot)
-        .map(|item| item.gem_ids)
+        .map(|item| item.gem_ids())
         .unwrap_or_default();
     Ok(push_gems(state, gems))
 }
@@ -96,23 +95,12 @@ fn bag_location(state: &mut LuaState) -> LuaResult<(i32, i32)> {
     Ok((i32::from_stack(state, 1)?, i32::from_stack(state, 2)?))
 }
 
-fn parse_item_link_gems(link: &str) -> [u32; 3] {
-    let mut gems = [0; 3];
-    if let Some((_, item)) = link.split_once("item:") {
-        for (gem, field) in gems.iter_mut().zip(item.split(':').skip(2)) {
-            *gem = field.parse().unwrap_or(0);
-        }
-    }
-    gems
-}
-
 fn get_container_item_gems(state: &mut LuaState) -> LuaResult<u32> {
     let location = bag_location(state)?;
     let gems = borrow_state(state)?
         .bag_items
         .get(&location)
-        .and_then(|item| item.hyperlink.as_deref())
-        .map(parse_item_link_gems)
+        .map(|item| crate::c_api::item_spell::equipped_from_bag_item(item).gem_ids())
         .unwrap_or_default();
     Ok(push_gems(state, gems))
 }

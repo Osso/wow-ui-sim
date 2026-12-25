@@ -16,20 +16,21 @@ use wow_ui_sim::screen::ScreenKind;
 
 /// Traveler's Backpack, a 16 slot bag with icon 133633.
 const SPARE_BAG: u32 = 4500;
-/// The item catalog's only item of class 13 (key).
+/// A key that Era, Anniversary and Wrath have.
 #[cfg(not(feature = "client-mists"))]
-const KEY: u32 = 228996;
+const KEY: u32 = 2719;
 
 /// Wrath `GetTexture` gives the path of a file.
 const ICONS: &str = if cfg!(feature = "client-wrath") {
     r"
 BAG_ICON = [[Interface\ICONS\inv_misc_bag_08]]
 HEARTHSTONE_ICON = [[Interface\ICONS\INV_MISC_RUNE_01]]
-WATER_ICON = [[Interface\ICONS\INV_Drink_01]]
+WATER_ICON = [[Interface\ICONS\INV_DRINK_07]]
 KEY_ICON = [[Interface\ICONS\INV_Relics_Warpring]]
+BRASS_KEY_ICON = [[Interface\ICONS\INV_Misc_Key_04]]
 "
 } else {
-    "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON, KEY_ICON = 133633, 134414, 132788, 526765"
+    "BAG_ICON, HEARTHSTONE_ICON, WATER_ICON, KEY_ICON, BRASS_KEY_ICON = 133633, 134414, 132794, 526765, 134238"
 };
 
 const HELPERS: &str = r#"
@@ -77,7 +78,7 @@ end
 
 /// The classic game screen as production starts it, with a spare bag in the
 /// backpack's fifth slot.
-fn classic_env() -> WowLuaEnv {
+pub(crate) fn classic_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create classic Lua environment");
     env.set_screen_size(1024.0, 768.0);
     add_bag_item(&env, 5, SPARE_BAG);
@@ -207,6 +208,38 @@ fn buying_a_bank_slot_charges_money_and_takes_a_bag() {
     );
 }
 
+/// Clean-room VERIFIED for Mists (request 109, Lua error 306), INFERRED for the others.
+#[test]
+fn a_bank_slot_that_costs_too_much_gives_the_bank_error() {
+    let env = classic_env();
+    env.state().borrow_mut().player.money = 999;
+    let number = if cfg!(feature = "client-mists") {
+        "306"
+    } else {
+        "LE_GAME_ERR_BANKSLOT_INSUFFICIENT_FUNDS"
+    };
+    let expected = if cfg!(feature = "client-wrath") {
+        "#errors[1] == 1 and errors[1][1] == text".to_owned()
+    } else {
+        format!("#errors[1] == 2 and errors[1][1] == {number} and errors[1][2] == text")
+    };
+    run(
+        &env,
+        &format!(
+            r#"
+        local errors, text = {{}}, ERR_BANKSLOT_INSUFFICIENT_FUNDS
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UI_ERROR_MESSAGE")
+        frame:SetScript("OnEvent", function(_, _, ...) errors[#errors + 1] = {{ ... }} end)
+        A_Admin.OpenBank()
+        PurchaseSlot()
+        assert(#errors == 1 and text and {expected}, "bank error")
+        assert(GetMoney() == 999 and GetNumBankSlots() == 0)
+    "#
+        ),
+    );
+}
+
 #[cfg(not(feature = "client-mists"))]
 #[test]
 fn a_key_goes_into_the_keyring_and_shows_there() {
@@ -224,11 +257,11 @@ fn a_key_goes_into_the_keyring_and_shows_there() {
         assert(GetContainerItemID(0, 1) == 6948)
         click(slotButton(0, 6))
         click(KeyRingButton)
-        assert(GetContainerItemID(-2, 1) == 228996 and not CursorHasItem())
+        assert(GetContainerItemID(-2, 1) == 2719 and not CursorHasItem())
         assert(HasKey())
         click(KeyRingButton)
-        assert(icon(slotButton(-2, 1)) == KEY_ICON, "key icon")
-        assert(hoverName(slotButton(-2, 1)) == "Relic of Crystal Connections")
+        assert(icon(slotButton(-2, 1)) == BRASS_KEY_ICON, "key icon")
+        assert(hoverName(slotButton(-2, 1)) == "Small Brass Key")
     "#,
     );
 }

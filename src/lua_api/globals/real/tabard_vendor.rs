@@ -24,6 +24,17 @@ impl Default for TabardVendorState {
     }
 }
 
+impl TabardVendorState {
+    pub(crate) fn reset_selection(&mut self) {
+        self.selected = 0;
+    }
+
+    /// `Enum.PlayerInteractionType`: `GuildTabardVendor` or `PersonalTabardVendor`.
+    pub(crate) fn interaction_type(&self) -> i32 {
+        if self.guild { 14 } else { 65 }
+    }
+}
+
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetTabardCreationCost", read_cost)
 }
@@ -80,7 +91,7 @@ pub(crate) fn install_for_tabard_model(state: &mut LuaState, id: u64) -> LuaResu
 
 fn initialize(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
-    sim.tabard_vendor.selected = 0;
+    sim.tabard_vendor.reset_selection();
     sim.tabard_frame_open = true;
     Ok(0)
 }

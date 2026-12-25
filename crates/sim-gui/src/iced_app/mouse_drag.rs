@@ -3,21 +3,6 @@
 use wow_ui_sim::widget::AnchorPoint;
 use wow_ui_sim::widget::clamp_geometry::{COORDINATE_ROOT, uses_retail_clamp_producers};
 
-pub(super) fn frame_motion_scripts_allowed(frame: &wow_ui_sim::widget::Frame) -> bool {
-    frame_enabled(frame) || frame.motion_scripts_while_disabled
-}
-
-pub(super) fn frame_enabled(frame: &wow_ui_sim::widget::Frame) -> bool {
-    frame
-        .attributes
-        .get("__enabled")
-        .and_then(|value| match value {
-            wow_ui_sim::widget::AttributeValue::Boolean(enabled) => Some(*enabled),
-            _ => None,
-        })
-        .unwrap_or(true)
-}
-
 pub(super) fn moving_drag_anchor_update(
     state: &wow_ui_sim::lua_api::SimState,
     drag_id: u64,

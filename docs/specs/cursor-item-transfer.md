@@ -63,6 +63,21 @@ None for the bounded transfer contract. Independent verification at `d40397025` 
 - Equipment retains the existing one-item, unvalidated slot model. Stack splitting/merging, item eligibility, bag capacity, bank state, security/combat restrictions, and event-lifecycle fidelity are not introduced.
 - No `EquipItemByName`, addon fallback, vendor edit, alternate-slot return, or new inventory subsystem.
 
-## Retail split cancellation
+## Cancel and replacement
 
-VERIFIED (R88h237): ordinary partial-stack staging retains the source count, and the original delete dialog calls `ClearCursor` on **No** and `DeleteCursorItem` on **Yes**. INFERRED: in the simulator's existing extraction model, cancellation returns held units to the same bag slot and refreshes that bag, while deletion discards only the held units. Alternate destinations after source changes and native event ordering are UNKNOWN.
+The rules hold on all clients.
+
+- [ ] VERIFIED (Retail 70688, Mists 70631, clean room 122): `ClearCursor()` uses one path for a bag item, a worn item and a split part. It releases the lock and clears the cursor. INFERRED there: the item does not move, no stack merges, and no `BAG_UPDATE` or `PLAYER_EQUIPMENT_CHANGED` follows. The other clients are INFERRED.
+- [ ] `ClearCursor()` returns a bag item, worn item, bank item, equipped bag or split part to its source, and held copper to the wallet. Nothing is lost or doubled.
+- [ ] INFERRED: a new pickup first returns the held payload in the same way.
+- [ ] INFERRED: an item that a drop displaces belongs in the bag slot that the dropped item left; `ClearCursor()` puts it there.
+- [ ] If another item has the source slot, the cursor keeps its item and a new pickup is refused.
+- [ ] `DeleteCursorItem()` destroys only the held units (VERIFIED for the Retail delete dialog, R88h237). INFERRED: held copper stays on the cursor.
+- [ ] INFERRED: `PickupPlayerMoney()` sends `PLAYER_MONEY` once, also when it replaces held copper.
+- [ ] INFERRED: copper that `SetTradeCurrency` offered leaves the wallet when `PickupTradeMoney` takes it.
+- [ ] A stack does not go into an equipment slot, because the slot holds one item.
+- [ ] INFERRED: a merchant offer is not paid and an item that waits for the equip confirmation is still in its slot. So a drop into a bag, a bag slot, an equipment slot, a trade or a guild bank stores no copy. `PutItemInBackpack()` and `PutItemInBag()` do not buy a held offer (native behavior UNKNOWN).
+- [ ] `PutItemInBackpack()` keeps the link and the durability of the held item.
+- [ ] INFERRED: the repair cursor, `C_ItemInteraction.SetPendingItem` and the Retail keystone slot return the held item before they clear the cursor. If another item has the source slot, they refuse and the cursor keeps its item.
+
+Difference from the client: the simulator takes the item out of its slot at pickup. So a return changes the slot again and sends the bag events of that change. The native lock events of a drag (`ITEM_LOCK_CHANGED`, `ITEM_UNLOCKED`) are not modeled for ordinary pickups. A worn item returns without its enchant and gems, as in each transfer of this model.

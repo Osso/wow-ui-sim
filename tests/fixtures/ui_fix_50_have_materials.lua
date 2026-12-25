@@ -7,6 +7,8 @@ if auditForever then
     OpenProfessionUIToSkillLine(164)
 else
     ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+    -- The page opens with the newest expansion line. The profession lists the recipes of all lines.
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
 end
 local function tick()
     for i = 1, 5 do A_Admin.AdvanceTime(.3) end
@@ -16,10 +18,7 @@ local page = ProfessionsFrame.CraftingPage
 local list = page.RecipeList
 assert(page:IsVisible() and list.FilterDropdown:IsVisible())
 local function visible(name)
-    for _, row in list.ScrollBox:EnumerateFrames() do
-        if row:IsVisible() and row.Label and row.Label:GetText() == name then return true end
-    end
-    return false
+    return #recipeListRows(name) > 0
 end
 local function contains(id)
     for _, candidate in ipairs(C_TradeSkillUI.GetFilteredRecipeIDs()) do

@@ -281,12 +281,47 @@ pub enum PetOrder {
     Stay,
 }
 
+/// Level, health and power of the pet.
+#[derive(Debug, Default, Clone)]
+pub struct PetVitals {
+    pub level: i32,
+    pub health: i32,
+    pub health_max: i32,
+    pub power: i32,
+    pub power_max: i32,
+    pub power_type: i32,
+}
+
+/// One row of the pet spellbook. The host supplies the whole row, because the
+/// spell data of the simulator has no pet ability rows for each client.
+#[derive(Debug, Default, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PetSpell {
+    pub spell_id: u32,
+    pub name: String,
+    #[serde(default)]
+    pub subtext: String,
+    /// File data ID.
+    pub icon: u32,
+    #[serde(default)]
+    pub passive: bool,
+}
+
+/// The one summoned combat pet of the player. It is present when `icon` is set.
 #[derive(Debug, Default, Clone)]
 pub struct PetState {
+    /// The pet spellbook in book order, passive spells included.
+    pub spells: Vec<PetSpell>,
+    /// `None`: the unit "pet" shows the level, health and power of the player.
+    pub vitals: Option<PetVitals>,
     /// Current commanded activity, including the resolved attack target GUID.
     pub order: Option<PetOrder>,
     /// Independent host-supplied capabilities of the summoned combat pet.
     pub can_abandon: bool,
+    /// A pet can get a new name only once (Wrath `NEWBIE_TOOLTIP_UNIT_PET_RENAME`).
+    pub can_rename: bool,
+    /// Name that the player gave. `None`: the unit "pet" shows the player name.
+    pub name: Option<String>,
     pub dismissal_restricted: bool,
     /// Local dismissal request; no server acknowledgement is implied.
     pub dismiss_requested: bool,
@@ -339,6 +374,16 @@ pub struct PetState {
     pub forever: crate::c_api::c_pet_forever::PetPresentation,
     /// Seconds the pet has been in combat. Drives `GetPetTimeInCombat`.
     pub time_in_combat: i32,
+}
+
+impl PetState {
+    pub fn is_present(&self) -> bool {
+        self.icon.is_some()
+    }
+
+    pub fn spell(&self, spell_id: u32) -> Option<&PetSpell> {
+        self.spells.iter().find(|spell| spell.spell_id == spell_id)
+    }
 }
 
 /// A single chat / addon message entry in the simulator's outbound log.
@@ -461,7 +506,8 @@ impl Default for VoiceChatState {
             connection_status: 2,
             master_volume_scale: 1.0,
             is_parental_disabled: false,
-            can_use_voice_chat: true,
+            // Mists, Era and Anniversary have no modeled voice service.
+            can_use_voice_chat: !cfg!(classic_client_api),
             join_club_voice_channel_errors: HashMap::new(),
             pending_channel_joins: HashSet::new(),
             remote_tts_voices: Vec::new(),
@@ -509,8 +555,7 @@ fn seeded_voice_members() -> Vec<VoiceMember> {
 }
 
 /// Single gossip option row matching `C_GossipInfo.GossipOptionUIInfo`.
-/// Only the fields most commonly used by retail addons are carried here;
-/// `rewards` is omitted (always empty array in the sim).
+/// `rewards` (Retail, PTR, Forever) is omitted: always an empty array in the sim.
 #[derive(Debug, Default, Clone)]
 pub struct GossipOption {
     pub gossip_option_id: u32,
@@ -520,6 +565,10 @@ pub struct GossipOption {
     pub icon: u32,
     pub spell_id: Option<u32>,
     pub select_option_when_only_option: bool,
+    /// `Enum.GossipOptionStatus`; 0 is `Available`.
+    pub status: u32,
+    pub override_icon_id: Option<u32>,
+    pub failure_description: Option<String>,
 }
 
 /// Single quest row used by both `GetActiveQuests` and `GetAvailableQuests`.
@@ -725,7 +774,9 @@ impl ChatWindow {
     /// INFERRED R88g4 (native evidence pending): first-login General and Combat Log windows are shown and docked.
     pub fn for_index(index: i32) -> Self {
         // The profiles that read `initial_windows` from this model.
-        let (alpha, r, g, b) = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        let (alpha, r, g, b) = if crate::client_profile::ACTIVE.shares_retail_12_api()
+            || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+        {
             (0.25, 0.0, 0.0, 0.0)
         } else {
             (1.0, 1.0, 1.0, 1.0)
@@ -854,13 +905,56 @@ pub struct BindingBody {
     pub run_on_up: bool,
 }
 
+/// The target of a `CLICK <button>:<mouseButton>` binding action.
+#[derive(Debug, Clone)]
+pub struct ClickBinding {
+    pub button_name: String,
+    pub mouse_button: String,
+}
+
+impl ClickBinding {
+    pub(crate) fn action_text(button_name: &str, mouse_button: &str) -> String {
+        format!("CLICK {button_name}:{mouse_button}")
+    }
+
+    /// Button names cannot contain `:` (`RestrictedFrames.lua:553`).
+    pub(crate) fn parse(action: &str) -> Option<Self> {
+        let (button_name, mouse_button) = action.strip_prefix("CLICK ")?.split_once(':')?;
+        Some(Self {
+            button_name: button_name.to_string(),
+            mouse_button: mouse_button.to_string(),
+        })
+    }
+}
+
+/// What the release of a held binding key still has to do.
+#[derive(Debug, Clone)]
+pub enum PendingRelease {
+    Body(BindingBody),
+    Click(ClickBinding),
+    /// A `SPELL`, `ITEM` or `MACRO` action; it runs on the release only.
+    Named(String),
+    /// The EditBox that took the key down: it gets `OnKeyUp` and no binding runs.
+    EditBox(u64),
+}
+
+/// One binding of `SetOverrideBinding`.
+#[derive(Debug, Clone)]
+pub struct OverrideBinding {
+    /// Frame that set it; `None` for a call without an owner frame.
+    pub owner: Option<u64>,
+    pub is_priority: bool,
+    pub key: String,
+    pub action: String,
+}
+
 /// Keybinding assignments and loaded XML binding bodies.
 #[derive(Debug, Default, Clone)]
 pub struct Keybindings {
     pub bodies: std::collections::HashMap<String, BindingBody>,
     /// Commands and headers of the loaded XML files, in XML order.
     pub declared_rows: Vec<String>,
-    pub pending_releases: std::collections::HashMap<String, BindingBody>,
+    pub pending_releases: std::collections::HashMap<String, PendingRelease>,
     /// Explicit active context IDs; no binding priority or routing is inferred.
     pub active_contexts: std::collections::HashSet<i32>,
     /// Insertion-ordered base bindings set by `SetBinding(key, action)`.
@@ -875,10 +969,8 @@ pub struct Keybindings {
     /// Saved bindings of the character. While they exist, they are the current set.
     #[cfg(feature = "client-wrath")]
     character: Option<(Vec<(String, String)>, std::collections::HashSet<String>)>,
-    /// Override bindings set by `SetOverrideBinding(owner, isPriority, key, action)`.
-    /// Stored as a flat list so `ClearOverrideBindings` can drop the
-    /// whole set.
-    pub overrides: Vec<(String, String)>,
+    /// Override bindings, oldest first; each owner has at most one per key.
+    pub overrides: Vec<OverrideBinding>,
 }
 
 #[cfg(feature = "client-wrath")]
@@ -921,11 +1013,11 @@ impl Keybindings {
         let mut found: Vec<String> = self
             .overrides
             .iter()
-            .filter(|(_, a)| a == action)
-            .map(|(k, _)| k.clone())
+            .filter(|entry| entry.action == action && self.is_effective_override(entry))
+            .map(|entry| entry.key.clone())
             .collect();
         for (k, a) in &self.base {
-            if a == action && self.overrides.iter().all(|(ok, _)| ok != k) {
+            if a == action && self.override_for_key(k).is_none() {
                 found.push(k.clone());
             }
         }
@@ -934,18 +1026,37 @@ impl Keybindings {
         (first, second)
     }
 
-    /// Return the action bound to `key`, preferring an override. Empty
-    /// string when unbound — WoW returns `""` (not nil) for
-    /// `GetBindingAction`.
+    /// Return the action that `key` runs, preferring an override. Empty
+    /// string when unbound.
     pub fn action_for_key(&self, key: &str) -> String {
-        if let Some((_, a)) = self.overrides.iter().rev().find(|(k, _)| k == key) {
-            return a.clone();
+        match self.override_for_key(key) {
+            Some(entry) => entry.action.clone(),
+            None => self.normal_action_for_key(key),
         }
+    }
+
+    /// The binding of `key` without overrides. Empty string when unbound —
+    /// WoW returns `""` (not nil) for `GetBindingAction`.
+    pub fn normal_action_for_key(&self, key: &str) -> String {
         self.base
             .iter()
             .find(|(k, _)| k == key)
             .map(|(_, a)| a.clone())
             .unwrap_or_default()
+    }
+
+    /// The override that wins for `key`: a priority override before a normal
+    /// one, then the last one set.
+    fn override_for_key(&self, key: &str) -> Option<&OverrideBinding> {
+        self.overrides
+            .iter()
+            .filter(|entry| entry.key == key)
+            .max_by_key(|entry| entry.is_priority)
+    }
+
+    fn is_effective_override(&self, entry: &OverrideBinding) -> bool {
+        self.override_for_key(&entry.key)
+            .is_some_and(|winner| std::ptr::eq(winner, entry))
     }
 
     pub fn shadows_default_key(&self, key: &str) -> bool {
@@ -975,16 +1086,17 @@ impl Keybindings {
         self.base.push((key.to_string(), action.to_string()));
     }
 
-    /// Install an override for `key` → `action`. Does NOT touch base.
-    pub fn set_override(&mut self, key: &str, action: &str) {
-        self.overrides.retain(|(k, _)| k != key);
-        if !action.is_empty() {
-            self.overrides.push((key.to_string(), action.to_string()));
+    /// Replace the override of this owner and key; an empty action removes it.
+    pub fn set_override(&mut self, binding: OverrideBinding) {
+        self.overrides
+            .retain(|entry| entry.owner != binding.owner || entry.key != binding.key);
+        if !binding.action.is_empty() {
+            self.overrides.push(binding);
         }
     }
 
-    /// Drop every override; base bindings unaffected.
-    pub fn clear_overrides(&mut self) {
-        self.overrides.clear();
+    /// Drop the overrides of one owner.
+    pub fn clear_overrides(&mut self, owner: Option<u64>) {
+        self.overrides.retain(|entry| entry.owner != owner);
     }
 }

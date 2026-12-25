@@ -11,21 +11,34 @@ pub(crate) fn stack_string(state: &mut LuaState, index: i32) -> Option<String> {
     Option::<String>::from_stack(state, index).ok().flatten()
 }
 
-/// Resolve a macro reference — numeric = 1-based slot, string = name —
-/// into a 0-based slot index within the macro table.
+/// Resolve a macro reference to a 0-based slot index within the macro table. VERIFIED on Mists and
+/// Retail for `RunMacro` (clean room answer 113), INFERRED elsewhere: number conversion comes
+/// first, a number that names no slot is not tried as a name, and names ignore ASCII case.
 pub(crate) fn resolve_macro_slot(
     state: &mut LuaState,
     index: i32,
     macros: &[MacroInfo],
 ) -> Option<usize> {
     match stack_val(state, index) {
-        Val::Num(n) if n >= 1.0 => Some(n as usize - 1),
+        Val::Num(number) => macro_slot_of_number(number),
         Val::Str(_) => {
             let name = stack_string(state, index)?;
-            macros.iter().position(|m| m.name == name)
+            match crate::c_api::parse_numeric_string(name.as_bytes()) {
+                Some(number) => macro_slot_of_number(number),
+                None => macros
+                    .iter()
+                    .position(|entry| entry.name.eq_ignore_ascii_case(&name)),
+            }
         }
         _ => None,
     }
+}
+
+fn macro_slot_of_number(number: f64) -> Option<usize> {
+    const NATIVE_SLOTS: usize = 240;
+    (number as usize)
+        .checked_sub(1)
+        .filter(|&slot| slot < NATIVE_SLOTS)
 }
 
 /// `EditMacro(index_or_name, name?, icon?, body?)` — update a macro slot
@@ -43,7 +56,7 @@ pub(crate) fn edit_macro(state: &mut LuaState) -> LuaResult<u32> {
     };
     let new_body = stack_string(state, 4);
     update_macro_record(state, slot, new_name, new_icon, new_body)?;
-    notify_macro_action_slots(state, (slot + 1) as u32)?;
+    publish_macro_change(state, (slot + 1) as u32)?;
     state.push(Val::Num((slot + 1) as f64));
     Ok(1)
 }
@@ -71,13 +84,20 @@ fn update_macro_record(
     Ok(())
 }
 
-fn notify_macro_action_slots(state: &mut LuaState, id: u32) -> LuaResult<()> {
+/// VERIFIED on Mists and Forever (clean room answer 159), INFERRED elsewhere: a created
+/// or edited macro sends `UPDATE_MACROS` first, then its action slots, inside the call.
+fn publish_macro_change(state: &mut LuaState, id: u32) -> LuaResult<()> {
+    dispatch_update_macros(state)?;
     let mut slots: Vec<_> = borrow_state(state)?
         .action_macros
         .iter()
         .filter_map(|(&slot, &macro_id)| (macro_id == id).then_some(slot))
         .collect();
     dispatch_macro_slot_changes(state, &mut slots)
+}
+
+fn dispatch_update_macros(state: &mut LuaState) -> LuaResult<()> {
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(state, "UPDATE_MACROS", &[])
 }
 
 fn dispatch_macro_slot_changes(state: &mut LuaState, slots: &mut [u32]) -> LuaResult<()> {
@@ -92,7 +112,7 @@ fn dispatch_macro_slot_changes(state: &mut LuaState, slots: &mut [u32]) -> LuaRe
     Ok(())
 }
 
-/// Look up an occupied macro slot using the same exact names as EditMacro.
+/// Look up an occupied macro slot by its exact name.
 pub(crate) fn get_macro_index_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let index = {
@@ -120,9 +140,6 @@ fn macro_icon_argument(state: &mut LuaState, index: i32) -> LuaResult<String> {
     }
 }
 
-/// `CreateMacro` fills this many slots for a character.
-const CREATED_CHARACTER_SLOTS: usize = 18;
-
 /// Allocates the first unused slot in the simulator's account/character range.
 pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
@@ -134,7 +151,7 @@ pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
         return Err(rilua::runtime_error("macro name must not be empty"));
     }
     let range = if per_character {
-        ACCOUNT_SLOTS..ACCOUNT_SLOTS + CREATED_CHARACTER_SLOTS
+        ACCOUNT_SLOTS..ACCOUNT_SLOTS + CHARACTER_SLOTS
     } else {
         0..ACCOUNT_SLOTS
     };
@@ -153,6 +170,7 @@ pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
         sim.macros[slot] = MacroInfo { name, icon, body };
         slot + 1
     };
+    publish_macro_change(state, id as u32)?;
     state.push(Val::Num(id as f64));
     Ok(1)
 }
@@ -179,21 +197,11 @@ pub(crate) fn delete_macro(state: &mut LuaState) -> LuaResult<u32> {
         .collect::<Vec<_>>();
     remap_macro_references(&mut sim, deleted, end as u32);
     drop(sim);
-    notify_macro_deleted(state, &mut cleared)?;
+    // VERIFIED R88h220 (Retail) and answer 159 (Mists, Forever), INFERRED elsewhere: the
+    // cleared slots come before UPDATE_MACROS.
+    dispatch_macro_slot_changes(state, &mut cleared)?;
+    dispatch_update_macros(state)?;
     Ok(0)
-}
-
-fn notify_macro_deleted(state: &mut LuaState, cleared: &mut [u32]) -> LuaResult<()> {
-    // VERIFIED R88h220: Retail emits individual slot changes, then UPDATE_MACROS.
-    if crate::client_profile::ACTIVE.uses_retail_model() {
-        dispatch_macro_slot_changes(state, cleared)?;
-        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-            state,
-            "UPDATE_MACROS",
-            &[],
-        )?;
-    }
-    Ok(())
 }
 
 fn macro_partition_end(slot: usize) -> usize {
@@ -224,7 +232,6 @@ fn remap_macro_references(sim: &mut crate::lua_api::SimState, deleted: u32, end:
         *id = new_id;
         true
     });
-    sim.running_macro = sim.running_macro.and_then(remap);
     if let Some(CursorInfo::Macro { macro_index }) = sim.cursor_item {
         sim.cursor_item = remap(macro_index).map(|macro_index| CursorInfo::Macro { macro_index });
     }

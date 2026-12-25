@@ -1,6 +1,6 @@
-# Native CVar defaults for Retail and Forever
+# Native CVar defaults
 
-Evidence: clean-room 2026-12-20 item 11, native registrations in Retail 12.1.5.70688 and Forever 1.60.1.70707. The simulator applies Retail evidence to its 12.1.5 profile. Other profiles and earlier Retail epochs retain their existing defaults.
+Evidence: clean-room 2026-12-20 item 11, native registrations in Retail 12.1.5.70688 and Forever 1.60.1.70707. The simulator applies Retail evidence to its 12.1.5 profile. Earlier Retail epochs retain their existing defaults. Wrath does too, except [`worldMapOpacity`](#classic-world-map). Mists, Era and Anniversary: see [Classic clients](#classic-clients).
 
 ## What it must do
 
@@ -19,8 +19,33 @@ The Retail pitch, yaw, and kiosk entries are native string literals and retain t
 
 INFERRED: the six-decimal text for float-registered defaults follows the general float CVar convention in `data/patch-api/sources/12.1.0-api-changes.wikitext:1322` (`nameplateNotSelectedAlpha default=-1.000000`), which is also confirmed for Retail `userFontScaleGlue` at `:1333` (`userFontScaleGlue default=1.390000`). That basis applies the same convention to Retail `userFontScale` (`"1.000000"`) and to the Forever float texts. Round-to-nearest binary32 round-trip alone does not select six decimals because `"1.39"` and `"1.3"` also round-trip to the registered values. The exact native float-to-string conversion is UNKNOWN. `data/patch-api/sources/11.2.0-api-changes.wikitext:232` lists Retail `userFontScale default=1`, which is consistent only if that epoch registered a string; this change stays within the 12.1.5 epoch.
 
+## Retail table
+
+Source: wowless `10b4a6c1b19c`, product `wow`, build 12.1.5.70783: the last capture of `wow` before 12.1.7. `tools/gen_cvar_profiles.py` pins one revision for each profile and writes `crates/sim-data-profile/data/cvar_profile_retail.rs`.
+
+- [ ] `C_CVar.GetCVarInfo` and the console list know only the CVars of 12.1.5. For a CVar that only newer clients have, `GetCVar` and `GetCVarDefault` return `nil`, and `GetCVarInfo` returns nothing.
+- [ ] A value that the user stored for such a CVar is kept: it is loaded, `GetCVar` returns it, and later writes save it again.
+- [ ] `src/cvars.yaml` has precedence over the captured defaults. `volumeFogUse16BitTexture` is not in the YAML and has the captured default `"1"`; the 11.2.0 page documents `0`.
+
+## Classic clients
+
+Source: the wowless captures `wow_classic` 5.5.4.71317 (Mists) and `wow_classic_era` 1.15.9.71313 (Era and Anniversary), commit `74352f0`. `tools/gen_cvar_profiles.py` writes them to `crates/sim-data-profile/data/cvar_profile_{mists,era}.rs`. Wrath has no capture; see [Wrath CVar defaults](wrath-cvar-defaults.md).
+
+- [ ] Each captured default replaces the value of `src/cvars.yaml`, which holds Retail values. A CVar that the YAML lacks gets its captured default.
+- [ ] `showTutorials` and `lockActionBars` keep the simulator choice `"0"` of all clients (captured: `"1"`). `lastCharacterGuid` keeps its YAML value: the captured `(null)` is a login value (INFERRED).
+- [ ] `C_CVar.GetCVarInfo` returns the captured account, character, locked, secure and readonly flags. It returns nothing for a CVar that is only in the simulator, and the console list omits such a CVar.
+- CVars that only the simulator has stay readable, as on Retail.
+- The captures have lowercase names. A CVar that the YAML lacks appears in lowercase in the console list.
+- The Anniversary profile runs the 1.15.9 UI, so it uses the Era capture. The capture `wow_anniversary` is from the 2.5.6 client and is not used.
+
+## Classic world map
+
+- [ ] `worldMapOpacity` is `"0"`, so the windowed map opens opaque. VERIFIED for Mists and Era: `default: '0'` in the wowless captures `wow_classic` and `wow_classic_era` (`data/products/*/cvars.yaml`, `74352f0`). INFERRED for Wrath: its `WorldMapFrame_SetOpacity` uses the same scale. Test: `tests/mists_world_map_opacity.rs`.
+
 ## Implementation and tests
 
 - `src/cvars.rs`: profile defaults loaded before per-environment overrides. `GamePadCameraPitchSpeed`, `GamePadCameraYawSpeed`, and `KioskLobbyKickSeconds` already have the verified Retail literals. Forever's kiosk default already matches its verified value.
 - `tests/wowless_generated_cvars.rs::profile_cvar_defaults_match_confirmed_registrations` checks the default readers and labels the six-decimal text INFERRED. `tests/forever_glue_text_scale.rs` checks the original Blizzard glue `TextSizeManager` at the registered and temporary scales and verifies that the override does not change the default.
+- `tests/wowless_generated_cvars.rs::wowless_cvar_profile_metadata_and_listing`: the Retail table, the absent CVars and a stored value. `src/cvars.rs::test_persistence_roundtrip`: an unknown name survives a new session.
+- `tests/classic_native_cvars.rs`: the Classic defaults, the simulator choices and the flags.
 - [Runtime registration](cvar-registration.md) describes `RegisterCVar`, which does not replace an existing default.

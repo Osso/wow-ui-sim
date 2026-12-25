@@ -61,7 +61,7 @@ fn request_load_item_data_is_noop_without_request_model() {
     assert!(loaded.iter().any(|name| name == "Blizzard_ObjectAPI"));
     env.exec(
         r#"
-        local location = ItemLocation:CreateFromEquipmentSlot(1)
+        local location = ItemLocation:CreateFromEquipmentSlot(16)
         assert(select('#', C_Item.RequestLoadItemData(location)) == 0)
         "#,
     )

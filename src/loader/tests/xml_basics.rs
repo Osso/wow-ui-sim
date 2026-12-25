@@ -568,9 +568,16 @@ fn layer_argument_bindings_preserve_region_types_order_and_names() {
             assert(parent.Icon:GetMaskTexture(1) == parent.Mask)
             assert(parent.Icon:GetNumMaskTextures() == 1)
             assert(parent.Stroke:GetThickness() == 3)
-            local point, relative, relativePoint, x, y = parent.Stroke:GetPoint()
-            assert(point == 'TOPLEFT' and relative == parent.Icon and x == 4 and y == -2)
-            point, relative, relativePoint, x, y = parent.Label:GetPoint()
+            -- A Line refuses GetPoint (clean-room 154). Without its ends, the
+            -- XML anchor places it (clean-room 157).
+            parent:SetPoint('CENTER')
+            parent.Stroke:ClearAllPoints()
+            local left, bottom, width, height = parent.Stroke:GetRect()
+            local iconLeft, iconBottom, _, iconHeight = parent.Icon:GetRect()
+            assert(math.abs(left - iconLeft - 4) < 0.01)
+            assert(math.abs(bottom + height - iconBottom - iconHeight + 2) < 0.01)
+            assert(width == 24 and height == 8)
+            local point, relative, relativePoint, x, y = parent.Label:GetPoint()
             assert(point == 'LEFT' and relative == parent.Icon and relativePoint == 'RIGHT' and x == 7 and y == 0)
             local layer, subLevel = parent.Icon:GetDrawLayer()
             assert(layer == 'ARTWORK' and subLevel == 2)
@@ -583,6 +590,37 @@ fn layer_argument_bindings_preserve_region_types_order_and_names() {
         end
     "#).unwrap();
     assert!(ctx.env.state().borrow().lua_errors.is_empty());
+}
+
+#[test]
+fn a_hidden_mask_is_hidden_and_stays_on_its_texture() {
+    let layers = r#"<Layers><Layer level="ARTWORK">
+        <Texture parentKey="Icon"/>
+        <MaskTexture parentKey="Mask" hidden="true">
+            <MaskedTextures><MaskedTexture childKey="Icon"/></MaskedTextures>
+        </MaskTexture>
+    </Layer></Layers>"#;
+    let ctx = load_test_xml(
+        "hidden-mask",
+        &format!(
+            r#"<Ui>
+                <Frame name="HiddenMaskFrame">{layers}</Frame>
+                <Frame name="HiddenMaskTemplate" virtual="true">{layers}</Frame>
+            </Ui>"#
+        ),
+    );
+    ctx.env
+        .exec(
+            r#"
+            local instance = CreateFrame("Frame", nil, UIParent, "HiddenMaskTemplate")
+            for _, frame in ipairs({HiddenMaskFrame, instance}) do
+                assert(frame.Icon:IsShown() and not frame.Mask:IsShown())
+                assert(frame.Icon:GetNumMaskTextures() == 1)
+                assert(frame.Icon:GetMaskTexture(1) == frame.Mask)
+            end
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]

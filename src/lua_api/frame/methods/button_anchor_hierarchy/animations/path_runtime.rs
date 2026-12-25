@@ -1,10 +1,17 @@
-//! Path and Translation share target resolution and presentation offsets.
+//! Path, Translation, Scale and Rotation change the drawing of a region, not
+//! its layout.
 //! SMOOTH is simulator policy: uniform Catmull–Rom, not established native parity.
+use super::line_runtime::{
+    origin_fraction, reset_group_line_presentation, scale_at, write_group_line_presentation,
+};
 use super::resolve_anim_target_id;
-use super::vertex_color::{animation_progress, elapsed_within_order};
+use super::vertex_color::{GroupTimeline, animation_progress};
 use crate::lua_api::SimState;
-use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType, LoopType};
+use crate::lua_api::animation::{AnimState, AnimationType};
+use crate::widget::{PivotChange, PivotTransform, RegionTransform};
 
+/// Write what the group draws differently. A stopped or finished group draws
+/// nothing differently; a paused one keeps what it drew last.
 pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
     let Some(group) = sim.animation_groups.get(&group_id) else {
         return;
@@ -13,75 +20,109 @@ pub(super) fn apply_group_motion_state(sim: &mut SimState, group_id: u64) {
         return;
     }
     if !group.playing && group.done {
-        restore_group_motion_offsets(sim, group_id);
+        sim.widgets
+            .set_group_region_transforms(group_id, Vec::new());
+        reset_group_line_presentation(sim, group_id);
         return;
     }
-    if !group.playing || group.looping != LoopType::None {
+    if !group.playing {
         return;
     }
-    let updates: Vec<_> = group
-        .animations
-        .iter()
-        .filter_map(|animation| {
-            let displacement = match animation.anim_type {
-                AnimationType::Translation => interpolate_translation(animation, group)?,
-                _ => interpolate_path(animation)?,
-            };
-            let target_id = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target)?;
-            let frame = sim.widgets.get(target_id)?;
-            let baseline = [frame.anim_offset_x, frame.anim_offset_y];
-            Some((target_id, baseline, displacement))
-        })
-        .collect();
-    apply_motion_offsets(sim, group_id, updates);
+    write_group_line_presentation(sim, group_id);
+    let transforms = collect_region_transforms(sim, group_id);
+    sim.widgets
+        .set_group_region_transforms(group_id, transforms);
 }
 
-fn apply_motion_offsets(
-    sim: &mut SimState,
-    group_id: u64,
-    updates: Vec<(u64, [f32; 2], [f32; 2])>,
-) {
-    for (target_id, baseline, displacement) in updates {
-        let Some(group) = sim.animation_groups.get_mut(&group_id) else {
-            return;
+/// What one animation changes in the drawing of its target.
+enum Change {
+    Move([f32; 2]),
+    Pivot(PivotTransform),
+}
+
+/// Per target, what the started animations of the group draw differently.
+///
+/// VERIFIED (clean-room 140): finished orders apply at progress 1 before the
+/// current order, so their scale factors multiply.
+fn collect_region_transforms(sim: &SimState, group_id: u64) -> Vec<(u64, RegionTransform)> {
+    let Some(group) = sim.animation_groups.get(&group_id) else {
+        return Vec::new();
+    };
+    let mut transforms: Vec<(u64, RegionTransform)> = Vec::new();
+    let timeline = GroupTimeline::new(group);
+    for animation in timeline.started_animations() {
+        let Some(change) = sampled_change(animation, &timeline) else {
+            continue;
         };
-        let saved = *group
-            .saved_motion_offsets
-            .entry(target_id)
-            .or_insert(baseline);
-        let offset = [saved[0] + displacement[0], saved[1] + displacement[1]];
-        write_motion_offset(sim, target_id, offset);
+        let target = resolve_anim_target_id(sim, group.owner_frame_id, &animation.target);
+        let Some(target) = target.filter(|id| sim.widgets.get(*id).is_some()) else {
+            continue;
+        };
+        add_change(transform_of(&mut transforms, target), change);
+    }
+    transforms
+}
+
+/// Successive offsets add and successive pivot changes follow each other.
+fn add_change(transform: &mut RegionTransform, change: Change) {
+    match change {
+        Change::Move([x, y]) => {
+            transform.offset = [transform.offset[0] + x, transform.offset[1] + y];
+        }
+        Change::Pivot(pivot) => transform.pivots.push(pivot),
     }
 }
 
-fn restore_group_motion_offsets(sim: &mut SimState, group_id: u64) {
-    let saved = sim
-        .animation_groups
-        .get_mut(&group_id)
-        .map(|group| std::mem::take(&mut group.saved_motion_offsets))
-        .unwrap_or_default();
-    for (target_id, offset) in saved {
-        write_motion_offset(sim, target_id, offset);
+fn transform_of(transforms: &mut Vec<(u64, RegionTransform)>, target: u64) -> &mut RegionTransform {
+    let index = transforms.iter().position(|(id, _)| *id == target);
+    let index = index.unwrap_or_else(|| {
+        transforms.push((target, RegionTransform::default()));
+        transforms.len() - 1
+    });
+    &mut transforms[index].1
+}
+
+fn sampled_change(animation: &AnimState, timeline: &GroupTimeline) -> Option<Change> {
+    match animation.anim_type {
+        AnimationType::Translation => {
+            interpolate_translation(animation, timeline).map(Change::Move)
+        }
+        AnimationType::Scale => Some(Change::Pivot(sampled_scale(animation, timeline))),
+        AnimationType::Rotation => sampled_rotation(animation, timeline).map(Change::Pivot),
+        _ => interpolate_path(animation).map(Change::Move),
     }
 }
 
-fn write_motion_offset(sim: &mut SimState, target_id: u64, offset: [f32; 2]) {
-    let changed = sim
-        .widgets
-        .get(target_id)
-        .is_some_and(|frame| [frame.anim_offset_x, frame.anim_offset_y] != offset);
-    if changed && let Some(frame) = sim.widgets.get_mut_visual(target_id) {
-        [frame.anim_offset_x, frame.anim_offset_y] = offset;
-        sim.widgets.mark_rect_dirty(target_id);
+/// A factor of 1 stays a change: a FontString takes only the current one.
+fn sampled_scale(animation: &AnimState, timeline: &GroupTimeline) -> PivotTransform {
+    let factors = scale_at(animation, sampled_progress(animation, timeline));
+    pivot_transform(animation, PivotChange::Scale(factors))
+}
+
+fn sampled_rotation(animation: &AnimState, timeline: &GroupTimeline) -> Option<PivotTransform> {
+    let degrees = animation.rotation_degrees * sampled_progress(animation, timeline);
+    let angle = degrees.to_radians() as f32;
+    (degrees % 360.0 != 0.0).then(|| pivot_transform(animation, PivotChange::Rotate(angle)))
+}
+
+fn sampled_progress(animation: &AnimState, timeline: &GroupTimeline) -> f64 {
+    animation_progress(animation, timeline.elapsed_within_order(animation.order))
+}
+
+fn pivot_transform(animation: &AnimState, change: PivotChange) -> PivotTransform {
+    PivotTransform {
+        change,
+        origin: origin_fraction(&animation.origin_point),
+        origin_offset: animation.origin_offset.map(|v| v as f32),
     }
 }
 
-// Model policy: use the existing eased time and layout axes, not native geometry.
-fn interpolate_translation(animation: &AnimState, group: &AnimGroupState) -> Option<[f32; 2]> {
+// VERIFIED (clean-room 136): `Translation` and Path offsets are UI units, y up.
+fn interpolate_translation(animation: &AnimState, timeline: &GroupTimeline) -> Option<[f32; 2]> {
     if animation.duration <= 0.0 {
         return None;
     }
-    let elapsed = elapsed_within_order(group, animation.order);
+    let elapsed = timeline.elapsed_within_order(animation.order);
     let progress = animation_progress(animation, elapsed);
     Some(
         animation

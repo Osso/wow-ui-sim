@@ -29,7 +29,6 @@ pub fn load_selected_game_ui_with(
     // Classic `Blizzard_UIParentPanelManager` is only a `LoadWith` follower of UIParent.
     harness::register_load_with_followers(&env, &ui);
     harness::load_discovered_blizzard_addons_into_env(&env, addons.clone());
-    crate::common::load_startup_addon_bootstrap(&env, &ui, "Blizzard_PlayerSpells");
     for required in required_addons {
         assert!(
             addons.iter().any(|(name, _)| name.as_str() == *required)
@@ -37,6 +36,7 @@ pub fn load_selected_game_ui_with(
             "{required} must be selected"
         );
     }
+    crate::common::load_startup_bootstraps(&env);
     before_startup(&env);
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, screen);

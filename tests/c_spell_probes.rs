@@ -29,6 +29,20 @@ fn spell_subtext_returns_catalog_text_and_distinguishes_empty_from_unknown() {
     .unwrap();
 }
 
+/// 395296 is a Retail row with the subtext "Black"; no Classic client has it.
+#[cfg(classic_client_api)]
+#[test]
+fn spell_subtext_does_not_show_a_retail_row_on_classic() {
+    let env = env();
+    env.exec(
+        r#"
+        assert(C_Spell.GetSpellSubtext(395296) == "")
+        assert(select('#', C_Spell.GetSpellSubtext(999999999)) == 0)
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn spell_subtext_returns_rank_from_forever_spell_data() {
@@ -100,7 +114,15 @@ fn test_get_spell_info_has_required_fields() {
         .unwrap();
     assert!(icon > 0, "iconID should be nonzero, got {icon}");
     assert_eq!(spell_id, 116);
-    assert!((cast_time - 0.0).abs() < 0.001);
+    // SpellMisc and SpellCastTimes of the client (data/cast_times).
+    let expected = if cfg!(feature = "client-mists") {
+        2000.0
+    } else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        1750.0
+    } else {
+        1500.0
+    };
+    assert_eq!(cast_time, expected);
 }
 
 #[test]
@@ -591,21 +613,42 @@ fn test_spell_count_missing_data_matches_epoch_domains() {
     let env = env();
     let cast_count: i64 = env.eval("return C_Spell.GetSpellCastCount(116)").unwrap();
     assert_eq!(cast_count, 0);
-    // Forever display returns the documented string since a430b9ffb1.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    // Every client that declares the display count returns the documented string.
+    #[cfg(not(feature = "client-wrath"))]
     {
         let display_count: String = env
             .eval("return C_Spell.GetSpellDisplayCount(116, 99)")
             .unwrap();
         assert_eq!(display_count, "");
     }
-    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+    #[cfg(feature = "client-wrath")]
     {
         let display_count: i64 = env
             .eval("return C_Spell.GetSpellDisplayCount(116, 99)")
             .unwrap();
         assert_eq!(display_count, 0);
     }
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn classic_spell_counts_read_the_modeled_values() {
+    let env = env();
+    {
+        let mut state = env.state().borrow_mut();
+        state.spell_cast_counts.insert(116, 3);
+        state.spell_max_cumulative_aura_applications.insert(116, 5);
+    }
+    let counts: (i64, String, i64, i64) = env
+        .eval(
+            r#"
+            return C_Spell.GetSpellCastCount(116), C_Spell.GetSpellDisplayCount(116),
+                C_Spell.GetSpellMaxCumulativeAuraApplications(116),
+                C_Spell.GetSpellMaxCumulativeAuraApplications(133)
+            "#,
+        )
+        .unwrap();
+    assert_eq!(counts, (3, "3".to_string(), 5, 0));
 }
 
 // ── GetMountFromSpell ─────────────────────────────────────────────────────────

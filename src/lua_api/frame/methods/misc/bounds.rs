@@ -28,21 +28,28 @@ pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
 
 pub fn get_bounds_rect(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, id)?;
-    let (left, bottom, width, height) = read_bounds_rect(state, id, fresh)?;
+    let ids = with_shown_descendants(&borrow_state(state)?.widgets, id);
+    let rects = valid_rects(state, &ids)?;
+    let (left, bottom, width, height) = bounds_of(state, id, rects)?;
     (left, bottom, width, height).into_stack(state)
 }
 
-fn read_bounds_rect(
-    state: &mut LuaState,
+/// The union of `rects` as left, bottom, width and height in the effective scale
+/// of `id`; zeros without a positive width and height.
+///
+/// Known gap (clean-room 164): the client starts the right and top edges at the
+/// smallest positive float, so it differs for rects left of or below the screen.
+fn bounds_of(
+    state: &LuaState,
     id: u64,
-    fresh: Option<crate::LayoutRect>,
+    rects: Vec<crate::LayoutRect>,
 ) -> LuaResult<(f64, f64, f64, f64)> {
     let sim = borrow_state(state)?;
-    let Some(frame) = sim.widgets.get(id) else {
-        return Ok((0.0, 0.0, 0.0, 0.0));
-    };
-    let Some(rect) = fresh.or(frame.layout_rect) else {
+    let union = rects
+        .into_iter()
+        .reduce(enclosing)
+        .filter(|rect| rect.width > 0.0 && rect.height > 0.0);
+    let (Some(frame), Some(rect)) = (sim.widgets.get(id), union) else {
         return Ok((0.0, 0.0, 0.0, 0.0));
     };
     let eff_scale = frame.effective_scale.max(1e-6);
@@ -52,6 +59,54 @@ fn read_bounds_rect(
         (rect.width / eff_scale) as f64,
         (rect.height / eff_scale) as f64,
     ))
+}
+
+/// The valid layout rects of `ids`.
+///
+/// VERIFIED (clean-room 164, Retail): a Line adds no thickness, and a zero width
+/// or height does not reject a rect.
+fn valid_rects(state: &mut LuaState, ids: &[u64]) -> LuaResult<Vec<crate::LayoutRect>> {
+    let mut rects = Vec::with_capacity(ids.len());
+    for &id in ids {
+        // `fresh` is set when the state is shared and the rect cannot be stored.
+        let fresh = crate::lua_api::rect_geometry::refresh_cached_rect(state, id)?;
+        let sim = borrow_state(state)?;
+        if let Some(frame) = sim.widgets.get(id) {
+            rects.extend(fresh.or(frame.layout_rect.filter(|_| frame.rect_valid)));
+        }
+    }
+    Ok(rects)
+}
+
+/// `id` and its shown regions and frames, recursively. A hidden frame leaves out
+/// its descendants, and a ScrollFrame leaves out its scroll child. `id` itself
+/// counts also when it is hidden.
+fn with_shown_descendants(widgets: &crate::widget::WidgetRegistry, id: u64) -> Vec<u64> {
+    let mut found = vec![id];
+    let mut next = 0;
+    while let Some(&parent_id) = found.get(next) {
+        next += 1;
+        let Some(parent) = widgets.get(parent_id) else {
+            continue;
+        };
+        found.extend(parent.children.iter().copied().filter(|&child| {
+            parent.scroll_child_id != Some(child)
+                && widgets.get(child).is_some_and(|region| region.visible)
+        }));
+    }
+    found
+}
+
+/// The smallest rect that holds both.
+fn enclosing(a: crate::LayoutRect, b: crate::LayoutRect) -> crate::LayoutRect {
+    let x = a.x.min(b.x);
+    let y = a.y.min(b.y);
+    crate::LayoutRect {
+        x,
+        y,
+        width: (a.x + a.width).max(b.x + b.width) - x,
+        height: (a.y + a.height).max(b.y + b.height) - y,
+    }
 }
 
 pub fn get_clamp_rect_insets(state: &mut LuaState) -> LuaResult<u32> {

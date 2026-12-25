@@ -470,7 +470,7 @@ fn character_panel_inventory_tooltip_has_lines_and_closes_without_errors() {
                     return "character_not_open"
                 end
 
-                local hasItem = GameTooltip:SetInventoryItem("player", 1)
+                local hasItem = GameTooltip:SetInventoryItem("player", 16)
                 if not hasItem then
                     return "no_inventory_item"
                 end
@@ -595,22 +595,14 @@ fn keybind_u_opens_reputation() {
 fn reputation_surface_exists_for_keybind_setup() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-
-        let result: String = env
-            .eval(
-                r#"
-                if not (C_Reputation and C_Reputation.GetFactionDataByIndex) then
-                    return "missing_c_reputation_surface"
-                end
-                return "ok"
-            "#,
-            )
-            .unwrap();
-        assert_eq!(
-            result,
-            "ok",
-            "Reputation data should expose the C_Reputation surface: {result}"
-        );
+        // The Vanilla clients have the legacy list globals, not the namespace list.
+        let probe = if cfg!(vanilla_client_api) {
+            "return GetNumFactions ~= nil"
+        } else {
+            "return C_Reputation ~= nil and C_Reputation.GetFactionDataByIndex ~= nil"
+        };
+        let present: bool = env.eval(probe).unwrap();
+        assert!(present, "reputation list surface");
     }
 }
 

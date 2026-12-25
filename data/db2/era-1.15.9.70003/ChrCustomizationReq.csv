@@ -1,0 +1,5 @@
+ReqSource_lang,ID,ReqType,ClassMask,RegionGroupMask,ReqAchievementID,ReqQuestID,OverrideArchive,ReqItemModifiedAppearanceID,RaceMasks_0,RaceMasks_1
+,12,2,0,0,0,0,-1,0,-1,-1
+,141,3,-1,0,0,0,-1,0,-1,-1
+,144,3,2015,0,0,0,-1,0,-1,-1
+,146,3,4063,0,0,0,-1,0,-1,-1

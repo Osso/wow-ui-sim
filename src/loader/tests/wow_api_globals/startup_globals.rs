@@ -1307,11 +1307,37 @@ fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
     let cleanup: (String, i64) = env
         .eval("return type(rawget(_G, 'C_WowTokenSecure')), LE_GAME_ERR_SPELL_COOLDOWN")
         .unwrap();
-    assert_eq!(cleanup, ("nil".to_string(), 61));
+    let spell_cooldown = if cfg!(feature = "client-mists") {
+        55
+    } else {
+        61
+    };
+    assert_eq!(cleanup, ("nil".to_string(), spell_cooldown));
 }
+
+/// Clean-room VERIFIED for Mists 5.5.4.70631 (request 111).
+#[cfg(feature = "client-mists")]
+#[test]
+fn mists_game_errors_have_the_native_numbers() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(LE_GAME_ERR_SPELL_FAILED_S == 51)
+        assert(LE_GAME_ERR_SPELL_FAILED_TOTEMS == 256)
+        assert(LE_GAME_ERR_NEWTAXIPATH == 291)
+        assert(LE_GAME_ERR_BANKSLOT_INSUFFICIENT_FUNDS == 306)
+        assert(LE_GAME_ERR_OUT_OF_MANA == 340)
+        assert(LE_GAME_ERR_EQUIPMENT_MANAGER_BAGS_FULL == 1057)
+        assert(LE_GAME_ERR_VOICE_CHAT_DISABLED == 1092)
+        assert(LE_GAME_ERR_VENDOR_REFUSE_SCRAPPABLE_AZERITE == nil)
+        "#,
+    )
+    .unwrap();
+}
+
 const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
-    -- Listing 7 belongs to rated battlegrounds on Retail and battlegrounds on Forever.
-    C_LFGList.Search(C_LFGList.GetPremadeGroupFinderStyle() == 2 and 118 or 9)
+    -- Listing 7 belongs to rated battlegrounds, or to battlegrounds with Vanilla content.
+    C_LFGList.Search(LISTING_7_CATEGORY)
     local groups = C_SocialQueue.GetAllGroups()
     local config = C_SocialQueue.GetConfig()
     return type(IsTutorialFlagged), IsTutorialFlagged(42),
@@ -1324,6 +1350,9 @@ const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
 fn test_startup_social_and_lfg_globals_exist() {
     type Surface = (String, bool, String, bool, i64, String, String, i64, String);
     let env = WowLuaEnv::new().unwrap();
+    let category = if cfg!(client_map_tables) { 118 } else { 9 };
+    env.exec(&format!("LISTING_7_CATEGORY = {category}"))
+        .unwrap();
     let values: Surface = env.eval(STARTUP_SOCIAL_LFG_QUERY).unwrap();
     assert_eq!(values.0, "function");
     assert!(!values.1);
@@ -1355,6 +1384,26 @@ fn test_startup_pvp_queue_surfaces_are_safe() {
             if type(weeklyProgress.unlocksCompleted) ~= "number" then return "weekly_unlocks" end
             if type(weeklyProgress.maxUnlocks) ~= "number" then return "weekly_max_unlocks" end
 
+            SetPVPRoles(true, false, true)
+            local tank, healer, dps = GetPVPRoles()
+            if tank ~= true or healer ~= false or dps ~= true then return "roles" end
+            if ClearBattlemaster() ~= nil then return "clear" end
+            return "ok"
+            "#,
+        )
+        .unwrap();
+
+    assert_eq!(result, "ok");
+}
+
+// The Vanilla clients have no random battleground queue.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+#[test]
+fn test_startup_random_battlegrounds_are_seeded() {
+    let env = WowLuaEnv::new().unwrap();
+    let result: String = env
+        .eval(
+            r#"
             local randomBGInfo = C_PvP.GetRandomBGInfo()
             if type(randomBGInfo) ~= "table" then return "random_bg_type" end
             if type(randomBGInfo.canQueue) ~= "boolean" then return "random_bg_queue" end
@@ -1366,11 +1415,6 @@ fn test_startup_pvp_queue_surfaces_are_safe() {
             if type(epicBGInfo.canQueue) ~= "boolean" then return "epic_bg_queue" end
             if type(epicBGInfo.minLevel) ~= "number" then return "epic_bg_min" end
             if epicBGInfo.name ~= "Random Epic Battleground" then return "epic_bg_name" end
-
-            SetPVPRoles(true, false, true)
-            local tank, healer, dps = GetPVPRoles()
-            if tank ~= true or healer ~= false or dps ~= true then return "roles" end
-            if ClearBattlemaster() ~= nil then return "clear" end
             return "ok"
             "#,
         )
@@ -1543,9 +1587,17 @@ fn test_addon_startup_time_and_difficulty_globals_exist() {
     assert_eq!(server_time_ty, "function");
     assert!(server_time > 1_700_000_000.0);
     assert_eq!(raid_difficulty_ty, "function");
-    assert_eq!(raid_difficulty_id, 14);
+    // Classic rows and clean room answer 112: `docs/specs/classic-difficulty.md`.
+    let (raid, legacy_raid) = if cfg!(feature = "client-mists") {
+        (4, 0)
+    } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+        (0, 0)
+    } else {
+        (14, 3)
+    };
+    assert_eq!(raid_difficulty_id, raid);
     assert_eq!(legacy_raid_difficulty_ty, "function");
-    assert_eq!(legacy_raid_difficulty_id, 3);
+    assert_eq!(legacy_raid_difficulty_id, legacy_raid);
 }
 
 retail_namespace_fixture! {

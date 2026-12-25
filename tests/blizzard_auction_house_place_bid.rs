@@ -15,7 +15,7 @@ local function expect(condition, message)
     end
 end
 
-local itemID = 210934
+local itemID = 14342
 local itemLevel = 70
 local auctionID = 42
 local bidAmount = 1500

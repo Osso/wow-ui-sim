@@ -192,12 +192,6 @@ fn resolve_event_subtable(
     }
 }
 
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-ptr",
-    feature = "client-retail",
-    feature = "client-wowforever"
-))]
 pub(crate) fn dispatch_script_state(
     state: &mut LuaState,
     widget_id: u64,
@@ -218,12 +212,6 @@ pub(crate) fn dispatch_script_state(
     Ok(())
 }
 
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-ptr",
-    feature = "client-retail",
-    feature = "client-wowforever"
-))]
 fn dispatch_script_handler(
     state: &mut LuaState,
     widget_id: u64,

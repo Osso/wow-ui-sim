@@ -1,7 +1,9 @@
 //! Widget system implementing WoW's UI object hierarchy.
 
 use sim_widget::widget::anchor;
+mod affine;
 pub mod clamp_geometry;
+mod click_registration;
 pub(crate) mod editbox;
 mod editbox_history;
 mod font_properties;
@@ -16,19 +18,27 @@ mod registry;
 mod vertex_color;
 
 pub use crate::atlas::NineSliceAtlasInfo;
+pub use affine::{Affine2, Quad, RAW_ORIGIN_UNIT};
 pub use anchor::{Anchor, AnchorPoint};
 pub use clamp_geometry::{ClampGeometryAuxWord, ClampInsetAccessInput};
+pub use click_registration::{
+    frame_click_registration_matches, frame_is_button, frame_key_click_registration_matches,
+};
 pub use editbox::{EditBoxLayoutInput, EditBoxLayoutSettings, EditBoxPresentation};
 pub use font_properties::FontProperties;
 pub use frame::{
     AlphaGradient, AttributeValue, Backdrop, Color, FontFlags, Frame, FrameCold, Gradient,
-    LineAnchor, MinimapBlobLayerStyle, MinimapBlobRingStyle, TextJustify, TextOutline,
+    LineAnchor, LinePresentation, MASK_TEXTURE_LIMIT, MinimapBlobLayerStyle, MinimapBlobRingStyle,
+    TextJustify, TextOutline,
 };
 pub use frame_enums::{DrawLayer, FrameStrata};
 pub use frame_types::{TextSegment, texture_alpha_byte, texture_alpha_from_byte};
 #[cfg(feature = "client-wrath")]
 pub(crate) use registry::has_queryable_rect;
-pub use registry::{AnchorCyclePath, RenderDirtyBatch, RenderDirtySource, WidgetRegistry};
+pub use registry::{
+    AnchorCyclePath, PivotChange, PivotTransform, RegionTransform, RenderDirtyBatch,
+    RenderDirtySource, WidgetRegistry,
+};
 pub use vertex_color::VertexColor;
 pub(crate) use vertex_color::decode_vertex_color_byte;
 pub use wrap_mode::WrapMode;

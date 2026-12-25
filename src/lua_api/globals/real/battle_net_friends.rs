@@ -31,13 +31,24 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         state.global,
         "BNSetSelectedFriend",
         set_selected_friend,
-    )
+    )?;
+    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    table_set_rust_fn_static(state, state.global, "BNGetSelectedFriend", selected_friend)?;
+    Ok(())
 }
+
+/// Mists, Era and Anniversary count no friend: `BNGetFriendInfo` cannot describe
+/// one there, so each counted friend is an "Unknown" row in the friends window.
+/// `lane/classic-missing-4` adds the friend model; `LISTS_FRIENDS` goes then.
+const LISTS_FRIENDS: bool = cfg!(not(classic_client_api));
 
 fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
     let counts = {
         let sim = borrow_state(state)?;
-        let friends = sim.bnet_friends.iter().filter(|friend| friend.is_friend);
+        let friends = sim
+            .bnet_friends
+            .iter()
+            .filter(|friend| LISTS_FRIENDS && friend.is_friend);
         let mut counts = [0, 0, 0, 0];
         for friend in friends {
             let online = friend.game_accounts.iter().any(|account| account.is_online);
@@ -64,4 +75,11 @@ fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     borrow_state_mut(state)?.bnet_selected_friend_index = Some(index);
     Ok(0)
+}
+
+#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+fn selected_friend(state: &mut LuaState) -> LuaResult<u32> {
+    let index = borrow_state(state)?.bnet_selected_friend_index.unwrap_or(0);
+    state.push(Val::Num(f64::from(index)));
+    Ok(1)
 }

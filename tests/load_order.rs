@@ -145,11 +145,8 @@ fn test_startup_publishers_load_before_consumers() {
         let names: Vec<&str> = addons.iter().map(|(name, _)| name.as_str()).collect();
 
         for (publisher, consumer) in [
-            ("Blizzard_TimeManager", "Blizzard_Game"),
-            ("Blizzard_CooldownBroadcaster", "Blizzard_Game"),
-            ("Blizzard_BoostTutorial", "Blizzard_Game"),
-            ("Blizzard_CombatLog", "Blizzard_Game"),
-            ("Blizzard_RaidFrame", "Blizzard_RaidUI"),
+            ("Blizzard_MoneyFrame", "Blizzard_UIPanels_Game"),
+            ("Blizzard_CombatLogBase", "Blizzard_DeprecatedCombatLog"),
         ] {
             let publisher_position = names
                 .iter()
@@ -177,7 +174,7 @@ fn test_startup_publishers_load_before_consumers() {
 /// The client starts only the `[Bootstrap]` files of these load-on-demand addons. TOCs
 /// without such files do not start: there UIParent.lua defines the functions that load them.
 #[test]
-fn load_on_demand_panels_start_only_their_bootstrap_files() {
+fn load_on_demand_addons_start_only_their_bootstrap_files() {
     use wow_ui_sim::loader::find_toc_file;
     use wow_ui_sim::screen::ScreenKind;
     use wow_ui_sim::toc::TocFile;
@@ -186,7 +183,12 @@ fn load_on_demand_panels_start_only_their_bootstrap_files() {
     for name in [
         "Blizzard_AchievementUI",
         "Blizzard_ArdenwealdGardening",
+        "Blizzard_BoostTutorial",
+        "Blizzard_CombatLog",
+        "Blizzard_CooldownBroadcaster",
         "Blizzard_MacroUI",
+        "Blizzard_RaidUI",
+        "Blizzard_TimeManager",
         "Blizzard_TrainerUI",
         "Blizzard_Transmog",
     ] {
@@ -233,6 +235,11 @@ fn startup_kind(
 /// good reason (e.g. new addon added, wow-ui-source updated, dependency changed).
 ///
 /// To regenerate: `cargo test --test integration load_order::dump_load_order -- --ignored --nocapture`
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 #[test]
 fn test_blizzard_addon_load_order_snapshot() {
     test_timeout! {
@@ -241,7 +248,7 @@ fn test_blizzard_addon_load_order_snapshot() {
         let names: Vec<&str> = addons.iter().map(|(n, _)| n.as_str()).collect();
 
         if cfg!(feature = "client-wrath") {
-            assert_eq!(names, ["Blizzard_RaidUI", "Blizzard_TokenUI"]);
+            assert_eq!(names, ["Blizzard_TokenUI"]);
             let toc = common::native_framexml_toc();
             assert_eq!(toc.metadata.get("Interface").map(String::as_str), Some("30300"));
             assert!(toc.files.first().is_some_and(|file| file == std::path::Path::new("GlobalStrings.lua")));
@@ -339,13 +346,6 @@ fn test_blizzard_addon_load_order_snapshot() {
             "Blizzard_UnitFrame",
             "Blizzard_ScriptErrorsFrame",
             "Blizzard_EnvironmentCleanup",
-            "Blizzard_TimeManager",
-            "Blizzard_CooldownBroadcaster",
-            "middleclass",
-            "Blizzard_TutorialTemplates",
-            "Blizzard_Dispatcher",
-            "Blizzard_BoostTutorial",
-            "Blizzard_CombatLog",
             "Blizzard_Game",
             "Blizzard_MapCanvasSecureUtil",
             "Blizzard_SecureTransferUI",
@@ -413,6 +413,7 @@ fn test_blizzard_addon_load_order_snapshot() {
             "Blizzard_DeprecatedUnitScript",
             "Blizzard_DurabilityFrame",
             "Blizzard_Deprecated_ArenaUI",
+            "Blizzard_Dispatcher",
             "Blizzard_EncounterTimeline",
             "Blizzard_EncounterWarnings",
             "Blizzard_ExpansionLandingPage",
@@ -427,6 +428,8 @@ fn test_blizzard_addon_load_order_snapshot() {
             "Blizzard_HelpFrame",
             "Blizzard_HousingEventHandler",
             "Blizzard_HousingTemplates",
+            "middleclass",
+            "Blizzard_TutorialTemplates",
             "Blizzard_TutorialManager",
             "Blizzard_Tutorials",
             "Blizzard_HousingTutorials",
@@ -449,7 +452,6 @@ fn test_blizzard_addon_load_order_snapshot() {
             "Blizzard_QueueStatusFrame",
             "Blizzard_QuickJoin",
             "Blizzard_RPE_TurnStrafe",
-            "Blizzard_RaidUI",
             "Blizzard_RecruitAFriend",
             "Blizzard_ReportFrameShared",
             "Blizzard_ReportFrame",
@@ -494,7 +496,7 @@ fn forever_fixture_orders_selected_required_publishers_before_consumers() {
             .enumerate()
             .map(|(index, name)| (name, index))
             .collect();
-    assert_eq!(positions.len(), 206);
+    assert_eq!(positions.len(), 201);
     for (&name, &position) in &positions {
         let path = wow_ui_sim::loader::find_toc_file(&ui.join(name))
             .unwrap_or_else(|| panic!("fixture addon {name} must have a selected TOC"));

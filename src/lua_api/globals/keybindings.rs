@@ -3,12 +3,22 @@
 
 #[path = "keybindings_c_api.rs"]
 mod keybindings_c_api;
+#[path = "keybindings_named_actions.rs"]
+mod named_actions;
 
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, pcall_function, table_get, table_set_static,
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::frame::methods::button_anchor_hierarchy::{
+    click_from_key_binding, find_bound_button,
 };
-use crate::lua_api::script_helpers::call_error_handler_state;
-use crate::lua_bridge::{FromStack, IntoStack};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
+    frame_ref, pcall_function, table_get, table_set_static,
+};
+use crate::lua_api::script_helpers::{
+    call_error_handler_state, get_dispatch_script, run_script_entry,
+};
+use crate::lua_api::sim_substates::{ClickBinding, OverrideBinding, PendingRelease};
+use crate::lua_bridge::{FromStack, IntoStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use std::time::Instant;
@@ -20,6 +30,17 @@ pub struct BindingAction {
     pub action: &'static str,
     pub category: &'static str,
     pub lua_code: &'static str,
+}
+
+/// Mists, Era and Anniversary load no vendor binding body, so this table calls the
+/// functions of their `Bindings_Mists.xml` and `Bindings_Vanilla.xml`.
+const CLASSIC_PANELS: bool = matches!(
+    ACTIVE,
+    ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+);
+
+const fn panel_code(classic: &'static str, modern: &'static str) -> &'static str {
+    if CLASSIC_PANELS { classic } else { modern }
 }
 
 /// A simulator default key→action assignment, separate from user bindings.
@@ -216,17 +237,32 @@ pub const BINDING_ACTIONS: &[BindingAction] = &[
     BindingAction {
         action: "TOGGLESPELLBOOK",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "PlayerSpellsUtil.ToggleSpellBookFrame()",
+        lua_code: panel_code(
+            "ToggleSpellBook(BOOKTYPE_SPELL)",
+            "PlayerSpellsUtil.ToggleSpellBookFrame()",
+        ),
     },
+    // The Bindings XML of Wrath, Era and Anniversary has no such binding.
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )))]
     BindingAction {
         action: "TOGGLEPROFESSIONBOOK",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "ToggleProfessionsBook()",
+        lua_code: panel_code(
+            "ToggleSpellBook(BOOKTYPE_PROFESSION)",
+            "ToggleProfessionsBook()",
+        ),
     },
     BindingAction {
         action: "TOGGLETALENTS",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "PlayerSpellsUtil.ToggleClassTalentFrame()",
+        lua_code: panel_code(
+            "ToggleTalentFrame()",
+            "PlayerSpellsUtil.ToggleClassTalentFrame()",
+        ),
     },
     BindingAction {
         action: "TOGGLEACHIEVEMENT",
@@ -502,22 +538,65 @@ pub fn dispatch_key_binding(
     if action.is_empty() {
         return Ok(false);
     }
-    let body = borrow_state(lua.state_mut())?
-        .keybindings
-        .bodies
-        .get(&action)
-        .cloned();
-    if let Some(body) = body {
-        if body.run_on_up {
-            borrow_state_mut(lua.state_mut())?
-                .keybindings
-                .pending_releases
-                .insert(release_key.to_string(), body.clone());
-        }
-        execute_binding_body(lua.state_mut(), &body, "down");
+    if let Some(click) = ClickBinding::parse(&action) {
+        return press_click_binding(lua, release_key, click);
+    }
+    if press_body_binding(lua, release_key, &action)? {
+        return Ok(true);
+    }
+    if named_actions::is_named_action(&action) {
+        hold_release(lua, release_key, PendingRelease::Named(action))?;
         return Ok(true);
     }
     dispatch_builtin_binding(lua, key, &action)
+}
+
+/// Keeps the clicked target for the release: the binding can change while the
+/// key is held. A binding that names no button is unhandled, and the key goes on.
+fn press_click_binding(
+    lua: &mut rilua::Lua,
+    release_key: &str,
+    click: ClickBinding,
+) -> crate::Result<bool> {
+    let exists = find_bound_button(&*borrow_state(lua.state_mut())?, &click.button_name).is_some();
+    if !exists {
+        return Ok(false);
+    }
+    hold_release(lua, release_key, PendingRelease::Click(click.clone()))?;
+    click_from_key_binding(lua.state_mut(), &click, true)?;
+    Ok(true)
+}
+
+fn press_body_binding(
+    lua: &mut rilua::Lua,
+    release_key: &str,
+    action: &str,
+) -> crate::Result<bool> {
+    let body = borrow_state(lua.state_mut())?
+        .keybindings
+        .bodies
+        .get(action)
+        .cloned();
+    let Some(body) = body else {
+        return Ok(false);
+    };
+    if body.run_on_up {
+        hold_release(lua, release_key, PendingRelease::Body(body.clone()))?;
+    }
+    execute_binding_body(lua.state_mut(), &body, "down");
+    Ok(true)
+}
+
+fn hold_release(
+    lua: &mut rilua::Lua,
+    release_key: &str,
+    pending: PendingRelease,
+) -> crate::Result<()> {
+    borrow_state_mut(lua.state_mut())?
+        .keybindings
+        .pending_releases
+        .insert(release_key.to_string(), pending);
+    Ok(())
 }
 
 fn dispatch_builtin_binding(lua: &mut rilua::Lua, key: &str, action: &str) -> crate::Result<bool> {
@@ -542,13 +621,34 @@ fn dispatch_builtin_binding(lua: &mut rilua::Lua, key: &str, action: &str) -> cr
 }
 
 pub(crate) fn dispatch_key_binding_release(lua: &mut rilua::Lua, key: &str) -> crate::Result<()> {
-    let body = borrow_state_mut(lua.state_mut())?
+    let pending = borrow_state_mut(lua.state_mut())?
         .keybindings
         .pending_releases
         .remove(key);
-    if let Some(body) = body {
-        execute_binding_body(lua.state_mut(), &body, "up");
+    match pending {
+        Some(PendingRelease::Body(body)) => execute_binding_body(lua.state_mut(), &body, "up"),
+        Some(PendingRelease::Click(click)) => {
+            click_from_key_binding(lua.state_mut(), &click, false)?;
+        }
+        Some(PendingRelease::Named(action)) => named_actions::run_named_action(lua, &action),
+        Some(PendingRelease::EditBox(editbox)) => {
+            fire_editbox_key_up(lua.state_mut(), editbox, key)?;
+        }
+        None => {}
     }
+    Ok(())
+}
+
+/// The result of `OnKeyUp` is ignored.
+fn fire_editbox_key_up(state: &mut LuaState, editbox: u64, key: &str) -> crate::Result<()> {
+    let Some(handler) = get_dispatch_script(state, editbox, "OnKeyUp") else {
+        return Ok(());
+    };
+    let frame = frame_ref(state, editbox)?;
+    let key = create_string(state, key);
+    run_script_entry(state, &handler, |state, handler| {
+        call_function_state(state, handler, &[frame, key])
+    })?;
     Ok(())
 }
 
@@ -600,11 +700,27 @@ pub fn get_binding_key_for_action(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `GetBindingAction(key, checkOverride)`: only the boolean `true` as
+/// `checkOverride` includes override bindings.
 pub fn get_binding_action(state: &mut LuaState) -> LuaResult<u32> {
+    let check_override = matches!(stack_val(state, 2), Val::Bool(true));
+    push_action_of_key(state, check_override)
+}
+
+/// `C_KeyBindings.GetBindingByKey` reports the binding that the key runs.
+pub fn get_binding_by_key(state: &mut LuaState) -> LuaResult<u32> {
+    push_action_of_key(state, true)
+}
+
+fn push_action_of_key(state: &mut LuaState, check_override: bool) -> LuaResult<u32> {
     let key = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let action = {
         let sim = borrow_state(state)?;
-        sim.keybindings.action_for_key(&key)
+        if check_override {
+            sim.keybindings.action_for_key(&key)
+        } else {
+            sim.keybindings.normal_action_for_key(&key)
+        }
     };
     create_string(state, &action).into_stack(state)
 }
@@ -670,12 +786,32 @@ pub fn set_binding_click(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() || button_name.is_empty() {
         return false.into_stack(state);
     }
-    update_working_binding(state, &key, &format!("CLICK {button_name}:LeftButton"))
+    let mouse_button = click_mouse_button(state, 3)?;
+    let action = ClickBinding::action_text(&button_name, &mouse_button);
+    update_working_binding(state, &key, &action)
+}
+
+/// The optional mouse-button argument of the `SetBindingClick` functions.
+fn click_mouse_button(state: &LuaState, index: i32) -> LuaResult<String> {
+    Ok(Option::<String>::from_stack(state, index)?
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| "LeftButton".to_string()))
+}
+
+/// The target argument of the spell, item and macro setters: a number is stored
+/// as its "%.14g" text.
+fn binding_target(state: &LuaState, index: i32) -> LuaResult<String> {
+    let value = stack_val(state, index);
+    if matches!(value, Val::Num(_)) {
+        // `Val`'s Display uses Lua's %.14g number formatting.
+        return Ok(value.to_string());
+    }
+    Ok(Option::<String>::from_stack(state, index)?.unwrap_or_default())
 }
 
 pub fn set_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
     let key = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let spell = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+    let spell = binding_target(state, 2)?;
     if key.is_empty() || spell.is_empty() {
         return false.into_stack(state);
     }
@@ -684,7 +820,7 @@ pub fn set_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn set_binding_item(state: &mut LuaState) -> LuaResult<u32> {
     let key = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let item = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+    let item = binding_target(state, 2)?;
     if key.is_empty() || item.is_empty() {
         return false.into_stack(state);
     }
@@ -693,7 +829,7 @@ pub fn set_binding_item(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn set_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
     let key = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let macro_name = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+    let macro_name = binding_target(state, 2)?;
     if key.is_empty() || macro_name.is_empty() {
         return false.into_stack(state);
     }
@@ -711,10 +847,19 @@ fn set_override_action(state: &mut LuaState, action: String) -> LuaResult<u32> {
     if key.is_empty() {
         return Ok(0);
     }
-    borrow_state_mut(state)?
-        .keybindings
-        .set_override(&key, &action);
+    let binding = OverrideBinding {
+        owner: override_owner(state),
+        is_priority: bool::from_stack(state, 2)?,
+        key,
+        action,
+    };
+    borrow_state_mut(state)?.keybindings.set_override(binding);
     Ok(0)
+}
+
+/// The owner frame is the first argument of the override functions.
+fn override_owner(state: &LuaState) -> Option<u64> {
+    extract_frame_id(state, stack_val(state, 1))
 }
 
 pub fn set_override_binding_click(state: &mut LuaState) -> LuaResult<u32> {
@@ -722,14 +867,15 @@ pub fn set_override_binding_click(state: &mut LuaState) -> LuaResult<u32> {
     if button_name.is_empty() {
         return Ok(0);
     }
-    let mouse_button = Option::<String>::from_stack(state, 5)?
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| "LeftButton".to_string());
-    set_override_action(state, format!("CLICK {button_name}:{mouse_button}"))
+    let mouse_button = click_mouse_button(state, 5)?;
+    set_override_action(
+        state,
+        ClickBinding::action_text(&button_name, &mouse_button),
+    )
 }
 
 pub fn set_override_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell = Option::<String>::from_stack(state, 4)?.unwrap_or_default();
+    let spell = binding_target(state, 4)?;
     if spell.is_empty() {
         return Ok(0);
     }
@@ -737,7 +883,7 @@ pub fn set_override_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn set_override_binding_item(state: &mut LuaState) -> LuaResult<u32> {
-    let item = Option::<String>::from_stack(state, 4)?.unwrap_or_default();
+    let item = binding_target(state, 4)?;
     if item.is_empty() {
         return Ok(0);
     }
@@ -745,7 +891,7 @@ pub fn set_override_binding_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn set_override_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
-    let macro_name = Option::<String>::from_stack(state, 4)?.unwrap_or_default();
+    let macro_name = binding_target(state, 4)?;
     if macro_name.is_empty() {
         return Ok(0);
     }
@@ -753,7 +899,8 @@ pub fn set_override_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn clear_override_bindings(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.keybindings.clear_overrides();
+    let owner = override_owner(state);
+    borrow_state_mut(state)?.keybindings.clear_overrides(owner);
     Ok(0)
 }
 

@@ -53,13 +53,7 @@ fn retail_macro_manager_equips_only_the_named_set(env: &WowLuaEnv) {
 }
 
 fn fixture_equipped(item_id: u32) -> EquippedItem {
-    EquippedItem {
-        item_id,
-        enchant_id: 0,
-        gem_ids: [0; 3],
-        applied_transmog: None,
-        owned_identity: None,
-    }
+    EquippedItem::new(item_id)
 }
 
 fn fixture_carried(item_id: u32, identity: u64) -> BagItem {

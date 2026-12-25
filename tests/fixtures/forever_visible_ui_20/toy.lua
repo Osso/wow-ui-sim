@@ -1,5 +1,5 @@
 ToggleCollectionsJournal(3); tick()
-local id=166779
+local id=18660
 local function toy()
     for _,f in ipairs({ToyBox.iconsFrame:GetChildren()}) do
         if f:IsVisible() and f.itemID==id and PlayerHasToy(id) then return f end

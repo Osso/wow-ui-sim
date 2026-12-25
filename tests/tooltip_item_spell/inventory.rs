@@ -6,7 +6,7 @@ fn test_set_inventory_item_shows_tooltip() {
     let result: String = env
         .eval(
             r#"
-            -- Slot 1 = Head, has default equipped item (Entombed Seraph's Casque)
+            A_Admin.EquipItem(1, 12640)
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
             local hasItem = GameTooltip:SetInventoryItem("player", 1)
             if not hasItem then return "no_item" end
@@ -29,8 +29,8 @@ fn test_set_inventory_item_empty_slot() {
         .eval(
             r#"
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
-            -- Slot 4 = shirt, typically empty
-            return GameTooltip:SetInventoryItem("player", 4)
+            -- Slot 19 = tabard, empty
+            return GameTooltip:SetInventoryItem("player", 19)
             "#,
         )
         .unwrap();
@@ -75,6 +75,7 @@ fn test_set_inventory_item_tooltip_content() {
     env.exec(
         r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        A_Admin.EquipItem(1, 12640)
         GameTooltip:SetInventoryItem("player", 1)
         "#,
     )
@@ -90,17 +91,14 @@ fn test_set_inventory_item_tooltip_content() {
     let state = env.state().borrow();
     let tooltip = state.tooltips.get(&tooltip_id).expect("No tooltip data");
 
-    assert_eq!(tooltip.lines[0].left_text, "Entombed Seraph's Casque");
+    assert_eq!(tooltip.lines[0].left_text, "Lionheart Helm");
     let (red, _green, _blue) = tooltip.lines[0].left_color;
     assert!(
         red > 0.5,
         "Epic quality title should have purple/red color component"
     );
-    assert!(
-        tooltip.lines[1].left_text.contains("571"),
-        "Second line should contain ilvl 571, got: {}",
-        tooltip.lines[1].left_text
-    );
+    let level = wow_ui_sim::items::get_item(12640).unwrap().item_level;
+    assert_eq!(tooltip.lines[1].left_text, format!("Item Level {level}"));
     assert!(
         tooltip.lines.len() >= 3,
         "Should have at least 3 lines (name, ilvl, slot)"

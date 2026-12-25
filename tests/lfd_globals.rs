@@ -1,7 +1,25 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// A dungeon for level 60: Stratholme on the clients with Vanilla content.
+const SPECIFIC_ID: i32 = if cfg!(client_map_tables) { 39 } else { 1203 };
+
+/// TypeID and Subtype of that row in the LFGDungeons export of the client.
+const INSTANCE_TYPE: (i32, i32) = if cfg!(feature = "client-wowforever") {
+    (0, 0)
+} else if cfg!(client_map_tables) {
+    (1, 0)
+} else {
+    (2, 2)
+};
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().unwrap()
+    let env = WowLuaEnv::new().unwrap();
+    let (instance_type, subtype) = INSTANCE_TYPE;
+    env.exec(&format!(
+        "SPECIFIC_ID, INSTANCE_TYPE, INSTANCE_SUBTYPE = {SPECIFIC_ID}, {instance_type}, {subtype}"
+    ))
+    .unwrap();
+    env
 }
 
 #[test]
@@ -52,6 +70,16 @@ fn set_lfg_roles_persists_all_flags() {
     assert_eq!(result, "ok", "SetLFGRoles persistence: {result}");
 }
 
+fn enabled_ids() -> &'static str {
+    if cfg!(client_map_tables) {
+        "2, 33, 35, 37, 39"
+    } else if cfg!(feature = "retail-12-1-5") {
+        "2604, 1203, 1205, 1206, 1208"
+    } else {
+        "1201, 1203, 1205, 1206, 1208"
+    }
+}
+
 #[test]
 fn get_lfd_choice_enabled_state_defaults_specific_joinable_dungeons() {
     let env = env();
@@ -60,7 +88,7 @@ fn get_lfd_choice_enabled_state_defaults_specific_joinable_dungeons() {
             r#"
             local enabled = GetLFDChoiceEnabledState()
             if type(enabled) ~= "table" then return "type=" .. type(enabled) end
-            for _, id in ipairs({ARA_KARA_ID, 1203, 1205, 1206, 1208}) do
+            for _, id in ipairs({ENABLED_IDS}) do
                 if enabled[id] ~= true then
                     return "unchecked=" .. id .. ":" .. tostring(enabled[id])
                 end
@@ -68,14 +96,7 @@ fn get_lfd_choice_enabled_state_defaults_specific_joinable_dungeons() {
             if enabled[1202] then return "follower=" .. tostring(enabled[1202]) end
             return "ok"
             "#
-            .replace(
-                "ARA_KARA_ID",
-                if cfg!(feature = "retail-12-1-5") {
-                    "2604"
-                } else {
-                    "1201"
-                },
-            )
+            .replace("ENABLED_IDS", enabled_ids())
             .as_str(),
         )
         .unwrap();
@@ -92,15 +113,15 @@ fn set_lfg_dungeon_enabled_persists_specific_choice_state() {
         .eval(
             r#"
             local enabled = GetLFDChoiceEnabledState()
-            if enabled[1203] ~= true then return "initial=" .. tostring(enabled[1203]) end
+            if enabled[SPECIFIC_ID] ~= true then return "initial=" .. tostring(enabled[SPECIFIC_ID]) end
 
-            SetLFGDungeonEnabled(1203, false)
+            SetLFGDungeonEnabled(SPECIFIC_ID, false)
             enabled = GetLFDChoiceEnabledState()
-            if enabled[1203] then return "disabled=" .. tostring(enabled[1203]) end
+            if enabled[SPECIFIC_ID] then return "disabled=" .. tostring(enabled[SPECIFIC_ID]) end
 
-            SetLFGDungeonEnabled(1203, true)
+            SetLFGDungeonEnabled(SPECIFIC_ID, true)
             enabled = GetLFDChoiceEnabledState()
-            if enabled[1203] ~= true then return "restored=" .. tostring(enabled[1203]) end
+            if enabled[SPECIFIC_ID] ~= true then return "restored=" .. tostring(enabled[SPECIFIC_ID]) end
             return "ok"
             "#,
         )
@@ -130,7 +151,7 @@ fn get_lfg_dungeon_info_seeded_id() {
     let result: String = env
         .eval(
             r#"
-            local name = GetLFGDungeonInfo(1203)
+            local name = GetLFGDungeonInfo(SPECIFIC_ID)
             if name == nil then return "nil" end
             if type(name) ~= "string" then return "type=" .. type(name) end
             if name == "" then return "empty" end
@@ -138,7 +159,7 @@ fn get_lfg_dungeon_info_seeded_id() {
             "#,
         )
         .unwrap();
-    assert_eq!(result, "ok", "GetLFGDungeonInfo(1203): {result}");
+    assert_eq!(result, "ok", "GetLFGDungeonInfo(SPECIFIC_ID): {result}");
 }
 
 /// `LFG_RETURN_VALUES` (Wrath FrameXML/LFGFrame.lua:15-28) names slots 1 to 12;
@@ -181,7 +202,7 @@ fn get_lfg_dungeon_info_returns_21_values() {
     let result: String = env
         .eval(
             r#"
-            local t = {GetLFGDungeonInfo(1203)}
+            local t = {GetLFGDungeonInfo(SPECIFIC_ID)}
             if #t ~= 21 then return "count=" .. #t end
             -- t[1] = name, t[2] = typeID, t[13] = maxPlayers
             if type(t[1]) ~= "string" then return "name_type=" .. type(t[1]) end
@@ -206,7 +227,7 @@ fn get_lfg_dungeon_info_min_players_slot_is_nil_for_normal_dungeons() {
                 mapName = 19,
                 minGear = 20,
             }
-            local t = {GetLFGDungeonInfo(1203)}
+            local t = {GetLFGDungeonInfo(SPECIFIC_ID)}
             if type(t[LFG_RETURN_VALUES.bonusRepAmount]) ~= "number" then
                 return "bonusRepAmount_type=" .. type(t[LFG_RETURN_VALUES.bonusRepAmount])
             end
@@ -237,7 +258,7 @@ fn lfg_required_group_size_allows_full_party_for_normal_specific_dungeon() {
             r#"
             A_Admin.SetPartySize(4)
             local LFG_RETURN_VALUES = { minPlayers = 17 }
-            LFGEnabledList = { [1203] = true }
+            LFGEnabledList = { [SPECIFIC_ID] = true }
             LFGLockList = {}
 
             function LFGIsIDHeader(id)
@@ -264,7 +285,7 @@ fn lfg_required_group_size_allows_full_party_for_normal_specific_dungeon() {
                 return true
             end
 
-            local ok, required = LFG_HasRequiredGroupSize(1, "specific", { 1203 }, {})
+            local ok, required = LFG_HasRequiredGroupSize(1, "specific", { SPECIFIC_ID }, {})
             if not ok then return "required=" .. tostring(required) end
             return "ok"
             "#,
@@ -293,7 +314,7 @@ fn lfg_join_verbs_complete_specific_dungeon_queue_path() {
             end
 
             ClearAllLFGDungeons(LE_LFG_CATEGORY_LFD)
-            SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
+            SetLFGDungeon(LE_LFG_CATEGORY_LFD, SPECIFIC_ID)
             JoinLFG(LE_LFG_CATEGORY_LFD)
 
             local mode, submode = GetLFGMode(LE_LFG_CATEGORY_LFD)
@@ -347,7 +368,7 @@ fn leave_lfg_clears_queued_lfd_state() {
             end
 
             ClearAllLFGDungeons(LE_LFG_CATEGORY_LFD)
-            SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
+            SetLFGDungeon(LE_LFG_CATEGORY_LFD, SPECIFIC_ID)
             JoinLFG(LE_LFG_CATEGORY_LFD)
             LeaveLFG(LE_LFG_CATEGORY_LFD)
 
@@ -373,13 +394,13 @@ fn get_lfg_queued_list_reuses_and_clears_passed_table() {
         .eval(
             r#"
             ClearAllLFGDungeons(LE_LFG_CATEGORY_LFD)
-            SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
+            SetLFGDungeon(LE_LFG_CATEGORY_LFD, SPECIFIC_ID)
 
             local queuedList = { stale = true }
             local returned = GetLFGQueuedList(LE_LFG_CATEGORY_LFD, queuedList)
             if returned ~= queuedList then return "different_table" end
             if queuedList.stale ~= nil then return "stale=" .. tostring(queuedList.stale) end
-            if queuedList[1203] ~= true then return "queued=" .. tostring(queuedList[1203]) end
+            if queuedList[SPECIFIC_ID] ~= true then return "queued=" .. tostring(queuedList[SPECIFIC_ID]) end
 
             ClearAllLFGDungeons(LE_LFG_CATEGORY_LFD)
             GetLFGQueuedList(LE_LFG_CATEGORY_LFD, queuedList)
@@ -398,7 +419,7 @@ fn leave_lfg_without_category_clears_all_lfg_state() {
         .eval(
             r#"
             ClearAllLFGDungeons(LE_LFG_CATEGORY_LFD)
-            SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
+            SetLFGDungeon(LE_LFG_CATEGORY_LFD, SPECIFIC_ID)
             JoinLFG(LE_LFG_CATEGORY_LFD)
             LeaveLFG()
 
@@ -470,21 +491,44 @@ fn supply_three_encounters(env: &WowLuaEnv) {
     env.state()
         .borrow_mut()
         .lfg_proposal_encounters
-        .insert(1203, rows.into());
+        .insert(SPECIFIC_ID, rows.into());
 }
 
 fn proposal_test_input(script: &str) -> String {
     let (id, texture, inactive) = if cfg!(feature = "retail-12-1-5") {
         ("2604", "nil", "nil")
     } else if cfg!(feature = "client-wowforever") {
-        ("1203", "nil", "false")
+        ("SPECIFIC_ID", "nil", "false")
     } else {
-        ("1203", "\"\"", "false")
+        ("SPECIFIC_ID", "\"\"", "false")
+    };
+    // Wrath LFDFrame.lua:478 and :649 read 12 values without a subtype.
+    let (keys, subtype, queue, silent) = if cfg!(feature = "client-wrath") {
+        ("typeID, id", "nil", "nil", "nil")
+    } else {
+        (
+            "id, typeID, subtypeID",
+            "select(3, GetLFGDungeonInfo(id))",
+            "LE_LFG_CATEGORY_LFD",
+            "false",
+        )
     };
     script
+        .replace("PROPOSAL_KEYS", keys)
+        .replace("PROPOSAL_SUBTYPE", subtype)
+        .replace("PROPOSAL_CATEGORY", queue)
+        .replace("PROPOSAL_SILENT", silent)
         .replace("PROPOSAL_ID", id)
         .replace("PROPOSAL_TEXTURE", texture)
         .replace("PROPOSAL_INACTIVE", inactive)
+        .replace(
+            "PROPOSAL_NO_BACKGROUND",
+            if cfg!(client_map_tables) {
+                "true"
+            } else {
+                "false"
+            },
+        )
 }
 
 const PROPOSAL_JOIN: &str = r#"
@@ -498,15 +542,15 @@ const PROPOSAL_TRANSITION: &str = r#"
             if mode ~= "proposal" then return "mode=" .. tostring(mode) end
             if submode ~= "unaccepted" then return "submode=" .. tostring(submode) end
 
-            local proposalExists, id, typeID, subtypeID, name, backgroundTexture, role,
+            local proposalExists, PROPOSAL_KEYS, name, backgroundTexture, role,
                 hasResponded, totalEncounters, completedEncounters, numMembers, isLeader,
                 isHoliday, proposalCategory, isSilent = GetLFGProposal()
             if proposalExists ~= true then return "proposalExists=" .. tostring(proposalExists) end
             if id ~= PROPOSAL_ID then return "id=" .. tostring(id) end
-            if typeID ~= 2 then return "typeID=" .. tostring(typeID) end
-            if subtypeID ~= 2 then return "subtypeID=" .. tostring(subtypeID) end
+            if typeID ~= select(2, GetLFGDungeonInfo(id)) then return "typeID=" .. tostring(typeID) end
+            if subtypeID ~= PROPOSAL_SUBTYPE then return "subtypeID=" .. tostring(subtypeID) end
             if type(name) ~= "string" or name == "" then return "name=" .. tostring(name) end
-            if type(backgroundTexture) ~= "string" or backgroundTexture == "" then return "backgroundTexture=" .. tostring(backgroundTexture) end
+            if type(backgroundTexture) ~= "string" or (backgroundTexture == "") ~= PROPOSAL_NO_BACKGROUND then return "backgroundTexture=" .. tostring(backgroundTexture) end
             if role ~= "DAMAGER" then return "role=" .. tostring(role) end
             if hasResponded ~= false then return "hasResponded=" .. tostring(hasResponded) end
             if totalEncounters ~= 3 then return "totalEncounters=" .. tostring(totalEncounters) end
@@ -514,8 +558,8 @@ const PROPOSAL_TRANSITION: &str = r#"
             if numMembers ~= 5 then return "numMembers=" .. tostring(numMembers) end
             if isLeader ~= true then return "isLeader=" .. tostring(isLeader) end
             if isHoliday ~= false then return "isHoliday=" .. tostring(isHoliday) end
-            if proposalCategory ~= LE_LFG_CATEGORY_LFD then return "proposalCategory=" .. tostring(proposalCategory) end
-            if isSilent ~= false then return "isSilent=" .. tostring(isSilent) end
+            if proposalCategory ~= PROPOSAL_CATEGORY then return "proposalCategory=" .. tostring(proposalCategory) end
+            if isSilent ~= PROPOSAL_SILENT then return "isSilent=" .. tostring(isSilent) end
 
             local memberLeader, memberRole, memberLevel, responded, accepted, memberName, memberClass =
                 GetLFGProposalMember(1)
@@ -541,7 +585,7 @@ fn leave_lfg_other_category_does_not_hide_active_proposal() {
         r#"
         A_Admin.SetLfgQueuePopDelay(0)
         ClearAllLFGDungeons(LE_LFG_CATEGORY_LFD)
-        SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
+        SetLFGDungeon(LE_LFG_CATEGORY_LFD, SPECIFIC_ID)
         JoinLFG(LE_LFG_CATEGORY_LFD)
         "#,
     )
@@ -549,15 +593,15 @@ fn leave_lfg_other_category_does_not_hide_active_proposal() {
     assert_eq!(env.process_timers().unwrap(), 1);
 
     let result: String = env
-        .eval(
+        .eval(&proposal_test_input(
             r#"
             LeaveLFG(LE_LFG_CATEGORY_RF)
-            local proposalExists, id = GetLFGProposal()
+            local proposalExists, PROPOSAL_KEYS = GetLFGProposal()
             if proposalExists ~= true then return "proposalExists=" .. tostring(proposalExists) end
-            if id ~= 1203 then return "id=" .. tostring(id) end
+            if id ~= SPECIFIC_ID then return "id=" .. tostring(id) end
             return "ok"
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!(result, "ok", "cross-category LeaveLFG: {result}");
 }
@@ -606,18 +650,18 @@ fn lfg_queue_stats_and_queued_list_track_selected_dungeons() {
         .eval(
             r#"
             ClearAllLFGDungeons(LE_LFG_CATEGORY_LFD)
-            SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)
+            SetLFGDungeon(LE_LFG_CATEGORY_LFD, SPECIFIC_ID)
             JoinLFG(LE_LFG_CATEGORY_LFD)
 
             local queued = GetLFGQueuedList(LE_LFG_CATEGORY_LFD)
-            if queued[1203] ~= true then return "missing_queued_id" end
+            if queued[SPECIFIC_ID] ~= true then return "missing_queued_id" end
 
             local activeID = select(18, GetLFGQueueStats(LE_LFG_CATEGORY_LFD))
-            if activeID ~= 1203 then return "activeID=" .. tostring(activeID) end
+            if activeID ~= SPECIFIC_ID then return "activeID=" .. tostring(activeID) end
 
             local hasData, leaderNeeds, tankNeeds, healerNeeds, dpsNeeds, totalTanks, totalHealers,
                 totalDPS, instanceType, instanceSubType, instanceName, averageWait, tankWait,
-                healerWait, damageWait, myWait, queuedTime = GetLFGQueueStats(LE_LFG_CATEGORY_LFD, 1203)
+                healerWait, damageWait, myWait, queuedTime = GetLFGQueueStats(LE_LFG_CATEGORY_LFD, SPECIFIC_ID)
             if hasData ~= true then return "hasData=" .. tostring(hasData) end
             if leaderNeeds ~= 0 then return "leaderNeeds=" .. tostring(leaderNeeds) end
             if tankNeeds ~= 0 then return "tankNeeds=" .. tostring(tankNeeds) end
@@ -626,8 +670,8 @@ fn lfg_queue_stats_and_queued_list_track_selected_dungeons() {
             if totalTanks ~= 1 then return "totalTanks=" .. tostring(totalTanks) end
             if totalHealers ~= 1 then return "totalHealers=" .. tostring(totalHealers) end
             if totalDPS ~= 3 then return "totalDPS=" .. tostring(totalDPS) end
-            if instanceType ~= 2 then return "instanceType=" .. tostring(instanceType) end
-            if instanceSubType ~= 2 then return "instanceSubType=" .. tostring(instanceSubType) end
+            if instanceType ~= INSTANCE_TYPE then return "instanceType=" .. tostring(instanceType) end
+            if instanceSubType ~= INSTANCE_SUBTYPE then return "instanceSubType=" .. tostring(instanceSubType) end
             if type(instanceName) ~= "string" or instanceName == "" then return "instanceName=" .. tostring(instanceName) end
             if averageWait ~= 0 or tankWait ~= 0 or healerWait ~= 0 or damageWait ~= 0 or myWait ~= 0 or queuedTime ~= 0 then
                 return "waits"
@@ -647,7 +691,7 @@ fn lfg_join_dungeon_specific_path_reaches_queued_mode() {
             r#"
             A_Admin.SetPartySize(4)
             local LFG_RETURN_VALUES = { minPlayers = 17 }
-            LFGEnabledList = { [1203] = true }
+            LFGEnabledList = { [SPECIFIC_ID] = true }
             LFGLockList = {}
 
             function LFGIsIDHeader(id)
@@ -704,7 +748,7 @@ fn lfg_join_dungeon_specific_path_reaches_queued_mode() {
                 return "joined"
             end
 
-            local joined = LFG_JoinDungeon(LE_LFG_CATEGORY_LFD, "specific", { 1203 }, {})
+            local joined = LFG_JoinDungeon(LE_LFG_CATEGORY_LFD, "specific", { SPECIFIC_ID }, {})
             if joined ~= "joined" then return joined end
             local mode = GetLFGMode(LE_LFG_CATEGORY_LFD)
             if mode ~= "queued" then return "mode=" .. tostring(mode) end
@@ -738,7 +782,7 @@ fn get_lfg_dungeon_reward_cap_info_returns_inert_cap_shape() {
             if type(GetLFGDungeonRewardCapInfo) ~= "function" then
                 return "type=" .. type(GetLFGDungeonRewardCapInfo)
             end
-            local values = {GetLFGDungeonRewardCapInfo(1203)}
+            local values = {GetLFGDungeonRewardCapInfo(SPECIFIC_ID)}
             if #values ~= 0 then return "count=" .. #values end
             return "ok"
             "#,
@@ -770,7 +814,7 @@ fn lfg_rewards_frame_estimate_remaining_completions_handles_no_cap() {
                 return math.ceil(remainingAllotment / currencyQuantity), isWeekly
             end
 
-            local count, weekly = LFGRewardsFrame_EstimateRemainingCompletions(1203)
+            local count, weekly = LFGRewardsFrame_EstimateRemainingCompletions(SPECIFIC_ID)
             if count ~= 0 then return "count=" .. tostring(count) end
             if weekly ~= false then return "weekly=" .. tostring(weekly) end
             return "ok"

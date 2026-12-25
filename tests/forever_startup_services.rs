@@ -820,6 +820,31 @@ const RUNE_RECHARGE: &str = r#"
     end
 "#;
 
+// Forever 1.60.1.70707 has one UIExpansionDisplayInfo row: level 0, release type 1.
+#[test]
+fn forever_expansion_display_follows_the_pinned_record() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(GetClientDisplayExpansionLevel() == 0 and GetAccountExpansionLevel() == 0)
+        assert(not CanUpgradeToCurrentExpansion())
+        local info = GetExpansionDisplayInfo(0)
+        assert(info.logo == 8205333 and info.banner == "GarrMission_MissionIcon-Blacksmithing")
+        assert(info.highResBackgroundID == 7955575 and info.lowResBackgroundID == 7955575)
+        assert(info.textureKit == "")
+        assert(info.glueAmbianceSoundKit == 9902 and info.glueMusicSoundKit == 47598)
+        assert(info.glueCreditsSoundKit == 10763)
+        assert(#info.features == 3 and info.features[1].icon == 236669)
+        assert(info.features[2].icon == 236567 and info.features[2].text == "Journey to Level 60")
+        assert(info.features[3].icon == 1064187)
+        assert(GetExpansionDisplayInfo(0, 1).logo == 8205333)
+        assert(GetExpansionDisplayInfo(0, 2) == nil)
+        assert(GetExpansionDisplayInfo(1) == nil and GetExpansionDisplayInfo(10) == nil)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn forever_character_lock_checks_expansion_offer() {
     with_glue(&["Blizzard_GlueXML"], |env| {

@@ -40,7 +40,8 @@ for Retail. No decomp answer covers error publication.
 
 - Declaration shape: VERIFIED from pinned docs (Retail+Forever).
 - Nil-on-non-string and raise-on-error: INFERRED (base Lua semantics).
-- Native taint of the executed chunk: UNKNOWN.
+- VERIFIED (WM47, Retail): the native `RunScript` gives the chunk its own source. INFERRED on the other
+  clients. Not modeled: the chunk of a secure caller stays secure here.
 
 ## Tests asserting this spec
 

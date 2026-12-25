@@ -95,7 +95,21 @@ fn build_set_alpha_handler(state: &mut LuaState, alpha: f64) -> LuaResult<Val> {
     )
 }
 
+/// Build a handler and keep it on the Lua stack until `install_fast_handler`
+/// returns: the next part of a sequence runs Lua, and a GC step there frees a
+/// closure that only a Rust variable holds.
 pub(super) fn build_fast_handler(
+    state: &mut LuaState,
+    handler_ref: FastHandlerRef<'_>,
+) -> LuaResult<Option<Val>> {
+    let handler = build_unrooted_fast_handler(state, handler_ref)?;
+    if let Some(handler) = handler {
+        state.push(handler);
+    }
+    Ok(handler)
+}
+
+fn build_unrooted_fast_handler(
     state: &mut LuaState,
     handler_ref: FastHandlerRef<'_>,
 ) -> LuaResult<Option<Val>> {
@@ -511,18 +525,20 @@ pub(super) fn install_fast_handler(
     handler_name: &'static str,
     install: FastScriptInstall<'_>,
 ) -> LuaResult<()> {
-    match install {
+    let saved_top = state.top;
+    let result = match install {
         FastScriptInstall::Set(handler_ref) => {
-            install_set_handler(state, frame_id, handler_name, handler_ref)?
+            install_set_handler(state, frame_id, handler_name, handler_ref)
         }
         FastScriptInstall::Intrinsic { handler, new_first } => {
-            install_intrinsic_handler(state, frame_id, handler_name, handler, new_first)?
+            install_intrinsic_handler(state, frame_id, handler_name, handler, new_first)
         }
         FastScriptInstall::Chain { handler, new_first } => {
-            install_chained_handler(state, frame_id, handler_name, handler, new_first)?
+            install_chained_handler(state, frame_id, handler_name, handler, new_first)
         }
-    }
-    Ok(())
+    };
+    state.top = saved_top;
+    result
 }
 
 fn install_set_handler(

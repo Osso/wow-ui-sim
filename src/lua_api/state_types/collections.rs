@@ -526,6 +526,8 @@ pub struct CurrencyInfo {
     pub recharging_amount_per_cycle: i32,
     pub recharging_cycle_duration_ms: i32,
     pub total_earned: i32,
+    /// Amount earned this season; the Mists tooltip shows it.
+    pub season_quantity: i32,
     pub tracked_quantity: i32,
     pub transfer_percentage: Option<f64>,
     pub use_total_earned_for_max_qty: bool,
@@ -556,6 +558,7 @@ impl Default for CurrencyInfo {
             recharging_amount_per_cycle: 0,
             recharging_cycle_duration_ms: 0,
             total_earned: 0,
+            season_quantity: 0,
             tracked_quantity: 0,
             transfer_percentage: None,
             use_total_earned_for_max_qty: false,
@@ -725,9 +728,21 @@ pub struct MailAttachment {
     pub item_id: u32,
     pub count: i32,
     pub quality: i32,
+    /// The sent item with its link, durability and identity; supplied mail has none.
+    pub owned_item: Option<BagItem>,
 }
 
-/// An outgoing draft owns the held item until it is sent or picked back up.
+impl MailAttachment {
+    pub(crate) fn link(&self, sim: &crate::lua_api::SimState) -> Option<String> {
+        use crate::c_api::item_spell::{container_item_link, item_link_for_id};
+        match &self.owned_item {
+            Some(item) => container_item_link(sim, item),
+            None => item_link_for_id(sim, self.item_id),
+        }
+    }
+}
+
+/// Copy of an attached item. The item itself stays locked in its bag slot until it is sent.
 #[derive(Debug, Clone)]
 pub struct MailDraftAttachment {
     pub item: BagItem,
@@ -741,6 +756,7 @@ impl MailDraftAttachment {
             item_id: self.item.item_id,
             count: self.item.stack_count,
             quality: self.quality,
+            owned_item: Some(self.item.clone()),
         }
     }
 }
@@ -826,15 +842,28 @@ pub enum LootSlot {
     },
 }
 
-/// An equipped item in an inventory slot.
+/// An equipped item in an inventory slot. Its enchant and gems are in the link:
+/// see `EquippedItem::enchant_id` and `EquippedItem::gem_ids`.
 #[derive(Debug, Clone)]
 pub struct EquippedItem {
     /// Simulator-owned identity, retained when the item changes location.
     pub owned_identity: Option<u64>,
     pub item_id: u32,
-    pub enchant_id: u32,
-    pub gem_ids: [u32; 3],
+    /// The item's own link; `None` shows the catalog link.
+    pub hyperlink: Option<String>,
     pub applied_transmog: Option<AppliedTransmog>,
+}
+
+impl EquippedItem {
+    /// A plain item: catalog link, no identity, no transmog.
+    pub fn new(item_id: u32) -> Self {
+        Self {
+            owned_identity: None,
+            item_id,
+            hyperlink: None,
+            applied_transmog: None,
+        }
+    }
 }
 
 /// Server-received active group vote and the local player's response.

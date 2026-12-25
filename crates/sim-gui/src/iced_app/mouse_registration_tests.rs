@@ -754,3 +754,35 @@ fn register_for_mouse_restricts_physical_mouse_button_events() {
     assert_eq!(down_buttons, "LeftButton;");
     assert_eq!(up_buttons, "LeftButton;");
 }
+
+#[test]
+fn unregistered_checkbutton_clicks_on_left_button_release() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            __check_clicks = ""
+            local button = CreateFrame("CheckButton", "PlainCheckButton", UIParent)
+            button:SetSize(100, 100)
+            button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+            button:SetScript("OnClick", function(self, name, down)
+                __check_clicks = __check_clicks
+                    .. name .. ":" .. tostring(down) .. ":" .. tostring(self:GetChecked())
+            end)
+            "#,
+        )
+        .expect("create an unregistered CheckButton");
+    rebuild_hittable_cache(&app);
+    let position = Point::new(150.0, 150.0);
+
+    app.handle_mouse_down(position);
+    app.handle_mouse_up(position);
+
+    let clicks: String = app
+        .env
+        .borrow()
+        .eval("return __check_clicks")
+        .expect("read CheckButton clicks");
+    assert_eq!(clicks, "LeftButton:false:true");
+}

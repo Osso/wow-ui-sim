@@ -4,6 +4,7 @@
 //! This module fixes the split where admin helpers mutate `SimState`, but the
 //! public query globals still read static Lua bootstrap defaults.
 
+use crate::c_api::item_spell::item_link_for_id;
 use crate::lua_api::frame::methods::text_attribute_event::callbacks::dispatch_unit_event_callbacks;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::{
@@ -12,7 +13,6 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{dispatch_named_event_handlers, get_event_listeners};
 use crate::lua_api::state::{LootRollEligibility, LootRollInfo, LootRollTexture, LootSlot};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use crate::{c_api::item_spell::item_link_for_id, items};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -34,22 +34,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitSexBase", unit_sex)?;
     LuaApiMut::register_function(lua, "UnitHonorLevel", unit_honor_level)?;
     LuaApiMut::register_function(lua, "UnitPowerBarTimerInfo", unit_power_bar_timer_info)?;
-    register_cursor_globals(lua)?;
+    super::real::cursor_presentation::register_all(lua)?;
     register_legacy_guild_globals(lua)?;
-    Ok(())
-}
-
-fn register_cursor_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;
-    LuaApiMut::register_function(lua, "ResetCursor", reset_cursor)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        super::real::cursor_presentation::register_all(lua)?;
-    }
     Ok(())
 }
 
@@ -84,15 +70,45 @@ fn register_loot_slot_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
 /// handler runs with its own stored taint. Native evidence (aso, 4.3.4.15595,
 /// `vFrameScript_SignalEvent`): ambient taint is saved, cleared and restored
 /// around dispatch. No Retail 12.x confirmation.
+///
+/// The stack keeps the arguments alive until the last listener returns: a listener
+/// can start a collection, and the collector does not see the slice.
 pub(crate) fn dispatch_event_now(
     state: &mut LuaState,
     event_name: &str,
     args: &[Val],
 ) -> LuaResult<()> {
     let taints = crate::lua_api::taint::clear_active_stack_taint(state);
+    let saved_top = state.top;
+    for &arg in args {
+        state.push(arg);
+    }
     let result = dispatch_event_clean(state, event_name, args);
+    state.top = saved_top;
     crate::lua_api::taint::restore_active_stack_taint(state, taints);
     result
+}
+
+/// Send the game error that two globals name: its number and its text.
+pub(crate) fn dispatch_named_game_error(
+    state: &mut LuaState,
+    type_global: &str,
+    text_global: &str,
+) -> LuaResult<()> {
+    let message = crate::c_api::global_val(state, text_global);
+    dispatch_game_error(state, type_global, message)
+}
+
+/// The 12340 event carries the text only; the later clients put the error number before it.
+pub(crate) fn dispatch_game_error(
+    state: &mut LuaState,
+    type_global: &str,
+    message: Val,
+) -> LuaResult<()> {
+    let code = crate::c_api::global_val(state, type_global);
+    let is_wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
+    let arguments = &[code, message][usize::from(is_wrath)..];
+    dispatch_event_now(state, "UI_ERROR_MESSAGE", arguments)
 }
 
 fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) -> LuaResult<()> {
@@ -292,7 +308,7 @@ fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> {
     let item = match slot {
-        LootSlot::Item(item) => items::get_item(item.item_id),
+        LootSlot::Item(item) => borrow_state(state)?.item_info(item.item_id),
         // GetLootSlotInfo's currency projection is not modelled in this lane;
         // only GetLootSlotType routes the original loot consumer.
         LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
@@ -324,15 +340,15 @@ fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let link = borrow_state(state)?
-        .loot_slot_at(index)
-        .and_then(|slot| match slot {
-            LootSlot::Item(item) => item
-                .hyperlink
-                .clone()
-                .or_else(|| item_link_for_id(item.item_id)),
-            LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
-        });
+    let sim = borrow_state(state)?;
+    let link = sim.loot_slot_at(index).and_then(|slot| match slot {
+        LootSlot::Item(item) => item
+            .hyperlink
+            .clone()
+            .or_else(|| item_link_for_id(&sim, item.item_id)),
+        LootSlot::Currency { .. } | LootSlot::Coin { .. } => None,
+    });
+    drop(sim);
     match link {
         Some(link) => {
             let link = create_string(state, &link);
@@ -416,7 +432,8 @@ fn unit_race(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let race_index = {
         let sim = borrow_state(state)?;
-        let member_race = super::unit_api::active_group_member_index(&sim, &unit)
+        let token = super::unit_api::resolve_mouseover(&sim, &unit);
+        let member_race = super::unit_api::active_group_member_index(&sim, token)
             .and_then(|index| sim.party_members.get(index))
             .and_then(|member| member.race_index);
         member_race
@@ -453,15 +470,6 @@ fn unit_power_bar_timer_info(state: &mut LuaState) -> LuaResult<u32> {
     let _ = Option::<f64>::from_stack(state, 2)?;
     state.push(Val::Nil);
     Ok(1)
-}
-
-fn set_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    Ok(1)
-}
-
-fn reset_cursor(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 fn get_specialization(state: &mut LuaState) -> LuaResult<u32> {
@@ -639,4 +647,39 @@ fn set_array_entry(state: &mut LuaState, table: Val, index: usize, value: Val) {
         let _ = array.raw_set(Val::Num(index as f64), value, &state.gc.string_arena);
     }
     state.gc.barrier_back(table_ref);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::dispatch_event_now;
+    use crate::lua_api::WowLuaEnv;
+    use rilua::{LuaApiMut, Val};
+
+    /// The first listener is a per-frame callback without parameters, so no Lua frame
+    /// holds the arguments while it collects. An `OnEvent` script would hold them.
+    #[test]
+    fn event_arguments_survive_a_collection_by_the_first_listener() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            local first = CreateFrame("Frame")
+            first:RegisterEventCallback("ENCOUNTER_STATE_CHANGED", function()
+                collectgarbage("collect")
+                Collected = true
+            end)
+            local second = CreateFrame("Frame")
+            second:RegisterEvent("ENCOUNTER_STATE_CHANGED")
+            second:SetScript("OnEvent", function(_, _, argument) Received = argument end)
+            "#,
+        )
+        .unwrap();
+        {
+            let mut lua = env.rilua_mut();
+            let state = lua.state_mut();
+            let argument = Val::Str(state.gc.intern_string(b"held only by the slice"));
+            dispatch_event_now(state, "ENCOUNTER_STATE_CHANGED", &[argument]).unwrap();
+        }
+        env.exec("assert(Collected and Received == 'held only by the slice')")
+            .unwrap();
+    }
 }

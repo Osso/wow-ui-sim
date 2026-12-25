@@ -86,7 +86,7 @@ fn assert_original_visible_item_autocast(env: &WowLuaEnv) {
 #[test]
 fn original_book_autocast_preserves_hidden_overlay_on_open_and_reopen() {
     let env = original_book_env();
-    assert!(env.state().borrow().pet_spells.is_empty());
+    assert!(env.state().borrow().pet.spells.is_empty());
     assert!(
         env.state()
             .borrow()

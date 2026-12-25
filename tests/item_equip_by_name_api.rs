@@ -1,4 +1,5 @@
-//! API-level WM57 tests for local equip requests and item locks.
+//! API-level WM57 tests for equip requests and item locks. An accepted request moves the
+//! item (`docs/specs/item-equip-by-name.md`); 1009 is a plain one-hand weapon.
 #![cfg(feature = "client-retail")]
 
 use wow_ui_sim::c_api::item_spell::item_equip::OwnedItemEquipInputs;
@@ -22,8 +23,10 @@ fn first_matching_locked_copy_prevents_fallthrough() {
     {
         let mut sim = env.state().borrow_mut();
         sim.bag_items.clear();
-        sim.bag_items.insert((0, 2), item(7005, Some(31)));
-        sim.bag_items.insert((0, 3), item(7005, Some(32)));
+        // An empty main hand, so no old weapon goes back into the bag slot.
+        sim.player.equipped_items.remove(&16);
+        sim.bag_items.insert((0, 2), item(1009, Some(31)));
+        sim.bag_items.insert((0, 3), item(1009, Some(32)));
         sim.item_equip.inputs.insert(
             31,
             OwnedItemEquipInputs {
@@ -37,7 +40,7 @@ fn first_matching_locked_copy_prevents_fallthrough() {
         local first = { bagID = 0, slotIndex = 2 }
         local second = { bagID = 0, slotIndex = 3 }
         assert(C_Item.IsLocked(first) and not C_Item.IsLocked(second))
-        C_Item.EquipItemByName('Skinning Knife')
+        C_Item.EquipItemByName('Compact Hammer')
         assert(C_Item.IsLocked(first) and not C_Item.IsLocked(second))
         assert(GetCursorInfo() == nil)
     "#,
@@ -54,7 +57,7 @@ fn first_matching_locked_copy_prevents_fallthrough() {
         r#"
         assert(C_Item.IsLocked({ bagID = 0, slotIndex = 2 }))
         assert(C_Container.GetContainerItemInfo(0, 2).isLocked)
-        C_Item.EquipItemByName(7005)
+        C_Item.EquipItemByName(1009)
         assert(not C_Container.GetContainerItemInfo(0, 3).isLocked)
     "#,
     )
@@ -69,9 +72,10 @@ fn first_matching_locked_copy_prevents_fallthrough() {
         .lock_reasons = 0;
     env.exec(
         r#"
-        C_Item.EquipItemByName(7005)
-        assert(C_Container.GetContainerItemInfo(0, 2).isLocked)
-        assert(not C_Container.GetContainerItemInfo(0, 3).isLocked)
+        C_Item.EquipItemByName(1009)
+        assert(GetInventoryItemID('player', 16) == 1009)
+        assert(C_Container.GetContainerItemID(0, 2) == nil)
+        assert(C_Container.GetContainerItemID(0, 3) == 1009)
     "#,
     )
     .unwrap();
@@ -79,35 +83,55 @@ fn first_matching_locked_copy_prevents_fallthrough() {
 }
 
 #[test]
-fn direct_request_retains_cursor_and_lock_follows_the_owned_item() {
+fn direct_request_retains_cursor_and_moves_the_owned_item() {
     let env = WowLuaEnv::new().unwrap();
     {
         let mut sim = env.state().borrow_mut();
         sim.bag_items.clear();
         sim.player.equipped_items.clear();
-        sim.bag_items.insert((0, 2), item(7005, Some(71)));
+        sim.bag_items.insert((0, 2), item(1009, Some(71)));
     }
     env.exec(
         r#"
         C_Item.PickupItem(6948)
-        C_Item.EquipItemByName('item:7005', 16)
+        C_Item.EquipItemByName('item:1009', 16)
         local kind, id = GetCursorInfo()
         assert(kind == 'item' and id == 6948)
-        assert(C_Item.IsLocked({ bagID = 0, slotIndex = 2 }))
+        assert(GetInventoryItemID('player', 16) == 1009)
+        assert(C_Container.GetContainerItemID(0, 2) == nil)
         ClearCursor()
-        assert(C_Container.GetContainerItemInfo(0, 2).isLocked)
-        assert(not pcall(C_Item.EquipItemByName, 7005, 20))
+        assert(not pcall(C_Item.EquipItemByName, 1009, 20))
     "#,
     )
     .unwrap();
+    let sim = env.state().borrow();
+    assert_eq!(sim.item_equip.requests.len(), 1);
+    assert_eq!(sim.item_equip.requests[0].destination, Some(16));
+    assert_eq!(sim.player.equipped_items[&16].owned_identity, Some(71));
+}
+
+#[test]
+fn lock_follows_the_owned_item() {
+    let env = WowLuaEnv::new().unwrap();
     {
         let mut sim = env.state().borrow_mut();
-        assert_eq!(sim.item_equip.requests.len(), 1);
-        assert_eq!(sim.item_equip.requests[0].destination, Some(16));
-        assert!(sim.player.equipped_items.is_empty());
+        sim.bag_items.clear();
+        sim.bag_items.insert((0, 2), item(1009, Some(71)));
+        sim.item_equip.inputs.insert(
+            71,
+            OwnedItemEquipInputs {
+                account_conversion: true,
+                ..Default::default()
+            },
+        );
+    }
+    env.exec("C_Item.EquipItemByName(1009); assert(C_Item.IsLocked({ bagID = 0, slotIndex = 2 }))")
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
         let moved = sim.bag_items.remove(&(0, 2)).unwrap();
         sim.bag_items.insert((0, 5), moved);
-        sim.bag_items.insert((0, 2), item(7005, Some(72)));
+        sim.bag_items.insert((0, 2), item(1009, Some(72)));
     }
     env.exec(
         r#"
@@ -125,6 +149,9 @@ fn unbound_bop_and_ineligible_boe_items_do_not_open_a_binding_prompt() {
     {
         let mut sim = env.state().borrow_mut();
         sim.bag_items.clear();
+        // 211993 needs level 80, and the default character already wears one.
+        sim.player.level = 80;
+        sim.player.equipped_items.remove(&1);
         // 211993 has Bonding 1; 25 has Bonding 2 in the 70391 source data.
         sim.bag_items.insert((0, 1), item(211993, Some(11)));
         sim.bag_items.insert((0, 2), item(25, Some(12)));
@@ -139,9 +166,9 @@ fn unbound_bop_and_ineligible_boe_items_do_not_open_a_binding_prompt() {
     env.exec(
         r#"
         C_Item.EquipItemByName(211993)
-        assert(not CursorHasItem() and C_Container.GetContainerItemInfo(0, 1).isLocked)
+        assert(not CursorHasItem() and GetInventoryItemID('player', 1) == 211993)
         C_Item.EquipItemByName(25)
-        assert(not CursorHasItem() and C_Container.GetContainerItemInfo(0, 2).isLocked)
+        assert(not CursorHasItem() and GetInventoryItemID('player', 16) == 25)
     "#,
     )
     .unwrap();
@@ -251,7 +278,9 @@ fn refused_staging_processes_the_previous_stored_item() {
     {
         let mut sim = env.state().borrow_mut();
         sim.bag_items.clear();
-        sim.bag_items.insert((0, 1), item(7005, Some(42)));
+        // An empty main hand, so no old weapon goes back into the bag slot.
+        sim.player.equipped_items.remove(&16);
+        sim.bag_items.insert((0, 1), item(1009, Some(42)));
         sim.bag_items.insert((0, 2), item(6948, Some(43)));
         sim.item_equip.inputs.insert(
             42,
@@ -261,7 +290,7 @@ fn refused_staging_processes_the_previous_stored_item() {
             },
         );
     }
-    env.exec("C_Item.EquipItemByName(7005); assert(CursorHasItem())")
+    env.exec("C_Item.EquipItemByName(1009); assert(CursorHasItem())")
         .unwrap();
     {
         let mut sim = env.state().borrow_mut();
@@ -276,7 +305,9 @@ fn refused_staging_processes_the_previous_stored_item() {
         r#"
         C_Item.EquipItemByName(6948)
         assert(GetCursorInfo() == nil)
-        assert(C_Container.GetContainerItemInfo(0, 1).isLocked)
+        assert(GetInventoryItemID('player', 16) == 1009)
+        assert(C_Container.GetContainerItemID(0, 1) == nil)
+        assert(not C_Item.IsLocked({ equipmentSlotIndex = 16 }))
         assert(not C_Container.GetContainerItemInfo(0, 2).isLocked)
     "#,
     )
@@ -292,7 +323,7 @@ fn refused_staging_processes_retained_identity_even_when_cursor_mode_is_empty() 
     {
         let mut sim = env.state().borrow_mut();
         sim.bag_items.clear();
-        sim.bag_items.insert((0, 1), item(7005, Some(42)));
+        sim.bag_items.insert((0, 1), item(1009, Some(42)));
         sim.bag_items.insert((0, 2), item(6948, Some(43)));
         sim.item_equip.inputs.insert(
             42,
@@ -302,7 +333,7 @@ fn refused_staging_processes_retained_identity_even_when_cursor_mode_is_empty() 
             },
         );
     }
-    env.exec("C_Item.EquipItemByName(7005); assert(CursorHasItem())")
+    env.exec("C_Item.EquipItemByName(1009); assert(CursorHasItem())")
         .unwrap();
     {
         let mut sim = env.state().borrow_mut();
@@ -382,25 +413,25 @@ fn carried_bag_contents_take_priority_over_equipment() {
         sim.bag_items.clear();
         sim.player.equipped_items.clear();
         sim.bag_info.get_mut(&1).unwrap().item_id = Some(21841);
-        sim.bag_items.insert((1, 3), item(7005, Some(91)));
+        sim.bag_items.insert((1, 3), item(1009, Some(91)));
         sim.player.equipped_items.insert(
             16,
             EquippedItem {
                 owned_identity: Some(92),
-                item_id: 7005,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
+                ..EquippedItem::new(1009)
             },
         );
     }
     env.exec(
         r#"
-        C_Item.EquipItemByName(7005)
-        assert(C_Container.GetContainerItemInfo(1, 3).isLocked)
-        assert(not C_Item.IsLocked({ equipmentSlotIndex = 16 }))
+        C_Item.EquipItemByName(1009)
+        assert(GetInventoryItemID('player', 16) == 1009)
+        assert(C_Container.GetContainerItemID(1, 3) == 1009)
     "#,
     )
     .unwrap();
-    assert_eq!(env.state().borrow().item_equip.requests[0].identity, 91);
+    let sim = env.state().borrow();
+    assert_eq!(sim.item_equip.requests[0].identity, 91);
+    assert_eq!(sim.player.equipped_items[&16].owned_identity, Some(91));
+    assert_eq!(sim.bag_items[&(1, 3)].owned_identity, Some(92));
 }

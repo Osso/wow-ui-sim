@@ -189,15 +189,15 @@ fn ui_fix_83_owned_item_by_id_resolves_equipped_helm() {
     env.exec(
         r#"
         A_Admin.ClearBags()
-        A_Admin.EquipItem(1, 221125)
-        assert(C_Item.GetItemCount(221125) >= 1, 'equipped item must count as owned')
+        A_Admin.EquipItem(1, 12633)
+        assert(C_Item.GetItemCount(12633) >= 1, 'equipped item must count as owned')
         "#,
     )
     .unwrap();
     let lua = OWNED_EQUIPPED
-        .replace("ITEM_ID", "221125")
+        .replace("ITEM_ID", "12633")
         .replace("SLOT", "1")
-        .replace("ITEM_NAME", "'Helm of the Righteous Crusade'");
+        .replace("ITEM_NAME", "'Whitesoul Helm'");
     env.exec(&lua).unwrap();
 }
 
@@ -207,15 +207,15 @@ fn ui_fix_83_owned_item_by_id_resolves_equipped_weapon() {
     env.exec(
         r#"
         A_Admin.ClearBags()
-        A_Admin.EquipItem(16, 229181)
-        assert(C_Item.GetItemCount(229181) >= 1, 'equipped item must count as owned')
+        A_Admin.EquipItem(16, 17193)
+        assert(C_Item.GetItemCount(17193) >= 1, 'equipped item must count as owned')
         "#,
     )
     .unwrap();
     let lua = OWNED_EQUIPPED
-        .replace("ITEM_ID", "229181")
+        .replace("ITEM_ID", "17193")
         .replace("SLOT", "16")
-        .replace("ITEM_NAME", "'Ordained Forge Maul'");
+        .replace("ITEM_NAME", "'Sulfuron Hammer'");
     env.exec(&lua).unwrap();
 }
 
@@ -224,7 +224,7 @@ const OWNED_BARE: &str = r#"
     assert(bare and bare.type == Enum.TooltipDataType.Item and bare.lines
         and bare.lines[1] and bare.lines[1].leftText == 'Hearthstone',
         'known catalog item must publish its bare tooltip when unowned')
-    local unknown = C_TooltipInfo.GetOwnedItemByID(25)
+    local unknown = C_TooltipInfo.GetOwnedItemByID(1)
     assert(unknown and unknown.type == Enum.TooltipDataType.Item
         and #unknown.lines == 0,
         'unknown catalog id must stay an empty miss')

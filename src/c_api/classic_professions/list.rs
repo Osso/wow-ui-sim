@@ -155,7 +155,7 @@ fn matches(sim: &SimState, window: &Window, recipe: &Recipe) -> bool {
     recipe.name.to_lowercase().contains(&name)
         && (window.levels == (0, 0) || (window.levels.0..=window.levels.1).contains(&level))
         && (!window.makeable_only || available(sim, recipe) > 0)
-        && (!window.skill_ups_only || sim.classic_professions.rank(recipe.skill_line) < recipe.grey)
+        && (!window.skill_ups_only || super::rank(sim, recipe.skill_line) < recipe.grey)
 }
 
 /// Recipes under one header each, orange first.

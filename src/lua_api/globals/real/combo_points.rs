@@ -41,12 +41,14 @@ pub(crate) fn bind_player_combo_points(sim: &mut SimState) {
     };
 }
 
-/// Send the events that the vendor ComboFrame of each target-bound Classic client listens to.
-/// Every power input sends them, because it can also move an equal count to another target.
-/// INFERRED: the maximum comes before the count.
+/// Send the events that the vendor UI of each target-bound Classic client listens to.
+/// VERIFIED for Mists: a changed count sends the update and then the frequent event, and an
+/// equal count sends nothing. INFERRED: Era and Anniversary do the same, and the maximum
+/// comes before the count. UNKNOWN for Wrath, which sends its event for every input.
 pub(crate) fn dispatch_combo_point_events(
     state: &mut LuaState,
     max_changed: bool,
+    count_changed: bool,
 ) -> LuaResult<()> {
     match ACTIVE {
         // FrameXML/ComboFrame.xml:117.
@@ -59,7 +61,12 @@ pub(crate) fn dispatch_combo_point_events(
             if max_changed {
                 dispatch_combo_power_event(state, "UNIT_MAXPOWER")?;
             }
-            dispatch_combo_power_event(state, "UNIT_POWER_FREQUENT")
+            if count_changed {
+                // Blizzard_CombatText/Shared/CombatText.lua:77-91.
+                dispatch_combo_power_event(state, "UNIT_POWER_UPDATE")?;
+                dispatch_combo_power_event(state, "UNIT_POWER_FREQUENT")?;
+            }
+            Ok(())
         }
         _ => Ok(()),
     }

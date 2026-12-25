@@ -8,6 +8,7 @@
 use super::profession_spec_inputs::SkillRank;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::profession_data::skill_lines::line_rank;
 use crate::lua_api::globals::profession_data::{PROFESSIONS, ProfessionInfo};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -96,7 +97,6 @@ pub(super) fn points_reminder_for(sim: &SimState, skill: u32) -> bool {
 fn candidates(sim: &SimState) -> Vec<u32> {
     let stored = PROFESSIONS
         .iter()
-        .filter(|profession| profession.parent_profession_name.is_empty())
         .filter(|profession| !is_unlearned(sim, profession))
         .take(2);
     let fallback = FALLBACK_PROFESSIONS.iter().filter_map(|&kind| {
@@ -123,7 +123,7 @@ fn is_learned(sim: &SimState, skill: u32) -> bool {
         .find(|profession| profession.skill_line_id as u32 == skill)
         .filter(|profession| !is_unlearned(sim, profession))
         .map(|profession| SkillRank {
-            current: profession.skill_level,
+            current: line_rank(&sim.crafting, profession.skill_line_id).current,
             bonus: profession.skill_modifier,
         });
     let rank = base.or_else(|| {

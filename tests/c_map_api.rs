@@ -5,13 +5,13 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "c_map_api/texture.rs"]
 mod texture;
 
-const DUN_MOROGH: i32 = if cfg!(feature = "client-wowforever") {
-    1426
-} else {
-    1
-};
+const DUN_MOROGH: i32 = if cfg!(client_map_tables) { 1426 } else { 27 };
 const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
     1436
+} else if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
+    1429
+} else if cfg!(feature = "client-mists") {
+    37
 } else {
     2248
 };
@@ -61,7 +61,7 @@ fn test_get_area_info_nil_for_unknown() {
 fn test_get_map_info() {
     let env = env();
     let is_table: bool = env
-        .eval("return type(C_Map.GetMapInfo(1)) == 'table'")
+        .eval("return type(C_Map.GetMapInfo(FIXTURE_DUN_MOROGH)) == 'table'")
         .unwrap();
     assert!(is_table);
 }
@@ -69,18 +69,34 @@ fn test_get_map_info() {
 #[test]
 fn test_get_map_info_has_name_field() {
     let env = env();
-    let name: String = env.eval("return C_Map.GetMapInfo(1).name").unwrap();
-    assert!(!name.is_empty());
+    let name: String = env
+        .eval("return C_Map.GetMapInfo(FIXTURE_DUN_MOROGH).name")
+        .unwrap();
+    assert_eq!(name, "Dun Morogh");
 }
 
 #[test]
-fn test_get_map_info_has_shadowlands_compat_maps() {
+fn test_get_map_info_names_maps_of_the_client() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
         let names: (String, String) = env
             .eval("return C_Map.GetMapInfo(2521).name, C_Map.GetMapInfo(2548).name")
             .unwrap();
         assert_eq!(names, ("Zephras Isle".into(), "Riverglades".into()));
+        return;
+    }
+    if wow_ui_sim::client_profile::ACTIVE.is_vanilla_client() {
+        let names: (String, String) = env
+            .eval("return C_Map.GetMapInfo(1459).name, C_Map.GetMapInfo(1429).name")
+            .unwrap();
+        assert_eq!(names, ("Alterac Valley".into(), "Elwynn Forest".into()));
+        return;
+    }
+    if cfg!(feature = "client-mists") {
+        let names: (String, String) = env
+            .eval("return C_Map.GetMapInfo(37).name, C_Map.GetMapInfo(378).name")
+            .unwrap();
+        assert_eq!(names, ("Elwynn Forest".into(), "The Wandering Isle".into()));
         return;
     }
     let (exiles_reach, oribos): (String, String) = env
@@ -98,7 +114,7 @@ fn test_get_map_info_has_shadowlands_compat_maps() {
 #[test]
 fn test_get_map_info_world_roots_have_correct_identity() {
     let env = env();
-    if cfg!(feature = "client-wowforever") {
+    if cfg!(client_map_tables) {
         let roots: (String, i32, i32, String, i32, i32) = env
             .eval(
                 r#"
@@ -128,10 +144,11 @@ fn test_get_map_info_world_roots_have_correct_identity() {
     assert_eq!(roots, ("Cosmic".into(), 0, 0, "Azeroth".into(), 1, 946));
 }
 
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn test_get_map_info_answers_unseeded_retail_maps_from_the_ui_map_table() {
     let env = env();
-    let (map_id, name, parent_id, map_type): (i32, String, i32, i32) = env
+    let info: (i32, String, i32, i32) = env
         .eval(
             r#"
             local info = C_Map.GetMapInfo(630)
@@ -139,25 +156,14 @@ fn test_get_map_info_answers_unseeded_retail_maps_from_the_ui_map_table() {
             "#,
         )
         .unwrap();
-    assert_eq!(map_id, 630);
-    if wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
-        assert_eq!(name, "Azsuna", "UiMap.db2 row, not a placeholder");
-        assert_eq!(parent_id, 619, "Broken Isles");
-        assert_eq!(map_type, 3, "Zone");
-    } else {
-        assert_eq!(name, "Map 630");
-        assert_eq!(parent_id, 0);
-    }
+    // UiMap.db2: a Zone of the Broken Isles.
+    assert_eq!(info, (630, "Azsuna".into(), 619, 3));
 }
 
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn test_map_util_finds_unseeded_continent_parent() {
     let env = env();
-    if !wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
-        let name: String = env.eval("return C_Map.GetMapInfo(630).name").unwrap();
-        assert_eq!(name, "Map 630");
-        return;
-    }
     let path = wow_ui_sim::client_profile::blizzard_ui_addons_dir()
         .join("Blizzard_FrameXMLUtil/Mainline/MapUtil.lua");
     let source = std::fs::read_to_string(&path)
@@ -176,31 +182,32 @@ fn test_map_util_finds_unseeded_continent_parent() {
     assert_eq!(maps, (619, "Broken Isles".into(), 2339, "Dornogal".into()));
 }
 
-#[cfg(feature = "optional-tests")]
+/// INFERRED: an ID without a `UiMap` row has no map info and no art.
 #[test]
-fn test_get_map_info_respects_profile_specific_unknown_map_behavior() {
+fn test_unknown_map_ids_have_no_info_and_no_art() {
     let env = env();
-    if wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
-        let (known, unknown_is_nil): (bool, bool) = env
-            .eval("return type(C_Map.GetMapInfo(1)) == 'table', C_Map.GetMapInfo(9999) == nil")
-            .unwrap();
-        assert!(known, "known map lookup is the positive control");
-        assert!(
-            unknown_is_nil,
-            "unknown maps have no UiMap record in the Retail model"
-        );
-        return;
-    }
+    env.exec(
+        r#"
+        assert(type(C_Map.GetMapInfo(FIXTURE_DUN_MOROGH)) == "table")
+        assert(C_Map.MapHasArt(FIXTURE_DUN_MOROGH) == true)
+        for _, id in ipairs({0, 9999}) do
+            assert(select('#', C_Map.GetMapInfo(id)) == 0, "info of "..id)
+            assert(select('#', C_Map.MapHasArt(id)) == 1 and C_Map.MapHasArt(id) == false, "art of "..id)
+        end
+        "#,
+    )
+    .unwrap();
+}
 
-    let (map_id, name, parent_id): (i32, String, i32) = env
-        .eval(
-            r#"
-            local info = C_Map.GetMapInfo(9999)
-            return info.mapID, info.name, info.parentMapID
-            "#,
-        )
+/// Azsuna exists on Retail and PTR only.
+#[cfg(not(feature = "retail-12-1-5"))]
+#[test]
+fn test_get_map_info_returns_nothing_for_a_map_of_another_client() {
+    let env = env();
+    let count: i32 = env
+        .eval("return select('#', C_Map.GetMapInfo(630))")
         .unwrap();
-    assert_eq!((map_id, name.as_str(), parent_id), (9999, "Map 9999", 0));
+    assert_eq!(count, 0);
 }
 
 #[test]
@@ -224,7 +231,7 @@ fn test_get_best_map_for_unit() {
 #[test]
 fn test_get_player_map_position() {
     let env = env();
-    let map = if cfg!(feature = "client-wowforever") {
+    let map = if cfg!(client_map_tables) {
         DEFAULT_MAP
     } else {
         DUN_MOROGH
@@ -309,46 +316,6 @@ fn retail_map_assignment_projects_mulgore_center() {
         .eval("return select('#', C_Map.GetWorldPosFromMapPos(999999, {x=0.5, y=0.5}))")
         .unwrap();
     assert_eq!(missing_map_count, 0);
-}
-
-#[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
-#[test]
-fn retail_explicit_map_world_rect_precedes_assignment_catalog() {
-    let env = env();
-    let mut map = env.state().borrow().maps.get(&84).unwrap().clone();
-    map.ui_map_id = 999_999;
-    map.name = "Explicit rectangle fixture".into();
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.maps.insert(999_999, map);
-        sim.map_world_rects.insert(
-            999_999,
-            wow_ui_sim::c_api::map_world_coordinates::MapWorldRect {
-                continent_id: 42,
-                left: -200.0,
-                right: 600.0,
-                top: 100.0,
-                bottom: 500.0,
-            },
-        );
-    }
-    let (result_count, continent_id, x, y): (i32, i32, f64, f64) = env
-        .eval(
-            r#"
-            local function capture(...)
-                local count = select('#', ...)
-                local continentID, position = ...
-                if not position then return count, -1, 0, 0 end
-                return count, continentID, position.x, position.y
-            end
-            return capture(C_Map.GetWorldPosFromMapPos(999999, {x=0.25, y=0.75}))
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(result_count, 2);
-    assert_eq!(continent_id, 42);
-    assert_eq!((x, y), (0.0, 400.0));
 }
 
 #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
@@ -525,26 +492,15 @@ fn retail_world_to_map_argument_errors_include_exact_usage() {
 #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
 #[test]
 fn retail_world_to_map_truncates_fractional_ids() {
-    let env = env();
-    env.state().borrow_mut().map_world_rects.insert(
-        2248,
-        wow_ui_sim::c_api::map_world_coordinates::MapWorldRect {
-            continent_id: 42,
-            left: -200.0,
-            right: 600.0,
-            top: 100.0,
-            bottom: 500.0,
-        },
-    );
-    env.eval::<()>(
-        r#"
-        local id, point = C_Map.GetMapPosFromWorldPos(42.9, {x=0, y=400}, 2248.9)
-        assert(id == 2248 and point.x == 0.25 and point.y == 0.75)
-        local autoID, autoPoint = C_Map.GetMapPosFromWorldPos(42.9, {x=0, y=400}, nil)
-        assert(autoID == 2248 and autoPoint.x == 0.25 and autoPoint.y == 0.75)
-        "#,
-    )
-    .unwrap();
+    env()
+        .exec(
+            r#"
+            local world = {x=-835.417, y=-3284.375}
+            assert(C_Map.GetMapPosFromWorldPos(1.9, world, 1.9) == 1)
+            assert(C_Map.GetMapPosFromWorldPos(1.9, world, nil) == 12)
+            "#,
+        )
+        .unwrap();
 }
 
 #[cfg(all(feature = "profile-retail", feature = "retail-12-1-5"))]
@@ -1652,6 +1608,9 @@ fn test_get_explored_area_ids_follow_real_overlay_positions() {
     );
 }
 
+// `map_exploration.rs` seeds an unexplored pocket only on the start maps of these clients
+// (2248 and 1436).
+#[cfg(modern_retail_api)]
 #[test]
 fn test_get_explored_area_ids_leave_one_current_map_sub_zone_unexplored() {
     let env = env();

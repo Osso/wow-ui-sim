@@ -5,7 +5,7 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use sim_inventory::{ACCOUNT_BANK_TYPE, CHARACTER_BANK_TYPE};
+use sim_inventory::{ACCOUNT_BANK_TYPE, CARRIED_BAG_IDS, CHARACTER_BANK_TYPE};
 use std::collections::BTreeSet;
 use {
     super::read_bank_type,
@@ -58,7 +58,11 @@ pub(crate) fn use_container_slot(
 ) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let source_bank = purchased_bank_type(&sim, source.0);
-    let Some(bank) = source_bank.or(target_bank) else {
+    // INFERRED: the Camelot bag window sends a bank type also while the bank is closed
+    // (BankPanel stays shown in the hidden BankFrame), so only an open bank takes the item.
+    let open_bank =
+        target_bank.filter(|bank| sim.forever_startup.viewable_bank_types.contains(bank));
+    let Some(bank) = source_bank.or(open_bank) else {
         return Ok(false);
     };
     let destination = if !usable(&sim.forever_startup, bank) {
@@ -111,7 +115,7 @@ fn vacant_bank_slot(sim: &SimState, bank: i32) -> Option<BagSlot> {
 }
 
 fn deposit_stack(sim: &mut SimState, source: BagSlot, bank: i32) -> Option<i32> {
-    if !(0..=5).contains(&source.0) {
+    if !CARRIED_BAG_IDS.contains(&source.0) {
         return None;
     }
     let item = sim.bag_items.get(&source)?;
@@ -146,8 +150,9 @@ fn deposit_all(sim: &mut SimState, bank: i32, include_reagents: bool) -> BTreeSe
         .bag_items
         .iter()
         .filter_map(|(&slot, item)| {
-            (slot.0 >= 0 && slot.0 <= 5 && bulk_eligible(sim, bank, item.item_id, include_reagents))
-                .then_some(slot)
+            (CARRIED_BAG_IDS.contains(&slot.0)
+                && bulk_eligible(sim, bank, item.item_id, include_reagents))
+            .then_some(slot)
         })
         .collect();
     for source in sources {
@@ -174,6 +179,6 @@ fn recipe_uses_item(id: u32) -> bool {
     use crate::lua_api::globals::profession_data::BLACKSMITHING_RECIPES;
     BLACKSMITHING_RECIPES
         .iter()
-        .flat_map(|recipe| recipe.reagents)
+        .flat_map(|recipe| &recipe.reagents)
         .any(|reagent| reagent.item_id == id)
 }

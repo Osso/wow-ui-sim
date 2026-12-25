@@ -22,6 +22,16 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - [ ] Keep render and hit-test geometry eligibility unchanged.
 - [ ] Treat sibling chains that resolve without a valid containment-parent rectangle as INFERRED, not as verified native behavior.
 
+### `GetBoundsRect` (clean-room 164)
+
+VERIFIED for Retail, INFERRED for the other clients.
+
+- [ ] The result is the union of the valid rectangles of the frame, also when it is hidden, and of its shown regions and shown child frames, recursively. Alpha 0 counts. A hidden child frame excludes its descendants.
+- [ ] A frame without a valid rectangle of its own still holds its regions and children.
+- [ ] Rectangles of zero width or height take part. A Line counts with its layout rectangle, without its thickness.
+- [ ] A ScrollFrame leaves out its scroll child.
+- [ ] The result is `left, bottom, width, height` in the effective scale of the frame. INFERRED from "no positive extent in both dimensions": a union without a positive width and height gives `0, 0, 0, 0`.
+
 ### FontString automatic extent (item 45)
 
 - [x] VERIFIED (Retail 70688 / Forever 70707): a fresh FontString centered on a valid parent is dirty after `SetPoint`. `GetStringWidth()` and `GetStringHeight()` return positive zero. `GetRect()` or `GetScaledRect()` resolves a valid rectangle with automatic height `m` and automatic width at least `m`; the two axis virtuals clamp their measurements to `m = f32::from_bits(0x3a4ccccd)` (Retail `0x140523d84` / `0x140523f8e`; Forever `0x1405369f4` / `0x140536bfe`). At effective scale 1 the edges are approximately half an extent on either side of the anchor midpoint (`m / 2` is `0x39cccccd` for a minimum extent).
@@ -87,6 +97,8 @@ Simulator coverage:
 - [ ] Exact return-list arity, constructor defaults beyond item 45, callbacks, and cycle outcomes remain UNKNOWN. Item 45 does not establish exact `Delve` glyph metrics or the result for an unresolvable parent.
 - [ ] The verified target gate does not prove behavior for every frame type or every edge-availability combination.
 - [ ] `Intersects(self)` refreshes the same frame twice because each operand refreshes separately; preexisting and unchanged.
+
+- [ ] `GetBoundsRect`: the client starts the right and top edges at the smallest positive float, so rectangles left of or below the screen give another result. Not modeled. UNKNOWN: the internal exclusion flags for regions and descendants.
 
 ## Out of scope
 

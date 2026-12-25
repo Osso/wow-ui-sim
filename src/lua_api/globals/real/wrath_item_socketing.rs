@@ -81,13 +81,7 @@ fn held_gem(state: &LuaState) -> LuaResult<Option<(u32, i32, i32)>> {
     else {
         return Ok(None);
     };
-    let listed = sim_data::gem_items::GEMS
-        .binary_search_by_key(item_id, |gem| gem.0)
-        .is_ok();
-    let is_gem = listed
-        || sim
-            .item_info(*item_id)
-            .is_some_and(|item| item.gem_properties != 0);
+    let is_gem = crate::c_api::item_spell::gem_enchantment(*item_id).is_some();
     Ok(is_gem.then_some((*item_id, *bag, *slot)))
 }
 
@@ -107,7 +101,7 @@ fn click_socket_button(state: &mut LuaState) -> LuaResult<u32> {
     if !crate::c_api::container_inventory::restore_cursor_to_empty_bag_slot(state, bag, slot)? {
         return Ok(0);
     }
-    let proposal = panel::item_info(state, gem);
+    let proposal = panel::item_info(state, gem)?;
     table_set(state, proposal, "sourceBag", Val::Num(bag.into()));
     table_set(state, proposal, "sourceSlot", Val::Num(slot.into()));
     let proposals = table_get(state, root, "newSockets");
@@ -204,21 +198,34 @@ fn set_gem(
     let row = index as usize - 1;
     match target {
         Target::Equipment(slot) => set_equipped_gem(sim, slot, row, gem),
-        Target::Bag(bag, slot) => {
-            let identity = sim
-                .bag_items
-                .get(&(bag, slot))
-                .and_then(|item| item.owned_identity);
-            let rows = identity.and_then(|id| sim.item_tooltip_socket_projections.get_mut(&id));
-            let socket = rows.and_then(|rows| rows.get_mut(row));
-            socket
-                .map(|socket| socket.gem_item_id = Some(gem))
-                .is_some()
-        }
+        Target::Bag(bag, slot) => set_bag_gem(sim, (bag, slot), row, gem),
     }
 }
 
+/// The link of a bag item holds its gems.
+fn set_bag_gem(
+    sim: &mut crate::lua_api::state::SimState,
+    slot: (i32, i32),
+    row: usize,
+    gem: u32,
+) -> bool {
+    let item_id = sim.bag_items.get(&slot).map(|item| item.item_id);
+    let position = item_id.and_then(|item_id| gem_position(sim, item_id, row));
+    let catalog = item_id.and_then(|id| crate::c_api::item_spell::item_link_for_id(sim, id));
+    let (Some(position), Some(item)) = (position, sim.bag_items.get_mut(&slot)) else {
+        return false;
+    };
+    let link = &mut item.hyperlink;
+    crate::c_api::item_spell::set_link_gem(item.item_id, catalog, link, position, gem);
+    true
+}
+
 /// Panel rows are the item's nonzero socket types in order.
+fn gem_position(sim: &crate::lua_api::state::SimState, item_id: u32, row: usize) -> Option<usize> {
+    let types = sim.item_info(item_id)?.socket_types;
+    (0..types.len()).filter(|&at| types[at] != 0).nth(row)
+}
+
 fn set_equipped_gem(
     sim: &mut crate::lua_api::state::SimState,
     slot: i32,
@@ -233,14 +240,13 @@ fn set_equipped_gem(
     else {
         return false;
     };
-    let Some(types) = sim.item_info(item_id).map(|item| item.socket_types) else {
-        return false;
-    };
-    let position = (0..types.len()).filter(|&at| types[at] != 0).nth(row);
+    let position = gem_position(sim, item_id, row);
+    let catalog = crate::c_api::item_spell::item_link_for_id(sim, item_id);
     let equipped = sim.player.equipped_items.get_mut(&slot);
     match (position, equipped) {
         (Some(position), Some(equipped)) => {
-            equipped.gem_ids[position] = gem;
+            let link = &mut equipped.hyperlink;
+            crate::c_api::item_spell::set_link_gem(item_id, catalog, link, position, gem);
             true
         }
         _ => false,
@@ -254,7 +260,7 @@ fn publish_target(state: &mut LuaState, root: Val, target: Target) -> LuaResult<
         Target::Bag(bag, slot) => panel::selected_item(state, bag, slot)?,
     };
     if let Some((_, rows)) = selected {
-        panel::publish_socket_rows(state, root, &rows);
+        panel::publish_socket_rows(state, root, &rows)?;
     }
     Ok(())
 }

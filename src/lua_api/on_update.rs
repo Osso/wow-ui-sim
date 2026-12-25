@@ -121,7 +121,6 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     super::globals::real::essence::tick(state, elapsed)?;
     #[cfg(feature = "retail-12-1-5")]
     super::globals::real::vehicle_seats::pitch::tick(state, elapsed)?;
-    #[cfg(feature = "player-cast-durations")]
     super::channeling::tick(state)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_timeline::begin_tick(state, elapsed)?;
@@ -130,6 +129,7 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
         super::message_frame::update_wrath_message_frames(&mut sim, elapsed);
     }
     super::editbox_update::flush_state(state)?;
+    super::mouseover::tick(state)?;
     super::script_helpers::reconcile_on_update_runtime_cache_if_dirty(state);
     Ok(())
 }

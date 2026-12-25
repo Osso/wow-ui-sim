@@ -1,0 +1,21 @@
+{
+  "build": "12.1.7.70493",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_mainline_recipes.py",
+  "csv_sha256": {
+    "CraftingData": "a4211980f9f90b84a25962e45ea5f511480a6744ddb7c664fb89f3edbc3ddc28",
+    "CraftingDataItemQuality": "83e88f6580ae4cda374c3d04cfad9f68868973e4df8530961f7ca8a08e8b7128",
+    "CraftingReagentQuality": "b4157082026586b905e460e8daf07ac8388ea48a1f4398eecbb46e7992e9cfb7",
+    "MCRSlotXMCRCategory": "c0271c733c6da5ecf0b552d1a5dc6306a1ba58ed158e58ced98765d1aadfef0d",
+    "ModifiedCraftingItem": "e5c71a0c6dbc28d34eb734a80d96aa04c109dc38be0f54d5f28dbdb3ca8fb56c",
+    "ModifiedCraftingReagentSlot": "4a7c96204efb79305f408fe5f65ec81b2a083a5a3545dfaa1acb8ec6d6c5d281",
+    "ModifiedCraftingSpellSlot": "2aa2303652679aae2981cde5f3ca9b22904c218117eb185dc7a30bca37a92dfe",
+    "SkillLineAbility": "731d27032ed8ec2499e6b35d5d66a142d72cad05db480d90bf720a379b0607c7",
+    "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
+    "SpellName": "506173317f588e4b0f6adfcd2c84f7267709eb3563c3e84d964563dd3ceff375",
+    "SpellReagents": "96de75eec498f77d4c0a89584a8ffc14db5ccdf563ebb269372abf9ec3266d6c",
+    "TradeSkillCategory": "28d38f55ab7fc8e70d296745923c3567d4f3a4d6de7352ff0ce50069d66dea2c"
+  },
+  "records": 137,
+  "sha256": "68effa942e34513f2aafbb28f8095c55131007145d6327d81e89b71f2c357712"
+}

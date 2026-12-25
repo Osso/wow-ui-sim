@@ -32,6 +32,18 @@ pub(crate) fn with_addon_watchdog<T>(
     with_addon_execution_limits(state, owner, timeout, restricted, operation)
 }
 
+/// Run the lines of a macro under a time limit. The VM polls a watchdog only in an owner scope,
+/// and the secure code of a macro has no addon owner.
+pub(crate) fn with_macro_watchdog<T>(
+    state: &mut LuaState,
+    timeout: Duration,
+    operation: impl FnOnce(&mut LuaState) -> LuaResult<T>,
+) -> LuaResult<T> {
+    state.with_instruction_owner("macro", |state| {
+        state.with_execution_watchdog(timeout, DEFAULT_WATCHDOG_DISPATCH_INTERVAL, operation)
+    })
+}
+
 fn with_addon_execution_limits<T>(
     state: &mut LuaState,
     owner: &str,

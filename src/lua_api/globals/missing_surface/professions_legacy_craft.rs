@@ -1,5 +1,4 @@
 use crate::c_api::crafting_execution::craft_recipe;
-use crate::items;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -7,7 +6,8 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-use super::professions_tables::{item_icon, item_link_value, selected_profession};
+use super::professions_tables::{item_icon, item_link_value, selected_profession, skill_rank};
+use super::selected_or_first_line;
 
 const LEGACY_CRAFT_TOOL_FOCUS: &str = "Anvil";
 
@@ -71,7 +71,7 @@ fn get_craft_info(state: &mut LuaState) -> LuaResult<u32> {
     let recipe = legacy_craft_recipe(craft_index);
 
     let craft_name = recipe_string_field(state, recipe, |recipe| recipe.name);
-    let craft_difficulty = recipe_string_field(state, recipe, legacy_craft_difficulty);
+    let craft_difficulty = legacy_craft_difficulty(state, recipe)?;
 
     state.push(craft_name);
     state.push(Val::Nil);
@@ -104,17 +104,12 @@ fn craft_is_enchanting(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_craft_display_skill_line(state: &mut LuaState) -> LuaResult<u32> {
-    let profession =
-        selected_profession(state).or_else(|| profession_data::get_profession_by_index(0));
-    let Some(profession) = profession else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-
-    let name = create_string(state, profession.name);
+    let line = selected_or_first_line(state);
+    let rank = skill_rank(state, line.id);
+    let name = create_string(state, line.name);
     state.push(name);
-    state.push(Val::Num(profession.skill_level as f64));
-    state.push(Val::Num(profession.max_skill_level as f64));
+    state.push(Val::Num(f64::from(rank.current)));
+    state.push(Val::Num(f64::from(rank.maximum)));
     Ok(3)
 }
 
@@ -138,7 +133,7 @@ fn get_craft_selection_index(state: &mut LuaState) -> LuaResult<u32> {
 fn get_craft_icon(state: &mut LuaState) -> LuaResult<u32> {
     let craft_index = i32::from_stack(state, 1)?;
     let icon = legacy_craft_recipe(craft_index)
-        .map(|recipe| item_icon(recipe.output_item_id))
+        .map(|recipe| item_icon(state, recipe.output_item_id))
         .unwrap_or(134400.0);
     state.push(Val::Num(icon));
     Ok(1)
@@ -187,7 +182,10 @@ fn get_craft_num_reagents(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_craft_reagent_info(state: &mut LuaState) -> LuaResult<u32> {
     let reagent = reagent_from_stack(state)?;
-    let item = reagent.and_then(|reagent| items::get_item(reagent.item_id));
+    let item = {
+        let sim = borrow_state(state)?;
+        reagent.and_then(|reagent| sim.item_info(reagent.item_id))
+    };
 
     let reagent_name = match item {
         Some(item) => create_string(state, item.name),
@@ -278,7 +276,7 @@ fn close_craft(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn legacy_craft_recipes() -> &'static [profession_data::RecipeEntry] {
-    profession_data::BLACKSMITHING_RECIPES
+    &profession_data::BLACKSMITHING_RECIPES
 }
 
 fn legacy_craft_recipe(craft_index: i32) -> Option<&'static profession_data::RecipeEntry> {
@@ -305,13 +303,15 @@ fn recipe_string_field(
         .unwrap_or(Val::Nil)
 }
 
-fn legacy_craft_difficulty(recipe: &profession_data::RecipeEntry) -> &str {
-    match recipe.difficulty {
-        4.. => "optimal",
-        3 => "medium",
-        2 => "easy",
-        _ => "trivial",
-    }
+fn legacy_craft_difficulty(
+    state: &mut LuaState,
+    recipe: Option<&profession_data::RecipeEntry>,
+) -> LuaResult<Val> {
+    let Some(recipe) = recipe else {
+        return Ok(Val::Nil);
+    };
+    let difficulty = recipe.relative_difficulty(&borrow_state(state)?.crafting);
+    Ok(create_string(state, difficulty.token()))
 }
 
 fn legacy_craft_available_count(recipe: Option<&profession_data::RecipeEntry>) -> i32 {

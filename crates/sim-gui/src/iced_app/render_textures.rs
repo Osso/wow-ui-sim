@@ -15,7 +15,7 @@ use wow_ui_sim::widget::{Frame, FrameStrata, WidgetRegistry, WidgetType};
 
 use super::super::app::App;
 use super::super::quad_builders::{
-    build_texture_quads, emit_button_highlight, texture_render_alpha,
+    animate_region_quads, build_texture_quads, emit_button_highlight, texture_render_alpha,
 };
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -385,7 +385,9 @@ impl App {
         let has_highlight_child = f.children_keys.contains_key("HighlightTexture");
         let is_pressed = self.pressed_frame == Some(hovered_id) || f.button_state == 1;
         if !is_pressed && !has_highlight_child {
+            let before = quads.vertices.len();
             emit_button_highlight(quads, bounds, f, f.alpha);
+            animate_region_quads(quads, registry, hovered_id, bounds, before);
         }
 
         append_hover_child_highlight(quads, registry, f, is_pressed);
@@ -529,7 +531,9 @@ fn append_hover_child_highlight(
     };
 
     let alpha = texture_render_alpha(highlight, registry, highlight.alpha);
+    let before = quads.vertices.len();
     build_texture_quads(quads, bounds, highlight, None, alpha);
+    animate_region_quads(quads, registry, highlight_id, bounds, before);
 }
 
 fn append_anchor_markers(overlay: &mut QuadBatch, frame: &Frame, rect: wow_ui_sim::LayoutRect) {
