@@ -2,14 +2,14 @@
   "generated_files": [
     {
       "path": "crates/sim-data/data/spells.rs",
-      "source": "~/Projects/wow/data/SpellMisc.csv",
+      "source": "data/spell-catalog/70391-refresh-source.json",
       "source_build": "12.1.5.70391",
-      "source_sha256": "99ca8265498bab7570fcd0614c35996d767ad6e1fd1cd338a563c07dd80bba86",
-      "sha256": "4db6d10ddd79318d5811881f00c974a36dd583158cfa4a7479d1004f5fc8cf10",
-      "bytes": 2750208,
-      "lines": 100525,
-      "mode": "wow-cli generate spells --augment-attributes",
-      "scope": "Attributes_9 only; 7057 records; all preexisting bytes preserved"
+      "source_sha256": "f09e793705340f96cb8941ddafcbe6c2e0328bb1d25c6f02c1422fde16469658",
+      "sha256": "6927f7767b31c67976952f1eda4262eb442d2fd9b097917bc07f17e549372180",
+      "bytes": 2751046,
+      "lines": 100558,
+      "mode": "wow-cli generate spells --csv-dir <pinned 70391>",
+      "scope": "full regeneration (5a5f9cca21, dd6800bdd3); source_sha256 is SpellMisc.csv"
     },
     {
       "path": "src/lua_api/globals/enum_data/missing_enums.lua",
