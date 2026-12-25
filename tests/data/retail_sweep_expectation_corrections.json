@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "correction-events-UNIT_HAPPINESS",
+      "section": "events",
+      "direction": "added",
+      "symbol": "UNIT_HAPPINESS",
+      "source": "Retail registers this name since fad60db26a. Decision 8d353ca7a9: Retail event names follow wowless 74352f0 data/products/wow/events.yaml:9263 (build 12.1.7.71423). Retail 12.1.5 does not have it (wowless 10b4a6c1 events.yaml, build 12.1.5.70783, and the 12.1.5 vendor documentation)."
+    },
+    {
+      "id": "correction-cvars-nameplateMotionSpeed",
+      "section": "cvars",
+      "direction": "added",
+      "symbol": "nameplateMotionSpeed",
+      "source": "Retail 12.1.5 has this CVar: wowless 10b4a6c1 data/products/wow/cvars.yaml:2685 (build 12.1.5.70783), default 0.025000, secure. No Retail register records its return after the 12.0.0 removal."
+    }
+  ]
+}
