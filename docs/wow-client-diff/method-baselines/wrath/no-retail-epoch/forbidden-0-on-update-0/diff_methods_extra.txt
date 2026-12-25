@@ -5586,6 +5586,7 @@ GameTooltip:SetHistoryLines
 GameTooltip:SetHorizTile
 GameTooltip:SetHorizontalScroll
 GameTooltip:SetHyperlink
+GameTooltip:SetHyperlinkCompareItem
 GameTooltip:SetHyperlinkFormat
 GameTooltip:SetIconTexture
 GameTooltip:SetInboxItem

@@ -106,3 +106,20 @@ fn the_item_script_already_sees_the_new_item() {
         )
         .unwrap();
 }
+
+/// Known gap: no worn item is found, so the stock compare function shows nothing more.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn the_compare_method_is_on_tooltips_only_and_finds_no_item() {
+    env()
+        .exec(
+            r#"
+            Tip:SetInventoryItem("player", 1)
+            local _, link = Tip:GetItem()
+            assert(Tip:SetHyperlinkCompareItem(link, 1, 1, Tip) == false)
+            AssertItem(12640, "after the compare call")
+            assert(CreateFrame("Frame").SetHyperlinkCompareItem == nil)
+            "#,
+        )
+        .expect("compare method");
+}

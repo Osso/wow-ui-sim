@@ -1052,6 +1052,15 @@ pub(super) fn advance_secondary_compare_item(state: &mut LuaState) -> LuaResult<
     Ok(0)
 }
 
+/// `SetHyperlinkCompareItem(link, index, shift, owner)` of Wrath. KNOWN GAP, not the
+/// native function: it never finds a worn item to compare, so the stock
+/// `GameTooltip_ShowCompareItem` shows no comparison tooltip.
+pub(super) fn set_hyperlink_compare_item(state: &mut LuaState) -> LuaResult<u32> {
+    let _tooltip_id = frame_id_from_stack(state, 1)?;
+    state.push(Val::Bool(false));
+    Ok(1)
+}
+
 pub(super) fn set_compare_item(state: &mut LuaState) -> LuaResult<u32> {
     let _tooltip_id = frame_id_from_stack(state, 1)?;
     state.push(Val::Bool(false));

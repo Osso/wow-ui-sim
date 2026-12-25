@@ -230,6 +230,7 @@ fn hidden_type_specific_method(widget_type: WidgetType, name: &str) -> Option<bo
     match name {
         "GetFileWidth" | "GetFileHeight" => Some(widget_type != WidgetType::Texture),
         "AllowAttributeChanges" => Some(is_region(widget_type)),
+        "SetHyperlinkCompareItem" => Some(widget_type != WidgetType::GameTooltip),
         "GetHitRectThickness" | "SetHitRectThickness" => Some(widget_type != WidgetType::Line),
         "ClearText" | "GetScaleAnimationMode" | "SetScaleAnimationMode" => {
             Some(widget_type != WidgetType::FontString)
