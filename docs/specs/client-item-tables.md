@@ -16,6 +16,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
 ## Behavior
 
 - Class and subclass come from the `Item` row, not from the inventory type. Item 159 is a Consumable.
+- The equip location is the `Enum.InventoryType` token of the item, the same list as `GetItemInventorySlotKey`. Type 0 gives an empty text on all clients. UNVERIFIED: the Retail, PTR and Forever UI also knows `INVTYPE_NON_EQUIP_IGNORE`.
 - VERIFIED on Retail and Mists (clean room answer 129), INFERRED elsewhere:
   - An `Item`-only ID gives no values from `GetItemInfo` and seven values from `GetItemInfoInstant`.
   - An ID without rows gives no values from both.
