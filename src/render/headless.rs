@@ -3,6 +3,10 @@
 //! Uses the same wgpu shader pipeline as the iced GUI but drives it
 //! without a window. Produces pixel-identical output to the live renderer.
 
+use std::any::Any;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::mpsc::{Receiver, TryRecvError};
+
 use iced::widget::shader::{Pipeline, Primitive};
 use image::RgbaImage;
 
@@ -188,18 +192,50 @@ fn copy_render_texture_to_read_back_buffer(
     );
 }
 
-fn map_read_back_buffer(device: &wgpu::Device, output_buffer: &wgpu::Buffer) -> wgpu::BufferView {
+fn map_read_back_buffer(
+    device: &wgpu::Device,
+    output_buffer: &wgpu::Buffer,
+) -> Result<wgpu::BufferView, String> {
     let buffer_slice = output_buffer.slice(..);
     let (sender, receiver) = std::sync::mpsc::channel();
     buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
-        sender.send(result).unwrap();
+        // The receiver is gone only after the wait reported an error.
+        let _ = sender.send(result);
     });
-    let _ = device.poll(wgpu::PollType::Wait {
-        submission_index: None,
-        timeout: Some(std::time::Duration::from_secs(10)),
-    });
-    receiver.recv().unwrap().expect("Failed to map buffer");
-    buffer_slice.get_mapped_range()
+    wait_for_mapping(
+        || device.poll(wgpu::PollType::wait_indefinitely()),
+        &receiver,
+    )?;
+    Ok(buffer_slice.get_mapped_range())
+}
+
+/// Polls until the map callback reports. A wait that times out is not a failure:
+/// the GPU still works, and wgpu's GL backend ends an unlimited wait after 4.3 s.
+/// wgpu panics in `poll` when the device fails, so the panic becomes the error.
+fn wait_for_mapping(
+    mut poll: impl FnMut() -> Result<wgpu::PollStatus, wgpu::PollError>,
+    mapping: &Receiver<Result<(), wgpu::BufferAsyncError>>,
+) -> Result<(), String> {
+    loop {
+        let waited =
+            catch_unwind(AssertUnwindSafe(&mut poll)).map_err(|panic| device_failure(&*panic))?;
+        match (mapping.try_recv(), waited) {
+            (Ok(mapped), _) => {
+                return mapped.map_err(|error| format!("Failed to map the picture: {error}"));
+            }
+            (Err(TryRecvError::Empty), Err(wgpu::PollError::Timeout)) => {}
+            (Err(_), Err(error)) => return Err(format!("GPU wait failed: {error}")),
+            (Err(_), Ok(status)) => {
+                return Err(format!("GPU work ended ({status:?}) without a picture"));
+            }
+        }
+    }
+}
+
+fn device_failure(panic: &(dyn Any + Send)) -> String {
+    let cause = panic.downcast_ref::<String>();
+    let cause = cause.map_or("unknown cause", String::as_str);
+    format!("GPU device failed: {cause}")
 }
 
 fn image_from_read_back_buffer(
@@ -232,7 +268,7 @@ fn read_back_pixels(
     render_texture: &wgpu::Texture,
     width: u32,
     height: u32,
-) -> RgbaImage {
+) -> Result<RgbaImage, String> {
     let layout = read_back_buffer_layout(width, height);
     let output_buffer = create_read_back_buffer(device, &layout);
     queue_read_back_copy(
@@ -274,9 +310,14 @@ fn read_back_image(
     width: u32,
     height: u32,
     bytes_per_row: u32,
-) -> RgbaImage {
-    let data = map_read_back_buffer(device, output_buffer);
-    image_from_read_back_buffer(&data, width, height, bytes_per_row)
+) -> Result<RgbaImage, String> {
+    let data = map_read_back_buffer(device, output_buffer)?;
+    Ok(image_from_read_back_buffer(
+        &data,
+        width,
+        height,
+        bytes_per_row,
+    ))
 }
 
 fn build_headless_primitive(
@@ -385,7 +426,7 @@ pub fn render_scene_to_image(
     let mut primitive = build_headless_primitive(batch, tex_mgr, glyph_atlas_data);
     primitive.scene_size = scene_size;
     let mut context = HeadlessRenderContext::new(width, height)?;
-    Ok(context.render(&mut primitive))
+    context.render(&mut primitive)
 }
 
 pub fn scene_viewport(
@@ -420,13 +461,13 @@ pub fn render_batches_to_images(
     let mut preload = build_headless_texture_preload(batches, tex_mgr, glyph_atlas_data);
     context.prepare(&mut preload);
 
-    Ok(batches
+    batches
         .iter()
         .map(|batch| {
             let mut primitive = WowUiPrimitive::new_merged(std::sync::Arc::new((*batch).clone()));
             context.render(&mut primitive)
         })
-        .collect())
+        .collect()
 }
 
 fn build_headless_texture_preload(
@@ -483,7 +524,7 @@ impl HeadlessRenderContext {
         );
     }
 
-    fn render(&mut self, primitive: &mut WowUiPrimitive) -> RgbaImage {
+    fn render(&mut self, primitive: &mut WowUiPrimitive) -> Result<RgbaImage, String> {
         self.prepare(primitive);
         let encoder = clear_headless_render_target(
             &self.device,
@@ -532,7 +573,8 @@ mod tests {
 
         let image = super::HeadlessRenderContext::new(40, 40)
             .expect("headless GPU")
-            .render(&mut primitive);
+            .render(&mut primitive)
+            .expect("read back");
         assert_eq!(image.dimensions(), (40, 40));
         assert_eq!(image.get_pixel(0, 10).0, [255, 0, 0, 255]);
         assert_eq!(image.get_pixel(39, 29).0, [255, 0, 0, 255]);
@@ -580,7 +622,8 @@ mod tests {
         );
         let image = super::HeadlessRenderContext::new(16, 16)
             .expect("headless GPU")
-            .render(&mut primitive);
+            .render(&mut primitive)
+            .expect("read back");
 
         let row: Vec<u8> = (0..16).map(|x| image.get_pixel(x, 4).0[0]).collect();
         let intermediate = row.iter().filter(|&&v| v > 24 && v < 231).count();
@@ -640,7 +683,8 @@ mod tests {
         );
         let image = super::HeadlessRenderContext::new(width, height)
             .expect("headless GPU")
-            .render(&mut primitive);
+            .render(&mut primitive)
+            .expect("read back");
 
         let row: Vec<[u8; 4]> = (0..width).map(|x| image.get_pixel(x, 4).0).collect();
         let red_max = row.iter().map(|p| p[0]).max().unwrap();
@@ -689,7 +733,8 @@ mod tests {
                     );
                     let image = super::HeadlessRenderContext::new(8, 8)
                         .expect("headless GPU")
-                        .render(&mut primitive);
+                        .render(&mut primitive)
+                        .expect("read back");
                     assert_eq!(image.get_pixel(4, 4).0[2], 255);
                 }
                 done_tx.send(index).unwrap();
@@ -749,3 +794,7 @@ mod sampler_tests;
 #[cfg(test)]
 #[path = "headless_atlas_edge_tests.rs"]
 mod atlas_edge_tests;
+
+#[cfg(test)]
+#[path = "headless_read_back_tests.rs"]
+mod read_back_tests;

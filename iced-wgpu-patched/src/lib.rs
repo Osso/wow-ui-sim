@@ -259,10 +259,7 @@ impl Renderer {
         let slice = output_buffer.slice(..);
         slice.map_async(wgpu::MapMode::Read, |_| {});
 
-        let _ = self.engine.device.poll(wgpu::PollType::Wait {
-            submission_index: Some(index),
-            timeout: None,
-        });
+        wait_for_submission(&self.engine.device, index);
 
         let mapped_buffer = slice.get_mapped_range();
 
@@ -630,6 +627,16 @@ impl Renderer {
                 .count()
         });
     }
+}
+
+/// wgpu's GL backend ends an unlimited wait after 4.3 s, before the buffer is
+/// mapped, so the wait repeats until the submission is done (issue #94).
+fn wait_for_submission(device: &wgpu::Device, index: wgpu::SubmissionIndex) {
+    let wait = wgpu::PollType::Wait {
+        submission_index: Some(index),
+        timeout: None,
+    };
+    while matches!(device.poll(wait.clone()), Err(wgpu::PollError::Timeout)) {}
 }
 
 impl core::Renderer for Renderer {
