@@ -9,7 +9,7 @@ use crate::c_api::item_location::{ItemSlot, location_number};
 use crate::c_api::item_spell::item_equip::is_selected_for_mail;
 use crate::c_api::item_spell::item_use_confirm::use_item_at;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::classic_bag_layout;
 use crate::lua_api::state::{EquippedItem, SimState};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
