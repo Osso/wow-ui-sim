@@ -6,6 +6,7 @@ mod script_binding_args;
 use super::super::forbidden_aspects::{
     ensure_forbidden_aspect_absent, read_keyboard_input_propagation,
 };
+use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, val_to_string};
 use crate::lua_api::script_helpers::{
     ScriptBinding, get_script_binding as get_rilua_script_binding,
@@ -27,24 +28,47 @@ pub(super) fn register_event(state: &mut LuaState) -> LuaResult<u32> {
         return Err(runtime_error("RegisterEvent: event name required"));
     };
     let event = canonical_frame_event(event);
-    let newly_registered = insert_registered_event_checked(state, id, &event)?;
+    ensure_registerable_event(state, id, &event)?;
+    let changed = !refuses_listener(state, &event)? && add_listener(state, id, &event)?;
+    state.push(Val::Bool(changed && !classic_reports_false(&event)));
+    Ok(1)
+}
+/// Returns false if the frame had the same listener before.
+fn add_listener(state: &mut LuaState, id: u64, event: &str) -> LuaResult<bool> {
+    let newly_registered = borrow_state_mut(state)?
+        .widgets
+        .register_event_listener(id, event);
     if newly_registered {
-        rilua_hlist_register_individual(state, id, &event)?;
+        rilua_hlist_register_individual(state, id, event)?;
     }
     let filter_cleared = borrow_state_mut(state)?
         .widgets
-        .clear_unit_event_filter(id, &event);
-    let restricted = crate::event::is_restricted_event(&event);
-    state.push(Val::Bool(
-        (newly_registered || filter_cleared) && !restricted,
-    ));
-    Ok(1)
+        .clear_unit_event_filter(id, event);
+    Ok(newly_registered || filter_cleared)
 }
-fn insert_registered_event_checked(state: &mut LuaState, id: u64, event: &str) -> LuaResult<bool> {
-    ensure_registerable_event(state, id, event)?;
-    Ok(borrow_state_mut(state)?
-        .widgets
-        .register_event_listener(id, event))
+/// VERIFIED on Retail and Forever (clean-room item 59): the client checks the caller before it
+/// stores a listener for a restricted event. A tainted caller gets false, no listener and
+/// `ADDON_ACTION_FORBIDDEN`. INFERRED: the same on PTR. The Classic event lists restrict nothing.
+fn refuses_listener(state: &mut LuaState, event: &str) -> LuaResult<bool> {
+    use crate::event::valid_events::STRICT_CALLBACKS;
+    Ok(STRICT_CALLBACKS
+        && crate::event::is_restricted_event(event)
+        && refuse_tainted_caller(state)?)
+}
+/// The Classic events.yaml files restrict nothing, so there is no data to change their result:
+/// false for a restricted name of the base list, although the listener is stored.
+fn classic_reports_false(event: &str) -> bool {
+    use crate::event::valid_events::STRICT_CALLBACKS;
+    !STRICT_CALLBACKS && crate::event::is_restricted_event(event)
+}
+/// Clean-room item 59 (d): with a usable unit, `RegisterUnitEvent` does not know the five
+/// restricted callback events and does not check the caller. The other three are not registerable
+/// at all; these are the two combat-log events that `RegisterEvent` knows. PTR INFERRED.
+fn unit_form_is_unknown(event: &str, units: &[String]) -> bool {
+    use crate::event::valid_events::STRICT_CALLBACKS;
+    STRICT_CALLBACKS
+        && !units.is_empty()
+        && matches!(event, "COMBAT_LOG_EVENT" | "COMBAT_LOG_EVENT_UNFILTERED")
 }
 pub(super) fn register_unit_event(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -56,14 +80,26 @@ pub(super) fn register_unit_event(state: &mut LuaState) -> LuaResult<u32> {
     let event = canonical_frame_event(event);
     ensure_registerable_event(state, id, &event)?;
     let units = super::unit_event::scan_unit_arguments(state);
-    let (newly_registered, changed) = borrow_state_mut(state)?
-        .widgets
-        .register_unit_event_listener(id, &event, units);
-    if newly_registered {
-        rilua_hlist_register_individual(state, id, &event)?;
+    if unit_form_is_unknown(&event, &units) {
+        return Err(unknown_event_error(state, id, &event)?);
     }
+    let changed = !refuses_listener(state, &event)? && add_unit_listener(state, id, &event, units)?;
     state.push(Val::Bool(changed));
     Ok(1)
+}
+fn add_unit_listener(
+    state: &mut LuaState,
+    id: u64,
+    event: &str,
+    units: Vec<String>,
+) -> LuaResult<bool> {
+    let (newly_registered, changed) = borrow_state_mut(state)?
+        .widgets
+        .register_unit_event_listener(id, event, units);
+    if newly_registered {
+        rilua_hlist_register_individual(state, id, event)?;
+    }
+    Ok(changed)
 }
 
 pub(super) fn unregister_event(state: &mut LuaState) -> LuaResult<u32> {
@@ -130,14 +166,17 @@ fn ensure_registerable_event(state: &mut LuaState, id: u64, event: &str) -> LuaR
             return Ok(());
         }
     }
-    let frame_name = sim
+    drop(sim);
+    Err(unknown_event_error(state, id, event)?)
+}
+fn unknown_event_error(state: &LuaState, id: u64, event: &str) -> LuaResult<rilua::LuaError> {
+    let frame_name = borrow_state(state)?
         .widgets
         .get(id)
         .and_then(|frame| frame.name.clone())
         .unwrap_or_else(|| "Frame".to_string());
-    Err(runtime_error(format!(
-        "{}:RegisterEvent(): {}:RegisterEvent(): Attempt to register unknown event \"{}\"",
-        frame_name, frame_name, event
+    Ok(runtime_error(format!(
+        "{frame_name}:RegisterEvent(): {frame_name}:RegisterEvent(): Attempt to register unknown event \"{event}\""
     )))
 }
 pub(super) fn unregister_all_events(state: &mut LuaState) -> LuaResult<u32> {
