@@ -55,12 +55,34 @@ fn encounter_events_color_override_round_trip_and_clear() {
     fixture()
         .exec(
             r#"
-        C_EncounterEvents.SetEventColor(1, {r=0.11, g=0.22, b=0.33})
-        local color = C_EncounterEvents.GetEventColor(1)
-        assert(color.r == 0.11 and color.g == 0.22 and color.b == 0.33)
+        local trigger = Enum.EncounterEventColorTrigger.TextWarning
+        C_EncounterEvents.SetEventColor(1, trigger, {r=0.11, g=0.22, b=0.33})
+        local color = C_EncounterEvents.GetEventColor(1, trigger)
+        local r, g, b = color:GetRGBA()
+        assert(r == 0.11 and g == 0.22 and b == 0.33)
         assert(C_EncounterEvents.GetEventInfo(1).color == nil)
-        C_EncounterEvents.SetEventColor(1, nil)
-        assert(C_EncounterEvents.GetEventColor(1) == nil)
+        C_EncounterEvents.SetEventColor(1, trigger, nil)
+        assert(C_EncounterEvents.GetEventColor(1, trigger) == nil)
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn encounter_events_colors_are_separate_per_trigger() {
+    fixture()
+        .exec(
+            r#"
+        local T = Enum.EncounterEventColorTrigger
+        C_EncounterEvents.SetEventColor(1, T.TextWarning, {r=0.1, g=0, b=0})
+        C_EncounterEvents.SetEventColor(1, T.TimelineEvent, {r=0.2, g=0, b=0})
+        assert(C_EncounterEvents.GetEventColor(1, T.TextWarning).r == 0.1)
+        assert(C_EncounterEvents.GetEventColor(1, T.TimelineEvent).r == 0.2)
+        assert(C_EncounterEvents.GetEventColor(1, T.TimelineEventHighlight) == nil)
+        assert(C_EncounterEvents.GetEventColor(2, T.TextWarning) == nil)
+        C_EncounterEvents.SetEventColor(1, T.TextWarning, nil)
+        assert(C_EncounterEvents.GetEventColor(1, T.TextWarning) == nil)
+        assert(C_EncounterEvents.GetEventColor(1, T.TimelineEvent).r == 0.2)
     "#,
         )
         .unwrap();
@@ -91,11 +113,11 @@ fn encounter_events_invalid_ids() {
         .exec(
             r#"
         local bad = 'not-a-number'
-        C_EncounterEvents.SetEventColor(bad, {r=1, g=1, b=1})
+        C_EncounterEvents.SetEventColor(bad, 0, {r=1, g=1, b=1})
         C_EncounterEvents.SetEventSound(bad, '0', {file=42})
         assert(not C_EncounterEvents.HasEventInfo(bad))
         assert(not pcall(C_EncounterEvents.GetEventInfo, bad))
-        assert(C_EncounterEvents.GetEventColor(bad) == nil)
+        assert(C_EncounterEvents.GetEventColor(bad, 0) == nil)
         assert(C_EncounterEvents.GetEventSound(bad, '0') == nil)
     "#,
         )

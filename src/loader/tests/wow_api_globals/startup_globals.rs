@@ -229,10 +229,10 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
             else
                 local r, g, b, a = C_EncounterTimeline.GetEventColor(1)
                 if r ~= 1 or g ~= 1 or b ~= 1 or a ~= 1 then return "event-color" end
-                C_EncounterEvents.SetEventColor(1, { r = 0.2, g = 0.4, b = 0.6, a = 0.8 })
+                C_EncounterEvents.SetEventColor(1, 1, { r = 0.2, g = 0.4, b = 0.6, a = 0.8 })
                 r, g, b, a = C_EncounterTimeline.GetEventColor(1)
                 if r ~= 0.2 or g ~= 0.4 or b ~= 0.6 or a ~= 0.8 then return "event-color-state" end
-                C_EncounterEvents.SetEventColor(1, nil)
+                C_EncounterEvents.SetEventColor(1, 1, nil)
                 r, g, b, a = C_EncounterTimeline.GetEventColor(1)
                 if r ~= 1 or g ~= 1 or b ~= 1 or a ~= 1 then return "event-color-cleared" end
             end

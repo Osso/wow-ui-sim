@@ -9,7 +9,7 @@ fn warning_rgba_overrides_are_live_detached_and_environment_local() {
     let id: f64 = env.eval("return FirstColorID").unwrap();
     let empty: bool = other
         .eval(&format!(
-            "return C_EncounterEvents.GetEventColor({id}) == nil"
+            "return C_EncounterEvents.GetEventColor({id}, 0) == nil"
         ))
         .unwrap();
     assert!(
@@ -25,27 +25,27 @@ const OVERRIDE_PROBE: &str = r#"
         assert(FirstColorID ~= SecondColorID)
         local first = {r=0.125, g=0.25, b=0.5, a=0.375}
         local second = {r=0.75, g=0.625, b=0.25, a=0.875}
-        C_EncounterEvents.SetEventColor(FirstColorID, first)
-        C_EncounterEvents.SetEventColor(SecondColorID, second)
-        local initial = C_EncounterEvents.GetEventColor(FirstColorID)
+        C_EncounterEvents.SetEventColor(FirstColorID, 0, first)
+        C_EncounterEvents.SetEventColor(SecondColorID, 0, second)
+        local initial = C_EncounterEvents.GetEventColor(FirstColorID, 0)
         assert(initial.r == 0.125 and initial.g == 0.25 and initial.b == 0.5)
         assert(initial.a == 0.375 and initial ~= first)
         first.a = 1
         initial.r = 1
         local function probe()
             assert(not issecure())
-            local unchanged = C_EncounterEvents.GetEventColor(FirstColorID)
+            local unchanged = C_EncounterEvents.GetEventColor(FirstColorID, 0)
             assert(unchanged.r == 0.125 and unchanged.a == 0.375)
             assert(not issecretvalue(unchanged.r) and not issecretvalue(unchanged.a))
-            local other = C_EncounterEvents.GetEventColor(SecondColorID)
+            local other = C_EncounterEvents.GetEventColor(SecondColorID, 0)
             assert(other.r == 0.75 and other.g == 0.625 and other.b == 0.25)
             assert(other.a == 0.875)
-            C_EncounterEvents.SetEventColor(FirstColorID,
+            C_EncounterEvents.SetEventColor(FirstColorID, 0,
                 {r=0.5, g=0.375, b=0.25, a=0.125})
-            local current = C_EncounterEvents.GetEventColor(FirstColorID)
+            local current = C_EncounterEvents.GetEventColor(FirstColorID, 0)
             assert(current.r == 0.5 and current.g == 0.375 and current.b == 0.25)
             assert(current.a == 0.125)
-            assert(C_EncounterEvents.GetEventColor(SecondColorID).a == 0.875)
+            assert(C_EncounterEvents.GetEventColor(SecondColorID, 0).a == 0.875)
         end
         debug.setobjecttaint(probe, 'ColorProbe')
         probe()
@@ -61,13 +61,13 @@ fn legacy_timeline_bridge_reflects_warning_override_alpha_changes() {
     env.exec(
         r#"
         local id = C_EncounterEvents.GetEventList()[1]
-        C_EncounterEvents.SetEventColor(id, {r=0.125, g=0.25, b=0.5, a=0.375})
+        C_EncounterEvents.SetEventColor(id, 1, {r=0.125, g=0.25, b=0.5, a=0.375})
         local function check(r, g, b, a, ...)
             assert(select('#', ...) == 0)
             assert(r == 0.125 and g == 0.25 and b == 0.5 and a == 0.375)
         end
         check(C_EncounterTimeline.GetEventColor(id))
-        C_EncounterEvents.SetEventColor(id, {r=0.75, g=0.625, b=0.25, a=0.875})
+        C_EncounterEvents.SetEventColor(id, 1, {r=0.75, g=0.625, b=0.25, a=0.875})
         local r, g, b, a = C_EncounterTimeline.GetEventColor(id)
         assert(r == 0.75 and g == 0.625 and b == 0.25 and a == 0.875)
         "#,

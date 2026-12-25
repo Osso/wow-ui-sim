@@ -5,7 +5,7 @@ Proposed bounded contract for `prose-undated-010`, `global api-C_EncounterTimeli
 ## What it must do
 
 - [ ] Copy RGBA including alpha and reflect two distinct event IDs and live edits from secure/tainted public callers without aliasing returned/input tables.
-- [ ] Legacy timeline bridge reads updated four-component RGBA tuple when retail-12-1-5 is absent; no implied parity with later ColorMixin contract.
+- [ ] Legacy timeline bridge reads the `TimelineEvent` colour ([trigger contract](encounter-event-color-trigger.md)) as an updated four-component RGBA tuple when retail-12-1-5 is absent; no implied parity with later ColorMixin contract.
 
 ## How it works
 
@@ -25,7 +25,7 @@ Source-reading predictions only; no test execution or accepted coverage.
 ## Known gaps (current cycle)
 
 - [ ] Integrate and run staged tests under strict retail-12-0-7.
-- [ ] Later cache GetEventColor(encounterEventID, trigger) and SetEventColor(encounterEventID, trigger, color) differ from current two-argument setter/one-argument getter. Cache timeline getter returns ColorMixin, whereas strict bridge returns four components; epoch protocol not established. Later event instance ID is not proven identical to catalog encounterEventID. Never silently select a white default or claim configured alpha survives the later static severity colors. AllowedWhenUntainted authentication and NotAllowed secret rejection are unproven, not claimed. No producer edit is proposed against an unpinned historical signature.
+- [ ] `C_EncounterEvents` colour calls follow the cached [trigger declarations](encounter-event-color-trigger.md). Cache timeline getter returns ColorMixin, whereas strict bridge returns four components; epoch protocol not established. Later event instance ID is not proven identical to catalog encounterEventID. Never silently select a white default or claim configured alpha survives the later static severity colors. AllowedWhenUntainted authentication and NotAllowed secret rejection are unproven, not claimed. No producer edit is proposed against an unpinned historical signature.
 
 ## Out of scope
 
