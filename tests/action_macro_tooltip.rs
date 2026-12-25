@@ -141,6 +141,27 @@ fn macro_action_info_names_what_the_macro_shows() {
     .unwrap();
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const MOUNT_MACRO_HELPERS: &str = r##"
+        id = CreateMacro("Ride", "134400", "/say x", false)
+        A_Admin.SetMacroActionSlot(201, id)
+        function Expect(text, value, subtype)
+            EditMacro(id, "Ride", "134400", "/cast " .. text)
+            local _, actual, actualSubtype = GetActionInfo(201)
+            assert(actual == value and actualSubtype == subtype,
+                text .. ": " .. tostring(actual) .. " " .. tostring(actualSubtype))
+        end
+        function Mount(mountID)
+            local name, spell, _, _, _, _, _, _, _, _, collected =
+                C_MountJournal.GetMountInfoByID(mountID)
+            return name, spell, collected
+        end
+"##;
+
 /// Clean room answer 248: the spell of a collected mount of the journal is a known name, and
 /// no book spell. A mount that is not collected is not known.
 #[cfg(any(
@@ -151,21 +172,9 @@ fn macro_action_info_names_what_the_macro_shows() {
 #[test]
 fn a_collected_mount_is_a_known_spell_name() {
     let env = WowLuaEnv::new().unwrap();
+    env.exec(MOUNT_MACRO_HELPERS).unwrap();
     env.exec(
         r##"
-        local id = CreateMacro("Ride", "134400", "/say x", false)
-        A_Admin.SetMacroActionSlot(201, id)
-        local function Expect(text, value, subtype)
-            EditMacro(id, "Ride", "134400", "/cast " .. text)
-            local _, actual, actualSubtype = GetActionInfo(201)
-            assert(actual == value and actualSubtype == subtype,
-                text .. ": " .. tostring(actual) .. " " .. tostring(actualSubtype))
-        end
-        local function Mount(mountID)
-            local name, spell, _, _, _, _, _, _, _, _, collected =
-                C_MountJournal.GetMountInfoByID(mountID)
-            return name, spell, collected
-        end
         local horse, horseSpell, hasHorse = Mount(6)
         local brutosaur, _, hasBrutosaur = Mount(1039)
         assert(hasHorse and not hasBrutosaur, horse .. ", " .. brutosaur)
