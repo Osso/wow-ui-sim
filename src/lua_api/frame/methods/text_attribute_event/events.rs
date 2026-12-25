@@ -20,7 +20,9 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 use script_binding_args as binding_args;
 use script_support::{ScriptMethod, required_script, script_supported};
-pub(crate) use script_support::{accept_xml_script, client_has_script};
+pub(crate) use script_support::{
+    accept_xml_script, client_has_script, every_frame_accepts_xml_script,
+};
 
 pub(super) fn register_event(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;

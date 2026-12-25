@@ -675,6 +675,12 @@ pub fn generate_scripts_code(scripts: &crate::xml::ScriptsXml) -> String {
     generate_scripts_code_for_target("frame", scripts)
 }
 
+/// As [`generate_scripts_code`] for an XML element that is a frame.
+pub(crate) fn generate_frame_scripts_code(scripts: &crate::xml::ScriptsXml) -> String {
+    use crate::lua_api::frame::methods::text_attribute_event::every_frame_accepts_xml_script;
+    generate_checked_scripts_code("frame", scripts, None, every_frame_accepts_xml_script)
+}
+
 pub fn generate_intrinsic_scripts_code(scripts: &crate::xml::ScriptsXml) -> String {
     generate_scripts_code_for_target_with_options("frame", scripts, Some(0))
 }
@@ -696,6 +702,16 @@ fn generate_scripts_code_for_target_with_options(
     scripts: &crate::xml::ScriptsXml,
     default_binding: Option<u8>,
 ) -> String {
+    generate_checked_scripts_code(target, scripts, default_binding, |_| false)
+}
+
+/// `accepted` names the scripts that install without a test of the object.
+fn generate_checked_scripts_code(
+    target: &str,
+    scripts: &crate::xml::ScriptsXml,
+    default_binding: Option<u8>,
+    accepted: fn(&str) -> bool,
+) -> String {
     let mut code = String::new();
     for (handler_name, script) in &scripts.precompile {
         if let Some(expr) = build_handler_expr(target, handler_name, script) {
@@ -711,7 +727,11 @@ fn generate_scripts_code_for_target_with_options(
             script,
             default_binding,
         );
-        push_script_install(&mut code, target, handler_name, &install);
+        if accepted(handler_name) {
+            code.push_str(&install);
+        } else {
+            push_script_install(&mut code, target, handler_name, &install);
+        }
     }
     code
 }

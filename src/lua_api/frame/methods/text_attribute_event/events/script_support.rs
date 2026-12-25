@@ -80,6 +80,15 @@ pub(crate) fn client_has_script(name: &str) -> bool {
     NativeWidget::any_script(name).is_some()
 }
 
+/// Whether every frame takes this XML script, so that no frame needs the test
+/// of [`accept_xml_script`]: each frame type inherits the scripts of `Frame`.
+pub(crate) fn every_frame_accepts_xml_script(name: &str) -> bool {
+    if ACTIVE == ClientProfile::Wrath {
+        return !wrath::judges_xml_script(name);
+    }
+    NativeWidget::find("Frame").is_some_and(|frame| frame.script(name).is_some())
+}
+
 /// Whether XML installs a script of the client on this object. If not, this
 /// queues the native warning.
 pub(crate) fn accept_xml_script(
