@@ -3,6 +3,9 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "common/cf2_cvar_storage.rs"]
+mod storage;
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("create Lua environment")
 }
@@ -36,9 +39,12 @@ fn removed_auction_cvars_have_no_value_or_default() {
 
 #[test]
 fn added_display_cvars_default_off_and_round_trip() {
-    let observed: String = env()
-        .eval(
-            r#"local out = {}
+    storage::run_isolated(
+        "patch_12_1_0_surface_closures::added_display_cvars_default_off_and_round_trip",
+        || {
+            let observed: String = env()
+                .eval(
+                    r#"local out = {}
             for _, name in ipairs({"tooltipShowAuraSpellIDs", "worldMapShowCursorCoords",
                                    "worldMapShowPlayerCoords"}) do
                 local before = C_CVar.GetCVar(name) .. "/" .. C_CVar.GetCVarDefault(name)
@@ -46,9 +52,11 @@ fn added_display_cvars_default_off_and_round_trip() {
                 out[#out + 1] = before .. "->" .. tostring(GetCVarBool(name))
             end
             return table.concat(out, ",")"#,
-        )
-        .unwrap();
-    assert_eq!(observed, "0/0->true,0/0->true,0/0->true");
+                )
+                .unwrap();
+            assert_eq!(observed, "0/0->true,0/0->true,0/0->true");
+        },
+    );
 }
 
 #[test]
