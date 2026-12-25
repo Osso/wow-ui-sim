@@ -12,4 +12,7 @@ for remaining = seconds, 80 do
     shown = shown or shows(remaining)
 end
 assert(shown, "the minimap must show the time to enter")
-assert(PVPReadyDialog:IsShown(), "the client must ask the player to enter")
+-- The stock dialog is never hidden before its first use; only a place makes it visible.
+assert(PVPReadyDialog.activeIndex == 1 and PVPReadyDialog:GetNumPoints() > 0,
+    "the client must ask the player to enter")
+assert(PVPReadyDialog.text:GetText() == format(CONFIRM_BATTLEFIELD_ENTRY, "Warsong Gulch", nil))
