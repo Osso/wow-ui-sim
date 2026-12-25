@@ -1,5 +1,5 @@
 //! Mists corpse coordinates from explicit observations and existing death state;
-//! self-resurrect options from host inputs on every client but Wrath.
+//! self-resurrect options from host inputs. Wrath reads them through `HasSoulstone`.
 //!
 //! `C_DeathInfo.GetSelfResurrectOptions` (DeathInfoDocumentation.lua:55 on
 //! Retail and Forever, `MayReturnNothing`) returns the `SelfResurrectOption`
@@ -74,8 +74,9 @@ fn register_corpse_query(state: &mut LuaState) -> LuaResult<()> {
 /// declares `CannotBeResurrected`, but the death dialogs of all clients call it.
 fn register_self_resurrection(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "CannotBeResurrected", cannot_resurrect)?;
-    if !ACTIVE.ships_api_documentation() {
-        return Ok(());
+    if ACTIVE == ClientProfile::Wrath {
+        table_set_rust_fn_static(state, state.global, "HasSoulstone", has_soulstone)?;
+        return table_set_rust_fn_static(state, state.global, "UseSoulstone", use_soulstone);
     }
     let namespace = ensure_namespace(state, "C_DeathInfo")?;
     table_set_rust_fn_static(state, namespace, "GetSelfResurrectOptions", query_options)?;
@@ -151,6 +152,10 @@ fn cannot_resurrect(state: &mut LuaState) -> LuaResult<u32> {
 fn use_option(state: &mut LuaState) -> LuaResult<u32> {
     let kind = i32::from_stack(state, 1)?;
     let id = i32::from_stack(state, 2)?;
+    apply_option(state, kind, id)
+}
+
+fn apply_option(state: &mut LuaState, kind: i32, id: i32) -> LuaResult<u32> {
     let revived = revive_with_option(&mut *borrow_state_mut(state)?, kind, id);
     if revived {
         crate::lua_api::globals::state_backed_queries::dispatch_event_now(
@@ -160,6 +165,31 @@ fn use_option(state: &mut LuaState) -> LuaResult<u32> {
         )?;
     }
     Ok(0)
+}
+
+/// Wrath `HasSoulstone()`. INFERRED (`StaticPopup.lua:1131,1160,1174,1183`): the button
+/// text of the first usable option, else nil.
+fn has_soulstone(state: &mut LuaState) -> LuaResult<u32> {
+    let name = first_usable_option(&*borrow_state(state)?).map(|option| option.name.clone());
+    let text = name.map_or(Val::Nil, |name| create_string(state, &name));
+    state.push(text);
+    Ok(1)
+}
+
+/// Wrath `UseSoulstone()`. INFERRED (`StaticPopup.lua:1161`): uses the option that
+/// `HasSoulstone` names.
+fn use_soulstone(state: &mut LuaState) -> LuaResult<u32> {
+    let option = first_usable_option(&*borrow_state(state)?).map(|row| (row.option_type, row.id));
+    match option {
+        Some((kind, id)) => apply_option(state, kind, id),
+        None => Ok(0),
+    }
+}
+
+fn first_usable_option(sim: &crate::lua_api::SimState) -> Option<&SelfResurrectOption> {
+    sim.self_resurrect_options
+        .iter()
+        .find(|option| option.can_use)
 }
 
 fn revive_with_option(sim: &mut crate::lua_api::SimState, kind: i32, id: i32) -> bool {

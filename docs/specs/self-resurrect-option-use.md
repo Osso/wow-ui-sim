@@ -10,6 +10,8 @@ VERIFIED: Forever and Retail `DeathInfoDocumentation.lua:66–76` declare `C_Dea
 
 - [ ] Wrath: `PLAYER_DEAD` opens the death window only with a release timer (VERIFIED: `UIParent.lua:488`). The host supplies it with `A_Admin.SetReleaseTimeRemaining`. INFERRED: `RepopMe`, `CannotBeResurrected` and the resurrect-offer and spirit-healer globals follow the model of Retail and Forever.
 
+- [ ] INFERRED (Wrath `StaticPopup.lua:1131,1160,1174,1183`): `HasSoulstone()` returns the name of the first supplied option with `canUse`, else nil. `UseSoulstone()` uses that option with the effect above.
+
 ## How it works
 
 - [Event dispatch](../event-system.md)
@@ -21,6 +23,7 @@ VERIFIED: Forever and Retail `DeathInfoDocumentation.lua:66–76` declare `C_Dea
 ## Tests asserting this spec
 
 - `tests/visible_ui_self_resurrect.rs::original_reincarnation_button_revives_only_with_a_usable_option`
+- `tests/wrath_death_dialog.rs` (not run yet)
 - `tests/classic_player_dialogs.rs`: the Mists, Era and Anniversary death dialog (not run yet)
 
 ## Known gaps (current cycle)
