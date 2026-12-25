@@ -12,11 +12,10 @@
 //! ```
 //!
 //! Real WoW renders the creature; the simulator only needs to swallow the
-//! call without erroring and round-trip the display ID through
-//! `GetDisplayInfo` so addons that read the value back observe what they
-//! wrote. The scene methods come from the original `ModelSceneMixin`, which Wrath does not ship.
+//! call without erroring and keep the display ID. A native actor has no
+//! `GetDisplayInfo`, so the tests read the stored value. The scene methods come from the original `ModelSceneMixin`, which Wrath does not ship.
 
-use crate::common::env_with_shared_xml;
+use crate::common::{actor_display_info, env_with_shared_xml};
 
 #[test]
 fn set_model_by_creature_display_id_method_exists_on_actor() {
@@ -37,39 +36,40 @@ fn set_model_by_creature_display_id_method_exists_on_actor() {
 #[test]
 fn set_model_by_creature_display_id_records_display_id_on_actor() {
     let env = env_with_shared_xml();
-    let display_id: f64 = env
-        .eval(
+    env.exec(
             r#"
             local scene = CreateFrame("ModelScene", "TestActorRecordsDisplayId", UIParent, "ModelSceneMixinTemplate")
             scene:TransitionToModelSceneID(727, 1, 0, true)
             local actor = scene:GetActorByTag("voidelf-female")
             actor:SetModelByCreatureDisplayID(82735, true)
-            return actor:GetDisplayInfo()
             "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
     assert_eq!(
-        display_id as i32, 82735,
-        "GetDisplayInfo must round-trip the value passed to SetModelByCreatureDisplayID"
+        actor_display_info(
+            &env,
+            "TestActorRecordsDisplayId:GetActorByTag('voidelf-female')"
+        ),
+        Some(82735),
+        "the actor must keep the value passed to SetModelByCreatureDisplayID"
     );
 }
 
 #[test]
 fn set_model_by_creature_display_id_accepts_omitted_use_cached_flag() {
     let env = env_with_shared_xml();
-    let display_id: f64 = env
-        .eval(
+    env.exec(
             r#"
             local scene = CreateFrame("ModelScene", "TestActorOmittedFlag", UIParent, "ModelSceneMixinTemplate")
             scene:TransitionToModelSceneID(727, 1, 0, true)
             local actor = scene:GetActorByTag("player")
             actor:SetModelByCreatureDisplayID(12345)
-            return actor:GetDisplayInfo()
             "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
     assert_eq!(
-        display_id as i32, 12345,
+        actor_display_info(&env, "TestActorOmittedFlag:GetActorByTag('player')"),
+        Some(12345),
         "the useCachedModelIfAvailable arg is optional in real WoW; calling without it must not error"
     );
 }
@@ -80,8 +80,7 @@ fn allied_races_update_model_chain_runs_without_error() {
     // ClearScene → TransitionToModelSceneID → GetActorByTag →
     // SetModelByCreatureDisplayID(modelID, true).
     let env = env_with_shared_xml();
-    let display_id: f64 = env
-        .eval(
+    env.exec(
             r#"
             local scene = CreateFrame("ModelScene", "TestActorAlliedRacesChain", UIParent, "ModelSceneMixinTemplate")
             local modelID = 82735  -- voidelf-female live model id
@@ -89,33 +88,35 @@ fn allied_races_update_model_chain_runs_without_error() {
             scene:TransitionToModelSceneID(727, 1, 0, true)
             local actor = scene:GetActorByTag("voidelf-female") or scene:GetActorByTag("player")
             actor:SetModelByCreatureDisplayID(modelID, true)
-            return actor:GetDisplayInfo()
             "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
     assert_eq!(
-        display_id as i32, 82735,
-        "the AlliedRaces UpdateModel chain must complete and the addon must see the model id it passed in"
+        actor_display_info(
+            &env,
+            "TestActorAlliedRacesChain:GetActorByTag('voidelf-female')"
+        ),
+        Some(82735),
+        "the AlliedRaces UpdateModel chain must complete and the actor must keep the model id"
     );
 }
 
 #[test]
 fn set_model_by_creature_display_id_overwrites_previous_display_id() {
     let env = env_with_shared_xml();
-    let display_id: f64 = env
-        .eval(
+    env.exec(
             r#"
             local scene = CreateFrame("ModelScene", "TestActorOverwrite", UIParent, "ModelSceneMixinTemplate")
             scene:TransitionToModelSceneID(727, 1, 0, true)
             local actor = scene:GetActorByTag("player")
             actor:SetModelByCreatureDisplayID(11111, true)
             actor:SetModelByCreatureDisplayID(22222, false)
-            return actor:GetDisplayInfo()
             "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
     assert_eq!(
-        display_id as i32, 22222,
+        actor_display_info(&env, "TestActorOverwrite:GetActorByTag('player')"),
+        Some(22222),
         "consecutive calls must overwrite — actors swap appearance every UpdateModel"
     );
 }

@@ -636,6 +636,18 @@ pub fn add_tooltip_data_setters(env: &WowLuaEnv) {
         .expect("own GameTooltip");
 }
 
+/// The creature display that a scene actor shows. `actor` is a Lua expression.
+#[cfg(not(feature = "client-wrath"))]
+pub fn actor_display_info(env: &WowLuaEnv, actor: &str) -> Option<i32> {
+    let debug_name: String = env
+        .eval(&format!("return ({actor}):GetDebugName()"))
+        .unwrap();
+    let id = debug_name.strip_prefix("Frame:").unwrap().parse().unwrap();
+    let sim = env.state().borrow();
+    let actor = sim.widgets.get(id).unwrap();
+    actor.model_state().model_appearance.display_info
+}
+
 /// A new environment with an owned `GameTooltip` that has its data setters.
 pub fn env_with_tooltip_data() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
