@@ -33,7 +33,7 @@ fn player_bar_slots(state: &LuaState) -> LuaResult<Vec<u32>> {
         .map(|(&slot, _)| slot)
         .collect();
     slots.sort_unstable();
-    Ok(slots)
+    Ok(restrict_to_set(state, slots, SlotKind::PlayerBar))
 }
 
 /// VERIFIED on Mists and Retail, INFERRED on the others: without an active pet there is no search.
@@ -43,11 +43,37 @@ fn pet_bar_slots(state: &LuaState) -> LuaResult<Vec<u32>> {
     if !sim.pet.is_present() {
         return Ok(Vec::new());
     }
-    Ok((1..)
+    let slots: Vec<u32> = (1..)
         .zip(sim.pet_actions.iter())
         .filter(|(_, slot)| actions::holds_action(slot, action_id))
         .map(|(index, _)| index)
-        .collect())
+        .collect();
+    Ok(restrict_to_set(state, slots, SlotKind::PetBar))
+}
+
+#[derive(Clone, Copy)]
+enum SlotKind {
+    PlayerBar,
+    PetBar,
+}
+
+/// The second argument is an `Enum.ActionBarSet`. INFERRED: the pet bar splits at its gamepad part.
+#[cfg(feature = "client-wowforever")]
+fn restrict_to_set(state: &LuaState, mut slots: Vec<u32>, kind: SlotKind) -> Vec<u32> {
+    use crate::c_api::c_gamepad_ui::{is_pet_storage_slot, is_player_storage_slot, set_includes};
+    let is_gamepad: fn(u32) -> bool = match kind {
+        SlotKind::PlayerBar => is_player_storage_slot,
+        SlotKind::PetBar => is_pet_storage_slot,
+    };
+    let set = stack_val(state, 2);
+    slots.retain(|&slot| set_includes(set, is_gamepad(slot)));
+    slots
+}
+
+/// PTR has the set too; it has no gamepad storage in the simulator yet.
+#[cfg(not(feature = "client-wowforever"))]
+fn restrict_to_set(_state: &LuaState, slots: Vec<u32>, _kind: SlotKind) -> Vec<u32> {
+    slots
 }
 
 fn push_slots(state: &mut LuaState, slots: &[u32]) -> LuaResult<u32> {

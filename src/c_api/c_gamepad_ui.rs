@@ -2,7 +2,6 @@
 //! The numbers are VERIFIED (clean room answer 235).
 //! See `docs/specs/forever-gamepad-player-storage.md`.
 
-use crate::lua_api::state::FIRST_PET_ACTION_SLOT;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -10,12 +9,18 @@ use std::ops::RangeInclusive;
 
 /// The three pages of the stock gamepad Lua use 181..=264, the stance bars start at 265.
 const PLAYER_STORAGE: RangeInclusive<u32> = 181..=360;
+/// The gamepad part of the pet action array. The normal pet bar is 1..=10.
+const PET_STORAGE: RangeInclusive<u32> = 11..=18;
 const SLOTS_PER_BAR: i32 = 8;
 /// The bar of bonus bar offset 1 starts at 265.
 const STANCE_BAR_BASE: i32 = 257;
 
 pub(crate) fn is_player_storage_slot(slot: u32) -> bool {
     PLAYER_STORAGE.contains(&slot)
+}
+
+pub(crate) fn is_pet_storage_slot(slot: u32) -> bool {
+    PET_STORAGE.contains(&slot)
 }
 
 /// Does `Enum.ActionBarSet` in `set` include the gamepad or the ordinary slots?
@@ -87,7 +92,7 @@ fn validate_player_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn validate_possess_slot(state: &mut LuaState) -> LuaResult<u32> {
-    validate_slot(state, 1..=8)
+    validate_slot(state, PET_STORAGE)
 }
 
 fn validate_slot(state: &mut LuaState, storage: RangeInclusive<u32>) -> LuaResult<u32> {
@@ -109,6 +114,6 @@ fn first_player_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn first_pet_slot(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(FIRST_PET_ACTION_SLOT as f64));
+    state.push(Val::Num(f64::from(*PET_STORAGE.start())));
     Ok(1)
 }

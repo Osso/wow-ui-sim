@@ -55,4 +55,4 @@ The normal build retains the pre-existing unused `UnitRole` variants warning. Th
 
 Hardware input, vendor changes and clean-startup acceptance without replay evidence.
 
-`C_GamepadUI.IsValidGamepadPossessBarStorageSlotIndex` accepts the eight [possess-bar slots](forever-gamepad-pet-storage.md). `GamepadUIDocumentation.lua:38–66` declares both predicates; `Blizzard_GamepadActionBars.toc` selects `ActionBindingUtil.lua`, whose `ClearActionFromGamepadSlot` validates before modifying either cursor/action domain. The ordinary player slots and remaining legacy pet slots are not gamepad storage.
+`GamepadUIDocumentation.lua:38–66` declares the two validators; `Blizzard_GamepadActionBars.toc` selects `ActionBindingUtil.lua`, whose `ClearActionFromGamepadSlot` validates before modifying either cursor/action domain. The other validator belongs to the [pet storage](forever-gamepad-pet-storage.md).

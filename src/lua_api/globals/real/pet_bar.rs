@@ -6,7 +6,7 @@
 //!
 //! Modern API shape:
 //!
-//! - `GetNumPetActions()` → `state.pet_actions.len()` (always 10).
+//! - `GetNumPetActions()` → the ten slots of the normal pet bar.
 //! - `GetPetActionInfo(index)` → 9-tuple
 //!   `(name, texture, isToken, isActive, autoCastAllowed, autoCastEnabled,
 //!   spellID, _unused, passive)`. Empty slots return
@@ -135,10 +135,12 @@ fn push_empty_pet_action_info(state: &mut LuaState) -> u32 {
     9
 }
 
-/// `GetNumPetActions()` — fixed at `state.pet_actions.len()` (10 by default).
+/// `PetActionBar.lua:1`: `NUM_PET_ACTION_SLOTS`. The gamepad slots are not a part of this bar.
+const PET_BAR_SLOT_COUNT: f64 = 10.0;
+
+/// `GetNumPetActions()`: UNKNOWN in the clients with gamepad pet slots; no stock Lua calls it.
 fn get_num_pet_actions(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.pet_actions.len() as f64;
-    state.push(Val::Num(count));
+    state.push(Val::Num(PET_BAR_SLOT_COUNT));
     Ok(1)
 }
 

@@ -197,14 +197,14 @@ fn forever_gamepad_cvar_defaults_are_profile_scoped() {
 
 #[test]
 #[cfg(feature = "client-wowforever")]
-fn forever_gamepad_pet_storage_uses_existing_pet_slots() {
+fn forever_gamepad_pet_storage_follows_the_normal_pet_bar() {
     use wow_ui_sim::lua_api::state::{PetActionSlot, SpellCooldownState};
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_color_globals(&env);
     {
         let mut state = env.state().borrow_mut();
         for i in 0..8 {
-            state.pet_actions[i] = PetActionSlot {
+            state.pet_actions[10 + i] = PetActionSlot {
                 has_action: true,
                 name: Some(format!("Pet{}", i + 1)),
                 spell_id: Some(16827 + i as u32),
@@ -226,7 +226,7 @@ fn forever_gamepad_pet_storage_uses_existing_pet_slots() {
     env.exec(
         r#"
         local first = C_GamepadUI.GetFirstGamepadPetActionStorageSlotIndex()
-        assert(first == 1, "logical pet slot base")
+        assert(first == 11, "the slot after the normal pet bar")
         for i = 1, 8 do
             local button = CreateFrame("Button")
             button:SetID(first + i - 1)
@@ -239,6 +239,6 @@ fn forever_gamepad_pet_storage_uses_existing_pet_slots() {
     "#,
     )
     .unwrap();
-    env.state().borrow_mut().pet_actions[0] = PetActionSlot::default();
+    env.state().borrow_mut().pet_actions[10] = PetActionSlot::default();
     env.exec("assert(GetPetActionInfo(C_GamepadUI.GetFirstGamepadPetActionStorageSlotIndex()) == nil); local _, id = GetActionInfo(1); assert(id == 6603)").unwrap();
 }

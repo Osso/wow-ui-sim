@@ -82,6 +82,25 @@ fn get_num_pet_actions_reports_ten_slots_by_default() {
     assert_eq!(count, 10);
 }
 
+/// Clean room answer 235: the client accepts 1..=18.
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[test]
+fn the_pet_action_array_has_eight_slots_after_the_normal_bar() {
+    let env = env_with_pet_slots();
+    {
+        let mut state = env.state().borrow_mut();
+        assert_eq!(state.pet_actions.len(), 18);
+        state.pet_actions[17] = state.pet_actions[0].clone();
+    }
+    env.exec(
+        r#"
+        assert(GetPetActionInfo(18) == 'Claw' and GetPetActionInfo(17) == nil)
+        assert(GetPetActionInfo(19) == nil and GetNumPetActions() == 10)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn get_pet_action_info_returns_full_nine_tuple_for_active_slot() {
     let env = env_with_pet_slots();

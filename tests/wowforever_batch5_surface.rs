@@ -25,9 +25,11 @@ fn forever_original_gamepad_slot_clear_validates_storage_ranges() {
         PickupSpell(853)
         local kind, id = GetCursorInfo()
         assert(kind == 'spell' and id == 853)
-        clear(9, true)
-        assert(GetCursorInfo() == 'spell')
-        clear(1, true)
+        for _, slot in ipairs({1, 10, 19}) do
+            clear(slot, true)
+            assert(GetCursorInfo() == 'spell')
+        end
+        clear(11, true)
         assert(GetCursorInfo() == nil)
     "#,
     )
@@ -191,6 +193,36 @@ fn forever_stance_bars_and_validator_follow_the_storage_of_the_client() {
 }
 
 #[test]
+fn forever_pet_searches_split_at_the_gamepad_part_of_the_pet_array() {
+    use wow_ui_sim::lua_api::state::PetActionSlot;
+    let env = WowLuaEnv::new().unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+        for index in [2, 10] {
+            sim.pet_actions[index] = PetActionSlot {
+                has_action: true,
+                spell_id: Some(17253),
+                packed_action: 0x0100_4365,
+                ..PetActionSlot::default()
+            };
+        }
+    }
+    env.exec(
+        r#"
+        local sets, bite = Enum.ActionBarSet, 0x01004365
+        local function slots(set)
+            return table.concat(C_ActionBar.GetPetActionPetBarIndices(bite, set) or {}, ' ')
+        end
+        assert(slots(sets.Mkb) == '3' and slots(sets.Gamepad) == '11')
+        assert(slots(sets.All) == '3 11' and slots() == '3 11')
+        assert(not C_ActionBar.HasPetActionPetBarIndices(bite, sets.None))
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn forever_player_storage_original_binding_consumer_uses_relative_offsets() {
     let env = WowLuaEnv::new().unwrap();
     let cache = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
@@ -266,7 +298,7 @@ fn forever_player_storage_disjoint_actions_preserve_player_and_pet_slots() {
     {
         let mut state = env.state().borrow_mut();
         state.action_bars.insert(1, 6603);
-        state.pet_actions[0] = PetActionSlot {
+        state.pet_actions[10] = PetActionSlot {
             has_action: true,
             name: Some("Pet control".into()),
             spell_id: Some(16827),
@@ -282,7 +314,7 @@ fn forever_player_storage_disjoint_actions_preserve_player_and_pet_slots() {
             playerBefore[slot] = {GetActionInfo(slot)}
         end
         local petBase = C_GamepadUI.GetFirstGamepadPetActionStorageSlotIndex()
-        assert(petBase == 1)
+        assert(petBase == 11)
         local petName, _, _, _, _, _, petSpell = GetPetActionInfo(petBase)
         assert(petName == "Pet control" and petSpell == 16827)
 

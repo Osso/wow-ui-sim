@@ -1,9 +1,30 @@
-# Forever Gamepad pet storage
+# Forever gamepad pet storage
 
-Forever `C_GamepadUI.GetFirstGamepadPetActionStorageSlotIndex()` exposes the simulator's first logical pet slot, `1`. This is an explicitly authorized simulator policy; equivalence to native storage numbering is unverified.
+The pet action array of PTR and Forever has a part for the gamepad after the ten slots of the normal pet bar. The numbers are those of the client (clean room answer 235, Forever 1.60.1.70707 and PTR 12.1.7.70668). They replace the simulator allocation of 2026-10-16, where the gamepad shared slots 1–8.
 
-The eight Gamepad possess buttons address existing `pet_actions` slots 1–8 through pet queries, cooldowns, pickup and casting. They do not address generic player actions. Player action slot 1 remains independent of pet slot 1. No extra storage namespace or copied pet state is introduced.
+## What it must do
 
-The API is published only for Forever. Legacy pet APIs retain their existing one-based indexing and ten-slot capacity.
+- [ ] VERIFIED: the array has slots 1–18 on PTR and Forever: `GetPetActionInfo` accepts them. The other clients keep ten slots.
+- [ ] VERIFIED: `C_GamepadUI.GetFirstGamepadPetActionStorageSlotIndex()` returns **11**. INFERRED: 1–10 is the normal pet bar and 11–18 the gamepad part.
+- [ ] `C_GamepadUI.IsValidGamepadPossessBarStorageSlotIndex` accepts 11–18: VERIFIED on PTR, INFERRED on Forever. Answer 235 does not find this function in the Forever image, but the documentation of the same build declares it (`GamepadUIDocumentation.lua:53`) and the stock Lua calls it (`ActionBindingUtil.lua:193`).
+- [ ] INFERRED, Forever: `C_ActionBar.GetPetActionPetBarIndices` and `HasPetActionPetBarIndices` split the array at slot 11 for `Enum.ActionBarSet`. `FindPetActionButtons` and `HasPetActionButtons` split the player slots at the [player storage](forever-gamepad-player-storage.md).
+- [ ] `GetNumPetActions` stays 10. UNKNOWN: its value in these clients.
 
-Evidence: matching vendor `ActionBarButton.lua` uses `GetPetActionInfo(self:GetID())` in `GamepadActionBarPetButtonMixin:HasAction`, pet pickup/casting in click handlers, and pet drag handling. `PossessBar.lua` assigns eight consecutive IDs and queries `GetPetActionCooldown`.
+The gamepad possess buttons use slots 11–18 with the pet queries, cooldowns, pickup and casts. A write to a pet slot does not change a player action slot.
+
+## Known gaps
+
+- UNKNOWN: which commands the client puts in 11–18 for a new pet. The simulator leaves them empty, so the possess bar is empty after a summon.
+- PTR has no `C_GamepadUI` in the simulator yet.
+
+## Implementation inventory
+
+- `src/lua_api/state/support_types.rs`: `PET_ACTION_SLOT_COUNT`.
+- `src/c_api/c_gamepad_ui.rs`: first slot and validator.
+- `src/lua_api/globals/action_bar_api/pet_actions.rs`: searches in a bar set.
+
+## Tests asserting this spec
+
+- `the_pet_action_array_has_eight_slots_after_the_normal_bar` (`tests/c_pet_bar_globals.rs`).
+- `forever_gamepad_pet_storage_follows_the_normal_pet_bar` (`tests/wowforever_gamepad_constants.rs`).
+- `forever_pet_searches_split_at_the_gamepad_part_of_the_pet_array`, `forever_original_gamepad_slot_clear_validates_storage_ranges` (`tests/wowforever_batch5_surface.rs`).

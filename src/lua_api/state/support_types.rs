@@ -133,9 +133,17 @@ pub struct ShapeshiftForm {
     pub is_castable: bool,
 }
 
-/// First logical pet slot exposed by the simulator's pet APIs.
-/// Forever shares this range; native Gamepad storage numbering is unverified.
+/// First slot of the pet action array and of the normal pet bar.
 pub const FIRST_PET_ACTION_SLOT: i32 = 1;
+
+/// VERIFIED (clean room answer 235): `GetPetActionInfo` accepts 1..=18 on PTR and Forever.
+/// INFERRED: 11..=18 is the gamepad part.
+pub const PET_ACTION_SLOT_COUNT: usize =
+    if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        18
+    } else {
+        10
+    };
 
 /// Compact simulator unit tokens retained by the combat-audio targeting list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,7 +154,7 @@ pub enum CombatAudioUnitToken {
     Party(usize),
 }
 
-/// One pet action-bar slot (10 slots total; `NUM_PET_ACTION_SLOTS = 10`).
+/// One slot of the pet action array. The normal pet bar shows the first ten.
 /// Drives `GetPetActionInfo`, `GetPetActionCooldown`, `CastPetAction`,
 /// `TogglePetAutocast`, and `PetHasActionBar` consumed by
 /// `Blizzard_ActionBar/Shared/PetActionBar.lua`.

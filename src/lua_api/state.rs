@@ -1289,7 +1289,7 @@ macro_rules! build_empty_sim_state {
                 default_paladin_aura_forms()
             },
             shapeshift_cooldowns: ::std::collections::HashMap::new(),
-            pet_actions: vec![PetActionSlot::default(); 10],
+            pet_actions: vec![PetActionSlot::default(); PET_ACTION_SLOT_COUNT],
             glyph: GlyphState::default(),
             currency_info: super::globals::currency_data::seeded_currency_info_map(),
             currency_tooltip_inputs: HashMap::new(),
