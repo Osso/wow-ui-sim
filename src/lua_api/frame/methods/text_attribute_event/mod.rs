@@ -11,6 +11,7 @@ mod events;
 pub(crate) use events::accept_xml_script;
 mod helpers;
 mod rolesets;
+pub(crate) mod script_input;
 mod text;
 pub(super) use text::{
     MeasurementInputChange, refresh_after_measurement_input_change, refresh_text_measurements,

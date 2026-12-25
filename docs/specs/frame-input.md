@@ -15,9 +15,28 @@ Defaults:
 - [ ] No type takes the mouse wheel.
 - [ ] A SimpleHTML takes no mouse input, and its links stay clickable.
 
+Scripts in XML, on every route that installs them (`method=`, `function=` and
+inline text):
+
+- [ ] `OnEnter`, `OnLeave`, `OnMouseDown`, `OnMouseUp` and `OnDragStart` switch
+  on mouse clicks and mouse motion.
+- [ ] `OnMouseWheel` switches on the mouse wheel.
+- [ ] `OnKeyDown`, `OnKeyUp` and `OnChar` switch on keyboard input. The native
+  client keeps key input and character input apart; the simulator has one flag,
+  and `IsKeyboardEnabled` is true for either.
+- [ ] `OnGamePadButtonDown` and `OnGamePadButtonUp` switch on gamepad buttons,
+  and `OnGamePadStick` the gamepad stick.
+- [ ] No other handler switches input on.
+- [ ] `autoEnableInput="false"` stops its own script only. The script is set.
+- [ ] No script switches input off.
+
 ## Implementation inventory
 
 - `src/widget/frame.rs`: `initialize_input_for_type` sets the defaults.
+- `src/lua_api/frame/methods/text_attribute_event/script_input.rs`: the input of
+  each handler, and the XML rule.
+- `src/loader/helpers.rs`: `script_setter` keeps `SetScript` from switching
+  input on for an `autoEnableInput="false"` script.
 
 ## Tests asserting this spec
 
@@ -28,3 +47,6 @@ Defaults:
 ## Known gaps (current cycle)
 
 - [ ] Hit testing treats an EditBox as mouse-on also after `EnableMouse(false)`.
+- [ ] `autoEnableInput="false"` has no effect on a Texture or FontString script,
+  and their XML mouse attributes are not read. Do both together: the native
+  drop-down menu icon takes mouse motion from its attribute.

@@ -470,7 +470,11 @@ fn apply_xml_input_properties(
     // The template chain pass already applied the flags of the inherited nodes.
     direct::apply_node_flags(&mut state.borrow_mut(), frame_id, frame);
     if let Some(scripts) = frame.scripts_merged() {
-        direct::apply_xml_mouse_wheel_script(state, frame_id, &scripts);
+        crate::lua_api::frame::methods::text_attribute_event::script_input::switch_on_xml_script_input(
+            &mut state.borrow_mut(),
+            frame_id,
+            &scripts,
+        );
     }
     direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);
     direct::apply_xml_register_for_clicks(state, frame_id, frame, inherits);

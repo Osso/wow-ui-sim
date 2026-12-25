@@ -55,9 +55,5 @@ Not inherited:
 
 ## Known gaps (current cycle)
 
-- [ ] Scripts in XML switch input on unless `autoEnableInput="false"`. The
-  simulator does this for `OnMouseWheel`, and for `OnEnter`, `OnLeave`,
-  `OnMouseDown` and `OnMouseUp` only when the loader installs the handler with
-  `SetScript`. It does not read `autoEnableInput` for the mouse handlers.
 - [ ] `enableMouseWheel` is not read. No Blizzard XML of the seven profiles uses
   it.

@@ -2,6 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::lua_api::frame::methods::text_attribute_event::script_input::ScriptInput;
+use crate::lua_api::script_helpers::ScriptBinding;
 pub use crate::paths::find_case_insensitive;
 use sim_addon_source::{SET_SCRIPT_BINDING_GLOBAL, normalize_virtual_path};
 
@@ -446,7 +448,8 @@ fn append_script_handler_with_options(
         && script.inherit.is_none()
         && binding.is_none()
     {
-        emit_handler_with_compile_marker(code, target, handler_name, &new_handler);
+        let setter = script_setter(target, handler_name, script);
+        emit_handler_with_compile_marker(code, target, handler_name, &setter, &new_handler);
         return;
     }
     if let Some(binding) = binding {
@@ -456,16 +459,33 @@ fn append_script_handler_with_options(
     }
 }
 
+/// The start of the call that installs a handler of `script`, up to the
+/// handler argument. `SetScript` switches input on, so an
+/// `autoEnableInput="false"` script of a frame goes through the binding helper.
+/// Regions keep `SetScript`: the simulator does not read their mouse attributes.
+fn script_setter(target: &str, handler_name: &str, script: &crate::xml::ScriptBodyXml) -> String {
+    let quiet = target == "frame"
+        && script.auto_enable_input == Some(false)
+        && ScriptInput::of_handler(handler_name).is_some();
+    if quiet {
+        let normal = ScriptBinding::Normal as u8;
+        format!("{SET_SCRIPT_BINDING_GLOBAL}({target}, \"{handler_name}\", {normal}, ")
+    } else {
+        format!("{target}:SetScript(\"{handler_name}\", ")
+    }
+}
+
 fn emit_handler_with_compile_marker(
     code: &mut String,
     target: &str,
     handler_name: &str,
+    setter: &str,
     new_handler: &str,
 ) {
     let failed_key = format!("__wow_failed_{handler_name}");
     // Assign fields directly: a `scriptsUseGivenEnv` chunk may see no globals.
     code.push_str(&format!(
-        "\n        do local __wow_handler = {new_handler}\n        if __wow_handler ~= nil then {target}.{failed_key} = nil; {target}:SetScript(\"{handler_name}\", __wow_handler) else {target}.{failed_key} = true; {target}:SetScript(\"{handler_name}\", nil) end end\n        "
+        "\n        do local __wow_handler = {new_handler}\n        if __wow_handler ~= nil then {target}.{failed_key} = nil; {setter}__wow_handler) else {target}.{failed_key} = true; {target}:SetScript(\"{handler_name}\", nil) end end\n        "
     ));
 }
 
@@ -486,12 +506,12 @@ fn emit_ordinary(
     code: &mut String,
     new_handler: &str,
 ) {
+    let setter = script_setter(target, handler_name, script);
+    let chain = |prepend| chained_handler_lua(target, handler_name, &setter, new_handler, prepend);
     match script.inherit.as_deref() {
-        Some("prepend") => emit_chained_handler(code, target, handler_name, new_handler, false),
-        Some("append") => emit_chained_handler(code, target, handler_name, new_handler, true),
-        _ => code.push_str(&format!(
-            "\n        {target}:SetScript(\"{handler_name}\", {new_handler})\n        "
-        )),
+        Some("prepend") => code.push_str(&chain(false)),
+        Some("append") => code.push_str(&chain(true)),
+        _ => code.push_str(&format!("\n        {setter}{new_handler})\n        ")),
     }
 }
 
@@ -516,40 +536,22 @@ fn emit_set_script_binding(
     ));
 }
 
-/// Emit a chained handler that wraps the existing handler (new_first=true → new runs first).
+/// Lua for a handler that wraps the existing one.
 /// WoW semantics: "prepend"/"append" describe the INHERITED handler's position:
 ///   inherit="prepend" → inherited (old) runs first, instance (new) second → new_first=false
 ///   inherit="append"  → instance (new) runs first, inherited (old) second → new_first=true
-fn emit_chained_handler(
-    code: &mut String,
-    target: &str,
-    handler_name: &str,
-    new_handler: &str,
-    prepend: bool,
-) {
-    let order = chained_handler_order(prepend);
-    code.push_str(&chained_handler_lua(
-        target,
-        handler_name,
-        new_handler,
-        order,
-    ));
-}
-
-fn chained_handler_order(prepend: bool) -> (&'static str, &'static str) {
-    if prepend {
-        ("__new", "__old")
-    } else {
-        ("__old", "__new")
-    }
-}
-
 fn chained_handler_lua(
     target: &str,
     handler_name: &str,
+    setter: &str,
     new_handler: &str,
-    (first, second): (&str, &str),
+    new_first: bool,
 ) -> String {
+    let (first, second) = if new_first {
+        ("__new", "__old")
+    } else {
+        ("__old", "__new")
+    };
     format!(
         r#"
         do
@@ -558,9 +560,9 @@ fn chained_handler_lua(
             local __registry = GetGlobalEnvironment().debug.getregistry()
             if __old then
                 local __chain = __registry["__wow_chain_scripts"]
-                {target}:SetScript("{handler_name}", __chain({first}, {second}))
+                {setter}__chain({first}, {second}))
             else
-                {target}:SetScript("{handler_name}", __new)
+                {setter}__new)
             end
         end
         "#

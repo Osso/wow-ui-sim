@@ -18,7 +18,9 @@ use super::helpers::{
     resolve_global_path,
 };
 use crate::loader::stack_taint::with_source;
-use crate::lua_api::methods::{borrow_state, call_function_state, create_string, frame_ref};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
+};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
@@ -666,13 +668,11 @@ fn apply_template_scripts_impl(
     scripts: &crate::xml::ScriptsXml,
     intrinsic_default_scripts: bool,
 ) -> LuaResult<()> {
-    if !scripts.on_mouse_wheel.is_empty() {
-        crate::lua_api::globals::template::direct::apply_xml_mouse_wheel_script(
-            &sim_state_rc(state)?,
-            frame_id,
-            scripts,
-        );
-    }
+    crate::lua_api::frame::methods::text_attribute_event::script_input::switch_on_xml_script_input(
+        &mut borrow_state_mut(state)?,
+        frame_id,
+        scripts,
+    );
     if apply_fast_scripts(state, frame_id, scripts, intrinsic_default_scripts)? {
         return Ok(());
     }
