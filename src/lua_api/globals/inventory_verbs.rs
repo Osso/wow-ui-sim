@@ -222,9 +222,9 @@ fn has_action(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_action_texture(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_u32(state, 1);
-    let texture = {
-        let sim = borrow_state(state)?;
-        slot.and_then(|slot| crate::c_api::c_action_bar::action_texture_path(&sim, slot))
+    let texture = match slot {
+        Some(slot) => crate::c_api::c_action_bar::action_texture_path(state, slot)?,
+        None => None,
     };
     match texture {
         Some(path) => {
@@ -243,33 +243,24 @@ fn get_action_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(3);
     }
-    #[cfg(feature = "client-wowforever")]
-    if let Some(id) = slot.and_then(|slot| read_macro_cast_spell(state, slot)) {
-        push_cursor_kind_id(state, "macro", id)?;
-        let subtype = create_string(state, "spell");
-        state.push(subtype);
-        return Ok(3);
+    let action = slot.and_then(|slot| action_cursor_at_slot(state, slot));
+    if let (Some(slot), Some(CursorInfo::Macro { macro_index })) = (slot, &action) {
+        return push_macro_action_info(state, slot, *macro_index);
     }
-    push_action_info(
-        state,
-        slot.and_then(|slot| action_cursor_at_slot(state, slot)),
-    )
+    push_action_info(state, action)
 }
 
-// INFERRED: project the spell for a single unconditional /cast command.
-#[cfg(feature = "client-wowforever")]
-fn read_macro_cast_spell(state: &LuaState, slot: u32) -> Option<u32> {
-    let sim = borrow_state(state).ok()?;
-    let body = &crate::c_api::action_macros::macro_at_action_slot(&sim, slot)?.body;
-    let mut commands = body
-        .lines()
-        .map(str::trim)
-        .filter(|line| line.starts_with('/'));
-    let (verb, name) = commands.next()?.split_once(char::is_whitespace)?;
-    if !verb.eq_ignore_ascii_case("/cast") || commands.next().is_some() {
-        return None;
+/// The original clients return two values. The clients that share the Retail API return
+/// what the macro shows.
+fn push_macro_action_info(state: &mut LuaState, slot: u32, macro_index: u32) -> LuaResult<u32> {
+    if !ACTIVE.shares_retail_12_api() {
+        return push_cursor_kind_id(state, "macro", macro_index);
     }
-    super::combat_verbs::resolve_spell_id_by_name(state, name.trim())
+    let info = crate::c_api::action_macros::macro_action_info(state, slot, macro_index)?;
+    push_cursor_kind_id(state, "macro", info.id)?;
+    let subtype = create_string(state, info.subtype);
+    state.push(subtype);
+    Ok(3)
 }
 
 fn action_flyout_at_slot(state: &LuaState, slot: u32) -> Option<u32> {
@@ -284,9 +275,6 @@ fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> LuaResu
     match action {
         Some(CursorInfo::TransmogOutfit { outfit_id }) => {
             push_cursor_kind_number(state, "outfit", outfit_id as f64)?
-        }
-        Some(CursorInfo::Macro { macro_index }) => {
-            push_cursor_kind_id(state, "macro", macro_index)?
         }
         Some(CursorInfo::Action { spell_id, .. }) => push_cursor_kind_id(state, "spell", spell_id)?,
         Some(CursorInfo::ActionBar { item_id }) => push_cursor_kind_id(state, "item", item_id)?,

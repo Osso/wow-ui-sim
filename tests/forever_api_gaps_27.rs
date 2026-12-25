@@ -66,19 +66,25 @@ fn active_pet_list_tracks_stable_swaps() {
 #[test]
 fn active_pet_count_tracks_current_slot_membership() {
     let env = stable_fixture();
-    env.exec("assert(C_StableInfo.GetNumActivePets() == 1)").unwrap();
+    env.exec("assert(C_StableInfo.GetNumActivePets() == 1)")
+        .unwrap();
     env.state().borrow_mut().stable_reads.pets.remove(&1);
     env.exec("assert(C_StableInfo.GetNumActivePets() == 0); C_StableInfo.SetPetSlot(2,1); assert(C_StableInfo.GetNumActivePets() == 1)").unwrap();
 }
 
 #[test]
 fn pet_search_getter_preserves_distinct_entered_terms() {
-    WowLuaEnv::new().unwrap().exec(r#"
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
         for _, term in ipairs({'aNiCaL sQu', 'HaTcHl'}) do
             C_PetJournal.SetSearchFilter(term)
             assert(C_PetJournal.GetSearchFilter() == term)
         end
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
 }
 
 const CLEAR_SEARCH: &str = r#"
@@ -123,25 +129,36 @@ const SPELL_SLOTS: &str = r#"
     assert(not C_ActionBar.HasSpellActionButtons(19750, sets.Mkb))
     assert(C_ActionBar.HasSpellActionButtons(853) and C_ActionBar.HasSpellActionButtons(19750))
     assert(not C_ActionBar.HasSpellActionButtons(853, sets.None))
+    assert(#C_ActionBar.FindSpellActionButtons(19750, sets.Mkb) == 0)
+    assert(C_ActionBar.FindSpellActionButtons(19750, sets.Gamepad)[1] == 181)
 "#;
 
 #[test]
 fn spell_membership_distinguishes_keyboard_and_gamepad_storage() {
     let env = WowLuaEnv::new().unwrap();
-    let gamepad: i32 = env.eval("return C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()").unwrap();
+    let gamepad: i32 = env
+        .eval("return C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()")
+        .unwrap();
     let mut sim = env.state().borrow_mut();
     sim.action_bars.clear();
     sim.action_macros.clear();
     sim.action_outfits.clear();
     sim.action_bars.insert(1, 853);
-    sim.action_bars.insert(u32::try_from(gamepad).unwrap(), 19750);
+    sim.action_bars
+        .insert(u32::try_from(gamepad).unwrap(), 19750);
     drop(sim);
     env.exec(SPELL_SLOTS).unwrap();
 }
 
 fn bag_item(id: u32) -> BagItem {
-    BagItem { owned_identity: None, item_id: id, stack_count: 1, hyperlink: None,
-        durability: None, applied_transmog: None }
+    BagItem {
+        owned_identity: None,
+        item_id: id,
+        stack_count: 1,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+    }
 }
 
 fn armor_fixture() -> WowLuaEnv {

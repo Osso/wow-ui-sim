@@ -2,7 +2,7 @@
 use super::CURRENT_PET_SLOT;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::SimState;
+use crate::lua_api::state::{PetActionSlot, SimState};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaResult, vm::state::LuaState};
 
@@ -59,7 +59,7 @@ fn abandon(state: &mut LuaState) -> LuaResult<u32> {
     let removed = sim.stable_reads.pets.remove(&slot).is_some();
     if summoned {
         sim.pet = Default::default();
-        sim.pet_actions.clear();
+        sim.pet_actions.fill(PetActionSlot::default());
         sim.usability_watch.mark_dirty();
     }
     drop(sim);

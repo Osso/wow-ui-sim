@@ -5,6 +5,7 @@
 ## What it must do
 
 - [x] Resolve an assigned action slot through its spell cooldown and active GCD, selecting the existing model's later-ending interval, consistently with `C_ActionBar.GetActionCooldown`.
+- [x] INFERRED: on Retail, PTR and Forever a macro slot uses the spell of its [resolved result](macro-action-showtooltip.md#resolved-result-and-tooltip), for this query and for `GetActionCooldown`.
 - [x] Return a duration object with the selected start, duration, and rate `1`; elapsed and remaining queries use the simulator clock.
 - [x] Return zero timing for empty valid slots or assigned slots without an active cooldown/GCD.
 - [x] Snapshot timing at query time: later slot/cooldown changes affect a new query, not the earlier object's configured interval.

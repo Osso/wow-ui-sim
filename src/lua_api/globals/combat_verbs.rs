@@ -31,6 +31,7 @@
 //! `missing_surface` so the real Rust bodies overwrite any pre-existing
 //! stub_nil entries that slipped through the stubs pass.
 
+use crate::c_api::action_macros::find_mount_spell;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
@@ -223,6 +224,18 @@ pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u
     known.or_else(|| {
         spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
     })
+}
+
+/// The spell that a macro names: only a spell that the player knows (clean room answers 241
+/// section 4 and 243 section 4), in a book or as a collected mount (answer 248). One leading
+/// `!` is not part of the name.
+pub(crate) fn known_macro_spell(state: &mut LuaState, text: &str) -> Option<u32> {
+    let name = text.strip_prefix('!').unwrap_or(text);
+    #[cfg(modern_retail_api)]
+    let in_books = crate::c_api::action_macros::find_known_spell(state, text);
+    #[cfg(not(modern_retail_api))]
+    let in_books = known_spell_by_name(state, name);
+    in_books.or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
 }
 
 /// The known spell of `Name` or `Name(subtext)`. Retail and PTR have no such rule.

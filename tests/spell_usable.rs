@@ -308,6 +308,29 @@ fn a_power_change_that_makes_an_action_unusable_or_usable_is_announced() {
     );
 }
 
+/// `ActionButton.lua:418` colours a gamepad button from this event only.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_power_change_is_announced_for_a_gamepad_slot() {
+    let env = env();
+    run(
+        &env,
+        "A_Admin.SetActionSlot(181, (select(2, GetActionInfo(1)))) IS_WRATH = false",
+    );
+    run(&env, EVENT_HELPERS);
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerPower(0, 100000, 0)
+        refresh()
+        expectChange(181, 'false,true')
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        refresh()
+        expectChange(181, 'true,false')
+    "#,
+    );
+}
+
 #[test]
 fn a_power_change_without_a_new_result_announces_the_spells_only() {
     run(

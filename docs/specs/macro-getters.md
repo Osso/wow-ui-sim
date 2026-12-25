@@ -17,7 +17,7 @@ Retail, PTR and WowForever publish the documented slot limits in `Constants.Macr
 - [x] Show a macro made in the Mists, Era or Anniversary macro window, and let the user edit, run and delete it there.
 - [x] Back `C_Macro.GetMacroName` and `GetSelectedMacroIcon` on Mists, Era and Anniversary. Their documentation does not declare `C_Macro.GetNumMacros`.
 - [x] `C_Macro.GetNumIcons` on Mists, Era and Anniversary returns the row count of `ManifestInterfaceActionIcon` only, without item icons, loose files or the question mark of `IconDataProvider.lua`. The source is **VERIFIED** on Mists (answer 160), **INFERRED** on Era and Anniversary.
-- [x] `GetMacroSpell(macro)` on Mists, Era and Anniversary returns the ID of the known spell that the `#showtooltip` argument names, else the spell of the first `/cast`, `/spell` or `/use` line, with the macro conditionals of now; else nil. **INFERRED**: the single return value of the modern engine, and that Era and Anniversary have the global as Mists does. `/castsequence` and `/castrandom` lines are **UNKNOWN** and give nil.
+- [x] `GetMacroSpell(macro)` on Mists, Era and Anniversary returns the ID of the spell of the [resolved macro result](macro-action-showtooltip.md#resolved-result-and-tooltip); nil if the result is no spell. **INFERRED**: the single return value of the modern engine, and that Era and Anniversary have the global as Mists does.
 - [x] Let `CreateMacro` fill 30 character slots (18 on Wrath) and raise an error for the next one.
 
 ## Icon tables

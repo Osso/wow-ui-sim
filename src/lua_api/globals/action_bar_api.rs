@@ -6,6 +6,7 @@ mod registration;
 pub use registration::register_all;
 
 use crate::Result;
+use crate::c_api::action_slot::{self, read_action_slot};
 use crate::c_api::action_usability::is_usable_action;
 use crate::c_api::c_action_bar::{
     action_texture_path, get_action_cooldown, get_action_cooldown_duration,
@@ -162,9 +163,14 @@ fn get_bonus_bar_index(state: &mut LuaState) -> LuaResult<u32> {
     push_i32(state, bonus_bar_index)
 }
 
+/// 0 without a bonus bar.
+pub(crate) fn bonus_bar_offset(bonus_bar_index: i32) -> i32 {
+    (bonus_bar_index - NUM_ACTIONBAR_PAGES).max(0)
+}
+
 fn get_bonus_bar_offset(state: &mut LuaState) -> LuaResult<u32> {
     let bonus_bar_index = current_bonus_bar_index(state);
-    push_i32(state, (bonus_bar_index - NUM_ACTIONBAR_PAGES).max(0))
+    push_i32(state, bonus_bar_offset(bonus_bar_index))
 }
 
 fn get_override_bar_skin(state: &mut LuaState) -> LuaResult<u32> {
@@ -289,7 +295,9 @@ fn get_action_loss_of_control_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(not(feature = "retail-12-0-5"))]
 fn get_action_loss_of_control_cooldown_info(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
+    if read_action_slot(state, &action_slot::LOSS_OF_CONTROL)?.is_none() {
+        return Ok(0);
+    }
     let info = create_table_with_capacity(state, ACTION_LOC_COOLDOWN_HASH_FIELDS);
     table_set(state, info, "isActive", Val::Bool(false));
     table_set(state, info, "startTime", Val::Num(0.0));
@@ -317,8 +325,12 @@ fn get_item_action_on_equip_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     push_nil(state)
 }
 
+/// The action slots of the simulator hold no flyouts, so each search is a miss.
 fn find_flyout_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
+    #[cfg(ptr_forever_api)]
+    if stack_val(state, 2) == crate::c_api::c_gamepad_ui::GAMEPAD_SET {
+        return Ok(0);
+    }
     push_empty_table(state)
 }
 
@@ -338,26 +350,25 @@ fn register_action_ui_button(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn has_action(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = stack_slot(state);
+    let Some(slot) = read_action_slot(state, &action_slot::HAS_ACTION)? else {
+        return Ok(0);
+    };
     let has_action = {
         let sim = borrow_state(state)?;
-        slot.is_some_and(|slot| {
-            sim.action_bars.contains_key(&slot)
-                || sim.action_outfits.contains_key(&slot)
-                || sim.action_macros.contains_key(&slot)
-                || sim.action_collections.contains_key(&slot)
-        })
+        sim.action_bars.contains_key(&slot)
+            || sim.action_outfits.contains_key(&slot)
+            || sim.action_macros.contains_key(&slot)
+            || sim.action_collections.contains_key(&slot)
     };
     state.push(Val::Bool(has_action));
     Ok(1)
 }
 
 fn get_action_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = stack_slot(state);
-    let texture = {
-        let sim = borrow_state(state)?;
-        slot.and_then(|slot| action_texture_path(&sim, slot))
+    let Some(slot) = read_action_slot(state, &action_slot::TEXTURE)? else {
+        return Ok(0);
     };
+    let texture = action_texture_path(state, slot)?;
 
     match texture {
         Some(path) => {

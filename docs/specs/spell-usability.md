@@ -19,7 +19,7 @@ The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookIt
 Evidence: clean room answer 186.
 
 - [ ] A supplied power change of the player that stores a different value sends `UNIT_POWER_UPDATE` and then `UNIT_POWER_FREQUENT`. An equal value sends neither and starts no refresh. VERIFIED order on Retail and Mists; the `UNIT_POWER_UPDATE` condition of a host write is INFERRED. Essence recharge sends `UNIT_POWER_FREQUENT`, and `UNIT_POWER_UPDATE` before it when the pool becomes full. Combo points keep the events of their own rule on Mists, Era and Anniversary.
-- [ ] A change marks usability. The next event processing of the simulator makes one refresh for all marks: it compares usable and noMana of each of the 228 action slots with the result of the previous refresh. No number of frames is promised; the native delay is UNKNOWN.
+- [ ] A change marks usability. The next event processing of the simulator makes one refresh for all marks: it compares usable and noMana of each action slot (228; 408 on PTR and Forever, clean room answer 234) with the result of the previous refresh. No number of frames is promised; the native delay is UNKNOWN.
 - [ ] If at least one slot changed: `ACTION_USABLE_CHANGED` with one array of `{slot, usable, noMana}` of the changed slots only, then `ACTIONBAR_UPDATE_USABLE` once.
 - [ ] Each refresh then sends `SPELL_UPDATE_USABLE` once, also if no result changed.
 - [ ] Marks besides power: action slot writes, deleted macros, known spells, learn levels, spell replacements, class, level and specialization, spell reagents and bag receipts (INFERRED).

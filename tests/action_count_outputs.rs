@@ -294,7 +294,7 @@ fn no_assignment_and_missing_provider_have_distinct_zero_and_empty_domains() {
     let env = fixture(false);
     positive(&env);
     env.state().borrow_mut().action_use_counts.remove(&17);
-    for slot in ["17", "18", "4294967295"] {
+    for slot in ["17", "18", "228"] {
         use_count(&env, slot, 0, false);
         display(&env, slot, "", false);
     }
@@ -464,7 +464,7 @@ fn reads_aliases_and_result_replacement_preserve_maps_and_environment_isolation(
 }
 
 #[test]
-fn strict_slot_domain_rejects_invalid_public_inputs_in_both_caller_frames() {
+fn slot_errors_and_slots_without_a_value_are_the_same_in_both_caller_frames() {
     let env = fixture(false);
     positive(&env);
     env.exec(r#"
@@ -472,13 +472,15 @@ fn strict_slot_domain_rejects_invalid_public_inputs_in_both_caller_frames() {
             for _,api in ipairs({'GetActionDisplayCount','GetActionUseCount'}) do
                 ACReject(api,1,false)
                 ACReject(api,1,false,nil)
-                for _,v in ipairs({false,'17',{},ACFrame,-1,17.5,0/0,math.huge,-math.huge,4294967296}) do
+                for _,v in ipairs({false,'text',{},ACFrame,-1,0/0,math.huge,-math.huge,4294967296}) do
                     ACReject(api,1,false,v)
                 end
             end
             -- The stock Forever buttons without an action ask for slot 0.
-            assert(C_ActionBar.GetActionUseCount(0) == 0)
-            assert(C_ActionBar.GetActionDisplayCount(0) == '')
+            assert(select('#', C_ActionBar.GetActionUseCount(0)) == 0)
+            assert(select('#', C_ActionBar.GetActionDisplayCount(0)) == 0)
+            assert(C_ActionBar.GetActionUseCount(17.5) == 7)
+            assert(C_ActionBar.GetActionDisplayCount('17') == '7')
         end
         probe()
         ACTainted(probe)
@@ -538,8 +540,6 @@ fn secure_authenticated_wrong_types_report_argument_positions() {
     let env = secret_fixture();
     env.exec(
         r#"
-        ACReject('GetActionUseCount',1,false,ACMax)
-        ACReject('GetActionDisplayCount',1,false,ACMax)
         for _,v in ipairs({ACNil,ACBool,ACString,ACSecretTable,ACSecretFrame}) do
             ACReject('GetActionUseCount',1,false,v)
             ACReject('GetActionDisplayCount',1,false,v)
