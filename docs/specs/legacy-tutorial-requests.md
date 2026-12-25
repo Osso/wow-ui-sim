@@ -1,37 +1,28 @@
-# Legacy tutorial requests
+# Legacy tutorial trigger
 
-`TriggerTutorial` records legacy tutorial requests in environment-local simulator state. The native boundary lives in `src/lua_api/globals/real/tutorial_requests.rs`; [consumer evidence](../wiki/investigations/invented-query-defaults.md#legacy-tutorial-request-boundary) explains the bounded contract.
+`TriggerTutorial` starts a tutorial of the stock `TutorialFrame`. The source is clean-room answer 253: VERIFIED for Mists, INFERRED for the other clients.
 
 ## What it must do
 
-- [x] Publish only on Mists, Era, Anniversary and Wrath, whose pinned UI has selected legacy consumers.
-- [x] Record each supplied numeric tutorial identifier in call order, including repeated requests, without sharing requests between environments.
-- [x] Do not invent tutorial events, flag transitions, UI presentation or persistence. This is a call recorder, not complete native tutorial behavior.
-- [x] Move the unchanged old Mists storage flow beyond the original `ContainerFrame_Shared.lua:976` call; report successor failures separately.
+- [x] Exist on every client.
+- [x] Accept the IDs 1–61 on Mists, Era and Anniversary and 1–65 on the other clients. Another number does nothing.
+- [x] Keep two sets, as the client does: *triggered* (`TriggerTutorial` checks and sets it) and *flagged* (`IsTutorialFlagged` reads it). `FlagTutorial` and `ClearTutorials` fill both; `ResetTutorials` clears both.
+- [x] For an ID that is not triggered: mark it, then fire `TUTORIAL_TRIGGER(id, false)` only when `showTutorials` is not zero. INFERRED: the event arguments.
+- [x] For a triggered ID: do nothing.
+- [x] Return no values.
+- [x] On Wrath, Retail, PTR and Forever, `GetPrevCompleatedTutorial(id)` and `GetNextCompleatedTutorial(id)` return the nearest flagged ID below or above `id`, or nil. INFERRED from the buttons of the stock window.
 
-The consumers discard all results. Returning no Lua values is the bounded simulator contract, not a claim about unobserved native return arity.
-
-## How it works
-
-- [Pinned consumers and loading](../wiki/investigations/invented-query-defaults.md#legacy-tutorial-request-boundary)
-
-## Implementation inventory
-
-- `src/lua_api/globals/real/tutorial_requests.rs`: profile-gated native call recorder.
-- `src/lua_api/globals/register.rs`: invokes registration.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: empty per-environment `tutorial_requests` vector.
+`TriggerTutorial` does not set the *flagged* set. The stock window of Wrath and Retail returns at once for a flagged tutorial, and it calls `FlagTutorial` itself when it shows one.
 
 ## Tests asserting this spec
 
-- `tests/legacy_trigger_tutorial.rs`: publication, ordered repeated requests, environment isolation and no invented synchronous event dispatch.
-- `tests/mists_bank_storage_panel.rs`: unchanged original bank/guild-bank storage flow.
+- `tests/legacy_trigger_tutorial.rs`: publication, mark, event, second call and reset.
+- `tests/classic_tutorial_settings.rs`: the stock Classic window and its alert button.
+- `tests/wrath_option_toggles.rs`: the stock Wrath window with its previous and next buttons.
+- `tests/test_camera_tutorial_consumers.rs`, `tests/forever_camera_tutorial_consumers.rs`, `tests/task_quest_interactions.rs`: stock callers.
 
-## Known gaps (current cycle)
+## Known gaps
 
-The four affected profiles pass request-history and publication tests. Their stock maps are byte-identical before/after (Mists 6/12; Era, Anniversary and Wrath 0/0). All seven all-target checks have zero compiler warnings.
-
-The unchanged old storage-flow test still exits101: the Lua body now completes all assertions, but callback/startup errors fail the process-status check. Its next newly exposed boundary is missing `C_Engraving` at original `ContainerFrame_Shared.lua:315`. That successor is outside this lane; the later [engraving investigation](../wiki/investigations/mists-engraving-inputs.md#historical-bag-lane-proof) records its replacement by a named unsupplied-state error, not a passing storage flow.
-
-## Out of scope
-
-Native tutorial enablement, flags, event admission/forceShow policy, display, text, persistence, undocumented argument validation and unrelated successor API failures require evidence beyond the pinned call sites.
+- The simulator does not store the tutorials between sessions.
+- Kiosk mode does not restrict `CanResetTutorials`.
+- The simulator default of `showTutorials` is 0; the native default is 1.

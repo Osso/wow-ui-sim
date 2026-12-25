@@ -55,16 +55,25 @@ fn noop(_state: &mut LuaState) -> LuaResult<u32> {
 
 fn acknowledge_tutorial(state: &mut LuaState) -> LuaResult<u32> {
     let tutorial_id = u32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.tutorial_flags.insert(tutorial_id);
+    flag(&mut borrow_state_mut(state)?, tutorial_id);
     Ok(0)
 }
 
+/// VERIFIED (answer 253): a flagged tutorial is also a triggered one.
+fn flag(sim: &mut SimState, tutorial_id: u32) {
+    sim.tutorial_flags.insert(tutorial_id);
+    sim.triggered_tutorials.insert(tutorial_id);
+}
+
 // INFERRED, R88fh (native evidence pending): use showTutorials for its stored setting.
-pub(super) fn get_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled = borrow_state(state)?
-        .cvars
+pub(crate) fn tutorials_enabled(sim: &SimState) -> bool {
+    sim.cvars
         .cached_integer_nonzero("showTutorials")
-        .unwrap_or(true);
+        .unwrap_or(true)
+}
+
+pub(super) fn get_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = tutorials_enabled(&borrow_state(state)?);
     state.push(Val::Bool(enabled));
     Ok(1)
 }
@@ -73,7 +82,7 @@ pub(super) fn get_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED: 61 for Era and Anniversary, 65 for PTR and Wrath.
 const LAST_TUTORIAL_ID: u32 = if cfg!(classic_client_api) { 61 } else { 65 };
 
-const TRIGGER_USAGE: &str = "Usage: Trigger(\"tutorial\")";
+pub(crate) const TRIGGER_USAGE: &str = "Usage: Trigger(\"tutorial\")";
 
 /// VERIFIED for Mists only; the text of the other clients is not known.
 const FLAG_USAGE: &str = if cfg!(feature = "client-mists") {
@@ -95,7 +104,7 @@ pub(crate) fn is_tutorial_flagged(state: &mut LuaState) -> LuaResult<u32> {
 // R88fh, answer 253, VERIFIED: a valid ID sets its tutorial bit and returns no values.
 pub(crate) fn flag_tutorial(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(tutorial_id) = tutorial_id(state, FLAG_USAGE)? {
-        borrow_state_mut(state)?.tutorial_flags.insert(tutorial_id);
+        flag(&mut borrow_state_mut(state)?, tutorial_id);
     }
     Ok(0)
 }
@@ -112,7 +121,11 @@ const TUTORIAL_CVARS: [&str; 5] = [
 /// VERIFIED for Mists (answer 253): clears every flag, resets the tutorial CVars and does not
 /// touch `showTutorials`.
 pub(crate) fn reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.tutorial_flags.clear();
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.tutorial_flags.clear();
+        sim.triggered_tutorials.clear();
+    }
     for name in TUTORIAL_CVARS {
         let changed_default = {
             let cvars = &borrow_state(state)?.cvars;
@@ -130,21 +143,22 @@ pub(crate) fn reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED for Mists (answer 253): marks every tutorial as seen and writes no CVar.
 #[cfg(classic_client_api)]
 pub(super) fn clear_tutorials(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?
-        .tutorial_flags
-        .extend(1..=LAST_TUTORIAL_ID);
+    let mut sim = borrow_state_mut(state)?;
+    for tutorial_id in 1..=LAST_TUTORIAL_ID {
+        flag(&mut sim, tutorial_id);
+    }
     Ok(0)
 }
 
-/// VERIFIED for Mists (answer 253), INFERRED for the other clients: true after the player saw
-/// a tutorial. The native restriction (INFERRED: kiosk mode) is not modeled.
+/// VERIFIED for Mists (answer 253), INFERRED for the other clients: true after a tutorial was
+/// triggered. The native restriction (INFERRED: kiosk mode) is not modeled.
 pub(super) fn can_reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
-    let seen = !borrow_state(state)?.tutorial_flags.is_empty();
+    let seen = !borrow_state(state)?.triggered_tutorials.is_empty();
     state.push(Val::Bool(seen));
     Ok(1)
 }
 
-fn tutorial_id(state: &mut LuaState, usage: &str) -> LuaResult<Option<u32>> {
+pub(crate) fn tutorial_id(state: &mut LuaState, usage: &str) -> LuaResult<Option<u32>> {
     let Val::Num(value) = stack_val(state, 1) else {
         return Err(runtime_error(usage));
     };
@@ -162,9 +176,10 @@ pub(crate) fn set_tutorial_flag(state: &mut LuaState) -> LuaResult<u32> {
     let flagged = Option::<bool>::from_stack(state, 2)?.unwrap_or(true);
     let mut sim = borrow_state_mut(state)?;
     if flagged {
-        sim.tutorial_flags.insert(tutorial_id);
+        flag(&mut sim, tutorial_id);
     } else {
         sim.tutorial_flags.remove(&tutorial_id);
+        sim.triggered_tutorials.remove(&tutorial_id);
     }
     Ok(0)
 }

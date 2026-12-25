@@ -20,35 +20,48 @@ fn trigger_tutorial_publication_matches_pinned_legacy_consumers() {
     // Retail and PTR (12.1.5 model) publish `_G.TriggerTutorial` (VERIFIED R88y row, e93399f5e3).
     let retail_published = cfg!(feature = "retail-12-1-5");
     assert_eq!(published, has_consumer || retail_published);
-    assert!(env.state().borrow().tutorial_requests.is_empty());
+    assert!(env.state().borrow().triggered_tutorials.is_empty());
 }
 
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wrath"
-))]
+/// Clean-room answer 253: the first call marks the tutorial, and the event follows only while
+/// `showTutorials` is not zero.
 #[test]
-fn trigger_tutorial_records_ordered_requests_without_tutorial_policy() {
+fn trigger_tutorial_marks_once_and_fires_only_with_tutorials_on() {
     let env = WowLuaEnv::new().expect("environment");
-    let other = WowLuaEnv::new().expect("independent environment");
     env.exec(
-        r#"
-        local events = 0
+        r##"
+        local events = {}
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("TUTORIAL_TRIGGER")
-        listener:SetScript("OnEvent", function() events = events + 1 end)
-        TriggerTutorial(59)
-        TriggerTutorial(58)
-        TriggerTutorial(59)
-        assert(events == 0, "the recorder must not invent event dispatch")
-        "#,
+        listener:SetScript("OnEvent", function(_, _, id, forceShow)
+            events[#events + 1] = id .. ":" .. tostring(forceShow)
+        end)
+        ResetTutorials()
+
+        SetCVar("showTutorials", "0")
+        assert(select("#", TriggerTutorial(5)) == 0, "no result")
+        assert(#events == 0, "tutorials are off")
+        assert(CanResetTutorials(), "the tutorial is marked")
+
+        SetCVar("showTutorials", "1")
+        TriggerTutorial(5)
+        assert(#events == 0, "the tutorial was marked before")
+        TriggerTutorial(2)
+        assert(table.concat(events, ",") == "2:false", table.concat(events, ","))
+        TriggerTutorial(2)
+        assert(#events == 1, "the second call does nothing")
+
+        assert(not IsTutorialFlagged(2), "only the window flags a tutorial as seen")
+        FlagTutorial(3)
+        TriggerTutorial(3)
+        TriggerTutorial(0)
+        TriggerTutorial(66)
+        assert(#events == 1, "a seen or unknown tutorial does nothing")
+
+        ResetTutorials()
+        TriggerTutorial(2)
+        assert(#events == 2, "the reset clears the mark")
+        "##,
     )
-    .expect("legacy tutorial requests");
-    assert_eq!(env.state().borrow().tutorial_requests, [59, 58, 59]);
-    assert!(other.state().borrow().tutorial_requests.is_empty());
-    other.exec("TriggerTutorial(2)").expect("separate request");
-    assert_eq!(other.state().borrow().tutorial_requests, [2]);
-    assert_eq!(env.state().borrow().tutorial_requests, [59, 58, 59]);
+    .expect("tutorial trigger");
 }

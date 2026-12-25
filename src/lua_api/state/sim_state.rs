@@ -183,8 +183,6 @@ pub struct SimState {
     pub console_output: Vec<String>,
     pub(crate) console_font_height: f64,
     pub(crate) console_colors: HashMap<u32, [f64; 3]>,
-    /// Requested legacy tutorial IDs in call order; no flag, event or display policy.
-    pub tutorial_requests: Vec<i32>,
     /// Requested Covenant reservoir actions, not settled deposits.
     pub anima_deposit_actions: Vec<u32>,
     /// Best-guess default; native passed time-event snapshot producer is unknown.
@@ -1453,7 +1451,10 @@ pub struct SimState {
     pub(crate) quest_session: crate::c_api::c_quest_session::QuestSession,
     pub photo_sharing_authorized: bool,
     pub photo_sharing_enabled: bool,
+    /// Tutorials that the player saw (`IsTutorialFlagged`). Each one is also triggered.
     pub tutorial_flags: HashSet<u32>,
+    /// Tutorials that `TriggerTutorial` does not start again.
+    pub triggered_tutorials: HashSet<u32>,
     pub wowlabs: WowLabsState,
     pub archaeology: ArchaeologyState,
     pub arrow_callouts: ArrowCalloutState,

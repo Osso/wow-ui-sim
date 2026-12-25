@@ -1,24 +1,17 @@
-//! Legacy tutorial request recording, without tutorial event/flag/display policy.
+//! The trigger of the legacy tutorials and the neighbors of a seen one
+//! (docs/specs/legacy-tutorial-requests.md).
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::missing_surface::tutorial;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail
-            | ClientProfile::Ptr
-            | ClientProfile::WowForever
-            | ClientProfile::Mists
-            | ClientProfile::Era
-            | ClientProfile::Anniversary
-            | ClientProfile::Wrath
-    ) {
-        LuaApiMut::register_function(lua, "TriggerTutorial", record_tutorial_request)?;
-    }
-    if ACTIVE.shares_retail_12_api() {
+    LuaApiMut::register_function(lua, "TriggerTutorial", trigger_tutorial)?;
+    // The window of Mists, Era and Anniversary has no buttons for the previous and next one.
+    if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Wrath {
         LuaApiMut::register_function(
             lua,
             "GetPrevCompleatedTutorial",
@@ -62,14 +55,27 @@ fn publish_neighbor(state: &mut LuaState, previous: bool) -> LuaResult<u32> {
     };
 
     match value {
-        Some(value) => state.push(rilua::Val::Num(value as f64)),
-        None => state.push(rilua::Val::Nil),
+        Some(value) => state.push(Val::Num(value as f64)),
+        None => state.push(Val::Nil),
     }
     Ok(1)
 }
 
-fn record_tutorial_request(state: &mut LuaState) -> LuaResult<u32> {
-    let tutorial_id = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.tutorial_requests.push(tutorial_id);
+/// Answer 253, VERIFIED for Mists and INFERRED for the other clients: a tutorial that was not
+/// triggered before is marked, and the event follows only while `showTutorials` is not zero.
+/// The mark is not the flag that `IsTutorialFlagged` reads: the stock window drops a flagged
+/// tutorial (Wrath `TutorialFrame.lua:816`).
+fn trigger_tutorial(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(tutorial_id) = tutorial::tutorial_id(state, tutorial::TRIGGER_USAGE)? else {
+        return Ok(0);
+    };
+    let is_new = borrow_state_mut(state)?
+        .triggered_tutorials
+        .insert(tutorial_id);
+    if is_new && tutorial::tutorials_enabled(&borrow_state(state)?) {
+        // INFERRED: the arguments are the tutorial and `forceShow`.
+        let args = [Val::Num(f64::from(tutorial_id)), Val::Bool(false)];
+        dispatch_event_now(state, "TUTORIAL_TRIGGER", &args)?;
+    }
     Ok(0)
 }

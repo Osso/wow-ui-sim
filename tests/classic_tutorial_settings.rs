@@ -4,13 +4,18 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 
-#[test]
-fn the_stock_tutorial_button_enables_and_resets_tutorials() {
+fn game_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua environment");
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env
+}
+
+#[test]
+fn the_stock_tutorial_button_enables_and_resets_tutorials() {
+    let env = game_env();
 
     env.exec(include_str!("classic_tutorial_settings/reset.lua"))
         .expect("stock tutorial window and settings button");
@@ -55,4 +60,23 @@ fn flag_tutorial_names_itself_in_the_usage_error() {
         "#,
     )
     .expect("usage error");
+}
+
+/// The stock tutorial window opens for a triggered tutorial and closes again.
+#[test]
+fn the_stock_tutorial_window_opens_from_its_alert_button() {
+    let env = game_env();
+    env.exec(
+        r#"
+        SetCVar("showTutorials", "1")
+        TriggerTutorial(2)
+        assert(TutorialFrameAlertButton1:IsShown() and TutorialFrameAlertButton1.id == 2)
+        TutorialFrameAlertButton1:Click()
+        assert(TutorialFrame:IsShown() and TutorialFrame.id == 2)
+        assert(TutorialFrameTitle:GetText() == TUTORIAL_TITLE2 and IsTutorialFlagged(2))
+        TutorialFrame:Hide()
+        assert(not TutorialFrame:IsShown() and GetCVar("showTutorials") == "1")
+        "#,
+    )
+    .expect("classic tutorial window");
 }
