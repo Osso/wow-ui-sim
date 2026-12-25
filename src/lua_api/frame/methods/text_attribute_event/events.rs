@@ -1,11 +1,11 @@
 //! Event registration, script handlers, and hlist data structure helpers.
 
-mod mouse_implied;
 mod script_binding_args;
 
 use super::super::forbidden_aspects::{
     ensure_forbidden_aspect_absent, read_keyboard_input_propagation,
 };
+use super::script_input::switch_on_lua_script_input;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, val_to_string};
 use crate::lua_api::script_helpers::{
     ScriptBinding, get_script_binding as get_rilua_script_binding,
@@ -13,7 +13,6 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
-use mouse_implied::imply_mouse_enabled_for_mouse_handler;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -337,7 +336,7 @@ fn install_script(
     crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &function)
         .map_err(|error| runtime_error(error.to_string()))?;
     set_rilua_script(state, frame_id, handler_name, Val::Function(function_ref));
-    imply_mouse_enabled_for_mouse_handler(state, frame_id, handler_name)
+    switch_on_lua_script_input(state, frame_id, handler_name)
 }
 
 pub(super) fn get_script(state: &mut LuaState) -> LuaResult<u32> {
@@ -389,7 +388,6 @@ pub(super) fn hook_script(state: &mut LuaState) -> LuaResult<u32> {
     match get_rilua_script_binding(state, frame_id, &handler_name, binding) {
         Some(old) => {
             binding_args::chain_hooked_script(state, frame_id, &handler_name, old, hook);
-            imply_mouse_enabled_for_mouse_handler(state, frame_id, &handler_name)?;
         }
         None => install_script(state, frame_id, &handler_name, hook_ref)?,
     }

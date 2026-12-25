@@ -247,3 +247,88 @@ fn auto_enable_input_false_stops_only_its_own_script() {
         .unwrap();
     t.assert_lua_true("ZQuietChain.second == 1", "both chained handlers run");
 }
+
+/// `ZLua(handler)` is the input of a new frame after `SetScript`, `ZHook` after
+/// `HookScript` without an existing script.
+const LUA_INSTALLS: &str = r#"
+    local function install(method, handler)
+        local f = CreateFrame("Frame", nil, UIParent)
+        f[method](f, handler, function() end)
+        return ZInput(f)
+    end
+    function ZLua(handler) return install("SetScript", handler) end
+    function ZHook(handler) return install("HookScript", handler) end
+"#;
+
+#[test]
+fn a_lua_script_switches_input_on_except_for_drag_start() {
+    let t = load_input_xml("input-lua-handlers", "");
+    t.env.exec(LUA_INSTALLS).unwrap();
+    let mut cases = vec![
+        ("OnEnter", MOUSE),
+        ("OnLeave", MOUSE),
+        ("OnMouseDown", MOUSE),
+        ("OnMouseUp", MOUSE),
+        ("OnMouseWheel", WHEEL),
+        ("OnKeyDown", KEYBOARD),
+        ("OnKeyUp", KEYBOARD),
+        ("OnChar", KEYBOARD),
+        ("OnGamePadStick", PAD_STICK),
+        ("OnDragStart", NONE),
+        ("OnDragStop", NONE),
+        ("OnReceiveDrag", NONE),
+        ("OnHide", NONE),
+    ];
+    // Wrath frames have no gamepad button scripts.
+    if !cfg!(feature = "client-wrath") {
+        cases.push(("OnGamePadButtonDown", PAD_BUTTON));
+        cases.push(("OnGamePadButtonUp", PAD_BUTTON));
+    }
+
+    for (handler, expected) in cases {
+        for install in ["ZLua", "ZHook"] {
+            let actual: String = t
+                .env
+                .eval(&format!("return {install}('{handler}')"))
+                .unwrap();
+            assert_eq!(actual, expected, "{install} {handler}");
+        }
+    }
+}
+
+#[test]
+fn a_hook_on_an_existing_script_and_a_nil_script_leave_input_alone() {
+    let t = load_input_xml("input-lua-unchanged", "");
+    t.env
+        .exec(
+            r#"
+            ZHooked = CreateFrame("Frame", nil, UIParent)
+            ZHooked:SetScript("OnEnter", function() end)
+            ZHooked:EnableMouse(false)
+            ZHooked:HookScript("OnEnter", function() end)
+
+            ZReplaced = CreateFrame("Frame", nil, UIParent)
+            ZReplaced:SetScript("OnEnter", function() end)
+            ZReplaced:EnableMouse(false)
+            ZReplaced:SetScript("OnEnter", function() end)
+
+            ZCleared = CreateFrame("Frame", nil, UIParent)
+            ZCleared:SetScript("OnMouseWheel", function() end)
+            ZCleared:SetScript("OnMouseWheel", nil)
+
+            ZNever = CreateFrame("Frame", nil, UIParent)
+            ZNever:SetScript("OnKeyDown", nil)
+            "#,
+        )
+        .unwrap();
+
+    assert_input(
+        &t,
+        &[
+            ("ZHooked", NONE),
+            ("ZReplaced", MOUSE),
+            ("ZCleared", WHEEL),
+            ("ZNever", NONE),
+        ],
+    );
+}

@@ -30,11 +30,20 @@ inline text):
 - [ ] `autoEnableInput="false"` stops its own script only. The script is set.
 - [ ] No script switches input off.
 
+Scripts from Lua:
+
+- [ ] `SetScript` with a function switches on the same inputs as the XML script,
+  but not for `OnDragStart`. No `autoEnableInput` applies.
+- [ ] `HookScript` on a frame without the script does the same as `SetScript`.
+  On a frame with the script it only chains the handler: after
+  `EnableMouse(false)` it does not switch the mouse on again.
+- [ ] `SetScript(name, nil)` switches no input on or off.
+
 ## Implementation inventory
 
 - `src/widget/frame.rs`: `initialize_input_for_type` sets the defaults.
 - `src/lua_api/frame/methods/text_attribute_event/script_input.rs`: the input of
-  each handler, and the XML rule.
+  each handler, the XML rule and the Lua rule.
 - `src/loader/helpers.rs`: `script_setter` keeps `SetScript` from switching
   input on for an `autoEnableInput="false"` script.
 
@@ -43,6 +52,8 @@ inline text):
 - `src/loader/tests/input_switch_on.rs`
 - `crates/sim-gui/src/iced_app/hyperlink_tests.rs`:
   `a_link_of_a_simple_html_frame_without_mouse_is_clickable`
+- `crates/sim-gui/src/iced_app/mouse_hover_tests.rs`:
+  `mouse_edge_scripts_imply_mouse_enabled_and_update_hit_grid`
 
 ## Known gaps (current cycle)
 

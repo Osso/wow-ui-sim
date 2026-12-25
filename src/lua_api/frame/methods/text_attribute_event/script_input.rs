@@ -2,7 +2,10 @@
 //! See `docs/specs/frame-input.md`.
 
 use crate::lua_api::SimState;
+use crate::lua_api::methods::borrow_state_mut;
 use crate::xml::{ScriptBodyXml, ScriptsXml};
+use rilua::LuaResult;
+use rilua::vm::state::LuaState;
 
 #[derive(Clone, Copy)]
 pub(crate) enum ScriptInput {
@@ -55,6 +58,23 @@ impl ScriptInput {
             sim.queue_hit_grid_eligibility_change(frame_id);
         }
     }
+}
+
+/// The Lua rule, for `SetScript` with a function and for `HookScript` without
+/// an existing script. `OnDragStart` switches input on from XML only.
+pub(super) fn switch_on_lua_script_input(
+    state: &LuaState,
+    frame_id: u64,
+    handler_name: &str,
+) -> LuaResult<()> {
+    if handler_name == "OnDragStart" {
+        return Ok(());
+    }
+    let Some(input) = ScriptInput::of_handler(handler_name) else {
+        return Ok(());
+    };
+    input.switch_on(&mut borrow_state_mut(state)?, frame_id);
+    Ok(())
 }
 
 /// The XML rule, for every route that installs `<Scripts>`: each declared
