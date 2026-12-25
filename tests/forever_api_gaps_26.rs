@@ -251,7 +251,8 @@ const PING_MACRO: &str = r##"
     assert(button:GetTargetInfo().spellID == nil)
     EditMacro(macro, nil, nil, '#showtooltip\n' .. cast)
     assert(button:GetIsPingable())
-    assert(button:GetTargetInfo().spellID == 853)
+    -- The name selects the highest known rank: Hammer of Justice Rank 4 at level 60.
+    assert(button:GetTargetInfo().spellID == 10308)
 "##;
 
 #[test]
