@@ -300,7 +300,7 @@ fn original_backpack_merges_partial_stacks() {
     replay(&format!(
         "{TRANSFER_HELPERS}{}",
         r#"
-        for _, v in ipairs({{8,5},{17,7}}) do
+        for _, v in ipairs({{8,5},{12,7}}) do
             CloseBackpack(); A_Admin.ClearBags(); A_Admin.AddBagItem(0,2,2840,v[1]); A_Admin.AddBagItem(0,3,2840,v[2])
             OpenBackpack(); tick()
             local a,b=bag(2),bag(3)
