@@ -1,47 +1,54 @@
-//! Script colors and icon slots derive from event data; no secret-aspect enforcement.
-use super::{layout, read_id};
+//! Default event colors and icon slots; no secret-aspect enforcement.
+use super::read_id;
+use crate::lua_api::global_colors::client_color_rgba;
 use crate::lua_api::methods::{borrow_state, call_function_state};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
+
+/// `Enum.EncounterTimelineViewType.Bars`.
+const BARS_VIEW: u8 = 2;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetEventColor", color)?;
     table_set_rust_fn_static(state, namespace, "SetEventIconTextures", icons)
 }
 
+/// The color without an override. Script and Edit Mode events have no encounter
+/// event record, so no `SetEventColor` override applies to them.
 fn color(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_id(state)?;
-    let trigger = match stack_val(state, 2) {
-        Val::Nil => None,
-        Val::Num(value) if (0.0..=2.0).contains(&value) && value.fract() == 0.0 => {
-            Some(value as u8)
-        }
-        _ => return Err(runtime_error("unknown encounter color trigger")),
+    check_override_trigger(state)?;
+    let Some(name) = default_color_name(state, id)? else {
+        return Ok(0);
     };
-    let color = borrow_state(state)?
-        .encounter_timeline
-        .events
-        .get(&id)
-        .map(|event| {
-            let imminent = layout::remaining(event) <= layout::HIGHLIGHT_TIME;
-            let automatic_highlight = trigger.is_none() && imminent;
-            let highlight = trigger == Some(2) || automatic_highlight;
-            if highlight {
-                [1.0, 0.3, 0.2, 1.0]
-            } else {
-                match event.info.severity {
-                    0 => [1.0, 1.0, 1.0, 1.0],
-                    1 => [1.0, 0.82, 0.0, 1.0],
-                    _ => [1.0, 0.2, 0.2, 1.0],
-                }
-            }
-        });
-    let Some(color) = color else { return Ok(0) };
+    // UNKNOWN: Forever has no GlobalColor row for these names; white is simulator policy.
+    let (r, g, b, a) = client_color_rgba(state, name).unwrap_or((1.0, 1.0, 1.0, 1.0));
     let function = crate::c_api::global_val(state, "CreateColor");
-    let value = call_function_state(state, function, &color.map(Val::Num))?;
+    let value = call_function_state(state, function, &[r, g, b, a].map(Val::Num))?;
     state.push(value);
     Ok(1)
+}
+
+fn check_override_trigger(state: &LuaState) -> LuaResult<()> {
+    match stack_val(state, 2) {
+        Val::Nil => Ok(()),
+        Val::Num(value) if [0.0, 1.0, 2.0].contains(&value) => Ok(()),
+        _ => Err(runtime_error("unknown encounter color trigger")),
+    }
+}
+
+/// INFERRED: the timeline setting that picks the color (clean-room 264) is the
+/// view type. `None` for an unknown event.
+fn default_color_name(state: &LuaState, id: u32) -> LuaResult<Option<&'static str>> {
+    let sim = borrow_state(state)?;
+    let timeline = &sim.encounter_timeline;
+    let name = if timeline.view == BARS_VIEW {
+        "ENCOUNTER_TIMELINE_TIMER_COLOR"
+    } else {
+        "ENCOUNTER_TIMELINE_SPELL_NAME_COLOR"
+    };
+    Ok(timeline.events.contains_key(&id).then_some(name))
 }
 
 fn call_method(state: &mut LuaState, object: Val, method: &str, argument: Val) -> LuaResult<()> {

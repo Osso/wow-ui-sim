@@ -43,7 +43,7 @@ fn encounter_tracks_real_blizzard_track_layout_and_view() {
     env.exec(r#"
         assert(frame:GetEventTimeRemaining()==4)
         local r,g,b=frame:GetEventColor():GetRGB()
-        assert(r==1 and g==0.3 and b==0.2)
+        assert(r==1 and g==1 and b==1)
         T.PauseScriptEvent(id)
         assert(T.GetEventTrack(id)==Enum.EncounterTimelineTrack.Indeterminate)
         T.ResumeScriptEvent(id)

@@ -112,6 +112,32 @@ fn encounter_events_color_calls_reject_bad_arguments() {
         .unwrap();
 }
 
+#[cfg(feature = "retail-12-1-0")]
+#[test]
+fn timeline_event_color_without_override_follows_the_view() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local timeline = C_EncounterTimeline
+        local id = timeline.AddScriptEvent({spellID=19750, iconFileID=135907, duration=10, severity=2})
+        local function rgb(trigger)
+            return timeline.GetEventColor(id, trigger):GetRGB()
+        end
+        timeline.SetViewType(Enum.EncounterTimelineViewType.Timeline)
+        local r, g, b = rgb(Enum.EncounterEventColorTrigger.TimelineEventHighlight)
+        assert(r == 1 and g == 1 and b == 1, 'spell name color')
+        timeline.SetViewType(Enum.EncounterTimelineViewType.Bars)
+        r, g, b = rgb()
+        assert(math.abs(r - 204 / 255) < 1e-6 and math.abs(g - 26 / 255) < 1e-6
+            and math.abs(b - 26 / 255) < 1e-6, 'timer color')
+        assert(not pcall(rgb, 3))
+        assert(timeline.GetEventColor(id + 1) == nil)
+    "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn encounter_events_sound_override_and_playback_handle() {
     fixture()

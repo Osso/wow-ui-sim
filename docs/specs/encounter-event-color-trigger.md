@@ -15,6 +15,7 @@
 - [x] INFERRED (264): a `color` of another type is an argument error.
 - [ ] Not reproduced (VERIFIED, 264): native cuts the trigger to 8 bits before the range check, so 257 acts as 1. The simulator rejects it.
 - [ ] UNKNOWN: Wrath has no declaration. The simulator registers the same calls there.
+- [ ] Not modeled: no timeline event of the simulator carries an encounter event record, so an override does not reach `C_EncounterTimeline.GetEventColor` on 12.1 ([timeline colour](encounter-timeline-tracks.md)). Mists, Era and Anniversary declare the timeline query; the simulator has no timeline there.
 
 ## Implementation inventory
 
