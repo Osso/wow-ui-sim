@@ -275,8 +275,7 @@ mod scripts {
         g:SetText('Moo')
         g:GetFontString():SetParent(moved)
         assert(moved:GetNumRegions() == 1)
-        assert(moved:GetFontString() == nil, 'reparented fontstring is not adopted as text')
-        assert(moved:GetText() == nil)
+        assert(moved.GetFontString == nil and moved.GetText == nil, 'a Frame has no text methods')
     "#;
 
     pub const STATUSBAR_LUA: &str = r#"
