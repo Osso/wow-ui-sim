@@ -19,7 +19,8 @@ The atlas database is a compiled perfect hash map (`phf_map!`) with ~50K entries
 ```rust
 pub struct AtlasInfo {
     pub file: &'static str,     // backing texture path
-    pub width: u32, pub height: u32,
+    pub width: f32, pub height: f32,
+    pub raw_size: (u32, u32),
     pub left_tex_coord: f32, pub right_tex_coord: f32,
     pub top_tex_coord: f32, pub bottom_tex_coord: f32,
     pub tiles_horizontally: bool, pub tiles_vertically: bool,

@@ -42,8 +42,9 @@ Replace backslashes with forward slashes, remove file extension. Example: `Inter
 ```rust
 pub struct AtlasInfo {
     pub file: &'static str,              // e.g. "Interface\Buttons\UI-Panel-Button-Up"
-    pub width: u32,
-    pub height: u32,
+    pub width: f32,                      // logical size, can have a fraction
+    pub height: f32,
+    pub raw_size: (u32, u32),            // member rectangle in texels
     pub left_tex_coord: f32,             // UV coordinates (0.0-1.0)
     pub right_tex_coord: f32,
     pub top_tex_coord: f32,
@@ -93,7 +94,7 @@ pub struct NineSlicePiece {
     pub file: &'static str,
     pub left: f32, pub right: f32,
     pub top: f32, pub bottom: f32,
-    pub width: u32, pub height: u32,
+    pub width: f32, pub height: f32,
 }
 ```
 

@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn element_names_ignore_letter_case() {
         let lookup = get_atlas_info("Coin-Copper").expect("coin element should exist");
-        assert_eq!((lookup.width(), lookup.height()), (20, 20));
+        assert_eq!((lookup.width(), lookup.height()), (20.0, 20.0));
     }
 
     #[test]
@@ -175,7 +175,7 @@ mod tests {
         let piece = nine_slice_piece("ui-frame-diamondmetal-header-cornerleft")
             .expect("diamond metal header corner should exist");
         assert!(piece.file.contains("2x"), "{}", piece.file);
-        assert_eq!((piece.width, piece.height), (32, 39));
+        assert_eq!((piece.width, piece.height), (32.0, 39.0));
     }
 
     #[test]
@@ -199,8 +199,8 @@ mod tests {
             .expect("quest log checkbox atlas should exist");
         assert!(lookup.is_2x_fallback);
         assert_eq!(lookup.info.file, r"Interface\questframe\questlogframe2x");
-        assert_eq!(lookup.width(), 14);
-        assert_eq!(lookup.height(), 14);
+        assert_eq!(lookup.width(), 14.0);
+        assert_eq!(lookup.height(), 14.0);
     }
 
     #[test]
@@ -209,8 +209,8 @@ mod tests {
             get_render_atlas_info("questlog-tab-side").expect("quest log tab atlas should exist");
         assert!(!lookup.is_2x_fallback);
         assert_eq!(lookup.info.file, r"Interface\questframe\questlogframe");
-        assert_eq!(lookup.width(), 51);
-        assert_eq!(lookup.height(), 60);
+        assert_eq!(lookup.width(), 51.0);
+        assert_eq!(lookup.height(), 60.0);
     }
 
     #[test]

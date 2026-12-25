@@ -196,8 +196,8 @@ pub(crate) fn apply_atlas_to_frame(
     frame.atlas_tex_coords = Some(tex_coords);
     replace_tile_and_slice_state(frame, info);
     if use_atlas_size {
-        let width = lookup.width() as f32;
-        let height = lookup.height() as f32;
+        let width = lookup.width();
+        let height = lookup.height();
         if frame.width != width || frame.height != height {
             frame.set_size(width, height);
             widgets.mark_rect_dirty(id);

@@ -18,7 +18,7 @@ The native rule, from the decompiled client (clean-room answers 216 and 225). It
 2. A member whose atlas set is neither `0` nor the wanted set is not used.
 3. The canvas of a member is its own `UiCanvasID` if not `0`, else that of its atlas, even if that is `0` too. A member without a `UiCanvas` row has canvas height `0`: it ranks below every canvas.
 4. The first member on the preferred canvas in the wanted set wins. Else the members of the wanted set come before those of set `0`; in that group the largest canvas height not above the preferred one wins, else the smallest; of equal heights the first.
-5. The size is `OverrideWidth` and `OverrideHeight` where above `0`, else the committed rectangle. Logical size is that size scaled by `1024 / width` and `768 / height` of the canvas of the chosen member, override too. Without a canvas row it is not scaled. The client does not round; the table holds whole units and drops a fraction.
+5. The size is `OverrideWidth` and `OverrideHeight` where above `0`, else the committed rectangle. Logical size is that size scaled by `1024 / width` and `768 / height` of the canvas of the chosen member, override too. Without a canvas row it is not scaled. A fraction is kept: the client does not round.
 6. A member with no name or an empty rectangle is not used if the element has another member.
 7. The client does not look at the texture file when it chooses (clean-room answer 218). A chosen file with no listfile path keeps its entry and size, as `filedataid\<FDID>`; only the picture can be absent. No other member takes its place.
 8. A chosen atlas with file ID `0`, or a member with no atlas row, gives no entry, as for an unknown name.
@@ -40,7 +40,9 @@ The builds read are Retail 12.1.5.70688 and Mists 5.5.4.70631; what these statem
 - UVs come from the atlas row size, not from the file, and the canvas does not change them (VERIFIED).
 - Examples (numbers INFERRED): `UI-Frame-DiamondMetal-Header-CornerLeft` is `32×39` with `rawSize` `64×78` on Mists; `UI-HUD-MicroMenu-SpecTalents-Mouseover` is `16×20.5` and `UI-HUD-MicroMenu-Professions-Mouseover` `32×41` on Retail.
 
-Known gaps: the table holds whole units, so `16×20.5` is `16×20`; `GetAtlasInfo` gives the logical size as `rawSize`.
+The table holds the size as a fraction and the member rectangle as `raw_size`. Layout and Lua get the fraction. Slice margins are counted in whole units of the size: a fraction is cut there.
+
+`GetAtlasInfo` returns `rawSize` as a `vector2` with fields `x` and `y` on the clients whose API files declare it: Retail, PTR, Forever, Mists, Era and Anniversary. Wrath ships no API files and returns none.
 
 ### Order
 

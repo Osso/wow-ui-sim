@@ -8,9 +8,9 @@ pub struct NineSlicePiece {
     pub right: f32,
     pub top: f32,
     pub bottom: f32,
-    /// Piece dimensions in pixels.
-    pub width: u32,
-    pub height: u32,
+    /// Logical size of the piece, which can have a fraction.
+    pub width: f32,
+    pub height: f32,
 }
 
 /// Nine-slice atlas kit: 4 corners + 4 tiling edges + optional center.

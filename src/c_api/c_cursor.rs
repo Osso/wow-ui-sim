@@ -16,7 +16,7 @@
 //! `ItemLocationMixin` may not yet be loaded (Blizzard_ObjectAPI hasn't run),
 //! but by the time a user interacts with a slot the addon has loaded it.
 
-use crate::c_api::helpers::{ensure_namespace, global_val};
+use crate::c_api::helpers::{copy_mixin, ensure_namespace};
 use crate::lua_api::methods::{borrow_state, create_table_with_fields};
 use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -43,7 +43,7 @@ fn get_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
 /// `ItemLocationMixin` methods merged in when that mixin is loaded.
 pub(crate) fn item_location_val(state: &mut LuaState, origin: CursorItemOrigin) -> Val {
     let location = build_location_table(state, origin);
-    attach_item_location_mixin(state, location);
+    copy_mixin(state, location, "ItemLocationMixin");
     location
 }
 
@@ -80,29 +80,4 @@ fn build_location_table(state: &mut LuaState, origin: CursorItemOrigin) -> Val {
             unreachable!("filtered by locatable_cursor_origin")
         }
     }
-}
-
-/// Copy `ItemLocationMixin`'s methods (`IsBagAndSlot`, `IsEquipmentSlot`,
-/// `GetBagAndSlot`, `GetEquipmentSlot`, `IsEqualTo`, etc.) onto the location
-/// table so the addon can call `loc:IsEquipmentSlot()` directly. Mirrors
-/// what the Lua `Mixin(t, ItemLocationMixin)` helper does. Silently skips
-/// when the mixin global hasn't been loaded yet — the data fields still
-/// satisfy direct field reads.
-fn attach_item_location_mixin(state: &mut LuaState, location: Val) {
-    let Val::Table(target_ref) = location else {
-        return;
-    };
-    let Val::Table(mixin_ref) = global_val(state, "ItemLocationMixin") else {
-        return;
-    };
-    let entries = match state.gc.tables.get(mixin_ref) {
-        Some(table) => table.hash_entries(),
-        None => return,
-    };
-    for (key, value) in entries {
-        if let Some(target) = state.gc.tables.get_mut(target_ref) {
-            let _ = target.raw_set(key, value, &state.gc.string_arena);
-        }
-    }
-    state.gc.barrier_back(target_ref);
 }

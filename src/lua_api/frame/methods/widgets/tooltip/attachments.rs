@@ -275,7 +275,7 @@ fn resolved_size(
 fn texture_extent(sim: &SimState, source: &AttachmentSource) -> Option<(f32, f32)> {
     match source {
         AttachmentSource::Atlas(name) => crate::atlas::get_render_atlas_info(name)
-            .map(|lookup| (lookup.width() as f32, lookup.height() as f32)),
+            .map(|lookup| (lookup.width(), lookup.height())),
         AttachmentSource::Texture {
             path: Some(path), ..
         } => sim

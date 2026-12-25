@@ -15,11 +15,11 @@ fn atlas_elements_and_geometry_select_the_same_client() {
     let size = |name| get_atlas_info(name).map(|row| (row.info.width, row.info.height));
     let tab = (get_atlas_name_by_element_id(35032), size("common-sidetab"));
     let width = if cfg!(feature = "client-wowforever") {
-        55
+        55.0
     } else {
-        45
+        45.0
     };
-    let retail_family_tab = (Some("common-sidetab"), Some((width, 60)));
+    let retail_family_tab = (Some("common-sidetab"), Some((width, 60.0)));
     let expected = if CLASSIC_ATLAS {
         (None, None)
     } else {
@@ -31,7 +31,7 @@ fn atlas_elements_and_geometry_select_the_same_client() {
     let geometry = get_atlas_info(name).map(|row| (row.info.width, row.info.height));
     let stone = (get_atlas_name_by_element_id(37737), geometry);
     if cfg!(feature = "client-wowforever") {
-        assert_eq!(stone, (Some(name), Some((233, 60))));
+        assert_eq!(stone, (Some(name), Some((233.0, 60.0))));
     } else {
         assert_eq!(stone, (None, None));
     }
@@ -45,7 +45,7 @@ fn ptr_atlas_rows_come_from_the_ptr_export() {
         assert_eq!(eye, Some(0.442383));
         assert_eq!(mask, Some("common-sidetab-mask"));
         let geometry = get_atlas_info("common-sidetab-mask").unwrap().info;
-        assert_eq!((geometry.width, geometry.height), (45, 60));
+        assert_eq!((geometry.width, geometry.height), (45.0, 60.0));
     } else {
         assert_eq!(eye, (!CLASSIC_ATLAS).then_some(0.969727));
         assert_eq!(mask, None);
@@ -73,7 +73,7 @@ fn forever_atlas_rows_without_a_community_path_use_the_file_id() {
 #[test]
 fn only_retail_family_atlases_have_the_kiosk_button() {
     let geometry = get_atlas_info("kiosk-button").map(|row| (row.info.width, row.info.height));
-    assert_eq!(geometry, (!CLASSIC_ATLAS).then_some((468, 128)));
+    assert_eq!(geometry, (!CLASSIC_ATLAS).then_some((468.0, 128.0)));
 }
 
 #[cfg(any(
@@ -96,7 +96,7 @@ fn classic_atlas_rows_come_from_the_client_export() {
     };
     let tooltip_corner = (
         "tooltip-nineslice-cornertopleft",
-        (7, 7),
+        (7.0, 7.0),
         [0.0625, 0.5, 0.515625, 0.625],
     );
     assert_eq!(row(17435), Some(tooltip_corner));
@@ -109,7 +109,7 @@ fn classic_atlas_rows_come_from_the_client_export() {
     };
     assert_eq!(
         row(id).map(|(name, size, _)| (name, size)),
-        Some(("ui-frame-diamondmetal-header-cornerleft", (32, 39)))
+        Some(("ui-frame-diamondmetal-header-cornerleft", (32.0, 39.0)))
     );
 }
 

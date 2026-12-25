@@ -570,6 +570,6 @@ pub fn scaled_tooltip_text_insets(eff_scale: f32) -> TooltipTextInsets {
     }
 }
 
-fn tooltip_center_inset(piece_extent: u32) -> f32 {
-    (piece_extent as f32 - TOOLTIP_CENTER_OVERLAP).max(0.0)
+fn tooltip_center_inset(piece_extent: f32) -> f32 {
+    (piece_extent - TOOLTIP_CENTER_OVERLAP).max(0.0)
 }
