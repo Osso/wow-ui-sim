@@ -17,15 +17,6 @@ impl NativeWidget {
         index.ok().map(|index| &WIDGETS[index])
     }
 
-    /// `CreateFrame` accepts a type name in any case.
-    pub fn find_ignoring_case(name: &str) -> Option<&'static Self> {
-        Self::find(name).or_else(|| {
-            WIDGETS
-                .iter()
-                .find(|widget| widget.name.eq_ignore_ascii_case(name))
-        })
-    }
-
     /// Whether the type or one of its parents has the method.
     pub fn has_method(&self, method: &str) -> bool {
         self.methods.binary_search(&method).is_ok()

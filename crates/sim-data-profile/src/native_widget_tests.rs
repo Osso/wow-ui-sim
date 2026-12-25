@@ -26,8 +26,6 @@ fn lookup_finds_every_widget_parent_and_method() {
     }
     assert_eq!(NativeWidget::find("NoSuchWidget"), None);
     assert_eq!(NativeWidget::find("MOVIEFRAME"), None);
-    let movie_frame = NativeWidget::find_ignoring_case("MOVIEFRAME").unwrap();
-    assert_eq!(movie_frame.name, "MovieFrame");
 }
 
 #[test]
