@@ -1160,6 +1160,10 @@ fn test_xml_fontstring_zero_height_uses_text_height() {
 
 const IMPLIED_ANCHOR_XML: &str = r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
     <Texture name="ImpliedAnchorTemplate" virtual="true"><Size x="16" y="16"/></Texture>
+    <FontString name="ImpliedPlainFont" virtual="true"/>
+    <FontString name="ImpliedLeftFont" virtual="true" justifyH="LEFT"/>
+    <FontString name="ImpliedRightFont" virtual="true" justifyH="RIGHT"/>
+    <FontString name="ImpliedInheritedFont" virtual="true" inherits="ImpliedRightFont"/>
     <Frame name="ImpliedAnchorHost" parent="UIParent">
         <Size x="80" y="30"/>
         <Anchors><Anchor point="CENTER"/></Anchors>
@@ -1227,6 +1231,51 @@ fn texture_template_default_points_do_not_apply_to_plain_creation() {
     );
 }
 
+/// Clean-room 229: `SetPoint` writes its own slot only, and edge points win over
+/// `CENTER` and the stored size.
+#[test]
+fn center_added_to_template_default_points_keeps_the_parent_size() {
+    let t = load_test_xml("template-texture-three-points", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            local host = ImpliedAnchorHost
+            for _, method in ipairs({ "CreateTexture", "CreateMaskTexture" }) do
+                local region = host[method](host, nil, "ARTWORK", "ImpliedAnchorTemplate")
+                region:SetSize(20, 20)
+                region:SetPoint("CENTER")
+                local width, height = region:GetSize()
+                assert(region:GetNumPoints() == 3, method)
+                assert(width == 80 and height == 30, method)
+            end
+            return true
+        end)()"#,
+        "the two default points should still size the region",
+    );
+}
+
+#[test]
+fn font_string_template_gives_one_point_by_justification() {
+    let t = load_test_xml("template-font-string-implied-anchor", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            local host = ImpliedAnchorHost
+            local expected = { ImpliedPlainFont = "CENTER", ImpliedLeftFont = "LEFT",
+                ImpliedRightFont = "RIGHT", ImpliedInheritedFont = "RIGHT" }
+            for template, side in pairs(expected) do
+                local region = host:CreateFontString(nil, "ARTWORK", template)
+                local point, relativeTo, relativePoint = region:GetPoint(1)
+                assert(region:GetNumPoints() == 1, template)
+                assert(point == side and relativePoint == side, template)
+                assert(relativeTo == host, template)
+                region:SetPoint("CENTER")
+                assert(region:GetNumPoints() == (side == "CENTER" and 1 or 2), template)
+            end
+            return host:CreateFontString():GetNumPoints() == 0
+        end)()"#,
+        "only a font string template should add its default point",
+    );
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn button_slot_texture_uses_its_atlas_size_and_stays_shown() {
@@ -1234,8 +1283,11 @@ fn button_slot_texture_uses_its_atlas_size_and_stays_shown() {
     t.assert_lua_true(
         r#"(function()
             local highlight = ImpliedAnchorButton:GetHighlightTexture()
+            local atlas = C_Texture.GetAtlasInfo("groupfinder-button-cover")
+            assert(atlas.width > 80 and atlas.height > 30, "atlas must exceed the button")
             return highlight:IsShown() and highlight:GetNumPoints() == 1
-                and highlight:GetWidth() == 300 and highlight:GetHeight() == 46
+                and highlight:GetWidth() == atlas.width
+                and highlight:GetHeight() == atlas.height
         end)()"#,
         "XML useAtlasSize should size a button slot texture",
     );

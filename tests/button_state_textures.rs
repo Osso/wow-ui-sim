@@ -316,8 +316,8 @@ fn locked_button_highlight_renders_once_without_hover_and_unlock_restores_hover(
             disabled_hovered,
             enabled_again
         ),
-        (0, 0, 0, 0, 1),
-        "locking must preserve pressed/disabled suppression and resume after enabling"
+        (1, 1, 0, 0, 1),
+        "a pushed button keeps its highlight; a disabled one loses it until enabled"
     );
 
     env.exec("TestLockButton:UnlockHighlight()").unwrap();
@@ -350,6 +350,77 @@ fn locked_button_highlight_renders_once_without_hover_and_unlock_restores_hover(
         .unwrap();
     assert_eq!(count(None), 0, "cleared lock restores nonhover suppression");
     assert_eq!(count(Some(button_id)), 1, "cleared lock restores hover");
+}
+
+const RED_HIGHLIGHT_FIXTURE: &str = r#"
+    local btn = CreateFrame("Button", "TestShownFlag", UIParent)
+    btn:SetSize(120, 40)
+    btn:SetPoint("CENTER")
+    highlight = btn:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetAllPoints(btn)
+    highlight:SetColorTexture(1, 0, 0, 1)
+    btn:SetHighlightTexture(highlight)
+"#;
+
+fn highlight_shown(env: &WowLuaEnv) -> bool {
+    env.eval("return TestShownFlag:GetHighlightTexture():IsShown()")
+        .unwrap()
+}
+
+#[test]
+fn highlight_lock_leaves_the_texture_shown() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(RED_HIGHLIGHT_FIXTURE).unwrap();
+    assert!(highlight_shown(&env), "taken texture is shown");
+    env.exec("TestShownFlag:LockHighlight()").unwrap();
+    assert!(highlight_shown(&env), "lock changes a button flag only");
+    env.exec("TestShownFlag:UnlockHighlight()").unwrap();
+    assert!(highlight_shown(&env), "unlock changes a button flag only");
+}
+
+#[test]
+fn explicitly_hidden_highlight_does_not_draw() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(RED_HIGHLIGHT_FIXTURE).unwrap();
+    let button_id = env.state().borrow().widgets.get_id_by_name("TestShownFlag");
+    let count = |hovered| {
+        red_highlight_quads(&build_batch_for_button(
+            &env,
+            "TestShownFlag",
+            None,
+            hovered,
+        ))
+    };
+    env.exec("highlight:Hide()").unwrap();
+    assert_eq!(count(button_id), 0, "hover does not show a hidden texture");
+    env.exec("TestShownFlag:LockHighlight()").unwrap();
+    assert_eq!(count(None), 0, "lock does not show a hidden texture");
+    env.exec("TestShownFlag:SetHighlightTexture(highlight)")
+        .unwrap();
+    assert!(!highlight_shown(&env), "the current object keeps its flag");
+    assert_eq!(count(None), 0);
+}
+
+#[test]
+fn highlight_setters_show_a_hidden_highlight_again() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(RED_HIGHLIGHT_FIXTURE).unwrap();
+    let file = r#"TestShownFlag:SetHighlightTexture("Interface/Buttons/ButtonHilight-Square")"#;
+    let atlas = r#"TestShownFlag:SetHighlightAtlas("RedButton-Highlight")"#;
+    let other = "local t = TestShownFlag:CreateTexture(); t:Hide(); \
+                 TestShownFlag:SetHighlightTexture(t)";
+    // The second file call repeats the same file.
+    for setter in [file, file, atlas, other] {
+        env.exec("TestShownFlag:GetHighlightTexture():Hide()")
+            .unwrap();
+        env.exec(setter).unwrap();
+        assert!(highlight_shown(&env), "{setter}");
+    }
+    env.exec("TestShownFlag:GetHighlightTexture():Hide()")
+        .unwrap();
+    env.exec(r#"TestShownFlag:GetHighlightTexture():SetAtlas("RedButton-Highlight")"#)
+        .unwrap();
+    assert!(!highlight_shown(&env), "Texture:SetAtlas leaves the flag");
 }
 
 /// Disabled button shows DisabledTexture instead of NormalTexture.

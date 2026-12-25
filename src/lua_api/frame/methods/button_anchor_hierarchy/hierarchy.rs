@@ -630,8 +630,9 @@ fn register_texture_child(
     Ok(1)
 }
 
-/// Clean-room 227 (INFERRED): a region that its texture template leaves without a
-/// point fills its parent. A plain `CreateTexture()` gets none.
+/// Clean-room 229 (VERIFIED for Mists; Retail and Forever have one INFERRED link):
+/// a region that its texture template leaves without a point fills its parent.
+/// A plain `CreateTexture()` gets none.
 fn apply_template_default_points(
     state: &mut LuaState,
     region_id: u64,

@@ -240,15 +240,7 @@ fn attach_font_string_to_button(state: &mut LuaState, id: u64, fs_id: u64) -> Lu
 /// CreateFontString([name [, layer [, inherits]]]) -> fontstring
 pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
     let parent_id = frame_id_from_stack_reject_fully_locked_down(state, 1)?;
-    let parent_forbidden = borrow_state(state)?
-        .widgets
-        .get(parent_id)
-        .is_some_and(|frame| frame.forbidden);
-    if parent_forbidden && !rilua::api::state_is_secure(state) {
-        return Err(rilua::runtime_error(
-            "Attempt to access forbidden object from code tainted by an AddOn",
-        ));
-    }
+    refuse_forbidden_parent(state, parent_id)?;
     let inherits = opt_string(state, 4);
     let frame_template = resolve_font_string_frame_template(state, inherits.as_deref())?;
     let font_template = if frame_template.is_none() {
@@ -264,7 +256,68 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
         frame_template,
         true,
     )?;
+    apply_font_template_default_point(state, child_id, parent_id, font_template)?;
     Ok(1)
+}
+
+fn refuse_forbidden_parent(state: &mut LuaState, parent_id: u64) -> LuaResult<()> {
+    let parent_forbidden = borrow_state(state)?
+        .widgets
+        .get(parent_id)
+        .is_some_and(|frame| frame.forbidden);
+    if parent_forbidden && !rilua::api::state_is_secure(state) {
+        return Err(rilua::runtime_error(
+            "Attempt to access forbidden object from code tainted by an AddOn",
+        ));
+    }
+    Ok(())
+}
+
+/// Clean-room 229 (VERIFIED): a found font string template without anchors gives
+/// one point on the parent, by the justification of the region.
+fn apply_font_template_default_point(
+    state: &mut LuaState,
+    region_id: u64,
+    parent_id: u64,
+    inherits: Option<&str>,
+) -> LuaResult<()> {
+    let Some(name) = inherits else { return Ok(()) };
+    if crate::xml::get_font_string_template(name).is_none()
+        // The runtime path does not apply template points: add no wrong ones.
+        || font_string_template_declares_points(name, &mut HashSet::new())
+    {
+        return Ok(());
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let region = sim.widgets.get(region_id);
+    let Some(region) = region.filter(|region| region.anchors.is_empty()) else {
+        return Ok(());
+    };
+    let point = justified_anchor_point(region.justify_h);
+    super::anchors::apply_parent_point(&mut sim, region_id, parent_id, point)
+}
+
+fn justified_anchor_point(justify_h: crate::widget::TextJustify) -> crate::widget::AnchorPoint {
+    use crate::widget::{AnchorPoint, TextJustify};
+    match justify_h {
+        TextJustify::Left => AnchorPoint::Left,
+        TextJustify::Right => AnchorPoint::Right,
+        TextJustify::Center => AnchorPoint::Center,
+    }
+}
+
+/// Whether `name` or a template it inherits declares anchors or `setAllPoints`.
+fn font_string_template_declares_points(name: &str, visited: &mut HashSet<String>) -> bool {
+    if !visited.insert(name.to_string()) {
+        return false;
+    }
+    let Some(template) = crate::xml::get_font_string_template(name) else {
+        return false;
+    };
+    template.anchors.is_some()
+        || template.set_all_points == Some(true)
+        || crate::xml::xml_template_names(template.inherits.as_deref())
+            .any(|parent| font_string_template_declares_points(parent, visited))
 }
 
 fn resolve_font_string_frame_template<'a>(
