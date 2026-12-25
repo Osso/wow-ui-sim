@@ -601,6 +601,22 @@ pub fn env_with_shared_xml() -> WowLuaEnv {
     env
 }
 
+/// The original panel templates and `NewScene(name)`: a ModelScene with the original `ModelSceneMixin`.
+/// The Wrath client does not ship that mixin.
+#[cfg(not(feature = "client-wrath"))]
+pub fn env_with_model_scenes() -> WowLuaEnv {
+    let env = env_with_shared_xml();
+    env.exec(
+        r#"
+        function NewScene(name)
+            return CreateFrame("ModelScene", name, UIParent, "ModelSceneMixinTemplate")
+        end
+        "#,
+    )
+    .expect("define NewScene");
+    env
+}
+
 fn load_wrath_panel_templates(env: &WowLuaEnv) {
     let toc_path = wow_ui_sim::client_profile::blizzard_ui_framexml_toc()
         .expect("Wrath FrameXML cache should be synced");

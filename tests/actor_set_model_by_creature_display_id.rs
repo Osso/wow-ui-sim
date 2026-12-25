@@ -1,3 +1,4 @@
+#![cfg(not(feature = "client-wrath"))]
 //! Integration tests for `Actor:SetModelByCreatureDisplayID`.
 //!
 //! Drives `AlliedRacesFrameMixin:UpdateModel`
@@ -13,17 +14,17 @@
 //! Real WoW renders the creature; the simulator only needs to swallow the
 //! call without erroring and round-trip the display ID through
 //! `GetDisplayInfo` so addons that read the value back observe what they
-//! wrote.
+//! wrote. The scene methods come from the original `ModelSceneMixin`, which Wrath does not ship.
 
-use wow_ui_sim::lua_api::WowLuaEnv;
+use crate::common::env_with_shared_xml;
 
 #[test]
 fn set_model_by_creature_display_id_method_exists_on_actor() {
-    let env = WowLuaEnv::new().expect("env");
+    let env = env_with_shared_xml();
     let kind: String = env
         .eval(
             r#"
-            local scene = CreateFrame("ModelScene", "TestActorMethodExists")
+            local scene = CreateFrame("ModelScene", "TestActorMethodExists", UIParent, "ModelSceneMixinTemplate")
             scene:TransitionToModelSceneID(727, 1, 0, true)
             local actor = scene:GetActorByTag("player")
             return type(actor.SetModelByCreatureDisplayID)
@@ -35,11 +36,11 @@ fn set_model_by_creature_display_id_method_exists_on_actor() {
 
 #[test]
 fn set_model_by_creature_display_id_records_display_id_on_actor() {
-    let env = WowLuaEnv::new().expect("env");
+    let env = env_with_shared_xml();
     let display_id: f64 = env
         .eval(
             r#"
-            local scene = CreateFrame("ModelScene", "TestActorRecordsDisplayId")
+            local scene = CreateFrame("ModelScene", "TestActorRecordsDisplayId", UIParent, "ModelSceneMixinTemplate")
             scene:TransitionToModelSceneID(727, 1, 0, true)
             local actor = scene:GetActorByTag("voidelf-female")
             actor:SetModelByCreatureDisplayID(82735, true)
@@ -55,11 +56,11 @@ fn set_model_by_creature_display_id_records_display_id_on_actor() {
 
 #[test]
 fn set_model_by_creature_display_id_accepts_omitted_use_cached_flag() {
-    let env = WowLuaEnv::new().expect("env");
+    let env = env_with_shared_xml();
     let display_id: f64 = env
         .eval(
             r#"
-            local scene = CreateFrame("ModelScene", "TestActorOmittedFlag")
+            local scene = CreateFrame("ModelScene", "TestActorOmittedFlag", UIParent, "ModelSceneMixinTemplate")
             scene:TransitionToModelSceneID(727, 1, 0, true)
             local actor = scene:GetActorByTag("player")
             actor:SetModelByCreatureDisplayID(12345)
@@ -78,11 +79,11 @@ fn allied_races_update_model_chain_runs_without_error() {
     // Mirrors the full AlliedRacesFrameMixin:UpdateModel flow:
     // ClearScene → TransitionToModelSceneID → GetActorByTag →
     // SetModelByCreatureDisplayID(modelID, true).
-    let env = WowLuaEnv::new().expect("env");
+    let env = env_with_shared_xml();
     let display_id: f64 = env
         .eval(
             r#"
-            local scene = CreateFrame("ModelScene", "TestActorAlliedRacesChain")
+            local scene = CreateFrame("ModelScene", "TestActorAlliedRacesChain", UIParent, "ModelSceneMixinTemplate")
             local modelID = 82735  -- voidelf-female live model id
             scene:ClearScene()
             scene:TransitionToModelSceneID(727, 1, 0, true)
@@ -100,11 +101,11 @@ fn allied_races_update_model_chain_runs_without_error() {
 
 #[test]
 fn set_model_by_creature_display_id_overwrites_previous_display_id() {
-    let env = WowLuaEnv::new().expect("env");
+    let env = env_with_shared_xml();
     let display_id: f64 = env
         .eval(
             r#"
-            local scene = CreateFrame("ModelScene", "TestActorOverwrite")
+            local scene = CreateFrame("ModelScene", "TestActorOverwrite", UIParent, "ModelSceneMixinTemplate")
             scene:TransitionToModelSceneID(727, 1, 0, true)
             local actor = scene:GetActorByTag("player")
             actor:SetModelByCreatureDisplayID(11111, true)
