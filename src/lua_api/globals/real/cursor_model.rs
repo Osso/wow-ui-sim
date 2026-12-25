@@ -32,7 +32,6 @@ pub(crate) const MODE_OUTFIT: u8 = 21;
 #[derive(Debug, Clone)]
 pub(crate) struct BagCursorDetails {
     pub origin: CursorItemOrigin,
-    pub item_id: u32,
     pub hyperlink: Option<String>,
     pub durability: Option<(u32, u32)>,
 }
@@ -41,7 +40,6 @@ impl BagCursorDetails {
     pub(crate) fn new(origin: CursorItemOrigin, item: &BagItem) -> Self {
         Self {
             origin,
-            item_id: item.item_id,
             hyperlink: item.hyperlink.clone(),
             durability: item.durability,
         }
