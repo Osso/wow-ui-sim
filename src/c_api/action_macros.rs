@@ -12,7 +12,7 @@ mod resolved;
 pub(crate) use action_info::macro_action_info;
 pub(crate) use resolved::{
     MacroTarget, ResolvedAction, is_attack_spell, resolve_action, resolve_macro,
-    resolve_macro_action,
+    resolve_macro_action, resolve_slot_macro,
 };
 
 pub fn clear_slot(sim: &mut SimState, slot: u32) {
@@ -47,7 +47,7 @@ pub(crate) fn macro_at_action_slot(sim: &SimState, slot: u32) -> Option<&MacroIn
         .filter(|entry| !entry.name.is_empty())
 }
 
-pub(crate) fn macro_tooltip_directive(body: &str) -> Option<&str> {
+fn macro_tooltip_directive(body: &str) -> Option<&str> {
     body.lines().find_map(|line| {
         let rest = line.trim_start().strip_prefix("#showtooltip")?;
         rest.starts_with([' ', '\t']).then_some(rest.trim())
@@ -72,7 +72,7 @@ fn cast_arguments(line: &str) -> Option<&str> {
         .then_some(arguments.trim())
 }
 
-pub(crate) fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
+fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
     use crate::lua_api::globals::{combat_verbs, spellbook_data};
     let name = macro_tooltip_directive(body)?;
     let known = combat_verbs::known_rank_by_name(state, name).or_else(|| {

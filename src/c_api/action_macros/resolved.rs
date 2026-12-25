@@ -1,5 +1,6 @@
-//! One resolved result per macro or plain action slot. On the original clients the tooltip,
-//! the icon and the action functions read it; the other clients read it for `GetActionInfo`.
+//! One resolved result per macro or plain action slot. `GetActionInfo` and the tooltip of a
+//! macro read it on all clients; on the original clients the icon, the action functions and
+//! plain slots read it too.
 //! See `docs/specs/macro-action-showtooltip.md`.
 
 use super::macro_at_action_slot;
@@ -10,7 +11,7 @@ use crate::c_api::item_spell::owned_item_id_by_name;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::global_colors::global_value;
-use crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name;
+use crate::lua_api::globals::combat_verbs::known_macro_spell;
 use crate::lua_api::globals::security::resolve_cmd_option;
 use crate::lua_api::methods::{
     borrow_state, call_function_state_multi, create_string, val_to_string,
@@ -38,15 +39,18 @@ impl ResolvedAction {
         self.target
     }
 
-    /// The target of the tooltip. Only `#showtooltip` shows it.
+    /// The target of the tooltip. Only `#showtooltip` shows it, but the Attack spell is
+    /// shown without it.
     pub(crate) fn shown(&self) -> Option<MacroTarget> {
-        self.target.filter(|_| self.shows_tooltip)
+        self.target
+            .filter(|&target| self.shows_tooltip || is_attack(target))
     }
 
     /// The result of `GameTooltip:SetAction`.
     pub(crate) fn set_action_result(&self, sim: &SimState) -> bool {
         match self.shown() {
             None => false,
+            Some(target) if is_attack(target) => false,
             Some(MacroTarget::EquipmentSet(_)) => self.re_evaluated,
             Some(target) => self.re_evaluated || counts_down(sim, target),
         }
@@ -77,6 +81,10 @@ const ATTACK_EFFECT: u32 = 0x4e;
 /// The Attack action shows only the `ATTACK` text and gives no spell to `GetSpell`.
 pub(crate) fn is_attack_spell(spell: u32) -> bool {
     sim_data::spell_effects::spell_effect_0(spell) == Some(ATTACK_EFFECT)
+}
+
+fn is_attack(target: MacroTarget) -> bool {
+    matches!(target, MacroTarget::Spell(spell) if is_attack_spell(spell))
 }
 
 /// The result of the macro, spell or item in `slot`, on the original clients only. A plain
@@ -113,6 +121,14 @@ pub(crate) fn resolve_macro_action(
     if ACTIVE.shares_retail_12_api() {
         return Ok(None);
     }
+    resolve_slot_macro(state, slot)
+}
+
+/// [`resolve_macro_action`] on all clients.
+pub(crate) fn resolve_slot_macro(
+    state: &mut LuaState,
+    slot: u32,
+) -> LuaResult<Option<(String, ResolvedAction)>> {
     let entry = {
         let sim = borrow_state(state)?;
         macro_at_action_slot(&sim, slot).map(|entry| (entry.name.clone(), entry.body.clone()))
@@ -358,10 +374,10 @@ fn read_named(
     })
 }
 
-/// A spell of the name. INFERRED: a collected mount is such a spell. The clients that share
-/// the Retail API have no mount in their spell lists, so the journal names it.
+/// A known spell of the name. INFERRED: a collected mount is such a spell. The clients that
+/// share the Retail API have no mount in their spell lists, so the journal names it.
 fn spell_by_name(state: &LuaState, name: &str) -> LuaResult<Option<u32>> {
-    let spell = resolve_spell_id_by_name(state, name);
+    let spell = known_macro_spell(state, name);
     if spell.is_some() || !ACTIVE.shares_retail_12_api() {
         return Ok(spell);
     }

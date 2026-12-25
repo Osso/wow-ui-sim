@@ -7,7 +7,7 @@
 - [x] Both queries return the assigned macro's nonempty stored icon string; subsequent `EditMacro` icon changes are visible without reassignment.
 - [x] Moving a macro action moves its query result; clearing/deleting the assignment returns nil. An empty stored icon returns nil without a fabricated replacement.
 - [x] Preserve spell action icon resolution and agreement between both queries.
-- [x] On Wrath, Mists, Era and Anniversary, a macro with the question mark icon (`134400` or `INV_Misc_QuestionMark`) gives the icon of its [resolved result](macro-action-showtooltip.md#resolved-result-on-wrath-mists-era-and-anniversary). VERIFIED on Mists (clean room answer 241), INFERRED on the other three.
+- [x] On Wrath, Mists, Era and Anniversary, a macro with the question mark icon (`134400` or `INV_Misc_QuestionMark`) gives the icon of its [resolved result](macro-action-showtooltip.md#resolved-result-and-tooltip). VERIFIED on Mists (clean room answer 241), INFERRED on the other three.
 
 Cached retail `Blizzard_ActionBar/Shared/ActionButton.lua` queries `C_ActionBar.GetActionTexture(action)` and hides the button icon on nil. This contract connects existing explicit macro state to that consumer; it does not claim full native macro-icon evaluation.
 

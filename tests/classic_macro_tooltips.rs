@@ -385,6 +385,29 @@ fn the_attack_action_shows_the_attack_text_and_no_spell() {
     );
 }
 
+#[test]
+fn a_macro_shows_the_attack_text_also_without_a_directive() {
+    let env = paladin();
+    let name = if cfg!(any(feature = "client-wrath", feature = "client-mists")) {
+        "Auto Attack"
+    } else {
+        "Attack"
+    };
+    run(&env, &format!("ATTACK_NAME = '{name}'"));
+    run(
+        &env,
+        r##"
+        for _, body in ipairs({"/cast " .. ATTACK_NAME, "#showtooltip\n/cast [combat] x; " .. ATTACK_NAME}) do
+            Macro(body)
+            assert(Hover() == false, body)
+            assert(select("#", GameTooltip:GetSpell()) == 0, body)
+            local lines = C_TooltipInfo.GetAction(201).lines
+            assert(#lines == 1 and lines[1].leftText == ATTACK, tostring(lines[1].leftText))
+        end
+        "##,
+    );
+}
+
 #[cfg(feature = "client-mists")]
 #[test]
 fn an_equipment_set_returns_true_only_when_it_is_re_evaluated() {

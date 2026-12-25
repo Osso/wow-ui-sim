@@ -1,6 +1,6 @@
-//! `C_TooltipInfo.GetAction` on the original clients. A macro shows the resolved spell, item or
-//! equipment set with `#showtooltip`, else the macro name. A plain slot shows its spell or item.
-//! See `docs/specs/macro-action-showtooltip.md`.
+//! `C_TooltipInfo.GetAction` of a resolved action. A macro shows the resolved spell, item or
+//! equipment set with `#showtooltip`, else the macro name. On the original clients a plain
+//! slot shows its spell or item here too. See `docs/specs/macro-action-showtooltip.md`.
 
 use super::super::TOOLTIP_TYPE_SPELL;
 use super::builders::{
@@ -9,34 +9,59 @@ use super::builders::{
 use super::global_text;
 use super::spell::tooltip_for_spell_id;
 use crate::c_api::action_macros::{
-    MacroTarget, is_attack_spell, macro_at_action_slot, resolve_action,
+    MacroTarget, is_attack_spell, macro_at_action_slot, resolve_action, resolve_slot_macro,
 };
 use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
-use crate::lua_api::methods::{borrow_state, table_get};
+use crate::client_profile::ACTIVE;
+use crate::lua_api::methods::{borrow_state, table_get, table_set};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 /// `Enum.TooltipDataType.Macro`.
 const TOOLTIP_TYPE_MACRO: f64 = 25.0;
 
-/// Pushes the tooltip data of the macro, spell or item in `slot`. False for another slot.
-pub(super) fn push_original_action_tooltip(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+/// Pushes the tooltip data of a macro slot, and on the original clients of a spell or item
+/// slot. False for another slot.
+pub(super) fn push_resolved_action_tooltip(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    if ACTIVE.shares_retail_12_api() {
+        return push_macro_data(state, slot);
+    }
     let Some(resolved) = resolve_action(state, slot)? else {
         return Ok(false);
     };
-    let tooltip = match resolved.shown() {
+    push_shown(state, slot, resolved.shown())?;
+    Ok(true)
+}
+
+/// Retail, PTR and Forever: all data of a macro slot has the type Macro and the macro index
+/// (Retail VERIFIED, PTR and Forever INFERRED). False for a slot without a macro.
+fn push_macro_data(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    let Some((_, resolved)) = resolve_slot_macro(state, slot)? else {
+        return Ok(false);
+    };
+    push_shown(state, slot, resolved.shown())?;
+    let tooltip = state.stack_get(state.top - 1);
+    let index = borrow_state(state)?.action_macros.get(&slot).copied();
+    table_set(state, tooltip, "type", Val::Num(TOOLTIP_TYPE_MACRO));
+    let id = index.map_or(Val::Nil, |index| Val::Num(f64::from(index)));
+    table_set(state, tooltip, "id", id);
+    Ok(true)
+}
+
+/// Pushes the data of the shown target. Only a macro shows nothing of its target.
+fn push_shown(state: &mut LuaState, slot: u32, shown: Option<MacroTarget>) -> LuaResult<()> {
+    let tooltip = match shown {
         Some(MacroTarget::Spell(id)) if is_attack_spell(id) => attack_tooltip(state)?,
         Some(MacroTarget::Spell(id)) => tooltip_for_spell_id(state, id),
         Some(MacroTarget::Item(id)) => tooltip_for_item_id(state, id),
         Some(MacroTarget::EquipmentSet(id)) => {
             push_equipment_set_tooltip(state, id)?;
-            return Ok(true);
+            return Ok(());
         }
-        // Only a macro shows nothing of its target.
         None => macro_name_tooltip(state, slot)?,
     };
     state.push(tooltip);
-    Ok(true)
+    Ok(())
 }
 
 fn attack_tooltip(state: &mut LuaState) -> LuaResult<Val> {

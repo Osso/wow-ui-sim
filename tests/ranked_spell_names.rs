@@ -54,20 +54,22 @@ fn a_rank_that_is_not_known_casts_nothing() {
 #[test]
 fn a_macro_action_shows_the_rank_that_it_casts() {
     let env = paladin();
-    env.exec(&format!(
+    env.exec(
         r##"
         local body = "#showtooltip Flash of Light\n/cast Flash of Light"
         A_Admin.SetMacroActionSlot(201, CreateMacro("Heal", 134400, body, false))
-        assert(C_TooltipInfo.GetAction(201).id == {RANK_2}, C_TooltipInfo.GetAction(201).id)
-        "##
-    ))
-    .expect("macro tooltip");
-    if cfg!(feature = "client-wowforever") {
-        env.exec(&format!(
-            r#"assert(select(2, GetActionInfo(201)) == {RANK_2}, select(2, GetActionInfo(201)))"#
-        ))
-        .expect("macro action info");
-    }
+        "##,
+    )
+    .expect("macro");
+    // The data of a Forever macro slot has the macro index as its ID (answer 241 section 5),
+    // so `GetActionInfo` names the spell there.
+    let shown = if cfg!(feature = "client-wowforever") {
+        "select(2, GetActionInfo(201))"
+    } else {
+        "C_TooltipInfo.GetAction(201).id"
+    };
+    env.exec(&format!("assert({shown} == {RANK_2}, {shown})"))
+        .expect("macro rank");
 }
 
 #[test]

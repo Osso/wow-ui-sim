@@ -124,9 +124,131 @@ fn macro_action_info_names_what_the_macro_shows() {
         Expect("/equip item:19168", id, "")
         Expect("/say x", id, "")
         Expect("#showtooltip No Such Spell\n/cast Flash of Light", id, "")
+        -- A spell that the player does not know (clean room answer 241 section 4).
+        Expect("/cast Frostbolt", id, "")
     "##,
     )
     .unwrap();
+}
+
+/// A paladin with the macro `Heal` on action slot 201. `Data` checks the type Macro and the
+/// macro index, which the data of each macro slot has.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn macro_tooltip_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        A_Admin.SetPlayerClass(2)
+        ID = CreateMacro("Heal", "134400", "/say x", false)
+        A_Admin.SetMacroActionSlot(201, ID)
+        function Data(body)
+            EditMacro(ID, "Heal", "134400", body)
+            local data = assert(C_TooltipInfo.GetAction(201), body)
+            assert(data.type == 25 and data.id == ID,
+                body .. ": " .. tostring(data.type) .. " " .. tostring(data.id))
+            return data
+        end
+        function Title(body)
+            return Data(body).lines[1].leftText
+        end
+        function NameOnly(body)
+            local lines = Data(body).lines
+            assert(#lines == 1 and lines[1].leftText == "Heal", body .. ": " .. lines[1].leftText)
+            local color = lines[1].leftColor
+            assert(color.r == 1 and color.g == 1 and color.b == 1, body)
+        end
+        "##,
+    )
+    .unwrap();
+    env
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn macro_tooltip_shows_the_spell_or_item_of_the_command_lines() {
+    macro_tooltip_env()
+        .exec(
+            r##"
+        local flash = C_Spell.GetSpellName(19750)
+        local hammer = C_Spell.GetSpellName(853)
+        local hearthstone = C_Item.GetItemInfo(6948)
+        assert(Title("#showtooltip\n/cast " .. flash) == flash)
+        assert(Title("#showtooltip\n/cast [combat] " .. flash .. "; " .. hammer) == hammer)
+        assert(Title("#showtooltip\n/use item:6948") == hearthstone)
+        assert(Title("#showtooltip item:6948") == hearthstone)
+        "##,
+        )
+        .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn macro_tooltip_is_the_name_without_showtooltip_or_a_result() {
+    macro_tooltip_env()
+        .exec(
+            r##"
+        local flash = C_Spell.GetSpellName(19750)
+        NameOnly("/cast " .. flash)
+        NameOnly("#show " .. flash .. "\n/cast " .. flash)
+        NameOnly("#showtooltip")
+        NameOnly("#showtooltip No Such Spell\n/cast " .. flash)
+        "##,
+        )
+        .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn macro_tooltip_shows_a_spell_only_when_the_player_knows_it() {
+    macro_tooltip_env()
+        .exec(
+            r##"
+        local frostbolt = C_Spell.GetSpellName(116)
+        local body = "#showtooltip\n/cast " .. frostbolt
+        NameOnly(body)
+        A_Admin.LearnSpell(116)
+        assert(Title(body) == frostbolt, Title(body))
+        "##,
+        )
+        .unwrap();
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn macro_tooltip_shows_an_equipment_set_and_the_attack_text() {
+    macro_tooltip_env()
+        .exec(
+            r##"
+        A_Admin.EquipItem(1, 12640)
+        C_EquipmentSet.CreateEquipmentSet("Tank", 132089)
+        assert(Title("#showtooltip\n/equipset Tank") == "Tank")
+        -- The Attack spell needs no directive.
+        local body = "/cast " .. C_Spell.GetSpellName(6603)
+        assert(Title(body) == ATTACK, Title(body))
+        assert(#Data(body).lines == 1)
+        "##,
+        )
+        .unwrap();
 }
 
 #[cfg(feature = "retail-12-1-5")]

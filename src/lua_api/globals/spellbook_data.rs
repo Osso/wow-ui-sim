@@ -408,6 +408,22 @@ pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Optio
         })
 }
 
+/// The spell of the name that the player knows: the first one in the order of the catalogue,
+/// else the lowest ID of the other known spells.
+pub(crate) fn find_known_spell(sim: &crate::lua_api::state::SimState, name: &str) -> Option<u32> {
+    let is_named = |&spell_id: &u32| {
+        spell_metadata(spell_id).is_some_and(|(own, _, _)| own.eq_ignore_ascii_case(name))
+    };
+    let entries = player_catalogue(sim).iter().flat_map(|line| line.spells);
+    let mut known_entries = entries
+        .filter(|entry| !entry.is_future())
+        .map(|entry| entry.spell_id)
+        .filter(|&spell_id| player_knows_spell(sim, spell_id));
+    known_entries
+        .find(is_named)
+        .or_else(|| sim.known_spells.iter().copied().filter(is_named).min())
+}
+
 /// The name and the subtext of `Name(subtext)`. The name keeps a space before the parenthesis.
 pub(crate) fn split_spell_subtext(text: &str) -> Option<(&str, &str)> {
     let (name, rest) = text.rsplit_once('(')?;
