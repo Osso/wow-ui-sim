@@ -470,25 +470,7 @@ pub fn draw_none(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(crate) fn install_scenario_blob_methods(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    use crate::client_profile::ACTIVE;
-    if !ACTIVE.shares_retail_12_api() {
-        return Ok(());
-    }
-    let is_scenario_poi = borrow_state(state)?.widgets.get(id).is_some_and(|frame| {
-        frame
-            .object_type_name
-            .as_deref()
-            .is_some_and(|name| name.eq_ignore_ascii_case("ScenarioPOIFrame"))
-    });
-    if !is_scenario_poi {
-        return Ok(());
-    }
-    let Val::Table(table) = crate::lua_api::methods::frame_ref(state, id)? else {
-        return Err(rilua::runtime_error("ScenarioPOIFrame needs a frame table"));
-    };
-    table_set_rust_fn_static(state, table, "DrawAll", draw_all_scenario_blobs)
-}
+pub(crate) const SCENARIO_POI_METHODS: &[(&str, RustFn)] = &[("DrawAll", draw_all_scenario_blobs)];
 
 // R88h195: DrawAll projects areas, not point icons. The host supplies vertices
 // already projected into each compatible map's top-left normalized space.

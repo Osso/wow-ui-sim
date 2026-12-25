@@ -3,6 +3,12 @@ mod wrath_filter;
 use super::{
     FRAME_MT_CACHE_KEY, create_table, registry_table_or_create, table_get_static, table_set_static,
 };
+use crate::lua_api::animation::AnimationType;
+use crate::lua_api::frame::methods::button_anchor_hierarchy::{
+    CONTROL_POINT_METHODS, own_animation_methods,
+};
+use crate::lua_api::frame::methods::misc::group_timer::SCENARIO_POI_METHODS;
+use crate::lua_bridge::table_set_rust_fn_static;
 use crate::widget::WidgetType;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -20,6 +26,11 @@ enum MethodVariant {
     ModelSceneActor,
     Browser,
     Checkout,
+    Animation(AnimationType),
+    ControlPoint,
+    ScenarioPoiFrame,
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    TabardModel,
 }
 
 impl MethodVariant {
@@ -31,6 +42,10 @@ impl MethodVariant {
             return Self::Standard;
         };
         let is_wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        if name == "TabardModel" {
+            return Self::TabardModel;
+        }
         match frame.widget_type {
             WidgetType::PlayerModel if !is_wrath && name.eq_ignore_ascii_case("CinematicModel") => {
                 Self::CinematicModel
@@ -38,7 +53,36 @@ impl MethodVariant {
             WidgetType::Frame if !is_wrath && name == "ModelSceneActor" => Self::ModelSceneActor,
             WidgetType::Frame if name.eq_ignore_ascii_case("Browser") => Self::Browser,
             WidgetType::Frame if name.eq_ignore_ascii_case("Checkout") => Self::Checkout,
+            WidgetType::Frame if name == "ControlPoint" => Self::ControlPoint,
+            WidgetType::Frame
+                if crate::client_profile::ACTIVE.shares_retail_12_api()
+                    && name.eq_ignore_ascii_case("ScenarioPOIFrame") =>
+            {
+                Self::ScenarioPoiFrame
+            }
+            WidgetType::Frame => Self::of_animation(AnimationType::from_str(name)),
             _ => Self::Standard,
+        }
+    }
+
+    /// `from_str` returns `Animation`, which has no own methods, for a name that is not an animation.
+    fn of_animation(anim_type: AnimationType) -> Self {
+        if own_animation_methods(anim_type).is_empty() {
+            Self::Standard
+        } else {
+            Self::Animation(anim_type)
+        }
+    }
+
+    /// The methods that replace or extend the shared index for this variant.
+    fn own_methods(self) -> &'static [(&'static str, rilua::RustFn)] {
+        match self {
+            Self::Animation(anim_type) => own_animation_methods(anim_type),
+            Self::ControlPoint => CONTROL_POINT_METHODS,
+            Self::ScenarioPoiFrame => SCENARIO_POI_METHODS,
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            Self::TabardModel => crate::lua_api::globals::real::tabard_vendor::TABARD_MODEL_METHODS,
+            _ => &[],
         }
     }
 
@@ -50,6 +94,11 @@ impl MethodVariant {
             Self::ModelSceneActor => "ModelSceneActor",
             Self::Browser => "Browser",
             Self::Checkout => "Checkout",
+            Self::Animation(anim_type) => anim_type.as_str(),
+            Self::ControlPoint => "ControlPoint",
+            Self::ScenarioPoiFrame => "ScenarioPOIFrame",
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            Self::TabardModel => "TabardModel",
         }
     }
 }
@@ -212,7 +261,12 @@ fn apply_own_methods(
             widgets::register_model_scene_actor_methods(state, index)
                 .expect("register ModelSceneActor methods");
         }
-        MethodVariant::Standard | MethodVariant::Browser | MethodVariant::Checkout => {}
+        _ => {
+            for (name, method) in variant.own_methods() {
+                table_set_rust_fn_static(state, index, name, *method)
+                    .expect("register the methods of one object type");
+            }
+        }
     }
     if widget_type == WidgetType::FontString {
         text_attribute_event::register_font_string_line_limit(state, index)

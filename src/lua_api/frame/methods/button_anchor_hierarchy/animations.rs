@@ -1,6 +1,6 @@
 //! Animation group and animation creation/control methods.
 
-use crate::lua_api::animation::AnimationTarget;
+use crate::lua_api::animation::{AnimationTarget, AnimationType};
 use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, extract_frame_id, extract_frame_slot_zero_id,
@@ -51,10 +51,22 @@ pub(crate) use runtime::{
     stop_animation_groups_for_hidden_subtree,
 };
 
+pub(crate) use path::CONTROL_POINT_METHODS;
+
 use fields::{push_anim_field, with_animation_state_mut};
 use path_runtime::apply_group_motion_state;
 use runtime::{apply_group_flipbook_state, sync_action_bar_busy_for_group};
 use vertex_color::apply_group_vertex_color_state;
+
+/// The methods that only this animation type has. `VertexColor` keeps its endpoints on each object.
+pub(crate) fn own_animation_methods(
+    anim_type: AnimationType,
+) -> &'static [(&'static str, rilua::RustFn)] {
+    match anim_type {
+        AnimationType::Path => path::PATH_METHODS,
+        _ => transforms::transform_methods(anim_type),
+    }
+}
 
 // ── Resolve helpers ───────────────────────────────────────────────────────────
 
