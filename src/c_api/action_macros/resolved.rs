@@ -2,6 +2,9 @@
 //! action functions read it. See `docs/specs/macro-action-showtooltip.md`.
 
 use super::macro_at_action_slot;
+use crate::c_api::charge_state::read_charge_state;
+use crate::c_api::cooldown_duration::running_spell_cooldown;
+use crate::c_api::item_spell::helpers::item_cooldown_pair;
 use crate::c_api::item_spell::owned_item_id_by_name;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
@@ -39,14 +42,30 @@ impl ResolvedMacro {
     }
 
     /// The result of `GameTooltip:SetAction`.
-    ///
-    /// UNVERIFIED: a spell or item of a macro that is not re-evaluated gives `true`.
-    pub(crate) fn set_action_result(&self) -> bool {
+    pub(crate) fn set_action_result(&self, sim: &SimState) -> bool {
         match self.shown() {
             None => false,
             Some(MacroTarget::EquipmentSet(_)) => self.re_evaluated,
-            Some(_) => true,
+            Some(target) => self.re_evaluated || counts_down(sim, target),
         }
+    }
+}
+
+/// The tooltip of the target has a line that counts down: a cooldown or a recharge. The global
+/// cooldown alone does not count; the client's rule for it is UNKNOWN.
+pub(crate) fn counts_down(sim: &SimState, target: MacroTarget) -> bool {
+    let now = sim.clock_elapsed().as_secs_f64();
+    match target {
+        MacroTarget::Spell(id) => {
+            running_spell_cooldown(sim, id, now).is_some()
+                || read_charge_state(sim, Some(id))
+                    .is_some_and(|charge| charge.current_charges < charge.max_charges)
+        }
+        MacroTarget::Item(id) => {
+            let (start, duration) = item_cooldown_pair(sim, Some(id));
+            duration > 0.0 && start + duration > now
+        }
+        MacroTarget::EquipmentSet(_) => false,
     }
 }
 
@@ -70,153 +89,252 @@ pub(crate) fn resolve_macro_action(
 
 /// A directive with text wins without a fallback to the command lines.
 pub(crate) fn resolve_macro(state: &mut LuaState, body: &str) -> LuaResult<ResolvedMacro> {
-    let directive = directive(body);
-    let selected = match directive.filter(|(_, text)| !text.is_empty()) {
-        // UNVERIFIED: the directive text is read as `/cast` reads it.
-        Some((_, text)) => current_choice(state, text)?.map(|text| (Reading::SpellFirst, text)),
-        None => first_command(state, body)?,
-    };
+    let words = command_words(state);
+    let lines = parse(body, &words);
+    let selected = select(state, &lines)?;
     let target = match &selected {
-        Some((reading, text)) => read_target(state, *reading, text)?,
-        None => None,
+        // The text `none` stops the scan.
+        Some(selected) if selected.text != "none" => read_target(state, selected)?,
+        _ => None,
     };
     Ok(ResolvedMacro {
         target,
-        shows_tooltip: directive.is_some_and(|(tooltip, _)| tooltip),
-        re_evaluated: is_re_evaluated(body, selected.as_ref().map(|(_, text)| text.as_str())),
+        shows_tooltip: lines.directive.is_some_and(|directive| directive.tooltip),
+        re_evaluated: is_re_evaluated(body, &lines, selected.as_ref()),
     })
 }
 
-/// The first `#show` or `#showtooltip` line: whether it is `#showtooltip`, and its text.
-fn directive(body: &str) -> Option<(bool, &str)> {
-    body.lines().find_map(|line| {
-        let rest = line.trim_start().strip_prefix("#show")?;
-        let (tooltip, rest) = match rest.strip_prefix("tooltip") {
-            Some(rest) => (true, rest),
-            None => (false, rest),
-        };
-        (rest.is_empty() || rest.starts_with([' ', '\t'])).then_some((tooltip, rest.trim()))
-    })
-}
-
-/// How a command reads its text.
+/// A command that the macro evaluator reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Reading {
-    SpellFirst,
-    ItemFirst,
-    ItemOnly,
-    EquipSlot,
-    FirstOfList,
-    Sequence,
-    SetName,
+enum Command {
+    Cast,
+    Use,
+    UseToy,
+    CastRandom,
+    UseRandom,
+    CastSequence,
+    Equip,
+    EquipToSlot,
+    EquipSet,
 }
 
-/// INFERRED: `/spell`, `/usetoy`, `/userandom`, `/equipslot` and `/equipset` are the English
-/// names of the other commands that the client reads.
-const COMMANDS: [(&str, Reading); 10] = [
-    ("/cast", Reading::SpellFirst),
-    ("/spell", Reading::SpellFirst),
-    ("/use", Reading::ItemFirst),
-    ("/usetoy", Reading::ItemOnly),
-    ("/equip", Reading::ItemOnly),
-    ("/equipslot", Reading::EquipSlot),
-    ("/castrandom", Reading::FirstOfList),
-    ("/userandom", Reading::FirstOfList),
-    ("/castsequence", Reading::Sequence),
-    ("/equipset", Reading::SetName),
+/// The commands and the names of their `SLASH_<name>1` .. `SLASH_<name>9` strings.
+const COMMANDS: [(Command, &str); 9] = [
+    (Command::Cast, "CAST"),
+    (Command::Use, "USE"),
+    (Command::UseToy, "USE_TOY"),
+    (Command::CastRandom, "CASTRANDOM"),
+    (Command::UseRandom, "USERANDOM"),
+    (Command::CastSequence, "CASTSEQUENCE"),
+    (Command::Equip, "EQUIP"),
+    (Command::EquipToSlot, "EQUIP_TO_SLOT"),
+    (Command::EquipSet, "EQUIP_SET"),
 ];
 
-/// The lines that the macro evaluator reads, in order.
-fn command_lines(body: &str) -> impl Iterator<Item = (Reading, &str)> {
-    body.lines().filter_map(|line| {
-        let (verb, text) = line.trim().split_once(char::is_whitespace)?;
-        let (_, reading) = COMMANDS
-            .iter()
-            .find(|(command, _)| verb.eq_ignore_ascii_case(command))?;
-        Some((*reading, text.trim()))
-    })
-}
-
-/// Only text that starts with `[` has conditions and `;` choices.
-fn current_choice(state: &LuaState, text: &str) -> LuaResult<Option<String>> {
-    if !text.starts_with('[') {
-        return Ok(Some(text.to_owned()));
+impl Command {
+    /// `/use` and `/userandom` make this line and all later lines read item first.
+    fn sets_item_first(self) -> bool {
+        matches!(self, Self::Use | Self::UseRandom)
     }
-    let sim = borrow_state(state)?;
-    Ok(resolve_cmd_option(text, &sim)
-        .filter(|choice| !choice.is_empty())
-        .map(str::to_owned))
 }
 
-/// The first command line with a current choice. No later line is read.
-fn first_command(state: &LuaState, body: &str) -> LuaResult<Option<(Reading, String)>> {
-    for (reading, text) in command_lines(body) {
-        if let Some(choice) = current_choice(state, text)? {
-            return Ok(Some((reading, choice)));
+/// The words of each command in lower case. The first missing or empty string of a command
+/// ends its list.
+fn command_words(state: &mut LuaState) -> Vec<(String, Command)> {
+    let mut words = Vec::new();
+    for (command, name) in COMMANDS {
+        for number in 1..=9 {
+            let value = global_value(state, &format!("SLASH_{name}{number}"));
+            let Some(word) = val_to_string(state, value).filter(|word| !word.is_empty()) else {
+                break;
+            };
+            words.push((word.to_lowercase(), command));
+        }
+    }
+    words
+}
+
+/// The first `#show` or `#showtooltip` line.
+#[derive(Debug, Clone, Copy)]
+struct Directive<'a> {
+    /// The line is `#showtooltip`.
+    tooltip: bool,
+    text: &'a str,
+    /// A `/use` or `/userandom` line stands before it.
+    item_first: bool,
+}
+
+/// The lines of a macro that the evaluator reads.
+struct MacroLines<'a> {
+    directive: Option<Directive<'a>>,
+    commands: Vec<(Command, &'a str)>,
+}
+
+fn parse<'a>(body: &'a str, words: &[(String, Command)]) -> MacroLines<'a> {
+    let mut lines = MacroLines {
+        directive: None,
+        commands: Vec::new(),
+    };
+    for line in body.lines() {
+        match directive(line).filter(|_| lines.directive.is_none()) {
+            Some((tooltip, text)) => {
+                let mut earlier = lines.commands.iter();
+                lines.directive = Some(Directive {
+                    tooltip,
+                    text,
+                    item_first: earlier.any(|(command, _)| command.sets_item_first()),
+                });
+            }
+            None => lines.commands.extend(command_line(line, words)),
+        }
+    }
+    lines
+}
+
+/// `#show` and `tooltip` are case-sensitive.
+fn directive(line: &str) -> Option<(bool, &str)> {
+    let rest = line.trim_start().strip_prefix("#show")?;
+    let (tooltip, rest) = match rest.strip_prefix("tooltip") {
+        Some(rest) => (true, rest),
+        None => (false, rest),
+    };
+    (rest.is_empty() || rest.starts_with([' ', '\t'])).then_some((tooltip, rest.trim()))
+}
+
+/// The whole first word must be a command string, without regard to letter case.
+fn command_line<'a>(line: &'a str, words: &[(String, Command)]) -> Option<(Command, &'a str)> {
+    let line = line.trim();
+    let (word, text) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+    let word = word.to_lowercase();
+    let (_, command) = words.iter().find(|(known, _)| *known == word)?;
+    Some((*command, text.trim()))
+}
+
+/// The text that the evaluator reads, and how it reads it.
+struct Selection {
+    command: Command,
+    text: String,
+    item_first: bool,
+}
+
+impl Selection {
+    fn new(command: Command, text: String, item_first: bool) -> Self {
+        // `/equipslot` reads the text after the slot number.
+        let text = match command {
+            Command::EquipToSlot => after_slot_number(&text).to_owned(),
+            _ => text,
+        };
+        Self {
+            command,
+            text,
+            item_first,
+        }
+    }
+}
+
+/// Directive text is read as `/cast` reads it, so it never names an equipment set. Without
+/// directive text, the first command line with a current choice is read. No later line is.
+fn select(state: &LuaState, lines: &MacroLines) -> LuaResult<Option<Selection>> {
+    if let Some(directive) = lines
+        .directive
+        .filter(|directive| !directive.text.is_empty())
+    {
+        let choice = current_choice(state, directive.text)?;
+        return Ok(choice.map(|text| Selection::new(Command::Cast, text, directive.item_first)));
+    }
+    let mut item_first = false;
+    for &(command, text) in &lines.commands {
+        item_first |= command.sets_item_first();
+        if let Some(text) = current_choice(state, text)? {
+            return Ok(Some(Selection::new(command, text, item_first)));
         }
     }
     Ok(None)
 }
 
-/// The macros that the client puts on its re-evaluation list.
-fn is_re_evaluated(body: &str, selected: Option<&str>) -> bool {
-    body.contains('[')
-        || command_lines(body).any(|(reading, _)| reading == Reading::Sequence)
-        || selected.is_some_and(|text| text.starts_with(|first: char| first.is_ascii_digit()))
+/// Only text that starts with `[` has conditions and `;` choices. No choice is an empty one.
+fn current_choice(state: &LuaState, text: &str) -> LuaResult<Option<String>> {
+    let choice = if text.starts_with('[') {
+        let sim = borrow_state(state)?;
+        resolve_cmd_option(text, &sim).map(str::to_owned)
+    } else {
+        Some(text.to_owned())
+    };
+    Ok(choice.filter(|choice| !choice.is_empty()))
 }
 
-fn read_target(
-    state: &mut LuaState,
-    reading: Reading,
-    text: &str,
-) -> LuaResult<Option<MacroTarget>> {
-    match reading {
-        Reading::SpellFirst | Reading::ItemFirst | Reading::ItemOnly => {
-            read_named(state, reading, text)
-        }
-        Reading::EquipSlot => read_named(state, Reading::ItemOnly, after_slot_number(text)),
-        Reading::FirstOfList => {
+/// The macros that the client puts on its re-evaluation list.
+fn is_re_evaluated(body: &str, lines: &MacroLines, selected: Option<&Selection>) -> bool {
+    let mut commands = lines.commands.iter();
+    body.contains('[')
+        || commands.any(|(command, _)| *command == Command::CastSequence)
+        || selected.is_some_and(|selected| starts_with_digit(&selected.text))
+}
+
+fn starts_with_digit(text: &str) -> bool {
+    text.starts_with(|first: char| first.is_ascii_digit())
+}
+
+fn read_target(state: &mut LuaState, selected: &Selection) -> LuaResult<Option<MacroTarget>> {
+    let (text, item_first) = (selected.text.as_str(), selected.item_first);
+    match selected.command {
+        Command::Cast | Command::Use | Command::UseToy => read_named(state, text, item_first),
+        Command::CastRandom | Command::UseRandom => {
             let first = text.split_once(',').map_or(text, |(first, _)| first);
-            read_named(state, Reading::SpellFirst, first)
+            read_named(state, first, item_first)
         }
-        Reading::Sequence => read_sequence(state, text),
-        Reading::SetName => equipment_set(state, text),
+        Command::CastSequence => read_sequence(state, text, item_first),
+        Command::Equip | Command::EquipToSlot => read_item(state, text),
+        // An item with the name of the set is stored too, and it wins.
+        Command::EquipSet => match read_item(state, text)? {
+            Some(item) => Ok(Some(item)),
+            None => equipment_set(state, text),
+        },
     }
 }
 
-/// INFERRED from the slash handler of `/equipslot`: the item follows the slot number.
+/// The leading digits and then the spaces are removed.
 fn after_slot_number(text: &str) -> &str {
-    text.split_once(char::is_whitespace)
-        .filter(|(slot, _)| slot.chars().all(|digit| digit.is_ascii_digit()))
-        .map_or(text, |(_, item)| item.trim_start())
+    text.trim_start_matches(|digit: char| digit.is_ascii_digit())
+        .trim_start()
 }
 
+fn target_name(text: &str) -> &str {
+    text.trim().trim_start_matches('!')
+}
+
+/// A spell or an item. Text that starts with a digit or with `item:` is never a spell.
 fn read_named(
     state: &mut LuaState,
-    reading: Reading,
     text: &str,
+    item_first: bool,
 ) -> LuaResult<Option<MacroTarget>> {
-    let name = text.trim().trim_start_matches('!');
-    // Text with a leading digit is an inventory slot or `bag slot`, never a spell ID.
-    if name.starts_with(|first: char| first.is_ascii_digit()) {
-        return Ok(item_in_slot(&*borrow_state(state)?, name).map(MacroTarget::Item));
-    }
-    if let Some(id) = item_string_id(name) {
-        return Ok(Some(MacroTarget::Item(id)));
-    }
-    let item = owned_item_id_by_name(&*borrow_state(state)?, name).map(MacroTarget::Item);
-    if reading == Reading::ItemOnly {
+    let name = target_name(text);
+    let item = read_item(state, name)?;
+    if starts_with_digit(name) || item_string_id(name).is_some() {
         return Ok(item);
     }
     let spell = resolve_spell_id_by_name(state, name).map(MacroTarget::Spell);
-    Ok(if reading == Reading::ItemFirst {
+    Ok(if item_first {
         item.or(spell)
     } else {
         spell.or(item)
     })
 }
 
-/// `item:ID` names the item without a bag check.
+/// Text with a leading digit is an inventory slot or `bag slot`. `item:ID` names the item
+/// without a bag check.
+fn read_item(state: &LuaState, text: &str) -> LuaResult<Option<MacroTarget>> {
+    let name = target_name(text);
+    let sim = borrow_state(state)?;
+    let item = if starts_with_digit(name) {
+        item_in_slot(&sim, name)
+    } else {
+        item_string_id(name).or_else(|| owned_item_id_by_name(&sim, name))
+    };
+    Ok(item.map(MacroTarget::Item))
+}
+
 fn item_string_id(name: &str) -> Option<u32> {
     name.strip_prefix("item:")?.split(':').next()?.parse().ok()
 }
@@ -239,7 +357,11 @@ fn item_in_slot(sim: &SimState, text: &str) -> Option<u32> {
 }
 
 /// INFERRED: the current step is what `QueryCastSequence` of the client's chat code names.
-fn read_sequence(state: &mut LuaState, sequence: &str) -> LuaResult<Option<MacroTarget>> {
+fn read_sequence(
+    state: &mut LuaState,
+    sequence: &str,
+    item_first: bool,
+) -> LuaResult<Option<MacroTarget>> {
     let query = global_value(state, "QueryCastSequence");
     if !matches!(query, Val::Function(_)) {
         return Ok(None);
@@ -253,8 +375,8 @@ fn read_sequence(state: &mut LuaState, sequence: &str) -> LuaResult<Option<Macro
     };
     // The results are `index, item, spell`.
     match (text(1), text(2)) {
-        (Some(item), _) => read_named(state, Reading::ItemFirst, &item),
-        (None, Some(spell)) => read_named(state, Reading::SpellFirst, &spell),
+        (Some(item), _) => read_named(state, &item, true),
+        (None, Some(spell)) => read_named(state, &spell, item_first),
         (None, None) => Ok(None),
     }
 }

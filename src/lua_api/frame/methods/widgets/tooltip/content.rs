@@ -620,7 +620,8 @@ fn set_macro_action(
         Some(MacroTarget::Item(_) | MacroTarget::EquipmentSet(_)) | None => None,
     };
     populate_tooltip_from_method(state, tooltip_id, "GetAction", &[slot], spell)?;
-    state.push(Val::Bool(resolved.set_action_result()));
+    let counts = resolved.set_action_result(&*borrow_state(state)?);
+    state.push(Val::Bool(counts));
     Ok(1)
 }
 

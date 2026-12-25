@@ -21,21 +21,22 @@ The PTR `C_ActionBar.IsMacroActionWithShowTooltip(actionID)` query reads the bod
 
 ## Resolved result on Wrath, Mists, Era and Anniversary
 
-Each macro has one result: a spell, an item, an equipment set or nothing. The tooltip, the icon, `GetMacroSpell` and the action charges read this result. VERIFIED on Mists 5.5.4 (clean room answer 241), INFERRED on Wrath, Era and Anniversary, unless a line has another label. Retail, PTR and Forever have no change.
+Each macro has one result: a spell, an item, an equipment set or nothing. The tooltip, the icon, `GetMacroSpell` and the action charges read this result. VERIFIED on Mists 5.5.4 (clean room answers 241 and 242), INFERRED on Wrath, Era and Anniversary, unless a line has another label. Retail, PTR and Forever have no change.
 
-- [x] `#show` and `#showtooltip` with text give the result of the text. No command line replaces an unknown name. UNVERIFIED: the text reads a spell name before an item name, and it does not name an equipment set.
-- [x] Without a directive text, the result comes from the first command line whose conditions pass. The search stops there, also when that line gives nothing.
+- [x] The command words are the strings `SLASH_CAST1`..`SLASH_CAST9` and the same for `USE`, `USE_TOY`, `CASTRANDOM`, `USERANDOM`, `CASTSEQUENCE`, `EQUIP`, `EQUIP_TO_SLOT` and `EQUIP_SET`. The first missing or empty string ends a list. Letter case has no effect. There is no other list.
+- [x] `#show` and `#showtooltip` are case-sensitive. With text they give the result of the text. No command line replaces an unknown name. The text reads a spell, then an item, and never an equipment set. It reads an item first if a `/use` or `/userandom` line stands before the directive.
+- [x] Without a directive text, the result comes from the first command line whose conditions pass. The search stops there, also when that line gives nothing. The text `none` stops the search.
 - [x] Conditions and `;` choices apply only to text that starts with `[`. Text with a leading digit is an inventory slot or `bag slot`, never a spell ID. `item:ID` needs no bag check; another item name needs a worn or carried item.
-- [x] `/cast` reads a spell, then an item. `/use` reads an item, then a spell. `/equip` and `/usetoy` read items only. `/equipslot` reads the item after its slot number (INFERRED from the Mists slash handler). `/castrandom` reads the first name. `/equipset` reads the exact set name.
+- [x] A `/use` or `/userandom` line makes this line and all later lines read an item first, also if its conditions fail. INFERRED: this order applies to `/usetoy` and `/castrandom` too.
+- [x] `/cast` and `/usetoy` read a spell, then an item. `/use` reads an item, then a spell. `/equip` and `/equipslot` read items only; `/equipslot` reads the text after its slot number. `/castrandom` reads the first name, spell first; `/userandom` reads it item first. `/equipset` reads an item of the name, then the set of the name. The tooltip tests the item first. INFERRED: the item name has no letter case.
 - [x] `/castsequence` reads the step that `QueryCastSequence` of the client chat code names.
-- [x] INFERRED: `/spell`, `/usetoy`, `/userandom`, `/equipslot` and `/equipset` are command names too.
 - [x] `C_TooltipInfo.GetAction` of a macro gives the tooltip of the result only with `#showtooltip`. In all other cases it gives one line, the macro name in the highlight color.
-- [x] `GameTooltip:SetAction` of a macro returns one boolean: false for the name only; for an equipment set, true only if the macro is re-evaluated (it has `[`, `/castsequence`, or the selected text starts with a digit); true for a spell or item. UNVERIFIED: the value for a spell or item of a macro that is not re-evaluated.
+- [x] `GameTooltip:SetAction` of a macro returns one boolean: false for the name only. It is true if the macro is re-evaluated (it has `[`, `/castsequence`, or the selected text starts with a digit). For another macro it is true only while the tooltip has a line that counts down: a cooldown or a recharge of the spell, or a cooldown of the item. UNKNOWN: the value when only the global cooldown runs; the simulator returns false.
 - [x] `GameTooltip:GetSpell` gives `name, spellID` and `GetItem` gives `name, link`; with nothing they give zero values.
 - [x] A macro with the question mark icon shows the icon of its result, with or without a directive. A chosen icon stays.
 - [x] `GetActionInfo` stays `"macro", index`.
 
-Not modeled: the Attack exception (spell effect `4e`), the spell override step, `SetMacroSpell` and `SetMacroItem` overrides, cooldown, usability and range of macro actions, the resolved icon of `GetMacroInfo`, and the re-evaluation of a shown tooltip on each frame.
+Not modeled: the Attack exception (spell effect `4e`), the spell override step, `SetMacroSpell` and `SetMacroItem` overrides, cooldown, usability and range of macro actions, the resolved icon of `GetMacroInfo`, and the re-evaluation of a shown tooltip on each frame. For the `SetAction` boolean: the line for a cooldown that starts after combat, an item duration line, a locked item and a toy tooltip. The spell and item tooltips of these clients show no line for a running cooldown or recharge.
 
 ## How it works
 

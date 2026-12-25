@@ -78,6 +78,130 @@ fn run(env: &WowLuaEnv, lua: &str) {
     env.exec(lua).expect("macro tooltip script");
 }
 
+/// `Hearthstone` names the learned spell 8690 and the carried item 6948. `Shows(body)` is the
+/// ID of the tooltip of a macro with `body`, or nil for the name tooltip.
+fn add_hearthstone(env: &WowLuaEnv) {
+    run(
+        env,
+        r#"
+        A_Admin.LearnSpell(8690)
+        A_Admin.AddBagItem(0, 1, 6948, 1)
+        local id = Macro("")
+        function Shows(body)
+            EditMacro(id, nil, nil, body)
+            return C_TooltipInfo.GetAction(201).id
+        end
+        "#,
+    );
+}
+
+#[test]
+fn a_use_line_makes_later_lines_and_a_later_directive_read_item_first() {
+    let env = paladin();
+    add_hearthstone(&env);
+    run(
+        &env,
+        r##"
+        assert(Shows("#showtooltip Hearthstone") == 8690)
+        assert(Shows("#showtooltip Hearthstone\n/use Flash of Light") == 8690)
+        assert(Shows("/use Flash of Light\n#showtooltip Hearthstone") == 6948)
+        assert(Shows("#showtooltip\n/cast Hearthstone") == 8690)
+        assert(Shows("#showtooltip\n/use [combat] Flash of Light\n/cast Hearthstone") == 6948)
+        assert(Shows("#showtooltip\n/userandom [combat] a, b\n/cast Hearthstone") == 6948)
+        "##,
+    );
+}
+
+#[test]
+fn each_command_reads_a_spell_an_item_or_both_in_its_own_order() {
+    let env = paladin();
+    add_hearthstone(&env);
+    run(
+        &env,
+        r##"
+        local function shows(command) return Shows("#showtooltip\n" .. command) end
+        assert(shows("/use Hearthstone") == 6948)
+        assert(shows("/usetoy Hearthstone") == 8690)
+        assert(shows("/castrandom Hearthstone, Pyroblast") == 8690)
+        assert(shows("/userandom Hearthstone, Pyroblast") == 6948)
+        assert(shows("/equip Hearthstone") == 6948 and shows("/equip Flash of Light") == nil)
+        assert(shows("/equipslot 16 Hearthstone") == 6948)
+        assert(shows("/equipslot 16 Flash of Light") == nil)
+        -- No set has this name; the item of the name is read.
+        assert(shows("/equipset Hearthstone") == 6948)
+        -- A directive never names a set, and `none` stops the scan.
+        assert(Shows("#showtooltip none\n/cast Flash of Light") == nil)
+        assert(shows("/cast none\n/cast Flash of Light") == nil)
+        "##,
+    );
+}
+
+#[test]
+fn command_words_are_the_slash_strings_in_any_letter_case() {
+    let env = paladin();
+    add_hearthstone(&env);
+    run(
+        &env,
+        r##"
+        local function shows(command) return Shows("#showtooltip\n" .. command) end
+        assert(shows("/CAST Flash of Light") == FLASH)
+        assert(shows("/Spell Flash of Light") == FLASH)
+        assert(shows("/eq Hearthstone") == 6948)
+        assert(shows("/casting Flash of Light") == nil)
+        -- The strings of the client are the only words; the first empty one ends a list.
+        SLASH_CAST1, SLASH_CAST2 = "/Zaubern", ""
+        assert(shows("/zaubern Flash of Light") == FLASH)
+        assert(shows("/cast Flash of Light") == nil)
+        -- `#show` and `tooltip` are case-sensitive.
+        assert(Shows("#SHOWTOOLTIP Flash of Light") == nil)
+        "##,
+    );
+}
+
+#[test]
+fn set_action_returns_true_while_a_cooldown_or_a_recharge_counts_down() {
+    use wow_ui_sim::c_api::charge_state::SpellChargeState;
+
+    let env = paladin();
+    run(&env, r##"Macro("#showtooltip Flash of Light")"##);
+    {
+        let mut sim = env.state().borrow_mut();
+        let now = sim.clock_elapsed().as_secs_f64();
+        // The global cooldown alone does not count.
+        sim.gcd = Some((now, 1.5));
+    }
+    run(&env, "assert(Hover() == false)");
+    run(
+        &env,
+        "A_Admin.SetSpellCooldown(FLASH, 30) assert(Hover() == true)",
+    );
+    run(
+        &env,
+        "A_Admin.SetSpellCooldown(FLASH, 0) assert(Hover() == false)",
+    );
+    let charge = SpellChargeState {
+        current_charges: 1,
+        max_charges: 2,
+        recharge_start: env.state().borrow().clock_elapsed().as_secs_f64(),
+        recharge_duration: 30.0,
+        charge_mod_rate: 1.0,
+    };
+    env.state()
+        .borrow_mut()
+        .spell_charges
+        .insert(FLASH_OF_LIGHT, charge);
+    run(&env, "assert(Hover() == true)");
+    run(
+        &env,
+        r##"
+        EditMacro("Heal", nil, nil, "#showtooltip item:6948")
+        assert(Hover() == false)
+        A_Admin.SetItemCooldown(6948, 30)
+        assert(Hover() == true)
+        "##,
+    );
+}
+
 #[test]
 fn a_directive_with_a_name_wins_over_the_command_lines() {
     let env = paladin();
@@ -182,13 +306,14 @@ fn the_tooltip_methods_return_the_values_of_the_result() {
         &env,
         r##"
         local id = Macro("#showtooltip Flash of Light")
-        assert(select("#", Hover()) == 1 and Hover() == true)
+        -- Not re-evaluated and nothing counts down.
+        assert(select("#", Hover()) == 1 and Hover() == false)
         local name, spell = GameTooltip:GetSpell()
         assert(name == "Flash of Light" and spell == FLASH, tostring(spell))
         assert(select("#", GameTooltip:GetItem()) == 0)
 
         EditMacro(id, nil, nil, "#showtooltip item:6948")
-        assert(Hover() == true)
+        assert(Hover() == false)
         local item, link = GameTooltip:GetItem()
         assert(item == "Hearthstone" and link:find("item:6948"), tostring(link))
         assert(select("#", GameTooltip:GetSpell()) == 0)
