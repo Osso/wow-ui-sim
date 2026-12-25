@@ -12,7 +12,7 @@ const MISSING_PATH: &str = "Interface/AddOns/FileDimensionProbe/missing";
 struct Fixture {
     env: WowLuaEnv,
     _empty_root: TempDir,
-    _image_root: TempDir,
+    image_root: TempDir,
 }
 
 impl Fixture {
@@ -44,7 +44,7 @@ impl Fixture {
         Self {
             env,
             _empty_root: empty_root,
-            _image_root: image_root,
+            image_root,
         }
     }
 
@@ -63,6 +63,63 @@ impl Fixture {
             .expect("both public Texture file-dimension methods must be callable");
         assert_eq!(dimensions, expected);
     }
+}
+
+const FREE_AXES_XML: &str = r#"
+<Ui>
+    <Frame name="FileSizeOwner" parent="UIParent">
+        <Size x="101" y="103"/>
+        <Anchors><Anchor point="TOPLEFT"/></Anchors>
+        <Layers>
+            <Layer level="ARTWORK">
+                <Texture name="FileSizeBoth" file="Interface\AddOns\FileDimensionProbe\wide">
+                    <Anchors><Anchor point="TOPLEFT"/></Anchors>
+                </Texture>
+                <Texture name="FileSizeHeight" file="Interface\AddOns\FileDimensionProbe\wide">
+                    <Anchors><Anchor point="TOPLEFT"/><Anchor point="TOPRIGHT"/></Anchors>
+                </Texture>
+                <Texture name="FileSizeWidth" file="Interface\AddOns\FileDimensionProbe\wide">
+                    <Anchors><Anchor point="TOPLEFT"/><Anchor point="BOTTOMLEFT"/></Anchors>
+                </Texture>
+            </Layer>
+        </Layers>
+    </Frame>
+</Ui>
+"#;
+
+#[test]
+fn xml_texture_without_a_size_takes_its_free_axes_from_the_file() {
+    let fixture = Fixture::new();
+    let directory = fixture.image_root.path().join("FileDimensionProbe");
+    let toc = directory.join("FileDimensionProbe.toc");
+    fs::write(&toc, "## Title: File size probe\nFreeAxes.xml\n").unwrap();
+    fs::write(directory.join("FreeAxes.xml"), FREE_AXES_XML).unwrap();
+    // The client list of Texture methods has neither getter on most clients.
+    fixture
+        .env
+        .exec(
+            r#"
+            local methods = getmetatable(FileDimensionTexture).__index
+            methods.GetFileWidth, methods.GetFileHeight = nil, nil
+            assert(FileDimensionTexture.GetFileWidth == nil)
+            "#,
+        )
+        .unwrap();
+    let loaded = wow_ui_sim::loader::load_addon(&fixture.env.loader_env(), &toc).unwrap();
+    assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+    let sizes: String = fixture
+        .env
+        .eval(
+            r#"
+            local sizes = {}
+            for _, texture in ipairs({FileSizeBoth, FileSizeHeight, FileSizeWidth}) do
+                sizes[#sizes + 1] = string.format('%dx%d', texture:GetSize())
+            end
+            return table.concat(sizes, ' ')
+            "#,
+        )
+        .unwrap();
+    assert_eq!(sizes, "7x5 101x5 7x103");
 }
 
 #[test]

@@ -34,6 +34,7 @@ These requirements apply the literal contract to existing simulator state; they 
 
 - `src/lua_api/frame/methods/widgets/texture/atlas.rs` — `GetFileWidth`/`GetFileHeight` adapters beside `SetTexture` and existing readable getters; implemented; six local-file tests GREEN at sealed `e3978fd48196`.
 - `src/lua_api/frame/methods/widgets/texture/mod.rs` — both modeled getters remain registered.
+- `src/lua_api/env_init/registry.rs` — private `__wow_texture_file_size` for generated XML code (`src/loader/xml_texture.rs`); XML sizes do not depend on the public getters.
 - `src/lua_api/methods/frame_metatable.rs` — excludes the two names from non-Texture indexes. WorldFrame preserves all other base entries and has a separate key in the same cache because its object-type name is Frame.
 - `docs/wow-client-diff/diff_methods_extra.txt` — exactly two expected Texture rows added to the default comparison fixture; no native capture or unrelated row changes.
 - `src/lua_api/frame/methods/secret_origin.rs` — existing `require_texture_readable` policy and denial message.

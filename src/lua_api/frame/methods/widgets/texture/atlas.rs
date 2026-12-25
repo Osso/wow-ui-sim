@@ -660,6 +660,14 @@ pub(super) fn get_file_height(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Registry helper for generated XML code: the file width and height of a Texture.
+pub(crate) fn texture_file_size(state: &mut LuaState) -> LuaResult<u32> {
+    let (width, height) = load_texture_file_dimensions(state)?;
+    state.push(Val::Num(f64::from(width)));
+    state.push(Val::Num(f64::from(height)));
+    Ok(2)
+}
+
 fn load_texture_file_dimensions(state: &mut LuaState) -> LuaResult<(u32, u32)> {
     let id = frame_id_from_stack(state, 1)?;
     crate::lua_api::frame::methods::secret_origin::require_texture_readable(state, id)?;
