@@ -874,7 +874,7 @@ fn scrolling_message_frame_secure_mixin_shares_method_identity() {
 ))]
 #[test]
 fn direct_message_frame_callback_forwards_arguments_and_results() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = common::env_with_shared_xml();
     env.exec(scripts::DIRECT_CALLBACK_LUA).unwrap();
 }
 
