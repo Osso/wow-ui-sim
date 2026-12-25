@@ -133,16 +133,22 @@ found.
   `GetStartPoint`, `GetThickness` and `GetRect` keep the set values. INFERRED:
   the same for plain `Translation` and `Scale` on a line. A region anchored to
   a translated region, a line end included, stays at its layout place.
-- [ ] VERIFIED (clean-room 132): a mask of `AddMaskTexture` works on a line in
-  screen space, as on a texture, and is not stretched along the line.
+- [ ] VERIFIED (clean-room 132): a mask works on a line in screen space, as on a
+  texture, and is not stretched along the line.
+- [ ] VERIFIED (clean-room 262, Retail and Mists): `AddMaskTexture`,
+  `GetMaskTexture`, `GetNumMaskTextures` and `RemoveMaskTexture` are methods of
+  Texture only. The functions of a texture also accept a Line or a MaskTexture
+  as self (INFERRED for the full call); another object is the wrong type.
+- [ ] VERIFIED (clean-room 262): XML `MaskedTexture childKey` masks a Texture, a
+  Line or a MaskTexture. Another object gives a warning, not a Lua error.
 - [ ] VERIFIED (clean-room 132, 136; 188 for Retail and Mists, INFERRED for the
   other clients): a region takes at most three masks, hidden ones included. The
   count is checked before a duplicate.
 - [ ] INFERRED (clean-room 188): a fourth `AddMaskTexture` is the Lua error
   `Texture already has the maximum number of mask textures (3)` and attaches
   nothing. A successful call returns nothing.
-- [ ] INFERRED: XML `MaskedTextures` attaches with `AddMaskTexture`, so the same
-  limit applies. No XML of the Retail, PTR, Mists, Era, Anniversary and WoW
+- [ ] INFERRED: XML `MaskedTextures` attaches with the function of `AddMaskTexture`, so
+  the same limit applies. No XML of the Retail, PTR, Mists, Era, Anniversary and WoW
   Forever caches gives a texture more than two masks (checked 2026-12-24).
 - [ ] UNKNOWN: the native result of a fourth XML mask.
 - [ ] INFERRED: the renderer applies each of the three masks of a line or texture,
@@ -199,6 +205,7 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 - `crates/sim-gui/src/iced_app/mask_draw_tests.rs`: which masks cut, and clips.
 - `crates/sim-gui/src/iced_app/render_tests.rs`: redraw after a mask change.
 - `tests/methods_texture/masks_and_misc.rs`: the mask limit.
+- `tests/xml_mask_child_path.rs`: the object types that XML and the methods mask.
 - `crates/sim-gui/src/iced_app/mouse_line_tests.rs`: the pointer area.
 - `crates/sim-gui/src/iced_app/line_scale_clip_tests.rs` (from PR #91): clip of a
   line, its texture mapping, rebuilds that reuse quads, and the layout rect.

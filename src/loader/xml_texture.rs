@@ -321,14 +321,13 @@ fn emit_masked_textures(
         .filter_map(|entry| entry.child_key.as_deref())
     {
         let path = resolve_masked_texture_key(key);
-        let warn = args.bind_unresolved_mask_warning();
+        let mask = args.bind_texture_masker();
         let key = escape_lua_string(key);
         code.push_str(&format!(
             r#"
         do
             local __found, __masked = pcall(function() return {path} end)
-            if __found and __masked then __masked:AddMaskTexture(tex)
-            else {warn}(tex, "{key}") end
+            {mask}(tex, __found and __masked or nil, "{key}")
         end
         "#,
         ));

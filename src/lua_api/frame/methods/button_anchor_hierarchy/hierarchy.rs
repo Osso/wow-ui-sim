@@ -641,26 +641,63 @@ pub(crate) fn create_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
     create_texture_like(state, Some("MaskTexture"))
 }
 
-pub(super) fn add_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let texture_id = frame_id_from_stack(state, 1)?;
-    let Some(mask_id) = extract_frame_id(state, stack_val(state, 2)) else {
-        return Ok(0);
-    };
-    let mut sim = borrow_state_mut(state)?;
-    let is_mask = sim.widgets.get(mask_id).map(|f| f.is_mask).unwrap_or(false);
-    if !is_mask {
-        return Ok(0);
+/// Whether the native type test "is a Texture" accepts this object: a Texture,
+/// a MaskTexture and a Line (clean-room answer 262, VERIFIED for Retail and Mists).
+fn is_texture_type(state: &LuaState, id: u64) -> LuaResult<bool> {
+    use crate::widget::WidgetType;
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .widgets
+        .get(id)
+        .is_some_and(|frame| matches!(frame.widget_type, WidgetType::Texture | WidgetType::Line)))
+}
+
+/// The receiver of a mask method. Only a Texture has these methods; a method
+/// that Lua takes from one also works on the other texture types.
+fn masked_texture_self(state: &LuaState) -> LuaResult<u64> {
+    let id = frame_id_from_stack(state, 1)?;
+    if is_texture_type(state, id)? {
+        Ok(id)
+    } else {
+        Err(runtime_error("Wrong object type for function"))
     }
-    if let Some(texture) = sim.widgets.get_mut_visual(texture_id) {
-        add_mask_texture_id(texture, mask_id)?;
+}
+
+pub(super) fn add_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
+    let texture_id = masked_texture_self(state)?;
+    if let Some(mask_id) = extract_frame_id(state, stack_val(state, 2)) {
+        add_mask_to_texture(state, texture_id, mask_id)?;
     }
     Ok(0)
 }
 
-/// Report a `MaskedTexture` whose `childKey` names no texture.
-pub(crate) fn warn_unresolved_mask_for_xml(state: &mut LuaState) -> LuaResult<u32> {
+fn add_mask_to_texture(state: &mut LuaState, texture_id: u64, mask_id: u64) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if !sim.widgets.get(mask_id).is_some_and(|mask| mask.is_mask) {
+        return Ok(());
+    }
+    match sim.widgets.get_mut_visual(texture_id) {
+        Some(texture) => add_mask_texture_id(texture, mask_id),
+        None => Ok(()),
+    }
+}
+
+/// `<MaskedTexture childKey>`: put the mask on the object that the key found,
+/// or report that the key names no texture. Arguments: mask, object, key.
+pub(crate) fn mask_texture_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let mask_id = frame_id_from_stack(state, 1)?;
-    let key = String::from_stack(state, 2)?;
+    if let Some(found) = extract_frame_id(state, stack_val(state, 2))
+        && is_texture_type(state, found)?
+    {
+        add_mask_to_texture(state, found, mask_id)?;
+        return Ok(0);
+    }
+    let key = String::from_stack(state, 3)?;
+    warn_unresolved_mask(state, mask_id, &key)?;
+    Ok(0)
+}
+
+fn warn_unresolved_mask(state: &LuaState, mask_id: u64, key: &str) -> LuaResult<()> {
     let sim = borrow_state(state)?;
     let mask = sim.widgets.get(mask_id);
     let owner = mask
@@ -676,7 +713,7 @@ pub(crate) fn warn_unresolved_mask_for_xml(state: &mut LuaState) -> LuaResult<u3
         label(mask),
         label(owner)
     );
-    Ok(0)
+    Ok(())
 }
 
 /// VERIFIED (clean-room 136): an add beyond the limit is a Lua error. The count
@@ -694,7 +731,7 @@ fn add_mask_texture_id(texture: &mut crate::widget::Frame, mask_id: u64) -> LuaR
 }
 
 pub(super) fn remove_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let texture_id = frame_id_from_stack(state, 1)?;
+    let texture_id = masked_texture_self(state)?;
     let Some(mask_id) = extract_frame_id(state, stack_val(state, 2)) else {
         return Ok(0);
     };
@@ -706,7 +743,7 @@ pub(super) fn remove_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_num_mask_textures(state: &mut LuaState) -> LuaResult<u32> {
-    let texture_id = frame_id_from_stack(state, 1)?;
+    let texture_id = masked_texture_self(state)?;
     let count = {
         let sim = borrow_state(state)?;
         sim.widgets
@@ -719,7 +756,7 @@ pub(super) fn get_num_mask_textures(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let texture_id = frame_id_from_stack(state, 1)?;
+    let texture_id = masked_texture_self(state)?;
     let index = i64::from_stack(state, 2).unwrap_or(1);
     let mask_id = {
         let sim = borrow_state(state)?;
