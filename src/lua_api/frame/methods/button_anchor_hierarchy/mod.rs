@@ -395,15 +395,15 @@ const ANIMATION_GROUP_CONTROL_METHODS: &[MethodBinding] = &[
     },
     MethodBinding {
         name: "IsPlaying",
-        func: animations::animation_group_is_playing,
+        func: animations::animation_is_playing,
     },
     MethodBinding {
         name: "IsPaused",
-        func: animations::animation_group_is_paused,
+        func: animations::animation_is_paused,
     },
     MethodBinding {
         name: "IsDone",
-        func: animations::animation_group_is_done,
+        func: animations::animation_is_done,
     },
     MethodBinding {
         name: "IsPendingFinish",

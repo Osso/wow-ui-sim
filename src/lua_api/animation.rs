@@ -232,6 +232,14 @@ impl AnimState {
         self.start_delay + self.duration + self.end_delay
     }
 
+    /// VERIFIED (clean-room 265): only the time and the settings count, not the
+    /// state and not the direction.
+    pub fn is_delaying(&self) -> bool {
+        const SHORTEST_TOTAL_TIME: f64 = 0.000_000_24;
+        let is_active = self.start_delay..=self.start_delay + self.duration;
+        self.total_time().abs() >= SHORTEST_TOTAL_TIME && !is_active.contains(&self.clock)
+    }
+
     /// Animation time until the end, with the delays.
     pub fn time_left(&self, reverse: bool) -> f64 {
         let left = match reverse {
