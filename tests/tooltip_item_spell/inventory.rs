@@ -44,13 +44,7 @@ fn test_set_bag_item_populates_tooltip() {
             A_Admin.ClearBags()
             A_Admin.AddBagItem(0, 1, 6948, 1)
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
-            local hasCooldown, repairCost = GameTooltip:SetBagItem(0, 1)
-            if hasCooldown ~= false then
-                return "hasCooldown=" .. tostring(hasCooldown)
-            end
-            if repairCost ~= nil then
-                return "repairCost=" .. tostring(repairCost)
-            end
+            BagItemResult, BagItemRepairCost = GameTooltip:SetBagItem(0, 1)
             local tooltipLine = GameTooltip:GetLeftLine(1)
             local tooltipText = tooltipLine and tooltipLine:GetText()
             if tooltipText ~= "Hearthstone" then
@@ -65,6 +59,15 @@ fn test_set_bag_item_populates_tooltip() {
         result, "ok",
         "SetBagItem should populate bag item tooltips: {result}"
     );
+    // The stock data handler reports success; the Classic method reports a cooldown.
+    let expected = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    let (first, second): (bool, Option<f64>) =
+        env.eval("return BagItemResult, BagItemRepairCost").unwrap();
+    assert_eq!((first, second), (expected, None));
 }
 
 #[test]
