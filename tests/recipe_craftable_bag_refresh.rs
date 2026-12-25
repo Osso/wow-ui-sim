@@ -29,10 +29,10 @@ fn game_env() -> WowLuaEnv {
     env
 }
 
-/// The page opens with the newest expansion line. The profession lists the recipes of all lines.
+/// The page opens with the newest expansion line; these recipes are Classic ones.
 const OPEN_RETAIL: &str = r#"
     ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
-    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+    ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(2477))
 "#;
 
 const CRAFTING: &str = r#"

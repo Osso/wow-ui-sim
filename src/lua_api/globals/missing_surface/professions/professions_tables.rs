@@ -5,7 +5,7 @@ use super::{
 };
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::globals::profession_data::skill_lines::{
-    LineRank, ProfessionLine, child_lines, find_line, line_rank,
+    LineRank, ProfessionLine, child_lines, find_line, line_rank, listed_child_lines,
 };
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, create_table_with_capacity, table_set,
@@ -15,7 +15,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const PROFESSION_TABLE_HASH_FIELDS: usize = 11;
+const PROFESSION_TABLE_HASH_FIELDS: usize = 12;
 const CATEGORY_TABLE_HASH_FIELDS: usize = 8;
 const RECIPE_INFO_HASH_FIELDS: usize = 13;
 const REAGENT_INFO_HASH_FIELDS: usize = 5;
@@ -56,7 +56,10 @@ pub(super) fn id_table(state: &mut LuaState, ids: &[i32]) -> Val {
 pub(super) fn child_profession_tables(state: &mut LuaState) -> Val {
     let has_child_lines = !child_lines(&profession_data::PROFESSIONS[0]).is_empty();
     let lines = if has_child_lines {
-        selected_profession(state).map_or_else(Vec::new, |line| child_lines(line.base))
+        window_profession(state).map_or_else(Vec::new, |line| {
+            let sim = borrow_state(state).expect("crafting state installed");
+            listed_child_lines(&sim.crafting, line.base)
+        })
     } else {
         profession_data::PROFESSIONS
             .iter()
@@ -76,10 +79,19 @@ pub(crate) fn profession_table(state: &mut LuaState, line: Option<ProfessionLine
     let table = create_table_with_capacity(state, PROFESSION_TABLE_HASH_FIELDS);
     let id = line.map_or(0, |line| line.id);
     set_number_field(state, table, "professionID", f64::from(id));
-    if let Some(line) = line {
-        populate_profession_table(state, table, line);
+    match line {
+        Some(line) => populate_profession_table(state, table, line),
+        None => populate_missing_profession_table(state, table),
     }
     table
+}
+
+/// VERIFIED on Retail (clean-room answer 231, Q1 and Q4): a failed lookup has the counter 0 and
+/// empty names, and no `profession` or parent fields.
+fn populate_missing_profession_table(state: &mut LuaState, table: Val) {
+    set_number_field(state, table, "sourceCounter", 0.0);
+    set_string_field(state, table, "professionName", "");
+    set_string_field(state, table, "expansionName", "");
 }
 
 /// The rank of the character in a skill line.
@@ -226,6 +238,11 @@ fn reagent_slot_schematic_table(
 fn populate_profession_table(state: &mut LuaState, table: Val, line: ProfessionLine) {
     let base = line.base;
     let rank = skill_rank(state, line.id);
+    let counter = borrow_state(state)
+        .expect("crafting state installed")
+        .crafting
+        .source_counter;
+    set_number_field(state, table, "sourceCounter", f64::from(counter));
     set_number_field(state, table, "profession", f64::from(base.profession));
     set_string_field(state, table, "professionName", line.name);
     set_string_field(state, table, "expansionName", line.expansion_name());
@@ -351,6 +368,23 @@ pub(super) fn selected_profession(state: &mut LuaState) -> Option<ProfessionLine
         None => return first_learned_profession(state),
     };
     (!is_profession_unlearned(state, line.base.skill_line_id)).then_some(line)
+}
+
+/// The selected line, else the open profession without a child line.
+///
+/// VERIFIED on Retail and Forever (clean-room answer 159, A.4): the categories do not depend on the
+/// child line. INFERRED: the same for the other callers, and on PTR. A pending change gives none.
+pub(super) fn window_profession(state: &mut LuaState) -> Option<ProfessionLine> {
+    selected_profession(state).or_else(|| open_profession(state))
+}
+
+fn open_profession(state: &LuaState) -> Option<ProfessionLine> {
+    let sim = borrow_state(state).ok()?;
+    let crafting = &sim.crafting;
+    if crafting.data_source_change.is_some() {
+        return None;
+    }
+    crafting.active_base_profession_id.and_then(find_line)
 }
 
 fn first_learned_profession(state: &LuaState) -> Option<ProfessionLine> {

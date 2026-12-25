@@ -27,10 +27,11 @@ local function checkEvents(id, favorite)
     end
     assert(changed and refreshed, 'favorite change must refresh the list')
 end
--- The second recipe differs: each client has its own list.
-local second = tContains(api.GetAllRecipeIDs(), 29545) and {29545, 'Fel Iron Plate Gloves'}
-    or {3319, 'Copper Chain Boots'}
-for _, sample in ipairs({{2662, 'Copper Chain Pants'}, second}) do
+-- Each client has its own list.
+local samples = hasWarWithinLine and {{450224, 'Everforged Helm'}, {450228, 'Everforged Gauntlets'}}
+    or {{2662, 'Copper Chain Pants'}, {3319, 'Copper Chain Boots'}}
+showSampleLine()
+for _, sample in ipairs(samples) do
     local id, name = unpack(sample)
     local row = assert(recipeListRows(name)[1], 'recipe missing: ' .. name)
     row:Click(); tickProfession()

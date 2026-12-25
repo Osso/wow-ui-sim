@@ -13,6 +13,8 @@ local function reopen(id, name)
     local block = assert(ProfessionsRecipeTracker.usedBlocks.ObjectiveTrackerAnimBlockTemplate[id])
     assert(block.HeaderButton:IsVisible() and block.HeaderButton:IsEnabled())
     block.HeaderButton:Click('LeftButton')
+    -- Two ticks: the recipe of another data source arrives with its list update.
+    A_Admin.AdvanceTime(.4)
     A_Admin.AdvanceTime(.4)
     assert(ProfessionsFrame:IsVisible())
     local recipe = assert(ProfessionsFrame.CraftingPage.SchematicForm:GetRecipeInfo())
