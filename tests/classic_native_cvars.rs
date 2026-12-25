@@ -5,8 +5,11 @@
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// The store is empty, so a value that the host saved cannot replace a default.
 fn assert_defaults(expected: &[(&str, &str)]) {
-    let env = WowLuaEnv::new().expect("Lua environment");
+    let session = tempfile::tempdir().expect("empty CVar store");
+    let env =
+        WowLuaEnv::with_session_wtf_path(session.path().to_path_buf()).expect("Lua environment");
     for (name, default) in expected {
         let actual: (Option<String>, Option<String>) = env
             .eval(&format!(
