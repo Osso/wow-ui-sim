@@ -228,6 +228,7 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
         .set_function("SetTutorialsEnabled", set_tutorials_enabled)?
         .set_function("SetPlayerNPERestricted", set_player_npe_restricted)?;
     let builder = register_player(builder)?;
+    let builder = crate::c_api::c_encounter_events::register_admin(builder)?;
     #[cfg(chat_lockdown_api)]
     let builder = crate::c_api::chat_messaging_lockdown::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
