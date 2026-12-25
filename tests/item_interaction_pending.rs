@@ -322,6 +322,68 @@ fn assert_event_sequence(env: &WowLuaEnv, expected: &str) {
     assert_eq!(events, expected);
 }
 
+/// Slot 1 is pending. Slot 2 keeps the pickup lock of a drag that the selection ended.
+fn env_with_left_over_lock() -> WowLuaEnv {
+    let env = pending_env(&[ITEM_A, ITEM_B]);
+    env.exec("C_Container.PickupContainerItem(0, 2)").unwrap();
+    select_from_original_flyout(&env, 1);
+    assert_item_locked(&env, 2, true);
+    clear_event_history(&env);
+    env
+}
+
+/// VERIFIED (clean room 270): a new selection of the item takes the lock over, so its clear
+/// unlocks the item.
+#[test]
+fn pending_item_clear_releases_a_left_over_pickup_lock() {
+    let env = env_with_left_over_lock();
+    select_from_original_flyout(&env, 2);
+    assert_event_sequence(
+        &env,
+        "ITEM_LOCK_CHANGED ITEM_UNLOCKED ITEM_INTERACTION_ITEM_SELECTION_UPDATED",
+    );
+    assert_item_locked(&env, 1, false);
+    assert_item_locked(&env, 2, true);
+    clear_from_original_slot(&env);
+    assert_event_sequence(
+        &env,
+        "ITEM_LOCK_CHANGED ITEM_UNLOCKED ITEM_INTERACTION_ITEM_SELECTION_UPDATED",
+    );
+    assert_item_locked(&env, 2, false);
+}
+
+/// VERIFIED (clean room 270): the locked item gives nothing to an empty cursor and takes no
+/// whole item.
+#[test]
+fn left_over_pickup_lock_refuses_a_pickup_and_a_drop() {
+    let env = env_with_left_over_lock();
+    env.exec("C_Container.PickupContainerItem(0, 2); assert(not CursorHasItem())")
+        .unwrap();
+    assert_event_sequence(&env, "");
+    env.exec("C_Container.PickupContainerItem(0, 3)").unwrap();
+    clear_event_history(&env);
+    env.exec(&format!(
+        "C_Container.PickupContainerItem(0, 2)
+         assert(select(2, GetCursorInfo()) == {CURSOR_ITEM})
+         assert(C_Container.GetContainerItemID(0, 2) == {ITEM_B})"
+    ))
+    .unwrap();
+    assert_event_sequence(&env, "");
+}
+
+/// VERIFIED (clean room 270): `C_Item.LockItem` and `C_Item.UnlockItem` use another reason.
+#[test]
+fn script_unlock_keeps_a_left_over_pickup_lock() {
+    let env = env_with_left_over_lock();
+    env.exec(
+        "local location = ItemLocation:CreateFromBagAndSlot(0, 2)
+         C_Item.LockItem(location); C_Item.UnlockItem(location)",
+    )
+    .unwrap();
+    assert_event_sequence(&env, "");
+    assert_item_locked(&env, 2, true);
+}
+
 /// VERIFIED (clean room 269): no nil selection event comes between the two items.
 #[test]
 fn pending_item_replacement_and_clear_send_lock_events_before_one_selection_event() {
