@@ -857,12 +857,13 @@ fn allied_races_original_update_uses_generated_scene_actors() {
         }
     }
     assert!(found, "AlliedRacesUI must be Game eligible");
+    env.exec("AlliedRacesFrame:UpdateModel(82735)")
+        .expect("original AlliedRaces UpdateModel uses the generated actors");
+    let actor = "AlliedRacesFrame.ModelScene:GetActorByTag('voidelf-female')";
+    assert_eq!(common::actor_display_info(&env, actor), Some(82735));
     let ok: bool = env
         .eval(
             r#"
-        AlliedRacesFrame:UpdateModel(82735)
-        local actor = AlliedRacesFrame.ModelScene:GetActorByTag('voidelf-female')
-        if not actor or actor:GetDisplayInfo() ~= 82735 then return false end
         AlliedRacesFrame:UpdateModel(0)
         return AlliedRacesFrame.ModelScene:GetActorByTag('player') ~= nil
     "#,
