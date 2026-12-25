@@ -20,7 +20,7 @@
 use crate::event::Event;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::state::BattlefieldStatus;
+use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -49,11 +49,15 @@ fn stack_truthy(state: &mut LuaState, index: i32) -> bool {
     }
 }
 
-/// `JoinBattlefield(id, joinAs)` — enter the single modeled queue.
+/// `JoinBattlefield(id, joinAsGroup, instanceIndex)` — enter the single modeled queue.
 /// INFERRED: request IDs outside the visible slot range use slot 1.
+/// INFERRED: `instanceIndex` is a line of the battlemaster window; line 1 is "First Available".
 pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     let request_id = stack_i32(state, 1).unwrap_or(1);
-    let (slot, name) = {
+    let line = stack_i32(state, 3)
+        .and_then(|index| usize::try_from(index).ok()?.checked_sub(1))
+        .unwrap_or(0);
+    let queue = {
         let sim = borrow_state(state)?;
         if sim.max_battlefield_id < 1 {
             return Ok(0);
@@ -63,13 +67,26 @@ pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
         } else {
             1
         };
-        (slot, queued_battleground_name(&sim, request_id))
+        BattlefieldQueue {
+            index: slot,
+            name: queued_battleground_name(&sim, request_id),
+            instance_id: sim.battlemaster_offer.instance_on_line(line),
+            ..Default::default()
+        }
     };
-    queue_battlefield(state, slot, name)?;
+    enter_queue(state, queue)?;
     Ok(0)
 }
 
-fn queued_battleground_name(sim: &crate::lua_api::state::SimState, request_id: i32) -> String {
+/// Name of the battleground that the battlemaster offers, if it has this ID.
+fn offered_battleground_name(sim: &SimState, request_id: i32) -> Option<String> {
+    let row = sim.battlemaster_offer.battleground_row?;
+    let battleground = sim.pvp_catalog.battlegrounds.get(row)?;
+    let id = i32::try_from(battleground.battleground_id?).ok()?;
+    (id == request_id).then(|| battleground.name.clone())
+}
+
+fn queued_battleground_name(sim: &SimState, request_id: i32) -> String {
     // Wrath joins instance 0: the first one of the battleground it last requested.
     #[cfg(feature = "client-wrath")]
     if request_id == 0
@@ -77,6 +94,9 @@ fn queued_battleground_name(sim: &crate::lua_api::state::SimState, request_id: i
         && let Some(battleground) = sim.pvp_catalog.battlegrounds.get(row)
     {
         return battleground.name.clone();
+    }
+    if let Some(name) = offered_battleground_name(sim, request_id) {
+        return name;
     }
     sim.world
         .random_bg_info
@@ -88,14 +108,22 @@ fn queued_battleground_name(sim: &crate::lua_api::state::SimState, request_id: i
 
 /// Places the player in the single modeled battlefield queue slot.
 pub(crate) fn queue_battlefield(state: &mut LuaState, index: i32, name: String) -> LuaResult<()> {
+    let queue = BattlefieldQueue {
+        index,
+        name,
+        ..Default::default()
+    };
+    enter_queue(state, queue)
+}
+
+/// Starts the wait of `queue` and reports it.
+fn enter_queue(state: &mut LuaState, queue: BattlefieldQueue) -> LuaResult<()> {
     {
         let mut st = borrow_state_mut(state)?;
-        st.battlefield_queue = crate::lua_api::state::BattlefieldQueue {
+        st.battlefield_queue = BattlefieldQueue {
             status: BattlefieldStatus::Queued,
-            index,
-            name,
             queued_at: Some(st.clock_elapsed()),
-            ..Default::default()
+            ..queue
         };
     }
     dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])

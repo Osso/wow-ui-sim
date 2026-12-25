@@ -2,6 +2,8 @@
 #![cfg(classic_client_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(vanilla_client_api)]
+use wow_ui_sim::lua_api::state::BattlemasterOffer;
 use wow_ui_sim::lua_api::state::{BattlefieldQueue, BattlefieldStatus};
 use wow_ui_sim::screen::ScreenKind;
 
@@ -33,4 +35,36 @@ fn the_stock_queue_entry_shows_a_suspended_queue() {
     };
     env.exec(include_str!("classic_battlefield_queue/suspended.lua"))
         .expect("suspended battleground queue");
+}
+
+#[test]
+fn the_selected_battlefield_starts_at_the_first_available_one() {
+    WowLuaEnv::new()
+        .expect("Lua environment")
+        .exec(include_str!("classic_battlefield_queue/selection.lua"))
+        .expect("battlefield selection");
+}
+
+/// Mists does not load `Classic/BattlefieldFrame.lua`.
+#[cfg(vanilla_client_api)]
+#[test]
+fn the_stock_battlemaster_window_joins_the_selected_instance() {
+    let env = started_game();
+    {
+        let mut sim = env.state().borrow_mut();
+        let rows = &sim.pvp_catalog.battlegrounds;
+        let row = rows.iter().position(|row| row.name == "Warsong Gulch");
+        sim.battlemaster_offer = BattlemasterOffer {
+            battleground_row: Some(row.expect("Warsong Gulch in the battleground list")),
+            instance_ids: vec![11, 12],
+            can_join_as_group: true,
+            ..Default::default()
+        };
+        sim.lua_errors.clear();
+    }
+    env.fire_event("BATTLEFIELDS_SHOW")
+        .expect("battlemaster window");
+    env.exec(include_str!("classic_battlefield_queue/window.lua"))
+        .expect("join, port and leave through the stock window");
+    assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
 }

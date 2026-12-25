@@ -87,6 +87,7 @@ fn get_max_battlefield_id(state: &mut LuaState) -> LuaResult<u32> {
 enum StatusField {
     Status,
     MapName,
+    InstanceId,
     Suspended,
     Fixed(Val),
     EmptyText,
@@ -109,7 +110,7 @@ const MAINLINE_STATUS_FIELDS: &[StatusField] = &[
 const CLASSIC_STATUS_FIELDS: &[StatusField] = &[
     StatusField::Status,
     StatusField::MapName,
-    StatusField::Fixed(Val::Num(0.0)),    // 3: instanceID
+    StatusField::InstanceId,
     StatusField::Fixed(Val::Num(0.0)),    // 4: levelRangeMin
     StatusField::Fixed(Val::Num(0.0)),    // 5: levelRangeMax
     StatusField::Fixed(Val::Num(0.0)),    // 6: teamSize
@@ -156,6 +157,7 @@ fn get_battlefield_status(state: &mut LuaState) -> LuaResult<u32> {
         let value = match field {
             StatusField::Status => create_string(state, queue.status.as_wow_str()),
             StatusField::MapName => create_string(state, &queue.name),
+            StatusField::InstanceId => Val::Num(f64::from(queue.instance_id)),
             StatusField::Suspended => Val::Bool(queue.suspended),
             StatusField::Fixed(value) => *value,
             StatusField::EmptyText => create_string(state, ""),

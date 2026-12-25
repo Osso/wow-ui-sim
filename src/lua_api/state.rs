@@ -1526,6 +1526,7 @@ macro_rules! build_empty_sim_state {
             pvp_match_observations: Default::default(),
             max_battlefield_id: 3,
             battlefield_queue: BattlefieldQueue::default(),
+            battlemaster_offer: BattlemasterOffer::default(),
             chat_channels: Vec::new(),
             pending_chat_channel_invites: HashSet::new(),
             #[cfg(local_channel_api)]
@@ -1790,13 +1791,13 @@ pub use super::sim_substates::WrathQuestRow;
 pub use super::sim_substates::{
     ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, ArrowCalloutInfo, ArrowCalloutState,
     ArtifactAppearanceInfo, ArtifactAppearanceSetInfo, ArtifactArtInfo, ArtifactPowerInfo,
-    BattlefieldQueue, BattlefieldStatus, ChatChannel, ChatWindow, ColorRgb, FactionEntry,
-    GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState, Keybindings,
-    LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys, MouseButtons,
-    NetStats, PetBattlePet, PetBattleState, PetOrder, PetSpell, PetState, PetVitals, QuestBounty,
-    QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSpell,
-    QuestRewardValues, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState,
-    ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo,
+    BattlefieldQueue, BattlefieldStatus, BattlemasterOffer, ChatChannel, ChatWindow, ColorRgb,
+    FactionEntry, GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState,
+    Keybindings, LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys,
+    MouseButtons, NetStats, PetBattlePet, PetBattleState, PetOrder, PetSpell, PetState, PetVitals,
+    QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
+    QuestRewardSpell, QuestRewardValues, RelicSlotInfo, SelectedArtifact, TorghastState,
+    TradeState, ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo,
     WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite,
     WowLabsPartyMember, WowLabsPoint, WowLabsState,
 };

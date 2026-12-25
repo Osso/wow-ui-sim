@@ -878,6 +878,29 @@ pub struct BattlefieldQueue {
     pub queued_at: Option<std::time::Duration>,
     pub estimated_wait_ms: u32,
     pub suspended: bool,
+    /// The battleground instance that the player selected; 0 is the first available one.
+    pub instance_id: i32,
+}
+
+/// The battleground that a battlemaster offers in the stock battleground window of
+/// Classic. The host supplies it; without it the window lists no instance.
+#[derive(Debug, Default, Clone)]
+pub struct BattlemasterOffer {
+    /// Row of `PvpCatalog::battlegrounds`, from zero.
+    pub battleground_row: Option<usize>,
+    pub instance_ids: Vec<i32>,
+    pub can_join_as_group: bool,
+    /// Selected line of the window, from zero. Line 0 is "First Available".
+    pub selected_line: usize,
+}
+
+impl BattlemasterOffer {
+    /// Instance of a window line, from zero; 0 for "First Available".
+    pub(crate) fn instance_on_line(&self, line: usize) -> i32 {
+        line.checked_sub(1)
+            .and_then(|row| self.instance_ids.get(row).copied())
+            .unwrap_or(0)
+    }
 }
 
 /// Battlefield-queue status machine. Mirrors retail's

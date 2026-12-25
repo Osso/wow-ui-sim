@@ -1883,6 +1883,7 @@ pub struct SimState {
     /// INFERRED R88ei: three slots by default (wiki/historical MAX_BATTLEFIELD_QUEUES).
     pub max_battlefield_id: i32,
     pub battlefield_queue: BattlefieldQueue,
+    pub battlemaster_offer: BattlemasterOffer,
     pub chat_channels: Vec<ChatChannel>,
     pub pending_chat_channel_invites: HashSet<String>,
     #[cfg(local_channel_api)]
