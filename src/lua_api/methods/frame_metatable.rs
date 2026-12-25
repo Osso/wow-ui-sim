@@ -160,16 +160,8 @@ impl MethodSet {
         variant: MethodVariant,
         object_type: Option<&str>,
     ) -> LuaResult<Self> {
-        let widget_type = match widget_type {
-            WidgetType::WorldFrame => WidgetType::Frame,
-            other => other,
-        };
-        let native = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
-        {
-            None
-        } else {
-            Some(native_widget(widget_type, object_type)?)
-        };
+        let widget_type = listed_widget_type(widget_type);
+        let native = client_native_widget(widget_type, object_type)?;
         Ok(Self {
             widget_type,
             variant,
@@ -190,6 +182,33 @@ impl MethodSet {
             |native| native.has_method(name),
         )
     }
+}
+
+fn listed_widget_type(widget_type: WidgetType) -> WidgetType {
+    match widget_type {
+        WidgetType::WorldFrame => WidgetType::Frame,
+        other => other,
+    }
+}
+
+/// The native type of a frame. `None` on Wrath, which has no native lists.
+pub(crate) fn frame_native_widget(
+    frame: &crate::widget::Frame,
+) -> LuaResult<Option<&'static NativeWidget>> {
+    client_native_widget(
+        listed_widget_type(frame.widget_type),
+        frame.object_type_name.as_deref(),
+    )
+}
+
+fn client_native_widget(
+    widget_type: WidgetType,
+    object_type: Option<&str>,
+) -> LuaResult<Option<&'static NativeWidget>> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return Ok(None);
+    }
+    native_widget(widget_type, object_type).map(Some)
 }
 
 fn native_widget(

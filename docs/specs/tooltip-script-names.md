@@ -14,8 +14,7 @@ The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScrip
 | Era, Anniversary | as Mists | INFERRED; their `UI.xsd` declares all ten |
 | Wrath | eight: no `SetFramestack`, no `SetEquipmentSet` | INFERRED; 3.3.5a `FrameXML/UI.xsd` declares neither and no 3.3.5a source installs them |
 
-- [ ] A GameTooltip reports, installs and hooks exactly these names. `GetScript` returns nil for the other names (native result UNVERIFIED).
-- [ ] An unsupported name raises the same Lua error as any other unknown script name.
+- [ ] A GameTooltip reports, installs and hooks exactly these names. Other names follow [script-support.md](script-support.md).
 
 ### XML `<Scripts>`
 
@@ -41,10 +40,6 @@ The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScrip
 - `tests/tooltip_script_names.rs`
 - `tests/tooltip_basic.rs`
 - `tests/xml_handler_tags.rs`
-
-## Known gaps (current cycle)
-
-- [ ] Native lookup ignores case (VERIFIED, Retail and Mists). The simulator compares exact case and takes only the `OnTooltipSetFrameStack` alias, whose handler is stored under that spelling and does not receive the `OnTooltipSetFramestack` dispatch.
 
 ## Out of scope
 

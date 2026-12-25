@@ -748,7 +748,7 @@ fn apply_fast_scripts(
 
     for (handler_name, install) in installs {
         use crate::lua_api::frame::methods::text_attribute_event::accept_xml_script;
-        if accept_xml_script(state, frame_id, handler_name) {
+        if accept_xml_script(state, frame_id, handler_name)? {
             builders::install_fast_handler(state, frame_id, handler_name, install)?;
         }
     }

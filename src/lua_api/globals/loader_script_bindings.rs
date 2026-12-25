@@ -242,7 +242,7 @@ fn reject_xml_script_global(state: &mut LuaState) -> LuaResult<u32> {
         state,
         frame_id,
         &handler_name,
-    );
+    )?;
     Ok(0)
 }
 

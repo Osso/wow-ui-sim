@@ -24,6 +24,7 @@ mod frame_fields;
 mod frame_metatable;
 mod hot_static_literals;
 pub use frame_fields::get_or_create_frame_fields;
+pub(crate) use frame_metatable::frame_native_widget;
 use frame_metatable::{MethodSet, frame_metatable, seed_world_frame_methods};
 
 /// Extract the frame ID (u64) from a Lua argument (a backed table).
