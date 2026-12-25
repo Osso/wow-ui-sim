@@ -450,7 +450,7 @@ fn apply_child_node_data(
     super::apply_template_key_values(state, child_id, frame.all_key_values());
     super::attributes::apply_xml_attributes(state, child_id, frame)?;
     crate::lua_api::globals::template::direct::apply_node_flags(
-        &mut borrow_state_mut(state)?,
+        &mut *borrow_state_mut(state)?,
         child_id,
         frame,
     );

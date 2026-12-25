@@ -55,7 +55,7 @@ fn noop(_state: &mut LuaState) -> LuaResult<u32> {
 
 fn acknowledge_tutorial(state: &mut LuaState) -> LuaResult<u32> {
     let tutorial_id = u32::from_stack(state, 1)?;
-    flag(&mut borrow_state_mut(state)?, tutorial_id);
+    flag(&mut *borrow_state_mut(state)?, tutorial_id);
     Ok(0)
 }
 
@@ -76,7 +76,7 @@ pub(crate) fn tutorials_enabled(sim: &SimState) -> bool {
 }
 
 pub(super) fn get_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled = tutorials_enabled(&borrow_state(state)?);
+    let enabled = tutorials_enabled(&*borrow_state(state)?);
     state.push(Val::Bool(enabled));
     Ok(1)
 }
@@ -107,7 +107,7 @@ pub(crate) fn is_tutorial_flagged(state: &mut LuaState) -> LuaResult<u32> {
 // R88fh, answer 253, VERIFIED: a valid ID sets its tutorial bit and returns no values.
 pub(crate) fn flag_tutorial(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(tutorial_id) = tutorial_id(state, FLAG_USAGE)? {
-        flag(&mut borrow_state_mut(state)?, tutorial_id);
+        flag(&mut *borrow_state_mut(state)?, tutorial_id);
     }
     Ok(0)
 }

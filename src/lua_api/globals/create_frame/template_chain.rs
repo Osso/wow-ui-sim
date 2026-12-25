@@ -431,7 +431,7 @@ fn apply_template_entry_data(
     attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
     restore_template_local_source(state, previous_local_source);
     crate::lua_api::globals::template::direct::apply_node_flags(
-        &mut borrow_state_mut(state)?,
+        &mut *borrow_state_mut(state)?,
         frame_id,
         &entry.frame,
     );
@@ -669,7 +669,7 @@ fn apply_template_scripts_impl(
     intrinsic_default_scripts: bool,
 ) -> LuaResult<()> {
     crate::lua_api::frame::methods::text_attribute_event::script_input::switch_on_xml_script_input(
-        &mut borrow_state_mut(state)?,
+        &mut *borrow_state_mut(state)?,
         frame_id,
         scripts,
     );

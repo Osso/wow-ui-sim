@@ -73,7 +73,7 @@ pub(super) fn switch_on_lua_script_input(
     let Some(input) = ScriptInput::of_handler(handler_name) else {
         return Ok(());
     };
-    input.switch_on(&mut borrow_state_mut(state)?, frame_id);
+    input.switch_on(&mut *borrow_state_mut(state)?, frame_id);
     Ok(())
 }
 
