@@ -342,10 +342,10 @@ fn emit_tooltip_center_fill(batch: &mut QuadBatch, bounds: Rectangle, alpha: f32
         return;
     };
 
-    let x = bounds.x + ns.corner_tl.width as f32;
-    let y = bounds.y + ns.corner_tl.height as f32;
-    let width = bounds.width - ns.corner_tl.width as f32 - ns.corner_tr.width as f32;
-    let height = bounds.height - ns.corner_tl.height as f32 - ns.corner_bl.height as f32;
+    let x = bounds.x + ns.corner_tl.width;
+    let y = bounds.y + ns.corner_tl.height;
+    let width = bounds.width - ns.corner_tl.width - ns.corner_tr.width;
+    let height = bounds.height - ns.corner_tl.height - ns.corner_bl.height;
     if width > 0.0 && height > 0.0 {
         batch.push_solid(
             Rectangle::new(Point::new(x, y), Size::new(width, height)),
