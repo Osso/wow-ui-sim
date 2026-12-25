@@ -736,6 +736,7 @@ fn spell_never_secret_all_five_positions_reject_wrapped_real_frame_and_table() {
 #[test]
 fn original_frame_identifier_routes_match_direct_dto_and_actual_rendered_lines() {
     let env = seeded_env();
+    crate::common::add_tooltip_data_setters(&env);
     for (method, query, id, name, link) in [
         (
             "SetSpellByID",
@@ -778,6 +779,7 @@ fn original_frame_identifier_routes_match_direct_dto_and_actual_rendered_lines()
 #[test]
 fn frame_nonnumeric_secret_inputs_fail_without_mutating_prior_actual_tooltip_payload() {
     let env = secret_env();
+    crate::common::add_tooltip_data_setters(&env);
     env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
     let prior = rendered_lines(&env);
     exec_secret_probe(

@@ -601,10 +601,9 @@ pub fn env_with_shared_xml() -> WowLuaEnv {
     env
 }
 
-/// An owned `GameTooltip` with its data setters (`SetSpellByID`, ...). They are native methods on
-/// Wrath, Mists and Era; Retail, PTR and Forever take them from the original `TooltipDataHandlerMixin`.
-pub fn env_with_tooltip_data() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+/// Give `GameTooltip` its data setters (`SetSpellByID`, ...). They are native methods on Wrath,
+/// Mists and Era; Retail, PTR and Forever take them from the original `TooltipDataHandlerMixin`.
+pub fn add_tooltip_data_setters(env: &WowLuaEnv) {
     if cfg!(any(
         feature = "client-retail",
         feature = "client-ptr",
@@ -617,13 +616,19 @@ pub fn env_with_tooltip_data() -> WowLuaEnv {
             "Blizzard_SharedXML",
             "Blizzard_SharedXMLGame",
         ] {
-            load_required_blizzard_addon(&env, &ui, addon);
+            load_required_blizzard_addon(env, &ui, addon);
         }
         env.exec("Mixin(GameTooltip, TooltipDataHandlerMixin)")
             .expect("add the original tooltip data setters");
     }
     env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')")
         .expect("own GameTooltip");
+}
+
+/// A new environment with an owned `GameTooltip` that has its data setters.
+pub fn env_with_tooltip_data() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    add_tooltip_data_setters(&env);
     env
 }
 
