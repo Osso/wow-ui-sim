@@ -1,7 +1,9 @@
 profile	widget	remove	source
-retail	Region	FocusEnter	Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua documents it in the 12.1.7.70493 UI and not in the 12.1.5.70783 UI
-retail	Region	FocusExit	Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua documents it in the 12.1.7.70493 UI and not in the 12.1.5.70783 UI
-retail	Region	MouseDown	Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua documents it in the 12.1.7.70493 UI and not in the 12.1.5.70783 UI
-retail	Region	MouseUp	Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua documents it in the 12.1.7.70493 UI and not in the 12.1.5.70783 UI
-retail	Minimap	SetUsingSoftCursor	Blizzard_APIDocumentationGenerated/MinimapFrameAPIDocumentation.lua documents it in the 12.1.7.70493 UI and not in the 12.1.5.70783 UI
-retail	Actor	SetModelByUnitCreatureDisplayID	Blizzard_APIDocumentationGenerated/FrameAPIModelSceneFrameActorBaseDocumentation.lua documents it in the 12.1.7.70493 UI and not in the 12.1.5.70783 UI
+retail	Region	FocusEnter	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Region	FocusExit	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Region	MouseDown	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Region	MouseUp	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Minimap	SetUsingSoftCursor	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Actor	IsShowingFloatingProjectedTextures	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Actor	SetModelByUnitCreatureDisplayID	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668
+retail	Actor	SetShowFloatingProjectedTextures	clean room 237: absent in 12.1.5.70688, present in 12.1.7.70668

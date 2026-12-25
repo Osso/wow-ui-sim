@@ -44,3 +44,10 @@ fn mouse_script_methods_separate_the_12_1_5_and_12_1_7_clients() {
     assert_eq!(has("Frame", "MouseDown"), expected);
     assert_eq!(has("Minimap", "SetUsingSoftCursor"), expected);
 }
+
+#[test]
+fn projected_texture_methods_are_on_the_ptr_actor_only() {
+    let method = "SetShowFloatingProjectedTextures";
+    assert_eq!(has("Actor", method), cfg!(feature = "client-ptr"));
+    assert!(!has("GameTooltip", method));
+}
