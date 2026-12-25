@@ -892,7 +892,6 @@ RestartGx # not-yet
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
 SaveView # intentionally-unsupported: 3D camera/model
-Screenshot # not-yet
 SearchLFGGetEncounterResults # not-yet
 SearchLFGGetJoinedID # not-yet
 SearchLFGGetNumResults # not-yet
