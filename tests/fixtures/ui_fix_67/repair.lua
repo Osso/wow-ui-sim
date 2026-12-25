@@ -26,7 +26,8 @@ assert(GameTooltip:IsVisible() and data and data.id == item)
 assert(data.repairCost == (price ~= 0 and price or nil), 'unexpected equipped hover quote')
 assert(GetInventoryItemID('player', slot) == item and GetInventoryItemDurability(slot) == wear)
 
-UIErrorsFrame:Clear()
+local shownErrors = {}
+hooksecurefunc(UIErrorsFrame, 'AddMessage', function(_, text) shownErrors[#shownErrors+1] = text end)
 equipment:Click('LeftButton')
 tick()
 assert(GetInventoryItemID('player', slot) == item and not GetCursorInfo(), 'repair click lifted the equipped item')
@@ -36,5 +37,5 @@ assert(GetMoney() == (paid and wallet - price or wallet), 'wrong wallet after re
 assert(InRepairMode(), 'repair cursor mode was lost')
 assert(C_Container.GetContainerItemDurability(0, 2) == wear, 'repair changed the backpack copy')
 
-assert(UIErrorsFrame:GetNumMessages() == 1, 'unaffordable repair did not display a game error')
-assert(UIErrorsFrame:GetMessageInfo(1) == ERR_NOT_ENOUGH_MONEY, 'repair displayed the wrong game error')
+assert(#shownErrors == 1, 'unaffordable repair did not display a game error')
+assert(shownErrors[1] == ERR_NOT_ENOUGH_MONEY, 'repair displayed the wrong game error')

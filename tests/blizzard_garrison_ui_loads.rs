@@ -984,7 +984,7 @@ fn original_mission_hover_displays_each_supplied_threat(env: &WowLuaEnv) {
             assert(f,'mission row missing')
             A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
             local threat=GarrisonMissionListTooltipThreatsFrame.Threats[1]
-            assert(GameTooltip:IsVisible() and GameTooltip:GetText()==row[2], 'mission tooltip identity')
+            assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText()==row[2], 'mission tooltip identity')
             assert(threat:IsVisible() and threat.Icon:GetTextureFileID()==row[3], 'wrong threat icon')
             assert(threat.Check:IsShown()==row[4], 'wrong counter check')
             GameTooltip:Hide()
@@ -1025,11 +1025,30 @@ fn original_monument_panel_previews_saves_and_reverts_supplied_trophies(env: &Wo
 #[cfg(feature = "client-retail")]
 fn supply_monument(env: &WowLuaEnv, base: u32, first: &str, second: &str, extra: bool) {
     use wow_ui_sim::c_api::c_trophy::{MATCH_CONDITION_SUCCESS, MonumentState, MonumentTrophy};
-    let mut trophies: Vec<_> = [(base+1, first, MATCH_CONDITION_SUCCESS),
-        (base+2, second, MATCH_CONDITION_SUCCESS), (base+3, "Locked", 34)]
-        .into_iter().map(|(id,name,lock_code)| MonumentTrophy {id,name:Some(name.to_string()),lock_code,lock_reason:0}).collect();
+    let mut trophies: Vec<_> = [
+        (base + 1, first, MATCH_CONDITION_SUCCESS),
+        (base + 2, second, MATCH_CONDITION_SUCCESS),
+        (base + 3, "Locked", 34),
+    ]
+    .into_iter()
+    .map(|(id, name, lock_code)| MonumentTrophy {
+        id,
+        name: Some(name.to_string()),
+        lock_code,
+        lock_reason: 0,
+    })
+    .collect();
     if extra {
-        trophies.push(MonumentTrophy {id:base+4,name:Some("Extra".to_string()),lock_code:MATCH_CONDITION_SUCCESS,lock_reason:0});
+        trophies.push(MonumentTrophy {
+            id: base + 4,
+            name: Some("Extra".to_string()),
+            lock_code: MATCH_CONDITION_SUCCESS,
+            lock_reason: 0,
+        });
     }
-    env.state().borrow_mut().monument = MonumentState {trophies, saved_id: Some(base+1), preview_id: Some(base+1)};
+    env.state().borrow_mut().monument = MonumentState {
+        trophies,
+        saved_id: Some(base + 1),
+        preview_id: Some(base + 1),
+    };
 }

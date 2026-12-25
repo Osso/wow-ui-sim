@@ -1,17 +1,8 @@
 //! Tests for MessageFrame / ScrollingMessageFrame implementation. Only Wrath has the history
 //! and scroll methods; on the other clients they belong to the stock `ScrollingMessageFrameMixin`.
 
+use crate::common::message_texts;
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-fn message_texts(env: &WowLuaEnv, name: &str) -> Vec<String> {
-    let sim = env.state().borrow();
-    let id = sim.widgets.get_id_by_name(name).unwrap();
-    let messages = &sim.message_frames[&id].messages;
-    messages
-        .iter()
-        .map(|message| message.text.clone())
-        .collect()
-}
 
 #[test]
 fn test_create_message_frame_type() {

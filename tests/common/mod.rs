@@ -255,6 +255,17 @@ pub fn try_create_gpu_device() -> Option<TestGpuDevice> {
     })
 }
 
+/// Rows that a message frame holds. A plain `MessageFrame` has no Lua reader for them.
+pub fn message_texts(env: &WowLuaEnv, name: &str) -> Vec<String> {
+    let sim = env.state().borrow();
+    let id = sim.widgets.get_id_by_name(name).unwrap();
+    let messages = &sim.message_frames[&id].messages;
+    messages
+        .iter()
+        .map(|message| message.text.clone())
+        .collect()
+}
+
 #[cfg(feature = "client-retail")]
 pub fn assert_ui_globals(env: &WowLuaEnv, present: &[&str], tables: &[&str]) {
     for name in present {
