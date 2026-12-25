@@ -87,16 +87,14 @@ fn run_passes(state: &mut LuaState, group_id: u64, elapsed: f64) -> crate::Resul
         rest -= pass.used;
         cycle_time += pass.used;
         let next = finish_pass(&mut *borrow_state_mut(state)?, group_id);
-        let mut is_idle_cycle = false;
-        match next {
-            Next::Nothing => break,
-            Next::Order => {}
-            Next::Loop { reverse } => {
-                // Scripts that stop every animation of a loop leave no time to use.
-                is_idle_cycle = cycle_time <= 0.0;
-                cycle_time = 0.0;
-                run_loop_script(state, group_id, reverse)?;
-            }
+        if matches!(next, Next::Nothing) {
+            break;
+        }
+        // Scripts that stop every animation of a loop leave no time to use.
+        let is_idle_cycle = matches!(next, Next::Loop { .. }) && cycle_time <= 0.0;
+        if let Next::Loop { reverse } = next {
+            cycle_time = 0.0;
+            run_loop_script(state, group_id, reverse)?;
         }
         resolve_new_order_targets(state, group_id)?;
         run_order_play(state, group_id)?;
@@ -135,13 +133,7 @@ fn advance_running_order(sim: &mut SimState, group_id: u64, rest: f64) -> Option
         .iter()
         .map(|&i| group.animations[i].time_left(reverse));
     let time = (rest * speed).min(left.fold(0.0, f64::max));
-    let mut moved = Vec::with_capacity(started.len());
-    for index in started {
-        let animation = &mut group.animations[index];
-        animation.advance(time, reverse);
-        store_progress(animation, reverse);
-        moved.push((animation.object_id, animation.phase));
-    }
+    let moved = move_animations(group, started, time);
     if let Some(span) = span {
         move_group_time(group, &span, time);
     }
@@ -154,6 +146,22 @@ fn advance_running_order(sim: &mut SimState, group_id: u64, rest: f64) -> Option
         moved,
         used,
     })
+}
+
+fn move_animations(
+    group: &mut AnimGroupState,
+    started: Vec<usize>,
+    time: f64,
+) -> Vec<(u64, AnimPhase)> {
+    let reverse = group.reverse;
+    let mut moved = Vec::with_capacity(started.len());
+    for index in started {
+        let animation = &mut group.animations[index];
+        animation.advance(time, reverse);
+        store_progress(animation, reverse);
+        moved.push((animation.object_id, animation.phase));
+    }
+    moved
 }
 
 /// The group time stays inside its order and is exact when the order is done.
