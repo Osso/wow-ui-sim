@@ -5204,7 +5204,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[lfd-dungeon-list-empty]] | Dungeons & Raids panel showed empty Specific list: missing `GetLFGLockList` etc., never-fired `LFG_UPDATE_RANDOM_INFO`, header marked `is_random` |
 | [[lfd-role-icon-slowness]] | LFD role icons use small button atlas crops from a 2048x2048 shared LFG prompt BLP; persistent crop caching avoids re-decoding the full source texture for repeated crop requests |
 | [[mask-texture]] | UV computation, flipped coordinate clamping, useAtlasSize default, SmallActionButtonMixin override |
-| [[method-dispatch-refactor]] | Runtime pollution fixed; target: direct Rust dispatch |
+| [[method-dispatch-refactor]] | Each type has only its native methods since 2026-12-25; history of the dispatch |
 | [[modelscene-player-actor-stub]] | ModelScene keeps 3D rendering stubbed, but `GetPlayerActor():SetModelByUnit("player")` must return a reusable actor for addon probes |
 | [[micro-menu-atlas-revert]] | Micro menu normal icons could disappear after hover because button atlas setters skipped child `atlas_tex_coords`, preventing restored normal textures from using isolated atlas crop requests |
 | [[minimap]] | Basic circular placeholder; missing real content/mask/blips/POIs |

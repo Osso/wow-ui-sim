@@ -1,3 +1,7 @@
+## [2026-12-25] implementation | Native method lists for widget types
+
+On six clients an object has only the methods that the native list of its type has ([rule](../specs/method-surface-baselines.md)). Wrath has no list and keeps its hand-written exclusions. Not compiled yet when this entry was written.
+
 ## [2026-12-24] fix | String targets of SetPoint
 
 A string in `SetPoint` or `SetAllPoints` is one global name, looked up once; a missing name is a Lua error ([rule](../specs/string-anchor-targets.md)). The late lookup of names is gone.

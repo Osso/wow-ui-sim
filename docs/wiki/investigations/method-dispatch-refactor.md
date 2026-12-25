@@ -4,9 +4,9 @@ Refactor of frame method dispatch to fix runtime pollution (wrong-type methods e
 
 ## Current State (Fixed)
 
-Verified by source inspection on 2026-10-09: `env_init/frames.rs` registers method groups on a base frame metatable, then builds a shallow shared `__index` without `__*` keys. `methods/frame_metatable.rs` clones that index into cached per-widget metatables, excluding explicitly named scroll/message methods and `SetStatusBarAtlas` for StatusBar. That inspected revision gave WorldFrame the base metatable; `b003ec183` now gives it a separately cached clone, described below. No `is_method_allowed` registry or positive per-type allowlist exists.
+Since 2026-12-25 each native type has its own cached metatable, and its `__index` has only the methods in the native list of the type and its parents. The [method surface spec](../../specs/method-surface-baselines.md) owns the contract. Wrath has no native list and keeps hand-written exclusions in `wrath_filter.rs`. The sections below are history; the 2026-10-09 source had no list for each type, only named exclusions.
 
-`methods.rs::attach_frame_metatable` attaches the selected metatable to each Lua frame table. Its filtered `__index` therefore participates in ordinary lookup, not just introspection. Shared registration does not prove all-type dispatch. These inspected files do not support the former introspection-only filter claim; no invocation tests or native parity proof were run for this correction.
+`methods.rs::attach_frame_metatable` attaches the selected metatable to each Lua frame table. Its filtered `__index` therefore participates in ordinary lookup, not just introspection.
 
 The reported historical **491-row delta across 31 names** and the **11,985-row baseline file total** measure different scopes, not contradictory totals. The historical delta was not independently reproduced here. Neither count alone justifies snapshot replacement, a native allowlist, or a new publication contract.
 
@@ -59,7 +59,7 @@ Main reports the preceding receiver-stage method comparison **1 PASS / 1 FAIL**,
 ## Current Source Representation
 
 - Shared registration/index construction: `src/lua_api/env_init/frames.rs`
-- Named per-widget exclusions/index cloning: `src/lua_api/methods/frame_metatable.rs`
+- Native method lists and index cloning: `src/lua_api/methods/frame_metatable.rs`; Wrath exclusions: `frame_metatable/wrath_filter.rs`
 - Frame-table metatable attachment: `src/lua_api/methods.rs`
 
 ## Historical Target Architecture
@@ -76,13 +76,13 @@ Step 4 resolves methods directly from widget type + name via a `HashMap<(WidgetT
 
 ## Historical Proposed Work (Not Current Requirements)
 
-- Trim `diff_methods_extra.txt` (types still exposing too many methods in discovery)
-- Add diff-driven coverage so unintentional method-surface changes fail tests
+- Done 2026-12-25: trim `diff_methods_extra.txt`; no type has an extra method and the file is removed
+- Done 2026-12-25: `tests/method_diff_coverage.rs` compares each type with its native list
 - Optionally collapse runtime dispatch and metatable exposure onto one direct Rust lookup
 
 ## Sources
 
-- [frame_metatable.rs](../../../src/lua_api/methods/frame_metatable.rs) — named exclusions and cached metatable clones
+- [frame_metatable.rs](../../../src/lua_api/methods/frame_metatable.rs) — native method lists and cached metatable clones
 - [frames.rs](../../../src/lua_api/env_init/frames.rs) — shared registration and method-index construction
 - [methods.rs](../../../src/lua_api/methods.rs) — attaches the selected metatable to frame tables
 - [method-dispatch-refactor.md](../../method-dispatch-refactor.md) — historical design
