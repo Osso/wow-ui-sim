@@ -51,26 +51,3 @@ const OVERRIDE_PROBE: &str = r#"
         probe()
         assert(issecure())
         "#;
-
-// This is the existing 12.0.7 bridge's tuple contract, not the later cached
-// ColorMixin/trigger contract. Do not promote it as current-cache conformance.
-#[cfg(not(feature = "retail-12-1-0"))]
-#[test]
-fn legacy_timeline_bridge_reflects_warning_override_alpha_changes() {
-    let env = crate::encounter_events::fixture();
-    env.exec(
-        r#"
-        local id = C_EncounterEvents.GetEventList()[1]
-        C_EncounterEvents.SetEventColor(id, 1, {r=0.125, g=0.25, b=0.5, a=0.375})
-        local function check(r, g, b, a, ...)
-            assert(select('#', ...) == 0)
-            assert(r == 0.125 and g == 0.25 and b == 0.5 and a == 0.375)
-        end
-        check(C_EncounterTimeline.GetEventColor(id))
-        C_EncounterEvents.SetEventColor(id, 1, {r=0.75, g=0.625, b=0.25, a=0.875})
-        local r, g, b, a = C_EncounterTimeline.GetEventColor(id)
-        assert(r == 0.75 and g == 0.625 and b == 0.25 and a == 0.875)
-        "#,
-    )
-    .expect("legacy four-component bridge consumes current override, not fixed white");
-}

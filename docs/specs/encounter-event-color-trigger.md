@@ -9,7 +9,6 @@
 - [x] Publish both tables on Retail, PTR, Forever, Mists, Era and Anniversary. Wrath has neither.
 - [x] VERIFIED (declarations of the six profiles): `C_EncounterEvents.SetEventColor(encounterEventID, trigger, color)` and `GetEventColor(encounterEventID, trigger)`; `color` is a nilable `colorRGBA` with `ColorMixin`.
 - [x] INFERRED: a read returns a new `ColorMixin` object.
-- [x] INFERRED: the 12.0.7 `C_EncounterTimeline.GetEventColor` bridge reads the `TimelineEvent` colour.
 - [x] VERIFIED (static reading of the Retail image, clean-room 264): three slots per event ID, one per trigger; a missing, non-numeric or undeclared trigger is an argument error in both calls; a `nil` or omitted `color` clears only that slot; `SetEventColor` does nothing for an unknown event; `GetEventColor` returns `nil` for an unset slot or an unknown event, else a `ColorMixin`; a write sends no event.
 - [x] VERIFIED (Mists image, 264): both calls take the trigger. INFERRED: Era and Anniversary do too, and a missing trigger is an argument error on Mists. Their cached documentation declares the trigger.
 - [x] INFERRED (264): a `color` of another type is an argument error.
