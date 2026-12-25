@@ -657,7 +657,11 @@ fn supply_vanilla_watched_reputation(env: &WowLuaEnv) {
 pub fn supply_levelling_forever_player(env: &WowLuaEnv) {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
     if ACTIVE == ClientProfile::WowForever {
-        env.state().borrow_mut().player.level = DEFAULT_MAX_PLAYER_LEVEL - 1;
+        env.exec(&format!(
+            "A_Admin.SetPlayerLevel({})",
+            DEFAULT_MAX_PLAYER_LEVEL - 1
+        ))
+        .expect("A_Admin.SetPlayerLevel accepts a level below the cap");
     }
 }
 
