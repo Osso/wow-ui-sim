@@ -6,6 +6,7 @@
 //! to the renderer.
 
 use crate::strip_wow_markup;
+use crate::wow_markup::InlinePaint;
 
 /// What an inline icon draws.
 #[derive(Debug, Clone, PartialEq)]
@@ -97,19 +98,56 @@ pub fn has_inline_icons(text: &str) -> bool {
 /// text pieces are left out. If the first pipe after an opening tag is not
 /// its matching closing marker, the opening pipe goes to ordinary text handling.
 pub fn split_inline_markup(text: &str) -> Vec<InlinePiece> {
+    split_raw_pieces(text)
+        .into_iter()
+        .filter_map(|piece| match piece {
+            RawPiece::Text(raw) => {
+                let text = strip_wow_markup(raw);
+                (!text.is_empty()).then_some(InlinePiece::Text(text))
+            }
+            RawPiece::Icon(icon) => Some(InlinePiece::Icon(icon)),
+        })
+        .collect()
+}
+
+/// Like [`split_inline_markup`], with text split where `|c` and `|r` change
+/// its color. `None` is the color of the surrounding text.
+pub fn split_colored_inline_markup(text: &str) -> Vec<(InlinePiece, Option<[u8; 4]>)> {
+    let mut paint = InlinePaint::default();
+    let mut pieces = Vec::new();
+    for piece in split_raw_pieces(text) {
+        match piece {
+            RawPiece::Text(raw) => pieces.extend(
+                paint
+                    .colored_spans(raw)
+                    .into_iter()
+                    .map(|(text, color)| (InlinePiece::Text(text), color)),
+            ),
+            RawPiece::Icon(icon) => pieces.push((InlinePiece::Icon(icon), None)),
+        }
+    }
+    pieces
+}
+
+enum RawPiece<'a> {
+    Text(&'a str),
+    Icon(InlineIcon),
+}
+
+fn split_raw_pieces(text: &str) -> Vec<RawPiece<'_>> {
     let mut pieces = Vec::new();
     let mut rest = text;
     while let Some((start, close)) = next_icon_escape(rest) {
-        push_text(&mut pieces, &rest[..start]);
+        pieces.push(RawPiece::Text(&rest[..start]));
         let body_start = start + 2;
         let Some(body_len) = rest[body_start..].find('|') else {
-            push_text(&mut pieces, &rest[start..start + 1]);
+            pieces.push(RawPiece::Text(&rest[start..start + 1]));
             rest = &rest[start + 1..];
             continue;
         };
         let marker_start = body_start + body_len;
         if !rest[marker_start..].starts_with(close) {
-            push_text(&mut pieces, &rest[start..start + 1]);
+            pieces.push(RawPiece::Text(&rest[start..start + 1]));
             rest = &rest[start + 1..];
             continue;
         }
@@ -120,11 +158,11 @@ pub fn split_inline_markup(text: &str) -> Vec<InlinePiece> {
             parse_atlas_escape(body)
         };
         if let Some(icon) = icon {
-            pieces.push(InlinePiece::Icon(icon));
+            pieces.push(RawPiece::Icon(icon));
         }
         rest = &rest[marker_start + 2..];
     }
-    push_text(&mut pieces, rest);
+    pieces.push(RawPiece::Text(rest));
     pieces
 }
 
@@ -210,13 +248,6 @@ pub fn line_heights(text: &str, line_height: f32) -> Vec<f32> {
         }
     }
     heights
-}
-
-fn push_text(pieces: &mut Vec<InlinePiece>, raw: &str) {
-    let text = strip_wow_markup(raw);
-    if !text.is_empty() {
-        pieces.push(InlinePiece::Text(text));
-    }
 }
 
 /// Byte offset of the next `|T` or `|A` and the escape that closes it. A

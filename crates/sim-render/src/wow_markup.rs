@@ -49,6 +49,34 @@ pub(crate) struct InlinePaint {
 }
 
 impl InlinePaint {
+    /// Strip `raw` and split it where its color changes. Colors still open at
+    /// the end carry over to the next call.
+    pub(crate) fn colored_spans(&mut self, raw: &str) -> Vec<(String, Option<[u8; 4]>)> {
+        let mut color = self.colors.last().copied().flatten();
+        self.position = 0;
+        self.changes.clear();
+        let visible = strip_markup(raw, Some(self));
+        let mut spans = Vec::new();
+        let mut chars = visible.chars();
+        let mut taken = 0;
+        for change in &self.changes {
+            let span: String = chars
+                .by_ref()
+                .take(change.scalar_position - taken)
+                .collect();
+            taken = change.scalar_position;
+            if !span.is_empty() {
+                spans.push((span, color));
+            }
+            color = change.rgba;
+        }
+        let rest: String = chars.collect();
+        if !rest.is_empty() {
+            spans.push((rest, color));
+        }
+        spans
+    }
+
     fn read_color_change(&mut self, chars: &Peekable<Chars<'_>>) {
         let mut code = chars.clone();
         match code.next() {

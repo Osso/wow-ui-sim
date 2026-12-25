@@ -6,7 +6,7 @@
 //! [`emit_text_quads`], icons become textured quads centered on their line.
 
 use crate::render::inline_markup::{
-    InlineIcon, InlineIconSource, InlinePiece, split_inline_markup,
+    InlineIcon, InlineIconSource, InlinePiece, split_colored_inline_markup,
 };
 use iced::{Point, Rectangle, Size};
 
@@ -16,7 +16,7 @@ use crate::render::font::{WowFontSystem, line_height_for_font_size};
 use crate::render::shader::{BlendMode, QuadBatch};
 use crate::widget::TextJustify;
 
-/// Text in one color, escapes included.
+/// Text and its base color, escapes included.
 pub struct InlineTextRun<'a> {
     pub text: &'a str,
     pub color: [f32; 4],
@@ -65,6 +65,15 @@ pub(crate) struct PlacedItem {
 pub(crate) struct InlineLine {
     pub(crate) items: Vec<PlacedItem>,
     pub(crate) width: f32,
+}
+
+/// A `|c` color replaces the base color and multiplies its alpha.
+fn inline_text_color(base: [f32; 4], inline: Option<[u8; 4]>) -> [f32; 4] {
+    let Some(rgba) = inline else {
+        return base;
+    };
+    let [r, g, b, a] = rgba.map(|channel| f32::from(channel) / f32::from(u8::MAX));
+    [r, g, b, base[3] * a]
 }
 
 /// Lay the runs out in lines and emit their glyph and icon quads.
@@ -176,7 +185,7 @@ pub(crate) fn layout_inline_runs(
         / request.icon_scale;
     let mut lines = vec![InlineLine::default()];
     for run in request.runs {
-        for piece in split_inline_markup(run.text) {
+        for (piece, inline_color) in split_colored_inline_markup(run.text) {
             match piece {
                 InlinePiece::Text(text) => {
                     for (index, paragraph) in text.split('\n').enumerate() {
@@ -187,7 +196,7 @@ pub(crate) fn layout_inline_runs(
                             let width = measure(chunk);
                             let item = InlineItem::Text {
                                 text: chunk.to_string(),
-                                color: run.color,
+                                color: inline_text_color(run.color, inline_color),
                             };
                             let breakable = !chunk.trim().is_empty();
                             place(&mut lines, request, max_width, breakable, item, width, 0.0);
@@ -351,6 +360,7 @@ fn push_file_icon(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::render::inline_markup::split_inline_markup;
 
     fn request<'a>(
         runs: &'a [InlineTextRun<'a>],
@@ -478,6 +488,26 @@ mod tests {
                 vec![("c".into(), 0.0, 5.0)],
             ]
         );
+    }
+
+    #[test]
+    fn color_escapes_paint_text_beside_and_across_icons() {
+        let white = [1.0, 1.0, 1.0, 0.5];
+        let red = [1.0, 0.0, 0.0, 0.5];
+        let runs = [InlineTextRun {
+            text: "|T1:10|ta|cffff0000b|T2:10|tc|rd",
+            color: white,
+        }];
+        let lines = layout_inline_runs(&request(&runs, 500.0, false), measure);
+        let colors: Vec<_> = lines[0]
+            .items
+            .iter()
+            .filter_map(|placed| match &placed.item {
+                InlineItem::Text { text, color } => Some((text.as_str(), *color)),
+                InlineItem::Icon(_) => None,
+            })
+            .collect();
+        assert_eq!(colors, [("a", white), ("b", red), ("c", red), ("d", white)]);
     }
 
     #[test]
