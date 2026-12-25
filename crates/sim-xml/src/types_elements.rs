@@ -491,27 +491,29 @@ pub enum FrameElement {
     Unknown,
 }
 
-fn preserved_frame_alias_type(tag: &str) -> Option<&'static str> {
-    match tag {
-        "EventFrame" => Some("EventFrame"),
-        "UnitPositionFrame" => Some("UnitPositionFrame"),
-        "OffScreenFrame" => Some("OffScreenFrame"),
-        "Checkout" => Some("Checkout"),
-        "FogOfWarFrame" => Some("FogOfWarFrame"),
-        "QuestPOIFrame" => Some("QuestPOIFrame"),
-        "ArchaeologyDigSiteFrame" => Some("ArchaeologyDigSiteFrame"),
-        "ScenarioPOIFrame" => Some("ScenarioPOIFrame"),
-        "Browser" => Some("Browser"),
-        "MovieFrame" => Some("MovieFrame"),
-        _ => None,
-    }
-}
-
 type WidgetMapping = (&'static str, Option<&'static str>);
 type WidgetTagMapping = (&'static str, WidgetMapping);
 
-const DIRECT_WIDGET_MAPPINGS: &[WidgetTagMapping] = &[
+/// Element tags and native type names, each with its widget type and its intrinsic template.
+const WIDGET_TAGS: &[WidgetTagMapping] = &[
     ("Frame", ("Frame", None)),
+    ("EventFrame", ("EventFrame", None)),
+    ("UnitPositionFrame", ("UnitPositionFrame", None)),
+    ("OffScreenFrame", ("OffScreenFrame", None)),
+    ("Checkout", ("Checkout", None)),
+    ("FogOfWarFrame", ("FogOfWarFrame", None)),
+    ("QuestPOIFrame", ("QuestPOIFrame", None)),
+    ("ArchaeologyDigSiteFrame", ("ArchaeologyDigSiteFrame", None)),
+    ("ScenarioPOIFrame", ("ScenarioPOIFrame", None)),
+    ("Browser", ("Browser", None)),
+    ("MovieFrame", ("MovieFrame", None)),
+    ("TaxiRouteFrame", ("Frame", None)),
+    ("ModelFFX", ("Frame", None)),
+    ("UiCamera", ("Frame", None)),
+    ("UIThemeContainerFrame", ("Frame", None)),
+    ("MapScene", ("Frame", None)),
+    ("Line", ("Frame", None)),
+    ("WorldFrame", ("Frame", None)),
     #[cfg(feature = "aura-xml-widgets")]
     ("AuraContainer", ("Frame", Some("AuraContainer"))),
     #[cfg(feature = "aura-xml-widgets")]
@@ -561,23 +563,16 @@ const DIRECT_WIDGET_MAPPINGS: &[WidgetTagMapping] = &[
     ),
 ];
 
-fn direct_widget_mapping(tag: &str) -> Option<(&'static str, Option<&'static str>)> {
-    DIRECT_WIDGET_MAPPINGS
+/// Clean room answer 257: the client finds each type name without regard to ASCII case.
+fn widget_tag(tag: &str) -> Option<&'static WidgetTagMapping> {
+    WIDGET_TAGS
         .iter()
-        .find_map(|(mapped_tag, mapping)| (*mapped_tag == tag).then_some(*mapping))
+        .find(|(name, _)| name.eq_ignore_ascii_case(tag))
 }
 
-fn is_frame_fallback_tag(tag: &str) -> bool {
-    matches!(
-        tag,
-        "TaxiRouteFrame"
-            | "ModelFFX"
-            | "UiCamera"
-            | "UIThemeContainerFrame"
-            | "MapScene"
-            | "Line"
-            | "WorldFrame"
-    )
+/// The native spelling of a type name.
+pub fn native_type_spelling(name: &str) -> Option<&'static str> {
+    widget_tag(name).map(|(name, _)| *name)
 }
 
 /// Shared mapping from XML element tag name to `(widget_type, intrinsic_name)`.
@@ -585,18 +580,12 @@ fn is_frame_fallback_tag(tag: &str) -> bool {
 /// Covers the common mappings used by both `FrameElement` (inside `<Frames>`)
 /// and `XmlElement` (top-level). Callers handle divergences before calling this.
 pub fn widget_type_for_tag(tag: &str) -> Option<(&'static str, Option<&'static str>)> {
-    if let Some(widget_type) =
-        preserved_frame_alias_type(tag).or_else(|| is_frame_fallback_tag(tag).then_some("Frame"))
-    {
-        return Some((widget_type, None));
-    }
-
-    direct_widget_mapping(tag)
+    widget_tag(tag).map(|(_, mapping)| *mapping)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::widget_type_for_tag;
+    use super::{native_type_spelling, widget_type_for_tag};
 
     #[test]
     fn widget_type_for_tag_preserves_alias_widgets() {
@@ -642,6 +631,14 @@ mod tests {
         );
         assert_eq!(widget_type_for_tag("MapScene"), Some(("Frame", None)));
         assert_eq!(widget_type_for_tag("UnknownTag"), None);
+    }
+
+    #[test]
+    fn a_type_name_is_found_in_any_case() {
+        assert_eq!(widget_type_for_tag("modelffx"), Some(("Frame", None)));
+        assert_eq!(native_type_spelling("modelffx"), Some("ModelFFX"));
+        assert_eq!(native_type_spelling("QUESTPOIFRAME"), Some("QuestPOIFrame"));
+        assert_eq!(native_type_spelling("UnknownTag"), None);
     }
 }
 
