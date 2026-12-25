@@ -39,7 +39,12 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [ ] Seven client types are not in the wowless data. **INFERRED:** `ModelFFX`, `MapScene`, `UiCamera` and `TaxiRouteFrame` are four of them. The other names are unknown and `CreateFrame` rejects them like any unknown name.
 - [ ] The own methods of the four types are absent. The generated documentation names some: `ModelFFX` has `AddLight`, `AddCharacterLight`, `AddPetLight` and `ResetLights`; `MapScene` has view-inset and draw-layer methods.
 - [ ] **UNKNOWN:** whether the game (not the login screen) can create the four types. The wowless test suite calls `ModelFFX` "glue only".
+- [ ] **UNKNOWN:** what `IsObjectType` of a `Checkout` accepts.
 - [ ] `VectorGraphics` has a list on Retail, PTR and Forever, but no known way to create the object.
+
+## Accepted errors of stock code
+
+- `Blizzard_PhotoSharingBrowser.lua:66,73` calls `NavigateTo` on a `Browser`. Retail, PTR and Forever have no native `NavigateTo` (**VERIFIED**, clean room answer 238), and no file of the stock UI supplies it. **INFERRED:** the call is an error in the native client too. The simulator has no method and no stub for it.
 
 ## Out of scope
 
