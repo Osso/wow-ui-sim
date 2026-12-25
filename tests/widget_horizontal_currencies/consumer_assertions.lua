@@ -12,6 +12,12 @@ local function AssertNormalFont(fontString)
     local red, green, blue = fontString:GetTextColor()
     AssertColor(red, green, blue, NORMAL_FONT_COLOR)
 end
+-- A frame keeps its width as a 32-bit float; near 5120 its step is .0005.
+local widthReference = CreateFrame('Frame')
+local function StoredWidth(width)
+    widthReference:SetWidth(width)
+    return widthReference:GetWidth()
+end
 function AssertHorizontalConsumer(frame, expected, acquiredTag)
     assert(frame:IsVisible() and frame:GetParent() == FixtureContainer)
     assert(frame.currencyPool:GetNumActive() == #expected.currencies)
@@ -61,7 +67,7 @@ function AssertHorizontalConsumer(frame, expected, acquiredTag)
     if expected.widgetSizeSetting > totalWidth then
         width = totalWidth + (expected.widgetSizeSetting - totalWidth) / 2
     end
-    assert(math.abs(frame:GetWidth()-width) < .0001, 'cached width formula, not pixels')
+    assert(frame:GetWidth() == StoredWidth(width), 'cached width formula, not pixels')
     assert(math.abs(frame:GetHeight()-biggestHeight) < .0001, 'cached maximum row height')
     assert(frame.widgetTag == acquiredTag, 'cached acquisition tag')
     assert(frame.orderIndex == expected.orderIndex and frame.layoutDirection == expected.layoutDirection)
