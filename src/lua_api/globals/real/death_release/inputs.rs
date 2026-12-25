@@ -15,6 +15,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("OfferResurrect", offer_resurrect)?
         .set_function("SetResSicknessDuration", set_res_sickness_duration)?
         .set_function("SetAreaSpiritHealer", set_area_spirit_healer)?
+        .set_function("SetSpiritHealer", super::spirit_healer::set_spirit_healer)?
         .set_function("SetCemeterySelectionAvailable", |state| {
             let available = fields::boolean_arg(state, 1, "A_Admin.SetCemeterySelectionAvailable")?;
             borrow_state_mut(state)?

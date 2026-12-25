@@ -36,8 +36,9 @@ pub enum ReleaseTimer {
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // VERIFIED: Wrath `UIParent.lua:488` and `StaticPopup.lua:1130` read it too.
+    LuaApiMut::register_function(lua, "GetReleaseTimeRemaining", get_release_time_remaining)?;
     if ACTIVE.ships_api_documentation() {
-        LuaApiMut::register_function(lua, "GetReleaseTimeRemaining", get_release_time_remaining)?;
         LuaApiMut::register_function(lua, "HasNoReleaseAura", has_no_release_aura)?;
     }
     Ok(())

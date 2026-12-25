@@ -104,7 +104,6 @@ pub mod cursor_model;
 pub(crate) mod cursor_presentation;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod dangerous_scripts;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod death_release;
 pub(crate) mod debug_environment;
 #[cfg(any(
@@ -245,6 +244,7 @@ mod legacy_talent_actions;
     feature = "client-anniversary"
 ))]
 pub mod legacy_talents;
+pub(crate) mod legacy_tutorials;
 pub(crate) mod lfd_deserter;
 #[cfg(feature = "retail-12-1-5")]
 pub mod lfd_lock_requests;
@@ -404,7 +404,6 @@ pub mod totems;
 #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 pub(crate) mod tracked_achievements;
 pub(crate) mod trainer_services;
-pub(crate) mod tutorial_requests;
 pub mod ui_widget_container;
 #[cfg(feature = "charged-power-points")]
 pub(crate) mod unit_charged_power_points;

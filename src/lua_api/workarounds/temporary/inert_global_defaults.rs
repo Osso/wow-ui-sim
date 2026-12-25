@@ -181,12 +181,6 @@ if GetLanguageByIndex == nil then
         return nil
     end
 end
-if GetMaxBattlefieldID == nil then
-    function GetMaxBattlefieldID() return 0 end
-end
-if IsActiveBattlefieldArena == nil then
-    function IsActiveBattlefieldArena() return false end
-end
 if GetActiveLootRollIDs == nil then
     function GetActiveLootRollIDs() return {} end
 end
@@ -344,7 +338,6 @@ if GetNumLanguages() ~= 1 then return "num_languages" end
 local indexedLanguageName, indexedLanguageID = GetLanguageByIndex(1)
 if indexedLanguageName ~= "Common" or indexedLanguageID ~= EXPECTED_DEFAULT_LANGUAGE_ID then return "indexed_language" end
 if GetLanguageByIndex(2) ~= nil then return "missing_indexed_language" end
-if GetMaxBattlefieldID() ~= EXPECTED_MAX_BATTLEFIELD_ID then return "battlefield_id" end
 if IsActiveBattlefieldArena() ~= false then return "battlefield_arena" end
 if HasArtifactEquipped() ~= false then return "artifact" end
 if UnitExists("player") ~= true or UnitExists("target") ~= false then return "unit" end
@@ -441,9 +434,8 @@ return "ok"
         let guild_faction = if is_model_profile() { -1 } else { 1 };
         let bnet_counts = expected_bnet_counts();
         let language_id = expected_default_language_id();
-        let battlefield_id = expected_max_battlefield_id();
         env.exec(&format!(
-            "EXPECTED_GUILD_FACTION = {guild_faction}; EXPECTED_BNET_COUNTS = {{{}, {}, {}, {}}}; EXPECTED_DEFAULT_LANGUAGE_ID = {language_id}; EXPECTED_MAX_BATTLEFIELD_ID = {battlefield_id}",
+            "EXPECTED_GUILD_FACTION = {guild_faction}; EXPECTED_BNET_COUNTS = {{{}, {}, {}, {}}}; EXPECTED_DEFAULT_LANGUAGE_ID = {language_id}",
             bnet_counts.0, bnet_counts.1, bnet_counts.2, bnet_counts.3
         ))
         .expect("expected default values should be set");
@@ -472,17 +464,6 @@ return "ok"
             7
         } else {
             1
-        }
-    }
-
-    fn expected_max_battlefield_id() -> i32 {
-        if cfg!(any(
-            feature = "retail-12-1-5",
-            feature = "client-wowforever"
-        )) {
-            3
-        } else {
-            0
         }
     }
 

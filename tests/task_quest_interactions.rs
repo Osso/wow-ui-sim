@@ -78,13 +78,11 @@ fn original_world_quest_tracking_distinguishes_two_watches(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn original_tutorial_checks_quest_distance(env: &WowLuaEnv) {
     let quest = env.state().borrow().quest_log_entries.entries[0].quest_id;
-    env.exec(&format!("TUTORIAL_QUEST_TO_WATCH = {quest}; A_Admin.SetTutorialFlag(10, true)")).unwrap();
-    let before = env.state().borrow().tutorial_requests.iter().filter(|&&id| id == 4).count();
-    for (squared, expected) in [(1_000_000, before), (25, before + 1)] {
+    env.exec(&format!("TUTORIAL_QUEST_TO_WATCH = {quest}; A_Admin.SetTutorialFlag(10, true); A_Admin.SetTutorialFlag(4, false)")).unwrap();
+    for (squared, triggered) in [(1_000_000, false), (25, true)] {
         env.state().borrow_mut().quest_log_entries.quest_distances.insert(quest, (squared, true));
         env.exec("local frame = EventRegistry.frameEventFrame; frame:GetScript('OnUpdate')(frame, 3)").unwrap();
-        let sim = env.state().borrow();
-        assert_eq!(sim.tutorial_requests.iter().filter(|&&id| id == 4).count(), expected);
+        assert_eq!(env.state().borrow().triggered_tutorials.contains(&4), triggered);
     }
 }
 }

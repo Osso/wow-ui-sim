@@ -37,9 +37,9 @@ fn set_language_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// INFERRED: there is something to reset after the player saw a tutorial.
+/// INFERRED: there is something to reset after a tutorial was triggered.
 fn can_reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
-    let seen = !borrow_state(state)?.tutorial_flags.is_empty();
+    let seen = !borrow_state(state)?.triggered_tutorials.is_empty();
     state.push(flag(seen));
     Ok(1)
 }

@@ -142,10 +142,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "function GetCameraFOVDefaults",
         "temporary camera/tutorial workaround",
     ),
-    (
-        "function GetTutorialsEnabled",
-        "temporary camera/tutorial workaround",
-    ),
+    ("function GetTutorialsEnabled", "Rust tutorial flag owner"),
     ("MoveViewOutStart", "temporary camera/tutorial workaround"),
     ("MoveViewDownStop", "temporary camera/tutorial workaround"),
     (
@@ -405,10 +402,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "function UnitGetAvailableRoles",
         "temporary legacy LFG workaround",
     ),
-    (
-        "function IsTutorialFlagged",
-        "temporary camera/tutorial workaround",
-    ),
+    ("function IsTutorialFlagged", "Rust tutorial flag owner"),
     (
         "function GetDungeonDifficultyID",
         "temporary difficulty/PVP utility workaround",

@@ -47,7 +47,7 @@ fn patch_11_2_7_retirement_preserves_pvp_successor() {
             end
         end
         C_PvP.JoinBattlefield(3)
-        local status, name = GetBattlefieldStatus(3)
+        local status, name = GetBattlefieldStatus(1)
         assert(status == 'queued')
         assert(name == 'Battleground 3')
         "#,

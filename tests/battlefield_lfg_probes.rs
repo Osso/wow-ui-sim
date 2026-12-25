@@ -13,11 +13,16 @@ fn env() -> WowLuaEnv {
 #[test]
 fn get_battlefield_status_reports_none_when_queue_empty() {
     let env = env();
-    let (status, map_name): (String, String) = env
-        .eval("return select(1, GetBattlefieldStatus(1)), select(2, GetBattlefieldStatus(1))")
-        .unwrap();
-    assert_eq!(status, "none");
-    assert!(map_name.is_empty());
+    let map_name = if ACTIVE.shares_retail_12_api() {
+        "''"
+    } else {
+        "nil"
+    };
+    env.exec(&format!(
+        "local status, name = GetBattlefieldStatus(1)
+         assert(status == 'none' and name == {map_name})"
+    ))
+    .unwrap();
 }
 
 #[test]
@@ -57,12 +62,95 @@ fn get_battlefield_status_none_for_mismatched_index() {
 }
 
 #[test]
-fn get_battlefield_status_returns_nine_values() {
+fn get_battlefield_status_returns_the_values_of_the_client() {
     let env = env();
+    let expected = match ACTIVE {
+        ClientProfile::Wrath => 7,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => 15,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => 9,
+    };
     let arity: i32 = env
         .eval("return select('#', GetBattlefieldStatus(1))")
         .unwrap();
-    assert_eq!(arity, 9);
+    assert_eq!(arity, expected);
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn classic_battlefield_status_gives_an_empty_slot_a_queue_and_a_usage_error() {
+    let env = env();
+    env.exec(
+        r#"
+        -- `nil` values compare too: every position is checked.
+        function CheckStatus(index, expected)
+            local values = { GetBattlefieldStatus(index) }
+            for position = 1, 15 do
+                assert(values[position] == expected[position],
+                    position .. ": " .. tostring(values[position]))
+            end
+        end
+        EmptySlot = { "none", nil, 0, 0, 0, 0, false, false, false }
+        CheckStatus(1, EmptySlot)
+        CheckStatus(7, EmptySlot)
+        for _, wrong in ipairs({ "text", {}, true }) do
+            local ok, message = pcall(GetBattlefieldStatus, wrong)
+            assert(not ok and message:find("Usage: GetBattlefieldStatus(id)", 1, true))
+        end
+        assert(not pcall(GetBattlefieldStatus))
+        "#,
+    )
+    .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let row = sim
+            .pvp_catalog
+            .battlegrounds
+            .iter_mut()
+            .find(|row| row.name == "Warsong Gulch")
+            .expect("Warsong Gulch in the battleground list");
+        row.game_type = "Capture the Flag".into();
+        sim.battlefield_queue.status = BattlefieldStatus::Queued;
+        sim.battlefield_queue.index = 1;
+        sim.battlefield_queue.name = "Warsong Gulch".into();
+        sim.battlefield_queue.instance_id = 12;
+        sim.battlefield_queue.suspended = true;
+    }
+    env.exec(
+        r#"
+        CheckStatus(1, { "queued", "Warsong Gulch", 12, 0, 0, 0, false, true, true,
+            "BATTLEGROUND", "Capture the Flag", nil, false, nil, nil })
+        CheckStatus(2, EmptySlot)
+        "#,
+    )
+    .unwrap();
+}
+
+// ── GetBattlefieldPortExpiration ─────────────────────────────────────────────
+
+#[test]
+fn port_expiration_counts_only_a_confirmed_queue() {
+    let env = env();
+    let seconds = |index: i32| -> i32 {
+        env.eval(&format!("return GetBattlefieldPortExpiration({index})"))
+            .unwrap()
+    };
+    let supply = |status: BattlefieldStatus, seconds: u64| {
+        let mut sim = env.state().borrow_mut();
+        let deadline = sim.clock_elapsed() + std::time::Duration::from_secs(seconds);
+        sim.battlefield_queue.index = 2;
+        sim.battlefield_queue.status = status;
+        sim.battlefield_queue.expiration_deadline = Some(deadline);
+    };
+    assert_eq!(seconds(2), 0, "no queue");
+    supply(BattlefieldStatus::Queued, 80);
+    assert_eq!(seconds(2), 0, "the player still waits");
+    supply(BattlefieldStatus::Confirm, 80);
+    assert!((60..=80).contains(&seconds(2)));
+    assert_eq!(seconds(1), 0, "another slot");
+    supply(BattlefieldStatus::Confirm, 0);
+    assert_eq!(seconds(2), 0, "no time is left");
+    supply(BattlefieldStatus::Active, 80);
+    assert_eq!(seconds(2), 0, "the player is inside");
 }
 
 // ── GetBattlefieldInstanceRunTime ─────────────────────────────────────────────

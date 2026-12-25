@@ -183,8 +183,6 @@ pub struct SimState {
     pub console_output: Vec<String>,
     pub(crate) console_font_height: f64,
     pub(crate) console_colors: HashMap<u32, [f64; 3]>,
-    /// Requested legacy tutorial IDs in call order; no flag, event or display policy.
-    pub tutorial_requests: Vec<i32>,
     /// Requested Covenant reservoir actions, not settled deposits.
     pub anima_deposit_actions: Vec<u32>,
     /// Best-guess default; native passed time-event snapshot producer is unknown.
@@ -1059,7 +1057,6 @@ pub struct SimState {
     /// Live 1-based totem slots the host marked as not dismissible.
     pub totem_cannot_dismiss: BTreeSet<usize>,
     /// Ghost form, resurrect-offer attributes, area spirit healer and cemetery inputs.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub death_release: crate::lua_api::globals::real::death_release::DeathReleaseState,
     /// Sheath, follow, low-level raid, out-of-bounds and unit-control inputs.
     #[cfg(any(
@@ -1452,7 +1449,13 @@ pub struct SimState {
     pub(crate) quest_session: crate::c_api::c_quest_session::QuestSession,
     pub photo_sharing_authorized: bool,
     pub photo_sharing_enabled: bool,
+    /// Tutorials that the player saw (`IsTutorialFlagged`). Each one is also triggered.
     pub tutorial_flags: HashSet<u32>,
+    /// The flagged tutorials in the order in which the player saw them. `ClearTutorials` flags
+    /// without an entry here.
+    pub seen_tutorial_order: Vec<u32>,
+    /// Tutorials that `TriggerTutorial` does not start again.
+    pub triggered_tutorials: HashSet<u32>,
     pub wowlabs: WowLabsState,
     pub archaeology: ArchaeologyState,
     pub arrow_callouts: ArrowCalloutState,
@@ -1879,9 +1882,11 @@ pub struct SimState {
         Vec<crate::c_api::c_pvp::battlefield_vehicles::BattlefieldVehicle>,
     >,
     pub pvp_match_observations: crate::c_api::c_pvp::match_observations::MatchObservations,
-    /// INFERRED R88ei: three slots by default (wiki/historical MAX_BATTLEFIELD_QUEUES).
+    /// Highest slot ID given out; 0 before the first queue. VERIFIED for Mists (answer 250).
+    /// INFERRED: the end of a queue does not lower it.
     pub max_battlefield_id: i32,
     pub battlefield_queue: BattlefieldQueue,
+    pub battlemaster_offer: BattlemasterOffer,
     pub chat_channels: Vec<ChatChannel>,
     pub pending_chat_channel_invites: HashSet<String>,
     #[cfg(local_channel_api)]
@@ -2097,6 +2102,12 @@ pub struct SimState {
 }
 
 impl SimState {
+    /// Fills the modeled queue slot. The highest slot ID follows it.
+    pub fn supply_battlefield_queue(&mut self, queue: BattlefieldQueue) {
+        self.max_battlefield_id = self.max_battlefield_id.max(queue.index);
+        self.battlefield_queue = queue;
+    }
+
     /// Screen pixels that the simulator draws per unit of the screen size.
     pub fn px_per_unit(&self) -> f32 {
         self.physical_screen_height / self.screen_height

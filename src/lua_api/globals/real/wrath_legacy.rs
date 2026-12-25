@@ -54,36 +54,87 @@ fn get_map_landmark_info(state: &mut LuaState) -> LuaResult<u32> {
     }
     Ok(6)
 }
+/// The answer of the server is the battleground that the battlemaster window shows.
 fn request_battleground_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    #[cfg(feature = "client-wrath")]
-    {
-        sim.wrath_legacy.requested_battleground_type = usize::try_from(index).unwrap_or(0);
-    }
-    sim.wrath_legacy.requested_battlefield = usize::try_from(index)
+    let row = usize::try_from(i32::from_stack(state, 1)?)
         .ok()
-        .filter(|i| *i > 0 && *i <= sim.wrath_legacy.battlefields.len());
+        .and_then(|index| index.checked_sub(1));
+    let mut sim = borrow_state_mut(state)?;
+    let offer = &mut sim.battlemaster_offer;
+    if offer.battleground_row != row {
+        offer.battleground_row = row;
+        offer.instance_ids.clear();
+        offer.selected_line = 0;
+    }
     Ok(0)
 }
+
+/// name, description, maxGroup, canEnter, isHoliday, isRandom (BattlefieldFrame.lua:463).
+/// A battleground that the host supplies has the first three only.
 fn get_battlefield_info(state: &mut LuaState) -> LuaResult<u32> {
-    let row = {
-        let sim = borrow_state(state)?;
-        sim.wrath_legacy
-            .requested_battlefield
-            .and_then(|i| sim.wrath_legacy.battlefields.get(i - 1))
-            .cloned()
-    };
-    let Some(row) = row else {
+    let Some(row) = borrow_state(state)?.battlemaster_offer.battleground_row else {
         return Ok(0);
     };
-    let name = create_string(state, &row.name);
-    let description = create_string(state, &row.description);
-    state.push(name);
-    state.push(description);
-    state.push(Val::Num(row.max_group as f64));
-    Ok(3)
+    let supplied = borrow_state(state)?
+        .wrath_legacy
+        .battlefields
+        .get(row)
+        .cloned();
+    if let Some(battlefield) = supplied {
+        let name = create_string(state, &battlefield.name);
+        let description = create_string(state, &battlefield.description);
+        state.push(name);
+        state.push(description);
+        state.push(Val::Num(battlefield.max_group as f64));
+        return Ok(3);
+    }
+    let record = {
+        let sim = borrow_state(state)?;
+        sim.pvp_catalog.battleground(row, sim.player.level)
+    };
+    let Some(record) = record else {
+        return Ok(0);
+    };
+    let name = create_string(state, &record.name);
+    // INFERRED: the text of the battleground record; the map texts are not modeled.
+    let description = create_string(state, &record.long_description);
+    for value in [
+        name,
+        description,
+        // The largest group is not modeled; the window then shows "Join as Group".
+        Val::Nil,
+        Val::Bool(record.can_enter),
+        Val::Bool(record.is_holiday),
+        Val::Bool(record.is_random),
+    ] {
+        state.push(value);
+    }
+    Ok(6)
 }
+
+/// hasWin, winHonor, winArena, lossHonor, lossArena (BattlefieldFrame.lua:509). The model has
+/// no reward amounts; the window hides an amount of zero.
+fn push_battleground_bonus(state: &mut LuaState, has_win: bool) -> LuaResult<u32> {
+    state.push(Val::Bool(has_win));
+    for _ in 0..4 {
+        state.push(Val::Num(0.0));
+    }
+    Ok(5)
+}
+
+fn get_random_battleground_bonus(state: &mut LuaState) -> LuaResult<u32> {
+    let has_win = borrow_state(state)?
+        .world
+        .random_bg_info
+        .as_ref()
+        .is_some_and(|info| info.has_random_win_today);
+    push_battleground_bonus(state, has_win)
+}
+
+fn get_holiday_battleground_bonus(state: &mut LuaState) -> LuaResult<u32> {
+    push_battleground_bonus(state, false)
+}
+
 fn set_who_to_ui(state: &mut LuaState) -> LuaResult<u32> {
     let flag = i32::from_stack(state, 1)?;
     let enabled = match flag {
@@ -111,6 +162,16 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         request_battleground_info,
     )?;
     LuaApiMut::register_function(lua, "GetBattlefieldInfo", get_battlefield_info)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetRandomBGHonorCurrencyBonuses",
+        get_random_battleground_bonus,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "GetHolidayBGHonorCurrencyBonuses",
+        get_holiday_battleground_bonus,
+    )?;
     companions::register(lua)?;
     LuaApiMut::register_function(lua, "SetWhoToUI", set_who_to_ui)?;
     LuaApiMut::register_function(lua, "SendWho", crate::c_api::who_routing::send_who)?;

@@ -1,0 +1,6 @@
+assert(C_PvP.GetSelectedBattlefieldIndex() == 1, "first available is the default")
+C_PvP.SetSelectedBattlefieldByIndex(3)
+assert(C_PvP.GetSelectedBattlefieldIndex() == 3)
+assert(GetNumBattlefields() == 0, "no battlemaster offers an instance")
+assert(CanJoinBattlefieldAsGroup() == false)
+assert(select("#", GetBattlegroundInfo()) == 0, "no battlemaster offers a battleground")

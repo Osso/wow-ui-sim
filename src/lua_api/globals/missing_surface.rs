@@ -97,11 +97,15 @@ pub(crate) fn set_admin_tutorial_flag(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    LuaApiMut::register_function(lua, "GetTutorialsEnabled", tutorial::get_tutorials_enabled)?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "ClearTutorials", tutorial::clear_tutorials)?;
+    // Wrath registers its tutorial flags with its other option panel functions.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "IsTutorialFlagged", tutorial::is_tutorial_flagged)?;
-        LuaApiMut::register_function(lua, "GetTutorialsEnabled", tutorial::get_tutorials_enabled)?;
         LuaApiMut::register_function(lua, "FlagTutorial", tutorial::flag_tutorial)?;
         LuaApiMut::register_function(lua, "ResetTutorials", tutorial::reset_tutorials)?;
+        LuaApiMut::register_function(lua, "CanResetTutorials", tutorial::can_reset_tutorials)?;
     }
     register_audio_and_utility_globals(lua)?;
     register_item_spell_globals(lua)?;

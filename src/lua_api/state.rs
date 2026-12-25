@@ -270,7 +270,6 @@ macro_rules! build_empty_sim_state {
             console_output: $collections.console_output,
             console_font_height: crate::lua_api::globals::real::console_presentation::INITIAL_FONT_HEIGHT,
             console_colors: Default::default(),
-            tutorial_requests: ::std::vec::Vec::new(),
             anima_deposit_actions: Vec::new(),
             passed_time_events: [121, 248].into_iter().collect(),
             engraving: crate::c_api::engraving_inputs::EngravingInputs::default(),
@@ -1163,6 +1162,8 @@ macro_rules! build_empty_sim_state {
             photo_sharing_authorized: false,
             photo_sharing_enabled: false,
             tutorial_flags: $collections.tutorial_flags,
+            seen_tutorial_order: ::std::vec::Vec::new(),
+            triggered_tutorials: ::std::collections::HashSet::new(),
             wowlabs: WowLabsState::default(),
             archaeology: ArchaeologyState::default(),
             arrow_callouts: ArrowCalloutState::default(),
@@ -1478,7 +1479,6 @@ macro_rules! build_empty_sim_state {
             // Cached FrameXMLBase/Constants.lua: MAX_TOTEMS = 4.
             totem_slots: vec![None; 4],
             totem_cannot_dismiss: BTreeSet::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             death_release: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever",
                 feature = "client-wrath"))]
@@ -1523,8 +1523,9 @@ macro_rules! build_empty_sim_state {
             watched_faction_requests: Default::default(),
             battlefield_vehicles: ::std::collections::HashMap::new(),
             pvp_match_observations: Default::default(),
-            max_battlefield_id: 3,
+            max_battlefield_id: 0,
             battlefield_queue: BattlefieldQueue::default(),
+            battlemaster_offer: BattlemasterOffer::default(),
             chat_channels: Vec::new(),
             pending_chat_channel_invites: HashSet::new(),
             #[cfg(local_channel_api)]
@@ -1789,13 +1790,13 @@ pub use super::sim_substates::WrathQuestRow;
 pub use super::sim_substates::{
     ArchaeologyArtifact, ArchaeologyRace, ArchaeologyState, ArrowCalloutInfo, ArrowCalloutState,
     ArtifactAppearanceInfo, ArtifactAppearanceSetInfo, ArtifactArtInfo, ArtifactPowerInfo,
-    BattlefieldQueue, BattlefieldStatus, ChatChannel, ChatWindow, ColorRgb, FactionEntry,
-    GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState, Keybindings,
-    LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys, MouseButtons,
-    NetStats, PetBattlePet, PetBattleState, PetOrder, PetSpell, PetState, PetVitals, QuestBounty,
-    QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSpell,
-    QuestRewardValues, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState,
-    ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo,
+    BattlefieldQueue, BattlefieldStatus, BattlemasterOffer, ChatChannel, ChatWindow, ColorRgb,
+    FactionEntry, GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState,
+    Keybindings, LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys,
+    MouseButtons, NetStats, PetBattlePet, PetBattleState, PetOrder, PetSpell, PetState, PetVitals,
+    QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
+    QuestRewardSpell, QuestRewardValues, RelicSlotInfo, SelectedArtifact, TorghastState,
+    TradeState, ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo,
     WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite,
     WowLabsPartyMember, WowLabsPoint, WowLabsState,
 };
