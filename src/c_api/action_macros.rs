@@ -7,11 +7,12 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
+mod action_info;
 mod resolved;
-#[cfg(classic_client_api)]
-pub(crate) use resolved::resolve_macro;
+pub(crate) use action_info::macro_action_info;
 pub(crate) use resolved::{
-    MacroTarget, ResolvedAction, is_attack_spell, resolve_action, resolve_macro_action,
+    MacroTarget, ResolvedAction, is_attack_spell, resolve_action, resolve_macro,
+    resolve_macro_action,
 };
 
 pub fn clear_slot(sim: &mut SimState, slot: u32) {

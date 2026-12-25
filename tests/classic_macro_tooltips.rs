@@ -322,6 +322,8 @@ fn the_tooltip_methods_return_the_values_of_the_result() {
         assert(Hover() == false)
         assert(select("#", GameTooltip:GetSpell()) == 0)
         assert(select("#", GameTooltip:GetItem()) == 0)
+        -- Two values: the clients without the Retail API never name what the macro shows.
+        assert(select("#", GetActionInfo(201)) == 2)
         assert(GetActionInfo(201) == "macro" and select(2, GetActionInfo(201)) == id)
         "##,
     );

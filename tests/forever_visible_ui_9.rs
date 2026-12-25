@@ -451,7 +451,7 @@ const MACRO_HOVER: &str = r#"
         {'Hello Audit','/say Hello','Hello Audit'}}) do
         local id = CreateMacro(row[1],134400,row[2],false)
         PickupMacro(id)
-        receive('macro', row[4] or id, row[3], row[4] and 'spell' or nil)
+        receive('macro', row[4] or id, row[3], row[4] and 'spell' or '')
     end
 "#;
 

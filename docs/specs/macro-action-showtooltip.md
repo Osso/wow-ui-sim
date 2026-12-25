@@ -7,7 +7,7 @@ The PTR `C_ActionBar.IsMacroActionWithShowTooltip(actionID)` query reads the bod
 - [x] Retail 12.1.5+ and PTR return a boolean for positive action slots; empty, spell, outfit, and macros without a matching directive return false. Earlier retail does not expose the query, including through namespace fallback.
 - [x] Query reads current `MacroInfo.body`, so `EditMacro` changes results without reassignment.
 - [x] INFERRED (R88h234 on Retail, each client): An action slot dispatched by the original secure button runs the stored macro body through the existing macro executor. An explicit `#showtooltip` changes hover, not which spell the body casts.
-- [x] `A_Admin.SetMacroActionSlot(slot, macroID)` assigns an existing macro; `GetActionInfo` returns `"macro", macroID, nil` and `HasAction` recognizes it. Existing spell assignment positional arguments remain unchanged.
+- [x] `A_Admin.SetMacroActionSlot(slot, macroID)` assigns an existing macro; `GetActionInfo` reports `"macro"` and `HasAction` recognizes it. Existing spell assignment positional arguments remain unchanged.
 - [x] Admin clear/replace, cursor macro pickup/place, and `PutActionInSlot` preserve a single action kind per slot and remove obsolete associations.
 - [x] `CreateMacro` creates an assignable macro whose body is queried; `DeleteMacro` clears bound slots and matching cursor/running state without renumbering IDs. Reusing a deleted ID does not restore old assignments.
 
@@ -21,7 +21,7 @@ The PTR `C_ActionBar.IsMacroActionWithShowTooltip(actionID)` query reads the bod
 
 ## Resolved result on Wrath, Mists, Era and Anniversary
 
-Each macro has one result: a spell, an item, an equipment set or nothing. The tooltip, the icon, `GetMacroSpell` and the action charges read this result. VERIFIED on Mists 5.5.4 (clean room answers 241 and 242), INFERRED on Wrath, Era and Anniversary, unless a line has another label. Retail, PTR and Forever have no change.
+Each macro has one result: a spell, an item, an equipment set or nothing. The tooltip, the icon, `GetMacroSpell` and the action charges read this result. VERIFIED on Mists 5.5.4 (clean room answers 241 and 242), INFERRED on Wrath, Era and Anniversary, unless a line has another label. The parser and the choice also give the `GetActionInfo` values of Retail, PTR and Forever (next section); their tooltip and icon do not read the result.
 
 - [x] The command words are the strings `SLASH_CAST1`..`SLASH_CAST9` and the same for `USE`, `USE_TOY`, `CASTRANDOM`, `USERANDOM`, `CASTSEQUENCE`, `EQUIP`, `EQUIP_TO_SLOT` and `EQUIP_SET`. The first missing or empty string ends a list. Letter case has no effect. There is no other list.
 - [x] `#show` and `#showtooltip` are case-sensitive. With text they give the result of the text. No command line replaces an unknown name. The text reads a spell, then an item, and never an equipment set. It reads an item first if a `/use` or `/userandom` line stands before the directive.
@@ -36,9 +36,26 @@ Each macro has one result: a spell, an item, an equipment set or nothing. The to
 - [x] A plain spell slot gives `GetSpell` = `name, spellID`; a plain item slot gives `GetItem` = `name, link`. `SetAction` returns one boolean from the same rule as for a macro that is not re-evaluated. Another or an empty slot returns nothing. INFERRED: the client also applies the spell override step, which the simulator does not. `PlaceAction` puts no item on a slot of these clients; only the host state does.
 - [x] The Attack spell (spell effect `4e`), plain or from a macro, shows one line with `ATTACK` and gives no spell to `GetSpell`. UNVERIFIED: the color of the line. The effect data is that of Retail 12.1.5.
 - [x] A macro with the question mark icon shows the icon of its result, with or without a directive. A chosen icon stays.
-- [x] `GetActionInfo` stays `"macro", index`.
+- [x] `GetActionInfo` returns two values, `"macro", index`.
 
 Not modeled: the spell override step, `SetMacroSpell` and `SetMacroItem` overrides, cooldown, usability and range of macro actions, the resolved icon of `GetMacroInfo`, and the re-evaluation of a shown tooltip on each frame. For the `SetAction` boolean: the line for a cooldown that starts after combat, an item duration line, a locked item and a toy tooltip. The spell and item tooltips of these clients show no line for a running cooldown or recharge.
+
+## `GetActionInfo` of a macro on Retail, PTR and Forever
+
+Three values. VERIFIED on Retail (clean room answer 242 section 7), PTR and Forever have the same table. The directive flag is not necessary: `/cast` alone counts.
+
+| The macro shows | Values |
+|---|---|
+| a spell | `"macro", spellID, "spell"` |
+| an item that has a use spell | `"macro", slot - 1, "item"` |
+| a mount spell | `"macro", slot - 1, "MOUNT"` |
+| an item without a use spell, an equipment set or nothing | `"macro", index, ""` |
+
+- [x] The values come from the resolved result (previous section). `#showtooltip` text that resolves nothing gives no other line.
+- [x] INFERRED: an item without a use spell gives `""`, not `"pet"`.
+- [x] INFERRED: the name of a collected mount names its spell.
+
+Not modeled: `"CRITTER"` for a companion spell, `"pet"` and `"assistedcombat"`, and the spell override step. Retail and PTR also find spells that the player does not know; the native client finds only known spells.
 
 ## How it works
 
@@ -48,7 +65,8 @@ Not modeled: the spell override step, `SetMacroSpell` and `SetMacroItem` overrid
 ## Implementation inventory
 
 - `src/c_api/action_macros.rs`: slot association operations, recognition and profile publication.
-- `src/c_api/action_macros/resolved.rs`: the resolved result of macros and plain spell and item slots of the original clients.
+- `src/c_api/action_macros/resolved.rs`: the resolved result of macros and plain spell and item slots.
+- `src/c_api/action_macros/action_info.rs`: the `GetActionInfo` values of a macro on Retail, PTR and Forever.
 - `src/lua_api/globals/missing_surface/tooltip_info/original_macro.rs`: the action tooltip of the original clients.
 - `src/lua_api/frame/methods/widgets/tooltip/{content,line_data,shown_item}.rs`: `SetAction`, `GetSpell`, `GetItem`.
 - `src/lua_api/state{.rs,/sim_state.rs}`: existing spell/outfit maps plus macro associations.
@@ -60,7 +78,7 @@ Not modeled: the spell override step, `SetMacroSpell` and `SetMacroItem` overrid
 
 ## Tests asserting this spec
 
-- `tests/action_macro_tooltip.rs`, within the existing integration target: directive boundaries, edit visibility, assignment/replacement/movement/clear, validation and profile absence.
+- `tests/action_macro_tooltip.rs`, within the existing integration target: directive boundaries, edit visibility, assignment/replacement/movement/clear, validation, profile absence and the `GetActionInfo` table.
 - `tests/ui_fix_66.rs`: Flash of Light and Holy Light body casts with distinct hover spells.
 - `tests/classic_macro_tooltips.rs`: the resolved result, the icon and the `GameTooltip` values of macro and plain slots on the original clients.
 

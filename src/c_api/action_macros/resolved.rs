@@ -1,5 +1,6 @@
-//! One resolved result per macro or plain action slot for the original clients. The tooltip,
-//! the icon and the action functions read it. See `docs/specs/macro-action-showtooltip.md`.
+//! One resolved result per macro or plain action slot. On the original clients the tooltip,
+//! the icon and the action functions read it; the other clients read it for `GetActionInfo`.
+//! See `docs/specs/macro-action-showtooltip.md`.
 
 use super::macro_at_action_slot;
 use crate::c_api::charge_state::read_charge_state;
@@ -349,12 +350,26 @@ fn read_named(
     if starts_with_digit(name) || item_string_id(name).is_some() {
         return Ok(item);
     }
-    let spell = resolve_spell_id_by_name(state, name).map(MacroTarget::Spell);
+    let spell = spell_by_name(state, name)?.map(MacroTarget::Spell);
     Ok(if item_first {
         item.or(spell)
     } else {
         spell.or(item)
     })
+}
+
+/// A spell of the name. INFERRED: a collected mount is such a spell. The clients that share
+/// the Retail API have no mount in their spell lists, so the journal names it.
+fn spell_by_name(state: &LuaState, name: &str) -> LuaResult<Option<u32>> {
+    let spell = resolve_spell_id_by_name(state, name);
+    if spell.is_some() || !ACTIVE.shares_retail_12_api() {
+        return Ok(spell);
+    }
+    let sim = borrow_state(state)?;
+    let mut mounts = sim.world.mounts.iter();
+    Ok(mounts
+        .find(|mount| mount.is_collected && mount.name.eq_ignore_ascii_case(name))
+        .map(|mount| mount.spell_id))
 }
 
 /// Text with a leading digit is an inventory slot or `bag slot`. `item:ID` names the item

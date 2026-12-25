@@ -73,6 +73,48 @@ fn spell_action_texture_queries_remain_nonempty_and_equal() {
     .unwrap();
 }
 
+/// Clean room answer 242 section 7: the values of a macro on Retail, PTR and Forever.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn macro_action_info_names_what_the_macro_shows() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        A_Admin.SetPlayerClass(2)
+        local id = CreateMacro("Shows", "134400", "/say x", false)
+        A_Admin.SetMacroActionSlot(201, id)
+        local function Info(body)
+            EditMacro(id, "Shows", "134400", body)
+            assert(select('#', GetActionInfo(201)) == 3, body)
+            local kind, value, subtype = GetActionInfo(201)
+            assert(kind == "macro", body)
+            return value, subtype
+        end
+        local function Expect(body, value, subtype)
+            local actual, actualSubtype = Info(body)
+            assert(actual == value and actualSubtype == subtype,
+                body .. ": " .. tostring(actual) .. " " .. tostring(actualSubtype))
+        end
+        for _, body in ipairs({"/cast Flash of Light", "#showtooltip\n/cast Flash of Light"}) do
+            local spell, subtype = Info(body)
+            assert(subtype == "spell" and C_Spell.GetSpellName(spell) == "Flash of Light", body)
+        end
+        -- The value of an item or a mount is the zero-based slot.
+        Expect("/use item:6948", 200, "item")
+        Expect("/cast Brown Horse", 200, "MOUNT")
+        -- An item without a spell, a macro with nothing and an unknown name.
+        Expect("/equip item:19168", id, "")
+        Expect("/say x", id, "")
+        Expect("#showtooltip No Such Spell\n/cast Flash of Light", id, "")
+    "##,
+    )
+    .unwrap();
+}
+
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn action_macro_tooltip_tracks_edits_and_directive_boundaries() {
