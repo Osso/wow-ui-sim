@@ -78,3 +78,28 @@ fn the_guild_window_opens_and_closes_without_a_lua_error() {
     .unwrap();
     assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
 }
+
+/// `Classic/FriendsFrame.lua:2546,2679-2686`: the Accept button stores the typed text.
+#[cfg(vanilla_client_api)]
+#[test]
+fn the_guild_control_window_stores_the_gold_limit_of_the_selected_rank() {
+    let env = load_game_ui();
+    env.exec(
+        r#"
+        A_Admin.SetGuildInfo("Vault Keepers", "Officer", 3)
+        ToggleGuildFrame()
+        GuildControlPopupFrame:Show()
+        GuildControlPopupFrameDropdownButton_ClickedRank(2)
+        SetGuildBankWithdrawGoldLimit(5)
+        assert(GetGuildBankWithdrawGoldLimit() == 5, "a number")
+        GuildControlWithdrawGoldEditBox:SetText("8")
+        GuildControlPopupAcceptButton:Enable()
+        GuildControlPopupAcceptButton:Click()
+        assert(GetGuildBankWithdrawGoldLimit() == 8, "the text of the edit box")
+        GuildControlPopupFrameDropdownButton_ClickedRank(1)
+        assert(GetGuildBankWithdrawGoldLimit() == 0, "another rank has its own limit")
+        "#,
+    )
+    .unwrap();
+    assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+}

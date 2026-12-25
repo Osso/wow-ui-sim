@@ -665,6 +665,8 @@ fn register_bank_stable_and_auction_globals(lua: &mut rilua::Lua) -> crate::Resu
     super::bank_storage_verbs::register_guild_bank_globals(lua)?;
     #[cfg(classic_client_api)]
     super::bank_storage_verbs::register_guild_bank_permission_globals(lua)?;
+    #[cfg(vanilla_client_api)]
+    super::bank_storage_verbs::register_guild_bank_gold_limit_globals(lua)?;
     #[cfg(classic_client_api)]
     super::real::classic_pet_stable::register(lua)?;
     super::real::legacy_auction::register_all(lua)?;

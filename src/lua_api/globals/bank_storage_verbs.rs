@@ -110,6 +110,22 @@ fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     crate::c_api::guild_bank_capability::register(lua.state_mut())
 }
 
+/// Gold limit of the selected rank, for the guild control window of Era and
+/// Anniversary (`Classic/FriendsFrame.lua:2546,2683,2685`).
+#[cfg(vanilla_client_api)]
+pub fn register_guild_bank_gold_limit_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(
+        lua,
+        "GetGuildBankWithdrawGoldLimit",
+        get_guild_bank_withdraw_gold_limit,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "SetGuildBankWithdrawGoldLimit",
+        set_guild_bank_withdraw_gold_limit,
+    )
+}
+
 /// Tab permissions of the selected rank, for the guild control panels
 /// (`Blizzard_GuildControlUI.lua:97,105,160` and, on Classic,
 /// `FriendsFrame.lua:2576,2794,2798`). Wrath has its own getter in
@@ -567,7 +583,10 @@ fn set_guild_bank_withdraw_gold_limit(state: &mut LuaState) -> LuaResult<u32> {
     }
     #[cfg(not(feature = "client-mists"))]
     {
+        #[cfg(not(vanilla_client_api))]
         let gold = i64::from_stack(state, 1)?;
+        #[cfg(vanilla_client_api)]
+        let gold = vanilla_gold_limit_argument(state)?;
         let selected = borrow_state(state)?
             .world
             .guild_selected_rank
@@ -581,6 +600,16 @@ fn set_guild_bank_withdraw_gold_limit(state: &mut LuaState) -> LuaResult<u32> {
                 .money_per_day = gold.saturating_mul(10_000);
         }
         Ok(0)
+    }
+}
+
+/// The Accept button passes the text of its edit box (`Classic/FriendsFrame.lua:2683`).
+#[cfg(vanilla_client_api)]
+fn vanilla_gold_limit_argument(state: &LuaState) -> LuaResult<i64> {
+    use crate::lua_api::frame::methods::methods_helpers::numeric_f64;
+    match numeric_f64(state, crate::lua_bridge::stack_val(state, 1)) {
+        Some(gold) => Ok(gold as i64),
+        None => i64::from_stack(state, 1),
     }
 }
 
