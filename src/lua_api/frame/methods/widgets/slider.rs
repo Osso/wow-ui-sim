@@ -316,9 +316,9 @@ fn fire_value_changed(
     let arg_count = if treat_as_mouse_event.is_some() { 3 } else { 2 };
     let args = &args[..arg_count];
     for handler in handlers {
-        if let Err(error_msg) = run_script_entry_from(state, source, &handler, |state, handler| {
-            protected_lua_pcall_state(state, handler, args)
-        }) {
+        if let Err(error_msg) =
+            run_script_entry_from(state, source, &handler, args, protected_lua_pcall_state)
+        {
             call_error_handler_state(state, &error_msg);
         }
     }
@@ -396,9 +396,8 @@ fn fire_slider_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) 
     let frame = frame_ref(state, id)?;
     let args = [frame, Val::Num(min), Val::Num(max)];
     for handler in handlers {
-        if let Err(error_msg) = run_script_entry(state, &handler, |state, handler| {
-            protected_lua_pcall_state(state, handler, &args)
-        }) {
+        if let Err(error_msg) = run_script_entry(state, &handler, &args, protected_lua_pcall_state)
+        {
             call_error_handler_state(state, &error_msg);
         }
     }
@@ -526,25 +525,13 @@ fn fire_scroll_frame_event(
     args: &[Val],
 ) -> LuaResult<()> {
     for handler in get_scripts_for_dispatch(state, frame_id, handler_name) {
-        run_script_entry(state, &handler, |state, handler| {
-            call_scroll_frame_function(state, frame_id, handler, args)
-        })?;
-    }
-    Ok(())
-}
-
-fn call_scroll_frame_function(
-    state: &mut LuaState,
-    frame_id: u64,
-    function: Val,
-    args: &[Val],
-) -> LuaResult<()> {
-    let frame = frame_ref(state, frame_id)?;
-    let mut call_args = Vec::with_capacity(args.len() + 1);
-    call_args.push(frame);
-    call_args.extend_from_slice(args);
-    if let Err(error_msg) = protected_lua_pcall_state(state, function, &call_args) {
-        call_error_handler_state(state, &error_msg);
+        let mut call_args = Vec::with_capacity(args.len() + 1);
+        call_args.push(frame_ref(state, frame_id)?);
+        call_args.extend_from_slice(args);
+        let result = run_script_entry(state, &handler, &call_args, protected_lua_pcall_state);
+        if let Err(error_msg) = result {
+            call_error_handler_state(state, &error_msg);
+        }
     }
     Ok(())
 }

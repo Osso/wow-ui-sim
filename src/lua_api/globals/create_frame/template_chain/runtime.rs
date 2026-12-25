@@ -822,9 +822,7 @@ fn call_handler_with_frame(
     handler: &ScriptDispatchHandler,
     frame: Val,
 ) -> LuaResult<()> {
-    run_script_entry(state, handler, |state, handler| {
-        protected_lua_pcall_state(state, handler, &[frame])
-    })
-    .map(|_| ())
-    .map_err(rilua::runtime_error)
+    run_script_entry(state, handler, &[frame], protected_lua_pcall_state)
+        .map(|_| ())
+        .map_err(rilua::runtime_error)
 }

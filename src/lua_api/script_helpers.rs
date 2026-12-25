@@ -17,6 +17,8 @@ use crate::lua_api::methods::{
 
 mod event_dispatch;
 mod on_update_cache;
+#[cfg(feature = "client-wrath")]
+mod script_globals;
 mod script_taint;
 mod source_metadata;
 #[cfg(test)]
@@ -131,6 +133,9 @@ pub struct ScriptDispatchHandler {
     /// Source stored at installation. `None` for a secure installation and for
     /// a tagged Lua closure, which installs its own source when it is called.
     source: Option<String>,
+    /// `OnEvent`: the event name follows the frame.
+    #[cfg(feature = "client-wrath")]
+    is_event: bool,
 }
 
 impl ScriptDispatchHandler {
@@ -147,6 +152,8 @@ impl ScriptDispatchHandler {
             binding,
             handler,
             source,
+            #[cfg(feature = "client-wrath")]
+            is_event: handler_key == state.gc.intern_string_static(b"OnEvent"),
         }
     }
 }
@@ -156,10 +163,12 @@ impl ScriptDispatchHandler {
 /// the stored source, NULL included, for every frame and script it serves.
 /// Closure taint of the handler does not outlive it: INFERRED on Retail and
 /// Mists, UNKNOWN on PTR and Forever (request 81).
+/// `args` are the script values from the frame on; `call` gets them back.
 pub(crate) fn run_script_entry<R>(
     state: &mut LuaState,
     entry: &ScriptDispatchHandler,
-    call: impl FnOnce(&mut LuaState, Val) -> R,
+    args: &[Val],
+    call: impl FnOnce(&mut LuaState, Val, &[Val]) -> R,
 ) -> R {
     use crate::lua_api::taint;
     let caller =
@@ -168,7 +177,7 @@ pub(crate) fn run_script_entry<R>(
     if entry.source.is_some() {
         state.call_stack[depth].taint.clone_from(&entry.source);
     }
-    let result = call_as_running_script(state, entry.handler, call);
+    let result = call_as_running_script(state, entry, args, call);
     if entry.source.is_some() {
         state.call_stack[depth].taint = None;
     }
@@ -203,28 +212,35 @@ pub(crate) fn run_script_entry_from<R>(
     state: &mut LuaState,
     source: ScriptSource,
     entry: &ScriptDispatchHandler,
-    call: impl FnOnce(&mut LuaState, Val) -> R,
+    args: &[Val],
+    call: impl FnOnce(&mut LuaState, Val, &[Val]) -> R,
 ) -> R {
     if source == ScriptSource::CallerOrStored
         && !installer_wins_over_caller(entry)
         && crate::lua_api::taint::is_active_stack_tainted(state)
     {
-        return call_as_running_script(state, entry.handler, call);
+        return call_as_running_script(state, entry, args, call);
     }
-    run_script_entry(state, entry, call)
+    run_script_entry(state, entry, args, call)
 }
 
 /// Count the handler as a running script: attribute permissions end when the
 /// outermost one returns. A bare `LuaState` has no simulator state to count in.
 fn call_as_running_script<R>(
     state: &mut LuaState,
-    handler: Val,
-    call: impl FnOnce(&mut LuaState, Val) -> R,
+    entry: &ScriptDispatchHandler,
+    args: &[Val],
+    call: impl FnOnce(&mut LuaState, Val, &[Val]) -> R,
 ) -> R {
     if let Ok(mut sim) = borrow_state_mut(state) {
         sim.attribute_permissions.enter_script();
     }
-    let result = call(state, handler);
+    #[cfg(feature = "client-wrath")]
+    let result = script_globals::with_script_globals(state, entry.is_event, args, |state| {
+        call(state, entry.handler, args)
+    });
+    #[cfg(not(feature = "client-wrath"))]
+    let result = call(state, entry.handler, args);
     if let Ok(mut sim) = borrow_state_mut(state) {
         sim.attribute_permissions.leave_script();
     }

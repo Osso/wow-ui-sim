@@ -99,9 +99,10 @@ pub(crate) fn dispatch_named_event_handlers(
     };
     let call_args = build_event_arguments(state, frame, event_name, args);
     for handler in handlers {
-        let result = super::run_script_entry(state, &handler, |state, handler| {
-            super::call_frame_handler_state(state, widget_id, handler, &call_args, Some(event_name))
-        });
+        let result =
+            super::run_script_entry(state, &handler, &call_args, |state, handler, args| {
+                super::call_frame_handler_state(state, widget_id, handler, args, Some(event_name))
+            });
         if let Err(error) = result {
             call_error_handler_state(state, &error);
         }
@@ -220,7 +221,7 @@ fn dispatch_script_handler(
 ) {
     let owner_addon = handler_owner_addon(state, widget_id);
     let previous_addon = replace_executing_addon(state, owner_addon);
-    let result = super::run_script_entry(state, handler, |state, handler| {
+    let result = super::run_script_entry(state, handler, args, |state, handler, args| {
         super::call_frame_handler_state(state, widget_id, handler, args, None)
     });
     if let Err(error) = result {
@@ -329,8 +330,8 @@ fn dispatch_on_update_handler(
     let start = Instant::now();
     let previous_addon = replace_executing_addon(&*lua, owner_addon);
     let args = [frame_val, elapsed_val];
-    let result = super::run_script_entry(lua, handler, |lua, handler| {
-        super::call_frame_handler_state(lua, frame_id, handler, &args, None)
+    let result = super::run_script_entry(lua, handler, &args, |lua, handler, args| {
+        super::call_frame_handler_state(lua, frame_id, handler, args, None)
     });
     if let Err(e) = result {
         // Names and sources are only needed for the report, so they are

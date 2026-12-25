@@ -109,9 +109,7 @@ fn fire_focus_script(state: &mut LuaState, id: u64, handler_name: &str) -> LuaRe
     }
     let frame = frame_ref(state, id)?;
     for handler in handlers {
-        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-            protected_lua_pcall_state(state, handler, &[frame])
-        }) {
+        if let Err(error) = run_script_entry(state, &handler, &[frame], protected_lua_pcall_state) {
             call_error_handler_state(state, &error);
         }
     }

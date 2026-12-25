@@ -216,11 +216,12 @@ fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResul
     for handler in
         crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
     {
-        if let Err(error) =
-            crate::lua_api::script_helpers::run_script_entry(state, &handler, |state, handler| {
-                crate::lua_api::script_helpers::call_void_function_state(state, handler, &[frame])
-            })
-        {
+        if let Err(error) = crate::lua_api::script_helpers::run_script_entry(
+            state,
+            &handler,
+            &[frame],
+            crate::lua_api::script_helpers::call_void_function_state,
+        ) {
             crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
         }
     }

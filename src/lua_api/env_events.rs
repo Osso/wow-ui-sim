@@ -808,7 +808,7 @@ fn call_widget_handler_state(
 ) -> Val {
     let start = Instant::now();
     sim.borrow_mut().executing_addon_index = addon_idx;
-    let call_result = run_script_entry(state, handler, |state, handler| {
+    let call_result = run_script_entry(state, handler, call_args, |state, handler, call_args| {
         call_budgeted_widget_handler(state, widget_id, handler_name, handler, call_args)
     });
     let first_result = call_result

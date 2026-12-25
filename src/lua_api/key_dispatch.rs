@@ -297,9 +297,8 @@ impl WowLuaEnv {
             return Ok(false);
         };
         let frame_arg = frame_ref(lua.state_mut(), widget_id)?;
-        let result = run_script_entry(lua.state_mut(), &handler, |state, handler| {
-            call_function_state(state, handler, &[frame_arg])
-        })?;
+        let result =
+            run_script_entry(lua.state_mut(), &handler, &[frame_arg], call_function_state)?;
         Ok(is_truthy(result))
     }
 
