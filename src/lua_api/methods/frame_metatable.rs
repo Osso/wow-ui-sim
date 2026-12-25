@@ -1,16 +1,19 @@
+mod wrath_filter;
+
 use super::{
-    FRAME_MT_CACHE_KEY, create_table, registry_get, registry_table_or_create, table_get_static,
-    table_set_static,
+    FRAME_MT_CACHE_KEY, create_table, registry_table_or_create, table_get_static, table_set_static,
 };
 use crate::widget::WidgetType;
-use rilua::Val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
+use rilua::{LuaResult, Val, runtime_error};
+use sim_data_profile::native_widget::NativeWidget;
+pub(super) use wrath_filter::seed_world_frame_methods;
 
 /// Object types that share a `WidgetType` with another type but have their own methods.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum MethodVariant {
+enum MethodVariant {
     Standard,
     WrathMessageFrame,
     CinematicModel,
@@ -20,7 +23,7 @@ pub(super) enum MethodVariant {
 }
 
 impl MethodVariant {
-    pub(super) fn of(frame: &crate::widget::Frame) -> Self {
+    fn of(frame: &crate::widget::Frame) -> Self {
         if crate::lua_api::message_frame::uses_wrath_row_lifecycle(frame) {
             return Self::WrathMessageFrame;
         }
@@ -39,7 +42,7 @@ impl MethodVariant {
         }
     }
 
-    fn cache_key(self, widget_type: WidgetType) -> &'static str {
+    fn wrath_cache_key(self, widget_type: WidgetType) -> &'static str {
         match self {
             Self::Standard => widget_type.as_str(),
             Self::WrathMessageFrame => "WrathMessageFrame",
@@ -51,78 +54,120 @@ impl MethodVariant {
     }
 }
 
-pub(super) fn frame_metatable_for_widget_type(
-    state: &mut LuaState,
-    base_mt_ref: GcRef<Table>,
+/// Object type names without a native list. Their objects use the list of their `WidgetType`.
+const NAMES_WITHOUT_NATIVE_LIST: [&str; 8] = [
+    // XML intrinsics report these names until their intrinsic template is loaded.
+    "AuraButton",
+    "AuraContainer",
+    "EventEditBox",
+    "EventFrame",
+    "EventScrollFrame",
+    "ManagedAuraContainer",
+    "ScrollingMessageFrame",
+    // `CreateWindow` returns a frame here; its window methods are fields of the object.
+    "SimpleWindow",
+];
+
+/// The methods of one kind of object.
+#[derive(Clone, Copy)]
+pub(super) struct MethodSet {
     widget_type: WidgetType,
     variant: MethodVariant,
-) -> Val {
-    let effective = effective_frame_widget_type(widget_type);
-    let key = variant.cache_key(effective);
-    let cache = registry_table_or_create(state, FRAME_MT_CACHE_KEY);
-    if let cached @ Val::Table(_) = table_get_static(state, cache, key) {
-        return cached;
-    }
-    let Some(mt) = build_widget_metatable(state, base_mt_ref, effective, variant) else {
-        return Val::Table(base_mt_ref);
-    };
-    table_set_static(state, cache, key, mt);
-    mt
+    /// `None` on Wrath, which has no native list.
+    native: Option<&'static NativeWidget>,
 }
 
-fn effective_frame_widget_type(widget_type: WidgetType) -> WidgetType {
-    if widget_type == WidgetType::WorldFrame {
-        WidgetType::Frame
-    } else {
-        widget_type
+impl MethodSet {
+    pub(super) fn of_type(widget_type: WidgetType) -> LuaResult<Self> {
+        Self::new(widget_type, MethodVariant::Standard, None)
     }
-}
 
-pub(super) fn seed_world_frame_methods(state: &mut LuaState, table_ref: GcRef<Table>, id: u64) {
-    let is_world = super::borrow_state(state).ok().is_some_and(|sim| {
-        sim.widgets
-            .get(id)
-            .is_some_and(|frame| frame.widget_type == WidgetType::WorldFrame)
-    });
-    if !is_world {
-        return;
+    pub(super) fn of_frame(frame: &crate::widget::Frame) -> LuaResult<Self> {
+        let object_type = frame.object_type_name.as_deref();
+        Self::new(frame.widget_type, MethodVariant::of(frame), object_type)
     }
-    let Val::Table(base_ref) = registry_get(state, "__rilua_frame_mt") else {
-        return;
-    };
-    let Some(source_index) = metatable_index_table(state, base_ref) else {
-        return;
-    };
-    copy_world_frame_methods(state, table_ref, source_index);
-}
 
-fn copy_world_frame_methods(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-    source_index: GcRef<Table>,
-) {
-    for (key, value) in table_entries(state, source_index) {
-        let Some(name) = string_key_name(state, key) else {
-            continue;
+    fn new(
+        widget_type: WidgetType,
+        variant: MethodVariant,
+        object_type: Option<&str>,
+    ) -> LuaResult<Self> {
+        let widget_type = match widget_type {
+            WidgetType::WorldFrame => WidgetType::Frame,
+            other => other,
         };
-        if hidden_method_for_widget(WidgetType::Frame, MethodVariant::Standard, name)
-            && !hidden_method_for_widget(WidgetType::WorldFrame, MethodVariant::Standard, name)
+        let native = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
         {
-            raw_set(state, table_ref, key, value);
-        }
+            None
+        } else {
+            Some(native_widget(widget_type, object_type)?)
+        };
+        Ok(Self {
+            widget_type,
+            variant,
+            native,
+        })
     }
-    state.gc.barrier_back(table_ref);
+
+    fn cache_key(self) -> &'static str {
+        self.native.map_or_else(
+            || self.variant.wrath_cache_key(self.widget_type),
+            |native| native.name,
+        )
+    }
+
+    fn has_method(self, name: &str) -> bool {
+        self.native.map_or_else(
+            || !wrath_filter::hides(self.widget_type, self.variant, name),
+            |native| native.has_method(name),
+        )
+    }
+}
+
+fn native_widget(
+    widget_type: WidgetType,
+    object_type: Option<&str>,
+) -> LuaResult<&'static NativeWidget> {
+    let has_no_list = |name: &str| {
+        NAMES_WITHOUT_NATIVE_LIST
+            .iter()
+            .any(|listed| listed.eq_ignore_ascii_case(name))
+    };
+    let name = match object_type {
+        // The lists use the class name, not the name that `GetObjectType` returns.
+        Some("ModelSceneActor") => "Actor",
+        Some("TextureCoordTranslation") => "TextureCoord",
+        Some(name) if !has_no_list(name) => name,
+        _ => widget_type.as_str(),
+    };
+    NativeWidget::find(name)
+        .ok_or_else(|| runtime_error(format!("no native method list for widget type '{name}'")))
+}
+
+pub(super) fn frame_metatable(
+    state: &mut LuaState,
+    base_mt_ref: GcRef<Table>,
+    methods: MethodSet,
+) -> LuaResult<Val> {
+    let cache = registry_table_or_create(state, FRAME_MT_CACHE_KEY);
+    if let cached @ Val::Table(_) = table_get_static(state, cache, methods.cache_key()) {
+        return Ok(cached);
+    }
+    let mt = build_widget_metatable(state, base_mt_ref, methods)
+        .ok_or_else(|| runtime_error("the frame metatable has no method index"))?;
+    table_set_static(state, cache, methods.cache_key(), mt);
+    Ok(mt)
 }
 
 fn build_widget_metatable(
     state: &mut LuaState,
     base_mt_ref: GcRef<Table>,
-    widget_type: WidgetType,
-    variant: MethodVariant,
+    methods: MethodSet,
 ) -> Option<Val> {
     let source_index = metatable_index_table(state, base_mt_ref)?;
-    let index_clone = clone_index_for_widget(state, source_index, widget_type, variant)?;
-    apply_own_methods(state, index_clone, widget_type, variant);
+    let all_methods = clone_index(state, source_index, |_| true)?;
+    apply_own_methods(state, all_methods, methods.widget_type, methods.variant);
+    let index_clone = clone_index(state, all_methods, |name| methods.has_method(name))?;
     let mt_clone = clone_metatable_with_index(state, base_mt_ref, index_clone)?;
     Some(Val::Table(mt_clone))
 }
@@ -162,95 +207,17 @@ fn metatable_index_table(state: &mut LuaState, mt_ref: GcRef<Table>) -> Option<G
     }
 }
 
-fn hidden_scroll_frame_method(name: &str) -> bool {
-    matches!(
-        name,
-        "GetVerticalScroll"
-            | "SetVerticalScroll"
-            | "GetVerticalScrollRange"
-            | "GetScrollChild"
-            | "SetScrollChild"
-            | "UpdateScrollChildRect"
-    )
-}
-
-fn hidden_message_frame_method(name: &str) -> bool {
-    matches!(
-        name,
-        "RemoveMessagesByAccessID"
-            | "ScrollUp"
-            | "ScrollDown"
-            | "PageUp"
-            | "PageDown"
-            | "ScrollToTop"
-            | "ScrollToBottom"
-            | "AtTop"
-            | "AtBottom"
-            | "GetMaxScrollRange"
-            | "SetScrollOffset"
-            | "GetScrollOffset"
-            | "SetScrollAllowed"
-            | "IsScrollAllowed"
-    )
-}
-
-/// Regions have no frame-only methods.
-fn is_region(widget_type: WidgetType) -> bool {
-    matches!(
-        widget_type,
-        WidgetType::Texture | WidgetType::FontString | WidgetType::Line
-    )
-}
-
-fn hidden_method_for_widget(widget_type: WidgetType, variant: MethodVariant, name: &str) -> bool {
-    if matches!(name, "NavigateHome" | "NavigateTo") {
-        return variant != MethodVariant::Browser;
-    }
-    if name == "SetFocus" {
-        return widget_type != WidgetType::EditBox
-            && !matches!(variant, MethodVariant::Browser | MethodVariant::Checkout);
-    }
-    if let Some(hidden) = hidden_type_specific_method(widget_type, name) {
-        return hidden;
-    }
-    match widget_type {
-        WidgetType::WorldFrame => false,
-        WidgetType::MessageFrame => hidden_scroll_frame_method(name),
-        WidgetType::ScrollFrame => name == "SetMaxLines" || hidden_message_frame_method(name),
-        WidgetType::StatusBar => {
-            hidden_scroll_frame_method(name)
-                || matches!(name, "SetStatusBarAtlas" | "RemoveMessagesByAccessID")
-        }
-        _ => hidden_scroll_frame_method(name) || hidden_message_frame_method(name),
-    }
-}
-
-/// Methods whose visibility depends only on the widget type.
-fn hidden_type_specific_method(widget_type: WidgetType, name: &str) -> Option<bool> {
-    match name {
-        "GetFileWidth" | "GetFileHeight" => Some(widget_type != WidgetType::Texture),
-        "AllowAttributeChanges" => Some(is_region(widget_type)),
-        "SetHyperlinkCompareItem" => Some(widget_type != WidgetType::GameTooltip),
-        "GetHitRectThickness" | "SetHitRectThickness" => Some(widget_type != WidgetType::Line),
-        "ClearText" | "GetScaleAnimationMode" | "SetScaleAnimationMode" => {
-            Some(widget_type != WidgetType::FontString)
-        }
-        _ => None,
-    }
-}
-
-fn clone_index_for_widget(
+fn clone_index(
     state: &mut LuaState,
     source_index: GcRef<Table>,
-    widget_type: WidgetType,
-    variant: MethodVariant,
+    keep: impl Fn(&str) -> bool,
 ) -> Option<GcRef<Table>> {
     let Val::Table(index_clone) = create_table(state) else {
         return None;
     };
 
     for (entry_key, entry_value) in table_entries(state, source_index) {
-        if !is_hidden_string_key(state, entry_key, widget_type, variant) {
+        if string_key_name(state, entry_key).is_some_and(&keep) {
             raw_set(state, index_clone, entry_key, entry_value);
         }
     }
@@ -299,16 +266,6 @@ fn table_str_value(
         .get(table_ref)
         .map(|table| table.get_str(key_ref, &state.gc.string_arena))
         .unwrap_or(Val::Nil)
-}
-
-fn is_hidden_string_key(
-    state: &LuaState,
-    key: Val,
-    widget_type: WidgetType,
-    variant: MethodVariant,
-) -> bool {
-    string_key_name(state, key)
-        .is_some_and(|name| hidden_method_for_widget(widget_type, variant, name))
 }
 
 fn is_string_key(state: &LuaState, key: Val, expected: &str) -> bool {

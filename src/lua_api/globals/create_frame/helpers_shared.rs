@@ -10,6 +10,7 @@ use crate::lua_api::methods::{
 use crate::widget::{AnchorPoint, Frame, FrameStrata, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_data_profile::native_widget::NativeWidget;
 use std::borrow::Cow;
 
 fn build_initial_frame(
@@ -26,7 +27,8 @@ fn build_initial_frame(
         frame.has_fixed_frame_strata = true;
     }
     if should_preserve_object_type_name(widget_type, frame_type) {
-        frame.object_type_name = Some(frame_type.to_string());
+        let native = NativeWidget::find_ignoring_case(frame_type);
+        frame.object_type_name = Some(native.map_or(frame_type, |widget| widget.name).to_string());
     }
     apply_addon_ownership(state, parent_id, &mut frame)?;
     if let Some(user_id) = id {

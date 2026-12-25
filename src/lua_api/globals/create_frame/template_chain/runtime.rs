@@ -422,7 +422,7 @@ fn apply_child_template_properties(
         super::apply_child_template_chain(state, child_id, chain, name_parent)?;
     }
     if let Some(intrinsic) = intrinsic {
-        crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic);
+        crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic)?;
     }
     crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
         state, child_id, frame,
