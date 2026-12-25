@@ -957,7 +957,9 @@ fn categories_are_in_order_and_only_a_flagged_one_has_a_parent() {
             lastOrder, lastName = info.uiOrder, info.name
             local supplied = {parentCategoryID = 7}
             assert(C_TradeSkillUI.GetCategoryInfo(id, supplied) == supplied)
-            assert(supplied.categoryID == id and supplied.parentCategoryID == 7, "an old parent stays")
+            -- Only a positive parent ID is written (clean room 150, section 6).
+            local parent = info.parentCategoryID or 7
+            assert(supplied.categoryID == id and supplied.parentCategoryID == parent, "an old parent stays")
         end
         "#,
     )
@@ -1201,7 +1203,7 @@ fn the_trade_skill_namespace_has_no_trade_skill_line() {
 fn forget_child_lines(env: &wow_ui_sim::lua_api::WowLuaEnv, profession: i32) {
     let lines: String = env
         .eval(&format!(
-            "assert(C_TradeSkillUI.OpenTradeSkill({profession})) \
+            "assert(C_TradeSkillUI.OpenTradeSkill({profession})); \
              local ids = {{}} \
              for _, line in ipairs(C_TradeSkillUI.GetChildProfessionInfos()) do \
                  ids[#ids + 1] = line.professionID \
