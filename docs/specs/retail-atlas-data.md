@@ -2,7 +2,7 @@
 
 ## Contract
 
-`client-ptr` and `client-wowforever` have their own tables ([PTR](ptr-atlas-data.md), [Forever](forever-atlas-data.md)); the other profiles use this one.
+`client-ptr`, `client-wowforever`, `client-mists`, `client-era` and `client-anniversary` have their own tables ([PTR](ptr-atlas-data.md), [Forever](forever-atlas-data.md), [Classic](classic-atlas-data.md)). `client-retail` and `client-wrath` use this one.
 
 The shared atlas data uses Wago DB2CSV exports for Retail build 12.1.5.70448. The older local 70575 export is retained as historical evidence, not used for generation. Retail `UiTextureAtlas` contains `ID,FileDataID,AtlasWidth,AtlasHeight,UiCanvasID`; it has no atlas-set column. `--no-atlas-sets` skips set filtering and does not require that column. Without the option the column remains mandatory. `UiCanvasID` is present and remains required.
 

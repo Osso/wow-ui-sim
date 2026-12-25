@@ -67,8 +67,8 @@ fn nine_slice_key_candidates(key: &str) -> [String; 2] {
 
 const RENDER_PREFERRED_HIRES_ATLASES: &[&str] = &["questlog-icon-ticksquare"];
 
-/// Names that `SharedUIPanelTemplates.lua` of the Classic clients sets. Those
-/// clients still use the Retail table, where these elements have no member.
+/// Names that `SharedUIPanelTemplates.lua` of the Classic clients sets and that
+/// their atlas tables do not have.
 const CLASSIC_2X_FRAME_NAMES: &[&str] = &[
     "ui-frame-portrait-2x",
     "ui-frame-topcornerright-2x",
@@ -76,8 +76,9 @@ const CLASSIC_2X_FRAME_NAMES: &[&str] = &[
     "ui-frame-botcornerright-2x",
 ];
 
-/// Stand-in for the Classic tables: the element without the `-2x` ending.
-/// Remove it when the Classic clients have their own tables.
+/// Stand-in: the element without the `-2x` ending. Without it, the failed
+/// `SetAtlas` clears the art that the XML set. Remove it when a failed
+/// `SetAtlas` keeps the old texture.
 fn classic_frame_stand_in(name: &str) -> Option<AtlasLookup> {
     use crate::client_profile::ClientProfile::{Anniversary, Era, Mists, Wrath};
 
@@ -174,7 +175,13 @@ mod tests {
         let piece = nine_slice_piece("ui-frame-diamondmetal-header-cornerleft")
             .expect("diamond metal header corner should exist");
         assert!(piece.file.contains("2x"), "{}", piece.file);
-        assert_eq!((piece.width, piece.height), (64, 78));
+        // Mists exports this member at half the pixel size of the other clients.
+        let size = if cfg!(feature = "client-mists") {
+            (32, 39)
+        } else {
+            (64, 78)
+        };
+        assert_eq!((piece.width, piece.height), size);
     }
 
     #[test]
@@ -214,18 +221,18 @@ mod tests {
 
     #[test]
     fn hires_preference_sources_texels_from_the_hires_entry_with_the_base_logical_size() {
-        let base = ATLAS_DB.get("ui-hud-minimap-frame").unwrap();
-        let art = ATLAS_DB.get("hires:ui-hud-minimap-frame").unwrap();
+        let base = ATLAS_DB.get("questlog-tab-side").unwrap();
+        let art = ATLAS_DB.get("hires:questlog-tab-side").unwrap();
         assert_ne!(base.file, art.file);
 
-        let hires = get_render_atlas_info_with("UI-HUD-Minimap-Frame", true)
-            .expect("minimap frame atlas should exist");
+        let hires = get_render_atlas_info_with("QuestLog-Tab-Side", true)
+            .expect("quest log tab atlas should exist");
         assert_eq!(hires.info.file, art.file);
         assert!(hires.is_2x_fallback);
         assert_eq!((hires.width(), hires.height()), (base.width, base.height));
 
-        let lores = get_render_atlas_info_with("UI-HUD-Minimap-Frame", false)
-            .expect("minimap frame atlas should exist");
+        let lores = get_render_atlas_info_with("QuestLog-Tab-Side", false)
+            .expect("quest log tab atlas should exist");
         assert_eq!(lores.info.file, base.file);
         assert!(!lores.is_2x_fallback);
     }
