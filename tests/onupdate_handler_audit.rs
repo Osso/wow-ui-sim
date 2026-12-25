@@ -1,10 +1,8 @@
 use crate::common;
 use crate::common::blizzard_ui_dir;
 
-use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, find_toc_file, load_addon};
+use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::screen::ScreenKind;
-use wow_ui_sim::startup::settle_headless_startup;
 
 const BUFF_AUDIT_ADDONS: &[(&str, &str)] = &[
     ("Blizzard_SharedXMLBase", "Blizzard_SharedXMLBase.toc"),
@@ -73,6 +71,11 @@ const BUFF_AUDIT_ADDONS: &[(&str, &str)] = &[
     ("Blizzard_ActionBar", "Blizzard_ActionBar_Mainline.toc"),
 ];
 
+retail_ptr_forever_toc_fixture! {
+use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
+use wow_ui_sim::screen::ScreenKind;
+use wow_ui_sim::startup::settle_headless_startup;
+
 fn load_settled_game_ui() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
@@ -89,6 +92,7 @@ fn load_settled_game_ui() -> WowLuaEnv {
     env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env
+}
 }
 
 fn load_buff_audit_env() -> WowLuaEnv {
@@ -126,6 +130,9 @@ fn load_buff_audit_env() -> WowLuaEnv {
     env
 }
 
+// The compact raid manager of Mists, Era and Anniversary (`Classic`) has no leave-instance
+// button; the Wrath cache has no Blizzard_CompactRaidFrames.
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn leave_instance_group_button_queries_group_state_even_when_mutators_noop() {
     test_timeout! {
@@ -250,6 +257,7 @@ fn leave_instance_group_button_queries_group_state_even_when_mutators_noop() {
             "leave-instance OnUpdate should not enqueue dirty frame ids in settled case"
         );
     }
+}
 }
 
 #[test]

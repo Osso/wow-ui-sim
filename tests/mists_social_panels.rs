@@ -11,6 +11,11 @@ mod bounded_process;
 #[path = "common/wow_sim_binary.rs"]
 mod wow_sim_binary;
 
+/// Stock error of Mists: the loop counts to MAX_GUILDBANK_TABS, which is 8
+/// (Mists/Constants.lua:144), but FriendsFrame.xml has 6 tab buttons.
+/// `classic_guild_bank_permissions` proves the same error.
+const STOCK_TAB_LOOP_ERROR: &str = "...e/AddOns/Blizzard_UIPanels_Game/Classic/FriendsFrame.lua:2637: attempt to index local 'tab' (a nil value)";
+
 #[test]
 fn mists_social_panels_support_friends_who_guild_and_communities() {
     let output = bounded_process::output(
@@ -170,5 +175,9 @@ fn mists_social_panels_support_friends_who_guild_and_communities() {
         )
         .expect("failed to run wow-sim");
 
-    lua_error_output::assert_no_lua_errors("social panel flow", &output);
+    lua_error_output::assert_only_mists_stock_error(
+        "social panel flow",
+        &output,
+        STOCK_TAB_LOOP_ERROR,
+    );
 }
