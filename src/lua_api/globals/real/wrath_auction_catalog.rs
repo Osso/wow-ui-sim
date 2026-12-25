@@ -1,6 +1,6 @@
 //! Native 12340 auction selectors backed by the authenticated enUS DBC projection.
 use super::wrath_spellbook::numeric_argument;
-use crate::c_api::item_spell::helpers::inv_type_to_equip_loc;
+use crate::c_api::item_spell::equip_location_token;
 use crate::lua_api::methods::create_string;
 use crate::lua_api::state::LegacyAuctionCategory;
 use rilua::vm::state::LuaState;
@@ -188,7 +188,7 @@ fn dbc_subclass_order(class_id: u32) -> Option<&'static [u8]> {
 /// Item `InventoryType` values of an `INVTYPE_*` filter; robes are chest items.
 fn inventory_types(token: &str) -> impl Iterator<Item = u8> + '_ {
     (1..=u8::MAX).filter(move |&inventory_type| {
-        let equip_loc = inv_type_to_equip_loc(inventory_type);
+        let equip_loc = equip_location_token(inventory_type);
         equip_loc == token || (token == "INVTYPE_CHEST" && equip_loc == "INVTYPE_ROBE")
     })
 }

@@ -45,10 +45,13 @@ const TOKENS: [&str; 35] = [
     "INDEX_EQUIPABLESPELL_WEAPON_TYPE",
 ];
 
-/// Equip-location token of an `Enum.InventoryType` value.
-#[cfg(feature = "client-mists")]
-pub(crate) fn equip_location_token(inventory_type: i32) -> &'static str {
-    TOKENS[inventory_type as usize]
+/// Equip location of an item with this `Enum.InventoryType` value. An item that cannot be
+/// equipped has an empty text on all clients.
+pub(crate) fn equip_location_token(inventory_type: u8) -> &'static str {
+    match inventory_type {
+        0 => "",
+        index => TOKENS.get(usize::from(index)).copied().unwrap_or(""),
+    }
 }
 
 fn equal_name(left: &str, right: &str) -> bool {

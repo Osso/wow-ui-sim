@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-use super::item_spell::helpers::inv_type_to_equip_loc;
+use super::item_spell::equip_location_token;
 
 use crate::c_api::ensure_namespace;
 use crate::lua_api::globals::profession_data::{self, RecipeEntry, RelativeDifficulty};
@@ -330,7 +330,7 @@ static FILTERABLE_INVENTORY_TYPES: LazyLock<Vec<u8>> = LazyLock::new(|| {
 
 fn recipe_inventory_type(recipe: &RecipeEntry) -> Option<u8> {
     let inventory_type = crate::items::get_item(recipe.output_item_id)?.inventory_type;
-    (!inv_type_to_equip_loc(inventory_type).is_empty()).then_some(inventory_type)
+    (!equip_location_token(inventory_type).is_empty()).then_some(inventory_type)
 }
 
 fn recipe_slot_index(recipe: &RecipeEntry) -> Option<i32> {
@@ -357,7 +357,7 @@ fn filterable_inventory_slot_name(state: &mut LuaState) -> LuaResult<u32> {
                 FILTERABLE_INVENTORY_TYPES.len()
             ))
         })?;
-    let name = super::helpers::global_val(state, inv_type_to_equip_loc(*inventory_type));
+    let name = super::helpers::global_val(state, equip_location_token(*inventory_type));
     state.push(name);
     Ok(1)
 }
