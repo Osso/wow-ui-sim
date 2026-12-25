@@ -1151,8 +1151,9 @@ impl SimState {
         let idx = self.addons.iter().position(|a| a.folder_name == addon_name);
         let addon_idx = idx.map(|i| i as u16);
         let before = self.on_update_frames.len();
-        self.on_update_frames
-            .retain(|&id| self.widgets.get(id).and_then(|f| f.owner_addon) == addon_idx);
+        let is_kept = |id: &u64| self.widgets.get(*id).and_then(|f| f.owner_addon) == addon_idx;
+        self.on_update_frames.retain(is_kept);
+        self.on_update_animations.retain(is_kept);
         self.visible_on_update_cache = None;
         let after = self.on_update_frames.len();
         eprintln!("[self-test] stripped OnUpdate: {before} → {after} (keeping {addon_name})");

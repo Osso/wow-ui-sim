@@ -942,7 +942,7 @@ fn animation_groups_with_on_update(
     state: &wow_ui_sim::lua_api::SimState,
 ) -> rustc_hash::FxHashSet<u64> {
     state
-        .on_update_frames
+        .on_update_animations
         .iter()
         .filter_map(|frame_id| {
             state

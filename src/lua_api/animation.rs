@@ -124,6 +124,11 @@ pub struct AnimState {
     pub start_delay: f64,
     pub end_delay: f64,
     pub elapsed: f64,
+    /// Whether playback has passed the end of this animation.
+    pub finished: bool,
+    /// The values of `GetProgress` and `GetSmoothProgress`, stored by a step.
+    pub progress: f64,
+    pub smooth_progress: f64,
     pub from_alpha: f64,
     pub to_alpha: f64,
     /// RadialProgress sweep endpoints; INFERRED defaults cover the full circle.
@@ -162,6 +167,9 @@ impl AnimState {
             start_delay: 0.0,
             end_delay: 0.0,
             elapsed: 0.0,
+            finished: false,
+            progress: 0.0,
+            smooth_progress: 0.0,
             from_alpha: 0.0,
             to_alpha: 1.0,
             from_percent: 0.0,
@@ -187,6 +195,14 @@ impl AnimState {
         let mut points: Vec<_> = self.control_points.iter().collect();
         points.sort_by_key(|point| point.order);
         points
+    }
+
+    /// The state before the animation plays.
+    pub fn reset_time(&mut self) {
+        self.elapsed = 0.0;
+        self.finished = false;
+        self.progress = 0.0;
+        self.smooth_progress = 0.0;
     }
 
     pub fn total_time(&self) -> f64 {

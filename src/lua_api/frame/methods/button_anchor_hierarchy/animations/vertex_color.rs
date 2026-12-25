@@ -221,7 +221,7 @@ pub(super) fn animation_progress(animation: &AnimState, elapsed: f64) -> f64 {
     smooth_progress(progress, &animation.smoothing)
 }
 
-fn smooth_progress(progress: f64, smoothing: &str) -> f64 {
+pub(super) fn smooth_progress(progress: f64, smoothing: &str) -> f64 {
     match smoothing {
         "IN" => progress * progress,
         "OUT" => 1.0 - (1.0 - progress).powi(2),

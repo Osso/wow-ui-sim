@@ -1,5 +1,5 @@
 //! Playback state is committed before dispatching reentrant OnPlay handlers.
-use super::runtime::sync_animation_elapsed;
+use super::runtime::place_animations;
 use super::{
     apply_group_flipbook_state, apply_group_vertex_color_state, cache_path_targets,
     refresh_active_animation_group, refresh_target_paths, resolve_animation_group_id,
@@ -84,7 +84,10 @@ fn update_group_playback(
         group.elapsed = animation_group_start_elapsed(group, offset, reverse);
         // VERIFIED (clean-room 136): reverse play starts with every animation at
         // progress 1.
-        sync_animation_elapsed(group);
+        place_animations(group);
+    } else if group.reverse != reverse {
+        group.reverse = reverse;
+        place_animations(group);
     }
     group.playing = true;
     group.paused = false;

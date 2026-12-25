@@ -406,7 +406,8 @@ const STOCK_OFFSET_XML: &str = r#"<Ui>
 
 const CHECK_STOCK_OFFSET: &str = r#"
       local swing = OffsetFixture.Swing
-      local made = swing:CreateAnimation("Animation", nil, "PointsOffsetAnimationTemplate")
+      local other = OffsetFixture:CreateAnimationGroup()
+      local made = other:CreateAnimation("Animation", nil, "PointsOffsetAnimationTemplate")
       for name, method in pairs(PointsOffsetAnimationMixin) do
         assert(swing.Move[name] == method and made[name] == method, name)
       end
