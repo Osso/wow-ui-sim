@@ -836,20 +836,8 @@ pub(crate) fn location_item(state: &mut LuaState, location: Val) -> Option<(u32,
         _ => 0,
     };
     let sim = borrow_state(state).ok()?;
-    if let Some(item) = sim.bag_items.get(&(bag, slot)) {
-        return Some((item.item_id, item.hyperlink.clone()));
-    }
-    #[cfg(feature = "retail-12-1-5")]
-    if let Some(item) =
-        crate::c_api::scenario_observations::mount_equipment::held_at_source(&sim, (bag, slot))
-    {
-        return Some((item.item_id, item.hyperlink));
-    }
-    #[cfg(feature = "client-wowforever")]
-    if let Some(item) = crate::c_api::container_inventory::bag_item_on_cursor_at(&sim, bag, slot) {
-        return Some((item.item_id, item.hyperlink));
-    }
-    None
+    let item = sim.bag_items.get(&(bag, slot))?;
+    Some((item.item_id, item.hyperlink.clone()))
 }
 
 pub(crate) fn resolve_equipped_location_item(

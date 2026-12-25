@@ -4,7 +4,6 @@ use crate::c_api::ensure_namespace;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::{item_guid_for_bag_slot, item_id_is_keystone};
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::globals::real::cursor_model::BagCursorDetails;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_capacity,
     table_set_static,
@@ -426,17 +425,24 @@ fn clear_and_validate_cursor_keystone(
     item_id: u32,
     location: KeystoneLocation,
 ) -> LuaResult<bool> {
-    if ACTIVE == ClientProfile::WowForever {
-        return validate_forever_cursor_key(state, item_id, location);
+    let usable = is_usable_keystone(&*borrow_state(state)?, location, item_id);
+    // Forever tests the keystone before it clears the cursor.
+    if ACTIVE == ClientProfile::WowForever && !usable {
+        return Ok(false);
     }
     // VERIFIED (clean room 125): a slotted keystone stays in its bag slot and is locked there.
-    // A removed keystone that is slotted again keeps its lock.
-    borrow_state_mut(state)?.keystone.cursor_location = None;
+    // The selection takes over the lock of the cursor.
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.keystone.cursor_location = None;
+        if super::cursor_hold::held_slot(&sim) == Some(item_slot(location)) {
+            sim.keystone.reason_one_locks.insert(location);
+        }
+    }
     if !return_held_item(state)? {
         return Ok(false);
     }
-    let valid = is_usable_keystone(&*borrow_state(state)?, location, item_id);
-    if valid {
+    if usable {
         return Ok(true);
     }
 
@@ -452,35 +458,6 @@ fn return_held_item(state: &mut LuaState) -> LuaResult<bool> {
         state,
         crate::lua_api::globals::real::cursor_model::clear_retaining_equip_lock,
     )
-}
-
-/// Forever's legacy bag pickup removes the held item. A successful slot request
-/// returns that exact bag copy before retaining the selection lock.
-fn validate_forever_cursor_key(
-    state: &mut LuaState,
-    item_id: u32,
-    location: KeystoneLocation,
-) -> LuaResult<bool> {
-    let mut sim = borrow_state_mut(state)?;
-    if !is_usable_keystone(&sim, location, item_id) {
-        return Ok(false);
-    }
-    let KeystoneLocation::Bag(bag, slot) = location else {
-        return Ok(false);
-    };
-    // A removed keystone never left its slot.
-    if sim.keystone.cursor_location.take() != Some(location) {
-        if sim.bag_items.contains_key(&(bag, slot)) {
-            return Ok(false);
-        }
-        let Some(item) = crate::c_api::container_inventory::read_cursor_bag_item(&sim) else {
-            return Ok(false);
-        };
-        sim.bag_items.insert((bag, slot), item);
-    }
-    drop(sim);
-    crate::lua_api::globals::real::cursor_model::clear_retaining_equip_lock(state)?;
-    Ok(true)
 }
 
 fn is_usable_keystone(
@@ -713,38 +690,11 @@ fn bag_item_at(
     (item.item_id == item_id).then(|| (CursorItemOrigin::Bag { bag, slot }, item.clone()))
 }
 
-/// The cursor no longer holds a removed keystone. Returns the slot that this unlocks.
-pub(crate) fn release_cursor_keystone(sim: &mut crate::lua_api::SimState) -> Option<ItemSlot> {
-    let location = sim.keystone.cursor_location.take()?;
-    release_selection_lock(sim, location).then(|| item_slot(location))
-}
-
-/// INFERRED: a drop moves the keystone, so it leaves its locked slot as in a normal pickup.
-pub(crate) fn lift_cursor_keystone(state: &mut LuaState) -> LuaResult<()> {
-    let Some((bag, slot, item_id)) = cursor_keystone_item(state)? else {
-        return Ok(());
-    };
-    let location = KeystoneLocation::Bag(bag, slot);
-    let lifted = {
-        let mut sim = borrow_state_mut(state)?;
-        if sim.keystone.cursor_location != Some(location) {
-            return Ok(());
-        }
-        let held = bag_item_at(&sim, location, item_id);
-        if held.is_some() {
-            release_cursor_keystone(&mut sim);
-            super::item_upgrade_eligibility::swap_with_cursor(&mut sim, ItemSlot::Bag(bag, slot));
-            sim.inventory_mut().remove_bag_item((bag, slot));
-        }
-        held
-    };
-    let Some((origin, item)) = lifted else {
-        // The host took the item away, so there is nothing to drop.
-        return crate::lua_api::globals::real::cursor_model::clear(state);
-    };
-    borrow_state_mut(state)?.cursor_storage.bag_details =
-        Some(BagCursorDetails::new(origin, &item));
-    super::new_items::publish_bag_receipt(state, bag)
+/// The cursor no longer holds a removed keystone.
+pub(crate) fn release_cursor_keystone(sim: &mut crate::lua_api::SimState) {
+    if let Some(location) = sim.keystone.cursor_location.take() {
+        release_selection_lock(sim, location);
+    }
 }
 
 fn item_slot(location: KeystoneLocation) -> ItemSlot {

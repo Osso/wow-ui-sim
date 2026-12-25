@@ -4,12 +4,13 @@
 //! closing also move the items the panel was opened on.
 
 use crate::c_api::container_socketing as panel;
+use crate::c_api::cursor_hold::held_slot;
+use crate::c_api::item_location::ItemSlot;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, table_get, table_set, table_set_static,
 };
-use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -73,19 +74,16 @@ fn socket_row(state: &mut LuaState, rows: Val, index: i32) -> Val {
 /// The bag slot and item of a gem held on the cursor.
 fn held_gem(state: &LuaState) -> LuaResult<Option<(u32, i32, i32)>> {
     let sim = borrow_state(state)?;
-    let Some(CursorInfo::Item {
-        item_id,
-        origin: CursorItemOrigin::Bag { bag, slot },
-        ..
-    }) = sim.cursor_item.as_ref()
-    else {
+    let Some(source @ ItemSlot::Bag(bag, slot)) = held_slot(&sim) else {
         return Ok(None);
     };
-    let is_gem = crate::c_api::item_spell::gem_enchantment(*item_id).is_some();
-    Ok(is_gem.then_some((*item_id, *bag, *slot)))
+    let gem = source
+        .item_id(&sim)
+        .filter(|&item_id| crate::c_api::item_spell::gem_enchantment(item_id).is_some());
+    Ok(gem.map(|gem| (gem, bag, slot)))
 }
 
-/// Propose the held gem for a socket. The gem goes back to its bag slot and is
+/// Propose the held gem for a socket. The gem stays in its bag slot and is
 /// used up when the sockets are accepted.
 fn click_socket_button(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
@@ -98,9 +96,7 @@ fn click_socket_button(state: &mut LuaState) -> LuaResult<u32> {
     let Some((gem, bag, slot)) = held_gem(state)? else {
         return Ok(0);
     };
-    if !crate::c_api::container_inventory::restore_cursor_to_empty_bag_slot(state, bag, slot)? {
-        return Ok(0);
-    }
+    super::cursor_model::clear_and_announce(state)?;
     let proposal = panel::item_info(state, gem)?;
     table_set(state, proposal, "sourceBag", Val::Num(bag.into()));
     table_set(state, proposal, "sourceSlot", Val::Num(slot.into()));

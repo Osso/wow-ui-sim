@@ -6,9 +6,11 @@
 //! and bank-tab GUID resolution is not modeled; such GUIDs resolve to nothing.
 
 use super::item_equip::{dispatch_lock_transition, ensure_identity, set_lock_reason};
+use crate::c_api::cursor_hold;
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::c_api::item_spell::{item_link_for_id, parse_item_guid};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::CursorItemOrigin;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -114,55 +116,22 @@ fn get_item_location(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_script_lock(state: &mut LuaState, slot: ItemSlot, locked: bool) -> LuaResult<u32> {
-    let (changed, reserved) = {
+    let (changed, held) = {
         let mut sim = borrow_state_mut(state)?;
-        let reserved = locked && reserve_cursor_for_script_lock(&mut sim, slot);
         let Some(identity) = ensure_identity(&mut sim, slot) else {
             return Ok(0);
         };
         let changed = set_lock_reason(&mut sim, slot, identity, SCRIPT_LOCK_REASON, locked);
-        (changed, reserved)
+        (changed, cursor_hold::held_slot(&sim) == Some(slot))
     };
-    if reserved {
-        // No observer may act on both the locked bag stack and the old drag.
-        crate::lua_api::globals::real::cursor_model::clear(state)?;
+    if locked && held {
+        // INFERRED: the script lock takes over the lock of the drag, so no lock event comes.
+        cursor_model::clear_and_announce(state)?;
     }
     if changed {
         dispatch_lock_transition(state, slot, locked)?;
     }
     Ok(0)
-}
-
-fn reserve_cursor_for_script_lock(sim: &mut SimState, slot: ItemSlot) -> bool {
-    #[cfg(feature = "retail-12-1-5")]
-    return crate::c_api::scenario_observations::mount_equipment::reserve_cursor_for_lock(
-        sim, slot,
-    );
-    #[cfg(not(feature = "retail-12-1-5"))]
-    {
-        #[cfg(feature = "client-wowforever")]
-        reserve_cursor_item(sim, slot);
-        #[cfg(not(feature = "client-wowforever"))]
-        let _ = (sim, slot);
-        false
-    }
-}
-
-// INFERRED from the original auction sell switch (R88h132): the item stays
-// owned in its source slot once reserved. The next ClearCursor drops the drag,
-// not the reserved item; pickup of the locked slot is rejected.
-#[cfg(feature = "client-wowforever")]
-fn reserve_cursor_item(sim: &mut SimState, item_slot: ItemSlot) {
-    let ItemSlot::Bag(bag, slot) = item_slot else {
-        return;
-    };
-    if item_slot.item_id(sim).is_some() {
-        return;
-    }
-    if let Some(item) = crate::c_api::container_inventory::bag_item_on_cursor_at(sim, bag, slot) {
-        sim.cursor_item = None;
-        sim.inventory_mut().insert_new_bag_item((bag, slot), item);
-    }
 }
 
 fn location_slot(state: &mut LuaState, api: &str) -> LuaResult<ItemSlot> {

@@ -13,9 +13,9 @@ use sim_inventory::BagItem;
 use std::collections::BTreeSet;
 
 #[derive(Default)]
-pub(in crate::c_api::item_spell) struct ChangedSlots {
-    pub(in crate::c_api::item_spell) bags: BTreeSet<i32>,
-    pub(in crate::c_api::item_spell) equipment: BTreeSet<i32>,
+pub(crate) struct ChangedSlots {
+    pub(crate) bags: BTreeSet<i32>,
+    pub(crate) equipment: BTreeSet<i32>,
 }
 
 pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaResult<bool> {
@@ -31,10 +31,7 @@ pub(super) fn equip_owned_set(state: &mut LuaState, set: &EquipmentSet) -> LuaRe
     Ok(true)
 }
 
-pub(in crate::c_api::item_spell) fn publish_changes(
-    state: &mut LuaState,
-    changes: ChangedSlots,
-) -> LuaResult<()> {
+pub(crate) fn publish_changes(state: &mut LuaState, changes: ChangedSlots) -> LuaResult<()> {
     for slot in changes.equipment {
         let equipped = crate::lua_api::methods::borrow_state(state)?
             .player

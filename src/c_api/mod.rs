@@ -726,6 +726,7 @@ pub mod charge_state;
 pub mod container_actions;
 pub(crate) mod container_inventory;
 pub(crate) mod cooldown_duration;
+pub(crate) mod cursor_hold;
 pub(crate) mod cursor_return;
 pub(crate) mod duration_clock;
 pub(crate) mod duration_text_binding;

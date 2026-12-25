@@ -1,11 +1,10 @@
 //! Return of the held item or copper before the cursor is cleared or replaced.
 //!
-//! INFERRED on every client: a drag only reserves the item or the copper, so a
-//! cancel cannot lose it. Only an item that left its slot has bag details. A staged
-//! item, a merchant row or a catalog item is still in its place.
+//! A held item of an inventory slot is still in it (`cursor_hold`). Only a detached payload
+//! has details and goes back here: an item from a guild bank stack, a trade or an auction.
+//! INFERRED on every client: a cancel cannot lose it.
 
-use crate::c_api::container_inventory::{self, read_cursor_bag_item};
-use crate::c_api::{classic_bag_slots, item_upgrade_eligibility};
+use crate::c_api::{classic_bag_slots, container_inventory, cursor_hold};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::trade_verbs::rejoin_split_stack;
 use crate::lua_api::methods::borrow_state_mut;
@@ -22,13 +21,13 @@ enum Returned {
     Item(CursorItemOrigin),
 }
 
-/// The held item and its source, if the item left that source.
+/// The detached item and the place that it came from.
 pub(crate) fn extracted_item(sim: &SimState) -> Option<(CursorItemOrigin, BagItem)> {
     let details = sim.cursor_storage.bag_details.as_ref()?;
     let Some(CursorInfo::Item { origin, .. }) = &sim.cursor_item else {
         return None;
     };
-    (details.origin == *origin).then_some((*origin, read_cursor_bag_item(sim)?))
+    (details.origin == *origin).then_some((*origin, cursor_hold::held_item(sim)?))
 }
 
 /// Whether the cursor can give up its payload without a loss.
@@ -65,7 +64,6 @@ fn return_payload(sim: &mut SimState) -> Option<Returned> {
     } else {
         Returned::Nothing
     };
-    item_upgrade_eligibility::discard_cursor(sim);
     Some(returned)
 }
 
@@ -84,9 +82,7 @@ fn return_item(sim: &mut SimState, origin: CursorItemOrigin, item: BagItem) {
         CursorItemOrigin::GuildBank { tab, slot } => return_to_guild_bank(sim, (tab, slot), item),
         CursorItemOrigin::Equipped { slot } => match classic_bag_slots::bag_of_slot(sim, slot) {
             Some(bag) => classic_bag_slots::equip_bag(sim, bag, item),
-            None => {
-                container_inventory::swap_equipped_item_from_cursor(sim, slot, false);
-            }
+            None => container_inventory::equip_payload(sim, slot, item),
         },
         CursorItemOrigin::Merchant { .. } | CursorItemOrigin::Unknown => {}
     }
@@ -97,7 +93,7 @@ fn return_to_bag(sim: &mut SimState, source: (i32, i32), item: BagItem) {
     if let Some(stack) = rest.and_then(|rest| rejoin_split_stack(sim, rest, &item)) {
         sim.bag_items.insert(source, stack);
     } else {
-        container_inventory::swap_bag_slot_and_cursor(sim, source.0, source.1);
+        sim.inventory_mut().insert_new_bag_item(source, item);
     }
 }
 
@@ -124,17 +120,19 @@ fn publish(state: &mut LuaState, returned: Returned) -> LuaResult<()> {
             classic_bag_slots::publish_slot_change(state, bag, slot)
         }
         Returned::Item(CursorItemOrigin::Equipped { slot }) => {
-            if !classic_bag_slots::publish_returned_bag(state, slot)? {
-                container_inventory::publish_inventory_alerts(state)?;
+            let bag = classic_bag_slots::bag_of_slot(&*borrow_state(state)?, slot);
+            match bag {
+                Some(bag) => classic_bag_slots::publish_bag_slot(state, bag, false),
+                None => container_inventory::publish_inventory_alerts(state),
             }
-            Ok(())
         }
         Returned::Item(_) => dispatch_event_now(state, "GUILDBANKBAGSLOTS_CHANGED", &[]),
     }
 }
 
 /// Return held copper, let `change` replace the cursor, then announce the return.
-/// The source of `change` already stored a held item, so only copper can be lost.
+/// A detached item comes only from an action on an empty cursor, or it replaces what the
+/// caller just took, so only copper can be lost.
 pub(crate) fn return_copper_then(
     state: &mut LuaState,
     change: impl FnOnce(&mut LuaState) -> LuaResult<()>,

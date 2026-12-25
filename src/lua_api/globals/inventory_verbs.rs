@@ -23,7 +23,7 @@ use crate::c_api::container_inventory::{
     equip_cursor_item, pickup_container_item, pickup_inventory_item, split_container_item,
     use_container_item,
 };
-use crate::c_api::cursor_return;
+use crate::c_api::{cursor_hold, cursor_return};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::merchant_pickup::pickup_merchant_item;
@@ -32,7 +32,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref, table_get,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::{SimState, classic_bag_layout};
+use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{CollectionAction, CursorInfo, CursorItemOrigin};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -115,40 +115,13 @@ fn place_cursor_item_in_backpack(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(true));
         return Ok(1);
     }
-    crate::c_api::c_challenge_mode::lift_cursor_keystone(state)?;
-    let held = crate::c_api::container_inventory::read_cursor_bag_item(&*borrow_state(state)?);
-    let Some(item) = held else {
+    if cursor_hold::held_item(&*borrow_state(state)?).is_none()
+        || !cursor_hold::drop_in_bag(state, 0)?
+    {
         return Ok(0);
-    };
-    let Some(slot) = find_first_free_backpack_slot(state) else {
-        return Ok(0);
-    };
-
-    store_cursor_item_in_backpack(state, slot, item);
-    cursor_model::clear(state)?;
-    cursor_model::legacy_changed(state);
-    if classic_bag_layout::layout().is_some() {
-        classic_bag_slots::publish_slot_change(state, 0, slot)?;
     }
     state.push(Val::Bool(true));
     Ok(1)
-}
-
-fn find_first_free_backpack_slot(state: &mut LuaState) -> Option<i32> {
-    let Ok(st) = borrow_state(state) else {
-        return None;
-    };
-    (1..=st.inventory().bag_num_slots(0)).find(|slot| !st.bag_items.contains_key(&(0, *slot)))
-}
-
-fn store_cursor_item_in_backpack(state: &mut LuaState, slot: i32, item: sim_inventory::BagItem) {
-    if let Ok(mut st) = borrow_state_mut(state) {
-        crate::c_api::item_upgrade_eligibility::swap_with_cursor(
-            &mut st,
-            crate::c_api::item_location::ItemSlot::Bag(0, slot),
-        );
-        st.inventory_mut().insert_new_bag_item((0, slot), item);
-    }
 }
 
 /// `PickupBagFromSlot(slot)` — alias for `PickupInventoryItem` targeted at
@@ -337,7 +310,7 @@ fn put_item_in_bag(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `DeleteCursorItem()` — clear the cursor. If the cursor was carrying a
-/// bag item, it is NOT returned to the bag (deletion semantics).
+/// item, the item leaves its slot.
 /// INFERRED: held copper is not an item, so it stays on the cursor.
 fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     if matches!(
@@ -346,12 +319,23 @@ fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     ) {
         return Ok(0);
     }
-    crate::c_api::c_challenge_mode::lift_cursor_keystone(state)?;
-    clear_cursor_payload(state)
+    let source = {
+        let mut sim = borrow_state_mut(state)?;
+        let holds_item = cursor_hold::held_item(&sim).is_some();
+        let taken = cursor_hold::take_held_item(&mut sim);
+        if holds_item && taken.is_none() {
+            // INFERRED: a bag with contents cannot be deleted.
+            return Ok(0);
+        }
+        taken.and_then(|(_, source)| source)
+    };
+    clear_cursor_payload(state)?;
+    cursor_hold::publish_source(state, source)?;
+    Ok(0)
 }
 
-/// `ClearCursor()` — return the held item or copper, then clear the cursor. The
-/// cursor keeps an item whose place is taken.
+/// `ClearCursor()` — unlock the held item, or return a detached item or copper, then clear
+/// the cursor. The cursor keeps a detached item whose place is taken.
 fn clear_cursor(state: &mut LuaState) -> LuaResult<u32> {
     cancel_cursor_payload(state)?;
     Ok(0)
@@ -362,9 +346,7 @@ pub(crate) fn cancel_cursor_payload(state: &mut LuaState) -> LuaResult<bool> {
 }
 
 pub(crate) fn clear_cursor_payload(state: &mut LuaState) -> LuaResult<u32> {
-    crate::c_api::item_upgrade_eligibility::discard_cursor(&mut *borrow_state_mut(state)?);
-    cursor_model::clear(state)?;
-    cursor_model::legacy_changed(state);
+    cursor_model::clear_and_announce(state)?;
     Ok(0)
 }
 
@@ -752,7 +734,7 @@ fn place_ptr_action(state: &mut LuaState, slot: u32, cursor: CursorInfo) -> LuaR
     }
     let assigned = {
         let mut sim = borrow_state_mut(state)?;
-        assign_action_to_slot(&mut sim, slot, &cursor)?
+        !is_detached_item(&sim, &cursor) && assign_action_to_slot(&mut sim, slot, &cursor)?
     };
     if !assigned {
         return Ok(());
@@ -813,25 +795,18 @@ fn reject_ptr_place_action(state: &mut LuaState) -> LuaResult<bool> {
     Ok(refused)
 }
 
+/// An item that is in no slot stays on the cursor; an action would lose it.
+fn is_detached_item(sim: &SimState, cursor: &CursorInfo) -> bool {
+    matches!(cursor, CursorInfo::Item { .. }) && sim.cursor_storage.bag_details.is_some()
+}
+
 fn assign_legacy_action(state: &mut LuaState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if let CursorInfo::Item {
-        origin:
-            crate::lua_api::state_types::CursorItemOrigin::Bag {
-                bag,
-                slot: bag_slot,
-            },
-        ..
-    } = cursor
-        && !crate::c_api::container_inventory::restore_cursor_to_empty_bag_slot(
-            state, *bag, *bag_slot,
-        )?
-    {
-        return Ok(false);
-    }
     let Ok(mut sim) = borrow_state_mut(state) else {
         return Ok(false);
     };
+    if is_detached_item(&sim, cursor) {
+        return Ok(false);
+    }
     assign_action_to_slot(&mut sim, slot, cursor)
 }
 

@@ -4,9 +4,10 @@
 use super::reads::{duration_hours, sell_price, stack_deposit};
 use super::rows::{self, LegacyRow};
 use super::{BIDDER_LIST_UPDATE, ITEM_LIST_UPDATE, OWNED_LIST_UPDATE, number_arg, string_arg};
-use crate::c_api::container_inventory::read_cursor_bag_item;
+use crate::c_api::cursor_hold;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -338,19 +339,20 @@ fn withdraw_listing(sim: &mut SimState, index: i64) -> bool {
 fn click_auction_sell_item_button(state: &mut LuaState) -> LuaResult<u32> {
     let (placed, returned) = {
         let mut sim = borrow_state_mut(state)?;
-        let held = read_cursor_bag_item(&sim);
+        let held = cursor_hold::take_held_item(&mut sim);
         if held.is_none() && sim.cursor_item.is_some() {
             return Ok(0);
         }
-        let placed = held.is_some();
-        (placed, std::mem::replace(&mut sim.auction_sell_item, held))
+        let (item, source) = held.unzip();
+        let returned = std::mem::replace(&mut sim.auction_sell_item, item);
+        (source, returned)
     };
-    if placed {
-        crate::lua_api::globals::inventory_verbs::clear_cursor_payload(state)?;
+    if let Some(source) = placed {
+        cursor_model::clear_and_announce(state)?;
+        cursor_hold::publish_source(state, source)?;
     }
     if let Some(item) = returned {
-        use crate::lua_api::globals::real::cursor_model;
-        cursor_model::place_owned_item(state, item, CursorItemOrigin::Unknown)?;
+        cursor_model::place_detached_item(state, item, CursorItemOrigin::Unknown)?;
         cursor_model::legacy_changed(state);
     }
     dispatch_event_now(state, "NEW_AUCTION_UPDATE", &[])?;

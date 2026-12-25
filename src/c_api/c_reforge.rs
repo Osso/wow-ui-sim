@@ -9,15 +9,16 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
 
+use super::cursor_hold::held_slot;
 use super::item_location::ItemSlot;
 use super::item_spell::item_equip::{ensure_identity, find_identity_slot};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::global_colors::global_value;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::globals::{real::cursor_model, state_backed_queries::dispatch_event_now};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
-use crate::lua_api::state::{CursorInfo, CursorItemOrigin, SimState};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 
 /// Reforgeable stats and their global name strings, in `ItemReforge` row order.
@@ -149,23 +150,19 @@ fn current_selection(state: &LuaState) -> LuaResult<Option<Selection>> {
 fn set_from_cursor(state: &mut LuaState) -> LuaResult<u32> {
     let held = {
         let sim = borrow_state(state)?;
-        match sim.cursor_item {
-            Some(CursorInfo::Item {
-                item_id, origin, ..
-            }) => Some((item_id, origin)),
-            Some(_) => return Ok(0),
-            None => None,
+        let held = held_slot(&sim).and_then(|slot| Some((slot.item_id(&sim)?, slot)));
+        if held.is_none() && sim.cursor_item.is_some() {
+            return Ok(0);
         }
+        held
     };
-    let Some((item_id, origin)) = held else {
+    let Some((item_id, slot)) = held else {
         return empty_slot(state);
     };
     if !borrow_state(state)?.reforge.supplied.contains_key(&item_id) {
         return Ok(0);
     }
-    let Some(slot) = return_cursor_item(state, origin)? else {
-        return Ok(0);
-    };
+    cursor_model::clear_and_announce(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
         let identity = ensure_identity(&mut sim, slot);
@@ -180,28 +177,6 @@ fn empty_slot(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.reforge.selected = None;
     dispatch_event_now(state, "FORGE_MASTER_SET_ITEM", &[])?;
     Ok(0)
-}
-
-/// Put the cursor item back where it was picked up.
-fn return_cursor_item(
-    state: &mut LuaState,
-    origin: CursorItemOrigin,
-) -> LuaResult<Option<ItemSlot>> {
-    match origin {
-        CursorItemOrigin::Bag { bag, slot } => {
-            if !super::container_inventory::restore_cursor_to_empty_bag_slot(state, bag, slot)? {
-                return Ok(None);
-            }
-            crate::lua_api::globals::real::cursor_model::clear(state)?;
-            Ok(Some(ItemSlot::Bag(bag, slot)))
-        }
-        CursorItemOrigin::Equipped { slot } => {
-            let restored =
-                super::container_inventory::restore_cursor_to_equipment_slot(state, slot)?;
-            Ok(restored.then_some(ItemSlot::Equipment(slot)))
-        }
-        _ => Ok(None),
-    }
 }
 
 // VERIFIED (request 92): the fee is the vendor sell price, at least 1 gold.
