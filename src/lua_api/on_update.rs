@@ -115,6 +115,7 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     crate::c_api::c_trade_skill_favorites::drain_pending(state)?;
     process_quest_special_item_cache_updates(state)?;
     publish_recipe_list_update(state)?;
+    crate::c_api::c_trade_skill_profession_info::advance_data_source_change(state)?;
     super::globals::real::loot_specialization::apply_pending(state)?;
     #[cfg(not(feature = "client-wrath"))]
     super::globals::real::quest_giver::answer_decline(state)?;

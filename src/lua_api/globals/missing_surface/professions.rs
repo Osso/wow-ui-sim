@@ -115,6 +115,7 @@ pub(crate) fn abandon_profession_impl(state: &mut LuaState, skill_line_id: i32) 
     sim.crafting.unlearned_profession_ids.insert(skill_line_id);
     if sim.crafting.active_base_profession_id == Some(skill_line_id) {
         sim.crafting.active_base_profession_id = None;
+        sim.crafting.data_source_change = None;
     }
     sim.crafting.saved_child_lines.remove(&skill_line_id);
     let selected = sim.crafting.selected_profession_id.and_then(find_line);
@@ -169,14 +170,23 @@ pub(crate) fn open_trade_skill_for_skill_line(
 /// VERIFIED on Retail and Forever (clean-room answer 159, A.2): to open the active profession again
 /// does not change the selected line.
 fn start_session(crafting: &mut CraftingState, base: &'static profession_data::ProfessionInfo) {
+    // This open publishes its own list update.
+    crafting.data_source_change = None;
     let is_active = crafting.active_base_profession_id == Some(base.skill_line_id);
     let selected = crafting.selected_profession_id.and_then(find_line);
     if is_active && selected.is_some_and(|line| line.base.skill_line_id == base.skill_line_id) {
         return;
     }
-    let line = opened_child(crafting, base).map_or(base.skill_line_id, |line| line.id);
-    crafting.selected_profession_id = Some(line);
+    crafting.selected_profession_id = Some(opened_line(crafting, base));
     crafting.active_base_profession_id = Some(base.skill_line_id);
+}
+
+/// The line that an open of `base` selects.
+pub(crate) fn opened_line(
+    crafting: &CraftingState,
+    base: &'static profession_data::ProfessionInfo,
+) -> i32 {
+    opened_child(crafting, base).map_or(base.skill_line_id, |line| line.id)
 }
 
 /// Mists opens the TradeSkillFrame also for a profession without recipes here.
@@ -218,7 +228,7 @@ fn open_classic_window(state: &mut LuaState, skill_line_id: i32) -> LuaResult<Op
     Ok(None)
 }
 
-fn ensure_professions_frame_loaded(state: &mut LuaState) {
+pub(crate) fn ensure_professions_frame_loaded(state: &mut LuaState) {
     if !matches!(
         LuaApiMut::get_global_val(state, "ProfessionsFrame"),
         Val::Nil
@@ -228,7 +238,7 @@ fn ensure_professions_frame_loaded(state: &mut LuaState) {
     call_global_function(state, "ProfessionsFrame_LoadUI", &[]);
 }
 
-fn show_professions_frame(state: &mut LuaState) {
+pub(crate) fn show_professions_frame(state: &mut LuaState) {
     let frame = LuaApiMut::get_global_val(state, "ProfessionsFrame");
     if matches!(frame, Val::Nil) {
         return;
@@ -715,7 +725,8 @@ fn c_trade_skill_ui_get_trade_skill_texture(state: &mut LuaState) -> LuaResult<u
 }
 
 fn c_trade_skill_ui_is_data_source_changing(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
+    let changing = borrow_state(state)?.crafting.data_source_change.is_some();
+    state.push(Val::Bool(changing));
     Ok(1)
 }
 
@@ -759,11 +770,11 @@ fn c_trade_skill_ui_open_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_trade_skill_ui_close_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
-    let was_open = borrow_state_mut(state)?
-        .crafting
-        .active_base_profession_id
-        .take()
-        .is_some();
+    let was_open = {
+        let crafting = &mut borrow_state_mut(state)?.crafting;
+        crafting.data_source_change = None;
+        crafting.active_base_profession_id.take().is_some()
+    };
     if was_open {
         fire_named_event_state(state, "TRADE_SKILL_CLOSE", &[]);
     }
