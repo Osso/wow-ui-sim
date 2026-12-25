@@ -108,7 +108,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   build named in each file of `data/cast_times/`
   (`tools/gen_cast_times.py`, difficulty 0).
 - Retail 12.1.5.70783 (1278 rows), PTR 12.1.7.70493 (1278 rows) and Forever
-  1.60.1.70707 (72 rows) have rows only for the spells of the simulator catalogue
+  1.60.1.70707 (386 rows) have rows only for the spells of the simulator catalogue
   (`src/spells.rs`). Regenerate the table when a spell enters the catalogue. The
   Classic tables have all spells.
 - The Wrath values are from build 3.4.3.53788. The tool source has no table of

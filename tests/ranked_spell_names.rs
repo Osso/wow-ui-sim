@@ -41,6 +41,23 @@ fn a_name_casts_the_highest_known_rank() {
     assert_eq!(cast(&paladin(), "Flash of Light"), Some(RANK_2));
 }
 
+/// The Forever tables have rows for each rank of the spell book.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_higher_rank_has_its_own_cost_and_cast_time() {
+    paladin()
+        .exec(&format!(
+            r#"
+            local cost = assert(C_Spell.GetSpellPowerCost({RANK_2}))[1]
+            assert(cost.cost == 50, cost.cost)
+            assert(C_Spell.GetSpellPowerCost({RANK_1})[1].cost == 35)
+            local info = C_Spell.GetSpellInfo({RANK_2})
+            assert(info.castTime == 1500, info.castTime)
+            "#
+        ))
+        .expect("rank 2 of Flash of Light");
+}
+
 #[test]
 fn a_name_with_a_lower_rank_casts_that_rank() {
     assert_eq!(cast(&paladin(), "Flash of Light(Rank 1)"), Some(RANK_1));

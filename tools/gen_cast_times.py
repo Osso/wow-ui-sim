@@ -61,6 +61,7 @@ def catalogue_ids(client):
         ids |= source_ids("src/forever_starter_spells.rs", r"^ +(\d+)u32 =>")
         ids |= source_ids("src/c_api/forever_talents/spell_catalog.rs", r"^ +(\d+)u32 =>")
         ids |= source_ids("data/forever-spell-ids.txt", r"^(\d+)$")
+        ids |= source_ids("data/spellbook/wowforever.tsv", r"^S\t(\d+)\t")
     return ids
 
 
