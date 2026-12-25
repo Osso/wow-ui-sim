@@ -391,7 +391,7 @@ fn use_action_instant_spell_succeeds() {
         let env = env();
         env.exec("TargetUnit('party1')").expect("target");
 
-        // Slot 2 = Avenger's Shield (instant)
+        env.exec("A_Admin.SetActionSlot(2, 20271)").expect("place the instant Judgement");
         env.exec("UseAction(2)").expect("UseAction(2)");
 
         let casting: bool = env.eval("return UnitCastingInfo('player') ~= nil").unwrap();
