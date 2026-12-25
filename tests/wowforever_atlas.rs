@@ -45,3 +45,24 @@ fn forever_minimap_cycle_resolves_element_geometry() {
         Some("ui-hud-minimap-frame-cycle")
     );
 }
+
+/// Clean-room 229: the set 1 member of an element wins over the set 0 member.
+#[test]
+fn forever_elements_use_their_set_1_member() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local entries = {
+            {"groupfinder-button-cover", 418, 67},
+            {"groupfinder-background", 449, 448},
+            {"groupfinder-icon-leader", 19, 15},
+        }
+        for _, entry in ipairs(entries) do
+            local element, width, height = unpack(entry)
+            local info = C_Texture.GetAtlasInfo(element)
+            assert(info.width == width and info.height == height, element .. " " .. info.width)
+        end
+    "#,
+    )
+    .unwrap();
+}

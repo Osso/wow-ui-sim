@@ -178,6 +178,19 @@ fn a_member_in_the_wanted_set_wins_over_set_0() {
 }
 
 #[test]
+fn the_wanted_set_on_another_canvas_wins_over_set_0_on_the_preferred_one() {
+    let generated = generate(
+        "Name,ID\nA,10\n",
+        &[member("a", 1, 40, 10, 1), member("a-c60-2x", 2, 80, 10, 2)],
+        WITH_SET_1,
+    );
+    // 80 pixels on canvas 2 are 40 logical units, at the pixels of the set 1 member.
+    let line = entry_line(&generated, "a").unwrap();
+    assert!(line.contains("raw_size: (80, 80)"), "{line}");
+    assert_eq!(width_of(&generated, "a"), Some(40.0));
+}
+
+#[test]
 fn members_in_set_1_only_give_nothing_when_the_wanted_set_is_0() {
     let members = [member("a-c60", 2, 50, 10, 1)];
     let generated = generate("Name,ID\nA,10\n", &members, WITHOUT_SET_1);

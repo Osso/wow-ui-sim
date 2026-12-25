@@ -12,7 +12,7 @@
 
 ## Member selection
 
-The native rule, from the decompiled client (clean-room answers 216 and 225). It holds for every client table.
+The native rule, from the decompiled client (clean-room answers 216, 225 and 229; 229 gives rules 1 to 4 and the order as VERIFIED for Forever 1.60.1.70707). It holds for every client table; only a table with the set field has a set other than `0`.
 
 1. The wanted atlas set is `1` if `UiTextureAtlasSet` has the row with ID `1`, else `0`. An atlas of a client without the set field is in set `0`. Forever 70707 has the row; Retail and PTR have no such table and use `--no-atlas-sets`.
 2. A member whose atlas set is neither `0` nor the wanted set is not used.
@@ -24,6 +24,15 @@ The native rule, from the decompiled client (clean-room answers 216 and 225). It
 8. A chosen atlas with file ID `0`, or a member with no atlas row, gives no entry, as for an unknown name.
 
 The preferred canvas of the table is `1`. A `hires:<element>` entry holds the choice for preferred canvas `2`, where that is another member on canvas `2`; the renderer draws it at the size of the element.
+
+### Forever 70707 sets
+
+Read from the pinned Wago export by script:
+
+- `UiTextureAtlasSet` has one row, ID `1` (VERIFIED). The wanted set is `1`.
+- Of 2,826 atlases, 239 have set `1` and 2,587 set `0` (VERIFIED). Of the 129 atlases with a member named `-c60`, 123 have set `1` and 6 set `0` (VERIFIED). The rule does not read the name.
+- `groupfinder-button-cover` (element 3975) uses atlas 4252, set `1`: 418×67, not the 300×46 member of atlas 236, set `0` (VERIFIED for the export).
+- Against the committed table, 732 element names change their file or texture coordinates on generation, 270 of them their size too (VERIFIED by a Python copy of the generator; the generator itself was not run).
 
 Known limit: the Retail and Forever clients can prefer the high resolution canvas. The table then gives the size, file and crop of the canvas `1` member.
 
@@ -46,7 +55,7 @@ The table holds the size as a fraction and the member rectangle as `raw_size`. L
 
 ### Order
 
-"First" is the order of the member records in the `UiTextureAtlasMember` DB2 file. The plain Retail records are in ascending row ID order (VERIFIED), so the generator sorts the members of an element by row ID. That the files of the other clients have the same order is INFERRED. It matters where members of equal rank differ, for example the Retail `redbutton-exit` pair (18×19 and 36×38, both canvas `1`): the 36×38 member has the lower ID.
+"First" is the order of the member records in the `UiTextureAtlasMember` DB2 file. The plain Retail records are in ascending row ID order (VERIFIED), so the generator sorts the members of an element by row ID. That the files of the other clients have the same order is VERIFIED by clean-room 229 for Forever and INFERRED for the others. The CSV row order of the exports and row ID order give the same file and rectangle for every element of the Retail 70448, PTR 70493, Forever 70707, Mists 70268 and Era 70003 exports (VERIFIED by script). It matters where members of equal rank differ, for example the Retail `redbutton-exit` pair (18×19 and 36×38, both canvas `1`): the 36×38 member has the lower ID.
 
 ### Known limits
 
