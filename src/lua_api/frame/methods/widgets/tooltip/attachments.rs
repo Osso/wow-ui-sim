@@ -5,7 +5,9 @@
 //! row. Layout reads the stored settings to reserve width and overflow.
 
 use super::super::shared::opt_string;
-use super::super::texture::{apply_atlas_to_frame, apply_rect_tex_coords, resolve_texture_value};
+use super::super::texture::{
+    AtlasLayout, apply_atlas_to_frame, apply_rect_tex_coords, resolve_texture_value,
+};
 use super::line_frames::sync_tooltip_line_frame;
 use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
@@ -337,7 +339,14 @@ fn apply_attachment_atlas(sim: &mut SimState, id: u64, source: &AttachmentSource
             info.top_tex_coord,
             info.bottom_tex_coord,
         );
-        apply_atlas_to_frame(&mut sim.widgets, id, name, &lookup, slot, false);
+        apply_atlas_to_frame(
+            &mut sim.widgets,
+            id,
+            name,
+            &lookup,
+            slot,
+            AtlasLayout::default(),
+        );
     }
 }
 

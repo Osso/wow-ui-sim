@@ -411,3 +411,103 @@ fn set_vertex_color_same_value_is_a_true_noop() {
         assert_no_rect_dirty(&env, "SetVertexColor on identical rgba");
     }
 }
+
+const NOOP_ATLAS_SETUP: &str = r#"
+    local button = CreateFrame("Button", "NoopAtlasButton", UIParent)
+    button:SetSize(40, 40)
+    button:SetPoint("CENTER")
+    NoopAtlas = button:CreateTexture("NoopAtlasTexture", "ARTWORK")
+    NoopAtlas:SetPoint("CENTER")
+    button.NormalTexture = NoopAtlas
+    NoopAtlas:SetAtlas("common-button-tertiary-normal", true)
+"#;
+
+const SAME_ATLAS: &str = r#"NoopAtlas:SetAtlas("common-button-tertiary-normal", true)"#;
+
+fn atlas_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    env.exec(NOOP_ATLAS_SETUP)
+        .expect("atlas setup should succeed");
+    env
+}
+
+fn dirty_frames(env: &WowLuaEnv) -> Vec<u64> {
+    let (_, ids) = env.state().borrow().widgets.take_render_dirty_with_ids();
+    ids.unwrap_or_default().into_iter().collect()
+}
+
+#[test]
+fn set_atlas_same_call_is_a_true_noop() {
+    test_timeout! {
+        let env = atlas_env();
+        for call in [
+            SAME_ATLAS,
+            r#"NoopAtlas:SetAtlas("sim-missing-atlas")"#,
+            "NoopAtlas:SetAtlas(nil)",
+        ] {
+            env.exec(call).expect("first SetAtlas should succeed");
+            clear_dirty(&env);
+            env.exec(call).expect("same SetAtlas should succeed");
+            assert_no_visual_dirty(&env, call);
+            assert_no_rect_dirty(&env, call);
+        }
+    }
+}
+
+#[test]
+fn set_atlas_after_each_single_change_draws_the_texture_again() {
+    test_timeout! {
+        for change in [
+            "NoopAtlas:SetTexCoord(0, 0.5, 0, 0.5)",
+            r#"NoopAtlas:SetTexture("Interface\\Buttons\\WHITE8X8")"#,
+            r#"NoopAtlas:SetAtlas("checkbox-minimal")"#,
+            "NoopAtlas:SetSize(7, 9)",
+            "NoopAtlas:SetTextureSliceMargins(1, 2, 3, 4)",
+            "NoopAtlas:SetTextureSliceMode(1)",
+        ] {
+            let env = atlas_env();
+            let texture = frame_id_by_name(&env, "NoopAtlasTexture");
+            env.exec(change).expect("texture change should succeed");
+            clear_dirty(&env);
+            env.exec(SAME_ATLAS).expect("SetAtlas should succeed");
+            assert!(dirty_frames(&env).contains(&texture), "SetAtlas after {change}");
+        }
+    }
+}
+
+#[test]
+fn set_atlas_draws_again_for_a_new_wrap_mode_and_a_dropped_secret_flag() {
+    test_timeout! {
+        let env = atlas_env();
+        let texture = frame_id_by_name(&env, "NoopAtlasTexture");
+        let mirror =
+            r#"NoopAtlas:SetAtlas("common-button-tertiary-normal", true, nil, nil, "MIRROR")"#;
+        clear_dirty(&env);
+        env.exec(mirror).expect("SetAtlas with a wrap mode should succeed");
+        assert!(dirty_frames(&env).contains(&texture), "new wrap mode");
+        env.exec(mirror).expect("same wrap mode should succeed");
+        assert_no_visual_dirty(&env, "SetAtlas with the same wrap mode");
+
+        let set_secret = |secret| {
+            let mut state = env.state().borrow_mut();
+            state.widgets.get_mut(texture).unwrap().secret_texture = secret;
+        };
+        set_secret(true);
+        env.exec(mirror).expect("plain SetAtlas should succeed");
+        assert!(dirty_frames(&env).contains(&texture), "dropped secret flag");
+    }
+}
+
+#[test]
+fn set_atlas_draws_the_button_again_only_for_a_new_slot_texture() {
+    test_timeout! {
+        let env = atlas_env();
+        let button = frame_id_by_name(&env, "NoopAtlasButton");
+        clear_dirty(&env);
+        env.exec(r#"NoopAtlas:SetAtlas("checkbox-minimal", true)"#)
+            .expect("another atlas should succeed");
+        assert!(dirty_frames(&env).contains(&button), "new slot texture");
+        env.exec("NoopAtlas:SetAtlas(nil)").expect("clear should succeed");
+        assert!(dirty_frames(&env).contains(&button), "emptied slot");
+    }
+}
