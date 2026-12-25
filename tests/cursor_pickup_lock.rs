@@ -241,6 +241,29 @@ fn a_use_by_equipment_slot_clears_the_cursor_first() {
     }
 }
 
+/// VERIFIED (answer 260, Retail and Mists): the search takes the first match without a look at the
+/// lock. The trinket 18820 has a use effect, so the Classic clients refuse it when it is free.
+#[test]
+fn a_use_by_name_stops_at_a_held_first_match() {
+    let env = env_with_usable_items();
+    env.exec("A_Admin.AddBagItem(0, 3, 159, 5); A_Admin.AddBagItem(0, 4, 18820, 1)")
+        .unwrap();
+    for (slot, item) in [(2, 159), (4, 18820)] {
+        env.exec(&format!("pickup(0, {slot})")).unwrap();
+        let all = events(&env, &format!("C_Item.UseItemByName({item})"), &[""]);
+        assert!(all.is_empty(), "{item}: {all:?}");
+        assert_eq!(uses(&env), (0, 0), "{item}");
+        env.exec("assert(CursorHasItem()); ClearCursor()").unwrap();
+    }
+    env.exec("pickup(0, 3); C_Item.UseItemByName(159)").unwrap();
+    let used: Vec<_> = {
+        let sim = env.state().borrow();
+        let requests = sim.container_actions.use_requests.iter();
+        requests.map(|used| (used.bag, used.slot)).collect()
+    };
+    assert_eq!(used, [(0, 2)], "INFERRED: a free first match is used");
+}
+
 #[test]
 fn a_consumer_takes_the_held_item_out_of_its_slot_once() {
     let env = env();

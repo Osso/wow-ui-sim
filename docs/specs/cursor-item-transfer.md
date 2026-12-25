@@ -70,6 +70,7 @@ VERIFIED (clean room 172, Retail and Mists) unless marked. The other clients are
 - [ ] A pickup leaves the item in its slot and locks it: `CURSOR_CHANGED`, `ITEM_LOCK_CHANGED`, `ITEM_LOCKED`. The location of a worn item is its slot and nil. INFERRED: count, free slots and `C_Item.GetItemCount` do not change, and no bag or equipment event follows.
 - [ ] A pickup of a locked slot does nothing and reports no error. `UseContainerItem` on that slot does nothing, and the item stays held.
 - [ ] `UseInventoryItem` clears the cursor first, also when the held item came from a bag: `ITEM_LOCK_CHANGED`, `ITEM_UNLOCKED`, `CURSOR_CHANGED`. Then it uses the item in the slot. A slot that is still locked for another reason ends the use without an error. VERIFIED (answer 260).
+- [ ] `C_Item.UseItemByName` takes the first match and does not read the lock. A locked match ends the call without an error or a use, before the must-equip check; the item stays held and no second stack is used. VERIFIED (answer 260).
 - [ ] Wrath sends no `ITEM_LOCKED`: its interface code has none; the native result is UNKNOWN. It sends `ITEM_UNLOCKED`, because `EquipmentManager.lua:47` handles that event.
 - [ ] `ClearCursor()` and a drop on the own slot send `ITEM_LOCK_CHANGED` and `ITEM_UNLOCKED`, then `CURSOR_CHANGED`.
 - [ ] A drop on an occupied slot locks the target, then clears the cursor. The displaced item goes into the source slot and never on the cursor. A split drop does not lock the target.
