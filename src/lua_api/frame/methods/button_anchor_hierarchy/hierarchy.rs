@@ -621,7 +621,42 @@ fn register_texture_child(
         options.inherits.as_deref(),
         frame_template,
     )?;
+    apply_template_default_points(
+        state,
+        child_id,
+        options.parent_id,
+        options.inherits.as_deref(),
+    )?;
     Ok(1)
+}
+
+/// Clean-room 227 (INFERRED): a region that its texture template leaves without a
+/// point fills its parent. A plain `CreateTexture()` gets none.
+fn apply_template_default_points(
+    state: &mut LuaState,
+    region_id: u64,
+    parent_id: u64,
+    inherits: Option<&str>,
+) -> LuaResult<()> {
+    let Some(template) = inherits.and_then(crate::xml::get_texture_template) else {
+        return Ok(());
+    };
+    // The runtime path does not apply template anchors: add no wrong ones.
+    if crate::xml::resolve_texture_inheritance(&template)
+        .anchors
+        .is_some()
+    {
+        return Ok(());
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let unanchored = sim
+        .widgets
+        .get(region_id)
+        .is_some_and(|region| region.anchors.is_empty());
+    if unanchored {
+        super::anchors::apply_set_all_points(&mut sim, region_id, Some(parent_id as usize));
+    }
+    Ok(())
 }
 
 fn register_child_widget(

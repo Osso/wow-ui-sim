@@ -817,7 +817,7 @@ pub(crate) fn set_all_points_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn apply_set_all_points(
+pub(super) fn apply_set_all_points(
     sim: &mut crate::lua_api::SimState,
     id: u64,
     relative_to_id: Option<usize>,

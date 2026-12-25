@@ -135,8 +135,12 @@ fn apply_atlas(
             info.file.to_string(),
             tex_coords,
         );
-        let should_show = button_texture_should_show(widgets, parent_id, &parent_key);
-        widgets.set_visible(id, should_show);
+        // The highlight keeps its shown state: the renderer draws it on hover,
+        // and a layout frame counts its rect.
+        if parent_key != "HighlightTexture" {
+            let should_show = button_texture_should_show(widgets, parent_id, &parent_key);
+            widgets.set_visible(id, should_show);
+        }
     }
 }
 
@@ -336,7 +340,6 @@ fn button_texture_should_show(
         "NormalTexture" => enabled && button_state == 0,
         "PushedTexture" => enabled && button_state == 1,
         "DisabledTexture" => !enabled,
-        "HighlightTexture" => false,
         "CheckedTexture" => enabled && checked,
         "DisabledCheckedTexture" => !enabled && checked,
         _ => true,

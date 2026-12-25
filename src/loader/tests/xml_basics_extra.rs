@@ -1157,3 +1157,86 @@ fn test_xml_fontstring_zero_height_uses_text_height() {
         "FontString XML labels with explicit zero height should use their measured text height",
     );
 }
+
+const IMPLIED_ANCHOR_XML: &str = r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Texture name="ImpliedAnchorTemplate" virtual="true"><Size x="16" y="16"/></Texture>
+    <Frame name="ImpliedAnchorHost" parent="UIParent">
+        <Size x="80" y="30"/>
+        <Anchors><Anchor point="CENTER"/></Anchors>
+        <Layers>
+            <Layer level="ARTWORK">
+                <Texture parentKey="Atlas" atlas="groupfinder-button-cover" useAtlasSize="true"/>
+                <Texture parentKey="Sized" hidden="true"><Size x="12" y="12"/></Texture>
+                <Texture parentKey="All" setAllPoints="true"/>
+                <MaskTexture parentKey="Mask" atlas="groupfinder-button-cover" useAtlasSize="true"/>
+                <Texture parentKey="Anchored">
+                    <Size x="12" y="12"/>
+                    <Anchors><Anchor point="CENTER"/></Anchors>
+                </Texture>
+            </Layer>
+        </Layers>
+    </Frame>
+    <Button name="ImpliedAnchorButton" parent="UIParent">
+        <Size x="80" y="30"/>
+        <Anchors><Anchor point="CENTER"/></Anchors>
+        <HighlightTexture atlas="groupfinder-button-cover" useAtlasSize="true">
+            <Anchors><Anchor point="CENTER"/></Anchors>
+        </HighlightTexture>
+    </Button>
+</Ui>"#;
+
+/// Clean-room 227: a layer Texture or MaskTexture without a point fills its
+/// parent, with any size, atlas, parentKey or hidden state.
+#[test]
+fn layer_texture_without_anchors_fills_its_parent() {
+    let t = load_test_xml("layer-texture-implied-anchors", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            for _, key in ipairs({ "Atlas", "Sized", "All", "Mask" }) do
+                local region = ImpliedAnchorHost[key]
+                local point, relativeTo = region:GetPoint(1)
+                assert(region:GetNumPoints() == 2, key)
+                assert(point == "TOPLEFT" and relativeTo == ImpliedAnchorHost, key)
+                assert(region:GetPoint(2) == "BOTTOMRIGHT", key)
+                assert(region:GetWidth() == 80 and region:GetHeight() == 30, key)
+            end
+            local anchored = ImpliedAnchorHost.Anchored
+            return anchored:GetNumPoints() == 1 and anchored:GetPoint(1) == "CENTER"
+                and anchored:GetWidth() == 12
+        end)()"#,
+        "only a region without anchors should fill its parent",
+    );
+}
+
+#[test]
+fn texture_template_default_points_do_not_apply_to_plain_creation() {
+    let t = load_test_xml("template-texture-implied-anchors", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            local host = ImpliedAnchorHost
+            local region = host:CreateTexture(nil, "ARTWORK", "ImpliedAnchorTemplate")
+            assert(region:GetNumPoints() == 2 and region:GetWidth() == 80)
+            region:ClearAllPoints()
+            region:SetPoint("CENTER")
+            assert(region:GetWidth() == 16, "the template size stays stored")
+            local plain = host:CreateTexture()
+            plain:SetAtlas("groupfinder-button-cover", true)
+            return plain:GetNumPoints() == 0
+        end)()"#,
+        "only a template load should add the default points",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn button_slot_texture_uses_its_atlas_size_and_stays_shown() {
+    let t = load_test_xml("button-slot-atlas-size", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            local highlight = ImpliedAnchorButton:GetHighlightTexture()
+            return highlight:IsShown() and highlight:GetNumPoints() == 1
+                and highlight:GetWidth() == 300 and highlight:GetHeight() == 46
+        end)()"#,
+        "XML useAtlasSize should size a button slot texture",
+    );
+}

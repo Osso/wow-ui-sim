@@ -4907,3 +4907,7 @@ Updated [ChatFrame Scrollbar Anchor Reapply](investigations/chatframe-scrollbar-
 ## [2026-12-23] fix | Frame fields, Mixin and forbidden views tag like plain tables
 
 Added [table field tags](systems/taint-system.md#table-field-tags) and the [contract](../specs/table-field-taint.md).
+
+## [2026-12-24] fix | Layer textures without a point fill their parent
+
+Clean-room 227 shows that the `CENTER` rule of R88h93 was wrong. Updated [layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text) and [texture template anchors](../specs/texture-template-anchors.md): one default for layer textures and masks, atlas size for button slot textures, and the highlight keeps its shown state.
