@@ -20,6 +20,6 @@
 
 ## Known gaps (current cycle)
 
-- [ ] The native rows of DB2 `EncounterEvent` (FileDataID 7571075) are not shipped; `GetEventList` is empty until a host supplies records.
+- [ ] The native rows of DB2 `EncounterEvent` (FileDataID 7571075) are not shipped, so on Retail and PTR `GetEventList` is empty until a host supplies records. VERIFIED (2026-12-25): the table has 893 rows in Retail 12.1.5.70961 and no rows in Mists 5.5.4.71089, Era 1.15.9.70576 and Forever 1.60.1.71139 (local install). Anniversary and Wrath: UNKNOWN.
 - [ ] Not modeled (VERIFIED natively, clean-room 264): no `GetEventInfo` result for an event whose spell record is missing. The spell catalogue of the simulator is partial, so its absence proves nothing about the client; such an event is described, with icon 0 when none is supplied.
 - [ ] UNKNOWN: whether `HasEventInfo` also needs the spell record (it does not need it here).

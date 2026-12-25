@@ -9,9 +9,8 @@
 //!                             `message_log`; queue `CHAT_MSG_ADDON` when the
 //!                             message comes back to the player.
 //! - `SendChatMessage(message, chatType, language, target)` — append to
-//!                             `message_log` with kind `"chat"`. No event
-//!                             fires — retail echoes through a different
-//!                             CHAT_MSG_* channel that's already stubbed.
+//!                             `message_log` with kind `"chat"`. Only `AFK`
+//!                             and `DND` fire events (see `chat_status`).
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
