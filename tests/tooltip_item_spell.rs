@@ -134,10 +134,11 @@ fn test_set_hyperlink_spell_link_populates_spell_tooltip() {
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
     assert_eq!(td.lines[0].left_text, "Flash of Light");
-    assert_eq!(
-        state.tooltips.get(&gt_id).and_then(|td| td.spell_id),
-        Some(19750)
-    );
+    drop(state);
+    let (name, spell_id): (String, u32) = env
+        .eval("return (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip)")
+        .unwrap();
+    assert_eq!((name.as_str(), spell_id), ("Flash of Light", 19750));
 }
 
 #[test]
