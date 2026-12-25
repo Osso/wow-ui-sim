@@ -65,6 +65,7 @@
   "wt-global-api-C_Traits.RollbackConfig-136",
   "wt-global-api-C_Traits.StageConfig-138",
   "wt-global-api-C_Traits.TalentTestUnlearnSpells-139",
+  "wt-global-api-C_UIColor.GetColors-140",
   "wt-global-api-C_VoiceChat.IsVoiceChatConnected-145",
   "wt-global-api-C_XMLUtil.GetTemplates-147",
   "wt-global-api-CanEjectPassengerFromSeat-148",
