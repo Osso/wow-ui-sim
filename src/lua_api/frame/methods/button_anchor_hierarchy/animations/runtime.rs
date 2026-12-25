@@ -537,6 +537,8 @@ pub(super) fn store_progress(animation: &mut AnimState, reverse: bool) {
 fn smooth_progress(progress: f64, smoothing: &str) -> f64 {
     use std::f64::consts::{FRAC_PI_2, PI};
     match smoothing {
+        // INFERRED (clean-room 265): each curve ends at 1. The cosine of PI / 2 is not exactly 0.
+        _ if progress >= 1.0 => 1.0,
         "IN" => 1.0 - (progress * FRAC_PI_2).cos(),
         "OUT" => (progress * FRAC_PI_2).sin(),
         "IN_OUT" | "OUT_IN" => 0.5 - 0.5 * (progress * PI).cos(),
