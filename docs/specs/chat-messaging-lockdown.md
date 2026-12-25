@@ -1,6 +1,6 @@
 # Chat messaging lockdown
 
-Bounded Retail 12.0.5 input and predicate for `C_ChatInfo.InChatMessagingLockdown()`. Input lives in `src/lua_api/state/sim_state.rs`; the real predicate lives in `src/c_api/c_chat_info.rs`. See [Lua API architecture](../lua-api.md) for environment/state context.
+Bounded input and predicate for `C_ChatInfo.InChatMessagingLockdown()` in Retail 12.0.5+, PTR and Forever. Input lives in `src/lua_api/state/sim_state.rs`; the real predicate lives in `src/c_api/c_chat_info.rs`. See [Lua API architecture](../lua-api.md) for environment/state context.
 
 ## What it must do
 
@@ -9,10 +9,11 @@ Bounded Retail 12.0.5 input and predicate for `C_ChatInfo.InChatMessagingLockdow
 - [x] Read the per-environment Rust boolean `chat_messaging_lockdown`, independently of `player.in_combat`, across all four combinations.
 - [x] Isolate input and query results between environments.
 - [x] Preserve ordinary addon caller stack taint without claiming broader native security parity.
+- [x] `A_Admin.SetChatMessagingLockdown(restricted)` supplies the boolean in every client that registers the query; another argument type is an error.
 
 Cached contract: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua`, lines 293–300, declares `Name = "InChatMessagingLockdown"` and exactly one return `{ Name = "isRestricted", Type = "bool", Nilable = false }`. Its description is “Returns true if API security restrictions regarding chat messaging are in effect.” This documents the return contract, not the native restriction producer or transition policy.
 
-**Bounded input policy:** Rust callers set a single per-environment bool. Default `false` is documented simulator input policy, not native-verified behavior. Retail uses direct Rust population. Forever 70707 `ChatInfoDocumentation.lua:292` declares the same predicate and `A_Admin.SetChatMessagingLockdown(restricted)` supplies the explicit boolean. No inference from combat, encounter, PvP, keystone, message, channel, or party state; no new state struct. The predicate reads this input directly and returns one ordinary boolean. No enforcement is implemented.
+**Bounded input policy:** `A_Admin.SetChatMessagingLockdown(restricted)`, or a Rust caller, sets a single per-environment bool. Default `false` is documented simulator input policy, not native-verified behavior. Forever 70707 `ChatInfoDocumentation.lua:292` declares the same predicate. No inference from combat, encounter, PvP, keystone, message, channel, or party state; no new state struct. The predicate reads this input directly and returns one ordinary boolean. No enforcement is implemented.
 
 ## How it works
 
@@ -22,13 +23,13 @@ Cached contract: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocu
 
 - `src/lua_api/state/sim_state.rs` — explicit epoch-gated bool input.
 - `src/lua_api/state.rs` — per-environment false initialization.
-- `src/c_api/c_chat_info.rs` — state-backed predicate, pushing one `Val::Bool` and returning arity one.
+- `src/c_api/c_chat_info.rs` — state-backed predicate, pushing one `Val::Bool` and returning arity one; the `A_Admin` setter.
 - `src/c_api/mod.rs` — `retail-12-0-5` or Forever utility registration gates. `ensure_namespace` preserves other slots; channel/message/default providers do not overwrite this predicate. No concrete predicate fallback remains; generic lazy namespace behavior is unchanged.
-- `tests/chat_messaging_lockdown.rs` — five grouped, automatically discovered Retail predicate fixtures; no new Cargo target.
+- `tests/chat_messaging_lockdown.rs` — predicate and setter fixtures for Retail and PTR; `tests/forever_supplied_queries.rs` covers the Forever setter. No new Cargo target.
 
 ## Tests asserting this spec
 
-`tests/chat_messaging_lockdown.rs`: fresh exact-one false; explicit transitions; four combat/lockdown combinations; environment isolation; ordinary caller taint.
+`tests/chat_messaging_lockdown.rs`: fresh exact-one false; the `A_Admin` setter; explicit transitions; four combat/lockdown combinations; environment isolation; ordinary caller taint.
 
 Parent filter: `cargo test --test integration chat_messaging_lockdown::` with Retail 12.0.5+ enabled. Saved parent RED at input commit `f777027be4721bb46728a32553cf15a5cf44fbcd`: compilation exit 0 (303.63s), then five failures at non-boolean query results, exit 101. Evidence: `/tmp/patch-12.0.5-batch30-red-build-result.json`, `/tmp/patch-12.0.5-batch30-red-run.log`, `/tmp/patch-12.0.5-batch30-red-run.json`. Saved parent GREEN metadata binds actual compiled/run revision `18b09cbf9787ed781399173be022b0866218384f`, not a later interleaved docs commit: compilation exit 0 (411.42s); five predicate PASS and two separate `c_chat_info_probes::` control PASS, both exit 0. Evidence: `/tmp/patch-12.0.5-batch30-green-build-result.json`, `/tmp/patch-12.0.5-batch30-green-runs.json`, and `green-run-0.log` / `green-run-1.log` under the same prefix. Both runs identify integration binary SHA-256 `455c53f291d206453255bca5bb452ec15d683394977b335808a44f801c842c5f`. Parent startup metadata at that revision records exit 0; saved summary is CLEAN, zero unique/occurrence errors (`/tmp/patch-12.0.5-batch30-green-startup-run.json`, `green-startup.log`). Startup is parent evidence, not independent execution.
 

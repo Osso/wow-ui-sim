@@ -262,12 +262,18 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn register_admin_chat_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = crate::c_api::c_chat_info::register_admin(builder)?;
+    let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
+    crate::c_api::c_chat_info::register_cautionary_admin(builder)
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "retail-12-1-5")]
     let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = super::admin_chat_windows::register_admin(builder)?;
-    let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
-    let builder = crate::c_api::c_chat_info::register_cautionary_admin(builder)?;
+    let builder = register_admin_chat_info(builder)?;
     let builder = crate::c_api::chat_channel_observations::register_admin(builder)?;
     let builder = crate::c_api::retained_chat_lines::register_admin(builder)?;
     let builder = super::channel_verbs::register_admin(builder)?;
@@ -298,7 +304,6 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_ping_secure::forever_actions::register_admin(builder)?;
     let builder = crate::c_api::c_ping_secure::forever_world::register_admin(builder)?;
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
-    let builder = crate::c_api::c_chat_info::register_admin(builder)?;
     let builder = crate::c_api::c_timerunning_ui::register_admin(builder)?;
     let builder = crate::c_api::item_stats::register_admin(builder)?;
     let builder = crate::c_api::item_set_bonuses::register_admin(builder)?;

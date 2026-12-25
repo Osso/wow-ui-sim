@@ -211,14 +211,14 @@ fn channel_roster_row(
     Some((name.clone(), owner, moderator, guid))
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     builder.set_function("SetChatMessagingLockdown", set_chat_messaging_lockdown)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_chat_messaging_lockdown(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Bool(restricted) = crate::lua_bridge::stack_val(state, 1) else {
         return Err(runtime_error("SetChatMessagingLockdown: expected boolean"));
