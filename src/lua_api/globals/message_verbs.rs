@@ -224,15 +224,13 @@ fn addon_message_args(
 }
 
 /// `SendChatMessage(message, chatType, language, target)` — record the message.
-/// AFK also changes the local player's status.
+/// AFK and DND change the local player's status and are not chat lines.
 fn send_chat_message(state: &mut LuaState) -> LuaResult<u32> {
     let message = opt_string(state, 1);
     let chat_type = opt_string(state, 2);
     // arg 3 = language (string, ignored), arg 4 = target.
     let target = opt_string(state, 4);
-    if chat_type == "AFK" {
-        toggle_afk(state, &message)?;
-    }
+    let status = super::chat_status::send_status(state, &chat_type, &message)?;
     let whisper_to = whisper_echo_target(&chat_type, &target);
     append_message(
         state,
@@ -243,7 +241,7 @@ fn send_chat_message(state: &mut LuaState) -> LuaResult<u32> {
         target,
     )?;
     match whisper_to {
-        _ if message.is_empty() => {}
+        _ if status || message.is_empty() => {}
         Some(target) => publish_whisper_inform(state, &message, &target)?,
         None => append_chat_frame_message(state, message)?,
     }
@@ -261,16 +259,6 @@ fn publish_whisper_inform(state: &mut LuaState, message: &str, target: &str) -> 
     payload[0] = create_string(state, message);
     payload[1] = create_string(state, target);
     super::state_backed_queries::dispatch_event_now(state, "CHAT_MSG_WHISPER_INFORM", &payload)
-}
-
-fn toggle_afk(state: &mut LuaState, message: &str) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    let status = &mut sim.player.afk_message;
-    *status = status.is_none().then(|| message.to_owned());
-    drop(sim);
-    let unit = create_string(state, "player");
-    super::state_backed_queries::dispatch_event_now(state, "PLAYER_FLAGS_CHANGED", &[unit])?;
-    Ok(())
 }
 
 // INFERRED local roll response using the VM's uniform integer generator.
@@ -328,6 +316,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SendAddonMessage", send_addon_message)?;
     LuaApiMut::register_function(lua, "SendChatMessage", send_chat_message)?;
     LuaApiMut::register_function(lua, "__wow_send_chat_message", send_chat_message)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::chat_status::register_queries(lua)?;
     {
         let state = lua.state_mut();
         let chat_info = match table_get(state, Val::Table(state.global), "C_ChatInfo") {

@@ -822,8 +822,6 @@ Is64BitClient # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
-IsChatAFK # not-yet
-IsChatDND # not-yet
 IsDemonHunterAvailable # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsInAuthenticatedRank # not-yet
