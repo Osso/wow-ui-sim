@@ -15,7 +15,7 @@ Translation, Scale and Rotation preserve supplied Lua/XML configuration. Transla
 - [ ] The offset is applied in one drawing step for every region type, its button highlight included. Masks move with their own frames.
 - [ ] UNKNOWN: whether the clip rect of a translating frame with `SetClipsChildren` moves with it. Here it does.
 - [ ] A region that no animation moves costs one emptiness check of the animation table per drawn region and per clipping ancestor.
-- [ ] **Stage policy:** a positive-duration Translation draws the target moved by the interpolated displacement (UI units, y up). NONE is linear; OUT uses existing VertexColor quadratic easing. Owner/default and childKey targets work; child-target motion leaves owner and siblings unmoved. Pause freezes, Stop/natural finish/hidden-owner stop draw the layout again. `SetToFinalAlpha(true)` remains alpha-only; it does not retain offsets.
+- [ ] **Stage policy:** a positive-duration Translation draws the target moved by the interpolated displacement (UI units, y up). NONE is linear; OUT uses existing VertexColor quadratic easing. Owner/default and childKey targets work; child-target motion leaves owner and siblings unmoved. Pause freezes, Stop and natural finish draw the layout again; hiding the owner does not stop the group (VERIFIED, clean-room 258). `SetToFinalAlpha(true)` remains alpha-only; it does not retain offsets.
 - [ ] VERIFIED (clean-room 132): in forward play, an animation of a later order applies nothing while an earlier order plays, and finished orders keep their final values. This applies to all animation types that the simulator renders.
 - [ ] INFERRED: translation offsets of successive orders and of several groups add.
 - [ ] VERIFIED (clean-room 136): fresh reverse play starts at the highest order with every stored progress 1. While an order plays back, the higher orders apply at progress 0 and the lower orders apply nothing, alpha included. VERIFIED (clean-room 157): this holds for `Alpha` of two orders on one target, and a reverse delay that keeps the current order from writing does not make a lower order apply. INFERRED: an `Alpha` writes nothing while reverse play is before its active interval (its end delay, or the wait for a longer animation of its order).
@@ -94,7 +94,7 @@ Producer `269ed6f17` replaces the tests-stage neutral queries with per-animation
 | `a1_xml_transform_values_reach_queries` | Real addon TOC/XML loader, all listed attributes and explicit Scale/Rotation origins. |
 | `a1_translation_ticks_restore_and_replay` | Child drawn offset at quarter/half/three-quarter time with unchanged layout, owner/sibling isolation, pause/resume, Stop/natural finish, replay, final-alpha independence. |
 | `a1_translation_xml_out_moves_only_declared_child` | Literal CatalogShop Translation tag in reduced fixture, half-time OUT drawn offset, owner isolation and natural restoration. |
-| `a1_translation_owner_and_hidden_stop` | Default owner target moves; Hide stops/restores before explicit Stop. |
+| `a1_translation_goes_on_when_the_owner_is_hidden` | Default owner target moves, also after Hide. |
 
 All cases are shared-source and ungated. Retail first; other profiles require separate execution. Reduced public-tag fixture is not whole-vendor lifecycle proof.
 

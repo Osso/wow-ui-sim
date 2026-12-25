@@ -367,7 +367,7 @@ fn path_stop_and_natural_finish_clear_the_offset_of_each_playback() {
 }
 
 #[test]
-fn path_hiding_owner_subtree_stops_playback_and_clears_the_offset() {
+fn path_goes_on_when_the_owner_is_hidden_and_stop_clears_the_offset() {
     let env = new_env();
     create_path_scene(&env);
     env.exec(
@@ -392,11 +392,11 @@ fn path_hiding_owner_subtree_stops_playback_and_clears_the_offset() {
         owner:Hide()
         assert(not owner:IsShown())
         assert(not owner:IsVisible() and not owner.Icon:IsVisible())
-        assert(group:IsDone() and not group:IsPlaying())
+        assert(group:IsPlaying() and not group:IsDone())
         "#,
     )
     .unwrap();
-    assert_shift(&env, "PathStageIcon", anchored, 0.0, 0.0);
+    assert_shift(&env, "PathStageIcon", anchored, 20.0, 2.0);
     env.exec(
         r#"
         group:Stop()

@@ -42,7 +42,6 @@ pub(super) use fields::{
     animation_set_flipbook_frames, animation_set_flipbook_rows, animation_set_order,
     animation_set_start_delay, set_animation_child_key, set_animation_target_key,
 };
-pub(crate) use runtime::stop_animation_groups_for_hidden_subtree;
 pub(crate) use step::{advance_animation_groups, advance_animation_groups_state};
 
 pub(crate) use path::CONTROL_POINT_METHODS;

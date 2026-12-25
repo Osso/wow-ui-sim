@@ -322,9 +322,9 @@ fn vertex_color_animation_child_target_waits_for_cycle_end_on_finish() {
         .unwrap();
     env.fire_on_update(0.5).unwrap();
     assert_vertex_bytes(&env, "owner.Icon", [192, 76, 62, 95]);
-    env.exec("owner:Hide(); assert(not group:IsPlaying())")
-        .unwrap();
+    env.exec("owner:Hide(); assert(group:IsPlaying())").unwrap();
     assert_vertex_bytes(&env, "owner.Icon", [192, 76, 62, 95]);
+    env.exec("group:Stop()").unwrap();
     verify_pending_finish_at_cycle_end(&env);
 }
 

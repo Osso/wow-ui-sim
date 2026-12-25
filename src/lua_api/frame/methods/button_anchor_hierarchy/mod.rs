@@ -30,7 +30,7 @@ pub(crate) use shared::{bind_named_region_global, publish_region_for_xml};
 
 pub(crate) use animations::{
     CONTROL_POINT_METHODS, advance_animation_groups, advance_animation_groups_state,
-    own_animation_methods, stop_animation_groups_for_hidden_subtree,
+    own_animation_methods,
 };
 pub(crate) use font_strings::{
     apply_font_source_to_frame, create_font_string_for_xml, ensure_button_text_child, is_edit_box,

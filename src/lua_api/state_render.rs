@@ -781,9 +781,6 @@ impl SimState {
             .map(|p| p.effective_alpha)
             .unwrap_or(1.0);
         if !visible {
-            crate::lua_api::frame::methods::button_anchor_hierarchy::stop_animation_groups_for_hidden_subtree(
-                self, id,
-            );
             self.update_buckets_after_hide(id);
         }
         self.widgets.propagate_effective_alpha(id, parent_eff);

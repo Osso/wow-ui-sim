@@ -1015,6 +1015,19 @@ fn animation_under_transparent_parent_wakes_at_loop_boundary() {
 }
 
 #[test]
+fn animation_under_hidden_parent_wakes_at_loop_boundary() {
+    let app = build_test_app(ScreenKind::Game);
+    play_pulse_with_setup(&app, 1.0, "parent:Hide()");
+    app.strata_dirty.set(0);
+    app.textures_pending.set(false);
+
+    assert_eq!(
+        app.compute_tick_interval(),
+        Some(std::time::Duration::from_millis(250)),
+    );
+}
+
+#[test]
 fn unseen_animation_with_on_update_handler_keeps_fast_tick() {
     for setup in [
         r#"fade:SetScript("OnUpdate", function() end)"#,

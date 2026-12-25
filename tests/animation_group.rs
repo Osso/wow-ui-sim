@@ -667,3 +667,63 @@ fn get_animation_groups_returns_creation_order() {
         .unwrap();
     assert_eq!(order, "p,q,r");
 }
+
+/// VERIFIED (clean-room 258): hiding the owner or its parent does not stop a
+/// group and fires none of its scripts.
+#[test]
+fn a_group_goes_on_when_its_owner_or_parent_is_hidden() {
+    for hidden in ["parent", "owner"] {
+        let env = setup();
+        env.exec(&format!(
+            r#"
+            local parent = CreateFrame("Frame", nil, UIParent)
+            local owner = CreateFrame("Frame", nil, parent)
+            log = ""
+            group = owner:CreateAnimationGroup()
+            for _, name in ipairs({{"OnStop", "OnPause", "OnFinished"}}) do
+                group:SetScript(name, function() log = log .. name end)
+            end
+            group:CreateAnimation("Alpha"):SetDuration(1)
+            group:Play()
+            {hidden}:Hide()
+            assert(group:IsPlaying() and log == "", log)
+            "#
+        ))
+        .unwrap();
+        env.fire_on_update(0.5).unwrap();
+        env.exec("assert(group:IsPlaying() and log == '', log)")
+            .unwrap();
+        env.fire_on_update(0.6).unwrap();
+        env.exec("assert(not group:IsPlaying() and log == 'OnFinished', log)")
+            .unwrap();
+    }
+}
+
+#[test]
+fn play_on_a_hidden_owner_runs_and_a_stop_in_on_hide_stops() {
+    let env = setup();
+    env.exec(
+        r#"
+        owner = CreateFrame("Frame", nil, UIParent)
+        owner:Hide()
+        group = owner:CreateAnimationGroup()
+        finished = 0
+        group:SetScript("OnFinished", function() finished = finished + 1 end)
+        group:CreateAnimation("Alpha"):SetDuration(1)
+        group:Play()
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.1).unwrap();
+    env.exec(
+        r#"
+        assert(finished == 1 and not group:IsPlaying())
+        owner:SetScript("OnHide", function() group:Stop() end)
+        owner:Show()
+        group:Play()
+        owner:Hide()
+        assert(not group:IsPlaying() and finished == 1)
+        "#,
+    )
+    .unwrap();
+}
