@@ -288,7 +288,7 @@ pub fn get_primary_category_ids(
 /// The first category of the skill line, if it has the progress bar flag.
 ///
 /// VERIFIED on Retail (clean-room answer 166): a first category without the flag ends the search.
-/// INFERRED: the native row order is the order of the table, by ID.
+/// INFERRED: "first" is the lowest ID among the generated rows.
 fn flagged_category(skill_line: i32) -> Option<&'static RecipeCategory> {
     RECIPE_CATEGORIES
         .iter()
@@ -304,21 +304,20 @@ fn root_category(category_id: i32) -> Option<i32> {
     }
 }
 
-/// Whether a primary category names the skill line. VERIFIED on Retail (clean-room answer 159, A.4):
-/// the parent of a category with recipes is primary, and a `flagged_category` is too.
-/// INFERRED: each category of Mining has recipes.
-fn is_primary_category_line(skill_line: i32) -> bool {
-    flagged_category(skill_line).is_some()
-        || RECIPE_CATEGORIES
-            .iter()
-            .filter(|category| category.skill_line == skill_line)
-            .any(|category| has_child_category(category.category_id))
-}
-
-fn has_child_category(category_id: i32) -> bool {
-    RECIPE_CATEGORIES
+/// The skill lines under which the client files the learned recipes: the line of the parent of the
+/// recipe's category, or of the category without one. "Learned" is `GetRecipeInfo(id).learned`.
+/// VERIFIED on Retail and Forever (clean-room answer 233, d), INFERRED on PTR.
+fn learned_recipe_lines() -> HashSet<i32> {
+    BLACKSMITHING_RECIPES
         .iter()
-        .any(|category| category.parent_category_id == category_id)
+        .filter(|recipe| recipe.learned)
+        .filter_map(|recipe| get_category(recipe.category_id))
+        .filter_map(|category| match category.parent_category_id {
+            0 => Some(category),
+            parent => get_category(parent),
+        })
+        .map(|category| category.skill_line)
+        .collect()
 }
 
 /// The profession line and the expansion line of `OPEN_RECIPE_RESPONSE`.

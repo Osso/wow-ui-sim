@@ -5,7 +5,7 @@ use super::{
 };
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::globals::profession_data::skill_lines::{
-    LineRank, ProfessionLine, child_lines, find_line, line_rank,
+    LineRank, ProfessionLine, child_lines, find_line, line_rank, listed_child_lines,
 };
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, create_table_with_capacity, table_set,
@@ -56,7 +56,10 @@ pub(super) fn id_table(state: &mut LuaState, ids: &[i32]) -> Val {
 pub(super) fn child_profession_tables(state: &mut LuaState) -> Val {
     let has_child_lines = !child_lines(&profession_data::PROFESSIONS[0]).is_empty();
     let lines = if has_child_lines {
-        window_profession(state).map_or_else(Vec::new, |line| child_lines(line.base))
+        window_profession(state).map_or_else(Vec::new, |line| {
+            let sim = borrow_state(state).expect("crafting state installed");
+            listed_child_lines(&sim.crafting, line.base)
+        })
     } else {
         profession_data::PROFESSIONS
             .iter()

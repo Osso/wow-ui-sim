@@ -205,6 +205,7 @@ pub(crate) fn opened_line(
     opened_child(crafting, base).map_or(without_candidate, |line| line.id)
 }
 
+/// Mists opens the TradeSkillFrame also for a profession without recipes here.
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",

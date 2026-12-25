@@ -2087,9 +2087,11 @@
     },
     {
       "source_id": "wt-global-api-C_TradeSkillUI.GetTradeSkillLine-520",
-      "capabilities": [],
-      "status": "audit-pending",
-      "note": "Qualified and bare-name cached Lua searches both empty. Retirement remains deferred: this accounting-first audit does not change runtime registration or shared classic methods. A separate retail-only retirement with repeated-lookup and exact caller migration proof is required; no live consumer is falsely claimed."
+      "capabilities": [
+        "publication-sweep-10-0-0"
+      ],
+      "status": "bounded-coverage",
+      "note": "Removed from Retail: no native function (clean-room answer 233, a), no stock consumer, Lua callers in tests migrated. Mists and Wrath keep their registration. Absence only."
     },
     {
       "source_id": "wt-global-api-C_TradeSkillUI.IsEmptySkillLineCategory-521",

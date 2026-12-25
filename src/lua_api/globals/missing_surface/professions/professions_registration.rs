@@ -138,7 +138,6 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "GetTradeSkillDisplayName",
         c_trade_skill_ui_get_trade_skill_display_name,
     ),
-    ("GetTradeSkillLine", c_trade_skill_ui_get_trade_skill_line),
     (
         "GetTradeSkillListLink",
         c_trade_skill_ui_get_trade_skill_list_link,
@@ -205,9 +204,28 @@ pub(super) fn register_trade_skill_namespace(state: &mut LuaState) -> LuaResult<
         TRADE_SKILL_METHODS
     };
     register_namespace_methods(state, table_ref, methods)?;
+    register_classic_trade_skill_line(state, table_ref)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_legacy_trade_skill_globals(state)?;
     Ok(())
+}
+
+/// Retail and Forever have no native `C_TradeSkillUI.GetTradeSkillLine` (VERIFIED, clean-room
+/// answer 233, a); no stock PTR source has it. Mists and Wrath keep the simulator's function.
+fn register_classic_trade_skill_line(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    use crate::client_profile::ACTIVE;
+    if uses_mainline_profession_queries() || ACTIVE.is_vanilla_client() {
+        return Ok(());
+    }
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "GetTradeSkillLine",
+        c_trade_skill_ui_get_trade_skill_line,
+    )
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
