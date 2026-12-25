@@ -5,9 +5,9 @@ use super::channel_verbs::publish_system_line;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, table_get, val_to_string,
 };
+use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult};
 
 /// Tokens that can name the local player.
 const SELF_TOKENS: [&str; 5] = ["player", "target", "focus", "mouseover", "raid1"];
@@ -101,6 +101,8 @@ fn publish_flags_changed(state: &mut LuaState) -> LuaResult<()> {
 /// `IsChatAFK` and `IsChatDND`. UNKNOWN: Wrath has no evidence of them.
 #[cfg(not(feature = "client-wrath"))]
 pub(super) fn register_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use rilua::LuaApiMut;
+
     LuaApiMut::register_function(lua, "IsChatAFK", is_chat_afk)?;
     LuaApiMut::register_function(lua, "IsChatDND", is_chat_dnd)?;
     Ok(())
