@@ -262,6 +262,7 @@ fn indented_wrap_starts_again_at_each_message() {
 
 /// Glyph tops, in screen pixels from the highest, of a native MessageFrame
 /// `height` high after `script`, on a screen 900 pixels high.
+#[cfg(not(feature = "client-wrath"))]
 fn native_line_tops(script: &str, height: f32) -> Vec<i32> {
     const PPU: f32 = 900.0 / 768.0;
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
