@@ -48,7 +48,12 @@ fn apply_atlas_name(
 ) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let widgets = &mut sim.widgets;
-    write_texture_state(widgets, id, |frame| frame.secret_texture = secret);
+    if let Some(frame) = widgets.get_mut(id)
+        && frame.secret_texture != secret
+    {
+        frame.secret_texture = secret;
+        widgets.mark_visual_dirty(id);
+    }
     // Every atlas replaces the file size, which can be the layout size of a line.
     if widgets
         .get(id)
@@ -61,7 +66,12 @@ fn apply_atlas_name(
         return Ok(false);
     }
     let Some(lookup) = crate::atlas::get_render_atlas_info(&atlas_name) else {
-        store_unknown_atlas(widgets, id, atlas_name);
+        write_texture_state(
+            widgets,
+            id,
+            [Some(atlas_name.as_str()), None],
+            clear_texture_source,
+        );
         return Ok(false);
     };
     let layout = AtlasLayout {
@@ -79,12 +89,9 @@ pub(crate) struct AtlasLayout {
     wrap_modes: [Option<WrapMode>; 2],
 }
 
-/// All drawn fields that `SetAtlas` writes on a texture, except the size.
-#[derive(PartialEq)]
+/// The drawn fields that `SetAtlas` writes on a texture, except names, secret flag and size.
+#[derive(Clone, Copy, PartialEq)]
 struct TextureState {
-    secret: bool,
-    atlas: Option<String>,
-    texture: Option<String>,
     file_data_id: Option<i64>,
     source_dimensions: Option<(u32, u32)>,
     tex_coords: [Option<(f32, f32, f32, f32)>; 2],
@@ -96,9 +103,6 @@ struct TextureState {
 impl TextureState {
     fn of(frame: &crate::widget::Frame) -> Self {
         Self {
-            secret: frame.secret_texture,
-            atlas: frame.atlas.clone(),
-            texture: frame.texture.clone(),
             file_data_id: frame.texture_file_data_id,
             source_dimensions: frame.texture_source_dimensions,
             tex_coords: [frame.tex_coords, frame.atlas_tex_coords],
@@ -109,10 +113,12 @@ impl TextureState {
     }
 }
 
-/// Write texture fields of a frame. The frame is drawn again only when one of them changes.
+/// Write the atlas and texture names and the fields that `write` sets. The frame is drawn
+/// again only when one of them changes; an equal name makes no new string.
 fn write_texture_state(
     widgets: &mut crate::widget::WidgetRegistry,
     id: u64,
+    [atlas, texture]: [Option<&str>; 2],
     write: impl FnOnce(&mut crate::widget::Frame),
 ) {
     let Some(frame) = widgets.get_mut(id) else {
@@ -120,20 +126,22 @@ fn write_texture_state(
     };
     let before = TextureState::of(frame);
     write(frame);
-    if before != TextureState::of(frame) {
+    let renamed = replace_name(&mut frame.atlas, atlas) | replace_name(&mut frame.texture, texture);
+    if renamed || before != TextureState::of(frame) {
         widgets.mark_visual_dirty(id);
     }
 }
 
-fn store_unknown_atlas(widgets: &mut crate::widget::WidgetRegistry, id: u64, atlas_name: String) {
-    write_texture_state(widgets, id, |frame| {
-        frame.atlas = Some(atlas_name);
-        clear_texture_source(frame);
-    });
+/// Whether `current` changed.
+fn replace_name(current: &mut Option<String>, new: Option<&str>) -> bool {
+    let changed = current.as_deref() != new;
+    if changed {
+        *current = new.map(str::to_owned);
+    }
+    changed
 }
 
 fn clear_texture_source(frame: &mut crate::widget::Frame) {
-    frame.texture = None;
     frame.texture_source_dimensions = None;
     frame.tex_coords = None;
     frame.atlas_tex_coords = None;
@@ -156,10 +164,7 @@ fn set_atlas_usage_error() -> LuaResult<u32> {
 
 fn clear_atlas_texture(widgets: &mut crate::widget::WidgetRegistry, id: u64) {
     let parent_info = collect_parent_slot(widgets, id);
-    write_texture_state(widgets, id, |frame| {
-        frame.atlas = None;
-        clear_texture_source(frame);
-    });
+    write_texture_state(widgets, id, [None, None], clear_texture_source);
     if let Some((parent_id, parent_key)) = parent_info {
         write_button_slot(widgets, parent_id, &parent_key, None);
     }
@@ -179,7 +184,7 @@ fn apply_atlas(
     let parent_info = collect_parent_slot(widgets, id);
     apply_atlas_to_frame(widgets, id, atlas_name, lookup, tex_coords, layout);
     if let Some((parent_id, parent_key)) = parent_info {
-        let content = Some((info.file.to_string(), tex_coords));
+        let content = Some((info.file, tex_coords));
         write_button_slot(widgets, parent_id, &parent_key, content);
         let should_show = button_texture_should_show(widgets, parent_id, &parent_key);
         widgets.set_visible(id, should_show);
@@ -231,9 +236,8 @@ pub(crate) fn apply_atlas_to_frame(
     layout: AtlasLayout,
 ) {
     let info = lookup.info;
-    write_texture_state(widgets, id, |frame| {
-        frame.atlas = Some(atlas_name.to_string());
-        frame.texture = Some(info.file.to_string());
+    let names = [Some(atlas_name), Some(info.file)];
+    write_texture_state(widgets, id, names, |frame| {
         frame.texture_file_data_id = None;
         frame.texture_source_dimensions = None;
         frame.tex_coords = Some(tex_coords);
@@ -310,7 +314,7 @@ fn write_button_slot(
     widgets: &mut crate::widget::WidgetRegistry,
     button_id: u64,
     parent_key: &str,
-    content: Option<(String, (f32, f32, f32, f32))>,
+    content: Option<(&str, (f32, f32, f32, f32))>,
 ) {
     let button = widgets.get_mut(button_id);
     let Some((texture, tex_coords)) = button.and_then(|frame| button_slot(frame, parent_key))
@@ -318,8 +322,7 @@ fn write_button_slot(
         return;
     };
     let (new_texture, new_coords) = content.unzip();
-    if *texture != new_texture || *tex_coords != new_coords {
-        *texture = new_texture;
+    if replace_name(texture, new_texture) || *tex_coords != new_coords {
         *tex_coords = new_coords;
         widgets.mark_visual_dirty(button_id);
     }

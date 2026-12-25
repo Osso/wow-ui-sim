@@ -511,3 +511,28 @@ fn set_atlas_draws_the_button_again_only_for_a_new_slot_texture() {
         assert!(dirty_frames(&env).contains(&button), "emptied slot");
     }
 }
+
+#[test]
+fn set_atlas_with_only_a_new_size_draws_the_texture_and_a_mask_again() {
+    test_timeout! {
+        let env = atlas_env();
+        env.exec(
+            r#"
+            NoopMask = NoopAtlasButton:CreateMaskTexture("NoopAtlasMask")
+            NoopMask:SetPoint("CENTER")
+            NoopMask:SetAtlas("common-button-tertiary-normal", true)
+            "#,
+        )
+        .expect("mask setup should succeed");
+        for (global, name) in [("NoopAtlas", "NoopAtlasTexture"), ("NoopMask", "NoopAtlasMask")] {
+            let id = frame_id_by_name(&env, name);
+            env.exec(&format!("{global}:SetSize(7, 9)")).expect("SetSize should succeed");
+            clear_dirty(&env);
+            env.exec(&format!(r#"{global}:SetAtlas("common-button-tertiary-normal", true)"#))
+                .expect("SetAtlas should succeed");
+            assert!(dirty_frames(&env).contains(&id), "{name}: visual mark");
+            let rects = env.state().borrow_mut().widgets.drain_rect_dirty();
+            assert!(rects.contains(&id), "{name}: rect mark");
+        }
+    }
+}
