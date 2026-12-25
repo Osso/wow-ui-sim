@@ -1,5 +1,7 @@
 //! Marks a stock layout frame dirty for the Rust size-change bridge.
 
+use rilua::LuaApiMut;
+
 const LAYOUT_DIRTY_BRIDGE_LUA: &str = r#"
 -- Paired with the Rust size-change bridge; retain the existing OnUpdate contract.
 function __wow_mark_layout_frame_dirty(frame)
