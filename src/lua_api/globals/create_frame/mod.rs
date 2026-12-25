@@ -431,6 +431,18 @@ fn is_non_createable_frame_type(frame_type: &str) -> bool {
             frame_type.to_ascii_lowercase().as_str(),
             "fontstring" | "texture" | "line"
         )
+        || is_blob_type_of_another_client(frame_type)
+}
+
+/// VERIFIED (wowless product data): Era has the XML tags of the map blob frames, but no such
+/// widget types, and warns about them as unknown.
+fn is_blob_type_of_another_client(frame_type: &str) -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary)
+        && matches!(
+            frame_type.to_ascii_lowercase().as_str(),
+            "archaeologydigsiteframe" | "questpoiframe" | "scenariopoiframe"
+        )
 }
 
 fn resolve_frame_name(
