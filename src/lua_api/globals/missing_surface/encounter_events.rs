@@ -7,12 +7,18 @@ use crate::lua_api::methods::{
 };
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 
 const STATE_REGISTRY_KEY: &str = "__wow_C_EncounterEvents_state";
 const COLORS_KEY: &str = "colors";
 const SOUNDS_KEY: &str = "sounds";
 const NEXT_HANDLE_KEY: &str = "nextSoundHandle";
+/// `Enum.EncounterEventColorTrigger.TimelineEventHighlight`.
+const LAST_COLOR_TRIGGER: i32 = 2;
+const GET_COLOR_USAGE: &str =
+    "local color = C_EncounterEvents.GetEventColor(encounterEventID, trigger)";
+const SET_COLOR_USAGE: &str =
+    "C_EncounterEvents.SetEventColor(encounterEventID, trigger [, color])";
 /// `Enum.EncounterEventColorTrigger.TimelineEvent`, for the 12.0.7 timeline query.
 #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
 const TIMELINE_EVENT_TRIGGER: i32 = 1;
@@ -77,17 +83,43 @@ fn event_trigger_args(state: &mut LuaState) -> Option<(u32, i32)> {
     Some((event_id, trigger))
 }
 
+/// The trigger of a color call. Native raises for a missing, non-numeric or
+/// undeclared one.
+fn color_trigger(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
+    parse_trigger(stack_val(state, 2), state)
+        .filter(|trigger| *trigger <= LAST_COLOR_TRIGGER)
+        .ok_or_else(|| runtime_error(format!("Usage: {usage}")))
+}
+
+/// One value: the override, or nil for an unset slot or an unknown event.
 fn get_event_color(state: &mut LuaState) -> LuaResult<u32> {
-    let Some((event_id, trigger)) = event_trigger_args(state) else {
-        return Ok(0);
+    let trigger = color_trigger(state, GET_COLOR_USAGE)?;
+    let color = match parse_event_id(stack_val(state, 1), state) {
+        Some(event_id) => trigger_value(state, COLORS_KEY, event_id, trigger),
+        None => Val::Nil,
     };
-    let color = trigger_value(state, COLORS_KEY, event_id, trigger);
-    if matches!(color, Val::Nil) {
-        return Ok(0);
-    }
-    let color = create_color_mixin(state, color)?;
+    let color = match color {
+        Val::Nil => Val::Nil,
+        color => create_color_mixin(state, color)?,
+    };
     state.push(color);
     Ok(1)
+}
+
+fn set_event_color(state: &mut LuaState) -> LuaResult<u32> {
+    let trigger = color_trigger(state, SET_COLOR_USAGE)?;
+    let color = match stack_val(state, 3) {
+        value @ Val::Table(_) => copy_color_table(state, value),
+        Val::Nil => Val::Nil,
+        _ => return Err(runtime_error(format!("Usage: {SET_COLOR_USAGE}"))),
+    };
+    let Some(event_id) = parse_event_id(stack_val(state, 1), state) else {
+        return Ok(0);
+    };
+    if c_encounter_events::contains(state, event_id)? {
+        set_trigger_value(state, COLORS_KEY, event_id, trigger, color);
+    }
+    Ok(0)
 }
 
 /// The documented `colorRGBA` return with `ColorMixin`: a new object for each read.

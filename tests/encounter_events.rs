@@ -89,6 +89,30 @@ fn encounter_events_colors_are_separate_per_trigger() {
 }
 
 #[test]
+fn encounter_events_color_calls_reject_bad_arguments() {
+    fixture()
+        .exec(
+            r#"
+        local events = C_EncounterEvents
+        for _, trigger in ipairs({'none', 3, -1, {}}) do
+            assert(not pcall(events.GetEventColor, 1, trigger))
+            assert(not pcall(events.SetEventColor, 1, trigger, {r=1, g=1, b=1}))
+        end
+        assert(not pcall(events.GetEventColor, 1))
+        assert(not pcall(events.SetEventColor, 1, {r=1, g=1, b=1}))
+        assert(not pcall(events.SetEventColor, 1, 0, 'red'))
+
+        events.SetEventColor(999, 0, {r=1, g=1, b=1})
+        assert(select('#', events.GetEventColor(999, 0)) == 1)
+        assert(events.GetEventColor(999, 0) == nil)
+        assert(select('#', events.GetEventColor(1, 0)) == 1)
+        assert(events.GetEventColor(1, 0) == nil)
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn encounter_events_sound_override_and_playback_handle() {
     fixture()
         .exec(
