@@ -13,6 +13,7 @@ The original Forever gamepad consumers require a non-nil player-action storage b
 PTR and Forever have the namespace `C_GamepadUI` with the same five functions. The other clients do not have it.
 
 - [ ] VERIFIED: the storage is slots **181–360**, 180 slots, and the getter returns **181**. `IsValidGamepadActionStorageSlotIndex` accepts exactly this range.
+- [ ] INFERRED: `FindSpellActionButtons` and `FindFlyoutActionButtons` give no value for a miss in the gamepad set. Stock Lua reads nil as "missing from all bars" (`ActionButtonUtil.lua:418–424,463–466`).
 - [ ] VERIFIED: slots 1–180 and 361–408 are the ordinary set (`Enum.ActionBarSet.Mkb`).
 - [ ] VERIFIED from the stock Lua: the three standard pages use 181–264, 28 slots each without the reserved positions 5–8 (`ActionBindingUtil.lua:88`, `ActionButtonUtil.lua:388`).
 - [ ] VERIFIED: `GetFirstGamepadActionBarStorageSlotIndexForActiveStance` gives `257 + 8 * GetBonusBarOffset()`, thus 265 for offset 1. Offset 0 and a result above 360 give one nil.

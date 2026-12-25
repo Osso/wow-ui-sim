@@ -15,6 +15,10 @@ const SLOTS_PER_BAR: i32 = 8;
 /// The bar of bonus bar offset 1 starts at 265.
 const STANCE_BAR_BASE: i32 = 257;
 
+/// `Enum.ActionBarSet.Gamepad`. A search in this set gives no value on a miss: INFERRED from
+/// `ActionButtonUtil.lua:418-424,463-466`, where nil means "missing from all bars".
+pub(crate) const GAMEPAD_SET: Val = Val::Num(2.0);
+
 pub(crate) fn is_player_storage_slot(slot: u32) -> bool {
     PLAYER_STORAGE.contains(&slot)
 }

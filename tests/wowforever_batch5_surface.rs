@@ -173,7 +173,11 @@ fn forever_stance_bars_and_validator_follow_the_storage_of_the_client() {
         (18, "353"),
         (19, "nil"),
     ] {
-        env.state().borrow_mut().bonus_bar_index = bar;
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.has_bonus_action_bar = bar > 6;
+            sim.bonus_bar_index = bar;
+        }
         env.exec(&format!(
             r#"
             local get = C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance

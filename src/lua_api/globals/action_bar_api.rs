@@ -325,8 +325,12 @@ fn get_item_action_on_equip_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     push_nil(state)
 }
 
+/// The action slots of the simulator hold no flyouts, so each search is a miss.
 fn find_flyout_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
+    #[cfg(ptr_forever_api)]
+    if stack_val(state, 2) == crate::c_api::c_gamepad_ui::GAMEPAD_SET {
+        return Ok(0);
+    }
     push_empty_table(state)
 }
 

@@ -132,7 +132,7 @@ fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
 // ActionButtonUtil.lua:418–424 distinguishes no results from a list with a first slot.
 #[cfg(ptr_forever_api)]
 fn restrict_spell_slots_to_set(state: &LuaState, mut slots: Vec<u32>) -> Option<Vec<u32>> {
-    const GAMEPAD_SET: Val = Val::Num(2.0);
+    use super::c_gamepad_ui::GAMEPAD_SET;
     let set = crate::lua_bridge::stack_val(state, 2);
     slots.retain(|&slot| slot_matches_set(slot, set));
     (set != GAMEPAD_SET || !slots.is_empty()).then_some(slots)

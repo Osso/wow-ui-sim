@@ -70,6 +70,7 @@ fn gamepad_storage_has_the_numbers_and_the_bar_set_of_the_client() {
         sim.action_outfits.clear();
         sim.action_bars
             .extend([(1, 853), (360, 853), (361, 853), (181, 19750)]);
+        sim.has_bonus_action_bar = true;
         sim.bonus_bar_index = 7;
     }
     env.exec(
@@ -87,6 +88,8 @@ fn gamepad_storage_has_the_numbers_and_the_bar_set_of_the_client() {
         assert(slots(sets.Mkb) == '1 361' and slots(sets.Gamepad) == '360')
         assert(slots() == '1 360 361')
         assert(select('#', C_ActionBar.FindSpellActionButtons(635, sets.Gamepad)) == 0)
+        assert(select('#', C_ActionBar.FindFlyoutActionButtons(1, sets.Gamepad)) == 0)
+        assert(#C_ActionBar.FindFlyoutActionButtons(1, sets.Mkb) == 0)
         assert(C_ActionBar.HasSpellActionButtons(19750, sets.Gamepad))
         assert(not C_ActionBar.HasSpellActionButtons(19750, sets.Mkb))
     "#,
