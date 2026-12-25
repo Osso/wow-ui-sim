@@ -159,3 +159,18 @@ fn a_query_by_name_finds_the_profession_and_pet_spells_of_the_books() {
     // The player does not cast a pet spell by its name.
     assert_ne!(cast(&env, "Growl"), Some(2649));
 }
+
+/// 14916 is Growl Rank 2, a spell of the `Pet - Generic` line.
+#[test]
+fn a_pet_ability_has_a_record_by_id_and_no_book_of_the_player_has_it() {
+    let env = paladin();
+    env.exec(
+        r#"
+        assert(C_Spell.GetSpellInfo(14916).name == "Growl")
+        assert(C_Spell.GetSpellSubtext(14916) == "Rank 2")
+        assert(not IsSpellKnown(14916))
+        assert(C_Spell.GetSpellInfo("Growl") == nil)
+        "#,
+    )
+    .expect("pet ability record");
+}

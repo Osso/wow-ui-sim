@@ -1387,3 +1387,307 @@ S	1237948	Revive	Rank 2	132132	24	0	1024	0	1	121
 S	1237949	Revive	Rank 3	132132	36	0	1024	0	1	121	
 S	1237950	Revive	Rank 4	132132	48	0	1024	0	1	121	
 S	1237951	Revive	Rank 5	132132	60	0	1024	0	1	121	
+P	1742	Cower	Rank 1	132118	1	6
+P	1753	Cower	Rank 2	132118	1	6
+P	1754	Cower	Rank 3	132118	1	6
+P	1755	Cower	Rank 4	132118	1	6
+P	1756	Cower	Rank 5	132118	1	6
+P	2649	Growl	Rank 1	132270	1	6
+P	2947	Fire Shield	Rank 1	135806	4	35
+P	3009	Claw	Rank 8	132140	1	6
+P	3010	Claw	Rank 7	132140	1	6
+P	3110	Firebolt	Rank 1	135809	4	6
+P	3716	Torment	Rank 1	136160	32	6
+P	4187	Great Stamina	Rank 1	136112	1	1
+P	4188	Great Stamina	Rank 2	136112	1	1
+P	4189	Great Stamina	Rank 3	136112	1	1
+P	4190	Great Stamina	Rank 4	136112	1	1
+P	4191	Great Stamina	Rank 5	136112	1	1
+P	4192	Great Stamina	Rank 6	136112	1	1
+P	4193	Great Stamina	Rank 7	136112	1	1
+P	4194	Great Stamina	Rank 8	136112	1	1
+P	4511	Phase Shift		136164	1	1
+P	5041	Great Stamina	Rank 9	136112	1	1
+P	5042	Great Stamina	Rank 10	136112	1	1
+P	6280	Pet Hardiness	Rank 1	132091	1	1
+P	6281	Pet Hardiness	Rank 2	132091	1	1
+P	6282	Pet Hardiness	Rank 3	132091	1	1
+P	6283	Pet Hardiness	Rank 4	132091	1	1
+P	6286	Pet Hardiness	Rank 5	132091	1	1
+P	6307	Blood Pact	Rank 1	136124	32	1
+P	6311	Pet Aggression	Rank 1	132136	1	1
+P	6314	Pet Aggression	Rank 2	132136	1	1
+P	6315	Pet Aggression	Rank 3	132136	1	1
+P	6316	Pet Aggression	Rank 4	132136	1	1
+P	6317	Pet Aggression	Rank 5	132136	1	1
+P	6328	Pet Recovery	Rank 1	132156	1	1
+P	6331	Pet Recovery	Rank 2	132156	1	1
+P	6332	Pet Recovery	Rank 3	132156	1	1
+P	6333	Pet Recovery	Rank 4	132156	1	1
+P	6334	Pet Recovery	Rank 5	132156	1	1
+P	6358	Seduction		136175	32	6
+P	6360	Soothing Kiss	Rank 1	136209	32	6
+P	6443	Pet Resistance	Rank 1	135879	1	1
+P	6444	Pet Resistance	Rank 2	135879	1	1
+P	6445	Pet Resistance	Rank 3	135879	1	1
+P	6446	Pet Resistance	Rank 4	135879	1	1
+P	6447	Pet Resistance	Rank 5	135879	1	1
+P	7000	Tamed Pet Passive (DND)		132184	1	1
+P	7371	Charge	Rank 1	132184	1	6
+P	7799	Firebolt	Rank 2	135809	4	6
+P	7800	Firebolt	Rank 3	135809	4	6
+P	7801	Firebolt	Rank 4	135809	4	6
+P	7802	Firebolt	Rank 5	135809	4	6
+P	7804	Blood Pact	Rank 2	136124	32	1
+P	7805	Blood Pact	Rank 3	136124	32	1
+P	7809	Torment	Rank 2	136160	32	6
+P	7810	Torment	Rank 3	136160	32	6
+P	7811	Torment	Rank 4	136160	32	6
+P	7812	Sacrifice	Rank 1	136190	32	27
+P	7813	Soothing Kiss	Rank 2	136209	32	6
+P	7814	Lash of Pain	Rank 1	136136	32	6
+P	7815	Lash of Pain	Rank 2	136136	32	6
+P	7816	Lash of Pain	Rank 3	136136	32	6
+P	7870	Lesser Invisibility		135994	32	1
+P	8316	Fire Shield	Rank 2	135806	4	35
+P	8317	Fire Shield	Rank 3	135806	4	35
+P	8875	Tamed Pet Passive (DND)		132252	1	1
+P	11762	Firebolt	Rank 6	135809	4	6
+P	11763	Firebolt	Rank 7	135809	4	6
+P	11766	Blood Pact	Rank 4	136124	32	1
+P	11767	Blood Pact	Rank 5	136124	32	1
+P	11770	Fire Shield	Rank 4	135806	4	35
+P	11771	Fire Shield	Rank 5	135806	4	35
+P	11774	Torment	Rank 5	136160	32	6
+P	11775	Torment	Rank 6	136160	32	6
+P	11778	Lash of Pain	Rank 4	136136	32	6
+P	11779	Lash of Pain	Rank 5	136136	32	6
+P	11780	Lash of Pain	Rank 6	136136	32	6
+P	11784	Soothing Kiss	Rank 3	136209	32	6
+P	11785	Soothing Kiss	Rank 4	136209	32	6
+P	14916	Growl	Rank 2	132270	1	6
+P	14917	Growl	Rank 3	132270	1	6
+P	14918	Growl	Rank 4	132270	1	6
+P	14919	Growl	Rank 5	132270	1	6
+P	14920	Growl	Rank 6	132270	1	6
+P	14921	Growl	Rank 7	132270	1	6
+P	16697	Cower	Rank 6	132118	1	6
+P	16827	Claw	Rank 1	132140	1	6
+P	16828	Claw	Rank 2	132140	1	6
+P	16829	Claw	Rank 3	132140	1	6
+P	16830	Claw	Rank 4	132140	1	6
+P	16831	Claw	Rank 5	132140	1	6
+P	16832	Claw	Rank 6	132140	1	6
+P	17206	Tamed Pet Passive (DND)		132182	1	1
+P	17208	Tamed Pet Passive (DND)		132183	1	1
+P	17209	Tamed Pet Passive (DND)		132200	1	1
+P	17210	Tamed Pet Passive (DND)		132185	1	1
+P	17211	Tamed Pet Passive (DND)		132186	1	1
+P	17212	Tamed Pet Passive (DND)		132187	1	1
+P	17214	Tamed Pet Passive (DND)		132189	1	1
+P	17215	Tamed Pet Passive (DND)		132190	1	1
+P	17216	Tamed Pet Passive (DND)		132192	1	1
+P	17217	Tamed Pet Passive (DND)		132193	1	1
+P	17218	Tamed Pet Passive (DND)		132195	1	1
+P	17219	Tamed Pet Passive (DND)		132196	1	1
+P	17220	Tamed Pet Passive (DND)		132198	1	1
+P	17221	Tamed Pet Passive (DND)		132199	1	1
+P	17222	Tamed Pet Passive (DND)		132202	1	1
+P	17223	Tamed Pet Passive (DND)		132203	1	1
+P	17253	Bite	Rank 1	132278	1	6
+P	17255	Bite	Rank 2	132278	1	6
+P	17256	Bite	Rank 3	132278	1	6
+P	17257	Bite	Rank 4	132278	1	6
+P	17258	Bite	Rank 5	132278	1	6
+P	17259	Bite	Rank 6	132278	1	6
+P	17260	Bite	Rank 7	132278	1	6
+P	17261	Bite	Rank 8	132278	1	6
+P	17735	Suffering	Rank 1	136123	32	22
+P	17750	Suffering	Rank 2	136123	32	22
+P	17751	Suffering	Rank 3	136123	32	22
+P	17752	Suffering	Rank 4	136123	32	22
+P	17767	Consume Shadows	Rank 1	136121	32	1
+P	17850	Consume Shadows	Rank 2	136121	32	1
+P	17851	Consume Shadows	Rank 3	136121	32	1
+P	17852	Consume Shadows	Rank 4	136121	32	1
+P	17853	Consume Shadows	Rank 5	136121	32	1
+P	17854	Consume Shadows	Rank 6	136121	32	1
+P	18727	Tamed Pet Passive (DND)		136221	1	1
+P	18728	Tamed Pet Passive (DND)		136218	1	1
+P	18729	Tamed Pet Passive (DND)		136220	1	1
+P	18730	Tamed Pet Passive (DND)		136217	1	1
+P	18735	Tamed Pet Passive (DND)		136221	1	1
+P	18736	Tamed Pet Passive (DND)		136220	1	1
+P	18737	Tamed Pet Passive (DND)		136218	1	1
+P	18738	Tamed Pet Passive (DND)		136217	1	1
+P	18739	Tamed Pet Passive (DND)		136217	1	1
+P	18740	Tamed Pet Passive (DND)		136218	1	1
+P	18741	Tamed Pet Passive (DND)		136220	1	1
+P	18742	Tamed Pet Passive (DND)		136221	1	1
+P	19007	Tamed Pet Passive (DND)		136217	1	1
+P	19244	Spell Lock	Rank 1	136174	32	6
+P	19438	Sacrifice	Rank 2	136190	32	27
+P	19440	Sacrifice	Rank 3	136190	32	27
+P	19441	Sacrifice	Rank 4	136190	32	27
+P	19442	Sacrifice	Rank 5	136190	32	27
+P	19443	Sacrifice	Rank 6	136190	32	27
+P	19478	Tainted Blood	Rank 1	136168	32	1
+P	19480	Paranoia		136122	32	1
+P	19505	Devour Magic	Rank 1	136075	32	25
+P	19577	Intimidation		132111	8	5
+P	19580	Tamed Pet Passive (DND)		132252	1	1
+P	19581	Tamed Pet Passive (DND)		132252	1	1
+P	19582	Tamed Pet Passive (DND)		132252	1	1
+P	19589	Tamed Pet Passive (DND)		132252	1	1
+P	19591	Tamed Pet Passive (DND)		132252	1	1
+P	19647	Spell Lock	Rank 2	136174	32	6
+P	19655	Tainted Blood	Rank 2	136168	32	1
+P	19656	Tainted Blood	Rank 3	136168	32	1
+P	19658	Devour Magic Effect	Rank 1	136075	32	1
+P	19660	Tainted Blood	Rank 4	136168	32	1
+P	19731	Devour Magic	Rank 2	136075	32	25
+P	19732	Devour Magic Effect	Rank 2	136075	32	1
+P	19733	Devour Magic Effect	Rank 3	136075	32	1
+P	19734	Devour Magic	Rank 3	136075	32	25
+P	19735	Devour Magic Effect	Rank 4	136075	32	1
+P	19736	Devour Magic	Rank 4	136075	32	25
+P	20782	Tamed Pet Passive (DND)		132252	1	1
+P	20784	Tamed Pet Passive (DND)		132252	1	1
+P	23099	Dash	Rank 1	132120	1	1
+P	23109	Dash	Rank 2	132120	1	1
+P	23110	Dash	Rank 3	132120	1	1
+P	23145	Dive	Rank 1	136126	1	1
+P	23147	Dive	Rank 2	136126	1	1
+P	23148	Dive	Rank 3	136126	1	1
+P	23992	Fire Resistance	Rank 1	135806	1	1
+P	24394	Intimidation		132111	1	6
+P	24423	Demoralizing Screech	Rank 1	132200	1	6
+P	24439	Fire Resistance	Rank 2	135806	1	1
+P	24444	Fire Resistance	Rank 3	135806	1	1
+P	24445	Fire Resistance	Rank 4	135806	1	1
+P	24446	Frost Resistance	Rank 1	135850	1	1
+P	24447	Frost Resistance	Rank 2	135850	1	1
+P	24448	Frost Resistance	Rank 3	135850	1	1
+P	24449	Frost Resistance	Rank 4	135850	1	1
+P	24450	Prowl	Rank 1	132142	1	1
+P	24452	Prowl	Rank 2	132142	1	1
+P	24453	Prowl	Rank 3	132142	1	1
+P	24488	Shadow Resistance	Rank 1	136121	1	1
+P	24492	Nature Resistance	Rank 1	136085	1	1
+P	24493	Arcane Resistance	Rank 1	136096	1	1
+P	24497	Arcane Resistance	Rank 2	136096	1	1
+P	24500	Arcane Resistance	Rank 3	136096	1	1
+P	24501	Arcane Resistance	Rank 4	136096	1	1
+P	24502	Nature Resistance	Rank 2	136085	1	1
+P	24503	Nature Resistance	Rank 3	136085	1	1
+P	24504	Nature Resistance	Rank 4	136085	1	1
+P	24505	Shadow Resistance	Rank 2	136121	1	1
+P	24506	Shadow Resistance	Rank 3	136121	1	1
+P	24507	Shadow Resistance	Rank 4	136121	1	1
+P	24545	Natural Armor	Rank 1	136094	1	1
+P	24549	Natural Armor	Rank 2	136094	1	1
+P	24550	Natural Armor	Rank 3	136094	1	1
+P	24551	Natural Armor	Rank 4	136094	1	1
+P	24552	Natural Armor	Rank 5	136094	1	1
+P	24553	Natural Armor	Rank 6	136094	1	1
+P	24554	Natural Armor	Rank 7	136094	1	1
+P	24555	Natural Armor	Rank 8	136094	1	1
+P	24577	Demoralizing Screech	Rank 2	132200	1	6
+P	24578	Demoralizing Screech	Rank 3	132200	1	6
+P	24579	Demoralizing Screech	Rank 4	132200	1	6
+P	24583	Scorpid Poison	Rank 2	132274	8	6
+P	24586	Scorpid Poison	Rank 3	132274	8	6
+P	24587	Scorpid Poison	Rank 4	132274	8	6
+P	24597	Furious Howl	Rank 4	132203	1	56
+P	24603	Furious Howl	Rank 3	132203	1	56
+P	24604	Furious Howl	Rank 1	132203	1	56
+P	24605	Furious Howl	Rank 2	132203	1	56
+P	24629	Natural Armor	Rank 9	136094	1	1
+P	24630	Natural Armor	Rank 10	136094	1	1
+P	24640	Scorpid Poison	Rank 1	132274	8	6
+P	24844	Lightning Breath	Rank 1	136048	8	6
+P	25008	Lightning Breath	Rank 2	136048	8	6
+P	25009	Lightning Breath	Rank 3	136048	8	6
+P	25010	Lightning Breath	Rank 4	136048	8	6
+P	25011	Lightning Breath	Rank 5	136048	8	6
+P	25012	Lightning Breath	Rank 6	136048	8	6
+P	25026	Activate MG Turret		135619	4	1
+P	25027	Flamethrower		134535	4	1
+P	26064	Shell Shield	Rank 1	132199	1	1
+P	26090	Thunderstomp	Rank 1	132189	8	22
+P	26177	Charge	Rank 2	132184	1	6
+P	26178	Charge	Rank 3	132184	1	6
+P	26179	Charge	Rank 4	132184	1	6
+P	26187	Thunderstomp	Rank 2	132189	8	22
+P	26188	Thunderstomp	Rank 3	132189	8	22
+P	26201	Charge	Rank 5	132184	1	6
+P	27685	Charge	Rank 6	132184	1	6
+P	409365	Tamed Pet Passive (DND)		132252	1	1
+P	412729	Tamed Pet Passive (DND)		136217	1	1
+P	415429	Hunter Pet Scaling		132252	1	1
+P	416189	Warlock Pet Scaling		135861	1	1
+P	427742	Anguish		136160	32	6
+P	427743	Avoidance		136095	1	1
+P	427744	Cleave		132338	1	6
+P	427745	Intercept		132307	1	6
+P	427746	Intercept Stun		135860	1	6
+P	444678	Lava Breath	Rank 1	135831	4	6
+P	444681	Lava Breath	Rank 2	135831	4	6
+P	444831	Tamed Pet Passive (DND)		236191	1	1
+P	1263099	Faster Attack I		132150	1	5
+P	1263100	Faster Attack II		132150	1	5
+P	1263102	Faster Attack III		132150	1	5
+P	1263104	Faster Attack IV		132150	1	5
+P	1263107	Faster Attack V		132150	1	5
+P	1263109	Faster Attack VI		132150	1	5
+P	1263110	Faster Attack VII		132150	1	5
+P	1263113	Slower Attack II		132150	1	5
+P	1263114	Slower Attack III		132150	1	5
+P	1264455	Thunderstomp	Rank 4	132189	8	22
+P	1264478	Sonic Blast	Rank 1	252188	8	6
+P	1264479	Sonic Blast	Rank 2	252188	8	6
+P	1264480	Sonic Blast	Rank 3	252188	8	6
+P	1264481	Sonic Blast	Rank 4	252188	8	6
+P	1264482	Sonic Blast	Rank 5	252188	8	6
+P	1264494	Swipe	Rank 1	134296	1	6
+P	1264497	Swipe	Rank 2	134296	1	6
+P	1264498	Swipe	Rank 3	134296	1	6
+P	1264501	Swipe	Rank 4	134296	1	6
+P	1264502	Swipe	Rank 5	134296	1	6
+P	1264735	Pinch	Rank 1	132186	1	6
+P	1264736	Pinch	Rank 2	132186	1	6
+P	1264739	Pinch	Rank 3	132186	1	6
+P	1264741	Pinch	Rank 4	132186	1	6
+P	1264742	Pinch	Rank 5	132186	1	6
+P	1264758	Dismember	Rank 1	132187	1	6
+P	1264927	Dismember	Rank 2	132187	1	6
+P	1264929	Dismember	Rank 3	132187	1	6
+P	1264930	Dismember	Rank 4	132187	1	6
+P	1264933	Dismember	Rank 5	132187	1	6
+P	1265038	Tendon Rip	Rank 1	132190	1	6
+P	1265039	Tendon Rip	Rank 2	132190	1	6
+P	1265040	Tendon Rip	Rank 3	132190	1	6
+P	1265041	Tendon Rip	Rank 4	132190	1	6
+P	1265042	Tendon Rip	Rank 5	132190	1	6
+P	1265054	Mine!	Rank 1	136063	1	6
+P	1265055	Mine!	Rank 2	136063	1	6
+P	1265056	Mine!	Rank 3	136063	1	6
+P	1265057	Mine!	Rank 4	136063	1	6
+P	1265058	Mine!	Rank 5	136063	1	6
+P	1265065	Savage Rend	Rank 1	132193	1	6
+P	1265066	Savage Rend	Rank 2	132193	1	6
+P	1265067	Savage Rend	Rank 3	132193	1	6
+P	1265068	Savage Rend	Rank 4	132193	1	6
+P	1265069	Savage Rend	Rank 5	132193	1	6
+P	1265843	Web	Rank 1	136113	8	6
+P	1265878	Web	Rank 2	136113	8	6
+P	1265880	Web	Rank 3	136113	8	6
+P	1265881	Web	Rank 4	136113	8	6
+P	1265883	Web	Rank 5	136113	8	6
+P	1265899	Dust Cloud	Rank 1	136090	1	6
+P	1265901	Dust Cloud	Rank 2	136090	1	6
+P	1265902	Dust Cloud	Rank 3	136090	1	6
+P	1265903	Dust Cloud	Rank 4	136090	1	6
+P	1265904	Dust Cloud	Rank 5	136090	1	6
+P	1278934	Summoning		136243	1	23
+P	1310612	Trickster's Dance	Rank 1	458223	1	1
