@@ -39,5 +39,7 @@ if not paid then
     repair:Click()
     assert(not InRepairMode())
     equipment:Click('LeftButton')
-    assert(not GetInventoryItemID('player', slot) and select(2, GetCursorInfo()) == item, 'ordinary equipment pickup failed')
+    -- The held item stays in its slot, locked (clean room 172).
+    assert(GetInventoryItemID('player', slot) == item and IsInventoryItemLocked(slot), 'the picked-up item is not locked')
+    assert(select(2, GetCursorInfo()) == item, 'ordinary equipment pickup failed')
 end
