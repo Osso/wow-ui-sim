@@ -36,7 +36,7 @@ mod scripts {
         assert(type(forbidden[0]) == 'userdata', 'forbidden[0] type: ' .. type(forbidden[0]))
         assert(forbidden[0] ~= normal[0], 'forbidden token must differ from normal token')
         assert(forbidden.Child ~= nil, 'forbidden view must expose child fields')
-        assert(forbidden:GetObjectType() == 'Checkout', 'forbidden method dispatch: ' .. tostring(forbidden:GetObjectType()))
+        assert(forbidden:GetObjectType() == 'BlizzardCheckout', 'forbidden method dispatch: ' .. tostring(forbidden:GetObjectType()))
         for k, v in pairs(getmetatable(normal).__index) do
             assert(forbidden[k] ~= nil, 'forbidden method missing: ' .. tostring(k))
             assert(forbidden[k] ~= v, 'forbidden method must differ: ' .. tostring(k))
