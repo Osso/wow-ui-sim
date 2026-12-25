@@ -135,7 +135,7 @@ fn entry_line<'a>(generated: &'a str, key: &str) -> Option<&'a str> {
 }
 
 /// The logical width of an entry; fixture members are square.
-fn width_of(generated: &str, key: &str) -> Option<u32> {
+fn width_of(generated: &str, key: &str) -> Option<f32> {
     let line = entry_line(generated, key)?;
     let width = line.split("width: ").nth(1)?.split(',').next()?;
     width.parse().ok()
@@ -151,8 +151,8 @@ fn an_element_name_has_one_entry_and_member_names_have_none() {
         ],
         None,
     );
-    assert_eq!(width_of(&generated, "raid frame"), Some(42));
-    assert_eq!(width_of(&generated, "hires:raid frame"), Some(40));
+    assert_eq!(width_of(&generated, "raid frame"), Some(42.0));
+    assert_eq!(width_of(&generated, "hires:raid frame"), Some(40.0));
     assert_eq!(entry_line(&generated, "frame-c60"), None);
     assert_eq!(entry_line(&generated, "frame-c60-2x"), None);
 }
@@ -164,7 +164,7 @@ fn members_in_set_0_serve_a_client_that_wants_set_1() {
         &[member("a-other", 4, 30, 10, 1), member("a", 1, 40, 10, 1)],
         WITH_SET_1,
     );
-    assert_eq!(width_of(&generated, "a"), Some(40));
+    assert_eq!(width_of(&generated, "a"), Some(40.0));
 }
 
 #[test]
@@ -174,7 +174,7 @@ fn a_member_in_the_wanted_set_wins_over_set_0() {
         &[member("a", 1, 40, 10, 1), member("a-c60", 2, 50, 10, 1)],
         WITH_SET_1,
     );
-    assert_eq!(width_of(&generated, "a"), Some(50));
+    assert_eq!(width_of(&generated, "a"), Some(50.0));
 }
 
 #[test]
@@ -188,14 +188,14 @@ fn members_in_set_1_only_give_nothing_when_the_wanted_set_is_0() {
 fn a_client_without_the_set_field_ignores_the_set_of_an_atlas() {
     let members = [member("a", 2, 50, 10, 1)];
     let generated = generate("Name,ID\nA,10\n", &members, None);
-    assert_eq!(width_of(&generated, "a"), Some(50));
+    assert_eq!(width_of(&generated, "a"), Some(50.0));
 }
 
 #[test]
 fn an_element_without_canvas_1_uses_its_member_at_logical_size() {
     let members = [member("a-2x", 1, 80, 10, 2)];
     let generated = generate("Name,ID\nA,10\n", &members, None);
-    assert_eq!(width_of(&generated, "a"), Some(40));
+    assert_eq!(width_of(&generated, "a"), Some(40.0));
     assert_eq!(entry_line(&generated, "hires:a"), None);
 }
 
@@ -212,8 +212,8 @@ fn the_first_of_members_with_equal_height_wins() {
         ],
         WITH_SET_1,
     );
-    assert_eq!(width_of(&generated, "a"), Some(40));
-    assert_eq!(width_of(&generated, "b"), Some(30));
+    assert_eq!(width_of(&generated, "a"), Some(40.0));
+    assert_eq!(width_of(&generated, "b"), Some(30.0));
 }
 
 #[test]
@@ -227,7 +227,7 @@ fn the_member_with_the_lowest_row_id_wins_a_tie() {
         ],
         None,
     );
-    assert_eq!(width_of(&generated, "a"), Some(50));
+    assert_eq!(width_of(&generated, "a"), Some(50.0));
 }
 
 #[test]
@@ -237,7 +237,7 @@ fn a_file_without_a_listfile_path_keeps_its_member_and_size() {
         &[member("a", 6, 40, 10, 1), member("a-listed", 1, 50, 10, 1)],
         None,
     );
-    assert_eq!(width_of(&generated, "a"), Some(40));
+    assert_eq!(width_of(&generated, "a"), Some(40.0));
     let line = entry_line(&generated, "a").unwrap();
     assert!(line.contains(r"filedataid\900"), "{line}");
 }
@@ -264,8 +264,8 @@ fn a_member_without_a_canvas_has_the_canvas_of_its_atlas_else_none() {
         &[member("a", 3, 80, 10, 0), member("b", 5, 80, 11, 0)],
         None,
     );
-    assert_eq!(width_of(&generated, "a"), Some(40));
-    assert_eq!(width_of(&generated, "b"), Some(80));
+    assert_eq!(width_of(&generated, "a"), Some(40.0));
+    assert_eq!(width_of(&generated, "b"), Some(80.0));
 }
 
 #[test]
@@ -280,8 +280,8 @@ fn a_member_on_canvas_0_ranks_below_canvas_1_and_above_canvas_2() {
         ],
         None,
     );
-    assert_eq!(width_of(&generated, "a"), Some(50));
-    assert_eq!(width_of(&generated, "b"), Some(60));
+    assert_eq!(width_of(&generated, "a"), Some(50.0));
+    assert_eq!(width_of(&generated, "b"), Some(60.0));
 }
 
 #[test]
@@ -296,8 +296,8 @@ fn a_member_without_name_or_rectangle_does_not_replace_a_real_one() {
         ],
         None,
     );
-    assert_eq!(width_of(&generated, "a"), Some(50));
-    assert_eq!(width_of(&generated, "b"), Some(40));
+    assert_eq!(width_of(&generated, "a"), Some(50.0));
+    assert_eq!(width_of(&generated, "b"), Some(40.0));
 }
 
 #[test]
@@ -305,8 +305,19 @@ fn an_override_size_is_scaled_by_the_canvas_like_a_rectangle() {
     let members = ["plate,1,1,128,156,0,128,0,156,10,64,78,0,2".to_string()];
     let generated = generate("Name,ID\nPlate,10\n", &members, None);
     let plate = entry_line(&generated, "plate").unwrap();
-    assert!(plate.contains("width: 32, height: 39"), "{plate}");
+    assert!(plate.contains("width: 32.0, height: 39.0"), "{plate}");
     assert!(plate.contains("size_is_override: true"), "{plate}");
+}
+
+#[test]
+fn a_fraction_is_kept_and_raw_size_is_the_member_rectangle() {
+    let members = ["flash,1,1,64,82,0,64,0,82,10,32,41,0,2".to_string()];
+    let generated = generate("Name,ID\nFlash,10\n", &members, None);
+    let flash = entry_line(&generated, "flash").unwrap();
+    assert!(
+        flash.contains("width: 16.0, height: 20.5, raw_size: (64, 82)"),
+        "{flash}"
+    );
 }
 
 #[test]
@@ -354,10 +365,10 @@ fn explicit_csv_generation_uses_canvas_geometry_and_local_slices() {
         .lines()
         .find(|line| line.contains("\"ui-hud-minimap-frame-cycle\" => AtlasInfo"))
         .unwrap();
-    assert!(entry.contains("width: 42, height: 42"));
+    assert!(entry.contains("width: 42.0, height: 42.0"));
     assert!(entry.contains("left_tex_coord: 0.500000, right_tex_coord: 0.582031"));
     let high_resolution = entry_line(&generated, "hires:ui-hud-minimap-frame-cycle").unwrap();
-    assert!(high_resolution.contains("width: 42, height: 42"));
+    assert!(high_resolution.contains("width: 42.0, height: 42.0"));
     assert!(high_resolution.contains("cycle2"));
     assert!(
         generated.contains(

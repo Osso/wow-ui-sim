@@ -240,8 +240,10 @@ const ATLAS_INFO_STRUCT: &[&str] = &[
     "#[derive(Debug, Clone)]",
     "pub struct AtlasInfo {",
     "    pub file: &'static str,",
-    "    pub width: u32,",
-    "    pub height: u32,",
+    "    pub width: f32,",
+    "    pub height: f32,",
+    "    /// The member rectangle in texels: not scaled, without the override.",
+    "    pub raw_size: (u32, u32),",
     "    pub left_tex_coord: f32,",
     "    pub right_tex_coord: f32,",
     "    pub top_tex_coord: f32,",
@@ -282,15 +284,15 @@ const ATLAS_LOOKUP_STRUCT: &[&str] = &[
     "    pub is_2x_fallback: bool,",
     "    /// Logical size of the element when the texels come from its high",
     "    /// resolution entry.",
-    "    pub logical_size: Option<(u32, u32)>,",
+    "    pub logical_size: Option<(f32, f32)>,",
     "}",
     "",
     "impl AtlasLookup {",
-    "    pub fn width(&self) -> u32 {",
+    "    pub fn width(&self) -> f32 {",
     "        self.logical_size.map_or(self.info.width, |(width, _)| width)",
     "    }",
     "",
-    "    pub fn height(&self) -> u32 {",
+    "    pub fn height(&self) -> f32 {",
     "        self.logical_size",
     "            .map_or(self.info.height, |(_, height)| height)",
     "    }",
@@ -510,12 +512,7 @@ fn format_atlas_entry(
     chosen: &Candidate,
     listfile: &HashMap<u32, String>,
 ) -> Option<String> {
-    let Candidate {
-        member,
-        atlas,
-        canvas,
-        ..
-    } = *chosen;
+    let atlas = chosen.atlas;
     // File ID 0 names no file, so SetAtlas fails. A file without a listfile path
     // keeps its member and size, and is named by its ID.
     if atlas.file_data_id == 0 {
@@ -527,42 +524,52 @@ fn format_atlas_entry(
         .unwrap_or_else(|| format!("filedataid/{}.blp", atlas.file_data_id));
 
     let wow_path = normalize_atlas_path(&file_path);
+    Some(render_atlas_entry(key, &wow_path, chosen))
+}
+
+fn render_atlas_entry(key: &str, wow_path: &str, chosen: &Candidate) -> String {
+    let Candidate {
+        member,
+        atlas,
+        canvas,
+        ..
+    } = *chosen;
     let (left, right, top, bottom) = compute_tex_coords(member, atlas);
+    let key = key.replace('\\', "\\\\").replace('"', "\\\"");
+    let (width, height) = logical_size(member, canvas);
+    let (raw_width, raw_height) = raw_size(member);
     let tiles_h = (member.flags & 0x4) != 0;
     let tiles_v = (member.flags & 0x2) != 0;
-    let key = key.replace('\\', "\\\\").replace('"', "\\\"");
-
-    let (display_w, display_h) = logical_size(member, canvas);
     let size_is_override = member.override_width > 0 || member.override_height > 0;
 
-    Some(format!(
-        "\"{}\" => AtlasInfo {{ file: r\"{}\", width: {}, height: {}, \
-         left_tex_coord: {:.6}, right_tex_coord: {:.6}, \
-         top_tex_coord: {:.6}, bottom_tex_coord: {:.6}, \
-         tiles_horizontally: {}, tiles_vertically: {}, size_is_override: {} }},",
-        key,
-        wow_path,
-        display_w,
-        display_h,
-        left,
-        right,
-        top,
-        bottom,
-        tiles_h,
-        tiles_v,
-        size_is_override
-    ))
+    format!(
+        "\"{key}\" => AtlasInfo {{ file: r\"{wow_path}\", width: {width:?}, height: {height:?}, \
+         raw_size: ({raw_width}, {raw_height}), \
+         left_tex_coord: {left:.6}, right_tex_coord: {right:.6}, \
+         top_tex_coord: {top:.6}, bottom_tex_coord: {bottom:.6}, \
+         tiles_horizontally: {tiles_h}, tiles_vertically: {tiles_v}, \
+         size_is_override: {size_is_override} }},"
+    )
+}
+
+/// The member rectangle in texels.
+fn raw_size(member: &MemberEntry) -> (u32, u32) {
+    (member.right - member.left, member.bottom - member.top)
 }
 
 /// The override size, else the rectangle size, scaled from the member's canvas
-/// to the 1024x768 base. Without a canvas row it is not scaled. The table holds
-/// whole units, so a fraction is dropped.
-fn logical_size(member: &MemberEntry, canvas: Option<Canvas>) -> (u32, u32) {
-    let pick = |given: u32, rect: u32| if given > 0 { given } else { rect };
-    let width = pick(member.override_width, member.right - member.left);
-    let height = pick(member.override_height, member.bottom - member.top);
+/// to the 1024x768 base. Without a canvas row it is not scaled. A fraction is
+/// kept.
+fn logical_size(member: &MemberEntry, canvas: Option<Canvas>) -> (f32, f32) {
+    let pick = |given: u32, rect: u32| if given > 0 { given } else { rect } as f32;
+    let (raw_width, raw_height) = raw_size(member);
+    let width = pick(member.override_width, raw_width);
+    let height = pick(member.override_height, raw_height);
     match canvas {
-        Some(canvas) => (width * 1024 / canvas.width, height * 768 / canvas.height),
+        Some(canvas) => (
+            width * 1024.0 / canvas.width as f32,
+            height * 768.0 / canvas.height as f32,
+        ),
         None => (width, height),
     }
 }
