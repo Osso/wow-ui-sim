@@ -53,7 +53,11 @@ fn prose_spell_cast_count_reads_live_explicit_inputs() {
     assert_count(&env, 19750, 7);
 
     env.state().borrow_mut().spell_cast_counts.insert(19750, 11);
-    isolated.state().borrow_mut().spell_cast_counts.insert(19750, 4);
+    isolated
+        .state()
+        .borrow_mut()
+        .spell_cast_counts
+        .insert(19750, 4);
     assert_count(&env, 19750, 11);
     assert_count(&env, 642, 2);
     assert_count(&isolated, 19750, 4);
@@ -68,26 +72,35 @@ fn prose_spell_cast_count_reads_live_explicit_inputs() {
 
 #[test]
 fn prose_combat_log_registration_errors_without_delivery() {
+    // Clean-room item 59 (d): a tainted `RegisterEvent` returns false, raises no Lua error, stores
+    // nothing and sends `ADDON_ACTION_FORBIDDEN`. With a unit, `RegisterUnitEvent` does not know
+    // the event and sends nothing.
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
         ProseEvents={}
         ProseFrame=CreateFrame('Frame','ProseRegistrationFrame')
         ProseFrame:RegisterEvent('PLAYER_ENTERING_WORLD')
         ProseFrame:SetScript('OnEvent',function(_,event) ProseEvents[#ProseEvents+1]=event end)
+        ProseRefusals={}
+        local watcher=CreateFrame('Frame')
+        watcher:RegisterEvent('ADDON_ACTION_FORBIDDEN')
+        watcher:SetScript('OnEvent',function(_,_,addon) ProseRefusals[#ProseRefusals+1]=addon end)
         local function addon_registration()
             assert(debug.getstacktaint() == 'ProseAddon')
             for _,event in ipairs({'COMBAT_LOG_EVENT','COMBAT_LOG_EVENT_UNFILTERED'}) do
-                local ok,err=pcall(ProseFrame.RegisterEvent,ProseFrame,event)
-                assert(not ok and type(err)=='string' and #err>0, event .. ' RegisterEvent succeeded')
+                local ok,result=pcall(ProseFrame.RegisterEvent,ProseFrame,event)
+                assert(ok and result==false, event .. ' RegisterEvent: ' .. tostring(result))
                 assert(not ProseFrame:IsEventRegistered(event))
-                ok,err=pcall(ProseFrame.RegisterUnitEvent,ProseFrame,event,'player')
-                assert(not ok and type(err)=='string' and #err>0, event .. ' RegisterUnitEvent succeeded')
+                ok,result=pcall(ProseFrame.RegisterUnitEvent,ProseFrame,event,'player')
+                assert(not ok and result:find('unknown event',1,true), event .. ' RegisterUnitEvent')
                 assert(not ProseFrame:IsEventRegistered(event))
             end
             assert(ProseFrame:IsEventRegistered('PLAYER_ENTERING_WORLD'))
         end
         debug.setobjecttaint(addon_registration,'ProseAddon')
         addon_registration()
+        assert(#ProseRefusals==2, 'one report for each RegisterEvent, got ' .. #ProseRefusals)
+        assert(ProseRefusals[1]=='ProseAddon' and ProseRefusals[2]=='ProseAddon')
     "#).unwrap();
     for event in [
         "COMBAT_LOG_EVENT",

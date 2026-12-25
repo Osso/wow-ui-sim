@@ -4,7 +4,7 @@ Unassigned PROSE-MODELABLE extract rows from the [scout](https://github.com/Osso
 
 ## What it must do
 
-- [x] COMBAT_LOG_EVENT and COMBAT_LOG_EVENT_UNFILTERED script registrations error on addon-tainted RegisterEvent/RegisterUnitEvent paths, preserve existing registrations and receive no OnEvent delivery after rejection. Callback classification remains distinct.
+- [x] An addon-tainted caller cannot register COMBAT_LOG_EVENT or COMBAT_LOG_EVENT_UNFILTERED: `RegisterEvent` returns false without an error, `RegisterUnitEvent` with a unit raises the unknown-event error, existing registrations stay and no OnEvent delivery follows ([restricted registration](restricted-event-registration.md)). Callback classification remains distinct.
 - [x] Revalidate all 21 legacy retirements and available successors through the existing data-driven native/cached proof, distinguishing historical execution from current Retail.
 - [ ] Establish operation-specific secret-value behavior only with a documented/native operation oracle; predicate publication is not that proof.
 
@@ -16,7 +16,7 @@ Unassigned PROSE-MODELABLE extract rows from the [scout](https://github.com/Osso
 
 ## Implementation inventory
 
-- `src/event/valid_events.rs`: 12.0.0 script-registration exclusion; both events remain valid callback names.
+- `src/lua_api/frame/methods/text_attribute_event/events.rs`: refusal of a tainted caller; both events remain valid callback names.
 - `tests/patch_12_0_0_prose.rs`: tainted registration and no-delivery boundary.
 - `tests/patch_12_0_0_deprecated.rs`: all21 row assertions untouched. Canonical cached case `patch_12_0_0_deprecated_retirement_and_successors` belongs to separate `prefork_full_ui` target; the prose integration filter does not select these21 rows.
 - Cast model/module/registration from Retail1200 onward: [count inventory](spell-count-outputs.md#implementation-inventory). Display/max/secret125 boundaries unchanged; exact1200 bounded GREEN recorded below.

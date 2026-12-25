@@ -46,11 +46,22 @@ fn wowless_event_fixture_semantics() {
         ok, result = pcall(frame.UnregisterEvent, frame, registerable)
         assert(ok and result == true, tostring(result))
 
+        -- Clean-room item 59 (d): a secure caller passes. The wowless expectation
+        -- `not restricted` (addon/Wowless/generated.lua) is for its tainted caller.
         local restricted = "UNIT_PING_PIN_ADDED"
         ok, result = pcall(frame.RegisterEvent, frame, restricted)
-        assert(ok and result == false, tostring(result))
+        assert(ok and result == true, tostring(result))
         ok, result = pcall(frame.UnregisterEvent, frame, restricted)
         assert(ok and result == true, tostring(result))
+        local function addon_registration()
+            ok, result = pcall(frame.RegisterEvent, frame, restricted)
+            assert(ok and result == false, tostring(result))
+            assert(not frame:IsEventRegistered(restricted))
+            ok, result = pcall(frame.UnregisterEvent, frame, restricted)
+            assert(ok and result == false, tostring(result))
+        end
+        debug.setobjecttaint(addon_registration, 'Wowless')
+        addon_registration()
 
         local register_error = 'Frame:RegisterEvent(): Frame:RegisterEvent(): Attempt to register unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.RegisterEvent, frame, nonregisterable)
