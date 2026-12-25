@@ -1281,21 +1281,12 @@ fn register_vault_and_premade(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_battlefield_arena_admin<'lua>(b: TableBuilder<'lua>) -> LuaResult<TableBuilder<'lua>> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Mists
-    ) {
-        let b = b.set_function("SetBattlefieldArena", set_battlefield_arena)?;
-        if crate::client_profile::ACTIVE.shares_retail_12_api() {
-            return b
-                .set_function("SetGuildPerks", set_guild_perks)?
-                .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
-                .set_function("SetBattlefieldQueue", set_battlefield_queue);
-        }
-        return Ok(b);
+    let b = b.set_function("SetBattlefieldArena", set_battlefield_arena)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return b
+            .set_function("SetGuildPerks", set_guild_perks)?
+            .set_function("SetMaxBattlefieldID", set_battlefield_max_id)?
+            .set_function("SetBattlefieldQueue", set_battlefield_queue);
     }
     Ok(b)
 }

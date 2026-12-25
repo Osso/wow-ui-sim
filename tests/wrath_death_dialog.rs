@@ -119,3 +119,22 @@ fn the_battleground_offer_hides_the_death_window() {
     .expect("battleground offer");
     assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
 }
+
+#[test]
+fn the_death_window_offers_the_spectator_mode_in_an_arena() {
+    let env = started_game();
+    env.exec(
+        r#"
+        A_Admin.SetBattlefieldArena(true, false)
+        A_Admin.SetManualClock(100)
+        A_Admin.SetPlayerHealth(0, 650)
+        A_Admin.SetReleaseTimeRemaining(-1)
+        A_Admin.FireEvent("PLAYER_DEAD")
+        A_Admin.AdvanceTime(.2)
+        local dialog = _G[assert(StaticPopup_Visible("DEATH"))]
+        assert(dialog.text:GetText() == DEATH_RELEASE_SPECTATOR, dialog.text:GetText())
+        "#,
+    )
+    .expect("arena death window");
+    assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+}

@@ -181,9 +181,6 @@ if GetLanguageByIndex == nil then
         return nil
     end
 end
-if IsActiveBattlefieldArena == nil then
-    function IsActiveBattlefieldArena() return false end
-end
 if GetActiveLootRollIDs == nil then
     function GetActiveLootRollIDs() return {} end
 end

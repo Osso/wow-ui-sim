@@ -93,6 +93,20 @@ fn is_battlefield_arena_reads_world_flag() {
 }
 
 #[test]
+fn is_active_battlefield_arena_reads_arena_and_registered_match() {
+    let env = env();
+    let read = |env: &WowLuaEnv| -> (bool, bool) {
+        env.eval("return IsActiveBattlefieldArena()").unwrap()
+    };
+    assert_eq!(read(&env), (false, false));
+    env.exec("A_Admin.SetBattlefieldArena(true, false)")
+        .unwrap();
+    assert_eq!(read(&env), (true, false));
+    env.exec("A_Admin.SetBattlefieldArena(true, true)").unwrap();
+    assert_eq!(read(&env), (true, true));
+}
+
+#[test]
 fn is_in_instance_returns_instance_kind_when_active() {
     let env = env();
     {

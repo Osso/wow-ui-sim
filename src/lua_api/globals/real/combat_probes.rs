@@ -58,6 +58,7 @@ fn is_battlefield_arena(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `IsActiveBattlefieldArena()`: in an arena, and whether its match is registered (rated).
 fn is_active_battlefield_arena(state: &mut LuaState) -> LuaResult<u32> {
     let (arena_active, has_arena_record) = {
         let sim = borrow_state(state)?;
@@ -108,9 +109,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.is_classic() {
         LuaApiMut::register_function(lua, "IsBattlefieldArena", is_battlefield_arena)?;
     }
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        LuaApiMut::register_function(lua, "IsActiveBattlefieldArena", is_active_battlefield_arena)?;
-    }
+    LuaApiMut::register_function(lua, "IsActiveBattlefieldArena", is_active_battlefield_arena)?;
     LuaApiMut::register_function(lua, "IsPVPTimerRunning", is_pvp_timer_running)?;
     LuaApiMut::register_function(lua, "GetPVPTimer", get_pvp_timer)?;
     Ok(())

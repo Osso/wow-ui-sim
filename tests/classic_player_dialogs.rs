@@ -192,3 +192,24 @@ fn the_unit_menu_has_no_voice_entries() {
     .unwrap();
     assert_no_lua_errors(&env);
 }
+
+#[test]
+fn the_leave_dialog_names_the_arena() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        assert(not ShouldShowArenaParty())
+        StaticPopup_Show('CONFIRM_LEAVE_BATTLEFIELD')
+        local leave = assert(StaticPopup_FindVisible('CONFIRM_LEAVE_BATTLEFIELD'))
+        assert(leave:GetTextFontString():GetText() == CONFIRM_LEAVE_BATTLEFIELD)
+        StaticPopup_Hide('CONFIRM_LEAVE_BATTLEFIELD')
+        A_Admin.SetBattlefieldArena(true, false)
+        assert(ShouldShowArenaParty())
+        StaticPopup_Show('CONFIRM_LEAVE_BATTLEFIELD')
+        leave = assert(StaticPopup_FindVisible('CONFIRM_LEAVE_BATTLEFIELD'))
+        assert(leave:GetTextFontString():GetText() == CONFIRM_LEAVE_ARENA)
+        "#,
+    )
+    .unwrap();
+    assert_no_lua_errors(&env);
+}
