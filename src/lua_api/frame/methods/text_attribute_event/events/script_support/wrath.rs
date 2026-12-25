@@ -81,6 +81,31 @@ fn is_shared_script(script: &str) -> bool {
     )
 }
 
+/// INFERRED: the 3.3.5a `UI.xsd` declares no OnTooltipSetFramestack and no
+/// OnTooltipSetEquipmentSet, and no 3.3.5a source installs a handler for them.
+fn is_tooltip_script(script: &str) -> bool {
+    matches!(
+        script,
+        "OnTooltipAddMoney"
+            | "OnTooltipCleared"
+            | "OnTooltipSetAchievement"
+            | "OnTooltipSetDefaultAnchor"
+            | "OnTooltipSetItem"
+            | "OnTooltipSetQuest"
+            | "OnTooltipSetSpell"
+            | "OnTooltipSetUnit"
+    )
+}
+
+/// The hand list decides on tooltip tags only: it is not complete for the others.
+pub(super) fn judges_xml_script(script: &str) -> bool {
+    script.starts_with("OnTooltip")
+}
+
+pub(super) fn client_has_script(script: &str) -> bool {
+    !judges_xml_script(script) || is_tooltip_script(script)
+}
+
 fn is_type_script(widget_type: WidgetType, script: &str) -> bool {
     match script {
         "OnClick" | "PreClick" | "PostClick" => {
@@ -110,9 +135,7 @@ fn is_type_script(widget_type: WidgetType, script: &str) -> bool {
             matches!(widget_type, WidgetType::ScrollFrame | WidgetType::EditBox)
         }
         "OnColorSelect" => widget_type == WidgetType::ColorSelect,
-        name if crate::xml::is_tooltip_script_name(name) => {
-            widget_type == WidgetType::GameTooltip && crate::xml::client_has_tooltip_script(name)
-        }
+        name if is_tooltip_script(name) => widget_type == WidgetType::GameTooltip,
         "OnModelLoaded" | "OnModelCleared" | "OnDressModel" | "OnAnimStarted" | "OnPanFinished" => {
             matches!(
                 widget_type,

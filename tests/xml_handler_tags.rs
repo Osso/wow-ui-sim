@@ -47,7 +47,7 @@ const CASES: &[Case] = &[
         "1 0.5 0",
     ),
     bare("Model", "OnAnimStarted"),
-    bare("Model", "OnPanFinished"),
+    bare("CinematicModel", "OnPanFinished"),
     case(
         "DressUpModel",
         "OnDressModel",

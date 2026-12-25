@@ -21,6 +21,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 use script_binding_args as binding_args;
 use script_support::{ScriptMethod, required_script, script_supported};
+pub(crate) use script_support::{accept_xml_script, client_has_script};
 
 pub(super) fn register_event(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -398,24 +399,6 @@ pub(super) fn hook_script(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(true));
     Ok(1)
-}
-
-/// Whether XML installs `handler_name` on this object. A tooltip script that
-/// the client has and the object type does not take queues the native warning.
-/// Other names are not judged here: the support table is incomplete.
-pub(crate) fn accept_xml_script(
-    state: &mut LuaState,
-    frame_id: u64,
-    handler_name: &str,
-) -> LuaResult<bool> {
-    if !crate::xml::is_tooltip_script_name(handler_name)
-        || script_supported(state, frame_id, handler_name)?
-    {
-        return Ok(true);
-    }
-    let owner = script_owner_label(state, frame_id);
-    crate::lua_api::warnings::queue_unknown_script_element_state(state, &owner, handler_name);
-    Ok(false)
 }
 
 /// The object's name, or its type when it has none.

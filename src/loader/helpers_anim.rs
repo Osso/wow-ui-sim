@@ -1,6 +1,6 @@
 //! Animation group code generation helpers.
 
-use super::helpers::{apply_script_handlers, escape_lua_string};
+use super::helpers::{escape_lua_string, generate_scripts_code_for_target};
 use super::xml_color::lua_channels;
 
 /// Generate Lua code for creating an animation group and its child animations from XML.
@@ -112,7 +112,7 @@ fn emit_anim_group_children(code: &mut String, anim_group: &crate::xml::Animatio
     for element in &anim_group.elements {
         match element {
             crate::xml::AnimationElement::Scripts(scripts) => {
-                code.push_str(&generate_anim_group_scripts_code(scripts, "__ag"));
+                code.push_str(&generate_scripts_code_for_target("__ag", scripts));
             }
             crate::xml::AnimationElement::KeyValues(kv) => {
                 emit_anim_key_values(code, kv, "__ag");
@@ -296,7 +296,7 @@ fn emit_animation_content(code: &mut String, anim: &crate::xml::AnimationXml) {
         ));
     }
     if let Some(scripts) = &anim.scripts {
-        code.push_str(&generate_anim_group_scripts_code(scripts, "__anim"));
+        code.push_str(&generate_scripts_code_for_target("__anim", scripts));
     }
 }
 
@@ -427,20 +427,4 @@ fn emit_animation_flipbook_props(code: &mut String, anim: &crate::xml::Animation
             "\n        __anim:SetFlipBookFrames({frames})\n        "
         ));
     }
-}
-
-/// Generate Lua code for animation group script handlers (OnPlay, OnFinished, etc.).
-fn generate_anim_group_scripts_code(scripts: &crate::xml::ScriptsXml, group_ref: &str) -> String {
-    apply_script_handlers(
-        group_ref,
-        &[
-            ("OnLoad", scripts.on_load.last()),
-            ("OnPlay", scripts.on_play.last()),
-            ("OnFinished", scripts.on_finished.last()),
-            ("OnStop", scripts.on_stop.last()),
-            ("OnLoop", scripts.on_loop.last()),
-            ("OnPause", scripts.on_pause.last()),
-            ("OnUpdate", scripts.on_update.last()),
-        ],
-    )
 }

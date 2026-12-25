@@ -30,12 +30,12 @@ pub(crate) fn evaluate_xml_wrapper_value(state: &mut LuaState) -> Val {
     crate::lua_api::methods::registry_get(state, EVALUATE_SCRIPT_REGISTRY_KEY)
 }
 
-/// Generated chunks call this when `HasScript` rejects a tooltip script.
-pub(crate) const REJECT_XML_SCRIPT_GLOBAL: &str = "__wow_uisim_reject_xml_script";
+/// Generated chunks install a script only when this returns true.
+pub(crate) const ACCEPT_XML_SCRIPT_GLOBAL: &str = "__wow_uisim_accept_xml_script";
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, SET_SCRIPT_BINDING_GLOBAL, set_script_binding_global)?;
-    LuaApiMut::register_function(lua, REJECT_XML_SCRIPT_GLOBAL, reject_xml_script_global)?;
+    LuaApiMut::register_function(lua, ACCEPT_XML_SCRIPT_GLOBAL, accept_xml_script_global)?;
     if crate::loader::helpers::uses_native_xml_wrapper_text() {
         register_evaluate_xml_wrapper(lua)?;
     }
@@ -234,16 +234,17 @@ fn current_function_env_info(state: &mut LuaState) -> Option<CallerEnv> {
         })
 }
 
-fn reject_xml_script_global(state: &mut LuaState) -> LuaResult<u32> {
+fn accept_xml_script_global(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
     let handler_name = val_to_string(state, stack_val(state, 2))
-        .ok_or_else(|| runtime_error("reject xml script: handler name required"))?;
-    crate::lua_api::frame::methods::text_attribute_event::accept_xml_script(
+        .ok_or_else(|| runtime_error("accept xml script: handler name required"))?;
+    let accepted = crate::lua_api::frame::methods::text_attribute_event::accept_xml_script(
         state,
         frame_id,
         &handler_name,
     )?;
-    Ok(0)
+    state.push(Val::Bool(accepted));
+    Ok(1)
 }
 
 fn set_script_binding_global(state: &mut LuaState) -> LuaResult<u32> {

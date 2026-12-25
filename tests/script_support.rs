@@ -1,5 +1,6 @@
 //! Scripts that an object does not take. Contract: docs/specs/script-support.md.
 
+use crate::common::wowless_loader_fixture::write_addon;
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -98,4 +99,75 @@ fn an_unsupported_script_raises_the_error_of_the_client() {
         _ => CLASSIC_ERRORS,
     };
     env.exec(errors).unwrap();
+}
+
+/// `OnNoSuchScript` is in no client. The schema check of the loader names it;
+/// the script check must not.
+const XML: &str = r#"<Ui>
+  <Frame name="ClickTemplate" virtual="true">
+    <Scripts><OnClick>return</OnClick><OnShow>return</OnShow></Scripts>
+  </Frame>
+  <Frame name="ClickTop">
+    <Scripts>
+      <OnClick>return</OnClick>
+      <OnHide>return</OnHide>
+      <OnNoSuchScript>return</OnNoSuchScript>
+    </Scripts>
+    <Animations>
+      <AnimationGroup parentKey="Fade">
+        <Scripts><OnFinished>return</OnFinished><OnEvent>return</OnEvent></Scripts>
+        <Alpha parentKey="Step" duration="1" fromAlpha="0" toAlpha="1">
+          <Scripts><OnLoop>return</OnLoop><OnPlay>return</OnPlay></Scripts>
+        </Alpha>
+      </AnimationGroup>
+    </Animations>
+  </Frame>
+  <Frame name="ClickChild" parent="UIParent" inherits="ClickTemplate"/>
+  <Button name="ClickButton"><Scripts><OnClick>return</OnClick></Scripts></Button>
+</Ui>"#;
+
+const COLLECT_WARNINGS: &str = r#"
+    C_CVar.SetCVar("enableSourceLocationLookup", "0")
+    ScriptWarnings = {}
+    local collector = CreateFrame("Frame")
+    collector:RegisterEvent("LUA_WARNING")
+    collector:SetScript("OnEvent", function(_, _, message)
+        if message:find("Unknown script element", 1, true) then
+            table.insert(ScriptWarnings, message)
+        end
+    end)
+"#;
+
+const XML_INSTALLS: &str = r#"
+    assert(ClickTop:GetScript("OnHide"), "script after an unsupported one")
+    assert(ClickChild:GetScript("OnShow"), "script of the template")
+    assert(ClickButton:GetScript("OnClick"), "script of a button")
+    assert(ClickTop.Fade:GetScript("OnFinished"), "script of a group")
+    assert(ClickTop.Fade.Step:GetScript("OnPlay"), "script of an animation")
+"#;
+
+#[test]
+fn xml_skips_an_unsupported_script_with_a_warning() {
+    let Some(env) = probe_env() else { return };
+    let root = tempfile::tempdir().expect("addon root");
+    let toc = write_addon(root.path(), "ScriptSupport", "", &[("Frames.xml", XML)]);
+    env.exec(COLLECT_WARNINGS).unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).expect("load fixture");
+    env.exec(XML_INSTALLS).unwrap();
+    env.fire_on_update(0.016).expect("drain warnings");
+    let warnings: String = env
+        .eval("table.sort(ScriptWarnings); return table.concat(ScriptWarnings, '\\n')")
+        .unwrap();
+    let prefix = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => "",
+        _ => "Frame ",
+    };
+    let expected = [
+        "Alpha: Unknown script element OnLoop",
+        "AnimationGroup: Unknown script element OnEvent",
+        "ClickChild: Unknown script element OnClick",
+        "ClickTop: Unknown script element OnClick",
+    ]
+    .map(|line| format!("{prefix}{line}"));
+    assert_eq!(warnings, expected.join("\n"));
 }

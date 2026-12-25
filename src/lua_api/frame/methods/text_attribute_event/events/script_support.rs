@@ -68,6 +68,30 @@ pub(super) fn script_supported(state: &LuaState, frame_id: u64, name: &str) -> L
     Ok(matches!(lookup, ScriptLookup::Supported(_)))
 }
 
+/// Whether the client has a script of this name for any object type.
+pub(crate) fn client_has_script(name: &str) -> bool {
+    if ACTIVE == ClientProfile::Wrath {
+        return wrath::client_has_script(name);
+    }
+    NativeWidget::any_script(name).is_some()
+}
+
+/// Whether XML installs a script of the client on this object. If not, this
+/// queues the native warning.
+pub(crate) fn accept_xml_script(
+    state: &mut LuaState,
+    frame_id: u64,
+    name: &str,
+) -> LuaResult<bool> {
+    let judged = ACTIVE != ClientProfile::Wrath || wrath::judges_xml_script(name);
+    if !judged || script_supported(state, frame_id, name)? {
+        return Ok(true);
+    }
+    let owner = super::script_owner_label(state, frame_id);
+    crate::lua_api::warnings::queue_unknown_script_element_state(state, &owner, name);
+    Ok(false)
+}
+
 /// The script that `method` changes, or the error of the client.
 pub(super) fn required_script(
     state: &LuaState,

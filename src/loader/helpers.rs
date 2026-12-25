@@ -670,20 +670,6 @@ pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
     }
 }
 
-/// Apply a list of (handler_name, optional_script) pairs to a target.
-pub fn apply_script_handlers(
-    target: &str,
-    handlers: &[(&'static str, Option<&crate::xml::ScriptBodyXml>)],
-) -> String {
-    let mut code = String::new();
-    for (name, script) in handlers {
-        if let Some(s) = script {
-            append_script_handler_with_options(&mut code, target, name, s, None);
-        }
-    }
-    code
-}
-
 /// Generate Lua code for setting script handlers.
 pub fn generate_scripts_code(scripts: &crate::xml::ScriptsXml) -> String {
     generate_scripts_code_for_target("frame", scripts)
@@ -730,15 +716,11 @@ fn generate_scripts_code_for_target_with_options(
     code
 }
 
-/// A tooltip script installs only on an object that takes it.
+/// A script installs only on an object that takes it.
 fn push_script_install(code: &mut String, target: &str, handler_name: &str, install: &str) {
-    if !crate::xml::is_tooltip_script_name(handler_name) {
-        code.push_str(install);
-        return;
-    }
-    let reject = crate::lua_api::globals::loader_script_bindings::REJECT_XML_SCRIPT_GLOBAL;
+    let accept = crate::lua_api::globals::loader_script_bindings::ACCEPT_XML_SCRIPT_GLOBAL;
     code.push_str(&format!(
-        "\n        if {target}:HasScript(\"{handler_name}\") then {install} else {reject}({target}, \"{handler_name}\") end\n        "
+        "\n        if {accept}({target}, \"{handler_name}\") then {install} end\n        "
     ));
 }
 
@@ -754,7 +736,7 @@ pub(crate) fn installed_scripts(
     }
     // A name the client does not have is dropped without a warning.
     entries.retain(|(name, _)| {
-        !crate::xml::is_tooltip_script_name(name) || crate::xml::client_has_tooltip_script(name)
+        crate::lua_api::frame::methods::text_attribute_event::client_has_script(name)
     });
     entries
 }

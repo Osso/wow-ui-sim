@@ -1,6 +1,6 @@
 # Tooltip script names
 
-The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScript`, `HookScript`, `GetScript` and `HasScript`. Source: `src/xml/tooltip_scripts.rs`.
+The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScript`, `HookScript`, `GetScript` and `HasScript`. Lookup and errors: [script-support.md](script-support.md).
 
 ## What it must do
 
@@ -30,8 +30,7 @@ The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScrip
 
 ## Implementation inventory
 
-- `src/xml/tooltip_scripts.rs`: names per client, from the generated `has_script_type`.
-- `src/lua_api/frame/methods/text_attribute_event/events.rs`: script methods and XML object-type check.
+- `src/lua_api/frame/methods/text_attribute_event/events/script_support.rs`: names per client and XML object-type check.
 - `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain.rs`: XML installation.
 - `src/lua_api/frame/methods/widgets/tooltip/line_data.rs`: `OnTooltipCleared` dispatch.
 
@@ -40,7 +39,3 @@ The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScrip
 - `tests/tooltip_script_names.rs`
 - `tests/tooltip_basic.rs`
 - `tests/xml_handler_tags.rs`
-
-## Out of scope
-
-- The XML object-type warning for script names other than `OnTooltip*`: the simulator's support table is incomplete for them.
