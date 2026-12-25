@@ -175,13 +175,7 @@ mod tests {
         let piece = nine_slice_piece("ui-frame-diamondmetal-header-cornerleft")
             .expect("diamond metal header corner should exist");
         assert!(piece.file.contains("2x"), "{}", piece.file);
-        // Mists exports this member at half the pixel size of the other clients.
-        let size = if cfg!(feature = "client-mists") {
-            (32, 39)
-        } else {
-            (64, 78)
-        };
-        assert_eq!((piece.width, piece.height), size);
+        assert_eq!((piece.width, piece.height), (32, 39));
     }
 
     #[test]

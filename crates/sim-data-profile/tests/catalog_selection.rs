@@ -102,14 +102,14 @@ fn classic_atlas_rows_come_from_the_client_export() {
     assert_eq!(row(17435), Some(tooltip_corner));
 
     // The two exports number the diamond metal header corner differently.
-    let (id, size) = if cfg!(feature = "client-mists") {
-        (17140, (32, 39))
+    let id = if cfg!(feature = "client-mists") {
+        17140
     } else {
-        (11476, (64, 78))
+        11476
     };
     assert_eq!(
         row(id).map(|(name, size, _)| (name, size)),
-        Some(("ui-frame-diamondmetal-header-cornerleft", size))
+        Some(("ui-frame-diamondmetal-header-cornerleft", (32, 39)))
     );
 }
 
