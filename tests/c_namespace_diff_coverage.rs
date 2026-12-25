@@ -160,16 +160,17 @@ const EXTRA_NAMESPACE_PROBE: &str = r#"
             "#;
 
 fn assert_ping_secure_publication(env: &WowLuaEnv) {
-    // Retail 12.1.5 exposes this namespace only in the secure environment.
+    // Retail 12.1.5, PTR and WoW Forever expose this namespace only in the secure environment.
     // See docs/specs/ping-secure-publication.md and PingManagerSecureDocumentation.lua:3-6.
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let secure = ACTIVE.uses_retail_model() && cfg!(feature = "retail-12-1-5")
+        || ACTIVE == ClientProfile::WowForever;
     let ping: String = env
-        .eval(
-            if cfg!(all(feature = "profile-retail", feature = "retail-12-1-5")) {
-                "return type(__secureenv.C_PingSecure and __secureenv.C_PingSecure.CreateFrame)"
-            } else {
-                "return type(C_PingSecure and C_PingSecure.CreateFrame)"
-            },
-        )
+        .eval(if secure {
+            "return type(__secureenv.C_PingSecure and __secureenv.C_PingSecure.CreateFrame)"
+        } else {
+            "return type(C_PingSecure and C_PingSecure.CreateFrame)"
+        })
         .unwrap();
     assert_eq!(ping, "function", "C_PingSecure.CreateFrame");
 }

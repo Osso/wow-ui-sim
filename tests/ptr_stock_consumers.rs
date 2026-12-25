@@ -79,16 +79,13 @@ fn ptr_original_pvp_indicator_and_match_cell_use_honor_rewards() {
 
 #[test]
 fn ptr_original_achievement_ui_and_tracker_read_supplied_ids() {
-    let env = startup(&[
-        (
-            "Blizzard_AchievementUI",
-            "Mainline/Blizzard_AchievementUI.lua",
-        ),
-        (
-            "Blizzard_ObjectiveTracker",
-            "Blizzard_AchievementObjectiveTracker.lua",
-        ),
-    ]);
+    let env = startup(&[(
+        "Blizzard_ObjectiveTracker",
+        "Blizzard_AchievementObjectiveTracker.lua",
+    )]);
+    // The PTR TOC of Blizzard_AchievementUI has LoadOnDemand: 1.
+    env.exec(r#"assert(C_AddOns.LoadAddOn("Blizzard_AchievementUI"))"#)
+        .unwrap();
     let kind: i32 = env
         .eval("return Enum.ContentTrackingType.Achievement")
         .unwrap();
