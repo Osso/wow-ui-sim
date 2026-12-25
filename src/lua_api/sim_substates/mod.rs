@@ -890,6 +890,11 @@ impl BattlefieldQueue {
                 deadline.saturating_sub(now)
             })
     }
+
+    pub(crate) fn port_has_expired(&self, now: std::time::Duration) -> bool {
+        self.expiration_deadline
+            .is_some_and(|deadline| deadline <= now)
+    }
 }
 
 /// The battleground that a battlemaster offers in the stock battleground window of

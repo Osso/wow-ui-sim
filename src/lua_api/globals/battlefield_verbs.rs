@@ -23,7 +23,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
     borrow_state_mut(state)?.events.push(Event {
@@ -139,16 +139,19 @@ fn report_status(state: &mut LuaState, index: i32) -> LuaResult<()> {
 
 /// `AcceptBattlefieldPort(index, accept)` — accept/decline the port
 /// dialog. Truthy `accept` transitions to `Active`; falsy clears to `None`.
-/// INFERRED: a slot without a queue changes nothing. Every stock caller passes the slot.
-/// The result is a boolean (VERIFIED, wowless lists); INFERRED: true when the slot had a queue.
+/// Answer 255, VERIFIED for Retail and Mists, INFERRED for the others: false for a slot without
+/// a queue, or to enter after the time for it ended; else true, in every state of the queue.
+/// The native slot changes with the answer of the server; the simulator changes it here.
 fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = stack_i32(state, 1).unwrap_or(0);
+    let slot = stack_i32(state, 1)
+        .ok_or_else(|| runtime_error("Usage: AcceptBattlefieldPort(id, accept)"))?;
     let accept = stack_truthy(state, 2);
-    let answered = answer_port_offer(
-        &mut borrow_state_mut(state)?.battlefield_queue,
-        slot,
-        accept,
-    );
+    let answered = {
+        let mut sim = borrow_state_mut(state)?;
+        let now = sim.clock_elapsed();
+        let is_too_late = accept && sim.battlefield_queue.port_has_expired(now);
+        !is_too_late && answer_port_offer(&mut sim.battlefield_queue, slot, accept)
+    };
     if answered {
         report_status(state, slot)?;
     }

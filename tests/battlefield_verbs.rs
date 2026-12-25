@@ -115,6 +115,39 @@ fn accept_battlefield_port_of_a_slot_without_a_queue_changes_nothing() {
     .unwrap();
 }
 
+/// Clean-room answer 255: the time to enter ends the offer, but not the right to decline it.
+#[test]
+fn accept_battlefield_port_after_the_offer_ended_only_declines() {
+    let env = env();
+    env.exec("C_PvP.JoinBattlefield(2)").unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let now = sim.clock_elapsed();
+        sim.battlefield_queue.status = BattlefieldStatus::Confirm;
+        sim.battlefield_queue.expiration_deadline = Some(now);
+    }
+    env.exec("assert(AcceptBattlefieldPort(1, true) == false)")
+        .unwrap();
+    assert_eq!(
+        env.state().borrow().battlefield_queue.status,
+        BattlefieldStatus::Confirm
+    );
+    env.exec("assert(AcceptBattlefieldPort(1, false) == true)")
+        .unwrap();
+}
+
+#[test]
+fn accept_battlefield_port_needs_a_number() {
+    env()
+        .exec(
+            r#"
+            local ok, message = pcall(AcceptBattlefieldPort, nil, true)
+            assert(not ok and message:find("Usage: AcceptBattlefieldPort(id, accept)", 1, true))
+            "#,
+        )
+        .unwrap();
+}
+
 // ── LeaveBattlefield ──────────────────────────────────────────────────────────
 
 #[test]
