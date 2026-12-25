@@ -87,6 +87,7 @@ pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
         return Err(rilua::runtime_error("expected text, not userdata"));
     }
     let text = read_text_arg(state, value);
+    crate::lua_api::frame::methods::widgets::ensure_lua_text_allowed(state, id, "SetText")?;
     // INFERRED: PTR shares Retail's recorded Text-aspect model.
     if secret && crate::lua_api::frame::methods::misc::secret::uses_recorded_secret_state() {
         mark_secret_text_aspect(state, id)?;
