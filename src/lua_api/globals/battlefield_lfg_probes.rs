@@ -146,8 +146,9 @@ fn get_battlefield_status(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(1);
     let queue = {
         let sim = borrow_state(state)?;
-        if sim.battlefield_queue.index == index {
-            sim.battlefield_queue.clone()
+        let queue = &sim.battlefield_queue;
+        if queue.index == index && queue.status != BattlefieldStatus::None {
+            queue.clone()
         } else {
             BattlefieldQueue::default()
         }

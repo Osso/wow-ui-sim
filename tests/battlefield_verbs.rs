@@ -84,6 +84,51 @@ fn leave_battlefield_clears_and_fires_status() {
     assert_eq!(env.eval::<i32>("return QueueUpdates").unwrap(), 2);
 }
 
+/// The third value is the instance on Classic and the team size on Mainline; both are 0.
+/// The suspend flag is the ninth value on Classic and the fifth one on Mainline; Wrath
+/// has no such value.
+const EMPTY_SLOT: &str = r#"
+    local values = { GetBattlefieldStatus(1) }
+    local suspended = SUSPENDED_POSITION and values[SUSPENDED_POSITION] or false
+    assert(values[1] == "none" and values[2] == "" and values[3] == 0 and suspended == false,
+        "the slot must be empty")
+"#;
+
+#[test]
+fn every_way_out_of_a_suspended_queue_empties_the_slot() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let position = match ACTIVE {
+        ClientProfile::Wrath => "nil",
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => "9",
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => "5",
+    };
+    let env = env();
+    env.exec(&format!("SUSPENDED_POSITION = {position}"))
+        .unwrap();
+    for way_out in [
+        "LeaveBattlefield()",
+        "AcceptBattlefieldPort(1, false)",
+        "A_Admin.SetBattlefieldQueue(1, false)",
+    ] {
+        suspend_queue_for_instance(&env, 12);
+        env.exec(way_out).unwrap();
+        env.exec(EMPTY_SLOT)
+            .unwrap_or_else(|error| panic!("{way_out}: {error}"));
+    }
+
+    suspend_queue_for_instance(&env, 12);
+    env.state().borrow_mut().battlefield_queue.status = BattlefieldStatus::None;
+    env.exec(EMPTY_SLOT).expect("host input of the status only");
+}
+
+fn suspend_queue_for_instance(env: &WowLuaEnv, instance_id: i32) {
+    env.exec("C_PvP.JoinBattlefield(1)").unwrap();
+    let mut sim = env.state().borrow_mut();
+    assert_eq!(sim.battlefield_queue.status, BattlefieldStatus::Queued);
+    sim.battlefield_queue.suspended = true;
+    sim.battlefield_queue.instance_id = instance_id;
+}
+
 // ── QueueForLFG ───────────────────────────────────────────────────────────────
 
 #[test]
