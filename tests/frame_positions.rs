@@ -54,6 +54,9 @@ fn load_game_ui(env: &WowLuaEnv) {
 fn create_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1600.0, 1200.0);
+    // A chat style that the host saved must not decide if the edit box shows.
+    env.exec("SetCVar('chatStyle', GetCVarDefault('chatStyle'))")
+        .expect("use the chat style of a fresh client");
 
     {
         let mut state = env.state().borrow_mut();

@@ -55,6 +55,9 @@ fn classic_chat_frame_layout_stays_locked() {
     // The managed place depends on the bars of the real game start.
     let env = WowLuaEnv::new().expect("create classic Lua environment");
     env.set_screen_size(1024.0, 768.0);
+    // A chat style that the host saved must not decide if the edit box shows.
+    env.exec("SetCVar('chatStyle', GetCVarDefault('chatStyle'))")
+        .expect("use the chat style of a fresh client");
     common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
