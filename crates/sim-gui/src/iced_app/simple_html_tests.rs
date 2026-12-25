@@ -320,6 +320,7 @@ fn a_native_hyperlink_runs_enter_click_and_leave() {
             NativeLink:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
             NativeLink:SetSize(270, 100)
             NativeLink:EnableMouse(true)
+            NativeLink:SetJustifyH("LEFT")
             NativeLink:SetText("|Htype:data|h[text]|h")
             linkCalls = {}
             for _, name in ipairs({"OnHyperlinkEnter", "OnHyperlinkClick", "OnHyperlinkLeave"}) do
