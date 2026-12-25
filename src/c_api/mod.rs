@@ -438,6 +438,8 @@ pub(crate) mod chat_channel_observations;
 mod chat_channel_settings;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod chat_lines;
+#[cfg(chat_lockdown_api)]
+pub(crate) mod chat_messaging_lockdown;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod classic_tracking;
 pub(crate) mod collection_name_search;
@@ -973,6 +975,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     c_chat_info::register(state)?;
+    #[cfg(chat_lockdown_api)]
+    chat_messaging_lockdown::register(state)?;
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
     chat_channel_observations::register(state, namespace)?;
     reserved_chat_windows::register(state, namespace)?;

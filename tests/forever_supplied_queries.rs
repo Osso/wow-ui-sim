@@ -276,18 +276,6 @@ fn maw_power_link_reads_distinct_supplied_spell_ids() {
 }
 
 #[test]
-fn chat_messaging_lockdown_reads_supplied_boolean() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
-        assert(C_ChatInfo.InChatMessagingLockdown() == false)
-        A_Admin.SetChatMessagingLockdown(true)
-        assert(C_ChatInfo.InChatMessagingLockdown() == true)
-        A_Admin.SetChatMessagingLockdown(false)
-        assert(C_ChatInfo.InChatMessagingLockdown() == false)
-    "#).unwrap();
-}
-
-#[test]
 fn active_timerunning_season_is_separate_from_player_season() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"

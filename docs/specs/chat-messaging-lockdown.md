@@ -1,6 +1,6 @@
 # Chat messaging lockdown
 
-Bounded input and predicate for `C_ChatInfo.InChatMessagingLockdown()` in Retail 12.0.5+, PTR and Forever. Input lives in `src/lua_api/state/sim_state.rs`; the real predicate lives in `src/c_api/c_chat_info.rs`. See [Lua API architecture](../lua-api.md) for environment/state context.
+Bounded input and predicate for `C_ChatInfo.InChatMessagingLockdown()` in Retail 12.0.5+, PTR, Forever, Mists, Era and Anniversary. Input lives in `src/lua_api/state/sim_state.rs`; the real predicate lives in `src/c_api/chat_messaging_lockdown.rs`. See [Lua API architecture](../lua-api.md) for environment/state context.
 
 ## What it must do
 
@@ -10,10 +10,11 @@ Bounded input and predicate for `C_ChatInfo.InChatMessagingLockdown()` in Retail
 - [x] Isolate input and query results between environments.
 - [x] Preserve ordinary addon caller stack taint without claiming broader native security parity.
 - [x] `A_Admin.SetChatMessagingLockdown(restricted)` supplies the boolean in every client that registers the query; another argument type is an error.
+- [x] VERIFIED (declarations): Retail, PTR and Forever `ChatInfoDocumentation.lua:293`, Mists, Era and Anniversary `:193`. Wrath has none, so Wrath has neither the query nor the setter.
 
 Cached contract: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua`, lines 293–300, declares `Name = "InChatMessagingLockdown"` and exactly one return `{ Name = "isRestricted", Type = "bool", Nilable = false }`. Its description is “Returns true if API security restrictions regarding chat messaging are in effect.” This documents the return contract, not the native restriction producer or transition policy.
 
-**Bounded input policy:** `A_Admin.SetChatMessagingLockdown(restricted)`, or a Rust caller, sets a single per-environment bool. Default `false` is documented simulator input policy, not native-verified behavior. Forever 70707 `ChatInfoDocumentation.lua:292` declares the same predicate. No inference from combat, encounter, PvP, keystone, message, channel, or party state; no new state struct. The predicate reads this input directly and returns one ordinary boolean. No enforcement is implemented.
+**Bounded input policy:** `A_Admin.SetChatMessagingLockdown(restricted)`, or a Rust caller, sets a single per-environment bool. Default `false` is documented simulator input policy, not native-verified behavior. No inference from combat, encounter, PvP, keystone, message, channel, or party state; no new state struct. The predicate reads this input directly and returns one ordinary boolean. No enforcement is implemented.
 
 ## How it works
 
@@ -23,9 +24,10 @@ Cached contract: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocu
 
 - `src/lua_api/state/sim_state.rs` — explicit epoch-gated bool input.
 - `src/lua_api/state.rs` — per-environment false initialization.
-- `src/c_api/c_chat_info.rs` — state-backed predicate, pushing one `Val::Bool` and returning arity one; the `A_Admin` setter.
-- `src/c_api/mod.rs` — `retail-12-0-5` or Forever utility registration gates. `ensure_namespace` preserves other slots; channel/message/default providers do not overwrite this predicate. No concrete predicate fallback remains; generic lazy namespace behavior is unchanged.
-- `tests/chat_messaging_lockdown.rs` — predicate and setter fixtures for Retail and PTR; `tests/forever_supplied_queries.rs` covers the Forever setter. No new Cargo target.
+- `src/c_api/chat_messaging_lockdown.rs` — state-backed predicate, pushing one `Val::Bool` and returning arity one; the `A_Admin` setter.
+- `build/modern_retail_api.rs` — `chat_lockdown_api`, the one client gate of the module, its registration and the state field.
+- `src/c_api/mod.rs` — registration. `ensure_namespace` preserves other slots; channel/message/default providers do not overwrite this predicate. No concrete predicate fallback remains; generic lazy namespace behavior is unchanged.
+- `tests/chat_messaging_lockdown.rs` — predicate and setter fixtures for the six clients. No new Cargo target.
 
 ## Tests asserting this spec
 

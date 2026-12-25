@@ -1,6 +1,6 @@
-//! Single-boolean chat lockdown contract for Retail and PTR. Forever:
-//! `forever_supplied_queries::chat_messaging_lockdown_reads_supplied_boolean`.
-#![cfg(feature = "retail-12-0-5")]
+//! Single-boolean chat lockdown contract for every client that declares the
+//! query: Retail 12.0.5+, PTR, Forever, Mists, Era and Anniversary.
+#![cfg(chat_lockdown_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

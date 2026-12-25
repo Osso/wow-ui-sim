@@ -228,6 +228,8 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
         .set_function("SetTutorialsEnabled", set_tutorials_enabled)?
         .set_function("SetPlayerNPERestricted", set_player_npe_restricted)?;
     let builder = register_player(builder)?;
+    #[cfg(chat_lockdown_api)]
+    let builder = crate::c_api::chat_messaging_lockdown::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::chat_lines::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -263,7 +265,6 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_admin_chat_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder = crate::c_api::c_chat_info::register_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
     crate::c_api::c_chat_info::register_cautionary_admin(builder)
 }
