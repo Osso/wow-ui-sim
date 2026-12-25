@@ -21,7 +21,7 @@ fn forever_original_gamepad_slot_clear_validates_storage_ranges() {
         clear(1, false)
         assert(HasAction(1))
         clear(first, false)
-        assert(not HasAction(first) and HasAction(1))
+        assert(HasAction(first) == false and HasAction(1) == true)
         PickupSpell(853)
         local kind, id = GetCursorInfo()
         assert(kind == 'spell' and id == 853)

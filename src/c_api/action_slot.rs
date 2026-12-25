@@ -1,4 +1,4 @@
-//! The action slot argument of the `C_ActionBar` queries (clean room answer 224).
+//! The action slot argument of the `C_ActionBar` queries (clean room answers 224 and 234).
 //! See `docs/specs/action-count-outputs.md`.
 
 use super::action_button_hover::read_converted_slot;
@@ -21,8 +21,8 @@ pub(crate) struct SlotQuery {
     usage: &'static str,
 }
 
-// The usage texts of the two counts are VERIFIED. The others are INFERRED from the return names
-// in ActionBarFrameDocumentation.lua.
+// VERIFIED: the usage texts on Retail, PTR, Forever and Mists (clean room answers 224 and 234).
+// INFERRED on Era and Anniversary.
 pub(crate) const DISPLAY_COUNT: SlotQuery = SlotQuery {
     name: "?",
     usage: "Usage: local displayCount = C_ActionBar.GetActionDisplayCount(actionID [, maxDisplayCount, replacementString])",
@@ -57,13 +57,24 @@ pub(crate) const HAS_ACTION: SlotQuery = SlotQuery {
 };
 
 /// The slot (from 1) in argument 1. `None` is a slot outside the bars: the query then returns
-/// no value.
+/// no value. A numeric string is a number (VERIFIED, clean room answer 234).
 pub(crate) fn read_action_slot(state: &LuaState, query: &SlotQuery) -> LuaResult<Option<u32>> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(Some(wrath_slot(state)));
     }
     let index = read_converted_slot(state, query.name, query.usage)?;
-    Ok(slot_index(index).map(|index| index + 1))
+    let slot = slot_index(index).map(|index| index + 1);
+    #[cfg(feature = "client-wowforever")]
+    let slot = slot.or_else(|| gamepad_storage_slot(index));
+    Ok(slot)
+}
+
+/// The simulator, not the client, reserves slots above the 408 of the bars for the gamepad
+/// actions. See `docs/specs/forever-gamepad-player-storage.md`.
+#[cfg(feature = "client-wowforever")]
+fn gamepad_storage_slot(converted: i32) -> Option<u32> {
+    let slot = u32::try_from(converted).ok()? + 1;
+    super::c_gamepad_ui::is_player_storage_slot(slot).then_some(slot)
 }
 
 /// A converted slot (from 0) that is on the bars.

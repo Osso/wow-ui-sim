@@ -33,15 +33,16 @@ Both blocks declare `RequiresValidActionSlot=true`, `SecretWhenCooldownsRestrict
 
 ### Action slot argument
 
-One reader serves `GetActionDisplayCount`, `GetActionUseCount`, `GetActionCooldown`, `GetActionCharges`, `GetActionLossOfControlCooldownInfo`, `IsUsableAction`, `GetActionTexture` and `HasAction`. Source: clean room answer 224 for Retail, PTR, Forever and Mists.
+One reader serves `GetActionDisplayCount`, `GetActionUseCount`, `GetActionCooldown`, `GetActionCharges`, `GetActionLossOfControlCooldownInfo`, `IsUsableAction`, `GetActionTexture` and `HasAction`. Source: clean room answers 224 and 234 for Retail, PTR, Forever and Mists.
 
 - [ ] VERIFIED: nil or no argument is the usage error. A number below 0 or above 4294967295, NaN and infinity are the range error, with the texts of the client.
-- [ ] VERIFIED: the client subtracts 1 and then truncates. Thus 0.5 and 1.5 select slot 1. INFERRED: a numeric string is a number.
+- [ ] VERIFIED: the client subtracts 1 and then truncates. Thus 0.5 and 1.5 select slot 1. VERIFIED (clean room answer 234): a numeric string is a number; a string that is no number, a boolean and a table are the range error.
 - [ ] A slot outside the bars gives no value: not nil, 0, `""` or false. VERIFIED for the internal result of all eight; INFERRED for the Lua caller of the display count, cooldown, charges and loss of control.
 - [ ] VERIFIED: the bars have 228 slots on Retail and Mists, 408 on PTR and Forever.
 - [ ] VERIFIED: `GetActionDisplayCount` reads its other arguments before the slot range check.
 - [ ] INFERRED: Era and Anniversary follow the same rules with 228 slots. Their documentation declares `RequiresValidActionSlot` with `FailureMode = "ReturnNothing"` (`ActionBarSharedDocumentation.lua:21`).
-- [ ] INFERRED: the usage texts of the six queries other than the counts, and the function names in all errors.
+- [ ] VERIFIED (clean room answer 234): the usage texts of all eight. INFERRED: the function names in the errors.
+- [ ] Forever: the reader also accepts the [gamepad storage](forever-gamepad-player-storage.md). This is a simulator reservation above the slots of the client.
 - [ ] Wrath has no `C_ActionBar`. There an argument that is no slot reads as the empty slot 0.
 
 ### Output privacy

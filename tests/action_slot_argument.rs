@@ -83,30 +83,66 @@ fn a_missing_slot_is_a_usage_error() {
 fn a_number_outside_the_argument_type_is_a_range_error() {
     run(r#"
         local text = '(outside of expected range 0 to 4294967295 - Usage: '
-        for _, slot in ipairs({-1, -0.5, 4294967296, math.huge, 0/0, 'text', false}) do
+        for _, slot in ipairs({
+            -1, -0.5, 4294967296, math.huge, 0/0, '-1', 'abc', '17a', '', true, false, {},
+        }) do
             expectError(slot, text)
         end
     "#);
 }
 
+/// The usage texts are VERIFIED (clean room answers 224 and 234), the name in quotes is INFERRED.
 #[test]
-fn the_count_errors_have_the_text_of_the_client() {
+fn the_errors_have_the_text_of_the_client() {
     run(r#"
-        local function message(name, slot)
-            return select(2, pcall(C_ActionBar[name], slot))
-        end
+        local usages = {
+            GetActionDisplayCount = {'?', 'local displayCount = ', ' [, maxDisplayCount, replacementString]'},
+            GetActionUseCount = {'GetActionUseCount', 'local count = '},
+            GetActionCooldown = {'?', 'local cooldownInfo = '},
+            GetActionCharges = {'?', 'local chargeInfo = '},
+            GetActionLossOfControlCooldownInfo = {'?', 'local lossOfControlInfo = '},
+            IsUsableAction = {'IsUsableAction', 'local isUsable, isLackingResources = '},
+            GetActionTexture = {'GetActionTexture', 'local textureFileID = '},
+            HasAction = {'HasAction', 'local hasAction = '},
+        }
         local function expect(name, slot, text)
-            local err = message(name, slot)
+            local _, err = pcall(C_ActionBar[name], slot)
             assert(string.find(err, text, 1, true), err)
         end
-        local display = 'Usage: local displayCount = C_ActionBar.GetActionDisplayCount('
-            .. 'actionID [, maxDisplayCount, replacementString]))'
-        local use = 'Usage: local count = C_ActionBar.GetActionUseCount(actionID))'
-        local range = 'outside of expected range 0 to 4294967295 - '
-        expect('GetActionDisplayCount', nil, "bad argument #1 to '?' (" .. display)
-        expect('GetActionDisplayCount', -1, "bad argument #1 to '?' (" .. range .. display)
-        expect('GetActionUseCount', nil, "bad argument #1 to 'GetActionUseCount' (" .. use)
-        expect('GetActionUseCount', -1, "bad argument #1 to 'GetActionUseCount' (" .. range .. use)
+        for name in pairs(QUERIES) do
+            local quoted, returns, optional = unpack(usages[name])
+            local start = "bad argument #1 to '" .. quoted .. "' ("
+            local usage = 'Usage: ' .. returns .. 'C_ActionBar.' .. name
+                .. '(actionID' .. (optional or '') .. '))'
+            expect(name, nil, start .. usage)
+            expect(name, -1, start .. 'outside of expected range 0 to 4294967295 - ' .. usage)
+        end
+    "#);
+}
+
+#[test]
+fn a_numeric_string_is_a_number() {
+    run(r#"
+        A_Admin.SetActionSlot(17, 19750)
+        expectCount('17', true)
+        assert(C_ActionBar.HasAction('17') == true)
+        expectCount('0', false)
+    "#);
+}
+
+/// The simulator keeps the gamepad actions above the slots of the client.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn the_gamepad_storage_of_the_simulator_gives_values() {
+    run(r#"
+        local first = C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()
+        local last = first + 83
+        assert(C_GamepadUI.IsValidGamepadActionStorageSlotIndex(last))
+        A_Admin.SetActionSlot(first, 19750)
+        for _, slot in ipairs({first, last}) do expectCount(slot, true) end
+        assert(C_ActionBar.HasAction(first) == true)
+        assert(C_ActionBar.HasAction(last) == false)
+        for _, slot in ipairs({LAST + 1, first - 1, last + 1}) do expectCount(slot, false) end
     "#);
 }
 
