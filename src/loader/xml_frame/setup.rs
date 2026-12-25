@@ -76,12 +76,6 @@ fn apply_xml_setup_properties(
         setup.inherits,
         setup.name_parent,
     )?;
-    crate::lua_api::globals::template::direct::apply_xml_enable_mouse_motion(
-        env.state(),
-        frame_id,
-        setup.frame,
-        setup.inherits,
-    );
     apply_intrinsic_property(env, setup.intrinsic_base, frame_id);
     Ok(())
 }
@@ -413,11 +407,9 @@ fn apply_xml_properties_direct(
     apply_xml_geometry_and_visibility(env, frame_id, frame, inherits, name_parent)?;
     apply_xml_input_properties(env, frame_id, frame, inherits);
     direct::apply_xml_clips_children(state, frame_id, frame, inherits);
-    direct::apply_xml_hit_rect_insets(state, frame_id, frame);
     direct::apply_xml_text_insets(state, frame_id, frame, inherits);
     #[cfg(feature = "client-wrath")]
     crate::wrath::backdrop::apply_xml_backdrop(state, frame_id, frame, inherits);
-    direct::apply_xml_clamped_to_screen(state, frame_id, frame, inherits);
     direct::apply_xml_protected(state, frame_id, frame, inherits);
     direct::apply_xml_id(state, frame_id, frame);
     direct::apply_xml_editbox_attributes(state, frame_id, frame, inherits);
@@ -449,7 +441,6 @@ fn apply_xml_geometry_and_visibility(
     direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
     direct::apply_xml_frame_level(state, frame_id, frame, inherits);
     apply_xml_hidden_with_child_on_show(env, frame_id, frame, inherits)?;
-    direct::apply_xml_toplevel(state, frame_id, frame, inherits);
     direct::apply_xml_roleset(state, frame_id, frame, inherits);
     direct::apply_xml_alpha(state, frame_id, frame, inherits);
     direct::apply_xml_scale(state, frame_id, frame, inherits);
@@ -476,13 +467,13 @@ fn apply_xml_input_properties(
 ) {
     use crate::lua_api::globals::template::direct;
     let state = env.state();
-    direct::apply_xml_enable_mouse(state, frame_id, frame, inherits);
+    // The template chain pass already applied the flags of the inherited nodes.
+    direct::apply_node_flags(&mut state.borrow_mut(), frame_id, frame);
     if let Some(scripts) = frame.scripts_merged() {
         direct::apply_xml_mouse_wheel_script(state, frame_id, &scripts);
     }
     direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);
     direct::apply_xml_register_for_clicks(state, frame_id, frame, inherits);
-    direct::apply_xml_enable_keyboard(state, frame_id, frame, inherits);
     direct::apply_xml_propagate_mouse_input(state, frame_id, frame, inherits);
     direct::apply_xml_propagation_flags(state, frame_id, frame, inherits);
 }

@@ -20,6 +20,7 @@ mod toc_discovery;
 mod xml_anchor_targets;
 mod xml_basics;
 mod xml_file_order;
+mod xml_node_flags;
 mod xml_template_onload_order;
 
 use super::addon::AddonContext;
