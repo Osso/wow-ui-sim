@@ -446,6 +446,13 @@ fn blizzard_professions_loads_explicitly_after_dependencies(env: &WowLuaEnv) {
 }
 }
 
+/// The two ticks in which `OpenRecipe` changes the data source (clean-room answer 230).
+#[cfg(modern_retail_api)]
+fn run_data_source_change(env: &WowLuaEnv) {
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+}
+
 #[cfg(modern_retail_api)]
 prefork_full_ui_case! {
 fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLuaEnv) {
@@ -523,15 +530,41 @@ fn profession_spec_consumer_uses_supplied_skill_line_config_and_tabs(env: &WowLu
         assert(C_ProfSpecs.GetTabInfo(9202).rootNodeID == 90202)
         assert(C_ProfSpecs.GetTabInfo(9999) == nil)
 
-        -- The original window selects the line and the recipe of the response.
+        -- The specialization tab of Mining is open. The window holds the response of the new
+        -- data source for the list update (Blizzard_ProfessionsFrame.lua, "Defer handling").
         C_TradeSkillUI.OpenRecipe(2662)
+        "#,
+    )
+    .expect("the ProfessionsFrame open path should render each supplied specialization");
+    run_data_source_change(env);
+    // Retail and PTR: the window goes to the recipe tab. The tab change restores the recipe-tab
+    // filters that it saved for Blacksmithing (Blizzard_ProfessionsFrame.lua, "SetTab"), so it
+    // shows the line of those filters and its first recipe, not the recipe of the response.
+    // Forever has no tabs, so it keeps the line and the recipe of the response.
+    env.exec(
+        r#"
+        local mainline = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
+        local info = ProfessionsFrame.CraftingPage.SchematicForm:GetRecipeInfo()
+        assert(ProfessionsFrame.CraftingPage:IsShown())
+        assert(ProfessionsFrame.professionInfo.professionID == (mainline and 2907 or 2938))
+        assert(info.recipeID == (mainline and 1229598 or 2662), info.recipeID)
+
+        -- From the recipe tab of another profession it shows the line and the recipe.
+        assert(C_TradeSkillUI.OpenTradeSkill(186))
+        C_TradeSkillUI.OpenRecipe(2662)
+        "#,
+    )
+    .expect("the recipe of another profession should open from the recipe tab");
+    run_data_source_change(env);
+    env.exec(
+        r#"
         local line = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and 2477 or 2938
         assert(ProfessionsFrame.professionInfo.professionID == line)
         assert(ProfessionsFrame.CraftingPage:IsShown())
         assert(ProfessionsFrame.CraftingPage.SchematicForm:GetRecipeInfo().recipeID == 2662)
         "#,
     )
-    .expect("the ProfessionsFrame open path should render each supplied specialization");
+    .expect("the original window should show the line and the recipe of the response");
 }
 }
 

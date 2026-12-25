@@ -1098,10 +1098,117 @@ fn the_recipe_response_has_the_lines_of_the_category_tree() {
     env.exec("C_TradeSkillUI.OpenRecipe(2660)").unwrap();
     let events = common::event_log::take(&env);
     let response = format!("OPEN_RECIPE_RESPONSE|2660|164|{}", PANTS_LINE.0);
-    assert!(
-        events.ends_with(&[response, "TRADE_SKILL_LIST_UPDATE".to_string()]),
-        "{events:?}"
+    assert!(events.ends_with(&[response]), "{events:?}");
+    // Clean-room answer 230, Q1: the list update comes with the new data source, on a later tick.
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let later = common::event_log::take(&env);
+    let updated = later.iter().any(|event| event == "TRADE_SKILL_LIST_UPDATE");
+    assert!(updated, "{later:?}");
+}
+
+/// Record the trade skill events with the data source that each handler sees.
+#[cfg(modern_retail_api)]
+fn record_data_source(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    env.exec(
+        r#"
+        TradeLog = {}
+        local frame = CreateFrame("Frame")
+        for _, event in ipairs({
+            "TRADE_SKILL_SHOW", "TRADE_SKILL_NAME_UPDATE", "TRADE_SKILL_LIST_UPDATE",
+            "TRADE_SKILL_DATA_SOURCE_CHANGING", "TRADE_SKILL_DATA_SOURCE_CHANGED",
+            "OPEN_RECIPE_RESPONSE", "TRADE_SKILL_CLOSE",
+        }) do
+            frame:RegisterEvent(event)
+        end
+        frame:SetScript("OnEvent", function(_, event)
+            local trade = C_TradeSkillUI
+            TradeLog[#TradeLog + 1] = table.concat({
+                event, tostring(trade.IsDataSourceChanging()),
+                trade.GetBaseProfessionInfo().professionID,
+                trade.GetChildProfessionInfo().professionID,
+            }, " ")
+        end)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(modern_retail_api)]
+fn take_data_source_log(env: &wow_ui_sim::lua_api::WowLuaEnv) -> String {
+    env.eval("local log = table.concat(TradeLog, ';'); TradeLog = {}; return log")
+        .unwrap()
+}
+
+/// Open Mining, then ask for a Blacksmithing recipe. Returns the Mining child line.
+#[cfg(modern_retail_api)]
+fn switch_from_mining(env: &wow_ui_sim::lua_api::WowLuaEnv) -> i32 {
+    record_data_source(env);
+    env.exec("assert(C_TradeSkillUI.OpenTradeSkill(186)); TradeLog = {}")
+        .unwrap();
+    let mining = env
+        .eval("return C_TradeSkillUI.GetChildProfessionInfo().professionID")
+        .unwrap();
+    env.exec("C_TradeSkillUI.OpenRecipe(2660)").unwrap();
+    mining
+}
+
+/// Clean-room answer 230, Q1: the order of the events and the data source in each handler.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_recipe_of_another_profession_changes_the_data_source_over_ticks() {
+    let env = env();
+    let mining = switch_from_mining(&env);
+    let in_call =
+        format!("TRADE_SKILL_SHOW true 164 {mining};OPEN_RECIPE_RESPONSE true 164 {mining}");
+    assert_eq!(take_data_source_log(&env), in_call);
+    env.fire_on_update(0.016).unwrap();
+    let changing = format!("TRADE_SKILL_DATA_SOURCE_CHANGING true 164 {mining}");
+    assert_eq!(take_data_source_log(&env), changing);
+    env.fire_on_update(0.016).unwrap();
+    // The Forever categories name no line of Blacksmithing that a profession can open with.
+    let line = if HAS_EXPANSION_WINDOW { 2907 } else { 164 };
+    let changed = format!(
+        "TRADE_SKILL_DATA_SOURCE_CHANGED false 164 {line};TRADE_SKILL_LIST_UPDATE false 164 {line}"
     );
+    assert_eq!(take_data_source_log(&env), changed);
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(take_data_source_log(&env), "");
+}
+
+/// Clean-room answer 230: the open profession gets the response only; an unknown recipe nothing.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_recipe_of_the_open_profession_only_sends_the_response() {
+    let env = env();
+    record_data_source(&env);
+    env.exec("assert(C_TradeSkillUI.OpenTradeSkill(164)); TradeLog = {}")
+        .unwrap();
+    let line: i32 = env
+        .eval("return C_TradeSkillUI.GetChildProfessionInfo().professionID")
+        .unwrap();
+    env.exec("C_TradeSkillUI.OpenRecipe(2662)").unwrap();
+    let response = format!("OPEN_RECIPE_RESPONSE false 164 {line}");
+    assert_eq!(take_data_source_log(&env), response);
+    env.exec("C_TradeSkillUI.OpenRecipe(1)").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(take_data_source_log(&env), "");
+}
+
+/// INFERRED: a close drops the change that is not complete.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_close_ends_a_data_source_change() {
+    let env = env();
+    switch_from_mining(&env);
+    env.exec("C_TradeSkillUI.CloseTradeSkill(); TradeLog = {}")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(take_data_source_log(&env), "");
+    env.exec("assert(not C_TradeSkillUI.IsDataSourceChanging())")
+        .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
