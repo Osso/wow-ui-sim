@@ -139,12 +139,16 @@ fn report_status(state: &mut LuaState, index: i32) -> LuaResult<()> {
 
 /// `AcceptBattlefieldPort(index, accept)` — accept/decline the port
 /// dialog. Truthy `accept` transitions to `Active`; falsy clears to `None`.
+/// INFERRED: a slot without a queue changes nothing. Every stock caller passes the slot.
 fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
-    let _index = stack_i32(state, 1);
+    let slot = stack_i32(state, 1);
     let accept = stack_truthy(state, 2);
     let index = {
         let mut st = borrow_state_mut(state)?;
         let index = st.battlefield_queue.index;
+        if st.battlefield_queue.status == BattlefieldStatus::None || slot != Some(index) {
+            return Ok(0);
+        }
         if accept {
             st.battlefield_queue.expiration_deadline = None;
             st.battlefield_queue.assigned_spec = None;
