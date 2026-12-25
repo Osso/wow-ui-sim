@@ -456,14 +456,7 @@ pub(super) fn set_pass_through_buttons(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_flattens_render_layers(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let flatten = matches!(stack_val(state, 2), Val::Bool(b) if b);
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut(id)
-        && frame.flattens_render_layers != flatten
-    {
-        frame.flattens_render_layers = flatten;
-        sim.widgets.mark_visual_dirty(id);
-        sim.invalidate_strata_buckets();
-    }
+    borrow_state_mut(state)?.set_frame_flattens_render_layers(id, flatten);
     Ok(0)
 }
 
