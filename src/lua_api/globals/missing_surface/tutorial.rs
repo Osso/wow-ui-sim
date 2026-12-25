@@ -156,7 +156,7 @@ pub(super) fn clear_tutorials(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED for Mists (answer 253), INFERRED for the other clients: true after a tutorial was
 /// triggered. The native restriction (INFERRED: kiosk mode) is not modeled.
-pub(super) fn can_reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn can_reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
     let seen = !borrow_state(state)?.triggered_tutorials.is_empty();
     state.push(Val::Bool(seen));
     Ok(1)

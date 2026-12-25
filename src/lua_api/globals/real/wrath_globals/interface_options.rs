@@ -11,7 +11,7 @@ use rilua::vm::state::LuaState;
 pub(super) const FUNCTIONS: Functions = &[
     ("BNGetMatureLanguageFilter", get_language_filter),
     ("BNSetMatureLanguageFilter", set_language_filter),
-    ("CanResetTutorials", can_reset_tutorials),
+    ("CanResetTutorials", tutorial::can_reset_tutorials),
     ("DetectWowMouse", detect_wow_mouse),
     ("FlagTutorial", tutorial::flag_tutorial),
     ("IsTutorialFlagged", tutorial::is_tutorial_flagged),
@@ -35,13 +35,6 @@ fn set_language_filter(state: &mut LuaState) -> LuaResult<u32> {
     let value = if enabled { "1" } else { "0" };
     borrow_state(state)?.cvars.set(LANGUAGE_FILTER, value);
     Ok(0)
-}
-
-/// INFERRED: there is something to reset after a tutorial was triggered.
-fn can_reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
-    let seen = !borrow_state(state)?.triggered_tutorials.is_empty();
-    state.push(flag(seen));
-    Ok(1)
 }
 
 /// The simulator has no gaming mouse. The client reports that with an event, and the
