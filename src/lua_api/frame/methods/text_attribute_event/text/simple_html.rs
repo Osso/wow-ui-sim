@@ -144,12 +144,11 @@ fn write_simple_html_content_nodes(
         let node = create_table(state);
         let text_value = create_string(state, &block.text);
         let type_value = create_string(state, &block.role.to_ascii_uppercase());
-        let alignment = snapshot
-            .text_styles
-            .get(block.role.as_str())
-            .map_or_else(|| TextStyle::default().justify_h, |style| style.justify_h)
-            .as_h_str();
-        let align_value = create_string(state, alignment);
+        let alignment = block.align.unwrap_or_else(|| {
+            let style = snapshot.text_styles.get(block.role.as_str());
+            style.map_or_else(|| TextStyle::default().justify_h, |style| style.justify_h)
+        });
+        let align_value = create_string(state, alignment.as_h_str());
         table_set(state, node, "text", text_value);
         table_set(state, node, "type", type_value);
         table_set(state, node, "align", align_value);

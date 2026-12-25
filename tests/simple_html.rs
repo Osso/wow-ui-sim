@@ -458,7 +458,7 @@ fn test_get_text_data_exposes_content_nodes_and_fresh_snapshots() {
         assert(content[2].type == "P" and content[2].text == "One & two\nNext line")
         assert(content[3].type == "H2" and content[3].text == "Subtitle")
         for _, node in ipairs(content) do
-            assert(node.align == "CENTER")
+            assert(node.align == "LEFT")
         end
         content[1].text = "mutated"
         assert(frame:GetTextData()[1].text == "Title")
@@ -494,6 +494,34 @@ fn test_fontstring_settext_no_html_stripping() {
         text, "<h1>Title</h1>",
         "FontString should store HTML tags as-is"
     );
+}
+
+/// Clean-room answer 251, B1: a block tag gives LEFT or its valid `align`; the
+/// style aligns only text without a block tag.
+#[test]
+fn a_block_tag_gives_the_alignment() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("SimpleHTML", nil, UIParent)
+        local function align(text)
+            f:SetText(text)
+            return f:GetTextData()[1].align
+        end
+        assert(align("plain") == "CENTER")
+        f:SetJustifyH("p", "RIGHT")
+        assert(align("plain") == "RIGHT")
+        for tag, expected in pairs({
+            ["<p>"] = "LEFT", ["<h1>"] = "LEFT", ["<p align=\"\">"] = "LEFT",
+            ["<p align=\"wrong\">"] = "LEFT", ["<p align=\"center\">"] = "CENTER",
+            ["<h2 align='RIGHT'>"] = "RIGHT",
+        }) do
+            local text = "<html><body>" .. tag .. "text</p></body></html>"
+            assert(align(text) == expected, tag)
+        end
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]

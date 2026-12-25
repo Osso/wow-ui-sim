@@ -26,11 +26,15 @@ pub struct DocumentLayout {
 }
 
 fn block_style(frame: &Frame, block: &Block) -> TextStyle {
-    frame
+    let style = frame
         .simple_html
         .as_ref()
         .map(|data| data.drawn_style(&block.role))
-        .unwrap_or_default()
+        .unwrap_or_default();
+    TextStyle {
+        justify_h: block.align.unwrap_or(style.justify_h),
+        ..style
+    }
 }
 
 /// Lay out the blocks of `frame` at `width` in frame units, of
