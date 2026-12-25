@@ -112,34 +112,36 @@ fn cooldown_set_paused_isolates_instances() {
 #[cfg(feature = "retail-12-0-0")]
 #[test]
 fn cooldown_set_paused_preserves_model_scene_pause_state() {
-    env()
-        .eval::<()>(
-            r#"
-        local scene = CreateFrame("ModelScene")
-        local cooldown = CreateFrame("Cooldown")
-        cooldown:Resume()
-        scene:SetPaused(true)
-        assert(scene:GetPaused() == true)
-        assert(cooldown:IsPaused() == false)
-        scene:SetPaused(false)
-        assert(scene:GetPaused() == false)
-        assert(cooldown:IsPaused() == false)
-
-        cooldown:SetPaused(true)
-        assert(cooldown:IsPaused() == true)
-        assert(scene:GetPaused() == false)
-        scene:SetPaused(true)
-        assert(scene:GetPaused() == true)
-        assert(cooldown:IsPaused() == true)
-        cooldown:SetPaused(false)
-        assert(cooldown:IsPaused() == false)
-        assert(scene:GetPaused() == true)
-        scene:SetPaused(false)
-        assert(scene:GetPaused() == false)
-        assert(cooldown:IsPaused() == false)
+    let env = env();
+    env.exec(
+        r#"
+        PauseCooldown = CreateFrame("Cooldown")
+        PauseCooldown:Resume()
+        CreateFrame("ModelScene", "PauseScene")
     "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
+    for (call, expected) in [
+        ("PauseScene:SetPaused(true)", (true, false)),
+        ("PauseScene:SetPaused(false)", (false, false)),
+        ("PauseCooldown:SetPaused(true)", (false, true)),
+        ("PauseScene:SetPaused(true)", (true, true)),
+        ("PauseCooldown:SetPaused(false)", (true, false)),
+        ("PauseScene:SetPaused(false)", (false, false)),
+    ] {
+        env.exec(call).unwrap();
+        let cooldown: bool = env.eval("return PauseCooldown:IsPaused()").unwrap();
+        assert_eq!((model_scene_paused(&env), cooldown), expected, "{call}");
+    }
+}
+
+/// ModelScene has `SetPaused` but no getter.
+#[cfg(feature = "retail-12-0-0")]
+fn model_scene_paused(env: &WowLuaEnv) -> bool {
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("PauseScene").unwrap();
+    let scene = state.widgets.get(id).unwrap();
+    scene.model_state().model_scene_state.paused
 }
 
 #[cfg(feature = "retail-12-0-0")]
