@@ -394,7 +394,14 @@ impl WidgetRegistry {
     /// Invalidate stored dependent geometry. A dependent without a rectangle
     /// already needs its initial layout and has no cached visual to invalidate.
     pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {
-        let ids: Vec<u64> = self.layout_dependents(target_id).collect();
+        let sets = self.layout_dependent_sets(target_id);
+        if matches!(sets, [None, None]) {
+            return;
+        }
+        let mut ids = Vec::new();
+        for dependents in sets.into_iter().flatten() {
+            ids.extend(dependents.iter().copied());
+        }
         for dependent_id in ids {
             if self
                 .get(dependent_id)
