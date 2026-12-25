@@ -14,14 +14,16 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::BagItem;
 
 const HEARTHSTONE: u32 = 6948;
-const FLASH_OF_LIGHT: u32 = 19750;
+/// The highest known rank of Flash of Light. Mists has no ranks.
+const FLASH_OF_LIGHT: u32 = if cfg!(feature = "client-mists") {
+    19750
+} else {
+    19943
+};
 
 /// A paladin who knows Flash of Light, a carried Hearthstone and the macro `Greet`.
 fn env() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
-    if !cfg!(feature = "client-mists") {
-        run(&env, "A_Admin.LearnSpell(19750)");
-    }
     {
         let mut sim = env.state().borrow_mut();
         sim.bag_items.clear();

@@ -68,7 +68,7 @@ pub struct WidgetRegistry {
     /// Dirty roots the heartbeat deferred because no visible consumer needs them.
     heartbeat_deferred_ids: FxHashSet<u64>,
     /// Reverse index: line endpoint target -> line frame IDs.
-    line_endpoint_dependents: FxHashMap<u64, FxHashSet<u64>>,
+    line_endpoint_dependents: anchor_dependents::AnchorDependents,
     #[cfg(test)]
     pub(crate) heartbeat_relation_visits: std::cell::Cell<u64>,
     #[cfg(test)]

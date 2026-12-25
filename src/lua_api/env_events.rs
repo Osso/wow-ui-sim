@@ -898,6 +898,7 @@ mod tests {
         env.exec("assert(auraDeliveries == 1)").unwrap();
     }
 
+    /// The argument only: the frame still holds its handler. The replaced handler is in the next test.
     #[test]
     fn script_argument_survives_a_collection_in_the_precall_handler() {
         use crate::lua_api::script_helpers::{ScriptBinding, set_script_binding};
@@ -931,6 +932,66 @@ mod tests {
         env.fire_script_handler(id, "OnKeyDown", vec![key]).unwrap();
         env.exec("assert(seenPrefix == 'audit-key-' and seenNumber == 987654)")
             .unwrap();
+    }
+
+    /// Native copies the handlers of a dispatch at its start, so a function that the precall
+    /// installs first runs in the next dispatch (VERIFIED, Retail). That the replaced function
+    /// still runs in this dispatch is our policy: native has freed it, and its call fails (INFERRED).
+    #[test]
+    fn a_function_installed_in_the_precall_handler_runs_from_the_next_dispatch() {
+        use crate::lua_api::script_helpers::{ScriptBinding, set_script_binding};
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            oldRuns, newRuns = 0, 0
+            replacedProbe = CreateFrame('Frame', 'ReplacedScriptGcProbe')
+            -- No variable holds this function: SetScript has the only reference.
+            replacedProbe:SetScript('OnKeyDown', function(_, key)
+                oldRuns, seenPrefix, seenNumber = oldRuns + 1, key:sub(1, 10), tonumber(key:sub(11))
+            end)
+            function replacedProbePrecall()
+                if installed then return end
+                installed = true
+                replacedProbe:SetScript('OnKeyDown', function(_, key)
+                    newRuns, seenPrefix, seenNumber = newRuns + 1, key:sub(1, 10), tonumber(key:sub(11))
+                end)
+                collectgarbage('collect')
+            end
+        "#,
+        )
+        .unwrap();
+        let id = env
+            .state()
+            .borrow()
+            .widgets
+            .get_id_by_name("ReplacedScriptGcProbe")
+            .unwrap();
+        let precall: rilua::Val = env.eval("return replacedProbePrecall").unwrap();
+        set_script_binding(
+            env.rilua_mut().state_mut(),
+            id,
+            "OnKeyDown",
+            ScriptBinding::Precall,
+            precall,
+        );
+        env.state().borrow_mut().lua_errors.clear();
+        let key = env.lua_string(&format!("audit-key-{}", 987654));
+        env.fire_script_handler(id, "OnKeyDown", vec![key]).unwrap();
+        assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+        env.exec(
+            "assert(newRuns == 0, 'the new function waits for the next dispatch')
+            assert(oldRuns == 1 and seenPrefix == 'audit-key-' and seenNumber == 987654)",
+        )
+        .unwrap();
+        let next_key = env.lua_string(&format!("audit-key-{}", 123456));
+        env.fire_script_handler(id, "OnKeyDown", vec![next_key])
+            .unwrap();
+        assert_eq!(env.state().borrow().lua_errors, Vec::<String>::new());
+        env.exec(
+            "assert(oldRuns == 1 and newRuns == 1)
+            assert(seenPrefix == 'audit-key-' and seenNumber == 123456)",
+        )
+        .unwrap();
     }
 
     #[test]

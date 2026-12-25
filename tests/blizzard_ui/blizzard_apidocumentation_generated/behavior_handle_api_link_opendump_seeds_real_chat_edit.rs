@@ -7,16 +7,27 @@ use crate::common::panel_fixtures::{
 };
 
 const ROOT: &str = "Blizzard_APIDocumentationGenerated";
-const DUMP_TEXT: &str = "/dump GetTime()";
+
+/// A documented function without arguments: its name, its system and the command to dump it.
+/// The Classic documentation has an empty `SystemTime` system.
+#[cfg(modern_retail_api)]
+const TARGET: (&str, &str, &str) = ("GetTime", "SystemTime", "/dump GetTime()");
+#[cfg(not(modern_retail_api))]
+const TARGET: (&str, &str, &str) = (
+    "GetServerTimeLocal",
+    "DateAndTime",
+    "/dump C_DateAndTime.GetServerTimeLocal()",
+);
 
 #[test]
-fn opendump_link_seeds_generated_get_time_in_real_chat_editbox() {
+fn opendump_link_seeds_generated_call_in_real_chat_editbox() {
+    let (function, system, dump_text) = TARGET;
     let env = load_generated_api_documentation();
 
-    let generated_link_uses_get_time_payload: bool = env
-        .eval(
+    let generated_link_has_the_payload: bool = env
+        .eval(&format!(
             r#"
-            local apiInfo = APIDocumentation:FindAPIByName("function", "GetTime", "SystemTime")
+            local apiInfo = APIDocumentation:FindAPIByName("function", "{function}", "{system}")
             local generatedLink = apiInfo:GenerateAPILink()
             local generatedPayload = generatedLink:match("|H([^|]+)|h")
 
@@ -25,9 +36,9 @@ fn opendump_link_seeds_generated_get_time_in_real_chat_editbox() {
                 APIDocumentation.Commands.OpenDump
             )
 
-            return generatedLink:find("|Hapi:function:GetTime:SystemTime", 1, true) ~= nil
+            return generatedLink:find("|Hapi:function:{function}:{system}|h", 1, true) ~= nil
             "#,
-        )
+        ))
         .expect("generated APIDocumentation open-dump link probe must run cleanly");
 
     let editbox_is_shown: bool = env
@@ -54,8 +65,8 @@ fn opendump_link_seeds_generated_get_time_in_real_chat_editbox() {
         .expect("active chat editbox cursor probe must run cleanly");
 
     assert!(
-        generated_link_uses_get_time_payload,
-        "generated API links must include the real GetTime SystemTime payload"
+        generated_link_has_the_payload,
+        "generated API links must include the real {function} {system} payload"
     );
     assert!(
         editbox_is_shown,
@@ -66,11 +77,11 @@ fn opendump_link_seeds_generated_get_time_in_real_chat_editbox() {
         "OpenDump link must focus the active real ChatFrameUtil editbox"
     );
     assert_eq!(
-        DUMP_TEXT, editbox_text,
+        dump_text, editbox_text,
         "OpenDump link must include the generated target function call"
     );
     assert_eq!(
-        (DUMP_TEXT.len() - 1) as i64,
+        (dump_text.len() - 1) as i64,
         desired_cursor_position,
         "OpenDump parks the cursor just before the closing parenthesis"
     );

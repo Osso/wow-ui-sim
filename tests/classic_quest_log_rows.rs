@@ -232,10 +232,15 @@ fn the_confirmed_abandon_button_removes_exactly_the_selected_quest() {
         assert(GetQuestLogIndexByID(80001) == 2 and GetQuestLogIndexByID(80000) == 0)
         assert(select(8, GetQuestLogTitle(2)) == 80001)
         SelectQuestLogEntry(2)
-        assert(GetQuestLogSelection() == 2 and GetAbandonQuestName() == 'Defending the Gates')
+        assert(GetQuestLogSelection() == 2)
         assert(GetNumQuestWatches() == 1 and GetQuestIndexForWatch(1) == 2)
         "#,
     );
+    let names_the_quest = "assert(GetAbandonQuestName() == 'Defending the Gates')";
+    if cfg!(feature = "client-mists") {
+        run(&env, names_the_quest);
+    }
+    run(&env, &format!("SetAbandonQuest() {names_the_quest}"));
 }
 
 #[test]

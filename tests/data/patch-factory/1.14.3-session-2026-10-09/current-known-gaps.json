@@ -23,7 +23,6 @@
   "wt-global-api-C_AzeriteItem.IsAzeriteItem-66",
   "wt-global-api-C_AzeriteItem.IsAzeriteItemByID-64",
   "wt-global-api-C_Calendar.ContextMenuEventComplain-76",
-  "wt-global-api-C_ChatInfo.GetChatTypeName-161",
   "wt-global-api-C_GamePad.AddSDLMapping-162",
   "wt-global-api-C_ReportSystem.CanReportPlayerForLanguage-163",
   "wt-global-api-C_ReportSystem.OpenReportPlayerDialog-166",

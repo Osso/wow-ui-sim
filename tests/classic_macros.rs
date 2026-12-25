@@ -11,13 +11,15 @@ mod selected_game_ui;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const FLASH_OF_LIGHT: u32 = 19750;
+/// The highest known rank of Flash of Light. Mists has no ranks.
+const FLASH_OF_LIGHT: u32 = if cfg!(feature = "client-mists") {
+    19750
+} else {
+    19943
+};
 
 fn env() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
-    if !cfg!(feature = "client-mists") {
-        run(&env, "A_Admin.LearnSpell(19750)");
-    }
     {
         let mut sim = env.state().borrow_mut();
         sim.macros.clear();
@@ -193,12 +195,19 @@ fn get_macro_spell_reads_the_macro_body() {
         CreateMacro("Shown", 134400, "#showtooltip Flash of Light\n/cast Holy Light")
         CreateMacro("Say", 134400, "/say hello")
         CreateMacro("Unknown", 134400, "/cast Pyroblast")
-        assert(GetMacroSpell("Cast") == 19750, tostring(GetMacroSpell("Cast")))
-        assert(GetMacroSpell("Shown") == 19750)
         assert(GetMacroSpell("Say") == nil)
         assert(GetMacroSpell("Unknown") == nil)
         assert(GetMacroSpell(99) == nil)
         "##,
+    );
+    run(
+        &env,
+        &format!(
+            r#"
+            assert(GetMacroSpell("Cast") == {FLASH_OF_LIGHT}, tostring(GetMacroSpell("Cast")))
+            assert(GetMacroSpell("Shown") == {FLASH_OF_LIGHT}, tostring(GetMacroSpell("Shown")))
+            "#
+        ),
     );
     assert_no_lua_errors(&env);
 }

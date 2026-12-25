@@ -288,6 +288,16 @@ fn promoted_into_game_eager_discovery_via_dependents() {
     let found = addons
         .iter()
         .any(|(name, _)| name == "Blizzard_TransmogShared");
+    if cfg!(vanilla_client_api) {
+        assert!(
+            !found,
+            "no addon that loads on Era and Anniversary depends on \
+             Blizzard_TransmogShared: only the Wrath, Cata, Mists and \
+             Mainline TOCs of Blizzard_FrameXML and Blizzard_Collections \
+             and the load-on-demand Blizzard_Transmog name it"
+        );
+        return;
+    }
     assert!(
         found,
         "Blizzard_TransmogShared must appear in Game eager discovery — \

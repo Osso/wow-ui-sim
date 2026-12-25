@@ -1214,15 +1214,17 @@ fn push_anchor_dependents(
     }
     // The reverse index is static during a layout pass: a target with no
     // dependents never pushes, so it needs no walk-depth claim.
-    let mut dependents = widgets.layout_dependents(target_id).peekable();
-    if dependents.peek().is_none() || !cache.claim_anchor_walk(target_id, depth) {
+    let sets = widgets.layout_dependent_sets(target_id);
+    if matches!(sets, [None, None]) || !cache.claim_anchor_walk(target_id, depth) {
         return;
     }
     let next_depth = depth + 1;
     // Push in reverse iteration order so pops visit DFS order (the original
     // recursive order), in one pass with no intermediate reversal.
     let base = stack.len();
-    stack.extend(dependents.map(|id| (id, next_depth)));
+    for dependents in sets.into_iter().flatten() {
+        stack.extend(dependents.iter().map(|&id| (id, next_depth)));
+    }
     stack[base..].reverse();
 }
 

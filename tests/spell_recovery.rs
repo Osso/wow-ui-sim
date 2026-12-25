@@ -458,8 +458,14 @@ fn known_spell(env: &WowLuaEnv) -> (u32, String) {
         feature = "client-era",
         feature = "client-anniversary"
     )) {
-        run(env, "A_Admin.LearnSpell(19750)");
-        return (19750, "Flash of Light".into());
+        // The highest known rank; Mists has no ranks and does not know the spell at the start.
+        let spell = if cfg!(feature = "client-mists") {
+            19750
+        } else {
+            19943
+        };
+        run(env, &format!("A_Admin.LearnSpell({spell})"));
+        return (spell, "Flash of Light".into());
     }
     env.eval(
         r#"

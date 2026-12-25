@@ -213,7 +213,7 @@ fn toc_raw_bytes_pin_current_directives_and_body() {
 
 post_wrath_ui_fixture! {
 #[test]
-fn family_token_substitutes_to_mainline_override_path() {
+fn family_token_substitutes_to_the_override_path_of_the_client() {
     let toc = TocFile::from_file(&transmog_toc()).expect("TOC parses");
 
     let body: Vec<String> = toc
@@ -222,18 +222,33 @@ fn family_token_substitutes_to_mainline_override_path() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    assert_eq!(
-        body,
-        vec![
-            "Blizzard_Transmog_Bootstrap.lua".to_string(),
-            "Blizzard_TransmogTemplates.xml".to_string(),
-            "Blizzard_Transmog.lua".to_string(),
-            "Mainline/Blizzard_TransmogOverrides.lua".to_string(),
-            "Blizzard_Transmog.xml".to_string(),
-            "Blizzard_TransmogRegistration.lua".to_string(),
-        ],
-        "Retail 12.1 body must retain six ordered entries, including the bootstrap and direct main Lua entry. Got: {body:?}"
-    );
+    let expected: &[&str] = if toc_layout::mists() {
+        &[
+            "Blizzard_TransmogTemplates.xml",
+            "Blizzard_Transmog.lua",
+            "Classic/Blizzard_TransmogOverrides.lua",
+            "Blizzard_Transmog.xml",
+            "Blizzard_TransmogRegistration.lua",
+        ]
+    } else if toc_layout::classic_cache() {
+        &[
+            "Blizzard_Transmog.lua",
+            "Classic/Blizzard_TransmogOverrides.lua",
+            "Blizzard_TransmogTemplates.xml",
+            "Blizzard_Transmog.xml",
+            "Blizzard_TransmogRegistration.lua",
+        ]
+    } else {
+        &[
+            "Blizzard_Transmog_Bootstrap.lua",
+            "Blizzard_TransmogTemplates.xml",
+            "Blizzard_Transmog.lua",
+            "Mainline/Blizzard_TransmogOverrides.lua",
+            "Blizzard_Transmog.xml",
+            "Blizzard_TransmogRegistration.lua",
+        ]
+    };
+    assert_eq!(body, expected, "the ordered body entries of this client");
 }
 }
 

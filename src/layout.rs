@@ -569,7 +569,12 @@ fn resolve_adjusted_rect(
         screen_height,
         cache,
     );
-    let line_rect = resolve_line_frame_rect(frame, registry, screen_width, screen_height, cache);
+    // Runs for every rect of a layout pass, so other widgets skip the call.
+    let line_rect = if frame.widget_type == WidgetType::Line {
+        resolve_line_frame_rect(frame, registry, screen_width, screen_height, cache)
+    } else {
+        None
+    };
     let mut rect = line_rect.unwrap_or(base);
     maybe_clamp_frame_rect(frame, &mut rect, screen_width, screen_height);
     rect

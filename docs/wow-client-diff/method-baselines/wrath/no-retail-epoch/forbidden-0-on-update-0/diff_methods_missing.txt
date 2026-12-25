@@ -21,6 +21,11 @@ Frame:SetATTTooltip
 Frame:StartATTCoroutine
 GameTooltip:ClearScripts
 MessageFrame:ClearScripts
+MessageFrame:GetFadePower
+MessageFrame:GetFontStringByID
+MessageFrame:HasMessageByID
+MessageFrame:ResetMessageFadeByID
+MessageFrame:SetFadePower
 Model:ClearScripts
 Model:GetModelDrawLayer
 Model:GetViewTranslation
