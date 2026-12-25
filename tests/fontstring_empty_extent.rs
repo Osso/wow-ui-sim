@@ -1,9 +1,9 @@
 //! A FontString without text is 1 UI unit wide and high
 //! (docs/specs/rectangle-geometry-queries.md, answer 217).
 
+use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use std::cell::RefCell;
 use std::rc::Rc;
-use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::GlyphAtlas;
 use wow_ui_sim::render::font::WowFontSystem;
@@ -165,7 +165,7 @@ fn a_region_below_follows_text_empty_text_and_text_again() {
 fn clear_text_reads_like_empty_text_and_belongs_to_font_strings_only() {
     env()
         .exec(
-            r#"
+            r##"
             local cleared, empty = make(), make()
             for _, fs in ipairs({ cleared, empty }) do
                 fs:SetWidth(20)
@@ -182,7 +182,7 @@ fn clear_text_reads_like_empty_text_and_belongs_to_font_strings_only() {
                 assert(CreateFrame(kind).ClearText == nil, kind)
             end
             assert(Parent:CreateTexture().ClearText == nil, "Texture")
-            "#,
+            "##,
         )
         .unwrap();
 }
