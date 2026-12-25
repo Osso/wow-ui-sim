@@ -34,7 +34,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 
 - [ ] Accept adds the offered quest to the log. On Mists, a quest with record flag 8192 first asks `CONFIRM_ACCEPT_PVP_QUEST` (INFERRED from the Retail predicate). Era and Anniversary stock code does not ask.
 - [ ] Decline drops the offer. Mists closes the window at once; Era and Anniversary call `DeclineQuest` and wait for the answer ([contract](quest-giver-close.md)).
-- [ ] `SetAbandonQuest` only marks the selected quest: a click on a quest in the log removes nothing. `GetAbandonQuestName` names the marked quest. `AbandonQuest`, which the popup calls, removes it and sends `QUEST_REMOVED(questID)` and `QUEST_LOG_UPDATE` (event list and order INFERRED). The popup names the [quest items](wrath-quest-abandon.md) that are destroyed.
+- [ ] `SetAbandonQuest` only marks the selected quest: a click on a quest in the log removes nothing. `GetAbandonQuestName` names the marked quest; a later selection does not change the mark (VERIFIED on Mists 5.5.4.70631, clean-room request 240; INFERRED on Era and Anniversary). `AbandonQuest`, which the popup calls, removes it and sends `QUEST_REMOVED(questID)` and `QUEST_LOG_UPDATE` (event list and order INFERRED). The popup names the [quest items](wrath-quest-abandon.md) that are destroyed.
 
 ### Quest log rows (Mists, Era, Anniversary)
 

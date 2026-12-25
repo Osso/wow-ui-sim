@@ -20,7 +20,7 @@ Wrath legacy selection/confirmation and reward presentation use the existing ric
 ### Quest items (Wrath, Mists, Era, Anniversary)
 
 - [ ] `A_Admin.SetQuestAbandonItems(questID, jsonIDs)` supplies the items that the quest owns.
-- [ ] `GetAbandonQuestItems` returns the names of the marked quest's items that are in the bags, separated by commas (INFERRED), and nil when the bags hold none.
+- [ ] `GetAbandonQuestItems` returns the names of the marked quest's items that are in the bags, joined with `", "` (VERIFIED on Mists 5.5.4.70631, clean-room request 240; INFERRED on the other clients), and nil when the bags hold none (Mists returns no value there, VERIFIED).
 - [ ] `AbandonQuest` destroys these items and sends the bag events before the quest log events (INFERRED order).
 
 ### Cross-profile preservation

@@ -104,7 +104,7 @@ fn current_screen_kind(state: &mut LuaState) -> crate::screen::ScreenKind {
 }
 
 /// `GlobalStrings.Flags` bit that the screen loads: 1 = Game, 2 = Glue
-/// (VERIFIED Retail R88ac.ac2; INFERRED for the other clients).
+/// (VERIFIED Retail R88ac.ac2 and Mists; INFERRED for the other clients).
 fn flags_visible(flags: u8, screen_kind: crate::screen::ScreenKind) -> bool {
     let mask = if screen_kind.is_glue() { 2 } else { 1 };
     flags & mask != 0
