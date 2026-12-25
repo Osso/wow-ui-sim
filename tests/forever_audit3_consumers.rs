@@ -235,11 +235,20 @@ fn class_action_bar_shows_class_specific_icons() {
             assert(select(2, GetActionInfo(1)) == {spell_id})
             assert(ActionButton1:IsVisible() and ActionButton1.icon:IsVisible())
             assert(ActionButton1.icon:GetTexture() == {icon_id}, 'exact selected class icon')
-            assert(not HasAction(5) and not ActionButton5.icon:IsShown())
+            assert(C_SpellBook.IsSpellKnown({spell_id}), 'the class knows the spell on its bar')
+            assert(HasAction(5) and ActionButton5.icon:IsShown())
         "#
         ))
         .unwrap();
     }
+    env.exec(
+        r#"
+        PickupAction(5)
+        ClearCursor()
+        assert(not HasAction(5) and not ActionButton5.icon:IsShown(), 'an empty slot has no icon')
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
