@@ -450,6 +450,7 @@ fn macro_name_lookup_removes_one_mark_and_reads_the_subtext() {
     macro_tooltip_env()
         .exec(
             r##"
+        A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })
         A_Admin.SetPetSpells('[{"spellId": 2649, "name": "Growl", "subtext": "Rank 1", "icon": 132270},'
             .. '{"spellId": 17253, "name": "Growl", "subtext": "Rank 2", "icon": 132270}]')
         assert(Cast("Growl") == 17253)
@@ -477,6 +478,7 @@ fn macro_name_lookup_puts_pet_spells_last_and_names_passives() {
         local flash = C_Spell.GetSpellName(19750)
         local own = Cast(flash)
         assert(own)
+        A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })
         A_Admin.SetPetSpells('[{"spellId": 2649, "name": "Flash of Light", "subtext": "Rank 99", "icon": 132270},'
             .. '{"spellId": 17253, "name": "Growl", "icon": 132270, "passive": true},'
             .. '{"spellId": 3716, "name": "Growl", "icon": 132270}]')
