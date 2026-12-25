@@ -17,6 +17,7 @@ not Blizzard's `HANDLE:CallMethod`.
 - VERIFIED (R88ae.4, marker predicate) / INFERRED (simulator mapping to VM
   wrappers): Retail shallow secrecy reads authentic VM secret wrappers only. Evidenced
   host-produced secret unit identities remain wrappers; their tests are unchanged.
+- INFERRED: PTR has the Retail result, because it uses the Retail 12.1.5 model.
 - UNKNOWN (native): other profiles retain their existing CallMethod and secrecy
   behavior. This evidence does not establish their native behavior.
 
@@ -33,7 +34,7 @@ canaccessallvalues, scrub, scrubsecretvalues and recursive canaccesstable.
 
 No tests access the registry directly. The legacy
 `execute_callmethod_propagates_tainted_args_to_insecure_method` expectation is
-retained unchanged on non-Retail. Retail instead runs
+retained on Forever only, without a claim about secrecy. Retail and PTR instead run
 `security_api::retail_tainted_callmethod_keeps_plain_strings_public`, whose body
 is identical for RED and GREEN. The table CallMethod test and party identity,
 wrapped-secret and accessibility tests remain unchanged. Other CallMethod search
