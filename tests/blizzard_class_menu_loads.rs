@@ -40,7 +40,7 @@ fn class_menu_init_class_spec_dropdown_runs_against_intrinsic_dropdown(env: &Wow
     }
 
     env.exec(
-        "local dropdown = CreateFrame('DropdownButton', nil, UIParent, 'WowStyle1FilterDropdownTemplate'); \
+        "local dropdown = CreateFrame('DropdownButton', nil, UIParent, 'WowStyle1DropdownTemplate'); \
          local classFilter, specFilter = UNSPECIFIED_CLASS_FILTER, UNSPECIFIED_SPEC_FILTER; \
          ClassMenu.InitClassSpecDropdown(dropdown, \
              function() return classFilter end, \
