@@ -1,6 +1,6 @@
-//! One resolved result per macro or plain action slot. `GetActionInfo` and the tooltip of a
-//! macro read it on all clients; on the original clients the icon, the action functions and
-//! plain slots read it too.
+//! One resolved result per macro or plain action slot. `GetActionInfo`, the tooltip, the
+//! icon and the action charges of a macro read it on all clients, the action cooldown on
+//! Retail, PTR and Forever. On the original clients plain slots read it too.
 //! See `docs/specs/macro-action-showtooltip.md`.
 
 use super::macro_at_action_slot;
@@ -101,7 +101,7 @@ pub(crate) fn resolve_action(state: &mut LuaState, slot: u32) -> LuaResult<Optio
     if ACTIVE.shares_retail_12_api() {
         return Ok(None);
     }
-    if let Some((_, resolved)) = resolve_macro_action(state, slot)? {
+    if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
         return Ok(Some(resolved));
     }
     let target = plain_target(&*borrow_state(state)?, slot);
@@ -113,7 +113,7 @@ pub(crate) fn resolve_action(state: &mut LuaState, slot: u32) -> LuaResult<Optio
 }
 
 /// The spell or item of a slot without a macro.
-fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
+pub(crate) fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
     match sim.action_collections.get(&slot) {
         Some(CollectionAction::Item(id)) => Some(MacroTarget::Item(*id)),
         Some(_) => None,
@@ -121,18 +121,7 @@ fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
     }
 }
 
-/// The name and the result of the macro in `slot`, on the original clients only.
-pub(crate) fn resolve_macro_action(
-    state: &mut LuaState,
-    slot: u32,
-) -> LuaResult<Option<(String, ResolvedAction)>> {
-    if ACTIVE.shares_retail_12_api() {
-        return Ok(None);
-    }
-    resolve_slot_macro(state, slot)
-}
-
-/// [`resolve_macro_action`] on all clients.
+/// The name and the result of the macro in `slot`.
 pub(crate) fn resolve_slot_macro(
     state: &mut LuaState,
     slot: u32,
@@ -375,27 +364,12 @@ fn read_named(
         return Ok(item);
     }
     // The spell lookup removes one `!` only and keeps a space before `(`.
-    let spell = spell_by_name(state, text.trim())?.map(MacroTarget::Spell);
+    let spell = known_macro_spell(state, text.trim()).map(MacroTarget::Spell);
     Ok(if item_first {
         item.or(spell)
     } else {
         spell.or(item)
     })
-}
-
-/// A known spell of the text. INFERRED: a collected mount is such a spell. The clients that
-/// share the Retail API have no mount in their spell lists, so the journal names it.
-fn spell_by_name(state: &mut LuaState, text: &str) -> LuaResult<Option<u32>> {
-    let spell = known_macro_spell(state, text);
-    if spell.is_some() || !ACTIVE.shares_retail_12_api() {
-        return Ok(spell);
-    }
-    let name = text.strip_prefix('!').unwrap_or(text);
-    let sim = borrow_state(state)?;
-    let mut mounts = sim.world.mounts.iter();
-    Ok(mounts
-        .find(|mount| mount.is_collected && mount.name.eq_ignore_ascii_case(name))
-        .map(|mount| mount.spell_id))
 }
 
 /// Text with a leading digit is an inventory slot or `bag slot`. `item:ID` names the item

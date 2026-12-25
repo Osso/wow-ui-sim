@@ -1,13 +1,9 @@
 //! `C_ActionBar.GetActionCharges` and `GetActionChargeDuration`: the spell of each action kind.
 //! See `docs/specs/spell-recovery.md`.
 
-use crate::c_api::action_macros::{
-    MacroTarget, macro_at_action_slot, macro_cast_name, resolve_macro_action,
-};
+use crate::c_api::action_macros::{MacroTarget, resolve_slot_macro};
 use crate::c_api::action_slot::{self, read_action_slot};
 use crate::c_api::item_spell::selected_use_spell;
-use crate::lua_api::SimState;
-use crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state_types::CollectionAction;
 use rilua::LuaResult;
@@ -33,30 +29,17 @@ pub(super) fn get_action_charge_duration(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn action_spell(state: &mut LuaState, slot: u32) -> LuaResult<Option<u32>> {
-    // The original clients read the result of the macro resolver.
-    if let Some((_, resolved)) = resolve_macro_action(state, slot)? {
+    if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
         return Ok(target_spell(resolved.target()));
     }
     let sim = borrow_state(state)?;
     if let Some(&spell_id) = sim.action_bars.get(&slot) {
         return Ok(Some(spell_id));
     }
-    if let Some(CollectionAction::Item(item) | CollectionAction::Toy(item)) =
-        sim.action_collections.get(&slot)
-    {
-        return Ok(item_spell(*item));
-    }
-    let Some(name) =
-        macro_at_action_slot(&sim, slot).and_then(|row| macro_cast_name(&row.body, &sim))
-    else {
-        return Ok(None);
-    };
-    // VERIFIED (answer 159): the item of a macro has priority over its spell.
-    if let Some(item) = owned_item_named(&sim, &name) {
-        return Ok(item_spell(item));
-    }
-    drop(sim);
-    Ok(resolve_spell_id_by_name(state, &name))
+    Ok(match sim.action_collections.get(&slot) {
+        Some(CollectionAction::Item(item) | CollectionAction::Toy(item)) => item_spell(*item),
+        _ => None,
+    })
 }
 
 fn target_spell(target: Option<MacroTarget>) -> Option<u32> {
@@ -69,14 +52,4 @@ fn target_spell(target: Option<MacroTarget>) -> Option<u32> {
 
 fn item_spell(item: u32) -> Option<u32> {
     selected_use_spell(item).map(|(spell, _)| spell)
-}
-
-/// INFERRED: a macro names an item only when the player wears or carries it.
-fn owned_item_named(sim: &SimState, name: &str) -> Option<u32> {
-    let worn = sim.player.equipped_items.values().map(|item| item.item_id);
-    let carried = sim.bag_items.values().map(|item| item.item_id);
-    let has_name = |id: &u32| {
-        crate::items::get_item(*id).is_some_and(|item| item.name.eq_ignore_ascii_case(name))
-    };
-    worn.chain(carried).filter(has_name).min()
 }

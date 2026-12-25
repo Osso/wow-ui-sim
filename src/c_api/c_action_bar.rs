@@ -2,7 +2,8 @@
 
 use super::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use super::cooldown_duration::{read_untainted_ignore_gcd, select_cooldown_duration_times};
-use crate::c_api::action_macros::{MacroTarget, resolve_macro_action};
+use crate::c_api::action_macros::{MacroTarget, plain_target, resolve_slot_macro};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set};
 use crate::lua_bridge::stack_val;
@@ -22,7 +23,7 @@ const SPELL_RESTRICTION_FUNCTION: &str = "SpellMatchesActionSpellTypeRestriction
 const SPELL_RESTRICTION_USAGE: &str = "Usage: local actionMatchesSpellTypeRestriction = C_ActionBar.SpellMatchesActionSpellTypeRestriction(spellID, actionID)";
 
 pub(crate) fn register_profile_methods(state: &mut LuaState) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ClientProfile;
     if crate::client_profile::is_active_retail_12_1_5() {
         return register_interrupt_query(state);
     }
@@ -44,7 +45,7 @@ fn register_extended_action_query(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ClientProfile;
     use crate::lua_bridge::table_set_rust_fn_static;
     if ACTIVE == ClientProfile::WowForever {
         // ActionBarFrameDocumentation.lua:814. INFERRED shared spell label model.
@@ -163,14 +164,14 @@ pub(crate) fn unregister_action_ui_button(state: &mut LuaState) -> LuaResult<u32
     Ok(0)
 }
 
-/// The texture of `GetActionTexture`. On the original clients a macro with the question
-/// mark icon takes the icon of its result, with or without a directive.
+/// The texture of `GetActionTexture`. A macro with the question mark icon takes the icon of
+/// its result, with or without a directive.
 pub(crate) fn action_texture_path(state: &mut LuaState, slot: u32) -> LuaResult<Option<String>> {
     let stored = stored_action_texture(&*borrow_state(state)?, slot);
     if !stored.as_deref().is_some_and(is_question_mark) {
         return Ok(stored);
     }
-    let resolved = resolve_macro_action(state, slot)?;
+    let resolved = resolve_slot_macro(state, slot)?;
     let Some(target) = resolved.and_then(|(_, resolved)| resolved.target()) else {
         return Ok(stored);
     };
@@ -186,7 +187,7 @@ fn is_question_mark(icon: &str) -> bool {
 fn target_texture(sim: &crate::lua_api::SimState, target: MacroTarget) -> Option<String> {
     use crate::lua_api::state_types::CollectionAction;
     let action = match target {
-        MacroTarget::Spell(id) => return spell_texture(id),
+        MacroTarget::Spell(id) => return action_spell_texture(sim, id),
         MacroTarget::Item(id) => CollectionAction::Item(id),
         MacroTarget::EquipmentSet(id) => CollectionAction::EquipmentSet(id),
     };
@@ -211,21 +212,26 @@ fn stored_action_texture(sim: &crate::lua_api::SimState, slot: u32) -> Option<St
     if let Some(action) = sim.action_collections.get(&slot) {
         return collection_action_texture(sim, action);
     }
-    let spell_id = sim.action_bars.get(&slot)?;
+    action_spell_texture(sim, *sim.action_bars.get(&slot)?)
+}
+
+fn action_spell_texture(sim: &crate::lua_api::SimState, spell_id: u32) -> Option<String> {
+    #[cfg(not(feature = "client-wowforever"))]
+    let _ = sim;
     #[cfg(feature = "client-wowforever")]
     if let Some(mount) = sim
         .world
         .mounts
         .iter()
-        .find(|mount| mount.spell_id == *spell_id)
+        .find(|mount| mount.spell_id == spell_id)
     {
         return crate::manifest_interface_data::get_texture_path(mount.icon).map(str::to_string);
     }
     #[cfg(feature = "client-wowforever")]
-    if let Some((_, _, icon)) = crate::lua_api::globals::spellbook_data::spell_metadata(*spell_id) {
+    if let Some((_, _, icon)) = crate::lua_api::globals::spellbook_data::spell_metadata(spell_id) {
         return crate::manifest_interface_data::get_texture_path(icon).map(str::to_string);
     }
-    spell_texture(*spell_id)
+    spell_texture(spell_id)
 }
 
 fn collection_action_texture(
@@ -291,66 +297,55 @@ pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn read_action_cooldown(state: &LuaState, slot: u32) -> LuaResult<(f64, f64)> {
-    if let Some(interval) = simple_macro_action_cooldown(state, slot)? {
-        return Ok(interval);
-    }
-    use crate::client_profile::ACTIVE;
-    let include_item_interval = ACTIVE.shares_retail_12_api();
-    read_action_cooldown_with_gcd(state, slot, false, include_item_interval)
-}
-
-fn simple_macro_action_cooldown(state: &LuaState, slot: u32) -> LuaResult<Option<(f64, f64)>> {
-    use crate::client_profile::ACTIVE;
-    if !ACTIVE.uses_retail_model() {
-        return Ok(None);
-    }
-    let sim = borrow_state(state)?;
-    let Some(entry) = super::action_macros::macro_at_action_slot(&sim, slot) else {
-        return Ok(None);
-    };
-    let spell = super::action_macros::simple_explicit_macro_spell(state, &entry.body);
-    let now = sim.clock_elapsed().as_secs_f64();
-    Ok(spell.map(|id| select_cooldown_duration_times(&sim, id, now, false)))
+fn read_action_cooldown(state: &mut LuaState, slot: u32) -> LuaResult<(f64, f64)> {
+    read_action_cooldown_with_gcd(state, slot, false, ACTIVE.shares_retail_12_api())
 }
 
 fn read_action_cooldown_with_gcd(
-    state: &LuaState,
+    state: &mut LuaState,
     slot: u32,
     ignore_gcd: bool,
     include_item_interval: bool,
 ) -> LuaResult<(f64, f64)> {
+    let target = cooldown_target(state, slot)?;
     let sim = borrow_state(state)?;
     let now = sim.clock_elapsed().as_secs_f64();
-    if include_item_interval {
-        if let Some(pair) = item_action_cooldown(&sim, slot, now) {
-            return Ok(pair);
+    Ok(match target {
+        Some(MacroTarget::Spell(spell)) => {
+            select_cooldown_duration_times(&sim, spell, now, ignore_gcd)
         }
-    }
-    Ok(sim.action_bars.get(&slot).map_or((0.0, 0.0), |&spell_id| {
-        select_cooldown_duration_times(&sim, spell_id, now, ignore_gcd)
-    }))
+        Some(MacroTarget::Item(item)) if include_item_interval => {
+            item_action_cooldown(&sim, item, now)
+        }
+        _ => (0.0, 0.0),
+    })
 }
 
-fn item_action_cooldown(sim: &crate::lua_api::SimState, slot: u32, now: f64) -> Option<(f64, f64)> {
-    use crate::lua_api::state_types::CollectionAction;
-    let Some(CollectionAction::Item(id)) = sim.action_collections.get(&slot) else {
-        return None;
-    };
+/// The spell or item whose cooldown the slot shows. The original clients model no macro
+/// cooldown.
+fn cooldown_target(state: &mut LuaState, slot: u32) -> LuaResult<Option<MacroTarget>> {
+    if ACTIVE.shares_retail_12_api() {
+        if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
+            return Ok(resolved.target());
+        }
+    }
+    Ok(plain_target(&*borrow_state(state)?, slot))
+}
+
+fn item_action_cooldown(sim: &crate::lua_api::SimState, item: u32, now: f64) -> (f64, f64) {
     // INFERRED (R88h209 Forever, R88h262 Retail): a placed item uses its
     // supplied item-ID interval. Native equality with bag timing is UNKNOWN.
-    let (start, duration) = super::item_spell::helpers::item_cooldown_pair(sim, Some(*id));
-    let active = duration > 0.0 && now < start + duration;
-    Some(if active {
+    let (start, duration) = super::item_spell::helpers::item_cooldown_pair(sim, Some(item));
+    if duration > 0.0 && now < start + duration {
         (start, duration)
     } else {
         (0.0, 0.0)
-    })
+    }
 }
 
 pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     let ignore_gcd = read_untainted_ignore_gcd(state, 2)?;
-    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::client_profile::ClientProfile;
     // Retail item duration-object parity remains UNKNOWN (R88h262).
     let include_item_interval = ACTIVE == ClientProfile::WowForever;
     let (start, seconds) = match stack_val(state, 1) {

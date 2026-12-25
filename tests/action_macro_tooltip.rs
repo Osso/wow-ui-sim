@@ -125,6 +125,9 @@ fn macro_action_info_names_what_the_macro_shows() {
         -- The value of an item or a mount is the zero-based slot.
         Expect("/use item:6948", 200, "item")
         Expect("/castrandom item:6948, item:19168", 200, "item")
+        -- A mount is a spell like any other: the player must know it.
+        Expect("/cast Brown Horse", id, "")
+        A_Admin.LearnSpell(458)
         Expect("/cast Brown Horse", 200, "MOUNT")
         -- An item without a spell, a macro with nothing and an unknown name.
         Expect("/equip item:19168", id, "")
@@ -185,6 +188,46 @@ fn macro_tooltip_env() -> WowLuaEnv {
     )
     .unwrap();
     env
+}
+
+/// The icon and the cooldown of a macro follow its result, not its first cast line.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn macro_icon_and_cooldown_follow_the_result() {
+    macro_tooltip_env()
+        .exec(
+            r##"
+        local function Shows(body)
+            EditMacro(ID, "Heal", "134400", body)
+            local _, spell, subtype = GetActionInfo(201)
+            assert(subtype == "spell", body)
+            return spell
+        end
+        local hammer = Shows("/cast Hammer of Justice")
+        local flash = Shows("/cast Flash of Light")
+        C_Spell.PickupSpell(flash)
+        PlaceAction(202)
+        ClearCursor()
+        A_Admin.SetSpellCooldown(flash, 20)
+        local function Expect(body, spell, duration)
+            assert(Shows(body) == spell, body)
+            local info = C_ActionBar.GetActionCooldown(201)
+            assert(info.duration == duration, body .. ": " .. info.duration)
+            local object = C_ActionBar.GetActionCooldownDuration(201)
+            assert(object:GetTotalDuration() == duration, body)
+        end
+        Expect("/cast Flash of Light", flash, 20)
+        assert(GetActionTexture(201) == GetActionTexture(202), GetActionTexture(201))
+        Expect("#showtooltip Flash of Light\n/cast Hammer of Justice", flash, 20)
+        Expect("/cast Hammer of Justice", hammer, 0)
+        Expect("#showtooltip Hammer of Justice\n/cast Flash of Light", hammer, 0)
+    "##,
+        )
+        .unwrap();
 }
 
 #[cfg(any(

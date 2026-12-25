@@ -1,5 +1,4 @@
 //! Macro action associations; directive recognition is a simulator assumption.
-use crate::lua_api::globals::security::resolve_cmd_option;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::MacroInfo;
@@ -15,8 +14,8 @@ pub(crate) use action_info::macro_action_info;
 #[cfg(modern_retail_api)]
 pub(crate) use known_spell::find_known_spell;
 pub(crate) use resolved::{
-    MacroTarget, ResolvedAction, resolve_action, resolve_macro, resolve_macro_action,
-    resolve_slot_macro, takes_attack_branch,
+    MacroTarget, ResolvedAction, plain_target, resolve_action, resolve_macro, resolve_slot_macro,
+    takes_attack_branch,
 };
 
 pub fn clear_slot(sim: &mut SimState, slot: u32) {
@@ -49,68 +48,6 @@ pub(crate) fn macro_at_action_slot(sim: &SimState, slot: u32) -> Option<&MacroIn
     sim.macros
         .get(index as usize)
         .filter(|entry| !entry.name.is_empty())
-}
-
-fn macro_tooltip_directive(body: &str) -> Option<&str> {
-    body.lines().find_map(|line| {
-        let rest = line.trim_start().strip_prefix("#showtooltip")?;
-        rest.starts_with([' ', '\t']).then_some(rest.trim())
-    })
-}
-
-/// The name that a macro casts or uses now.
-///
-/// INFERRED: the argument of `#showtooltip` names the action, else the first cast line does.
-pub(crate) fn macro_cast_name(body: &str, sim: &SimState) -> Option<String> {
-    let options = macro_tooltip_directive(body)
-        .filter(|options| !options.is_empty())
-        .or_else(|| body.lines().find_map(cast_arguments))?;
-    resolve_cmd_option(options, sim).map(|name| name.trim_start_matches('!').to_owned())
-}
-
-fn cast_arguments(line: &str) -> Option<&str> {
-    let (command, arguments) = line.trim().split_once(char::is_whitespace)?;
-    ["/cast", "/spell", "/use"]
-        .iter()
-        .any(|cast| command.eq_ignore_ascii_case(cast))
-        .then_some(arguments.trim())
-}
-
-fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
-    use crate::lua_api::globals::{combat_verbs, spellbook_data};
-    let name = macro_tooltip_directive(body)?;
-    let known = combat_verbs::known_rank_by_name(state, name).or_else(|| {
-        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
-    });
-    if crate::client_profile::ACTIVE.uses_retail_model() {
-        // R88h261: an unqualified explicit cast has no rank subtext. The
-        // generic name-only search can select the unrelated Fireball Rank 3.
-        let subtext = simple_explicit_cast_name(body).map(|_| "");
-        known.or_else(|| crate::c_api::c_spell::spell_id_by_name(name, subtext))
-    } else {
-        known
-    }
-}
-
-// INFERRED R88h261: only the matching two-line explicit spell macro is
-// known to need this projection. Conditional and multi-action macros remain unknown.
-fn simple_explicit_cast_name(body: &str) -> Option<&str> {
-    let name = macro_tooltip_directive(body)?;
-    let mut lines = body.lines().map(str::trim).filter(|line| !line.is_empty());
-    let directive = lines.next()?;
-    let cast = lines.next()?.strip_prefix("/cast ")?.trim();
-    if !directive.starts_with("#showtooltip")
-        || !cast.eq_ignore_ascii_case(name)
-        || lines.next().is_some()
-    {
-        return None;
-    }
-    Some(name)
-}
-
-pub(crate) fn simple_explicit_macro_spell(state: &LuaState, body: &str) -> Option<u32> {
-    simple_explicit_cast_name(body)?;
-    macro_tooltip_spell(state, body)
 }
 
 pub fn set_macro_action_slot(state: &mut LuaState) -> LuaResult<u32> {

@@ -41,10 +41,8 @@ Item numbers are those of clean room answer 147.
   - Each action slot of the bars always gives one table, also an empty slot and a macro without a spell.
     A slot outside the bars gives no value, see [action slot argument](action-count-outputs.md#action-slot-argument). An item uses its use spell; the item of a macro has priority
     over its spell. VERIFIED on Retail (clean room answer 159), INFERRED on the other clients.
-    On Wrath, Mists, Era and Anniversary the action of a macro is its
+    On all clients the action of a macro is its
     [resolved result](macro-action-showtooltip.md#resolved-result-and-tooltip).
-    INFERRED on the other clients: the argument of `#showtooltip`, else the first cast line, names
-    the action of a macro, and it names an item only when the player wears or carries it.
   - Book slot 0 and a slot after the end of the book give no value. VERIFIED on Retail (answer 159).
   - INFERRED: `C_ActionBar.GetActionChargeDuration` finds the spell of an action in the same way.
   - No native global `GetActionCharges` was found. The vendor wrapper `Deprecated_ActionBar.lua` defines

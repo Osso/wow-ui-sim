@@ -7,7 +7,7 @@
 - [x] Both queries return the assigned macro's nonempty stored icon string; subsequent `EditMacro` icon changes are visible without reassignment.
 - [x] Moving a macro action moves its query result; clearing/deleting the assignment returns nil. An empty stored icon returns nil without a fabricated replacement.
 - [x] Preserve spell action icon resolution and agreement between both queries.
-- [x] On Wrath, Mists, Era and Anniversary, a macro with the question mark icon (`134400` or `INV_Misc_QuestionMark`) gives the icon of its [resolved result](macro-action-showtooltip.md#resolved-result-and-tooltip). VERIFIED on Mists (clean room answer 241), INFERRED on the other three.
+- [x] A macro with the question mark icon (`134400` or `INV_Misc_QuestionMark`) gives the icon of its [resolved result](macro-action-showtooltip.md#resolved-result-and-tooltip). VERIFIED on Mists (clean room answer 241), INFERRED on the other clients.
 
 Cached retail `Blizzard_ActionBar/Shared/ActionButton.lua` queries `C_ActionBar.GetActionTexture(action)` and hides the button icon on nil. This contract connects existing explicit macro state to that consumer; it does not claim full native macro-icon evaluation.
 
@@ -24,7 +24,7 @@ Cached retail `Blizzard_ActionBar/Shared/ActionButton.lua` queries `C_ActionBar.
 
 ## Tests asserting this spec
 
-Three unguarded cases in `tests/action_macro_tooltip.rs`, grouped `integration` target, exercise edit visibility, move/clear/delete/empty-icon transitions, and spell resolution. `tests/classic_macro_tooltips.rs` covers the question mark icon.
+Three unguarded cases in `tests/action_macro_tooltip.rs`, grouped `integration` target, exercise edit visibility, move/clear/delete/empty-icon transitions, and spell resolution. The question mark icon is covered by `tests/classic_macro_tooltips.rs` and, on Retail, PTR and Forever, by `macro_icon_and_cooldown_follow_the_result` in `tests/action_macro_tooltip.rs`.
 
 ## Known gaps (current cycle)
 
@@ -32,4 +32,4 @@ None for this bounded correction. Independent verification passes four macro-que
 
 ## Out of scope
 
-Numeric icon-ID coercion, automatic `#showtooltip`/conditional icon evaluation on Retail, PTR and Forever, outfit icons, `GetMacroInfo` fixtures, notification timing, rendered pixels and complete native macro conformance. No vendor changes or alternate icon fallback.
+Numeric icon-ID coercion, outfit icons, `GetMacroInfo` fixtures, notification timing, rendered pixels and complete native macro conformance. No vendor changes or alternate icon fallback.
