@@ -204,7 +204,6 @@ pub(crate) mod instance_legacy;
 pub mod instanced_identity;
 #[cfg(feature = "interaction-dialogs")]
 pub mod interaction_dialogs;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod item_dialogs;
 pub mod item_legacy;
 #[cfg(any(

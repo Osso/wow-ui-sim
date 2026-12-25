@@ -55,6 +55,7 @@ pub(crate) fn cancel_equip(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Accept: check the item again, send the request and clear the cursor.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn convert_pending(state: &mut LuaState) -> LuaResult<u32> {
     let Some(pending) = take_conversion(state)? else {
         return Ok(0);
@@ -72,11 +73,13 @@ pub(crate) fn convert_pending(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Cancel only forgets the pending item. It stays on the cursor and locked.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn clear_conversion(state: &mut LuaState) -> LuaResult<u32> {
     take_conversion(state)?;
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn take_conversion(state: &mut LuaState) -> LuaResult<Option<PendingEquip>> {
     let mut sim = borrow_state_mut(state)?;
     if !sim.player.present {

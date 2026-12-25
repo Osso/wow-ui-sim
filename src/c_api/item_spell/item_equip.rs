@@ -1,6 +1,5 @@
 //! Owned-item state for Retail equip requests (WM44-B, WM57).
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod dialogs;
 mod settle;
 
@@ -606,14 +605,23 @@ fn publish_equip_confirmation(
         }));
         (token, find_identity_slot(&sim, staged.identity))
     };
+    // The Wrath interface code has no `ItemLocation` and reads only the record number.
+    #[cfg(feature = "client-wrath")]
+    let _ = location;
+    #[cfg(not(feature = "client-wrath"))]
     let location = build_confirmation_location(state, location)?;
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,
         confirmation_event(confirmation),
-        &[Val::Num(token as f64), location],
+        &[
+            Val::Num(token as f64),
+            #[cfg(not(feature = "client-wrath"))]
+            location,
+        ],
     )
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn build_confirmation_location(
     state: &mut rilua::vm::state::LuaState,
     location: Option<ItemSlot>,
