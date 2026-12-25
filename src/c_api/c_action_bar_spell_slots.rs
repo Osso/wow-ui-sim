@@ -58,15 +58,11 @@ fn has_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED: ordinary storage excludes the simulator's allocated gamepad range.
+/// VERIFIED (clean room answer 235): the ordinary set is each slot outside the gamepad storage.
 #[cfg(feature = "client-wowforever")]
 fn slot_matches_set(slot: u32, set: Val) -> bool {
-    match set {
-        Val::Num(1.0) => !super::c_gamepad_ui::is_player_storage_slot(slot),
-        Val::Num(2.0) => super::c_gamepad_ui::is_player_storage_slot(slot),
-        Val::Num(3.0) | Val::Nil => true,
-        _ => false,
-    }
+    use super::c_gamepad_ui::{is_player_storage_slot, set_includes};
+    set_includes(set, is_player_storage_slot(slot))
 }
 
 /// The spell of an action slot. `GetActionInfo` gives outfits and macros priority over it.
@@ -120,7 +116,7 @@ fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
         None => Vec::new(),
     };
     #[cfg(feature = "client-wowforever")]
-    let slots = restrict_gamepad_spell_slots(state, slots);
+    let slots = restrict_spell_slots_to_set(state, slots);
     #[cfg(feature = "client-wowforever")]
     let Some(slots) = slots else { return Ok(0) };
     // The existing default search returns one empty table on miss.
@@ -135,13 +131,11 @@ fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
 // Forever 70707 ActionBarFrameDocumentation.lua:74–89,1131–1141.
 // ActionButtonUtil.lua:418–424 distinguishes no results from a list with a first slot.
 #[cfg(feature = "client-wowforever")]
-fn restrict_gamepad_spell_slots(state: &LuaState, mut slots: Vec<u32>) -> Option<Vec<u32>> {
-    const GAMEPAD_SET: f64 = 2.0;
-    if crate::lua_bridge::stack_val(state, 2) != Val::Num(GAMEPAD_SET) {
-        return Some(slots);
-    }
-    slots.retain(|&slot| super::c_gamepad_ui::is_player_storage_slot(slot));
-    (!slots.is_empty()).then_some(slots)
+fn restrict_spell_slots_to_set(state: &LuaState, mut slots: Vec<u32>) -> Option<Vec<u32>> {
+    const GAMEPAD_SET: Val = Val::Num(2.0);
+    let set = crate::lua_bridge::stack_val(state, 2);
+    slots.retain(|&slot| slot_matches_set(slot, set));
+    (set != GAMEPAD_SET || !slots.is_empty()).then_some(slots)
 }
 
 fn collect_sorted_spell_slots(sim: &SimState, spell_id: u32) -> Vec<u32> {

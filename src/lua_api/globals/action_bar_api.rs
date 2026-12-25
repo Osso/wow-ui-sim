@@ -163,9 +163,14 @@ fn get_bonus_bar_index(state: &mut LuaState) -> LuaResult<u32> {
     push_i32(state, bonus_bar_index)
 }
 
+/// 0 without a bonus bar.
+pub(crate) fn bonus_bar_offset(bonus_bar_index: i32) -> i32 {
+    (bonus_bar_index - NUM_ACTIONBAR_PAGES).max(0)
+}
+
 fn get_bonus_bar_offset(state: &mut LuaState) -> LuaResult<u32> {
     let bonus_bar_index = current_bonus_bar_index(state);
-    push_i32(state, (bonus_bar_index - NUM_ACTIONBAR_PAGES).max(0))
+    push_i32(state, bonus_bar_offset(bonus_bar_index))
 }
 
 fn get_override_bar_skin(state: &mut LuaState) -> LuaResult<u32> {

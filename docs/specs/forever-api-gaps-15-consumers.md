@@ -11,7 +11,7 @@ INFERRED: The simulator models the following host observations and requests, not
 - [x] The travel pass menu re-reads the selected game-account ID from the Battle.net catalog (`BattleNetDocumentation.lua:224`) and records a numeric invite request (`:244`) through the shared model.
 - [x] The two confirmation dialogs query the active interaction set and record a matching confirmation request (`PlayerInteractionManagerDocumentation.lua:21,73`).
 - [x] Map highlight pulse geometry and artwork come from the supplied per-map record independently of pointer highlights (`MapDocumentation.lua:289`, `A_Admin.SetMapHighlightPulse`).
-- [ ] The stance bar selects supplied storage for the active bonus-bar index (`GamepadUIDocumentation.lua:11`, `A_Admin.SetGamepadStanceStorage`).
+- [ ] The stance bar uses the [gamepad storage](forever-gamepad-player-storage.md) of the active bonus bar offset (`GamepadUIDocumentation.lua:11`).
 
 ## Implementation inventory
 

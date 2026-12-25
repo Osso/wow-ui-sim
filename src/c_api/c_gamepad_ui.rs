@@ -1,22 +1,31 @@
-//! Forever Gamepad views share existing player/pet storage without aliasing.
-//!
-//! Player slots 4096–4179 reserve three pages of 28 bindable positions in the
-//! existing action maps. This simulator allocation is not native numbering;
-//! see docs/specs/forever-gamepad-player-storage.md.
+//! The gamepad action storage of Forever: ranges of the existing player and pet action maps.
+//! The numbers are VERIFIED (clean room answer 235).
+//! See `docs/specs/forever-gamepad-player-storage.md`.
 
 use crate::lua_api::state::FIRST_PET_ACTION_SLOT;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::ops::RangeInclusive;
 
-const FIRST_PLAYER_ACTION_SLOT: i32 = 4096;
-// INFERRED from the existing simulator allocation and the documented 8-button bar.
-const PLAYER_ACTION_SLOT_COUNT: i32 = 84;
-const POSSESS_ACTION_SLOT_COUNT: i32 = 8;
+/// The three pages of the stock gamepad Lua use 181..=264, the stance bars start at 265.
+const PLAYER_STORAGE: RangeInclusive<u32> = 181..=360;
+const SLOTS_PER_BAR: i32 = 8;
+/// The bar of bonus bar offset 1 starts at 265.
+const STANCE_BAR_BASE: i32 = 257;
 
-pub(super) fn is_player_storage_slot(slot: u32) -> bool {
-    (FIRST_PLAYER_ACTION_SLOT as u32..(FIRST_PLAYER_ACTION_SLOT + PLAYER_ACTION_SLOT_COUNT) as u32)
-        .contains(&slot)
+pub(crate) fn is_player_storage_slot(slot: u32) -> bool {
+    PLAYER_STORAGE.contains(&slot)
+}
+
+/// Does `Enum.ActionBarSet` in `set` include the gamepad or the ordinary slots?
+pub(crate) fn set_includes(set: Val, is_gamepad: bool) -> bool {
+    match set {
+        Val::Num(1.0) => !is_gamepad,
+        Val::Num(2.0) => is_gamepad,
+        Val::Num(3.0) | Val::Nil => true,
+        _ => false,
+    }
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -42,34 +51,16 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_validators(state, table)
 }
 
+/// One nil without a bonus bar, and for a bar that starts above the storage.
 fn first_stance_slot(state: &mut LuaState) -> LuaResult<u32> {
-    let sim = crate::lua_api::methods::borrow_state(state)?;
-    let slot = sim
-        .has_bonus_action_bar
-        .then(|| sim.gamepad_stance_slots.get(&sim.bonus_bar_index).copied())
-        .flatten();
-    drop(sim);
+    let bar = crate::lua_api::methods::borrow_state(state)?.bonus_bar_index;
+    let slot = match crate::lua_api::globals::action_bar_api::bonus_bar_offset(bar) {
+        0 => None,
+        offset => u32::try_from(STANCE_BAR_BASE + SLOTS_PER_BAR * offset).ok(),
+    };
+    let slot = slot.filter(|&slot| is_player_storage_slot(slot));
     state.push(slot.map_or(Val::Nil, |slot| Val::Num(f64::from(slot))));
     Ok(1)
-}
-
-pub(crate) fn register_admin(
-    builder: crate::lua_bridge::TableBuilder,
-) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetGamepadStanceStorage", set_stance_storage)
-}
-
-fn set_stance_storage(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let bar = i32::from_stack(state, 1)?;
-    let slot = i32::from_stack(state, 2)?;
-    if bar <= 0 || slot <= 0 {
-        return Err(rilua::runtime_error("positive bar and slot required"));
-    }
-    crate::lua_api::methods::borrow_state_mut(state)?
-        .gamepad_stance_slots
-        .insert(bar, slot);
-    Ok(0)
 }
 
 // Forever GamepadUIDocumentation.lua:38-66.
@@ -92,14 +83,14 @@ fn register_validators(
 }
 
 fn validate_player_slot(state: &mut LuaState) -> LuaResult<u32> {
-    validate_slot(state, FIRST_PLAYER_ACTION_SLOT, PLAYER_ACTION_SLOT_COUNT)
+    validate_slot(state, PLAYER_STORAGE)
 }
 
 fn validate_possess_slot(state: &mut LuaState) -> LuaResult<u32> {
-    validate_slot(state, FIRST_PET_ACTION_SLOT, POSSESS_ACTION_SLOT_COUNT)
+    validate_slot(state, 1..=8)
 }
 
-fn validate_slot(state: &mut LuaState, first: i32, count: i32) -> LuaResult<u32> {
+fn validate_slot(state: &mut LuaState, storage: RangeInclusive<u32>) -> LuaResult<u32> {
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
     let Val::Num(slot) = value else {
@@ -107,13 +98,13 @@ fn validate_slot(state: &mut LuaState, first: i32, count: i32) -> LuaResult<u32>
             "gamepad storage slot must be a number",
         ));
     };
-    let range = f64::from(first)..f64::from(first + count);
+    let range = f64::from(*storage.start())..=f64::from(*storage.end());
     state.push(Val::Bool(slot.fract() == 0.0 && range.contains(&slot)));
     Ok(1)
 }
 
 fn first_player_slot(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(FIRST_PLAYER_ACTION_SLOT as f64));
+    state.push(Val::Num(f64::from(*PLAYER_STORAGE.start())));
     Ok(1)
 }
 

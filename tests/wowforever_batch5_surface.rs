@@ -161,6 +161,36 @@ fn forever_curio_rarity_supports_epic_tier_two_keys() {
 }
 
 #[test]
+fn forever_stance_bars_and_validator_follow_the_storage_of_the_client() {
+    let env = WowLuaEnv::new().unwrap();
+    for (bar, first) in [
+        (0, "nil"),
+        (6, "nil"),
+        (7, "265"),
+        (11, "297"),
+        (18, "353"),
+        (19, "nil"),
+    ] {
+        env.state().borrow_mut().bonus_bar_index = bar;
+        env.exec(&format!(
+            r#"
+            local get = C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance
+            assert(select('#', get()) == 1 and get() == {first}, "bonus bar {bar}")
+        "#
+        ))
+        .unwrap();
+    }
+    env.exec(
+        r#"
+        local valid = C_GamepadUI.IsValidGamepadActionStorageSlotIndex
+        assert(valid(181) and valid(265) and valid(360))
+        assert(not valid(180) and not valid(361) and not valid(4096))
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn forever_player_storage_original_binding_consumer_uses_relative_offsets() {
     let env = WowLuaEnv::new().unwrap();
     let cache = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
@@ -246,7 +276,7 @@ fn forever_player_storage_disjoint_actions_preserve_player_and_pet_slots() {
     env.exec(
         r#"
         local base = C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()
-        assert(base == 4096, "simulator-owned disjoint player base")
+        assert(base == 181, "player storage base of the client")
         local playerBefore = {}
         for slot = 1, base - 1 do
             playerBefore[slot] = {GetActionInfo(slot)}
@@ -272,7 +302,7 @@ fn forever_player_storage_disjoint_actions_preserve_player_and_pet_slots() {
                 end
             end
         end
-        assert(count == 84)
+        assert(count == 84 and base + count == 265, "the first stance bar follows the pages")
         for _, name in ipairs({"GamepadMainActionBarFramePageUnit", "GamepadActionBarEditFramePageUnit"}) do
             local button = _G[name].actionBars.topBar:GetActionButtonByIndex(1)
             assert(button:GetID() == base)

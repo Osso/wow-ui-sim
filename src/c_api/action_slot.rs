@@ -63,18 +63,7 @@ pub(crate) fn read_action_slot(state: &LuaState, query: &SlotQuery) -> LuaResult
         return Ok(Some(wrath_slot(state)));
     }
     let index = read_converted_slot(state, query.name, query.usage)?;
-    let slot = slot_index(index).map(|index| index + 1);
-    #[cfg(feature = "client-wowforever")]
-    let slot = slot.or_else(|| gamepad_storage_slot(index));
-    Ok(slot)
-}
-
-/// The simulator, not the client, reserves slots above the 408 of the bars for the gamepad
-/// actions. See `docs/specs/forever-gamepad-player-storage.md`.
-#[cfg(feature = "client-wowforever")]
-fn gamepad_storage_slot(converted: i32) -> Option<u32> {
-    let slot = u32::try_from(converted).ok()? + 1;
-    super::c_gamepad_ui::is_player_storage_slot(slot).then_some(slot)
+    Ok(slot_index(index).map(|index| index + 1))
 }
 
 /// A converted slot (from 0) that is on the bars.

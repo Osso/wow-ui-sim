@@ -130,22 +130,6 @@ fn a_numeric_string_is_a_number() {
     "#);
 }
 
-/// The simulator keeps the gamepad actions above the slots of the client.
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn the_gamepad_storage_of_the_simulator_gives_values() {
-    run(r#"
-        local first = C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()
-        local last = first + 83
-        assert(C_GamepadUI.IsValidGamepadActionStorageSlotIndex(last))
-        A_Admin.SetActionSlot(first, 19750)
-        for _, slot in ipairs({first, last}) do expectCount(slot, true) end
-        assert(C_ActionBar.HasAction(first) == true)
-        assert(C_ActionBar.HasAction(last) == false)
-        for _, slot in ipairs({LAST + 1, first - 1, last + 1}) do expectCount(slot, false) end
-    "#);
-}
-
 #[test]
 fn the_display_count_reads_its_other_arguments_before_the_slot_range() {
     run(r#"

@@ -42,7 +42,6 @@ One reader serves `GetActionDisplayCount`, `GetActionUseCount`, `GetActionCooldo
 - [ ] VERIFIED: `GetActionDisplayCount` reads its other arguments before the slot range check.
 - [ ] INFERRED: Era and Anniversary follow the same rules with 228 slots. Their documentation declares `RequiresValidActionSlot` with `FailureMode = "ReturnNothing"` (`ActionBarSharedDocumentation.lua:21`).
 - [ ] VERIFIED (clean room answer 234): the usage texts of all eight. INFERRED: the function names in the errors.
-- [ ] Forever: the reader also accepts the [gamepad storage](forever-gamepad-player-storage.md). This is a simulator reservation above the slots of the client.
 - [ ] Wrath has no `C_ActionBar`. There an argument that is no slot reads as the empty slot 0.
 
 ### Output privacy
