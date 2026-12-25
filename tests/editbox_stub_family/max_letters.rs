@@ -98,17 +98,16 @@ fn editbox_set_text_max_letters_repeated_clipping_is_noop() {
         eb:SetText('hello again')
         eb:SetText('hello friend')
         assert(eb:GetText() == 'hello')
+        assert(table.concat(seen, ',') == 'set:hello', table.concat(seen, ','))
     "#,
     )
     .unwrap();
-    let seen = || {
-        env.eval::<String>("return table.concat(repeated_clip_seen, ',')")
-            .unwrap()
-    };
-    assert_eq!(seen(), "set:hello");
     for _ in 0..2 {
         env.fire_on_update(0.016).unwrap();
-        assert_eq!(seen(), "set:hello,changed:hello:false");
+        let seen: String = env
+            .eval("return table.concat(repeated_clip_seen, ',')")
+            .unwrap();
+        assert_eq!(seen, "set:hello,changed:hello:false");
     }
 }
 
