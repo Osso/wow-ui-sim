@@ -48,8 +48,9 @@ mod queue;
 #[cfg(feature = "retail-12-1-5")]
 mod reward_links;
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_num};
-use crate::lua_api::state::BattlefieldStatus;
+use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus};
 use crate::lua_api::state_types::LfdDungeonInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -81,38 +82,87 @@ fn get_max_battlefield_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetBattlefieldStatus(index)` — retail returns 9 values. The sim
-/// only models a single active queue, so any index other than the
-/// one stored in `battlefield_queue` reports `"none"` with default
-/// zeros.
+/// One return value of `GetBattlefieldStatus`. `Fixed` and `EmptyText` stand for values
+/// that the queue model does not have.
+enum StatusField {
+    Status,
+    MapName,
+    Suspended,
+    Fixed(Val),
+    EmptyText,
+}
+
+/// The order that the Mainline files read.
+const MAINLINE_STATUS_FIELDS: &[StatusField] = &[
+    StatusField::Status,
+    StatusField::MapName,
+    StatusField::Fixed(Val::Num(0.0)),    // 3: teamSize
+    StatusField::Fixed(Val::Bool(false)), // 4: registeredMatch
+    StatusField::Suspended,               // 5: suspend
+    StatusField::Fixed(Val::Num(0.0)),    // 6: queueType
+    StatusField::Fixed(Val::Bool(false)), // 7: gameType
+    StatusField::Fixed(Val::Bool(true)),  // 8: role
+    StatusField::Fixed(Val::Bool(false)), // 9: asGroup
+];
+
+/// INFERRED: the order that the Classic files read (docs/specs/classic-battleground-queue.md).
+const CLASSIC_STATUS_FIELDS: &[StatusField] = &[
+    StatusField::Status,
+    StatusField::MapName,
+    StatusField::Fixed(Val::Num(0.0)),    // 3: instanceID
+    StatusField::Fixed(Val::Num(0.0)),    // 4: levelRangeMin
+    StatusField::Fixed(Val::Num(0.0)),    // 5: levelRangeMax
+    StatusField::Fixed(Val::Num(0.0)),    // 6: teamSize
+    StatusField::Fixed(Val::Bool(false)), // 7: registeredMatch
+    StatusField::Fixed(Val::Bool(true)),  // 8: eligibleInQueue
+    StatusField::Suspended,               // 9: waitingOnOtherActivity
+    StatusField::Fixed(Val::Nil),         // 10: queueType
+    StatusField::Fixed(Val::Nil),         // 11: gameType
+    StatusField::Fixed(Val::Nil),         // 12: role
+    StatusField::Fixed(Val::Bool(false)), // 13: asGroup
+    StatusField::EmptyText,               // 14: shortDescription
+    StatusField::EmptyText,               // 15: longDescription
+];
+
+/// The callers of Wrath read only this many values.
+const WRATH_STATUS_FIELD_COUNT: usize = 7;
+
+fn battlefield_status_fields() -> &'static [StatusField] {
+    match ACTIVE {
+        ClientProfile::Wrath => &CLASSIC_STATUS_FIELDS[..WRATH_STATUS_FIELD_COUNT],
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => {
+            CLASSIC_STATUS_FIELDS
+        }
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
+            MAINLINE_STATUS_FIELDS
+        }
+    }
+}
+
+/// `GetBattlefieldStatus(index)`. The sim models one queue slot; every other index
+/// reports `"none"` with an empty name.
 fn get_battlefield_status(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(1);
-    let (status, map_name, suspended) = {
+    let queue = {
         let sim = borrow_state(state)?;
-        if sim.battlefield_queue.status == BattlefieldStatus::None
-            || sim.battlefield_queue.index != index
-        {
-            (BattlefieldStatus::None, String::new(), false)
+        if sim.battlefield_queue.index == index {
+            sim.battlefield_queue.clone()
         } else {
-            (
-                sim.battlefield_queue.status,
-                sim.battlefield_queue.name.clone(),
-                sim.battlefield_queue.suspended,
-            )
+            BattlefieldQueue::default()
         }
     };
-    let status_val = create_string(state, status.as_wow_str());
-    state.push(status_val); // 1: status
-    let map_val = create_string(state, &map_name);
-    state.push(map_val); // 2: mapName
-    state.push(Val::Num(0.0)); // 3: teamSize (unmodeled)
-    state.push(Val::Bool(false)); // 4: registeredMatch (unmodeled)
-    state.push(Val::Bool(suspended)); // 5: suspend (Mainline QueueStatusFrame)
-    state.push(Val::Num(0.0)); // 6: unmodeled legacy field
-    state.push(Val::Bool(false)); // 7: registeredMatch
-    state.push(Val::Bool(true)); // 8: eligibleInQueue (matches retail default)
-    state.push(Val::Bool(false)); // 9: waitingOnOtherActivity
-    Ok(9)
+    let fields = battlefield_status_fields();
+    for field in fields {
+        let value = match field {
+            StatusField::Status => create_string(state, queue.status.as_wow_str()),
+            StatusField::MapName => create_string(state, &queue.name),
+            StatusField::Suspended => Val::Bool(queue.suspended),
+            StatusField::Fixed(value) => *value,
+            StatusField::EmptyText => create_string(state, ""),
+        };
+        state.push(value);
+    }
+    Ok(fields.len() as u32)
 }
 
 // INFERRED: original PVPHelper.lua:42 converts the remaining milliseconds to seconds.
@@ -825,7 +875,6 @@ fn get_lfg_dungeon_rewards(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn reward_group(state: &LuaState, id: i32) -> Option<crate::lua_api::state::LfgTooltipRewardGroup> {
-    use crate::client_profile::ACTIVE;
     if !ACTIVE.shares_retail_12_api() {
         return None;
     }
@@ -1030,7 +1079,7 @@ fn get_battlefield_estimated_wait_time(state: &mut LuaState) -> LuaResult<u32> {
 
 fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     // VERIFIED: patch 4.3.0 added this function, and no Wrath file calls it.
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+    if ACTIVE != ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
     }
     LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;

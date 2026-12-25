@@ -57,12 +57,17 @@ fn get_battlefield_status_none_for_mismatched_index() {
 }
 
 #[test]
-fn get_battlefield_status_returns_nine_values() {
+fn get_battlefield_status_returns_the_values_of_the_client() {
     let env = env();
+    let expected = match ACTIVE {
+        ClientProfile::Wrath => 7,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => 15,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => 9,
+    };
     let arity: i32 = env
         .eval("return select('#', GetBattlefieldStatus(1))")
         .unwrap();
-    assert_eq!(arity, 9);
+    assert_eq!(arity, expected);
 }
 
 // ── GetBattlefieldInstanceRunTime ─────────────────────────────────────────────
