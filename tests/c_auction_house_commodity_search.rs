@@ -236,34 +236,34 @@ fn refresh_commodity_search_results_fires_event_with_item_id() {
 }
 
 #[test]
-fn request_more_commodity_search_results_returns_false_when_full() {
+fn request_more_commodity_search_results_reports_complete_results() {
     let env = env();
     seed_aqirite_bucket(&env, vec![sample_entry(1, 100)], true);
     let result: bool = env
         .eval("return C_AuctionHouse.RequestMoreCommoditySearchResults(210935)")
         .unwrap();
-    assert!(!result, "already-full bucket has no more pages to load");
+    assert!(result, "hasFullResults is true for a complete bucket");
 }
 
 #[test]
-fn request_more_commodity_search_results_returns_true_when_not_full() {
+fn request_more_commodity_search_results_reports_partial_results() {
     let env = env();
     seed_aqirite_bucket(&env, vec![sample_entry(1, 100)], false);
     let result: bool = env
         .eval("return C_AuctionHouse.RequestMoreCommoditySearchResults(210935)")
         .unwrap();
-    assert!(result, "partial bucket signals more pages are available");
+    assert!(!result, "hasFullResults is false for a partial bucket");
 }
 
 #[test]
-fn request_more_commodity_search_results_returns_false_for_unseeded_item() {
+fn request_more_commodity_search_results_reports_complete_for_unseeded_item() {
     let env = env();
     let result: bool = env
         .eval("return C_AuctionHouse.RequestMoreCommoditySearchResults(99999)")
         .unwrap();
     assert!(
-        !result,
-        "unseeded item is treated as already-full so addons skip pointless paging"
+        result,
+        "unseeded item counts as complete so addons skip pointless paging"
     );
 }
 
