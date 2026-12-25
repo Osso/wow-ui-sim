@@ -1029,19 +1029,17 @@ fn get_battlefield_estimated_wait_time(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    // VERIFIED: patch 4.3.0 added this function, and no Wrath file calls it.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
     }
-    let active = crate::client_profile::ACTIVE;
-    if active.shares_retail_12_api() || active == crate::client_profile::ClientProfile::Wrath {
-        LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
-        // VERIFIED: Both selected results panels read the remaining milliseconds.
-        LuaApiMut::register_function(
-            lua,
-            "GetBattlefieldInstanceExpiration",
-            get_battlefield_instance_expiration,
-        )?;
-    }
+    LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
+    // VERIFIED: the results panels and Classic/PVPHelper.lua:123 read the remaining milliseconds.
+    LuaApiMut::register_function(
+        lua,
+        "GetBattlefieldInstanceExpiration",
+        get_battlefield_instance_expiration,
+    )?;
     LuaApiMut::register_function(lua, "GetBattlefieldStatus", get_battlefield_status)?;
     register_battlefield_observation_globals(lua)?;
     LuaApiMut::register_function(
