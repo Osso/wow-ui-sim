@@ -55,7 +55,7 @@ impl MethodVariant {
 }
 
 /// Object type names without a native list. Their objects use the list of their `WidgetType`.
-const NAMES_WITHOUT_NATIVE_LIST: [&str; 8] = [
+const NAMES_WITHOUT_NATIVE_LIST: [&str; 9] = [
     // XML intrinsics report these names until their intrinsic template is loaded.
     "AuraButton",
     "AuraContainer",
@@ -64,9 +64,28 @@ const NAMES_WITHOUT_NATIVE_LIST: [&str; 8] = [
     "EventScrollFrame",
     "ManagedAuraContainer",
     "ScrollingMessageFrame",
+    "UIThemeContainerFrame",
     // `CreateWindow` returns a frame here; its window methods are fields of the object.
     "SimpleWindow",
 ];
+
+/// Native types that wowless does not list, and the type whose methods they surely inherit.
+/// `UI.xsd` of each client except Wrath has their tags. Which own methods they have is UNKNOWN here,
+/// so those methods are absent.
+const UNLISTED_TYPES: [(&str, WidgetType); 4] = [
+    // Stock login screens call Model methods on it.
+    ("ModelFFX", WidgetType::Model),
+    // The schema gives the next two the attributes of Model; no source shows its methods on them.
+    ("MapScene", WidgetType::Frame),
+    ("UiCamera", WidgetType::Frame),
+    ("TaxiRouteFrame", WidgetType::Frame),
+];
+
+fn unlisted_parent(name: &str) -> Option<WidgetType> {
+    UNLISTED_TYPES
+        .iter()
+        .find_map(|(listed, parent)| listed.eq_ignore_ascii_case(name).then_some(*parent))
+}
 
 /// The methods of one kind of object.
 #[derive(Clone, Copy)]
@@ -137,7 +156,9 @@ fn native_widget(
         // The lists use the class name, not the name that `GetObjectType` returns.
         Some("ModelSceneActor") => "Actor",
         Some("TextureCoordTranslation") => "TextureCoord",
-        Some(name) if !has_no_list(name) => name,
+        Some(name) if !has_no_list(name) => {
+            unlisted_parent(name).map_or(name, |parent| parent.as_str())
+        }
         _ => widget_type.as_str(),
     };
     NativeWidget::find(name)

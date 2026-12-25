@@ -96,6 +96,27 @@ fn an_unknown_type_name_is_an_error() {
         .unwrap();
 }
 
+/// wowless does not list these types, but the client has them.
+#[test]
+fn an_unlisted_native_type_has_the_methods_of_its_parent() {
+    env()
+        .exec(
+            r#"
+            for _, name in ipairs({ "TaxiRouteFrame", "UiCamera", "MapScene", "ModelFFX" }) do
+                local object = CreateFrame(name)
+                assert(object:GetObjectType() == name and object:IsShown(), name)
+                assert(object.RegisterEvent and object.SetPoint, name)
+                assert(not object.AddMessage and not object.SetText, name)
+            end
+            local model = CreateFrame("ModelFFX")
+            assert(model.SetModel and model.SetSequence and model.SetCamera and model.AdvanceTime)
+            assert(CreateFrame("modelffx").SetModel)
+            assert(CreateFrame("UIThemeContainerFrame").SetPoint)
+            "#,
+        )
+        .unwrap();
+}
+
 /// The client has the XML tags of these types, but not the types.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 #[test]
