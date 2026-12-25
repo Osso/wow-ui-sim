@@ -188,7 +188,7 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::c_unit_aura_classification::register(lua.state_mut())?;
     #[cfg(feature = "unit-aura-queries")]
     register_bootstrap_unit_aura_queries(lua)?;
-    #[cfg(feature = "aura-instance-enumeration")]
+    #[cfg(not(feature = "client-wrath"))]
     crate::c_api::aura_duration::register(lua.state_mut())?;
     crate::c_api::private_aura_anchors::register(lua.state_mut())?;
     #[cfg(feature = "aura-instance-enumeration")]

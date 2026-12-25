@@ -1,6 +1,6 @@
 # Aura refresh duration
 
-Retail 12.0.5 row394, `C_UnitAuras.GetRefreshExtendedDuration`, and its consumer prerequisite `C_UnitAuras.GetAuraBaseDuration` query explicit per-environment recast metadata independently of current aura duration. Input types live in `src/c_api/aura_duration.rs`; architecture references are under [How it works](#how-it-works). The producer registers both immutable Lua getters at `retail-12-0-5`; parent GREEN and independent bounded acceptance are recorded below.
+Retail 12.0.5 row394, `C_UnitAuras.GetRefreshExtendedDuration`, and its consumer prerequisite `C_UnitAuras.GetAuraBaseDuration` query explicit per-environment recast metadata independently of current aura duration. Input types live in `src/c_api/aura_duration.rs`; architecture references are under [How it works](#how-it-works). The producer registers both immutable Lua getters on each client but Wrath: the Mists, Era and Anniversary `CooldownViewer.lua:517` calls them (VERIFIED), and the policies below hold there as INFERRED defaults (test `classic_client_gaps::aura_duration_queries_read_the_stored_aura`); parent GREEN and independent bounded acceptance are recorded below.
 
 ## What it must do
 

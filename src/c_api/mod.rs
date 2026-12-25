@@ -164,7 +164,7 @@ mod addon_messages;
 mod api_gaps_44_tests;
 #[cfg(any(modern_retail_api, feature = "client-mists"))]
 pub(crate) mod applied_item_transmog;
-#[cfg(feature = "aura-instance-enumeration")]
+#[cfg(not(feature = "client-wrath"))]
 pub mod aura_duration;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod aura_entry;

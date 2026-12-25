@@ -754,7 +754,7 @@ macro_rules! build_empty_sim_state {
             aura_spell_classifications: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             private_aura_sound_registrations: Default::default(),
-            #[cfg(feature = "aura-instance-enumeration")]
+            #[cfg(not(feature = "client-wrath"))]
             spell_aura_durations: HashMap::new(),
             #[cfg(feature = "base-spell-relationships")]
             base_spell_relationships: Default::default(),
