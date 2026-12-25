@@ -263,10 +263,40 @@ fn append_lua_table_key(lua_code: &mut String, key: &str) {
 /// This scans all namespaces and globals, adding missing C functions to WowlessData
 /// so the test generates proper `checkCFunc` entries for them.
 fn augment_wowless_data(env: &WowLuaEnv) {
-    let result = env.exec(AUGMENT_WOWLESS_DATA_LUA);
+    let result = env.exec(&format!(
+        "{}{AUGMENT_WOWLESS_DATA_LUA}",
+        absent_methods_lua()
+    ));
     if let Err(e) = result {
         eprintln!("[self-test] WowlessData augmentation error: {e}");
     }
+}
+
+/// `VertexColor` keeps these on each object, not on the type (AGENTS.md, method lookup).
+const VERTEX_COLOR_OBJECT_METHODS: [&str; 4] = [
+    "GetEndColor",
+    "GetStartColor",
+    "SetEndColor",
+    "SetStartColor",
+];
+
+/// `ABSENT_METHODS[type][method]` for the methods that a type of the simulator does not have.
+fn absent_methods_lua() -> String {
+    let mut absent = sim_data_profile::missing_methods::absent_from_objects();
+    absent
+        .entry("VertexColor")
+        .or_default()
+        .extend(VERTEX_COLOR_OBJECT_METHODS);
+    let mut lua = String::from("local ABSENT_METHODS = {\n");
+    for (widget, methods) in absent {
+        let names: String = methods
+            .iter()
+            .map(|name| format!("{name} = true, "))
+            .collect();
+        lua.push_str(&format!("{widget} = {{ {names}}},\n"));
+    }
+    lua.push_str("}\n");
+    lua
 }
 
 const AUGMENT_WOWLESS_DATA_LUA: &str = r#"
@@ -384,7 +414,10 @@ const AUGMENT_WOWLESS_DATA_LUA: &str = r#"
 
     -- Mark Font as virtual: Font objects are Lua tables, not FrameRef userdata.
     local uiapis = WowlessData.UIObjectApis
-    if uiapis and uiapis.Font then uiapis.Font.virtual = true end
+    if uiapis and uiapis.Font then
+        uiapis.Font.virtual = true
+        A_Print('[self-test] methods not compared, not a frame object: Font')
+    end
 
     -- Factory functions for non-Frame types (shared by steps 6-8).
     local augment_parent = CreateFrame('Frame')
@@ -419,43 +452,30 @@ const AUGMENT_WOWLESS_DATA_LUA: &str = r#"
         return false, nil
     end
 
-    -- Step 6: Sync UIObjectApis methods with actual metatable contents.
-    -- Adds methods we expose but WowlessData doesn't list, and removes methods
-    -- WowlessData expects but we don't implement yet.
+    -- Step 6: Take the methods that are known to be absent out of the expectation.
+    -- Any other absent method, any extra method and any outdated row stay a failure.
     if uiapis then
-        local added_m, removed_m = 0, 0
+        local removed, outdated = 0, {}
         for type_name, cfg in pairs(uiapis) do
             if cfg.methods and not cfg.unsupported and not cfg.virtual then
                 local ok, obj = create_test_object(type_name, cfg)
                 if ok and obj then
-                    local mt = getmetatable(obj)
-                    local idx = mt and mt.__index
-                    if idx then
-                        -- Add our methods that WowlessData doesn't know about
-                        for k in pairs(idx) do
-                            if not cfg.methods[k] then
-                                cfg.methods[k] = true
-                                added_m = added_m + 1
-                            end
-                        end
-                        -- Remove expected methods we don't implement
-                        local to_remove = {}
-                        for k in pairs(cfg.methods) do
-                            if not idx[k] then
-                                to_remove[#to_remove + 1] = k
-                            end
-                        end
-                        for _, k in ipairs(to_remove) do
-                            cfg.methods[k] = nil
-                            removed_m = removed_m + 1
+                    local index = getmetatable(obj).__index
+                    for name in pairs(ABSENT_METHODS[type_name] or {}) do
+                        if index[name] or not cfg.methods[name] then
+                            outdated[type_name .. ':' .. name] = 'delete the row: the object has the method or WowlessData does not list it'
+                        else
+                            cfg.methods[name] = nil
+                            removed = removed + 1
                         end
                     end
+                else
+                    A_Print('[self-test] methods not compared, no object: ' .. type_name)
                 end
             end
         end
-        if added_m > 0 or removed_m > 0 then
-            A_Print(('[self-test] augmented UIObjectApis: +%d/-%d methods'):format(added_m, removed_m))
-        end
+        if next(outdated) then WowlessTestFailures['outdated absent methods'] = outdated end
+        A_Print(('[self-test] UIObjectApis of %s: %d known absent methods'):format(tostring(WowlessData.product), removed))
     end
 
     -- Step 7: Fix UIObjectApis scripts to match HasScript() results.
@@ -655,5 +675,37 @@ mod tests {
             lua_code,
             "__wowsim_test_filter = {\n  [\"generated\"] = { [\"globalApis\"] = true, },\n}\n"
         );
+    }
+
+    const SMALL_WOWLESS_DATA: &str = r#"
+        A_Print = A_Print or function() end
+        WowlessTestFailures = {}
+        WowlessData = {
+            product = 'test', NamespaceApis = {}, GlobalApis = {}, Config = { addon = {} },
+            UIObjectApis = {
+                Alpha = { isa = {}, methods = { Play = true, SetSmoothProgress = true, NoSuchMethod = true } },
+                Rotation = { isa = {}, methods = { Play = true } },
+            },
+        }
+    "#;
+
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn step_6_removes_only_the_known_absent_methods() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(SMALL_WOWLESS_DATA).unwrap();
+        super::augment_wowless_data(&env);
+        env.exec(
+            r#"
+            local alpha = WowlessData.UIObjectApis.Alpha.methods
+            assert(alpha.Play and not alpha.SetSmoothProgress, 'a known absent method is not expected')
+            assert(alpha.NoSuchMethod, 'an unknown absent method stays expected and fails')
+            assert(not alpha.GetToAlpha, 'a method that the data does not list is not added')
+            local outdated = WowlessTestFailures['outdated absent methods']
+            assert(outdated['Rotation:SetSmoothProgress'], 'an outdated row fails')
+            assert(not outdated['Alpha:SetSmoothProgress'])
+            "#,
+        )
+        .unwrap();
     }
 }

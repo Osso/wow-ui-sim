@@ -1,7 +1,7 @@
 //! Native widget methods for ptr, product wowt.
 //! Source: wowless 74352f0cca5771652346baf862081ec87ebbe129,
 //! data/products/wowt/uiobjects.yaml, client build 12.1.7.71238,
-//! without the rows of tools/widget_method_corrections.tsv.
+//! without the rows of widget_method_corrections.tsv.
 //! Regenerate with `uv run tools/gen_widget_methods.py`.
 
 use crate::native_widget::NativeWidget;

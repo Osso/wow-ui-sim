@@ -17,7 +17,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
-CORRECTIONS = ROOT / "tools" / "widget_method_corrections.tsv"
+CORRECTIONS = OUT_DIR / "widget_method_corrections.tsv"
 REVISION = "74352f0cca5771652346baf862081ec87ebbe129"
 PRODUCTS = {
     "retail": "wow",
@@ -70,7 +70,7 @@ def render(profile, product, build, widgets):
         f"//! Native widget methods for {profile}, product {product}.",
         f"//! Source: wowless {REVISION},",
         f"//! data/products/{product}/uiobjects.yaml, client build {build['version']}.{build['build']},",
-        "//! without the rows of tools/widget_method_corrections.tsv.",
+        "//! without the rows of widget_method_corrections.tsv.",
         "//! Regenerate with `uv run tools/gen_widget_methods.py`.",
         "",
         "use crate::native_widget::NativeWidget;",

@@ -1,12 +1,11 @@
 //! Each widget type has the methods of the native client: no extra ones, and the missing ones
-//! are in `docs/wow-client-diff/missing-methods/`. Wrath has no native method list.
+//! are in `crates/sim-data-profile/data/missing_methods/`. Wrath has no native method list.
 #![cfg(not(feature = "client-wrath"))]
 
 use std::collections::BTreeSet;
 use std::fmt::Write;
-use std::fs;
-use std::path::Path;
 
+use sim_data_profile::missing_methods;
 use sim_data_profile::native_widget::NativeWidget;
 use sim_data_profile::widget_methods::WIDGETS;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -111,12 +110,7 @@ fn rows(kind: &str) -> BTreeSet<String> {
 }
 
 fn known_missing_methods() -> BTreeSet<String> {
-    let client = wow_ui_sim::client_profile::ACTIVE.cache_subdir();
-    let path = Path::new(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
-        .join("docs/wow-client-diff/missing-methods")
-        .join(format!("{client}.txt"));
-    let list = fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path:?}: {error}"));
-    list.lines().map(str::to_string).collect()
+    missing_methods::known_rows().map(str::to_string).collect()
 }
 
 fn difference(left: &BTreeSet<String>, right: &BTreeSet<String>) -> String {

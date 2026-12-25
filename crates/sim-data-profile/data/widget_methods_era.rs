@@ -1,7 +1,7 @@
 //! Native widget methods for era, product wow_classic_era.
 //! Source: wowless 74352f0cca5771652346baf862081ec87ebbe129,
 //! data/products/wow_classic_era/uiobjects.yaml, client build 1.15.9.71313,
-//! without the rows of tools/widget_method_corrections.tsv.
+//! without the rows of widget_method_corrections.tsv.
 //! Regenerate with `uv run tools/gen_widget_methods.py`.
 
 use crate::native_widget::NativeWidget;

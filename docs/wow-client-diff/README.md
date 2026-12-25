@@ -14,7 +14,6 @@ Source files in this directory:
 - `WowDiscovery.lua` — addon that dumps live client API surface
 - `WowBehaviorTest.lua` — addon that records actual values for edge-case behaviors
 - `diff_summary.txt` — counts at a glance
-- `missing-methods/<client>.txt` — native widget methods that the simulator does not have
 - `diff_c_functions_missing.txt` / `diff_c_functions_extra.txt` — C_* function gaps
 - `diff_c_namespaces_missing.txt` / `diff_c_namespaces_extra.txt` — C_* namespace gaps
 - `diff_enums_missing.txt` / `diff_enums_missing_values.txt` / `diff_enums_extra.txt` — enum gaps
@@ -133,7 +132,7 @@ sim's `NumLines` may not be tracking correctly.
 
 ## Frame Methods
 
-`missing-methods/<client>.txt` lists the native methods that a widget type of the simulator does not have.
+`crates/sim-data-profile/data/missing_methods/<client>.txt` lists the native methods that a widget type of the simulator does not have.
 The native lists come from the wowless data, not from the 2026-02-23 capture. See the
 [method surface contract](../specs/method-surface-baselines.md).
 

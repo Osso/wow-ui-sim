@@ -1,7 +1,7 @@
 //! Native widget methods for wowforever, product wowf.
 //! Source: wowless 74352f0cca5771652346baf862081ec87ebbe129,
 //! data/products/wowf/uiobjects.yaml, client build 1.60.1.71427,
-//! without the rows of tools/widget_method_corrections.tsv.
+//! without the rows of widget_method_corrections.tsv.
 //! Regenerate with `uv run tools/gen_widget_methods.py`.
 
 use crate::native_widget::NativeWidget;
