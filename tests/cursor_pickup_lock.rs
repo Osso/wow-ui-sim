@@ -98,7 +98,7 @@ fn a_pickup_and_its_cancel_send_only_lock_events() {
         let env = env();
         let changed = format!("ITEM_LOCK_CHANGED|{slot}");
         let mut taken = vec![changed.clone()];
-        // The Wrath interface code has no `ITEM_LOCKED`.
+        // The Wrath interface code has no `ITEM_LOCKED`; its EquipmentManager uses `ITEM_UNLOCKED`.
         if !cfg!(feature = "client-wrath") {
             taken.push(format!("ITEM_LOCKED|{slot}"));
         }

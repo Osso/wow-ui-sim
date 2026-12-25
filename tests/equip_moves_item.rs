@@ -114,7 +114,7 @@ const LOCK_CYCLE: &str = r#"
     assert(not C_Container.GetContainerItemInfo(0, 1).isLocked, "the old weapon is free")
 "#;
 
-/// The Wrath interface code has no `ITEM_LOCKED`.
+/// The Wrath interface code has no `ITEM_LOCKED`; its EquipmentManager uses `ITEM_UNLOCKED`.
 #[test]
 fn an_equip_request_sends_one_lock_and_unlock_cycle() {
     let env = vendor_env();

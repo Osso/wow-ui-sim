@@ -309,7 +309,8 @@ pub(crate) fn dispatch_lock_transition(
     let args = lock_event_args(slot);
     let dispatch = crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     dispatch(state, "ITEM_LOCK_CHANGED", &args)?;
-    // The 12340 vendor code has no ITEM_LOCKED; whether that client fires it is UNKNOWN.
+    // The 12340 interface code registers ITEM_UNLOCKED (EquipmentManager.lua:47, 67) and has no
+    // ITEM_LOCKED. Whether that client fires ITEM_LOCKED is UNKNOWN.
     if locked && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         return Ok(());
     }
