@@ -38,6 +38,8 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
     push_atlas_application_result(state, applied)
 }
 
+/// Same rule as SetTexture: a call that leaves every stored value as it was
+/// marks no redraw.
 fn apply_atlas_name(
     state: &LuaState,
     id: u64,
@@ -48,9 +50,7 @@ fn apply_atlas_name(
 ) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let widgets = &mut sim.widgets;
-    if let Some(frame) = widgets.get_mut_visual(id) {
-        frame.secret_texture = secret;
-    }
+    let before = widgets.get(id).map(atlas_region_state);
     // Every atlas replaces the file size, which can be the layout size of a line.
     if widgets
         .get(id)
@@ -58,13 +58,46 @@ fn apply_atlas_name(
     {
         widgets.mark_rect_dirty(id);
     }
+    if let Some(frame) = widgets.get_mut(id) {
+        frame.secret_texture = secret;
+    }
+    let applied = write_atlas_name(widgets, id, atlas_name, use_atlas_size, wrap_modes);
+    if widgets.get(id).map(atlas_region_state) != before {
+        widgets.mark_visual_dirty(id);
+    }
+    Ok(applied)
+}
+
+/// The stored values of a region that SetAtlas can write.
+fn atlas_region_state(frame: &crate::widget::Frame) -> impl PartialEq + use<> {
+    (
+        (frame.atlas.clone(), frame.texture.clone()),
+        (frame.texture_file_data_id, frame.texture_source_dimensions),
+        (
+            frame.tex_coords,
+            frame.tex_coords_quad,
+            frame.atlas_tex_coords,
+        ),
+        (frame.wrap_modes, frame.horiz_tile, frame.vert_tile),
+        (frame.texture_slice_margins, frame.texture_slice_mode),
+        (frame.width, frame.height, frame.secret_texture),
+    )
+}
+
+fn write_atlas_name(
+    widgets: &mut crate::widget::WidgetRegistry,
+    id: u64,
+    atlas_name: String,
+    use_atlas_size: bool,
+    wrap_modes: [Option<WrapMode>; 2],
+) -> bool {
     if atlas_name.trim().is_empty() {
         clear_atlas_texture(widgets, id);
-        return Ok(false);
+        return false;
     }
     let Some(lookup) = crate::atlas::get_render_atlas_info(&atlas_name) else {
         store_unknown_atlas(widgets, id, atlas_name);
-        return Ok(false);
+        return false;
     };
     if let Some(frame) = widgets.get_mut(id) {
         for (current, given) in frame.wrap_modes.iter_mut().zip(wrap_modes) {
@@ -72,11 +105,11 @@ fn apply_atlas_name(
         }
     }
     apply_atlas(widgets, id, &atlas_name, &lookup, use_atlas_size);
-    Ok(true)
+    true
 }
 
 fn store_unknown_atlas(widgets: &mut crate::widget::WidgetRegistry, id: u64, atlas_name: String) {
-    if let Some(frame) = widgets.get_mut_visual(id) {
+    if let Some(frame) = widgets.get_mut(id) {
         frame.atlas = Some(atlas_name);
         frame.texture = None;
         frame.texture_source_dimensions = None;
@@ -102,7 +135,7 @@ fn set_atlas_usage_error() -> LuaResult<u32> {
 
 fn clear_atlas_texture(widgets: &mut crate::widget::WidgetRegistry, id: u64) {
     let parent_info = collect_parent_slot(widgets, id);
-    if let Some(frame) = widgets.get_mut_visual(id) {
+    if let Some(frame) = widgets.get_mut(id) {
         frame.atlas = None;
         frame.texture = None;
         frame.texture_source_dimensions = None;
@@ -110,7 +143,7 @@ fn clear_atlas_texture(widgets: &mut crate::widget::WidgetRegistry, id: u64) {
         frame.atlas_tex_coords = None;
     }
     if let Some((parent_id, parent_key)) = parent_info {
-        clear_button_slot(widgets, parent_id, &parent_key);
+        write_button_slot(widgets, parent_id, &parent_key, None);
     }
 }
 
@@ -128,13 +161,8 @@ fn apply_atlas(
     let parent_info = collect_parent_slot(widgets, id);
     apply_atlas_to_frame(widgets, id, atlas_name, lookup, tex_coords, use_atlas_size);
     if let Some((parent_id, parent_key)) = parent_info {
-        propagate_atlas_to_button_slot(
-            widgets,
-            parent_id,
-            &parent_key,
-            info.file.to_string(),
-            tex_coords,
-        );
+        let slot = Some((info.file, tex_coords));
+        write_button_slot(widgets, parent_id, &parent_key, slot);
         // The highlight keeps its shown state: the renderer draws it on hover,
         // and a layout frame counts its rect.
         if parent_key != "HighlightTexture" {
@@ -178,8 +206,16 @@ fn collect_parent_slot(widgets: &crate::widget::WidgetRegistry, id: u64) -> Opti
     Some((parent_id, parent_key.to_string()))
 }
 
+fn is_rotating_statusbar_bar(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool {
+    widgets
+        .get(id)
+        .and_then(|frame| widgets.get(frame.parent_id?))
+        .is_some_and(|bar| bar.statusbar_rotates_texture && bar.statusbar_bar_id == Some(id))
+}
+
 /// Write atlas name, source texture, and atlas UVs into the child frame.
 /// When `use_atlas_size` is true, also resize the frame to the slot dimensions.
+/// The caller marks the redraw.
 pub(crate) fn apply_atlas_to_frame(
     widgets: &mut crate::widget::WidgetRegistry,
     id: u64,
@@ -188,16 +224,16 @@ pub(crate) fn apply_atlas_to_frame(
     tex_coords: (f32, f32, f32, f32),
     use_atlas_size: bool,
 ) {
-    let Some(frame) = widgets.get_mut_visual(id) else {
+    let rotating_bar = is_rotating_statusbar_bar(widgets, id);
+    let Some(frame) = widgets.get_mut(id) else {
         return;
     };
     let info = lookup.info;
-    frame.atlas = Some(atlas_name.to_string());
-    frame.texture = Some(info.file.to_string());
-    frame.texture_file_data_id = None;
-    frame.texture_source_dimensions = None;
-    frame.tex_coords = Some(tex_coords);
-    frame.atlas_tex_coords = Some(tex_coords);
+    store_atlas_source(frame, atlas_name, info.file, tex_coords);
+    // The quad of a rotating status bar holds the rotation, not SetTexCoord.
+    if !rotating_bar {
+        frame.tex_coords_quad = None;
+    }
     replace_tile_and_slice_state(frame, info);
     if use_atlas_size {
         let width = lookup.width() as f32;
@@ -207,6 +243,20 @@ pub(crate) fn apply_atlas_to_frame(
             widgets.mark_rect_dirty(id);
         }
     }
+}
+
+fn store_atlas_source(
+    frame: &mut crate::widget::Frame,
+    atlas_name: &str,
+    file: &str,
+    tex_coords: (f32, f32, f32, f32),
+) {
+    frame.atlas = Some(atlas_name.to_string());
+    frame.texture = Some(file.to_string());
+    frame.texture_file_data_id = None;
+    frame.texture_source_dimensions = None;
+    frame.tex_coords = Some(tex_coords);
+    frame.atlas_tex_coords = Some(tex_coords);
 }
 
 fn replace_tile_and_slice_state(frame: &mut crate::widget::Frame, info: &crate::atlas::AtlasInfo) {
@@ -224,87 +274,46 @@ fn replace_tile_and_slice_state(frame: &mut crate::widget::Frame, info: &crate::
     frame.texture_slice_mode = 0;
 }
 
-/// Copy atlas texture/UV data from a child texture onto the parent Button's
-/// corresponding slot field when `parent_key` names a standard button slot.
-fn propagate_atlas_to_button_slot(
-    widgets: &mut crate::widget::WidgetRegistry,
-    parent_id: u64,
+type SlotFields<'a> = (&'a mut Option<String>, &'a mut Option<(f32, f32, f32, f32)>);
+
+/// The texture and UV fields of the Button slot that `parent_key` names.
+fn button_slot_fields<'a>(
+    button: &'a mut crate::widget::Frame,
     parent_key: &str,
-    texture_path: String,
-    tex_coords: (f32, f32, f32, f32),
-) {
-    let Some(parent) = widgets.get_mut_visual(parent_id) else {
-        return;
-    };
-    if !matches!(
-        parent.widget_type,
-        crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
-    ) {
-        return;
-    }
-    match parent_key {
-        "NormalTexture" => {
-            parent.normal_texture = Some(texture_path);
-            parent.normal_tex_coords = Some(tex_coords);
-        }
-        "PushedTexture" => {
-            parent.pushed_texture = Some(texture_path);
-            parent.pushed_tex_coords = Some(tex_coords);
-        }
-        "HighlightTexture" => {
-            parent.highlight_texture = Some(texture_path);
-            parent.highlight_tex_coords = Some(tex_coords);
-        }
-        "DisabledTexture" => {
-            parent.disabled_texture = Some(texture_path);
-            parent.disabled_tex_coords = Some(tex_coords);
-        }
-        "CheckedTexture" => {
-            parent.checked_texture = Some(texture_path);
-            parent.checked_tex_coords = Some(tex_coords);
-        }
-        "DisabledCheckedTexture" => {
-            parent.disabled_checked_texture = Some(texture_path);
-            parent.disabled_checked_tex_coords = Some(tex_coords);
-        }
-        _ => {}
-    }
+) -> Option<SlotFields<'a>> {
+    let b = button;
+    Some(match parent_key {
+        "NormalTexture" => (&mut b.normal_texture, &mut b.normal_tex_coords),
+        "PushedTexture" => (&mut b.pushed_texture, &mut b.pushed_tex_coords),
+        "HighlightTexture" => (&mut b.highlight_texture, &mut b.highlight_tex_coords),
+        "DisabledTexture" => (&mut b.disabled_texture, &mut b.disabled_tex_coords),
+        "CheckedTexture" => (&mut b.checked_texture, &mut b.checked_tex_coords),
+        "DisabledCheckedTexture" => (
+            &mut b.disabled_checked_texture,
+            &mut b.disabled_checked_tex_coords,
+        ),
+        _ => return None,
+    })
 }
 
-fn clear_button_slot(
+/// Mirror a child's atlas into the parent Button's slot, or clear the slot.
+fn write_button_slot(
     widgets: &mut crate::widget::WidgetRegistry,
     parent_id: u64,
     parent_key: &str,
+    value: Option<(&str, (f32, f32, f32, f32))>,
 ) {
-    let Some(parent) = widgets.get_mut_visual(parent_id) else {
+    let Some((texture, tex_coords)) = widgets
+        .get_mut(parent_id)
+        .and_then(|button| button_slot_fields(button, parent_key))
+    else {
         return;
     };
-    match parent_key {
-        "NormalTexture" => {
-            parent.normal_texture = None;
-            parent.normal_tex_coords = None;
-        }
-        "PushedTexture" => {
-            parent.pushed_texture = None;
-            parent.pushed_tex_coords = None;
-        }
-        "HighlightTexture" => {
-            parent.highlight_texture = None;
-            parent.highlight_tex_coords = None;
-        }
-        "DisabledTexture" => {
-            parent.disabled_texture = None;
-            parent.disabled_tex_coords = None;
-        }
-        "CheckedTexture" => {
-            parent.checked_texture = None;
-            parent.checked_tex_coords = None;
-        }
-        "DisabledCheckedTexture" => {
-            parent.disabled_checked_texture = None;
-            parent.disabled_checked_tex_coords = None;
-        }
-        _ => {}
+    let (path, coords) = value.unzip();
+    if texture.as_deref() != path || *tex_coords != coords {
+        *texture = path.map(str::to_string);
+        *tex_coords = coords;
+        widgets.mark_visual_dirty(parent_id);
     }
 }
 

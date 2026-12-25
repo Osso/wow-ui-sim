@@ -338,6 +338,7 @@ fn apply_attachment_atlas(sim: &mut SimState, id: u64, source: &AttachmentSource
             info.bottom_tex_coord,
         );
         apply_atlas_to_frame(&mut sim.widgets, id, name, &lookup, slot, false);
+        sim.widgets.mark_visual_dirty(id);
     }
 }
 
