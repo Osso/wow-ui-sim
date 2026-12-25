@@ -527,7 +527,7 @@ fn confirmation_for_item(inputs: &OwnedItemEquipInputs, bonding: u8) -> Option<E
     })
 }
 
-fn is_tradeable_bound_item(inputs: &OwnedItemEquipInputs) -> bool {
+pub(crate) fn is_tradeable_bound_item(inputs: &OwnedItemEquipInputs) -> bool {
     const BINDING_ENCHANT_EXCLUDED: u32 = 8192;
     const SPECIES_BOUND: u32 = 16;
     let binding_enchantment =

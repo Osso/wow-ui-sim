@@ -24,6 +24,7 @@ The original `MerchantFrame` (`Blizzard_UIPanels_Game_Classic.toc:59-60`: `Vanil
 - [ ] An offer is not an owned item: mail, trade, auction house, guild bank and equipment never take it. This rule applies to all clients.
 - [ ] `PickupMerchantItem` sells a held own item from a bag or from an equipment slot, before it reads the index. Index 0 is the drop on the window. A part of a split stack is refused and stays on the cursor.
 - [ ] The client has no refusal for an item without a sell price: it sends the request and clears the cursor (VERIFIED, answer 260). Simulator policy, the native reply is UNKNOWN: the server refuses that item without an error, so it stays in its slot, unlocked, and the money does not change. The reply comes at once.
+- [ ] `PickupMerchantItem` with a held bound item that has trade time left sends `MERCHANT_CONFIRM_TRADE_TIMER_REMOVAL` with the item link. Nothing is sold and the item stays held. `SellCursorItem()`, the answer of the original dialog, sells it without a question. VERIFIED (answer 260) for Retail and Mists. Gap: Retail also compares the item with a player list whose content is UNKNOWN. Wrath has neither the event nor `SellCursorItem` in its interface code.
 - [ ] A second pickup of the same item ID, also at another index, clears the offer. Another offer replaces it. An index without an offer clears it.
 - [ ] INFERRED from Retail: `BuyMerchantItem` releases a held offer, so the confirmation dialog buys one time.
 

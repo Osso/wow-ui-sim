@@ -597,7 +597,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetMerchantItemCostItem", get_merchant_item_cost_item)?;
     LuaApiMut::register_function(lua, "GetMerchantItemMaxStack", get_merchant_item_max_stack)?;
     LuaApiMut::register_function(lua, "BuyMerchantItem", buy_merchant_item)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    // Every GameCursorDocumentation.lua has it; the Wrath interface code does not.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "SellCursorItem", sell_cursor_item)?;
     }
     LuaApiMut::register_function(lua, "BuybackItem", buyback_item)
