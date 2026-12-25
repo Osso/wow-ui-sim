@@ -411,13 +411,13 @@ fn return_false(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `ClubFinderDocumentation.lua`: a nilable `Enum.ClubFinderDisableReason`. Muted is 0, which
 /// is true in Lua, so an enabled finder must answer nil.
-/// INFERRED: with several restrictions, the lowest enum value is reported.
+/// VERIFIED for Mists and Retail (answer 250): the order of the conditions.
 fn get_club_finder_disable_reason(state: &mut LuaState) -> LuaResult<u32> {
     let reason = {
         let sim = borrow_state(state)?;
         if sim.social_restrictions.is_muted {
             Some(CLUB_FINDER_DISABLE_REASON_MUTED)
-        } else if sim.social_restrictions.silenced() {
+        } else if sim.social_restrictions.silenced() || sim.social_restrictions.is_squelched {
             Some(CLUB_FINDER_DISABLE_REASON_SILENCED)
         } else if sim.account_type.is_veteran_trial() {
             Some(CLUB_FINDER_DISABLE_REASON_VETERAN_TRIAL)
