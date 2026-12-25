@@ -809,7 +809,9 @@ fn original_bag_glow_tracks_arrivals_and_clears() {
     assert_eq!(visible_new_bag_slots(&env), "");
     env.exec("A_Admin.AddBagItem(0, 2, 159); C_Container.PickupContainerItem(0, 2)")
         .unwrap();
-    env.exec("assert(not C_NewItems.IsNewItem(0, 2)); C_Container.PickupContainerItem(0, 1); assert(C_NewItems.IsNewItem(0, 1))").unwrap();
-    env.exec("A_Admin.RemoveBagItem(0, 1); assert(not C_NewItems.IsNewItem(0, 1))")
+    // A move takes the mark from the source and gives it to the target.
+    env.exec("C_Container.PickupContainerItem(0, 3); assert(not C_NewItems.IsNewItem(0, 2) and C_NewItems.IsNewItem(0, 3))")
+        .unwrap();
+    env.exec("A_Admin.RemoveBagItem(0, 3); assert(not C_NewItems.IsNewItem(0, 3))")
         .unwrap();
 }

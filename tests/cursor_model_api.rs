@@ -58,7 +58,8 @@ fn item_setters_report_stored_ids_and_clears_zero_them() {
 #[test]
 fn typed_setters_clear_first_and_report_the_previous_mode() {
     let env = env();
-    env.exec("A_Admin.SetPetActionSlot(1, 'Claw', 'icon', 16827)").unwrap();
+    env.exec("A_Admin.SetPetActionSlot(1, 'Claw', 'icon', 16827)")
+        .unwrap();
     env.exec(
         r#"
         -- WM54 Q1/Q2: typed pickups run the shared clear, then report
@@ -125,7 +126,7 @@ fn bag_item(item_id: u32) -> wow_ui_sim::lua_api::state::BagItem {
 }
 
 #[test]
-fn same_mode_replacement_reports_only_the_clear_except_owned_items() {
+fn same_mode_replacement_reports_only_the_clear() {
     let env = env();
     env.exec(
         r#"
@@ -135,13 +136,12 @@ fn same_mode_replacement_reports_only_the_clear_except_owned_items() {
         assert(log == 'ACTIONBAR_HIDEGRID;CURSOR_CHANGED,true,0,3,0;ACTIONBAR_SHOWGRID', log)
         assert(CursorHasSpell())
         ClearCursor()
-        -- Owned Item-to-Item still fires: its previous mode is read after the
-        -- clear. Default backpack: Hearthstone in slot 1, water in slot 2.
+        -- A swap clears the cursor; the displaced item goes to the source slot
+        -- (clean room 172). Default backpack: Hearthstone in slot 1, water in slot 2.
         C_Container.PickupContainerItem(0, 1)
         log = record(function() C_Container.PickupContainerItem(0, 2) end)
-        assert(log == 'ACTIONBAR_HIDEGRID;CURSOR_CHANGED,true,0,1,0;ACTIONBAR_SHOWGRID;CURSOR_CHANGED,false,1,0,0', log)
-        local kind, item = GetCursorInfo()
-        assert(kind == 'item' and item == 159, tostring(item))
+        assert(log == 'ACTIONBAR_HIDEGRID;CURSOR_CHANGED,true,0,1,0', log)
+        assert(GetCursorInfo() == nil and C_Container.GetContainerItemID(0, 1) == 159)
         assert(C_Container.GetContainerItemID(0, 2) == 6948)
     "#,
     )

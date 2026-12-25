@@ -1,0 +1,251 @@
+//! A held item stays in its slot and is locked there (clean room 172, Retail and Mists).
+
+use crate::common::event_log;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Backpack: Hearthstone in slot 1, five Refreshing Spring Water in slot 2. Thunderfury is worn.
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 6948, 1)
+        A_Admin.AddBagItem(0, 2, 159, 5)
+        A_Admin.EquipItem(16, 19019)
+        pickup = C_Container.PickupContainerItem
+
+        function assertStack(slot, itemID, count, locked)
+            local info = C_Container.GetContainerItemInfo(0, slot)
+            if not itemID then
+                assert(info == nil, 'slot ' .. slot .. ' is not empty')
+                return
+            end
+            assert(info, 'slot ' .. slot .. ' is empty')
+            assert(info.itemID == itemID and info.stackCount == count, info.itemID .. ' x' .. info.stackCount)
+            assert(info.isLocked == locked, 'lock of slot ' .. slot)
+        end
+        "#,
+    )
+    .unwrap();
+    event_log::install(&env);
+    env
+}
+
+/// The events of `script` whose names start with one of `prefixes`.
+fn events(env: &WowLuaEnv, script: &str, prefixes: &[&str]) -> Vec<String> {
+    event_log::take(env);
+    env.exec(script).unwrap();
+    let mut events = event_log::take(env);
+    events.retain(|event| prefixes.iter().any(|prefix| event.starts_with(prefix)));
+    events
+}
+
+const LOCKS: &[&str] = &["ITEM_LOCK", "ITEM_UNLOCKED"];
+const INVENTORY: &[&str] = &[
+    "BAG_UPDATE",
+    "PLAYER_EQUIPMENT_CHANGED",
+    "UNIT_INVENTORY_CHANGED",
+];
+
+#[test]
+fn a_held_bag_item_stays_in_its_locked_slot() {
+    let env = env();
+    env.exec(
+        r#"
+        local free = C_Container.GetContainerNumFreeSlots(0)
+        pickup(0, 2)
+        assert(CursorHasItem())
+        assertStack(2, 159, 5, true)
+        assertStack(1, 6948, 1, false)
+        assert(C_Container.GetContainerNumFreeSlots(0) == free)
+        assert(C_Item.GetItemCount(159) == 5)
+        ClearCursor()
+        assert(not CursorHasItem())
+        assertStack(2, 159, 5, false)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_held_worn_item_stays_in_its_locked_slot() {
+    let env = env();
+    env.exec(
+        r#"
+        PickupInventoryItem(16)
+        assert(CursorHasItem())
+        assert(GetInventoryItemID('player', 16) == 19019 and IsInventoryItemLocked(16))
+        PickupInventoryItem(16)
+        assert(not CursorHasItem())
+        assert(GetInventoryItemID('player', 16) == 19019 and not IsInventoryItemLocked(16))
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_pickup_and_its_cancel_send_only_lock_events() {
+    for (take, cancel, slot) in [
+        ("pickup(0, 1)", "ClearCursor()", "0|1"),
+        ("pickup(0, 1)", "pickup(0, 1)", "0|1"),
+        (
+            "C_Container.SplitContainerItem(0, 2, 2)",
+            "pickup(0, 2)",
+            "0|2",
+        ),
+        ("PickupInventoryItem(16)", "ClearCursor()", "16|nil"),
+    ] {
+        let env = env();
+        let changed = format!("ITEM_LOCK_CHANGED|{slot}");
+        assert_eq!(
+            events(&env, take, LOCKS),
+            [changed.clone(), format!("ITEM_LOCKED|{slot}")],
+            "{take}"
+        );
+        assert_eq!(
+            events(&env, cancel, LOCKS),
+            [changed, format!("ITEM_UNLOCKED|{slot}")],
+            "{cancel}"
+        );
+        let both = format!("{take}; {cancel}");
+        assert!(events(&env, &both, INVENTORY).is_empty(), "{both}");
+    }
+}
+
+/// The other clients keep a `CURSOR_CHANGED` without arguments (named gap).
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_swap_reports_each_step_in_order() {
+    const DRAG: &[&str] = &["ITEM_", "ACTIONBAR_", "CURSOR_"];
+    let env = env();
+    assert_eq!(
+        events(&env, "pickup(0, 1)", DRAG),
+        [
+            "ACTIONBAR_SHOWGRID",
+            "CURSOR_CHANGED|false|1|0|0",
+            "ITEM_LOCK_CHANGED|0|1",
+            "ITEM_LOCKED|0|1",
+        ]
+    );
+    // The last four are the answer of the server. Its order is a simulator policy.
+    assert_eq!(
+        events(&env, "pickup(0, 2)", DRAG),
+        [
+            "ITEM_LOCK_CHANGED|0|2",
+            "ITEM_LOCKED|0|2",
+            "ACTIONBAR_HIDEGRID",
+            "CURSOR_CHANGED|true|0|1|0",
+            "ITEM_LOCK_CHANGED|0|1",
+            "ITEM_UNLOCKED|0|1",
+            "ITEM_LOCK_CHANGED|0|2",
+            "ITEM_UNLOCKED|0|2",
+        ]
+    );
+}
+
+#[test]
+fn a_swap_puts_the_displaced_item_into_the_source_slot() {
+    let env = env();
+    env.exec(
+        r#"
+        pickup(0, 1)
+        pickup(0, 2)
+        assert(not CursorHasItem())
+        assertStack(1, 159, 5, false)
+        assertStack(2, 6948, 1, false)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_split_part_leaves_the_stack_at_the_drop() {
+    let env = env();
+    env.exec(
+        r#"
+        C_Container.SplitContainerItem(0, 2, 2)
+        assertStack(2, 159, 5, true)
+        pickup(0, 4)
+        assert(not CursorHasItem())
+        assertStack(2, 159, 3, false)
+        assertStack(4, 159, 2, false)
+        "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean room 172): a pickup of a locked slot does nothing and reports no error.
+#[test]
+fn a_locked_slot_gives_nothing() {
+    let env = env();
+    env.exec("pickup(0, 1); ClickSendMailItemButton(1); assert(HasSendMailItem(1))")
+        .unwrap();
+    let all = events(&env, "pickup(0, 1)", &[""]);
+    assert!(all.is_empty(), "{all:?}");
+    env.exec("assert(not CursorHasItem()); assertStack(1, 6948, 1, true)")
+        .unwrap();
+}
+
+#[test]
+fn a_consumer_takes_the_held_item_out_of_its_slot_once() {
+    let env = env();
+    env.exec(
+        r#"
+        C_Container.SplitContainerItem(0, 2, 2)
+        DeleteCursorItem()
+        assert(not CursorHasItem())
+        assertStack(2, 159, 3, false)
+
+        InitiateTrade('Jaina')
+        pickup(0, 2)
+        ClickTradeButton(1)
+        assert(not CursorHasItem())
+        assertStack(2, nil)
+        CancelTrade()
+        assertStack(2, 159, 3, false)
+        "#,
+    )
+    .unwrap();
+}
+
+/// INFERRED: the cursor only refers to the item, so a drop cannot create it again.
+#[test]
+fn an_item_that_left_its_slot_cannot_be_dropped() {
+    for drop in [
+        "pickup(0, 4)",
+        "PutItemInBackpack()",
+        "EquipCursorItem(1)",
+        "DeleteCursorItem()",
+        "ClearCursor()",
+    ] {
+        let env = env();
+        env.exec("pickup(0, 1); A_Admin.RemoveBagItem(0, 1)")
+            .unwrap();
+        env.exec(drop).unwrap();
+        env.exec("ClearCursor(); assert(not CursorHasItem())")
+            .unwrap();
+        let sim = env.state().borrow();
+        let bags = sim.bag_items.values();
+        assert!(
+            !bags.map(|item| item.item_id).any(|id| id == 6948),
+            "{drop}"
+        );
+        let mut worn = sim.player.equipped_items.values();
+        assert!(!worn.any(|item| item.item_id == 6948), "{drop}");
+    }
+}
+
+/// VERIFIED (clean room 172, Retail and Mists): the second value says that the slot is empty.
+#[test]
+fn an_equipment_event_says_if_the_slot_is_empty() {
+    const EQUIPMENT: &[&str] = &["PLAYER_EQUIPMENT_CHANGED"];
+    let env = env();
+    assert_eq!(
+        events(&env, "PickupInventoryItem(16); pickup(0, 4)", EQUIPMENT),
+        ["PLAYER_EQUIPMENT_CHANGED|16|true"]
+    );
+    assert_eq!(
+        events(&env, "pickup(0, 4); PickupInventoryItem(16)", EQUIPMENT),
+        ["PLAYER_EQUIPMENT_CHANGED|16|false"]
+    );
+}

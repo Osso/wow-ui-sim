@@ -94,7 +94,6 @@ fn startup_collection_secondary_transmog_reads_equipped_item(env: &WowLuaEnv) {
         PickupInventoryItem(1)
         C_Container.PickupContainerItem(0, 1)
         check(bag, 111, 222, 333)
-        PickupInventoryItem(1)
         check(equipped, 444, 0, 555)
     "#).unwrap();
 }
