@@ -1067,10 +1067,12 @@ fn a_profession_opens_with_its_newest_line_and_keeps_a_selected_one() {
     .unwrap();
 }
 
-/// The parent category of the Forever recipes names the profession, so no line is a candidate.
+/// VERIFIED on Forever (clean-room answer 232): the parent category of the recipes is on the line of
+/// the profession, so no line is a candidate and the child is 0. Answer 159, A.2: a reopen keeps the
+/// line.
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn a_profession_opens_with_itself_and_an_open_one_keeps_its_line() {
+fn a_profession_without_a_candidate_has_no_child_line() {
     let env = env();
     env.exec(
         r#"
@@ -1079,14 +1081,72 @@ fn a_profession_opens_with_itself_and_an_open_one_keeps_its_line() {
             assert(trade.OpenTradeSkill(profession))
             return trade.GetChildProfessionInfo().professionID
         end
-        assert(opened(164) == 164)
+        assert(opened(164) == 0)
+        local child = trade.GetChildProfessionInfo()
+        assert(child.sourceCounter == 0 and child.professionName == "")
+        assert(trade.GetBaseProfessionInfo().professionID == 164)
+        assert(select('#', trade.GetCategories()) == 1 and trade.GetTradeSkillLine() == 164)
+        trade.SetRecipeFavorite(2662, true)
+        assert(trade.IsRecipeFavorite(2662), "the open profession")
+        assert(opened(164) == 0 and trade.GetBaseProfessionInfo().sourceCounter == 1, "a reopen")
         trade.SetProfessionChildSkillLineID(2938)
         assert(opened(164) == 2938, "the active profession keeps its line")
-        assert(opened(186) == 186)
-        assert(opened(164) == 164, "the saved line is no candidate")
+        assert(opened(186) == 0)
+        assert(opened(164) == 0, "the saved line is no candidate")
         "#,
     )
     .unwrap();
+}
+
+/// VERIFIED on Retail (clean-room answer 232): without a candidate the child is 0, not the
+/// profession. INFERRED: the same for `OpenTradeSkill`, and a line without a rank is no candidate.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_profession_without_a_candidate_has_no_child_line() {
+    let env = env();
+    forget_child_lines(&env, 186);
+    env.exec(
+        r#"
+        local trade = C_TradeSkillUI
+        assert(trade.OpenTradeSkill(164))
+        assert(trade.GetChildProfessionInfo().professionID == 2907, "a candidate")
+
+        assert(trade.OpenTradeSkill(186))
+        local child, base = trade.GetChildProfessionInfo(), trade.GetBaseProfessionInfo()
+        assert(child.professionID == 0 and child.sourceCounter == 0, child.professionID)
+        assert(child.professionName == "" and child.expansionName == "")
+        assert(base.professionID == 186 and trade.GetTradeSkillLine() == 186)
+        assert(#trade.GetChildProfessionInfos() == 12)
+        assert(trade.OpenTradeSkill(186))
+        assert(trade.GetBaseProfessionInfo().sourceCounter == base.sourceCounter, "a reopen")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Take the rank of each line for an expansion of a profession.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn forget_child_lines(env: &wow_ui_sim::lua_api::WowLuaEnv, profession: i32) {
+    let lines: String = env
+        .eval(&format!(
+            "assert(C_TradeSkillUI.OpenTradeSkill({profession})) \
+             local ids = {{}} \
+             for _, line in ipairs(C_TradeSkillUI.GetChildProfessionInfos()) do \
+                 ids[#ids + 1] = line.professionID \
+             end \
+             C_TradeSkillUI.CloseTradeSkill() \
+             return table.concat(ids, ' ')"
+        ))
+        .unwrap();
+    let unlearned = LineRank {
+        current: 0,
+        maximum: 0,
+    };
+    let mut sim = env.state().borrow_mut();
+    for line in lines.split(' ') {
+        let line = line.parse().expect("line ID");
+        sim.crafting.skill_ranks.insert(line, unlearned);
+    }
 }
 
 /// Clean-room answer 159, A.3: recipe, line of the root category, line of the expansion.
@@ -1166,8 +1226,8 @@ fn a_recipe_of_another_profession_changes_the_data_source_over_ticks() {
     let changing = format!("TRADE_SKILL_DATA_SOURCE_CHANGING true 164 {mining}");
     assert_eq!(take_data_source_log(&env), changing);
     env.fire_on_update(0.016).unwrap();
-    // The Forever categories name no line of Blacksmithing that a profession can open with.
-    let line = if HAS_EXPANSION_WINDOW { 2907 } else { 164 };
+    // Clean-room answer 232: Forever has no candidate line of Blacksmithing, so the child is 0.
+    let line = if HAS_EXPANSION_WINDOW { 2907 } else { 0 };
     let changed = format!(
         "TRADE_SKILL_DATA_SOURCE_CHANGED false 164 {line};TRADE_SKILL_LIST_UPDATE false 164 {line}"
     );
@@ -1265,7 +1325,8 @@ fn the_source_counter_counts_the_data_source_changes() {
     env.exec(
         r#"
         local trade = C_TradeSkillUI
-        local function counter() return trade.GetChildProfessionInfo().sourceCounter end
+        -- The base table: without a child line (answer 232) the child table has the counter 0.
+        local function counter() return trade.GetBaseProfessionInfo().sourceCounter end
         assert(counter() == 0)
         assert(trade.OpenTradeSkill(186) and counter() == 1)
         assert(trade.OpenTradeSkill(186) and counter() == 1, "the same data source")
@@ -1297,7 +1358,7 @@ fn the_source_counter_counts_the_data_source_changes() {
         assert(log == "TRADE_SKILL_DATA_SOURCE_CHANGING 2;TRADE_SKILL_DATA_SOURCE_CHANGED 3;"
             .. "TRADE_SKILL_LIST_UPDATE 3", log)
         C_TradeSkillUI.OpenRecipe(2662)
-        assert(C_TradeSkillUI.GetChildProfessionInfo().sourceCounter == 3, "the open profession")
+        assert(C_TradeSkillUI.GetBaseProfessionInfo().sourceCounter == 3, "the open profession")
         "#,
     )
     .unwrap();
