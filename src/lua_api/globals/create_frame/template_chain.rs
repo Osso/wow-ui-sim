@@ -431,7 +431,7 @@ fn apply_template_entry_data(
     attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
     restore_template_local_source(state, previous_local_source);
     crate::lua_api::globals::template::direct::apply_node_flags(
-        &mut *crate::lua_api::methods::borrow_state_mut(state)?,
+        &mut borrow_state_mut(state)?,
         frame_id,
         &entry.frame,
     );
