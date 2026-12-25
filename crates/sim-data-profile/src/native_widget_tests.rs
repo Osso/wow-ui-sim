@@ -54,3 +54,32 @@ fn projected_texture_methods_are_on_the_ptr_actor_only() {
     assert_eq!(has("Actor", method), cfg!(feature = "client-ptr"));
     assert!(!has("GameTooltip", method));
 }
+
+#[test]
+fn a_widget_has_its_own_and_inherited_scripts_only() {
+    let script = |widget: &str, name| NativeWidget::find(widget).unwrap().script(name);
+    assert_eq!(script("Button", "onclick"), Some("OnClick"));
+    assert_eq!(script("CheckButton", "OnClick"), Some("OnClick"));
+    assert_eq!(script("Button", "OnEvent"), Some("OnEvent"));
+    assert_eq!(script("Texture", "OnEnter"), Some("OnEnter"));
+    assert_eq!(script("Alpha", "OnFinished"), Some("OnFinished"));
+    assert_eq!(script("Alpha", "OnLoop"), None);
+    assert_eq!(script("Frame", "OnClick"), None);
+    assert_eq!(script("Texture", "OnEvent"), None);
+    assert_eq!(NativeWidget::any_script("ONCLICK"), Some("OnClick"));
+    assert_eq!(NativeWidget::any_script("OnNoSuchScript"), None);
+}
+
+/// Clean-room answer 187.
+#[test]
+fn the_retail_clients_have_three_tooltip_scripts() {
+    let tooltip = NativeWidget::find("GameTooltip").unwrap();
+    let retail = cfg!(any(
+        feature = "profile-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    assert_eq!(tooltip.scripts.len(), if retail { 3 } else { 10 });
+    assert!(tooltip.script("OnTooltipCleared").is_some());
+    assert_eq!(tooltip.script("OnTooltipSetItem").is_none(), retail);
+}

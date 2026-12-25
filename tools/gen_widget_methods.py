@@ -2,7 +2,7 @@
 # /// script
 # dependencies = ["pyyaml"]
 # ///
-"""Generate the native method list of each widget type from pinned wowless product data.
+"""Generate the native method and script lists of each widget type from pinned wowless product data.
 
 The clone must contain REVISION; its checkout does not matter. Wrath has no
 wowless product, so it has no list.
@@ -37,7 +37,11 @@ def product_yaml(repo, product, name):
 def read_widgets(repo, product):
     objects = product_yaml(repo, product, "uiobjects.yaml")
     return {
-        name: {"parents": sorted(entry["inherits"] or {}), "methods": set(entry["methods"] or {})}
+        name: {
+            "parents": sorted(entry["inherits"] or {}),
+            "methods": set(entry["methods"] or {}),
+            "scripts": sorted(entry.get("scripts") or {}),
+        }
         for name, entry in objects.items()
     }
 
@@ -67,7 +71,7 @@ def rust_list(names):
 
 def render(profile, product, build, widgets):
     lines = [
-        f"//! Native widget methods for {profile}, product {product}.",
+        f"//! Native widget methods and scripts for {profile}, product {product}.",
         f"//! Source: wowless {REVISION},",
         f"//! data/products/{product}/uiobjects.yaml, client build {build['version']}.{build['build']},",
         "//! without the rows of widget_method_corrections.tsv.",
@@ -81,8 +85,10 @@ def render(profile, product, build, widgets):
     for name, widget in sorted(widgets.items()):
         parents = rust_list(widget["parents"])
         methods = rust_list(sorted(widget["methods"]))
+        scripts = rust_list(widget["scripts"])
         lines.append(
-            f"    NativeWidget {{ name: {json.dumps(name)}, parents: {parents}, methods: {methods} }},"
+            f"    NativeWidget {{ name: {json.dumps(name)}, parents: {parents}, "
+            f"methods: {methods}, scripts: {scripts} }},"
         )
     return "\n".join([*lines, "];", ""])
 
