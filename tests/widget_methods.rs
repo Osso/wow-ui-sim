@@ -679,7 +679,7 @@ fn test_resize_bounds_clamp() {
     let id = state.widgets.get_id_by_name("TestResizeBounds").unwrap();
     let frame = state.widgets.get(id).unwrap();
     assert_eq!(frame.resize_bounds_min, (100.0, 50.0));
-    assert_eq!(frame.resize_bounds_max, Some((300.0, 200.0)));
+    assert_eq!(frame.resize_bounds_max, (300.0, 200.0));
 }
 
 // ============================================================================

@@ -112,7 +112,7 @@ macro_rules! frame_defaults {
                 movable: false,
                 resizable: false,
                 resize_bounds_min: (0.0, 0.0),
-                resize_bounds_max: None,
+                resize_bounds_max: (0.0, 0.0),
                 user_placed: false,
                 dont_save_position: false,
                 registered_mouse_buttons: HashSet::new(),
