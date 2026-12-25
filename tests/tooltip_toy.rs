@@ -96,7 +96,6 @@ fn game_tooltip_set_toy_catalog_names_without_generic_line() {
     let env = env();
     env.exec(
         r#"
-        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         for _, t in ipairs({
             {18705, 'Mature Black Dragon Sinew'},
             {17193, 'Sulfuron Hammer'},
@@ -105,6 +104,7 @@ fn game_tooltip_set_toy_catalog_names_without_generic_line() {
             assert(direct.id == t[1], 'toy data identity ' .. t[1])
             assert(direct.lines[1].leftText == t[2], 'toy data title ' .. t[1])
             GameTooltip:Hide()
+            GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
             GameTooltip:SetToyByItemID(t[1])
             assert(GameTooltip:IsVisible(), 'toy tooltip hidden ' .. t[1])
             for i = 1, GameTooltip:NumLines() do

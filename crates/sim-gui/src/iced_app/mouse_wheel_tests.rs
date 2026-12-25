@@ -200,3 +200,43 @@ fn xml_wheel_script_enables_input_for_templates_and_respects_opt_out() {
         .exec("assert(WheelXmlInstance:GetVerticalScroll() == 40)")
         .unwrap();
 }
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn wheel_on_empty_space_of_a_runtime_scroll_box_scrolls_it() {
+    let mut app = build_test_app(ScreenKind::Game);
+    load_blizzard_addon_closure(&app, "Blizzard_SharedXML");
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            WheelBox = CreateFrame("Frame", "WheelBox", UIParent, "WowScrollBoxList")
+            WheelBox:SetSize(200, 200)
+            WheelBox:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+            local bar = CreateFrame("EventFrame", nil, UIParent, "MinimalScrollBar")
+            bar:SetPoint("TOPLEFT", WheelBox, "TOPRIGHT")
+            bar:SetPoint("BOTTOMLEFT", WheelBox, "BOTTOMRIGHT")
+            local rowSpacing = 140
+            local view = CreateScrollBoxListLinearView(0, 0, 0, 0, rowSpacing)
+            view:SetElementExtent(20)
+            view:SetElementInitializer("Button", function() end)
+            ScrollUtil.InitScrollBoxListWithScrollBar(WheelBox, bar, view)
+            WheelBox:SetDataProvider(CreateDataProviderByIndexCount(30))
+            assert(WheelBox:GetScrollPercentage() == 0)
+            "#,
+        )
+        .unwrap();
+    rebuild_hittable_cache(&app);
+    app.handle_mouse_move(Point::new(150.0, 200.0));
+    app.env
+        .borrow()
+        .exec("for _, row in ipairs(WheelBox:GetFrames()) do assert(not row:IsMouseOver()) end")
+        .unwrap();
+    app.handle_scroll(0.0, -1.0);
+    let scrolled: f64 = app
+        .env
+        .borrow()
+        .eval("return WheelBox:GetScrollPercentage()")
+        .unwrap();
+    assert!(scrolled > 0.0, "scroll percentage {scrolled}");
+}

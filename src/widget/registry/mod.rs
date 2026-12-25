@@ -13,7 +13,7 @@ mod size_changes;
 pub(crate) use size_changes::has_queryable_rect;
 mod storage;
 
-use super::Frame;
+use super::{Frame, WidgetType};
 pub use anchor::AnchorCyclePath;
 pub use region_animation::{PivotChange, PivotTransform, RegionTransform};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -30,6 +30,37 @@ pub struct RenderDirtyBatch {
     pub strata_mask: u16,
     pub frame_ids: Option<FxHashSet<u64>>,
     pub sources: FxHashMap<u64, FxHashSet<RenderDirtySource>>,
+}
+
+/// Objects that are not frames although they use `WidgetType::Frame`.
+const SCRIPT_OBJECT_TYPES: [&str; 15] = [
+    "Alpha",
+    "Animation",
+    "AnimationGroup",
+    "ControlPoint",
+    "FlipBook",
+    "LineScale",
+    "LineTranslation",
+    "ModelSceneActor",
+    "Path",
+    "RadialProgress",
+    "Rotation",
+    "Scale",
+    "TextureCoordTranslation",
+    "Translation",
+    "VertexColor",
+];
+
+/// Whether the object is a `Frame` or a type that inherits it.
+fn is_frame_type(frame: &Frame) -> bool {
+    match frame.widget_type {
+        WidgetType::Texture | WidgetType::FontString | WidgetType::Line => false,
+        WidgetType::Frame => frame
+            .object_type_name
+            .as_deref()
+            .is_none_or(|name| !SCRIPT_OBJECT_TYPES.contains(&name)),
+        _ => true,
+    }
 }
 
 /// Registry of all widgets in the UI.
@@ -574,11 +605,14 @@ impl WidgetRegistry {
         paths.into_iter().collect()
     }
 
+    /// The next frame that `EnumerateFrames` returns, in creation order.
     pub fn next_enumerable_id_after(&self, after_id: u64) -> Option<u64> {
         let ids = &self.ordered_ids[self.ordered_ids.partition_point(|&id| id <= after_id)..];
-        ids.iter()
-            .copied()
-            .find(|id| self.widgets.get(id).is_some_and(|frame| !frame.forbidden))
+        ids.iter().copied().find(|id| {
+            self.widgets
+                .get(id)
+                .is_some_and(|frame| !frame.forbidden && is_frame_type(frame))
+        })
     }
 
     /// Clear all cached layout rects (e.g. after screen resize).

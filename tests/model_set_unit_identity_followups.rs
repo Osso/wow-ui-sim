@@ -109,8 +109,10 @@ fn tabard_model_set_unit_obeys_identity_contract() {
 }
 
 #[test]
-fn model_scene_set_unit_obeys_identity_contract() {
-    assert_set_unit_identity_contract("ModelScene");
+fn model_scene_has_no_set_unit() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("assert(CreateFrame('ModelScene').SetUnit == nil)")
+        .unwrap();
 }
 
 #[test]

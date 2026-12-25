@@ -134,10 +134,11 @@ fn test_set_hyperlink_spell_link_populates_spell_tooltip() {
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
     assert_eq!(td.lines[0].left_text, "Flash of Light");
-    assert_eq!(
-        state.tooltips.get(&gt_id).and_then(|td| td.spell_id),
-        Some(19750)
-    );
+    drop(state);
+    let (name, spell_id): (String, u32) = env
+        .eval("return (GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell)(GameTooltip)")
+        .unwrap();
+    assert_eq!((name.as_str(), spell_id), ("Flash of Light", 19750));
 }
 
 #[test]
@@ -421,9 +422,9 @@ fn test_set_unit_invalid_returns_false() {
 }
 
 const PARTY_RACE_LINES_LUA: &str = r#"
-    GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
     for _, unit in ipairs({'party1', 'party2', 'party3', 'party4', 'player'}) do
         GameTooltip:Hide()
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         assert(GameTooltip:SetUnit(unit), 'set unit: ' .. unit)
         assert(GameTooltip:IsVisible(), 'unit tooltip hidden: ' .. unit)
         assert(GameTooltip:NumLines() >= 4, 'unit lines: ' .. unit)
