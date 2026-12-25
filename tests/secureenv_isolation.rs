@@ -1075,7 +1075,7 @@ fn retail_c_timer_dual_members_are_registered_in_both_namespace_tables() {
 #[test]
 fn retail_r88ac_verified_game_numbers_are_published_to_secureenv() {
     let env = env();
-    let names = wow_ui_sim::lua_api::globals::strings::string_data::GAME_ERROR_STRINGS
+    let names = wow_ui_sim::lua_api::globals::strings::string_data::GAME_ERRORS
         .iter()
         .map(|(name, _)| format!("\"{name}\""))
         .collect::<Vec<_>>()
