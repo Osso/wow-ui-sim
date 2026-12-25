@@ -23,6 +23,11 @@ fn lookup_finds_every_widget_parent_and_method() {
         for method in widget.methods {
             assert!(widget.has_method(method), "{}:{method}", widget.name);
         }
+        for script in widget.scripts {
+            assert_eq!(widget.script(script), Some(*script), "{}", widget.name);
+            let upper = script.to_ascii_uppercase();
+            assert_eq!(widget.script(&upper), Some(*script), "{}", widget.name);
+        }
     }
     assert_eq!(NativeWidget::find("NoSuchWidget"), None);
     assert_eq!(NativeWidget::find("MOVIEFRAME"), None);

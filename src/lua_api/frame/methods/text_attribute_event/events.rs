@@ -317,14 +317,14 @@ pub(super) fn set_script(state: &mut LuaState) -> LuaResult<u32> {
     let handler = stack_val(state, 3);
     let handler_name = required_script(state, frame_id, ScriptMethod::Set, &handler_name)?;
     if matches!(handler, Val::Nil) {
-        remove_rilua_script_binding(state, frame_id, &handler_name, ScriptBinding::Normal);
+        remove_rilua_script_binding(state, frame_id, handler_name, ScriptBinding::Normal);
     } else {
         let Val::Function(function_ref) = handler else {
             return Err(runtime_error(format!(
                 "SetScript: handler for '{handler_name}' must be a function or nil"
             )));
         };
-        install_script(state, frame_id, &handler_name, function_ref)?;
+        install_script(state, frame_id, handler_name, function_ref)?;
     }
     Ok(0)
 }
@@ -352,7 +352,7 @@ pub(super) fn get_script(state: &mut LuaState) -> LuaResult<u32> {
     };
     let binding = binding_args::optional_script_binding_from_stack(state, 3)?;
     let handler =
-        get_rilua_script_binding(state, frame_id, &handler_name, binding).unwrap_or(Val::Nil);
+        get_rilua_script_binding(state, frame_id, handler_name, binding).unwrap_or(Val::Nil);
     state.push(handler);
     Ok(1)
 }
@@ -389,12 +389,12 @@ pub(super) fn hook_script(state: &mut LuaState) -> LuaResult<u32> {
     if binding_args::reject_unsupported_hook_binding(state, binding) {
         return Ok(1);
     }
-    match get_rilua_script_binding(state, frame_id, &handler_name, binding) {
+    match get_rilua_script_binding(state, frame_id, handler_name, binding) {
         Some(old) => {
-            binding_args::chain_hooked_script(state, frame_id, &handler_name, old, hook);
-            imply_mouse_enabled_for_mouse_handler(state, frame_id, &handler_name)?;
+            binding_args::chain_hooked_script(state, frame_id, handler_name, old, hook);
+            imply_mouse_enabled_for_mouse_handler(state, frame_id, handler_name)?;
         }
-        None => install_script(state, frame_id, &handler_name, hook_ref)?,
+        None => install_script(state, frame_id, handler_name, hook_ref)?,
     }
     state.push(Val::Bool(true));
     Ok(1)

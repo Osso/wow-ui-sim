@@ -35,29 +35,33 @@ impl ScriptMethod {
     }
 }
 
-enum ScriptLookup {
+enum ScriptLookup<'a> {
     /// The name in the spelling of the client.
-    Supported(String),
+    Supported(&'a str),
     /// The client has the script, but not for this object.
     OtherType,
     /// The client has no such script.
     Unknown,
 }
 
-fn look_up_script(state: &LuaState, frame_id: u64, name: &str) -> LuaResult<ScriptLookup> {
+fn look_up_script<'a>(
+    state: &LuaState,
+    frame_id: u64,
+    name: &'a str,
+) -> LuaResult<ScriptLookup<'a>> {
     let sim = borrow_state(state)?;
     let Some(frame) = sim.widgets.get(frame_id) else {
         return Ok(ScriptLookup::Unknown);
     };
     let Some(widget) = frame_native_widget(frame)? else {
         return Ok(if wrath::supports(frame, name) {
-            ScriptLookup::Supported(name.to_owned())
+            ScriptLookup::Supported(name)
         } else {
             ScriptLookup::Unknown
         });
     };
     Ok(match widget.script(name) {
-        Some(script) => ScriptLookup::Supported(script.to_owned()),
+        Some(script) => ScriptLookup::Supported(script),
         None if NativeWidget::any_script(name).is_some() => ScriptLookup::OtherType,
         None => ScriptLookup::Unknown,
     })
@@ -93,12 +97,12 @@ pub(crate) fn accept_xml_script(
 }
 
 /// The script that `method` changes, or the error of the client.
-pub(super) fn required_script(
+pub(super) fn required_script<'a>(
     state: &LuaState,
     frame_id: u64,
     method: ScriptMethod,
-    name: &str,
-) -> LuaResult<String> {
+    name: &'a str,
+) -> LuaResult<&'a str> {
     match look_up_script(state, frame_id, name)? {
         ScriptLookup::Supported(script) => Ok(script),
         ScriptLookup::OtherType => Err(other_type_error(state, frame_id, method, name)),
@@ -107,13 +111,13 @@ pub(super) fn required_script(
 }
 
 /// The script that GetScript reads. `None`: GetScript returns no values.
-pub(super) fn readable_script(
+pub(super) fn readable_script<'a>(
     state: &LuaState,
     frame_id: u64,
-    name: &str,
-) -> LuaResult<Option<String>> {
+    name: &'a str,
+) -> LuaResult<Option<&'a str>> {
     if ACTIVE == ClientProfile::Wrath && !is_wrath_editbox_arrow(state, frame_id, name)? {
-        return Ok(Some(name.to_owned()));
+        return Ok(Some(name));
     }
     match look_up_script(state, frame_id, name)? {
         ScriptLookup::OtherType if !raises_one_error_for_all_names() => Ok(None),
