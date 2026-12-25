@@ -9,8 +9,10 @@
 
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::cursor_slot_compatibility::{bag_fits_container, is_item_compatible};
-use crate::c_api::item_spell::item_equip::{dispatch_lock_transition, is_locked_at};
-use crate::c_api::item_spell::{ChangedSlots, publish_changes};
+use crate::c_api::item_spell::item_equip::{
+    dispatch_lock_transition, is_locked_at, is_selected_for_mail,
+};
+use crate::c_api::item_spell::{ChangedSlots, item_id_is_keystone, publish_changes};
 use crate::c_api::{classic_bag_slots, container_inventory, item_upgrade_eligibility};
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::globals::real::cursor_model;
@@ -49,7 +51,8 @@ pub(crate) fn locks(sim: &SimState, slot: ItemSlot) -> bool {
     held_slot(sim) == Some(slot) || sim.cursor_storage.moving.contains(&slot)
 }
 
-/// The held item with the held count. `None` for a merchant offer and for a staged item.
+/// The held item with the held count. `None` for a merchant offer, for a staged item and for
+/// an item that is no longer in its slot.
 pub(crate) fn held_item(sim: &SimState) -> Option<BagItem> {
     if sim.item_equip.staged.is_some() {
         return None;
@@ -71,6 +74,13 @@ pub(crate) fn held_item(sim: &SimState) -> Option<BagItem> {
         return part_of(slot_item(sim, slot)?, *stack_count);
     }
     let details = sim.cursor_storage.bag_details.as_ref();
+    let has_slot = matches!(
+        origin,
+        CursorItemOrigin::Bag { .. } | CursorItemOrigin::Equipped { .. }
+    );
+    if has_slot && details.is_none() {
+        return None;
+    }
     Some(BagItem {
         item_id: *item_id,
         stack_count: *stack_count,
@@ -156,14 +166,26 @@ pub(crate) fn hold(state: &mut LuaState, slot: ItemSlot, count: Option<i32>) -> 
 }
 
 /// Take the held items away from the player. The caller clears the cursor, then announces
-/// the source with `publish_source`.
+/// the source with `publish_source`. INFERRED: a letter keeps an item that it just took over.
 pub(crate) fn take_held_item(sim: &mut SimState) -> Option<(BagItem, Option<ItemSlot>)> {
     let item = held_item(sim)?;
     let source = held_slot(sim);
+    if source.is_some_and(|slot| is_selected_for_mail(sim, slot)) {
+        return None;
+    }
     if let Some(slot) = source {
         take_from_slot(sim, slot, item.stack_count)?;
     }
     Some((item, source))
+}
+
+/// Take the held items for a trade, an auction or a guild bank. INFERRED: these refuse a
+/// keystone that left the receptacle.
+pub(crate) fn hand_over_held_item(sim: &mut SimState) -> Option<(BagItem, Option<ItemSlot>)> {
+    if sim.keystone.cursor_location.is_some() {
+        return None;
+    }
+    take_held_item(sim)
 }
 
 pub(crate) fn publish_source(state: &mut LuaState, source: Option<ItemSlot>) -> LuaResult<()> {
@@ -255,13 +277,15 @@ pub(crate) fn drop_on(state: &mut LuaState, target: ItemSlot) -> LuaResult<()> {
     }
 }
 
-/// INFERRED apart from the lock test: the keyring takes keys, a bag slot takes a bag and keeps
-/// a bag with contents, and an equipment slot takes no stack. A refusal keeps the cursor.
+/// INFERRED apart from the lock test: a letter keeps an item that it just took over, the
+/// keyring takes keys, a bag slot takes a bag and keeps a bag with contents, and an equipment
+/// slot takes no stack and no keystone. A refusal keeps the cursor.
 fn can_drop(sim: &SimState, target: ItemSlot) -> bool {
     let Some(item) = held_item(sim) else {
         return false;
     };
-    if is_locked_at(sim, target) {
+    let in_letter = held_slot(sim).is_some_and(|source| is_selected_for_mail(sim, source));
+    if in_letter || is_locked_at(sim, target) {
         return false;
     }
     if matches!(target, ItemSlot::Bag(..)) {
@@ -273,11 +297,10 @@ fn can_drop(sim: &SimState, target: ItemSlot) -> bool {
 fn accepts(sim: &SimState, slot: ItemSlot, item_id: u32) -> bool {
     match slot {
         ItemSlot::Bag(bag, _) => classic_bag_slots::accepts_item(sim, bag, item_id),
-        ItemSlot::Equipment(index) => {
-            classic_bag_slots::bag_of_slot(sim, index).is_none_or(|bag| {
-                classic_bag_slots::is_bag(item_id) && bag_fits_container(item_id, bag)
-            })
-        }
+        ItemSlot::Equipment(index) => match classic_bag_slots::bag_of_slot(sim, index) {
+            Some(bag) => classic_bag_slots::is_bag(item_id) && bag_fits_container(item_id, bag),
+            None => !item_id_is_keystone(sim, item_id),
+        },
     }
 }
 

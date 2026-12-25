@@ -339,7 +339,7 @@ fn withdraw_listing(sim: &mut SimState, index: i64) -> bool {
 fn click_auction_sell_item_button(state: &mut LuaState) -> LuaResult<u32> {
     let (placed, returned) = {
         let mut sim = borrow_state_mut(state)?;
-        let held = cursor_hold::take_held_item(&mut sim);
+        let held = cursor_hold::hand_over_held_item(&mut sim);
         if held.is_none() && sim.cursor_item.is_some() {
             return Ok(0);
         }

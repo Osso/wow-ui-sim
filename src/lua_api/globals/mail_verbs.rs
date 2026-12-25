@@ -754,7 +754,11 @@ fn draft_slot(sim: &SimState, index: Option<usize>) -> Option<usize> {
 
 // The letter takes over the lock of the held item.
 // INFERRED (clean room 122): it ignores a split amount and takes the whole source stack.
+// INFERRED: it refuses a keystone that left the receptacle.
 fn reserve_cursor_item(sim: &mut SimState) -> Option<MailDraftAttachment> {
+    if sim.keystone.cursor_location.is_some() {
+        return None;
+    }
     let location = crate::c_api::cursor_hold::held_slot(sim)?;
     let ItemSlot::Bag(bag, slot) = location else {
         return None;

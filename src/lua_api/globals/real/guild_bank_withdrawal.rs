@@ -128,7 +128,7 @@ fn deposit_stack(sim: &mut SimState, destination: (i32, i32)) -> Option<Option<I
     if !from_bags {
         return None;
     }
-    let (item, source) = cursor_hold::take_held_item(sim)?;
+    let (item, source) = cursor_hold::hand_over_held_item(sim)?;
     sim.guild_bank_items.insert(destination, item);
     Some(source)
 }

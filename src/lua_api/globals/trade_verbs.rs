@@ -539,7 +539,7 @@ pub(crate) fn stage_cursor_offer(sim: &mut SimState, index: usize) -> Option<Opt
     if sim.active_trade.as_ref()?.player_slots[index] != 0 {
         return None;
     }
-    let (item, left_slot) = cursor_hold::take_held_item(sim)?;
+    let (item, left_slot) = cursor_hold::hand_over_held_item(sim)?;
     let trade = sim.active_trade.as_mut()?;
     trade.player_slots[index] = item.item_id;
     trade.bag_offers[index] = source.map(|source| TradeBagOffer { source, item });

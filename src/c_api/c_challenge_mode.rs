@@ -538,15 +538,11 @@ fn cursor_keystone_item(state: &LuaState) -> LuaResult<Option<(i32, i32, u32)>> 
     // INFERRED (R88o.2 q2): this bag cursor maps the native owned-item GUID,
     // source-container GUID and source slot; other cursor inputs are not modeled.
     let sim = borrow_state(state)?;
-    let Some(CursorInfo::Item {
-        item_id,
-        origin: CursorItemOrigin::Bag { bag, slot },
-        ..
-    }) = sim.cursor_item.as_ref()
-    else {
+    let Some(ItemSlot::Bag(bag, slot)) = super::cursor_hold::held_slot(&sim) else {
         return Ok(None);
     };
-    Ok(Some((*bag, *slot, *item_id)))
+    let item_id = ItemSlot::Bag(bag, slot).item_id(&sim);
+    Ok(item_id.map(|item_id| (bag, slot, item_id)))
 }
 
 fn set_selected_keystone(
