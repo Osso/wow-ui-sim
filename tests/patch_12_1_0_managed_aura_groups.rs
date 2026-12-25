@@ -10,7 +10,11 @@ use crate::common::aura_container_harness::{
 };
 use wow_ui_sim::lua_api::state::AuraInfo;
 
-fn private_entry(id: i32, helpful: bool, expiration: f64) -> wow_ui_sim::c_api::private_aura_data::PrivateAuraEntry {
+fn private_entry(
+    id: i32,
+    helpful: bool,
+    expiration: f64,
+) -> wow_ui_sim::c_api::private_aura_data::PrivateAuraEntry {
     let mut aura = aura(id);
     aura.duration = expiration;
     aura.expiration_time = expiration;
@@ -42,7 +46,8 @@ fn managed_container_creates_anchors_and_follows_live_unit_aura_in_batches_of_te
         function AuditCheckManagedFrames(key)
             for index = 1, AuditLive:GetAuraGroupFrameCount(key) do
                 local frame = AuditLive:GetAuraGroupFrame(key, index)
-                assert(frame:GetObjectType() == 'AuraButton', 'container creates AuraButtons')
+                -- An XML intrinsic reports its base type; the intrinsic's own method tells it from a plain frame.
+                assert(frame:GetObjectType() == 'Button' and type(frame.GetTooltipAnchorPoint) == 'function', 'container creates AuraButtons')
                 assert(AuditParentIs(frame, AuditLive), 'buttons are parented to the container')
                 if AuditIsShown(frame) then
                     local _, relativeTo = frame:GetPoint(1)
@@ -404,7 +409,8 @@ fn aura_slots_show_only_the_preferred_aura() {
                 initializeFrame = AuditInitIcon,
             })
         end)
-        assert(AuditSlot:GetObjectType() == 'AuraButton' and AuditParentIs(AuditSlot, AuditSlotHost))
+        assert(AuditSlot:GetObjectType() == 'Button' and type(AuditSlot.GetTooltipAnchorPoint) == 'function')
+        assert(AuditParentIs(AuditSlot, AuditSlotHost))
         assert(AuditSlotHost:GetAuraGroupFrameCount('soonest') == 0, 'slots are not groups')
         function AuditSlotIcon()
             if not AuditIsShown(AuditSlot) then return 'hidden' end
@@ -458,11 +464,20 @@ fn private_auras_are_shown_filtered_and_sorted_like_public_auras() {
     set_player_auras(&env, vec![timed(102, 10.0), timed(104, 40.0)]);
     {
         let mut state = env.state().borrow_mut();
-        let entries = vec![private_entry(103, true, 20.0), private_entry(105, false, 30.0)];
-        state.private_aura_data.private_auras_by_unit.insert("player".into(), entries.clone());
+        let entries = vec![
+            private_entry(103, true, 20.0),
+            private_entry(105, false, 30.0),
+        ];
+        state
+            .private_aura_data
+            .private_auras_by_unit
+            .insert("player".into(), entries.clone());
         state.private_aura_data.aura_data_by_unit.insert(
             "player".into(),
-            entries.into_iter().map(|entry| (entry.aura.aura_instance_id, entry)).collect(),
+            entries
+                .into_iter()
+                .map(|entry| (entry.aura.aura_instance_id, entry))
+                .collect(),
         );
     }
     env.exec(
@@ -496,7 +511,8 @@ fn target_frame_displays_target_auras_through_its_managed_container() {
             for _, child in ipairs({container:GetChildren()}) do
                 local isShown = child:IsShown()
                 if issecretvalue(isShown) then isShown = secretunwrap(isShown) end
-                if child:GetObjectType() == 'AuraButton' and isShown then shown = shown + 1 end
+                local isAuraButton = child:GetObjectType() == 'Button' and type(child.GetTooltipAnchorPoint) == 'function'
+                if isAuraButton and isShown then shown = shown + 1 end
             end
             return tostring(container:GetUnit()) .. ':' .. shown
         "#,

@@ -31,6 +31,6 @@ Small contracts for events that the simulator sends from its own inputs.
 ## Tests asserting this spec
 
 - `tests/achievements_api.rs`: `test_earn_achievement_sets_earned_and_fires_event`, `test_earn_achievement_does_not_fire_duplicate_event`, `repeated_achievement_input_reports_already_earned` (Forever).
-- `tests/quest_async.rs`: `quest_load_result_reports_a_listener_error`, `quest_load_result_reaches_event_callbacks` (Retail, PTR, Forever).
-- `tests/test_premade_groups.rs`: `application_status_reaches_event_callbacks` (Retail, PTR, Forever).
+- `tests/quest_async.rs`: `quest_load_result_reports_a_listener_error`, `quest_load_result_goes_to_frames_and_not_to_event_callbacks` (Retail, PTR, Forever).
+- `tests/test_premade_groups.rs`: `application_status_goes_to_frames_and_not_to_event_callbacks` (Retail, PTR, Forever).
 - `src/lua_api/globals/real/player_identity.rs::supplied_player_realm_reaches_name_and_guid_queries`.

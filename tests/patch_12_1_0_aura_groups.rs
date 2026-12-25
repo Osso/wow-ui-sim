@@ -53,7 +53,9 @@ fn patch_12_1_0_aura_groups_filter_limit_and_refresh_actual_frames() {
                 if frame ~= frame:GetObjectTable() then
                     expectedParent = (__secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable)(expectedParent)
                 end
-                assert(frame:GetObjectType() == 'AuraButton' and frame:GetParent() == expectedParent)
+                -- An XML intrinsic reports its base type; the intrinsic's own method tells it from a plain frame.
+                assert(frame:GetObjectType() == 'Button' and type(frame.GetTooltipAnchorPoint) == 'function')
+                assert(frame:GetParent() == expectedParent)
                 local shown = frame:IsShown()
                 if issecretvalue(shown) then shown = secretunwrap(shown) end
                 if shown then visible = visible + 1 end

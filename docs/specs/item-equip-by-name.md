@@ -65,7 +65,7 @@ Tests: `tests/equip_moves_item.rs::typed_use_line_*`.
 
 The simulator does what the server reply would do. It uses the move of the equipment sets (`c_equipment_set`), so there is one move.
 
-**Right click.** `UseContainerItem` on an item that an equipment slot takes equips it, after the bank, merchant, letter and auction uses. INFERRED. A locked item does nothing. It asks only equip confirmations, never a use prompt (clean room answer 164).
+**Right click.** `UseContainerItem` on an item that an equipment slot takes equips it, after the bank, merchant, letter and auction uses. INFERRED. The Camelot bag window sends a bank type also while the bank is closed; the type counts only while `C_Bank.CanViewBank` is true for it (INFERRED from the stock UI). An open bank that is locked takes the click and moves nothing. A locked item does nothing. It asks only equip confirmations, never a use prompt (clean room answer 164).
 
 **Request list.** An accepted request stays readable in `item_equip.requests`. A refused request is not recorded.
 

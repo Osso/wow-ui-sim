@@ -197,10 +197,15 @@ local function probe_event()
     local registered = called and frame:IsEventRegistered(symbol) == true
     if registered then frame:UnregisterEvent(symbol) end
     local unknown = not called and string.find(tostring(returned), 'Attempt to register unknown event', 1, true) ~= nil
-    local ok = called and registered
-    if removed then ok = unknown or (called and not registered) end
+    -- Callback-only events (CombatLogSecureDocumentation.lua:118-120: CallbackEvent without
+    -- SynchronousEvent; Wowless `noscript`) reject RegisterEvent and take a callback.
+    local callback = unknown and pcall(frame.RegisterEventCallback, frame, symbol, function() end)
+    if callback then frame:UnregisterEvent(symbol) end
+    local ok = (called and registered) or callback
+    if removed then ok = (unknown and not callback) or (called and not registered) end
     local detail = 'pcall=' .. tostring(called) .. '; return=' .. tostring(returned)
-    return result('event', detail .. '; registered=' .. tostring(registered), ok)
+    detail = detail .. '; registered=' .. tostring(registered) .. '; callback=' .. tostring(callback)
+    return result('event', detail, ok)
 end
 local function probe_cvar()
     local value = C_CVar.GetCVar(symbol)
