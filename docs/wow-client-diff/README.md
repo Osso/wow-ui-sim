@@ -3,7 +3,7 @@
 Discovery data collected 2026-02-23 by running `WowDiscovery` and `WowBehaviorTest` addons against
 live WoW client, then diffing against what the simulator exposes.
 
-> **Stale (2026-11-26):** the `diff_*` files other than the method baselines last changed in
+> **Stale (2026-11-26):** the `diff_*` files last changed in
 > 2026-04/05 (hand edits after the 2026-02-23 capture). No tool regenerates them; a refresh needs a
 > new live-client `WowDiscovery` capture. Do not use `diff_c_functions_*`, `diff_c_namespaces_*` or `diff_global_functions_*` to
 > find API gaps. The current per-profile list of documented functions that the simulator does not
@@ -14,7 +14,7 @@ Source files in this directory:
 - `WowDiscovery.lua` — addon that dumps live client API surface
 - `WowBehaviorTest.lua` — addon that records actual values for edge-case behaviors
 - `diff_summary.txt` — counts at a glance
-- `diff_methods_missing.txt` / `diff_methods_extra.txt` — frame method gaps
+- `missing-methods/<client>.txt` — native widget methods that the simulator does not have
 - `diff_c_functions_missing.txt` / `diff_c_functions_extra.txt` — C_* function gaps
 - `diff_c_namespaces_missing.txt` / `diff_c_namespaces_extra.txt` — C_* namespace gaps
 - `diff_enums_missing.txt` / `diff_enums_missing_values.txt` / `diff_enums_extra.txt` — enum gaps
@@ -22,31 +22,10 @@ Source files in this directory:
 - `diff_global_functions_missing.txt` / `diff_global_functions_extra.txt` — global function gaps
 - `generated_data_refresh_manifest.json` — tracked source/hash/size manifest for the two large generated Lua files and generated spells table; bulk refreshes must update it in the same commit
 
-## Current Method Snapshot Refresh (2026-10-10)
-
-Correct complete comparison counts are **12,380 extra + 33 missing = 12,413 rows**, from original **11,985 extra + 22 missing = 12,007**. Whole saved469 extra panic lines 6871–7463 report **96 removals + 491 additions**; missing has **five removals + 16 additions**, totaling **608 changed rows**. Six retired minimap setters × 16 types account for 96 removals, not 14 types/84.
-
-The earlier excerpt omitted 12 extra removals and all 491 extra additions. Main4528's interim reconstruction **11,901 + 33 = 11,934** and its 105-change completeness claim are incorrect. Older packet (removed evidence tree; recover with `git show c011c1d95:data/patch-api/evidence/narrow-repairs-2026-10-09/integrated/method-full-snapshots/`) and receipts remain preserved as superseded, not full PASS. Fresh original assertions `030002`: extra **FAIL101** (12 removals + 491 additions), missing **PASS0**. Prior 21/21 documentation gate covered a bounded excerpt, not all rows; independent alpha diagnostic six-state PASS remains separate.
-
-Corrected packet (removed evidence tree; recover with `git show c011c1d95:data/patch-api/evidence/narrow-repairs-2026-10-09/integrated/method-full-snapshots-complete/`) retains full original/complete files, complete saved469 panic and interim FAIL receipts. Full generator `030142` completed **one named helper case, exit0**, independently audited, producing **12,380 extra + 33 missing = 12,413 rows**; original discovery and source artifact seal unchanged. Older packet is annotated superseded. Generation is not assertion proof. Corrected extra assertion `030409` passes after fifth-attempt resource admission; unchanged missing assertion reuses its `030002` PASS. Both original assertions are covered by one fresh plus one reused saved execution, not two new executions. Native discovery's **625 names / 3,522 type pairs / 16 types** is distinct from 12,413 comparison rows; native epoch/parity remains unknown. Historical suite FAIL and full handoff OPEN remain. See the [method investigation](../wiki/investigations/method-dispatch-refactor.md#current-investigation--saved469-and-alpha-receiver-2026-10-10). Historical counts below are unchanged.
-
-### Cross-profile comparison follow-up
-
-[Method comparison SSOT](../wiki/investigations/method-dispatch-refactor.md#cross-profile-comparisons--2026-10-11-utc) links the retained `031711` packet and exact six-profile matrix. Runtime capture audit PASS is separate from 1 PASS/11 FAIL comparator outcomes; shared Retail expectations are not a native/profile oracle. Retention audit PASS; historical suite FAIL and parent OPEN.
-
-### Compiled-configuration method baselines
-
-The [baseline selection contract](../specs/method-surface-baselines.md) requires each build to use only its own baseline: `ACTIVE.cache_subdir`, the highest actually enabled `retail-*` epoch cfg, and the `forbidden-aspects` / `on-update-modes` flags. No enabled Retail epoch means `no-retail-epoch`, not a metadata-derived epoch or a `1207` fallback. Default execution uses one Retail baseline; it does not loop over every profile or epoch.
-
-`retail` / `retail-12-1-0` with both flags enabled retains the root `diff_methods_extra.txt` and `diff_methods_missing.txt`. Other configurations use `method-baselines/<profile>/<epoch>/forbidden-<N>-on-update-<N>/`, with flags encoded as `0` or `1`. The existing exact comparison logic and discovery remain unchanged. The ignored refresh helper creates the selected directory and writes only its two files, including when absent. Ordinary comparison assertions fail explicitly when the selected file cannot be read, without fallback or guessed fixtures.
-
-**Bounded proof:** at `67598f430`, default Retail and explicitly selected Wrath each pass both exact assertions (four cases); independently inspected Wrath controls detect exactly one deleted row and an absent selected file (expected exit101 each). Ignored Wrath refresh passes; all 16 protected input hashes are restored/unchanged. Selected-only writes are source-inspected, separate from unchanged-byte execution proof. Default fmt/check exit0 with existing warnings. Retained receipts (removed evidence tree; recover with `git show c011c1d95:data/patch-api/evidence/narrow-repairs-2026-10-09/integrated/method-baseline-selection/`) preserve exact streams. Other five selected configurations have byte-verified copies, not fresh GREEN; older Retail epochs lack data/runtime proof. No matrix replay, native parity, model correctness, or receiver claim. Historical suite FAIL and parent OPEN remain.
-
 Summary of gaps:
 
 | Category | Missing | Extra |
 |---|---|---|
-| Frame methods | 1382 | 3810 |
 | C_* functions | 208 | 152 |
 | Global functions | 107 | 16 |
 | Enums | 1430 | 2 |
@@ -152,180 +131,11 @@ sim's `NumLines` may not be tracking correctly.
 
 ---
 
-## Section 2: Missing Frame Methods
+## Frame Methods
 
-Source: `diff_methods_missing.txt` (1382 entries total).
-
-The file contains methods that exist in live WoW but not in the sim. Many are on every widget type —
-that indicates the sim already has them but does NOT have them type-specifically registered
-(see Section 3 for the flip side).
-
-### Reconcile Top Type Deltas First
-
-Start the missing-method pass with the highest-count widget types below. These still match the
-current `diff_methods_missing.txt` tallies and should be treated as the first ownership queue
-before broad one-off method work.
-
-| Widget Type | Missing Methods | Primary Owner Surface |
-|---|---:|---|
-| `PlayerModel` | 139 | `src/lua_api/frame/methods/widget_model.rs`, `src/lua_api/frame/method_registry/model.rs` |
-| `Model` | 124 | `src/lua_api/frame/methods/widget_model.rs`, `src/lua_api/frame/method_registry/model.rs` |
-| `EditBox` | 109 | `src/lua_api/frame/methods/widget_editbox.rs`, `src/lua_api/frame/method_registry/edit.rs` |
-| `Cooldown` | 94 | `src/lua_api/frame/methods/widget_cooldown.rs`, `src/lua_api/frame/method_registry/controls.rs` |
-| `GameTooltip` | 89 | `src/lua_api/frame/methods/widget_tooltip.rs`, `src/lua_api/frame/method_registry/tooltip.rs` |
-| `ColorSelect` | 87 | `src/lua_api/frame/methods/widget_misc.rs`, `src/lua_api/frame/method_registry/tooltip.rs` |
-| `SimpleHTML` | 86 | `src/lua_api/frame/methods/widget_misc.rs`, `src/lua_api/frame/method_registry/misc.rs` |
-| `MessageFrame` | 85 | `src/lua_api/frame/methods/widget_message_frame.rs`, `src/lua_api/frame/method_registry/misc.rs` |
-| `CheckButton` | 84 | `src/lua_api/frame/methods/widget_slider.rs`, `src/lua_api/frame/method_registry/frame.rs` |
-| `Button` | 83 | `src/lua_api/frame/methods/methods_button.rs`, `src/lua_api/frame/methods/widget_slider.rs`, `src/lua_api/frame/method_registry/frame.rs` |
-| `StatusBar` | 81 | `src/lua_api/frame/methods/widget_slider.rs`, `src/lua_api/frame/method_registry/controls.rs` |
-
-Use this table as the handoff point for follow-up tasks:
-
-- first reconcile ownership in the matching `method_registry/*.rs` file
-- then implement or move the method in the paired `methods_*.rs` / `widget_*.rs` file
-- only after that trim the remaining long tail types
-
-**Methods that appear on all or most widget types — genuine engine methods to add:**
-
-All Frame-type widgets are missing this cluster of methods (present on Frame, Button, CheckButton,
-EditBox, ScrollFrame, Slider, StatusBar, GameTooltip, MessageFrame, ColorSelect, Cooldown, Model,
-PlayerModel, SimpleHTML):
-
-| Method | Category |
-|---|---|
-| `AbortDrag` | Input |
-| `CanChangeAttribute` | Attribute |
-| `CanPropagateMouseClicks` / `CanPropagateMouseMotion` | Input |
-| `ClearAlphaGradient` / `SetAlphaGradient` / `HasAlphaGradient` / `GetAlphaGradient` | Visual |
-| `ClearAttribute` / `SetAttributeNoHandler` / `ExecuteAttribute` | Attribute |
-| `ClearParentKey` | Hierarchy |
-| `CollapsesLayout` / `SetCollapsesLayout` | Layout |
-| `CreateLine` | Drawing |
-| `DesaturateHierarchy` | Visual |
-| `DisableDrawLayer` / `EnableDrawLayer` | Visual |
-| `DoesHyperlinkPropagateToParent` / `SetHyperlinkPropagateToParent` | Input |
-| `EnableGamePadButton` / `EnableGamePadStick` / `IsGamePadButtonEnabled` / `IsGamePadStickEnabled` | Input |
-| `GetAnimationGroups` | Animation |
-| `GetBoundsRect` | Layout |
-| `GetClampRectInsets` / `SetClampRectInsets` | Layout |
-| `GetDontSavePosition` | Persistence |
-| `GetEffectivelyFlattensRenderLayers` / `GetFlattensRenderLayers` | Visual |
-| `GetHighestFrameLevel` / `GetRaisedFrameLevel` | Level |
-| `GetHitRectInsets` / `SetHitRectInsets` | Input |
-| `GetPointByName` | Anchor |
-| `GetWindow` / `SetWindow` | Window |
-| `HasAnySecretAspect` / `HasSecretAspect` / `HasSecretValues` / `IsPreventingSecretValues` / `SetPreventSecretValues` | Security |
-| `InterceptStartDrag` | Input |
-| `IsAnchoringRestricted` / `IsAnchoringSecret` | Anchor |
-| `IsCollapsed` / `IsDragging` / `IsFrameBuffer` / `IsHighlightLocked` / `IsMouseMotionFocus` / `IsProtected` | State |
-| `IsIgnoringChildrenForBounds` / `SetIgnoringChildrenForBounds` | Layout |
-| `IsUsingParentLevel` / `SetUsingParentLevel` | Level |
-| `Lower` / `Raise` | Level |
-| `RegisterEventCallback` / `RegisterUnitEventCallback` | Event |
-| `RotateTextures` | Visual |
-| `SetCollapsesLayout` | Layout |
-| `SetHighlightLocked` | State |
-| `SetIsFrameBuffer` | Visual |
-| `SetPointsOffset` | Anchor |
-| `SetPropagateMouseClicks` / `SetPropagateMouseMotion` | Input |
-| `SetToDefaults` | Misc |
-| `ShouldButtonPassThrough` | Input |
-| `StartMoving` / `StartSizing` / `StopMovingOrSizing` | Layout |
-
-**Button-specific missing methods (not on Frame):**
-`SetATTTooltip`, `StartATTCoroutine` — likely addon-injected (ATT = All the Things). Skip.
-`SetFormattedText` — legitimate, also on CheckButton/EditBox/FontString.
-`SetDisabledAtlas`, `SetHighlightAtlas`, `SetNormalAtlas`, `SetPushedAtlas` — atlas variants for button state textures.
-`ClearDisabledTexture`, `ClearHighlightTexture`, `ClearNormalTexture`, `ClearPushedTexture` — clear state texture slots.
-`SetHighlightLocked` / `IsHighlightLocked` — lock highlight state.
-
-**CheckButton-specific:**
-`GetDisabledCheckedTexture` / `SetDisabledCheckedTexture` — checked state for disabled buttons.
-
-**Cooldown-specific (Cooldown widget is largely unimplemented):**
-`GetCooldownDisplayDuration`, `GetCountdownFontString`, `GetDrawBling`, `GetDrawEdge`, `GetDrawSwipe`,
-`GetEdgeScale`, `GetHideCountdownNumbers`, `GetMinimumCountdownDuration`, `GetUseAuraDisplayTime`,
-`IsPaused`, `Pause`, `Resume`, `SetCooldownFromDurationObject`, `SetCooldownFromExpirationTime`,
-`SetCooldownUNIX`, `SetCountdownAbbrevThreshold`, `SetCountdownFont`, `SetEdgeColor`,
-`SetMinimumCountdownDuration`, `SetPaused`, `SetTexCoordRange`, `SetUseAuraDisplayTime`
-
-**FontString-specific:**
-`CalculateScreenAreaFromCharacterSpan`, `ClearText`, `FindCharacterIndexAtCoordinate`,
-`GetFieldSize`, `GetFontHeight`, `GetLineHeight`, `GetScaleAnimationMode`, `GetTextScale`,
-`OnColorsUpdated`, `SetFixedColor`, `SetFontHeight`, `SetNonSpaceWrap`, `SetScaleAnimationMode`,
-`SetTextHeight`, `SetTextScale`, `SetTextToFit`, `SetVertexColorFromBoolean`, `CanNonSpaceWrap`
-
-**Texture-specific:**
-`ClearVertexOffsets`, `GetDesaturation`, `GetTextureFileID`, `GetTextureFilePath`, `GetVertexOffset`,
-`IsBlockingLoadRequested`, `ResetTexCoord`, `SetBlockingLoadsRequested`, `SetMask`, `SetSpriteSheetCell`,
-`SetVertexColorFromBoolean`, `SetVertexOffset`
-
-**GameTooltip-specific:**
-`AddAtlas`, `AddFontStrings`, `AddTexture`, `ClearPadding`, `CopyTooltip`, `GetCustomLineSpacing`,
-`GetLeftLine`, `GetMinimumWidth`, `GetRightLine`, `IsOwned`, `SetAllowShowWithNoLines`,
-`SetAnchorType`, `SetCustomLineSpacing`, `SetCustomWordWrapMinWidth`, `SetFrameStack`,
-`SetObjectTooltipPosition`, `SetShrinkToFitWrapped`
-
-**Model-specific (Model widget largely unimplemented):**
-`AdvanceTime`, `ClearFog`, `ClearTransform`, `GetCameraDistance`, `GetCameraFacing`,
-`GetCameraPosition`, `GetCameraRoll`, `GetCameraTarget`, `GetDesaturation`, `GetFogColor`,
-`GetFogFar`, `GetFogNear`, `GetLight`, `GetModelAlpha`, `GetModelDrawLayer`, `GetModelFileID`,
-`GetPaused`, `GetPitch`, `GetRoll`, `GetShadowEffect`, `GetViewInsets`, `GetViewTranslation`,
-`GetWorldScale`, `HasAttachmentPoints`, `HasCustomCamera`, `IsUsingModelCenterToTransform`,
-`MakeCurrentCameraCustom`, `ReplaceIconTexture`, `SetCameraDistance` (etc.), `SetCustomCamera`,
-`SetFogColor` (etc.), `SetGlow`, `SetGradientMask`, `SetModelAlpha`, `SetModelDrawLayer`,
-`SetParticlesEnabled`, `SetPaused`, `SetPitch`, `SetRoll`, `SetShadowEffect`, `SetTransform`,
-`SetUseGBuffer`, `SetViewInsets`, `SetViewTranslation`, `TransformCameraSpaceToModelSpace`,
-`UseModelCenterToTransform`
-
-**PlayerModel adds over Model:**
-`ApplySpellVisualKit`, `CanSetUnit`, `FreezeAnimation`, `GetDisplayInfo`, `GetDoBlend`,
-`GetKeepModelOnHide`, `HasAnimation`, `PlayAnimKit`, `SetBarberShopAlternateForm`,
-`SetDoBlend`, `SetItem`, `SetItemAppearance`, `SetKeepModelOnHide`, `StopAnimKit`, `ZeroCachedCenterXY`
-
----
-
-## Section 3: Extra Frame Methods
-
-Source: `diff_methods_extra.txt` (3810 entries total, 350 unique method names across 17 widget types).
-
-**Root cause**: The sim registers all methods on all widget types instead of per-type. For example,
-`GetScrollChild` (a ScrollFrame method) is also registered on Button, Frame, Cooldown, etc. Live WoW
-only exposes each method on the widget types that actually have it.
-
-**Methods per type with the most extras (sim registering wrong-type methods):**
-
-| Widget Type | Extra Methods |
-|---|---|
-| Minimap | 350 |
-| FontString | 263 |
-| Texture | 247 |
-| Frame | 229 |
-| ColorSelect | 225 |
-| SimpleHTML | 220 |
-| ScrollFrame | 220 |
-| Model | 216 |
-| GameTooltip | 216 |
-| StatusBar | 212 |
-| Slider | 212 |
-| Cooldown | 210 |
-| MessageFrame | 209 |
-| PlayerModel | 207 |
-| Button | 196 |
-| CheckButton | 192 |
-| EditBox | 186 |
-
-**Examples of cross-type pollution visible in the extra list:**
-- `Button:GetScrollChild`, `Button:GetVerticalScroll` — ScrollFrame methods on Button
-- `Button:GetCooldownDuration`, `Button:GetFillStyle` — Cooldown/StatusBar methods on Button
-- `Button:GetModel`, `Button:GetCamDistanceScale` — Model methods on Button
-- `Button:AddLine`, `Button:GetNumLines` — GameTooltip/MessageFrame methods on Button
-- `Button:GetChecked`, `Button:GetCheckedTexture` — CheckButton methods on Button
-
-**Task**: Audit the Lua API registration (`src/lua_api/`) to ensure methods are only registered on
-the widget types that actually have them. The `wowless/data/products/wow/uiobjects.yaml` file has
-the authoritative per-type method lists.
+`missing-methods/<client>.txt` lists the native methods that a widget type of the simulator does not have.
+The native lists come from the wowless data, not from the 2026-02-23 capture. See the
+[method surface contract](../specs/method-surface-baselines.md).
 
 ---
 

@@ -4,7 +4,7 @@
 
 ## Root cause
 
-**VERIFIED (checked-in method discovery):** `diff_methods_extra.txt` lists all four methods on all 16 widget types (64 rows). The former shared Frame registration made each method visible on ordinary frames.
+**VERIFIED (method discovery of 2026-02-23, file removed on 2026-12-25):** `diff_methods_extra.txt` listed all four methods on all 16 widget types (64 rows). The former shared Frame registration made each method visible on ordinary frames.
 
 **VERIFIED (pinned Retail, PTR, WoW Forever, and Mists source):** `EditModeSystemMixin` defines all four methods in `Blizzard_EditMode/Shared/EditModeSystemTemplates.lua`; `MainActionBarMixin` also defines `IsInDefaultPosition` in `Blizzard_ActionBar/Shared/MainActionBar.lua`. A plain frame has no per-instance method, so the presence guard leaves it eligible for managed layout.
 
@@ -26,7 +26,7 @@
 
 ## Sources
 
-- [method discovery](../../wow-client-diff/diff_methods_extra.txt) — methods reported as extras on widget types.
+- [method surface contract](../../specs/method-surface-baselines.md) — each widget type has only its native methods.
 - [frame method registration](../../../src/lua_api/frame/methods/misc/mod.rs) — shared method surface.
 - [RED/GREEN consumer test](../../../tests/frame_edit_mode_method_surface.rs) — plain frame behavior through the original managed-frame consumer.
 - [profile layout fixtures](../../../tests/frame_positions.rs) — tracker and Mists Paladin layout assertions.
