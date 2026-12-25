@@ -160,12 +160,7 @@ fn group_alpha_update(
     target_id: u64,
     alpha_target_ids_by_animation: &[Option<u64>],
 ) -> AlphaUpdate {
-    let pending_alpha = group_current_alpha_for_target(
-        group,
-        group.elapsed,
-        target_id,
-        alpha_target_ids_by_animation,
-    );
+    let pending_alpha = current_alpha_of(group, target_id, alpha_target_ids_by_animation);
     let restore_saved_alpha = if !group.playing && group.done && !group.set_to_final_alpha {
         group.saved_alphas.get(&target_id).copied()
     } else {
@@ -263,88 +258,20 @@ fn animations_by_order(
     orders.into_values().collect()
 }
 
-/// The orders as playback passes them and the time that it has spent on them.
-fn orders_in_playback_direction(
-    group: &crate::lua_api::animation::AnimGroupState,
-    elapsed: f64,
-) -> (Vec<(f64, Vec<usize>)>, f64) {
-    let mut orders = animations_by_order(group);
-    if !group.reverse {
-        return (orders, elapsed);
-    }
-    orders.reverse();
-    (orders, group.total_duration() - elapsed)
-}
-
-fn group_current_alpha_for_target(
-    group: &crate::lua_api::animation::AnimGroupState,
-    elapsed: f64,
+/// VERIFIED (clean-room 132, 136): orders that the playback has passed keep the
+/// value it left them at; orders ahead of it write nothing.
+fn current_alpha_of(
+    group: &AnimGroupState,
     target_id: u64,
-    alpha_targets_by_animation: &[Option<u64>],
+    targets_by_animation: &[Option<u64>],
 ) -> Option<f64> {
-    // VERIFIED (clean-room 132, 136): orders that the playback has passed keep
-    // the value it left them at; orders ahead of it write nothing.
-    let (orders, mut remaining) = orders_in_playback_direction(group, elapsed);
-    let mut current = None;
-    for (order_duration, animation_indices) in orders {
-        let finished = remaining > order_duration;
-        let played = if finished { f64::INFINITY } else { remaining };
-        let within_order = match group.reverse {
-            true => (order_duration - played).max(0.0),
-            false => played,
-        };
-        let on_target = animation_indices.into_iter().filter(|&index| {
-            alpha_targets_by_animation.get(index).copied().flatten() == Some(target_id)
-        });
-        current = last_written_alpha(group, on_target, within_order).or(current);
-        if !finished {
-            break;
-        }
-        remaining -= order_duration;
-    }
-    current
-}
-
-fn last_written_alpha(
-    group: &crate::lua_api::animation::AnimGroupState,
-    indices: impl Iterator<Item = usize>,
-    within_order: f64,
-) -> Option<f64> {
-    indices
-        .filter_map(|index| {
-            current_animation_alpha(&group.animations[index], within_order, group.reverse)
-        })
-        .last()
-}
-
-fn current_animation_alpha(
-    animation: &crate::lua_api::animation::AnimState,
-    within_order: f64,
-    reverse: bool,
-) -> Option<f64> {
-    if !matches!(
-        animation.anim_type,
-        crate::lua_api::animation::AnimationType::Alpha
-    ) {
-        return None;
-    }
-
-    let start = animation.start_delay.max(0.0);
-    let end = start + animation.duration.max(0.0);
-    // VERIFIED (clean-room 157): a reverse delay can keep an order from writing.
-    // INFERRED: that delay is what reverse play passes before the active interval.
-    if reverse && within_order > end {
-        return None;
-    }
-    let alpha = if within_order <= start {
-        animation.from_alpha
-    } else if within_order >= end || animation.duration <= 0.0 {
-        animation.to_alpha
-    } else {
-        let progress = ((within_order - start) / animation.duration).clamp(0.0, 1.0);
-        animation.from_alpha + (animation.to_alpha - animation.from_alpha) * progress
+    let writes = |index: &usize| {
+        targets_by_animation[*index] == Some(target_id) && !group.animations[*index].in_delay
     };
-    Some(alpha)
+    let index = started_indices(group).into_iter().filter(writes).last()?;
+    let animation = &group.animations[index];
+    let change = animation.to_alpha - animation.from_alpha;
+    Some(animation.from_alpha + change * animation.smooth_progress)
 }
 
 pub(super) fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimState, group_id: u64) {
@@ -359,8 +286,7 @@ pub(super) fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimSta
 fn collect_group_flipbook_updates(
     group: &crate::lua_api::animation::AnimGroupState,
 ) -> Vec<FlipbookUpdate> {
-    super::vertex_color::GroupTimeline::new(group)
-        .started_animations()
+    started_animations(group)
         .into_iter()
         .filter_map(|animation| {
             let target = match super::kept_path_target(animation) {
@@ -456,18 +382,11 @@ fn flipbook_frame_index(animation: &crate::lua_api::animation::AnimState) -> Opt
     let frames = animation.flipbook.frames;
     let columns = animation.flipbook.columns;
     let rows = animation.flipbook.rows;
-    if frames == 0 || columns == 0 || rows == 0 {
+    if animation.in_delay || frames == 0 || columns == 0 || rows == 0 {
         return None;
     }
-    let duration = animation.duration.max(0.0);
-    let frame_index = if duration <= 0.0 {
-        0
-    } else {
-        let progress = (animation.elapsed / duration).clamp(0.0, 1.0);
-        let candidate = (progress * frames as f64).floor() as u32;
-        candidate.min(frames.saturating_sub(1))
-    };
-    Some(frame_index)
+    let frame_index = (animation.smooth_progress * f64::from(frames)).floor() as u32;
+    Some(frame_index.min(frames - 1))
 }
 
 fn flipbook_tex_coords(
@@ -536,6 +455,30 @@ pub(super) fn playback_orders(group: &AnimGroupState) -> Vec<OrderSpan> {
     orders
 }
 
+/// Animations that apply to their targets, in the order of playback. The order
+/// that plays comes last: its changes are the current ones.
+///
+/// VERIFIED (clean-room 132): in forward play a later order applies nothing
+/// while an earlier one plays, and finished orders keep their final values.
+/// VERIFIED (clean-room 136): reverse play starts at the highest order; the
+/// higher orders apply at progress 0, and a lower order applies nothing.
+pub(super) fn started_animations(group: &AnimGroupState) -> Vec<&AnimState> {
+    let indices = started_indices(group).into_iter();
+    indices.map(|index| &group.animations[index]).collect()
+}
+
+fn started_indices(group: &AnimGroupState) -> Vec<usize> {
+    let mut started = Vec::new();
+    for order in playback_orders(group) {
+        let plays = !order.unfinished(group).is_empty();
+        started.extend(order.indices);
+        if plays {
+            break;
+        }
+    }
+    started
+}
+
 /// VERIFIED (clean-room 136): every order takes its timer from the group time,
 /// so a new cycle sets all of them back. An order that playback has only
 /// reached is not finished, also when it has no length.
@@ -562,6 +505,10 @@ pub(super) fn set_animation_time(animation: &mut AnimState, within_order: f64, r
     let start = animation.start_delay.max(0.0);
     let duration = animation.duration.max(0.0);
     animation.elapsed = (within_order - start).clamp(0.0, duration);
+    animation.in_delay = match reverse {
+        true => within_order > start + duration,
+        false => within_order < start,
+    };
     animation.progress = if animation.finished {
         f64::from(u8::from(!reverse))
     } else if duration > 0.0 {
@@ -569,6 +516,16 @@ pub(super) fn set_animation_time(animation: &mut AnimState, within_order: f64, r
     } else {
         f64::from(u8::from(within_order > start))
     };
-    animation.smooth_progress =
-        super::vertex_color::smooth_progress(animation.progress, &animation.smoothing);
+    animation.smooth_progress = smooth_progress(animation.progress, &animation.smoothing);
+}
+
+/// VERIFIED (clean-room 257): the curves of `SetSmoothing`.
+fn smooth_progress(progress: f64, smoothing: &str) -> f64 {
+    use std::f64::consts::{FRAC_PI_2, PI};
+    match smoothing {
+        "IN" => 1.0 - (progress * FRAC_PI_2).cos(),
+        "OUT" => (progress * FRAC_PI_2).sin(),
+        "IN_OUT" | "OUT_IN" => 0.5 - 0.5 * (progress * PI).cos(),
+        _ => progress,
+    }
 }

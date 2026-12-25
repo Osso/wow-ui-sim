@@ -1,8 +1,8 @@
 //! `LineScale` and `LineTranslation` change how a Line region is drawn.
 //! `Translation` and `Scale` use the region transforms of `path_runtime`.
 //! Labels of the rules are in `docs/specs/line-geometry.md`.
+use super::runtime::started_animations;
 use super::sampled_target_id;
-use super::vertex_color::{GroupTimeline, animation_progress};
 use crate::lua_api::SimState;
 use crate::lua_api::animation::{AnimGroupState, AnimState, AnimationType};
 use crate::widget::{Frame, LinePresentation, WidgetType};
@@ -57,12 +57,11 @@ fn compose_started(
     group: &AnimGroupState,
     updates: &mut [(u64, LinePresentation)],
 ) {
-    let timeline = GroupTimeline::new(group);
-    for animation in timeline.started_animations() {
+    for animation in started_animations(group) {
         let line_id = target_line(sim, group, animation).map(|line| line.id);
         let update = updates.iter_mut().find(|(id, _)| Some(*id) == line_id);
         if let Some((_, presentation)) = update.filter(|_| is_line_animation(animation)) {
-            compose_animation(&timeline, animation, presentation);
+            compose_animation(animation, presentation);
         }
     }
 }
@@ -89,9 +88,8 @@ fn clear_animated(anim_type: AnimationType, line: &mut LinePresentation) {
 }
 
 /// Successive scales multiply and successive offsets add.
-fn compose_animation(timeline: &GroupTimeline, animation: &AnimState, line: &mut LinePresentation) {
-    let elapsed = timeline.elapsed_within_order(animation.order);
-    let progress = animation_progress(animation, elapsed);
+fn compose_animation(animation: &AnimState, line: &mut LinePresentation) {
+    let progress = animation.smooth_progress;
     let origin_offset = animation.origin_offset.map(|v| v as f32);
     match animation.anim_type {
         AnimationType::LineScale => {

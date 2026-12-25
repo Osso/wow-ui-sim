@@ -158,3 +158,47 @@ fn smooth_progress_follows_the_curve_and_is_kept_after_the_end() {
     env.exec("assert(animation:GetProgress() == 1 and animation:GetSmoothProgress() == 1)")
         .unwrap();
 }
+
+#[test]
+fn a_smoothed_fade_draws_the_smooth_progress() {
+    let env = fixture(
+        r#"
+        local fade = add("fade", 1, 1, "Alpha")
+        fade:SetFromAlpha(1)
+        fade:SetToAlpha(0)
+        fade:SetSmoothing("OUT")
+        group:SetToFinalAlpha(true)
+        group:Play()"#,
+    );
+    env.fire_on_update(0.5).unwrap();
+    let alpha: f64 = env.eval("return owner:GetAlpha()").unwrap();
+    assert!(
+        (alpha - 0.2929).abs() < 0.005,
+        "1 - sin(45 degrees), got {alpha}"
+    );
+}
+
+#[test]
+fn a_fade_writes_nothing_in_its_start_delay() {
+    let env = fixture(
+        r#"
+        owner:SetAlpha(0.5)
+        local fade = add("fade", 1, 1, "Alpha")
+        fade:SetFromAlpha(0)
+        fade:SetToAlpha(1)
+        fade:SetStartDelay(1)
+        group:Play()"#,
+    );
+    let alpha = |elapsed: f64| -> f64 {
+        env.fire_on_update(elapsed).unwrap();
+        env.eval("return owner:GetAlpha()").unwrap()
+    };
+    assert!(
+        (alpha(0.5) - 0.5).abs() < 0.005,
+        "the delay must keep the alpha"
+    );
+    assert!(
+        (alpha(0.75) - 0.25).abs() < 0.005,
+        "the fade must start after it"
+    );
+}

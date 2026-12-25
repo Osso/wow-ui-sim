@@ -47,7 +47,7 @@ fn owner_queries_follow_pause_resume_restart_and_stop() {
         near(group:GetProgress(), 0.25)
         near(animation:GetElapsed(), 0.25)
         near(animation:GetProgress(), 0.25)
-        near(animation:GetSmoothProgress(), 0.25)
+        near(animation:GetSmoothProgress(), 1 - math.cos(0.25 * math.pi / 2))
         animation:Pause()
         state(false, true, false, false)
         "#,
@@ -67,7 +67,7 @@ fn owner_queries_follow_pause_resume_restart_and_stop() {
     env.exec(
         r#"
         near(group:GetProgress(), 0.5)
-        near(animation:GetSmoothProgress(), 0.5)
+        near(animation:GetSmoothProgress(), 1 - math.cos(0.5 * math.pi / 2))
         animation:Restart()
         state(true, false, false, false)
         near(group:GetElapsed(), 0)
@@ -144,7 +144,7 @@ fn reverse_and_repeat_queries_follow_playback_direction() {
         near(group:GetElapsed(), 0.5)
         near(animation:GetElapsed(), 0.5)
         near(group:GetProgress(), 0.5)
-        near(animation:GetSmoothProgress(), 0.5)
+        near(animation:GetSmoothProgress(), 1 - math.cos(0.5 * math.pi / 2))
         group:Stop()
         group:SetLooping("REPEAT")
         group:Play()

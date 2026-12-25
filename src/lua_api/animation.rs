@@ -126,6 +126,9 @@ pub struct AnimState {
     pub elapsed: f64,
     /// Whether playback has passed the end of this animation.
     pub finished: bool,
+    /// Whether playback is in the delay before the active interval. Alpha and
+    /// FlipBook write nothing in it.
+    pub in_delay: bool,
     /// The values of `GetProgress` and `GetSmoothProgress`, stored by a step.
     pub progress: f64,
     pub smooth_progress: f64,
@@ -168,6 +171,7 @@ impl AnimState {
             end_delay: 0.0,
             elapsed: 0.0,
             finished: false,
+            in_delay: false,
             progress: 0.0,
             smooth_progress: 0.0,
             from_alpha: 0.0,
@@ -201,6 +205,7 @@ impl AnimState {
     pub fn reset_time(&mut self) {
         self.elapsed = 0.0;
         self.finished = false;
+        self.in_delay = false;
         self.progress = 0.0;
         self.smooth_progress = 0.0;
     }

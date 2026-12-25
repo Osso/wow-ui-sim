@@ -9,7 +9,12 @@ Ordinary simulator query behavior for `SimpleAnim` and `SimpleAnimGroup`, exerci
 - [x] `Finish` remains pending until a tick; completion callbacks observe settled state and fire once. Natural completion after restart also settles owner/child queries.
 - [x] `Play(reverse, offset)` starts the group timeline at `offset`; looping groups wrap it by duration, while non-looping groups clamp it. Reverse playback mirrors the offset within the timeline. The signature is documented in pinned Retail and Forever `SimpleAnimGroupAPIDocumentation.lua`; wrapping is used by `SyncedAnimGroupMixin:PlaySynced`, and reverse mirroring is INFERRED (R88g7), not confirmed by native execution.
 - [x] Reverse playback and repeating loops update elapsed/progress while `IsReverse` and `GetLoopState` identify direction and configured loop mode. Paused `Play(true/false)` changes direction without resetting elapsed; omitted direction preserves paused direction. Bounce callbacks observe direction changes at actual reached boundaries. The [current six-case checkpoint](#current-bounded-saved-execution--2026-10-13) covers these asserted simulator behaviors, not native geometry.
-- [x] Delayed animations expose local active elapsed/progress independently of the group's total timeline; animation progress clamps during end delay. `GetSmoothProgress` currently equals unsmoothed progress even with `IN` smoothing.
+- [x] Delayed animations expose local active elapsed/progress independently of the group's total timeline; animation progress clamps during end delay. A group step stores both progress values; the getters return them. After a natural end they stay at 1, or at 0 in reverse.
+- [x] **VERIFIED (clean-room 257):** smoothing curves, `p` = plain progress: `IN` `1 - cos(p*pi/2)`, `OUT` `sin(p*pi/2)`, `IN_OUT` and `OUT_IN` `0.5 - 0.5*cos(p*pi)`, `NONE` `p`. In reverse the same curve applies to the falling `p`.
+- [x] **VERIFIED (clean-room 258):** every effect uses the smooth progress. `Alpha` and `FlipBook` write nothing in their start delay; the other types apply progress 0. A finished animation of a playing group applies 1, or 0 in reverse.
+- [x] **VERIFIED (clean-room 257):** the group step calls the scripts, not the frame `OnUpdate` dispatch. Animations of the current order: store progress, `OnUpdate`, effect. The next order or loop gets the rest of the frame if more than 0.0001 s remain. Then group `OnUpdate`, once, then the end of the group. An animation script gets the time that remained when its order started (0 to 60 s); a group script gets the frame time. The speed multiplier changes neither.
+- [ ] The simulator draws the effects after all `OnUpdate` scripts of an order; the client does it after each animation.
+- [ ] `RadialProgress` and `TextureCoordTranslation` animations have no effect in the simulator.
 - [x] `IsDelaying` identifies the animation's start-delay interval on its ordered timeline: inclusive at the order's start, exclusive at active playback's start. Earlier orders contribute their longest total duration, including end delay; parallel animations are not summed. Waiting for an earlier order and the queried animation's own end delay return false. Reverse playback queries the same timeline interval; no extra phase state is introduced. Frozen `ccd526c6c` fails paused explicit-reverse traversal; the corrected exact ordered-delay test passes at `c81f10375`.
 
 Requirements without a VERIFIED label are simulator-model requirements, not native lifecycle or smoothing claims.
@@ -23,11 +28,12 @@ Requirements without a VERIFIED label are simulator-model requirements, not nati
 
 - `src/lua_api/frame/methods/button_anchor_hierarchy/mod.rs`: shared FrameRef method registration; animation objects can call group-state query methods.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations.rs`: owner-state and local elapsed/progress queries.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/runtime.rs`: playback advancement and completion/loop callbacks.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/step.rs`: the step of a playing group and its scripts.
+- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/runtime.rs`: progress, orders and Alpha/FlipBook effects.
 
 ## Tests asserting this spec
 
-`tests/animation_query_lifecycle.rs` and `tests/animation_on_play.rs` (`FlipBook` cells: `tests/animation_transforms.rs`), reached through the existing `integration` Cargo target:
+`tests/animation_query_lifecycle.rs`, `tests/animation_on_update.rs` and `tests/animation_on_play.rs` (`FlipBook` cells: `tests/animation_transforms.rs`), reached through the existing `integration` Cargo target:
 
 | Test | Queries/boundary |
 |---|---|

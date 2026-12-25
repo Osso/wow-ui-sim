@@ -446,9 +446,7 @@ pub(super) fn animation_group_restart(state: &mut LuaState) -> LuaResult<u32> {
             group.done = false;
             group.pending_finish = false;
             group.elapsed = 0.0;
-            for animation in &mut group.animations {
-                animation.reset_time();
-            }
+            runtime::place_animations(group);
         }
         refresh_active_animation_group(&mut sim, group_id);
         cache_path_targets(&mut sim, group_id);
