@@ -425,27 +425,33 @@ fn an_action_without_a_charge_category_has_a_table_of_zeros() {
     );
 }
 
-/// Slots 1 to 228 always give one table. VERIFIED on Retail (clean room answer 159).
+/// Each slot of the bars gives one table. VERIFIED on Retail (clean room answer 159).
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn action_charges_have_a_table_for_each_slot_and_no_value_outside_the_bars() {
+    let last = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        408
+    } else {
+        228
+    };
     let env = caster(0);
+    run(&env, &format!("LAST = {last}"));
     {
         let mut sim = env.state().borrow_mut();
-        sim.action_bars.remove(&228);
+        sim.action_bars.remove(&last);
         sim.action_bars.remove(&1);
     }
     run(
         &env,
         r#"
-        for _, slot in ipairs({1, 228}) do
+        for _, slot in ipairs({1, LAST}) do
             assert(select('#', C_ActionBar.GetActionCharges(slot)) == 1)
             local info = C_ActionBar.GetActionCharges(slot)
             assert(info.maxCharges == 0 and info.currentCharges == 0)
             assert(info.chargeModRate == 1 and info.isActive == false)
         end
         assert(select('#', C_ActionBar.GetActionCharges(0)) == 0)
-        assert(select('#', C_ActionBar.GetActionCharges(229)) == 0)
+        assert(select('#', C_ActionBar.GetActionCharges(LAST + 1)) == 0)
     "#,
     );
 }

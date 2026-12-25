@@ -12,10 +12,10 @@ Both blocks declare `RequiresValidActionSlot=true`, `SecretWhenCooldownsRestrict
 
 - [x] Public `Debug + Clone + Copy + PartialEq + Eq` `ActionUseCountInfo { spell_id:u32, count:u32 }` and `SimState.action_use_counts:HashMap<u32,ActionUseCountInfo>` exist on all clients; the map is slot-keyed and empty by default. **Inferred simulator width/domain policy**, not a native cap or populated inventory.
 - [x] Match stored `spell_id` to the slot's current `action_bars` binding. Distinct slots17→19750/count7 and19→642/count2 remain independent, even when both bind the same spell. No hidden inventory links, fake production counts, acquisition, catalog, or consumption.
-- [x] **Inferred absence policy:** no assignment, missing record or stale identity yields use NUM0. Display with no source yields STRING`""`; explicit count0 yields `"0"`, distinct from absence. Unknown positive slots follow the same policy, without pruning stale host records.
+- [x] **Inferred absence policy:** no assignment, missing record or stale identity yields use NUM0. Display with no source yields STRING`""`; explicit count0 yields `"0"`, distinct from absence. An empty slot of the bars follows the same policy, without pruning stale host records.
 - [x] **Inferred charge classification/priority:** mapped spell's existing typed `SpellChargeState.current_charges` supplies display quantity only when `max_charges>1` (a maximum of 1 shows no number); otherwise use matched explicit count. Preserve existing valid-charge read semantics, including zero current charges and ignored max0 entries. Charges never supply use counts. Explicit current3/max5 plus host use7 yields use7/display`"3"`.
 - [x] Mapping swaps and clears, count replacement/removal, charge replacement/clear and restriction-flag updates are immediately visible. Swap slot17 to642 invalidates old count without mutation; supplying count9 for642 yields use9/display`"9"` when no charges. Slot19 remains unchanged.
-- [x] Reads, scalar/root replacement and aliases leave bindings, counts and charges unchanged; environments remain isolated. Return exactly ONE scalar, never a table, nil or multi-value DTO.
+- [x] Reads, scalar/root replacement and aliases leave bindings, counts and charges unchanged; environments remain isolated. A slot of the bars returns exactly ONE scalar, never a table, nil or multi-value DTO.
 
 ### Display formatting
 
@@ -27,9 +27,22 @@ Both blocks declare `RequiresValidActionSlot=true`, `SecretWhenCooldownsRestrict
 ### Argument authentication and errors
 
 - [x] Authenticate original display positions1–3 and use position1 via the VM's `unwrap_secret` before type parsing, model lookup or source choice. Authenticate all documented positions before rejecting invalid public inputs. Public tainted calls remain allowed; secure secret NUM slot/max and secret STRING replacement work with meaningful assigned data.
-- [x] **Inferred strict slot domain:** finite integral u32 only. Slot 0 is accepted, because the stock Forever button code calls the display query with action 0 (`ActionButton.lua` `UpdateCount`); it has no source, thus use NUM0 and display STRING`""` (**INFERRED** values). Reject omitted/nil, BOOL, STRING, table/frame, negative, fractional, nonfinite and out-of-range values. Reject secure authenticated wrong types/invalid numbers ordinarily; permit secure secret nil formatter defaults.
+- [ ] The slot argument follows [the shared rules](#action-slot-argument). Secure authenticated wrong types and invalid numbers are ordinary errors; secure secret nil formatter arguments use the defaults.
 - [x] Tainted secrets of all six kinds (NUM, STRING, BOOL, nil, table, actual frame) deny before known/unknown/missing lookup, and before invalid/missing public arguments at other positions. No fake callbacks, security-query replacement or insecure declassification.
 - [x] Nonempty public error strings identify exact API and argument position without private payloads; caller trust/taint survives rejection and recovery. Preserve authentic wrapper metadata/identity through rooted copies and GC; do not use tainted secret BOOL equality as identity proof.
+
+### Action slot argument
+
+One reader serves `GetActionDisplayCount`, `GetActionUseCount`, `GetActionCooldown`, `GetActionCharges`, `GetActionLossOfControlCooldownInfo`, `IsUsableAction`, `GetActionTexture` and `HasAction`. Source: clean room answer 224 for Retail, PTR, Forever and Mists.
+
+- [ ] VERIFIED: nil or no argument is the usage error. A number below 0 or above 4294967295, NaN and infinity are the range error, with the texts of the client.
+- [ ] VERIFIED: the client subtracts 1 and then truncates. Thus 0.5 and 1.5 select slot 1. INFERRED: a numeric string is a number.
+- [ ] A slot outside the bars gives no value: not nil, 0, `""` or false. VERIFIED for the internal result of all eight; INFERRED for the Lua caller of the display count, cooldown, charges and loss of control.
+- [ ] VERIFIED: the bars have 228 slots on Retail and Mists, 408 on PTR and Forever.
+- [ ] VERIFIED: `GetActionDisplayCount` reads its other arguments before the slot range check.
+- [ ] INFERRED: Era and Anniversary follow the same rules with 228 slots. Their documentation declares `RequiresValidActionSlot` with `FailureMode = "ReturnNothing"` (`ActionBarSharedDocumentation.lua:21`).
+- [ ] INFERRED: the usage texts of the six queries other than the counts, and the function names in all errors.
+- [ ] Wrath has no `C_ActionBar`. There an argument that is no slot reads as the empty slot 0.
 
 ### Output privacy
 
@@ -54,9 +67,12 @@ Both blocks declare `RequiresValidActionSlot=true`, `SecretWhenCooldownsRestrict
 - `src/lua_api/globals/action_bar_api.rs`: epoch125 imports replace the two existing callback names; local display-nil/use0 callbacks are inverse-gated for earlier epochs/Forever. Other methods remain unchanged.
 - `src/lua_api/globals/action_bar_api/registration.rs`: unchanged existing callback entries.
 - `src/c_api/charge_state.rs`: existing typed charge model/restriction predicate; `read_charge_state` gives the charges, see [spell recovery](spell-recovery.md).
+- `src/c_api/action_slot.rs`: the slot count, the error texts and the reader of the slot argument.
 - `src/c_api/c_action_bar_counts.rs`: first-class getters authenticate original VM inputs, validate strict domains, snapshot matching slot use counts/current spell charges/restriction under one immutable borrow, format concrete u32 quantities and immediately root typed host-secret or public scalar results. No new state, acquisition, consumption, pruning, classification catalog or alternate publication.
 
 ## Tests asserting this spec
+
+`tests/action_slot_argument.rs`: the slot argument of all eight queries on each client except Wrath.
 
 `tests/action_count_outputs.rs`: 28 substantive cases, grouped integration autodiscovery; no new Cargo target. Real namespace/model fixtures, authentic VM inputs and outputs, scoped Retail125/PTR gate. Embedded conditions are split to avoid dense expression chains. Real `register_table_security` fixture helper is permitted; no API callbacks or security queries are replaced.
 

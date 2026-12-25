@@ -154,6 +154,7 @@ pub mod action_button_hover;
 pub mod action_combat_range_check;
 pub mod action_macros;
 pub mod action_repeat;
+pub(crate) mod action_slot;
 #[cfg(feature = "action-spell-range")]
 pub mod action_spell_range;
 pub mod action_usability;

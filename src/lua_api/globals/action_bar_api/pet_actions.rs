@@ -6,15 +6,13 @@
 //! (clean-room answer 162, points 4 and 5).
 
 use super::*;
+use crate::c_api::action_slot::ACTION_SLOT_COUNT;
 use crate::c_api::c_action_bar_spell_slots::effective_slot_spell;
 use crate::c_api::c_spell::autocast::{pet_slot, update_pet_autocast};
 use crate::c_api::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::pet_spell_book::actions;
 use crate::lua_bridge::FromStack;
-
-/// VERIFIED on Retail: the last action slot that the search reads.
-const LAST_ACTION_SLOT: u32 = 228;
 
 /// VERIFIED on Mists: the functions do not search the player bars and find nothing. INFERRED: an
 /// action slot with a spell of the pet book holds the pet action of that spell.
@@ -27,7 +25,7 @@ fn player_bar_slots(state: &LuaState) -> LuaResult<Vec<u32>> {
     let mut slots: Vec<u32> = sim
         .action_bars
         .iter()
-        .filter(|&(&slot, _)| slot <= LAST_ACTION_SLOT)
+        .filter(|&(&slot, _)| slot <= ACTION_SLOT_COUNT)
         .filter(|&(_, &spell_id)| {
             sim.pet.spell(spell_id).is_some()
                 && actions::is_same_action(actions::ability_action(spell_id), action_id)
