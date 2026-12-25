@@ -893,7 +893,8 @@ impl BattlefieldQueue {
 }
 
 /// The battleground that a battlemaster offers in the stock battleground window of
-/// Classic. The host supplies it; without it the window lists no instance.
+/// Classic. The host supplies it; without it the window lists no instance. On Wrath,
+/// `RequestBattlegroundInstanceInfo` selects the battleground.
 #[derive(Debug, Default, Clone)]
 pub struct BattlemasterOffer {
     /// Row of `PvpCatalog::battlegrounds`, from zero.

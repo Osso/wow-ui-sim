@@ -1,6 +1,6 @@
 # Classic battleground queue
 
-Clients: Mists, Era, Anniversary.
+Clients: Mists, Era, Anniversary; the battlemaster window also on Wrath.
 
 - The stock minimap icon and queue status list show a joined battleground queue, and nothing for an empty queue slot.
 - `GetMaxBattlefieldID()` returns the highest slot ID given out. VERIFIED (Mists): it is 0 before the first queue. VERIFIED (Retail), INFERRED (other clients): a new queue takes the lowest free ID from 1, and the number rises to it. INFERRED: the end of a queue does not lower it, so a slot at or below the maximum can be empty. Wrath has no such function: patch 4.3.0 added it.
@@ -39,6 +39,13 @@ VERIFIED (wowless lists): Mists, Era and Anniversary have `C_PvP.GetSelectedBatt
 - INFERRED: `GetBattlegroundInfo()` without an index returns the offered battleground. The window never sets `BattlefieldFrame.selectedBG`, and the wowless list has no argument for this function.
 - `C_PvP.JoinBattlefield(id, asGroup, line)` queues for the instance of that line.
 
-Wrath uses the global functions `GetSelectedBattlefield` and `SetSelectedBattlefield`. They are not modeled.
+### Wrath
 
-Test: `tests/classic_battlefield_queue.rs`.
+INFERRED from `FrameXML/BattlefieldFrame.lua:36-52,380-500,568-584` and `PVPBattlegroundFrame.lua:148,192`; no API list of Wrath is available.
+
+- The global functions `GetSelectedBattlefield` and `SetSelectedBattlefield` count the lines from zero; line 0 is "First Available". `JoinBattlefield(line, asGroup)` queues for that line of the offered battleground.
+- `RequestBattlegroundInstanceInfo(index)` selects the offered battleground. A different battleground has no instances until the host supplies them.
+- `GetBattlefieldInfo()` returns `name, description, maxGroup, canEnter, isHoliday, isRandom`. `maxGroup` is not modeled (nil), and the description is the text of the battleground record.
+- `GetRandomBGHonorCurrencyBonuses()` and `GetHolidayBGHonorCurrencyBonuses()` return zero amounts, which the window hides. The amounts are not modeled.
+
+Tests: `tests/classic_battlefield_queue.rs`, `tests/wrath_battlemaster_window.rs`.

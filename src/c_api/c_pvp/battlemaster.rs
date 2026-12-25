@@ -1,21 +1,26 @@
-//! The battlemaster window of Classic: offered instances and the selected line.
-//! INFERRED from `Classic/BattlefieldFrame.lua` (docs/specs/classic-battleground-queue.md).
+//! The battlemaster window of Classic and Wrath: offered instances and the selected line.
+//! INFERRED from `BattlefieldFrame.lua` of both (docs/specs/classic-battleground-queue.md).
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::gc::arena::GcRef, vm::state::LuaState, vm::table::Table};
 
+/// The number that Lua uses for "First Available": Wrath counts the lines from zero.
+const FIRST_LINE: i32 = if cfg!(feature = "client-wrath") { 0 } else { 1 };
+
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    for (name, func) in [
-        (
-            "GetSelectedBattlefieldIndex",
-            selected_index as rilua::RustFn,
-        ),
-        ("SetSelectedBattlefieldByIndex", select_index),
-    ] {
-        table_set_rust_fn_static(state, ns, name, func)?;
-    }
     let globals = state.global;
+    let (selection_table, get_name, set_name) = if cfg!(feature = "client-wrath") {
+        (globals, "GetSelectedBattlefield", "SetSelectedBattlefield")
+    } else {
+        (
+            ns,
+            "GetSelectedBattlefieldIndex",
+            "SetSelectedBattlefieldByIndex",
+        )
+    };
+    table_set_rust_fn_static(state, selection_table, get_name, selected_index)?;
+    table_set_rust_fn_static(state, selection_table, set_name, select_index)?;
     for (name, func) in [
         ("GetNumBattlefields", instance_count as rilua::RustFn),
         ("GetBattlefieldInstanceInfo", instance_info),
@@ -28,13 +33,13 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 
 fn selected_index(state: &mut LuaState) -> LuaResult<u32> {
     let line = borrow_state(state)?.battlemaster_offer.selected_line;
-    state.push(Val::Num((line + 1) as f64));
+    state.push(Val::Num(line as f64 + f64::from(FIRST_LINE)));
     Ok(1)
 }
 
 fn select_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    let line = usize::try_from(index).unwrap_or(0).saturating_sub(1);
+    let line = usize::try_from(index.saturating_sub(FIRST_LINE)).unwrap_or(0);
     borrow_state_mut(state)?.battlemaster_offer.selected_line = line;
     Ok(0)
 }

@@ -53,12 +53,20 @@ fn stack_truthy(state: &mut LuaState, index: i32) -> bool {
 /// the other clients. The model has one slot.
 const LOWEST_FREE_SLOT: i32 = 1;
 
-/// `JoinBattlefield(id, joinAsGroup, instanceIndex)` — enter the single modeled queue.
+/// `JoinBattlefield` enters the single modeled queue.
+/// Classic: `(id, joinAsGroup, instanceIndex)`; Wrath: `(line, joinAsGroup)` of the
+/// battleground that the battlemaster offers.
 /// INFERRED: `instanceIndex` is a line of the battlemaster window; line 1 is "First Available".
+/// Wrath counts the lines from zero.
 pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     let request_id = stack_i32(state, 1).unwrap_or(1);
-    let line = stack_i32(state, 3)
-        .and_then(|index| usize::try_from(index).ok()?.checked_sub(1))
+    let line = if cfg!(feature = "client-wrath") {
+        Some(request_id)
+    } else {
+        stack_i32(state, 3).map(|index| index.saturating_sub(1))
+    };
+    let line = line
+        .and_then(|line| usize::try_from(line).ok())
         .unwrap_or(0);
     let queue = {
         let sim = borrow_state(state)?;
@@ -73,23 +81,20 @@ pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Name of the battleground that the battlemaster offers, if it has this ID.
+/// Name of the battleground that the battlemaster offers. A Wrath request gives a line of its
+/// window, or of the arena window (`ArenaFrame.lua:118`); the other clients give the ID of the
+/// battleground.
 fn offered_battleground_name(sim: &SimState, request_id: i32) -> Option<String> {
+    if cfg!(feature = "client-wrath") && sim.world.battlefield_arena {
+        return None;
+    }
     let row = sim.battlemaster_offer.battleground_row?;
     let battleground = sim.pvp_catalog.battlegrounds.get(row)?;
     let id = i32::try_from(battleground.battleground_id?).ok()?;
-    (id == request_id).then(|| battleground.name.clone())
+    (cfg!(feature = "client-wrath") || id == request_id).then(|| battleground.name.clone())
 }
 
 fn queued_battleground_name(sim: &SimState, request_id: i32) -> String {
-    // Wrath joins instance 0: the first one of the battleground it last requested.
-    #[cfg(feature = "client-wrath")]
-    if request_id == 0
-        && let Some(row) = sim.wrath_legacy.requested_battleground_type.checked_sub(1)
-        && let Some(battleground) = sim.pvp_catalog.battlegrounds.get(row)
-    {
-        return battleground.name.clone();
-    }
     if let Some(name) = offered_battleground_name(sim, request_id) {
         return name;
     }
