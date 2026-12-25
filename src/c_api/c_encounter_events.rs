@@ -8,7 +8,8 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::{state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 use sim_data::encounter_events::{
-    EncounterEventRow, PTR, PTR_SPELL_ICONS, RETAIL, RETAIL_SPELL_ICONS,
+    EncounterEventRow, PTR, PTR_ROWS_WITHOUT_SPELL, PTR_SPELL_ICONS, RETAIL,
+    RETAIL_ROWS_WITHOUT_SPELL, RETAIL_SPELL_ICONS,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -43,6 +44,17 @@ impl EncounterEvents {
         }
     }
 
+    /// The record that `GetEventInfo` describes. VERIFIED (clean-room 264): a
+    /// native row whose spell has no record gives nothing. A host record is
+    /// always described: the spell catalogue is partial and proves no absence.
+    fn described(&self, id: u32) -> Option<EncounterEvent> {
+        let unchanged = !self.changes.contains_key(&id);
+        if unchanged && native_tables().without_spell.binary_search(&id).is_ok() {
+            return None;
+        }
+        self.get(id)
+    }
+
     pub fn insert(&mut self, id: u32, row: EncounterEvent) {
         self.changes.insert(id, Some(row));
     }
@@ -65,19 +77,36 @@ impl EncounterEvents {
     }
 }
 
-/// The rows of the client and the `(spellID, iconFileID)` pairs of their spells.
+/// The static data of one client.
+#[derive(Default)]
+struct NativeTables {
+    rows: &'static [EncounterEventRow],
+    /// `(spellID, iconFileID)` pairs of the spells of the rows.
+    spell_icons: &'static [(u32, u32)],
+    /// IDs of the rows whose spell has no record.
+    without_spell: &'static [u32],
+}
+
 /// VERIFIED (2026-12-25): the Mists, Era and Forever client tables have no
 /// rows. Anniversary is INFERRED from Era; Wrath is UNKNOWN.
-fn native_tables() -> (&'static [EncounterEventRow], &'static [(u32, u32)]) {
+fn native_tables() -> NativeTables {
     match ACTIVE {
-        ClientProfile::Retail => (RETAIL, RETAIL_SPELL_ICONS),
-        ClientProfile::Ptr => (PTR, PTR_SPELL_ICONS),
-        _ => (&[], &[]),
+        ClientProfile::Retail => NativeTables {
+            rows: RETAIL,
+            spell_icons: RETAIL_SPELL_ICONS,
+            without_spell: RETAIL_ROWS_WITHOUT_SPELL,
+        },
+        ClientProfile::Ptr => NativeTables {
+            rows: PTR,
+            spell_icons: PTR_SPELL_ICONS,
+            without_spell: PTR_ROWS_WITHOUT_SPELL,
+        },
+        _ => NativeTables::default(),
     }
 }
 
 pub(crate) fn native_rows() -> &'static [EncounterEventRow] {
-    native_tables().0
+    native_tables().rows
 }
 
 fn native_record(id: u32) -> Option<EncounterEvent> {
@@ -167,7 +196,7 @@ fn spell_icon(spell_id: u32) -> u32 {
 }
 
 fn native_spell_icon(spell_id: u32) -> Option<u32> {
-    let icons = native_tables().1;
+    let icons = native_tables().spell_icons;
     let index = icons.binary_search_by_key(&spell_id, |&(spell, _)| spell);
     Some(icons[index.ok()?].1)
 }
@@ -200,7 +229,7 @@ fn info(state: &mut LuaState) -> LuaResult<u32> {
     let Ok(id) = u32::try_from(id) else {
         return Ok(0);
     };
-    let row = borrow_state(state)?.encounter_events.get(id);
+    let row = borrow_state(state)?.encounter_events.described(id);
     let Some(row) = row else { return Ok(0) };
     let icon_file_id = shown_icon(&row);
     let result = create_table_with_fields(

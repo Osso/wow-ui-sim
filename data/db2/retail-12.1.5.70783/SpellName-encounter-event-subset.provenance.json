@@ -1,0 +1,7 @@
+{
+  "url": "https://wago.tools/db2/SpellName/csv?build=12.1.5.70783",
+  "full_csv_sha256": "1b8fcd3546d042f9897ddd2897ff53f7f60c72d5aba9ccf5cfb372134af6226a",
+  "subset_csv_sha256": "b6989cbd3215a1916cb2f0fe7ed26cd03df48a01c54dcc3e98fb952e92140cd7",
+  "subset_rows": 871,
+  "selection": "the spells in EncounterEvent.csv that have a record"
+}

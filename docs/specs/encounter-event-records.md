@@ -13,11 +13,13 @@
 - [x] VERIFIED (static reading of the Retail image, clean-room 264): `GetEventList` returns every record, disabled ones included.
 - [x] INFERRED: the order is ascending ID.
 - [x] VERIFIED (clean-room 264): `GetEventInfo` returns nothing for an unknown event; a zero icon reads as the icon of the spell (the `SpellMisc` source of that icon is INFERRED).
+- [x] VERIFIED (clean-room 264; wago.tools `SpellName` exports of the builds of the rows): `GetEventInfo` returns nothing for rows 72, 371, 383, 417, 418, 449, 450 and 968, whose spells have no record. `GetEventList` lists them.
+- [x] A host record is always described, also over one of these 8 rows. The spell catalogue of the simulator is partial, so a spell that it lacks has a record with `iconFileID` 0, not no result.
 
 ## Implementation inventory
 
 - `src/c_api/c_encounter_events.rs`: records, queries and the `A_Admin` input.
-- `tools/gen_encounter_events.py`: writes `crates/sim-data/data/encounter_events.rs` from `EncounterEvent.csv` and `SpellMisc-encounter-event-subset.csv` in `data/db2/<profile>-<build>/`. With `--retail-spell-misc` or `--ptr-spell-misc` it first rewrites the subset from a full export of the same build.
+- `tools/gen_encounter_events.py`: writes `crates/sim-data/data/encounter_events.rs` from `EncounterEvent.csv`, `SpellMisc-encounter-event-subset.csv` and `SpellName-encounter-event-subset.csv` in `data/db2/<profile>-<build>/`. With `--{retail,ptr}-spellmisc` or `--{retail,ptr}-spellname` it first rewrites that subset from a full export of the same build.
 
 ## Tests asserting this spec
 
@@ -29,6 +31,5 @@
 
 ## Known gaps (current cycle)
 
-- [ ] Not modeled (VERIFIED natively, clean-room 264): no `GetEventInfo` result for an event whose spell record is missing; the simulator describes it with `iconFileID` 0. VERIFIED: in both builds, `Spell` and `SpellName` have no record for the spells of rows 72, 371, 383, 417, 418, 449, 450 and 968, so INFERRED: native returns nothing for these 8. A host record is not checked, because the spell catalogue of the simulator is partial.
 - [ ] UNKNOWN: the native icon of row 1091 (spell 1322161), which has a spell record and no `SpellMisc` row; the simulator reads 0.
-- [ ] UNKNOWN: whether `HasEventInfo` also needs the spell record (it does not need it here).
+- [ ] UNKNOWN (clean-room 264 has no statement): whether `HasEventInfo` also needs the spell record. It does not here, so it returns true for the 8 rows.

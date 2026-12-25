@@ -87,7 +87,8 @@ fn encounter_events_admin_input_supplies_the_records() {
 }
 
 /// Rows of DB2 `EncounterEvent` with the SpellMisc icons of their spells; row 692
-/// differs between Retail and PTR. Row 497 has its own icon.
+/// differs between Retail and PTR. Row 497 has its own icon. The spells of 8 rows
+/// have no record.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn encounter_events_native_rows_are_listed() {
@@ -110,13 +111,20 @@ fn encounter_events_native_rows_are_listed() {
         assert(events.GetEventInfo(497).iconFileID == 7636524, 'icon of the row')
         local other = events.GetEventInfo(692)
         assert(other.spellID == {spell_692} and other.iconFileID == 1029585)
-        local without_icon = 0
+        assert(select('#', events.GetEventInfo(72)) == 0, 'spell without record')
+        assert(events.HasEventInfo(72) and tContains(ids, 72)) -- HasEventInfo: UNKNOWN natively
+        local undescribed, without_icon = {{}}, {{}}
         for _, id in ipairs(ids) do
-            if events.GetEventInfo(id).iconFileID == 0 then
-                without_icon = without_icon + 1
+            if select('#', events.GetEventInfo(id)) == 0 then
+                table.insert(undescribed, id)
+            elseif events.GetEventInfo(id).iconFileID == 0 then
+                table.insert(without_icon, id)
             end
         end
-        assert(without_icon == 9, without_icon) -- no SpellMisc row
+        undescribed = table.concat(undescribed, ',')
+        assert(undescribed == '72,371,383,417,418,449,450,968', undescribed)
+        -- Row 1091 has a spell record and no SpellMisc row.
+        assert(table.concat(without_icon, ',') == '1091')
     "#
         ))
         .unwrap();
@@ -138,6 +146,8 @@ fn encounter_events_admin_changes_native_rows_per_environment() {
         assert(events.GetEventInfo(67).iconFileID == 136181, 'spell of another row')
         A_Admin.SetEncounterEvent(67, {spellID=4294967295})
         assert(events.GetEventInfo(67).iconFileID == 0, 'no icon of the replaced row')
+        A_Admin.SetEncounterEvent(72, {spellID=4294967295})
+        assert(events.GetEventInfo(72).spellID == 4294967295, 'a host record is described')
         assert(#events.GetEventList() == 893)
         A_Admin.SetEncounterEvent(67)
         assert(not events.HasEventInfo(67) and #events.GetEventList() == 892)

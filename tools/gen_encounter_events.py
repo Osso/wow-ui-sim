@@ -2,8 +2,8 @@
 """Generate the Retail and PTR EncounterEvent tables from pinned DB2 CSVs.
 
 Each table has the rows of the client and, apart from them, the SpellMisc icons of
-their spells. A full SpellMisc export of the same build is only needed to rewrite
-the committed subset.
+their spells and the rows whose spell has no SpellName record. A full export of the
+same build is only needed to rewrite its committed subset.
 """
 
 import argparse
@@ -24,11 +24,27 @@ TABLES = (
 STATE_COLUMN = "Field_12_0_0_64741_004"
 COLUMNS = ("ID", "SpellID", "Severity", STATE_COLUMN, "Flags", "IconFileDataID")
 MISC_COLUMNS = ("ID", "DifficultyID", "SpellIconFileDataID", "SpellID")
-MISC_SUBSET = "SpellMisc-encounter-event-subset.csv"
+# table: (kept columns, sort columns with the spell ID first, selection)
+SUBSETS = {
+    "SpellMisc": (
+        MISC_COLUMNS,
+        ("SpellID", "DifficultyID"),
+        "all difficulties of the spells in EncounterEvent.csv",
+    ),
+    "SpellName": (
+        ("ID",),
+        ("ID",),
+        "the spells in EncounterEvent.csv that have a record",
+    ),
+}
 
 
 def data_dir(prefix, build):
     return ROOT / f"data/db2/{prefix}-{build}"
+
+
+def subset_path(prefix, build, table):
+    return data_dir(prefix, build) / f"{table}-encounter-event-subset.csv"
 
 
 def sha256(path):
@@ -55,32 +71,26 @@ def parse_row(row):
     return event, spell, severity, not state & 1, icons, icon
 
 
-def extract_spell_misc(full, prefix, build):
-    """Rewrite the committed subset and its provenance from a full export."""
-    folder = data_dir(prefix, build)
-    spells = {row[1] for row in read_rows(folder / "EncounterEvent.csv")}
-    subset = [
-        [row[name] for name in MISC_COLUMNS]
-        for row in read_csv(full, MISC_COLUMNS)
-        if int(row["SpellID"]) in spells
-    ]
-    subset.sort(key=lambda row: (int(row[3]), int(row[1])))
-    target = folder / MISC_SUBSET
+def extract_subset(full, prefix, build, table):
+    """Rewrite one committed subset and its provenance from a full export."""
+    columns, order, selection = SUBSETS[table]
+    spells = {row[1] for row in read_rows(data_dir(prefix, build) / "EncounterEvent.csv")}
+    rows = [row for row in read_csv(full, columns) if int(row[order[0]]) in spells]
+    rows.sort(key=lambda row: [int(row[name]) for name in order])
+    target = subset_path(prefix, build, table)
     with target.open("w", newline="", encoding="utf-8") as handle:
-        csv.writer(handle, lineterminator="\n").writerows([MISC_COLUMNS, *subset])
-    write_provenance(target, build, sha256(full), len(subset))
-
-
-def write_provenance(subset, build, full_digest, row_count):
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(columns)
+        writer.writerows([row[name] for name in columns] for row in rows)
     provenance = {
-        "url": f"https://wago.tools/db2/SpellMisc/csv?build={build}",
-        "full_csv_sha256": full_digest,
-        "subset_csv_sha256": sha256(subset),
-        "subset_rows": row_count,
-        "selection": "all difficulties of the spells in EncounterEvent.csv",
+        "url": f"https://wago.tools/db2/{table}/csv?build={build}",
+        "full_csv_sha256": sha256(full),
+        "subset_csv_sha256": sha256(target),
+        "subset_rows": len(rows),
+        "selection": selection,
     }
     text = json.dumps(provenance, indent=2) + "\n"
-    subset.with_suffix(".provenance.json").write_text(text, encoding="utf-8")
+    target.with_suffix(".provenance.json").write_text(text, encoding="utf-8")
 
 
 def read_spell_icons(source, spells):
@@ -98,17 +108,28 @@ def read_spell_icons(source, spells):
     return sorted((spell, icon) for spell, icon in icons.items() if icon)
 
 
+def read_rows_without_spell(source, rows):
+    """IDs of the rows whose spell has no record."""
+    known = {int(row["ID"]) for row in read_csv(source, ("ID",))}
+    if not known <= {row[1] for row in rows}:
+        raise ValueError(f"{source}: has a spell without an encounter event")
+    return [row[0] for row in rows if row[1] not in known]
+
+
 def load_table(name, label, prefix, build):
-    folder = data_dir(prefix, build)
-    events, misc = folder / "EncounterEvent.csv", folder / MISC_SUBSET
+    events = data_dir(prefix, build) / "EncounterEvent.csv"
+    misc = subset_path(prefix, build, "SpellMisc")
+    names = subset_path(prefix, build, "SpellName")
     rows = read_rows(events)
     return {
         "name": name,
         "title": f"{label} {build}",
         "rows": rows,
         "icons": read_spell_icons(misc, {row[1] for row in rows}),
+        "without_spell": read_rows_without_spell(names, rows),
         "rows_digest": sha256(events),
         "icons_digest": sha256(misc),
+        "names_digest": sha256(names),
     }
 
 
@@ -130,13 +151,19 @@ def table_source(table):
         f"pub static {table['name']}_SPELL_ICONS: &[(u32, u32)] = &[",
         *(f"    ({spell}, {icon})," for spell, icon in table["icons"]),
         "];",
+        "",
+        "/// IDs of the rows whose spell has no record, ascending.",
+        f"pub static {table['name']}_ROWS_WITHOUT_SPELL: &[u32] = &[",
+        *(f"    {event}," for event in table["without_spell"]),
+        "];",
     ]
 
 
 def render(tables):
     header = [
         "//! Generated by `tools/gen_encounter_events.py`. Do not edit.",
-        "//! DB2 `EncounterEvent` (FileDataID 7571075) and `SpellMisc`, wago.tools CSV.",
+        "//! DB2 `EncounterEvent` (FileDataID 7571075), `SpellMisc` and `SpellName`,",
+        "//! wago.tools CSV.",
     ]
     body = [
         "",
@@ -149,6 +176,10 @@ def render(tables):
         header.append(
             f"//! {title}: {len(icons)} spell icons, subset SHA-256 {table['icons_digest']}"
         )
+        header.append(
+            f"//! {title}: {len(table['without_spell'])} rows without a spell record, "
+            f"subset SHA-256 {table['names_digest']}"
+        )
         body.extend(table_source(table))
     return "\n".join([*header, *body, ""])
 
@@ -156,7 +187,10 @@ def render(tables):
 def summary(table):
     icons = dict(table["icons"])
     missing = sum(not row[5] and row[1] not in icons for row in table["rows"])
-    return f"{table['title']}: {len(table['rows'])} rows, {missing} without an icon"
+    return (
+        f"{table['title']}: {len(table['rows'])} rows, {missing} without an icon, "
+        f"{len(table['without_spell'])} without a spell record"
+    )
 
 
 def parse_args():
@@ -165,20 +199,22 @@ def parse_args():
     )
     parser.add_argument("--output", type=Path, default=OUTPUT, help="Rust file to write")
     for _, label, prefix, build in TABLES:
-        parser.add_argument(
-            f"--{prefix}-spell-misc",
-            type=Path,
-            help=f"full {label} {build} SpellMisc CSV; rewrites the committed subset",
-        )
+        for table in SUBSETS:
+            parser.add_argument(
+                f"--{prefix}-{table.lower()}",
+                type=Path,
+                help=f"full {label} {build} {table} CSV; rewrites its subset",
+            )
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
     for _, _, prefix, build in TABLES:
-        full = getattr(args, f"{prefix}_spell_misc")
-        if full:
-            extract_spell_misc(full, prefix, build)
+        for table in SUBSETS:
+            full = getattr(args, f"{prefix}_{table.lower()}")
+            if full:
+                extract_subset(full, prefix, build, table)
     tables = [load_table(*table) for table in TABLES]
     args.output.write_text(render(tables), encoding="utf-8", newline="\n")
     print("\n".join(map(summary, tables)))
