@@ -33,10 +33,12 @@ Each macro has one result: a spell, an item, an equipment set or nothing. The to
 - [x] `C_TooltipInfo.GetAction` of a macro gives the tooltip of the result only with `#showtooltip`. In all other cases it gives one line, the macro name in the highlight color.
 - [x] `GameTooltip:SetAction` of a macro returns one boolean: false for the name only. It is true if the macro is re-evaluated (it has `[`, `/castsequence`, or the selected text starts with a digit). For another macro it is true only while the tooltip has a line that counts down: a cooldown or a recharge of the spell, or a cooldown of the item. UNKNOWN: the value when only the global cooldown runs; the simulator returns false.
 - [x] `GameTooltip:GetSpell` gives `name, spellID` and `GetItem` gives `name, link`; with nothing they give zero values.
+- [x] A plain spell slot gives `GetSpell` = `name, spellID`; a plain item slot gives `GetItem` = `name, link`. `SetAction` returns one boolean from the same rule as for a macro that is not re-evaluated. Another or an empty slot returns nothing. INFERRED: the client also applies the spell override step, which the simulator does not. `PlaceAction` puts no item on a slot of these clients; only the host state does.
+- [x] The Attack spell (spell effect `4e`), plain or from a macro, shows one line with `ATTACK` and gives no spell to `GetSpell`. UNVERIFIED: the color of the line. The effect data is that of Retail 12.1.5.
 - [x] A macro with the question mark icon shows the icon of its result, with or without a directive. A chosen icon stays.
 - [x] `GetActionInfo` stays `"macro", index`.
 
-Not modeled: the Attack exception (spell effect `4e`), the spell override step, `SetMacroSpell` and `SetMacroItem` overrides, cooldown, usability and range of macro actions, the resolved icon of `GetMacroInfo`, and the re-evaluation of a shown tooltip on each frame. For the `SetAction` boolean: the line for a cooldown that starts after combat, an item duration line, a locked item and a toy tooltip. The spell and item tooltips of these clients show no line for a running cooldown or recharge.
+Not modeled: the spell override step, `SetMacroSpell` and `SetMacroItem` overrides, cooldown, usability and range of macro actions, the resolved icon of `GetMacroInfo`, and the re-evaluation of a shown tooltip on each frame. For the `SetAction` boolean: the line for a cooldown that starts after combat, an item duration line, a locked item and a toy tooltip. The spell and item tooltips of these clients show no line for a running cooldown or recharge.
 
 ## How it works
 
@@ -46,8 +48,8 @@ Not modeled: the Attack exception (spell effect `4e`), the spell override step, 
 ## Implementation inventory
 
 - `src/c_api/action_macros.rs`: slot association operations, recognition and profile publication.
-- `src/c_api/action_macros/resolved.rs`: the resolved result of the original clients.
-- `src/lua_api/globals/missing_surface/tooltip_info/original_macro.rs`: the macro tooltip of the original clients.
+- `src/c_api/action_macros/resolved.rs`: the resolved result of macros and plain spell and item slots of the original clients.
+- `src/lua_api/globals/missing_surface/tooltip_info/original_macro.rs`: the action tooltip of the original clients.
 - `src/lua_api/frame/methods/widgets/tooltip/{content,line_data,shown_item}.rs`: `SetAction`, `GetSpell`, `GetItem`.
 - `src/lua_api/state{.rs,/sim_state.rs}`: existing spell/outfit maps plus macro associations.
 - `src/lua_api/globals/action_bar_api{.rs,/registration.rs}`: action queries and moves.
@@ -60,7 +62,7 @@ Not modeled: the Attack exception (spell effect `4e`), the spell override step, 
 
 - `tests/action_macro_tooltip.rs`, within the existing integration target: directive boundaries, edit visibility, assignment/replacement/movement/clear, validation and profile absence.
 - `tests/ui_fix_66.rs`: Flash of Light and Holy Light body casts with distinct hover spells.
-- `tests/classic_macro_tooltips.rs`: the resolved result, the icon and the `GameTooltip` values on the original clients.
+- `tests/classic_macro_tooltips.rs`: the resolved result, the icon and the `GameTooltip` values of macro and plain slots on the original clients.
 
 ## Known gaps (current cycle)
 

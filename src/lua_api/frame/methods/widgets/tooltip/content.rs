@@ -3,7 +3,7 @@
 use super::super::shared::opt_string;
 use super::line_frames::{table_array_get, tooltip_line_from_table};
 use super::sizing::refresh_tooltip_geometry;
-use crate::c_api::action_macros::{MacroTarget, ResolvedMacro, resolve_macro_action};
+use crate::c_api::action_macros::{MacroTarget, ResolvedAction, is_attack_spell, resolve_action};
 use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
@@ -597,26 +597,26 @@ pub(super) fn set_action(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
     let slot = stack_val(state, 2);
     let resolved = match lua_number(state, slot) {
-        Some(number) => resolve_macro_action(state, number as u32)?,
+        Some(number) => resolve_action(state, number as u32)?,
         None => None,
     };
-    if let Some((_, resolved)) = resolved {
-        return set_macro_action(state, tooltip_id, slot, resolved);
+    if let Some(resolved) = resolved {
+        return set_resolved_action(state, tooltip_id, slot, resolved);
     }
     let _ = populate_tooltip_from_method(state, tooltip_id, "GetAction", &[slot], None)?;
     Ok(0)
 }
 
-/// `SetAction` of a macro on the original clients returns one boolean.
-fn set_macro_action(
+/// `SetAction` of a macro, spell or item on the original clients returns one boolean.
+fn set_resolved_action(
     state: &mut LuaState,
     tooltip_id: u64,
     slot: Val,
-    resolved: ResolvedMacro,
+    resolved: ResolvedAction,
 ) -> LuaResult<u32> {
     // `GetSpell` reads this ID.
     let spell = match resolved.shown() {
-        Some(MacroTarget::Spell(spell)) => Some(spell),
+        Some(MacroTarget::Spell(spell)) => (!is_attack_spell(spell)).then_some(spell),
         Some(MacroTarget::Item(_) | MacroTarget::EquipmentSet(_)) | None => None,
     };
     populate_tooltip_from_method(state, tooltip_id, "GetAction", &[slot], spell)?;

@@ -1,5 +1,5 @@
-//! One resolved result per macro for the original clients. The tooltip, the icon and the
-//! action functions read it. See `docs/specs/macro-action-showtooltip.md`.
+//! One resolved result per macro or plain action slot for the original clients. The tooltip,
+//! the icon and the action functions read it. See `docs/specs/macro-action-showtooltip.md`.
 
 use super::macro_at_action_slot;
 use crate::c_api::charge_state::read_charge_state;
@@ -14,6 +14,7 @@ use crate::lua_api::globals::security::resolve_cmd_option;
 use crate::lua_api::methods::{
     borrow_state, call_function_state_multi, create_string, val_to_string,
 };
+use crate::lua_api::state_types::CollectionAction;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -25,13 +26,13 @@ pub(crate) enum MacroTarget {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct ResolvedMacro {
+pub(crate) struct ResolvedAction {
     target: Option<MacroTarget>,
     shows_tooltip: bool,
     re_evaluated: bool,
 }
 
-impl ResolvedMacro {
+impl ResolvedAction {
     pub(crate) fn target(&self) -> Option<MacroTarget> {
         self.target
     }
@@ -69,11 +70,45 @@ pub(crate) fn counts_down(sim: &SimState, target: MacroTarget) -> bool {
     }
 }
 
+/// Spell effect `4e`, the Attack spell.
+const ATTACK_EFFECT: u32 = 0x4e;
+
+/// The Attack action shows only the `ATTACK` text and gives no spell to `GetSpell`.
+pub(crate) fn is_attack_spell(spell: u32) -> bool {
+    sim_data::spell_effects::spell_effect_0(spell) == Some(ATTACK_EFFECT)
+}
+
+/// The result of the macro, spell or item in `slot`, on the original clients only. A plain
+/// spell or item is always shown and never re-evaluated.
+pub(crate) fn resolve_action(state: &mut LuaState, slot: u32) -> LuaResult<Option<ResolvedAction>> {
+    if ACTIVE.shares_retail_12_api() {
+        return Ok(None);
+    }
+    if let Some((_, resolved)) = resolve_macro_action(state, slot)? {
+        return Ok(Some(resolved));
+    }
+    let target = plain_target(&*borrow_state(state)?, slot);
+    Ok(target.map(|target| ResolvedAction {
+        target: Some(target),
+        shows_tooltip: true,
+        re_evaluated: false,
+    }))
+}
+
+/// The spell or item of a slot without a macro.
+fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
+    match sim.action_collections.get(&slot) {
+        Some(CollectionAction::Item(id)) => Some(MacroTarget::Item(*id)),
+        Some(_) => None,
+        None => sim.action_bars.get(&slot).copied().map(MacroTarget::Spell),
+    }
+}
+
 /// The name and the result of the macro in `slot`, on the original clients only.
 pub(crate) fn resolve_macro_action(
     state: &mut LuaState,
     slot: u32,
-) -> LuaResult<Option<(String, ResolvedMacro)>> {
+) -> LuaResult<Option<(String, ResolvedAction)>> {
     if ACTIVE.shares_retail_12_api() {
         return Ok(None);
     }
@@ -88,7 +123,7 @@ pub(crate) fn resolve_macro_action(
 }
 
 /// A directive with text wins without a fallback to the command lines.
-pub(crate) fn resolve_macro(state: &mut LuaState, body: &str) -> LuaResult<ResolvedMacro> {
+pub(crate) fn resolve_macro(state: &mut LuaState, body: &str) -> LuaResult<ResolvedAction> {
     let words = command_words(state);
     let lines = parse(body, &words);
     let selected = select(state, &lines)?;
@@ -97,7 +132,7 @@ pub(crate) fn resolve_macro(state: &mut LuaState, body: &str) -> LuaResult<Resol
         Some(selected) if selected.text != "none" => read_target(state, selected)?,
         _ => None,
     };
-    Ok(ResolvedMacro {
+    Ok(ResolvedAction {
         target,
         shows_tooltip: lines.directive.is_some_and(|directive| directive.tooltip),
         re_evaluated: is_re_evaluated(body, &lines, selected.as_ref()),

@@ -10,7 +10,9 @@ use rilua::{LuaResult, Val, runtime_error};
 mod resolved;
 #[cfg(classic_client_api)]
 pub(crate) use resolved::resolve_macro;
-pub(crate) use resolved::{MacroTarget, ResolvedMacro, resolve_macro_action};
+pub(crate) use resolved::{
+    MacroTarget, ResolvedAction, is_attack_spell, resolve_action, resolve_macro_action,
+};
 
 pub fn clear_slot(sim: &mut SimState, slot: u32) {
     sim.action_bars.remove(&slot);

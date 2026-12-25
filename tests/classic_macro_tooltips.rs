@@ -327,6 +327,62 @@ fn the_tooltip_methods_return_the_values_of_the_result() {
     );
 }
 
+/// `PlaceAction` puts no item on a slot of these clients, so the host state does.
+#[test]
+fn plain_spell_and_item_slots_give_the_values_of_get_spell_and_get_item() {
+    use wow_ui_sim::lua_api::state::CollectionAction;
+
+    let env = paladin();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.action_bars.remove(&204);
+        sim.action_collections
+            .insert(203, CollectionAction::Item(6948));
+    }
+    run(
+        &env,
+        r##"
+        A_Admin.SetActionSlot(202, FLASH)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        local function set(slot)
+            assert(select("#", GameTooltip:SetAction(slot)) == 1)
+            return GameTooltip:SetAction(slot)
+        end
+        assert(set(202) == false)
+        local name, spell = GameTooltip:GetSpell()
+        assert(name == "Flash of Light" and spell == FLASH, tostring(spell))
+        assert(select("#", GameTooltip:GetItem()) == 0)
+
+        assert(set(203) == false)
+        local item, link = GameTooltip:GetItem()
+        assert(item == "Hearthstone" and link:find("item:6948", 1, true), tostring(link))
+        assert(select("#", GameTooltip:GetSpell()) == 0)
+
+        A_Admin.SetSpellCooldown(FLASH, 30)
+        assert(set(202) == true)
+        A_Admin.SetItemCooldown(6948, 30)
+        assert(set(203) == true)
+        assert(select("#", GameTooltip:SetAction(204)) == 0)
+        "##,
+    );
+}
+
+#[test]
+fn the_attack_action_shows_the_attack_text_and_no_spell() {
+    let env = paladin();
+    run(
+        &env,
+        r##"
+        A_Admin.SetActionSlot(202, 6603)
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        assert(GameTooltip:SetAction(202) == false)
+        assert(select("#", GameTooltip:GetSpell()) == 0)
+        local lines = C_TooltipInfo.GetAction(202).lines
+        assert(#lines == 1 and lines[1].leftText == ATTACK, tostring(lines[1].leftText))
+        "##,
+    );
+}
+
 #[cfg(feature = "client-mists")]
 #[test]
 fn an_equipment_set_returns_true_only_when_it_is_re_evaluated() {
