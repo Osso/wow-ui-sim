@@ -120,9 +120,7 @@ fn fire_enable_disable_script(state: &mut LuaState, id: u64, enabled: bool) -> L
     }
     let frame = frame_ref(state, id)?;
     for handler in handlers {
-        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-            call_function_state(state, handler, &[frame])
-        }) {
+        if let Err(error) = run_script_entry(state, &handler, &[frame], call_function_state) {
             call_error_handler_state(state, &error.to_string());
         }
     }
@@ -449,7 +447,8 @@ fn dispatch_button_handlers(state: &mut LuaState, id: u64, args: &[Val]) {
                 state,
                 ScriptSource::CallerOrStored,
                 &handler,
-                |state, handler| call_function_state(state, handler, args),
+                args,
+                call_function_state,
             ) {
                 call_error_handler_state(state, &error.to_string());
             }

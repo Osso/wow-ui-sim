@@ -225,9 +225,7 @@ pub(super) fn fire_tooltip_script(state: &mut LuaState, tooltip_id: u64, script_
     let Ok(self_ref) = frame_ref(state, tooltip_id) else {
         return;
     };
-    let _ = run_script_entry(state, &handler, |state, handler| {
-        call_void_function_state(state, handler, &[self_ref])
-    });
+    let _ = run_script_entry(state, &handler, &[self_ref], call_void_function_state);
 }
 
 pub(super) fn fire_tooltip_script_with_args(
@@ -245,9 +243,7 @@ pub(super) fn fire_tooltip_script_with_args(
     let mut call_args = Vec::with_capacity(args.len() + 1);
     call_args.push(self_ref);
     call_args.extend_from_slice(args);
-    let _ = run_script_entry(state, &handler, |state, handler| {
-        call_void_function_state(state, handler, &call_args)
-    });
+    let _ = run_script_entry(state, &handler, &call_args, call_void_function_state);
 }
 
 pub(super) fn set_wrath_spell(state: &mut LuaState) -> LuaResult<u32> {

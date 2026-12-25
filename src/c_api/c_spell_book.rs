@@ -593,9 +593,12 @@ fn fire_cursor_changed(state: &mut LuaState) {
                 continue;
             }
             let event_name = create_string(state, "CURSOR_CHANGED");
-            if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-                protected_lua_pcall_state(state, handler, &[frame, event_name])
-            }) {
+            if let Err(error) = run_script_entry(
+                state,
+                &handler,
+                &[frame, event_name],
+                protected_lua_pcall_state,
+            ) {
                 call_error_handler_state(state, &error);
             }
         }

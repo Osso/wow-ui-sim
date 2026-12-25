@@ -48,9 +48,12 @@ fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
         };
         let event_name_val = create_string(state, name);
         for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            let _ = run_script_entry(state, &handler, |state, handler| {
-                call_function_state(state, handler, &[frame, event_name_val])
-            });
+            let _ = run_script_entry(
+                state,
+                &handler,
+                &[frame, event_name_val],
+                call_function_state,
+            );
         }
     }
     Ok(())

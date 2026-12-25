@@ -26,7 +26,7 @@ Each script entry stores the taint source that was current when it was installed
 - `src/lua_api/script_helpers/script_taint.rs` — stored source for each frame, script and binding.
 - `src/loader/stack_taint.rs` — `with_source` and `with_loader_source`: the switch around a template or an addon frame.
 - `src/lua_api/globals/create_frame/template_chain.rs` — `template_source`.
-- `src/lua_api/script_helpers.rs` — `set_script_binding` stores it; `run_script_entry` is the dispatch boundary; `run_script_entry_from` with `ScriptSource::CallerOrStored` is the exception for `Click`, `SetText` and `SetValue`.
+- `src/lua_api/script_helpers.rs` — `set_script_binding` stores it; `run_script_entry` is the dispatch boundary; `run_script_entry_from` with `ScriptSource::CallerOrStored` is the exception for `Click`, `SetText` and `SetValue`. Both take the script values once and give them to the call; [Wrath](wrath-script-globals.md) also puts them in globals.
 
 ## Tests asserting this spec
 

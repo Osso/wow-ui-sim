@@ -43,9 +43,7 @@ fn call_handlers(state: &mut LuaState, frame_id: u64, frame: Val, event: &str, l
         let Some(handler) = get_script_entry(state, frame_id, event, binding) else {
             continue;
         };
-        if let Err(raw) = run_script_entry(state, &handler, |state, handler| {
-            call_protected(state, handler, &[frame])
-        }) {
+        if let Err(raw) = run_script_entry(state, &handler, &[frame], call_protected) {
             let display = format!("{label}{}: {raw}", frame_name(state, frame_id));
             report_handler_error(state, &display, &raw);
         }

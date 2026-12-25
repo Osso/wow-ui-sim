@@ -413,9 +413,7 @@ fn fire_key_up(state: &mut LuaState, target: u64, key: &str) -> crate::Result<()
     };
     let frame = frame_ref(state, target)?;
     let key = create_string(state, key);
-    run_script_entry(state, &handler, |state, handler| {
-        call_function_state(state, handler, &[frame, key])
-    })?;
+    run_script_entry(state, &handler, &[frame, key], call_function_state)?;
     Ok(())
 }
 

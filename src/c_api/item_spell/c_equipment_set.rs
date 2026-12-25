@@ -100,9 +100,7 @@ fn fire_event(state: &mut LuaState, event_name: &'static str, args: Vec<Val>) ->
         call_args.push(event_val);
         call_args.extend(args.iter().cloned());
         for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            let _ = run_script_entry(state, &handler, |state, handler| {
-                call_function_state(state, handler, &call_args)
-            });
+            let _ = run_script_entry(state, &handler, &call_args, call_function_state);
         }
     }
     Ok(())

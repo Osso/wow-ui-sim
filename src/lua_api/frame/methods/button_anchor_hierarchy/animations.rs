@@ -376,9 +376,7 @@ pub(super) fn animation_group_stop(state: &mut LuaState) -> LuaResult<u32> {
 fn fire_group_stop_handlers(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
     let frame = frame_ref(state, frame_id)?;
     for handler in get_scripts_for_dispatch(state, frame_id, "OnStop") {
-        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-            protected_lua_pcall_state(state, handler, &[frame])
-        }) {
+        if let Err(error) = run_script_entry(state, &handler, &[frame], protected_lua_pcall_state) {
             call_error_handler_state(state, &error);
         }
     }

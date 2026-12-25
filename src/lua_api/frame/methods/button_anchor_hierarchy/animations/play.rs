@@ -30,10 +30,8 @@ pub(crate) fn animation_group_play(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame_id) = notification {
         let frame = frame_ref(state, frame_id)?;
         for handler in get_scripts_for_dispatch(state, frame_id, "OnPlay") {
-            run_script_entry(state, &handler, |state, handler| {
-                call_void_function_state(state, handler, &[frame])
-            })
-            .map_err(rilua::runtime_error)?;
+            run_script_entry(state, &handler, &[frame], call_void_function_state)
+                .map_err(rilua::runtime_error)?;
         }
     }
     Ok(0)

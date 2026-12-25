@@ -46,9 +46,12 @@ fn fire_named_event_with_arg(state: &mut LuaState, event_name: &str, arg: Val) {
             continue;
         };
         let event_name_val = create_string(state, event_name);
-        let _ = run_script_entry(state, &handler, |state, handler| {
-            call_function_state(state, handler, &[frame, event_name_val, arg])
-        });
+        let _ = run_script_entry(
+            state,
+            &handler,
+            &[frame, event_name_val, arg],
+            call_function_state,
+        );
     }
 }
 

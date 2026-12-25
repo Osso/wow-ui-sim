@@ -130,9 +130,7 @@ fn fire_color_select(state: &mut LuaState, id: u64, rgb: (f64, f64, f64)) -> Lua
     let frame = frame_ref(state, id)?;
     let args = [frame, Val::Num(rgb.0), Val::Num(rgb.1), Val::Num(rgb.2)];
     for handler in handlers {
-        if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-            protected_lua_pcall_state(state, handler, &args)
-        }) {
+        if let Err(error) = run_script_entry(state, &handler, &args, protected_lua_pcall_state) {
             call_error_handler_state(state, &error);
         }
     }
