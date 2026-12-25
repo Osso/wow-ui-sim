@@ -185,7 +185,11 @@ fn forever_possess_default_selects_vendor_page_one_bottom_bar() {
 fn forever_gamepad_cvar_defaults_are_profile_scoped() {
     let env = WowLuaEnv::new().unwrap();
     let published: bool = env.eval("return GetCVarDefault('GamepadPossessBarOverride') ~= nil and GetCVarDefault('GamepadStanceBarOverride') ~= nil").unwrap();
-    assert_eq!(published, cfg!(feature = "client-wowforever"));
+    // The captured CVar tables of Forever and PTR have both names; the Retail table has none.
+    assert_eq!(
+        published,
+        cfg!(any(feature = "client-wowforever", feature = "client-ptr"))
+    );
 }
 
 #[test]
