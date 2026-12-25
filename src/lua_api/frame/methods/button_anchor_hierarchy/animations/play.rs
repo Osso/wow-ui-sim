@@ -2,7 +2,7 @@
 use super::runtime::place_animations;
 use super::step::start_playback;
 use super::{
-    cache_path_targets, refresh_active_animation_group, refresh_target_paths,
+    cache_path_targets, playable_group, refresh_active_animation_group, refresh_target_paths,
     resolve_animation_group_id, sync_action_bar_busy_for_group,
 };
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref};
@@ -62,7 +62,7 @@ struct Start {
     resumed: bool,
 }
 
-/// Returns `None` when the group plays already.
+/// Returns `None` when the group plays already or has no animation.
 fn start_group(
     state: &LuaState,
     caller_id: u64,
@@ -75,7 +75,7 @@ fn start_group(
     if !is_playing(&sim, caller_id) {
         cache_path_targets(&mut sim, group_id);
     }
-    let Some(group) = sim.animation_groups.get_mut(&group_id) else {
+    let Some(group) = playable_group(&mut sim, group_id) else {
         return Ok(None);
     };
     let start = (!group.playing).then_some(Start {

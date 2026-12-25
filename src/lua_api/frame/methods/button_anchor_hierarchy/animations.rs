@@ -64,16 +64,35 @@ pub(crate) fn own_animation_methods(
 
 // ── Resolve helpers ───────────────────────────────────────────────────────────
 
+/// VERIFIED (clean-room 258): the frame step finds a group through the targets
+/// of its animations, so a group with no target stays as `Play` left it.
 fn refresh_active_animation_group(sim: &mut crate::lua_api::SimState, group_id: u64) {
-    let active = sim
-        .animation_groups
-        .get(&group_id)
-        .is_some_and(|group| group.playing || group.paused || group.pending_finish);
+    let active = sim.animation_groups.get(&group_id).is_some_and(|group| {
+        (group.playing || group.paused || group.pending_finish) && has_target(sim, group)
+    });
     if active {
         sim.active_animation_groups.insert(group_id);
     } else {
         sim.active_animation_groups.remove(&group_id);
     }
+}
+
+fn has_target(
+    sim: &crate::lua_api::SimState,
+    group: &crate::lua_api::animation::AnimGroupState,
+) -> bool {
+    let mut animations = group.animations.iter();
+    animations.any(|animation| sampled_target_id(sim, group.owner_frame_id, animation).is_some())
+}
+
+/// VERIFIED (clean-room 258): `Play` of a group with no animation does nothing.
+/// INFERRED: `Restart` and `Finish` too.
+fn playable_group(
+    sim: &mut crate::lua_api::SimState,
+    group_id: u64,
+) -> Option<&mut crate::lua_api::animation::AnimGroupState> {
+    let group = sim.animation_groups.get_mut(&group_id)?;
+    (!group.animations.is_empty()).then_some(group)
 }
 
 pub(super) fn resolve_anim_target_id(
@@ -84,6 +103,7 @@ pub(super) fn resolve_anim_target_id(
     match target {
         AnimationTarget::Owner => Some(owner_id),
         AnimationTarget::Object(id) => sim.widgets.get(*id).map(|_| *id),
+        AnimationTarget::ChildKey(key) if key.is_empty() => None,
         AnimationTarget::ChildKey(key) => last_region_on_path(sim, owner_id, key),
         AnimationTarget::TargetKey { animation_id, key } => {
             last_region_on_path(sim, *animation_id, key)
@@ -439,7 +459,7 @@ pub(super) fn animation_group_restart(state: &mut LuaState) -> LuaResult<u32> {
     refresh_target_paths(state, frame_id)?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(group_id) = resolve_animation_group_id(&sim, frame_id) {
-        if let Some(group) = sim.animation_groups.get_mut(&group_id) {
+        if let Some(group) = playable_group(&mut sim, group_id) {
             group.playing = true;
             group.paused = false;
             group.done = false;
@@ -447,8 +467,8 @@ pub(super) fn animation_group_restart(state: &mut LuaState) -> LuaResult<u32> {
             group.elapsed = 0.0;
             runtime::place_animations(group);
         }
-        refresh_active_animation_group(&mut sim, group_id);
         cache_path_targets(&mut sim, group_id);
+        refresh_active_animation_group(&mut sim, group_id);
         apply_group_flipbook_state(&mut sim, group_id);
         apply_group_vertex_color_state(&mut sim, group_id);
         apply_group_motion_state(&mut sim, group_id);
@@ -460,7 +480,7 @@ pub(super) fn animation_group_finish(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(group_id) = resolve_animation_group_id(&sim, frame_id) {
-        if let Some(group) = sim.animation_groups.get_mut(&group_id) {
+        if let Some(group) = playable_group(&mut sim, group_id) {
             group.playing = true;
             group.paused = false;
             group.pending_finish = true;

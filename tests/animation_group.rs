@@ -60,6 +60,7 @@ fn play_sets_playing() {
         r#"
         local f = CreateFrame("Frame", "TestAnimFrame3", UIParent)
         local ag = f:CreateAnimationGroup()
+        ag:CreateAnimation("Alpha"):SetDuration(1)
         ag:Play()
         assert(ag:IsPlaying() == true, "Should be playing after Play()")
         assert(ag:IsPaused() == false)
@@ -76,6 +77,7 @@ fn stop_sets_done() {
         r#"
         local f = CreateFrame("Frame", "TestAnimFrame4", UIParent)
         local ag = f:CreateAnimationGroup()
+        ag:CreateAnimation("Alpha"):SetDuration(1)
         ag:Play()
         ag:Stop()
         assert(ag:IsPlaying() == false, "Should not be playing after Stop()")
@@ -145,6 +147,7 @@ fn pause_and_resume() {
         r#"
         local f = CreateFrame("Frame", "TestAnimFrame5", UIParent)
         local ag = f:CreateAnimationGroup()
+        ag:CreateAnimation("Alpha"):SetDuration(1)
         ag:Play()
         ag:Pause()
         assert(ag:IsPlaying() == false, "Should not be playing when paused")
@@ -726,4 +729,100 @@ fn play_on_a_hidden_owner_runs_and_a_stop_in_on_hide_stops() {
         "#,
     )
     .unwrap();
+}
+
+/// VERIFIED (clean-room 258).
+#[test]
+fn play_of_a_group_without_animation_does_nothing() {
+    let env = setup();
+    env.exec(
+        r#"
+        group = CreateFrame("Frame"):CreateAnimationGroup()
+        log = ""
+        for _, name in ipairs({"OnPlay", "OnUpdate", "OnFinished"}) do
+            group:SetScript(name, function() log = log .. name end)
+        end
+        group:Play()
+        assert(not group:IsPlaying() and log == "", log)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("assert(not group:IsPlaying() and log == '', log)")
+        .unwrap();
+}
+
+/// A group of one second whose animation is set up by `target`.
+fn play_logged_group(env: &WowLuaEnv, target: &str) {
+    env.exec(&format!(
+        r#"
+        owner = CreateFrame("Frame", nil, UIParent)
+        group = owner:CreateAnimationGroup()
+        animation = group:CreateAnimation("Alpha")
+        animation:SetDuration(1)
+        {target}
+        log = ""
+        for _, name in ipairs({{"OnPlay", "OnUpdate", "OnFinished"}}) do
+            group:SetScript(name, function() log = log .. "g" .. name .. " " end)
+            animation:SetScript(name, function() log = log .. "a" .. name .. " " end)
+        end
+        group:Play()
+        "#
+    ))
+    .unwrap();
+}
+
+/// VERIFIED (clean-room 258): a key that finds nothing gives the last object
+/// of the path; an animation or a group is not a target.
+#[test]
+fn a_group_without_target_stops_after_the_step_of_play() {
+    let first_step = "gOnPlay aOnPlay aOnUpdate gOnUpdate ";
+    for target in [
+        r#"animation:SetTargetKey("Missing")"#,
+        r#"animation:SetTargetKey("$parent.Missing")"#,
+        r#"animation:SetChildKey("")"#,
+    ] {
+        let env = setup();
+        play_logged_group(&env, target);
+        env.fire_on_update(2.0).unwrap();
+        let (log, playing, progress): (String, bool, f64) = env
+            .eval("group:Play() return log, group:IsPlaying(), animation:GetProgress()")
+            .unwrap();
+        assert_eq!(
+            (log.as_str(), playing, progress),
+            (first_step, true, 0.0),
+            "{target}"
+        );
+        env.exec("log = '' animation:SetTarget(owner) group:Stop() group:Play()")
+            .unwrap();
+        env.fire_on_update(1.1).unwrap();
+        env.exec("assert(not group:IsPlaying() and log:find('gOnFinished'), log)")
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_group_without_target_finishes_when_the_step_of_play_ends_it() {
+    let env = setup();
+    play_logged_group(
+        &env,
+        r#"animation:SetTargetKey("Missing") animation:SetDuration(0)"#,
+    );
+    env.exec("assert(not group:IsPlaying() and log:find('gOnFinished'), log)")
+        .unwrap();
+}
+
+#[test]
+fn a_missing_key_animates_the_last_region_of_the_path() {
+    for target in [
+        r#"animation:SetChildKey("Missing")"#,
+        r#"animation:SetTargetKey("$parent.$parent.Missing")"#,
+        r#"other = group:CreateAnimation("Alpha") other:SetDuration(1) animation:SetTargetKey("Missing")"#,
+    ] {
+        let env = setup();
+        play_logged_group(&env, target);
+        env.fire_on_update(1.1).unwrap();
+        env.exec("assert(not group:IsPlaying() and log:find('gOnFinished'), log)")
+            .unwrap();
+    }
 }
