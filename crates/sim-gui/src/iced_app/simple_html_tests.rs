@@ -80,6 +80,12 @@ fn load_consumer(app: &App, retail: bool) {
         H1FixtureRoot:SetAllPoints(UIParent)
         H1HTML:ClearAllPoints(); H1HTML:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -20)
         H1HTML:SetSize(270, 304); H1HTML:Show(); H1HTML:EnableMouse(true)
+        -- A heading without a font is drawn in the whole style of "p".
+        for _, heading in ipairs({"h1", "h2", "h3"}) do
+            if not H1HTML:GetFont(heading) then
+                H1HTML:SetFont(heading, "Fonts\\FRIZQT__.TTF", 14, "")
+            end
+        end
         H1HTML:SetTextColor("h1", 1, 0, 0)
         H1HTML:SetTextColor("h2", 0, 0, 1)
         H1HTML:SetTextColor("h3", 1, 1, 0)

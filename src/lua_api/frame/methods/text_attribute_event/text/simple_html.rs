@@ -12,11 +12,10 @@ use std::collections::HashMap;
 struct SimpleHtmlTextDataSnapshot {
     hyperlink_format: String,
     hyperlinks_enabled: bool,
-    text_styles: HashMap<String, TextStyle>,
-    default_alignment: String,
+    text_styles: HashMap<&'static str, TextStyle>,
 }
 
-pub(super) fn is_simple_html_frame(state: &LuaState, id: u64) -> bool {
+pub(in crate::lua_api::frame::methods) fn is_simple_html_frame(state: &LuaState, id: u64) -> bool {
     borrow_state(state)
         .ok()
         .and_then(|sim| {
@@ -68,78 +67,6 @@ pub(super) fn measure_document_height(state: &LuaState, id: u64) -> f32 {
         .height
 }
 
-fn simple_html_style<'a>(data: &'a mut SimpleHtmlData, text_type: &str) -> &'a mut TextStyle {
-    data.text_styles.entry(text_type.to_string()).or_default()
-}
-
-/// The style of a text type, or the default style. A read stores nothing: a
-/// stored style replaces the frame's own text properties in the layout.
-fn read_simple_html_style(state: &LuaState, id: u64, text_type: &str) -> Option<TextStyle> {
-    let sim = borrow_state(state).ok()?;
-    let frame = sim.widgets.get(id)?;
-    if frame.widget_type != WidgetType::SimpleHTML {
-        return None;
-    }
-    let style = frame
-        .simple_html
-        .as_ref()
-        .and_then(|data| data.text_styles.get(text_type));
-    Some(style.cloned().unwrap_or_default())
-}
-
-pub(super) fn get_simple_html_font(
-    state: &LuaState,
-    id: u64,
-    text_type: &str,
-) -> Option<(String, f32, String)> {
-    let style = read_simple_html_style(state, id, text_type)?;
-    let font = style
-        .font
-        .unwrap_or_else(|| "Fonts\\FRIZQT__.TTF".to_string());
-    Some((font, style.font_size, style.font_object.unwrap_or_default()))
-}
-
-pub(super) fn set_simple_html_font(
-    state: &mut LuaState,
-    id: u64,
-    text_type: String,
-    font: Option<String>,
-    size: Option<f32>,
-    flags: Option<String>,
-) {
-    let _ = with_simple_html_data_mut(state, id, |data| {
-        let style = simple_html_style(data, &text_type);
-        if let Some(font) = font {
-            style.font = Some(font);
-        }
-        if let Some(size) = size {
-            style.font_size = size;
-        }
-        if let Some(flags) = flags {
-            style.font_object = Some(flags);
-        }
-    });
-}
-
-pub(super) fn get_simple_html_text_color(
-    state: &LuaState,
-    id: u64,
-    text_type: &str,
-) -> Option<(f32, f32, f32, f32)> {
-    read_simple_html_style(state, id, text_type).map(|style| style.text_color)
-}
-
-pub(super) fn set_simple_html_text_color(
-    state: &mut LuaState,
-    id: u64,
-    text_type: String,
-    color: (f32, f32, f32, f32),
-) {
-    let _ = with_simple_html_data_mut(state, id, |data| {
-        simple_html_style(data, &text_type).text_color = color;
-    });
-}
-
 pub(super) fn build_simple_html_text_data(
     state: &mut LuaState,
     id: u64,
@@ -169,17 +96,15 @@ fn capture_simple_html_text_data(
     state: &mut LuaState,
     id: u64,
 ) -> Option<SimpleHtmlTextDataSnapshot> {
-    let (default_alignment, hyperlinks_enabled) = {
-        let sim = borrow_state(state).ok()?;
-        let frame = sim.widgets.get(id)?;
-        let alignment = frame.justify_h.as_h_str().to_string();
-        (alignment, frame.hyperlinks_enabled)
-    };
+    let hyperlinks_enabled = borrow_state(state)
+        .ok()?
+        .widgets
+        .get(id)?
+        .hyperlinks_enabled;
     with_simple_html_data_mut(state, id, |data| SimpleHtmlTextDataSnapshot {
         hyperlink_format: data.hyperlink_format.clone(),
         hyperlinks_enabled,
         text_styles: data.text_styles.clone(),
-        default_alignment,
     })
 }
 
@@ -221,9 +146,9 @@ fn write_simple_html_content_nodes(
         let type_value = create_string(state, &block.role.to_ascii_uppercase());
         let alignment = snapshot
             .text_styles
-            .get(&block.role)
-            .map(|style| style.justify_h.as_str())
-            .unwrap_or(&snapshot.default_alignment);
+            .get(block.role.as_str())
+            .map_or_else(|| TextStyle::default().justify_h, |style| style.justify_h)
+            .as_h_str();
         let align_value = create_string(state, alignment);
         table_set(state, node, "text", text_value);
         table_set(state, node, "type", type_value);
@@ -234,12 +159,12 @@ fn write_simple_html_content_nodes(
 
 fn build_simple_html_text_styles_table(
     state: &mut LuaState,
-    text_styles: &HashMap<String, TextStyle>,
+    text_styles: &HashMap<&'static str, TextStyle>,
 ) -> Val {
     let styles = create_table(state);
     for (text_type, style) in text_styles {
         let style_table = build_simple_html_style_table(state, style);
-        table_set(state, styles, text_type.as_str(), style_table);
+        table_set(state, styles, text_type, style_table);
     }
     styles
 }

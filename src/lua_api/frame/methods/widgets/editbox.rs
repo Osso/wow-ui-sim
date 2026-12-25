@@ -12,8 +12,9 @@ pub(super) use history::{add_history_line, clear_history, get_history_lines, set
 use super::shared::{opt_string, val_to_bool, val_to_f64};
 use crate::lua_api::frame::methods::forbidden_aspects::ensure_forbidden_aspect_absent;
 use crate::lua_api::frame::methods::text_attribute_event::{
-    MeasurementInputChange, refresh_after_measurement_input_change,
-    refresh_auto_text_height_after_width_change,
+    MeasurementInputChange, get_simple_html_spacing, is_simple_html_frame,
+    refresh_after_measurement_input_change, refresh_auto_text_height_after_width_change,
+    set_simple_html_spacing,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref,
@@ -721,9 +722,13 @@ pub(super) fn get_text_insets(state: &mut LuaState) -> LuaResult<u32> {
     (l as f64, r as f64, t as f64, b as f64).into_stack(state)
 }
 
-/// `SetSpacing(spacing)` — FontString/EditBox line spacing.
+/// `SetSpacing(spacing)` — FontString/EditBox line spacing. A SimpleHTML frame
+/// takes a text type first.
 pub(super) fn set_spacing(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return set_simple_html_spacing(state, id);
+    }
     let spacing = val_to_f64(stack_val(state, 2)) as f32;
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get_mut(id) else {
@@ -738,7 +743,6 @@ pub(super) fn set_spacing(state: &mut LuaState) -> LuaResult<u32> {
     // A FontString keeps its rectangle; only its stored height follows.
     let change = match frame.widget_type {
         WidgetType::FontString => Some(MeasurementInputChange::HeightPreservingRect),
-        WidgetType::SimpleHTML => Some(MeasurementInputChange::IntrinsicExtent),
         _ => None,
     };
     sim.widgets.mark_visual_dirty(id);
@@ -752,6 +756,9 @@ pub(super) fn set_spacing(state: &mut LuaState) -> LuaResult<u32> {
 /// `GetSpacing()` — returns the spacing stored by `SetSpacing`.
 pub(super) fn get_spacing(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
+    if is_simple_html_frame(state, id) {
+        return get_simple_html_spacing(state, id);
+    }
     let spacing = {
         let sim = borrow_state(state)?;
         sim.widgets

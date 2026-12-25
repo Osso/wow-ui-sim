@@ -191,6 +191,94 @@ fn reading_an_unset_text_type_stores_no_style() {
     assert_eq!(count, 0);
 }
 
+/// Clean-room answer 251: a text type is compared without case.
+#[test]
+fn a_text_type_is_read_without_case() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("SimpleHTML", nil, UIParent)
+        f:SetFont("P", "Fonts\\FRIZQT__.TTF", 18, "OUTLINE")
+        f:SetTextColor("P", 0.25, 0.5, 0.75, 1)
+        f:SetSpacing("P", 6)
+        f:SetJustifyH("P", "RIGHT")
+        f:SetJustifyV("P", "TOP")
+        f:SetShadowOffset("P", 1, -2)
+        f:SetIndentedWordWrap("P", true)
+        for _, method in ipairs({"GetFont", "GetTextColor", "GetSpacing", "GetJustifyH",
+            "GetJustifyV", "GetShadowOffset", "GetIndentedWordWrap"}) do
+            local lower, upper = {f[method](f, "p")}, {f[method](f, "P")}
+            assert(#lower > 0 and #lower == #upper, method)
+            for i, value in ipairs(lower) do assert(value == upper[i], method) end
+        end
+        assert(f:GetSpacing("p") == 6 and f:GetSpacing("h1") == 0)
+        assert(f:GetJustifyH("p") == "RIGHT" and f:GetJustifyV("p") == "TOP")
+        assert(f:GetIndentedWordWrap("p") == true)
+    "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 251, B3: the values of a text type that nothing has set.
+#[test]
+fn an_unset_text_type_has_its_own_defaults() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("SimpleHTML", nil, UIParent)
+        f:SetFont("p", "Fonts\\FRIZQT__.TTF", 18, "OUTLINE")
+        f:SetTextColor("p", 1, 0, 0, 1)
+        local font, height, flags = f:GetFont("h1")
+        assert(font == nil and height == 0 and flags == "")
+        assert(f:GetJustifyH("h1") == "CENTER" and f:GetJustifyV("h1") == "MIDDLE")
+        local r, g, b, a = f:GetTextColor("h1")
+        assert(r == 1 and g == 1 and b == 1 and a == 1)
+    "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 251, B4. Wrath stock code leaves the text type out.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_call_without_a_text_type_raises_its_usage() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("SimpleHTML", nil, UIParent)
+        local function raises(usage, method, ...)
+            local ok, message = pcall(f[method], f, ...)
+            assert(not ok and message:find(usage, 1, true), method .. ": " .. tostring(message))
+        end
+        for _, axis in ipairs({"H", "V"}) do
+            local usage = ("Usage: self:SetJustify%s(textType, justify%s)"):format(axis, axis)
+            raises(usage, "SetJustify" .. axis)
+            raises(usage, "SetJustify" .. axis, nil, "LEFT")
+            raises(usage, "SetJustify" .. axis, "LEFT")
+            raises(usage, "SetJustify" .. axis, "h4", "LEFT")
+        end
+        assert(f:GetJustifyH("p") == "CENTER" and f:GetJustifyV("p") == "MIDDLE")
+    "#,
+    )
+    .unwrap();
+}
+
+/// Wrath `ItemTextFrame.lua:23`.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn a_color_without_a_text_type_is_that_of_p() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("SimpleHTML", nil, UIParent)
+        f:SetTextColor(0.25, 0.5, 0.75)
+        local r, g, b, a = f:GetTextColor("p")
+        assert(r == 0.25 and g == 0.5 and b == 0.75 and a == 1)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_per_texttype_set_font() {
     let env = WowLuaEnv::new().unwrap();
@@ -362,7 +450,7 @@ fn test_get_text_data_exposes_content_nodes_and_fresh_snapshots() {
     env.exec(
         r#"
         local frame = CreateFrame("SimpleHTML", nil, UIParent)
-        frame:SetJustifyH("CENTER")
+        frame:SetJustifyH("p", "CENTER")
         frame:SetText("<html><body><h1>Title</h1><p>One &amp; two<br/>Next line</p><h2>Subtitle</h2></body></html>")
         local content = frame:GetTextData()
         assert(#content == 3)
@@ -448,7 +536,7 @@ fn a_block_is_its_string_height_and_one_more_spacing() {
         r#"
         local f = CreateFrame("SimpleHTML", "TestHTMLBlocks", UIParent)
         f:SetSize(400, 300)
-        f:SetSpacing(2.5)
+        f:SetSpacing("p", 2.5)
         f:SetText("<html><body><p>a<br/>b</p><p>c</p></body></html>")
     "#,
     )

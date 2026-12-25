@@ -13,7 +13,7 @@ use wow_ui_sim::render::glyph::{
 };
 use wow_ui_sim::render::inline_markup::has_inline_icons;
 use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
-use wow_ui_sim::widget::{TextJustify, TextOutline};
+use wow_ui_sim::widget::TextJustify;
 
 pub(super) fn emit_simple_html(
     batch: &mut QuadBatch,
@@ -171,23 +171,15 @@ pub(super) fn block_bounds(frame: Rectangle, block: &LaidOutBlock, scale: f32) -
 }
 
 fn paint_style(style: &BlockStyle, alpha: f32) -> TextStyle {
-    let (r, g, b, a) = style.text_color;
+    let color = style.text_color;
     TextStyle {
-        color: [r, g, b, a * alpha],
-        justify_h: TextJustify::from_wow_str(&style.justify_h),
+        color: [color.r, color.g, color.b, color.a * alpha],
+        justify_h: style.justify_h,
         justify_v: TextJustify::Left,
         shadow: None,
         shadow_offset: (0.0, 0.0),
-        outline: text_outline(style.font_object.as_deref()),
+        outline: style.font_flags.outline(),
         alpha_gradient: None,
-    }
-}
-
-fn text_outline(flags: Option<&str>) -> TextOutline {
-    match flags {
-        Some("OUTLINE") => TextOutline::Outline,
-        Some("THICKOUTLINE") => TextOutline::ThickOutline,
-        _ => TextOutline::None,
     }
 }
 

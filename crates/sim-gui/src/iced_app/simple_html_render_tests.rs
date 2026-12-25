@@ -1,13 +1,13 @@
 use super::*;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 
-/// What the SimpleHTML frame draws for `html` at width 300, and the left
+/// What the SimpleHTML frame `page` draws for `html` at width 300 after `style`, and the left
 /// edge of its first link.
-fn draw(html: &str) -> (QuadBatch, Option<f32>) {
+fn draw_styled(html: &str, style: &str) -> (QuadBatch, Option<f32>) {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     env.exec(&format!(
         "local page = CreateFrame('SimpleHTML', 'T4Html') \
-         page:SetJustifyH('LEFT') page:SetText(\"{html}\")"
+         {style} page:SetText(\"{html}\")"
     ))
     .unwrap();
     let state = env.state().borrow();
@@ -32,6 +32,49 @@ fn draw(html: &str) -> (QuadBatch, Option<f32>) {
         links.first().map(|link| link.rect.x)
     });
     (batch, link_left)
+}
+
+fn draw(html: &str) -> (QuadBatch, Option<f32>) {
+    draw_styled(html, "page:SetJustifyH('p', 'LEFT')")
+}
+
+/// The distinct glyph colors of `html` drawn with `style`.
+fn drawn_colors(html: &str, style: &str) -> Vec<[f32; 4]> {
+    let mut colors: Vec<_> = draw_styled(html, style)
+        .0
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|vertex| vertex.color)
+        .collect();
+    colors.dedup();
+    colors
+}
+
+/// Stock code names the text type "P" (`Blizzard_PlayerChoiceOptionBase.lua`).
+#[test]
+fn a_style_set_for_upper_case_p_is_drawn() {
+    let colors = drawn_colors("text", "page:SetTextColor('P', 1, 0, 0, 1)");
+    assert_eq!(colors, [[1.0, 0.0, 0.0, 1.0]]);
+    let left = |justify: &str| {
+        let style = format!("page:SetJustifyH('P', '{justify}')");
+        draw_styled("|Hx:1|hlink|h", &style).1.unwrap()
+    };
+    assert!(left("LEFT") < left("CENTER") && left("CENTER") < left("RIGHT"));
+}
+
+/// Clean-room answer 251, B2: a text type without a font is drawn in the whole
+/// style of "p"; with a font it is drawn in its own style only.
+#[test]
+fn a_heading_without_a_font_is_drawn_in_the_style_of_p() {
+    let html = "<html><body><h1>A</h1></body></html>";
+    let color = "page:SetTextColor('p', 0, 1, 0, 1) page:SetTextColor('h1', 1, 0, 0, 1)";
+    assert_eq!(drawn_colors(html, color), [[0.0, 1.0, 0.0, 1.0]]);
+    let font = r"page:SetFont('h1', [[Fonts\FRIZQT__.TTF]], 14, '')";
+    let own = format!("{color} {font}");
+    assert_eq!(drawn_colors(html, &own), [[1.0, 0.0, 0.0, 1.0]]);
+    let only_p = format!("page:SetTextColor('p', 0, 1, 0, 1) {font}");
+    assert_eq!(drawn_colors(html, &only_p), [[1.0; 4]]);
 }
 
 /// The color of each glyph the SimpleHTML frame draws for `html`.

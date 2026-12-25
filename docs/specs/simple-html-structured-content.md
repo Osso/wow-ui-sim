@@ -8,6 +8,10 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 
 - [ ] Lay out p/h1/h2/h3 as separate ordered blocks, honoring their configured font sizes/colors and line spacing; retain plain-text GetText behavior separately from document presentation.
 - [ ] Reading the font or the color of a text type stores no style: the blocks look the same before and after the read.
+- [ ] Each text type (p, h1, h2, h3) has a style of its own; every call with a text type compares it without case. **VERIFIED** (answer 251: Retail, Forever, Mists); other clients **INFERRED**.
+- [ ] A getter reads the style of the given type, without the values of "p". Unset: `GetFont` nil, 0, "" (the flags are **INFERRED**), justification CENTER and MIDDLE, color 1, 1, 1, 1. **VERIFIED** (answer 251).
+- [ ] The text type is required: nil, missing or unknown raises an error with the usage text. **VERIFIED** for `SetJustifyH` and `SetJustifyV` (answer 251); **INFERRED** for the other calls. **INFERRED:** on Wrath a call without a text type sets "p", from stock `ItemTextFrame.lua:23`.
+- [ ] A text type without a font is drawn in the whole style of "p"; one with a font is drawn in its own style, with its own defaults. Single fields are not inherited. **VERIFIED** (answer 251). **UNKNOWN:** the drawing when "p" has no font either; the simulator uses its default font at size 14.
 - [ ] Render and measure the same wrapping/block geometry; GetContentHeight includes all blocks and changes with resolved width.
 - [ ] A block paints its `|c` colors with the function FontStrings use. A span continues across `<a>` and `<br/>` in its block and ends at `|r`. **UNKNOWN:** a span that crosses a block boundary; the next block starts with its own color.
 - [ ] A block with `|T`/`|A` escapes is measured, wrapped, justified and drawn by the function FontStrings use; its icons take room in the line and scale with the frame. A block that holds only an icon keeps its height. Link regions stay on the link text. User: the Mists spell book `What's Changed` entries (`WhatHasChangedEntryTemplate`) with the `WHC_*` strings.
