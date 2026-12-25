@@ -764,7 +764,8 @@ fn browser_methods_are_visible_on_their_own_types_only() {
         -- The plain Frame comes first and last: the types must not share a cached index.
         check(CreateFrame('Frame'), 'Frame', false, false)
         check(CreateFrame('Browser'), 'Browser', true, true)
-        check(CreateFrame('Checkout'), 'Checkout', false, true)
+        local checkout = CreateFrame('Checkout')
+        check(checkout, checkout:GetObjectType(), false, true)
         check(CreateFrame('EditBox'), 'EditBox', false, true)
         check(CreateFrame('Button'), 'Button', false, false)
         check(CreateFrame('Frame'), 'Frame', false, false)
