@@ -177,6 +177,8 @@ fn start_session(crafting: &mut CraftingState, base: &'static profession_data::P
     if is_active && selected.is_some_and(|line| line.base.skill_line_id == base.skill_line_id) {
         return;
     }
+    // INFERRED: this open applies its data source change in the call.
+    crafting.source_counter += 1;
     crafting.selected_profession_id = Some(opened_line(crafting, base));
     crafting.active_base_profession_id = Some(base.skill_line_id);
 }
@@ -781,14 +783,24 @@ fn c_trade_skill_ui_close_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// VERIFIED on Retail (clean-room answer 231, Q3): the call selects and saves a line of the current
+/// profession, also during the change to that profession, and sends no event. Any other id changes
+/// nothing and is no error.
 fn c_trade_skill_ui_set_profession_child_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
     let skill_line_id = i32::from_stack(state, 1)?;
-    if let Some(line) = find_line(skill_line_id) {
-        let mut sim = borrow_state_mut(state)?;
-        let crafting = &mut sim.crafting;
+    let Some(line) = find_line(skill_line_id) else {
+        return Ok(0);
+    };
+    let mut sim = borrow_state_mut(state)?;
+    let crafting = &mut sim.crafting;
+    let current = crafting.active_base_profession_id;
+    if let Some(base) = line.parent()
+        && current == Some(base.skill_line_id)
+    {
         crafting.selected_profession_id = Some(skill_line_id);
-        let profession = line.base.skill_line_id;
-        crafting.saved_child_lines.insert(profession, skill_line_id);
+        crafting
+            .saved_child_lines
+            .insert(base.skill_line_id, skill_line_id);
     }
     Ok(0)
 }

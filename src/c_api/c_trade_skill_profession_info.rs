@@ -104,6 +104,10 @@ fn switch_data_source(state: &mut LuaState, base: &ProfessionInfo) -> LuaResult<
         if ACTIVE.uses_retail_model() {
             sim.recipe_rank_tooltip_cache.clear();
         }
+        // VERIFIED (clean-room answer 231, Q1): with no profession open there is no child line.
+        if sim.crafting.active_base_profession_id.is_none() {
+            sim.crafting.selected_profession_id = Some(0);
+        }
         sim.crafting.active_base_profession_id = Some(base.skill_line_id);
         sim.crafting.data_source_change = Some(DataSourceChange::Queued);
     }
@@ -134,8 +138,11 @@ pub(crate) fn advance_data_source_change(state: &mut LuaState) -> LuaResult<()> 
     Ok(())
 }
 
+/// VERIFIED on Retail (clean-room answer 231, Q4): the counter goes up after `..._CHANGING` and
+/// before the handlers of `..._CHANGED`.
 fn select_opened_line(crafting: &mut CraftingState) {
     crafting.data_source_change = None;
+    crafting.source_counter += 1;
     let base = crafting.active_base_profession_id;
     if let Some(base) = base.and_then(profession_data::get_profession) {
         crafting.selected_profession_id = Some(opened_line(crafting, base));

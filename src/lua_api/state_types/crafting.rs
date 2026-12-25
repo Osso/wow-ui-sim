@@ -35,7 +35,7 @@ pub struct CraftingState {
     /// Currently-selected skill line: a profession or its line for one expansion.
     /// `None` until `C_TradeSkillUI.
     /// SetProfessionChildSkillLineID` is called or the player opens
-    /// a trainer.
+    /// a trainer. `Some(0)`: no line, during a data source change from a closed window.
     pub selected_profession_id: Option<i32>,
     /// The lines that `SetProfessionChildSkillLineID` selected, by the profession.
     pub saved_child_lines: HashMap<i32, i32>,
@@ -43,6 +43,8 @@ pub struct CraftingState {
     pub active_base_profession_id: Option<i32>,
     /// `C_TradeSkillUI.IsDataSourceChanging` is true while this is set.
     pub data_source_change: Option<DataSourceChange>,
+    /// Client-wide count of the data source changes: `ProfessionInfo.sourceCounter`.
+    pub source_counter: u32,
     /// Supplied Retail selection context; when present, ignore the base skill-line match.
     #[cfg(feature = "retail-12-1-5")]
     pub profession_selection_context: bool,

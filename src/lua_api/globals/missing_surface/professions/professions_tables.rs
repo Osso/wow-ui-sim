@@ -15,7 +15,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const PROFESSION_TABLE_HASH_FIELDS: usize = 11;
+const PROFESSION_TABLE_HASH_FIELDS: usize = 12;
 const CATEGORY_TABLE_HASH_FIELDS: usize = 8;
 const RECIPE_INFO_HASH_FIELDS: usize = 13;
 const REAGENT_INFO_HASH_FIELDS: usize = 5;
@@ -76,10 +76,19 @@ pub(crate) fn profession_table(state: &mut LuaState, line: Option<ProfessionLine
     let table = create_table_with_capacity(state, PROFESSION_TABLE_HASH_FIELDS);
     let id = line.map_or(0, |line| line.id);
     set_number_field(state, table, "professionID", f64::from(id));
-    if let Some(line) = line {
-        populate_profession_table(state, table, line);
+    match line {
+        Some(line) => populate_profession_table(state, table, line),
+        None => populate_missing_profession_table(state, table),
     }
     table
+}
+
+/// VERIFIED on Retail (clean-room answer 231, Q1 and Q4): a failed lookup has the counter 0 and
+/// empty names, and no `profession` or parent fields.
+fn populate_missing_profession_table(state: &mut LuaState, table: Val) {
+    set_number_field(state, table, "sourceCounter", 0.0);
+    set_string_field(state, table, "professionName", "");
+    set_string_field(state, table, "expansionName", "");
 }
 
 /// The rank of the character in a skill line.
@@ -226,6 +235,11 @@ fn reagent_slot_schematic_table(
 fn populate_profession_table(state: &mut LuaState, table: Val, line: ProfessionLine) {
     let base = line.base;
     let rank = skill_rank(state, line.id);
+    let counter = borrow_state(state)
+        .expect("crafting state installed")
+        .crafting
+        .source_counter;
+    set_number_field(state, table, "sourceCounter", f64::from(counter));
     set_number_field(state, table, "profession", f64::from(base.profession));
     set_string_field(state, table, "professionName", line.name);
     set_string_field(state, table, "expansionName", line.expansion_name());
