@@ -6,6 +6,7 @@ Retail and WoW Forever expose simulator inputs for the Blizzard Graphics and tut
 - `A_Admin.SetTutorialFlag(id, flagged?)` adds or removes one ID in the simulator tutorial set. Omitted `flagged` means `true`; the set is empty by default. IDs outside 1–65 are ignored. `IsTutorialFlagged` uses the verified native 1-based range and returns no values outside that range. Native account-versus-character scope is unknown.
 - `FlagTutorial(id)` adds an in-range ID to the set. `ResetTutorials()` clears it. R88fh verifies that ResetTutorials also resets tutorial settings, but the setting identities are unknown and are not modeled.
 - `A_Admin.SetTutorialsEnabled(enabled)` changes the inferred `showTutorials` setting through the CVar model. The setting identity is inferred from the Blizzard UI cache. `GetTutorialsEnabled()` uses this stored setting; the simulator defaults to enabled when no CVar value is available. Native master-gate state is not modeled.
+- All clients read `showTutorials` in `GetTutorialsEnabled()`. Mists, Era and Anniversary also have `FlagTutorial`, `IsTutorialFlagged`, `ResetTutorials` and `ClearTutorials`, which `Classic/TutorialFrame.lua` and the tutorial button of the settings use. INFERRED: `ClearTutorials()` sets `showTutorials` to `0`. No client has a `SetTutorialsEnabled` global; the stock files write the CVar.
 - `A_Admin.SetPlayerNPERestricted(restricted)` supplies the New Player Experience restriction state used by its bootstrap consumer.
 
 ## Audit-only globals

@@ -92,6 +92,13 @@ pub(crate) fn reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// INFERRED: public API references describe this as "disables contextual tutorial display".
+/// `Classic/TutorialFrame.lua:17` calls it when the player turns the tutorials off.
+#[cfg(classic_client_api)]
+pub(super) fn clear_tutorials(state: &mut LuaState) -> LuaResult<u32> {
+    crate::lua_api::globals::set_cvar_verb::set_admin_cvar(state, "showTutorials", "0")
+}
+
 fn tutorial_id(state: &mut LuaState) -> LuaResult<Option<u32>> {
     let Val::Num(value) = stack_val(state, 1) else {
         return Err(runtime_error("Usage: Trigger(\"tutorial\")"));
