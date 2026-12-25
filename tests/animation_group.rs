@@ -826,3 +826,72 @@ fn a_missing_key_animates_the_last_region_of_the_path() {
             .unwrap();
     }
 }
+
+/// `(0.01 + 0.02) - 0.01` is less than 0.02 in binary, and so is the pair 0.7
+/// and 0.1: the end of an order must not depend on that rounding.
+#[test]
+fn orders_end_when_the_sum_of_their_times_is_rounded() {
+    for (first, second) in [(0.01, 0.02), (0.7, 0.1)] {
+        for (looping, reverse) in [
+            ("NONE", false),
+            ("NONE", true),
+            ("REPEAT", false),
+            ("BOUNCE", false),
+        ] {
+            let env = setup();
+            env.exec(&format!(
+                r#"
+                group = CreateFrame("Frame", nil, UIParent):CreateAnimationGroup()
+                group:SetLooping("{looping}")
+                count = {{0, 0, loops = 0, finished = 0}}
+                for order, duration in ipairs({{{first}, {second}}}) do
+                    local animation = group:CreateAnimation("Alpha")
+                    animation:SetOrder(order)
+                    animation:SetDuration(duration)
+                    animation:SetScript("OnFinished", function() count[order] = count[order] + 1 end)
+                end
+                group:SetScript("OnLoop", function() count.loops = count.loops + 1 end)
+                group:SetScript("OnFinished", function() count.finished = count.finished + 1 end)
+                group:Play({reverse})
+                "#
+            ))
+            .unwrap();
+            for _ in 0..3 {
+                env.fire_on_update(first + second).unwrap();
+            }
+            let case = format!("{first} {second} {looping} {reverse}");
+            let (one, two, loops, finished): (i32, i32, i32, i32) = env
+                .eval("return count[1], count[2], count.loops, count.finished")
+                .unwrap();
+            if looping == "NONE" {
+                assert_eq!((one, two, loops, finished), (1, 1, 0, 1), "{case}");
+            } else {
+                assert!(
+                    one >= 2 && two >= 2 && loops >= 2 && finished == 0,
+                    "{case}: {one} {two} {loops} {finished}"
+                );
+            }
+        }
+    }
+}
+
+/// Each `Play` of a group with no length ends inside the call, so an
+/// `OnFinished` that plays again nests until Lua stops it with an error.
+#[test]
+fn a_group_without_length_that_plays_itself_again_does_not_end_the_process() {
+    let env = setup();
+    env.exec(
+        r#"
+        group = CreateFrame("Frame", nil, UIParent):CreateAnimationGroup()
+        group:CreateAnimation("Alpha"):SetDuration(0)
+        count = 0
+        group:SetScript("OnFinished", function(self) count = count + 1 self:Play() end)
+        pcall(group.Play, group)
+        group:SetScript("OnFinished", nil)
+        group:Stop()
+        "#,
+    )
+    .unwrap();
+    let count: i32 = env.eval("return count").unwrap();
+    assert!((2..1000).contains(&count), "{count}");
+}

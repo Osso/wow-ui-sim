@@ -449,7 +449,7 @@ pub(super) fn place_animations(group: &mut AnimGroupState) {
             let animation = &mut group.animations[index];
             animation.finished = match reverse {
                 true => elapsed < span.end && elapsed <= span.begin,
-                false => elapsed > span.begin && elapsed - span.begin >= animation.total_time(),
+                false => elapsed > span.begin && elapsed >= span.begin + animation.total_time(),
             };
             set_animation_time(animation, within_order, reverse);
         }

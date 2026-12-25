@@ -131,7 +131,8 @@ fn advance_current_order(sim: &mut SimState, group_id: u64, rest: f64) -> Option
         let animation = &mut group.animations[index];
         animation.finished = match reverse {
             true => within_order <= 0.0,
-            false => within_order >= animation.total_time(),
+            // The sum that made the end of the order, so rounding cannot differ.
+            false => group.elapsed >= begin + animation.total_time(),
         };
         set_animation_time(animation, within_order, reverse);
         running.push((animation.object_id, animation.finished));
