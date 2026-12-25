@@ -240,14 +240,19 @@ fn row_text(state: &LuaState, index: i32) -> Option<String> {
     }
 }
 
+/// The color in the three arguments from `first`; an absent part keeps the default.
+fn color_args(state: &LuaState, first: i32, default: (f32, f32, f32)) -> (f32, f32, f32) {
+    (
+        opt_f32(state, first).unwrap_or(default.0),
+        opt_f32(state, first + 1).unwrap_or(default.1),
+        opt_f32(state, first + 2).unwrap_or(default.2),
+    )
+}
+
 fn line_args(state: &mut LuaState) -> RowArgs {
     let left_text = row_text(state, 2).unwrap_or_default();
-    let (default_r, default_g, default_b) = normal_font_color(state);
-    let left_color = (
-        opt_f32(state, 3).unwrap_or(default_r),
-        opt_f32(state, 4).unwrap_or(default_g),
-        opt_f32(state, 5).unwrap_or(default_b),
-    );
+    let default_color = normal_font_color(state);
+    let left_color = color_args(state, 3, default_color);
     RowArgs {
         left_text,
         right_text: None,
@@ -262,17 +267,9 @@ fn line_args(state: &mut LuaState) -> RowArgs {
 fn double_line_args(state: &mut LuaState) -> RowArgs {
     let left_text = row_text(state, 2).unwrap_or_default();
     let right_text = row_text(state, 3);
-    let (default_r, default_g, default_b) = normal_font_color(state);
-    let left_color = (
-        opt_f32(state, 4).unwrap_or(default_r),
-        opt_f32(state, 5).unwrap_or(default_g),
-        opt_f32(state, 6).unwrap_or(default_b),
-    );
-    let right_color = (
-        opt_f32(state, 7).unwrap_or(left_color.0),
-        opt_f32(state, 8).unwrap_or(left_color.1),
-        opt_f32(state, 9).unwrap_or(left_color.2),
-    );
+    let default_color = normal_font_color(state);
+    let left_color = color_args(state, 4, default_color);
+    let right_color = color_args(state, 7, left_color);
     let requested_wrap = val_to_bool(stack_val(state, 10));
     let right_prevents_wrap = matches!(
         crate::client_profile::ACTIVE,
