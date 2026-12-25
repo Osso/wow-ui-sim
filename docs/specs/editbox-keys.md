@@ -11,6 +11,7 @@ VERIFIED on Retail 70688 and Mists 70631 (clean-room answers 125, 131 and 133) u
 - [ ] Without a focused EditBox, the binding of the key or of the combination runs.
 - [ ] Enter in a multiline EditBox without an `OnEnterPressed` script inserts a newline at the cursor.
 - [ ] With an `OnEnterPressed` script, or in a single-line box, Enter types nothing.
+- [ ] A box that blocks Lua text ([SetSecurityDisableSetText](editbox-security-disable-set-text.md)) gets no newline.
 
 ## How it works
 
