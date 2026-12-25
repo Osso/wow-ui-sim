@@ -1,12 +1,13 @@
 # Texture actual-file dimensions
 
-`Texture:GetFileWidth()` and `Texture:GetFileHeight()` report dimensions of the actual source image, not the Texture widget. The frozen [3.3.0 source](../../data/patch-api/sources/3.3.0-api-changes.wikitext), Texture section, lines 27–28, literally introduces both methods and describes “width/height of the actual file in use by the texture” and “0 if we can't access the texture for some reason”. It also warns that some Blizzard UI images returned incorrect values; this spec does not reproduce undocumented historical bugs. See [texture loading](../texture-atlas-system.md) for existing resolution behavior.
+On Wrath, `Texture:GetFileWidth()` and `Texture:GetFileHeight()` report dimensions of the actual source image, not the Texture widget. The frozen [3.3.0 source](../../data/patch-api/sources/3.3.0-api-changes.wikitext), Texture section, lines 27–28, literally introduces both methods and describes “width/height of the actual file in use by the texture” and “0 if we can't access the texture for some reason”. It also warns that some Blizzard UI images returned incorrect values; this spec does not reproduce undocumented historical bugs. See [texture loading](../texture-atlas-system.md) for existing resolution behavior.
 
 ## What it must do
 
 ### Literal source contract
 
-- [x] Publish callable `GetFileWidth()` and `GetFileHeight()` on Texture objects; each returns the corresponding actual source-image dimension.
+- [x] On Wrath, publish callable `GetFileWidth()` and `GetFileHeight()` on Texture objects; each returns the corresponding actual source-image dimension.
+- [x] Retail, PTR, Forever, Mists, Era and Anniversary have neither method: no native method list of these clients has the names.
 - [x] Return zero when the source image cannot be accessed. Widget dimensions are not a substitute for file metadata.
 
 ### Inferred simulator integration contract
@@ -21,9 +22,8 @@ These requirements apply the literal contract to existing simulator state; they 
 - [ ] For an accessible atlas backing image, use full backing-file dimensions, not atlas-slot dimensions.
 - [ ] Numeric fileDataID assignments use the existing manifest path resolution and actual accessible source metadata; unresolved/inaccessible files return zero. Merely preserving the ID does not prove dimensions.
 - [x] Apply the existing secret-texture read policy before metadata lookup: an untainted caller may read; a tainted caller receives the same secret-origin denial as existing texture getters. A subsequent plain `SetTexture` assignment restores plain reads under existing policy.
-- [x] Receiver scope: expose both getters in Texture's actual index, not ordinary widgets, WorldFrame, FontString or animations. Current bounded receiver/runtime proof passes 7/7, including WorldFrame scroll controls.
-- [ ] Preserve all earlier WorldFrame lookups. Bounded scroll controls pass; exhaustive lookup preservation and opposite fresh-cache order remain unproved.
-- [ ] Historical Texture placement is not seven-profile native availability. Retained native discovery omits both names without establishing removal; it remains unchanged.
+- [x] Receiver scope on Wrath: expose both getters in Texture's actual index, not ordinary widgets, WorldFrame, FontString or animations.
+- [x] WorldFrame keeps its scroll methods on Wrath. On the other clients it has the methods of Frame.
 
 ## How it works
 
@@ -35,8 +35,7 @@ These requirements apply the literal contract to existing simulator state; they 
 - `src/lua_api/frame/methods/widgets/texture/atlas.rs` — `GetFileWidth`/`GetFileHeight` adapters beside `SetTexture` and existing readable getters; implemented; six local-file tests GREEN at sealed `e3978fd48196`.
 - `src/lua_api/frame/methods/widgets/texture/mod.rs` — both modeled getters remain registered.
 - `src/lua_api/env_init/registry.rs` — private `__wow_texture_file_size` for generated XML code (`src/loader/xml_texture.rs`); XML sizes do not depend on the public getters.
-- `src/lua_api/methods/frame_metatable.rs` — excludes the two names from non-Texture indexes. WorldFrame preserves all other base entries and has a separate key in the same cache because its object-type name is Frame.
-- `docs/wow-client-diff/diff_methods_extra.txt` — exactly two expected Texture rows added to the default comparison fixture; no native capture or unrelated row changes.
+- `src/lua_api/methods/frame_metatable.rs` — native method lists, which have neither getter; `frame_metatable/wrath_filter.rs` hides both on Wrath objects that are not textures.
 - `src/lua_api/frame/methods/secret_origin.rs` — existing `require_texture_readable` policy and denial message.
 - `src/texture.rs` — `TextureManager::new` initializes empty CPU maps; `with_addons_paths` stores configured roots without GPU initialization.
 - `src/texture/resolve.rs` — existing `get_or_load_texture_size` resolves source metadata without populating the RGBA cache.
@@ -49,11 +48,11 @@ The adapter checks readability, snapshots the frame's actual texture path/fileDa
 
 Parent reports six genuine RED results at revision `080`: fixture images and Texture construction reached, then missing `GetFileWidth`/`GetFileHeight` failures. Downstream geometry and secret cases were not reached. Sealed Retail integration at `e3978fd48196` passes all six local-file cases, exit0, reaching geometry/source/clearing and existing secret-read-policy assertions. Numeric-ID and atlas actual metadata remain untested; atlas10 + empty-clear1 regression passes do not establish them.
 
-- `tests/texture_file_dimensions.rs::texture_get_file_width_reads_actual_source_not_widget_width` and `texture_get_file_height_reads_actual_source_not_widget_height` — independently call each missing public method against two exact WebP files and separate widget-size controls.
-- `tests/texture_file_dimensions.rs::texture_file_dimensions_follow_source_changes_and_clearing` — source replacement, missing path, recovery, nil/empty/no-argument clearing.
-- `tests/texture_file_dimensions.rs::texture_file_dimensions_are_zero_without_accessible_image_metadata` — unset, missing, invalid-image, and color-only sources.
-- `tests/texture_file_dimensions.rs::texture_file_dimensions_ignore_uv_crop_and_tiling` — real file dimensions remain unchanged after verified UV, tiling, and widget-size changes.
-- `tests/texture_file_dimensions.rs::texture_file_dimensions_obey_existing_secret_texture_read_policy` — sets only the existing `secret_texture` backing flag as a fixture, checks secure reads and exact tainted denial with an existing getter control, then restores plain reads through public `SetTexture`. No wrapper mutation or new secret state; secret ingestion is not tested.
+- `tests/texture_file_dimensions.rs::wrath_getters::texture_get_file_width_reads_actual_source_not_widget_width` and `texture_get_file_height_reads_actual_source_not_widget_height` — independently call each missing public method against two exact WebP files and separate widget-size controls.
+- `tests/texture_file_dimensions.rs::wrath_getters::texture_file_dimensions_follow_source_changes_and_clearing` — source replacement, missing path, recovery, nil/empty/no-argument clearing.
+- `tests/texture_file_dimensions.rs::wrath_getters::texture_file_dimensions_are_zero_without_accessible_image_metadata` — unset, missing, invalid-image, and color-only sources.
+- `tests/texture_file_dimensions.rs::wrath_getters::texture_file_dimensions_ignore_uv_crop_and_tiling` — real file dimensions remain unchanged after verified UV, tiling, and widget-size changes.
+- `tests/texture_file_dimensions.rs::wrath_getters::texture_file_dimensions_obey_existing_secret_texture_read_policy` — sets only the existing `secret_texture` backing flag as a fixture, checks secure reads and exact tainted denial with an existing getter control, then restores plain reads through public `SetTexture`. No wrapper mutation or new secret state; secret ingestion is not tested.
 
 ### Receiver repair — bounded runtime proof
 

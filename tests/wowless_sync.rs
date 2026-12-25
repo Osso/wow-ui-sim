@@ -270,22 +270,13 @@ mod scripts {
     "#;
 
     pub const WORLD_FRAME_LUA: &str = r#"
-        local function assert_world_scroll()
-            assert(type(WorldFrame.GetVerticalScroll) == 'function')
-            assert(WorldFrame:GetVerticalScroll() == 0)
-            assert(type(WorldFrame.GetScrollOffset) == 'function')
-            assert(WorldFrame:GetScrollOffset() == 0)
-        end
         assert(_G.WorldFrame:GetObjectType() == 'Frame', _G.WorldFrame:GetObjectType())
         local normal = CreateFrame('Frame')
         assert(getmetatable(_G.WorldFrame) == getmetatable(normal), 'WorldFrame metatable must match Frame')
         assert(_G.WorldFrame:GetFrameStrata() == 'WORLD', _G.WorldFrame:GetFrameStrata())
-        assert(normal.GetVerticalScroll == nil and normal.GetScrollOffset == nil)
-        local index = getmetatable(normal).__index
-        assert(index.GetVerticalScroll == nil and index.GetScrollOffset == nil)
-        assert_world_scroll()
-        CreateFrame('Frame')
-        assert_world_scroll()
+        for _, frame in ipairs({_G.WorldFrame, normal}) do
+            assert(frame.GetVerticalScroll == nil and frame.GetScrollOffset == nil)
+        end
     "#;
 
     pub const BUTTON_STATE_LUA: &str = r#"
