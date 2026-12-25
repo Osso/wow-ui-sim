@@ -112,7 +112,7 @@ fn encounter_events_native_rows_are_listed() {
         local other = events.GetEventInfo(692)
         assert(other.spellID == {spell_692} and other.iconFileID == 1029585)
         assert(select('#', events.GetEventInfo(72)) == 0, 'spell without record')
-        assert(events.HasEventInfo(72) and tContains(ids, 72)) -- HasEventInfo: UNKNOWN natively
+        assert(events.HasEventInfo(72) and tContains(ids, 72)) -- needs only the row
         local undescribed, without_icon = {{}}, {{}}
         for _, id in ipairs(ids) do
             if select('#', events.GetEventInfo(id)) == 0 then

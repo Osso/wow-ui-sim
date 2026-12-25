@@ -32,4 +32,4 @@
 ## Known gaps (current cycle)
 
 - [ ] UNKNOWN: the native icon of row 1091 (spell 1322161), which has a spell record and no `SpellMisc` row; the simulator reads 0.
-- [ ] UNKNOWN (clean-room 264 has no statement): whether `HasEventInfo` also needs the spell record. It does not here, so it returns true for the 8 rows.
+- [x] VERIFIED (clean-room 265): `HasEventInfo` and the color and sound setters need only the row, not the spell record. So `HasEventInfo` returns true for the 8 rows.
