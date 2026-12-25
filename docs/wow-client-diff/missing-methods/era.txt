@@ -93,7 +93,6 @@ Font:SetToDefaults
 FontString:CalculateScreenAreaFromCharacterSpan
 FontString:ClearScripts
 FontString:FindCharacterIndexAtCoordinate
-FontString:GetAlphaGradient
 FontString:GetFieldSize
 FontString:GetScaleAnimationMode
 FontString:GetSmoothScaling
