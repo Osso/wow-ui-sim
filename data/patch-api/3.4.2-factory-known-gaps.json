@@ -66,5 +66,7 @@
   "wt-widgets-EditBox:OnUiMapChanged-129",
   "wt-widgets-FogOfWarFrame:GetFogOfWarMaskTexture-133",
   "wt-widgets-FogOfWarFrame:SetFogOfWarBackgroundTexture-137",
-  "wt-widgets-FogOfWarFrame:SetFogOfWarMaskTexture-139"
+  "wt-widgets-FogOfWarFrame:SetFogOfWarMaskTexture-139",
+  "wt-widgets-GameTooltip:SetQuestLogRewardSpell-144",
+  "wt-widgets-GameTooltip:SetQuestRewardSpell-145"
 ]
