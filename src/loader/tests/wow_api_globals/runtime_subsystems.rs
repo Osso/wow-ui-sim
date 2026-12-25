@@ -21,7 +21,7 @@ fn test_text_runtime_helpers_exist() {
             local frame = CreateFrame("Frame")
             local fontString = frame:CreateFontString()
             fontString:SetText("Runtime helper text")
-            fontString:SetFontObjectsToTry("GameFontHighlightLarge", "GameFontHighlightSmall")
+            fontString:SetFontObject("GameFontHighlightLarge")
             fontString:SetTextToFit("Runtime helper text")
 
             local messageFrame = CreateFrame("MessageFrame")
@@ -43,7 +43,7 @@ fn test_text_runtime_helpers_exist() {
         )
         .unwrap();
 
-    assert_eq!(font_object_ty, "string");
+    assert_eq!(font_object_ty, "table");
     assert_eq!(width_ty, "function");
     assert_eq!(text_to_fit_ty, "function");
     assert_eq!(hyperlink_ty, "function");

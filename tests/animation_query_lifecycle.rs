@@ -112,7 +112,7 @@ fn pending_finish_queries_are_settled_before_callbacks() {
     env.exec(
         r#"
         animation:Pause()
-        animation:Finish()
+        group:Finish()
         state(true, false, false, true)
         near(group:GetElapsed(), 0.25)
         assert(finished == 0)

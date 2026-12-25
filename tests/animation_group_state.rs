@@ -131,12 +131,13 @@ fn to_final_alpha_getter_matches_setter() {
         local f = CreateFrame("Frame", "TestAnimGTFA", UIParent)
         local ag = f:CreateAnimationGroup()
         ag:SetToFinalAlpha(true)
-        assert(ag:GetToFinalAlpha() == true, "GetToFinalAlpha should return true")
+        assert(ag:IsSetToFinalAlpha() == true, "IsSetToFinalAlpha should return true")
     "#,
     )
     .unwrap();
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn group_get_alpha_stub() {
     let env = setup();

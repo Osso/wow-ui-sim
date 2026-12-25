@@ -278,15 +278,15 @@ fn test_resize_and_user_placement_methods_persist_frame_state() {
         assert(maxWidth == nil and maxHeight == nil, "frames should default to no maximum resize bounds")
         assert(not ResizeStateFrame:IsUserPlaced(), "frames should default to userPlaced=false")
 
-        ResizeStateFrame:SetMinResize(120, 80)
+        ResizeStateFrame:SetResizeBounds(120, 80)
         minWidth, minHeight, maxWidth, maxHeight = ResizeStateFrame:GetResizeBounds()
-        assert(minWidth == 120 and minHeight == 80, "SetMinResize should persist minimum resize bounds")
-        assert(maxWidth == nil and maxHeight == nil, "SetMinResize should not invent maximum bounds")
+        assert(minWidth == 120 and minHeight == 80, "SetResizeBounds should persist minimum resize bounds")
+        assert(maxWidth == nil and maxHeight == nil, "two arguments should not invent maximum bounds")
 
-        ResizeStateFrame:SetMaxResize(480, 360)
+        ResizeStateFrame:SetResizeBounds(120, 80, 480, 360)
         minWidth, minHeight, maxWidth, maxHeight = ResizeStateFrame:GetResizeBounds()
-        assert(maxWidth == 480 and maxHeight == 360, "SetMaxResize should persist maximum resize bounds")
-        assert(minWidth == 120 and minHeight == 80, "SetMaxResize should preserve existing minimum resize bounds")
+        assert(maxWidth == 480 and maxHeight == 360, "SetResizeBounds should persist maximum resize bounds")
+        assert(minWidth == 120 and minHeight == 80, "the same minimum resize bounds should stay")
 
         ResizeStateFrame:SetResizeBounds(160, 90, 640, 480)
         minWidth, minHeight, maxWidth, maxHeight = ResizeStateFrame:GetResizeBounds()

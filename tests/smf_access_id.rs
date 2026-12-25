@@ -154,18 +154,20 @@ fn wrath_smf_native_argument_positions_do_not_depend_on_backfill_false() {
 
 #[test]
 #[cfg(feature = "client-retail")]
-fn retail_plain_message_frame_surface_is_unchanged() {
+fn retail_plain_message_frame_has_only_the_native_message_methods() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
         local f = CreateFrame('MessageFrame')
-        for _, method in ipairs({'GetNumMessages', 'GetMessageInfo', 'RemoveMessagesByAccessID',
-            'HasMessageByID', 'ResetMessageFadeByID', 'GetFontStringByID', 'SetFadePower',
-            'GetFadePower', 'SetMaxLines'}) do
-            assert(type(f[method]) == 'function', 'Retail preservation: ' .. method)
+        for _, method in ipairs({'HasMessageByID', 'ResetMessageFadeByID', 'GetFontStringByID',
+            'SetFadePower', 'GetFadePower'}) do
+            assert(type(f[method]) == 'function', 'native method missing: ' .. method)
         end
-        f:AddMessage('retail', 0.25, 0.5, 0.75)
-        assert(f:GetNumMessages() == 1)
-        local text, r, g, b = f:GetMessageInfo(1)
-        assert(text == 'retail' and r == 0.25 and g == 0.5 and b == 0.75)
+        -- ScrollingMessageFrameMixin adds these.
+        for _, method in ipairs({'GetNumMessages', 'GetMessageInfo', 'RemoveMessagesByAccessID',
+            'SetMaxLines', 'BackFillMessage'}) do
+            assert(f[method] == nil, 'mixin method on the native type: ' .. method)
+        end
+        f:AddMessage('retail', 0.25, 0.5, 0.75, 1, 7)
+        assert(f:HasMessageByID(7) and not f:HasMessageByID(8))
     "#).unwrap();
 }
