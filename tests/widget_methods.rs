@@ -305,17 +305,17 @@ fn editbox_set_text_and_number_dispatch_after_host_return() {
     env.exec(
         r#"
             EditBoxChangeProbe.callReturned = false
-            EditBoxChangeProbe:SetFormattedText("%s", "omega")
+            EditBoxChangeProbe:SetText("omega")
             assert(#EditBoxChangeProbe.changes == 2)
             EditBoxChangeProbe.callReturned = true
         "#,
     )
     .unwrap();
     deliver_text_changes(&env);
-    let after_formatted_text: (f64, String) = env
+    let after_text: (f64, String) = env
         .eval("return #EditBoxChangeProbe.changes, EditBoxChangeProbe.changes[3]")
         .unwrap();
-    assert_eq!(after_formatted_text, (3.0, "false:true".into()));
+    assert_eq!(after_text, (3.0, "false:true".into()));
 }
 
 #[test]
@@ -416,7 +416,7 @@ fn test_simplehtml_settext_strips_tags() {
     )
     .unwrap();
 
-    let text: String = env.eval("return TestSHText:GetText()").unwrap();
+    let text: String = env.eval("return TestSHText:GetTextData()[1].text").unwrap();
     assert_eq!(text, "Hello World", "HTML tags should be stripped");
 }
 

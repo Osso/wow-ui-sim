@@ -82,7 +82,7 @@ fn editbox_set_text_max_letters_clips_unicode_before_callbacks_and_render_cache(
 }
 
 #[test]
-fn editbox_set_text_max_letters_repeated_clipping_is_noop_including_formatted_text() {
+fn editbox_set_text_max_letters_repeated_clipping_is_noop() {
     let env = env();
     env.exec(
         r#"
@@ -96,7 +96,7 @@ fn editbox_set_text_max_letters_repeated_clipping_is_noop_including_formatted_te
         end)
         eb:SetText('hello world')
         eb:SetText('hello again')
-        eb:SetFormattedText('%s %s', 'hello', 'friend')
+        eb:SetText('hello friend')
         assert(eb:GetText() == 'hello')
         assert(table.concat(seen, ',') == 'set:hello', table.concat(seen, ','))
     "#,

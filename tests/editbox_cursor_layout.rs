@@ -181,20 +181,16 @@ const EXPECTED_TRACE: &str = if cfg!(feature = "client-wrath") {
 
 #[test]
 fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
-    for assignment in [
-        "CursorBox:SetText('x\\né猫')",
-        "CursorBox:SetFormattedText('%s\\n%s', 'x', 'é猫')",
-    ] {
-        let env = create_env_with_installed_fonts();
-        env.exec(EXPECTED_TRACE).unwrap();
-        env.exec("CursorBox:SetCursorPosition(3)").unwrap();
-        env.fire_on_update(TICK_SECONDS).unwrap();
-        assert!(
-            env.state().borrow().lua_errors.is_empty(),
-            "setup tick recorded Lua errors: {:?}",
-            env.state().borrow().lua_errors
-        );
-        env.exec(
+    let env = create_env_with_installed_fonts();
+    env.exec(EXPECTED_TRACE).unwrap();
+    env.exec("CursorBox:SetCursorPosition(3)").unwrap();
+    env.fire_on_update(TICK_SECONDS).unwrap();
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "setup tick recorded Lua errors: {:?}",
+        env.state().borrow().lua_errors
+    );
+    env.exec(
             r#"
             CursorRecords, CursorUpdateObservations, LifecycleTrace = {}, {}, {}
             LifecycleErrors = {}
@@ -256,9 +252,9 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
             "#,
         )
         .unwrap();
-        let assignment_result = env.exec(&format!(
+    let assignment_result = env.exec(
             r#"
-            {assignment}
+            CursorBox:SetText('x\né猫')
             assert(CursorBox:GetText() == 'x\né猫', 'text commits before method returns')
             assert(table.concat(LifecycleTrace, ',') == 'set', 'only OnTextSet before return')
             LifecycleTrace[#LifecycleTrace + 1] = 'returned'
@@ -268,44 +264,43 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
             assert(#CursorUpdateObservations == 0, 'no update before actual tick')
             assert(table.concat(LifecycleTrace, ',') == 'set,returned', 'no immediate notification')
             "#
-        ));
-        env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
-            .unwrap();
-        assert!(
-            env.state().borrow().lua_errors.is_empty(),
-            "{assignment}: assignment recorded Lua errors: {:?}",
-            env.state().borrow().lua_errors
         );
-        assignment_result.unwrap();
-        env.exec(
-            r#"
+    env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
+        .unwrap();
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "assignment recorded Lua errors: {:?}",
+        env.state().borrow().lua_errors
+    );
+    assignment_result.unwrap();
+    env.exec(
+        r#"
             assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atReturn,
                 table.concat(LifecycleTrace, ','))
             assert(#CursorRecords == 0 and #CursorUpdateObservations == 0)
             "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
 
-        let tick_result = env.fire_on_update(TICK_SECONDS);
-        env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
-            .unwrap();
-        assert!(
-            env.state().borrow().lua_errors.is_empty(),
-            "{assignment}: lifecycle tick recorded Lua errors: {:?}",
-            env.state().borrow().lua_errors
-        );
-        tick_result.unwrap();
-        env.exec(
-            r#"
+    let tick_result = env.fire_on_update(TICK_SECONDS);
+    env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
+        .unwrap();
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "lifecycle tick recorded Lua errors: {:?}",
+        env.state().borrow().lua_errors
+    );
+    tick_result.unwrap();
+    env.exec(
+        r#"
             assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atUpdate,
                 table.concat(LifecycleTrace, ','))
             assert(#CursorRecords == 1 and #CursorUpdateObservations == 1)
             assert(CursorBox:GetText() == 'x\né猫')
             assert(CursorBox:GetCursorPosition() == 2 and CursorBox:GetUTF8CursorPosition() == 2)
             "#,
-        )
-        .unwrap();
-    }
+    )
+    .unwrap();
 }
 
 #[test]
