@@ -479,25 +479,33 @@ fn record_sale(sim: &mut SimState, item: BagItem, quantity: u32, price: u64, bal
     );
 }
 
-/// Retail and Forever `GameCursorDocumentation.lua:102`, and `PickupMerchantItem`. An item
-/// that cannot be sold stays on the cursor.
+/// `SellCursorItem`, and the sale of `PickupMerchantItem`. VERIFIED (answer 260, Retail and
+/// Mists): the client sends the request without a look at the price and clears the cursor.
+/// Simulator policy, the native reply is UNKNOWN: the server answers at once, and it refuses an
+/// item without a price without an error. The item then stays in its slot, unlocked.
 pub(crate) fn sell_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
-    let sold = sell_held_stack(&mut *borrow_state_mut(state)?);
+    let sold = {
+        let mut sim = borrow_state_mut(state)?;
+        if !can_request_sale(&sim) {
+            return Ok(0);
+        }
+        sell_held_stack(&mut sim)
+    };
+    crate::lua_api::globals::inventory_verbs::clear_cursor_payload(state)?;
     if let Some(changed) = sold {
-        crate::lua_api::globals::inventory_verbs::clear_cursor_payload(state)?;
         fire_purchase(state, changed, false)?;
     }
     Ok(0)
 }
 
+/// VERIFIED: a merchant is active and an item is held (answer 260), and not a part of a stack
+/// (answer 130).
+pub(super) fn can_request_sale(sim: &SimState) -> bool {
+    sim.merchant_frame_open && cursor_hold::held_slot(sim).is_some() && !cursor_hold::is_split(sim)
+}
+
+/// The reply of the server. `None`: it refuses the item.
 fn sell_held_stack(sim: &mut SimState) -> Option<Changed> {
-    if !sim.merchant_frame_open {
-        return None;
-    }
-    // VERIFIED (answer 130): a merchant refuses a part of a stack.
-    if cursor_hold::is_split(sim) {
-        return None;
-    }
     let changed = match cursor_hold::held_slot(sim)? {
         ItemSlot::Bag(bag, _) if CARRIED_BAG_IDS.contains(&bag) => Changed::Bag(bag),
         ItemSlot::Bag(..) => return None,

@@ -293,6 +293,35 @@ fn an_own_item_is_sold_before_the_index_is_read() {
     assert_eq!(worn(&env, MAIN_HAND), None);
 }
 
+/// VERIFIED (answer 260, Retail and Mists): the client clears the cursor also for an item without
+/// a price. The refusal without an error is simulator policy.
+#[test]
+fn an_item_without_a_price_leaves_the_cursor_and_stays_in_its_bag() {
+    let env = open_merchant(&[BREAD]);
+    let price = env
+        .state()
+        .borrow()
+        .item_info(HEARTHSTONE)
+        .unwrap()
+        .sell_price;
+    assert_eq!(price, 0, "the fixture has no price");
+    env.exec(&format!(
+        r#"
+        A_Admin.AddBagItem(0, 1, {HEARTHSTONE}, 1)
+        for _, sell in ipairs({{function() PickupMerchantItem(0) end, SellCursorItem}}) do
+            C_Container.PickupContainerItem(0, 1)
+            assert(CursorHasItem())
+            sell()
+            assert(GetCursorInfo() == nil, 'the cursor is clear')
+            local info = C_Container.GetContainerItemInfo(0, 1)
+            assert(info.itemID == {HEARTHSTONE} and not info.isLocked)
+            assert(GetNumBuybackItems() == 0 and GetMoney() == 1000)
+        end
+        "#
+    ))
+    .unwrap();
+}
+
 #[test]
 fn a_part_of_a_stack_is_not_sold() {
     let env = open_merchant(&[HEARTHSTONE]);
