@@ -204,14 +204,14 @@ fn a_fade_writes_nothing_in_its_start_delay() {
 }
 
 /// Log `OnPlay` and `OnFinished` of the animations, and `OnLoop`.
-const LOG_ALL: &str = r#"
+const LOG_ALL: &str = r##"
     group:SetScript("OnPlay", function() write("play") end)
     group:SetScript("OnLoop", function(_, ...) write("loop %s %d", ..., select("#", ...)) end)
     for name, animation in pairs({ a = a, b = b }) do
         animation:SetScript("OnPlay", function() write("%s plays", name) end)
         animation:SetScript("OnFinished", function() write("%s ends", name) end)
     end
-"#;
+"##;
 
 fn logged_fixture(setup: &str) -> WowLuaEnv {
     let env = fixture(setup);
