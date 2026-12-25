@@ -71,15 +71,15 @@ fn register_corpse_query(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// DeathInfoDocumentation.lua:53,63 on Mists, Era and Anniversary. No documentation
-/// declares `CannotBeResurrected`, but the death dialogs of all these clients call it.
+/// declares `CannotBeResurrected`, but the death dialogs of all clients call it.
 fn register_self_resurrection(state: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(state, state.global, "CannotBeResurrected", cannot_resurrect)?;
     if !ACTIVE.ships_api_documentation() {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_DeathInfo")?;
     table_set_rust_fn_static(state, namespace, "GetSelfResurrectOptions", query_options)?;
-    table_set_rust_fn_static(state, namespace, "UseSelfResurrectOption", use_option)?;
-    table_set_rust_fn_static(state, state.global, "CannotBeResurrected", cannot_resurrect)
+    table_set_rust_fn_static(state, namespace, "UseSelfResurrectOption", use_option)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

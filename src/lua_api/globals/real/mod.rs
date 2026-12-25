@@ -104,7 +104,11 @@ pub mod cursor_model;
 pub(crate) mod cursor_presentation;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod dangerous_scripts;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(crate) mod death_release;
 pub(crate) mod debug_environment;
 #[cfg(any(

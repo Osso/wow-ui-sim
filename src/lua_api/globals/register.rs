@@ -352,8 +352,13 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     {
         super::real::guild_invites::register_all(lua)?;
         super::real::guild_membership::register_all(lua)?;
-        super::real::death_release::register_all(lua)?;
     }
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
+    super::real::death_release::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::merchant_repair::register_all(lua)?;
     #[cfg(classic_client_api)]

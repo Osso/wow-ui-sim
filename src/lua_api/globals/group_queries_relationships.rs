@@ -562,12 +562,20 @@ pub(super) fn unit_is_ghost(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 fn player_is_ghost(st: &SimState) -> bool {
     st.death_release.is_ghost
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+)))]
 fn player_is_ghost(_st: &SimState) -> bool {
     false
 }

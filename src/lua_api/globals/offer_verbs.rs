@@ -46,12 +46,20 @@ fn push_revival_event(state: &mut LuaState, was_ghost: bool) -> LuaResult<()> {
     )
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 fn left_ghost_form(st: &mut crate::lua_api::SimState) -> bool {
     crate::lua_api::globals::real::death_release::leave_ghost_form(st)
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+)))]
 fn left_ghost_form(_st: &mut crate::lua_api::SimState) -> bool {
     false
 }

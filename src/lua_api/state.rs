@@ -1479,7 +1479,11 @@ macro_rules! build_empty_sim_state {
             // Cached FrameXMLBase/Constants.lua: MAX_TOTEMS = 4.
             totem_slots: vec![None; 4],
             totem_cannot_dismiss: BTreeSet::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "retail-12-1-5",
+                feature = "client-wowforever",
+                feature = "client-wrath"
+            ))]
             death_release: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever",
                 feature = "client-wrath"))]

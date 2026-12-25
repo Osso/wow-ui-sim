@@ -173,7 +173,11 @@ fn register_pvp_match_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_admin_login_services(builder)?;
     let builder = super::real::release_timer::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever",
+        feature = "client-wrath"
+    ))]
     let builder = super::real::death_release::register_admin(builder)?;
     #[cfg(any(
         feature = "retail-12-1-5",

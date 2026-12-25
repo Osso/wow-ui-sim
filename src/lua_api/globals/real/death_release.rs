@@ -7,6 +7,7 @@
 
 mod inputs;
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -35,21 +36,37 @@ pub struct DeathReleaseState {
     /// Supplied destination within the active map's normalized space.
     #[cfg(feature = "retail-12-1-5")]
     pub port_map_destination: Option<(f64, f64)>,
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) map_graveyards:
         std::collections::HashMap<u32, Vec<crate::c_api::c_death_info::graveyards::Graveyard>>,
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let functions: [(&str, rilua::vm::closure::RustFn); 12] = [
+    let functions: [(&str, rilua::vm::closure::RustFn); 8] = [
         ("RepopMe", repop_me),
         ("GetCorpseRecoveryDelay", get_corpse_recovery_delay),
         ("ResurrectHasSickness", resurrect_has_sickness),
         ("ResurrectHasTimer", resurrect_has_timer),
         ("GetResSicknessDuration", get_res_sickness_duration),
-        ("TimeoutResurrect", timeout_resurrect),
         ("AcceptAreaSpiritHeal", accept_area_spirit_heal),
         ("CancelAreaSpiritHeal", cancel_area_spirit_heal),
         ("GetAreaSpiritHealerTime", get_area_spirit_healer_time),
+    ];
+    for (name, function) in functions {
+        LuaApiMut::register_function(lua, name, function)?;
+    }
+    if ACTIVE != ClientProfile::Wrath {
+        register_later_functions(lua)?;
+    }
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    LuaApiMut::register_function(lua, "PortGraveyard", port_graveyard)?;
+    Ok(())
+}
+
+/// No Wrath FrameXML file calls these.
+fn register_later_functions(lua: &mut rilua::Lua) -> LuaResult<()> {
+    let functions: [(&str, rilua::vm::closure::RustFn); 4] = [
+        ("TimeoutResurrect", timeout_resurrect),
         (
             "IsCemeterySelectionAvailable",
             is_cemetery_selection_available,
@@ -60,8 +77,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    LuaApiMut::register_function(lua, "PortGraveyard", port_graveyard)?;
     Ok(())
 }
 

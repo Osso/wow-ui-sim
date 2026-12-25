@@ -8,6 +8,8 @@ VERIFIED: Forever and Retail `DeathInfoDocumentation.lua:66–76` declare `C_Dea
 
 - [ ] INFERRED: Mists, Era and Anniversary have the same contract (`DeathInfoDocumentation.lua:53,63`). Their death dialog also reads the release timer, the cannot-release effect (`PlayerScriptDocumentation.lua:378,455`) and the encounter policy (`InstanceEncounterDocumentation.lua:11,20,29,38`).
 
+- [ ] Wrath: `PLAYER_DEAD` opens the death window only with a release timer (VERIFIED: `UIParent.lua:488`). The host supplies it with `A_Admin.SetReleaseTimeRemaining`. INFERRED: `RepopMe`, `CannotBeResurrected` and the resurrect-offer and spirit-healer globals follow the model of Retail and Forever.
+
 ## How it works
 
 - [Event dispatch](../event-system.md)
