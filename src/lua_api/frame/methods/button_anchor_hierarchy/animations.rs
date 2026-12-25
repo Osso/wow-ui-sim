@@ -26,11 +26,6 @@ mod templates;
 mod transforms;
 mod vertex_color;
 
-pub(super) use vertex_color::{
-    animation_get_end_color, animation_get_start_color, animation_set_end_color,
-    animation_set_start_color,
-};
-
 pub(super) use ownership::resolve_animation_group_id;
 pub(super) use parent::reparent_animation;
 pub(super) use play::animation_group_play;
@@ -58,12 +53,13 @@ use path_runtime::apply_group_motion_state;
 use runtime::{apply_group_flipbook_state, sync_action_bar_busy_for_group};
 use vertex_color::apply_group_vertex_color_state;
 
-/// The methods that only this animation type has. `VertexColor` keeps its endpoints on each object.
+/// The methods that only this animation type has.
 pub(crate) fn own_animation_methods(
     anim_type: AnimationType,
 ) -> &'static [(&'static str, rilua::RustFn)] {
     match anim_type {
         AnimationType::Path => path::PATH_METHODS,
+        AnimationType::VertexColor => vertex_color::VERTEX_COLOR_METHODS,
         _ => transforms::transform_methods(anim_type),
     }
 }

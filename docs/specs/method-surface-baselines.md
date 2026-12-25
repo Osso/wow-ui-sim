@@ -12,8 +12,8 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [x] `WorldFrame` has the methods of `Frame`.
 - [x] Wrath has no native list. It keeps the hand-written exclusions in `wrath_filter.rs`.
 - [x] A test compares each type with the native list. It accepts no extra method. The missing methods must be the rows of `crates/sim-data-profile/data/missing_methods/<client>.txt`: a new row and an outdated row both fail.
-- [x] `self-test` expects the methods of the wowless data without the rows of that list, without the rows of `widget_method_corrections.tsv` and without the `VertexColor` endpoints. Another absent method, an extra method and an outdated row fail. It prints each type that it does not compare.
-- [x] The methods of a type are on the index table of that type, not on each object. `VertexColor` is the exception: its endpoints are on the object.
+- [x] `self-test` expects the methods of the wowless data without the rows of that list and without the rows of `widget_method_corrections.tsv`. Another absent method, an extra method and an outdated row fail. It prints each type that it does not compare.
+- [x] The methods of a type are on the index table of that type, not on each object.
 - [x] A missing method gets a row only when the native list gains it. Do not add a row for a method that the simulator had.
 
 ## How it works

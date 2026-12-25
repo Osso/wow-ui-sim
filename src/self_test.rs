@@ -272,21 +272,9 @@ fn augment_wowless_data(env: &WowLuaEnv) {
     }
 }
 
-/// `VertexColor` keeps these on each object, not on the type (AGENTS.md, method lookup).
-const VERTEX_COLOR_OBJECT_METHODS: [&str; 4] = [
-    "GetEndColor",
-    "GetStartColor",
-    "SetEndColor",
-    "SetStartColor",
-];
-
 /// `ABSENT_METHODS[type][method]` for the methods that a type of the simulator does not have.
 fn absent_methods_lua() -> String {
-    let mut absent = sim_data_profile::missing_methods::absent_from_objects();
-    absent
-        .entry("VertexColor")
-        .or_default()
-        .extend(VERTEX_COLOR_OBJECT_METHODS);
+    let absent = sim_data_profile::missing_methods::absent_from_objects();
     let mut lua = String::from("local ABSENT_METHODS = {\n");
     for (widget, methods) in absent {
         let names: String = methods

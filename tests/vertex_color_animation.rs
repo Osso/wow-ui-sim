@@ -57,6 +57,7 @@ const SCOPED_ENDPOINT_LUA: &str = r#"
     local methods = {'SetStartColor', 'SetEndColor', 'GetStartColor', 'GetEndColor'}
     for _, method in ipairs(methods) do
         assert(type(animation[method]) == 'function', 'VertexColor missing ' .. method)
+        assert(rawget(animation, method) == nil, method .. ' is on the object')
     end
     local start = CreateColor(0.1, 0.2, 0.3, 0.4)
     local finish = CreateColor(0.9, 0.8, 0.7, 0.6)
@@ -86,6 +87,30 @@ const SCOPED_ENDPOINT_LUA: &str = r#"
 fn vertex_color_animation_endpoints_are_scoped_to_vertex_color_receivers() {
     let env = setup();
     env.exec(SCOPED_ENDPOINT_LUA).unwrap();
+}
+
+/// A method of a mixin is a field of the object, so it goes before the method of the type.
+#[test]
+fn a_mixin_overrides_an_endpoint_method_of_one_animation() {
+    let env = setup();
+    env.exec(
+        r#"
+        local other = group:CreateAnimation('VertexColor')
+        local native = animation.SetStartColor
+        Mixin(animation, {
+            SetStartColor = function(self, color)
+                self.seen = color
+                native(self, color)
+            end,
+        })
+        local color = CreateColor(1, 0, 0, 1)
+        animation:SetStartColor(color)
+        assert(animation.seen == color)
+        rgba(animation:GetStartColor(), 1, 0, 0, 1)
+        assert(other.SetStartColor == native and other.seen == nil)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

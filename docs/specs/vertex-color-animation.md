@@ -56,8 +56,7 @@ The packing conversions to byte are at `0x140802480` / `0x1407d35a0` (`SetAlpha`
 - `src/lua_api/animation.rs`: animation endpoint state.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/vertex_color.rs`: RGBA endpoint snapshots, independent color objects, byte interpolation, smoothing and texture target application.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/`: playback lifecycle and direction-aware boundary reflection; `animations.rs` connects stop/restart.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/mod.rs`: retains the four-method static Rust-function registration helper, no longer called on the shared animation method table.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/creation.rs`: attaches those methods directly to the rooted, cached `VertexColor` Lua frame table during `CreateAnimation`, before template application. XML creation uses the same factory. Ordinary-widget metatable enumeration remains unchanged; animation/group frames still use `WidgetType::Frame` plus `object_type_name`.
+- `vertex_color.rs` also has `VERTEX_COLOR_METHODS`. `src/lua_api/methods/frame_metatable.rs` puts them in the method index of the `VertexColor` type; an animation of another type does not have them.
 - `src/xml/types_animation.rs`: parsed endpoint elements.
 - `src/loader/helpers_anim.rs`: shared XML endpoint application.
 
