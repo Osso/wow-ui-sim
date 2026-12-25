@@ -1,5 +1,5 @@
 //! Which scripts an object takes, and the errors for all other names
-//! (clean-room answers 187 and 251).
+//! (clean-room answers 187, 251 and 254).
 
 mod wrath;
 
@@ -143,16 +143,17 @@ fn raises_one_error_for_all_names() -> bool {
     )
 }
 
-/// VERIFIED for Retail and Forever. INFERRED for PTR.
+/// VERIFIED for Retail and Forever (clean-room answer 254). INFERRED for PTR.
 fn other_type_error(state: &LuaState, frame_id: u64, method: ScriptMethod, name: &str) -> LuaError {
     if raises_one_error_for_all_names() {
         return missing_script_error(state, frame_id, method, name);
     }
+    let owner = super::script_owner_label(state, frame_id);
     let taint = rilua::api::stack_taint_origin(state)
         .map(|origin| format!("\nLua Taint: {origin}"))
         .unwrap_or_default();
     runtime_error(format!(
-        "Frame:{}(): Cannot assign script handler for '{}' (script type not supported by this object){taint}",
+        "{owner}:{}(): Cannot assign script handler for '{}' (script type not supported by this object){taint}",
         method.name(),
         name.to_ascii_lowercase(),
     ))
