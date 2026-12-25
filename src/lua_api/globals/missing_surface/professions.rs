@@ -25,7 +25,7 @@ use professions_tables::{
     category_table, child_profession_tables, id_table, item_icon, item_link_value,
     profession_for_inventory_slot, profession_slots, profession_table, reagent_index_from_stack,
     reagent_info_table, recipe_info_table, recipe_schematic_table, selected_profession,
-    set_number_field, skill_line_id_table, skill_rank,
+    set_number_field, skill_line_id_table, skill_rank, window_profession,
 };
 use professions_tracking::{
     c_trade_skill_ui_get_recipes_tracked, c_trade_skill_ui_is_recipe_learned,
@@ -168,13 +168,18 @@ pub(crate) fn open_trade_skill_for_skill_line(
 }
 
 /// VERIFIED on Retail and Forever (clean-room answer 159, A.2): to open the active profession again
-/// does not change the selected line.
+/// does not change the selected line, or the missing one.
 fn start_session(crafting: &mut CraftingState, base: &'static profession_data::ProfessionInfo) {
     // This open publishes its own list update.
-    crafting.data_source_change = None;
-    let is_active = crafting.active_base_profession_id == Some(base.skill_line_id);
-    let selected = crafting.selected_profession_id.and_then(find_line);
-    if is_active && selected.is_some_and(|line| line.base.skill_line_id == base.skill_line_id) {
+    let pending = crafting.data_source_change.take().is_some();
+    let keeps_line = match crafting.selected_profession_id {
+        // A pending change still has to choose the line.
+        Some(0) => !pending,
+        id => id
+            .and_then(find_line)
+            .is_some_and(|line| line.base.skill_line_id == base.skill_line_id),
+    };
+    if keeps_line && crafting.active_base_profession_id == Some(base.skill_line_id) {
         return;
     }
     // INFERRED: this open applies its data source change in the call.
@@ -183,15 +188,23 @@ fn start_session(crafting: &mut CraftingState, base: &'static profession_data::P
     crafting.active_base_profession_id = Some(base.skill_line_id);
 }
 
-/// The line that an open of `base` selects.
+/// The line that an open of `base` selects, 0 for none.
+///
+/// VERIFIED on Retail and Forever, INFERRED on PTR, for a recipe of another profession (clean-room
+/// answer 232): without a candidate the child is 0, not the profession. INFERRED: the same for
+/// `OpenTradeSkill`. The Classic clients have no child lines and keep the profession.
 pub(crate) fn opened_line(
     crafting: &CraftingState,
     base: &'static profession_data::ProfessionInfo,
 ) -> i32 {
-    opened_child(crafting, base).map_or(base.skill_line_id, |line| line.id)
+    let without_candidate = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        0
+    } else {
+        base.skill_line_id
+    };
+    opened_child(crafting, base).map_or(without_candidate, |line| line.id)
 }
 
-/// Mists opens the TradeSkillFrame also for a profession without recipes here.
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",
@@ -369,7 +382,7 @@ fn dependent_reagent_table(
 }
 
 fn c_trade_skill_ui_get_categories(state: &mut LuaState) -> LuaResult<u32> {
-    let category_ids = match selected_profession(state) {
+    let category_ids = match window_profession(state) {
         Some(line) => {
             profession_data::get_primary_category_ids(&borrow_state(state)?.crafting, line.base)
         }
@@ -689,9 +702,9 @@ fn c_trade_skill_ui_craft_recipe(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// The selected line, or the first profession of the catalogue.
+/// The line of the window, or the first profession of the catalogue.
 fn selected_or_first_line(state: &mut LuaState) -> ProfessionLine {
-    selected_profession(state)
+    window_profession(state)
         .unwrap_or_else(|| ProfessionLine::of_base(&profession_data::PROFESSIONS[0]))
 }
 

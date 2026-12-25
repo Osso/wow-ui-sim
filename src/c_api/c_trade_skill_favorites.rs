@@ -105,7 +105,11 @@ fn set_recipe_favorite(state: &mut LuaState) -> LuaResult<u32> {
     };
     let mut sim = borrow_state_mut(state)?;
     let selected = sim.crafting.selected_profession_id.and_then(find_line);
-    if selected.is_some_and(|line| line.base.skill_line_id == profession.skill_line_id) {
+    // A profession without a child line is the context too.
+    let context = selected
+        .map(|line| line.base.skill_line_id)
+        .or(sim.crafting.active_base_profession_id);
+    if context == Some(profession.skill_line_id) {
         if sim.crafting.recipe_favorites.set(recipe_id, favorite) {
             sim.crafting.recipe_filter_update_pending = true;
         }

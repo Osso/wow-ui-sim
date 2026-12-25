@@ -213,7 +213,7 @@ pub fn learned_line_ids(crafting: &CraftingState, base: &'static ProfessionInfo)
         .collect()
 }
 
-/// The line of a profession that is opened, or `None` for the profession itself.
+/// The child line of a profession that is opened, or `None` without a candidate.
 ///
 /// VERIFIED on Retail and Forever (clean-room answer 159, A.2): the candidates are the skill lines
 /// of the primary categories with a tier above 0. The saved line wins if it is a candidate, else the
