@@ -53,9 +53,10 @@ use crate::widget::{TextOutline, TextScreen, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use simple_html::build_simple_html_text_data;
-pub(super) use simple_html::is_simple_html_frame;
-pub(super) use simple_html_style::{
+pub(in crate::lua_api::frame::methods) use simple_html::is_simple_html_frame;
+pub(in crate::lua_api::frame::methods) use simple_html_style::{
     get_spacing as get_simple_html_spacing, set_spacing as set_simple_html_spacing,
+    update_linked_styles,
 };
 use std::cell::RefCell;
 use std::rc::Rc;

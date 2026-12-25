@@ -238,6 +238,37 @@ fn an_unset_text_type_has_its_own_defaults() {
     .unwrap();
 }
 
+/// A linked text type follows its Font object, except in what a setter has set.
+#[test]
+fn a_text_type_follows_its_font_object() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local font = CreateFont("TestHTMLFollowedFont")
+        font:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        font:SetTextColor(1, 0, 0, 1)
+        local f = CreateFrame("SimpleHTML", nil, UIParent)
+        f:SetFontObject("p", font)
+        f:SetFontObject("H1", font)
+        assert(f:GetFontObject("P") == font and f:GetFontObject("h1") == font)
+        f:SetTextColor("h1", 0, 0, 1, 1)
+        font:SetTextColor(0, 1, 0, 1)
+        font:SetFont("Fonts\\FRIZQT__.TTF", 20, "")
+        local function green(kind) return select(2, f:GetTextColor(kind)) end
+        local function height(kind) return select(2, f:GetFont(kind)) end
+        assert(green("p") == 1 and height("p") == 20)
+        assert(green("h1") == 0 and height("h1") == 20)
+
+        local other = CreateFont("TestHTMLOtherFont")
+        other:SetFont("Fonts\\FRIZQT__.TTF", 16, "")
+        f:SetFontObject("p", other)
+        font:SetFont("Fonts\\FRIZQT__.TTF", 30, "")
+        assert(height("p") == 16 and height("h1") == 30)
+    "#,
+    )
+    .unwrap();
+}
+
 /// Clean-room answer 251, B4. Wrath stock code leaves the text type out.
 #[cfg(not(feature = "client-wrath"))]
 #[test]

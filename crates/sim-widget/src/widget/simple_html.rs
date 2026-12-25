@@ -1,5 +1,6 @@
 //! SimpleHTML frame state data structures.
 
+use super::FontProperties;
 use super::frame_types::{Color, FontFlags, TextJustify};
 use std::collections::HashMap;
 
@@ -28,6 +29,9 @@ pub struct TextStyle {
     pub justify_h: TextJustify,
     pub justify_v: TextJustify,
     pub indented_word_wrap: bool,
+    /// The groups that a direct call or the XML has set: the linked Font object
+    /// no longer supplies them.
+    pub explicit: FontProperties,
 }
 
 impl Default for TextStyle {
@@ -43,6 +47,7 @@ impl Default for TextStyle {
             justify_h: TextJustify::Center,
             justify_v: TextJustify::Center,
             indented_word_wrap: false,
+            explicit: FontProperties::default(),
         }
     }
 }

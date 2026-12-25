@@ -8,15 +8,15 @@ use super::simple_html::with_simple_html_data_mut;
 use super::style::{JustifyAxis, parse_justify_token};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
-    FontObjectFields, read_font_object_fields,
+    FontObjectFields, read_font_object_fields, relink_font_dependent,
 };
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_string_static, registry_table_or_create, table_get,
-    table_set, val_to_string,
+    borrow_state, borrow_state_mut, create_string, create_string_static, registry_table_or_create,
+    table_get, table_set, val_to_string,
 };
-use crate::lua_api::simple_html::{TextStyle, text_type};
+use crate::lua_api::simple_html::{TEXT_TYPES, TextStyle, text_type};
 use crate::lua_bridge::stack_val;
-use crate::widget::{Color, FontFlags};
+use crate::widget::{Color, FontFlags, FontProperties};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -61,6 +61,21 @@ fn write_style(
     }
 }
 
+/// A direct setter call: `write` sets the fields of `group`, which the linked
+/// Font object no longer supplies. The other groups still follow it.
+fn write_own(
+    state: &mut LuaState,
+    id: u64,
+    text_type: &'static str,
+    group: FontProperties,
+    write: impl FnOnce(&mut TextStyle),
+) {
+    write_style(state, id, text_type, |style| {
+        write(style);
+        style.explicit.insert(group);
+    });
+}
+
 fn color_arguments(state: &LuaState, first: i32, missing_rgb: f32) -> Color {
     let channel = |offset, missing| val_to_f32(stack_val(state, first + offset), missing);
     Color::new(
@@ -87,7 +102,7 @@ pub(super) fn set_font(state: &mut LuaState, id: u64) -> LuaResult<u32> {
         _ => None,
     };
     let flags = val_to_string(state, stack_val(state, first + 2));
-    write_style(state, id, text_type, |style| {
+    write_own(state, id, text_type, FontProperties::FONT, |style| {
         if font.is_some() {
             style.font = font;
         }
@@ -122,11 +137,50 @@ pub(super) fn get_font(state: &mut LuaState, id: u64) -> LuaResult<u32> {
 pub(super) fn set_font_object(state: &mut LuaState, id: u64) -> LuaResult<u32> {
     let (text_type, first) = text_type_argument(state, "self:SetFontObject(textType, font)")?;
     let source = resolve_font_object_arg(state, stack_val(state, first))?;
-    let store = font_object_store(state);
-    table_set(state, store, &font_object_key(id, text_type), source);
+    link_font_object(state, id, text_type, source)?;
     let fields = read_font_object_fields(state, source);
-    write_style(state, id, text_type, |style| apply_font(style, &fields));
+    write_style(state, id, text_type, |style| {
+        style.explicit = FontProperties::default();
+        apply_font(style, &fields);
+    });
     Ok(0)
+}
+
+/// Link one text type to a Font object. The frame stays a dependent of the
+/// previous Font object while another text type is linked to that one.
+fn link_font_object(state: &mut LuaState, id: u64, text_type: &str, source: Val) -> LuaResult<()> {
+    let store = font_object_store(state);
+    let key = font_object_key(id, text_type);
+    let previous = table_get(state, store, &key);
+    table_set(state, store, &key, source);
+    let still_linked = !linked_text_types(state, id, previous).is_empty();
+    let released = if still_linked { Val::Nil } else { previous };
+    relink_font_dependent(&mut *borrow_state_mut(state)?, id, released, source);
+    Ok(())
+}
+
+fn linked_text_types(state: &mut LuaState, id: u64, font: Val) -> Vec<&'static str> {
+    let store = font_object_store(state);
+    TEXT_TYPES
+        .into_iter()
+        .filter(|text_type| table_get(state, store, &font_object_key(id, text_type)) == font)
+        .collect()
+}
+
+/// A change of a Font object reaches the styles that are linked to it, without
+/// the groups that a style has of its own.
+pub(in crate::lua_api::frame::methods) fn update_linked_styles(
+    state: &mut LuaState,
+    id: u64,
+    font: Val,
+    fields: &FontObjectFields,
+) {
+    for text_type in linked_text_types(state, id, font) {
+        write_style(state, id, text_type, |style| {
+            let followed = fields.clone().only(style.explicit.complement());
+            apply_font(style, &followed);
+        });
+    }
 }
 
 /// The Font object of the last `SetFontObject` for the text type. UNKNOWN:
@@ -168,7 +222,9 @@ pub(super) fn set_text_color(state: &mut LuaState, id: u64) -> LuaResult<u32> {
     let usage = "self:SetTextColor(textType, colorR, colorG, colorB [, a])";
     let (text_type, first) = text_type_argument(state, usage)?;
     let color = color_arguments(state, first, 1.0);
-    write_style(state, id, text_type, |style| style.text_color = color);
+    write_own(state, id, text_type, FontProperties::TEXT_COLOR, |style| {
+        style.text_color = color
+    });
     Ok(0)
 }
 
@@ -182,7 +238,9 @@ pub(super) fn set_shadow_color(state: &mut LuaState, id: u64) -> LuaResult<u32> 
     let usage = "self:SetShadowColor(textType, colorR, colorG, colorB [, a])";
     let (text_type, first) = text_type_argument(state, usage)?;
     let color = color_arguments(state, first, 0.0);
-    write_style(state, id, text_type, |style| style.shadow_color = color);
+    write_own(state, id, text_type, FontProperties::SHADOW, |style| {
+        style.shadow_color = color
+    });
     Ok(0)
 }
 
@@ -197,7 +255,9 @@ pub(super) fn set_shadow_offset(state: &mut LuaState, id: u64) -> LuaResult<u32>
     let (text_type, first) = text_type_argument(state, usage)?;
     let x = val_to_f32(stack_val(state, first), 0.0);
     let y = val_to_f32(stack_val(state, first + 1), 0.0);
-    write_style(state, id, text_type, |style| style.shadow_offset = (x, y));
+    write_own(state, id, text_type, FontProperties::SHADOW, |style| {
+        style.shadow_offset = (x, y)
+    });
     Ok(0)
 }
 
@@ -215,7 +275,9 @@ pub(in crate::lua_api::frame::methods) fn set_spacing(
 ) -> LuaResult<u32> {
     let (text_type, first) = text_type_argument(state, "self:SetSpacing(textType, spacing)")?;
     let spacing = val_to_f32(stack_val(state, first), 0.0);
-    write_style(state, id, text_type, |style| style.spacing = spacing);
+    write_own(state, id, text_type, FontProperties::SPACING, |style| {
+        style.spacing = spacing
+    });
     Ok(0)
 }
 
@@ -233,9 +295,15 @@ pub(super) fn set_indented_word_wrap(state: &mut LuaState, id: u64) -> LuaResult
     let usage = "self:SetIndentedWordWrap(textType, wordWrap)";
     let (text_type, first) = text_type_argument(state, usage)?;
     let enabled = stack_val(state, first) == Val::Bool(true);
-    write_style(state, id, text_type, |style| {
-        style.indented_word_wrap = enabled;
-    });
+    write_own(
+        state,
+        id,
+        text_type,
+        FontProperties::INDENTED_WORD_WRAP,
+        |style| {
+            style.indented_word_wrap = enabled;
+        },
+    );
     Ok(0)
 }
 
@@ -254,7 +322,11 @@ pub(super) fn set_justify(state: &mut LuaState, id: u64, axis: JustifyAxis) -> L
     let (text_type, first) = text_type_argument(state, usage)?;
     let name = val_to_string(state, stack_val(state, first));
     if let Some(justify) = name.as_deref().and_then(parse_justify_token) {
-        write_style(state, id, text_type, |style| match axis {
+        let group = match axis {
+            JustifyAxis::Horizontal => FontProperties::JUSTIFY_H,
+            JustifyAxis::Vertical => FontProperties::JUSTIFY_V,
+        };
+        write_own(state, id, text_type, group, |style| match axis {
             JustifyAxis::Horizontal => style.justify_h = justify,
             JustifyAxis::Vertical => style.justify_v = justify,
         });

@@ -16,6 +16,7 @@ mod text;
 pub(super) use text::{
     MeasurementInputChange, get_simple_html_spacing, is_simple_html_frame,
     refresh_after_measurement_input_change, refresh_text_measurements, set_simple_html_spacing,
+    update_linked_styles,
 };
 pub(crate) use text::{
     fire_editbox_text_script, font_string_raw_size, keep_unresolved_string_height,
