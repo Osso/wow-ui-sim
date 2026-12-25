@@ -81,7 +81,10 @@ synchronously. With no active rows it validates the argument but does not
 insert text or invoke layout. Strings and numbers are accepted; other types
 raise the usage error. Text concatenation stops at embedded NUL bytes.
 Evidence: WM95, Retail 12.1.5.70688. Existing ownerless layout returns without
-sizing; secret aspect propagation remains UNKNOWN beyond accepted conversion.
+sizing. The method returns no value (**VERIFIED**, clean room answer 238). **INFERRED**
+from the same answer: a secret argument does not make line 1 secret, and a line 1 that is
+already secret stays secret. Forever still appends to the last data line; its native rule
+was not checked (**UNKNOWN**).
 
 `emulate_append_text_utf8_cap` is the single **EMULATED** byte-limit seam.
 Native truncates at 255 payload bytes, which can split a UTF-8 character.

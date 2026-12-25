@@ -223,3 +223,52 @@ fn tooltip_texture_secrecy_cleared_cached_line_reuse_is_public() {
     )
     .expect("cleared pooled line must not retain historical secret-origin denial");
 }
+
+#[test]
+fn an_added_secret_line_is_unreadable_to_an_addon() {
+    let env = create_tooltip_texture_secret_env();
+    env.exec(
+        r#"
+        local tooltip = CreateFrame('GameTooltip')
+        tooltip:AddLine('Public title')
+        tooltip:AddLine(TTTextureSecret)
+        tooltip:AddDoubleLine(TTTextureSecret, 'Public right')
+        tooltip:AddDoubleLine('Public left', TTTextureSecret)
+        assert(tooltip:NumLines() == 4)
+        assert(tooltip:GetLeftLine(2):GetText() == 'Private tooltip content')
+        assert(tooltip:GetLeftLine(3):GetText() == 'Private tooltip content')
+        assert(tooltip:GetRightLine(4):GetText() == 'Private tooltip content')
+        TTTextureAddon(function()
+            TTTexturePublic(tooltip:GetLeftLine(1), 'Public title')
+            TTTexturePrivate(tooltip:GetLeftLine(2))
+            TTTexturePrivate(tooltip:GetLeftLine(3))
+            TTTexturePublic(tooltip:GetRightLine(3), 'Public right')
+            TTTexturePublic(tooltip:GetLeftLine(4), 'Public left')
+            TTTexturePrivate(tooltip:GetRightLine(4))
+        end)
+        "#,
+    )
+    .expect("AddLine and AddDoubleLine accept secret text and mark its FontString");
+}
+
+/// Clean room answer 238 (INFERRED): the argument of `AppendText` does not mark line 1.
+#[test]
+fn appended_secret_text_does_not_change_the_secrecy_of_line_1() {
+    let env = create_tooltip_texture_secret_env();
+    env.exec(
+        r#"
+        local public = CreateFrame('GameTooltip')
+        public:SetText('Title ')
+        assert(select('#', public:AppendText(TTTextureSecret)) == 0)
+        local private = CreateFrame('GameTooltip')
+        private:SetText(TTTextureSecret)
+        private:AppendText(' tail')
+        TTTextureAddon(function()
+            TTTexturePublic(public:GetLeftLine(1), 'Title Private tooltip content')
+            TTTexturePrivate(private:GetLeftLine(1))
+        end)
+        assert(private:GetLeftLine(1):GetText() == 'Private tooltip content tail')
+        "#,
+    )
+    .expect("AppendText keeps the secrecy of line 1");
+}
