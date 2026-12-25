@@ -227,8 +227,7 @@ mod tests {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(
             r#"
-            local originalCreateFrame = __wow_original_CreateFrame or CreateFrame
-            CreateFrame = originalCreateFrame
+            CreateFrame = __wow_item_button_surface_original_create_frame
             __wow_item_button_surface_original_create_frame = nil
             "#,
         )

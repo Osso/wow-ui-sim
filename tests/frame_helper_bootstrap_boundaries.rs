@@ -1,22 +1,26 @@
-#[test]
-fn frame_helper_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
-    let workaround =
-        include_str!("../src/lua_api/workarounds/temporary/frame_helper_defaults.rs");
+use wow_ui_sim::lua_api::WowLuaEnv;
 
-    for symbol in [
-        "__wow_install_frame_helpers",
-        "__wow_original_CreateFrame",
-        "AddDataProvider",
-        "RemoveDataProvider",
-    ] {
-        assert!(
-            !bootstrap.contains(symbol),
-            "{symbol} must live in the explicit temporary frame-helper workaround boundary"
-        );
-        assert!(
-            workaround.contains(symbol),
-            "{symbol} should remain discoverable in the explicit temporary frame-helper workaround"
-        );
-    }
+#[test]
+fn bare_frames_have_no_stock_mixin_methods() {
+    let env = WowLuaEnv::new().unwrap();
+    let found: String = env
+        .eval(
+            r#"
+            local found = {}
+            for _, frameType in ipairs({'Frame', 'Button', 'GameTooltip'}) do
+                local frame = CreateFrame(frameType, nil, UIParent)
+                for _, name in ipairs({
+                    'AddDataProvider', 'RemoveDataProvider', 'SetTitle', 'SetPortraitToAsset',
+                    'SetInterpolateScroll', 'CanInterpolateScroll', 'Update', 'SetDirtyMethod',
+                    'MarkDirty', 'IsDirty', 'AddModule', 'RemoveModule', 'RemoveAllModules',
+                    'HasModule', 'IsInitialized', 'IsInDefaultPosition',
+                }) do
+                    if frame[name] ~= nil then found[#found + 1] = frameType .. ':' .. name end
+                end
+            end
+            return table.concat(found, ' ')
+            "#,
+        )
+        .unwrap();
+    assert_eq!(found, "");
 }
