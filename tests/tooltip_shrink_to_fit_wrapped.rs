@@ -1,4 +1,12 @@
-#![cfg(feature = "gui")]
+// SetShrinkToFitWrapped is not a native method on Mists, Era and Anniversary.
+#![cfg(all(
+    feature = "gui",
+    not(any(
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ))
+))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
