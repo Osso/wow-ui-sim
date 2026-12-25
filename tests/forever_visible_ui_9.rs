@@ -437,11 +437,12 @@ const ACTION_HOVER_SETUP: &str = r#"
         A_Admin.SetMouseOverFrame(b)
         b:GetScript('OnEnter')(b, true); tick()
         assert(GameTooltip:IsVisible(), 'missing tooltip for '..title)
-        local shown = GameTooltip:GetLeftLine(1):GetText()
-        -- The data of a macro slot starts with an empty nested block line (clean room answer
-        -- 243 section 2). UNKNOWN: whether Forever's AddLine("") makes a row of it.
-        if kind == 'macro' and shown == '' then shown = GameTooltip:GetLeftLine(2):GetText() end
-        assert(shown == title, 'wrong tooltip for '..title)
+        assert(GameTooltip:GetLeftLine(1):GetText() == title, 'wrong tooltip for '..title)
+        -- The empty nested line of a macro spell gives no row (clean room answer 245).
+        if kind == 'macro' and subtype == 'spell' then
+            local lines = GameTooltip:GetTooltipData().lines
+            assert(lines[1].lineIndex == 0 and lines[2].lineIndex == 1, title)
+        end
         b:GetScript('OnLeave')(b); tick()
     end
 "#;
