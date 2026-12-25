@@ -53,7 +53,8 @@ fn mists_pvp_ui_supports_honor_battleground_and_conquest_panels() {
                 error("outdoor PvP buttons do not follow the battleground list")
             end
             HonorQueueFrame_Queue(false, true)
-            local status = GetBattlefieldStatus(HonorQueueFrame.BonusFrame.selectedButton.bgID)
+            -- The argument is a queue slot, not a battleground ID; the first queue uses slot 1.
+            local status = GetBattlefieldStatus(1)
             if status ~= "queued" then
                 error("bonus battleground queue did not update status")
             end

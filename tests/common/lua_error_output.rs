@@ -47,6 +47,28 @@ pub fn assert_no_lua_errors(context: &str, output: &Output) {
     );
 }
 
+/// Assert that a `lua-errors` run on Mists reported `stock_error` of the vendor files and
+/// [`MISTS_STANCE_WARNING`], and nothing else. `stock_error` is the full first line of the
+/// message: file, line and text. The error window reports the same line again as "Lua Error: ".
+pub fn assert_only_mists_stock_error(context: &str, output: &Output, stock_error: &str) {
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let entries = printed_entries(&stdout).unwrap_or_default();
+    let entries = without_stock_entry(entries.as_array().cloned().unwrap_or_default());
+    let only_stock = !entries.is_empty()
+        && entries.iter().all(|entry| {
+            let message = entry["message"].as_str().unwrap_or_default();
+            let first_line = message.lines().next().unwrap_or_default();
+            first_line.strip_prefix("Lua Error: ").unwrap_or(first_line) == stock_error
+        });
+    let exec_failed = stdout.contains("[exec-lua] error") || stderr.contains("[exec-lua] error");
+
+    assert!(
+        only_stock && !exec_failed,
+        "{context} flow must report only {stock_error}\nstdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+}
+
 /// Remove the stock entry of a start from the entries of a fixture run. On Mists,
 /// [`MISTS_STANCE_WARNING`] must be there exactly once; other clients have no stock entry.
 pub fn without_stock_entry(mut entries: Vec<Value>) -> Vec<Value> {
