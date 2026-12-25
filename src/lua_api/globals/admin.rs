@@ -1905,6 +1905,14 @@ fn set_spec_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-wowforever")]
+fn set_spellbook_item_low_rank(_state: &mut LuaState) -> LuaResult<u32> {
+    Err(rilua::runtime_error(
+        "SetSpellBookItemLowRank: this client computes low ranks from the spell book",
+    ))
+}
+
+#[cfg(not(feature = "client-wowforever"))]
 fn set_spellbook_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let low_rank = bool::from_stack(state, 2)?;

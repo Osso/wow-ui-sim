@@ -853,7 +853,8 @@ pub struct SimState {
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
     #[cfg(modern_retail_api)]
     pub pending_spell_intros: HashSet<u32>,
-    /// Supplied low-rank spell IDs for the current scenario.
+    /// Supplied low-rank spell IDs for the current scenario. Forever computes them.
+    #[cfg(not(feature = "client-wowforever"))]
     pub spellbook_low_rank: HashSet<u32>,
     /// Class talent spell IDs supplied by the current talent catalog.
     pub spellbook_class_talents: HashSet<u32>,

@@ -80,7 +80,7 @@ fn forever_trait_currency_headers_match_groups_and_refresh_spent_values() {
     }
 }
 
-#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[cfg(feature = "client-ptr")]
 #[test]
 fn supplied_spellbook_rank_is_observed() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("create environment");
@@ -110,7 +110,7 @@ fn supplied_spec_selection_is_observed() {
     .expect("supplied specialization observations");
 }
 
-#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[cfg(feature = "client-ptr")]
 #[test]
 fn spellbook_rank_accepts_untainted_secret_arguments() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("create environment");

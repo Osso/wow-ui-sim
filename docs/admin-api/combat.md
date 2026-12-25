@@ -51,7 +51,7 @@ Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, 
 
 ### A_Admin.SetSpellBookItemLowRank(spellID, lowRank)
 
-Sets or clears a scenario low-rank flag for a spell ID. The scenario starts with no flagged spells; this is not native rank data. On PTR and WoWForever, `C_SpellBook.IsSpellBookItemLowRank` reads this input.
+Sets or clears a scenario low-rank flag for a spell ID. The scenario starts with no flagged spells; this is not native rank data. `C_SpellBook.IsSpellBookItemLowRank` reads this input. WoWForever computes the result from the spell book; there this function gives an error.
 
 ### A_Admin.SetActiveRaidMarkers(indexes)
 

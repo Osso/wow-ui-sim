@@ -44,6 +44,8 @@ pub struct SpellBookItemAutoCast {
 
 #[cfg(modern_retail_api)]
 pub(crate) mod intro;
+#[cfg(feature = "client-wowforever")]
+mod low_rank;
 
 pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_SpellBook")?;
@@ -80,6 +82,9 @@ fn register_profile_spell_queries(
         crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
+        #[cfg(feature = "client-wowforever")]
+        low_rank::register(state, table_ref)?;
+        #[cfg(feature = "retail-12-1-5")]
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -682,7 +687,8 @@ fn push_legacy_book_count(state: &mut LuaState, spell_id: Option<u32>) -> LuaRes
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+/// The scenario supplies the result: the PTR book has no spell levels.
+#[cfg(feature = "retail-12-1-5")]
 fn is_spell_book_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     read_spell_book_item_flag(state, |sim| &sim.spellbook_low_rank)
 }

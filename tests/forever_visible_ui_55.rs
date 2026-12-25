@@ -12,11 +12,11 @@ fn replay(input: &str, script: &str) {
 
 #[test]
 fn audit55_fireball_membership() {
-    audit55_book("local class, spell = 8, 133", AUDIT55_MEMBERSHIP);
+    audit55_book("local class, spell = 8, 8402", AUDIT55_MEMBERSHIP);
 }
 #[test]
 fn audit55_flash_of_light_membership() {
-    audit55_book("local class, spell = 2, 19750", AUDIT55_MEMBERSHIP);
+    audit55_book("local class, spell = 2, 19940", AUDIT55_MEMBERSHIP);
 }
 #[test]
 fn audit55_divine_shield_cooldown() {
@@ -24,11 +24,15 @@ fn audit55_divine_shield_cooldown() {
 }
 #[test]
 fn audit55_hammer_of_justice_cooldown() {
-    audit55_book("local class, spell, seconds = 2, 853, 29", AUDIT55_COOLDOWN);
+    audit55_book(
+        "local class, spell, seconds = 2, 5589, 29",
+        AUDIT55_COOLDOWN,
+    );
 }
 fn audit55_book(input: &str, script: &str) {
     replay(input, &format!("{AUDIT55_BOOK}\n{script}"));
 }
+/// `spell` is the highest rank at level 40; the book hides the lower ranks.
 const AUDIT55_BOOK: &str = r#"
     A_Admin.SetPlayerClass(class)
     A_Admin.SetPlayerLevel(40)

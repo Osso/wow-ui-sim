@@ -12,50 +12,61 @@ fn replay(input: &str, script: &str) {
 
 #[test]
 fn fireball_rank_refreshes_open_spellbook() {
-    replay("local class, spell = 8, 133", RANK);
+    let input = "local class, spell, higher = 8, 133, {143, 145, 3140, 8400, 8401, 8402}";
+    replay(input, RANK);
 }
 
 #[test]
 fn flash_of_light_rank_refreshes_open_spellbook() {
-    replay("local class, spell = 2, 19750", RANK);
+    replay(
+        "local class, spell, higher = 2, 19750, {19939, 19940}",
+        RANK,
+    );
 }
 
+/// `higher` has the other ranks that the class has at level 40.
 const RANK: &str = r#"
     A_Admin.SetPlayerClass(class)
     A_Admin.SetPlayerLevel(40)
     SetCVar('ShowAllSpellRanks', 0)
-    A_Admin.SetSpellBookItemLowRank(spell, false)
+    for _, id in ipairs(higher) do A_Admin.UnlearnSpell(id) end
     ToggleSpellBook(); A_Admin.AdvanceTime(.6)
     local f = PlayerSpellsFrame.SpellBookFrame
-    f:GoToSpell(spell, true); A_Admin.AdvanceTime(.6)
+    local row = f:GoToSpell(spell, true); A_Admin.AdvanceTime(.6)
+    assert(f:IsVisible() and row and row:IsVisible(), 'initial spell row missing: '..spell)
+    -- The spells on all pages of the tab.
     local function rows()
-        local seen = {}
-        f:ForEachDisplayedSpell(function(row)
-            local e = row.elementData
-            if row:IsVisible() and e and e.slotIndex then
+        local seen, index = {}, 1
+        local e = f.PagedSpellsFrame:GetElementDataByIndex(index)
+        while e do
+            if e.slotIndex then
                 local _, id = C_SpellBook.GetSpellBookItemType(e.slotIndex, e.spellBank)
                 if id then seen[id] = true end
             end
-        end)
+            index = index + 1
+            e = f.PagedSpellsFrame:GetElementDataByIndex(index)
+        end
         return seen
     end
-    local before = rows()
-    assert(f:IsVisible() and before[spell], 'initial spell row missing: '..spell)
-    A_Admin.SetSpellBookItemLowRank(spell, true); A_Admin.AdvanceTime(.6)
+    local before, next_rank = rows(), higher[1]
+    assert(before[spell] and not before[next_rank])
+    A_Admin.LearnSpell(next_rank); A_Admin.AdvanceTime(.6)
     local after = rows()
     assert(not after[spell], 'low-rank spell still visible: '..spell)
+    assert(after[next_rank], 'new highest rank missing: '..next_rank)
     local other = 0
     for id in pairs(before) do
-        if id ~= spell then assert(after[id], 'unmarked spell disappeared: '..id); other=other+1 end
+        if id ~= spell then assert(after[id], 'another spell disappeared: '..id); other=other+1 end
     end
     assert(other > 0)
     SetCVar('ShowAllSpellRanks', 1)
-    A_Admin.SetSpellBookItemLowRank(spell, false)
-    A_Admin.SetSpellBookItemLowRank(spell, true); A_Admin.AdvanceTime(.6)
-    assert(rows()[spell], 'all ranks setting must display the marked spell')
-    SetCVar('ShowAllSpellRanks', 0); A_Admin.AdvanceTime(.6)
-    A_Admin.SetSpellBookItemLowRank(spell, false); A_Admin.AdvanceTime(.6)
-    assert(rows()[spell], 'unmarked spell must return')
+    f:UpdateDisplayedSpells(true, false); A_Admin.AdvanceTime(.6)
+    assert(rows()[spell], 'all ranks setting must display the low rank')
+    SetCVar('ShowAllSpellRanks', 0)
+    f:UpdateDisplayedSpells(true, false); A_Admin.AdvanceTime(.6)
+    assert(not rows()[spell], 'low rank must be hidden again')
+    A_Admin.UnlearnSpell(next_rank); A_Admin.AdvanceTime(.6)
+    assert(rows()[spell], 'the highest known rank must return')
 "#;
 
 #[test]
