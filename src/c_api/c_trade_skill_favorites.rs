@@ -6,6 +6,7 @@ use crate::lua_api::globals::profession_data;
 use crate::lua_api::globals::profession_data::skill_lines::find_line;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state_types::crafting::CraftingState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -97,24 +98,38 @@ fn is_recipe_favorite(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED on Retail, PTR and Forever (clean-room answer 236, d): the call does not use the profession
+/// of the window, also during a data source change. A recipe that the player's data does not have
+/// changes nothing. INFERRED: that data has each modeled recipe, learned or not, of each profession
+/// that the player did not abandon.
 fn set_recipe_favorite(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = recipe_id(state, "Usage: SetRecipeFavorite(recipeID, favorite)")?;
     let favorite = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
     let Some(profession) = profession_data::get_profession_for_recipe(recipe_id) else {
         return Ok(0);
     };
+    let line = profession.skill_line_id;
     let mut sim = borrow_state_mut(state)?;
-    let selected = sim.crafting.selected_profession_id.and_then(find_line);
-    // A profession without a child line is the context too.
-    let context = selected
-        .map(|line| line.base.skill_line_id)
-        .or(sim.crafting.active_base_profession_id);
-    if context == Some(profession.skill_line_id) {
-        if sim.crafting.recipe_favorites.set(recipe_id, favorite) {
-            sim.crafting.recipe_filter_update_pending = true;
-        }
+    let crafting = &mut sim.crafting;
+    if crafting.unlearned_profession_ids.contains(&line) {
+        return Ok(0);
+    }
+    let changed = crafting.recipe_favorites.set(recipe_id, favorite);
+    if changed && lists_profession(crafting, line) {
+        crafting.recipe_filter_update_pending = true;
     }
     Ok(0)
+}
+
+/// Whether a favorite of the profession changes the recipe list on screen. INFERRED: a pending data
+/// source change publishes its own list update, so an earlier one would show the old data.
+fn lists_profession(crafting: &CraftingState, skill_line_id: i32) -> bool {
+    let selected = crafting.selected_profession_id.and_then(find_line);
+    // A profession without a child line is listed too.
+    let listed = selected
+        .map(|line| line.base.skill_line_id)
+        .or(crafting.active_base_profession_id);
+    crafting.data_source_change.is_none() && listed == Some(skill_line_id)
 }
 
 #[path = "crafting_order_recipe_data.rs"]

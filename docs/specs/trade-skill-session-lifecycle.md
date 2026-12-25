@@ -6,7 +6,8 @@ Opening an original profession panel must establish its active base skill and de
 
 - [x] Before open or after close, `GetBaseProfessionInfo` returns an empty non-nil record with `professionID=0`; opening a known base skill returns its actual profession record. VERIFIED declaration: Forever 70707 `TradeSkillUIDocumentation.lua:130–136` returns a non-nil `ProfessionInfo`. INFERRED empty-record policy.
 - [ ] Open 164 (Blacksmithing) and show the original recipe rows; open 186 (Mining) and show that no Blacksmithing rows remain. Reopening 164 restores its visible recipe rows.
-- [ ] On opening, notify `TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_SHOW`, and `TRADE_SKILL_NAME_UPDATE`; on closing an active base session, notify `TRADE_SKILL_CLOSE`. INFERRED event order. VERIFIED consumers: `Blizzard_Professions_Bootstrap.lua:13–20` and `Blizzard_ProfessionsFrame.lua:134–218`.
+- [ ] `C_TradeSkillUI.OpenRecipe` of another profession changes the data source over later ticks, with its own events: [open a tracked recipe](tracked-recipe-open.md).
+- [ ] On `OpenTradeSkill`, notify `TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_SHOW`, and `TRADE_SKILL_NAME_UPDATE`; on closing an active base session, notify `TRADE_SKILL_CLOSE`. INFERRED event order. VERIFIED consumers: `Blizzard_Professions_Bootstrap.lua:13–20` and `Blizzard_ProfessionsFrame.lua:134–218`.
 - [ ] `C_Garrison.CloseGarrisonTradeskillNPC` clears an active supplied NPC trade-skill session and emits `GARRISON_TRADESKILL_NPC_CLOSED` once. With no session, it leaves the state unchanged. INFERRED behavior from the Forever 70707 `GarrisonInfoDocumentation.lua:1092` event and original `Blizzard_ProfessionsFrame.lua:540` call (the API is absent from the Forever generated declarations). Retail 70688 secure-publication data verifies the API's Game publication.
 
 ## How it works
