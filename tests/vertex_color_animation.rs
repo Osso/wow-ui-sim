@@ -370,21 +370,25 @@ const XML_RUNTIME_LUA: &str = r#"
     VertexColorFixture.Icon.Colors:Play(); group:Play()
 "#;
 
-#[test]
-fn vertex_color_animation_xml_matches_lua_source_example() {
-    let env = setup();
+fn load_xml_fixture(env: &WowLuaEnv, xml: &str) {
     let addon = tempfile::tempdir().unwrap();
     std::fs::write(
         addon.path().join("VertexColorFixture.toc"),
         "## Title: VertexColorFixture\nVertexColorFixture.xml\n",
     )
     .unwrap();
-    std::fs::write(addon.path().join("VertexColorFixture.xml"), XML_FIXTURE_XML).unwrap();
+    std::fs::write(addon.path().join("VertexColorFixture.xml"), xml).unwrap();
     load_addon(
         &env.loader_env(),
         &addon.path().join("VertexColorFixture.toc"),
     )
     .unwrap();
+}
+
+#[test]
+fn vertex_color_animation_xml_matches_lua_source_example() {
+    let env = setup();
+    load_xml_fixture(&env, XML_FIXTURE_XML);
     env.exec(XML_RUNTIME_LUA).unwrap();
     for (delta, bytes) in [
         (0.5, [192, 0, 62, 255]),
@@ -395,4 +399,60 @@ fn vertex_color_animation_xml_matches_lua_source_example() {
         assert_vertex_bytes(&env, "texture", bytes);
         assert_vertex_bytes(&env, "VertexColorFixture.Icon", bytes);
     }
+}
+
+const XML_MIXIN_XML: &str = r#"<Ui>
+        <VertexColor name="VertexColorBase" virtual="true" mixin="ColorBaseMixin">
+            <Scripts><OnLoad method="OnLoad"/></Scripts>
+        </VertexColor>
+        <Frame name="VertexColorMixinFixture" parent="UIParent">
+            <Animations><AnimationGroup parentKey="Colors">
+                <VertexColor parentKey="Color" inherits="VertexColorBase"
+                    mixin="ColorStartMixin, ColorNameMixin">
+                    <StartColor r="1" g="0" b="0"/>
+                    <EndColor r="0" g="0" b="1"/>
+                    <KeyValues><KeyValue key="label" value="xml" type="string"/></KeyValues>
+                </VertexColor>
+                <VertexColor parentKey="Plain"/>
+            </AnimationGroup></Animations>
+        </Frame>
+    </Ui>"#;
+
+const XML_MIXIN_TABLES_LUA: &str = r#"
+    ColorBaseMixin = {
+        label = "base", GetLabel = function(self) return self.label end,
+        OnLoad = function(self) self.loadedBy = "base" end,
+    }
+    ColorStartMixin = {
+        SetStartColor = function(self, color) self.startCalls = (self.startCalls or 0) + 1 end,
+    }
+    ColorNameMixin = {
+        label = "own", OnLoad = function(self) self.loadedBy = "own " .. self.label end,
+    }
+"#;
+
+/// The own mixin replaces the inherited one, also for a script `method` of the template. The XML
+/// colors do not call the mixin method (INFERRED: the client reads the attribute itself).
+#[test]
+fn an_xml_mixin_overrides_an_endpoint_method_of_one_animation() {
+    let env = setup();
+    env.exec(XML_MIXIN_TABLES_LUA).unwrap();
+    load_xml_fixture(&env, XML_MIXIN_XML);
+    env.exec(
+        r#"
+        local colors = VertexColorMixinFixture.Colors
+        local color, plain = colors.Color, colors.Plain
+        assert(color.SetStartColor == ColorStartMixin.SetStartColor and color.startCalls == nil)
+        color:SetStartColor(CreateColor(0, 1, 0))
+        assert(color.startCalls == 1, "the override did not run")
+        rgba(color:GetStartColor(), 1, 0, 0, 1)
+        rgba(color:GetEndColor(), 0, 0, 1, 1)
+        assert(color:GetLabel() == "xml" and color.loadedBy == "own xml", color.loadedBy)
+        assert(plain.GetLabel == nil and plain.SetStartColor ~= color.SetStartColor)
+
+        local made = colors:CreateAnimation("VertexColor", nil, "VertexColorBase")
+        assert(made:GetLabel() == "base" and made.loadedBy == "base")
+        "#,
+    )
+    .unwrap();
 }
