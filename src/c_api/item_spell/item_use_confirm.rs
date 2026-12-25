@@ -5,10 +5,10 @@
 //! `C_Container.UseContainerItem`; casting and server results are not modeled.
 
 use super::item_equip::{
-    OwnedItemEquipInputs, ensure_identity, find_identity_slot, identity_at, is_refundable,
+    OwnedItemEquipInputs, ensure_identity, find_identity_slot, identity_at, is_locked_at,
+    is_refundable,
 };
 use crate::c_api::container_inventory::submit_item_use;
-use crate::c_api::cursor_hold;
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -29,9 +29,10 @@ enum UsePrompt {
 }
 
 /// Use the item at a slot. The first prompt that applies holds it as pending and
-/// stops; without one the use is submitted. INFERRED: an item on the cursor cannot be used.
+/// stops; without one the use is submitted. VERIFIED
+/// (answer 260, Retail and Mists): a locked slot ends the use without an error.
 pub(crate) fn use_item_at(state: &mut LuaState, slot: ItemSlot) -> LuaResult<()> {
-    if cursor_hold::locks(&*borrow_state(state)?, slot) {
+    if is_locked_at(&*borrow_state(state)?, slot) {
         return Ok(());
     }
     let prompt = {

@@ -76,7 +76,8 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(bag), Some(slot)) = (read_use_argument(state, 1), read_use_argument(state, 2)) else {
         return Ok(0);
     };
-    // INFERRED: an item in the outgoing letter or on the cursor cannot be used, sold or banked.
+    // VERIFIED (answer 260, Retail and Mists): an item on the cursor cannot be used; it stays held.
+    // INFERRED: an item in the outgoing letter cannot be used, sold or banked.
     let reserved = {
         let sim = borrow_state(state)?;
         let slot = ItemSlot::Bag(bag, slot);
@@ -120,6 +121,12 @@ fn try_bank_or_letter_use(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<b
 /// `UseInventoryItem(slot, target)`. The target is not modeled.
 pub(crate) fn use_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(slot) = read_use_argument(state, 1) {
+        // VERIFIED (answer 260, Retail and Mists): the cursor gives its payload back first, also
+        // an item from a bag. The use then reads the lock of the slot.
+        let holds_something = borrow_state(state)?.cursor_item.is_some();
+        if holds_something {
+            crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)?;
+        }
         // INFERRED: a use by slot asks the same prompts as a use from a bag.
         use_item_at(state, ItemSlot::Equipment(slot))?;
     }

@@ -187,31 +187,58 @@ fn a_locked_slot_gives_nothing() {
         .unwrap();
 }
 
-/// INFERRED: an item on the cursor cannot be used, from a bag or from its equipment slot.
-#[test]
-fn a_held_item_cannot_be_used() {
+/// The accepted uses: from an equipment slot and from a bag.
+fn uses(env: &WowLuaEnv) -> (usize, usize) {
+    let sim = env.state().borrow();
+    let actions = &sim.container_actions;
+    (
+        actions.equipped_use_requests.len(),
+        actions.use_requests.len(),
+    )
+}
+
+fn env_with_usable_items() -> WowLuaEnv {
     let env = env();
+    let usable = [19019, 6948, 159, 18820];
     env.state()
         .borrow_mut()
         .container_actions
         .usable_items
-        .extend([19019, 6948]);
-    env.exec("PickupInventoryItem(16); UseInventoryItem(16); ClearCursor()")
-        .unwrap();
-    env.exec("pickup(0, 1); C_Container.UseContainerItem(0, 1); ClearCursor()")
-        .unwrap();
-    let uses = |env: &WowLuaEnv| {
-        let sim = env.state().borrow();
-        let actions = &sim.container_actions;
-        (
-            actions.equipped_use_requests.len(),
-            actions.use_requests.len(),
-        )
-    };
+        .extend(usable);
+    env
+}
+
+/// VERIFIED (answer 260, Retail and Mists): a use from the bag reads the lock before the cursor.
+#[test]
+fn a_held_item_cannot_be_used() {
+    let env = env_with_usable_items();
+    env.exec("pickup(0, 1)").unwrap();
+    let all = events(&env, "C_Container.UseContainerItem(0, 1)", &[""]);
+    assert!(all.is_empty(), "{all:?}");
     assert_eq!(uses(&env), (0, 0));
-    env.exec("UseInventoryItem(16); C_Container.UseContainerItem(0, 1)")
+    env.exec("assert(CursorHasItem()); assertStack(1, 6948, 1, true); ClearCursor()")
         .unwrap();
-    assert_eq!(uses(&env), (1, 1));
+    env.exec("C_Container.UseContainerItem(0, 1)").unwrap();
+    assert_eq!(uses(&env), (0, 1));
+}
+
+/// VERIFIED (answer 260, Retail and Mists): a use by equipment slot clears the cursor first.
+#[test]
+fn a_use_by_equipment_slot_clears_the_cursor_first() {
+    for (take, slot) in [
+        ("PickupInventoryItem(16)", "16|nil"),
+        ("pickup(0, 1)", "0|1"),
+    ] {
+        let env = env_with_usable_items();
+        env.exec(take).unwrap();
+        let seen = events(&env, "UseInventoryItem(16)", &["ITEM_", "CURSOR_CHANGED"]);
+        assert_eq!(seen.len(), 3, "{take}: {seen:?}");
+        assert_eq!(seen[0], format!("ITEM_LOCK_CHANGED|{slot}"), "{take}");
+        assert_eq!(seen[1], format!("ITEM_UNLOCKED|{slot}"), "{take}");
+        assert!(seen[2].starts_with("CURSOR_CHANGED"), "{take}: {seen:?}");
+        env.exec("assert(not CursorHasItem())").unwrap();
+        assert_eq!(uses(&env), (1, 0), "{take}");
+    }
 }
 
 #[test]
