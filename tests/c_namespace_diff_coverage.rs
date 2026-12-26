@@ -120,10 +120,16 @@ fn seeded_missing_c_namespace_tables_exist_with_representative_methods() {
 // C_FriendList.SendWho, so those namespaces have no method to require here.
 fn documented_extra_c_namespace_tables_exist_with_representative_methods() {
     let env = env();
-    let source = EXTRA_NAMESPACE_PROBE.replace(
-        "SECURE_PUBLICATION",
-        &cfg!(all(feature = "profile-retail", feature = "retail-12-1-5")).to_string(),
-    );
+    // No file of the 3.3.5 client names C_MacOptions.
+    let source = EXTRA_NAMESPACE_PROBE
+        .replace(
+            "SECURE_PUBLICATION",
+            &cfg!(all(feature = "profile-retail", feature = "retail-12-1-5")).to_string(),
+        )
+        .replace(
+            "MAC_OPTIONS",
+            &cfg!(not(feature = "client-wrath")).to_string(),
+        );
     let result: String = env.eval(&source).unwrap();
     assert_eq!(
         result, "ok",
@@ -137,9 +143,13 @@ const EXTRA_NAMESPACE_PROBE: &str = r#"
                 { "C_CinematicList", "GetUICinematicList" },
                 { "C_CombatLogSecure", "GetEntryCount", true },
                 { "C_Login", "GetState" },
-                { "C_MacOptions", "GetGameBundleName" },
                 { "C_UnitAurasPrivate", "GetAllPrivateAuras", true },
             }
+            if MAC_OPTIONS then
+                table.insert(expectations, { "C_MacOptions", "GetGameBundleName" })
+            elseif C_MacOptions ~= nil then
+                return "C_MacOptions:unexpected_namespace"
+            end
 
             for _, expectation in ipairs(expectations) do
                 local secureOnly = expectation[3] and SECURE_PUBLICATION
