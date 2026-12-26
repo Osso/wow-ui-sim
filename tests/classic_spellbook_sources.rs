@@ -298,7 +298,8 @@ mod mists {
         );
     }
 
-    /// `finds(name, id)`: every query by name finds this spell. `misses(name)`: none finds any.
+    /// `finds(name, id)`: every query by name finds this spell. `misses(name)`: none finds any
+    /// and each has the return values of clean-room answer 276, part E.
     const NAME_QUERIES: &str = r#"
         A_Admin.SetPlayerClass(1)
         A_Admin.SetPlayerLevel(70)
@@ -319,10 +320,11 @@ mod mists {
         end
         function misses(name)
             assert(GetSpellInfo(name) == nil and C_Spell.GetSpellInfo(name) == nil, name)
-            assert(GetSpellTexture(name) == nil and not IsPassiveSpell(name), name)
-            assert(not C_Spell.DoesSpellExist(name), name)
+            assert(select("#", GetSpellTexture(name)) == 2, name)
+            assert(GetSpellTexture(name) == nil and select(2, GetSpellTexture(name)) == nil, name)
+            assert(IsPassiveSpell(name) == false and C_Spell.DoesSpellExist(name) == false, name)
             assert(not IsUsableSpell(name), name)
-            assert(IsSpellInRange(name, "player") == nil, name)
+            assert(select("#", IsSpellInRange(name, "player")) == 0, name)
             assert(macroSpell(name) == nil, name)
         end
     "#;

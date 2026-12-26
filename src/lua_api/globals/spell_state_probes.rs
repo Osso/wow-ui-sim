@@ -86,7 +86,9 @@ fn is_spell_known_or_overrides(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Legacy range: 1/0/nil observed in WoW 3.3.5a; name and nil policy
-/// for these profiles is user-approved, not native evidence.
+/// for these profiles is user-approved, not native evidence. Mists returns nothing for a name
+/// that names no known spell (answer 276 E). Each spell that a name finds has a book slot,
+/// which the native query needs too.
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let book_form =
         matches!(stack_val(state, 1), Val::Num(_)) && matches!(stack_val(state, 3), Val::Str(_));
@@ -94,6 +96,10 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, unit_index)?.unwrap_or_default();
     let st = borrow_state(state)?;
     let id = range_spell_id(state, &st, book_form)?;
+    let by_name = matches!(stack_val(state, 1), Val::Str(_));
+    if by_name && id.is_none() && crate::client_profile::ACTIVE.has_only_known_spell_names() {
+        return Ok(0);
+    }
     let valid_unit = crate::lua_api::globals::group_queries::unit_exists_in_state(&st, &unit)
         && unit_is_reachable(&st, &unit);
     let result = id

@@ -720,10 +720,12 @@ fn legacy_get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(8)
 }
 
+/// Mists. A name without a known spell gives `nil, nil` (answer 276 E, INFERRED values).
 fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = legacy_spell_argument(state)? else {
         state.push(Val::Nil);
-        return Ok(1);
+        state.push(Val::Nil);
+        return Ok(2);
     };
 
     let icon_id = spells::get_spell(spell_id)
