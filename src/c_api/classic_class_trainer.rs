@@ -1,14 +1,14 @@
 //! Class trainer of Vanilla, TBC and Wrath, and the spells it teaches.
 //!
-//! Spells, levels, ranks and texts come from the client tables
-//! (`tools/gen_classic_class_trainers.py`). Prices and the selection of trainer
-//! spells are inferred. See `docs/specs/classic-trainers.md`.
+//! Spells, levels and texts come from the client tables
+//! (`tools/gen_classic_class_trainers.py`), names, icons and ranks from the spell table.
+//! Prices and the selection of trainer spells are inferred. See `docs/specs/classic-trainers.md`.
 
 use crate::c_api::classic_professions::list::{List, Row};
 use crate::c_api::classic_professions::trainer::{self, Filters};
 use crate::lua_api::state::SimState;
-use crate::spells::SpellInfo;
-use std::collections::{BTreeMap, HashMap};
+use crate::spell_lookup::get_spell;
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
@@ -49,17 +49,20 @@ pub(super) static SPELLS: LazyLock<Vec<ClassSpell>> = LazyLock::new(|| {
 fn parse_row(row: &'static str) -> ClassSpell {
     let mut fields = row.split('\t');
     let mut next = || fields.next().expect("class trainer row field");
+    let class = number(next());
+    let spell = number(next());
+    let record = get_spell(spell).expect("class trainer spell in the client spell table");
     ClassSpell {
-        class: number(next()),
-        spell: number(next()),
+        class,
+        spell,
         level: number(next()),
         requires: number(next()),
         requires_talent: next() == "talent",
         race_mask: number(next()),
         line: next(),
-        icon: number(next()),
-        name: next(),
-        rank: next(),
+        icon: record.icon_file_data_id,
+        name: record.name,
+        rank: record.subtext,
         description: next().replace("\\n", "\n"),
     }
 }
@@ -68,31 +71,6 @@ fn number<T: std::str::FromStr>(field: &str) -> T {
     field
         .parse()
         .unwrap_or_else(|_| panic!("class trainer number {field:?}"))
-}
-
-/// Spell metadata of the class spells, for the generic spell lookup. School and
-/// target come from the shared spell table where it has the spell.
-static SPELL_INFO: LazyLock<HashMap<u32, SpellInfo>> = LazyLock::new(|| {
-    SPELLS
-        .iter()
-        .map(|entry| (entry.spell, spell_info_of(entry)))
-        .collect()
-});
-
-fn spell_info_of(entry: &ClassSpell) -> SpellInfo {
-    let shared = sim_data::spells::get_spell(entry.spell);
-    SpellInfo {
-        name: entry.name,
-        subtext: entry.rank,
-        icon_file_data_id: entry.icon,
-        school_mask: shared.map_or(0, |spell| spell.school_mask),
-        implicit_target: shared.map_or(0, |spell| spell.implicit_target),
-        attributes_9: None,
-    }
-}
-
-pub fn spell_info(id: u32) -> Option<&'static SpellInfo> {
-    SPELL_INFO.get(&id)
 }
 
 pub fn spell(id: u32) -> Option<&'static ClassSpell> {

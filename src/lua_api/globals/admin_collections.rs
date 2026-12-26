@@ -8,10 +8,13 @@
 use super::state_backed_queries::dispatch_event_now;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::event::{Event, EventArg};
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::state::ToyData;
+use crate::lua_api::state_defaults::toy_data;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 use std::collections::HashSet;
 
 // ── Transmog & collections ────────────────────────────────────────────────────
@@ -265,14 +268,6 @@ fn record_achievement_earned(sim: &mut crate::lua_api::state::SimState, id: i32)
     newly_earned
 }
 
-fn update_collected_set(ids: &mut HashSet<i32>, id: u32, collected: bool) {
-    if collected {
-        ids.insert(id as i32);
-    } else {
-        ids.remove(&(id as i32));
-    }
-}
-
 pub(super) fn collect_mount(state: &mut LuaState) -> LuaResult<u32> {
     update_mount_collection(state, u32::from_stack(state, 1)?, true)
 }
@@ -284,11 +279,16 @@ pub(super) fn uncollect_mount(state: &mut LuaState) -> LuaResult<u32> {
 fn update_mount_collection(state: &mut LuaState, mount_id: u32, collected: bool) -> LuaResult<u32> {
     {
         let mut st = borrow_state_mut(state)?;
-        update_collected_set(&mut st.world.collected_mounts, mount_id, collected);
-        if let Some(mount) = st.world.mounts.iter_mut().find(|m| m.mount_id == mount_id) {
-            mount.is_collected = collected;
-            mount.is_usable = collected;
-        }
+        let mut mounts = st.world.mounts.iter_mut();
+        let mount = mounts
+            .find(|mount| mount.mount_id == mount_id)
+            .ok_or_else(|| {
+                runtime_error(format!(
+                    "A_Admin: mount {mount_id} is not in the mount journal"
+                ))
+            })?;
+        mount.is_collected = collected;
+        mount.is_usable = collected;
         st.usability_watch.mark_dirty();
     }
     publish_mount_usability_changed(state)?;
@@ -323,15 +323,15 @@ fn update_pet_collection(state: &mut LuaState, species_id: u32, collected: bool)
                 &mut st, species_id,
             );
         }
-        update_collected_set(&mut st.world.collected_pets, species_id, collected);
-        if let Some(pet) = st
-            .world
-            .pets
-            .iter_mut()
-            .find(|p| p.species_id == species_id)
-        {
-            pet.is_collected = collected;
-        }
+        let mut pets = st.world.pets.iter_mut();
+        let pet = pets
+            .find(|pet| pet.species_id == species_id)
+            .ok_or_else(|| {
+                runtime_error(format!(
+                    "A_Admin: pet species {species_id} is not in the pet journal"
+                ))
+            })?;
+        pet.is_collected = collected;
     }
     publish_pet_list_update(state)?;
     Ok(0)
@@ -355,25 +355,34 @@ pub(super) fn uncollect_toy(state: &mut LuaState) -> LuaResult<u32> {
     update_toy_collection(state, u32::from_stack(state, 1)?, false)
 }
 
+/// The toy row of the item. The simulator has no list of the toys of a client, so the call makes a row
+/// for an item without one.
+fn toy_row(sim: &mut SimState, item_id: u32) -> LuaResult<&mut ToyData> {
+    let toys = &sim.world.toys;
+    let index = match toys.iter().position(|toy| toy.item_id == item_id) {
+        Some(index) => index,
+        None => {
+            let item = sim.item_info(item_id).ok_or_else(|| {
+                runtime_error(format!("A_Admin: the client has no item {item_id}"))
+            })?;
+            sim.world.toys.push(toy_data(item_id, item, false));
+            sim.world.toys.len() - 1
+        }
+    };
+    Ok(&mut sim.world.toys[index])
+}
+
 fn update_toy_collection(state: &mut LuaState, item_id: u32, collected: bool) -> LuaResult<u32> {
     let newly_acquired = {
         let mut st = borrow_state_mut(state)?;
-        update_collected_set(&mut st.world.collected_toys, item_id, collected);
-        if !collected {
+        let toy = toy_row(&mut st, item_id)?;
+        let newly_acquired = collected && !toy.is_collected;
+        toy.is_collected = collected;
+        toy.is_usable = collected;
+        if newly_acquired {
+            st.world.toy_fanfare.mark_acquired(item_id);
+        } else if !collected {
             st.world.toy_fanfare.clear(item_id);
-        }
-        let newly_acquired = st
-            .world
-            .toys
-            .iter()
-            .find(|t| t.item_id == item_id)
-            .is_some_and(|toy| collected && !toy.is_collected);
-        if let Some(toy) = st.world.toys.iter_mut().find(|t| t.item_id == item_id) {
-            toy.is_collected = collected;
-            toy.is_usable = collected;
-            if newly_acquired {
-                st.world.toy_fanfare.mark_acquired(item_id);
-            }
         }
         newly_acquired
     };

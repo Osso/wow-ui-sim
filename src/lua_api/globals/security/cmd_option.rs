@@ -48,13 +48,6 @@ fn push_cmd_option_results(
     2
 }
 
-pub(crate) fn resolve_cmd_option<'a>(
-    text: &'a str,
-    sim: &crate::lua_api::SimState,
-) -> Option<&'a str> {
-    resolve_cmd_option_with_explicit_unit(text, sim).map(|(value, _)| value)
-}
-
 #[cfg(feature = "retail-12-0-5")]
 /// Select one clause using the existing condition grammar and unit selector.
 pub(crate) fn resolve_cmd_option_with_unit<'a>(
@@ -65,7 +58,7 @@ pub(crate) fn resolve_cmd_option_with_unit<'a>(
         .map(|(value, unit)| (value, unit.unwrap_or("target")))
 }
 
-fn resolve_cmd_option_with_explicit_unit<'a>(
+pub(crate) fn resolve_cmd_option_with_explicit_unit<'a>(
     text: &'a str,
     sim: &crate::lua_api::SimState,
 ) -> Option<(&'a str, Option<&'a str>)> {

@@ -89,6 +89,7 @@ fn game_limited_mode_globals_read_state() {
     assert!((limit - 60.0).abs() < 1e-6);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn unit_honor_returns_player_honor() {
     let env = WowLuaEnv::new().expect("env");
@@ -103,6 +104,7 @@ fn unit_honor_returns_player_honor() {
     assert!((honor_max - 8_500.0).abs() < 1e-6);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn unit_honor_returns_zero_for_non_player_units() {
     let env = WowLuaEnv::new().expect("env");

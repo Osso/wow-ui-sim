@@ -66,8 +66,11 @@ fn slot_queries_and_tooltip_use_the_same_spell() {
             GameTooltip:SetSpell(slot, "spell")
             assert(GameTooltipTextLeft1:GetText() == "Holy Light")
             assert(GameTooltipTextRight1:GetText() == "Rank 1")
-            assert(GameTooltipTextLeft2:GetText() == "2.5 sec cast")
-            assert(GameTooltipTextLeft3:GetText() == "Heals a friendly target for 50 to 60.")
+            local cost = C_Spell.GetSpellPowerCost(635)[1].cost
+            assert(cost > 0 and GameTooltipTextLeft2:GetText() == format(MANA_COST, cost))
+            assert(GameTooltipTextRight2:GetText() == "40 yd range")
+            assert(GameTooltipTextLeft3:GetText() == "2.5 sec cast")
+            assert(GameTooltipTextLeft4:GetText() == "Heals a friendly target for 50 to 60.")
 
             PickupSpell(slot, "spell")
             assert(GetCursorInfo() == "spell")

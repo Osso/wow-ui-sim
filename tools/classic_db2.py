@@ -4,6 +4,7 @@ Tables come from https://wago.tools/db2 for one client build and are kept in a
 cache directory given by the caller.
 """
 
+import argparse
 import ast
 import csv
 import hashlib
@@ -125,14 +126,14 @@ OPERATORS = {
 }
 
 
-def arithmetic(expression):
-    """Evaluate the `${...}` arithmetic of a spell description."""
+def arithmetic(expression, precision=lambda value: value):
+    """Evaluate the `${...}` arithmetic of a spell description. `precision` rounds each step."""
 
     def walk(node):
         if isinstance(node, ast.Constant):
-            return node.value
+            return precision(node.value)
         if isinstance(node, ast.BinOp):
-            return OPERATORS[type(node.op)](walk(node.left), walk(node.right))
+            return precision(OPERATORS[type(node.op)](walk(node.left), walk(node.right)))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return -walk(node.operand)
         raise ValueError(expression)
@@ -178,22 +179,62 @@ def strip_conditionals(text):
     return strip_conditionals(text[:start] + branches[-1] + text[position:])
 
 
+def cache_argument(description):
+    """The cache folder, the only argument of a generator."""
+    parser = argparse.ArgumentParser(
+        description=description, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("cache", help="folder of the DB2 tables")
+    return parser.parse_args().cache
+
+
+def effect_counts(rows):
+    """`{spell ID: size of its effect list}` of the `SpellEffect` rows of difficulty 0. A spell with
+    rows of another difficulty only has 0."""
+    counts = {}
+    for row in rows:
+        spell = int(row["SpellID"])
+        size = int(row["EffectIndex"]) + 1 if row["DifficultyID"] == "0" else 0
+        counts[spell] = max(counts.get(spell, 0), size)
+    return counts
+
+
 class SpellText:
     """Resolve spell description tokens from SpellEffect and related tables."""
 
-    TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])([123])?(?![A-Za-z])")
+    # After an index any text can follow, `$s1d6`; without one a letter makes another name, `$sp`.
+    # The index of an amount can have two digits. UNKNOWN: a 0 after the other letters, so `$a0` stays.
+    INDEX = r"(?:((?<=[smoSMO])\d{1,2}|[1-9])|(?![A-Za-z0]))"
+    TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])" + INDEX)
+
+    EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
 
     def __init__(self, tables):
         self.spells = tables.by_id("Spell")
         self.durations = tables.by_id("SpellDuration")
         self.radii = tables.by_id("SpellRadius")
-        self.effects = {}
-        for row in tables.rows("SpellEffect"):
-            if row["DifficultyID"] == "0":
-                key = (int(row["SpellID"]), int(row["EffectIndex"]))
-                self.effects[key] = row
+        self.effects = {
+            (int(row["SpellID"]), int(row["EffectIndex"])): row
+            for row in tables.rows("SpellEffect")
+            if row["DifficultyID"] == "0"
+        }
+        self.effect_counts = effect_counts(tables.rows("SpellEffect"))
         self.misc = {int(r["SpellID"]): r for r in tables.rows("SpellMisc") if r["DifficultyID"] == "0"}
         self.options = {int(r["SpellID"]): r for r in tables.rows("SpellAuraOptions")}
+
+    def amount_place(self, spell, index):
+        """The place, from 0, of the effect of `$s1`. VERIFIED on Retail, PTR, Mists and Forever (clean
+        room answer 327, A), INFERRED on the other clients: `$s`, `$s0` and an index above the effects
+        of the spell are the first effect."""
+        place = max(int(index or 0) - 1, 0)
+        return place if place < self.effect_counts.get(spell, 0) else 0
+
+    def has_no_amount(self, spell, place):
+        """Whether the client shows 0 because the spell does not have the effect (INFERRED, answer 327,
+        A6). False for a spell that the tables do not have, or have for another difficulty only: its amount is
+        not known."""
+        known = spell in self.spells and self.effect_counts.get(spell) != 0
+        return known and (spell, place) not in self.effects
 
     def points(self, spell, index):
         effect = self.effects.get((spell, index))
@@ -261,7 +302,11 @@ class SpellText:
     def token(self, spell, match, numeric):
         sign, factor, other, code, index = match.groups()
         code = code.lower()
-        found = self.value(int(other or spell), code, int(index or 1) - 1)
+        source = int(other or spell)
+        place = self.amount_place(source, index) if code in "smo" else int(index or 1) - 1
+        if code in "smo" and self.has_no_amount(source, place):
+            return "0"
+        found = self.value(source, code, place)
         if found is None:
             return match.group(0)
         value, text = found
@@ -270,18 +315,18 @@ class SpellText:
             text = number(value)
         return str(value) if numeric else text
 
-    def resolve(self, spell, text):
-        def expression(match):
-            body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
-            try:
-                return number(arithmetic(body))
-            except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
-                return match.group(0)
+    def expression(self, spell, match):
+        body = self.TOKEN.sub(lambda m: self.token(spell, m, True), match.group(1))
+        try:
+            return number(arithmetic(body))
+        except (ValueError, SyntaxError, KeyError, ZeroDivisionError):
+            return match.group(0)
 
+    def resolve(self, spell, text):
         text = strip_conditionals(text)
-        text = re.sub(r"\$\{([^}]*)\}(?:\.\d)?", expression, text)
+        text = self.EXPRESSION.sub(lambda m: self.expression(spell, m), text)
         text = self.TOKEN.sub(lambda m: self.token(spell, m, False), text)
-        text = re.sub(r"(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);", self.plural, text)
+        text = re.sub(r"(?<![#\d])(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);", self.plural, text)
         return re.sub(r"\$[gG]([^:;]*):[^;]*;", r"\1", text)
 
     @staticmethod

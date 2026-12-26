@@ -34,6 +34,18 @@ pub fn cast_time_ms(spell_id: u32) -> i32 {
         .map_or(0, |index| decode(&records[index]).1)
 }
 
+/// The cast time for the player. On Mists some times grow with the level.
+#[cfg(feature = "client-mists")]
+pub(crate) fn player_cast_time_ms(sim: &crate::lua_api::SimState, spell_id: u32) -> i32 {
+    crate::spell_amounts::growing_cast_time_ms(spell_id, sim.player.level)
+        .unwrap_or_else(|| cast_time_ms(spell_id))
+}
+
+#[cfg(not(feature = "client-mists"))]
+pub(crate) fn player_cast_time_ms(_sim: &crate::lua_api::SimState, spell_id: u32) -> i32 {
+    cast_time_ms(spell_id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

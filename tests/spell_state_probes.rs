@@ -1,7 +1,5 @@
 //! Integration tests for `src/lua_api/globals/spell_state_probes.rs`.
 
-#[cfg(not(modern_retail_api))]
-use wow_ui_sim::c_api::c_spell::SpellTargeting;
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(not(modern_retail_api))]
 use wow_ui_sim::lua_api::state::PetSpell;
@@ -180,13 +178,15 @@ fn is_spell_known_or_overrides_alias() {
 #[cfg(not(modern_retail_api))]
 fn is_spell_in_range_requires_known_spell_and_visible_unit() {
     let env = env();
-    env.state().borrow_mut().known_spells.insert(7);
+    env.state().borrow_mut().known_spells.insert(19750);
     // No target → nil; known spell and reachable player → 1.
     let missing: bool = env
-        .eval(r#"return IsSpellInRange(7, "target") == nil"#)
+        .eval(r#"return IsSpellInRange(19750, "target") == nil"#)
         .unwrap();
     assert!(missing);
-    let result: i32 = env.eval(r#"return IsSpellInRange(7, "player")"#).unwrap();
+    let result: i32 = env
+        .eval(r#"return IsSpellInRange(19750, "player")"#)
+        .unwrap();
     assert_eq!(result, 1);
 }
 
@@ -261,32 +261,6 @@ fn global_is_usable_spell_ignores_a_running_cooldown() {
         "#,
     )
     .unwrap();
-}
-
-// ── IsHarmfulSpell / IsHelpfulSpell ───────────────────────────────────────────
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn is_harmful_spell_reads_the_supplied_class() {
-    let env = env();
-    env.state()
-        .borrow_mut()
-        .supplied_spell_targeting
-        .insert(100, SpellTargeting::Harmful);
-    let b: bool = env.eval("return IsHarmfulSpell(100)").unwrap();
-    assert!(b);
-}
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn is_helpful_spell_reads_the_supplied_class() {
-    let env = env();
-    env.state()
-        .borrow_mut()
-        .supplied_spell_targeting
-        .insert(200, SpellTargeting::Helpful);
-    let b: bool = env.eval("return IsHelpfulSpell(200)").unwrap();
-    assert!(b);
 }
 
 // ── HasPetSpells ──────────────────────────────────────────────────────────────

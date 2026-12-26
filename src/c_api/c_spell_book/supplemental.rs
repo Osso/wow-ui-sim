@@ -2,9 +2,11 @@
 //! INFERRED: Retail SpellBookDocumentation.lua:23,100,126,511,528,545,596,648,742;
 //! Forever:33,120,146,531,548,565,616,702,807.
 
-use super::{catalog_entry, catalog_spell_id};
+use super::{PET_SPELL_BANK, catalog_entry, catalog_spell_id, read_spell_book_item_arguments};
 use crate::c_api::action_usability::{ActionUsability, member_spell_usability, push_usability};
+use crate::c_api::c_spell::known_spell_range;
 use crate::c_api::helpers::set_table_array;
+use crate::lua_api::globals::real::pet_spell_book::book_spell;
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
@@ -139,19 +141,20 @@ fn has_range(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Nil for an empty slot, a future spell, a spell of another specialization and a pet command (VERIFIED
+/// on Retail, PTR and Forever, clean room answers 328, D and 329, A; INFERRED: the name of the flag of
+/// the specialization). The catalogue has no flyout.
 fn is_in_range(state: &mut LuaState) -> LuaResult<u32> {
-    let id = catalog_spell_id(state)?;
-    let unit = Option::<String>::from_stack(state, 3)?.unwrap_or_else(|| "target".into());
-    let result = {
-        let sim = borrow_state(state)?;
-        let target = crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot(&sim, &unit);
-        id.and_then(|id| sim.action_spell_ranges.get(&id))
-            .filter(|range| range.has_range_requirements)
-            .and_then(|range| {
-                let target = target?;
-                range.in_range_by_guid.get(&target.guid).copied()
-            })
+    let (slot, bank) = read_spell_book_item_arguments(state, "C_SpellBook", "slot, bank")?;
+    let id = if bank == PET_SPELL_BANK {
+        book_spell(&*borrow_state(state)?, slot)
+    } else {
+        catalog_entry(state)?
+            .filter(|(_, entry, line)| !entry.is_future() && line.off_spec_id.is_none())
+            .map(|(_, entry, _)| entry.spell_id)
     };
+    let unit = Option::<String>::from_stack(state, 3)?;
+    let result = known_spell_range(state, id, unit)?;
     state.push(result.map_or(Val::Nil, Val::Bool));
     Ok(1)
 }

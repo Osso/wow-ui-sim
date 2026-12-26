@@ -52,7 +52,7 @@ fn encounter_script_defaults_info_and_atomic_validation() {
     "#).unwrap();
 }
 
-/// Spell 3 has no simulator record.
+/// Spell 3 is an unused spell.
 #[cfg(feature = "retail-12-1-0")]
 #[test]
 fn a_script_event_has_the_client_name_of_its_spell() {

@@ -1,0 +1,162 @@
+use super::*;
+use crate::item_effect_texts::spell_description;
+
+/// The limits of the first amount in the generated text of the spell.
+fn limits(spell_id: u32, levels: Levels) -> (f32, f32) {
+    let text = spell_description(spell_id).expect("text");
+    let (_, marker) = text.split_once('#').expect("marker");
+    let digits = marker.split(|letter: char| !letter.is_ascii_digit()).next();
+    let number = digits.and_then(|digits| digits.parse().ok()).expect("row");
+    amount(number, levels).expect("amount")
+}
+
+fn player(level: u32) -> Levels {
+    Levels {
+        player: level,
+        item: None,
+    }
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn item(level: u32, kind: ItemKind) -> Levels {
+    Levels {
+        player: 90,
+        item: Some((level, kind)),
+    }
+}
+
+#[track_caller]
+fn assert_near(actual: f32, expected: f32) {
+    let tolerance = expected.abs() * 1e-5;
+    assert!(
+        (actual - expected).abs() <= tolerance,
+        "{actual} is not {expected}"
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+mod retail {
+    use super::*;
+
+    /// Clean room answer 322, F1. The average is not rounded.
+    #[test]
+    fn an_expected_amount_follows_the_level_of_the_player() {
+        assert_eq!(limits(16629, player(90)), (74_931.0, 96_340.0));
+    }
+
+    /// Answer 322, F2: the limits 1 and 0 give level 0, which has no row in the curve: factor 1.
+    #[test]
+    fn a_maximum_level_of_zero_gives_the_same_amount_at_each_level() {
+        for level in [1, 60, 90] {
+            assert_eq!(limits(390580, player(level)), (51.0, 69.0));
+        }
+    }
+
+    /// Answer 322, B1: only a level from 1 to 123 replaces the level of the player.
+    #[test]
+    fn a_low_item_level_replaces_the_level_of_the_player() {
+        let at_item = |level| limits(16629, item(level, ItemKind::Weapon));
+        assert_eq!(at_item(50), limits(16629, player(50)));
+        assert_eq!(at_item(124), limits(16629, player(90)));
+        assert_ne!(at_item(50), at_item(124));
+    }
+
+    /// Answer 322, D: the row stops at level 20.
+    #[test]
+    fn a_coefficient_uses_the_level_of_the_player_up_to_the_maximum() {
+        let (low, high) = limits(15700, player(90));
+        assert_near(low, 1689.1875);
+        assert_near(high, 2171.8125);
+        assert_eq!(limits(15700, player(20)), (low, high));
+        assert!(limits(15700, player(10)).1 < low);
+    }
+
+    /// Answer 322, D: attribute bit 0x4, with the rating multiplier of the slot.
+    #[test]
+    fn an_item_level_amount_depends_on_the_item_and_its_slot() {
+        for (level, kind, expected) in [
+            (200, ItemKind::Armor, 448.511),
+            (200, ItemKind::Jewelry, 541.415),
+            (300, ItemKind::Armor, 853.817),
+            (300, ItemKind::Jewelry, 1148.463),
+        ] {
+            let (low, high) = limits(5024, item(level, kind));
+            assert_near(low, expected);
+            assert_eq!(low, high);
+        }
+    }
+}
+
+#[cfg(feature = "client-mists")]
+mod mists {
+    use super::*;
+
+    const FIREBALL: Fields = Fields("cast=1500,2250,20");
+
+    /// Clean room answer 323, A3.
+    #[test]
+    fn the_low_level_factor_follows_the_cast_time() {
+        for (level, expected) in [(1, 0.666_667), (10, 0.824_444), (20, 1.0), (90, 1.0)] {
+            assert_near(low_level_factor(FIREBALL, level), expected);
+        }
+        assert_eq!(low_level_factor(Fields("coefficient=1"), 1), 1.0);
+    }
+
+    /// Frostbolt (116) has a row; Living Bomb (44457) has no cast time, 6 has no `SpellScaling` row.
+    #[test]
+    fn the_cost_finds_the_factor_of_a_spell() {
+        assert_near(cast_time_factor(133, 10), 0.824_444);
+        assert_near(cast_time_factor(116, 1), 0.75);
+        for spell_id in [6, 44457] {
+            assert_eq!(cast_time_factor(spell_id, 1), 1.0);
+        }
+    }
+
+    /// Clean room answer 106, item 2. The `SpellCastTimes` row of Shadow Bolt (686) has 1700.
+    #[test]
+    fn the_cast_time_grows_up_to_its_last_level() {
+        for (level, expected) in [(1, 1500), (10, 1855), (20, 2250), (90, 2250)] {
+            assert_eq!(growing_cast_time_ms(133, level), Some(expected), "{level}");
+        }
+        assert_eq!(growing_cast_time_ms(686, 90), Some(2500));
+        assert_eq!(growing_cast_time_ms(44457, 1), None);
+    }
+
+    #[test]
+    fn a_fireball_grows_with_the_level_of_the_player() {
+        assert_eq!(limits(133, player(1)), (10.0, 12.0));
+        assert_eq!(limits(133, player(10)), (37.0, 45.0));
+        assert_eq!(limits(133, player(90)), (1374.0, 1748.0));
+    }
+
+    /// Answer 323: effect 0 of Exorcism (879) at level 90.
+    #[test]
+    fn half_the_spread_is_cut_to_a_whole_number() {
+        let fields = Fields("variance=0.11");
+        assert_eq!(mists_spread(1141.926 * 6.095, fields), (6578.0, 7342.0));
+    }
+
+    /// The budget of item level 463 is 1710.
+    #[test]
+    fn an_item_level_amount_uses_the_budget_of_the_item() {
+        assert_eq!(curve_value("Superior_0", 463), Some(1710.0));
+        let at_item = |level| limits(7617, item(level, ItemKind::Weapon));
+        assert_eq!(at_item(28), (81.0, 133.0));
+        assert_eq!(at_item(463), (9162.0, 15_268.0));
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+mod forever {
+    use super::*;
+
+    /// Clean room answer 322, C: 0.2 for each level after the first, up to level 5.
+    #[test]
+    fn an_amount_per_level_grows_up_to_the_maximum_level() {
+        assert_eq!(limits(133, player(1)), (14.0, 22.0));
+        let (low, high) = limits(133, player(60));
+        assert_near(low, 14.8);
+        assert_near(high, 22.8);
+        assert_eq!(limits(133, player(5)), (low, high));
+    }
+}

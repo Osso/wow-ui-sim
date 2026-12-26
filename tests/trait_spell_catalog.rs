@@ -2,9 +2,9 @@
 use std::collections::BTreeSet;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::spell_lookup::spell_exists;
-use wow_ui_sim::{spells, traits};
+use wow_ui_sim::traits;
 
-/// The spells of the trait definitions that neither the simulator records nor the client has.
+/// The spells of the trait definitions that the client does not have.
 fn dangling_trait_spells() -> BTreeSet<u32> {
     traits::TRAIT_DEFINITION_DB
         .values()
@@ -15,17 +15,18 @@ fn dangling_trait_spells() -> BTreeSet<u32> {
                 definition.visible_spell_id,
             ]
         })
-        .filter(|&id| id != 0 && spells::get_spell(id).is_none() && !spell_exists(id))
+        .filter(|&id| id != 0 && !spell_exists(id))
         .collect()
 }
 
-/// Mists, Wrath, Era and Anniversary have some of the 184 spells that Retail does not have.
+/// KNOWN FAULT: Mists, Wrath, Era and Anniversary use the trait table of Retail, with 5,607 spells.
+/// These clients have few of them, so their counts below pin that fault and not native data.
 const DANGLING_COUNT: usize = if cfg!(feature = "client-mists") {
-    180
+    5206
 } else if cfg!(feature = "client-wrath") {
-    182
+    5367
 } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
-    183
+    5479
 } else {
     184
 };
@@ -75,9 +76,13 @@ fn same_build_trait_definitions_retain_missing_and_revised_spell_ids() {
         assert(select('#', C_Spell.GetSpellDescription(missing.spellID)) == 0)
         local revised = C_Traits.GetDefinitionInfo(108697)
         assert(revised.spellID == 1252217)
-        local spell = C_Spell.GetSpellInfo(revised.spellID)
-        assert(spell and spell.spellID == 1252217)
         "#,
     )
     .unwrap();
+    // Only Retail and PTR have this spell.
+    let spell_id: Option<i32> = env
+        .eval("local spell = C_Spell.GetSpellInfo(1252217) return spell and spell.spellID")
+        .unwrap();
+    let has_spell = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    assert_eq!(spell_id, has_spell.then_some(1252217));
 }

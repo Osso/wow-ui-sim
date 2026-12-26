@@ -498,12 +498,12 @@ fn test_c_tooltip_info_get_spell_by_id_returns_spell_tooltip_lines() {
 #[test]
 fn test_c_tooltip_info_get_spell_by_id_resolves_hammer_of_justice_duration() {
     let env = WowLuaEnv::new().unwrap();
-    // The second row has the cast time and the cooldown.
+    // The cost is in the second row, and the cast time with the cooldown in the third.
     let description: String = env
         .eval(
             r#"
             local tooltip = C_TooltipInfo.GetSpellByID(853)
-            return tooltip.lines[3].leftText
+            return tooltip.lines[4].leftText
             "#,
         )
         .unwrap();

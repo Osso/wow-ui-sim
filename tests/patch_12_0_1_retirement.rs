@@ -22,9 +22,10 @@ fn patch_12_0_1_retirement_blocks_raw_and_ordinary_lookup() {
             'nameplateLargerScale', 'nameplatePlayerLargerScale', 'nameplateSelfAlpha'}) do
             assert(GetCVar(name) == nil, name)
             assert(GetCVarDefault(string.upper(name)) == nil, name)
+            assert(SetCVar(name, '9') == nil and GetCVar(name) == nil, name)
             RegisterCVar(name, '7')
             SetCVar(name, '9')
-            assert(GetCVar(name) == nil, name)
+            assert(GetCVar(name) == '9', name .. ': the client lacks it, so Lua can register it')
         end
         local frame = CreateFrame('Frame')
         assert(frame.SetPreventSecretValues == nil)

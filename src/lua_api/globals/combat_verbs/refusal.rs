@@ -63,10 +63,7 @@ fn power_is_short(sim: &SimState, spell_id: u32) -> bool {
 /// Only a supplied range fact refuses a cast.
 #[cfg(feature = "action-spell-range")]
 fn is_out_of_range(sim: &SimState, spell_id: u32, unit: &TargetInfo) -> bool {
-    sim.action_spell_ranges
-        .get(&spell_id)
-        .filter(|range| range.has_range_requirements)
-        .is_some_and(|range| range.in_range_by_guid.get(&unit.guid) == Some(&false))
+    crate::c_api::action_spell_range::supplied_range(sim, spell_id, &unit.guid) == Some(false)
 }
 
 #[cfg(not(feature = "action-spell-range"))]

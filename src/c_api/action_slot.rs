@@ -64,6 +64,11 @@ pub(crate) const HAS_ACTION: SlotQuery = SlotQuery {
     name: "HasAction",
     usage: "Usage: local hasAction = C_ActionBar.HasAction(actionID)",
 };
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) const RANGE_CHECK: SlotQuery = SlotQuery {
+    name: "EnableActionRangeCheck",
+    usage: "Usage: C_ActionBar.EnableActionRangeCheck(actionID, enable)",
+};
 
 /// The slot (from 1) in argument 1. `None` is a slot outside the bars: the query then returns
 /// no value. A numeric string is a number (VERIFIED, clean room answer 234).

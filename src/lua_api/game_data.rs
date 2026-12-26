@@ -11,7 +11,9 @@ pub use allied_races::{default_allied_races, default_model_scenes};
 pub use empower::EmpowerTiming;
 
 use crate::c_api::c_major_factions::FactionFontColor;
+use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::lua_api::state::{MajorFactionData, RenownLevelInfo};
+use sim_data_profile::spell_table::{self, SpellFlag};
 use std::collections::{HashMap, HashSet};
 
 /// A simulated party member.
@@ -183,41 +185,53 @@ pub enum SpellEffectResult {
 }
 
 /// Spell target type: determines which units a spell can be cast on.
+///
+/// This is the target mask, not the class of `C_Spell.IsSpellHarmful`: an area around the caster is
+/// harmful, but it needs no unit. See `docs/specs/spell-class.md`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpellTargetType {
     /// Damage/CC spells — require a hostile target.
     Harmful,
     /// Healing/buff spells — require a friendly target (auto-target self if none).
     Helpful,
-    /// Self-only spells (defensives, auras) — always cast regardless of target.
+    /// A living unit of each reaction; without one the cast goes on.
+    AnyUnit,
+    /// No unit in the target mask: the spell is cast regardless of the target.
     SelfOnly,
 }
 
-/// Classify a spell by its target type using the `implicit_target` field
-/// from SpellEffect.db2 (auto-generated into `crates/sim-data/data/spells.rs`).
-///
-/// ImplicitTarget_0 values (from first effect, DifficultyID=0):
-///   1=CASTER, 6=TARGET_ENEMY, 18=DEST_CASTER, 21=TARGET_ALLY,
-///   22=SRC_CASTER, 24=CONE_ENEMY, 25=TARGET_ANY, 53=TARGET_ENEMY_OR_ALLY,
-///   57=TARGET_ALLY_OR_RAID, 59=DEST_AREA_ALLY, 87=DEST_CASTER_GROUND,
-///   104=CONE_TO_DEST_ENEMY
-pub fn spell_target_type(spell_id: u32) -> SpellTargetType {
-    let target = crate::spells::get_spell(spell_id)
-        .map(|s| s.implicit_target)
-        .unwrap_or(0);
-    implicit_target_to_type(target)
+/// Whether the cast on `unit` can go on: the unit is alive and the spell can have its reaction, or the
+/// spell needs no unit. Known gap: the cast of a resurrection needs a dead unit. The range check has
+/// its own rule for dead units.
+pub(crate) fn spell_accepts(spell_id: u32, unit: &sim_input::TargetInfo) -> bool {
+    spell_target_type(spell_id) == SpellTargetType::SelfOnly
+        || (unit.health > 0 && spell_has_reaction(spell_id, unit))
 }
 
-/// Map an ImplicitTarget_0 value to a SpellTargetType.
-fn implicit_target_to_type(target: u8) -> SpellTargetType {
-    match target {
-        // Hostile: TARGET_ENEMY, CONE_ENEMY variants
-        6 | 24 | 104 => SpellTargetType::Harmful,
-        // Friendly: TARGET_ALLY, ALLY_OR_RAID, DEST_AREA_ALLY
-        21 | 57 | 59 => SpellTargetType::Helpful,
-        // Self/ground/any/unknown: CASTER, DEST_CASTER, SRC_CASTER,
-        // DEST_CASTER_GROUND, TARGET_ANY, and everything else
-        _ => SpellTargetType::SelfOnly,
+/// Whether the target mask of the spell names any unit or the reaction of `unit`.
+pub(crate) fn spell_has_reaction(spell_id: u32, unit: &sim_input::TargetInfo) -> bool {
+    let reaction = if unit.is_enemy {
+        SpellFlag::EnemyUnit
+    } else {
+        SpellFlag::FriendlyUnit
+    };
+    let row = spell_table::client_table().row(spell_id);
+    row.is_some_and(|row| row.has(reaction) || row.has(SpellFlag::AnyUnit))
+}
+
+/// The units of the target mask of the client table, from the targets of all effects.
+pub fn spell_target_type(spell_id: u32) -> SpellTargetType {
+    let Some(row) = spell_table::client_table().row(spell_id) else {
+        return SpellTargetType::SelfOnly;
+    };
+    if row.has(SpellFlag::EnemyUnit) {
+        SpellTargetType::Harmful
+    } else if row.has(SpellFlag::AnyUnit) {
+        SpellTargetType::AnyUnit
+    } else if row.has(SpellFlag::FriendlyUnit) {
+        SpellTargetType::Helpful
+    } else {
+        SpellTargetType::SelfOnly
     }
 }
 
@@ -259,16 +273,16 @@ pub fn apply_spell_to_state(
     if amount == 0 {
         return None;
     }
-    let unit = match (spell_target_type(spell_id), recipient) {
-        (SpellTargetType::Harmful, Some(guid)) => {
+    let targeting = spell_targeting(&state.borrow(), spell_id)?;
+    let unit = match (targeting, recipient) {
+        (SpellTargeting::Harmful, Some(guid)) => {
             damage_explicit_unit(&mut state.borrow_mut(), guid, amount)
         }
-        (SpellTargetType::Helpful, Some(guid)) => {
+        (SpellTargeting::Helpful, Some(guid)) => {
             heal_explicit_unit(&mut state.borrow_mut(), guid, amount)
         }
-        (SpellTargetType::Harmful, None) => apply_damage_to_target(state, amount),
-        (SpellTargetType::Helpful, None) => apply_heal_to_target(state, amount),
-        (SpellTargetType::SelfOnly, _) => None,
+        (SpellTargeting::Harmful, None) => apply_damage_to_target(state, amount),
+        (SpellTargeting::Helpful, None) => apply_heal_to_target(state, amount),
     };
     unit.map(SpellEffectResult::UnitHealthChanged)
 }

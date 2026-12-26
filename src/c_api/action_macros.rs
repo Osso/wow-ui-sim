@@ -19,7 +19,7 @@ pub(crate) use mount_spells::find_mount_spell;
 pub(crate) use mount_spells::{is_mount_spell, known_mount_spells};
 pub(crate) use resolved::{
     MacroTarget, ResolvedAction, action_target, resolve_action, resolve_macro, resolve_slot_macro,
-    takes_attack_branch,
+    takes_attack_branch, target_without_macro,
 };
 
 pub fn clear_slot(sim: &mut SimState, slot: u32) {

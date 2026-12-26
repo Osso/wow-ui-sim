@@ -315,14 +315,16 @@ mod mists {
             assert(select(2, GetSpellTexture(name)) == select(2, GetSpellTexture(id)), name)
             assert(IsPassiveSpell(name) == IsPassiveSpell(id), name)
             assert(C_Spell.DoesSpellExist(name), name)
-            assert(IsSpellInRange(name, "player") == 1, name)
+            -- One value, which is nil: these spells have an enemy as the unit, or no range.
+            assert(select("#", IsSpellInRange(name, "player")) == 1, name)
+            assert(IsSpellInRange(name, "player") == nil, name)
             assert(macroSpell(name) == id, name)
         end
         function misses(name)
             assert(GetSpellInfo(name) == nil and C_Spell.GetSpellInfo(name) == nil, name)
             assert(select("#", GetSpellTexture(name)) == 2, name)
             assert(GetSpellTexture(name) == nil and select(2, GetSpellTexture(name)) == nil, name)
-            assert(IsPassiveSpell(name) == false and C_Spell.DoesSpellExist(name) == false, name)
+            assert(select("#", IsPassiveSpell(name)) == 0 and C_Spell.DoesSpellExist(name) == false, name)
             assert(not IsUsableSpell(name), name)
             assert(select("#", IsSpellInRange(name, "player")) == 0, name)
             assert(macroSpell(name) == nil, name)

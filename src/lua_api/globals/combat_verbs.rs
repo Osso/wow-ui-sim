@@ -33,6 +33,7 @@
 
 #[cfg(not(collections_api))]
 use crate::c_api::action_macros::find_mount_spell;
+use crate::c_api::action_spell_range::default_unit;
 use crate::c_api::action_usability::{may_cast_by_id, may_cast_from_slot};
 use crate::c_api::item_spell::item_cast::cooldown_error;
 use crate::c_api::mount_summon;
@@ -294,16 +295,14 @@ fn spell_can_execute_now(
     if st.missing_form(spell_id).is_some() {
         return Ok(false);
     }
-    let target_type = game_data::spell_target_type(spell_id);
     if let Some(unit) = recipient {
-        return Ok(match target_type {
-            SpellTargetType::Harmful => unit.is_enemy && unit.health > 0,
-            SpellTargetType::Helpful => !unit.is_enemy && unit.health > 0,
-            SpellTargetType::SelfOnly => true,
-        });
+        return Ok(game_data::spell_accepts(spell_id, unit));
     }
-    Ok(target_type != SpellTargetType::Harmful
-        || st.current_target.as_ref().is_some_and(|unit| unit.is_enemy))
+    let target = st.current_target.as_ref();
+    Ok(
+        game_data::spell_target_type(spell_id) != SpellTargetType::Harmful
+            || target.is_some_and(|unit| game_data::spell_accepts(spell_id, unit)),
+    )
 }
 
 fn start_instant_spell_cooldowns(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
@@ -358,7 +357,10 @@ pub(crate) fn execute_spell_on_optional_unit(
     execute_on_optional_unit(state, CastRequest::of_spell(spell_id), unit)
 }
 
-/// Cast on the unit, or on the current target without a unit.
+/// Cast on the unit, or on the unit that the client selects without one (clean room answer 328, B):
+/// the player for a helpful spell with the self-cast key, else the current target. VERIFIED on Retail
+/// for `UseAction` and `CastSpellByName`, INFERRED on the other clients and for `CastSpellByID` and
+/// items. Known gap: `autoSelfCast` off does not stop the fall back to the player.
 fn execute_on_optional_unit(
     state: &mut LuaState,
     request: CastRequest,
@@ -366,7 +368,10 @@ fn execute_on_optional_unit(
 ) -> LuaResult<()> {
     match unit {
         Some(unit) if !unit.is_empty() => execute_on_unit(state, request, unit),
-        _ => execute_spell(state, &request),
+        _ => match default_unit(state, request.spell_id)? {
+            "player" => execute_on_unit(state, request, "player"),
+            _ => execute_spell(state, &request),
+        },
     }
 }
 
@@ -405,8 +410,8 @@ pub(crate) fn cancel_or_cast_spell(
     execute_spell_on_optional_unit(state, spell_id, unit)
 }
 
-/// An ID that the client does not have casts nothing and sends no event (INFERRED). A spell of
-/// the client without a simulator record is cast with its own cast time.
+/// An ID that the client does not have casts nothing and sends no event (INFERRED). Each
+/// spell of the client is cast with its own cast time.
 fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     let spell_id = request.spell_id;
     if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
@@ -611,14 +616,8 @@ fn send_cast(
 /// The current target if it is a valid target of the spell. UNKNOWN: the native SENT name for a
 /// helpful spell that falls back to the player.
 fn current_target_for(sim: &SimState, spell_id: u32) -> Option<&TargetInfo> {
-    let wants_enemy = match game_data::spell_target_type(spell_id) {
-        SpellTargetType::Harmful => true,
-        SpellTargetType::Helpful => false,
-        SpellTargetType::SelfOnly => return None,
-    };
-    sim.current_target
-        .as_ref()
-        .filter(|unit| unit.is_enemy == wants_enemy)
+    let target = sim.current_target.as_ref();
+    target.filter(|unit| game_data::spell_has_reaction(spell_id, unit))
 }
 
 fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -> LuaResult<()> {
@@ -635,20 +634,14 @@ fn start_timed_spell_cast(
     request: &CastRequest,
 ) -> LuaResult<bool> {
     let spell_id = request.spell_id;
-    let cast_time_ms = crate::spell_cast_times::cast_time_ms(spell_id);
+    let cast_time_ms =
+        crate::spell_cast_times::player_cast_time_ms(&*borrow_state(state)?, spell_id);
     if cast_time_ms <= 0 {
         return Ok(false);
     }
 
     let spell_name = spell_name(spell_id);
-    let mut cast = timed_cast_payload(
-        spell_id,
-        &spell_name,
-        cast_time_ms,
-        request.recipient.as_ref(),
-    );
-    cast.cast_id = cast_id;
-    cast.item = request.item.clone();
+    let cast = timed_cast_payload(cast_id, request, &spell_name, cast_time_ms);
     let mut notice = CooldownNotice::default();
     notice.start_global_cooldown(&mut *borrow_state_mut(state)?, request);
     let Some(cast_id) = publish_cast(state, cast) else {
@@ -679,18 +672,17 @@ pub(crate) fn start_spell_channel(state: &mut LuaState, spell_id: u32) -> LuaRes
 }
 
 fn timed_cast_payload(
-    spell_id: u32,
+    cast_id: u32,
+    request: &CastRequest,
     name: &str,
     millis: i32,
-    recipient: Option<&TargetInfo>,
 ) -> CastingState {
-    let mut cast = cast_payload(
-        spell_id,
-        name,
-        &spell_icon(spell_id),
-        f64::from(millis) / 1000.0,
-    );
-    cast.target = recipient.map(|unit| CastTargetSnapshot {
+    let icon = spell_icon(request.spell_id);
+    let seconds = f64::from(millis) / 1000.0;
+    let mut cast = cast_payload(request.spell_id, name, &icon, seconds);
+    cast.cast_id = cast_id;
+    cast.item = request.item.clone();
+    cast.target = request.recipient.as_ref().map(|unit| CastTargetSnapshot {
         guid: unit.guid.clone(),
         name: unit.name.clone(),
         is_player: unit.is_player,

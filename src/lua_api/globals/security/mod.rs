@@ -24,7 +24,7 @@
 use rilua::{LuaApiMut, LuaResult, Val};
 
 mod cmd_option;
-pub(crate) use cmd_option::resolve_cmd_option;
+pub(crate) use cmd_option::resolve_cmd_option_with_explicit_unit;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) use cmd_option::resolve_cmd_option_with_unit;
 mod environment;

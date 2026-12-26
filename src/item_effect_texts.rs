@@ -1,6 +1,8 @@
 //! Descriptions of the spells of item effects, and of the items that teach a spell.
 //! See `docs/specs/tooltip-item-use-line.md`; `tools/gen_item_effect_texts.py` writes the files.
 
+use std::cmp::Ordering;
+
 /// Two tables of `ID<TAB>flag<TAB>text`, sorted by ID.
 macro_rules! tables {
     ($client:literal) => {
@@ -11,6 +13,26 @@ macro_rules! tables {
         ));
         const LEARN: &str =
             include_str!(concat!("../data/item_effect_texts/", $client, "-learn.tsv"));
+    };
+}
+
+/// The rows and the curves of the amounts that depend on a level, see `spell_amounts`.
+macro_rules! level_amounts {
+    ($client:literal) => {
+        pub(crate) const AMOUNTS: &str = include_str!(concat!(
+            "../data/item_effect_texts/",
+            $client,
+            "-amounts.tsv"
+        ));
+        pub(crate) const CURVES: &str = include_str!(concat!(
+            "../data/item_effect_texts/",
+            $client,
+            "-curves.tsv"
+        ));
+    };
+    () => {
+        pub(crate) const AMOUNTS: &str = "";
+        pub(crate) const CURVES: &str = "";
     };
 }
 
@@ -27,7 +49,23 @@ tables!("wrath");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 tables!("era");
 
-/// The description of a spell of an item effect. Only `$z` is not resolved.
+#[cfg(feature = "client-retail")]
+level_amounts!("retail");
+#[cfg(feature = "client-ptr")]
+level_amounts!("ptr");
+#[cfg(feature = "client-wowforever")]
+level_amounts!("wowforever");
+#[cfg(feature = "client-mists")]
+level_amounts!("mists");
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+level_amounts!();
+
+/// The description of a spell of an item effect. `$z` and the amounts that depend on a level are
+/// not resolved.
 pub fn spell_description(spell_id: u32) -> Option<&'static str> {
     row(SPELLS, spell_id).map(|(_, text)| text)
 }
@@ -42,8 +80,17 @@ pub fn learn_description(item_id: u32) -> Option<(&'static str, bool)> {
     row(LEARN, item_id).map(|(flag, text)| (text, flag == "c"))
 }
 
-/// The flag and the text of the row `id`. The search reads the file, so nothing runs at startup.
-fn row(table: &'static str, id: u32) -> Option<(&'static str, &'static str)> {
+/// The flag and the text of the row `id`.
+pub(crate) fn row(table: &'static str, id: u32) -> Option<(&'static str, &'static str)> {
+    find_line(table, |key| Some(key.parse::<u32>().ok()?.cmp(&id)))?.split_once('\t')
+}
+
+/// The text behind the key of a line in a table that is sorted by its keys. `compare` puts a key
+/// before or after the wanted one. The search reads the file, so nothing runs at startup.
+pub(crate) fn find_line(
+    table: &'static str,
+    compare: impl Fn(&str) -> Option<Ordering>,
+) -> Option<&'static str> {
     let newline = |byte: &u8| *byte == b'\n';
     let bytes = table.as_bytes();
     let (mut low, mut high) = (0, bytes.len());
@@ -54,11 +101,11 @@ fn row(table: &'static str, id: u32) -> Option<(&'static str, &'static str)> {
             .rposition(newline)
             .map_or(0, |place| place + 1);
         let end = start + bytes[start..].iter().position(newline)?;
-        let (row_id, rest) = table[start..end].split_once('\t')?;
-        match row_id.parse::<u32>().ok()?.cmp(&id) {
-            std::cmp::Ordering::Equal => return rest.split_once('\t'),
-            std::cmp::Ordering::Less => low = end + 1,
-            std::cmp::Ordering::Greater => high = start,
+        let (key, rest) = table[start..end].split_once('\t')?;
+        match compare(key)? {
+            Ordering::Equal => return Some(rest),
+            Ordering::Less => low = end + 1,
+            Ordering::Greater => high = start,
         }
     }
     None
@@ -80,6 +127,13 @@ mod tests {
         assert_eq!(row("", 2), None);
     }
 
+    #[test]
+    fn the_curves_of_this_client_are_sorted_by_name() {
+        let names: Vec<_> = CURVES.lines().map(|line| line.split('\t').next()).collect();
+        assert!(names.is_sorted_by(|before, after| before < after));
+        assert!(CURVES.is_empty() || CURVES.ends_with('\n'));
+    }
+
     /// The search needs sorted rows with three fields.
     #[test]
     fn the_files_of_this_client_are_sorted_and_have_no_raw_part() {
@@ -90,7 +144,13 @@ mod tests {
                 let fields: Vec<_> = line.split('\t').collect();
                 let id: u32 = fields[0].parse().expect("ID");
                 assert!(fields.len() == 3 && id > last, "{line}");
-                assert!(!fields[2].replace("$z", "").contains('$'), "{line}");
+                let is_marked = |place| fields[2][place + 1..].starts_with(['z', '{', '#']);
+                assert!(
+                    fields[2]
+                        .match_indices('$')
+                        .all(|(place, _)| is_marked(place)),
+                    "{line}"
+                );
                 last = id;
             }
         }

@@ -13,7 +13,7 @@ use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state;
 use crate::spell_cast_rows::{CastRowRule, CastRowRules, cast_row_rules};
-use crate::spell_cast_times::cast_time_ms;
+use crate::spell_cast_times::player_cast_time_ms;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -68,7 +68,10 @@ fn cast_text(
     if supplied_ms.is_none() && rules.has(CastRowRule::NoCastData) {
         return Ok(None);
     }
-    let cast_ms = supplied_ms.unwrap_or_else(|| cast_time_ms(spell_id));
+    let cast_ms = match supplied_ms {
+        Some(milliseconds) => milliseconds,
+        None => player_cast_time_ms(&*borrow_state(state)?, spell_id),
+    };
     if cast_ms > 0 {
         return cast_time_text(state, cast_ms).map(Some);
     }

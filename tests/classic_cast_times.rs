@@ -193,6 +193,37 @@ fn a_ten_second_spell_is_not_instant() {
     );
 }
 
+/// Holy Light (635) grows from 1.5 seconds at level 1 to 2.5 seconds at level 20.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_cast_time_grows_with_the_level_of_the_player() {
+    let env = caster();
+    run(&env, "A_Admin.LearnSpell(635)");
+    for (level, milliseconds) in [(90, 2500), (10, 1973), (1, 1500)] {
+        run(
+            &env,
+            &format!("A_Admin.SetPlayerLevel({level}) expected = {milliseconds}"),
+        );
+        run(
+            &env,
+            r#"
+            assert(castTimeOf(635) == expected, castTimeOf(635))
+            assert(C_Spell.GetSpellInfo(635).castTime == expected)
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip:SetSpellByID(635)
+            local want, found = format(SPELL_CAST_TIME_SEC, expected / 1000), false
+            for index = 1, GameTooltip:NumLines() do
+                found = found or _G["GameTooltipTextLeft" .. index]:GetText() == want
+            end
+            assert(found, want)
+        "#,
+        );
+    }
+    run(&env, "A_Admin.SetPlayerLevel(10) CastSpellByID(635)");
+    assert_eq!(casting_spell(&env), Some(635));
+    run(&env, "assert(castSpan() == 1973, castSpan())");
+}
+
 fn cooldown_seconds(env: &WowLuaEnv, spell: u32) -> Option<f64> {
     let sim = env.state().borrow();
     sim.spell_cooldowns.get(&spell).map(|state| state.duration)

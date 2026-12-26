@@ -82,7 +82,7 @@
 //!      Proves the chain reached `UseAction(1)` and that the cast-time
 //!      branch of `execute_spell` ran. `UnitCastingInfo("player")`
 //!      returns `select(1, ...) == "Flash of Light"` — pins both the
-//!      end-to-end routing AND the spell-id round-trip through SPELL_DB.
+//!      end-to-end routing AND the spell-id round-trip through the spell table.
 //!   4. **`ActionButtonUp(1)` transitions the button back to `NORMAL`.**
 //!      Proves the symmetric release path at lua:158-160 ran the
 //!      `PUSHED→NORMAL` transition.
@@ -208,7 +208,7 @@ fn action_button_down_routes_through_try_use_action_button_and_populates_state_c
             "The cast spell name must be `{FLASH_OF_LIGHT_NAME}` — the \
              round-trip from `state.action_bars[{SLOT}] = {FLASH_OF_LIGHT_SPELL_ID}` \
              through `UseAction({SLOT})` must resolve to spell id \
-             {FLASH_OF_LIGHT_SPELL_ID} via SPELL_DB and store the spell name \
+             {FLASH_OF_LIGHT_SPELL_ID} via the spell table and store the spell name \
              in `state.casting.spell_name` (CastingState at game_data.rs:80). \
              A different name means either `UseAction` resolved the wrong \
              slot, or `start_cast` wrote a stale name from an earlier cast."

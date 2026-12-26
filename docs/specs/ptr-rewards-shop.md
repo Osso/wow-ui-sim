@@ -4,7 +4,7 @@ The PTR profile publishes `C_StorePublic.IsRewardsShopEnabled()` and
 `C_GameRules.IsRewardsShopEnabled()`. Both return one boolean.
 
 The store predicate reads the supplied `rewardsShopEnabled` mirror, defaulting
-false. The game-rules predicate additionally requires `bpayStoreEnable` or
+false. No CVar getter shows the mirror. The game-rules predicate additionally requires `bpayStoreEnable` or
 `rewardsShopOverrideEnabled`, a nonzero supplied rule-set marker, and an integer
 `RewardsShopFlags` rule with bit 1 set. Missing or non-integer rules fail the
 check. Both other mirrors default false. These inputs model supplied state; they

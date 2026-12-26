@@ -65,7 +65,7 @@ fn register_group(lua: &mut rilua::Lua, functions: Functions, aliases: Aliases) 
 }
 
 /// Wrath predicates give 1 or nil, not a boolean.
-fn flag(value: bool) -> Val {
+pub(super) fn flag(value: bool) -> Val {
     if value { Val::Num(1.0) } else { Val::Nil }
 }
 

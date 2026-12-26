@@ -694,7 +694,6 @@ macro_rules! build_empty_sim_state {
             is_active_battlefield: false,
             spell_trade_skill_links: HashMap::new(),
             spell_id_aliases: HashMap::new(),
-            #[cfg(modern_retail_api)]
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             spell_ui_flags: HashMap::new(),
@@ -901,7 +900,9 @@ macro_rules! build_empty_sim_state {
             limited_input_allowed: [false; 4],
             #[cfg(feature = "action-spell-range")]
             action_spell_ranges: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
+            action_range_checks: Default::default(),
+            #[cfg(not(feature = "client-wrath"))]
             spell_range_checks: Default::default(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             weekly_reward_progress: Default::default(),

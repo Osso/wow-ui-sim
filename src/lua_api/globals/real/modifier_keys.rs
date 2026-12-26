@@ -256,6 +256,13 @@ pub fn is_modified_click(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The key of the modified click `SELFCAST` is held.
+#[cfg(feature = "action-spell-range")]
+pub(crate) fn is_self_cast_key_down(state: &mut LuaState) -> LuaResult<bool> {
+    let keys = borrow_state(state)?.modifier_keys;
+    matches_modified_click(state, "SELFCAST", keys)
+}
+
 fn matches_modified_click(
     state: &mut LuaState,
     action: &str,

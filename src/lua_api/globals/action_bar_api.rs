@@ -3,6 +3,7 @@
 mod charges;
 mod pet_actions;
 mod registration;
+mod targeting;
 pub use registration::register_all;
 
 use crate::Result;
@@ -103,12 +104,6 @@ fn get_current_action_bar_by_class(state: &mut LuaState) -> LuaResult<u32> {
 fn has_flyout_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     let _ = stack_val(state, 1);
     push_bool(state, false)
-}
-
-fn enable_action_range_check(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    let _ = stack_val(state, 2);
-    push_no_results(state)
 }
 
 fn is_assisted_combat_action(state: &mut LuaState) -> LuaResult<u32> {
@@ -277,18 +272,6 @@ fn is_equipped_gear_outfit_action(state: &mut LuaState) -> LuaResult<u32> {
         slot.is_some_and(|slot| sim.equipped_gear_outfit_action_slots.contains(&slot))
     };
     push_bool(state, is_equipped_gear_outfit)
-}
-
-fn is_helpful_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    let _ = stack_val(state, 2);
-    push_bool(state, false)
-}
-
-fn is_harmful_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    let _ = stack_val(state, 2);
-    push_bool(state, false)
 }
 
 fn is_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {

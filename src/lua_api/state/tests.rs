@@ -33,17 +33,14 @@ fn post_event_workaround_marker_is_one_shot() {
 fn session_directory_selects_cvar_reads_and_writes() {
     let session = tempfile::tempdir().unwrap();
     let path = session.path().join("cvars.json");
-    std::fs::write(&path, r#"{"sessionstorageprobe":"37"}"#).unwrap();
+    std::fs::write(&path, r#"{"sound_mastervolume":"37"}"#).unwrap();
 
     let state = SimState::with_session_wtf_path(session.path().to_path_buf());
 
     assert_eq!(state.session_wtf_path, session.path());
-    assert_eq!(
-        state.cvars.get("sessionStorageProbe").as_deref(),
-        Some("37")
-    );
-    assert!(state.cvars.set("sessionStorageProbe", "41"));
+    assert_eq!(state.cvars.get("Sound_MasterVolume").as_deref(), Some("37"));
+    assert!(state.cvars.set("Sound_MasterVolume", "41"));
     let persisted: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(persisted["sessionstorageprobe"], "41");
+    assert_eq!(persisted["sound_mastervolume"], "41");
 }

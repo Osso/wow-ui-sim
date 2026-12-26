@@ -24,6 +24,8 @@ use crate::lua_api::methods::table_set;
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+#[cfg(feature = "retail-12-1-5")]
+use crate::spell_ranges::{SpellRangeRule, spell_range};
 use rilua::LuaResult;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use rilua::Val;
@@ -42,8 +44,6 @@ const PLAIN_LINE_TYPE: f64 = 0.0;
 const BLANK_LINE_TYPE: f64 = 1.0;
 #[cfg(feature = "retail-12-1-5")]
 const TALENT_POSITION_COUNT: i32 = 4;
-#[cfg(feature = "retail-12-1-5")]
-const SUPPRESSED_OVERRIDE_ATTRIBUTE: u32 = 32768;
 #[cfg(feature = "retail-12-1-5")]
 const BLANK_LINE_TEXT: &str = " ";
 
@@ -464,11 +464,8 @@ fn append_replacement_line(
     if !crate::spell_lookup::spell_exists(record.overrides_spell_id) {
         return Ok(());
     }
-    // Without a simulator record the attribute is unknown, and the line shows.
-    let suppressed = crate::spells::get_spell(record.overrides_spell_id)
-        .and_then(|spell| spell.attributes_9)
-        .is_some_and(|attributes| attributes & SUPPRESSED_OVERRIDE_ATTRIBUTE != 0);
-    if suppressed {
+    // Attribute 32768 of the ninth group also hides the cost line of a spell.
+    if spell_range(record.overrides_spell_id).has(SpellRangeRule::HidesCost) {
         return Ok(());
     }
 

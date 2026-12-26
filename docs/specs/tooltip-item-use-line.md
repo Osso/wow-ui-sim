@@ -30,9 +30,58 @@ VERIFIED means the static evidence of clean room answers 309, 310, 312, 313 and 
 
 VERIFIED: Retail shows the effects before durability and requirements, Mists after them. In both, the remaining cooldown is after the requirements. The simulator has no line of durability, requirement or flavour yet, so this difference has no effect now. A lane that adds these lines must keep it.
 
+## Amounts
+
+VERIFIED on Retail, Mists and Forever by clean room answers 317, 319, 320 and 323; INFERRED on the other clients. The rules hold for all spell texts, also outside items.
+
+- [ ] An amount is a whole number: its fraction is cut, but less than 0.001 below a whole number gives that number. So 69.9995 is `70` and 69.99 is `69`.
+- [ ] From 1000 an amount has groups of three digits. The separator is the client string `LARGE_NUMBER_SEPERATOR`.
+- [ ] From 1,000,000 the text is short: `1.2 million`. One decimal, cut, only after a whole part of one or two digits; `1 million` for 1,050,000.
+- [ ] The CVar `breakUpLargeNumbers` off gives plain digits. Its default comes from [the captured CVar tables](native-cvar-profile-defaults.md):
+  - VERIFIED: "0" on Era and Anniversary (field `default` of `data/products/wow_classic_era/cvars.yaml` and `data/products/wow_anniversary/cvars.yaml` in wowless `3f355e4`).
+  - VERIFIED by answer 317: "1" on Retail, Mists and Forever; their tables agree. The PTR table also has "1".
+  - Wrath has no such CVar: plain digits, and no short text (INFERRED: no Wrath file of the client uses it, and `BreakUpLargeNumbers` came in 6.0.2).
+- [ ] Only `$s`, `$m`, `$o`, `$c`, `$p`, their capitals and `${...}` are amounts. Charges, radii, values of the player and numbers typed in the text stay as they are.
+- [ ] Outside `${...}` an amount has no sign. In `${...}` the values have their sign and their fraction, and `$s` is the average, also where the text shows a range. All steps are in 32 bits.
+- [ ] `${...}` below 1000 is a rounded whole number, and `${...}.N` has N decimals; from 1000 the fraction is cut. The choice comes before the rounding, so 999.7 is `1000`. A negative result has its sign and no groups: `-1500`. A `$<variable>` has the same form (INFERRED).
+- [ ] The limits of an amount are amount - half and amount + half, with half = variance * amount / 2. Each limit is rounded, an exact .5 to the even number. Effect type 915, aura type 2342 and an amount with a coefficient are not rounded. `$o` uses the same rounded limits (VERIFIED by answer 323, which corrects 319: 25 ticks of 2.8 are 75, spell 371546).
+- [ ] `$s` and `$o` with a spread: the average, cut, on Retail and PTR; `INT_SPELL_POINTS_SPREAD_TEMPLATE` with both limits elsewhere. On Forever `tooltipPointsShowMinAndMax` off gives the average.
+- [ ] `$o` is duration / period * amount, without whole ticks. A row without a period has 5200 ms on Retail, PTR and Forever, and 5000 ms elsewhere. `$t` has the same period.
+- [ ] A factor, `$/10;s1`, multiplies both limits after the ticks of `$o`. Equal limits are one number. A limit is then cut, but `$s` first moves a maximum that is not whole up to the next whole number. So 450 and 750 with `/10` are `45 to 75` (VERIFIED on Mists; INFERRED on the other clients). In `${...}` the number is the average after the factor, not cut. `$S` with a limit that is not whole is the average with one decimal.
+- [ ] `$w` is a whole number without its sign and `$signw` a whole number with its sign, .5 away from zero; both are the same in `${...}`. `$W` has its sign and one decimal, and is not rounded in `${...}`. INFERRED: a whole `$W` also has its decimal, `-20.0`.
+- [ ] `$t` is in seconds, with one decimal if the time is not whole in its largest unit: `5.2`, `120`, but `90.0` for 90 seconds.
+
+The generated texts mark an amount of 1000 or more as `${14000}` and a spread as `${280:360}`; `src/spell_description_resolver/amount_text.rs` writes both.
+
+### Amounts that depend on a level
+
+VERIFIED on Retail and Forever by clean room answer 322 and on Mists by answer 323 A; INFERRED on PTR. Wrath, Era and Anniversary have no such rows: their texts show the amount of the spell row.
+
+- [ ] One function, `amount(row, levels) -> minimum, maximum` in `src/spell_amounts.rs`, calculates all of them, in 32 bits and in the order of the client. Spell texts, recipe texts, trait texts and item lines use it through `spell_description`.
+- [ ] The level is the level of the player. On Retail, PTR and Forever an item level from 1 to 123 replaces it; a higher item level does not.
+- [ ] The limits of the content tuning apply after that. A maximum of 0 is a real limit: spell 390580 is `60 Fire damage` at each level.
+- [ ] An amount with a coefficient and attribute bit 0x4 uses the budget of the item level, with the rating or stamina multiplier of the item type. An empty multiplier table gives no multiplier.
+- [ ] Mists: below the last cast-time level the amount, and the cost of the spell, has the factor `cast_time_factor(spell_id, level)`. Spell 133: 0.66667 at level 1, 0.82444 at 10, 1 from 20.
+- [ ] Forever: an effect with the attribute that stops the scaling keeps the amount of its row.
+- INFERRED: Mists does not replace the level with an item level; without an item the level of the player is the item level; the item type comes from the inventory type.
+- INFERRED: where a table has more than one row for a spell or a curve, the first row by ID is used.
+
+The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the variable; it can be in `${...}`. No text has such an amount with a factor, so there is no mark for one: the generator leaves such a text out. Rows and curves: Retail 3483 rows (276 KB, curves 188 KB), PTR 3484 (277 KB, 189 KB), Mists 1602 (119 KB, 8 KB) and 219 cast times (5 KB), Forever 13 (less than 2 KB). Only effects that a text shows have a row.
+
+The tables of one client do not all have one build. Retail: 70448, the spell table 70783, the game tables 70575; the rows of `SpellScaling`, `CombatRatingsMultByILvl` and `StaminaMultByILvl` are equal in 70448, 70575, 70688 and 70783 (VERIFIED). `provenance.json` has the FileDataID, build, URL and SHA-256 of each game table.
+
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 19196, PTR 19409, Forever 3900, Wrath 5626, Mists 4062, Era and Anniversary 5092. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23135, PTR 23348, Forever 3922, Wrath 5630, Mists 6478, Era and Anniversary 5099. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
+
+Amounts (clean room answer 327; VERIFIED on Retail, PTR, Mists and Forever, INFERRED on Wrath, Era and Anniversary, if no other label stands here):
+
+- [ ] The effect index of `$s`, `$S`, `$m`, `$M`, `$o` and `$O` has at most two digits, a leading 0 does not count, also in `${...}`. No index, the index 0 and an index above the effects of the spell are the first effect.
+- [ ] An effect that the spell does not have (a gap in the list, or no effects) has the amount 0.
+- [ ] An amount of 0 is printed: "0", and "0%" before a percent sign. One 0 stands for equal limits. "At least 1" is for amounts above 0 only.
+- [ ] The item level factor is the column with a fraction (`SuperiorF_0`, `DamageReplaceStatF`, `DamageSecondaryF`) on Retail, PTR and Forever and the whole number (`Superior_0`) on Mists. INFERRED: the names of the last two float columns.
+- [ ] Without a row for the item level Retail reads a default row, and without that the factor is 0. The simulator uses 0; which row is the default is UNKNOWN. The tables have no gap in their range.
+- [ ] A row of `ConditionalContentTuning` replaces the content tuning only if its flag is in a list of flags of the player. The simulator has an empty list, so the tuning of `SpellMisc` stays. INFERRED: the server fills this list and the client does not calculate it for a tooltip, thus no static table says which flags a player has. On Retail 27 of 112 pairs of spell and effect have such rows. Forever has no rows, Mists has no such step.
 
 INFERRED: where a description depends on the player (`$?` with a known spell, aura, class, player condition, quest, level or faction), the text is the last branch. Item spells with such a branch: Retail 286, PTR 289, Forever 22, Mists 10, Wrath 2, Era and Anniversary 9. A later step can choose the branch when the tooltip is made.
 
@@ -42,6 +91,7 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - `src/lua_api/globals/missing_surface/tooltip_info/item_effect_lines.rs`: text, colour and type of the lines.
 - `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: the time, also for toys.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: the order of all lines.
+- `src/spell_amounts.rs`, `src/spell_description_resolver/level_amounts.rs`: the amounts that depend on a level, and their marks; `tools/spell_amounts.py` writes the rows.
 - `src/item_effect_texts.rs`: the descriptions; `src/spell_descriptions.rs`: the order of the sources.
 
 ## Tests asserting this spec
@@ -49,12 +99,22 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - `tests/item_effect_lines.rs`: labels, colour, types, both cooldown texts and their times, the hidden total, charges, recipe, glyph, mount equipment, sockets.
 - `tests/ui_fix_84_item_use.rs`: bag, by-ID and toy routes, and `$z`, on Retail.
 - `tests/tooltip_measured_row_heights.rs`: the row heights of item 6948.
+- `tests/spell_text_markers.rs`: no spell, recipe or trait description shows the mark of an amount.
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
-- Unit tests in `cooldown_text.rs` and `item_effect_texts.rs`.
+- `tests/forever_fix_63.rs`, `tests/forever_fix_64.rs`, `tests/forever_items_66.rs`: food and potions on Forever.
+- `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, and no raw token in a committed text.
+- `src/spell_amounts/tests.rs`: the amounts of the examples of answers 322 and 323.
+- Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.
 
 ## Known gaps
 
-- No line for a description that scales with a level, refers to a text that is not resolved, or has an unknown value.
+- No line for a description that refers to a text that is not resolved, or has an unknown value.
 - Not modelled: lines of artifacts, runeforge powers, the PvP restriction and transmog; the red line above the maximum usable level; the previous rank; the glyph effect text; the created item and the reagents of a recipe; effects that item bonuses add; `SPELL_CHARGEUP_TIME` and `COOLDOWN_ON_LEAVE_COMBAT`.
 - The client subtracts the category reduction of the player from the total cooldown, and applies the spell modifiers. The simulator has none of them.
+- A change of the client strings in Lua does not change the amounts.
+- A spell attribute that adds one tick to `$o` is not modelled.
+- An effect flag can give `$t` another default period (answer 319). The column of this flag in the tables is UNKNOWN.
+- The amounts in the hand-written item effects of Retail and Forever do not depend on a level.
+- Without the aura, the client has the value 0 for `$w` and marks the variable as failed (VERIFIED, answer 323). What the text then shows is UNKNOWN; the simulator shows the amount of the spell.
+- An amount whose base in the tables is 0 and that has a coefficient for spell power or attack power is not known, so its text is left out (Retail and PTR 69, Mists and Wrath 1).
 - UNKNOWN: when Retail puts a blank line before the first effect.

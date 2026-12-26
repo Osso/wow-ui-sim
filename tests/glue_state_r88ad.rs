@@ -49,7 +49,7 @@ fn seed_setting(env: &WowLuaEnv, name: &str, value: &str) {
 }
 
 fn setting(env: &WowLuaEnv, name: &str) -> Option<String> {
-    env.state().borrow().cvars.get(name)
+    env.state().borrow().cvars.get_entry(name)
 }
 
 fn audio_requests(env: &WowLuaEnv) -> Vec<GlueAudioRequest> {

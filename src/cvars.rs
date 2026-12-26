@@ -3,7 +3,7 @@
 //! CVars are configuration values that addons can read/write.
 //! Defaults come from WoW's built-in cvars, overrides are persisted to disk.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, hash_map::Entry};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
@@ -15,11 +15,9 @@ pub struct CVarStorage {
     original_names: HashMap<String, String>,
     /// Native profile CVars whose metadata has no default value.
     no_default: HashSet<String>,
-    /// Runtime-registered defaults (lowercase key -> value).
-    registered_defaults: RwLock<HashMap<String, String>>,
-    /// Original-case names for runtime-registered CVars.
-    registered_original_names: RwLock<HashMap<String, String>>,
-    /// Runtime overrides (lowercase key -> value), persisted to disk.
+    /// CVars that Lua code registered (lowercase key).
+    lua_registered: RwLock<HashMap<String, LuaRegistration>>,
+    /// Stored values (lowercase key -> value), also of names without a registration.
     overrides: RwLock<HashMap<String, String>>,
     /// Effective session-only values, never included in persisted overrides.
     session_overrides: RwLock<HashMap<String, SessionCVar>>,
@@ -29,6 +27,22 @@ pub struct CVarStorage {
     storage_path: PathBuf,
     // The store lives as long as the session state that uses its writable directory.
     test_session: Option<crate::paths::TestSessionDirectory>,
+}
+
+/// Clean rooms 287 and 318 (VERIFIED on Retail and Mists, INFERRED on PTR, Forever, Era and
+/// Anniversary): the client gives no value for a name without a registration. UNKNOWN for the Wrath client, which shows each stored value here.
+pub(crate) const REFUSES_UNREGISTERED_CVARS: bool = !cfg!(feature = "client-wrath");
+
+/// A CVar that Lua code registered with `RegisterCVar`.
+struct LuaRegistration {
+    /// The name as the first registration wrote it.
+    name: String,
+    /// The value while nothing is stored.
+    initial: String,
+    default: Option<String>,
+    /// The stored value before the registration, if another client has this CVar. All clients share
+    /// one file, so this value stays in it.
+    kept: Option<String>,
 }
 
 #[derive(Default)]
@@ -61,8 +75,7 @@ impl CVarStorage {
             defaults,
             original_names,
             no_default,
-            registered_defaults: RwLock::new(HashMap::new()),
-            registered_original_names: RwLock::new(HashMap::new()),
+            lua_registered: RwLock::new(HashMap::new()),
             overrides: RwLock::new(overrides),
             session_overrides: RwLock::new(HashMap::new()),
             server_mirrored: RwLock::new(server_mirrored_store_defaults()),
@@ -86,12 +99,17 @@ impl CVarStorage {
             .join("SavedVariables")
     }
 
-    /// Get the effective value (temporary, imported, persisted, then default).
+    /// The effective value (temporary, imported, persisted, then default) of a registered CVar.
     pub fn get(&self, name: &str) -> Option<String> {
-        let key = name.to_lowercase();
-        if is_absent_cvar_key(&key) {
+        if self.is_hidden(&name.to_lowercase()) {
             return None;
         }
+        self.get_entry(name)
+    }
+
+    /// Like `get`, also for the stored value of a name without a registration.
+    pub fn get_entry(&self, name: &str) -> Option<String> {
+        let key = name.to_lowercase();
         if let Some(value) = self
             .session_overrides
             .read()
@@ -105,35 +123,42 @@ impl CVarStorage {
             return Some(value.clone());
         }
         // Fall back to defaults
-        self.defaults
-            .get(&key)
-            .cloned()
-            .or_else(|| self.registered_defaults.read().unwrap().get(&key).cloned())
+        self.defaults.get(&key).cloned().or_else(|| {
+            let registered = self.lua_registered.read().unwrap();
+            registered.get(&key).map(|cvar| cvar.initial.clone())
+        })
     }
 
     /// Get the default value for a CVar.
     pub fn get_default(&self, name: &str) -> Option<String> {
         let key = name.to_lowercase();
-        if is_absent_cvar_key(&key) || self.no_default.contains(&key) {
+        if self.no_default.contains(&key) {
             return None;
         }
-        self.defaults
-            .get(&key)
-            .cloned()
-            .or_else(|| self.registered_defaults.read().unwrap().get(&key).cloned())
+        self.defaults.get(&key).cloned().or_else(|| {
+            let registered = self.lua_registered.read().unwrap();
+            registered.get(&key).and_then(|cvar| cvar.default.clone())
+        })
     }
 
     /// Whether the client has a CVar with this name, from its catalog or from `RegisterCVar`.
     /// A stored value alone does not make one.
     pub(crate) fn is_registered(&self, name: &str) -> bool {
-        let key = name.to_lowercase();
-        !is_absent_cvar_key(&key)
-            && (self.defaults.contains_key(&key) || self.is_runtime_registered(name))
+        self.is_registered_key(&name.to_lowercase())
+    }
+
+    fn is_registered_key(&self, key: &str) -> bool {
+        self.defaults.contains_key(key) || self.lua_registered.read().unwrap().contains_key(key)
+    }
+
+    /// A stored value of a name without a registration waits for its registration.
+    fn is_hidden(&self, key: &str) -> bool {
+        REFUSES_UNREGISTERED_CVARS && !self.is_registered_key(key)
     }
 
     /// Whether this name was registered at runtime rather than supplied by the catalog.
     pub(crate) fn is_runtime_registered(&self, name: &str) -> bool {
-        self.registered_defaults
+        self.lua_registered
             .read()
             .unwrap()
             .contains_key(&name.to_lowercase())
@@ -179,23 +204,29 @@ impl CVarStorage {
         i32::try_from(number.checked_mul(sign)?).ok()
     }
 
-    /// Set a CVar value and persist to disk.
+    /// Set the value of a registered CVar and persist it. Another name keeps its stored value.
     pub fn set(&self, name: &str, value: &str) -> bool {
+        if self.is_hidden(&name.to_lowercase()) {
+            return false;
+        }
+        self.set_entry(name, value);
+        true
+    }
+
+    /// Like `set`, also for a name without a registration.
+    pub(crate) fn set_entry(&self, name: &str, value: &str) {
         let key = name.to_lowercase();
         self.overrides
             .write()
             .unwrap()
             .insert(key.clone(), value.to_string());
-        if let std::collections::hash_map::Entry::Occupied(mut entry) =
-            self.session_overrides.write().unwrap().entry(key)
-        {
+        if let Entry::Occupied(mut entry) = self.session_overrides.write().unwrap().entry(key) {
             entry.get_mut().imported = None;
             if entry.get().temporary.is_none() {
                 entry.remove();
             }
         }
         self.save();
-        true
     }
 
     /// Seed an imported value for this launch without writing it to disk.
@@ -245,7 +276,7 @@ impl CVarStorage {
 
     /// Remove a temporary value so reads reveal the next available value.
     pub(crate) fn remove_temporary(&self, name: &str) {
-        if let std::collections::hash_map::Entry::Occupied(mut entry) = self
+        if let Entry::Occupied(mut entry) = self
             .session_overrides
             .write()
             .unwrap()
@@ -258,11 +289,11 @@ impl CVarStorage {
         }
     }
 
-    /// Get all known CVar names in original case (defaults + overrides).
+    /// All registered CVar names in original case.
     pub fn all_keys(&self) -> Vec<String> {
         let mut keys: std::collections::HashSet<String> = self.defaults.keys().cloned().collect();
         let server_mirrored = self.server_mirrored.read().unwrap();
-        for key in self.registered_defaults.read().unwrap().keys() {
+        for key in self.lua_registered.read().unwrap().keys() {
             keys.insert(key.clone());
         }
         for key in self.overrides.read().unwrap().keys() {
@@ -276,7 +307,7 @@ impl CVarStorage {
                 .filter(|(_, values)| values.imported.is_some())
                 .map(|(key, _)| key.clone()),
         );
-        keys.retain(|key| !is_absent_cvar_key(key) && !server_mirrored.contains_key(key));
+        keys.retain(|key| !self.is_hidden(key) && !server_mirrored.contains_key(key));
         drop(server_mirrored);
         let mut sorted: Vec<String> = keys
             .into_iter()
@@ -285,11 +316,8 @@ impl CVarStorage {
                     .get(&k)
                     .cloned()
                     .or_else(|| {
-                        self.registered_original_names
-                            .read()
-                            .unwrap()
-                            .get(&k)
-                            .cloned()
+                        let registered = self.lua_registered.read().unwrap();
+                        registered.get(&k).map(|cvar| cvar.name.clone())
                     })
                     .unwrap_or(k)
             })
@@ -304,7 +332,7 @@ impl CVarStorage {
         if sim_data_profile::cvar_profile::CVARS.is_empty() {
             return keys;
         }
-        let registered = self.registered_defaults.read().unwrap();
+        let registered = self.lua_registered.read().unwrap();
         keys.into_iter()
             .filter(|name| {
                 let key = name.to_lowercase();
@@ -314,36 +342,55 @@ impl CVarStorage {
             .collect()
     }
 
-    /// Register a new CVar with a default value.
+    /// Register a CVar from Lua; a CVar of the client does not change. Clean room 318 (VERIFIED):
+    /// a stored value stays the current value. Without one, the first registration gives the
+    /// current value only, and the second fills the default.
     pub fn register(&self, name: &str, default: Option<&str>) {
         let key = name.to_lowercase();
-        if self.defaults.contains_key(&key) || is_absent_cvar_key(&key) {
+        if self.defaults.contains_key(&key) {
             return;
         }
-
-        self.registered_original_names
-            .write()
-            .unwrap()
-            .entry(key.clone())
-            .or_insert_with(|| name.to_string());
-
-        let value = default.unwrap_or("0");
-        self.registered_defaults
-            .write()
-            .unwrap()
-            .entry(key)
-            .or_insert_with(|| value.to_string());
+        let value = default.unwrap_or("0").to_owned();
+        let fills_default = !REFUSES_UNREGISTERED_CVARS || self.has_stored_value(&key);
+        let kept = is_client_cvar(&key).then(|| self.overrides.read().unwrap().get(&key).cloned());
+        match self.lua_registered.write().unwrap().entry(key) {
+            Entry::Occupied(mut entry) => {
+                entry.get_mut().default.get_or_insert(value);
+            }
+            Entry::Vacant(entry) => {
+                entry.insert(LuaRegistration {
+                    name: name.to_owned(),
+                    default: fills_default.then(|| value.clone()),
+                    initial: value,
+                    kept: kept.flatten(),
+                });
+            }
+        }
     }
 
-    /// Persist current overrides to disk, except session-only CVars.
+    fn has_stored_value(&self, key: &str) -> bool {
+        let session = self.session_overrides.read().unwrap();
+        self.overrides.read().unwrap().contains_key(key)
+            || session.get(key).is_some_and(|cvar| cvar.imported.is_some())
+    }
+
+    /// Persist current overrides to disk, except session-only CVars. Clean room 318 (VERIFIED on
+    /// Retail and Mists, INFERRED on PTR, Forever, Era and Anniversary): the client writes the value
+    /// of a name without a registration back, but not the value of a CVar that Lua registered. An
+    /// addon keeps such a value in its SavedVariables.
     fn save(&self) {
         if let Some(parent) = self.storage_path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
         let overrides = self.overrides.read().unwrap();
+        let registered = self.lua_registered.read().unwrap();
         let persisted: HashMap<&String, &String> = overrides
             .iter()
             .filter(|(key, _)| !is_session_only_cvar_key(key))
+            .filter_map(|(key, value)| match registered.get(key) {
+                Some(cvar) if REFUSES_UNREGISTERED_CVARS => Some((key, cvar.kept.as_ref()?)),
+                _ => Some((key, value)),
+            })
             .collect();
         if let Ok(json) = serde_json::to_string_pretty(&persisted) {
             let _ = crate::fs_atomic::write_atomic(&self.storage_path, json.as_bytes());
@@ -376,6 +423,8 @@ fn server_mirrored_store_defaults() -> HashMap<String, String> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
         // R75: PTR MirrorVar input with a verified false default.
         defaults.insert("rewardsshopoverrideenabled".to_owned(), "0".to_owned());
+        // docs/specs/ptr-rewards-shop.md: a mirror that is false without a supplied value.
+        defaults.insert("rewardsshopenabled".to_owned(), "0".to_owned());
     }
     defaults
 }
@@ -415,18 +464,14 @@ fn parse_default_cvars() -> (
     (defaults, original_names, no_default)
 }
 
-#[cfg(any(
-    classic_client_api,
-    not(any(
-        feature = "retail-12-0-0",
-        feature = "retail-12-0-7",
-        feature = "retail-12-1-0"
-    ))
-))]
+#[cfg(classic_client_api)]
 const CLASSIC_ABSENT_CVARS: &[&str] = &[
     "showingamenavigation",
     "empowertapcontrols",
     "actionbuttonusekeyheldspell",
+    // Patch 6.0.2 added `BreakUpLargeNumbers`; no 12340 file of the client has the CVar.
+    #[cfg(feature = "client-wrath")]
+    "breakuplargenumbers",
 ];
 
 /// Classic GlobalStrings have no name for these settings, and the Settings code
@@ -839,15 +884,6 @@ fn remove_profile_cvars(
 ) {
 }
 
-/// Removed in patch 11.1.5, and no wowless capture of the seven clients has it. The stock hero
-/// talent frame of Retail, PTR and Forever still writes it with `SetCVar`.
-const ABSENT_ON_ALL_CLIENTS: &str = "herotalentscollapse";
-
-/// A stored override must not bring back a CVar that the client lacks.
-fn is_absent_cvar_key(key: &str) -> bool {
-    key == ABSENT_ON_ALL_CLIENTS || is_patch_removed_cvar_key(key)
-}
-
 #[cfg(any(
     feature = "retail-12-0-0",
     feature = "retail-12-0-7",
@@ -862,66 +898,6 @@ fn remove_cvar_defaults(
         defaults.remove(&key);
         original_names.remove(&key);
     }
-}
-
-#[cfg(any(
-    feature = "retail-12-0-0",
-    feature = "retail-12-0-7",
-    feature = "retail-12-1-0"
-))]
-fn is_patch_removed_cvar_key(key: &str) -> bool {
-    if PATCH_12_0_0_REMOVED_CVARS
-        .iter()
-        .any(|removed| removed.eq_ignore_ascii_case(key))
-    {
-        return true;
-    }
-
-    #[cfg(feature = "retail-12-0-5")]
-    if PATCH_12_0_1_REMOVED_CVARS
-        .iter()
-        .any(|removed| removed.eq_ignore_ascii_case(key))
-    {
-        return true;
-    }
-
-    #[cfg(feature = "retail-12-0-5")]
-    if PATCH_12_0_5_REMOVED_CVARS
-        .iter()
-        .any(|removed| removed.eq_ignore_ascii_case(key))
-    {
-        return true;
-    }
-
-    #[cfg(feature = "retail-12-0-7")]
-    if PATCH_12_0_7_REMOVED_CVARS
-        .iter()
-        .any(|removed| removed.eq_ignore_ascii_case(key))
-    {
-        return true;
-    }
-
-    #[cfg(feature = "retail-12-1-0")]
-    if PATCH_12_1_REMOVED_CVARS
-        .iter()
-        .any(|removed| removed.eq_ignore_ascii_case(key))
-    {
-        return true;
-    }
-
-    false
-}
-
-#[cfg(not(any(
-    feature = "retail-12-0-0",
-    feature = "retail-12-0-7",
-    feature = "retail-12-1-0"
-)))]
-fn is_patch_removed_cvar_key(key: &str) -> bool {
-    cfg!(classic_client_api)
-        && CLASSIC_ABSENT_CVARS
-            .iter()
-            .any(|absent| absent.eq_ignore_ascii_case(key))
 }
 
 #[cfg(feature = "retail-12-0-0")]
@@ -1043,6 +1019,12 @@ const PATCH_12_1_CVARS: &[(&str, &str)] = &[
     ("worldMapShowCursorCoords", "0"),
     ("worldMapShowPlayerCoords", "0"),
 ];
+
+/// Whether one of the clients has a built-in CVar with this lower-case name.
+fn is_client_cvar(key: &str) -> bool {
+    let names = &sim_data_profile::cvar_names::CVAR_NAMES;
+    names.binary_search(&key).is_ok()
+}
 
 /// CVars whose value resets every session (lowercase keys). The 12.1.0 page:
 /// "This cvar will not persist between sessions."
@@ -1273,7 +1255,7 @@ mod tests {
         {
             let storage = CVarStorage::with_path(path.clone());
             storage.set("checkaddonversion", "0");
-            storage.set("someCustomVar", "hello");
+            storage.set("Sound_MasterVolume", "0.73");
             assert!(path.exists(), "cvars.json should exist after set()");
         }
 
@@ -1287,39 +1269,130 @@ mod tests {
             );
             // Keys are stored lowercase, so any casing resolves the same value
             assert_eq!(
-                storage.get("someCustomVar"),
-                Some("hello".to_string()),
+                storage.get("Sound_MasterVolume"),
+                Some("0.73".to_string()),
                 "case-insensitive lookup should find persisted value"
             );
             assert_eq!(
-                storage.get("somecustomvar"),
-                Some("hello".to_string()),
+                storage.get("sound_mastervolume"),
+                Some("0.73".to_string()),
                 "lowercase lookup should also work"
             );
         }
     }
 
+    /// Clean room 318: the client keeps the value and shows it after a registration only.
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
-    fn a_stored_value_does_not_bring_back_an_absent_cvar() {
+    fn a_stored_value_of_an_unregistered_name_waits_for_its_registration() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("cvars.json");
-        std::fs::write(
-            &path,
-            r#"{"herotalentscollapse": "1", "somecustomvar": "1"}"#,
-        )
-        .unwrap();
+        fs::write(&path, r#"{"herotalentscollapse": "1"}"#).unwrap();
 
-        let storage = CVarStorage::with_path(path);
-        assert_eq!(storage.get("someCustomVar").as_deref(), Some("1"));
+        let storage = CVarStorage::with_path(path.clone());
+        let is_listed = || {
+            let names = storage.all_keys();
+            names.iter().any(|name| name == "heroTalentsCollapse")
+        };
         assert_eq!(storage.get("heroTalentsCollapse"), None);
-        storage.set("heroTalentsCollapse", "1");
-        assert_eq!(storage.get("heroTalentsCollapse"), None);
-        let names = storage.all_keys();
+        assert!(!storage.set("heroTalentsCollapse", "2"));
+        assert!(!is_listed());
+        storage.set("checkaddonversion", "0");
         assert!(
-            !names
-                .iter()
-                .any(|name| name.eq_ignore_ascii_case("heroTalentsCollapse"))
+            fs::read_to_string(&path)
+                .unwrap()
+                .contains("herotalentscollapse")
         );
+
+        storage.register("heroTalentsCollapse", Some("0"));
+        assert_eq!(storage.get("HeroTalentsCollapse").as_deref(), Some("1"));
+        assert_eq!(
+            storage.get_default("heroTalentsCollapse").as_deref(),
+            Some("0")
+        );
+        assert!(is_listed());
+    }
+
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn the_file_does_not_keep_the_value_of_a_cvar_that_lua_registered() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cvars.json");
+        fs::write(&path, r#"{"addonsaved": "1", "addonabsent": "2"}"#).unwrap();
+
+        let storage = CVarStorage::with_path(path.clone());
+        storage.register("addonSaved", None);
+        storage.register("addonNew", None);
+        assert!(storage.set("addonNew", "3"));
+
+        let saved: HashMap<String, String> =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved, HashMap::from([("addonabsent".into(), "2".into())]));
+        assert_eq!(storage.get("addonSaved").as_deref(), Some("1"));
+        assert_eq!(storage.get("addonNew").as_deref(), Some("3"));
+    }
+
+    /// All clients share the file: the value of a CVar that only another client has stays in it.
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn the_file_keeps_the_value_of_a_cvar_of_another_client() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cvars.json");
+        let absent = CVarStorage::with_path(path.clone());
+        let mut others = sim_data_profile::cvar_names::CVAR_NAMES
+            .iter()
+            .filter(|name| !absent.is_registered(name) && !is_session_only_cvar_key(name));
+        let (stored, new) = (others.next().unwrap(), others.next().unwrap());
+        fs::write(&path, format!(r#"{{"{stored}": "1"}}"#)).unwrap();
+
+        let storage = CVarStorage::with_path(path.clone());
+        for name in [stored, new] {
+            storage.register(name, Some("0"));
+            assert!(storage.set(name, "7"));
+        }
+        assert!(storage.set("checkAddonVersion", "0"));
+
+        let saved: HashMap<String, String> =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved.get(*stored).map(String::as_str), Some("1"));
+        assert_eq!(saved.get(*new), None);
+        assert_eq!(storage.get(stored).as_deref(), Some("7"));
+    }
+
+    #[test]
+    fn the_name_list_has_each_cvar_of_this_client() {
+        let names = &sim_data_profile::cvar_names::CVAR_NAMES;
+        assert!(names.is_sorted());
+        let dir = tempfile::tempdir().unwrap();
+        let storage = CVarStorage::with_path(dir.path().join("cvars.json"));
+        let missing: Vec<_> = storage
+            .defaults
+            .keys()
+            .filter(|key| !is_client_cvar(key))
+            .collect();
+        assert!(missing.is_empty(), "run gen_cvar_profiles.py: {missing:?}");
+    }
+
+    /// Lua cannot take over a CVar of the client, so its value stays in the file.
+    #[test]
+    fn the_file_keeps_the_value_of_a_client_cvar_that_lua_registers() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cvars.json");
+        let storage = CVarStorage::with_path(path.clone());
+        assert!(storage.set("Sound_MasterVolume", "0.73"));
+        assert!(storage.set("hideHelptips", "0")); // from cvars.yaml only
+        for name in sim_data_profile::cvar_profile::CVARS.keys() {
+            storage.register(name, Some("7"));
+            assert!(!storage.is_runtime_registered(name), "{name}");
+        }
+        storage.register("Sound_MasterVolume", Some("7"));
+        storage.register("hideHelptips", Some("7"));
+        storage.set("checkAddonVersion", "0");
+
+        let saved: HashMap<String, String> =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["sound_mastervolume"], "0.73");
+        assert_eq!(saved["hidehelptips"], "0");
     }
 
     /// 12.1.0: autoLootDefault is account wide and survives a new session;
@@ -1389,8 +1462,9 @@ mod tests {
     fn test_register_exposes_runtime_default_without_override() {
         let storage = CVarStorage::new();
         storage.register("PraiseTheSun", Some("1"));
-
         assert_eq!(storage.get("PraiseTheSun"), Some("1".to_string()));
+        // The second call fills the default.
+        storage.register("PraiseTheSun", Some("1"));
         assert_eq!(storage.get_default("PraiseTheSun"), Some("1".to_string()));
         assert!(storage.all_keys().iter().any(|key| key == "PraiseTheSun"));
     }
@@ -1406,9 +1480,6 @@ mod tests {
         assert_eq!(storage.get("AllowSpectateMode"), Some("1".to_string()));
         assert_eq!(storage.get("secretCombatRestrictionsForced"), None);
         assert_eq!(storage.get_default("cameraDistanceFixedValue"), None);
-        // A removed CVar cannot be re-registered at runtime.
-        storage.register("secretCombatRestrictionsForced", Some("0"));
-        assert_eq!(storage.get("secretCombatRestrictionsForced"), None);
     }
 
     #[cfg(feature = "retail-12-0-7")]

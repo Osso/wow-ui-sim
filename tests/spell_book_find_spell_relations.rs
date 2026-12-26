@@ -26,7 +26,7 @@ fn spell_relation_lookups_keep_known_ids_and_reject_unknown_ones() {
     assert_eq!(
         observed,
         "1:19750 1:19750 1:0 1:642 1:642 1:0 1:3 1:3 1:0 1:nil 1:nil 1:0",
-        "spells of the client keep their ID (3 has no simulator record), others return nil, flyouts \
+        "spells of the client keep their ID (also the unused 3), others return nil, flyouts \
          miss with 0"
     );
 }

@@ -70,6 +70,17 @@ fn test_admin_collections_pvp_method_surface_is_registered() {
 // SetHonorLevel
 // ============================================================================
 
+/// VERIFIED on Mists (clean room answer 329, F): the client does not have the names. INFERRED on Era and
+/// Anniversary; Wowless lists them for Retail, PTR and Forever only.
+#[cfg(classic_client_api)]
+#[test]
+fn the_unit_honor_functions_are_absent() {
+    env()
+        .exec("assert(not (UnitHonor or UnitHonorLevel or UnitHonorMax))")
+        .unwrap();
+}
+
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_set_honor_level_unit_honor_level_returns_level() {
     let env = env();
@@ -84,6 +95,7 @@ fn test_set_honor_level_unit_honor_level_returns_level() {
     assert_eq!(level, 50);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_unit_honor_returns_zero() {
     let env = env();
@@ -120,6 +132,7 @@ fn test_reset_cursor_does_not_error() {
     env.eval::<()>("ResetCursor()").unwrap();
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_set_honor_level_zero() {
     let env = env();
@@ -134,6 +147,7 @@ fn test_set_honor_level_zero() {
     assert_eq!(level, 0);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_set_honor_level_max() {
     let env = env();
@@ -148,6 +162,7 @@ fn test_set_honor_level_max() {
     assert_eq!(level, 500);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_set_honor_level_overwrites_previous() {
     let env = env();

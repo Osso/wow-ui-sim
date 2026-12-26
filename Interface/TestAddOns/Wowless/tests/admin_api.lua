@@ -264,10 +264,23 @@ test("SetPvPEnabled changes UnitIsPVP", function()
     assertFalse(UnitIsPVP("player"))
 end)
 
-test("SetHonorLevel changes UnitHonorLevel", function()
-    A_Admin.SetHonorLevel(25)
-    assertEquals(25, UnitHonorLevel("player"))
-end)
+-- These clients have no UnitHonorLevel. A client does not define the project names of later clients.
+local CLIENTS_WITHOUT_HONOR_LEVEL = {
+    [2] = true, -- WOW_PROJECT_CLASSIC
+    [5] = true, -- WOW_PROJECT_BURNING_CRUSADE_CLASSIC
+    [19] = true, -- WOW_PROJECT_MISTS_CLASSIC
+}
+
+if CLIENTS_WITHOUT_HONOR_LEVEL[WOW_PROJECT_ID] then
+    test("the client has no UnitHonorLevel", function()
+        assertNil(UnitHonorLevel)
+    end)
+else
+    test("SetHonorLevel changes UnitHonorLevel", function()
+        A_Admin.SetHonorLevel(25)
+        assertEquals(25, UnitHonorLevel("player"))
+    end)
+end
 
 test("SetGuildInfo changes GetGuildInfo and IsInGuild", function()
     A_Admin.SetGuildInfo("Horde Elite", "Guild Master", 50)

@@ -3,9 +3,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use crate::spells::SpellInfo;
 use serde::Deserialize;
 use serde_json::Value;
-use sim_data::spells::SpellInfo;
 
 static CATALOG: OnceLock<Result<Catalog, String>> = OnceLock::new();
 
@@ -220,7 +220,6 @@ fn parse_spell(
         subtext: text(texts, "NameSubtext_lang")?,
         icon_file_data_id: integer(misc, "SpellIconFileDataID")?,
         school_mask: integer(misc, "SchoolMask")?,
-        attributes_9: Some(number(misc, "Attributes_9")? as u32),
         implicit_target: u8::try_from(integer(effect, "ImplicitTarget_0")?)
             .map_err(|_| format!("Forever spell {id} has invalid target"))?,
     })

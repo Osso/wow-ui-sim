@@ -81,19 +81,23 @@ fn spell_subtext_returns_rank_from_forever_spell_data() {
 }
 
 fn formatted_player_attack_power_damage(env: &WowLuaEnv, formula: &str) -> String {
-    let lua = format!(
-        r#"
-        local function fmt(v)
-            if math.abs(v) >= 100 or math.abs(v - math.floor(v + 0.5)) < 0.001 then
-                return tostring(math.floor(v + 0.5))
-            end
-            return string.format('%.1f', v)
-        end
-        local ap = UnitAttackPower('player')
-        return fmt({formula})
-        "#
-    );
-    env.eval(&lua).unwrap()
+    let lua = format!("local ap = UnitAttackPower('player') return {formula}");
+    shown_number(env.eval(&lua).unwrap())
+}
+
+/// VERIFIED (clean room answers 317, 319): a `${...}` is rounded below 1000; from 1000 it is cut and
+/// has groups if `breakUpLargeNumbers` is on, as it is by default except on Wrath and Era.
+pub(crate) fn shown_number(value: f64) -> String {
+    let has_groups = !cfg!(any(
+        feature = "client-wrath",
+        feature = "client-era",
+        feature = "client-anniversary"
+    ));
+    match value {
+        ..1_000.0 => format!("{value:.0}"),
+        _ if has_groups => format!("{},{:03}", value as i64 / 1_000, value as i64 % 1_000),
+        _ => (value as i64).to_string(),
+    }
 }
 
 const HAS_RETAIL_SPELLS: bool = cfg!(any(feature = "client-retail", feature = "client-ptr"));
@@ -133,7 +137,7 @@ fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
 #[test]
 fn test_get_spell_info_known_returns_table() {
     let env = env();
-    // Spell 116 = Frostbolt (exists in crates/sim-data/data/spells.rs)
+    // Spell 116 = Frostbolt
     let name: String = env
         .eval("local info = C_Spell.GetSpellInfo(116); return info.name")
         .unwrap();
@@ -260,9 +264,8 @@ fn a_spell_with_an_empty_name_exists() {
         .unwrap();
 }
 
-/// Spell 3 had no record in the simulator.
 #[test]
-fn a_spell_without_a_simulator_record_has_the_data_of_the_client() {
+fn an_unused_spell_has_the_data_of_the_client() {
     let icon = if cfg!(any(
         feature = "client-era",
         feature = "client-anniversary",
@@ -705,7 +708,7 @@ fn test_original_spell_tooltip_resolves_token_descriptions() {
 fn test_get_spell_cooldown_returns_table() {
     let env = env();
     let is_table: bool = env
-        .eval("return type(C_Spell.GetSpellCooldown(12345)) == 'table'")
+        .eval("return type(C_Spell.GetSpellCooldown(3)) == 'table'")
         .unwrap();
     assert!(is_table);
 }
@@ -715,7 +718,7 @@ fn test_get_spell_cooldown_no_cooldown_has_zero_duration() {
     let env = env();
     let duration: f64 = env
         .eval(
-            "local info = C_Spell.GetSpellCooldown(12345)
+            "local info = C_Spell.GetSpellCooldown(3)
              return info.duration",
         )
         .unwrap();
@@ -730,7 +733,7 @@ fn test_get_spell_cooldown_is_enabled_true() {
     let env = env();
     let enabled: bool = env
         .eval(
-            "local info = C_Spell.GetSpellCooldown(12345)
+            "local info = C_Spell.GetSpellCooldown(3)
              return info.isEnabled",
         )
         .unwrap();
@@ -742,7 +745,7 @@ fn test_get_spell_cooldown_mod_rate_is_one() {
     let env = env();
     let mod_rate: f64 = env
         .eval(
-            "local info = C_Spell.GetSpellCooldown(12345)
+            "local info = C_Spell.GetSpellCooldown(3)
              return info.modRate",
         )
         .unwrap();
@@ -896,7 +899,7 @@ fn test_is_spell_usable_false_for_unknown_spell() {
     let env = env();
     let (usable, insufficient): (bool, bool) = env
         .eval(
-            "local u, ip = C_Spell.IsSpellUsable(99999)
+            "local u, ip = C_Spell.IsSpellUsable(999999999)
              return u, ip",
         )
         .unwrap();

@@ -62,12 +62,62 @@ fn admin_collections_and_vault_still_update_world_state() {
         .expect("SetVaultActivity");
 
     let state = env.state().borrow();
-    assert!(state.world.collected_mounts.contains(&1039));
+    let mut mounts = state.world.mounts.iter();
+    assert!(mounts.any(|mount| mount.mount_id == 1039 && mount.is_collected));
     assert_eq!(state.world.great_vault_activities.len(), 1);
     let activity = &state.world.great_vault_activities[0];
     assert_eq!(activity.activity_type, 2);
     assert_eq!(activity.index, 1);
     assert_eq!(activity.progress, 5);
+}
+
+#[test]
+fn a_pet_species_without_a_journal_row_is_refused() {
+    env()
+        .exec(
+            r#"
+            local message = "pet species 999999 is not in the pet journal"
+            for _, collect in ipairs({ A_Admin.CollectPet, A_Admin.UncollectPet }) do
+                local ok, actual = pcall(collect, 999999)
+                assert(not ok and actual:find(message, 1, true), tostring(actual))
+            end
+            "#,
+        )
+        .expect("refused pet");
+}
+
+/// 10645 (Gnomish Death Ray) is an item of each client and in no default toy list.
+#[test]
+fn a_supplied_toy_without_a_default_row_is_owned() {
+    env()
+        .exec(
+            r#"
+            assert(PlayerHasToy(10645) == false)
+            A_Admin.SetToyCollected(10645, true)
+            assert(PlayerHasToy(10645) == true)
+            A_Admin.SetToyCollected(10645, false)
+            assert(PlayerHasToy(10645) == false)
+            local ok, message = pcall(A_Admin.SetToyCollected, 999999999, true)
+            assert(not ok and message:find("no item 999999999", 1, true), tostring(message))
+            assert(PlayerHasToy(999999999) == false)
+            "#,
+        )
+        .expect("supplied toy");
+}
+
+#[test]
+fn a_mount_without_a_journal_row_is_refused() {
+    env()
+        .exec(
+            r#"
+            local message = "mount 999999 is not in the mount journal"
+            for _, collect in ipairs({ A_Admin.CollectMount, A_Admin.UncollectMount }) do
+                local ok, actual = pcall(collect, 999999)
+                assert(not ok and actual:find(message, 1, true), tostring(actual))
+            end
+            "#,
+        )
+        .expect("refused mount");
 }
 
 #[test]

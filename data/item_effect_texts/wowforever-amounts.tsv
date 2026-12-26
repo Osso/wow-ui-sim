@@ -1,0 +1,13 @@
+1	level	low=14 high=22 per=0.20000000298 max=5 base=1
+2	level	low=26 high=38 per=0.30000001192 max=10 base=6
+3	level	low=14 high=16 per=0.10000000149 max=6 base=1
+4	level	low=119 high=143 per=1.5 max=17 base=12
+6	level	low=86 high=102 per=0.69999998808 max=9 base=4
+7	level	low=23 high=25 per=0.5 max=9
+8	level	low=152 high=172 per=1 max=37
+9	level	low=193 high=231 per=1.20000004768 max=42 base=36
+10	level	low=40 high=40 per=40
+11	level	low=85 high=85 per=1
+12	level	low=84 high=84 per=1
+13	level	low=3 high=3 per=0.36000001431
+14	expected	points=25 curve=PlayerMana.-2

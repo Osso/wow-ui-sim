@@ -44,7 +44,6 @@ fn register_legacy_spell_book_identity_globals(state: &mut LuaState) -> LuaResul
 }
 
 fn register_legacy_spell_book_state_globals(state: &mut LuaState) -> LuaResult<()> {
-    table_set_rust_fn_static(state, state.global, "IsPassiveSpell", is_passive_spell)?;
     table_set_rust_fn_static(state, state.global, "GetSpecsForSpell", get_specs_for_spell)?;
     table_set_rust_fn_static(state, state.global, "IsTalentSpell", is_talent_spell)?;
     #[cfg(feature = "client-mists")]
@@ -78,7 +77,7 @@ fn get_spell_book_item_name(state: &mut LuaState) -> LuaResult<u32> {
     };
 
     let spell = spells::get_spell(entry.spell_id);
-    let name = spell.map(|spell| spell.name).unwrap_or("Unknown");
+    let name = spell.map_or("", |spell| spell.name);
     let name = create_string(state, name);
     let sub_name = create_string(state, "");
     state.push(name);
@@ -128,21 +127,8 @@ fn get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let icon_id = spells::get_spell(entry.spell_id)
-        .map(|spell| spell.icon_file_data_id)
-        .unwrap_or(136243);
+    let icon_id = spells::get_spell(entry.spell_id).map_or(0, |spell| spell.icon_file_data_id);
     state.push(Val::Num(icon_id as f64));
-    Ok(1)
-}
-
-fn is_passive_spell(state: &mut LuaState) -> LuaResult<u32> {
-    if pet_spell_book::is_pet_book(state, 2) {
-        return pet_spell_book::book_items::is_passive(state);
-    }
-    let is_passive = legacy_spell_argument(state)?
-        .and_then(|id| spellbook_entry(state, id))
-        .is_some_and(|(_, entry, _)| entry.is_passive);
-    state.push(Val::Bool(is_passive));
     Ok(1)
 }
 

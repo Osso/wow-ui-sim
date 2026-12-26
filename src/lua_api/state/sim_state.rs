@@ -540,9 +540,10 @@ pub struct SimState {
     /// INFERRED empty host range inputs and tier-completion snapshots.
     #[cfg(feature = "action-spell-range")]
     pub action_spell_ranges: HashMap<u32, crate::c_api::action_spell_range::ActionSpellRange>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub spell_range_checks:
-        std::collections::BTreeMap<u32, crate::c_api::c_spell::range_check::Registration>,
+    #[cfg(not(feature = "client-wrath"))]
+    pub action_range_checks: crate::c_api::action_range_check::RangeChecks,
+    #[cfg(not(feature = "client-wrath"))]
+    pub spell_range_checks: crate::c_api::action_range_check::RangeChecks,
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub weekly_reward_progress:
         HashMap<i32, Vec<crate::c_api::c_weekly_rewards::ActivityTierProgress>>,
@@ -816,8 +817,7 @@ pub struct SimState {
     pub is_active_battlefield: bool,
     pub spell_trade_skill_links: HashMap<u32, String>,
     pub spell_id_aliases: HashMap<String, u32>,
-    /// UNKNOWN (R88i.14): host-supplied passive masks; empty by default.
-    #[cfg(modern_retail_api)]
+    /// Host-supplied passive masks (R88i.14), before the attribute of the client table.
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub spell_ui_flags: HashMap<u32, crate::c_api::c_spell::SpellUiFlags>,

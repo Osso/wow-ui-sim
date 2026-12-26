@@ -239,14 +239,17 @@ SimCommands:Register("Set LFG Queue Pop Delay", "Seconds before an LFG queue pro
     end)
 end, "Group Finder")
 
-SimCommands:Register("Set Honor Level", "Change PvP honor level (1-500)", function()
-    SimCommands:Prompt("Enter honor level (1-500):", function(text)
-        local level = tonumber(text)
-        if level and level >= 1 and level <= 500 then
-            A_Admin.SetHonorLevel(level)
-        end
-    end)
-end, "Player State")
+-- Mists, Era and Anniversary have no honor level.
+if UnitHonorLevel then
+    SimCommands:Register("Set Honor Level", "Change PvP honor level (1-500)", function()
+        SimCommands:Prompt("Enter honor level (1-500):", function(text)
+            local level = tonumber(text)
+            if level and level >= 1 and level <= 500 then
+                A_Admin.SetHonorLevel(level)
+            end
+        end)
+    end, "Player State")
+end
 
 SimCommands:Register("Set Player Level", "Change player level (1-80)", function()
     SimCommands:Prompt("Enter level (1-80):", function(text)

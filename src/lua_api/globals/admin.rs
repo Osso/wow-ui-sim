@@ -768,7 +768,8 @@ fn register_player_identity(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetPlayerEffectiveLevel", set_player_effective_level)?
         .set_function("SetPlayerSex", set_player_sex)?
         .set_function("SetPlayerHealth", set_player_health)?
-        .set_function("SetPlayerPower", set_player_power)?;
+        .set_function("SetPlayerPower", set_player_power)?
+        .set_function("SetBaseMana", set_base_mana)?;
     #[cfg(feature = "charged-power-points")]
     let builder = builder.set_function(
         "SetUnitChargedPowerPoints",
@@ -825,6 +826,11 @@ fn register_forever_player_stats(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_combat_casting(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetSpellTargeting", set_spell_targeting)?;
+    #[cfg(feature = "action-spell-range")]
+    let b = b.set_function(
+        "SetSpellInRange",
+        crate::c_api::action_spell_range::set_spell_in_range,
+    )?;
     #[cfg(feature = "client-ptr")]
     let b = b.set_function("SetSpellBookItemLowRank", set_spellbook_item_low_rank)?;
     b.set_function("LearnSpell", learn_spell)?
@@ -1760,8 +1766,6 @@ fn learn_spell(state: &mut LuaState) -> LuaResult<u32> {
         let placed = sim.learn_spell(id);
         #[cfg(feature = "retail-12-1-5")]
         if crate::client_profile::ACTIVE.uses_retail_model() {
-            // INFERRED host wiring: LearnSpell supplies a ranged-ID update input.
-            crate::c_api::c_spell::record_ranged_auto_attack_spell(sim, id);
             sim.usability_watch.mark_dirty();
         }
         placed
@@ -1796,15 +1800,7 @@ pub(crate) fn publish_learned_spell(
 
 fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let (was_known, bars) = change_and_compare_bars(state, |sim| {
-        let was_known = sim.unlearn_spell(id);
-        #[cfg(feature = "retail-12-1-5")]
-        if crate::client_profile::ACTIVE.uses_retail_model() {
-            // INFERRED host wiring: UnlearnSpell supplies a ranged-ID removal input.
-            crate::c_api::c_spell::clear_ranged_auto_attack_spell(sim, id);
-        }
-        was_known
-    })?;
+    let (was_known, bars) = change_and_compare_bars(state, |sim| sim.unlearn_spell(id))?;
     if was_known {
         notify_classic_spells_changed(state, &bars)?;
     }
@@ -2073,6 +2069,20 @@ fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `A_Admin.SetBaseMana([amount])`: nil gives the player the value of the table again.
+fn set_base_mana(state: &mut LuaState) -> LuaResult<u32> {
+    let amount = Option::<i32>::from_stack(state, 1)?;
+    if amount.is_some_and(|amount| amount < 0) {
+        return Err(rilua::runtime_error(
+            "A_Admin.SetBaseMana: expected 0, a positive amount, or nil",
+        ));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    sim.player.supplied_base_mana = amount;
+    sim.usability_watch.mark_dirty();
+    Ok(0)
+}
+
 /// The events of a supplied power change of the player (answer 186). An equal value sends no
 /// update. `UNIT_POWER_UPDATE` comes first: a host write meets its condition (INFERRED).
 fn announce_player_power(state: &mut LuaState, change: &PowerChange) -> LuaResult<()> {
@@ -2196,12 +2206,8 @@ pub(super) fn dispatch_power_events(
 
 /// The unit and power token arguments of the power events; nothing for a type without a token.
 fn power_event_args(state: &mut LuaState, unit: &str, power_type: i32) -> Option<[Val; 2]> {
-    let token = match power_type {
-        16 => "ARCANE_CHARGES",
-        18 => "PAIN",
-        -2 | 0..=13 | 17 | 19 => crate::spell_power::power_type_name(power_type as i8),
-        _ => return None,
-    };
+    let power_type = i8::try_from(power_type).ok()?;
+    let token = crate::spell_power::power_type_token(power_type)?;
     let unit = crate::lua_api::methods::create_string(state, unit);
     let token = crate::lua_api::methods::create_string(state, token);
     Some([unit, token])

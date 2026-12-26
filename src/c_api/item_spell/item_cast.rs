@@ -12,7 +12,7 @@ use crate::lua_api::globals::combat_verbs::cast_item_spell;
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
-use crate::spell_recovery::{category_cooldown_ms, own_cooldown_ms, use_spell_waits_for_global};
+use crate::spell_recovery::{category_cooldown_ms, global_cooldown_ms, own_cooldown_ms};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
@@ -63,7 +63,7 @@ impl CastTimes {
 pub(crate) fn running_item_cooldown(sim: &SimState, item_id: u32) -> Option<(f64, f64)> {
     let effect = selected_use_effect(item_id);
     let global = effect
-        .filter(|effect| use_spell_waits_for_global(spell_of(effect)))
+        .filter(|effect| global_cooldown_ms(spell_of(effect)).is_some())
         .and(sim.gcd)
         .filter(|&cooldown| is_running(sim, cooldown));
     let own = cooldown_without_global(sim, item_id, effect);

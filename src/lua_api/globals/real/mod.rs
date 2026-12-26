@@ -38,7 +38,7 @@ pub(crate) mod bnet_blocked_list;
 pub(crate) mod bnet_friend_actions;
 #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 pub(crate) mod bnet_friend_index;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod break_up_large_numbers;
 pub(crate) mod build_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -233,6 +233,8 @@ pub mod legacy_skills;
 pub(crate) mod legacy_sound;
 #[cfg(classic_client_api)]
 mod legacy_spell_book_verbs;
+#[cfg(not(modern_retail_api))]
+pub(crate) mod legacy_spell_class;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-era",

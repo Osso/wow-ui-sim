@@ -32,7 +32,7 @@
 //! Simulator wiring (`src/lua_api/globals/action_bar_api.rs`):
 //! - `C_ActionBar.HasAction(slot)` returns
 //!   `state.action_bars.contains_key(&slot)` (line 544).
-//! - `C_ActionBar.GetActionTexture(slot)` resolves the spell via SPELL_DB and
+//! - `C_ActionBar.GetActionTexture(slot)` resolves the spell via the spell table and
 //!   returns the texture path string (line 554).
 //!
 //! Pre-seeded state caveat: `SimState::default()` calls
@@ -57,7 +57,7 @@
 //!      `ACTIONBAR_SLOT_CHANGED` arg=1, `:HasAction()` is `true` (proves the
 //!      slot-targeted gate at lua:973 also reaches button 1).
 //!   4. The icon texture resolves to a non-empty string (proves
-//!      `C_ActionBar.GetActionTexture` round-tripped through SPELL_DB).
+//!      `C_ActionBar.GetActionTexture` round-tripped through the spell table).
 //!
 //! Regression candidates:
 //!   - `ActionBarButtonEventsFrame:RegisterFrame` not called → event never
@@ -155,9 +155,9 @@ fn main_bar_button_1_reflects_action_bars_slot_one_after_actionbar_slot_changed(
              C_ActionBar.GetActionTexture(action)` and at lua:617-619 calls \
              `icon:SetTexture(texture)` when non-nil. The simulator's \
              `C_ActionBar.GetActionTexture` (src/lua_api/globals/\
-             action_bar_api.rs:554) resolves the spell via SPELL_DB and \
+             action_bar_api.rs:554) resolves the spell via the spell table and \
              returns a texture path. Spell 853 (Hammer of Justice) is in \
-             SPELL_DB with a valid icon_file_data_id; an empty/nil reading \
+             the spell table with a valid icon_file_data_id; an empty/nil reading \
              would mean either the SetTexture call was skipped, the texture \
              lookup returned nil, or `:Update()` short-circuited before \
              reaching the icon path. Got: `{texture}`."

@@ -391,6 +391,8 @@ pub struct PlayerState {
     pub power: i32,
     pub power_max: i32,
     pub power_type: i32,
+    /// The base mana that the host supplies; `None` uses the table (`crate::base_mana`).
+    pub supplied_base_mana: Option<i32>,
     /// Secondary power pools keyed by Enum.PowerType value (e.g. Holy Power).
     pub secondary_powers: HashMap<i32, SecondaryPowerState>,
     #[cfg(feature = "retail-12-1-5")]
@@ -889,7 +891,6 @@ pub struct WorldState {
     pub transmog_search_text: HashMap<i32, String>,
     /// Applied transmog per equipment slot: slotID → sourceID.
     pub applied_transmog_slots: HashMap<i32, i32>,
-    pub collected_mounts: HashSet<i32>,
     pub mounts: Vec<MountData>,
     pub favorite_mounts: HashSet<u32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -902,13 +903,11 @@ pub struct WorldState {
     /// `C_HeirloomInfo.HeirloomsAvailable` and
     /// `C_MountJournal.MountEquipmentAvailable` getters on PTR and WowForever.
     pub collections_availability: crate::c_api::collections_availability::CollectionsAvailability,
-    pub collected_pets: HashSet<i32>,
     pub pets: Vec<PetData>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
-    pub collected_toys: HashSet<i32>,
     pub toys: Vec<ToyData>,
     pub toy_fanfare: crate::c_api::c_toy_box_info::ToyFanfare,
     #[cfg(collections_api)]

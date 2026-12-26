@@ -3,7 +3,10 @@ use super::pet_actions::{
     has_pet_action_pet_bar_indices, is_auto_cast_pet_action, is_enabled_auto_cast_pet_action,
     toggle_auto_cast_pet_action,
 };
+use super::targeting::{is_harmful_action, is_helpful_action};
 use super::*;
+#[cfg(not(feature = "client-wrath"))]
+use crate::c_api::action_range_check::enable_action_range_check;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::table::Table;
@@ -19,6 +22,7 @@ const GENERAL_METHODS: &[ActionBarMethod] = &[
         get_current_action_bar_by_class,
     ),
     ("HasFlyoutActionButtons", has_flyout_action_buttons),
+    #[cfg(not(feature = "client-wrath"))]
     ("EnableActionRangeCheck", enable_action_range_check),
     ("IsAssistedCombatAction", is_assisted_combat_action),
     (

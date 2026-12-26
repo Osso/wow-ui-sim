@@ -415,7 +415,7 @@ fn read_retail_display_text(
 
 #[cfg(modern_retail_api)]
 fn read_retail_charge_display(sim: &crate::lua_api::SimState, spell_id: Option<u32>) -> String {
-    let existing_spell = spell_id.filter(|id| crate::spells::get_spell(*id).is_some());
+    let existing_spell = spell_id.filter(|&id| crate::spell_lookup::spell_exists(id));
     read_charge_state(sim, existing_spell)
         .and_then(|charge| charge.displayed_count())
         .map(|count| count.to_string())
@@ -460,7 +460,7 @@ fn format_retail_cast_display(count: i64, maximum: f64, replacement: &str) -> St
 
 #[cfg(modern_retail_api)]
 fn retail_spell_cast_count(sim: &crate::lua_api::SimState, spell_id: u32) -> i64 {
-    if crate::spells::get_spell(spell_id).is_none() || super::c_spell::spell_context_is_null(sim) {
+    if !crate::spell_lookup::spell_exists(spell_id) || super::c_spell::spell_context_is_null(sim) {
         return 0;
     }
     let Some(reagents) = sim.spell_reagent_pairs.get(&spell_id) else {

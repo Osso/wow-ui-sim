@@ -96,6 +96,8 @@ pub mod client_enums;
 )]
 pub mod cvar_info;
 
+#[path = "../data/cvar_names.rs"]
+pub mod cvar_names;
 #[cfg_attr(feature = "profile-retail", path = "../data/cvar_profile_retail.rs")]
 #[cfg_attr(feature = "client-ptr", path = "../data/cvar_profile_ptr.rs")]
 #[cfg_attr(

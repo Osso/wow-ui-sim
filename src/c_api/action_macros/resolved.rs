@@ -5,13 +5,13 @@
 
 use super::macro_at_action_slot;
 use crate::c_api::item_spell::item_cast::running_item_cooldown;
-use crate::c_api::item_spell::owned_item_id_by_name;
+use crate::c_api::item_spell::{owned_item_id_by_name, selected_use_spell};
 use crate::c_api::spell_tooltip_cooldown::times_left;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::global_colors::global_value;
 use crate::lua_api::globals::combat_verbs::known_macro_spell;
-use crate::lua_api::globals::security::resolve_cmd_option;
+use crate::lua_api::globals::security::resolve_cmd_option_with_explicit_unit;
 use crate::lua_api::methods::{
     borrow_state, call_function_state_multi, create_string, val_to_string,
 };
@@ -26,9 +26,22 @@ pub(crate) enum MacroTarget {
     EquipmentSet(i32),
 }
 
-#[derive(Debug, Clone, Copy)]
+impl MacroTarget {
+    /// The spell itself or the use spell of the item.
+    pub(crate) fn spell(self) -> Option<u32> {
+        match self {
+            Self::Spell(spell) => Some(spell),
+            Self::Item(item) => selected_use_spell(item).map(|(spell, _)| spell),
+            Self::EquipmentSet(_) => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub(crate) struct ResolvedAction {
     target: Option<MacroTarget>,
+    /// The unit that the current choice of a macro names, as `@focus` does.
+    unit: Option<String>,
     shows_tooltip: bool,
     re_evaluated: bool,
 }
@@ -36,6 +49,10 @@ pub(crate) struct ResolvedAction {
 impl ResolvedAction {
     pub(crate) fn target(&self) -> Option<MacroTarget> {
         self.target
+    }
+
+    pub(crate) fn into_unit(self) -> Option<String> {
+        self.unit
     }
 
     /// The macro is of the kind that the client evaluates again.
@@ -98,6 +115,7 @@ pub(crate) fn resolve_action(state: &mut LuaState, slot: u32) -> LuaResult<Optio
     let target = plain_target(&*borrow_state(state)?, slot);
     Ok(target.map(|target| ResolvedAction {
         target: Some(target),
+        unit: None,
         shows_tooltip: true,
         re_evaluated: false,
     }))
@@ -120,11 +138,15 @@ pub(crate) fn action_target(state: &mut LuaState, slot: u32) -> LuaResult<Option
     if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
         return Ok(resolved.target());
     }
-    let sim = borrow_state(state)?;
-    Ok(match sim.action_collections.get(&slot) {
+    Ok(target_without_macro(&*borrow_state(state)?, slot))
+}
+
+/// [`action_target`] of a slot that has no macro.
+pub(crate) fn target_without_macro(sim: &SimState, slot: u32) -> Option<MacroTarget> {
+    match sim.action_collections.get(&slot) {
         Some(CollectionAction::Toy(id)) => Some(MacroTarget::Item(*id)),
-        _ => plain_target(&sim, slot),
-    })
+        _ => plain_target(sim, slot),
+    }
 }
 
 /// The name and the result of the macro in `slot`.
@@ -156,6 +178,7 @@ pub(crate) fn resolve_macro(state: &mut LuaState, body: &str) -> LuaResult<Resol
         target,
         shows_tooltip: lines.directive.is_some_and(|directive| directive.tooltip),
         re_evaluated: is_re_evaluated(body, &lines, selected.as_ref()),
+        unit: selected.and_then(|selected| selected.unit),
     })
 }
 
@@ -269,11 +292,12 @@ fn command_line<'a>(line: &'a str, words: &[(String, Command)]) -> Option<(Comma
 struct Selection {
     command: Command,
     text: String,
+    unit: Option<String>,
     item_first: bool,
 }
 
 impl Selection {
-    fn new(command: Command, text: String, item_first: bool) -> Self {
+    fn new(command: Command, (text, unit): Choice, item_first: bool) -> Self {
         // `/equipslot` reads the text after the slot number.
         let text = match command {
             Command::EquipToSlot => after_slot_number(&text).to_owned(),
@@ -282,6 +306,7 @@ impl Selection {
         Self {
             command,
             text,
+            unit,
             item_first,
         }
     }
@@ -295,27 +320,31 @@ fn select(state: &LuaState, lines: &MacroLines) -> LuaResult<Option<Selection>> 
         .filter(|directive| !directive.text.is_empty())
     {
         let choice = current_choice(state, directive.text)?;
-        return Ok(choice.map(|text| Selection::new(Command::Cast, text, directive.item_first)));
+        return Ok(choice.map(|choice| Selection::new(Command::Cast, choice, directive.item_first)));
     }
     let mut item_first = false;
     for &(command, text) in &lines.commands {
         item_first |= command.sets_item_first();
-        if let Some(text) = current_choice(state, text)? {
-            return Ok(Some(Selection::new(command, text, item_first)));
+        if let Some(choice) = current_choice(state, text)? {
+            return Ok(Some(Selection::new(command, choice, item_first)));
         }
     }
     Ok(None)
 }
 
+/// The text of a choice and the unit that its condition group names.
+type Choice = (String, Option<String>);
+
 /// Only text that starts with `[` has conditions and `;` choices. No choice is an empty one.
-fn current_choice(state: &LuaState, text: &str) -> LuaResult<Option<String>> {
+fn current_choice(state: &LuaState, text: &str) -> LuaResult<Option<Choice>> {
     let choice = if text.starts_with('[') {
         let sim = borrow_state(state)?;
-        resolve_cmd_option(text, &sim).map(str::to_owned)
+        resolve_cmd_option_with_explicit_unit(text, &sim)
+            .map(|(text, unit)| (text.to_owned(), unit.map(str::to_owned)))
     } else {
-        Some(text.to_owned())
+        Some((text.to_owned(), None))
     };
-    Ok(choice.filter(|choice| !choice.is_empty()))
+    Ok(choice.filter(|(text, _)| !text.is_empty()))
 }
 
 /// The macros that the client puts on its re-evaluation list.

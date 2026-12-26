@@ -71,7 +71,7 @@ for the shared payload and strict-identifier contracts.
   digit-string ids parsed on Retail, PTR and Mists).
 - `src/lua_api/state.rs` — Retail-only `"119467"` spell-id identity
   alias seeded in `seed_default_game_state`.
-- `src/spell_lookup.rs` — Retail supplemental row for spell 119467.
+- `src/spell_lookup.rs` — the client row of spell 119467.
 - `tools/gen_achievement_summary.py` +
   `crates/sim-data-profile/data/achievement_summary_retail.rs` —
   achievements 6566/7433 added from pinned DB2

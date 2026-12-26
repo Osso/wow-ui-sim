@@ -20,10 +20,12 @@ category of the known Blacksmithing recipes, a parent of it, or a category of Mi
 ID, parent, order, name, skill line, progress bar (1 or 0).
 """
 
-import sys
 from pathlib import Path
 
-from classic_db2 import MINING, BUILDS, SpellText, Tables, category_rows, profession_categories
+from classic_db2 import (
+    MINING, BUILDS, SpellText, Tables,
+    cache_argument, category_rows, profession_categories,
+)
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
 BLACKSMITHING = 164
@@ -205,5 +207,6 @@ def generate(client, cache):
 
 
 if __name__ == "__main__":
+    cache = cache_argument(__doc__)
     for name in (*BUILDS, "wowforever"):
-        generate(name, sys.argv[1])
+        generate(name, cache)

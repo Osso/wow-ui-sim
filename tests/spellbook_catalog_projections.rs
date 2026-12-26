@@ -1,4 +1,5 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+//! PTR has the class tables of Retail.
+#![cfg(modern_retail_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -122,14 +123,101 @@ const ORIGINAL_SPELLBOOK_FILTERS_PASSIVE_ROWS_LUA: &str = r#"
 fn spellbook_supplemental_queries_follow_spell_and_player_facts() {
     let env = crate::common::panel_fixtures::setup_env();
     crate::common::supply_empty_forever_spellbook_outfits(&env);
-    let player_guid: String = env.eval("return UnitGUID('player')").unwrap();
-    supply_spellbook_facts(&env, player_guid);
+    env.exec("TargetUnit('enemy1')").unwrap();
+    let target_guid: String = env.eval("return UnitGUID('target')").unwrap();
+    supply_spellbook_facts(&env, target_guid);
     env.exec(&with_facts(SUPPLEMENTAL_SPELLBOOK_LUA)).unwrap();
     env.state().borrow_mut().player.power = 0;
     env.exec(&with_facts("local usable, low = C_SpellBook.IsSpellBookItemUsable(STUN_SLOT, Enum.SpellBookSpellBank.Player); assert(not usable and low)")).unwrap();
 }
 
-fn supply_spellbook_facts(env: &WowLuaEnv, player_guid: String) {
+/// VERIFIED on Retail and Forever (clean room answer 328, D): after the item gives its spell, the
+/// function is that of `C_Spell.IsSpellInRange`. The setting has no part in it, the key has.
+#[test]
+fn the_range_of_a_book_item_is_the_range_of_its_spell() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local bank = Enum.SpellBookSpellBank.Player
+        A_Admin.LearnSpell(19750)
+        local slot = assert(C_SpellBook.FindSpellBookSlotForSpell(19750))
+        local function expect(value, unit)
+            local spell = C_Spell.IsSpellInRange(19750, unit)
+            local item = C_SpellBook.IsSpellBookItemInRange(slot, bank, unit)
+            assert(spell == value and item == value, tostring(spell) .. " " .. tostring(item))
+        end
+        SetModifiedClick("SELFCAST", "ALT")
+        C_CVar.SetCVar("autoSelfCast", "1")
+        A_Admin.SetSpellInRange(19750, "player", true)
+        TargetUnit("enemy1")
+        expect(nil)
+        TargetUnit("party1")
+        A_Admin.SetSpellInRange(19750, "target", false)
+        expect(false)
+        A_Admin.SetAltKeyDown(true)
+        expect(true)
+        expect(false, "target")
+        assert(C_SpellBook.IsSpellBookItemInRange(1000, bank, "target") == nil, "no item")
+    "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail (answer 328, D2; INFERRED: the name of the flag, and PTR). The Forever book has no other
+/// specialization.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_book_item_of_another_specialization_has_no_range() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local bank, checked = Enum.SpellBookSpellBank.Player, 0
+        A_Admin.SetTarget("Range target", 80, 1, true)
+        for slot = 1, 200 do
+            local info = C_SpellBook.GetSpellBookItemInfo(slot, bank)
+            if info and info.isOffSpec and not info.isPassive then
+                A_Admin.LearnSpell(info.spellID)
+                for _, unit in ipairs({ "player", "target" }) do
+                    if C_Spell.IsSpellInRange(info.spellID, unit) ~= nil then
+                        checked = checked + 1
+                        assert(C_SpellBook.IsSpellBookItemInRange(slot, bank, unit) == nil, info.name)
+                    end
+                end
+            end
+        end
+        assert(checked > 0, "no spell to check")
+    "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED (clean room answer 329, A): the ID of a pet spell is its spell ID, and a command has no spell.
+#[test]
+fn the_range_of_a_pet_book_item_is_the_range_of_its_spell() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local pet = Enum.SpellBookSpellBank.Pet
+        A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })
+        A_Admin.SetPetSpells([=[[{"spellId": 17253, "name": "Bite", "icon": 132278}]]=])
+        TargetUnit("enemy1")
+        local function expect(slot, unit, value)
+            local result = C_SpellBook.IsSpellBookItemInRange(slot, pet, unit)
+            assert(result == value, slot .. " " .. tostring(unit) .. ": " .. tostring(result))
+        end
+        A_Admin.SetSpellInRange(17253, "target", true)
+        expect(1, "target", true)
+        A_Admin.SetSpellInRange(17253, "target", false)
+        expect(1, nil, false)
+        expect(1, "player", nil)
+        expect(2, "target", nil)
+        expect(0, "target", nil)
+    "#,
+    )
+    .unwrap();
+}
+
+fn supply_spellbook_facts(env: &WowLuaEnv, target_guid: String) {
     use wow_ui_sim::c_api::c_action_bar_queries::ActionSpellRange;
     use wow_ui_sim::c_api::c_spec::PvpTalentInfoRecord;
     let (spell, judge): (u32, u32) = env.eval(&with_facts("return SPELL, JUDGE")).unwrap();
@@ -141,20 +229,13 @@ fn supply_spellbook_facts(env: &WowLuaEnv, player_guid: String) {
             ..Default::default()
         },
     );
-    sim.action_spell_ranges.insert(
-        853,
-        ActionSpellRange {
+    for (id, in_range) in [(853, true), (judge, false)] {
+        let range = ActionSpellRange {
             has_range_requirements: true,
-            in_range_by_guid: [(player_guid.clone(), true)].into(),
-        },
-    );
-    sim.action_spell_ranges.insert(
-        judge,
-        ActionSpellRange {
-            has_range_requirements: true,
-            in_range_by_guid: [(player_guid, false)].into(),
-        },
-    );
+            in_range_by_guid: [(target_guid.clone(), in_range)].into(),
+        };
+        sim.action_spell_ranges.insert(id, range);
+    }
     sim.ranged_auto_attack_spell_id = spell; // supplied scenario identifier, not a native classification
     sim.player.power = 10_000;
     sim.player.power_max = 10_000;
@@ -180,8 +261,9 @@ const SUPPLEMENTAL_SPELLBOOK_LUA: &str = r#"
     assert(b.IsPvPTalentSpellBookItem(STUN_SLOT, bank) and not b.IsPvPTalentSpellBookItem(SPELL_SLOT, bank))
     assert(b.IsRangedAutoAttackSpellBookItem(SPELL_SLOT, bank) and not b.IsRangedAutoAttackSpellBookItem(1, bank))
     assert(b.SpellBookItemHasRange(STUN_SLOT, bank) and not b.SpellBookItemHasRange(2, bank))
-    assert(b.IsSpellBookItemInRange(STUN_SLOT, bank, 'player') == true)
-    assert(b.IsSpellBookItemInRange(JUDGE_SLOT, bank, 'player') == false)
+    assert(b.IsSpellBookItemInRange(STUN_SLOT, bank, 'target') == true)
+    assert(b.IsSpellBookItemInRange(STUN_SLOT, bank, 'player') == nil)
+    assert(b.IsSpellBookItemInRange(JUDGE_SLOT, bank, 'target') == false)
     assert(b.IsSpellBookItemInRange(JUDGE_SLOT, bank, 'missing') == nil)
     local usable, low = b.IsSpellBookItemUsable(STUN_SLOT, bank)
     assert(usable and not low)

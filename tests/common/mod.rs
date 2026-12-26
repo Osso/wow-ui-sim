@@ -25,6 +25,7 @@ pub mod panel_fixtures;
 pub mod player_cast;
 #[cfg(target_os = "linux")]
 pub(crate) mod prefork_process;
+pub mod spell_tooltip;
 #[cfg(feature = "client-retail")]
 pub mod store_catalog_fixture;
 #[cfg(target_os = "linux")]

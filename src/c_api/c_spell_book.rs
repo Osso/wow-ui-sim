@@ -3,6 +3,7 @@
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod supplemental;
 
+use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
 use crate::lua_api::globals::{combat_verbs, spellbook_data};
@@ -14,7 +15,6 @@ use crate::lua_api::state::{SimState, SpellFlyoutInfo, SpellFlyoutSlot};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_lookup::spell_exists;
-use crate::spells;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -252,26 +252,21 @@ fn catalog_trade_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn catalog_helpful(state: &mut LuaState) -> LuaResult<u32> {
-    catalog_reach(state, super::item_spell::item_range::Reach::Helpful)
+    catalog_targeting(state, SpellTargeting::Helpful)
 }
 
 fn catalog_harmful(state: &mut LuaState) -> LuaResult<u32> {
-    catalog_reach(state, super::item_spell::item_range::Reach::Harmful)
+    catalog_targeting(state, SpellTargeting::Harmful)
 }
 
-fn catalog_reach(
-    state: &mut LuaState,
-    reach: super::item_spell::item_range::Reach,
-) -> LuaResult<u32> {
+/// INFERRED: the class of `C_Spell.IsSpellHelpful` and `IsSpellHarmful`. The stock file
+/// `11_0_0_SpellBookAPITransitionGuide.lua` puts both pairs in the place of one old pair.
+fn catalog_targeting(state: &mut LuaState, expected: SpellTargeting) -> LuaResult<u32> {
     let id = catalog_spell_id(state)?;
-    let value = id.and_then(spells::get_spell).is_some_and(|spell| {
-        // The spell catalog carries the first effect's implicit target. An
-        // unrestricted unit target can be friendly or hostile.
-        let target = u32::from(spell.implicit_target);
-        target == 25
-            || super::item_spell::item_range::classify_reach(None, &[(0, target, 0)]) == reach
-    });
-    state.push(Val::Bool(value));
+    let sim = borrow_state(state)?;
+    let targeting = id.and_then(|id| spell_targeting(&sim, id));
+    drop(sim);
+    state.push(Val::Bool(targeting == Some(expected)));
     Ok(1)
 }
 
@@ -965,9 +960,7 @@ fn c_spell_book_get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u
         state.push(Val::Nil);
         return Ok(1);
     };
-    let icon_id = spellbook_data::spell_metadata(entry.spell_id)
-        .map(|(_, _, icon)| icon)
-        .unwrap_or(136243);
+    let (_, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
     state.push(Val::Num(icon_id as f64));
     Ok(1)
 }
@@ -1383,6 +1376,17 @@ fn base_spells(sim: &SimState, spell_id: u32) -> Vec<u32> {
     steps.split_off(1)
 }
 
+/// The known gate of `C_Spell.IsSpellInRange` (VERIFIED on Retail and Mists, clean room answer
+/// 299): the player or the pet knows the spell, or the book of the player has it or a spell that
+/// it overrides as a normal item.
+pub(crate) fn is_known_or_in_book(sim: &SimState, spell_id: u32) -> bool {
+    let has_item = |id| bank_has_item(sim, id, PLAYER_SPELL_BANK);
+    bank_knows_spell(sim, spell_id, PLAYER_SPELL_BANK)
+        || bank_knows_spell(sim, spell_id, PET_SPELL_BANK)
+        || has_item(spell_id)
+        || base_spells(sim, spell_id).into_iter().any(has_item)
+}
+
 /// `includeOverrides`, true by default, adds the spells that the given spell overrides. It never
 /// goes from a base to its override (VERIFIED, clean room 279).
 fn is_in_book(state: &LuaState, spell_id: u32, bank: i32) -> LuaResult<bool> {
@@ -1654,8 +1658,7 @@ fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
 
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
-    let (name, _, icon_id) =
-        spellbook_data::spell_metadata(entry.spell_id).unwrap_or(("Unknown", "", 136243));
+    let (name, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
     let name_val = create_string_static(state, name);
     let sub_name_val = create_string_static(state, "");
 

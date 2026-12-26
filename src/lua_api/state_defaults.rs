@@ -341,15 +341,19 @@ fn retail_pet_identity(species: u32, icon: u32, pet_type: i32) -> (u32, u32, i32
 pub(super) fn default_toys() -> Vec<ToyData> {
     let toy = |&(item_id, collected): &(u32, bool)| {
         let item = crate::items::get_item(item_id).expect("seeded toy item must exist");
-        ToyData {
-            item_id,
-            name: item.name.to_string(),
-            icon: item.icon_file_data_id,
-            is_collected: collected,
-            is_usable: collected,
-        }
+        toy_data(item_id, item, collected)
     };
     CLIENT_ITEMS.toys.iter().map(toy).collect()
+}
+
+pub(super) fn toy_data(item_id: u32, item: &crate::items::ItemInfo, collected: bool) -> ToyData {
+    ToyData {
+        item_id,
+        name: item.name.to_string(),
+        icon: item.icon_file_data_id,
+        is_collected: collected,
+        is_usable: collected,
+    }
 }
 
 struct WarbandSceneSeed {
