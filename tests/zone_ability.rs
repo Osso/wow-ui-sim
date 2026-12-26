@@ -1,4 +1,7 @@
 //! Integration tests for Blizzard_ZoneAbility and the C_ZoneAbility stub.
+//!
+//! Only Retail, PTR and Forever ship Blizzard_ZoneAbility.
+#![cfg(modern_retail_api)]
 
 use crate::common::panel_fixtures::started_panel_env as setup_env;
 
@@ -31,7 +34,6 @@ const SEEDED_ZONE_ABILITY_LUA: &str = r#"
                     iconTexture ~= nil and iconTexture ~= ""
                 "#;
 
-post_wrath_ui_fixture! {
 #[test]
 fn zone_ability_frame_displays_seeded_active_ability() {
     test_timeout! {
@@ -58,5 +60,4 @@ fn zone_ability_frame_displays_seeded_active_ability() {
             "zone ability button should resolve a visible icon texture"
         );
     }
-}
 }

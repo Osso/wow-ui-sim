@@ -1,8 +1,9 @@
 //! Focused Auction House panel load/show coverage.
 //!
-//! Wrath has no Blizzard_AuctionHouseUI. Its panel is Blizzard_AuctionUI, which
-//! `classic_auction_house` and `wrath_auction_fixture` test.
-#![cfg(not(feature = "client-wrath"))]
+//! Wrath has no Blizzard_AuctionHouseUI, and its Classic TOC admits only cata and
+//! mists, so Era and Anniversary do not load it. Their panel is Blizzard_AuctionUI,
+//! which `classic_auction_house` and `wrath_auction_fixture` test.
+#![cfg(not(any(feature = "client-wrath", vanilla_client_api)))]
 
 use crate::common;
 
