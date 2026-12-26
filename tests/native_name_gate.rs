@@ -78,6 +78,50 @@ fn startup_does_not_publish_another_name() {
     assert!(extra.is_empty(), "{} functions: {extra:#?}", extra.len());
 }
 
+/// Removed names that a stock `Blizzard_Deprecated*` file defines again, with their native
+/// functions. The files need `loadDeprecationFallbacks`, which is on by default.
+fn stock_definitions() -> Vec<(&'static str, &'static str)> {
+    let mut names = vec![
+        ("GuildInvite", "C_GuildInfo.Invite"),
+        ("GuildUninvite", "C_GuildInfo.Uninvite"),
+        ("GuildPromote", "C_GuildInfo.Promote"),
+        ("GuildSetMOTD", "C_GuildInfo.SetMOTD"),
+        ("GuildLeave", "C_GuildInfo.Leave"),
+        ("GetGuildRosterMOTD", "C_GuildInfo.GetMOTD"),
+    ];
+    if !cfg!(feature = "client-wowforever") {
+        let native = "C_SpecializationInfo.GetSpecialization";
+        names.push(("GetSpecialization", native));
+    }
+    if cfg!(feature = "client-ptr") {
+        names.extend([
+            (
+                "C_TransmogOutfitInfo.GetWeaponOptionsForSlot",
+                "C_TransmogOutfitInfo.GetOptionsForSlot",
+            ),
+            (
+                "C_TransmogOutfitInfo.SetViewedWeaponOptionForSlot",
+                "C_TransmogOutfitInfo.SetViewedOptionForSlot",
+            ),
+        ]);
+    }
+    names
+}
+
+#[test]
+fn a_stock_file_defines_a_removed_name_again() {
+    let before = WowLuaEnv::new().expect("create Lua environment");
+    let after = preload::load_full_game_ui().expect("load game UI");
+    for (name, native) in stock_definitions() {
+        let is_removed: bool = before.eval(&format!("return {name} == nil")).unwrap();
+        assert!(is_removed, "{name} exists before the stock files");
+        let is_stock: bool = after
+            .eval(&format!("return {name} ~= nil and {name} == {native}"))
+            .unwrap();
+        assert!(is_stock, "{name} is not {native} after startup");
+    }
+}
+
 #[test]
 fn a_removed_name_is_nil_and_the_tool_has_its_place() {
     let env = WowLuaEnv::new().expect("create Lua environment");

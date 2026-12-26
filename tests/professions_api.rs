@@ -213,7 +213,8 @@ fn all_trade_skill_lines_are_professions_and_their_expansion_lines() {
             end
             assert(listed[164] and listed[186] and listed[165], "a profession")
             assert(not listed[185] and not listed[356], "Cooking and Fishing have another category")
-            assert(#trade.GetProfessions() == 2, "the learned professions")
+            local first, second = GetProfessions()
+            assert(first and second, "the learned professions")
             return #lines, listed[2477] == true, listed[2907] == true, listed[2938] == true
             "#,
         )
