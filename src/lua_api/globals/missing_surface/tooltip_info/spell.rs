@@ -7,6 +7,7 @@ use super::builders::{
     stamp_data_instance, tooltip_for_item_id,
 };
 use super::cooldown_text::cooldown_text;
+use super::spell_cooldown_lines::spell_cooldown_texts;
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::lua_api::game_data;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
@@ -110,8 +111,13 @@ fn push_spell_detail_lines(
     let index = push_replacement_spell_line(state, lines, first_line, &input)?;
     let index = push_azerite_annotation_line(state, lines, index, &input);
     let index = push_cost_range_lines(state, lines, index, spell_id, &input);
-    let index = push_cast_and_recast_lines(state, lines, index, &input, is_link)?;
-    let index = push_cooldown_line(state, lines, index, &input);
+    let cast = spell_cast_text(state, &input, is_link)?;
+    let cooldown = spell_cooldown_texts(state, spell_id, &input)?;
+    let mut index = push_cast_and_cooldown_line(state, lines, index, cast, cooldown.total);
+    if let Some(text) = cooldown.time_left {
+        push_highlight_spell_line(state, lines, index, &text);
+        index += 1;
+    }
     push_spell_description_line(state, lines, index, spell_id);
     Ok(())
 }
@@ -214,42 +220,36 @@ fn push_azerite_annotation_line(
     index + 1
 }
 
-fn push_cast_and_recast_lines(
-    state: &mut LuaState,
-    lines: Val,
-    mut index: i64,
-    input: &crate::c_api::spell_tooltip::SpellTooltipInput,
-    is_link: bool,
-) -> rilua::LuaResult<i64> {
-    if !input.cast_is_visible() {
-        return Ok(index);
-    }
-    if let Some(text) = spell_cast_text(state, input, is_link)? {
-        push_highlight_spell_line(state, lines, index, &text);
-        index += 1;
-    }
-    if let Some(text) = input.recast_text.as_deref().filter(|text| !text.is_empty()) {
-        push_highlight_spell_line(state, lines, index, text);
-        index += 1;
-    }
-    Ok(index)
-}
-
-fn push_cooldown_line(
+/// The cast time with the full cooldown on its right side. VERIFIED on Mists (clean room answer 106,
+/// item 3), INFERRED on the other clients. INFERRED: without a cast time the cooldown is left.
+fn push_cast_and_cooldown_line(
     state: &mut LuaState,
     lines: Val,
     index: i64,
-    input: &crate::c_api::spell_tooltip::SpellTooltipInput,
+    cast: Option<String>,
+    cooldown: Option<String>,
 ) -> i64 {
-    let Some(text) = input
-        .cooldown_text
-        .as_deref()
-        .filter(|text| !text.is_empty())
-    else {
+    let mut texts = cast.into_iter().chain(cooldown);
+    let Some(left) = texts.next() else {
         return index;
     };
-    push_highlight_spell_line(state, lines, index, text);
+    push_highlight_pair(state, lines, index, &left, texts.next().as_deref());
     index + 1
+}
+
+fn push_highlight_pair(
+    state: &mut LuaState,
+    lines: Val,
+    index: i64,
+    left: &str,
+    right: Option<&str>,
+) {
+    let line = push_highlight_spell_line(state, lines, index, left);
+    if let Some(right) = right {
+        // The parent line already roots its color before any further Lua allocation.
+        let color = table_get(state, line, "leftColor");
+        crate::c_api::tooltip_data::publish_side(state, line, true, Some(right), color);
+    }
 }
 
 fn push_cost_range_lines(
@@ -268,12 +268,13 @@ fn push_cost_range_lines(
         .iter()
         .filter(|text| !text.is_empty() && input.range_is_visible());
     if let Some(cost) = cost {
-        let line = push_highlight_spell_line(state, lines, index, &cost);
-        if let Some(range) = ranges.next() {
-            // The parent line already roots its color before any further Lua allocation.
-            let color = table_get(state, line, "leftColor");
-            crate::c_api::tooltip_data::publish_side(state, line, true, Some(range), color);
-        }
+        push_highlight_pair(
+            state,
+            lines,
+            index,
+            &cost,
+            ranges.next().map(String::as_str),
+        );
         index += 1;
     }
     for range in ranges {
@@ -298,6 +299,9 @@ fn spell_cast_text(
     input: &crate::c_api::spell_tooltip::SpellTooltipInput,
     is_link: bool,
 ) -> rilua::LuaResult<Option<String>> {
+    if !input.cast_is_visible() {
+        return Ok(None);
+    }
     let cast_ms = if is_link {
         input.link_cast_ms.or(input.cast_ms)
     } else {

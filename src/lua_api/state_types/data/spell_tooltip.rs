@@ -15,8 +15,6 @@ pub struct SpellTooltipInput {
     /// Final link-context helper output, when it differs from the direct context.
     pub link_cast_ms: Option<i32>,
     pub alternate_cast_text: Option<String>,
-    pub recast_text: Option<String>,
-    pub cooldown_text: Option<String>,
     pub mode: i32,
     pub alternate_header: bool,
     pub first_effect_kind: Option<u32>,

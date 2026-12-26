@@ -17,12 +17,18 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 
 - [x] INFERRED (simulator catalog): `C_Spell.GetSpellLink` and the shared spell tooltip source recognize the same supplemental spell records as the guild perk identity getter. Retail GuildPerks.lua:41–46 uses the link on hover; the supplied Hasty Hearth and Mount Up rows must display their own tooltip titles. Native perk descriptions and exact effect amounts remain UNKNOWN. VERIFIED declarations: pinned Retail `Blizzard_APIDocumentationGenerated/SpellDocumentation.lua:408`, Forever `SpellDocumentation.lua:449`, and both `TooltipInfoDocumentation.lua:1045`.
 - [x] VERIFIED R81 Q1: GetSpellByID resolves an effective spell with override resolution enabled. A spell hyperlink keeps the parsed ID and passes a link context without suppressing cost or range.
-- [x] VERIFIED R81 Q1: ordinary detail rows follow replacement, Azerite annotation, cost/range, cast/recast order. Replacement requires a nonzero override, a resolved name and no suppression; it is left-only, type 0, normal color, without wrapText.
+- [x] VERIFIED R81 Q1: ordinary detail rows follow replacement, Azerite annotation, cost/range, cast time and cooldown order. Replacement requires a nonzero override, a resolved name and no suppression; it is left-only, type 0, normal color, without wrapText.
 - [x] VERIFIED R81 Q1/Q2: cost/range rows are highlighted type 0; first range may share cost's right side, remaining ranges go left. Empty buffers add nothing.
 - [x] VERIFIED R81 Q3: apply the supplied mode, native SpellMisc attribute-group masks, alternate-header and first-effect skip conditions. Existing attributes_9 catalog provenance remains separate from R81's verified native mask.
 - [x] VERIFIED R81 Q2: positive final cast milliseconds select SPELL_CAST_TIME_SEC below 60000 and SPELL_CAST_TIME_MIN otherwise, formatted through the Blizzard global. Nonpositive or absent results do not imply Instant.
-- [x] UNKNOWN helpers use neutral host inputs: final cost, range, alternate/recast/cooldown text and final cast milliseconds. An absent input omits its row, but an absent cast time comes from the client tables ([cast times](spell-cast-times.md)). Aura remaining text is also already formatted and host-supplied by aura instance ID.
+- [x] UNKNOWN helpers use neutral host inputs: final cost, range, alternate cast text and final cast milliseconds. An absent input omits its row, but an absent cast time comes from the client tables ([cast times](spell-cast-times.md)). Aura remaining text is also already formatted and host-supplied by aura instance ID.
 - [x] The unsupported fixed slot-to-key binding line is absent.
+- [x] The full cooldown is on the right side of the cast time, in the same highlighted type 0 row. VERIFIED on Mists (clean room answer 106, item 3); INFERRED on the other clients. INFERRED: without a cast time the cooldown is on the left side, and a spell that hides its cast time hides the full cooldown too.
+- [x] The full cooldown has one decimal unit: `SPELL_RECAST_TIME_SEC`, `_MIN`, `_HOURS` or `_DAYS`, the largest unit that fits. VERIFIED on Retail and Mists (clean room answer 312, D). A spell with more than one charge uses `SPELL_RECAST_TIME_CHARGES_*` with the time of one charge. INFERRED: the time is the longest of the own cooldown, the category cooldown and the recovery of a single charge; the global cooldown does not count.
+- [x] VERIFIED (stock `GlobalStrings.lua`): Wrath has `SPELL_RECAST_TIME` only in seconds and minutes, and no charge or recharge text. INFERRED: Wrath shows an hour or more in minutes.
+- [x] One row before the description shows the time that is left: `SPELL_RECHARGE_TIME_*` below the maximum of charges, else `ITEM_COOLDOWN_TIME_*` while the cooldown runs. VERIFIED that there is one row on Mists (answer 242, item 4). INFERRED: its position. UNKNOWN: whether the global cooldown counts; it does not here.
+- [x] The time that is left is divided by the rate and rounded up to whole seconds, then to one whole unit. VERIFIED (answer 312, C): on Retail 90 sec, 90 min and 36 hours are the last values of their units; on Mists 59 sec, 59 min and 23 hours. INFERRED: PTR and Forever do as Retail; Wrath, Era and Anniversary as Mists.
+- [ ] UNKNOWN: the condition and the position of `SPELL_MAX_CHARGES`. The simulator has no such row.
 
 - [ ] INFERRED: `GetTraitEntry(entryID, rank)` resolves the supplied entry to its trait definition spell instead of a fixed spell, and the original talent hover displays the resolved description (`TooltipInfoDocumentation.lua:1164` in Retail and Forever). Native rank-specific line formatting is UNKNOWN.
 
@@ -42,6 +48,9 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - `src/c_api/spell_tooltip.rs`: explicit host helper results and verified native masks.
 - `src/c_api/spell_tooltip_cost.rs`: resource display eligibility and host text.
 - `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: shared rows and aura presentation.
+- `src/c_api/spell_tooltip_cooldown.rs`: the full cooldown and the time that is left; the result of `SetAction` for a macro uses it too.
+- `src/lua_api/globals/missing_surface/tooltip_info/spell_cooldown_lines.rs`: the texts and their conditions.
+- `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: units and rounding.
 - `src/c_api/c_tooltip_info_spell_mount.rs`: direct spell options and unchanged secret-input policy.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: generic option routing and action lookup.
 
@@ -49,6 +58,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 
 - **VERIFIED (`0c96561525`):** Retail and Forever each passed both `auction_chat_consumer_regressions::original_stance_hover_*` tests, `tooltip_basic::test_set_shapeshift_populates_spell_tooltip`, and `ui_fix_83::ui_fix_83_stocked_buff_hovers_publish_catalogued_texts`. Retail also passed the 113746 target test and `blizzard_game_tooltip_loads::original_talent_hover_uses_each_trait_description` for Vision of Sanctity and Ardent Defender. The talent hover does not isolate the direct `GetTraitEntry` return or prove rank-specific native text.
 - `tests/tooltip_spell_r81.rs`: original Blizzard setters and direct data consumers.
+- `tests/tooltip_spell_cooldown_lines.rs`: cooldown and charge rows on all clients; unit tests in `cooldown_text.rs`.
 - `tests/tooltip_item_spell.rs`: host-supplied presentation, colors and omission.
 - `src/c_api/spell_tooltip_cost_tests.rs`: cost eligibility.
 
@@ -58,6 +68,6 @@ None. VERIFIED simulator proof: five original-consumer tests reject the base; Re
 
 ## Out of scope
 
-UNKNOWN resource formulas, cast/live modifiers, aura remaining-time calculation, charge/cooldown predicates, requirements, reward-path gates, exact later-row order and evaluated description templates. No 70448 DB2 mappings are introduced. Existing description behavior is unchanged by instruction. Full Azerite helper gates remain host-supplied.
+UNKNOWN resource formulas, cast/live modifiers, aura remaining-time calculation, requirements, reward-path gates, exact later-row order and evaluated description templates. No 70448 DB2 mappings are introduced. Existing description behavior is unchanged by instruction. Full Azerite helper gates remain host-supplied.
 
 Evidence: `/home/osso/.local/state/wow-ui-sim/handoff/pr46-49-decomp-answers.md`, section R81, Q1–Q4. The selected Retail runtime cache stays at 70575; evidence for 70688 does not certify its serialized output.

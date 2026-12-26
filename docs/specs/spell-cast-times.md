@@ -200,8 +200,8 @@ events.
   next melee and next ranged spells have their own texts.
 - [ ] The cast time does not include modifiers, haste, the level rule (`PerLevel`, `Minimum`,
   `SpellScaling`) or a negative base (clean room request 106). No class spell has `PerLevel`.
-- [ ] The Classic tooltip has one cast time row. It has no combined cost, range and cooldown
-  rows and no instant, channeled, next melee or next ranged text (clean room request 106).
+- [ ] The Classic tooltip has one row for the cast time and the
+  [full cooldown](tooltip-spell-composition.md). It has no combined cost and range row and no instant, channeled, next melee or next ranged text (clean room request 106).
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
   a negative base (hunter shots), have no row and stay instant. No class spell
   has a `PerLevel` time.

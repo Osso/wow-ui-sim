@@ -660,6 +660,7 @@ pub(crate) mod patch_12_0_7_inputs;
 pub(crate) mod spell_affordability;
 mod spell_cooldown_output;
 pub mod spell_tooltip;
+pub(crate) mod spell_tooltip_cooldown;
 pub(crate) mod spell_tooltip_cost;
 #[cfg(test)]
 mod spell_tooltip_cost_tests;

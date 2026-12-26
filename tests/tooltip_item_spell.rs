@@ -535,14 +535,6 @@ fn test_set_spell_by_id_colors_title_and_metadata_lines() {
 fn test_set_spell_by_id_colors_cooldown_line() {
     let env = crate::common::env_with_tooltip_data();
     crate::common::load_color_globals(&env);
-    // R81 Q3: cooldown helper predicates UNKNOWN; supply its final text.
-    env.state()
-        .borrow_mut()
-        .spell_tooltip_inputs
-        .entry(642)
-        .or_default()
-        .cooldown_text = Some("host cooldown".into());
-
     env.exec("GameTooltip:SetSpellByID(642)").unwrap();
     let highlight: (f32, f32, f32) = env
         .eval("local r,g,b = HIGHLIGHT_FONT_COLOR:GetRGB(); return r,g,b")
@@ -557,21 +549,17 @@ fn test_set_spell_by_id_colors_cooldown_line() {
         .find(|line| line.left_text.contains("cooldown"))
         .expect("Divine Shield tooltip should include cooldown line");
 
-    assert_eq!(cooldown.left_text, "host cooldown");
+    assert_eq!(cooldown.left_text, "5 min cooldown");
     assert_color_close(cooldown.left_color, highlight, "cooldown line");
     drop(state);
-    env.state().borrow_mut().spell_tooltip_inputs.clear();
-    env.exec("GameTooltip:SetSpellByID(642)").unwrap();
-    assert!(
-        !env.state()
-            .borrow()
-            .tooltips
-            .get(&gt_id)
-            .unwrap()
-            .lines
-            .iter()
-            .any(|line| line.left_text.contains("cooldown"))
-    );
+    // Flash of Light has only the global cooldown.
+    env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
+    let texts: Vec<_> = env.state().borrow().tooltips[&gt_id]
+        .lines
+        .iter()
+        .map(|line| (line.left_text.clone(), line.right_text.clone()))
+        .collect();
+    assert!(!format!("{texts:?}").contains("cooldown"), "{texts:?}");
 }
 
 #[test]

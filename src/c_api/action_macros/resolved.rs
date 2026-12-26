@@ -4,10 +4,9 @@
 //! See `docs/specs/macro-action-showtooltip.md`.
 
 use super::macro_at_action_slot;
-use crate::c_api::charge_state::read_charge_state;
-use crate::c_api::cooldown_duration::running_spell_cooldown;
 use crate::c_api::item_spell::item_cast::item_cooldown_without_global;
 use crate::c_api::item_spell::owned_item_id_by_name;
+use crate::c_api::spell_tooltip_cooldown::time_left;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::global_colors::global_value;
@@ -65,13 +64,8 @@ impl ResolvedAction {
 /// The tooltip of the target has a line that counts down: a cooldown or a recharge. The global
 /// cooldown alone does not count; the client's rule for it is UNKNOWN.
 pub(crate) fn counts_down(sim: &SimState, target: MacroTarget) -> bool {
-    let now = sim.clock_elapsed().as_secs_f64();
     match target {
-        MacroTarget::Spell(id) => {
-            running_spell_cooldown(sim, id, now).is_some()
-                || read_charge_state(sim, Some(id))
-                    .is_some_and(|charge| charge.current_charges < charge.max_charges)
-        }
+        MacroTarget::Spell(id) => time_left(sim, id).is_some(),
         MacroTarget::Item(id) => item_cooldown_without_global(sim, id).is_some(),
         MacroTarget::EquipmentSet(_) => false,
     }
