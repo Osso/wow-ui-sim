@@ -2,7 +2,7 @@
 
 ### A_Admin.SetSpecSelectionEnabled(enabled)
 
-Sets the scenario input for `C_SpecializationInfo.IsSpecSelectionEnabled` on PTR and WoWForever. The scenario defaults to true; this does not describe native eligibility.
+Sets the scenario input for `C_SpecializationInfo.IsSpecSelectionEnabled` on PTR and WoWForever. The scenario defaults to true on PTR and to false on WoWForever; this does not describe native eligibility.
 
 ### Wrath scenario inputs
 
