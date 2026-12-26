@@ -798,6 +798,32 @@ fn test_transmog_sets_get_sources_for_slot_empty() {
     assert_eq!(count, 0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn transmog_set_sources_and_new_marks_read_the_supplied_data() {
+    env()
+        .exec(
+            r#"
+            local sets = C_TransmogSets
+            A_Admin.SetTransmogSetCatalog({
+                {setID=71, name="Set", collected=true, validForCharacter=true,
+                    slotSources={{slot=1,sourceIDs={101,102}},{slot=3,sourceIDs={103}}}},
+            })
+            assert(table.concat(sets.GetSourceIDsForSlot(71, 1), ",") == "101,102")
+            assert(table.concat(sets.GetSourceIDsForSlot(71, 3), ",") == "103")
+            assert(select("#", sets.GetSourceIDsForSlot(71, 5)) == 0)
+
+            assert(sets.IsNewSource(101) == false)
+            A_Admin.SetNewTransmogSources("[101,103]")
+            assert(sets.IsNewSource(101) and sets.IsNewSource(103))
+            sets.ClearNewSource(101)
+            assert(sets.IsNewSource(101) == false and sets.IsNewSource(103))
+            assert(sets.GetAllSetAppearancesByID == nil, "only C_Transmog declares this query")
+            "#,
+        )
+        .expect("the set source queries should follow the supplied data");
+}
+
 /// The client tables of Era and Anniversary have no transmog set, so the catalog starts empty.
 #[cfg(vanilla_client_api)]
 #[test]

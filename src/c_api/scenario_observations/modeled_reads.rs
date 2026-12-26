@@ -4,7 +4,7 @@ use crate::lua_api::globals::real::merchant_buyback::buyback_at;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_methods(
@@ -22,20 +22,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "C_MerchantFrame",
         &[("GetBuybackItemID", buyback_item_id)],
     )?;
-    register_transmog(state)?;
     register_mythic_plus(state)
-}
-
-fn register_transmog(state: &mut LuaState) -> LuaResult<()> {
-    // TransmogSetsDocumentation.lua:14 (both), 372 (Retail), 381 (Forever).
-    register_methods(
-        state,
-        "C_TransmogSets",
-        &[
-            ("IsNewSource", new_source),
-            ("ClearNewSource", clear_new_source),
-        ],
-    )
 }
 
 fn register_mythic_plus(state: &mut LuaState) -> LuaResult<()> {
@@ -59,7 +46,6 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetQuestCampaignAssociations", supply_campaigns)?
         .set_function("SetCurrencyAccountWide", supply_account_wide_currency)?
-        .set_function("SetNewTransmogSources", supply_new_sources)?
         .set_function("SetMythicPlusSeasonValues", supply_season_values)?
         .set_function("SetLastMythicPlusWeeklyBest", supply_last_weekly_best)
 }
@@ -132,27 +118,6 @@ fn buyback_item_id(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Num(f64::from(item.item_id)));
     Ok(1)
-}
-
-fn supply_new_sources(state: &mut LuaState) -> LuaResult<u32> {
-    let sources: HashSet<i64> = read_input(state)?;
-    borrow_state_mut(state)?.transmog_new_sources = sources;
-    Ok(0)
-}
-
-fn new_source(state: &mut LuaState) -> LuaResult<u32> {
-    let source = i64::from_stack(state, 1)?;
-    let is_new = borrow_state(state)?.transmog_new_sources.contains(&source);
-    state.push(Val::Bool(is_new));
-    Ok(1)
-}
-
-fn clear_new_source(state: &mut LuaState) -> LuaResult<u32> {
-    let source = i64::from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .transmog_new_sources
-        .remove(&source);
-    Ok(0)
 }
 
 fn supply_season_values(state: &mut LuaState) -> LuaResult<u32> {

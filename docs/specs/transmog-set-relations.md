@@ -10,6 +10,7 @@ The `C_TransmogSets` relation queries of every client except Wrath and `C_Transm
 - [x] Return each slot source with its source ID and visual ID from the supplied appearance record (VERIFIED declaration: Retail `AppearanceSourceDocumentation.lua:10–11`; the original set-slot hover uses both).
 - [x] Accept catalog data through `A_Admin.SetTransmogSetCatalog` without direct test-state writes or Lua API replacement.
 - [x] Era and Anniversary publish the members that Mists publishes, on the same functions and model. wowless lists the same `C_TransmogSets` members for `wow_classic`, `wow_classic_era` and `wow_anniversary`.
+- [x] Every client except Wrath publishes `GetSourceIDsForSlot`, `IsNewSource` and `ClearNewSource`; no client publishes `C_TransmogSets.GetAllSetAppearancesByID`.
 - [x] On Era and Anniversary the catalog starts empty. VERIFIED: Wago has `ItemModifiedAppearance` for builds 1.15.9.70003 and 2.5.6.71321, but answers "Table not found" for `TransmogSet` and `TransmogSetItem`; Mists 5.5.4.70268 has 701 sets. INFERRED: these clients have no set, so the queries return empty results.
 
 ## How it works
@@ -21,7 +22,7 @@ The `C_TransmogSets` relation queries of every client except Wrath and `C_Transm
 - `src/c_api/c_transmog_sets.rs` — profile-gated query publication.
 - `src/c_api/c_transmog_sets/catalog.rs` — catalog relation projections and admin input.
 - `src/lua_api/globals/admin.rs` — registers the catalog input on `A_Admin`.
-- `src/lua_api/workarounds/temporary/transmog_sets_defaults.rs` — defaults for Wrath, and the `C_TransmogSets.GetAllSetAppearancesByID` alias.
+- `src/lua_api/workarounds/temporary/transmog_sets_defaults.rs` — defaults for Wrath.
 
 ## Tests asserting this spec
 
@@ -33,8 +34,7 @@ The `C_TransmogSets` relation queries of every client except Wrath and `C_Transm
 - [ ] Native behavior for relation edge cases is pending R88cs; these outputs remain INFERRED.
 - [ ] Supplied tests do not exercise every relation getter through a live Wardrobe or Transmog UI action.
 
-- [ ] `ClearNewSource`, `IsNewSource` and `GetSourceIDsForSlot` are in the wowless lists of Mists, Era and Anniversary, but only Retail, PTR and Forever publish them.
-- [ ] `C_TransmogSets.GetAllSetAppearancesByID` is not in these lists; the defaults still publish it on Mists, Era and Anniversary.
+- [ ] `IsNewSource` and `ClearNewSource` read the new marks of the collection; `SetHasNewSources` and `GetSetNewSources` read the marks of the set catalog. One mark set should serve both.
 
 ## Out of scope
 

@@ -5,6 +5,8 @@
 
 mod base_filters;
 mod catalog;
+#[cfg(not(feature = "client-wrath"))]
+mod set_sources;
 pub use catalog::{
     TransmogSetInfo, TransmogSetItemInfo, TransmogSetPrimaryAppearanceInfo, TransmogSets,
 };
@@ -18,6 +20,8 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = set_sources::register_admin(builder)?;
     catalog::register_admin(builder)
 }
 
@@ -52,6 +56,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // C_TransmogSets members for Mists, Era and Anniversary.
     table_set_rust_fn_static(state, namespace, "GetVariantSets", catalog::get_variants)?;
     register_relation_queries(state, namespace)?;
+    #[cfg(not(feature = "client-wrath"))]
+    set_sources::register(state)?;
     #[cfg(any(feature = "retail-12-0-0", collections_api))]
     register_all_set_appearances(state)?;
     register_available_sets(state, namespace)
