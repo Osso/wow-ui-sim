@@ -940,12 +940,15 @@ fn own_subtext(_spell_id: Option<u32>, spell: &'static crate::spells::SpellInfo)
     spell.subtext
 }
 
-/// The shared spell rows are those of Retail. Only the class spells of Era and Anniversary have
-/// rows of their client; the subtext of all other spells is empty.
+/// The shared spell rows are those of Retail. The class trainer, the spell book and the pet
+/// abilities have rows of the client; the subtext of all other spells is empty.
 #[cfg(classic_client_api)]
 fn own_subtext(spell_id: Option<u32>, _spell: &'static crate::spells::SpellInfo) -> &'static str {
     spell_id
-        .and_then(super::classic_class_trainer::spell_info)
+        .and_then(|id| {
+            super::classic_class_trainer::spell_info(id)
+                .or_else(|| crate::class_spellbook::record(id))
+        })
         .map_or("", |spell| spell.subtext)
 }
 
