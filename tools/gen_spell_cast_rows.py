@@ -1,8 +1,8 @@
 """Generate data/spell_cast_rows/<client>.bin: the rules of the cast row of a spell tooltip.
 
 One little endian u32 for each spell with a rule, sorted: the spell ID << 8 | the flags.
-Tables: SpellMisc, SpellCastTimes and SpellEffect at difficulty 0, and SpellEmpower.
-A spell of the simulator catalogue that the client does not have gets NO_CAST_DATA.
+Tables: SpellMisc, SpellCastTimes and SpellEffect at difficulty 0, SpellEmpower and SpellName.
+A spell without a SpellMisc row gets NO_CAST_DATA.
 Anniversary uses the file of Era. Builds, record counts and hashes: data/spell_cast_rows/provenance.json.
 See docs/specs/tooltip-spell-composition.md.
 """
@@ -10,7 +10,6 @@ See docs/specs/tooltip-spell-composition.md.
 import argparse
 import hashlib
 import json
-import re
 import struct
 
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
@@ -40,32 +39,6 @@ EFFECTS_WITHOUT_ROW = {"47", "78"}
 CLIENTS_WITH_EMPOWERED_SPELLS = ("retail", "ptr")
 
 
-def source_ids(path, pattern):
-    ids = {int(spell) for spell in re.findall(pattern, (ROOT / path).read_text(), re.MULTILINE)}
-    if not ids:
-        raise SystemExit(f"{path}: no spell IDs")
-    return ids
-
-
-def catalogue_ids(client):
-    """The spells of `src/spells.rs::get_spell` on Retail, PTR or Forever."""
-    ids = source_ids("crates/sim-data/data/spells.rs", r"^ {12}(\d+),$")
-    if client in ("retail", "ptr"):
-        ids |= source_ids("data/db2/retail-12.1.5.70783/SpellMisc-class-spellbook-subset.csv", r",(\d+)$")
-    if client == "wowforever":
-        ids |= source_ids("src/forever_starter_spells.rs", r"^ +(\d+)u32 =>")
-        ids |= source_ids("src/c_api/forever_talents/spell_catalog.rs", r"^ +(\d+)u32 =>")
-        ids |= source_ids("data/forever-spell-ids.txt", r"^(\d+)$")
-        ids |= source_ids("data/spellbook/wowforever.tsv", r"^S\t(\d+)\t")
-    return ids
-
-
-def catalogue(client):
-    ids = source_ids("crates/sim-data/data/spells.rs", r"^ {12}(\d+),$")
-    ids |= source_ids("src/spell_lookup.rs", r"^ +\(?(\d+),")
-    return ids | catalogue_ids(client) if client in MAINLINE_BUILDS else ids
-
-
 def attribute_flags(misc):
     return sum(flag for column, bits, flag in ATTRIBUTE_FLAGS if int(misc[column]) & bits)
 
@@ -93,10 +66,10 @@ def time_flag(time):
 
 
 def spell_flags(client, tables):
-    """The flags of all spells of the client, and of the catalogue spells that it does not have."""
+    """The flags of all spells of the client."""
     without_row = effect_rows(tables)
     time_flags = {key: time_flag(row) for key, row in tables.by_id("SpellCastTimes").items()}
-    flags = {}
+    flags = {spell: NO_CAST_DATA for spell in tables.by_id("SpellName")}
     for misc in tables.rows("SpellMisc"):
         if misc["DifficultyID"] != "0":
             continue
@@ -109,8 +82,6 @@ def spell_flags(client, tables):
         for row in tables.rows("SpellEmpower"):
             spell = int(row["SpellID"])
             flags[spell] = flags.get(spell, 0) | NO_CAST_DATA
-    for spell in catalogue(client) - flags.keys():
-        flags[spell] = NO_CAST_DATA
     return flags
 
 
