@@ -1,12 +1,13 @@
 //! Class trainer of Vanilla, TBC and Wrath, and the spells it teaches.
 //!
-//! Spells, levels, ranks and texts come from the client tables
-//! (`tools/gen_classic_class_trainers.py`). Prices and the selection of trainer
-//! spells are inferred. See `docs/specs/classic-trainers.md`.
+//! Spells, levels and texts come from the client tables
+//! (`tools/gen_classic_class_trainers.py`), names, icons and ranks from the spell table.
+//! Prices and the selection of trainer spells are inferred. See `docs/specs/classic-trainers.md`.
 
 use crate::c_api::classic_professions::list::{List, Row};
 use crate::c_api::classic_professions::trainer::{self, Filters};
 use crate::lua_api::state::SimState;
+use crate::spell_lookup::get_spell;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
@@ -48,17 +49,20 @@ pub(super) static SPELLS: LazyLock<Vec<ClassSpell>> = LazyLock::new(|| {
 fn parse_row(row: &'static str) -> ClassSpell {
     let mut fields = row.split('\t');
     let mut next = || fields.next().expect("class trainer row field");
+    let class = number(next());
+    let spell = number(next());
+    let record = get_spell(spell).expect("class trainer spell in the client spell table");
     ClassSpell {
-        class: number(next()),
-        spell: number(next()),
+        class,
+        spell,
         level: number(next()),
         requires: number(next()),
         requires_talent: next() == "talent",
         race_mask: number(next()),
         line: next(),
-        icon: number(next()),
-        name: next(),
-        rank: next(),
+        icon: record.icon_file_data_id,
+        name: record.name,
+        rank: record.subtext,
         description: next().replace("\\n", "\n"),
     }
 }

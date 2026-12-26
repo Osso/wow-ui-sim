@@ -15,9 +15,9 @@ client does not put in the book, by its attributes; the player still has the spe
 Builds: Era 1.15.9.70003 and Mists 5.5.4.70268 are `CLIENT_BUILD` of the client in
 `src/client_profile.rs`. Forever 1.60.1.70707 is its build in
 `data/blizzard-ui-builds`. The UI file list `data/blizzard-ui-files/` names no build.
-An `S` row is one spell of that tab: ID, name, rank, level, race mask, class mask, 1 for
-a passive spell, description. A mask of 0 means all. A description with a value that we
-cannot compute is empty.
+An `S` row is one spell of that tab: ID, level, race mask, class mask, 1 for a passive
+spell, description. A mask of 0 means all. A description with a value that we cannot
+compute is empty.
 
 Talents and spells that a talent gives are not listed. INFERRED: a spell that shares
 its name and rank with another one is a triggered copy if its ID is higher. The names
@@ -65,6 +65,7 @@ LINES_WITHOUT_TAB = ("Lockpicking", "Runeforging")
 # Era lines that list what a craft window makes; the player casts only the spell
 # with the name of the line. Lines of pet abilities are not the player's.
 RECIPE_LINES = ("Poisons", "Beast Training")
+PET_LINE_PREFIX = "Pet - "
 PASSIVE, HIDDEN = 0x40, 0x80
 # With HIDDEN, the bits that keep a spell out of the Mists book.
 MISTS_BOOK_HIDE_BITS = {"Attributes_0": 0x20, "Attributes_4": 0x8000, "Attributes_7": 0x10000}
@@ -179,8 +180,6 @@ class Catalog:
         fields = [
             "S",
             spell,
-            self.names[spell],
-            self.text.spells[spell]["NameSubtext_lang"],
             self.levels.get(spell, 1),
             race_mask(ability),
             class_mask(ability),

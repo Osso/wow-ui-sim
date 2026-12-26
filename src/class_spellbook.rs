@@ -138,17 +138,7 @@ fn parse(rows: &'static str) -> Catalog {
 }
 
 fn parse_spell(fields: &[&'static str], tab: usize) -> CatalogSpell {
-    let &[
-        id,
-        _name,
-        _subtext,
-        level,
-        race_mask,
-        class_mask,
-        passive,
-        _description,
-    ] = fields
-    else {
+    let &[id, level, race_mask, class_mask, passive, _description] = fields else {
         panic!("spellbook table: spell row with {} fields", fields.len());
     };
     CatalogSpell {

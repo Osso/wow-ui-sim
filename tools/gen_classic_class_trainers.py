@@ -5,8 +5,8 @@ Usage: python3 tools/gen_classic_class_trainers.py CACHE_DIR
 
 One row is one spell that a class trainer teaches: class ID, spell ID, required
 level, required spell (0 for none), `talent` when that spell is a talent, race
-mask, skill line name, icon, name, rank text and description. Prices are not in
-the client tables.
+mask, skill line name and description. Prices are not in the client tables; the
+name, icon and rank are in the spell table of the client.
 """
 
 import re
@@ -131,8 +131,7 @@ class Catalog:
         if not talent and self.level(previous) <= 1:
             previous = 0  # a starting spell
         fields = [class_id, spell, self.level(spell), previous, "talent" if talent else "",
-                  race_mask(ability), line, self.misc[spell]["SpellIconFileDataID"], self.name(spell),
-                  self.subtext(spell), without_stats(self.text.description(spell))]
+                  race_mask(ability), line, without_stats(self.text.description(spell))]
         return "\t".join(map(str, fields))
 
 
