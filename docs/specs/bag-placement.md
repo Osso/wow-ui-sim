@@ -4,7 +4,7 @@ A merchant purchase, a commodity purchase and a crafted product use one placemen
 
 ## What it must do
 
-- [ ] INFERRED: the item first fills the stacks with room of the carried bags, in slot order. Then it takes free slots of the general bags.
+- [ ] Choice of the simulator, not a client fact (clean room answer 287, part 5: the server decides the order): the item first fills the stacks with room of the carried bags, in slot order. Then it takes free slots of the general bags.
 - [ ] No stack exceeds the stack limit of the item. A larger count makes several stacks. An item without a record does not stack.
 - [ ] Only stacks with equal item data merge: link, durability, appearance and the records of the item identity (refund, binding).
 - [ ] Another item never loses its slot.

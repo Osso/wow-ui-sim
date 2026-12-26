@@ -1,4 +1,6 @@
-//! Where a received item goes. INFERRED order: the stacks with room, then the free slots.
+//! Where a received item goes: the stacks with room, then the free slots, backpack first. This
+//! order is a choice of the simulator, not a client fact: the server decides it (clean room
+//! answer 287, part 5).
 //! No stack exceeds the limit of the item, and no other item loses its slot.
 
 use super::container_inventory::matching_stack_room;
