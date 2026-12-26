@@ -358,10 +358,11 @@ pub(crate) fn is_future_spell(lines: &[SkillLineData], spell_id: u32) -> bool {
     entries.any(|entry| entry.spell_id == spell_id && entry.is_future())
 }
 
-/// A learned spell, a spell of the player's catalogue or a spell that a mount, a profession or a
-/// talent supplies.
+/// A learned spell, a spell of an imported action bar or of the player's catalogue, or a spell that
+/// a mount, a profession or a talent supplies.
 pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     sim.known_spells.contains(&spell_id)
+        || sim.imported_bar_spells.contains(&spell_id)
         || player_knows_catalogue_spell(sim, spell_id)
         || collection_supplies_spell(sim, spell_id)
         || profession_supplies_spell(sim, spell_id)

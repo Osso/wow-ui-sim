@@ -1769,7 +1769,7 @@ fn unlearn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let was_known = {
         let mut sim = borrow_state_mut(state)?;
-        let was_known = sim.known_spells.remove(&id);
+        let was_known = sim.known_spells.remove(&id) | sim.imported_bar_spells.remove(&id);
         sim.usability_watch.mark_dirty();
         #[cfg(feature = "retail-12-1-5")]
         if crate::client_profile::ACTIVE.uses_retail_model() {
