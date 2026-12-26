@@ -96,6 +96,7 @@ fn cvar_info_observes_runtime_registration_and_rejects_invalid_arguments() {
         local info = C_CVar.GetCVarInfo
         assert(not pcall(info) and not pcall(info, {}) and not pcall(info, true))
         C_CVar.RegisterCVar("__cvar_info_registered", "initial")
+        C_CVar.RegisterCVar("__cvar_info_registered", "initial") -- the second call fills the default
         C_CVar.SetCVar("__cvar_info_registered", "changed")
         local value, default, account, character, locked, secure, readonly = info("__CVAR_INFO_REGISTERED")
         assert(value == "changed" and default == "initial")

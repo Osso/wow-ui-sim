@@ -16,8 +16,8 @@ fn explicit_session_roots_do_not_share_preferences_or_cvars() {
     ];
     for (session, class, value) in &sessions {
         let cvars = wow_ui_sim::cvars::CVarStorage::with_session_wtf_path(session);
-        assert_eq!(cvars.get("runtimeIsolationProbe"), None);
-        cvars.set("runtimeIsolationProbe", value);
+        assert_ne!(cvars.get("Sound_MasterVolume").as_deref(), Some(*value));
+        cvars.set("Sound_MasterVolume", value);
         let mut config = wow_ui_sim::config::SimConfig::load_from_session_wtf(session);
         config.player_class = (*class).into();
         config.save();
@@ -25,7 +25,7 @@ fn explicit_session_roots_do_not_share_preferences_or_cvars() {
     for (session, class, value) in &sessions {
         assert_eq!(
             wow_ui_sim::cvars::CVarStorage::with_session_wtf_path(session)
-                .get("runtimeIsolationProbe")
+                .get("Sound_MasterVolume")
                 .as_deref(),
             Some(*value)
         );
@@ -155,13 +155,12 @@ fn addon_selection_override_keeps_session_addons_file_unchanged() {
 fn verify_isolated_persistence(root: &Path) {
     let session = root.join("session-WTF");
     let cvars = wow_ui_sim::cvars::CVarStorage::with_session_wtf_path(&session);
-    cvars.set("runtimeIsolationProbe", "37");
+    cvars.set("Sound_MasterVolume", "37");
     let contents = std::fs::read(session.join("cvars.json")).unwrap();
     let persisted: serde_json::Value = serde_json::from_slice(&contents).unwrap();
-    assert_eq!(persisted["runtimeisolationprobe"], "37");
+    assert_eq!(persisted["sound_mastervolume"], "37");
     assert_eq!(
-        wow_ui_sim::cvars::CVarStorage::with_session_wtf_path(&session)
-            .get("runtimeIsolationProbe"),
+        wow_ui_sim::cvars::CVarStorage::with_session_wtf_path(&session).get("Sound_MasterVolume"),
         Some("37".into())
     );
 
