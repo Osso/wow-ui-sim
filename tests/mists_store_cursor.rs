@@ -63,8 +63,8 @@ fn original_mists_vas_cursor_does_not_run_before_hidden_character_selection() {
     );
 }
 
-// Wrath sends OnTextChanged from the update after the show, other clients at the return
-// of the call (64c4ce7e6d).
+// Wrath sends the cursor and the change from the update after the show, the simulator sends
+// them on the other clients at the return of the call.
 // Visible XML retains initial presentation; Wrath hidden edits still need a cursor
 // before DebugTools.lua:449 calls UIPanelTemplates.lua:342/365 directly.
 #[test]
@@ -101,13 +101,13 @@ fn pristine_hidden_cursor_defers_to_first_show_but_hidden_edits_present_before_t
 
 fn assert_first_visible_trace(env: &WowLuaEnv) {
     // R88h259 verifies the constructor notification only for these profiles.
-    // Existing host-boundary delivery occurs on Show's return, before the
-    // next layout/update pass. No hidden cursor presentation is implied.
+    // Show's return sends the cursor and that notification, before the next
+    // update pass. No hidden cursor presentation is implied.
     let expected = if cfg!(any(
         feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
-        "text:,cursor::0,update"
+        "cursor::0,text:,update"
     } else {
         "cursor::0,update"
     };

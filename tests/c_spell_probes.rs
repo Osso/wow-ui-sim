@@ -605,7 +605,7 @@ fn test_get_spell_description_resolves_main_action_bar_durations() {
     let duration_snippets: Vec<String> = env
         .eval(&format!(
             r#"
-            local snippets = {}
+            local snippets = {{}}
             for _, spellID in ipairs({{{ids}}}) do
                 local desc = C_Spell.GetSpellDescription(spellID)
                 table.insert(snippets, string.match(desc, "for %d+"))

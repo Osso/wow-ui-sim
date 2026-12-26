@@ -1,4 +1,4 @@
-//! EditBox presentation at dirty flushes and text notifications at host boundaries.
+//! EditBox presentation and text notifications at dirty flushes and at host boundaries.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -14,11 +14,11 @@ use crate::render::editbox_layout::{
 use crate::render::font::{TextFace, WowFontSystem};
 use crate::widget::editbox::EditBoxLayoutInput;
 
-/// Build 12340 sends `OnTextChanged` only from the dirty pass that has just sent
-/// `OnCursorChanged` (`docs/wowdecomp-audit/cataclysm-15595.md`, C10). Its
-/// `ScrollingEdit_OnTextChanged` reads the cursor fields at once, so the
-/// text-only drain must not run there.
-const DRAINS_TEXT_AT_HOST_BOUNDARY: bool = !matches!(
+/// VERIFIED (Wrath 12340, `docs/wowdecomp-audit/cataclysm-15595.md`, C10; Retail, PTR,
+/// Forever and Mists, clean room answer 332): the client sends `OnCursorChanged`, then
+/// `OnTextChanged`, from its frame update only. INFERRED for Era and Anniversary.
+/// Known deviation: all clients but Wrath also send both when the outermost Lua call returns.
+const FLUSHES_TEXT_AT_HOST_BOUNDARY: bool = !matches!(
     crate::client_profile::ACTIVE,
     crate::client_profile::ClientProfile::Wrath
 );
@@ -44,7 +44,8 @@ pub(crate) fn flush(env: &WowLuaEnv) -> crate::Result<()> {
             .app_data::<WowLuaAppData>()
             .and_then(|data| data.font_system.clone())
     };
-    flush_updates(env.state(), fonts.as_ref(), |id, name, args| {
+    let ids = editbox_ids(env.state());
+    flush_updates(env.state(), fonts.as_ref(), ids, false, |id, name, args| {
         if name == "OnCursorChanged" {
             publish_editor_scroll_range(env.rilua_mut().state_mut(), id)?;
         }
@@ -74,75 +75,65 @@ fn flush_state_at_host_boundary_with_mode(
     state: &mut LuaState,
     defer_user_input: bool,
 ) -> crate::Result<()> {
-    if !DRAINS_TEXT_AT_HOST_BOUNDARY || state.call_depth != 0 {
+    if !FLUSHES_TEXT_AT_HOST_BOUNDARY || state.call_depth != 0 {
         return Ok(());
     }
-    let sim = state
-        .app_data::<WowLuaAppData>()
-        .ok_or_else(|| crate::Error::Other("missing WowLuaAppData".to_string()))?
-        .sim_state
-        .clone();
+    let (sim, fonts) = flush_inputs(state)?;
     loop {
-        let pending = take_pending_text_changes(&sim, defer_user_input);
-        if pending.is_empty() {
+        let ids = pending_text_ids(&sim.borrow(), defer_user_input);
+        if ids.is_empty() {
             return Ok(());
         }
-        for (id, user_input) in pending {
-            super::env_events::fire_script_handler_state(
-                state,
-                id,
-                "OnTextChanged",
-                vec![Val::Bool(user_input)],
-            )?;
+        for &id in &ids {
+            super::rect_geometry::resolve_queryable_targets(state, id)?;
         }
+        flush_updates(
+            &sim,
+            fonts.as_ref(),
+            ids,
+            defer_user_input,
+            |id, name, args| fire_update(state, id, name, args),
+        )?;
     }
 }
 
-/// Host boundaries without pending notifications must not need a mutable
-/// state borrow, so callers may keep reading `SimState` across `eval`.
-fn has_pending_text_changes(sim: &SimState, defer_user_input: bool) -> bool {
-    sim.widgets.iter_editbox_ids().any(|id| {
-        if !sim.widgets.is_ancestor_visible(id) {
-            return false;
-        }
+/// The visible boxes with a text change to send. Host boundaries without one must not need a
+/// mutable state borrow, so callers may keep reading `SimState` across `eval`.
+fn pending_text_ids(sim: &SimState, defer_user_input: bool) -> Vec<u64> {
+    let is_pending = |&id: &u64| {
         sim.widgets
             .get(id)
             .is_some_and(|frame| frame.has_editbox_text_change(defer_user_input))
-    })
-}
-
-fn take_pending_text_changes(
-    sim: &Rc<RefCell<SimState>>,
-    defer_user_input: bool,
-) -> Vec<(u64, bool)> {
-    if !has_pending_text_changes(&sim.borrow(), defer_user_input) {
-        return Vec::new();
-    }
-    let mut sim = sim.borrow_mut();
-    let mut ids = sim.widgets.iter_editbox_ids().collect::<Vec<_>>();
+            && sim.widgets.is_ancestor_visible(id)
+    };
+    let mut ids: Vec<u64> = sim.widgets.iter_editbox_ids().filter(is_pending).collect();
     ids.sort_unstable();
-    ids.into_iter()
-        .filter_map(|id| {
-            take_visible_text_change(&mut sim, id, defer_user_input)
-                .map(|user_input| (id, user_input))
-        })
-        .collect()
+    ids
 }
 
 /// The loader may already be executing inside Lua. Never borrow its owning cell.
 pub(crate) fn flush_state(state: &mut LuaState) -> crate::Result<()> {
-    let (sim, fonts) = {
-        let data = state
-            .app_data::<WowLuaAppData>()
-            .ok_or_else(|| crate::Error::Other("missing WowLuaAppData".to_string()))?;
-        (Rc::clone(&data.sim_state), data.font_system.clone())
-    };
-    flush_updates(&sim, fonts.as_ref(), |id, name, args| {
-        if name == "OnCursorChanged" {
-            publish_editor_scroll_range(state, id)?;
-        }
-        super::env_events::fire_script_handler_state(state, id, name, args)
+    let (sim, fonts) = flush_inputs(state)?;
+    let ids = editbox_ids(&sim);
+    flush_updates(&sim, fonts.as_ref(), ids, false, |id, name, args| {
+        fire_update(state, id, name, args)
     })
+}
+
+type FlushInputs = (Rc<RefCell<SimState>>, Option<FontSystem>);
+
+fn flush_inputs(state: &mut LuaState) -> crate::Result<FlushInputs> {
+    let data = state
+        .app_data::<WowLuaAppData>()
+        .ok_or_else(|| crate::Error::Other("missing WowLuaAppData".to_string()))?;
+    Ok((Rc::clone(&data.sim_state), data.font_system.clone()))
+}
+
+fn fire_update(state: &mut LuaState, id: u64, name: &str, args: Vec<Val>) -> crate::Result<()> {
+    if name == "OnCursorChanged" {
+        publish_editor_scroll_range(state, id)?;
+    }
+    super::env_events::fire_script_handler_state(state, id, name, args)
 }
 
 fn publish_editor_scroll_range(state: &mut LuaState, editor: u64) -> crate::Result<()> {
@@ -158,10 +149,12 @@ fn publish_editor_scroll_range(state: &mut LuaState, editor: u64) -> crate::Resu
 fn flush_updates(
     sim: &Rc<RefCell<SimState>>,
     fonts: Option<&FontSystem>,
+    ids: Vec<u64>,
+    defer_user_input: bool,
     mut dispatch: impl FnMut(u64, &str, Vec<Val>) -> crate::Result<()>,
 ) -> crate::Result<()> {
-    for id in editbox_ids(sim) {
-        let Some(update) = refresh_editbox(sim, id, fonts) else {
+    for id in ids {
+        let Some(update) = refresh_editbox(sim, id, fonts, defer_user_input) else {
             continue;
         };
         // Preparation and commit have released every state/font borrow here.
@@ -227,15 +220,17 @@ fn refresh_editbox(
     sim: &Rc<RefCell<SimState>>,
     id: u64,
     fonts: Option<&FontSystem>,
+    defer_user_input: bool,
 ) -> Option<EditBoxUpdate> {
     match read_layout_refresh(sim, id) {
-        LayoutRefresh::Unavailable => take_text_change(sim, id),
-        LayoutRefresh::Unchanged => take_text_change(sim, id),
+        LayoutRefresh::Unavailable | LayoutRefresh::Unchanged => {
+            take_text_change(sim, id, defer_user_input)
+        }
         LayoutRefresh::Changed(mut input) => {
             let scroll = multiline_scroll_parent(&sim.borrow(), id);
             let layout = prepare_layout(fonts, &input, scroll.is_some());
             update_scroll_content_height(sim, id, scroll, &mut input, layout.as_ref());
-            commit_presentation(sim, id, input, layout)
+            commit_presentation(sim, id, input, layout, defer_user_input)
         }
     }
 }
@@ -344,6 +339,7 @@ fn commit_presentation(
     id: u64,
     input: EditBoxLayoutInput,
     layout: Option<PreparedEditBoxLayout>,
+    defer_user_input: bool,
 ) -> Option<EditBoxUpdate> {
     let cursor = layout
         .as_ref()
@@ -357,7 +353,7 @@ fn commit_presentation(
     presentation.shaped_text = layout.map(|layout| layout.buffer);
     presentation.cursor_geometry = cursor;
     let text_changed = if visible {
-        frame.take_editbox_text_change(false)
+        frame.take_editbox_text_change(defer_user_input)
     } else {
         None
     };
@@ -368,10 +364,14 @@ fn commit_presentation(
     })
 }
 
-fn take_text_change(sim: &Rc<RefCell<SimState>>, id: u64) -> Option<EditBoxUpdate> {
+fn take_text_change(
+    sim: &Rc<RefCell<SimState>>,
+    id: u64,
+    defer_user_input: bool,
+) -> Option<EditBoxUpdate> {
     let text_changed = {
         let mut sim = sim.borrow_mut();
-        take_visible_text_change(&mut sim, id, false)
+        take_visible_text_change(&mut sim, id, defer_user_input)
     };
     Some(EditBoxUpdate {
         cursor: None,

@@ -89,10 +89,11 @@ fn tooltip_loot_roll_original_hover_resolves_stored_descriptor() {
     ))
     .unwrap();
     // A roll without a descriptor-bearing link stays a miss; no catalog item is invented.
+    // Without a link the admin call takes a roll ID that is an item ID as the item, so use none.
     env.exec(
         r#"
-        A_Admin.StartLootRoll(94, 60000, 'No Link', '', 4, 0)
-        assert(select('#', C_TooltipInfo.GetLootRollItem(94)) == 0, 'descriptor-free roll is a miss')
+        A_Admin.StartLootRoll(99000094, 60000, 'No Link', '', 4, 0)
+        assert(select('#', C_TooltipInfo.GetLootRollItem(99000094)) == 0, 'descriptor-free roll is a miss')
         "#,
     )
     .unwrap();
