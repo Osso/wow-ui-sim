@@ -113,13 +113,7 @@ fn get_achievement_info_returns_full_fifteen_tuple() {
     assert_eq!(name, "Level 10");
     assert_eq!(points, 10);
     assert!(!completed, "not earned by default");
-    // The Wrath text comes from the client data; the other clients use the seed text.
-    let expected = if cfg!(feature = "client-wrath") {
-        "Reach level 10."
-    } else {
-        "Reach Level 10."
-    };
-    assert_eq!(description, expected);
+    assert_eq!(description, "Reach level 10.");
     assert_eq!(icon, 236562);
     assert!(!is_guild);
     assert!(!is_statistic);
