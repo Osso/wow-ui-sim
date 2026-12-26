@@ -3,6 +3,7 @@
 //! Native 12340 cached talent-group selection (TalentInfo_Scripts.cpp:583–595).
 //! Scenario-supplied Wrath rows replace the catalog of `c_api::classic_talents`.
 use crate::c_api::classic_talents::{self, catalog};
+#[cfg(feature = "client-wrath")]
 use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
