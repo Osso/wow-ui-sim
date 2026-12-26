@@ -60,10 +60,10 @@ fn wrath_cast_spell_by_id_populates_the_nine_casting_values() {
     }
 }
 
-/// The use spell of a potion has no simulator record; the client table has its name.
+/// The use spell of a potion.
 #[cfg(feature = "client-wrath")]
 #[test]
-fn a_wrath_cast_event_names_a_spell_without_a_simulator_record() {
+fn a_wrath_cast_event_names_the_spell_of_an_item() {
     env()
         .exec(
             r#"
@@ -96,7 +96,7 @@ fn cast_spell_by_id_populates_unit_casting_info() {
 }
 
 /// No client has the spells 42 and 99999999 and the name. Only Retail and PTR have Ebon Might
-/// (395296), which has a simulator record on each client.
+/// (395296).
 #[test]
 fn a_spell_that_does_not_exist_casts_nothing() {
     let has_ebon_might = cfg!(any(feature = "client-retail", feature = "client-ptr"));
@@ -147,7 +147,7 @@ const MOUNT: ClientSpell = ClientSpell {
     },
 };
 
-/// The use spell of item 118 (Minor Healing Potion). No client has a simulator record of it.
+/// The use spell of item 118 (Minor Healing Potion).
 const USABLE_ITEM: ClientSpell = ClientSpell {
     id: 439,
     name: "Healing Potion",

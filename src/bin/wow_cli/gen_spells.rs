@@ -1,14 +1,11 @@
-//! Generator for spells.rs and spell_descriptions.rs from WoW CSV exports.
+//! Generator for spell_descriptions.rs and spell_effects.rs from WoW CSV exports.
 //!
 //! Reads from `--csv-dir`, else ~/Projects/wow/data/:
-//!   - SpellName.csv (ID, Name_lang)
-//!   - Spell.csv (ID, NameSubtext_lang, ...)
-//!   - SpellMisc.csv (ID, ..., DifficultyID[18], SchoolMask[23],
-//!     SpellIconFileDataID[27], SpellID[33])
-//!   - SpellEffect.csv (ID, ..., DifficultyID[2], EffectIndex[3],
-//!     ImplicitTarget_0[34], SpellID[36])
+//!   - Spell.csv (ID, NameSubtext_lang, Description_lang, ...)
+//!   - SpellEffect.csv (ID, ..., DifficultyID[2], EffectIndex[3], Effect[4], SpellID[36])
 //!
-//! Generates: crates/sim-data/data/spells.rs, crates/sim-data/data/spell_descriptions.rs
+//! Generates: crates/sim-data/data/spell_descriptions.rs, or with `--spell-effects-only`
+//! crates/sim-data/data/spell_effects.rs. `tools/gen_spell_table.py` writes the other spell values.
 
 use super::csv_util::read_csv_records;
 use super::csv_util::{escape_str, parse_csv_line, wow_data_dir};
@@ -17,47 +14,12 @@ use std::fs::File;
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 
-const SPELL_NAME_COLUMN: usize = 1;
-const SPELL_SUBTEXT_COLUMN: usize = 1;
 const SPELL_DESCRIPTION_COLUMN: usize = 2;
-
-#[derive(Clone, Copy)]
-enum EmptySpellText {
-    Keep,
-    Skip,
-}
-
-const SPELL_LOOKUP_TESTS: &[&str] = &[
-    "",
-    "#[cfg(test)]",
-    "mod tests {",
-    "    use super::*;",
-    "",
-    "    #[test]",
-    "    fn test_spell_count() {",
-    "        assert!(SPELL_DB.len() > 100);",
-    "    }",
-    "",
-    "    #[test]",
-    "    fn test_frostbolt() {",
-    "        let spell = get_spell(116).expect(\"spell 116 should exist\");",
-    "        assert_eq!(spell.name, \"Frostbolt\");",
-    "    }",
-    "",
-    "    #[test]",
-    "    fn test_nonexistent_spell() {",
-    "        assert!(get_spell(999_999_999).is_none());",
-    "    }",
-    "}",
-];
 
 #[derive(clap::Args)]
 pub struct Options {
-    /// Add only Attributes_9 to the committed spell records; requires SpellMisc.csv only.
-    #[arg(long)]
-    augment_attributes: bool,
     /// Generate only the required spells' first-effect values.
-    #[arg(long, conflicts_with = "augment_attributes")]
+    #[arg(long)]
     spell_effects_only: bool,
     /// Explicit CSV directory; never uses the shared default data directory.
     #[arg(long)]
@@ -73,173 +35,22 @@ pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
         generate_spell_effect_0_table(&effects, &required_ids, &source_path)?;
         return Ok(());
     }
-    if options.augment_attributes {
-        let path = wow_data.join("SpellMisc.csv");
-        let misc = load_spell_misc(&path)?;
-        let output = Path::new("crates/sim-data/data/spells.rs");
-        let source = std::fs::read_to_string(output)?;
-        let augmented = augment_spell_attributes(&source, &misc, &spell_misc_hash(&path)?)?;
-        std::fs::write(output, augmented)?;
-        println!(
-            "Augmented Attributes_9 from CSV build 12.1.5.70391: {}",
-            output.display()
-        );
-        return Ok(());
-    }
-    let spell_data = load_spell_data(&wow_data)?;
-    std::fs::create_dir_all("data")?;
+    let descriptions = load_spell_descriptions(&wow_data.join("Spell.csv"))?;
+    println!("Spell (descriptions): {} entries", descriptions.len());
     let required_ids = collect_required_spell_ids(&wow_data)?;
-    generate_spell_table(&spell_data, &required_ids, &wow_data)?;
-    generate_spell_descriptions(&spell_data, &required_ids)?;
-    Ok(())
-}
-
-struct SpellData {
-    spell_names: HashMap<u32, String>,
-    spell_subtexts: HashMap<u32, String>,
-    spell_descriptions: HashMap<u32, String>,
-    spell_misc: HashMap<u32, (u32, u32, u32)>,
-    spell_targets: HashMap<u32, u8>,
-}
-
-fn load_spell_data(wow_data: &Path) -> Result<SpellData, Box<dyn std::error::Error>> {
-    let spell_names = load_spell_names(&wow_data.join("SpellName.csv"))?;
-    println!("SpellName: {} entries", spell_names.len());
-
-    let spell_subtexts = load_spell_subtexts(&wow_data.join("Spell.csv"))?;
-    println!("Spell (subtexts): {} entries", spell_subtexts.len());
-
-    let spell_descriptions = load_spell_descriptions(&wow_data.join("Spell.csv"))?;
-    println!("Spell (descriptions): {} entries", spell_descriptions.len());
-
-    let spell_misc = load_spell_misc(&wow_data.join("SpellMisc.csv"))?;
-    println!("SpellMisc (DifficultyID=0): {} entries", spell_misc.len());
-
-    let spell_targets = load_spell_effect_targets(&wow_data.join("SpellEffect.csv"))?;
-    println!("SpellEffect (targets): {} spells", spell_targets.len());
-
-    Ok(SpellData {
-        spell_names,
-        spell_subtexts,
-        spell_descriptions,
-        spell_misc,
-        spell_targets,
-    })
-}
-
-fn generate_spell_table(
-    spell_data: &SpellData,
-    required_ids: &BTreeSet<u32>,
-    wow_data: &Path,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let output_path = Path::new("crates/sim-data/data/spells.rs");
-    let mut out = File::create(output_path)?;
-    write_header(&mut out, &spell_misc_hash(&wow_data.join("SpellMisc.csv"))?)?;
-    let count = build_spell_map(
-        &mut out,
-        &spell_data.spell_names,
-        &spell_data.spell_subtexts,
-        &spell_data.spell_misc,
-        &spell_data.spell_targets,
-        required_ids,
-    )?;
-    write_lookup_fn(&mut out)?;
-    write_tests(&mut out)?;
-    println!("Generated {} spell entries", count);
-    println!("Output: {}", output_path.display());
+    generate_spell_descriptions(&descriptions, &required_ids)?;
     Ok(())
 }
 
 fn generate_spell_descriptions(
-    spell_data: &SpellData,
+    descriptions: &HashMap<u32, String>,
     required_ids: &BTreeSet<u32>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let descriptions_path = Path::new("crates/sim-data/data/spell_descriptions.rs");
     let mut desc_out = File::create(descriptions_path)?;
-    let description_count =
-        write_spell_descriptions(&mut desc_out, &spell_data.spell_descriptions, required_ids)?;
+    let description_count = write_spell_descriptions(&mut desc_out, descriptions, required_ids)?;
     println!("Generated {} compact spell descriptions", description_count);
     println!("Output: {}", descriptions_path.display());
-    Ok(())
-}
-
-fn build_spell_map(
-    out: &mut File,
-    spell_names: &HashMap<u32, String>,
-    spell_subtexts: &HashMap<u32, String>,
-    spell_misc: &HashMap<u32, (u32, u32, u32)>,
-    spell_targets: &HashMap<u32, u8>,
-    required_ids: &BTreeSet<u32>,
-) -> Result<u32, Box<dyn std::error::Error>> {
-    let mut builder = phf_codegen::Map::new();
-    let mut count = 0u32;
-
-    for &spell_id in required_ids {
-        let Some(name) = spell_names.get(&spell_id) else {
-            continue;
-        };
-        let escaped_name = escape_str(name);
-        let subtext = spell_subtexts
-            .get(&spell_id)
-            .map(|s| escape_str(s))
-            .unwrap_or_default();
-        let (icon, school, attributes_9) = spell_misc
-            .get(&spell_id)
-            .map(|&(icon, school, attributes)| (icon, school, Some(attributes)))
-            .unwrap_or((136243, 0, None));
-        let implicit_target = spell_targets.get(&spell_id).copied().unwrap_or(0);
-
-        let value = format!(
-            "SpellInfo {{ name: \"{}\", subtext: \"{}\", icon_file_data_id: {}, \
-             school_mask: {}, implicit_target: {}, attributes_9: {:?} }}",
-            escaped_name, subtext, icon, school, implicit_target, attributes_9
-        );
-        builder.entry(spell_id, &value);
-        count += 1;
-    }
-
-    writeln!(
-        out,
-        "pub static SPELL_DB: phf::Map<u32, SpellInfo> = {};",
-        builder.build()
-    )?;
-    writeln!(out)?;
-    Ok(count)
-}
-
-fn write_header(out: &mut File, misc_hash: &str) -> std::io::Result<()> {
-    writeln!(out, "//! Auto-generated spell data from WoW CSV exports.")?;
-    writeln!(
-        out,
-        "//! SpellMisc.Attributes_9: build 12.1.5.70391; sha256={misc_hash}"
-    )?;
-    writeln!(
-        out,
-        "//! Do not edit manually - regenerate with: wow-cli generate spells"
-    )?;
-    writeln!(out)?;
-    writeln!(out, "#[derive(Debug, Clone, Copy)]")?;
-    writeln!(out, "pub struct SpellInfo {{")?;
-    writeln!(out, "    pub name: &'static str,")?;
-    writeln!(out, "    pub subtext: &'static str,")?;
-    writeln!(out, "    pub icon_file_data_id: u32,")?;
-    writeln!(out, "    pub school_mask: u32,")?;
-    writeln!(
-        out,
-        "    /// ImplicitTarget_0 from first SpellEffect (EffectIndex=0, DifficultyID=0)."
-    )?;
-    writeln!(
-        out,
-        "    /// Determines valid target type: 1=Self, 6=Enemy, 21=Ally, 25=Any, etc."
-    )?;
-    writeln!(out, "    pub implicit_target: u8,")?;
-    writeln!(
-        out,
-        "    /// SpellMisc.Attributes_9 from CSV build 12.1.5.70391; None means no source row."
-    )?;
-    writeln!(out, "    pub attributes_9: Option<u32>,")?;
-    writeln!(out, "}}")?;
-    writeln!(out)?;
     Ok(())
 }
 
@@ -306,46 +117,8 @@ fn write_spell_description_lookup(
     Ok(())
 }
 
-fn write_lookup_fn(out: &mut File) -> std::io::Result<()> {
-    writeln!(
-        out,
-        "pub fn get_spell(id: u32) -> Option<&'static SpellInfo> {{"
-    )?;
-    writeln!(out, "    SPELL_DB.get(&id)")?;
-    writeln!(out, "}}")?;
-    Ok(())
-}
-
-fn write_tests(out: &mut File) -> std::io::Result<()> {
-    write_literal_lines(out, SPELL_LOOKUP_TESTS)?;
-    Ok(())
-}
-
-fn write_literal_lines(out: &mut File, lines: &[&str]) -> std::io::Result<()> {
-    for line in lines {
-        writeln!(out, "{line}")?;
-    }
-    Ok(())
-}
-
-fn load_spell_names(path: &Path) -> Result<HashMap<u32, String>, Box<dyn std::error::Error>> {
-    load_spell_text_column(path, SPELL_NAME_COLUMN, EmptySpellText::Keep)
-}
-
-fn load_spell_subtexts(path: &Path) -> Result<HashMap<u32, String>, Box<dyn std::error::Error>> {
-    load_spell_text_column(path, SPELL_SUBTEXT_COLUMN, EmptySpellText::Skip)
-}
-
 fn load_spell_descriptions(
     path: &Path,
-) -> Result<HashMap<u32, String>, Box<dyn std::error::Error>> {
-    load_spell_text_column(path, SPELL_DESCRIPTION_COLUMN, EmptySpellText::Skip)
-}
-
-fn load_spell_text_column(
-    path: &Path,
-    value_column: usize,
-    empty_spell_text: EmptySpellText,
 ) -> Result<HashMap<u32, String>, Box<dyn std::error::Error>> {
     let file = File::open(path)?;
     let reader = BufReader::new(file);
@@ -353,11 +126,11 @@ fn load_spell_text_column(
 
     for line in read_csv_records(reader)?.into_iter().skip(1) {
         let fields = parse_csv_line(&line);
-        if fields.len() > value_column
+        if fields.len() > SPELL_DESCRIPTION_COLUMN
             && let Ok(id) = fields[0].parse::<u32>()
         {
-            let value = &fields[value_column];
-            if matches!(empty_spell_text, EmptySpellText::Keep) || !value.is_empty() {
+            let value = &fields[SPELL_DESCRIPTION_COLUMN];
+            if !value.is_empty() {
                 map.insert(id, value.clone());
             }
         }
@@ -554,40 +327,6 @@ fn collect_number_literals_after(src: &str, marker: &str, out: &mut BTreeSet<u32
     }
 }
 
-/// Load ImplicitTarget_0 for each spell's first effect (EffectIndex=0, DifficultyID=0).
-///
-/// Columns: DifficultyID[2], EffectIndex[3], ImplicitTarget_0[34], SpellID[36]
-fn load_spell_effect_targets(path: &Path) -> Result<HashMap<u32, u8>, Box<dyn std::error::Error>> {
-    let file = File::open(path)?;
-    let reader = BufReader::new(file);
-    let mut map = HashMap::new();
-
-    for (i, line) in read_csv_records(reader)?.into_iter().enumerate() {
-        if i == 0 {
-            continue;
-        }
-        let f = parse_csv_line(&line);
-        if f.len() < 37 {
-            continue;
-        }
-        let difficulty_id: u32 = f[2].parse().unwrap_or(1);
-        if difficulty_id != 0 {
-            continue;
-        }
-        let effect_index: u32 = f[3].parse().unwrap_or(999);
-        if effect_index != 0 {
-            continue;
-        }
-        let spell_id: u32 = match f[36].parse() {
-            Ok(id) => id,
-            Err(_) => continue,
-        };
-        let target: u8 = f[34].parse().unwrap_or(0);
-        map.entry(spell_id).or_insert(target);
-    }
-    Ok(map)
-}
-
 fn load_spell_effect_0(
     path: &Path,
     required_ids: &BTreeSet<u32>,
@@ -675,95 +414,10 @@ fn spell_effect_csv_hash(path: &Path) -> Result<String, Box<dyn std::error::Erro
     Ok(format!("{:x}", Sha256::digest(std::fs::read(path)?)))
 }
 
-fn load_spell_misc(
-    path: &Path,
-) -> Result<HashMap<u32, (u32, u32, u32)>, Box<dyn std::error::Error>> {
-    let file = File::open(path)?;
-    let reader = BufReader::new(file);
-    let mut map = HashMap::new();
-
-    for (i, line) in read_csv_records(reader)?.into_iter().enumerate() {
-        if i == 0 {
-            continue;
-        }
-        let fields = parse_csv_line(&line);
-        if fields.len() < 34 {
-            continue;
-        }
-        let difficulty_id: u32 = fields[18].parse().unwrap_or(1);
-        if difficulty_id != 0 {
-            continue;
-        }
-        let spell_id: u32 = match fields[33].parse() {
-            Ok(id) => id,
-            Err(_) => continue,
-        };
-        let icon: u32 = fields[27].parse().unwrap_or(136243);
-        let school: u32 = fields[23].parse().unwrap_or(0);
-        // The export stores 32-bit attribute masks as signed integers.
-        let attributes_9 = fields[10].parse::<i32>()? as u32;
-        map.entry(spell_id).or_insert((icon, school, attributes_9));
-    }
-    Ok(map)
-}
-
-fn spell_misc_hash(path: &Path) -> Result<String, Box<dyn std::error::Error>> {
-    use sha2::{Digest, Sha256};
-    Ok(format!("{:x}", Sha256::digest(std::fs::read(path)?)))
-}
-
-/// Preserve every existing byte except the new attribute field and its provenance.
-fn augment_spell_attributes(
-    source: &str,
-    misc: &HashMap<u32, (u32, u32, u32)>,
-    misc_hash: &str,
-) -> Result<String, Box<dyn std::error::Error>> {
-    let mut output = String::new();
-    let mut previous = "";
-    let mut spell_id = None;
-    let mut count = 0;
-    for line in source.split_inclusive('\n') {
-        let trimmed = line.trim();
-        if trimmed.starts_with("//! SpellMisc.Attributes_9:")
-            || trimmed.starts_with("/// SpellMisc.Attributes_9 ")
-            || trimmed.starts_with("pub attributes_9:")
-            || trimmed.starts_with("attributes_9:")
-        {
-            continue;
-        }
-        if trimmed == "SpellInfo {" {
-            spell_id = Some(previous.trim().trim_end_matches(',').parse::<u32>()?);
-        }
-        output.push_str(line);
-        if trimmed == "//! Auto-generated spell data from WoW CSV exports." {
-            output.push_str(&format!(
-                "//! SpellMisc.Attributes_9: build 12.1.5.70391; sha256={misc_hash}\n"
-            ));
-        }
-        if trimmed == "pub implicit_target: u8," {
-            output.push_str("    /// SpellMisc.Attributes_9 from CSV build 12.1.5.70391; None means no source row.\n    pub attributes_9: Option<u32>,\n");
-        }
-        if trimmed.starts_with("implicit_target:") {
-            let id = spell_id.ok_or("spell entry lacks numeric ID")?;
-            let attributes = misc.get(&id).map(|row| row.2);
-            let indent = &line[..line.len() - line.trim_start().len()];
-            output.push_str(&format!("{indent}attributes_9: {attributes:?},\n"));
-            count += 1;
-            spell_id = None;
-        }
-        previous = line;
-    }
-    if count == 0 {
-        return Err("generated spell table contains no formatted spell records".into());
-    }
-    Ok(output)
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
-        augment_spell_attributes, collect_power_catalog_spell_ids, collect_required_spell_ids,
-        load_spell_descriptions, load_spell_misc,
+        collect_power_catalog_spell_ids, collect_required_spell_ids, load_spell_descriptions,
     };
     use std::collections::BTreeSet;
     use std::io::Write;
@@ -816,52 +470,6 @@ mod tests {
             458, 2656, 23227, 23338, 40192, 61425, 72286, 93326, 122708, 171850, 171851, 264058,
         ]);
         assert!(expected.is_subset(&required));
-    }
-
-    #[test]
-    fn augment_attributes_preserves_existing_spell_bytes() {
-        let mut csv = tempfile::NamedTempFile::new().unwrap();
-        writeln!(csv, "{}", vec!["header"; 34].join(",")).unwrap();
-        for (difficulty, attributes) in [(0, "32768"), (1, "65536")] {
-            let mut fields = vec!["0".to_string(); 34];
-            fields[10] = attributes.into();
-            fields[18] = difficulty.to_string();
-            fields[33] = "91".into();
-            writeln!(csv, "{}", fields.join(",")).unwrap();
-        }
-        let source = "//! Auto-generated spell data from WoW CSV exports.\n    pub implicit_target: u8,\n        (\n            91,\n            SpellInfo {\n                name: \"Preserved\",\n                implicit_target: 21,\n            },\n        ),\n";
-        let misc = load_spell_misc(csv.path()).unwrap();
-        let actual = augment_spell_attributes(source, &misc, "fixture-hash").unwrap();
-        assert!(actual.contains("attributes_9: Some(32768),"));
-        let stripped = actual
-            .lines()
-            .filter(|line| {
-                !line.contains("SpellMisc.Attributes_9") && !line.contains("attributes_9:")
-            })
-            .map(|line| format!("{line}\n"))
-            .collect::<String>();
-        assert_eq!(stripped, source);
-        assert_eq!(
-            augment_spell_attributes(&actual, &misc, "fixture-hash").unwrap(),
-            actual
-        );
-    }
-
-    #[test]
-    fn spell_misc_retains_signed_attribute_masks() {
-        let mut csv = tempfile::NamedTempFile::new().unwrap();
-        writeln!(csv, "{}", vec!["header"; 34].join(",")).unwrap();
-        for (id, attributes) in [(91, "32768"), (305, "-2147450880")] {
-            let mut fields = vec!["0".to_string(); 34];
-            fields[10] = attributes.into();
-            fields[23] = "2".into();
-            fields[27] = "123".into();
-            fields[33] = id.to_string();
-            writeln!(csv, "{}", fields.join(",")).unwrap();
-        }
-        let misc = load_spell_misc(csv.path()).unwrap();
-        assert_eq!(misc[&91], (123, 2, 32768));
-        assert_eq!(misc[&305], (123, 2, 2147516416));
     }
 
     #[test]

@@ -2,9 +2,9 @@
 use std::collections::BTreeSet;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::spell_lookup::spell_exists;
-use wow_ui_sim::{spells, traits};
+use wow_ui_sim::traits;
 
-/// The spells of the trait definitions that neither the simulator records nor the client has.
+/// The spells of the trait definitions that the client does not have.
 fn dangling_trait_spells() -> BTreeSet<u32> {
     traits::TRAIT_DEFINITION_DB
         .values()
@@ -15,7 +15,7 @@ fn dangling_trait_spells() -> BTreeSet<u32> {
                 definition.visible_spell_id,
             ]
         })
-        .filter(|&id| id != 0 && spells::get_spell(id).is_none() && !spell_exists(id))
+        .filter(|&id| id != 0 && !spell_exists(id))
         .collect()
 }
 

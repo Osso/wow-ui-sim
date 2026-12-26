@@ -72,7 +72,7 @@ Display formatting/maximum and secret-output behavior remain Retail125-scoped. O
 
 - [x] **VERIFIED (Retail 12.1.5.70688):** `C_Spell.IsRangedAutoAttackSpell` compares its resolved identifier with one shared ranged-ID field. The field starts at zero in the initial image; zero therefore compares true before runtime writes.
 - [x] **VERIFIED (Retail 12.1.5.70688):** the update writer stores an ID when its Spell record has `attributes_9 & 16_777_216 != 0`. Removal clears only when the removed ID equals the stored ID.
-- [ ] The simulator reads the existing catalog `attributes_9` bit and exposes `ranged_auto_attack_spell_id` as a simulator state input. The exact DB2 column identity remains UNKNOWN.
+- [ ] The simulator reads the ranged attribute of the [client spell table](client-spell-table.md) and exposes `ranged_auto_attack_spell_id` as a simulator state input. The exact DB2 column identity remains UNKNOWN.
 - [ ] **INFERRED:** `A_Admin.LearnSpell` and `A_Admin.UnlearnSpell` supply simulator writer inputs. They are not names for the unknown native dispatcher cases.
 - [ ] **UNKNOWN:** the dispatcher case meanings, additional spell-list update trigger, and update order at login remain unresolved. No native event name is assigned.
 

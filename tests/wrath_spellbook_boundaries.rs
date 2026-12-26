@@ -7,8 +7,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 fn unranked_and_missing_spells_remain_separate_and_views_follow_membership() {
     let first = wow_ui_sim::spells::get_spell(2575).unwrap();
     let second = wow_ui_sim::spells::get_spell(2576).unwrap();
-    assert_eq!((first.name, first.subtext), ("Mining", ""));
-    assert_eq!((second.name, second.subtext), ("Mining", ""));
+    assert_eq!((first.name, first.subtext), ("Mining", "Apprentice"));
+    assert_eq!((second.name, second.subtext), ("Mining", "Journeyman"));
     assert!(wow_ui_sim::spells::get_spell(u32::MAX).is_none());
 
     let env = WowLuaEnv::new().unwrap();

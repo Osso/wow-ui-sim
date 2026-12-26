@@ -418,10 +418,10 @@ fn test_clear_lines_clears_spell_id() {
     assert!(is_nil, "ClearLines should clear spell_id");
 }
 
-/// Spell 3 has no simulator record and no description. Its cost and its cast time are in the tables
+/// Spell 3 has no description. Its cost and its cast time are in the tables
 /// of all clients.
 #[test]
-fn a_spell_without_a_simulator_record_shows_its_name_cost_and_cast_time() {
+fn an_unused_spell_shows_its_name_cost_and_cast_time() {
     WowLuaEnv::new()
         .unwrap()
         .exec(

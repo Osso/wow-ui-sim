@@ -962,24 +962,12 @@ fn get_spell_subtext(state: &mut LuaState) -> LuaResult<u32> {
         state.push(subtext);
         return Ok(1);
     }
-    let Some(spell_id) = spell_id.filter(|&id| spells::spell_exists(id)) else {
+    let Some(spell) = spell_id.and_then(spells::get_spell) else {
         return Ok(0);
     };
-    let subtext = create_string_static(state, own_subtext(spell_id));
+    let subtext = create_string_static(state, spell.subtext);
     state.push(subtext);
     Ok(1)
-}
-
-#[cfg(not(classic_client_api))]
-fn own_subtext(spell_id: u32) -> &'static str {
-    spells::get_spell(spell_id).map_or("", |spell| spell.subtext)
-}
-
-/// The shared spell rows are those of Retail. Only the class spells of Era and Anniversary have
-/// rows of their client; the subtext of all other spells is empty.
-#[cfg(classic_client_api)]
-fn own_subtext(spell_id: u32) -> &'static str {
-    super::classic_class_trainer::spell_info(spell_id).map_or("", |spell| spell.subtext)
 }
 
 /// `C_Spell.GetSpellCooldown(spellID)` → `SpellCooldownInfo` table.

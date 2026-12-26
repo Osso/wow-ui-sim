@@ -11,7 +11,7 @@
 //!   wow-cli screenshot -o out.webp   # Render screenshot via running server
 //!   wow-cli extract-textures         # Extract textures to WebP (standalone)
 //!   wow-cli convert-texture foo.BLP  # Convert single BLP to WebP (standalone)
-//!   wow-cli generate spells          # Regenerate crates/sim-data/data/spells.rs from CSVs
+//!   wow-cli generate spells          # Regenerate the spell descriptions from CSVs
 //!   wow-cli generate global-colors   # Regenerate Retail GlobalColor DB2 rows
 //!   wow-cli startup-intern-stats      # Measure startup intern-string churn
 //!   wow-cli global-slot-coverage      # Report Track 3 slot coverage after bootstrap
@@ -271,7 +271,7 @@ struct AuditApiArgs {
 enum GenerateTarget {
     /// Compare pinned generated Blizzard API documentation snapshots
     PatchApiDocs(gen_patch_api_docs::Options),
-    /// Generate crates/sim-data/data/spells.rs from SpellName/Spell/SpellMisc CSVs
+    /// Generate crates/sim-data/data/spell_descriptions.rs from the spell CSVs
     Spells(gen_spells::Options),
     /// Generate shared item data or profile-pinned full item effects
     Items(gen_items::Options),

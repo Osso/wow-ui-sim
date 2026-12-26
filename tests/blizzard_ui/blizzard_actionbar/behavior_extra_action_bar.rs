@@ -175,7 +175,7 @@
 //!    Pins `ActionBarButtonEventsFrame` → `ExtraActionButton1:OnEvent` →
 //!    `:UpdateAction(true)` → `:Update()` → `icon:SetTexture(texture)`,
 //!    where `texture = C_ActionBar.GetActionTexture(slot)` resolved
-//!    `state.action_bars[slot]` through `SPELL_DB` and
+//!    `state.action_bars[slot]` through the client spell table and
 //!    `manifest_interface_data::get_texture_path`.
 //!
 //! ## Regression candidates the assertions catch

@@ -34,7 +34,7 @@ Wrath 12340 behavior supplied by laptop batch 3 (2026-10-18); original Minimap L
 
 - [ ] M2 nonzero minimap view->world transform (dimensions/radius/rotation), normalization, grouped networking, no-player lifecycle and native receive/fade remain unmodeled/unverified. Temporary raw positions are not normalized-coordinate evidence; retirement condition: model the minimap view->world transform.
 - [ ] M3 indoor/outdoor zoom, CVar synchronization and init/switch publication are held: the minimap-mode source, an authenticated indoor/outdoor mutation input and initialization timing are not specified. Do not couple this to IsIndoors/IsOutdoors or invent a first-tick init event; those existing probes remain unchanged.
-- [ ] IsAttackAction attack classification needs spell effect-type data. data/spells.rs carries implicit targets, not effect types; gen_spells.rs extracts targets only. Once effect types are generated, classify first effect ==78. Synthetic occupied-policy controls are not authenticated native spell-ID classification.
+- [ ] IsAttackAction attack classification needs spell effect-type data. The client spell table has the first target, not the effect type. Once effect types are generated, classify first effect ==78. Synthetic occupied-policy controls are not authenticated native spell-ID classification.
 - [ ] X2 diagnostic proof follows [Wrath file-load diagnostics](xml-load-diagnostics.md); inline compile-error continuation remains unproved.
 
 ## Out of scope

@@ -8,6 +8,7 @@
 
 use crate::c_api::action_macros::{is_mount_spell, known_mount_spells};
 use crate::client_profile::ACTIVE;
+use sim_data_profile::spell_table::SpellFlag;
 
 /// A single spell entry in the spellbook.
 #[derive(Debug, Clone, Copy)]
@@ -367,7 +368,8 @@ pub(crate) fn known_name_spells(
 
 /// INFERRED: a recipe is a spell with the trade spell attribute.
 fn is_recipe(spell_id: u32) -> bool {
-    ACTIVE.separates_known_and_book_spells() && crate::trade_spells::is_trade_spell(spell_id)
+    ACTIVE.separates_known_and_book_spells()
+        && crate::spell_lookup::has_flag(spell_id, SpellFlag::TradeSpell)
 }
 
 fn is_hidden(spell_id: u32) -> bool {

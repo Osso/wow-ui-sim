@@ -287,7 +287,7 @@ fn the_base_cooldown_has_no_haste() {
         local cooldown, global = GetSpellBaseCooldown(642)
         assert(cooldown == 300000 and global == 1500, tostring(cooldown))
         assert(select('#', GetSpellBaseCooldown(999999999)) == 0)
-        -- Portal: Stormwind has no simulator record on most clients.
+        -- Portal: Stormwind.
         cooldown, global = GetSpellBaseCooldown(10059)
         assert(cooldown == 60000 and global == 1500, tostring(cooldown))
         -- Word of Mass Recall (OLD) exists without a cooldown.
@@ -297,8 +297,8 @@ fn the_base_cooldown_has_no_haste() {
     );
 }
 
-/// Healing Potion has the category cooldown, and Word of Mass Recall (OLD) has none. Neither has a
-/// simulator record. Ebon Might has a record, but these clients do not have the spell.
+/// Healing Potion has the category cooldown, and Word of Mass Recall (OLD) has none. These
+/// clients do not have Ebon Might.
 #[cfg(any(
     feature = "client-mists",
     feature = "client-era",

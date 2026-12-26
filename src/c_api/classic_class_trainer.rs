@@ -7,8 +7,7 @@
 use crate::c_api::classic_professions::list::{List, Row};
 use crate::c_api::classic_professions::trainer::{self, Filters};
 use crate::lua_api::state::SimState;
-use crate::spells::SpellInfo;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
@@ -68,31 +67,6 @@ fn number<T: std::str::FromStr>(field: &str) -> T {
     field
         .parse()
         .unwrap_or_else(|_| panic!("class trainer number {field:?}"))
-}
-
-/// Spell metadata of the class spells, for the generic spell lookup. School and
-/// target come from the shared spell table where it has the spell.
-static SPELL_INFO: LazyLock<HashMap<u32, SpellInfo>> = LazyLock::new(|| {
-    SPELLS
-        .iter()
-        .map(|entry| (entry.spell, spell_info_of(entry)))
-        .collect()
-});
-
-fn spell_info_of(entry: &ClassSpell) -> SpellInfo {
-    let shared = sim_data::spells::get_spell(entry.spell);
-    SpellInfo {
-        name: entry.name,
-        subtext: entry.rank,
-        icon_file_data_id: entry.icon,
-        school_mask: shared.map_or(0, |spell| spell.school_mask),
-        implicit_target: shared.map_or(0, |spell| spell.implicit_target),
-        attributes_9: None,
-    }
-}
-
-pub fn spell_info(id: u32) -> Option<&'static SpellInfo> {
-    SPELL_INFO.get(&id)
 }
 
 pub fn spell(id: u32) -> Option<&'static ClassSpell> {

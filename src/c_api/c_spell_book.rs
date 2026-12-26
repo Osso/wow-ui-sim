@@ -965,9 +965,7 @@ fn c_spell_book_get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u
         state.push(Val::Nil);
         return Ok(1);
     };
-    let icon_id = spellbook_data::spell_metadata(entry.spell_id)
-        .map(|(_, _, icon)| icon)
-        .unwrap_or(136243);
+    let (_, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
     state.push(Val::Num(icon_id as f64));
     Ok(1)
 }
@@ -1665,8 +1663,7 @@ fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
 
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
-    let (name, _, icon_id) =
-        spellbook_data::spell_metadata(entry.spell_id).unwrap_or(("Unknown", "", 136243));
+    let (name, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
     let name_val = create_string_static(state, name);
     let sub_name_val = create_string_static(state, "");
 

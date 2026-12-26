@@ -78,7 +78,7 @@ fn get_spell_book_item_name(state: &mut LuaState) -> LuaResult<u32> {
     };
 
     let spell = spells::get_spell(entry.spell_id);
-    let name = spell.map(|spell| spell.name).unwrap_or("Unknown");
+    let name = spell.map_or("", |spell| spell.name);
     let name = create_string(state, name);
     let sub_name = create_string(state, "");
     state.push(name);
@@ -128,9 +128,7 @@ fn get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let icon_id = spells::get_spell(entry.spell_id)
-        .map(|spell| spell.icon_file_data_id)
-        .unwrap_or(136243);
+    let icon_id = spells::get_spell(entry.spell_id).map_or(0, |spell| spell.icon_file_data_id);
     state.push(Val::Num(icon_id as f64));
     Ok(1)
 }

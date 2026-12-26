@@ -137,7 +137,7 @@ fn pinned_mount_and_mining_spells_keep_their_names_icons_and_descriptions() {
 #[test]
 fn test_get_spell_info_known_returns_table() {
     let env = env();
-    // Spell 116 = Frostbolt (exists in crates/sim-data/data/spells.rs)
+    // Spell 116 = Frostbolt
     let name: String = env
         .eval("local info = C_Spell.GetSpellInfo(116); return info.name")
         .unwrap();
@@ -264,9 +264,8 @@ fn a_spell_with_an_empty_name_exists() {
         .unwrap();
 }
 
-/// Spell 3 had no record in the simulator.
 #[test]
-fn a_spell_without_a_simulator_record_has_the_data_of_the_client() {
+fn an_unused_spell_has_the_data_of_the_client() {
     let icon = if cfg!(any(
         feature = "client-era",
         feature = "client-anniversary",

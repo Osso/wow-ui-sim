@@ -90,8 +90,6 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 - `src/loader/tests/wow_api_tooltip.rs`: item/spell link payload, cost, cast text.
 - `tests/patch_6_2_0_behavior.rs`: short/full links, cost retention, direct-query
   restoration and frame spell identity through the shared simulator producer.
-- `src/bin/wow_cli/gen_spells.rs` tests: signed attribute masks, default-difficulty
-  selection, attribute-only byte preservation and idempotence.
 
 Bounded proof on runtime `d4fde71d1`: Forever targeted 18/18; Retail library
 2206/0/1 plus cost gates, bare links and original prefork consumer; PTR library
