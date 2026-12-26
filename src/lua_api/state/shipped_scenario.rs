@@ -56,6 +56,7 @@ impl SimState {
             self.seed_scenario_catalog_shop();
             self.seed_scenario_mists_wardrobe();
             self.seed_mists_reputation();
+            self.seed_scenario_mythic_map_catalog();
         }
         self.refresh_class_kit();
         #[cfg(feature = "client-wrath")]
@@ -496,7 +497,7 @@ impl SimState {
             .collect();
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
     fn seed_scenario_mythic_map_catalog(&mut self) {
         use crate::c_api::challenge_run::MapInfo;
         for &(id, name, map_id, seconds, texture, background) in SCENARIO_MYTHIC_MAPS {
@@ -543,6 +544,22 @@ const SCENARIO_MYTHIC_MAPS: &[(i32, &str, i32, i32, i32, i32)] = &[
     (586, "Den of Nalorakk", 2825, 1920, 7478536, 7480226),
     (587, "Murder Row", 2813, 2040, 7467179, 7480225),
     (588, "Altar of Fangs", 2993, 1800, 7956176, 7956210),
+];
+
+// The nine rows of MapChallengeMode, build 5.5.4.70268: ID, name, map and CriteriaCount_0 as the
+// time limit. That table has no icon: INFERRED, the icon and popup background (none) are those of
+// the heroic LFGDungeons row of the map in the same build.
+#[cfg(feature = "client-mists")]
+const SCENARIO_MYTHIC_MAPS: &[(i32, &str, i32, i32, i32, i32)] = &[
+    (2, "Temple of the Jade Serpent", 960, 2700, 632363, 0),
+    (56, "Stormstout Brewery", 961, 2700, 632362, 0),
+    (57, "Gate of the Setting Sun", 962, 2700, 632357, 0),
+    (58, "Shado-Pan Monastery", 959, 3600, 632361, 0),
+    (59, "Siege of Niuzao Temple", 1011, 3000, 643269, 0),
+    (60, "Mogu'shan Palace", 994, 2700, 632359, 0),
+    (76, "Scholomance", 1007, 3300, 136355, 0),
+    (77, "Scarlet Halls", 1001, 2700, 643268, 0),
+    (78, "Scarlet Monastery", 1004, 2700, 136354, 0),
 ];
 
 #[cfg(feature = "client-retail")]

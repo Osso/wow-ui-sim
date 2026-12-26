@@ -126,6 +126,27 @@ fn challenge_mode_map_table_seeds_mists_challenge_map() {
     assert_eq!(background, 654.0);
 }
 
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_mists_scenario_supplies_the_nine_challenge_maps() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        local maps = C_ChallengeMode.GetMapTable()
+        assert(#maps == 9, "maps: " .. #maps)
+        for _, id in ipairs(maps) do
+            local name, infoID, seconds, texture, _, mapID = C_ChallengeMode.GetMapUIInfo(id)
+            assert(name ~= "" and infoID == id and seconds >= 2700, "row " .. id)
+            assert(texture > 0 and mapID > 0, "icon and map of row " .. id)
+        end
+        local name, _, seconds, _, _, mapID = C_ChallengeMode.GetMapUIInfo(58)
+        assert(name == "Shado-Pan Monastery" and seconds == 3600 and mapID == 959)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn challenge_mode_best_time_defaults_empty() {
     let env = env();
