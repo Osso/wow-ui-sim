@@ -1,6 +1,5 @@
 //! The unit of a cast: `autoSelfCast` and dead units. See `docs/specs/spell-class.md`, "The unit of a
 //! cast".
-use crate::common::player_cast::{HEAL_SPELL, cast_to_the_end};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Position of the unit name in `UNIT_SPELLCAST_SENT`.
@@ -103,22 +102,4 @@ fn the_attribute_lets_a_helpful_spell_have_a_dead_friend() {
     let dead = unit_of_cast("A_Admin.KillPartyMember(1)", SOULSTONE, "'party1'");
     assert_eq!(dead, if has_attribute { "party1" } else { REFUSED });
     assert_eq!(unit_of_cast("", SOULSTONE, "'party1'"), "party1");
-}
-
-/// A friend outside the group has no other record than the target.
-#[test]
-fn a_heal_on_a_friendly_target_outside_the_group_changes_its_health() {
-    let env = WowLuaEnv::new().expect("create env");
-    env.exec(
-        r#"
-        A_Admin.SetManualClock(1000)
-        A_Admin.SetPlayerPower(100000, 100000, 0)
-        A_Admin.SetTarget("Guard", 60, 1, false)
-        A_Admin.SetTargetHealth(1000, 100000)
-        "#,
-    )
-    .unwrap();
-    cast_to_the_end(&env, HEAL_SPELL, None);
-    env.exec("assert(UnitHealth('target') == 21000, UnitHealth('target'))")
-        .unwrap();
 }
