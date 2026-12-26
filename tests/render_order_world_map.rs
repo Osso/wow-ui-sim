@@ -96,12 +96,28 @@ fn assert_map_tile_quad_bounds(bounds: (f32, f32, f32, f32), rect: (f32, f32, f3
     }
 }
 
+/// The Mists minimap fades the shine of its tracking button in and out for one second after login
+/// (`MinimapTracking_Dropdown.lua`), inside the strip that the test compares.
+fn finish_stock_fades(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    for _ in 0..30 {
+        if env
+            .eval("return not FADEFRAMES or #FADEFRAMES == 0")
+            .unwrap()
+        {
+            return;
+        }
+        env.fire_on_update(0.1).expect("OnUpdate should run");
+    }
+    panic!("a stock fade did not end in three seconds");
+}
+
 #[test]
 fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
     let env = env_with_isolated_world_map_ui();
     // `open_world_map` ticks once: give the baseline the same tick.
     wow_ui_sim::startup::process_pending_timers(&env);
     wow_ui_sim::startup::fire_one_on_update_tick(&env);
+    finish_stock_fades(&env);
 
     let baseline_batch = build_screenshot_like_batch(&env, 1024, 768, None);
     let mut baseline_mgr = make_texture_manager();
