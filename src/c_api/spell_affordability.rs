@@ -53,11 +53,12 @@ pub(crate) fn power_pool(sim: &SimState, power_type: i8) -> Option<(i32, i32)> {
 }
 
 /// The lowest price of the spell in displayed points. VERIFIED on Retail, Mists and Forever (clean
-/// room answer 147, item 4): each part is divided and cut to an integer before the sum. A power
-/// that the spell gives is a negative amount in the table, and its price is 0 (VERIFIED, answer 321).
+/// room answers 147 and 323): each part is a whole number before the sum. The part of the base mana
+/// is rounded, the others are cut. A power that the spell gives is a negative amount in the table,
+/// and its price is 0 (VERIFIED, answer 321).
 pub(crate) fn min_cost_points(sim: &SimState, cost: &SpellPowerCost) -> i32 {
     let price = cost.mana_cost / units_per_point(cost.power_type)
-        + percentage(base_power(sim, cost.power_type), cost.cost_pct)
+        + base_part(sim, cost.power_type, cost.cost_pct)
         + percentage(maximum_power(sim, cost.power_type), cost.cost_max_pct);
     price.max(0)
 }
@@ -76,22 +77,23 @@ pub(crate) fn total_cost_points(sim: &SimState, cost: &SpellPowerCost) -> i32 {
 /// The price of each second in whole displayed points (VERIFIED, answer 321, B3).
 pub(crate) fn points_per_second(sim: &SimState, cost: &SpellPowerCost) -> i32 {
     let price = cost.cost_per_sec / units_per_point(cost.power_type)
-        + percentage(base_power(sim, cost.power_type), cost.cost_per_sec_pct);
+        + base_part(sim, cost.power_type, cost.cost_per_sec_pct);
     price.max(0)
 }
 
-fn base_power(sim: &SimState, power_type: i8) -> i32 {
-    if power_type == MANA_POWER_TYPE {
-        base_mana(sim)
-    } else {
-        maximum_power(sim, power_type)
-    }
+/// VERIFIED on Retail, Mists and Forever (clean room answer 323, E1): 32 bits in this order, rounded
+/// to the nearest whole number. INFERRED: an exact .5 to the even one, and the same rule for the
+/// price of each second.
+fn base_part(sim: &SimState, power_type: i8, percent: f32) -> i32 {
+    (percent * base_power(sim, power_type) as f32 * 0.01).round_ties_even() as i32
 }
 
-/// The native client takes the percentage from the base mana (INFERRED, item 4). The simulator has
-/// no base mana, so the maximum mana replaces it.
-fn base_mana(sim: &SimState) -> i32 {
-    maximum_power(sim, MANA_POWER_TYPE)
+/// INFERRED: the maximum, for a power that is not mana and on a client without a known base mana.
+fn base_power(sim: &SimState, power_type: i8) -> i32 {
+    let base_mana = (power_type == MANA_POWER_TYPE)
+        .then(|| crate::base_mana::player_base_mana(sim))
+        .flatten();
+    base_mana.unwrap_or_else(|| maximum_power(sim, power_type))
 }
 
 fn maximum_power(sim: &SimState, power_type: i8) -> i32 {
@@ -100,4 +102,23 @@ fn maximum_power(sim: &SimState, power_type: i8) -> i32 {
 
 fn percentage(maximum: i32, percent: f32) -> i32 {
     (maximum as f32 * percent / 100.0) as i32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_part_of_the_base_mana_is_rounded() {
+        let mut sim = SimState::default();
+        for (base, percent, want) in [
+            (250_000, 2.0, 5000),
+            (412, 7.0, 29),    // 28.84
+            (1760, 37.8, 665), // 665.28
+            (0, 10.0, 0),
+        ] {
+            sim.player.supplied_base_mana = Some(base);
+            assert_eq!(base_part(&sim, MANA_POWER_TYPE, percent), want);
+        }
+    }
 }

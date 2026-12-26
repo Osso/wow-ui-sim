@@ -107,6 +107,7 @@ pub use sim_data::specializations;
     feature = "client-anniversary",
     feature = "client-wowforever"
 ))]
+pub(crate) mod base_mana;
 pub(crate) mod class_spellbook;
 pub mod peaceful_spells;
 pub mod spell_auto_place;

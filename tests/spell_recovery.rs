@@ -193,6 +193,43 @@ fn a_rage_cost_is_in_displayed_points() {
     );
 }
 
+/// Fireball. VERIFIED on Retail, Mists and Forever (clean room answer 323): the percentage is of the
+/// base mana.
+#[test]
+fn a_cost_in_percent_is_a_part_of_the_base_mana() {
+    let (of_20000, of_30000) = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        (200, 300)
+    } else if cfg!(feature = "client-mists") {
+        (800, 1200)
+    } else if cfg!(feature = "client-wrath") {
+        (1600, 2400)
+    } else {
+        (30, 30)
+    };
+    run(
+        &caster(0),
+        &format!(
+            r#"
+            local function cost() return C_Spell.GetSpellPowerCost(133)[1].cost end
+            local ofTheClass = cost()
+            A_Admin.SetBaseMana(20000)
+            assert(cost() == {of_20000}, cost())
+            A_Admin.SetPlayerPower({of_20000} - 1, 50000, 0)
+            assert(cost() == {of_20000}, "the maximum does not change the cost")
+            assert(select(2, C_Spell.IsSpellUsable(133)) == true)
+            A_Admin.SetPlayerPower({of_20000}, 50000, 0)
+            assert(select(2, C_Spell.IsSpellUsable(133)) == false)
+            A_Admin.SetBaseMana(30000)
+            assert(cost() == {of_30000}, cost())
+            assert(not pcall(A_Admin.SetBaseMana, -1))
+            A_Admin.SetPlayerPower(100000, 100000, 0)
+            A_Admin.SetBaseMana()
+            assert(cost() == ofTheClass, cost())
+            "#
+        ),
+    );
+}
+
 /// Heart Strike costs 10 percent of the maximum health with one aura, 3 percent with another.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]

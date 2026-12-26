@@ -80,8 +80,15 @@ Item numbers are those of clean room answer 147.
   refused.
 - [ ] `GetSpellPowerCost` and the refusal use displayed points. The tables hold more than one unit
   for a point of some powers (`PowerType.DisplayModifier`): 15 rage is 150. VERIFIED on Retail, Mists
-  and Forever (item 4): each part of the cost is cut to an integer before the sum. `PowerCostMaxPct`
-  is of the maximum power. INFERRED: `PowerCostPct` is of the base mana.
+  and Forever (item 4): each part of the cost is a whole number before the sum. `PowerCostMaxPct`
+  is of the maximum power, and its part is cut.
+- [ ] `PowerCostPct` is of the base mana, and its part is rounded to the nearest whole number (VERIFIED
+  on Retail, Mists and Forever, clean room answer 323). INFERRED: an exact .5 goes to the even number,
+  the percentage of each second has the same rule, and a power that is not mana uses its maximum.
+- [ ] The base mana comes from the table of the client by class and level. A class or level without a
+  value has 0. `A_Admin.SetBaseMana(amount)` replaces it; without an argument the table applies again.
+  INFERRED: the server of the client sends the values of these tables.
+- [ ] Era, Anniversary and Wrath have no known table: the maximum mana replaces the base mana (INFERRED).
 - [ ] `GetSpellPowerCost` gives all costs of the table, also those of 0 (VERIFIED on Retail and Mists,
   clean room answer 321). `hasRequiredAura` is true only if the cost needs an aura and the player has
   it. Without that aura `minCost` and `cost` are 0: this is not a free cast. `cost` includes the
@@ -96,6 +103,8 @@ Item numbers are those of clean room answer 147.
 - VERIFIED: `SpellCooldowns`, `SpellCategories` and `SpellPower`, difficulty 0, of the client build
   that each file in `data/spell_recovery/` and `data/spell_power/` names
   (`tools/gen_spell_recovery.py`).
+- The base mana: the game tables that `data/base_mana/provenance.json` names
+  (`tools/gen_base_mana.py`), read by `src/base_mana.rs`.
 - The generator compares the recovery table with the CSV files and stops if a spell with a cooldown,
   a category, charges or the global cooldown is absent. The table is binary; its layout is in the
   generator, and `src/spell_recovery/table.rs` reads it.
@@ -106,7 +115,9 @@ Item numbers are those of clean room answer 147.
 ## Known gaps
 
 - [ ] The charge functions raise no error for a negative or wrong-type argument. The native client does.
-- [ ] The simulator has no base mana. `PowerCostPct` uses the maximum mana.
+- [ ] Mists multiplies the cost of a spell with a `SpellScaling` row by a factor of the cast time at a
+  low level (VERIFIED, answer 323, A3). The simulator has no such factor.
+- [ ] The base mana of Era, Anniversary and Wrath is UNKNOWN.
 - [ ] UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the charges. The simulator does not send
   it; native it comes after `SPELL_UPDATE_COOLDOWN` in one drain.
 - [ ] `SPELL_UPDATE_COOLDOWN` never names a base spell. The direction of that value is UNKNOWN.

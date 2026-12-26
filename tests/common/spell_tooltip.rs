@@ -28,7 +28,7 @@ pub fn rows_after_name(env: &WowLuaEnv, script: &str) -> Vec<String> {
 }
 
 /// `3,500 Mana`: the first price of `C_Spell.GetSpellPowerCost`. The number itself is not in a test: a
-/// percentage uses the maximum mana, because the simulator has no base mana.
+/// percentage is of the base mana, which the class and the level select.
 pub fn mana_cost_text(env: &WowLuaEnv, spell_id: u32) -> String {
     let points: i32 = env
         .eval(&format!(

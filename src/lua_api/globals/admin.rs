@@ -768,7 +768,8 @@ fn register_player_identity(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetPlayerEffectiveLevel", set_player_effective_level)?
         .set_function("SetPlayerSex", set_player_sex)?
         .set_function("SetPlayerHealth", set_player_health)?
-        .set_function("SetPlayerPower", set_player_power)?;
+        .set_function("SetPlayerPower", set_player_power)?
+        .set_function("SetBaseMana", set_base_mana)?;
     #[cfg(feature = "charged-power-points")]
     let builder = builder.set_function(
         "SetUnitChargedPowerPoints",
@@ -2070,6 +2071,20 @@ fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
     }
     let change = update_player_power(state, cur, max, power_type)?;
     announce_player_power(state, &change)?;
+    Ok(0)
+}
+
+/// `A_Admin.SetBaseMana([amount])`: nil gives the player the value of the table again.
+fn set_base_mana(state: &mut LuaState) -> LuaResult<u32> {
+    let amount = Option::<i32>::from_stack(state, 1)?;
+    if amount.is_some_and(|amount| amount < 0) {
+        return Err(rilua::runtime_error(
+            "A_Admin.SetBaseMana: expected 0, a positive amount, or nil",
+        ));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    sim.player.supplied_base_mana = amount;
+    sim.usability_watch.mark_dirty();
     Ok(0)
 }
 

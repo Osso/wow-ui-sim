@@ -101,8 +101,8 @@ tests. These are simulator tests, not new native runtime observations.
 ## Known gaps (current cycle)
 
 - [ ] PTR native evidence is build 70668, not pinned simulator UI 70493.
-- [ ] The simulator has no base mana: a percentage uses the maximum mana. The tooltip agrees with
-  `C_Spell.GetSpellPowerCost`, but the number can differ from the client.
+- [ ] The amounts are those of `C_Spell.GetSpellPowerCost`; their gaps are in
+  [spell-recovery](spell-recovery.md#known-gaps).
 - [ ] The simulator has no modifiers of costs and ranges from talents, auras and equipment, no reach of
   the units and no range factor of a ranged weapon. A range is the number of the table.
 - [ ] The current power display of the player does not change the name of a cost.
