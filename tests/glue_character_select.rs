@@ -1022,7 +1022,7 @@ fn assert_mists_game_logo_refreshes_from_current_mode(env: &common::LockedEnv) {
 
 // UNKNOWN (Mists 5.5.4.70268 UI outcome): Classic CharacterSelect calls
 // GetCurrentGameModeDisplayInfo at line 2845; R88ak does not establish its host data or screen effect.
-#[cfg(not(feature = "client-mists"))]
+#[cfg(not(any(feature = "client-mists", feature = "client-wrath")))]
 #[test]
 fn character_select_screen_shows_character_select_not_login() {
     test_timeout! {
@@ -1158,6 +1158,8 @@ fn character_select_hides_chat_frames() {
     }
 }
 
+// Wrath has no glue UI.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn character_select_populates_character_roster() {
     test_timeout! {
@@ -1217,7 +1219,7 @@ fn character_select_populates_character_roster() {
 
 // VERIFIED (Mists cache 5.5.4.70268): Classic CharacterSelect uses
 // CharacterSelectCharacterFrame with a ScrollBar, not the Mainline ScrollBox.
-#[cfg(not(feature = "client-mists"))]
+#[cfg(not(any(feature = "client-mists", feature = "client-wrath")))]
 #[test]
 fn character_select_builds_scrollbox_entries() {
     test_timeout! {
@@ -1456,6 +1458,8 @@ fn forever_basic_character_info_requires_guid_and_unknown_returns_no_values() {
     assert_eq!(arity, 0);
 }
 
+// Wrath has no glue UI.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn character_select_can_transition_to_character_create_without_lua_errors() {
     test_timeout! {
@@ -2333,7 +2337,7 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
 
 // UNKNOWN (Mists 5.5.4.70268 native consumer): this test expects
 // `CharacterCreateFrame.NameChoiceFrame`, which R88ak does not establish.
-#[cfg(not(feature = "client-mists"))]
+#[cfg(not(any(feature = "client-mists", feature = "client-wrath")))]
 #[test]
 #[cfg(not(any(
     feature = "client-retail",
@@ -2374,7 +2378,7 @@ fn character_create_action_updates_player_name_without_lua_errors() {
 // UNKNOWN (Mists 5.5.4.70268): this probe targets
 // C_CharacterCreation.SetInCharacterCreate; the selected Classic Lua uses the
 // legacy global SetInCharacterCreate instead.
-#[cfg(not(feature = "client-mists"))]
+#[cfg(not(any(feature = "client-mists", feature = "client-wrath")))]
 #[test]
 fn character_create_records_screen_state() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
@@ -2386,6 +2390,8 @@ fn character_create_records_screen_state() {
     assert!(!env.state().borrow().in_character_create);
 }
 
+// Wrath has no glue UI.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn character_create_screen_can_boot_directly() {
     test_timeout! {
@@ -2681,7 +2687,7 @@ fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
 
 // VERIFIED (Mists cache 5.5.4.70268): Classic CharacterCreate names this
 // control `CharCreateBackButton`, not `CharacterCreateFrame.BackButton`.
-#[cfg(not(feature = "client-mists"))]
+#[cfg(not(any(feature = "client-mists", feature = "client-wrath")))]
 #[test]
 fn character_create_screen_populates_races_classes_and_customizations() {
     test_timeout! {
