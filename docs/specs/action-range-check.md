@@ -19,7 +19,7 @@ Source of the rules: clean room answers 326, part A, 328, which corrects 326, A3
 | Equipment set, battle pet, flyout, empty slot | none, thus no check |
 
 - [ ] The unit is the argument of `IsActionInRange`, else the unit of the macro, else the default. The default is the target. A helpful spell uses the player while the key of the modified click `SELFCAST` is held, also with a friendly target.
-- [ ] The range does not read `autoSelfCast`: with a hostile target or without a target, a helpful spell has no check (VERIFIED on Retail; INFERRED on Mists, PTR and Forever), but the cast goes to the player. The key does not change a named unit.
+- [ ] The range does not read `autoSelfCast`: with a hostile target or without a target, a helpful spell has no check (VERIFIED on Retail; INFERRED on Mists, PTR and Forever), but with the setting on the cast goes to the player. The key does not change a named unit.
 - Known gap: with soft targeting, the client can take a friendly soft target (the role is INFERRED). The simulator does not.
 - [ ] A missing unit has no check, nor has one with the wrong reaction for the spell. A spell without a unit in its [target mask](spell-class.md#the-class-is-not-the-target-mask), for example a passive spell or a spell on the player only, has no check.
 - [ ] A dead unit: the target mask of the spell decides, not its effect (clean room answer 329, B; INFERRED on Era, Anniversary and Wrath). The bits are in the [spell table](client-spell-table.md).
@@ -27,7 +27,7 @@ Source of the rules: clean room answers 326, part A, 328, which corrects 326, A3
   - Another spell takes a dead unit only if its mask has a corpse or a dead unit, or if bit 0 of `Attributes_2` is set, and its mask must also have the reaction of the unit. A heal gives nil. Soulstone 20707 has a result on Retail, PTR and Mists and nil on Forever, whose row does not have the bit.
   - A mask with a dead unit takes no living unit.
   - A corpse target of an effect (121) counts on Retail, PTR and Forever, not on Mists (VERIFIED); INFERRED: also not on Era, Anniversary and Wrath.
-- Known gaps for a dead unit: the simulator has no corpse objects, so the range is that of the unit; natively it is that of the corpse, if one is found. A dead friend that is not a player, the third unit flag that also lets a dead unit pass, the party and raid parts of the mask, and the newer spells with another source of the mask are not modeled. A hostile target counts only from the first target of the spell. The reaction rule for a living unit and the cast rule wait for clean room question 324.
+- Known gaps for a dead unit: the simulator has no corpse objects, so the range is that of the unit; natively it is that of the corpse, if one is found. A dead friend that is not a player, the third unit flag that also lets a dead unit pass, the party and raid parts of the mask, and the newer spells with another source of the mask are not modeled. A hostile target counts only from the first target of the spell.
 
 ## Enable
 
@@ -52,6 +52,6 @@ Without a supplied range no action is resolved and no macro is evaluated. With o
 ## Cast without a unit
 
 - [ ] A helpful spell goes to the player while the `SELFCAST` key is held, also with a friendly target (clean room answer 328, B4: VERIFIED on Retail; INFERRED on the other clients).
-- Known gap: with `autoSelfCast` off, a helpful spell without a friendly target must not go to the player (VERIFIED). The simulator sends it to the player with each value of the setting. The repair needs the target rules of each spell.
+- [ ] The other steps, also `autoSelfCast`: [the unit of a cast](spell-class.md#the-unit-of-a-cast).
 
 Tests: `tests/combat_verbs.rs`, `tests/action_range_check.rs`, `tests/admin_combat_api.rs`, `tests/blizzard_ui/blizzard_actionbar/behavior_button_range_check.rs`.

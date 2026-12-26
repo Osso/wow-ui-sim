@@ -4,7 +4,7 @@ use crate::c_api::action_macros::{MacroTarget, resolve_slot_macro, target_withou
 use crate::c_api::action_usability::replacement;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
-use crate::lua_api::game_data::{SpellTargetType, spell_has_reaction, spell_target_type};
+use crate::lua_api::game_data::{SpellTargetType, spell_can_have, spell_target_type};
 use crate::lua_api::globals::real::modifier_keys::is_self_cast_key_down;
 use crate::lua_api::globals::targeting_verbs::{cast_target_for_unit, unit_record};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
@@ -12,8 +12,6 @@ use crate::lua_api::state_types::CollectionAction;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-use sim_data_profile::spell_table::{self, SpellFlag, SpellRow};
-use sim_input::TargetInfo;
 use std::collections::HashMap;
 
 #[derive(Debug, Default)]
@@ -62,7 +60,7 @@ pub(crate) fn checked_range(
         None => default_unit(state, spell)?,
     };
     let sim = borrow_state(state)?;
-    let target = unit_record(&sim, unit).filter(|target| can_have(spell, target));
+    let target = unit_record(&sim, unit).filter(|target| spell_can_have(spell, target));
     Ok(target.and_then(|target| supplied_range(&sim, spell, &target.guid)))
 }
 
@@ -95,41 +93,11 @@ pub(crate) fn default_unit(state: &mut LuaState, spell: u32) -> LuaResult<&'stat
 pub(crate) fn queried_range(sim: &SimState, spell: u32, unit: &str) -> Option<bool> {
     let is_harmful = spell_target_type(spell) == SpellTargetType::Harmful;
     let target = cast_target_for_unit(sim, unit, is_harmful)?;
-    if !can_have(spell, &target) {
+    if !spell_can_have(spell, &target) {
         return None;
     }
     supplied_range(sim, spell, &target.guid)
         .or_else(|| unit_is_reachable(sim, unit).then_some(true))
-}
-
-fn can_have(spell: u32, unit: &TargetInfo) -> bool {
-    let Some(row) = spell_table::client_table().row(spell) else {
-        return false;
-    };
-    if unit.health > 0 {
-        !row.has(SpellFlag::DeadUnit) && spell_has_reaction(spell, unit)
-    } else {
-        can_have_dead(spell, &row, unit)
-    }
-}
-
-/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 329, B): a corpse bit takes a dead
-/// player. Each other type of the mask needs a bit or an attribute that lets a dead unit pass.
-/// INFERRED on Era, Anniversary and Wrath.
-fn can_have_dead(spell: u32, row: &SpellRow, unit: &TargetInfo) -> bool {
-    let corpse = if unit.is_enemy {
-        SpellFlag::CorpseEnemy
-    } else {
-        SpellFlag::CorpseAlly
-    };
-    let passes = [
-        SpellFlag::CorpseAlly,
-        SpellFlag::CorpseEnemy,
-        SpellFlag::DeadUnit,
-        SpellFlag::AllowsDeadTarget,
-    ];
-    (unit.is_player && row.has(corpse))
-        || (passes.into_iter().any(|flag| row.has(flag)) && spell_has_reaction(spell, unit))
 }
 
 /// The supplied value for the spell and the unit with this GUID.

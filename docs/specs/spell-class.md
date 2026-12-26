@@ -31,10 +31,29 @@ A cast and a range check ask which units a spell takes. This is the target mask,
 
 - [ ] The mask is `Targets` with the bits of the targets of all effects: an enemy, a friend (ally, party, raid) or any unit. VERIFIED for the bits of the friendly targets (answer 329, B) and for the enemy targets 6 and 53 of the first effect (answer 324, B4). INFERRED: the enemy targets of the later effects, and target 25 as any unit.
 - [ ] The range check, `C_Spell.IsSpellInRange` and the unit of a cast accept a unit if the mask has any unit or the reaction of the unit. A mask without a unit has no range check, and its cast needs no unit. The rule for a dead unit is in the [range check](action-range-check.md).
-- [ ] A cast without a unit is refused only if the mask has an enemy. INFERRED: a spell for any unit is cast. INFERRED from the lists of answers 324, B4 and 329, B, which have no cone and no area: such a spell, for example Cone of Cold 120, is cast without a target.
-- [ ] A hostile target does not stop a cast without a unit argument if the mask has no enemy: a form starts, and a heal goes to the player ([known gap](action-range-check.md) for `autoSelfCast` off). INFERRED: with a hostile unit as the argument, a spell whose mask has only a friend is refused.
-- [ ] A cast on a dead unit is refused. VERIFIED for the range check (answer 329, B), INFERRED for the cast. Known gap: the cast of a resurrection needs a dead unit, and the cast does not read the attribute that lets a dead unit pass.
+- [ ] A cast without a target needs one if the mask has an enemy or, with the exception of the player below, a friend. INFERRED: a spell for any unit is cast. INFERRED from the lists of answers 324, B4 and 329, B, which have no cone and no area: such a spell, for example Cone of Cold 120, is cast without a target.
+- [ ] A hostile target does not stop a spell whose mask has no unit, for example a form.
+- [ ] The range check and the cast have one rule for a dead unit: the corpse bits, or bit 0 of `Attributes_2` together with the reaction of the unit. So Resurrection goes to a dead friend and is refused for a living one, and a heal is refused for a dead one. VERIFIED for the range (answer 329, B) and for the cast (answer 331, C1), with or without a named unit. The simulator does not model that the friend becomes alive.
+- [ ] INFERRED: a cast on a named unit that the spell cannot have is refused, also with `autoSelfCast` on.
+
+- [ ] VERIFIED (answer 331, A3): the client sends a spell with an empty mask at once, with an empty target GUID, with or without the key and a target. INFERRED: `UNIT_SPELLCAST_SENT` then has no name, also if the caller names a unit. UNKNOWN: the spells of two exceptions, which send the selected GUID.
+- Known difference (answer 331, D2, VERIFIED): the client adds the first target of each effect on Retail, PTR and Forever, and that of the first effect only on Mists. The simulator adds both targets of all effects. No spell that a player can cast changes on Retail, PTR and Forever; six do on Mists, for example Symbiosis 110309, which would need no unit. UNKNOWN: how the client gives them their unit.
+
 - UNKNOWN: whether the `SELFCAST` key gives a spell for any unit to the player. The simulator does so only for a mask with a friend and without an enemy.
+
+## The unit of a cast
+
+Clean room answer 328, B. The order after the first unit is VERIFIED on Retail, Mists, PTR and Forever. The first unit is VERIFIED for `UseAction` and `CastSpellByName` on Retail; INFERRED for them on the other clients, for `CastSpellByID` and for items. All of it is INFERRED on Era and Anniversary. It applies to a cast without a named unit of a spell whose mask has a friend or the corpse of a friend, and no enemy and not any unit.
+
+- [ ] The first unit is the player while the `SELFCAST` key is held, else the target. If the spell accepts it, it gets the spell, and `autoSelfCast` is not read.
+- [ ] If the first unit is hostile or absent, `autoSelfCast` is on and the spell accepts the player, the player gets the spell.
+- [ ] A friendly target that the spell does not accept, for example a dead one for a heal, does not send the spell to the player.
+- [ ] With `autoSelfCast` off, a hostile or absent target does not send the spell to the player. Known deviation: the cast then fails with `UNIT_SPELLCAST_FAILED`.
+- Known deviation: the client starts the targeting cursor, without `UNIT_SPELLCAST_FAILED`, for a helpful spell with `autoSelfCast` off and no friendly target, for a resurrection on a living friend, and for Skinning on a living unit (code path VERIFIED, answer 331, B1, C2, C3; the masks of these spells INFERRED). The simulator has no such cursor yet.
+- The key inverts the setting in that second step (VERIFIED). It has no effect here: with the key the first unit is the player, a friend.
+- `UNIT_SPELLCAST_SENT` has the name of the player if the player gets the spell: INFERRED; his GUID in the request is VERIFIED (answer 331, A1, A2). The unit is fixed at the start of the cast.
+- Wrath: UNKNOWN. The simulator does not read the setting there; a cast without a friendly target goes on, and a heal goes to the player, without a name in `UNIT_SPELLCAST_SENT`. The key and the rule for a dead named unit are those of the other clients (INFERRED).
+- UNKNOWN: a mask with an enemy and a friend, or with any unit, together with the setting. The simulator does not read the setting for them. It also does not have the friendly soft target of answer 328, B6.
 
 `C_Spell.IsSelfBuff` still reads only the first target.
 
@@ -48,9 +67,10 @@ A cast and a range check ask which units a spell takes. This is the target mask,
 - `tools/gen_spell_table.py`: `classify`, `classify_action`, `unit_flags`
 - `src/c_api/c_spell.rs`: `spell_targeting`, `action_targeting`
 - `src/lua_api/globals/action_bar_api/targeting.rs`, `src/lua_api/globals/real/legacy_spell_class.rs`
-- `src/lua_api/game_data.rs`: `spell_target_type`, `spell_accepts`, `spell_has_reaction`
+- `src/lua_api/game_data.rs`: `spell_target_type`, `spell_accepts`, `spell_can_have`, `spell_needs_friend`
+- `src/lua_api/globals/combat_verbs.rs`: `selected_unit`
 
 ## Tests asserting this spec
 
-- `tests/spell_class.rs`, `tests/item_targeting.rs`, `tests/c_item_api/c_item.rs`, `tests/spellbook_catalog_projections.rs`
+- `tests/spell_class.rs`, `tests/self_cast.rs`, `tests/item_targeting.rs`, `tests/c_item_api/c_item.rs`, `tests/spellbook_catalog_projections.rs`
 - `tools/test_gen_spell_table.py`, `crates/sim-data-profile/src/spell_table.rs`
