@@ -85,6 +85,7 @@ const XML: &str = r#"<Ui>
 </Ui>"#;
 
 const XML_INSTALLS: &str = r#"
+    assert(rawget(_G, "__wow_uisim_reject_xml_script") == nil, "the loader helper is private")
     CreateFrame("Frame", "PlainFromLua", UIParent, "PlainTemplate")
     for _, frame in ipairs({ PlainTop, PlainChild, PlainFromLua }) do
         assert(frame:GetScript("OnShow"), frame:GetName() .. ": sibling script")

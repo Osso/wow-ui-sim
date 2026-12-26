@@ -21,6 +21,7 @@ The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScrip
 
 - [ ] A name the client has, on an object that does not take it, warns `%s: Unknown script element %s` (Retail, PTR, Forever) or `Frame %s: Unknown script element %s` (other clients). Sibling scripts install. VERIFIED for Retail and Mists formats; the other clients are INFERRED. The first `%s` is the object name, or the object type when it has none (UNKNOWN natively).
 - [ ] A name the client lacks is dropped without that warning.
+- [ ] The loader helper for a refused script is not a global.
 
 ### Dispatch
 

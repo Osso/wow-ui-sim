@@ -694,7 +694,9 @@ fn install_generated_scripts(
     frame_id: u64,
     script_code: &str,
 ) -> LuaResult<()> {
-    let chunk = format!("local frame, __wow_evaluate_xml_wrapper = ...\n{script_code}");
+    let chunk = format!(
+        "local frame, __wow_evaluate_xml_wrapper, __wow_reject_xml_script = ...\n{script_code}"
+    );
     let saved_slots = state.global_slots.take();
     let func =
         crate::loader::chunk_cache::load_chunk(state, &chunk, "template-scripts-no-global-slots")
@@ -703,9 +705,12 @@ fn install_generated_scripts(
     let func = func?;
     crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &func)
         .map_err(|error| rilua::runtime_error(error.to_string()))?;
-    let evaluate =
-        crate::lua_api::globals::loader_script_bindings::evaluate_xml_wrapper_value(state);
-    let args = [frame_ref(state, frame_id)?, evaluate];
+    use crate::lua_api::globals::loader_script_bindings::{
+        evaluate_xml_wrapper_value, reject_xml_script_value,
+    };
+    let evaluate = evaluate_xml_wrapper_value(state);
+    let reject = reject_xml_script_value(state);
+    let args = [frame_ref(state, frame_id)?, evaluate, reject];
     crate::lua_api::script_helpers::call_void_function_state(
         state,
         Val::Function(func.gc_ref()),

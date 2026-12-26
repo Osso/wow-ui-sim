@@ -9,6 +9,9 @@ use sim_addon_source::{SET_SCRIPT_BINDING_GLOBAL, normalize_virtual_path};
 
 /// Local name under which host chunks receive the evaluate helper.
 const EVALUATE_SCRIPT_LOCAL: &str = "__wow_evaluate_xml_wrapper";
+/// Local name for the helper that takes a script which `HasScript` refuses. The chunks that
+/// contain `<Scripts>` receive it from Rust after the evaluate helper.
+const REJECT_SCRIPT_LOCAL: &str = "__wow_reject_xml_script";
 
 /// Normalize Windows-style paths (backslashes) to Unix-style (forward slashes).
 pub fn normalize_path(path: &str) -> String {
@@ -732,7 +735,7 @@ fn push_script_install(code: &mut String, target: &str, handler_name: &str, inst
         code.push_str(install);
         return;
     }
-    let reject = crate::lua_api::globals::loader_script_bindings::REJECT_XML_SCRIPT_GLOBAL;
+    let reject = REJECT_SCRIPT_LOCAL;
     code.push_str(&format!(
         "\n        if {target}:HasScript(\"{handler_name}\") then {install} else {reject}({target}, \"{handler_name}\") end\n        "
     ));

@@ -11,7 +11,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::script_helpers::{ScriptBinding, remove_script_binding, set_script_binding};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
 use sim_addon_source::SET_SCRIPT_BINDING_GLOBAL;
 
 /// W13: compiles `return function(<args>) <body> end` in the caller's
@@ -30,31 +30,36 @@ pub(crate) fn evaluate_xml_wrapper_value(state: &mut LuaState) -> Val {
     crate::lua_api::methods::registry_get(state, EVALUATE_SCRIPT_REGISTRY_KEY)
 }
 
-/// Generated chunks call this when `HasScript` rejects a tooltip script.
-pub(crate) const REJECT_XML_SCRIPT_GLOBAL: &str = "__wow_uisim_reject_xml_script";
+/// Generated chunks call this when `HasScript` rejects a tooltip script. Held in the registry
+/// like the evaluate helper, so no addon sees it.
+const REJECT_SCRIPT_REGISTRY_KEY: &str = "__wow_uisim_reject_xml_script";
+
+/// The registry-held reject helper, for passing to host chunks as an argument.
+pub(crate) fn reject_xml_script_value(state: &mut LuaState) -> Val {
+    crate::lua_api::methods::registry_get(state, REJECT_SCRIPT_REGISTRY_KEY)
+}
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, SET_SCRIPT_BINDING_GLOBAL, set_script_binding_global)?;
-    LuaApiMut::register_function(lua, REJECT_XML_SCRIPT_GLOBAL, reject_xml_script_global)?;
+    let state = lua.state_mut();
+    register_private(state, REJECT_SCRIPT_REGISTRY_KEY, reject_xml_script);
     if crate::loader::helpers::uses_native_xml_wrapper_text() {
-        register_evaluate_xml_wrapper(lua)?;
+        register_private(
+            state,
+            EVALUATE_SCRIPT_REGISTRY_KEY,
+            evaluate_xml_wrapper_global,
+        );
     }
     Ok(())
 }
 
-fn register_evaluate_xml_wrapper(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let state = lua.state_mut();
-    let closure = rilua::vm::closure::Closure::Rust(rilua::vm::closure::RustClosure::new(
-        evaluate_xml_wrapper_global,
-        EVALUATE_SCRIPT_REGISTRY_KEY,
-    ));
-    let closure_ref = state.gc.alloc_closure(closure);
-    registry_set(
-        state,
-        EVALUATE_SCRIPT_REGISTRY_KEY,
-        Val::Function(closure_ref),
-    );
-    Ok(())
+/// Holds a helper of the generated chunks in the registry.
+fn register_private(state: &mut LuaState, key: &'static str, function: RustFn) {
+    let closure = rilua::vm::closure::RustClosure::new(function, key);
+    let closure_ref = state
+        .gc
+        .alloc_closure(rilua::vm::closure::Closure::Rust(closure));
+    registry_set(state, key, Val::Function(closure_ref));
 }
 
 fn evaluate_xml_wrapper_global(state: &mut LuaState) -> LuaResult<u32> {
@@ -234,7 +239,7 @@ fn current_function_env_info(state: &mut LuaState) -> Option<CallerEnv> {
         })
 }
 
-fn reject_xml_script_global(state: &mut LuaState) -> LuaResult<u32> {
+fn reject_xml_script(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
     let handler_name = val_to_string(state, stack_val(state, 2))
         .ok_or_else(|| runtime_error("reject xml script: handler name required"))?;

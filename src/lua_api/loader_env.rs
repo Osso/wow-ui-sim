@@ -185,39 +185,36 @@ impl<'a> LoaderEnv<'a> {
         args: &[GeneratedChunkArg],
     ) -> Result<Vec<Val>> {
         self.with_state(|state| {
-            let evaluate = crate::loader::helpers::uses_native_xml_wrapper_text();
             // Generated code reads its arguments through the `__args` local, so no
             // statement starts with `(`, which Lua 5.1 can reject as ambiguous.
-            let locals = if evaluate {
-                "local __args, __wow_evaluate_xml_wrapper = ...\n"
+            let separator = if crate::loader::helpers::uses_native_xml_wrapper_text() {
+                '\n'
             } else {
-                "local __args = ... "
+                ' '
             };
-            let source = format!("{locals}{code}");
+            let source = format!(
+                "local __args, __wow_evaluate_xml_wrapper, __wow_reject_xml_script = ...{separator}{code}"
+            );
             let func = Self::load_dynamic_chunk_without_slots(state, &source, "loader-exec")?;
             self.apply_generated_chunk_environment(state, &func)?;
             stamp_load_source(state, &func)?;
-            let values = Self::generated_values(state, args, evaluate)?;
+            let values = Self::generated_values(state, args)?;
             call_function_state_multi(state, Val::Function(func.gc_ref()), &values)
                 .map_err(|error| crate::Error::Other(error.to_string()))
         })
     }
 
-    fn generated_values(
-        state: &mut LuaState,
-        args: &[GeneratedChunkArg],
-        evaluate: bool,
-    ) -> Result<Vec<Val>> {
-        let mut values = Vec::new();
-        if !args.is_empty() {
-            values.push(create_generated_args_table(state, args)?);
-        } else if evaluate {
-            values.push(Val::Nil);
-        }
-        if evaluate {
-            values.push(super::globals::loader_script_bindings::evaluate_xml_wrapper_value(state));
-        }
-        Ok(values)
+    fn generated_values(state: &mut LuaState, args: &[GeneratedChunkArg]) -> Result<[Val; 3]> {
+        use super::globals::loader_script_bindings::{
+            evaluate_xml_wrapper_value, reject_xml_script_value,
+        };
+        let args = if args.is_empty() {
+            Val::Nil
+        } else {
+            create_generated_args_table(state, args)?
+        };
+        let evaluate = evaluate_xml_wrapper_value(state);
+        Ok([args, evaluate, reject_xml_script_value(state)])
     }
 
     pub fn exec_with_varargs(
