@@ -137,6 +137,7 @@ fn diff_global_functions_extra_is_curated_to_intentional_compatibility_aliases()
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn curated_extra_global_functions_exist_at_runtime() {
     let extra = read_extra_global_functions();
     let lua_list = extra

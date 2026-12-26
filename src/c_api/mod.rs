@@ -197,7 +197,6 @@ pub mod c_allied_races;
 pub mod c_ardenweald_gardening;
 pub mod c_area_poi_info;
 pub mod c_arrow_callout_manager;
-pub mod c_artifact_relic_forge_ui;
 pub mod c_artifact_ui;
 pub(crate) mod c_assisted_combat_action;
 #[cfg(feature = "aura-containers")]

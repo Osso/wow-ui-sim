@@ -348,9 +348,8 @@ fn blizzard_help_frame_publishes_two_free_helpers(env: &WowLuaEnv) {
             exists,
             "HelpFrame.lua must publish `_G['{helper}']` — IsGMTicketQueueActive returns the \
              cached UPDATE_GM_STATUS flag (read by other addons gating ticket UI on queue \
-             availability), and ShowReportCheatingDialog initializes the ReportCheatingDialog \
-             with C_ReportSystem.InitiateReportPlayer and pops it via StaticPopupSpecial_Show \
-             (called from cheat-report keybindings and unit-frame context menus)"
+             availability), and ShowReportCheatingDialog is the stock caller of the absent \
+             C_ReportSystem.InitiateReportPlayer"
         );
     }
 }

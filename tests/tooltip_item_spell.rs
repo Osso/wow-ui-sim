@@ -121,7 +121,7 @@ fn test_set_hyperlink_short_format() {
 fn test_set_hyperlink_spell_link_populates_spell_tooltip() {
     let env = crate::common::env_with_tooltip_data();
 
-    env.exec(r#"GameTooltip:SetHyperlink(GetSpellLink(19750))"#)
+    env.exec(r#"GameTooltip:SetHyperlink(C_Spell.GetSpellLink(19750))"#)
         .unwrap();
 
     let num_lines: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
@@ -163,7 +163,9 @@ fn test_num_lines_returns_actual_count() {
 fn test_set_unit_aura_populates_lines() {
     let env = crate::common::env_with_tooltip_data();
     // Player has default buffs; buff 1 should exist
-    let has_buff: bool = env.eval("return UnitBuff('player', 1) ~= nil").unwrap();
+    let has_buff: bool = env
+        .eval("return C_UnitAuras.GetAuraDataByIndex('player', 1, 'HELPFUL') ~= nil")
+        .unwrap();
     assert!(has_buff, "Player should have at least one buff");
 
     env.exec(r#"GameTooltip:SetUnitAura("player", 1, "HELPFUL")"#)

@@ -19,11 +19,10 @@ fn blizzard_azerite_respec_ui_registers_uipanel_window_metadata() {
                     .expect("C_AddOns.LoadAddOn should return for Blizzard_AzeriteRespecUI");
                 assert!(loaded, "`{ROOT}` should load: {reason:?}");
 
-                let (exists, area, pushable, has_show_failed_func, show_failed_matches): (
+                let (exists, area, pushable, no_show_failed_func): (
                     bool,
                     String,
                     i64,
-                    bool,
                     bool,
                 ) = env
                     .eval(
@@ -32,8 +31,7 @@ fn blizzard_azerite_respec_ui_registers_uipanel_window_metadata() {
                         return type(entry) == "table",
                             entry and entry.area or "",
                             entry and entry.pushable or -1,
-                            entry and type(entry.showFailedFunc) == "function" or false,
-                            entry and entry.showFailedFunc == C_AzeriteEmpoweredItem.CloseAzeriteEmpoweredItemRespec or false
+                            entry and entry.showFailedFunc == nil or false
                         "#,
                     )
                     .expect("AzeriteRespecFrame UIPanelWindows metadata should be readable");
@@ -42,12 +40,8 @@ fn blizzard_azerite_respec_ui_registers_uipanel_window_metadata() {
                 assert_eq!(area, "left");
                 assert_eq!(pushable, 3);
                 assert!(
-                    has_show_failed_func,
-                    "`{ROOT}` should publish a callable showFailedFunc"
-                );
-                assert!(
-                    show_failed_matches,
-                    "showFailedFunc should resolve to C_AzeriteEmpoweredItem.CloseAzeriteEmpoweredItemRespec"
+                    no_show_failed_func,
+                    "the function that the file names is in no client function list"
                 );
 
                 let errors = recorded_lua_errors(env);

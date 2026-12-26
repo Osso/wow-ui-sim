@@ -180,7 +180,6 @@ fn assert_ordinary_macro_selector_results(env: &WowLuaEnv) {
         assert(name == "" and icon == nil and body == "/say empty name")
         assert(GetMacroInfo(240) == "Last")
         assert(GetMacroBody(1) == "")
-        assert(C_Macro.GetNumMacros() == 2)
         for _, arg in ipairs({0, -1, 241, true, {}, "unmatched"}) do
             assert(select("#", GetMacroInfo(arg)) == 0, tostring(arg))
         end
@@ -276,8 +275,7 @@ fn assert_empty_macro_state(env: &WowLuaEnv) {
     env.exec(
         r##"
         local account, character = GetNumMacros()
-        local cAccount, cCharacter = C_Macro.GetNumMacros()
-        assert(account == 0 and character == 0 and cAccount == 0 and cCharacter == 0)
+        assert(account == 0 and character == 0)
         assert(select("#", GetMacroInfo(1)) == 0 and GetMacroBody(1) == nil)
         assert(GetMacroIcons()[1] == 132089 and GetMacroItemIcons()[1] == 132374)
         assert(#GetLooseMacroIcons() == 0 and #GetLooseMacroItemIcons() == 0)

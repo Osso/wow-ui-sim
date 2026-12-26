@@ -31,10 +31,6 @@ local function check(spellID, name, duration, stacks)
     assert(packed and packed.sourceUnit == 'pet' and packed.isFromPlayerOrPlayerPet,
         'packed sourceUnit for ' .. spellID .. ' got ' .. tostring(packed and packed.sourceUnit))
     assert(packed.duration == duration and packed.applications == stacks, 'packed duration/stacks for ' .. spellID)
-    local legacy = {UnitBuff('player', 1)}
-    assert(#legacy >= 10 and legacy[1] == name and legacy[7] == 'pet',
-        'legacy caster for ' .. spellID .. ' got ' .. tostring(legacy[7]))
-    assert(legacy[3] == stacks and legacy[5] == duration, 'legacy stacks/duration for ' .. spellID)
     local found = nil
     BuffFrame:UpdateAuras()
     for _, info in ipairs(BuffFrame.auraInfo) do

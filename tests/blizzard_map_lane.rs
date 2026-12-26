@@ -165,14 +165,20 @@ const FLOOR_MENU_LUA: &str = r#"
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply_map_group_members(env: &WowLuaEnv) {
-    let [a,b,c,d] = if cfg!(feature = "client-wowforever") { [1453,1426,1436,1429] } else { [84,27,2248,2200] };
-    env.exec(&format!(r#"
+    let [a, b, c, d] = if cfg!(feature = "client-wowforever") {
+        [1453, 1426, 1436, 1429]
+    } else {
+        [84, 27, 2248, 2200]
+    };
+    env.exec(&format!(
+        r#"
         TEST_MAP_A={a}; TEST_MAP_C={c}
         A_Admin.SetMapGroupMember({a}, 7001, 1)
         A_Admin.SetMapGroupMember({b}, 7001, 2)
         A_Admin.SetMapGroupMember({c}, 7002, 1)
         A_Admin.SetMapGroupMember({d}, 7002, 2)
-        "#))
+        "#
+    ))
     .expect("map-group fixtures should be supplied through A_Admin");
 }
 
@@ -202,12 +208,21 @@ fn world_map_floor_navigation_uses_each_supplied_map_group() {
     );
     supply_map_group_members(&env);
 
-    let (first,second) = if cfg!(feature = "client-wowforever") {
-        ("1453:Stormwind City,1426:Dun Morogh", "1436:Westfall,1429:Elwynn Forest")
+    let (first, second) = if cfg!(feature = "client-wowforever") {
+        (
+            "1453:Stormwind City,1426:Dun Morogh",
+            "1436:Westfall,1429:Elwynn Forest",
+        )
     } else {
-        ("84:Stormwind City,27:Dun Morogh", "2248:Isle of Dorn,2200:Emerald Dream")
+        (
+            "84:Stormwind City,27:Dun Morogh",
+            "2248:Isle of Dorn,2200:Emerald Dream",
+        )
     };
-    assert_eq!(read_floor_menu_outputs(&env),(true,first.into(),true,second.into()));
+    assert_eq!(
+        read_floor_menu_outputs(&env),
+        (true, first.into(), true, second.into())
+    );
 }
 
 #[test]
@@ -562,7 +577,7 @@ fn startup_lane_addons_appear_in_eager_game_discovery() {
         let env = fresh_lane_env();
         crate::common::load_profile_framexml(&env);
         assert!(
-            env.eval::<bool>("return IsAddOnLoaded('FrameXML') and WorldMapFrame ~= nil")
+            env.eval::<bool>("return C_AddOns.IsAddOnLoaded('FrameXML') and WorldMapFrame ~= nil")
                 .unwrap()
         );
         return;

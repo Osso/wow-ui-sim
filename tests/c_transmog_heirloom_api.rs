@@ -508,6 +508,7 @@ fn test_transmog_collection_is_source_type_filter_checked() {
 
 #[cfg(not(feature = "retail-12-0-0"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_transmog_collection_get_show_missing_source_in_item_tooltips() {
     let env = env();
     let show: bool = env
@@ -530,6 +531,7 @@ fn test_transmog_get_all_set_appearances_by_id_empty() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_transmog_get_applied_source_id_nil() {
     let env = env();
     let is_nil: bool = env
@@ -539,6 +541,7 @@ fn test_transmog_get_applied_source_id_nil() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_admin_set_transmog_for_slot() {
     let env = env();
     let result: String = env
@@ -559,6 +562,7 @@ fn test_admin_set_transmog_for_slot() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_transmog_applied_altered_appearance() {
     let env = env();
     let result: String = env
@@ -576,6 +580,7 @@ fn test_transmog_applied_altered_appearance() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_transmog_player_has_transmog_by_item_info_and_is_at_npc() {
     let env = env();
     let result: String = env

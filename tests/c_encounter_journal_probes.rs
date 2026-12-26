@@ -1,4 +1,4 @@
-//! Integration tests for C_EncounterJournal.GetEncounterInfo / GetInstanceInfo.
+//! Integration tests for the encounter journal queries.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -16,7 +16,7 @@ fn test_get_encounter_info_known_returns_fields() {
     let (name, enc_id, journal_inst_id, inst_id): (String, i64, i64, i64) = env
         .eval(
             r#"
-            local name, _, eid, _, _, jiid, _, iid = C_EncounterJournal.GetEncounterInfo(2684)
+            local name, _, eid, _, _, jiid, _, iid = EJ_GetEncounterInfo(2684)
             return name, eid, jiid, iid
             "#,
         )
@@ -33,7 +33,7 @@ fn test_get_encounter_info_unknown_returns_nothing() {
     let is_nil: bool = env
         .eval(
             r#"
-            local name = C_EncounterJournal.GetEncounterInfo(99999)
+            local name = EJ_GetEncounterInfo(99999)
             return name == nil
             "#,
         )
@@ -47,7 +47,7 @@ fn test_get_encounter_info_fyrakk() {
     let (name, inst_id): (String, i64) = env
         .eval(
             r#"
-            local name, _, _, _, _, _, _, iid = C_EncounterJournal.GetEncounterInfo(2519)
+            local name, _, _, _, _, _, _, iid = EJ_GetEncounterInfo(2519)
             return name, iid
             "#,
         )
@@ -62,7 +62,7 @@ fn test_get_encounter_info_queen_ansurek() {
     let (name, inst_id): (String, i64) = env
         .eval(
             r#"
-            local name, _, _, _, _, _, _, iid = C_EncounterJournal.GetEncounterInfo(2602)
+            local name, _, _, _, _, _, _, iid = EJ_GetEncounterInfo(2602)
             return name, iid
             "#,
         )
@@ -77,7 +77,7 @@ fn test_get_encounter_info_full_tuple_count() {
     let count: i64 = env
         .eval(
             r#"
-            local a,b,c,d,e,f,g,h = C_EncounterJournal.GetEncounterInfo(2684)
+            local a,b,c,d,e,f,g,h = EJ_GetEncounterInfo(2684)
             local n = 0
             for _, v in ipairs({a,b,c,d,e,f,g,h}) do n = n + 1 end
             -- count non-nil manually since select('#',...) won't work here
@@ -99,7 +99,7 @@ fn test_get_instance_info_known_returns_name() {
     let name: String = env
         .eval(
             r#"
-            local name = C_EncounterJournal.GetInstanceInfo(1302)
+            local name = EJ_GetInstanceInfo(1302)
             return name
             "#,
         )
@@ -113,7 +113,7 @@ fn test_get_instance_info_unknown_returns_nothing() {
     let is_nil: bool = env
         .eval(
             r#"
-            local name = C_EncounterJournal.GetInstanceInfo(99999)
+            local name = EJ_GetInstanceInfo(99999)
             return name == nil
             "#,
         )
@@ -122,6 +122,7 @@ fn test_get_instance_info_unknown_returns_nothing() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_instance_info_links_current_dungeons_to_lfd_ids() {
     let env = env();
     // R88h254 verifies Retail normal Ara-Kara ID 2604.
@@ -162,7 +163,7 @@ fn test_get_instance_info_amirdrassil() {
     let (name, bg_image): (String, i64) = env
         .eval(
             r#"
-            local name, _, bg = C_EncounterJournal.GetInstanceInfo(1207)
+            local name, _, bg = EJ_GetInstanceInfo(1207)
             return name, bg
             "#,
         )
@@ -221,7 +222,7 @@ fn test_magisters_terrace_loot_rows_have_item_metadata() {
             end
 
             for i = 1, count do
-                local item = EJ_GetLootInfoByIndex(i)
+                local item = C_EncounterJournal.GetLootInfoByIndex(i)
                 if not item then
                     return "missing_item:" .. tostring(i)
                 end
@@ -338,7 +339,7 @@ fn test_adventure_guide_raid_loot_rows_have_item_metadata() {
                 end
 
                 for i = 1, count do
-                    local item = EJ_GetLootInfoByIndex(i)
+                    local item = C_EncounterJournal.GetLootInfoByIndex(i)
                     if not item then
                         return "missing_item:" .. tostring(instanceID) .. ":" .. tostring(i)
                     end

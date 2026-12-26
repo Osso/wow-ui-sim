@@ -853,6 +853,7 @@ fn spell_bonus_damage_and_healing_share_intellect_bucket() {
 // ── GetSpellAutocast ──────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_spell_autocast_always_false() {
     let env = env();
     let (castable, casting): (bool, bool) = env.eval("return GetSpellAutocast(12345)").unwrap();
@@ -867,6 +868,7 @@ fn get_spell_autocast_always_false() {
 const LEVEL_OF_KNOWN_SPELL_WITHOUT_RECORD: i32 = if cfg!(feature = "client-mists") { 0 } else { 1 };
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_spell_level_learned_zero_for_unknown_spell() {
     let env = env();
     let level: i32 = env.eval("return GetSpellLevelLearned(99999)").unwrap();
@@ -874,6 +876,7 @@ fn get_spell_level_learned_zero_for_unknown_spell() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_spell_level_learned_one_for_known_spell() {
     let env = env();
     env.state().borrow_mut().known_spells.insert(12345);

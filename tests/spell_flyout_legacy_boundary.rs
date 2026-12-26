@@ -20,14 +20,9 @@ fn legacy_spell_flyout_globals_are_not_c_api_registration() {
 #[test]
 fn legacy_spell_flyout_globals_remain_registered() {
     let env = WowLuaEnv::new().expect("failed to create Lua environment");
-    let (global_type, namespaced_type): (String, String) = env
-        .eval(
-            r#"
-            return type(GetFlyoutInfo), type(C_SpellBook.GetFlyoutInfo)
-            "#,
-        )
+    let global_type: String = env
+        .eval("return type(GetFlyoutInfo)")
         .expect("legacy flyout globals should be registered");
 
     assert_eq!(global_type, "function");
-    assert_eq!(namespaced_type, "function");
 }

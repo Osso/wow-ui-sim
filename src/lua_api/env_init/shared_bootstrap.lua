@@ -971,8 +971,6 @@ if table.wipe == nil then
   end
 end
 
-tWipe = tWipe or table.wipe
-
 __wow_hooksecurefunc_registry = __wow_hooksecurefunc_registry or {}
 __wow_hooksecurefunc_wrapper_ids = __wow_hooksecurefunc_wrapper_ids or {}
 

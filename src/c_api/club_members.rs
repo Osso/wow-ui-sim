@@ -75,16 +75,10 @@ fn validate_text(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn sync_guild(state: &LuaState) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
-    let name = sim.world.guild_name.clone();
-    let roster = sim.world.guild_members.clone();
-    let guild_id = super::club_model::GUILD_ID;
-    let old_name = sim.clubs.clubs.get(guild_id).map(|club| club.name.as_str());
-    if old_name != name.as_deref() {
-        sim.clubs.metadata.remove(guild_id);
-    }
-    sim.clubs.sync_guild(name.as_deref(), &roster);
+    let sim = &mut *sim;
+    sim.clubs.sync_guild(&sim.world);
     if supports_member_display_fields() {
-        sync_guild_display_fields(&mut sim);
+        sync_guild_display_fields(sim);
     }
     Ok(())
 }
@@ -99,7 +93,8 @@ fn supports_member_display_fields() -> bool {
 // fields. INFERRED: derive local identity and rank from existing host state;
 // other character profiles remain absent until a member snapshot supplies them.
 fn sync_guild_display_fields(sim: &mut crate::lua_api::SimState) {
-    let Some(club) = sim.clubs.clubs.get_mut(super::club_model::GUILD_ID) else {
+    let guild_id = sim.clubs.guild_id.as_ref();
+    let Some(club) = guild_id.and_then(|id| sim.clubs.clubs.get_mut(id)) else {
         return;
     };
     for member in &mut club.members {
@@ -130,7 +125,7 @@ pub(super) fn string_arg(state: &mut LuaState, index: i32) -> LuaResult<String> 
 pub(super) fn guild_member_arg(state: &mut LuaState) -> LuaResult<Option<Member>> {
     let club_id = string_arg(state, 1)?;
     let member_id = string_arg(state, 2)?;
-    if club_id != super::club_model::GUILD_ID {
+    if borrow_state(state)?.world.guild_club_id() != Some(club_id.as_str()) {
         return Ok(None);
     }
     sync_guild(state)?;

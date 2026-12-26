@@ -41,13 +41,13 @@ mod tests {
     #[test]
     fn preserves_rust_backed_methods_and_leaves_unmodeled_members_nil() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        env.exec("A_Admin.SetGuildClubId('guild-123')")
-            .expect("admin guild club id should set");
+        env.exec("A_Admin.SetGuildMOTD('guild-123')")
+            .expect("admin guild MOTD should set");
 
         let result: String = env
             .eval(
                 r#"
-                if C_GuildInfo.GetClubId() ~= "guild-123" then
+                if C_GuildInfo.GetMOTD() ~= "guild-123" then
                     return "lost_rust_method"
                 end
                 if C_GuildInfo.SomeUnimplementedMember ~= nil then

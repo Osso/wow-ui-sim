@@ -399,8 +399,7 @@ fn forever_supplemental_spell_info_preserves_catalog_metadata() {
             assert(info.name == expected[2] and info.spellID == expected[1])
             assert(info.iconID == expected[3])
             assert(C_Spell.GetSpellPowerCost(expected[1]) == nil)
-            local name, subtext, icon = GetSpellInfo(expected[1])
-            assert(name == expected[2] and subtext == nil and icon == expected[3])
+            assert(C_Spell.GetSpellTexture(expected[1]) == expected[3])
         end
         assert(C_Spell.GetSpellInfo(999999999) == nil)
     "#,
@@ -478,8 +477,7 @@ fn forever_supplemental_spell_info_supports_installed_wowhead_lookup() {
         local second = C_Spell.GetSpellInfo(30754)
         assert(first.name == 'Invocation of the Wickerman' and first.spellID == 24705)
         assert(second.name == 'Cenarion Favor' and second.spellID == 30754)
-        assert(GetSpellInfo(24705) == first.name)
-        assert(GetSpellInfo(30754) == second.name)
+        assert(GetSpellInfo == nil, 'the add-on used its own wrapper')
         assert(C_Spell.GetSpellInfo(999999999) == nil)
     "#,
     )
@@ -816,6 +814,7 @@ fn classic_spell_counts_read_the_modeled_values() {
 // ── GetMountFromSpell ─────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_mount_from_spell_known_mount_spell() {
     let env = env();
     // Mount ID 6 ("Brown Horse") uses spell_id 458 in state_defaults.rs
@@ -824,6 +823,7 @@ fn test_get_mount_from_spell_known_mount_spell() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_mount_from_spell_unknown_returns_nil() {
     let env = env();
     let is_nil: bool = env

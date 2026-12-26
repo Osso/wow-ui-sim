@@ -142,7 +142,7 @@ fn abandon_removes_active_quest_and_watch_preserving_unrelated_membership_and_hi
         .join(",");
     assert_eq!(history_before.1, expected_public_ids);
 
-    env.exec("QuestMapLogTitleButton_OnClick(80002); SetAbandonQuest()")
+    env.exec("QuestMapLogTitleButton_OnClick(80002); C_QuestLog.SetAbandonQuest(); C_QuestLog.AbandonQuest()")
         .expect("publicly select and abandon target quest");
 
     {

@@ -67,7 +67,8 @@ fn transmog_outfit_visuals_shape_tracks_equipped_pending_and_applied_sources() {
 #[test]
 fn transmog_outfit_visuals_inventory_selectors_distinguish_shoulders_and_weapon_types() {
     let env = env();
-    env.eval::<()>(r#"
+    let script = with_client_names(
+        r#"
         local api = C_TransmogOutfitInfo
         api.SetPendingTransmog(1,0,0,190011,1)
         api.SetPendingTransmog(2,0,0,190012,1)
@@ -86,7 +87,9 @@ fn transmog_outfit_visuals_inventory_selectors_distinguish_shoulders_and_weapon_
         assert(pending(17,0,0) == 190015)
         assert(C_Transmog.GetSlotVisualInfo({slotID=2,type=0,modification=0}) == nil)
         assert(not pcall(C_Transmog.GetSlotVisualInfo, {slot=0,slotID=1,transmogType=0,isSecondary=false}))
-    "#).unwrap();
+    "#,
+    );
+    env.eval::<()>(&script).unwrap();
 }
 
 #[test]

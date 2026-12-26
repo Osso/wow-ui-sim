@@ -18,8 +18,8 @@ for _, entry in ipairs({
     assert(namespace[member] == nil, entry[1] .. "." .. member)
     assert(namespace[member] == nil, entry[1] .. "." .. member)
 end
-assert(type(C_ReportSystem.InitiateReportPlayer) == "function")
-assert(type(C_ReportSystem.SendReportPlayer) == "function")
+-- VERIFIED (clean room answer 311): these two are absent too.
+assert(C_ReportSystem.InitiateReportPlayer == nil and C_ReportSystem.SendReportPlayer == nil)
 "#;
 
 #[test]

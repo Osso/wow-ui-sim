@@ -125,6 +125,7 @@ fn test_set_mask_creates_mask_texture() {
 
 #[cfg(not(feature = "retail-12-0-0"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_set_portrait_to_texture_applies_circle_mask() {
     let env = env();
     let mask_count: i32 = env
@@ -145,6 +146,7 @@ fn test_set_portrait_to_texture_applies_circle_mask() {
 
 #[cfg(not(feature = "retail-12-0-0"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_set_portrait_to_texture_no_double_mask() {
     let env = env();
     let count: i32 = env

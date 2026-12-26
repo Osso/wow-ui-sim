@@ -47,7 +47,7 @@ Adds or removes a supplied player-known spell ID. The known-spell queries includ
 
 ### A_Admin.SetSpellTargeting(spellID, classification) (Retail and WoWForever)
 
-Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, `"harmful"`, or `nil`; each call replaces that spell's prior classification, and `nil` clears both sets. `IsHelpfulSpell`, `IsHarmfulSpell`, `C_Item.IsHelpfulItem`, and `C_Item.IsHarmfulItem` read this scenario input. It does not create spell or item data.
+Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, `"harmful"`, or `nil`; each call replaces that spell's prior classification, and `nil` removes it. `C_Spell.IsSpellHelpful` and `C_Spell.IsSpellHarmful` use this input before the spell table. `C_Item.IsHelpfulItem` and `C_Item.IsHarmfulItem` read only this input for the use spell of the item. It does not create spell or item data.
 
 ### A_Admin.SetSpellBookItemLowRank(spellID, lowRank) (PTR)
 
@@ -147,12 +147,12 @@ These are state-backed simulator queries. The pinned Forever `UnitDocumentation.
 Triggers the global cooldown.
 
 - **duration** `number` -- GCD duration in seconds (typically 1.5)
-- **Affects:** `GetSpellCooldown(61304)` -- spell ID 61304 is the GCD sentinel
+- **Affects:** `C_Spell.GetSpellCooldown(61304)` -- spell ID 61304 is the GCD sentinel
 - **Example:**
 ```lua
 A_Admin.SetGCD(1.5)
-local start, dur, enabled = GetSpellCooldown(61304)
--- start=current_time, dur=1.5, enabled=1
+local info = C_Spell.GetSpellCooldown(61304)
+-- info.startTime=current_time, info.duration=1.5, info.isEnabled=true
 ```
 
 ### A_Admin.SetSpellCooldown(spellId, duration)
@@ -161,12 +161,12 @@ Sets a cooldown on a specific spell.
 
 - **spellId** `number` -- Spell ID to put on cooldown
 - **duration** `number` -- Cooldown duration in seconds
-- **Affects:** `GetSpellCooldown(spellId)`
+- **Affects:** `C_Spell.GetSpellCooldown(spellId)`
 - **Example:**
 ```lua
 A_Admin.SetSpellCooldown(31935, 15.0)   -- Avenger's Shield on 15s CD
-local start, dur, enabled = GetSpellCooldown(31935)
--- dur=15.0
+local info = C_Spell.GetSpellCooldown(31935)
+-- info.duration=15.0
 ```
 
 ### A_Admin.SetItemCooldown(itemID, duration)
@@ -194,16 +194,16 @@ events; this is the only input of that history.
   of the values that `GetCurrentEventInfo` returns. Values must be booleans,
   finite numbers or strings; other values raise an error.
 - The current entry resets to the newest entry.
-- **Affects:** `C_CombatLog.GetEntryCount`, `C_CombatLogSecure.GetCurrentEventInfo`,
-  `SeekToNewestEntry`/`SeekToPreviousEntry`, `ShouldShowCurrentEntry` and,
-  on WoW Forever, `C_CombatLogInternal.GetCurrentEventInfo`. On Mists these
-  functions are in public `C_CombatLog`.
+- **Affects:** `C_CombatLogSecure.GetEntryCount`, `GetCurrentEventInfo`,
+  `SeekToNewestEntry`/`SeekToPreviousEntry`, `ShouldShowCurrentEntry`. On Mists these
+  functions are in public `C_CombatLog`. `C_CombatLogSecure` is only in the secure
+  environment.
 
 ```lua
 A_Admin.SetCombatLogEntries({
     { "SPELL_DAMAGE", 19750, 150 },
     { "SPELL_HEAL", 19750, 275 },
 })
-local event, spell, amount = C_CombatLogSecure.GetCurrentEventInfo()
+local event, spell, amount = __secureenv.C_CombatLogSecure.GetCurrentEventInfo()
 -- "SPELL_HEAL", 19750, 275
 ```

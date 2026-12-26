@@ -6,10 +6,11 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Only the Classic clients of the simulator have `GetClubId`.
 fn probes(env: &WowLuaEnv) -> (Option<String>, bool, bool) {
     env.eval(
         r#"
-        return C_GuildInfo.GetClubId(),
+        return C_GuildInfo.GetClubId and C_GuildInfo.GetClubId(),
                C_GuildInfo.IsGuildOfficer(),
                C_GuildInfo.CanSpeakInGuildChat()
         "#,
@@ -18,15 +19,15 @@ fn probes(env: &WowLuaEnv) -> (Option<String>, bool, bool) {
 }
 
 #[test]
-fn defaults_no_club_not_officer_can_speak() {
+fn defaults_not_officer_can_speak() {
     let env = WowLuaEnv::new().unwrap();
-    let (club, officer, can_speak) = probes(&env);
-    assert_eq!(club, None, "no guild → no club id");
+    let (_, officer, can_speak) = probes(&env);
     assert!(!officer);
     assert!(can_speak, "chat default is true (no mute)");
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn admin_sets_club_id() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"A_Admin.SetGuildClubId("42-alliance-heroes")"#)
@@ -36,15 +37,19 @@ fn admin_sets_club_id() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn admin_clears_club_id_on_nil_or_empty() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"A_Admin.SetGuildClubId("X")"#).unwrap();
-    env.exec(r#"A_Admin.SetGuildClubId("")"#).unwrap();
-    assert_eq!(probes(&env).0, None);
-
-    env.exec(r#"A_Admin.SetGuildClubId("X")"#).unwrap();
-    env.exec(r#"A_Admin.SetGuildClubId(nil)"#).unwrap();
-    assert_eq!(probes(&env).0, None);
+    let scenario = probes(&env).0;
+    assert_eq!(scenario.as_deref(), Some("guild-0"));
+    for cleared in ["''", "nil"] {
+        env.exec(r#"A_Admin.SetGuildClubId("X")"#).unwrap();
+        env.exec(&format!("A_Admin.SetGuildClubId({cleared})"))
+            .unwrap();
+        assert_eq!(probes(&env).0, scenario);
+    }
+    env.exec("A_Admin.LeaveGuild()").unwrap();
+    assert_eq!(probes(&env).0, None, "no guild, no club id");
 }
 
 #[test]

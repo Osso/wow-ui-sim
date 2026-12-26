@@ -1,8 +1,8 @@
 //! Integration tests for the top-level quest-count globals routed through
 //! `src/lua_api/globals/quest_surface.rs`.
 //!
-//! Covers the three globals migrated off `GLOBAL_ZERO_STUBS`:
-//! - `GetNumQuestLogEntries`
+//! Covers the globals migrated off `GLOBAL_ZERO_STUBS`:
+//! - `GetNumQuestLogEntries` (Classic clients)
 //! - `QuestMapUpdateAllQuests`
 //! - `GetQuestLogTimeLeft`
 
@@ -13,6 +13,7 @@ fn env() -> WowLuaEnv {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_num_quest_log_entries_matches_c_quest_log_method() {
     let env = env();
     let (top_entries, top_quests, c_entries, c_quests): (i32, i32, i32, i32) = env

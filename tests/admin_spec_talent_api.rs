@@ -2,14 +2,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Forever (Camelot) has no legacy `GetSpecialization` global: its
-/// Blizzard_DeprecatedSpecialization alias is excluded (305a9fe8f6), so the
-/// active-spec read is the native `C_SpecializationInfo.GetSpecialization`.
-const SPEC_GETTER: &str = if cfg!(feature = "client-wowforever") {
-    "C_SpecializationInfo.GetSpecialization"
-} else {
-    "GetSpecialization"
-};
+const SPEC_GETTER: &str = "C_SpecializationInfo.GetSpecialization";
 
 const FOREVER: bool = cfg!(feature = "client-wowforever");
 

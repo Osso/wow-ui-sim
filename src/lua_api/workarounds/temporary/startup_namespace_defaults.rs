@@ -50,7 +50,7 @@ if not modeledCallings then
 install(C_CovenantCallings, "RequestCallings", function()
     -- Complete the documented request with an empty BountyInfo array. FireEvent
     -- uses the existing synchronous dispatcher; this is not a discarded request.
-    FireEvent("COVENANT_CALLINGS_UPDATED", {})
+    A_Admin.FireEvent("COVENANT_CALLINGS_UPDATED", {})
 end)
 end
 

@@ -18,7 +18,7 @@ local anchor = CreateFrame("Frame", "CloseButtonCalloutAnchor", UIParent)
 anchor:SetSize(100, 40)
 anchor:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 200, -200)
 
-local shown = C_ArrowCalloutManager.ShowCallout({
+A_Admin.FireEvent("SHOW_ARROW_CALLOUT", {
     calloutID = 40,
     calloutFrame = "CloseButtonCalloutAnchor",
     calloutDirection = Enum.ArrowCalloutDirection.Up,
@@ -27,7 +27,6 @@ local shown = C_ArrowCalloutManager.ShowCallout({
     offsetX = 0,
     offsetY = 0,
 })
-expect(shown == true, "ShowCallout should accept the tutorial payload")
 
 local manager = ArrowCalloutFrameManager
 local pool = manager.calloutPool:GetPool("ArrowCalloutContainerTemplateWithCloseButtonTemplate")
@@ -37,10 +36,10 @@ expect(type(callout.CloseButton) == "table", "tutorial callout should expose a c
 expect(pool:IsActive(callout), "tutorial container should start active")
 
 callout.CloseButton:Click()
-expect(C_ArrowCalloutManager.IsCalloutAcknowledged(40), "close button should acknowledge the callout")
-expect(not C_ArrowCalloutManager.IsCalloutActive(40), "close button should clear C_ArrowCalloutManager active state")
-expect(manager.currentCallouts[40] == nil, "close button should clear manager currentCallouts entry")
-expect(not pool:IsActive(callout), "close button should release the container to the pool")
+expect(GetCVar("acknowledgedArrowCallouts") == "40", "close button should acknowledge the callout")
+A_Admin.FireEvent("HIDE_ARROW_CALLOUT", 40)
+expect(manager.currentCallouts[40] == nil, "the hide event should clear manager currentCallouts entry")
+expect(not pool:IsActive(callout), "the hide event should release the container to the pool")
 expect(pool:DoesObjectBelongToPool(callout), "released tutorial container should still belong to its pool")
 
 return table.concat(failures, "\n")
@@ -49,7 +48,7 @@ return table.concat(failures, "\n")
 // Wrath has no ArrowCallout vendor widget/handler input; mixed and modeled probes remain enabled.
 retail_ptr_forever_toc_fixture! {
 #[test]
-fn close_button_acknowledges_and_hides_tutorial_callout() {
+fn close_button_acknowledges_a_tutorial_callout() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {
         load_arrow_callout_frame(env);
 

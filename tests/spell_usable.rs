@@ -21,10 +21,7 @@ const HELPERS: &str = r#"
         pair(false, false, "action query", C_ActionBar.IsUsableAction(slot))
     end
     function cooldownDuration(spell)
-        if C_Spell.GetSpellCooldown then
-            return C_Spell.GetSpellCooldown(spell).duration
-        end
-        return select(2, GetSpellCooldown(spell))
+        return C_Spell.GetSpellCooldown(spell).duration
     end
 "#;
 
@@ -95,8 +92,8 @@ fn a_running_global_cooldown_does_not_change_the_result() {
     );
 }
 
-/// The legacy globals of the clients before Retail 12.0.0.
-#[cfg(not(feature = "retail-12-0-0"))]
+/// The legacy global of the Classic clients.
+#[cfg(not(modern_retail_api))]
 #[test]
 fn the_legacy_spell_query_has_the_same_three_results() {
     run(

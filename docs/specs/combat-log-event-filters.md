@@ -5,7 +5,8 @@ Stage Retail/PTR/Forever/Mists AddEventFilter and sibling ClearEventFilters in `
 ## What it must do
 
 - [x] Original TOC-selected secure Blizzard_CombatLogProcessor SetFilterSettings/ApplyFilterSettings adds supplied filter records and replaces them after clear; empty settings clear them all on Retail, PTR and Forever.
-- [ ] Public C_CombatLog and C_CombatLogSecure each retain independent filter records; public clear does not erase secure records. Independence is simulator staging policy, not established native behavior.
+- [ ] VERIFIED on Retail, PTR and Forever (clean room answer 311, C): `C_CombatLog` does not have `AddEventFilter`, `ClearEventFilters`, `GetCurrentEntryInfo`, `GetCurrentEventInfo`, `GetEntryCount`, `SeekToNewestEntry`, `SeekToPreviousEntry` and `ShouldShowCurrentEntry`. They and `CreateCombatLogMessage` belong to `C_CombatLogSecure`, which only the secure environment has.
+- [ ] On Mists, public C_CombatLog and C_CombatLogSecure each retain independent filter records; public clear does not erase secure records. Independence is simulator staging policy, not established native behavior.
 - [ ] Preserve argument order, count, nil positions and values without coercion or inferred defaults. A simulator-only diagnostic returns a fresh packed-record snapshot for the supplied namespace; it is not a WoW API.
 - [ ] Do not reset filtered-event enablement when clearing filter records: these are distinct state domains.
 
@@ -21,7 +22,7 @@ Stage Retail/PTR/Forever/Mists AddEventFilter and sibling ClearEventFilters in `
 - `src/c_api/c_combat_log/filter_records.rs`: namespace filter-record ownership and diagnostic query.
 - `src/c_api/c_combat_log.rs`: the object-group predicate that matching uses.
 - `src/lua_api/env_init/mod.rs`: register before secure environment capture and legacy alias creation.
-- `src/lua_api/workarounds/temporary/combat_log_state.rs`: exclude Retail/PTR/Mists from legacy no-op Add and enablement-resetting Clear; preserve other profiles.
+- `src/lua_api/workarounds/temporary/combat_log_state.rs`: legacy no-op Add and enablement-resetting Clear of Era, Anniversary and Wrath only.
 - `src/lua_api/workarounds/temporary/startup_service_capability_defaults.rs`: remove replaced secure-clear no-op.
 
 ## Tests asserting this spec

@@ -86,8 +86,8 @@ if rawget(C_UnitAurasPrivate, "GetAuraDataByAuraInstanceIDPrivate") == nil then
 end
 "#;
 
-// 12.1.0 removed the public trigger.
-#[cfg(not(feature = "retail-12-1-0"))]
+// Retail, PTR and Forever do not have the public trigger.
+#[cfg(not(modern_retail_api))]
 const SHOW_DISPEL_TYPE_TRIGGER_LUA: &str = r#"
 if rawget(C_UnitAuras, "TriggerPrivateAuraShowDispelType") == nil then
     function C_UnitAuras.TriggerPrivateAuraShowDispelType(showDispelType)
@@ -104,7 +104,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(PRIVATE_AURA_STATE_LUA)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_PRIVATE_AURA_DATA_LUA)?;
-    #[cfg(not(feature = "retail-12-1-0"))]
+    #[cfg(not(modern_retail_api))]
     lua.exec(SHOW_DISPEL_TYPE_TRIGGER_LUA)?;
     Ok(())
 }
@@ -162,7 +162,7 @@ mod tests {
                     updateSpell = info.spellID
                     info.spellID = 0
                 end))
-                local fired = C_UnitAurasPrivate._TriggerPrivateAuraUpdate("player", { name = "source" }, { spellID = 123 })
+                local fired = A_Admin.TriggerPrivateAuraUpdate("player", { name = "source" }, { spellID = 123 })
                 if fired ~= 1 or updateSpell ~= 123 then
                     return "bad_update"
                 end

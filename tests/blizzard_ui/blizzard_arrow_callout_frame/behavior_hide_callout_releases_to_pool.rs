@@ -19,7 +19,7 @@ anchor:SetSize(100, 40)
 anchor:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 200, -200)
 
 local function showCallout(text)
-    return C_ArrowCalloutManager.ShowCallout({
+    A_Admin.FireEvent("SHOW_ARROW_CALLOUT", {
         calloutID = 20,
         calloutFrame = "HideCalloutAnchor",
         calloutDirection = Enum.ArrowCalloutDirection.Up,
@@ -30,7 +30,7 @@ local function showCallout(text)
     })
 end
 
-expect(showCallout("First"), "initial ShowCallout should accept the payload")
+showCallout("First")
 
 local manager = ArrowCalloutFrameManager
 local pool = manager.calloutPool:GetPool("ArrowCalloutContainerTemplate")
@@ -39,13 +39,13 @@ expect(type(firstCallout) == "table", "initial show should allocate a callout fr
 expect(pool:GetNumActive() == 1, "initial show should leave one active container")
 expect(pool:IsActive(firstCallout), "initial show should mark the container active")
 
-C_ArrowCalloutManager.HideCallout(20)
+A_Admin.FireEvent("HIDE_ARROW_CALLOUT", 20)
 expect(manager.currentCallouts[20] == nil, "hide should clear manager currentCallouts entry")
 expect(pool:GetNumActive() == 0, "hide should release the active container")
 expect(not pool:IsActive(firstCallout), "hide should mark the released container inactive")
 expect(pool:DoesObjectBelongToPool(firstCallout), "released container should still belong to the pool")
 
-expect(showCallout("Second"), "second ShowCallout should accept the payload")
+showCallout("Second")
 local secondCallout = manager.currentCallouts[20]
 expect(secondCallout == firstCallout, "second show should reuse the released frame")
 expect(pool:GetNumActive() == 1, "second show should reactivate one container")

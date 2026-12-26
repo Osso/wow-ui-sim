@@ -4,7 +4,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[cfg(not(feature = "retail-12-0-0"))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn legacy_spell_globals_exist_for_addons() {
     #[cfg(feature = "client-wrath")]
@@ -66,6 +66,27 @@ fn legacy_spell_globals_exist_for_addons() {
         result, "ok",
         "legacy spell globals should exist for addon compatibility: {result}"
     );
+}
+
+/// The real client has no global with these names; an add-on that tests them uses the namespaces.
+#[cfg(modern_retail_api)]
+#[test]
+fn the_classic_spell_globals_do_not_exist() {
+    env()
+        .exec(
+            r#"
+            for _, name in ipairs({
+                "GetSpellInfo", "GetSpellTexture", "GetSpellBookItemName", "IsUsableSpell",
+            }) do
+                assert(rawget(_G, name) == nil, name)
+            end
+            assert(C_Spell.GetSpellInfo(635).spellID == 635)
+            assert(C_Spell.GetSpellTexture(635) ~= nil)
+            assert(type(C_Spell.IsSpellUsable) == "function")
+            assert(type(C_SpellBook.GetSpellBookItemName) == "function")
+            "#,
+        )
+        .expect("spell queries of the namespaces only");
 }
 
 #[test]

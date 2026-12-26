@@ -4,8 +4,9 @@
 //! These legacy globals remain here for older Blizzard/addon callers until the
 //! compatibility boundary is narrowed further.
 
-#[cfg(not(feature = "retail-12-0-0"))]
-const PRE_12_0_0_SPELL_GLOBALS_LUA: &str = r#"
+// Retail, PTR and Forever publish these queries only in `C_Spell` and `C_SpellBook`.
+#[cfg(not(modern_retail_api))]
+const CLASSIC_SPELL_GLOBALS_LUA: &str = r#"
 if GetSpellBookItemName == nil and C_SpellBook ~= nil then
     function GetSpellBookItemName(...)
         return C_SpellBook.GetSpellBookItemName(...)
@@ -27,8 +28,7 @@ if GetSpellTexture == nil and C_Spell ~= nil then
 end
 "#;
 
-// R88m.4 retirement is Retail-only: no selected original consumer calls these
-// aliases. Outside-census native publication is UNKNOWN, not disproved.
+#[cfg(not(modern_retail_api))]
 const NON_RETAIL_SPELL_ALIASES_LUA: &str = r#"
 if GetSpellBookItemInfo == nil and C_SpellBook ~= nil then
     function GetSpellBookItemInfo(...)
@@ -42,6 +42,7 @@ if IsPassiveSpell == nil then
 end
 "#;
 
+#[cfg(not(modern_retail_api))]
 const LEGACY_SPELL_GLOBALS_LUA: &str = r#"
 if GetSpellBookItemTexture == nil and C_SpellBook ~= nil then
     function GetSpellBookItemTexture(...)
@@ -98,22 +99,25 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(feature = "retail-12-0-0"))]
-    lua.exec(PRE_12_0_0_SPELL_GLOBALS_LUA)?;
-    lua.exec(LEGACY_SPELL_GLOBALS_LUA)?;
+    #[cfg(not(modern_retail_api))]
+    for source in [
+        CLASSIC_SPELL_GLOBALS_LUA,
+        LEGACY_SPELL_GLOBALS_LUA,
+        NON_RETAIL_SPELL_ALIASES_LUA,
+    ] {
+        lua.exec(source)?;
+    }
     if !crate::client_profile::ACTIVE.uses_retail_model() {
-        lua.exec(NON_RETAIL_SPELL_ALIASES_LUA)?;
         lua.exec(NON_RETAIL_SELECTED_SPELL_BOOK_ITEM_LUA)?;
         lua.exec(NON_RETAIL_DEPRECATED_SPELL_BOOK_GLOBALS_LUA)?;
     }
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(modern_retail_api)))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(feature = "retail-12-0-0"))]
     #[test]
     fn keeps_state_backed_legacy_spell_globals_callable() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

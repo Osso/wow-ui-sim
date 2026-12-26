@@ -37,7 +37,7 @@ fn get_pet_experience_reads_pet_state() {
 
 // ── GetPetHappiness ───────────────────────────────────────────────────────────
 
-#[cfg(feature = "client-retail")]
+#[cfg(modern_retail_api)]
 #[test]
 fn get_pet_happiness_absent_after_4_1_0() {
     let env = env();
@@ -49,11 +49,11 @@ fn get_pet_happiness_absent_after_4_1_0() {
 
 /// Clean-room answer 161: always three values, on Mists `nil, 100, 0` without a hunter pet.
 /// INFERRED: the same on Era and Anniversary. Wrath and Forever give the stored numbers.
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_pet_happiness_has_three_values_without_a_pet() {
     let env = env();
-    let expected = if cfg!(any(feature = "client-wrath", feature = "client-wowforever")) {
+    let expected = if cfg!(feature = "client-wrath") {
         "0 0 0"
     } else {
         "nil 100 0"
@@ -61,7 +61,7 @@ fn get_pet_happiness_has_three_values_without_a_pet() {
     assert_eq!(pet_happiness(&env), expected);
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn get_pet_happiness_reads_the_state_of_a_hunter_pet() {
     const WARLOCK: i32 = 9;
@@ -83,7 +83,7 @@ fn get_pet_happiness_reads_the_state_of_a_hunter_pet() {
     let (warlock, hunter) = if cfg!(feature = "client-mists") {
         // `Classic/PetFrame.lua:171`: "disabled (e.g., Cata+), then happiness should be nil".
         (missing, missing)
-    } else if cfg!(any(feature = "client-wrath", feature = "client-wowforever")) {
+    } else if cfg!(feature = "client-wrath") {
         (stored, stored)
     } else {
         (missing, stored)
@@ -92,7 +92,7 @@ fn get_pet_happiness_reads_the_state_of_a_hunter_pet() {
     assert_eq!(read_as(HUNTER), hunter);
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(modern_retail_api))]
 fn pet_happiness(env: &WowLuaEnv) -> String {
     env.eval(
         "assert(select('#', GetPetHappiness()) == 3); \
@@ -105,6 +105,7 @@ fn pet_happiness(env: &WowLuaEnv) -> String {
 // ── GetPetLoyalty ─────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_loyalty_nil_when_label_empty() {
     let env = env();
     let v: Option<String> = env.eval("return GetPetLoyalty()").unwrap();
@@ -112,6 +113,7 @@ fn get_pet_loyalty_nil_when_label_empty() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_loyalty_reads_pet_state() {
     let env = env();
     env.state().borrow_mut().pet.loyalty_label = "Devoted".into();
@@ -122,6 +124,7 @@ fn get_pet_loyalty_reads_pet_state() {
 // ── GetPetTimeInCombat ────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_time_in_combat_defaults_zero() {
     let env = env();
     let seconds: i32 = env.eval("return GetPetTimeInCombat()").unwrap();
@@ -129,6 +132,7 @@ fn get_pet_time_in_combat_defaults_zero() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pet_time_in_combat_reads_pet_state() {
     let env = env();
     env.state().borrow_mut().pet.time_in_combat = 45;

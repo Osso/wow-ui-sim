@@ -49,10 +49,10 @@ local function showWidgetCallout(calloutID, widgetSetID)
         calloutInfo.uiWidgetSetID = widgetSetID
     end
 
-    return C_ArrowCalloutManager.ShowCallout(calloutInfo)
+    A_Admin.FireEvent("SHOW_ARROW_CALLOUT", calloutInfo)
 end
 
-expect(showWidgetCallout(70, 42), "widget callout with uiWidgetSetID should show")
+showWidgetCallout(70, 42)
 
 local manager = ArrowCalloutFrameManager
 local widgetPool = manager.calloutPool:GetPool("WidgetContainerCalloutTemplate")
@@ -68,7 +68,7 @@ if registerCalls[1] then
     expect(registerCalls[1].layoutFunc == DefaultWidgetLayout, "RegisterForWidgetSet should receive DefaultWidgetLayout")
 end
 
-expect(showWidgetCallout(71, nil), "widget callout without uiWidgetSetID should show")
+showWidgetCallout(71, nil)
 
 local withoutWidgetSet = manager.currentCallouts[71]
 expect(type(withoutWidgetSet) == "table", "nil uiWidgetSetID callout should allocate a frame")

@@ -190,7 +190,7 @@ fn console_catalog_distinguishes_cvar_records_from_commands() {
         .eval(
             r#"
         local cvar, command, commands = false, false, 0
-        for _, record in ipairs(C_Console.GetAllCommands()) do
+        for _, record in ipairs(ConsoleGetAllCommands()) do
             if record.commandType == Enum.ConsoleCommandType.Command then
                 commands = commands + 1
                 if record.command == 'P302_FACTORY_CVAR_CONTROL' then command = true end

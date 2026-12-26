@@ -48,7 +48,6 @@ fn register_legacy_guild_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         LuaApiMut::register_function(lua, "GetSpecialization", get_specialization)?;
     }
-    LuaApiMut::register_function(lua, "GuildQuit", guild_quit)?;
     LuaApiMut::register_function(lua, "GetGuildInfo", get_guild_info_for_unit)?;
     LuaApiMut::register_function(lua, "GetGMStatus", get_gm_status)?;
 
@@ -511,18 +510,6 @@ fn get_specialization(state: &mut LuaState) -> LuaResult<u32> {
     let spec_index = borrow_state(state)?.player.active_spec_index;
     state.push(Val::Num(spec_index as f64));
     Ok(1)
-}
-
-fn guild_quit(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.world.guild_info_details = None;
-        sim.world.guild_name = None;
-        sim.world.guild_rank = None;
-        sim.world.guild_num_members = 0;
-    }
-    dispatch_event_now(state, "PLAYER_GUILD_UPDATE", &[])?;
-    Ok(0)
 }
 
 fn get_gm_status(state: &mut LuaState) -> LuaResult<u32> {

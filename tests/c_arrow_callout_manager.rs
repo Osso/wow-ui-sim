@@ -4,6 +4,8 @@
 //! close-button OnClick path at lua:174 that calls
 //! `C_ArrowCalloutManager.AcknowledgeCallout`.
 
+#![cfg(not(modern_retail_api))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const SAMPLE_TUTORIAL_INFO: &str = r#"

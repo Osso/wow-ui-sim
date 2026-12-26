@@ -19,6 +19,7 @@ fn trophy_hall_get_trophy_info_returns_nil() {
 // ── C_StableInfo ─────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn stable_info_is_at_pet_stable_false_by_default() {
     let env = env();
     let result: bool = env.eval("return C_StableInfo.IsAtPetStable()").unwrap();
@@ -26,6 +27,7 @@ fn stable_info_is_at_pet_stable_false_by_default() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn stable_info_is_at_pet_stable_reflects_sim_state() {
     let env = env();
     {
@@ -66,6 +68,7 @@ fn stable_slot_purchase_charges_the_next_slot_cost() {
 // ── C_GarrisonInfo ───────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn garrison_info_has_garrison_false() {
     let env = env();
     let result: bool = env.eval("return C_GarrisonInfo.HasGarrison()").unwrap();
@@ -73,6 +76,7 @@ fn garrison_info_has_garrison_false() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn garrison_info_get_garrison_type_zero() {
     let env = env();
     let result: i32 = env.eval("return C_GarrisonInfo.GetGarrisonType()").unwrap();
@@ -82,6 +86,7 @@ fn garrison_info_get_garrison_type_zero() {
 // ── C_Map ────────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn map_is_map_valid_for_navigation_false() {
     let env = env();
     let result: bool = env
@@ -153,6 +158,7 @@ fn loss_of_control_get_active_data_count_is_one() {
 // ── C_Bank ───────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn bank_has_full_bank_access_true() {
     let env = env();
     let result: bool = env.eval("return C_Bank.HasFullBankAccess()").unwrap();

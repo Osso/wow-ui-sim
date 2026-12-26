@@ -7,7 +7,7 @@ fn console_catalog_lists_supported_cvars_with_bounded_metadata() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        for _, query in ipairs({ConsoleGetAllCommands, C_Console.GetAllCommands}) do
+        for _, query in ipairs({ConsoleGetAllCommands, C_Console and C_Console.GetAllCommands}) do
             local commands = query()
             assert(#commands > 0, "modeled catalog must not be empty")
             local found, previous = false, ""
@@ -50,12 +50,12 @@ fn console_catalog_refreshes_registration_without_mutable_result_aliases() {
         end
         assert(count(original) == 0)
         assert(count(ConsoleGetAllCommands()) == 1)
-        local fresh = C_Console.GetAllCommands()
+        local fresh = ConsoleGetAllCommands()
         assert(count(fresh) == 1)
         fresh[1].command = "corrupted"
         fresh[2] = nil
         assert(ConsoleGetAllCommands()[1].command ~= "corrupted")
-        assert(C_Console.GetAllCommands()[2] ~= nil)
+        assert(ConsoleGetAllCommands()[2] ~= nil)
         assert(C_CVar.GetCVar("ConsoleProbeMixedCase") == "override")
         "#,
     )

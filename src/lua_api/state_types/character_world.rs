@@ -774,6 +774,8 @@ pub struct RewardPack {
     pub title: Option<u32>,
 }
 
+const SCENARIO_GUILD_CLUB_ID: &str = "guild-0";
+
 /// World/instance state: zone, guild, collections, vault, loot.
 ///
 /// `Default::default()` produces a fully-empty / zero-valued state. The
@@ -958,9 +960,8 @@ pub struct WorldState {
     /// `GuildControlGetRankName()` / `GetRankFlags()` without an explicit
     /// index return the selected rank's fields. `0` = nothing selected.
     pub guild_selected_rank: i32,
-    /// Club id exposed by `C_GuildInfo.GetClubId()`. WoW returns a string
-    /// (Battle.net community id) or nil when the player has no guild.
-    pub guild_club_id: Option<String>,
+    /// Club ID from `A_Admin.SetGuildClubId`. Read it with [`Self::guild_club_id`].
+    pub supplied_guild_club_id: Option<String>,
     /// Whether the player holds officer rank in their guild. Drives
     /// `C_GuildInfo.IsGuildOfficer()`. Default false (no guild).
     pub guild_is_officer: bool,
@@ -1004,6 +1005,13 @@ pub enum TransmogSearch {
 }
 
 impl WorldState {
+    /// The club of the guild: the supplied ID, else the ID of the scenario; none without a guild.
+    pub fn guild_club_id(&self) -> Option<&str> {
+        self.guild_name.as_ref()?;
+        let supplied = self.supplied_guild_club_id.as_deref();
+        Some(supplied.unwrap_or(SCENARIO_GUILD_CLUB_ID))
+    }
+
     /// Whether the player collected a look of this item; `modifier` selects one look.
     /// `collected_transmogs` also holds IDs without a row, supplied by `A_Admin.AddTransmog`.
     pub fn has_collected_item(&self, item_id: i32, modifier: Option<i32>) -> bool {

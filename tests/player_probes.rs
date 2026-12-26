@@ -27,6 +27,7 @@ fn is_logged_in_reads_sim_state() {
 // ── IsMenuOpen ────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_menu_open_reads_sim_state() {
     let env = env();
     let b: bool = env.eval("return IsMenuOpen()").unwrap();
@@ -70,10 +71,16 @@ fn player_can_teleport_false_when_flag_off() {
 
 // ── PlayerHasHearthstone ──────────────────────────────────────────────────────
 
+const HAS_HEARTHSTONE: &str = if cfg!(modern_retail_api) {
+    "return C_Container.PlayerHasHearthstone()"
+} else {
+    "return PlayerHasHearthstone()"
+};
+
 #[test]
 fn player_has_hearthstone_defaults_true() {
     let env = env();
-    let b: bool = env.eval("return PlayerHasHearthstone()").unwrap();
+    let b: bool = env.eval(HAS_HEARTHSTONE).unwrap();
     assert!(b);
 }
 
@@ -81,7 +88,7 @@ fn player_has_hearthstone_defaults_true() {
 fn player_has_hearthstone_false_when_flag_off() {
     let env = env();
     env.state().borrow_mut().has_hearthstone = false;
-    let b: bool = env.eval("return PlayerHasHearthstone()").unwrap();
+    let b: bool = env.eval(HAS_HEARTHSTONE).unwrap();
     assert!(!b);
 }
 

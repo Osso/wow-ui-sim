@@ -1,7 +1,4 @@
-//! Combat-log filter records and profile publication boundaries.
-//!
-//! Current-event data belongs to Internal/Secure, not public C_CombatLog. Mark
-//! the public member absent before generic namespace lookup can synthesize it.
+//! Combat-log filter records, the object predicate and the restriction query.
 
 pub(crate) mod filter_records;
 
@@ -13,13 +10,6 @@ pub(crate) fn register_restriction(state: &mut rilua::vm::state::LuaState) -> ri
         s.push(rilua::Val::Bool(restricted));
         Ok(1)
     })
-}
-
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn register_publication(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
-    let public = super::ensure_namespace(state, "C_CombatLog")?;
-    super::mark_namespace_keys_removed(state, public, &["GetCurrentEventInfo"]);
-    Ok(())
 }
 
 // R88h138: VERIFIED 70688 arithmetic, INFERRED for 70783. The masks

@@ -29,6 +29,7 @@ fn unit_is_dead_true_when_player_health_zero() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn unit_is_civilian_is_available_and_false_for_modeled_units() {
     let env = env();
     let player_civilian: bool = env.eval(r#"return UnitIsCivilian("player")"#).unwrap();
@@ -52,10 +53,14 @@ fn unit_is_dead_tracks_party_member_dead_since() {
 #[test]
 fn unit_is_feign_death_tracks_player_mirror_timer() {
     let env = env();
-    env.state().borrow_mut().world.mirror_timers.push(MirrorTimer {
-        name: "FEIGNDEATH".into(),
-        ..MirrorTimer::default()
-    });
+    env.state()
+        .borrow_mut()
+        .world
+        .mirror_timers
+        .push(MirrorTimer {
+            name: "FEIGNDEATH".into(),
+            ..MirrorTimer::default()
+        });
 
     let player_feigning: bool = env.eval(r#"return UnitIsFeignDeath("player")"#).unwrap();
     let target_feigning: bool = env.eval(r#"return UnitIsFeignDeath("target")"#).unwrap();

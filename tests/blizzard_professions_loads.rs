@@ -174,7 +174,7 @@ fn blizzard_professions_toc_declares_lod_mainline_game_only_addon() {
         toc.is_load_on_demand(),
         "TOC must declare `## LoadOnDemand: 1` — the Professions panel is heavyweight \
          (~9000 lines across 13 Lua files + 11 XML files, ~46KB Lua) and is loaded \
-         explicitly via UIParentLoadAddOn / LoadAddOn('Blizzard_Professions') when the \
+         explicitly via UIParentLoadAddOn / C_AddOns.LoadAddOn('Blizzard_Professions') when the \
          player first opens a profession window"
     );
     assert!(!toc.is_load_first());
@@ -381,7 +381,7 @@ fn blizzard_professions_does_not_appear_in_eager_discovery() {
             !found,
             "Blizzard_Professions must NOT appear in eager discovery for {screen:?} — \
              `## LoadOnDemand: 1` excludes it from auto-load. discovered via explicit \
-             LoadAddOn('Blizzard_Professions') when the player first opens a \
+             C_AddOns.LoadAddOn('Blizzard_Professions') when the player first opens a \
              profession window"
         );
     }

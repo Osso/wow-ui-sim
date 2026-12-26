@@ -17,7 +17,6 @@ fn recipe_from_catalog(recipe: &profession_catalog::Recipe) -> RecipeEntry {
     RecipeEntry {
         recipe_id: recipe.spell as i32,
         name: recipe.name,
-        learned: true,
         craftable: true,
         yellow_rank: recipe.yellow as i32,
         grey_rank: recipe.grey as i32,

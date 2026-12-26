@@ -140,7 +140,7 @@ fn quest_sort_helpers_are_callable_noops() {
         .eval(
             r#"
             return pcall(function()
-                SortQuestWatches()
+                C_QuestLog.SortQuestWatches()
                 SortQuestSortTypes()
                 SortQuests()
             end)

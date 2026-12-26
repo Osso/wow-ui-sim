@@ -20,7 +20,7 @@ fn response_event_forwards_payload_and_stops_request() {
                 })
 
                 request:StartRequest()
-                FireEvent("PLAYER_LOGIN", 1, "two", false)
+                A_Admin.FireEvent("PLAYER_LOGIN", 1, "two", false)
 
                 return callbackArgs[1],
                        callbackArgs[2],

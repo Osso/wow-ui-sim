@@ -9,6 +9,7 @@ fn env() -> WowLuaEnv {
 // ── Default (no active dialog) ────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn gossip_probes_default_to_zero() {
     let env = env();
     let (options, available, active): (i32, i32, i32) = env
@@ -24,6 +25,7 @@ fn gossip_probes_default_to_zero() {
 // ── Seeded counts ─────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn gossip_probes_read_state_counts() {
     let env = env();
     {
@@ -88,11 +90,15 @@ fn gossip_closed_event_reaches_listeners() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn gossip_counts_are_available_through_the_lua_boundary() {
     let env = env();
     env.state().borrow_mut().gossip.num_options = 4;
 
     let options: i32 = env.eval("return GetGossipNumOptions()").unwrap();
 
-    assert_eq!(options, 4, "the Lua gossip probe should expose the seeded count");
+    assert_eq!(
+        options, 4,
+        "the Lua gossip probe should expose the seeded count"
+    );
 }

@@ -423,13 +423,13 @@ fn test_submodule_apis_registered() {
     let env = env();
     // Spot-check a few functions/namespaces from sub-modules
     for name in &[
-        "GetLocale",        // locale_api
-        "GetAddOnMetadata", // addon_api
-        "UnitName",         // unit_api
-        "Mixin",            // mixin_api
-        "strsplit",         // utility_api
-        "GetCVar",          // cvar_api
-        "CreateFont",       // font_api
+        "GetLocale",  // locale_api
+        "date",       // system_api
+        "UnitName",   // unit_api
+        "Mixin",      // mixin_api
+        "strsplit",   // utility_api
+        "GetCVar",    // cvar_api
+        "CreateFont", // font_api
     ] {
         let is_func: bool = env
             .eval(&format!("return type({}) == 'function'", name))

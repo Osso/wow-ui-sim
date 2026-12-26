@@ -46,7 +46,7 @@ fn test_c_xml_util_get_template_info_is_function() {
 fn test_c_console_get_all_commands_returns_table() {
     let env = env();
     let is_table: bool = env
-        .eval("return type(C_Console.GetAllCommands()) == 'table'")
+        .eval("return type(ConsoleGetAllCommands()) == 'table'")
         .unwrap();
     assert!(is_table);
 }
@@ -57,11 +57,11 @@ fn test_c_console_get_all_commands_live_cvars() {
     let valid: bool = env
         .eval(
             r#"
-            local before = C_Console.GetAllCommands()
+            local before = ConsoleGetAllCommands()
             RegisterCVar('ConsoleRegistryFixture', '27')
             RegisterCVar('consoleregistryfixture', '99')
             local found = {}
-            for _, record in ipairs(C_Console.GetAllCommands()) do
+            for _, record in ipairs(ConsoleGetAllCommands()) do
                 assert(type(record.command) == 'string')
                 assert(type(record.help) == 'string')
                 assert(type(record.scriptContents) == 'string')
@@ -90,7 +90,7 @@ fn test_c_console_get_all_commands_command_records() {
         .eval(
             r#"
             local found = {}
-            for _, record in ipairs(C_Console.GetAllCommands()) do
+            for _, record in ipairs(ConsoleGetAllCommands()) do
                 if record.command == 'fetchBleepProxies' or record.command == 'MemUsageStackTrace' then
                     assert(record.commandType == Enum.ConsoleCommandType.Command)
                     assert(record.category == Enum.ConsoleCategory.None)
@@ -116,7 +116,7 @@ fn test_c_console_get_color_from_type() {
     let (r, g, b): (f64, f64, f64) = env
         .eval(
             r#"
-            local c = C_Console.GetColorFromType(0)
+            local c = ConsoleGetColorFromType(0)
             return c.r, c.g, c.b
             "#,
         )
@@ -869,7 +869,6 @@ fn test_all_namespaces_are_tables() {
     let env = env();
     for ns in &[
         "C_XMLUtil",
-        "C_Console",
         "C_VoiceChat",
         "C_TTSSettings",
         "C_Reputation",

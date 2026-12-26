@@ -70,28 +70,3 @@ fn forever_missing_spell_data_reports_generation_command() {
         String::from_utf8_lossy(&output.stderr)
     );
 }
-
-#[test]
-fn legacy_name_and_spellbook_range() {
-    let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().known_spells.insert(100);
-    env.exec(
-        r#"
-        assert(IsSpellInRange('Charge', 'player') == 1)
-        assert(IsSpellInRange('Charge', 'nonexistent') == nil)
-        assert(IsSpellInRange('not a spell', 'player') == nil)
-        assert(IsSpellInRange(99999, 'spell', 'player') == nil)
-        local spellName = C_SpellBook.GetSpellBookItemName(1)
-        assert(spellName ~= nil)
-        assert(IsSpellInRange(1, 'spell', 'player') == 1)
-        local spellID = C_SpellBook.GetSpellBookItemInfo(1).spellID
-        if C_SpellBook.IsSpellKnown(spellID) then
-            assert(IsSpellInRange(spellName, 'player') == 1)
-        end
-    "#,
-    )
-    .unwrap();
-    env.state().borrow_mut().known_spells.clear();
-    env.exec("assert(IsSpellInRange('Charge', 'player') == nil)")
-        .unwrap();
-}

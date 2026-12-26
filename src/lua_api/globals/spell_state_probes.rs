@@ -13,10 +13,12 @@
 //! - `IsItemInRange(itemId, unit)`        — unit in range (sim has no
 //!                                            per-item range data)
 //! - `IsUsableSpell(id)`                  — the shared rule of `action_usability`
-//! - `IsHarmfulSpell(id)`                 — harmful_spells.contains(id)
-//! - `IsHelpfulSpell(id)`                 — helpful_spells.contains(id)
+//!                                            (not on Retail, PTR and Forever)
+//! - `IsHarmfulSpell(id)`                 — the supplied classification
+//! - `IsHelpfulSpell(id)`                 — the supplied classification
 //! - `HasPetSpells()`                     — the pet spellbook
 
+use crate::c_api::c_spell::{SpellTargeting, supplied_spell_targeting};
 use crate::c_api::item_spell::c_item_is_item_in_range;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
@@ -138,7 +140,7 @@ fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResul
 }
 
 /// `IsUsableSpell(spellId)` → `(isUsable, insufficientPower)`.
-#[cfg(not(feature = "retail-12-0-0"))]
+#[cfg(not(modern_retail_api))]
 fn is_usable_spell(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::action_usability::{ActionUsability, push_usability, spell_usability};
     let ranked = super::combat_verbs::known_rank_argument(state, 1);
@@ -149,40 +151,23 @@ fn is_usable_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(push_usability(state, usability))
 }
 
-/// `IsHarmfulSpell(spellId)` — `harmful_spells` set membership.
+fn push_supplied_targeting(state: &mut LuaState, expected: SpellTargeting) -> LuaResult<u32> {
+    let supplied = match stack_u32(state, 1) {
+        Some(id) => supplied_spell_targeting(state, id)?,
+        None => None,
+    };
+    state.push(Val::Bool(supplied == Some(expected)));
+    Ok(1)
+}
+
+/// `IsHarmfulSpell(spellId)` — the supplied classification.
 fn is_harmful_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = stack_u32(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let harmful = {
-        let st = borrow_state(state)?;
-        is_harmful_spell_id(&st, id)
-    };
-    state.push(Val::Bool(harmful));
-    Ok(1)
+    push_supplied_targeting(state, SpellTargeting::Harmful)
 }
 
-fn is_harmful_spell_id(st: &SimState, spell_id: u32) -> bool {
-    st.harmful_spells.contains(&spell_id)
-}
-
-/// `IsHelpfulSpell(spellId)` — `helpful_spells` set membership.
+/// `IsHelpfulSpell(spellId)` — the supplied classification.
 fn is_helpful_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = stack_u32(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let helpful = {
-        let st = borrow_state(state)?;
-        is_helpful_spell_id(&st, id)
-    };
-    state.push(Val::Bool(helpful));
-    Ok(1)
-}
-
-fn is_helpful_spell_id(st: &SimState, spell_id: u32) -> bool {
-    st.helpful_spells.contains(&spell_id)
+    push_supplied_targeting(state, SpellTargeting::Helpful)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -200,7 +185,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
         LuaApiMut::register_function(lua, "IsItemInRange", c_item_is_item_in_range)?;
     }
-    #[cfg(not(feature = "retail-12-0-0"))]
+    #[cfg(not(modern_retail_api))]
     LuaApiMut::register_function(lua, "IsUsableSpell", is_usable_spell)?;
     LuaApiMut::register_function(lua, "IsHarmfulSpell", is_harmful_spell)?;
     LuaApiMut::register_function(lua, "IsHelpfulSpell", is_helpful_spell)?;

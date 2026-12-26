@@ -30,7 +30,7 @@ function C_UnitAurasPrivate.AddPrivateAuraUpdateCallback(unitToken, callback)
 end
 
 -- Simulator-authored injection; containers consume updateInfo first.
-function C_UnitAurasPrivate._TriggerPrivateAuraUpdate(unitToken, _privateSource, updateInfo)
+function A_Admin.TriggerPrivateAuraUpdate(unitToken, _privateSource, updateInfo)
     local fired = 0
     for _, callback in ipairs(callbacksByUnit[tostring(unitToken or "")] or {}) do
         local info = CopyPayload(updateInfo)
@@ -55,8 +55,8 @@ if modern then
         raidBossCallback = callback
     end
 
-    -- Simulator-authored dispatch, not a native public API claim.
-    function C_UnitAurasPrivate._TriggerPrivateRaidBossMessage(...)
+    -- Simulator-authored dispatch.
+    function A_Admin.TriggerPrivateRaidBossMessage(...)
         if raidBossCallback ~= nil then raidBossCallback:Invoke(...) end
     end
 end

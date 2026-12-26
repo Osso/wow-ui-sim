@@ -6,7 +6,7 @@ pub(crate) const OWNED_HOUSE_REQUESTS_LUA: &str = r#"
 if type(C_Housing) == "table" and rawget(C_Housing, "GetPlayerOwnedHouses") == nil then
     function C_Housing.GetPlayerOwnedHouses()
         C_Timer.After(0, function()
-            FireEvent("PLAYER_HOUSE_LIST_UPDATED", {})
+            A_Admin.FireEvent("PLAYER_HOUSE_LIST_UPDATED", {})
         end)
     end
 end

@@ -37,6 +37,19 @@ const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
     "C_WowTokenSecure.WillKickFromWorld",
 ];
 
+/// The census rows of these `C_CombatLog` names are wrong: only `C_CombatLogSecure` has them
+/// (clean room answer 311, C).
+const SECURE_COMBAT_LOG_MEMBERS: &[&str] = &[
+    "AddEventFilter",
+    "ClearEventFilters",
+    "GetCurrentEntryInfo",
+    "GetCurrentEventInfo",
+    "GetEntryCount",
+    "SeekToNewestEntry",
+    "SeekToPreviousEntry",
+    "ShouldShowCurrentEntry",
+];
+
 #[cfg(feature = "client-wowforever")]
 const FOREVER_GLUE_FUNCTIONS: &[&str] = &[
     "C_GameRules.AutoConnectToGameModeRealm",
@@ -112,6 +125,9 @@ fn secure_publication_functions() -> BTreeSet<String> {
     lines
         .map(|line| line.split(',').collect::<Vec<_>>())
         .filter(|fields| fields[3] != "Glue")
+        .filter(|fields| {
+            fields[0] != "C_CombatLog" || !SECURE_COMBAT_LOG_MEMBERS.contains(&fields[1])
+        })
         .map(|fields| match fields[0] {
             "_G" => fields[1].to_owned(),
             namespace => format!("{namespace}.{}", fields[1]),
@@ -130,8 +146,10 @@ fn documented_surface() -> BTreeSet<String> {
 fn is_audited_secure_name(name: &str) -> bool {
     match ACTIVE {
         ClientProfile::Retail => RETAIL_SECURE_CONSUMER_PROOFS.contains(&name),
-        // Forever's entire PingManagerSecureDocumentation namespace is SecureOnly.
-        ClientProfile::WowForever => name.starts_with("C_PingSecure."),
+        // Forever has these two documented namespaces only in the secure environment.
+        ClientProfile::WowForever => {
+            name.starts_with("C_PingSecure.") || name.starts_with("C_CombatLogSecure.")
+        }
         _ => false,
     }
 }

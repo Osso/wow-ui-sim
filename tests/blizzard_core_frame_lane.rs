@@ -266,9 +266,9 @@ fn frame_xml_uses_load_first_to_run_before_other_eager_addons() {
         let env = fresh_lane_env();
         crate::common::load_profile_framexml(&env);
         assert!(!crate::common::native_framexml_toc().is_load_first());
-        assert!(env.eval::<bool>("return IsAddOnLoaded('FrameXML') and type(ShowUIPanel) == 'function' and GameMenuFrame ~= nil").unwrap());
+        assert!(env.eval::<bool>("return C_AddOns.IsAddOnLoaded('FrameXML') and type(ShowUIPanel) == 'function' and GameMenuFrame ~= nil").unwrap());
         assert!(
-            !env.eval::<bool>("return IsAddOnLoaded('Blizzard_AchievementUI')")
+            !env.eval::<bool>("return C_AddOns.IsAddOnLoaded('Blizzard_AchievementUI')")
                 .unwrap()
         );
         return;
@@ -526,7 +526,7 @@ fn lane_appears_in_eager_discovery_with_load_first_promoted_for_frame_xml() {
         crate::common::load_profile_framexml(&env);
         assert!(
             env.eval::<bool>(
-                "return IsAddOnLoaded('FrameXML') and UIParent ~= nil and WorldFrame ~= nil"
+                "return C_AddOns.IsAddOnLoaded('FrameXML') and UIParent ~= nil and WorldFrame ~= nil"
             )
             .unwrap()
         );

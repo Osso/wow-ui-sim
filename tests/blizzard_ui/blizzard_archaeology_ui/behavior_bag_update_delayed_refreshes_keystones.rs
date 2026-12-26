@@ -92,7 +92,7 @@ fn mutate_socket_state_for_bag_update(env: &WowLuaEnv) {
 fn fire_bag_update_and_probe_keystones(env: &WowLuaEnv) -> KeystoneIconProbe {
     env.eval(
         r#"
-        FireEvent("BAG_UPDATE_DELAYED")
+        A_Admin.FireEvent("BAG_UPDATE_DELAYED")
 
         return ArchaeologyFrame.artifactPage.solveFrame.keystone1.icon:IsShown(),
                ArchaeologyFrame.artifactPage.solveFrame.keystone2.icon:IsShown(),

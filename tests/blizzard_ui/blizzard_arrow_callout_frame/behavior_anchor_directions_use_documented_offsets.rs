@@ -61,7 +61,7 @@ local allArrowTemplates = {
 }
 
 local function showCallout(expectation)
-    return C_ArrowCalloutManager.ShowCallout({
+    A_Admin.FireEvent("SHOW_ARROW_CALLOUT", {
         calloutID = expectation.id,
         calloutFrame = "DirectionCalloutAnchor",
         calloutDirection = expectation.direction,
@@ -95,7 +95,7 @@ local function expectArrowTemplate(callout, expectation)
 end
 
 for _, expectation in ipairs(expectations) do
-    expect(showCallout(expectation), expectation.name .. " ShowCallout should accept payload")
+    showCallout(expectation)
 
     local callout = ArrowCalloutFrameManager.currentCallouts[expectation.id]
     expect(type(callout) == "table", expectation.name .. " callout should allocate a frame")

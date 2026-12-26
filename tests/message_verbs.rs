@@ -19,6 +19,16 @@ fn listen_in_party(env: &WowLuaEnv, prefix: &str) {
     event_log::install(env);
 }
 
+/// Send an addon message with the function of the client. `arguments` is Lua text.
+fn send_addon_message(env: &WowLuaEnv, arguments: &str) {
+    let function = if cfg!(modern_retail_api) {
+        "C_ChatInfo.SendAddonMessage"
+    } else {
+        "SendAddonMessage"
+    };
+    env.exec(&format!("{function}({arguments})")).unwrap();
+}
+
 /// The `CHAT_MSG_ADDON` line for a message the player sent to `channel`.
 fn own_addon_line(env: &WowLuaEnv, text: &str, channel: &str) -> String {
     let player: String = env.eval("return UnitName('player')").unwrap();
@@ -42,14 +52,6 @@ fn own_addon_line(env: &WowLuaEnv, text: &str, channel: &str) -> String {
     feature = "client-era",
     feature = "client-anniversary"
 )))]
-fn cancel_auction_delivers_the_event_with_the_index_arg() {
-    let env = env();
-    event_log::install(&env);
-    env.exec("CancelAuction(42)").unwrap();
-    env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), ["AUCTION_CANCELED|42"]);
-}
-
 #[test]
 #[cfg(not(any(
     feature = "client-wrath",
@@ -57,22 +59,12 @@ fn cancel_auction_delivers_the_event_with_the_index_arg() {
     feature = "client-era",
     feature = "client-anniversary"
 )))]
-fn cancel_auction_without_index_still_delivers() {
-    let env = env();
-    event_log::install(&env);
-    env.exec("CancelAuction()").unwrap();
-    env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), ["AUCTION_CANCELED"]);
-}
-
 // ── SendAddonMessage ──────────────────────────────────────────────────────────
-
 #[test]
 fn send_addon_message_logs_entry_and_returns_to_the_party() {
     let env = env();
     listen_in_party(&env, "MYADDON");
-    env.exec(r#"SendAddonMessage("MYADDON", "hello", "PARTY", "")"#)
-        .unwrap();
+    send_addon_message(&env, r#""MYADDON", "hello", "PARTY", """#);
     {
         let st = env.state().borrow();
         let entry = st
@@ -97,8 +89,7 @@ fn send_addon_message_logs_entry_and_returns_to_the_party() {
 fn a_whisper_to_another_player_does_not_return() {
     let env = env();
     listen_in_party(&env, "MYADDON");
-    env.exec(r#"SendAddonMessage("MYADDON", "ping", "WHISPER", "Bob")"#)
-        .unwrap();
+    send_addon_message(&env, r#""MYADDON", "ping", "WHISPER", "Bob""#);
     assert_eq!(
         env.state().borrow().message_log.last().unwrap().target,
         "Bob"
@@ -110,8 +101,7 @@ fn a_whisper_to_another_player_does_not_return() {
 fn a_whisper_to_oneself_returns() {
     let env = env();
     listen_in_party(&env, "MYADDON");
-    env.exec(r#"SendAddonMessage("MYADDON", "me", "WHISPER", UnitName("player"))"#)
-        .unwrap();
+    send_addon_message(&env, r#""MYADDON", "me", "WHISPER", UnitName("player")"#);
     env.process_timers().unwrap();
     assert_eq!(
         event_log::take(&env),
@@ -128,11 +118,8 @@ fn party_and_guild_messages_need_membership() {
         sim.party_group_active = false;
         sim.world.guild_name = None;
     }
-    env.exec(
-        r#"SendAddonMessage("MYADDON", "a", "PARTY")
-           SendAddonMessage("MYADDON", "b", "GUILD")"#,
-    )
-    .unwrap();
+    send_addon_message(&env, r#""MYADDON", "a", "PARTY""#);
+    send_addon_message(&env, r#""MYADDON", "b", "GUILD""#);
     assert_eq!(event_log::count_after_pass(&env, "CHAT_MSG_ADDON"), 0);
 }
 
@@ -140,8 +127,7 @@ fn party_and_guild_messages_need_membership() {
 fn an_unregistered_prefix_is_delivered_only_without_subscriptions() {
     let env = env();
     listen_in_party(&env, "MYADDON");
-    env.exec(r#"SendAddonMessage("OTHER", "x", "PARTY")"#)
-        .unwrap();
+    send_addon_message(&env, r#""OTHER", "x", "PARTY""#);
     let expected = usize::from(client_profile::ACTIVE == ClientProfile::Wrath);
     assert_eq!(
         event_log::count_after_pass(&env, "CHAT_MSG_ADDON"),
@@ -184,12 +170,13 @@ fn send_chat_message_whisper_preserves_target() {
 #[test]
 fn multiple_messages_append_in_order() {
     let env = env();
+    env.state().borrow_mut().party_group_active = true;
     env.exec(
         r#"SendChatMessage("one", "SAY")
-           SendChatMessage("two", "SAY")
-           SendAddonMessage("X", "three", "PARTY")"#,
+           SendChatMessage("two", "SAY")"#,
     )
     .unwrap();
+    send_addon_message(&env, r#""X", "three", "PARTY""#);
     let st = env.state().borrow();
     assert_eq!(st.message_log.len(), 3);
     assert_eq!(st.message_log[0].message, "one");

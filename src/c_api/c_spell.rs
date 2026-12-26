@@ -16,8 +16,8 @@
 //! - `IsAutoAttackSpell(spellID)` → true for spell 6603.
 //! - Retail 12.1.5 and PTR 70493 `IsRangedAutoAttackSpell` compares the shared ranged-ID input.
 //! - Retail 12.1.5 `GetVisibilityInfo` publishes host-supplied rows or the verified miss result.
-//! - `IsSpellHelpful(spellID)` → true for self-targeted spells.
-//! - `IsSpellHarmful(spellID)` → true for known non-self-targeted spells.
+//! - `IsSpellHelpful(spellID)` → the supplied classification, else true for self-targeted spells.
+//! - `IsSpellHarmful(spellID)` → the supplied classification, else true for the other known spells.
 //! - `GetMountFromSpell(spellID)` → scans `world.mounts` for matching spell
 //!   id, returns mount_id or nil.
 //! - `IsSelfBuff(spellID)` → true when `implicit_target == 1` (Self), else false.
@@ -1429,25 +1429,43 @@ fn is_auto_attack_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn spell_is_helpful(spell_id: u32) -> bool {
-    spells::get_spell(spell_id)
-        .map(|spell| spell.implicit_target == 1)
-        .unwrap_or(false)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpellTargeting {
+    Helpful,
+    Harmful,
+}
+
+pub(crate) fn supplied_spell_targeting(
+    state: &LuaState,
+    spell_id: u32,
+) -> LuaResult<Option<SpellTargeting>> {
+    let sim = borrow_state(state)?;
+    Ok(sim.supplied_spell_targeting.get(&spell_id).copied())
+}
+
+fn table_spell_targeting(spell_id: u32) -> Option<SpellTargeting> {
+    let spell = spells::get_spell(spell_id)?;
+    Some(match spell.implicit_target {
+        1 => SpellTargeting::Helpful,
+        _ => SpellTargeting::Harmful,
+    })
+}
+
+/// The supplied classification wins over the spell table. An unknown spell has none.
+fn push_targeting_match(state: &mut LuaState, expected: SpellTargeting) -> LuaResult<u32> {
+    let spell_id = read_spell_number_or_name(state)?;
+    let targeting =
+        supplied_spell_targeting(state, spell_id)?.or_else(|| table_spell_targeting(spell_id));
+    state.push(Val::Bool(targeting == Some(expected)));
+    Ok(1)
 }
 
 fn is_spell_helpful(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_spell_number_or_name(state)?;
-    state.push(Val::Bool(spell_is_helpful(spell_id)));
-    Ok(1)
+    push_targeting_match(state, SpellTargeting::Helpful)
 }
 
 fn is_spell_harmful(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_spell_number_or_name(state)?;
-    let harmful = spells::get_spell(spell_id)
-        .map(|_| !spell_is_helpful(spell_id))
-        .unwrap_or(false);
-    state.push(Val::Bool(harmful));
-    Ok(1)
+    push_targeting_match(state, SpellTargeting::Harmful)
 }
 
 /// `C_Spell.IsSpellUsable(spellID)` → `(isUsable, insufficientPower)`.

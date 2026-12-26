@@ -146,7 +146,7 @@ fn closing_quest_frame_clears_offer_without_accepting_or_reprompting() {
     let before_accepted = delivered_event_count(&env, "QUEST_ACCEPTED");
     let before_finished = delivered_event_count(&env, "QUEST_FINISHED");
     request_confirmation(&env);
-    env.exec("CloseQuestFrame()")
+    env.exec("CloseQuest()")
         .expect("existing close path clears offer");
     assert!(env.state().borrow().pending_quest_offer.is_none());
     assert_eq!(env.state().borrow().quest_log, before_log);

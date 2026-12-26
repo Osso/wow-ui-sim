@@ -211,9 +211,6 @@ fn test_paper_doll_combat_stat_helpers_return_safe_numbers() {
                 GetAvoidance(),
                 base,
                 combat,
-                GetCritChanceFromAgility("player"),
-                GetSpellCritChanceFromIntellect("player"),
-                GetUnitManaRegenRateFromSpirit("player"),
                 GetMeleeHaste(),
                 GetRangedHaste(),
                 GetHitModifier(),
@@ -223,9 +220,6 @@ fn test_paper_doll_combat_stat_helpers_return_safe_numbers() {
                 GetModResilienceDamageReduction(),
                 GetPvpPowerDamage(),
                 GetPvpPowerHealing(),
-                GetMeleeMissChance(),
-                GetRangedMissChance(),
-                GetSpellMissChance(),
                 GetEnemyDodgeChance(),
                 GetEnemyParryChance(),
             }
@@ -243,6 +237,25 @@ fn test_paper_doll_combat_stat_helpers_return_safe_numbers() {
         ok,
         "PaperDoll combat stat helpers should return safe numeric values"
     );
+}
+
+#[test]
+#[cfg(not(modern_retail_api))]
+fn classic_combat_stat_helpers_return_safe_numbers() {
+    let env = env();
+    env.exec(
+        r#"
+        for _, name in ipairs({
+            "GetCritChanceFromAgility", "GetSpellCritChanceFromIntellect",
+            "GetUnitManaRegenRateFromSpirit", "GetMeleeMissChance",
+            "GetRangedMissChance", "GetSpellMissChance",
+        }) do
+            local value = _G[name]("player")
+            assert(type(value) == "number" and value >= 0, name)
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================

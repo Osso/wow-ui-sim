@@ -57,7 +57,6 @@ for _, name in ipairs({'GetMountInfo', 'GetMountInfoExtra'}) do
 end
 assert(type(C_MountJournal.GetMountInfoByID) == 'function')
 assert(type(C_MountJournal.GetMountInfoExtraByID) == 'function')
-assert(type(C_MountJournal.Summon) == 'function', 'live legacy caller retained')
 "#;
 
 #[test]

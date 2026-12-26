@@ -11,6 +11,7 @@ fn env() -> WowLuaEnv {
 // ============================================================================
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_unit_buff_returns_data_for_player() {
     let env = env();
     let name: String = env.eval("return UnitBuff('player', 1)").unwrap();
@@ -21,6 +22,7 @@ fn test_unit_buff_returns_data_for_player() {
 /// `name, rank, texture, count, debuffType, duration, expirationTime, ...`,
 /// so its legacy tuple carries `rank` at slot 2 and shifts duration/spellId by
 /// one. Other profiles use the rank-free tuple.
+#[cfg(not(modern_retail_api))]
 fn legacy_aura_tuple_indices() -> (usize, usize) {
     if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
         (6, 11)
@@ -30,6 +32,7 @@ fn legacy_aura_tuple_indices() -> (usize, usize) {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_unit_buff_returns_all_fields() {
     let env = env();
     let (duration_index, spell_id_index) = legacy_aura_tuple_indices();
@@ -47,6 +50,7 @@ fn test_unit_buff_returns_all_fields() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_unit_buff_past_end_returns_nil() {
     let env = env();
     let is_nil: bool = env.eval("return UnitBuff('player', 100) == nil").unwrap();
@@ -54,6 +58,7 @@ fn test_unit_buff_past_end_returns_nil() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_unit_buff_non_player_returns_nil() {
     let env = env();
     let is_nil: bool = env.eval("return UnitBuff('target', 1) == nil").unwrap();
@@ -61,6 +66,7 @@ fn test_unit_buff_non_player_returns_nil() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_unit_buff_count_between_4_and_8() {
     let env = env();
     let count: i32 = env
@@ -83,6 +89,7 @@ fn test_unit_buff_count_between_4_and_8() {
 // ============================================================================
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_unit_aura_helpful_returns_data() {
     let env = env();
     let name: String = env.eval("return UnitAura('player', 1, 'HELPFUL')").unwrap();
@@ -90,6 +97,7 @@ fn test_unit_aura_helpful_returns_data() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_unit_aura_harmful_returns_nil() {
     let env = env();
     let is_nil: bool = env
@@ -103,6 +111,7 @@ fn test_unit_aura_harmful_returns_nil() {
 // ============================================================================
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_unit_debuff_returns_nil() {
     let env = env();
     let is_nil: bool = env.eval("return UnitDebuff('player', 1) == nil").unwrap();
@@ -114,6 +123,7 @@ fn test_unit_debuff_returns_nil() {
 // ============================================================================
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_player_aura_by_spell_id_unknown() {
     let env = env();
     let is_nil: bool = env
@@ -123,6 +133,7 @@ fn test_get_player_aura_by_spell_id_unknown() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_player_aura_by_spell_id_finds_buff() {
     let env = env();
     let (_, spell_id_index) = legacy_aura_tuple_indices();
@@ -139,6 +150,7 @@ fn test_get_player_aura_by_spell_id_finds_buff() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_get_player_aura_by_spell_id_table_fields() {
     let env = env();
     let (_, spell_id_index) = legacy_aura_tuple_indices();
@@ -175,15 +187,13 @@ fn test_aura_registration_surfaces_exist() {
     let (
         get_aura_slots,
         get_player_aura_by_spell_id,
-        unit_aura,
         aura_util_for_each,
         aura_util_find_by_name,
-    ): (String, String, String, String, String) = env
+    ): (String, String, String, String) = env
         .eval(
             r#"
             return type(C_UnitAuras.GetAuraSlots),
-                   type(GetPlayerAuraBySpellID),
-                   type(UnitAura),
+                   type(C_UnitAuras.GetPlayerAuraBySpellID),
                    type(AuraUtil.ForEachAura),
                    type(AuraUtil.FindAuraByName)
         "#,
@@ -191,7 +201,6 @@ fn test_aura_registration_surfaces_exist() {
         .unwrap();
     assert_eq!(get_aura_slots, "function");
     assert_eq!(get_player_aura_by_spell_id, "function");
-    assert_eq!(unit_aura, "function");
     assert_eq!(aura_util_for_each, "function");
     assert_eq!(aura_util_find_by_name, "function");
 }
@@ -291,7 +300,10 @@ fn test_c_unit_auras_get_unit_auras_returns_iterable_table() {
 
     assert!(result.0, "GetUnitAuras should return a table");
     assert!(result.1, "HELPFUL table should contain aura data");
-    assert!(result.2, "empty filters should return an empty table, not nil");
+    assert!(
+        result.2,
+        "empty filters should return an empty table, not nil"
+    );
 }
 
 #[cfg(feature = "retail-12-1-0")]

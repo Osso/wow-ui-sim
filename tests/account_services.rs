@@ -164,7 +164,7 @@ fn account_save_result_event_dispatches_payload_to_handler() {
                     got_result, got_folder, got_file = result, folder, file
                 end
             end)
-            FireEvent("ACCOUNT_SAVE_RESULT", Enum.AccountExportResult.Success, "/tmp/saves", "save.zip")
+            A_Admin.FireEvent("ACCOUNT_SAVE_RESULT", Enum.AccountExportResult.Success, "/tmp/saves", "save.zip")
             return received, got_result, got_folder, got_file
             "#,
         )

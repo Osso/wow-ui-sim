@@ -52,6 +52,7 @@ fn get_rest_state_reflects_normal_state() {
 
 #[cfg(not(feature = "retail-12-1-0"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_player_at_effective_max_level_reads_flag() {
     let env = WowLuaEnv::new().expect("env");
     // The seeded player is at the level cap only on Forever, Era and Anniversary.

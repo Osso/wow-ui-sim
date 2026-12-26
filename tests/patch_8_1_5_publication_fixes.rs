@@ -21,6 +21,10 @@ pub(crate) fn assert_retired(env: &wow_ui_sim::lua_api::WowLuaEnv) {
             r#"
             local namespace, member = string.match("{symbol}", "^([^.]+)%.(.+)$")
             local api = _G[namespace]
+            if namespace == "C_Social" then
+                assert(api == nil, "Retail has no C_Social table")
+                return
+            end
             assert(type(api) == "table", namespace)
             assert(rawget(api, member) == nil, "{symbol} raw")
             assert(api[member] == nil, "{symbol} lookup")

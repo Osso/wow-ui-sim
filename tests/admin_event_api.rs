@@ -65,7 +65,7 @@ fn test_fire_event_intrinsic_order_and_unit_filter() {
         A_Admin.FireEvent('UNIT_AURA', 'target', 17, nil, false)
         A_Admin.FireEvent('UNIT_AURA')
         assert(#calls == 0, 'unit filter must cover every script binding')
-        FireEvent('UNIT_AURA', 'player', 17, nil, false)
+        A_Admin.FireEvent('UNIT_AURA', 'player', 17, nil, false)
         A_Admin.FireEvent('UNIT_AURA', 'player', 17, nil, false)
         assert(table.concat(calls, ',') == 'pre,normal,post,pre,normal,post')
     "#,
@@ -200,7 +200,7 @@ fn test_fire_event_handler_receives_event_and_args() {
                     got_arg2 = a2
                 end
             end)
-            FireEvent("PLAYER_ENTERING_WORLD", true, false)
+            A_Admin.FireEvent("PLAYER_ENTERING_WORLD", true, false)
             return received, got_arg1, got_arg2
             "#,
         )
@@ -224,7 +224,7 @@ fn test_event_handler_survives_garbage_collection() {
                 end
             end)
             collectgarbage("collect")
-            FireEvent("PLAYER_ENTERING_WORLD")
+            A_Admin.FireEvent("PLAYER_ENTERING_WORLD")
             return _G.__gc_event_received == true
             "#,
         )
@@ -243,7 +243,7 @@ fn test_register_event_callback_uses_event_dispatch_index() {
             f:RegisterEventCallback("MINIMAP_PING", function()
                 received = true
             end)
-            FireEvent("MINIMAP_PING")
+            A_Admin.FireEvent("MINIMAP_PING")
             return received
             "#,
         )
@@ -269,7 +269,7 @@ fn test_event_handler_with_traceback_survives_garbage_collection() {
             end
             f:SetScript("OnEvent", makeHandler())
             collectgarbage("collect")
-            FireEvent("PLAYER_ENTERING_WORLD")
+            A_Admin.FireEvent("PLAYER_ENTERING_WORLD")
             return _G.__protected_gc_event_received == true
             "#,
         )
@@ -299,7 +299,7 @@ fn test_hooked_event_handler_survives_garbage_collection() {
                 end
             end)
             collectgarbage("collect")
-            FireEvent("PLAYER_ENTERING_WORLD")
+            A_Admin.FireEvent("PLAYER_ENTERING_WORLD")
             return _G.__hook_gc_base == true, _G.__hook_gc_hook == true
             "#,
         )
@@ -325,7 +325,7 @@ fn test_frame_method_event_dispatch_survives_garbage_collection() {
                 f:RegisterEvent("PLAYER_ENTERING_WORLD")
             end
             collectgarbage("collect")
-            FireEvent("PLAYER_ENTERING_WORLD")
+            A_Admin.FireEvent("PLAYER_ENTERING_WORLD")
             return _G.__method_dispatch_gc_received == true
             "#,
         )
@@ -355,7 +355,7 @@ fn test_fire_event_only_registered_frames_receive_it() {
             fb:SetScript("OnEvent", function(self, event)
                 if event == "PLAYER_LOGOUT" then got_b = true end
             end)
-            FireEvent("PLAYER_LOGIN")
+            A_Admin.FireEvent("PLAYER_LOGIN")
             return got_a, got_b
             "#,
         )
@@ -382,7 +382,7 @@ fn test_fire_event_with_no_args() {
                     received = true
                 end
             end)
-            FireEvent("PLAYER_ALIVE")
+            A_Admin.FireEvent("PLAYER_ALIVE")
             return received
             "#,
         )
@@ -406,7 +406,7 @@ fn test_fire_event_no_args_extra_params_are_nil() {
                     arg1_nil = (a1 == nil)
                 end
             end)
-            FireEvent("VARIABLES_LOADED")
+            A_Admin.FireEvent("VARIABLES_LOADED")
             return received, arg1_nil
             "#,
         )
@@ -436,7 +436,7 @@ fn test_fire_event_player_entering_world() {
                     received = true
                 end
             end)
-            FireEvent("PLAYER_ENTERING_WORLD")
+            A_Admin.FireEvent("PLAYER_ENTERING_WORLD")
             return received
             "#,
         )
@@ -461,7 +461,7 @@ fn test_fire_event_boolean_args() {
                     got_reload = isReloadUI
                 end
             end)
-            FireEvent("PLAYER_ENTERING_WORLD", true, false)
+            A_Admin.FireEvent("PLAYER_ENTERING_WORLD", true, false)
             return received, got_initial, got_reload
             "#,
         )
@@ -493,7 +493,7 @@ fn test_fire_event_multiple_frames_all_receive() {
             f2:SetScript("OnEvent", function(self, event)
                 if event == "ZONE_CHANGED" then got2 = true end
             end)
-            FireEvent("ZONE_CHANGED")
+            A_Admin.FireEvent("ZONE_CHANGED")
             return got1, got2
             "#,
         )
@@ -522,7 +522,7 @@ fn test_fire_event_string_arg() {
                     got_unit = unit
                 end
             end)
-            FireEvent("UNIT_HEALTH", "player")
+            A_Admin.FireEvent("UNIT_HEALTH", "player")
             return received, got_unit
             "#,
         )
@@ -548,8 +548,8 @@ fn test_fire_event_runs_matching_unit_event_callback() {
             table.insert(calls, unit)
         end, 'player')
         assert(registered == {expected})
-        FireEvent('MINIMAP_PING','target')
-        FireEvent('MINIMAP_PING','player')
+        A_Admin.FireEvent('MINIMAP_PING','target')
+        A_Admin.FireEvent('MINIMAP_PING','player')
         assert(#calls == 1 and calls[1] == 'player')
     "#,
     ))

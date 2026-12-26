@@ -105,8 +105,7 @@ fn guild(state: &mut LuaState) -> LuaResult<u32> {
     let rank = u32::from_stack(state, 3)?;
     let club = borrow_state(state)?
         .world
-        .guild_club_id
-        .as_deref()
+        .guild_club_id()
         .and_then(parse_record_club_id);
     append_invites(state, |entry| {
         match_filter(entry, club, min, max, Some(rank))

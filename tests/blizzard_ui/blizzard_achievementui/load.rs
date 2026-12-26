@@ -119,7 +119,7 @@ fn achievement_ui_dependency_closure_includes_current_declared_dependencies() {
         r#"
         assert(type(AchievementFrame_OnLoad) == "function")
         assert(type(UIPanelWindows.AchievementFrame) == "table")
-        assert(IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(type(PanelTemplates_SetNumTabs) == "function")
         "#,
     ) {
@@ -253,7 +253,7 @@ fn achievement_ui_loaded_set_contains_every_declared_toc_dependency() {
         r#"
         assert(type(AchievementFrame_OnLoad) == "function")
         assert(type(UIPanelWindows.AchievementFrame) == "table")
-        assert(IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(type(PanelTemplates_SetNumTabs) == "function")
         "#,
     ) {
@@ -327,11 +327,11 @@ fn achievement_ui_loaded_set_contains_every_declared_toc_dependency() {
 fn achievement_ui_load_on_demand_triggers_via_lua_load_addon_api() {
     if crate::common::wrath_achievement_fixtures::assert_lazy(
         r#"
-        assert(not IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(not C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(AchievementFrame == nil)
-        local loaded, reason = LoadAddOn("Blizzard_AchievementUI")
+        local loaded, reason = C_AddOns.LoadAddOn("Blizzard_AchievementUI")
         assert(loaded, tostring(reason))
-        assert(IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
         assert(type(AchievementFrame_OnLoad) == "function")
         assert(AchievementFrame and AchievementFrame.selectedTab == 1)
         "#,

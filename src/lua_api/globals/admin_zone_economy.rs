@@ -27,6 +27,13 @@ pub(super) fn set_zone(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The map that `C_Map.GetBestMapForUnit("player")` gives.
+pub(super) fn set_player_map(state: &mut LuaState) -> LuaResult<u32> {
+    let ui_map_id = f64::from_stack(state, 1)?;
+    borrow_state_mut(state)?.quest_log_selected_map_id = Some(ui_map_id);
+    Ok(0)
+}
+
 pub(super) fn set_sub_zone(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     borrow_state_mut(state)?.world.sub_zone_name = name;

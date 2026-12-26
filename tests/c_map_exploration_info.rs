@@ -39,7 +39,9 @@ fn first_non_current_map_sample_with_area_ids(current_map_id: u32) -> Option<(u3
 #[test]
 fn test_get_explored_map_textures_support_non_current_maps() {
     let env = env();
-    let current_map_id: i32 = env.eval("return C_Map.GetCurrentMapID()").unwrap();
+    let current_map_id: i32 = env
+        .eval("return C_Map.GetBestMapForUnit('player')")
+        .unwrap();
     let target_map_id = first_non_current_map_with_explored_overlays(current_map_id as u32)
         .expect("expected at least one non-current map with explored overlays");
 
@@ -65,7 +67,9 @@ fn test_get_explored_map_textures_support_non_current_maps() {
 #[test]
 fn test_get_explored_area_ids_support_non_current_maps() {
     let env = env();
-    let current_map_id: i32 = env.eval("return C_Map.GetCurrentMapID()").unwrap();
+    let current_map_id: i32 = env
+        .eval("return C_Map.GetBestMapForUnit('player')")
+        .unwrap();
     let (target_map_id, sample_x, sample_y) =
         first_non_current_map_sample_with_area_ids(current_map_id as u32)
             .expect("expected at least one non-current map overlay sample with area IDs");
