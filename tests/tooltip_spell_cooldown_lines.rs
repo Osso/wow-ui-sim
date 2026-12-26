@@ -25,7 +25,7 @@ const INSTANT: &str = if cfg!(any(
 };
 
 fn env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     env.exec(&format!("A_Admin.SetManualClock({NOW})")).unwrap();
     env
 }

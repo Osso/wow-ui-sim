@@ -421,17 +421,17 @@ fn test_clear_lines_clears_spell_id() {
 /// Spell 3 has no simulator record: the tooltip has only the name.
 #[test]
 fn a_spell_without_a_simulator_record_shows_its_name() {
-    WowLuaEnv::new()
-        .unwrap()
+    crate::common::env_with_tooltip_data()
         .exec(
             r#"
+            local getSpell = GameTooltip.GetSpell or TooltipUtil.GetDisplayedSpell
             for _, show in ipairs({
                 function() GameTooltip:SetSpellByID(3) end,
                 function() GameTooltip:SetHyperlink("spell:3") end,
             }) do
                 GameTooltip:ClearLines()
                 show()
-                local name, id = GameTooltip:GetSpell()
+                local name, id = getSpell(GameTooltip)
                 assert(name == "Word of Mass Recall (OLD)" and id == 3, tostring(name))
                 assert(GameTooltip:NumLines() == 1, GameTooltip:NumLines())
                 assert(GameTooltip:GetLeftLine(1):GetText() == name)
