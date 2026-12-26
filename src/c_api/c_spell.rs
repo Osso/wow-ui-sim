@@ -46,8 +46,8 @@ use crate::lua_api::methods::{
     frame_ref, table_set_num, table_set_static, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_event_listeners, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry,
+    call_error_handler_state, for_each_dispatch_script, get_event_listeners,
+    get_scripts_for_dispatch, protected_lua_pcall_state, run_script_entry,
 };
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -830,20 +830,14 @@ fn fire_cursor_changed(state: &mut LuaState) {
         let Ok(frame) = frame_ref(state, widget_id) else {
             continue;
         };
-        for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            if !matches!(handler.handler, Val::Function(_)) {
-                continue;
-            }
-            let event_name = create_string(state, "CURSOR_CHANGED");
-            if let Err(error) = run_script_entry(
-                state,
-                &handler,
-                &[frame, event_name],
-                protected_lua_pcall_state,
-            ) {
+        let handlers = get_scripts_for_dispatch(state, widget_id, "OnEvent");
+        let args = [frame, create_string(state, "CURSOR_CHANGED")];
+        let _ = for_each_dispatch_script(state, &handlers, &args, |state, handler| {
+            if let Err(error) = run_script_entry(state, handler, &args, protected_lua_pcall_state) {
                 call_error_handler_state(state, &error);
             }
-        }
+            Ok(())
+        });
     }
 }
 
