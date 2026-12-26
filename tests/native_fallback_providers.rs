@@ -189,7 +189,7 @@ fn player_languages_of_the_later_races() {
 fn player_language_queries_read_their_arguments_as_the_client_does() {
     env()
         .exec(
-            r#"
+            r##"
             A_Admin.SetPlayerRace(7)
             for _, argument in ipairs({ "target", "nobody", {}, false }) do
                 assert(select(2, GetDefaultLanguage(argument)) == 1)
@@ -208,7 +208,7 @@ fn player_language_queries_read_their_arguments_as_the_client_does() {
                 local ok, message = pcall(call)
                 assert(not ok and message:find("Usage: GetLanguageByIndex(index)", 1, true), message)
             end
-            "#,
+            "##,
         )
         .expect("language queries should follow clean-room answer 280");
 }

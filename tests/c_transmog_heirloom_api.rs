@@ -806,7 +806,7 @@ fn test_transmog_sets_get_sources_for_slot_empty() {
 fn transmog_set_sources_and_new_marks_read_the_supplied_data() {
     env()
         .exec(
-            r#"
+            r##"
             local sets = C_TransmogSets
             A_Admin.SetTransmogSetCatalog({
                 {setID=71, name="Set", collected=true, validForCharacter=true,
@@ -827,7 +827,7 @@ fn transmog_set_sources_and_new_marks_read_the_supplied_data() {
             sets.ClearSetNewSourcesForSlot(71, 3)
             assert(not sets.IsNewSource(103) and not sets.SetHasNewSources(71))
             assert(sets.GetAllSetAppearancesByID == nil, "only C_Transmog declares this query")
-            "#,
+            "##,
         )
         .expect("the set source queries should follow the supplied data");
 }

@@ -116,9 +116,7 @@ fn unit_honor_returns_zero_for_non_player_units() {
 #[test]
 fn unit_trial_xp_and_banked_levels_read_state() {
     let env = WowLuaEnv::new().expect("env");
-    let default: f64 = env
-        .eval("return UnitTrialBankedLevels('player')")
-        .unwrap();
+    let default: f64 = env.eval("return UnitTrialBankedLevels('player')").unwrap();
     assert_eq!(default, 0.0);
     {
         let mut state = env.state().borrow_mut();
