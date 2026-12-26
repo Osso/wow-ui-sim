@@ -262,11 +262,10 @@ fn known_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     }
 }
 
-/// The one rank rule of the clients with spell ranks: a name gives the highest known rank,
-/// `Name(Rank N)` gives that rank if it is known. The spell queries by name use this: the
-/// player's book, then the pet book.
+/// The spell queries by name: the player's book, then the pet book. With spell ranks, a name
+/// gives the highest known rank and `Name(Rank N)` gives that rank if it is known.
 pub(crate) fn known_rank_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    if !crate::client_profile::ACTIVE.has_spell_ranks() {
+    if !crate::client_profile::ACTIVE.queries_known_spell_names() {
         return None;
     }
     known_spell_by_name(state, name).or_else(|| pet_spell_by_name(state, name))
@@ -276,12 +275,14 @@ pub(crate) fn known_rank_by_name(state: &LuaState, name: &str) -> Option<u32> {
 /// the slot records of [`known_spell_by_name`] hold the pet book.
 fn pet_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(any(
+        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary",
         feature = "client-wowforever"
     ))]
     return super::real::known_spell_names::pet_spell_for_text(state, name);
     #[cfg(not(any(
+        feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary",
         feature = "client-wowforever"

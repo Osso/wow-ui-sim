@@ -340,7 +340,8 @@ pub(crate) fn parse_rank(subtext: &str) -> i32 {
     rank
 }
 
-/// `(level, spell, name)` of the known active spells of the class tabs.
+/// `(level, spell, name)` of the known active spells of the class tabs. A spell that the
+/// client hides from the book is not one: it never goes on a bar by itself (answer 275).
 pub(crate) fn bar_candidates(sim: &SimState) -> Vec<(i32, u32, &'static str)> {
     let catalog = catalog();
     let class_id = sim.player.class_index;
@@ -349,6 +350,8 @@ pub(crate) fn bar_candidates(sim: &SimState) -> Vec<(i32, u32, &'static str)> {
             && catalog.tabs[spell.tab].class_id == class_id
             && sim.known_spells.contains(&spell.id)
     });
+    #[cfg(feature = "client-mists")]
+    let spells = spells.filter(|spell| !catalog.hidden.contains(&spell.id));
     spells
         .map(|spell| (spell.level, spell.id, spell.info.name))
         .collect()
