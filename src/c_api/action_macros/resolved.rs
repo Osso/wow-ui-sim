@@ -110,11 +110,20 @@ pub(crate) fn resolve_action(state: &mut LuaState, slot: u32) -> LuaResult<Optio
 }
 
 /// The spell or item of a slot without a macro.
-pub(crate) fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
+fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
     match sim.action_collections.get(&slot) {
         Some(CollectionAction::Item(id)) => Some(MacroTarget::Item(*id)),
         Some(_) => None,
         None => sim.action_bars.get(&slot).copied().map(MacroTarget::Spell),
+    }
+}
+
+/// The spell or item whose cooldown a slot without a macro shows. A toy has the cooldown of its
+/// item; `plain_target` has no toy, because the tooltip of a toy is not that of its item.
+pub(crate) fn plain_cooldown_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
+    match sim.action_collections.get(&slot) {
+        Some(CollectionAction::Toy(id)) => Some(MacroTarget::Item(*id)),
+        _ => plain_target(sim, slot),
     }
 }
 

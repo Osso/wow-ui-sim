@@ -8,6 +8,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 
 - [ ] These entrances use the same code: `UseContainerItem`, `UseInventoryItem`, `UseItemByName`, `/use`, `UseHearthstone`, the prompts before a use, and an action button with an item. INFERRED: a button uses the item as its name does, and a confirmed prompt uses the current target.
 - [ ] An item without a use spell does nothing and sends no event (VERIFIED on Mists).
+- [ ] The unit of a use is a text or a number. Other types, as the `onSelf` flag of old callers, name no unit (INFERRED).
 - [ ] An item can cast a spell that the player does not know.
 - [ ] Retail, PTR and Forever: a toy of the player casts its use spell. INFERRED: as an item that is in no bag, without a check of level or class. On Mists a toy casts nothing.
 - [ ] Era and Anniversary: an item with a mount spell goes through the same cast, so its end mounts the player if the mount data has a collected mount for the spell. On the other clients the use of such an item teaches the mount.
@@ -36,7 +37,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 ### Action bar
 
 - [ ] `PlaceAction` puts an item from a bag or from the equipment on a button, and the item stays in its place (INFERRED on the original clients). See also [Forever placement](forever-bag-action-placement.md).
-- [ ] The button has the cooldown of the item, and its count: the sum in the bags. INFERRED: a toy is an item action. `IsItemAction`, `IsStackableAction` and `IsEquippedAction` read the item.
+- [ ] The button has the cooldown of the item, and its count: the sum in the bags. INFERRED: a toy is an item action and has the cooldown of its item. `IsItemAction`, `IsStackableAction` and `IsEquippedAction` read the item.
 
 ## Sources
 

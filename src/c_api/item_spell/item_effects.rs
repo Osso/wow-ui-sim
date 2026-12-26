@@ -10,7 +10,7 @@ use sim_data::item_enchants::ENCHANT_SPELLS;
 use sim_data_profile::item_effects::ITEM_EFFECTS;
 
 /// (item, effect ID, spell, trigger type, slot).
-type ItemEffect = (u32, u32, i32, i32, i32);
+pub(super) type ItemEffect = (u32, u32, i32, i32, i32);
 
 fn use_effect_for_item(
     item: u32,

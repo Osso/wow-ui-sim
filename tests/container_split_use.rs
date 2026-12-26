@@ -4,15 +4,15 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
 
 const ITEM: u32 = 6948;
-/// An item that no equipment slot takes: a right click leaves it in the bag.
-const CONTROL: u32 = 4540;
+/// Linen Cloth has no use spell and no equipment slot: a right click leaves it in the bag.
+const CONTROL: u32 = 2589;
 
 fn supplied_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         "A_Admin.ClearBags(); ClearCursor(); \
          A_Admin.AddBagItem(0, 3, 6948, 5); \
-         A_Admin.AddBagItem(0, 4, 4540, 7)",
+         A_Admin.AddBagItem(0, 4, 2589, 7)",
     )
     .unwrap();
     env
@@ -181,10 +181,11 @@ fn b3_namespaced_and_legacy_use_cast_the_item_and_leave_the_cursor() {
 }
 
 #[test]
-fn b3_a_use_of_an_empty_slot_casts_nothing() {
+fn b3_a_use_of_an_empty_slot_or_of_an_item_without_a_spell_casts_nothing() {
     for action in use_actions() {
         let env = supplied_env();
         attempt(&env, action, "0, 16");
+        attempt(&env, action, "0, 4");
         assert_eq!(take_used(&env), None);
         assert_eq!(bag(&env, 3), Some((ITEM, 5)));
         assert_eq!(bag(&env, 4), Some((CONTROL, 7)));

@@ -10,10 +10,10 @@ use super::item_equip::{find_carried_item, find_root_item, is_locked_at};
 use super::item_use_confirm::use_item_at;
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::combat_verbs::read_unit_argument;
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
-use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
@@ -22,7 +22,7 @@ pub(crate) fn use_item_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let item = rilua::table_security::unwrap_secret(state, value)?;
     let item_id = super::parse_item_id_key(state, item)
         .ok_or_else(|| rilua::runtime_error("C_Item.UseItemByName: expected itemInfo"))?;
-    let unit = Option::<String>::from_stack(state, 2)?;
+    let unit = read_unit_argument(state, 2);
     use_item_by_id(state, item_id, unit.as_deref())?;
     Ok(0)
 }
