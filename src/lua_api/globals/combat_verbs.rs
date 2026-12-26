@@ -60,18 +60,17 @@ use recovery::CooldownNotice;
 const BUTTON_STATE_PUSHED: &str = "PUSHED";
 const BUTTON_STATE_NORMAL: &str = "NORMAL";
 
-const DEFAULT_CAST_DURATION: f64 = 1.5;
 const AUTO_ATTACK_NAME: &str = "Auto Attack";
 const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 
 fn spell_name(spell_id: u32) -> String {
-    crate::spells::get_spell(spell_id)
+    crate::spell_lookup::get_spell(spell_id)
         .map(|spell| spell.name.to_string())
         .unwrap_or_else(|| format!("Spell {spell_id}"))
 }
 
 fn spell_icon(spell_id: u32) -> String {
-    crate::spells::get_spell(spell_id)
+    crate::spell_lookup::get_spell(spell_id)
         .and_then(|spell| crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id))
         .unwrap_or(DEFAULT_ICON)
         .to_string()
@@ -298,13 +297,6 @@ pub(crate) fn known_rank_argument(state: &LuaState, index: i32) -> Option<u32> {
     known_rank_by_name(state, &val_to_string(state, stack_val(state, index))?)
 }
 
-/// A rank that the player does not know casts nothing, also where an unknown name
-/// starts a cast.
-fn names_a_rank(text: &str) -> bool {
-    crate::client_profile::ACTIVE.has_spell_ranks()
-        && spellbook_data::split_spell_subtext(text).is_some()
-}
-
 fn spell_can_execute_now(
     state: &LuaState,
     spell_id: u32,
@@ -380,6 +372,7 @@ pub(crate) fn execute_spell_by_id(state: &mut LuaState, spell_id: u32) -> LuaRes
     execute_spell(state, spell_id, None)
 }
 
+/// An ID without a spell record casts nothing and sends no event (INFERRED).
 fn execute_spell(
     state: &mut LuaState,
     spell_id: u32,
@@ -387,6 +380,9 @@ fn execute_spell(
 ) -> LuaResult<()> {
     if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
         return open_spell_profession(state, spell_id, skill_line_id);
+    }
+    if crate::spell_lookup::get_spell(spell_id).is_none() {
+        return Ok(());
     }
 
     if !spell_can_execute_now(state, spell_id, recipient)? {
@@ -549,7 +545,7 @@ fn start_timed_spell_cast(
     spell_id: u32,
     recipient: Option<&TargetInfo>,
 ) -> LuaResult<bool> {
-    let cast_time_ms = cast_time_ms_for_spell(spell_id);
+    let cast_time_ms = crate::spell_cast_times::cast_time_ms(spell_id);
     if cast_time_ms <= 0 {
         return Ok(false);
     }
@@ -607,13 +603,6 @@ fn timed_cast_payload(
         is_player: unit.is_player,
     });
     cast
-}
-
-fn cast_time_ms_for_spell(spell_id: u32) -> i32 {
-    if crate::spells::get_spell(spell_id).is_some() {
-        return crate::spell_cast_times::cast_time_ms(spell_id);
-    }
-    (DEFAULT_CAST_DURATION * 1000.0) as i32
 }
 
 fn dispatch_instant_spell_effect(
@@ -846,8 +835,19 @@ fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
 }
 
-/// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. On Classic
-/// a name or rank that the player does not know casts nothing (clean room request 105).
+/// The spell that `CastSpellByName` casts. VERIFIED (Retail, answer 248 section 4): the lookup of
+/// the macros, so only a known spell.
+fn castable_spell_by_name(state: &mut LuaState, name: &str) -> Option<u32> {
+    if cfg!(feature = "client-retail") {
+        known_macro_spell(state, name)
+    } else {
+        resolve_spell_id_by_name(state, name)
+    }
+}
+
+/// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. A name without
+/// a spell casts nothing; on Classic also a name or rank that the player does not know (clean
+/// room request 105).
 pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = Option::<String>::from_stack(state, 1)? else {
         return Ok(0);
@@ -857,11 +857,9 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     if name.is_empty() || name.trim().parse::<f64>().is_ok() {
         return Ok(0);
     }
-    if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
+    if let Some(spell_id) = castable_spell_by_name(state, &name) {
         let unit = Option::<String>::from_stack(state, 2)?;
         execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
-    } else if crate::client_profile::ACTIVE.shares_retail_12_api() && !names_a_rank(&name) {
-        let _ = start_cast(state, 0, &name, DEFAULT_ICON, DEFAULT_CAST_DURATION);
     }
     Ok(0)
 }

@@ -10,32 +10,23 @@ fn env() -> WowLuaEnv {
     env
 }
 
-/// Classic casts only known spells by name (docs/specs/spell-cast-times.md), so its casts use
-/// Flash of Light. Era and Anniversary learn it in `env`.
+/// A cast by name needs a known spell (docs/specs/spell-cast-times.md). Era and Anniversary
+/// learn Flash of Light in `env`.
 struct NamedCast {
     argument: &'static str,
     reported: &'static str,
 }
 
-const fn named_cast(name: &'static str) -> NamedCast {
+const fn named_cast() -> NamedCast {
     if cfg!(feature = "client-wrath") {
         NamedCast {
             argument: "Flash of Light(Rank 2)",
             reported: "Flash of Light",
         }
-    } else if cfg!(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    )) {
+    } else {
         NamedCast {
             argument: "Flash of Light",
             reported: "Flash of Light",
-        }
-    } else {
-        NamedCast {
-            argument: name,
-            reported: name,
         }
     }
 }
@@ -74,14 +65,52 @@ fn cast_spell_by_id_populates_unit_casting_info() {
     let (name, spell_id): (String, f64) = env
         .eval(
             r#"
-            CastSpellByID(12345)
+            CastSpellByID(19750)
             local name, _, _, _, _, _, _, _, spellId = UnitCastingInfo("player")
             return name, spellId
             "#,
         )
         .unwrap();
-    assert_eq!(name, "Spell 12345");
-    assert_eq!(spell_id as u32, 12345);
+    assert_eq!(name, "Flash of Light");
+    assert_eq!(spell_id as u32, 19750);
+}
+
+/// No client has the spells 42 and 99999999 and the name.
+#[test]
+fn a_spell_that_does_not_exist_casts_nothing() {
+    env()
+        .exec(
+            r#"
+            local events = {}
+            local frame = CreateFrame("Frame")
+            for _, name in ipairs({ "SENT", "START", "SUCCEEDED", "FAILED", "FAILED_QUIET" }) do
+                frame:RegisterEvent("UNIT_SPELLCAST_" .. name)
+            end
+            frame:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+            A_Admin.SetActionSlot(1, 99999999)
+            UseAction(1)
+            CastSpellByID(42)
+            CastSpellByName("No Such Spell")
+            assert(UnitCastingInfo("player") == nil)
+            assert(#events == 0, table.concat(events, " "))
+            "#,
+        )
+        .expect("casts without a spell");
+}
+
+/// Fireball is in the spell table of each client, but a paladin does not know it.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_name_that_the_player_does_not_know_casts_nothing() {
+    env()
+        .exec(
+            r#"
+            assert(C_Spell.GetSpellInfo(133).name == "Fireball")
+            CastSpellByName("Fireball")
+            assert(UnitCastingInfo("player") == nil)
+            "#,
+        )
+        .expect("cast of an unknown name");
 }
 
 #[test]
@@ -101,7 +130,7 @@ fn cast_spell_by_id_no_arg_is_silent_noop() {
 #[test]
 fn cast_spell_by_name_populates_unit_casting_info() {
     let env = env();
-    let cast = named_cast("Fireball");
+    let cast = named_cast();
     let name: String = env
         .eval(&format!(
             r#"
@@ -157,13 +186,13 @@ fn cast_spell_forwards_to_cast_spell_by_id() {
     let spell_id: f64 = env
         .eval(
             r#"
-            CastSpell(77)
+            CastSpell(19750)
             local _, _, _, _, _, _, _, _, spellId = UnitCastingInfo("player")
             return spellId
             "#,
         )
         .unwrap();
-    assert_eq!(spell_id as u32, 77);
+    assert_eq!(spell_id as u32, 19750);
 }
 
 // ── AttackTarget / StopAttack ─────────────────────────────────────────────────
@@ -182,7 +211,7 @@ fn attack_target_starts_auto_attack_marker() {
 #[test]
 fn stop_attack_clears_auto_attack_only() {
     let env = env();
-    let cast = named_cast("Fireball");
+    let cast = named_cast();
     let after_cast: String = env
         .eval(&format!(
             r#"
@@ -224,7 +253,7 @@ fn spell_target_unit_is_noop_without_pending_cast() {
 #[test]
 fn spell_target_unit_preserves_pending_cast() {
     let env = env();
-    let cast = named_cast("Polymorph");
+    let cast = named_cast();
     let name: String = env
         .eval(&format!(
             r#"
@@ -270,7 +299,7 @@ fn spell_stop_casting_clears_active_cast_and_reports_result() {
             local stoppedAgain = SpellStopCasting()
             return stopped, activeAfterStop == nil, stoppedAgain
             "#,
-            named_cast("Fireball").argument
+            named_cast().argument
         ))
         .unwrap();
 

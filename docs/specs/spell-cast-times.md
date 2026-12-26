@@ -81,11 +81,13 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   (name, rank, icon, school, target) from the client's tables, so a query by name of a pet book
   spell gives a record. No tab of the player has these spells and no query by name finds them
   without the pet book. Test: `tests/ranked_spell_names.rs`.
-- [ ] Forever: a rank that the player does not know casts nothing and starts no placeholder
-  cast. A cast or macro of a name outside the known spells still resolves in the catalogue.
+- [ ] Forever: a rank that the player does not know casts nothing. A cast
+  of a name outside the known spells still resolves in the catalogue.
 - [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
-- [x] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
-  (simulator default).
+- [x] A spell ID without a record and a name without a spell start no cast and send no event
+  (INFERRED). Test: `a_spell_that_does_not_exist_casts_nothing`.
+- [x] Retail: `CastSpellByName` finds only a known spell, by the lookup of the macros (VERIFIED,
+  clean room answer 248 section 4).
 - [x] The table is a static slice, sorted by spell ID, with a binary search. Nothing
   is built at startup.
 - [x] Classic `SpellStopCasting` on a cast sends `UNIT_SPELLCAST_FAILED_QUIET`, then
@@ -168,8 +170,8 @@ events.
   and the auto repeat of Forever. Only `/castsequence` reads SENT of the pet.
 - [ ] `SpellStopCasting` does not read the attributes of spells that the player cannot stop
   (VERIFIED on Mists: `Attributes_10` 0x40000000, for a channel also `Attributes_11` 0x40).
-- [ ] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
-  (simulator default), and the catalogue also gives spells that the player does not know.
+- [ ] PTR and Forever: a cast by name also finds catalogue spells that the player does not know.
+- [ ] Retail: `CastSpellByName` of a pet spell casts it as a spell of the player.
 - [ ] The server sets the place of `UNIT_SPELLCAST_SUCCEEDED` against CHANNEL_START
   (clean room request 106, item 5). The order here is INFERRED.
 - [ ] A channel applies its effect once, at its start. There are no ticks, no pushback and no
@@ -185,8 +187,7 @@ events.
   `SpellScaling`) or a negative base (clean room request 106). No class spell has `PerLevel`.
 - [ ] The Classic tooltip has one cast time row. It has no combined cost, range and cooldown
   rows and no instant, channeled, next melee or next ranged text (clean room request 106).
-- [ ] A spell that no catalogue names starts no channel. It gets the default
-  cast of 1.5 seconds as before (Mists Drain Life 689).
+- [ ] A spell that no catalogue names starts no cast and no channel.
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
   a negative base (hunter shots), have no row and stay instant. No class spell
   has a `PerLevel` time.

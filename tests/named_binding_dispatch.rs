@@ -8,7 +8,7 @@ use wow_ui_sim::lua_api::state::BagItem;
 
 const HEARTHSTONE: u32 = 6948;
 
-/// A carried Hearthstone and the macro `Greet`, which casts Fireball.
+/// A carried Hearthstone and the macro `Greet`, which casts Flash of Light.
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
     {
@@ -19,7 +19,7 @@ fn env() -> WowLuaEnv {
         sim.container_actions.usable_items.insert(HEARTHSTONE);
         sim.container_actions.use_requests.clear();
     }
-    env.exec(r#"CreateMacro("Greet", "INV_Misc_QuestionMark", "/cast Fireball")"#)
+    env.exec(r#"CreateMacro("Greet", "INV_Misc_QuestionMark", "/cast Flash of Light")"#)
         .expect("create the macro");
     env
 }
@@ -63,7 +63,7 @@ fn press_bound(setter: &str) -> WowLuaEnv {
 #[test]
 fn bound_spell_item_and_macro_run_on_key_up() {
     for setter in [
-        "SetBindingSpell('F9', 'Fireball')",
+        "SetBindingSpell('F9', 'Flash of Light')",
         "SetBindingItem('F9', 'Hearthstone')",
         "SetBindingMacro('F9', 'Greet')",
     ] {
@@ -112,18 +112,18 @@ fn bound_macro_runs_its_body_by_name_and_by_index() {
     ] {
         let env = press_bound(setter);
 
-        assert_eq!(casting(&env).as_deref(), Some("Fireball"), "{setter}");
+        assert_eq!(casting(&env).as_deref(), Some("Flash of Light"), "{setter}");
     }
 }
 
 #[test]
 fn override_spell_and_macro_run_until_their_owner_clears_them() {
     for setter in [
-        "SetOverrideBindingSpell(UIParent, false, 'F9', 'Fireball')",
+        "SetOverrideBindingSpell(UIParent, false, 'F9', 'Flash of Light')",
         "SetOverrideBindingMacro(UIParent, false, 'F9', 'Greet')",
     ] {
         let env = press_bound(setter);
-        assert_eq!(casting(&env).as_deref(), Some("Fireball"), "{setter}");
+        assert_eq!(casting(&env).as_deref(), Some("Flash of Light"), "{setter}");
 
         env.exec("SpellStopCasting(); ClearOverrideBindings(UIParent)")
             .unwrap();
@@ -167,7 +167,7 @@ fn numeric_targets_are_stored_as_text() {
 #[test]
 fn numeric_macro_is_an_index_and_numeric_item_is_not_an_id() {
     let env = press_bound("SetBindingMacro('F9', 1)");
-    assert_eq!(casting(&env).as_deref(), Some("Fireball"));
+    assert_eq!(casting(&env).as_deref(), Some("Flash of Light"));
 
     let env = press_bound("SetBindingItem('F9', 6948)");
     assert_eq!(used(&env), vec![]);

@@ -269,14 +269,6 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr)
     }
 
-    /// These clients keep each learned rank of a spell.
-    pub const fn has_spell_ranks(self) -> bool {
-        matches!(
-            self,
-            Self::Era | Self::Anniversary | Self::Wrath | Self::WowForever
-        )
-    }
-
     /// A spell query by name reads the known spells, not all spell records.
     pub const fn queries_known_spell_names(self) -> bool {
         !self.uses_retail_model()
