@@ -337,7 +337,8 @@ fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) 
     }
     request.recipient = named_recipient(state, spell_id, token)?;
     // Without a current target, the cast core decides between an error and the targeting cursor.
-    if request.recipient.is_none() && !token.eq_ignore_ascii_case("target") {
+    let core_decides = targeting_cursor::HAS_CURSOR && token.eq_ignore_ascii_case("target");
+    if request.recipient.is_none() && !core_decides {
         targeting_cursor::report_target_error(state, TargetCheck::NoTarget)?;
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     }
@@ -676,10 +677,16 @@ fn send_cast(
     Ok(cast_id)
 }
 
-/// The current target if it is a valid target of the spell.
+/// The current target if it is a valid target of the spell. A cast on Wrath goes on with a dead friend
+/// (UNKNOWN there), so only the reaction counts.
 fn current_target_for(sim: &SimState, spell_id: u32) -> Option<&TargetInfo> {
+    let is_valid = if targeting_cursor::HAS_CURSOR {
+        game_data::spell_can_have
+    } else {
+        game_data::spell_has_reaction
+    };
     let target = sim.current_target.as_ref();
-    target.filter(|unit| game_data::spell_can_have(spell_id, unit))
+    target.filter(|unit| is_valid(spell_id, unit))
 }
 
 fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -> LuaResult<()> {
@@ -1226,7 +1233,8 @@ fn register_spell_target_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SpellTargetUnit", cursor::spell_target_unit)?;
     LuaApiMut::register_function(lua, "SpellIsTargeting", cursor::spell_is_targeting)?;
     LuaApiMut::register_function(lua, "SpellStopTargeting", cursor::spell_stop_targeting)?;
-    // The wowless data of the six clients have the name; Wrath has no data and no vendor caller.
+    // The wowless data (`data/products/*/apis.yaml`, commit 31323819d8) have the name for the six
+    // clients; Wrath has no data and no vendor caller.
     if cursor::HAS_CURSOR {
         LuaApiMut::register_function(lua, "SpellCanTargetUnit", cursor::spell_can_target_unit)?;
     }

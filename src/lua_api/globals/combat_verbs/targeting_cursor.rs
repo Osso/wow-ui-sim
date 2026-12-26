@@ -1,6 +1,7 @@
-//! The targeting cursor: a cast without a fitting unit waits for a click on one. VERIFIED on Retail,
-//! PTR, Forever and Mists (clean room answer 331, B to D); INFERRED on Era and Anniversary. UNKNOWN on
-//! Wrath, which has no cursor here. See `docs/specs/spell-targeting-cursor.md`.
+//! The targeting cursor: a cast without a fitting unit waits for a click on one. The start, the events
+//! and the cancel are VERIFIED on Retail, PTR, Forever and Mists where clean room answer 331 (B to D)
+//! says so, and INFERRED on Era and Anniversary; each other rule has its own label. UNKNOWN on Wrath,
+//! which has no cursor here. See `docs/specs/spell-targeting-cursor.md`.
 
 use super::{execute_spell, named_recipient, reserve_cast_id};
 use crate::c_api::target_spell::PendingTargetSpell;
@@ -73,7 +74,7 @@ pub(super) fn start(state: &mut LuaState, request: &CastRequest) -> LuaResult<()
 
 /// Drop the cast that waits for a unit. INFERRED: a cast that starts after it drops it too.
 /// Returns whether one waited.
-pub(super) fn cancel(state: &mut LuaState) -> LuaResult<bool> {
+pub(crate) fn cancel(state: &mut LuaState) -> LuaResult<bool> {
     let Some(request) = take_waiting(state)? else {
         return Ok(false);
     };

@@ -19,13 +19,14 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 
 - [ ] VERIFIED: a fitting unit ends the cursor, `CURRENT_SPELL_CAST_CHANGED(false)` follows, and the cast goes to that unit. INFERRED: `UNIT_SPELLCAST_SENT` comes after it.
 - [ ] `SpellTargetUnit(unit)` is the click. The vendor `SECURE_ACTIONS.target` calls it for a unit button.
-- [ ] `CameraOrSelectOrMoveStop`, which the stock binding of the left button calls, gives the `mouseover` unit. The simulator has no units in the world, so this is the unit of the frame under the pointer.
+- [ ] INFERRED from the vendor files: `CameraOrSelectOrMoveStop`, which the stock binding of the left button calls, gives the `mouseover` unit. The simulator has no units in the world, so this is the unit of the frame under the pointer.
 - UNKNOWN: what a click on a unit that the spell cannot have does. The cast waits on, without an event.
 
 ## Cancel
 
 - [ ] VERIFIED: `SpellStopTargeting()` returns true if a cast waited. The events are `UNIT_SPELLCAST_RETICLE_CLEAR`, `UNIT_SPELLCAST_FAILED_QUIET`, `CURRENT_SPELL_CAST_CHANGED(true)`, without an error.
-- [ ] Escape, a right click on a unit button and `/stopspelltarget` use it through the vendor files.
+- [ ] INFERRED from the vendor files: Escape, a right click on a unit button and `/stopspelltarget` use it.
+- [ ] INFERRED: the legacy `SetSpecialization`, which ends the running cast, cancels the waiting one too.
 - UNKNOWN: whether the first two events have the same cast GUID. The simulator gives them one.
 
 ## Local failure
@@ -37,7 +38,7 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 ## Queries
 
 - [ ] `SpellIsTargeting()` is true while a cast waits, also for one that the host supplies with `A_Admin.SetPendingTargetSpell`. A pending order of the pet on Forever is no spell.
-- [ ] INFERRED: `SpellCanTargetUnit(unit)` has the target check of the click, and is false without a waiting cast. All six clients have the name.
+- [ ] INFERRED: `SpellCanTargetUnit(unit)` has the target check of the click, and is false without a waiting cast. The wowless data (`data/products/*/apis.yaml`, commit 31323819d8) have the name for Retail, PTR, Forever, Mists, Era and Anniversary.
 
 ## Not modelled
 

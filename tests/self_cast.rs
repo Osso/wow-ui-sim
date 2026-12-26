@@ -130,3 +130,24 @@ fn the_attribute_lets_a_helpful_spell_have_a_dead_friend() {
     assert_eq!(dead, if has_attribute { "party1" } else { NO_FIT });
     assert_eq!(unit_of_cast("", SOULSTONE, "'party1'"), "party1");
 }
+
+/// Wrath has no targeting cursor here (UNKNOWN), so a cast keeps the result that it had without one.
+#[cfg(feature = "client-wrath")]
+mod without_a_cursor {
+    use super::*;
+
+    #[test]
+    fn a_heal_on_the_target_token_without_a_fitting_target_is_refused() {
+        for target in ["ClearTarget()", "TargetUnit('enemy1')"] {
+            assert_eq!(unit_of_cast(target, 19750, "'target'"), REFUSED, "{target}");
+        }
+        let friend = unit_of_cast("TargetUnit('party1')", 19750, "'target'");
+        assert_eq!(friend, "party1");
+    }
+
+    #[test]
+    fn a_heal_without_a_unit_names_the_dead_friendly_target() {
+        let dead = "A_Admin.KillPartyMember(1) TargetUnit('party1')";
+        assert_eq!(unit_of_cast(dead, 19750, "nil"), "party1");
+    }
+}

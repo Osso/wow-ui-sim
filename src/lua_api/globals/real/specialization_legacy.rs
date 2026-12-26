@@ -5,6 +5,7 @@
 //! C API boundary contains only `C_*` namespace surfaces.
 
 use crate::lua_api::game_data::CLASS_LABELS;
+use crate::lua_api::globals::combat_verbs::targeting_cursor;
 use crate::lua_api::globals::real::specialization_helpers::push_specialization_identity;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -296,6 +297,8 @@ fn activate_specialization_now(state: &mut LuaState, target_index: i32) -> LuaRe
         sim.player.pending_spec_change = None;
         sim.casting = None;
     }
+    // INFERRED: a cast that waits for a unit ends as the running one does.
+    targeting_cursor::cancel(state)?;
     crate::lua_api::globals::admin::change_specialization(state, target_index)?;
 
     let player = create_string(state, "player");

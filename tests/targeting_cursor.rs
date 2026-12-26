@@ -157,6 +157,21 @@ fn the_next_cast_ends_the_cursor_of_the_first() {
         "#);
 }
 
+/// INFERRED: the change drops the waiting cast as it drops the running one. The wowless data have this
+/// global for Mists, Era and Anniversary only.
+#[cfg(classic_client_api)]
+#[test]
+fn a_change_of_the_specialization_ends_the_cursor() {
+    run(r#"
+        CastSpellByID(19750)
+        expect("CHANGED false")
+        assert(SetSpecialization(2) == true)
+        expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
+        SpellTargetUnit("party1")
+        expect()
+        "#);
+}
+
 /// The scroll 1180 casts Stamina 8099 on a friend. Its stack loses one at the end of the cast, not at
 /// the start of the cursor.
 #[test]
