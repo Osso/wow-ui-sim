@@ -81,8 +81,12 @@ Item numbers are those of clean room answer 147.
 - [ ] `GetSpellPowerCost` and the refusal use displayed points. The tables hold more than one unit
   for a point of some powers (`PowerType.DisplayModifier`): 15 rage is 150. VERIFIED on Retail, Mists
   and Forever (item 4): each part of the cost is a whole number before the sum. `PowerCostMaxPct`
-  is of the maximum power, and its part is rounded to the nearest whole number (VERIFIED for health on
-  Retail, clean room answer 325; INFERRED for the other powers and clients).
+  is of the maximum power, and its part is rounded to the nearest whole number (VERIFIED on Retail,
+  Forever and Mists, clean room answer 326). It counts only if `PowerCostPct` is 0 (VERIFIED on Retail
+  and Forever, INFERRED on the other clients; no spell of the tables has both).
+- [ ] The maximum of that part: health and mana of the player; Mists has the maximum of the player for
+  all powers. For most other powers Retail and Forever use `PowerType.MaxBasePower` of the table
+  (VERIFIED, answer 326; INFERRED on PTR and that no other power is an exception).
 - [ ] `PowerCostPct` is of the base mana, and its part is rounded to the nearest whole number (VERIFIED
   on Retail, Mists and Forever, clean room answer 323). INFERRED: an exact .5 goes to the even number,
   the percentage of each second has the same rule, and a power that is not mana uses its maximum.
@@ -90,7 +94,11 @@ Item numbers are those of clean room answer 147.
   value has 0. `A_Admin.SetBaseMana(amount)` replaces it; without an argument the table applies again.
   INFERRED: the server of the client sends the values of these tables.
 - [ ] Era, Anniversary and Wrath have no known table: the maximum mana replaces the base mana (INFERRED).
-- [ ] `GetSpellPowerCost` gives all costs of the table, also those of 0 (VERIFIED on Retail and Mists,
+- [ ] On Retail and Forever `GetSpellPowerCost` leaves out a cost with a type below 0 or from 30 on, thus
+  the health costs (VERIFIED, clean room answer 326; INFERRED on PTR). It has no class test: a Forever
+  Warrior gets the combo points. INFERRED: a spell with only such costs (1454) gives nil. The other
+  clients list them; whether Mists does is UNKNOWN.
+- [ ] `GetSpellPowerCost` gives all other costs of the table, also those of 0 (VERIFIED on Retail and Mists,
   clean room answer 321). `hasRequiredAura` is true only if the cost needs an aura and the player has
   it. Without that aura `minCost` and `cost` are 0: this is not a free cast. `cost` includes the
   optional part, on Retail not above the maximum power (VERIFIED): Kidney Shot has `minCost` 1 and
@@ -115,6 +123,8 @@ Item numbers are those of clean room answer 147.
 
 ## Known gaps
 
+- [ ] UNKNOWN: Mists can cut the `PowerCostPct` part instead of rounding it. The client has both cases, and
+  a version value selects one (answer 326, B). The simulator rounds.
 - [ ] The charge functions raise no error for a negative or wrong-type argument. The native client does.
 - [ ] Mists multiplies the cost of a spell with a `SpellScaling` row by a factor of the cast time at a
   low level (VERIFIED, answer 323, A3). The simulator has no such factor.

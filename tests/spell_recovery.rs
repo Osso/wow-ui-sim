@@ -260,24 +260,32 @@ fn the_shipped_character_has_his_base_mana() {
     assert_eq!((sim.player.power_type, sim.player.power_max), (1, 100));
 }
 
-/// Heart Strike costs 10 percent of the maximum health with one aura, 3 percent with another.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+/// VERIFIED on Retail and Forever (clean room answer 326, C): the list has no health cost, but the combo
+/// points of each class. Heart Strike costs a rune, gives runic power and costs health with an aura.
 #[test]
-fn a_health_cost_is_a_percentage_of_the_maximum_health() {
-    let env = caster(0);
-    env.state().borrow_mut().player.health_max = 1000;
-    run(
-        &env,
+fn the_costs_of_a_spell_leave_out_health_on_the_clients_of_retail() {
+    let shared = cfg!(modern_retail_api);
+    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        run(
+            &caster(0),
+            r#"
+            local costs = C_Spell.GetSpellPowerCost(206930)
+            assert(#costs == 2 and costs[1].type == 5 and costs[2].type == 6)
+            "#,
+        );
+    }
+    // Life Tap has a health cost only.
+    let life_tap = format!(
         r#"
-        A_Admin.AddBuff(202846, "First", 135873, 0, 0, "player")
-        A_Admin.AddBuff(356456, "Second", 135873, 0, 0, "player")
-        local costs = {}
-        for _, cost in ipairs(C_Spell.GetSpellPowerCost(206930)) do
-            if cost.type == -2 then costs[#costs + 1] = cost.cost end
+        local costs = C_Spell.GetSpellPowerCost(1454)
+        if {shared} then
+            assert(costs == nil)
+        else
+            assert(#costs == 1 and costs[1].type == -2)
         end
-        assert(#costs == 2 and costs[1] == 100 and costs[2] == 30, table.concat(costs, ","))
-    "#,
+        "#
     );
+    run(&caster(0), &life_tap);
 }
 
 /// Word of Mass Recall (OLD) is a spell of each client. It has no row in the cooldown tables, which

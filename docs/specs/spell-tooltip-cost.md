@@ -114,8 +114,6 @@ client tables. The points without a tick have no run yet.
   the units and no range factor of a ranged weapon. A range is the number of the table.
 - [ ] UNKNOWN: the number in the bar text `%d Chi` of Mists (97818). The client supplies only the amount, so
   its text starts with `40 `. The simulator shows `40 Chi`.
-- [ ] UNKNOWN: whether `C_Spell.GetSpellPowerCost` on Forever leaves out the combo points of Warriors and
-  Mages. The simulator returns them.
 - [ ] No Forever spell of the table has a cost with a part of the maximum health (1454 has none there), so
   only the unit test uses that rule on Forever.
 - [ ] `Uses 100% mana` has no texts of the other powers. No spell of the tables needs them.

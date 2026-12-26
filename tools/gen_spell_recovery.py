@@ -225,7 +225,8 @@ def write_power_types(client, cache):
     tables = Tables(client, cache)
     types = [
         f"power_type({row['PowerTypeEnum']}, {json.dumps(row['NameGlobalStringTag'])}, "
-        f"{json.dumps(row['CostGlobalStringTag'])}, {row['DisplayModifier']})"
+        f"{json.dumps(row['CostGlobalStringTag'])}, {row['DisplayModifier']}, "
+        f"{row['MaxBasePower']})"
         for row in sorted(tables.rows("PowerType"), key=lambda row: int(row["PowerTypeEnum"]))
     ]
     write_slice(client, tables, "power_types", "Power types", types)

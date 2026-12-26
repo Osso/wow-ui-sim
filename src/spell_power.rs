@@ -22,6 +22,8 @@ struct PowerType {
     token: &'static str,
     cost_string: &'static str,
     units_per_point: i32,
+    /// `MaxBasePower`, in the units of the table.
+    max_base_power: i32,
 }
 
 /// A row of the generated tables.
@@ -30,12 +32,14 @@ const fn power_type(
     token: &'static str,
     cost_string: &'static str,
     units_per_point: i32,
+    max_base_power: i32,
 ) -> PowerType {
     PowerType {
         power_type,
         token,
         cost_string,
         units_per_point,
+        max_base_power,
     }
 }
 
@@ -132,6 +136,11 @@ pub fn get_spell_power(spell_id: u32) -> Option<&'static [SpellPowerCost]> {
 /// 15 rage is 150 in the table.
 pub fn units_per_point(power_type: i8) -> i32 {
     find_power_type(power_type).map_or(1, |row| row.units_per_point)
+}
+
+/// The maximum of a power in displayed points, without the changes of the player.
+pub fn base_maximum(power_type: i8) -> i32 {
+    find_power_type(power_type).map_or(0, |row| row.max_base_power / row.units_per_point)
 }
 
 /// `MANA`: the token of a type that the client has.
