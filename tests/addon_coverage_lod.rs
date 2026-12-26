@@ -37,6 +37,11 @@ const KNOWN_LOAD_ON_DEMAND_RUNTIME_ERRORS: &[(&str, usize)] = &[
     ("Blizzard_RuneforgeUI", 3),
     ("Blizzard_ScrappingMachineUI", 2),
     ("Blizzard_TimerunningCharacterCreate", 4),
+    // Stock data of these clients: the TOC lists Blizzard_Transmog.lua before its templates (1),
+    // Blizzard_SharedXML has no TabSystem (1), the strings have no PAGE_NUMBER_WITH_MAX (3).
+    // Only the Cata, Mists and Wrath UIParent.lua load this addon.
+    #[cfg(vanilla_client_api)]
+    ("Blizzard_Transmog", 5),
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
