@@ -345,6 +345,15 @@ mod tests {
         }
     }
 
+    /// A stock saved variable that is a table after startup. The 3.3.5 client has no
+    /// `Blizzard_Console`; its combat log saves the filters (`Blizzard_CombatLog.toc:5`).
+    #[cfg(feature = "gui")]
+    const STOCK_SAVED_TABLE: &str = if cfg!(feature = "client-wrath") {
+        "Blizzard_CombatLog_Filters"
+    } else {
+        "Blizzard_Console_SavedVars"
+    };
+
     #[cfg(feature = "gui")]
     #[test]
     fn reload_ui_rebuilds_the_real_no_addons_startup() {
@@ -363,14 +372,16 @@ mod tests {
             env,
             saved_vars,
             iced::Size::new(1024.0, 768.0),
-            "reload_sentinel = true; CreateFrame('Frame', 'ReloadOldFrame'); \
-             Blizzard_Console_SavedVars.__reload_test = 73; ReloadUI()",
+            &format!(
+                "reload_sentinel = true; CreateFrame('Frame', 'ReloadOldFrame'); \
+                 {STOCK_SAVED_TABLE}.__reload_test = 73; ReloadUI()"
+            ),
             &[],
-            Some(
+            Some(&format!(
                 "assert(reload_sentinel == nil, 'no fresh Lua environment after ReloadUI'); \
                  assert(ReloadOldFrame == nil); assert(UIParent ~= nil and PlayerFrame ~= nil); \
-                 assert(Blizzard_Console_SavedVars.__reload_test == 73, 'SavedVariables lost during reload')",
-            ),
+                 assert({STOCK_SAVED_TABLE}.__reload_test == 73, 'SavedVariables lost during reload')"
+            )),
         )
         .expect("ReloadUI must reuse real startup without third-party addons");
     }

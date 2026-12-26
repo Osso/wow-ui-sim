@@ -925,6 +925,9 @@ fn game_menu_buttons_display_text(env: &WowLuaEnv) {
 fn micro_menu_guild_button_loads_and_opens_panel() {
     with_grouped_micro_menu(|env| {
         if cfg!(feature = "client-wrath") {
+            // Without a guild the tab does nothing (`FrameXML/FriendsFrame.lua:1435`).
+            env.exec(r#"A_Admin.JoinGuild("Test Guild", "Member", 2)"#)
+                .expect("supply a guild");
             click_button(env, "SocialsMicroButton").expect("native social panel click");
             env.exec("FriendsFrameTab3:Click()")
                 .expect("native guild tab click");

@@ -97,22 +97,31 @@ fn admin_guild_mail_premade_and_encounter_still_queue_state() {
 #[test]
 fn admin_mailbox_interaction_updates_state_and_fires_events() {
     let env = env();
+    // The 3.3.5 client has no interaction manager; its mail events have no argument
+    // (`FrameXML/MailFrame.lua`).
+    let events = if cfg!(feature = "client-wrath") {
+        r#"local showEvent, hideEvent, mailInfo = "MAIL_SHOW", "MAIL_CLOSED""#
+    } else {
+        r#"local showEvent = "PLAYER_INTERACTION_MANAGER_FRAME_SHOW"
+           local hideEvent = "PLAYER_INTERACTION_MANAGER_FRAME_HIDE"
+           local mailInfo = Enum.PlayerInteractionType.MailInfo"#
+    };
     let result: String = env
-        .eval(
+        .eval(&format!(
+            "{events}\n{}",
             r#"
-            local mailInfo = Enum.PlayerInteractionType.MailInfo
             local opened = false
             local closed = false
             local frame = CreateFrame("Frame")
-            frame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
-            frame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
+            frame:RegisterEvent(showEvent)
+            frame:RegisterEvent(hideEvent)
             frame:SetScript("OnEvent", function(self, event, interactionType)
                 if interactionType ~= mailInfo then
                     return
                 end
-                if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" then
+                if event == showEvent then
                     opened = true
-                elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
+                elseif event == hideEvent then
                     closed = true
                 end
             end)
@@ -122,7 +131,7 @@ fn admin_mailbox_interaction_updates_state_and_fires_events() {
 
             return opened and closed and "ok" or "missing_event"
             "#,
-        )
+        ))
         .expect("mailbox admin interaction");
     assert_eq!(result, "ok");
     assert!(

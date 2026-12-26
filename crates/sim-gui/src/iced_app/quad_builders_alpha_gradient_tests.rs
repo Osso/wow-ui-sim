@@ -306,7 +306,8 @@ mod consumer {
             after.iter().any(|a| *a == 0.0),
             "unreached wrapped tail stays hidden"
         );
-        env.exec("assert(T4Fade.fading and not QuestFrameAcceptButton:IsEnabled())")
+        // The 3.3.5 IsEnabled gives 1 or 0 (`FrameXML/TutorialFrame.lua:835`).
+        env.exec("local enabled = QuestFrameAcceptButton:IsEnabled(); assert(T4Fade.fading and (not enabled or enabled == 0))")
             .unwrap();
     }
 
