@@ -1219,9 +1219,16 @@ fn character_select_populates_character_roster() {
 }
 }
 
-// VERIFIED (Mists cache 5.5.4.70268): Classic CharacterSelect uses
-// CharacterSelectCharacterFrame with a ScrollBar, not the Mainline ScrollBox.
-#[cfg(not(any(feature = "client-mists", feature = "client-wrath")))]
+// VERIFIED (Mists, Era and Anniversary caches): Classic CharacterSelect uses
+// CharacterSelectCharacterFrame with a ScrollBar, not the Mainline ScrollBox. Its
+// CharacterSelectListUtil (Classic/CharacterSelect.lua:703-704) has only SaveCharacterOrder,
+// no data provider.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+)))]
 #[test]
 fn character_select_builds_scrollbox_entries() {
     test_timeout! {
