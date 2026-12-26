@@ -351,3 +351,95 @@ fn an_equipment_event_says_if_the_slot_is_empty() {
         ["PLAYER_EQUIPMENT_CHANGED|16|false"]
     );
 }
+
+/// A second stack of five Refreshing Spring Water in slot 3. Slots 2 and 3 have the identities
+/// 92 and 93.
+fn env_with_two_named_stacks() -> WowLuaEnv {
+    let env = env();
+    env.exec("A_Admin.AddBagItem(0, 3, 159, 5)").unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        for (slot, identity) in [(2, 92), (3, 93)] {
+            sim.bag_items.get_mut(&(0, slot)).unwrap().owned_identity = Some(identity);
+            sim.item_equip.inputs.insert(identity, Default::default());
+        }
+    }
+    env
+}
+
+fn identity(env: &WowLuaEnv, slot: i32) -> Option<u64> {
+    env.state()
+        .borrow()
+        .bag_items
+        .get(&(0, slot))?
+        .owned_identity
+}
+
+/// INFERRED: each native item has a GUID, and stacks merge.
+#[test]
+fn stacks_with_an_identity_merge_and_the_source_leaves_no_record() {
+    let env = env_with_two_named_stacks();
+    env.exec("C_Container.SplitContainerItem(0, 2, 2); pickup(0, 3)")
+        .unwrap();
+    env.exec("assertStack(2, 159, 3, false); assertStack(3, 159, 7, false)")
+        .unwrap();
+    assert_eq!((identity(&env, 2), identity(&env, 3)), (Some(92), Some(93)));
+    env.exec("pickup(0, 2); pickup(0, 3); assertStack(2); assertStack(3, 159, 10, false)")
+        .unwrap();
+    assert_eq!(identity(&env, 3), Some(93));
+    let sim = env.state().borrow();
+    assert!(!sim.item_equip.inputs.contains_key(&92));
+    assert!(sim.item_equip.inputs.contains_key(&93));
+}
+
+#[test]
+fn a_bound_or_refundable_stack_does_not_merge_with_another() {
+    use wow_ui_sim::c_api::container_purchase::PurchaseRecord;
+    for refundable in [false, true] {
+        let env = env_with_two_named_stacks();
+        {
+            let mut sim = env.state().borrow_mut();
+            if refundable {
+                let record = PurchaseRecord::default();
+                sim.purchase_inputs.records.insert(92, record);
+            } else {
+                sim.item_equip.inputs.get_mut(&92).unwrap().bound_marker = 1;
+            }
+        }
+        env.exec("C_Container.SplitContainerItem(0, 2, 2); pickup(0, 3)")
+            .unwrap();
+        env.exec("assertStack(2, 159, 5, false); assertStack(3, 159, 5, false)")
+            .unwrap();
+        env.exec("pickup(0, 2); pickup(0, 3)").unwrap();
+        assert_eq!((identity(&env, 2), identity(&env, 3)), (Some(93), Some(92)));
+    }
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_lock_that_ended_does_not_stop_a_merge() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.AddBagItem(0, 3, 159, 5)
+        for slot = 2, 3 do
+            C_Item.LockItem({ bagID = 0, slotIndex = slot })
+            C_Item.UnlockItem({ bagID = 0, slotIndex = slot })
+        end
+        C_Container.SplitContainerItem(0, 2, 2)
+        pickup(0, 3)
+        assertStack(2, 159, 3, false)
+        assertStack(3, 159, 7, false)
+        pickup(0, 2)
+        pickup(0, 3)
+        assert(not CursorHasItem())
+        assertStack(2)
+        assertStack(3, 159, 10, false)
+        "#,
+    )
+    .unwrap();
+}

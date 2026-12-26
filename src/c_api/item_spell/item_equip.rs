@@ -5,13 +5,15 @@ mod settle;
 
 use std::collections::HashMap;
 
+use crate::c_api::container_purchase::PurchaseRecord;
 use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_overlay::owned_context::OwnedItemContext;
 use crate::c_api::item_spell::cursor_slot_compatibility::equipment_slots;
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::state::{CursorInfo, SimState};
 
 /// Native flags and locally retained lock reasons for a single owned item.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OwnedItemEquipInputs {
     pub native_flags: u32,
     pub lock_reasons: u32,
@@ -34,7 +36,7 @@ pub struct OwnedItemEquipInputs {
 /// Supplied outcomes of the item-use prompt predicates (WM68). Binding and refund
 /// also follow from the item (clean room answer 164). The dispatcher tests them in
 /// field order.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct UsePromptInputs {
     pub bind: bool,
     pub before_use: bool,
@@ -138,6 +140,43 @@ impl ItemEquipState {
             .and_then(|id| self.inputs.get(&id))
             .is_some_and(owned_item_is_locked)
     }
+}
+
+/// The records of an identity that keep two stacks apart. INFERRED: the server decides this.
+#[derive(Default, PartialEq)]
+pub(crate) struct MergeRecords {
+    inputs: OwnedItemEquipInputs,
+    context: OwnedItemContext,
+    refund: Option<PurchaseRecord>,
+    battle_pay: bool,
+}
+
+/// An identity without a record equals no identity. A lock is not a record.
+pub(crate) fn merge_records(sim: &SimState, identity: Option<u64>) -> MergeRecords {
+    let Some(id) = identity else {
+        return MergeRecords::default();
+    };
+    let mut inputs = sim.item_equip.inputs.get(&id).cloned().unwrap_or_default();
+    inputs.lock_reasons = 0;
+    inputs.native_flags &= !NATIVE_LOCK_FLAG;
+    MergeRecords {
+        inputs,
+        context: sim.owned_item_context.get(&id).cloned().unwrap_or_default(),
+        refund: sim.purchase_inputs.records.get(&id).cloned(),
+        battle_pay: sim.purchase_inputs.battle_pay.contains(&id),
+    }
+}
+
+/// The stack of this identity went into another stack: its records and locks go too.
+pub(crate) fn forget_merged_stack(sim: &mut SimState, identity: Option<u64>) {
+    let Some(id) = identity else {
+        return;
+    };
+    sim.item_equip.inputs.remove(&id);
+    sim.owned_item_context.remove(&id);
+    sim.purchase_inputs.records.remove(&id);
+    sim.purchase_inputs.details.remove(&id);
+    sim.purchase_inputs.battle_pay.remove(&id);
 }
 
 fn owned_item_is_locked(item: &OwnedItemEquipInputs) -> bool {
