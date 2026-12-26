@@ -977,9 +977,7 @@ fn read_string_height(state: &LuaState, id: u64) -> LuaResult<f64> {
 /// text, and the string height stays stored (answer 286 a, case 2).
 pub(crate) fn keep_unresolved_string_height(state: &LuaState, id: u64) -> LuaResult<()> {
     let measures = borrow_state(state)?.widgets.get(id).is_some_and(|frame| {
-        frame.widget_type == WidgetType::FontString
-            && frame.height_is_text_auto
-            && !frame.rect_valid
+        frame.widget_type == WidgetType::FontString && frame.height_is_text_auto
     });
     if measures {
         read_string_height(state, id)?;

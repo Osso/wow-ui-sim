@@ -1,8 +1,9 @@
 //! Frame size methods: GetWidth, GetHeight, GetSize, SetSize, SetWidth, SetHeight.
 
 use super::helpers::{
-    apply_explicit_height, apply_explicit_size, apply_explicit_width, clear_auto_height_flag,
-    clear_auto_width_flag, current_explicit_size_state, frame_id, frame_size, opt_f32,
+    SizeRead, apply_explicit_height, apply_explicit_size, apply_explicit_width,
+    clear_auto_height_flag, clear_auto_width_flag, current_explicit_size_state, frame_id,
+    frame_size, opt_f32,
 };
 use crate::loader::stack_taint::with_secure_stack;
 use crate::lua_api::frame::methods::methods_helpers::{
@@ -11,7 +12,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::frame::methods::text_attribute_event::measure_text_width;
 use crate::lua_api::frame::methods::text_attribute_event::{
-    MeasurementInputChange, keep_unresolved_string_height, refresh_after_measurement_input_change,
+    MeasurementInputChange, refresh_after_measurement_input_change,
     refresh_auto_text_height_after_width_change, refresh_auto_text_width_after_zero_width,
 };
 use crate::lua_api::methods::{
@@ -28,7 +29,7 @@ pub fn get_width(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let ignore = bool::from_stack(state, 2).ok().unwrap_or(false);
-    let (width, _) = frame_size(state, id, ignore)?;
+    let (width, _) = frame_size(state, id, ignore, SizeRead::Width)?;
     #[cfg(feature = "retail-12-1-5")]
     let width = invalid_font_string_width(state, id, ignore, width)?;
     #[cfg(not(feature = "retail-12-1-5"))]
@@ -73,10 +74,7 @@ pub fn get_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let ignore = bool::from_stack(state, 2).ok().unwrap_or(false);
-    let (_, height) = frame_size(state, id, ignore)?;
-    if !ignore {
-        keep_unresolved_string_height(state, id)?;
-    }
+    let (_, height) = frame_size(state, id, ignore, SizeRead::Height)?;
     state.push(Val::Num(height as f64));
     Ok(1)
 }
@@ -85,10 +83,7 @@ pub fn get_size(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let ignore = bool::from_stack(state, 2).ok().unwrap_or(false);
-    let (width, height) = frame_size(state, id, ignore)?;
-    if !ignore {
-        keep_unresolved_string_height(state, id)?;
-    }
+    let (width, height) = frame_size(state, id, ignore, SizeRead::Height)?;
     state.push(Val::Num(width as f64));
     state.push(Val::Num(height as f64));
     Ok(2)
