@@ -65,8 +65,7 @@ fn wowless_event_fixture_semantics() {
         ok, result = pcall(frame.UnregisterEvent, frame, synthetic_unknown)
         assert(not ok and result == synthetic_error, tostring(result))
 
-        -- The wowless data has no restricted mark for this event on wow and wowt, so its
-        -- fixture expects true from every call. INFERRED for the native PTR client.
+        -- VERIFIED (clean-room 293, Retail and PTR): the same results on both clients.
         local callback_event = "ENCOUNTER_STATE_CHANGED"
         ok, result = pcall(frame.RegisterEventCallback, frame, callback_event, nop)
         assert(ok and result == true, tostring(result))
