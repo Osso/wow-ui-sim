@@ -1,3 +1,4 @@
+use crate::common::event_log;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::saved_variables::{SavedVariablesManager, WtfConfig};
 
@@ -128,6 +129,50 @@ fn server_snapshot_bags_roundtrip_actual_producer_saved_variables_and_queries() 
     import_producer_bag_snapshot(root.path(), &env);
     env.exec(BAG_ROUNDTRIP_ASSERTIONS).unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
+}
+
+/// The imported stack is on an action button, so a changed stack would announce its slot.
+#[test]
+fn imported_items_send_bag_events_but_no_change_of_a_stack() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.ClearActionBars()
+        A_Admin.AddBagItem(0, 1, 159, 5)
+        C_Container.PickupContainerItem(0, 1)
+        PlaceAction(1)
+        ClearCursor()
+        A_Admin.ClearBags()
+        ServerSnapshotDB = {lastCharacterKey='One', characters={One={bags={
+            maxBagID=0,
+            containers={[0]={numSlots=16, family=0, items={[1]={itemID=159, stackCount=5}}}},
+        }}}}
+        "#,
+    )
+    .unwrap();
+    event_log::install(&env);
+    wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).unwrap();
+    let events = event_log::take(&env);
+    assert!(
+        events.iter().any(|event| event == "BAG_UPDATE|0"),
+        "{events:?}"
+    );
+    assert!(
+        !events.iter().any(|event| is_stack_change(event)),
+        "{events:?}"
+    );
+
+    env.exec("A_Admin.AddBagItem(0, 2, 159, 1)").unwrap();
+    let events = event_log::take(&env);
+    assert!(
+        events.iter().any(|event| is_stack_change(event)),
+        "{events:?}"
+    );
+}
+
+fn is_stack_change(event: &str) -> bool {
+    event.starts_with("ITEM_COUNT_CHANGED") || event.starts_with("ACTIONBAR_SLOT_CHANGED")
 }
 
 const REMOVE_BAG_DOMAIN: &str = r#"

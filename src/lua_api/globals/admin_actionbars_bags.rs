@@ -5,12 +5,14 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
+use crate::c_api::new_items::{publish_bag_receipt, publish_bag_receipts};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::{GuildBankRankPermissions, PetActionSlot, PossessActionSlot};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use std::collections::BTreeSet;
 
 // ── Action bars ───────────────────────────────────────────────────────────────
 
@@ -183,6 +185,8 @@ pub(super) fn add_bag_item(state: &mut LuaState) -> LuaResult<u32> {
             owned_identity: None,
         },
     );
+    drop(sim);
+    publish_bag_receipt(state, bag)?;
     Ok(0)
 }
 
@@ -222,14 +226,19 @@ pub(super) fn remove_bag_item(state: &mut LuaState) -> LuaResult<u32> {
         crate::c_api::item_location::ItemSlot::Bag(bag, slot),
     );
     sim.inventory_mut().remove_bag_item((bag, slot));
+    drop(sim);
+    publish_bag_receipt(state, bag)?;
     Ok(0)
 }
 
 pub(super) fn clear_bags(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     crate::c_api::item_upgrade_eligibility::discard_bags(&mut sim);
+    let bags: BTreeSet<i32> = sim.bag_items.keys().map(|&(bag, _)| bag).collect();
     sim.bag_items.clear();
     sim.new_bag_items.clear();
+    drop(sim);
+    publish_bag_receipts(state, bags)?;
     Ok(0)
 }
 

@@ -1,8 +1,10 @@
 use super::super::{
     LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_BINDING, LINE_TYPE_ITEM_LEVEL, LINE_TYPE_ITEM_NAME,
-    LINE_TYPE_SPELL_DESCRIPTION, LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM, set_table_array,
+    LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM, set_table_array,
 };
-use crate::c_api::item_spell::item_charges::{charges_left, full_charges};
+use super::item_effect_lines::{push_item_effect_lines, push_remaining_cooldown_line};
+use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
+use crate::c_api::item_spell::item_charges::charges_left;
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
     TooltipColorSegment, tooltip_line_text_and_color,
@@ -701,7 +703,7 @@ fn retail_sell_price_gates_allow(
     update_retail_item_status_for_sell_price(state, item, location) == Some(false)
 }
 
-fn tooltip_detail_color(state: &mut LuaState) -> (f64, f64, f64) {
+pub(super) fn tooltip_detail_color(state: &mut LuaState) -> (f64, f64, f64) {
     client_color_or_fallback(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 0.82, 0.0))
 }
 
@@ -778,86 +780,11 @@ fn push_item_binding_line(
     *next_index += 1;
 }
 
-/// R88h271 VERIFIED (70707) components: GlobalStrings "Use:" plus the
-/// item spell's resolved description. The exact native tooltip emission
-/// is UNKNOWN, so this INFERRED generic line is spelled from those inputs.
-fn item_use_text(state: &mut LuaState, item_id: u32) -> Option<String> {
-    let (spell_id, _) = crate::c_api::item_spell::selected_use_spell(item_id)?;
-    let description = {
-        let sim = borrow_state(state).ok()?;
-        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
-    };
-    if description.is_empty() {
-        return None;
-    }
-    let label = global_string_or_fallback(state, b"ITEM_SPELL_TRIGGER_ONUSE", "Use:");
-    Some(format!("{label} {description}"))
-}
-
-fn push_item_use_line(
+pub(super) fn global_string_or_fallback(
     state: &mut LuaState,
-    lines: Val,
-    item_id: u32,
-    charges: u32,
-    next_index: &mut i64,
-) {
-    // RETAIL (VERIFIED 70688 tooltip callers; DB2 6948 -> 8690 TriggerType 0)
-    // and Forever publish the trigger-0 `Use:` line. Native Retail line
-    // type/colour/placement remain UNKNOWN; the Forever generic composition
-    // is reused as INFERRED. Other profiles keep their pinned contracts.
-    // The line of the charges is on all clients.
-    if crate::client_profile::ACTIVE.publishes_item_use_line()
-        && let Some(text) = item_use_text(state, item_id)
-    {
-        let detail_color = tooltip_detail_color(state);
-        push_tooltip_line(
-            state,
-            lines,
-            *next_index,
-            LINE_TYPE_SPELL_DESCRIPTION,
-            &text,
-            Some(detail_color),
-            true,
-        );
-        *next_index += 1;
-    }
-    push_item_charges_line(state, lines, item_id, charges, next_index);
-}
-
-/// VERIFIED on Retail and Mists (clean room answer 309, B): directly after the `Use:` line of the
-/// effect, in white, unless the full charges of the effect are 0 or -1.
-/// INFERRED: the line type, and the line of an effect whose spell has no known description.
-fn push_item_charges_line(
-    state: &mut LuaState,
-    lines: Val,
-    item_id: u32,
-    charges: u32,
-    next_index: &mut i64,
-) {
-    if matches!(full_charges(item_id), 0 | -1) {
-        return;
-    }
-    let text =
-        if charges == 0 {
-            global_string_or_fallback(state, b"ITEM_SPELL_CHARGES_NONE", "No charges")
-        } else {
-            global_string_or_fallback(state, b"ITEM_SPELL_CHARGES", "%d |4Charge:Charges;")
-                .replacen("%d", &charges.to_string(), 1)
-        };
-    let color = tooltip_detail_color(state);
-    push_tooltip_line(
-        state,
-        lines,
-        *next_index,
-        LINE_TYPE_SPELL_DESCRIPTION,
-        &text,
-        Some(color),
-        false,
-    );
-    *next_index += 1;
-}
-
-fn global_string_or_fallback(state: &mut LuaState, key: &[u8], fallback: &str) -> String {
+    key: &[u8],
+    fallback: &str,
+) -> String {
     let interned_key = state.gc.intern_string(key);
     state
         .gc
@@ -873,7 +800,7 @@ pub(super) fn client_color(state: &mut LuaState, key: &[u8]) -> Option<(f64, f64
     crate::lua_api::global_colors::client_color_rgb(state, name)
 }
 
-fn client_color_or_fallback(
+pub(super) fn client_color_or_fallback(
     state: &mut LuaState,
     key: &[u8],
     fallback: (f64, f64, f64),
@@ -974,6 +901,7 @@ pub(crate) struct OwnedPresentation {
     pub sockets: Vec<sim_inventory::ItemSocketProjectionRow>,
     pub level: Option<u32>,
     pub charges_left: u32,
+    pub cooldown_left_ms: Option<u64>,
 }
 
 impl OwnedPresentation {
@@ -986,6 +914,7 @@ impl OwnedPresentation {
             sockets: sim.inventory().owned_socket_rows(identity).to_vec(),
             level: crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity),
             charges_left: charges_left(sim, item_id, identity),
+            cooldown_left_ms: item_cooldown_left_ms(sim, item_id),
         }
     }
 }
@@ -1059,14 +988,7 @@ fn build_item_tooltip(
 ) -> Val {
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);
     stamp_data_instance(state, tooltip);
-    let charges = owned.map_or_else(
-        || full_charges(item_id).unsigned_abs(),
-        |owned| owned.charges_left,
-    );
-    populate_item_tooltip_lines(state, tooltip, item_id, item, charges, request);
-    if let Some(owned) = owned {
-        append_item_socket_projection(state, tooltip, &owned.sockets);
-    }
+    populate_item_tooltip_lines(state, tooltip, item_id, item, owned, request);
     tooltip
 }
 
@@ -1209,7 +1131,7 @@ fn populate_item_tooltip_lines(
     tooltip: Val,
     item_id: u32,
     item: &items::ItemInfo,
-    charges: u32,
+    owned: Option<&OwnedPresentation>,
     sell_price_request: Option<RetailSellPriceRequest>,
 ) {
     let saved_top = state.top;
@@ -1221,13 +1143,32 @@ fn populate_item_tooltip_lines(
     let mut next_index = 3;
     push_item_equip_slot_line(state, lines, item.inventory_type, &mut next_index);
     push_item_binding_line(state, lines, &mut next_index, item);
-    push_item_use_line(state, lines, item_id, charges, &mut next_index);
     if let Some(input) = supplied_item_input(state, item_id, item) {
         publish_item_metadata(state, tooltip, &input);
         push_item_stat_lines(state, lines, &input.stats, &mut next_index);
     }
+    if let Some(owned) = owned {
+        append_item_socket_projection(state, tooltip, &owned.sockets);
+        next_index += owned.sockets.len() as i64;
+    }
+    push_effect_and_cooldown_lines(state, lines, item_id, item, owned, &mut next_index);
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;
+}
+
+fn push_effect_and_cooldown_lines(
+    state: &mut LuaState,
+    lines: Val,
+    item_id: u32,
+    item: &items::ItemInfo,
+    owned: Option<&OwnedPresentation>,
+    next_index: &mut i64,
+) {
+    let charges_left = owned.map(|owned| owned.charges_left);
+    push_item_effect_lines(state, lines, item_id, item, charges_left, next_index);
+    if let Some(left) = owned.and_then(|owned| owned.cooldown_left_ms) {
+        push_remaining_cooldown_line(state, lines, left, next_index);
+    }
 }
 
 pub(super) fn push_plain_line(state: &mut LuaState, lines: Val, index: i64, text: &str) {

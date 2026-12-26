@@ -108,9 +108,7 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
     };
-    for bag in bags {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
+    crate::c_api::new_items::publish_bag_receipts(state, bags)?;
     push_event(state, "PLAYER_MONEY")?;
     push_event(state, "MAIL_SEND_SUCCESS")?;
     push_event(state, "MAIL_INBOX_UPDATE")?;
@@ -431,9 +429,7 @@ fn clear_inbox_payload_from_stack(state: &mut LuaState, include_items: bool) -> 
     if money {
         super::state_backed_queries::dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     }
-    for bag in bags {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
+    crate::c_api::new_items::publish_bag_receipts(state, bags)?;
     publish_refusal(state, refusal)?;
     Ok(0)
 }

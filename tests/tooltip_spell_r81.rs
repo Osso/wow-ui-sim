@@ -81,11 +81,10 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
             cost: Some("host cost".into()),
             ranges: vec!["near".into(), "far".into()],
             cast_ms: Some(1500),
-            recast_text: Some("host recast".into()),
             ..Default::default()
         },
     );
-    // R81 Q1 ordinary-path bullets: replacement, Azerite, highlighted cost/ranges, cast/recast.
+    // R81 Q1 ordinary-path bullets: replacement, Azerite, highlighted cost/ranges, cast.
     env.exec(r#"
         local t = C_TooltipInfo.GetSpellByID(19750)
         assert(t.lines[2].leftText == format(REPLACES_SPELL, C_Spell.GetSpellName(642)), 'R81 replacement')
@@ -97,8 +96,7 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
         assert(t.lines[4].leftText == 'host cost' and t.lines[4].rightText == 'near')
         assert(t.lines[5].leftText == 'far' and t.lines[5].rightText == nil)
         assert(t.lines[6].leftText == format(SPELL_CAST_TIME_SEC, 1.5))
-        assert(t.lines[7].leftText == 'host recast')
-        for i=4,7 do
+        for i=4,6 do
             assert(t.lines[i].type == 0)
             local r,g,b = t.lines[i].leftColor:GetRGB()
             assert(r > 0.99 and g > 0.99 and b > 0.99)
@@ -129,7 +127,7 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
 }
 
 #[test]
-fn r81_spell_cast_uses_localized_threshold_and_explicit_alternate() {
+fn r81_spell_cast_uses_localized_threshold_and_instant() {
     let env = consumer_env();
     // R81 Q2 cast-time bullet: SEC below 60000; MIN at/above. Not a live cast formula.
     for (ms, token, value) in [
@@ -147,8 +145,12 @@ fn r81_spell_cast_uses_localized_threshold_and_explicit_alternate() {
         );
         env.exec(&format!("local t=C_TooltipInfo.GetSpellByID(19750); assert(t.lines[2].leftText == format({token}, {value}), 'R81 cast threshold'); GameTooltip:SetSpellByID(19750); assert(GameTooltipTextLeft2:GetText()==t.lines[2].leftText)")).unwrap();
     }
-    // R81 Q3: sign alone does not establish Instant or next swing.
-    for ms in [None, Some(0), Some(-1)] {
+    // Clean room answer 314, A3. Without an input the client table gives the time.
+    for (ms, text) in [
+        (None, "format(SPELL_CAST_TIME_SEC, 1.5)"),
+        (Some(0), "SPELL_CAST_TIME_INSTANT"),
+        (Some(-1), "SPELL_CAST_TIME_INSTANT"),
+    ] {
         seed(
             &env,
             19750,
@@ -157,23 +159,10 @@ fn r81_spell_cast_uses_localized_threshold_and_explicit_alternate() {
                 ..Default::default()
             },
         );
-        // Without an input the client table gives the time.
-        let line_count = if ms.is_none() { 3 } else { 2 };
         env.exec(&format!(
-            "assert(#C_TooltipInfo.GetSpellByID(19750).lines == {line_count}, 'no guessed alternate')"
+            "local t = C_TooltipInfo.GetSpellByID(19750); assert(#t.lines == 3 and t.lines[2].leftText == {text}, t.lines[2].leftText)"
         ))
         .unwrap();
-        seed(
-            &env,
-            19750,
-            SpellTooltipInput {
-                cast_ms: ms,
-                alternate_cast_text: Some("host alternate".into()),
-                ..Default::default()
-            },
-        );
-        env.exec("assert(C_TooltipInfo.GetSpellByID(19750).lines[2].leftText == 'host alternate')")
-            .unwrap();
     }
 }
 
@@ -226,12 +215,14 @@ fn r81_spell_range_and_cast_skip_masks() {
 #[test]
 fn r81_spell_unknown_outputs_are_omitted_and_action_has_no_guessed_key() {
     let env = consumer_env();
-    // R81 Q3 cooldown/charge predicates UNKNOWN; no native support for fixed binding mapping.
+    // The client table gives the cooldown; no native support for fixed binding mapping.
     env.state().borrow_mut().action_bars.insert(5, 642);
     env.exec(
         r#"
         local t=C_TooltipInfo.GetSpellByID(642)
-        assert(#t.lines==2, 'unseeded spell details omitted')
+        assert(#t.lines==3, 'unseeded spell details omitted')
+        assert(t.lines[2].leftText == SPELL_CAST_TIME_INSTANT_NO_MANA, t.lines[2].leftText)
+        assert(t.lines[2].rightText == SPELL_RECAST_TIME_MIN:format(5), t.lines[2].rightText)
         for _,line in ipairs(C_TooltipInfo.GetAction(5).lines) do
             assert(not line.leftText:find('Key bound') and line.leftText~='Not bound')
         end
@@ -239,11 +230,11 @@ fn r81_spell_unknown_outputs_are_omitted_and_action_has_no_guessed_key() {
         -- PTR loads the vendor `Blizzard_PTRFeedback` (`## OnlyBetaAndPTR`): its spell post-call
         -- adds a blank line and a report line (`Blizzard_PTRFeedback_Frames.lua:1149-1152`).
         local report = C_AddOns.IsAddOnLoaded('Blizzard_PTRFeedback')
-        assert(GameTooltip:NumLines() == (report and 4 or 2))
+        assert(GameTooltip:NumLines() == (report and 5 or 3))
         if report then
-            assert(GameTooltip:GetLeftLine(3):GetText() == ' ')
+            assert(GameTooltip:GetLeftLine(4):GetText() == ' ')
             -- `Bindings.xml` of that addon binds the report action to F6 (`default="F6"`).
-            assert(GameTooltip:GetLeftLine(4):GetText():find('Press F6 to submit an issue for this Spell', 1, true))
+            assert(GameTooltip:GetLeftLine(5):GetText():find('Press F6 to submit an issue for this Spell', 1, true))
         end
     "#,
     )

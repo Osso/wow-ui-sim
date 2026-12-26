@@ -1,0 +1,52 @@
+{
+  "era": {
+    "build": "1.15.9.70003",
+    "rows": 17399,
+    "sha256": "c583dcf7534fb2f7f456ca9b23c93cdc57e790d9a1199f86f2c65eae9beb2308",
+    "SpellCastTimes sha256": "ac26437be37755199a8b43ca83492e4de08e68c717e45b52dc677195d9c252cf",
+    "SpellEffect sha256": "7f61c558042e0f95045dfcdd54f8bd8df8f33fb1e4e05aa0887871c3ffb7b0d1",
+    "SpellMisc sha256": "ba4785728e61aef9df2345035873f444f22d372d4d215b8d64df8abe8d4c40eb"
+  },
+  "wrath": {
+    "build": "3.4.3.53788",
+    "rows": 20949,
+    "sha256": "c68865fd37bdd179784a373a7cea8ab348ec435c02d3f0130020c11d496f63b5",
+    "SpellCastTimes sha256": "ef1a4a05f874c25438ccd6ba73ac06b8be7a0efcd7391dedb674a9feb6b219cd",
+    "SpellEffect sha256": "e201efad5484f889f7f7f3122ed5895f9d07a52d60f6bbfbc9a3b10fbc7207c6",
+    "SpellMisc sha256": "48937d6c028916ef75c57de0559603221eab3e0e066fc1c3f514d121d9518bc4"
+  },
+  "mists": {
+    "build": "5.5.4.70268",
+    "rows": 20350,
+    "sha256": "6c304db916838220778a413e1e3437a62e00c900208bf1b34367a9c873d7dc71",
+    "SpellCastTimes sha256": "59d1b38c20209a484cd350e9bfa1db34d21a34bb33aa4d3cdcd8f6e9dd836dcd",
+    "SpellEffect sha256": "989479ac28d50f0b62da725de12e217f2e6f9709e66b30452b79370e8f0fd656",
+    "SpellMisc sha256": "5eb1c7cfdf08974d8d1085c79ba21c86a71cca7f5718e99538bcb436b5465308"
+  },
+  "retail": {
+    "build": "12.1.5.70783",
+    "rows": 6578,
+    "sha256": "0a0c07dc35e9fddfcd9cf9dad9324068a220fdb415855691953271117ebedea5",
+    "SpellCastTimes sha256": "038fce2f2ca2a9b578b30b075c7ccf4b49719eb2a4fa10c86ff1d40fbd4ef191",
+    "SpellEffect sha256": "6caeb32c86f3cdf29ee1d70e3e21bb8e3cae4058fb07f7027c5dc4636d393580",
+    "SpellEmpower sha256": "8a70890fac75b95b0cffaa5d3b3e07fdea459a09d5fb47e990e9fefb2ced63b7",
+    "SpellMisc sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f"
+  },
+  "ptr": {
+    "build": "12.1.7.70493",
+    "rows": 6578,
+    "sha256": "0a0c07dc35e9fddfcd9cf9dad9324068a220fdb415855691953271117ebedea5",
+    "SpellCastTimes sha256": "2db98a3bc68b8363ae5855df3bc6a3491c482bab4088889fc4e6dcf9a373fb8f",
+    "SpellEffect sha256": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
+    "SpellEmpower sha256": "95e746211adb6ad38f6bd67464f00fd1be2ff1f4c66828c65a76e03054b47da8",
+    "SpellMisc sha256": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59"
+  },
+  "wowforever": {
+    "build": "1.60.1.70707",
+    "rows": 9428,
+    "sha256": "f97ca93c42ef6fbfcbe8676b06965030afd6139dd4255952f585e3d84302c6ca",
+    "SpellCastTimes sha256": "f94e1e3a3495d11af875fd7b007124fdd660a19ba626bc1de00a609da81f25d8",
+    "SpellEffect sha256": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
+    "SpellMisc sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5"
+  }
+}

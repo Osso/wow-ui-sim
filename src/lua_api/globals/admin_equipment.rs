@@ -160,6 +160,11 @@ pub(super) fn equip_item(state: &mut LuaState) -> LuaResult<u32> {
             &[],
         )?;
     }
+    publish_supplied_equipment(state)
+}
+
+fn publish_supplied_equipment(state: &mut LuaState) -> LuaResult<u32> {
+    crate::c_api::owned_stock::publish_owned_counts(state)?;
     super::state_backed_queries::dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
     Ok(0)
 }
@@ -216,8 +221,7 @@ pub(super) fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(bag) = classic_bag_slots::bag_of_slot(&st, slot) {
         classic_bag_slots::take_bag(&mut st, bag);
         drop(st);
-        super::state_backed_queries::dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
-        return Ok(0);
+        return publish_supplied_equipment(state);
     }
     let previous = st.player.equipped_items.remove(&slot);
     st.equipped_item_tooltip_guids.remove(&slot);
@@ -231,8 +235,7 @@ pub(super) fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
             &[],
         )?;
     }
-    super::state_backed_queries::dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
-    Ok(0)
+    publish_supplied_equipment(state)
 }
 
 /// Supply or clear the opaque GUID used by one equipped-copy tooltip request.

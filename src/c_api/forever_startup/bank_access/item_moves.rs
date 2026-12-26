@@ -80,9 +80,7 @@ pub(crate) fn use_container_slot(
 }
 
 fn publish_bags(state: &mut LuaState, bags: BTreeSet<i32>) -> LuaResult<()> {
-    for bag in bags {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
+    crate::c_api::new_items::publish_bag_receipts(state, bags)?;
     Ok(())
 }
 

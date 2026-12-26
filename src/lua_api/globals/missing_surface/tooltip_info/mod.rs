@@ -1,4 +1,6 @@
 mod builders;
+mod cooldown_text;
+mod item_effect_lines;
 #[cfg(feature = "client-mists")]
 mod mists_currency;
 mod probes;
@@ -6,6 +8,8 @@ mod recipe_rank;
 mod resolved_action;
 mod sources;
 mod spell;
+mod spell_cast_row;
+mod spell_cooldown_lines;
 mod unit;
 
 use super::ensure_namespace;

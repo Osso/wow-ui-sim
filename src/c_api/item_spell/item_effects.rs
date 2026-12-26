@@ -12,14 +12,26 @@ use sim_data_profile::item_effects::ITEM_EFFECTS;
 /// (item, effect ID, spell, trigger type, slot).
 pub(super) type ItemEffect = (u32, u32, i32, i32, i32);
 
+/// The trigger type of an effect that teaches its spell.
+pub(crate) const LEARN_TRIGGER: i32 = 6;
+
+/// All effects of the item.
+pub(super) fn effects_of(item: u32) -> &'static [ItemEffect] {
+    rows_of(item, ITEM_EFFECTS)
+}
+
+fn rows_of(item: u32, effects: &[ItemEffect]) -> &[ItemEffect] {
+    let start = effects.partition_point(|row| row.0 < item);
+    let end = effects.partition_point(|row| row.0 <= item);
+    &effects[start..end]
+}
+
 fn use_effect_for_item(
     item: u32,
     effects: &[ItemEffect],
     profile: ClientProfile,
 ) -> Option<&ItemEffect> {
-    let start = effects.partition_point(|row| row.0 < item);
-    let end = effects.partition_point(|row| row.0 <= item);
-    let effects = &effects[start..end];
+    let effects = rows_of(item, effects);
     if !profile.uses_retail_model() {
         // Preserve the profile catalogs' selection order. Only Retail has
         // evidence for rejecting slots occupied by non-use effects.
@@ -55,10 +67,8 @@ pub(crate) fn selected_use_spell(item: u32) -> Option<(u32, Option<&'static str>
 
 /// The spell that the item teaches (`ItemEffect.TriggerType` 6).
 pub(crate) fn taught_spell(item: u32) -> Option<u32> {
-    const LEARN: i32 = 6;
-    let start = ITEM_EFFECTS.partition_point(|row| row.0 < item);
-    let mut effects = ITEM_EFFECTS[start..].iter().take_while(|row| row.0 == item);
-    let taught = effects.find(|row| row.3 == LEARN && row.2 > 0)?;
+    let mut effects = effects_of(item).iter();
+    let taught = effects.find(|row| row.3 == LEARN_TRIGGER && row.2 > 0)?;
     u32::try_from(taught.2).ok()
 }
 

@@ -7,8 +7,8 @@
 //! (2026-12-12) VERIFIED Retail 70688 tooltip callers select the first
 //! nonzero SpellID with TriggerType 0, DB2 6948 -> 8690 with a literal
 //! `$z`, and a separate `QueryToyTooltip` path from the ordinary item
-//! request. Label/colour/placement and the `$z` destination are INFERRED
-//! (existing Forever composition), pending native evidence.
+//! request. Clean room answer 310 VERIFIED label, colour and place. The `$z`
+//! destination is INFERRED.
 //!
 //! Original consumer: `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua`
 //! `SetBagItem = "GetBagItem"` / `SetItemByID = "GetItemByID"`, rendered by
@@ -162,10 +162,10 @@ fn retail_nonuse_and_empty_description_items_publish_no_use_line() {
         r#"
         A_Admin.ClearBags()
         A_Admin.AddBagItem(0, 1, 7005, 1)
-        A_Admin.AddBagItem(0, 2, 159, 1)
+        A_Admin.AddBagItem(0, 2, 118, 1)
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
 
-        for _, itemID in ipairs({7005, 159}) do
+        for _, itemID in ipairs({7005, 118}) do
             GameTooltip:SetItemByID(itemID)
             local data, texts = linesOf(GameTooltip)
             for _, text in ipairs(texts) do

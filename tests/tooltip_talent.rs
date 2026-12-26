@@ -16,22 +16,15 @@ const TALENT_SPELL_PAIRS: &[(u32, u32)] = if cfg!(feature = "client-wowforever")
 fn c_tooltip_info_talent_reuses_spell_tooltips() {
     let env = env();
     for &(definition, spell) in TALENT_SPELL_PAIRS {
-        // R81 Q3: preserve description index 3 with explicit alternate helper text.
-        env.state()
-            .borrow_mut()
-            .spell_tooltip_inputs
-            .entry(spell)
-            .or_default()
-            .alternate_cast_text = Some("host alternate".into());
         let (talent_name, talent_desc, spell_name, spell_desc): (String, String, String, String) =
             env.eval(&format!(
                 r#"
             local talentTip = C_TooltipInfo.GetTalent({definition})
             local spellTip = C_TooltipInfo.GetSpellByID({spell})
             return talentTip.lines[1].leftText,
-                   talentTip.lines[3].leftText,
+                   talentTip.lines[#talentTip.lines].leftText,
                    spellTip.lines[1].leftText,
-                   spellTip.lines[3].leftText
+                   spellTip.lines[#spellTip.lines].leftText
             "#
             ))
             .unwrap();

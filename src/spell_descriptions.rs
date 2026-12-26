@@ -1,5 +1,13 @@
 //! Profile-aware spell description lookup.
+use crate::item_effect_texts;
+
+/// The description of the spell; the shared Retail extract is the last source.
 pub fn get_spell_description(id: u32) -> Option<&'static str> {
+    client_spell_description(id).or_else(|| sim_data::spell_descriptions::get_spell_description(id))
+}
+
+/// The description in the data of this client.
+pub fn client_spell_description(id: u32) -> Option<&'static str> {
     #[cfg(feature = "client-wowforever")]
     match id {
         // Forever 70707 item spells. Only the unconditional part of 1248384
@@ -26,5 +34,5 @@ pub fn get_spell_description(id: u32) -> Option<&'static str> {
             return Some(description);
         }
     }
-    sim_data::spell_descriptions::get_spell_description(id)
+    item_effect_texts::spell_description(id)
 }

@@ -28,7 +28,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 - [ ] The use starts only the global cooldown, if the use spell has one. The cooldown of the item starts when the cast succeeds (VERIFIED).
 - [ ] The own time, the category time and the category come from `ItemEffect`; an absent value (a time below 0, a category of 0) comes from the spell. A time of 0 in `ItemEffect` replaces the time of the spell (VERIFIED).
 - [ ] The own time belongs to the item, so two items with one use spell do not share it. The category time belongs to all items and spells of the category (VERIFIED).
-- [ ] All queries of an item give one pair: the cooldown that ends last of the item, its category, the charges of its spell, and the global cooldown if the spell waits for it. VERIFIED on Mists; the choice of the last end is INFERRED on Retail. The tooltip does not count the global cooldown (INFERRED).
+- [ ] All queries of an item give one pair: the cooldown that ends last of the item, its category, the charges of its spell, and the global cooldown if the spell waits for it. VERIFIED on Mists; the choice of the last end is INFERRED on Retail. The [tooltip](tooltip-item-use-line.md) shows the same pair as its remaining cooldown.
 - [ ] Events of a success: `UNIT_SPELLCAST_SUCCEEDED`, `BAG_UPDATE`, `ACTIONBAR_UPDATE_COOLDOWN`, `BAG_UPDATE_COOLDOWN`, `BAG_UPDATE_DELAYED`, `SPELL_UPDATE_COOLDOWN`. VERIFIED from `BAG_UPDATE` on; the place of the first event is a choice of the simulator.
 - [ ] On Retail, PTR and Forever the cooldown of a normal spell also sends `BAG_UPDATE_COOLDOWN` (VERIFIED on Retail). On Mists it does not (VERIFIED).
 
@@ -36,11 +36,11 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 
 - [ ] A cast that succeeds takes one charge. A negative `ItemEffect.Charges` takes one item from the stack with its last charge; an item with a positive value stays with 0 charges; 0 takes nothing. A stopped or refused cast takes nothing.
 - [ ] The charges belong to the stack and move with it (VERIFIED, answer 309: one set of values for each stack). Choices of the simulator: a split copies the charges, stacks with different charges do not join, and after the last charge of a stack the other pieces are full again.
-- [ ] A change of the charges sends `ACTIONBAR_SLOT_CHANGED` for each slot of the item, also of a macro, then `ACTIONBAR_UPDATE_COOLDOWN` and `BAG_UPDATE_COOLDOWN`, and no `BAG_UPDATE`. A change of the stack sends the slot events, `BAG_UPDATE` and `BAG_UPDATE_DELAYED`, and on Retail `ITEM_COUNT_CHANGED` (VERIFIED, answers 308 and 309).
+- [ ] A change of the charges sends `ACTIONBAR_SLOT_CHANGED` for each slot of the item, also of a macro, then `ACTIONBAR_UPDATE_COOLDOWN` and `BAG_UPDATE_COOLDOWN`, and no `BAG_UPDATE` (VERIFIED, answers 308 and 309). A change of the stack sends [the events of each change of the owned items](owned-item-events.md).
 
 ### Tooltip
 
-- [ ] The line `ITEM_SPELL_CHARGES` with the charges that are left comes directly after the `Use:` line, in white; with 0 left it is `ITEM_SPELL_CHARGES_NONE`. Full charges of 0 and -1 have no line. A link or an ID shows the full charges (VERIFIED on Retail and Mists, answer 309; INFERRED on the other clients). INFERRED: the line type, and that the line is there when the simulator shows no `Use:` line.
+- [ ] The line `ITEM_SPELL_CHARGES` with the charges that are left comes directly after the [line of its effect](tooltip-item-use-line.md), in white; with 0 left it is `ITEM_SPELL_CHARGES_NONE`. Full charges of 0 and -1 have no line. A link or an ID shows the full charges (VERIFIED on Retail and Mists, answer 309; INFERRED on the other clients). INFERRED: the line is there also when the effect has no line.
 
 ### Action bar
 
@@ -69,8 +69,6 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 ## Known gaps
 
 - A Hearthstone runs its cast and its cooldown, but the player does not travel.
-- Only the use of an item sends the slot events and `ITEM_COUNT_CHANGED`. Loot, purchase, trade and mail also change stacks, and do not send them.
-- PTR and the original clients have no `Use:` line in the tooltip of an item. The line of the charges is in its place.
 - Food, drink and most potions have no effect on health, mana or auras.
 - The error text of a normal spell on cooldown is UNKNOWN; it sends `UNIT_SPELLCAST_FAILED` only.
 - No model: the check for movement, a cooldown that an event starts, auras that allow a spell in combat, the cooldown after a trinket is put on, a potion cooldown that waits for the end of combat.
