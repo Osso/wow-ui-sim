@@ -220,14 +220,34 @@ fn the_name_of_a_collected_mount_is_cast() {
     assert_eq!(cast_marker(&env).as_deref(), Some(MOUNT.name));
 }
 
-/// Fireball is in the spell table of each client, but a paladin does not know it.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+/// `/cast` asks `DoesSpellExist` before the cast (`SlashCommands.lua:363`). INFERRED: the list of
+/// known names has the spell of a collected mount (clean-room answer 248).
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_query_by_name_finds_a_collected_mount() {
+    env()
+        .exec(
+            r#"
+            assert(C_Spell.DoesSpellExist("Swift Palomino"))
+            assert(C_Spell.GetSpellInfo("Swift Palomino").spellID == 23227)
+            "#,
+        )
+        .expect("mount by name");
+}
+
+/// Fireball is in the spell table of each client, but a paladin does not know it (VERIFIED for
+/// the Retail and Forever code, INFERRED for the other clients: clean-room answer 298).
 #[test]
 fn a_name_that_the_player_does_not_know_casts_nothing() {
     env()
         .exec(
             r#"
-            assert(C_Spell.GetSpellInfo(133).name == "Fireball")
+            assert(C_Spell.GetSpellInfo(133).name == "Fireball" and C_Spell.DoesSpellExist(133))
+            assert(C_Spell.GetSpellInfo("Fireball") == nil and not C_Spell.DoesSpellExist("Fireball"))
             CastSpellByName("Fireball")
             assert(UnitCastingInfo("player") == nil)
             "#,

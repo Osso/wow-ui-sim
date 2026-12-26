@@ -445,19 +445,6 @@ pub(crate) fn held_skill_line(
     Some(index + 1)
 }
 
-/// A `FUTURESPELL` is not found by name.
-pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Option<u32> {
-    let entries = lines.iter().flat_map(|line| line.spells);
-    entries
-        .filter(|entry| !entry.is_future())
-        .find_map(|entry| {
-            let (entry_name, _, _) = spell_metadata(entry.spell_id)?;
-            entry_name
-                .eq_ignore_ascii_case(name)
-                .then_some(entry.spell_id)
-        })
-}
-
 /// The name and the subtext of `Name(subtext)`. The name keeps a space before the parenthesis.
 pub(crate) fn split_spell_subtext(text: &str) -> Option<(&str, &str)> {
     let (name, rest) = text.rsplit_once('(')?;

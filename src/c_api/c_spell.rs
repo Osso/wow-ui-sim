@@ -50,6 +50,7 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_lookup as spells;
+#[cfg(modern_retail_api)]
 use crate::spells::SPELL_DB;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -752,14 +753,11 @@ fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-/// The spell of `(slot, bookType)` or `(spellID)`. Mists also takes a name:
+/// The spell of `(slot, bookType)`, `(spellID)` or a name:
 /// `Mists/Blizzard_TalentUI.lua:672` calls `IsPassiveSpell(spellName)`.
 pub(super) fn legacy_spell_argument(state: &LuaState) -> LuaResult<Option<u32>> {
     let has_book_type = has_book_type_arg(state);
-    if crate::client_profile::ACTIVE.has_only_known_spell_names()
-        && !has_book_type
-        && matches!(stack_val(state, 1), Val::Str(_))
-    {
+    if !has_book_type && matches!(stack_val(state, 1), Val::Str(_)) {
         return Ok(resolve_spell_argument(state, 1));
     }
     let number = i32::from_stack(state, 1)?;
@@ -1187,7 +1185,7 @@ fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED: Retail SpellDocumentation.lua:22 and Forever :46 declare SpellIdentifier.
 fn does_spell_exist(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_spell_existence_id(state)?;
+    let id = read_strict_spell_argument(state, "C_Spell.DoesSpellExist")?;
     let exists = match id {
         Some(id) => has_spell_data(state, id)?,
         None => false,
@@ -1205,24 +1203,6 @@ fn has_spell_data(state: &LuaState, id: u32) -> LuaResult<bool> {
 fn is_supplied_pet_spell(sim: &crate::lua_api::SimState, id: u32) -> bool {
     sim.pet.spells.iter().any(|spell| spell.spell_id == id)
         || sim.pet_actions.iter().any(|slot| slot.spell_id == Some(id))
-}
-
-/// The clients without `has_only_known_spell_names` go on to all spell records with a name.
-/// Their native rule is UNKNOWN.
-fn read_spell_existence_id(state: &LuaState) -> LuaResult<Option<u32>> {
-    let resolved = read_strict_spell_argument(state, "C_Spell.DoesSpellExist")?;
-    if resolved.is_some() || crate::client_profile::ACTIVE.has_only_known_spell_names() {
-        return Ok(resolved);
-    }
-    Ok(val_to_string(state, stack_val(state, 1)).and_then(|text| find_recorded_spell(&text)))
-}
-
-/// The spell of a name text in all spell records.
-fn find_recorded_spell(text: &str) -> Option<u32> {
-    spell_id_by_name(text, None).or_else(|| {
-        let (name, subtext) = text.strip_suffix(')')?.rsplit_once('(')?;
-        spell_id_by_name(name.trim_end(), Some(subtext))
-    })
 }
 
 /// `C_Spell.IsSpellDataCached(spellID)`: whether the spell exists. The simulator has the data of
@@ -1534,19 +1514,6 @@ pub(super) fn read_spell_number_or_name(state: &LuaState) -> LuaResult<u32> {
         return Ok(resolve_spell_argument(state, 1).unwrap_or(0));
     }
     u32::from_stack(state, 1)
-}
-
-pub(crate) fn spell_id_by_name(name: &str, subtext: Option<&str>) -> Option<u32> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        if let Some(id) = crate::forever_spell_runtime::spell_id_by_name(name, subtext) {
-            return Some(id);
-        }
-    }
-    SPELL_DB.entries().find_map(|(id, spell)| {
-        (spell.name.eq_ignore_ascii_case(name)
-            && subtext.is_none_or(|text| spell.subtext.eq_ignore_ascii_case(text)))
-        .then_some(*id)
-    })
 }
 
 /// `C_Spell.GetSpellTradeSkillLink(spellID)` → trade-skill recipe link, or

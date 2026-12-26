@@ -212,20 +212,6 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     }
 }
 
-/// The spell that the text of a cast names. Mists, Wrath, Era and Anniversary find only
-/// spells of the player's book. Forever also searches the catalogue, which names spells
-/// outside `known_spells`.
-#[cfg(not(feature = "retail-12-1-5"))]
-fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    let known = known_spell_by_name(state, name);
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return known;
-    }
-    known.or_else(|| {
-        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
-    })
-}
-
 /// The spell that a macro names: only a spell that the player knows (clean room answers 241
 /// section 4 and 243 section 4), in a book or as a collected mount (answer 248). One leading
 /// `!` is not part of the name.
@@ -259,7 +245,20 @@ pub(crate) fn known_rank_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "retail-12-1-5")]
     return known_macro_spell(state, name);
     #[cfg(not(feature = "retail-12-1-5"))]
-    known_spell_by_name(state, name).or_else(|| pet_spell_by_name(state, name))
+    known_spell_by_name(state, name)
+        .or_else(|| pet_spell_by_name(state, name))
+        .or_else(|| listed_mount_spell(state, name))
+}
+
+/// INFERRED: Forever has one list of known names for casts and queries, as Retail, and the spell
+/// of a collected mount is on it (answers 248 and 298). On Mists mounts are not on it (INFERRED,
+/// answer 276), and the older clients have no mount collection.
+#[cfg(not(feature = "retail-12-1-5"))]
+fn listed_mount_spell(state: &LuaState, name: &str) -> Option<u32> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+        return None;
+    }
+    find_mount_spell(&*borrow_state(state).ok()?, name)
 }
 
 /// A cast does not read the pet book, because the player does not cast a pet spell. On Wrath
@@ -836,8 +835,7 @@ fn castable_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "retail-12-1-5")]
     return known_macro_spell(state, name);
     #[cfg(not(feature = "retail-12-1-5"))]
-    resolve_spell_id_by_name(state, name)
-        .or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
+    known_spell_by_name(state, name).or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
 }
 
 /// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. A name without

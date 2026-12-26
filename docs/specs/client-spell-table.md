@@ -17,12 +17,14 @@ A spell exists if the table has a row for it. Clean-room answers 294 to 297 give
 - **No row.** `C_Spell.GetSpellInfo`, `GetSpellName`, `GetSpellTexture`, `GetSpellLink`, `GetSpellSubtext` and `GetSpellDescription` give no value. VERIFIED on Retail for Info, Name and Link; INFERRED for the rest. `DoesSpellExist` is false. The global `GetSpellInfo` gives no value and the global `GetSpellLink` gives an empty text: VERIFIED on Mists, INFERRED on Era, Anniversary and Wrath.
 - **No icon** (icon 0 or no `SpellMisc` row). There is no default icon. The table of `C_Spell.GetSpellInfo` has no `iconID` and no `originalIconID`; `C_Spell.GetSpellTexture` gives nil. The third value of the Mists global `GetSpellInfo` is nil, and its global `GetSpellTexture` gives nil two times. VERIFIED on Retail and Mists, INFERRED on the other clients. Icon 136243 in the data is a real icon.
 - **Empty name** (nine Retail spells, for example 230508). `GetSpellInfo` has the name `""`, `GetSpellName` gives no value, the link has the text `[]` and the spell exists. VERIFIED on Retail.
+- **Names.** A name finds only a spell that the player or the pet knows, on every client, also in `DoesSpellExist` and in a cast. No lookup by name reads this table or the simulator records. The code is VERIFIED on Retail and Forever; the content of the name list on Forever is INFERRED (clean-room answer 298). INFERRED on Era; UNKNOWN on Anniversary and Wrath, which use the same rule. Ranks: [spell cast times](spell-cast-times.md).
 - **Encrypted rows.** The export does not have them; the client without the key does not either.
 - **Load state.** All data is in memory from the start. `IsSpellDataCached` is true for each spell that exists. `RequestLoadSpellData` sends `SPELL_DATA_LOAD_RESULT` inside the call, with `false` for a missing spell. No `SPELL_TEXT_UPDATE` follows. This is the state that we choose. A real client can give false or an empty text first and send the event later, and an addon must be ready for both.
 
 ## Tests asserting this spec
 
 - `tests/c_spell_probes.rs`, `tests/spell_api.rs`, `tests/trait_spell_catalog.rs`, `tests/secret_spell_presentation.rs`, `tests/quest_async.rs`
+- Names: `tests/ranked_spell_names.rs`, `tests/combat_verbs.rs`, `tests/classic_spellbook_sources.rs`
 - `crates/sim-data-profile/src/spell_table.rs`, `tools/test_gen_spell_table.py`
 
 ## Known gaps (current cycle)

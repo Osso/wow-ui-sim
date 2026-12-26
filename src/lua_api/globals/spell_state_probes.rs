@@ -103,7 +103,7 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let st = borrow_state(state)?;
     let id = range_spell_id(state, &st, book_form)?;
     let by_name = matches!(stack_val(state, 1), Val::Str(_));
-    if by_name && id.is_none() && crate::client_profile::ACTIVE.has_only_known_spell_names() {
+    if by_name && id.is_none() {
         return Ok(0);
     }
     let valid_unit = crate::lua_api::globals::group_queries::unit_exists_in_state(&st, &unit)
@@ -130,28 +130,9 @@ fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResul
     }
     if matches!(stack_val(state, 1), Val::Str(_)) {
         let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-        let ranked = super::combat_verbs::known_rank_by_name(state, &name);
-        return Ok(ranked.or_else(|| find_known_range_spell(sim, &name)));
+        return Ok(super::combat_verbs::known_rank_by_name(state, &name));
     }
     Ok(stack_u32(state, 1).filter(|id| player_knows_spell(sim, *id)))
-}
-
-fn find_known_range_spell(sim: &SimState, name: &str) -> Option<u32> {
-    if crate::client_profile::ACTIVE.has_only_known_spell_names() {
-        return None;
-    }
-    sim.known_spells
-        .iter()
-        .copied()
-        .find(|id| {
-            crate::spell_lookup::get_spell(*id)
-                .is_some_and(|spell| spell.name.eq_ignore_ascii_case(name))
-        })
-        .or_else(|| {
-            let catalogue = super::spellbook_data::player_catalogue(sim);
-            super::spellbook_data::find_catalogue_spell(catalogue, name)
-                .filter(|id| player_knows_spell(sim, *id))
-        })
 }
 
 /// `IsUsableSpell(spellId)` → `(isUsable, insufficientPower)`.

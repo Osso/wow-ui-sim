@@ -268,18 +268,6 @@ pub fn aura_description(id: u32) -> Option<&'static str> {
         .get(&id)
         .copied()
 }
-pub fn spell_id_by_name(name: &str, subtext: Option<&str>) -> Option<u32> {
-    catalog()
-        .unwrap_or_else(|e| panic!("{e}"))
-        .spells
-        .iter()
-        .find_map(|(id, spell)| {
-            (spell.name.eq_ignore_ascii_case(name)
-                && subtext.is_none_or(|text| spell.subtext.eq_ignore_ascii_case(text)))
-            .then_some(*id)
-        })
-}
-
 /// The single default effect row for a selected spell (always present:
 /// the catalog rejects selected spells without one). `None` only for IDs
 /// outside the selected set.

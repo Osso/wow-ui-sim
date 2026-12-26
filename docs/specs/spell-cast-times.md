@@ -73,7 +73,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   limited. INFERRED: <https://warcraft.wiki.gg/wiki/API:GetSpellInfo> ("When passing a name
   requires the spell to be in your Spellbook") and
   <https://warcraft.wiki.gg/wiki/API_types/SpellIdentifier> ("it requires the spell to be in
-  your spellbook"). `C_Spell.DoesSpellExist` still reads all spell records.
+  your spellbook"). `C_Spell.DoesSpellExist` has the same rule
+  ([client spell table](client-spell-table.md)).
 - [ ] A query by name finds each spell that the spellbook shows: the player's book, also its
   profession lines, and then the pet book. A cast reads the player's book only. Wrath reads the
   slot records of its own book for both.
@@ -81,8 +82,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   (name, rank, icon, school, target) from the client's tables, so a query by name of a pet book
   spell gives a record. No tab of the player has these spells and no query by name finds them
   without the pet book. Test: `tests/ranked_spell_names.rs`.
-- [ ] Forever: a rank that the player does not know casts nothing. A cast
-  of a name outside the known spells still resolves in the catalogue.
+- [ ] Forever: a rank or a name that the player does not know casts nothing.
 - [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
 - [x] A spell ID that the client does not have and a name without a spell start no cast and send
   no event (INFERRED). `data/spell_ids/` has the IDs of the client's `SpellName` table. Test:
@@ -182,7 +182,6 @@ events.
   and the auto repeat of Forever. Only `/castsequence` reads SENT of the pet.
 - [ ] `SpellStopCasting` does not read the attributes of spells that the player cannot stop
   (VERIFIED on Mists: `Attributes_10` 0x40000000, for a channel also `Attributes_11` 0x40).
-- [ ] PTR and Forever: a cast by name also finds catalogue spells that the player does not know.
 - [ ] Retail: `CastSpellByName` of a pet spell casts it as a spell of the player.
 - [ ] The server sets the place of `UNIT_SPELLCAST_SUCCEEDED` against CHANNEL_START
   (clean room request 106, item 5). The order here is INFERRED.

@@ -269,12 +269,6 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr)
     }
 
-    /// No query by name reads anything but the known spells (clean-room answers 275 and 285).
-    /// UNKNOWN for the other clients, where some queries go on to other spell records.
-    pub const fn has_only_known_spell_names(self) -> bool {
-        matches!(self, Self::Mists | Self::Retail | Self::Ptr)
-    }
-
     /// The game world of these clients is the original one: Vanilla zones, dungeons and quests.
     pub const fn has_vanilla_world(self) -> bool {
         matches!(self, Self::Era | Self::Anniversary | Self::WowForever)
