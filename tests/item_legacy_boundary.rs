@@ -16,6 +16,7 @@ fn legacy_get_item_id_global_is_not_c_item_registration() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn legacy_get_item_id_global_remains_registered() {
     let env = WowLuaEnv::new().expect("failed to create Lua environment");
     let (global_type, namespaced_type, global_id, namespaced_id): (String, String, i64, i64) = env

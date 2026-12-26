@@ -136,7 +136,7 @@ const EMPTY_EQUIPMENT_HOVER: &str = r#"
     CharacterMainHandSlot:GetScript('OnEnter')(CharacterMainHandSlot)
     A_Admin.AdvanceTime(.3)
     assert(GameTooltip:IsVisible() and GameTooltip:NumLines() > 1)
-    assert(GameTooltip:GetLeftLine(1):GetText() == GetItemInfo(19168))
+    assert(GameTooltip:GetLeftLine(1):GetText() == C_Item.GetItemInfo(19168))
 "#;
 
 fn start_forever_raid_name_error_capture(env: &WowLuaEnv) {
@@ -194,7 +194,7 @@ const BAG_BUTTON_HOVERS: &str = r#"
         assert(id~=20 and id~=21 and id~=22, 'bag aliases profession equipment')
         A_Admin.EquipItem(id,item)
         GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button); button:GetScript('OnEnter')(button)
-        assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText():find(GetItemInfo(item),1,true))
+        assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText():find(C_Item.GetItemInfo(item),1,true))
         assert(GetInventoryItemID('player',id)==item)
     end
 "#;

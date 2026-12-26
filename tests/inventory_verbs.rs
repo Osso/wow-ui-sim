@@ -26,7 +26,7 @@ fn pickup_container_item_moves_bag_item_to_cursor() {
             },
         );
     }
-    env.exec("PickupContainerItem(0, 5)").unwrap();
+    env.exec("C_Container.PickupContainerItem(0, 5)").unwrap();
     let st = env.state().borrow();
     assert!(
         st.bag_items.contains_key(&(0, 5)),
@@ -51,7 +51,7 @@ fn pickup_container_item_moves_bag_item_to_cursor() {
 #[test]
 fn pickup_container_item_empty_slot_is_noop() {
     let env = env();
-    env.exec("PickupContainerItem(0, 5)").unwrap();
+    env.exec("C_Container.PickupContainerItem(0, 5)").unwrap();
     assert!(env.state().borrow().cursor_item.is_none());
 }
 
@@ -84,11 +84,16 @@ fn pickup_inventory_item_holds_the_worn_item() {
     ));
 }
 
+#[cfg(modern_retail_api)]
+const PICKUP_FUNCTIONS: &[&str] = &["C_Container.PickupContainerItem"];
+#[cfg(not(modern_retail_api))]
+const PICKUP_FUNCTIONS: &[&str] = &["C_Container.PickupContainerItem", "PickupContainerItem"];
+
 // Cached EasyFishing 1.7.6 EquipBagPole uses these three calls, with no
-// EquipCursorItem call between them. Exercise the legacy entry point too.
+// EquipCursorItem call between them.
 #[test]
 fn fishing_cursor_transfer_preserves_both_items() {
-    for pickup in ["C_Container.PickupContainerItem", "PickupContainerItem"] {
+    for pickup in PICKUP_FUNCTIONS {
         let env = fishing_inventory(true);
         env.exec(&format!(
             "{pickup}(0, 5); PickupInventoryItem(16); \
@@ -116,7 +121,7 @@ fn fishing_cursor_transfer_preserves_both_items() {
 
 #[test]
 fn fishing_cursor_transfer_equips_empty_destination() {
-    for pickup in ["C_Container.PickupContainerItem", "PickupContainerItem"] {
+    for pickup in PICKUP_FUNCTIONS {
         let env = fishing_inventory(false);
         env.exec(&format!(
             "{pickup}(0, 5); PickupInventoryItem(16); \
@@ -136,7 +141,7 @@ fn fishing_cursor_transfer_equips_empty_destination() {
 
 #[test]
 fn fishing_cursor_transfer_swaps_and_drops_bag_stacks() {
-    for pickup in ["C_Container.PickupContainerItem", "PickupContainerItem"] {
+    for pickup in PICKUP_FUNCTIONS {
         let env = fishing_inventory(false);
         env.state().borrow_mut().bag_items.insert(
             (0, 6),
@@ -345,7 +350,7 @@ fn equip_cursor_item_writes_to_equipped_slot() {
 #[test]
 fn equip_cursor_item_swaps_with_existing_slot() {
     let env = fishing_inventory(true);
-    env.exec("PickupContainerItem(0, 5); EquipCursorItem(16)")
+    env.exec("C_Container.PickupContainerItem(0, 5); EquipCursorItem(16)")
         .unwrap();
     let st = env.state().borrow();
     let worn = st.player.equipped_items.get(&16);

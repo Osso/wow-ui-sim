@@ -95,7 +95,10 @@ fn env_with_items() -> WowLuaEnv {
 
 #[test]
 fn a_reload_returns_a_held_item_to_its_slot() {
-    for pickup in ["PickupContainerItem(0, 5)", "PickupInventoryItem(16)"] {
+    for pickup in [
+        "C_Container.PickupContainerItem(0, 5)",
+        "PickupInventoryItem(16)",
+    ] {
         let mut env = env_with_items();
         env.exec(pickup).expect("pick up");
         env.exec("assert(CursorHasItem())").expect("item held");

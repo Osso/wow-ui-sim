@@ -166,12 +166,12 @@ local item=C_AuctionHouse.GetItemSearchResultInfo(row.itemKey,1);
 buy:OnAuctionSelected(item);
 local b=buy.ItemDisplay.ItemButton;
 local k=buy.ItemDisplay:GetItemKey();
-print('AUDIT_ITEM_HOVER',b:IsVisible(),k and k.itemID,k and k.itemLevel,debug.getinfo(b:GetScript('OnEnter'),'S').source,GetItemInfo(19168));
+print('AUDIT_ITEM_HOVER',b:IsVisible(),k and k.itemID,k and k.itemLevel,debug.getinfo(b:GetScript('OnEnter'),'S').source,C_Item.GetItemInfo(19168));
 assert(b:IsVisible() and k and k.itemID==19168);
 b:GetScript('OnEnter')(b);
 A_Admin.AdvanceTime(.5);
 print('AUDIT_TOOLTIP',GameTooltip:IsVisible(),GameTooltipTextLeft1:GetText());
-assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText()==GetItemInfo(19168))
+assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText()==C_Item.GetItemInfo(19168))
 "#;
 
 const PANTS: &str = r#"
@@ -194,12 +194,12 @@ local item=C_AuctionHouse.GetItemSearchResultInfo(row.itemKey,1);
 buy:OnAuctionSelected(item);
 local b=buy.ItemDisplay.ItemButton;
 local k=buy.ItemDisplay:GetItemKey();
-print('AUDIT_ITEM_HOVER',b:IsVisible(),k and k.itemID,k and k.itemLevel,debug.getinfo(b:GetScript('OnEnter'),'S').source,GetItemInfo(2852));
+print('AUDIT_ITEM_HOVER',b:IsVisible(),k and k.itemID,k and k.itemLevel,debug.getinfo(b:GetScript('OnEnter'),'S').source,C_Item.GetItemInfo(2852));
 assert(b:IsVisible() and k and k.itemID==2852);
 b:GetScript('OnEnter')(b);
 A_Admin.AdvanceTime(.5);
 print('AUDIT_TOOLTIP',GameTooltip:IsVisible(),GameTooltipTextLeft1:GetText());
-assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText()==GetItemInfo(2852))
+assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText()==C_Item.GetItemInfo(2852))
 "#;
 
 #[test]

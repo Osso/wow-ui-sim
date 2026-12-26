@@ -41,6 +41,7 @@ fn test_legacy_get_item_info() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_legacy_get_item_id() {
     let env = env();
     let id: i32 = env
@@ -50,6 +51,7 @@ fn test_legacy_get_item_id() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_legacy_get_item_id_nil() {
     let env = env();
     let is_nil: bool = env.eval("return GetItemID(nil) == nil").unwrap();
@@ -69,6 +71,7 @@ fn test_legacy_get_item_class_info() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_legacy_get_container_num_slots() {
     let env = env();
     let slots: i32 = env.eval("return GetContainerNumSlots(0)").unwrap();
@@ -76,6 +79,7 @@ fn test_legacy_get_container_num_slots() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_legacy_get_container_item_id() {
     let env = env();
     let item_id: i32 = env.eval("return GetContainerItemID(0, 1)").unwrap();
@@ -83,6 +87,7 @@ fn test_legacy_get_container_item_id() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_legacy_get_container_item_link() {
     let env = env();
     let link: String = env.eval("return GetContainerItemLink(0, 1)").unwrap();

@@ -394,6 +394,7 @@ fn test_save_reset_addons_restores_version_check_state() {
 // ============================================================================
 
 #[test]
+#[cfg(not(modern_retail_api))]
 #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 fn test_legacy_get_num_addons() {
     let env = env_with_addons();
@@ -471,6 +472,7 @@ fn test_retail_omits_legacy_addon_globals_but_keeps_c_addons() {
 // ============================================================================
 
 #[test]
+#[cfg(not(modern_retail_api))]
 #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 fn test_legacy_get_addon_enable_state_always_returns_2() {
     let env = env_with_addons();
@@ -489,6 +491,7 @@ fn test_legacy_get_addon_enable_state_always_returns_2() {
 // ============================================================================
 
 #[test]
+#[cfg(not(modern_retail_api))]
 #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 fn test_legacy_is_addon_load_on_demand() {
     let env = env_with_addons();

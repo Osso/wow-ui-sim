@@ -17,7 +17,7 @@ fn get_container_num_free_slots_backpack_reports_free_and_bag_type() {
     let (free, bag_type, occupied): (i32, i32, i32) = env
         .eval(
             r#"
-            local free, bagType = GetContainerNumFreeSlots(0)
+            local free, bagType = C_Container.GetContainerNumFreeSlots(0)
             local totalSlots = C_Container.GetContainerNumSlots(0)
             return free, bagType, totalSlots - free
             "#,
@@ -34,7 +34,9 @@ fn get_container_num_free_slots_backpack_reports_free_and_bag_type() {
 #[test]
 fn get_container_num_free_slots_uses_seeded_bag_capacity() {
     let env = env();
-    let (free, bag_type): (i32, i32) = env.eval("return GetContainerNumFreeSlots(3)").unwrap();
+    let (free, bag_type): (i32, i32) = env
+        .eval("return C_Container.GetContainerNumFreeSlots(3)")
+        .unwrap();
     assert_eq!(free, 16);
     assert_eq!(bag_type, 0);
 }
@@ -133,8 +135,7 @@ fn captured_reagent_bag_drives_all_capacity_queries_and_metadata() {
             },
         );
     }
-    let (capacity, free, legacy_free, family, first, last, slots, name, inventory): (
-        i32,
+    let (capacity, free, family, first, last, slots, name, inventory): (
         i32,
         i32,
         i32,
@@ -147,12 +148,12 @@ fn captured_reagent_bag_drives_all_capacity_queries_and_metadata() {
         .eval(
             "local slots = C_Container.GetContainerFreeSlots(5); \
          local free, family = C_Container.GetContainerNumFreeSlots(5); \
-         return C_Container.GetContainerNumSlots(5), free, GetContainerNumFreeSlots(5), \
+         return C_Container.GetContainerNumSlots(5), free, \
          family, slots[1], slots[#slots], #slots, C_Container.GetBagName(5), \
          C_Container.ContainerIDToInventoryID(5)",
         )
         .unwrap();
-    assert_eq!((capacity, free, legacy_free, family), (36, 34, 34, 4));
+    assert_eq!((capacity, free, family), (36, 34, 4));
     assert_eq!((first, last, slots), (2, 35, 34));
     assert_eq!((name.as_str(), inventory), ("Captured reagent bag", 77));
 }
@@ -187,22 +188,15 @@ fn zero_capacity_overrides_seeded_bag_without_stale_free_slots() {
         state.bag_info.insert(3, captured_bag(0, None));
         state.bag_items.remove(&(3, 1));
     }
-    let (capacity, free, legacy_free, free_list, name, inventory): (
-        i32,
-        i32,
-        i32,
-        i32,
-        String,
-        Option<i32>,
-    ) = env
+    let (capacity, free, free_list, name, inventory): (i32, i32, i32, String, Option<i32>) = env
         .eval(
             "return C_Container.GetContainerNumSlots(3), \
-         C_Container.GetContainerNumFreeSlots(3), GetContainerNumFreeSlots(3), \
+         C_Container.GetContainerNumFreeSlots(3), \
          #C_Container.GetContainerFreeSlots(3), C_Container.GetBagName(3), \
          C_Container.ContainerIDToInventoryID(3)",
         )
         .unwrap();
-    assert_eq!((capacity, free, legacy_free, free_list), (0, 0, 0, 0));
+    assert_eq!((capacity, free, free_list), (0, 0, 0));
     assert_eq!((name.as_str(), inventory), ("Captured reagent bag", None));
 }
 

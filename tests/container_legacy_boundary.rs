@@ -17,6 +17,7 @@ fn legacy_container_globals_are_not_c_container_registration() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn legacy_container_globals_remain_registered() {
     let env = WowLuaEnv::new().expect("failed to create Lua environment");
     let (slots_global, slots_namespaced, item_id_global, item_id_namespaced): (
