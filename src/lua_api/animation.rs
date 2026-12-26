@@ -19,8 +19,14 @@ pub enum AnimationType {
 }
 
 impl AnimationType {
+    /// The type of that name, or the plain `Animation` for a name that is not an animation type.
     pub fn from_str(s: &str) -> Self {
-        match s.to_ascii_uppercase().as_str() {
+        Self::of_name(s).unwrap_or(Self::Animation)
+    }
+
+    /// `None` for a name that is not an animation type of the client.
+    pub fn of_name(s: &str) -> Option<Self> {
+        Some(match s.to_ascii_uppercase().as_str() {
             "ALPHA" => Self::Alpha,
             "TRANSLATION" => Self::Translation,
             "SCALE" => Self::Scale,
@@ -31,9 +37,13 @@ impl AnimationType {
             "FLIPBOOK" => Self::FlipBook,
             "VERTEXCOLOR" => Self::VertexColor,
             "TEXTURECOORDTRANSLATION" => Self::TextureCoordTranslation,
-            "RADIALPROGRESS" => Self::RadialProgress,
-            _ => Self::Animation,
-        }
+            // The Classic clients do not have this type.
+            "RADIALPROGRESS" if crate::client_profile::ACTIVE.shares_retail_12_api() => {
+                Self::RadialProgress
+            }
+            "ANIMATION" => Self::Animation,
+            _ => return None,
+        })
     }
 
     pub fn as_str(&self) -> &'static str {
@@ -48,7 +58,8 @@ impl AnimationType {
             Self::FlipBook => "FlipBook",
             Self::VertexColor => "VertexColor",
             Self::RadialProgress => "RadialProgress",
-            Self::TextureCoordTranslation | Self::Animation => "Animation",
+            Self::TextureCoordTranslation => "TextureCoordTranslation",
+            Self::Animation => "Animation",
         }
     }
 }

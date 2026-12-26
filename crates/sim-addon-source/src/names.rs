@@ -1,9 +1,6 @@
-//! Names that the loader gives to files, chunks and generated script helpers.
+//! Names that the loader gives to files and chunks.
 
 use std::path::Path;
-
-/// Global that generated XML chunks call to install a script binding.
-pub const SET_SCRIPT_BINDING_GLOBAL: &str = "__wow_uisim_set_script_binding";
 
 pub fn normalize_virtual_path(base: &str, relative: &str) -> String {
     let mut parts: Vec<&str> = Vec::new();

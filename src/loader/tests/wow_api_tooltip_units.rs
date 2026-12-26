@@ -40,6 +40,12 @@ fn test_c_tooltip_info_get_unit_returns_player_and_target_tooltips() {
             player_color,
         )
     };
+    // Retail, PTR and Forever return no value for a token without a unit (clean room answer 238).
+    let missing_unit = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        "select('#', C_TooltipInfo.GetUnit('mouseover')) == 0"
+    } else {
+        "missingTooltip.type == Enum.TooltipDataType.Unit and next(missingTooltip.lines) == nil"
+    };
     let has_expected_tooltips: bool = env
         .eval(&format!(
             r#"
@@ -91,10 +97,7 @@ fn test_c_tooltip_info_get_unit_returns_player_and_target_tooltips() {
                 and approx(tr, 0.96)
                 and approx(tg, 0.55)
                 and approx(tb, 0.73)
-                and missingTooltip
-                and missingTooltip.type == Enum.TooltipDataType.Unit
-                and missingTooltip.lines
-                and next(missingTooltip.lines) == nil
+                and {missing_unit}
             "#,
             player_r = player_color.0,
             player_g = player_color.1,

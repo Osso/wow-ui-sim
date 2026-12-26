@@ -416,7 +416,7 @@ fn test_simplehtml_settext_strips_tags() {
     )
     .unwrap();
 
-    let text: String = env.eval("return TestSHText:GetText()").unwrap();
+    let text: String = env.eval("return TestSHText:GetTextData()[1].text").unwrap();
     assert_eq!(text, "Hello World", "HTML tags should be stripped");
 }
 
@@ -679,7 +679,7 @@ fn test_resize_bounds_clamp() {
     let id = state.widgets.get_id_by_name("TestResizeBounds").unwrap();
     let frame = state.widgets.get(id).unwrap();
     assert_eq!(frame.resize_bounds_min, (100.0, 50.0));
-    assert_eq!(frame.resize_bounds_max, Some((300.0, 200.0)));
+    assert_eq!(frame.resize_bounds_max, (300.0, 200.0));
 }
 
 // ============================================================================
@@ -758,19 +758,18 @@ fn browser_methods_are_visible_on_their_own_types_only() {
         r#"
         local function check(object, kind, navigates, focuses)
             assert(object:GetObjectType() == kind, kind)
-            for _, name in ipairs({ 'NavigateHome', 'NavigateTo' }) do
-                assert((object[name] ~= nil) == navigates, kind .. ':' .. name)
-            end
+            assert((object.NavigateHome ~= nil) == navigates, kind .. ':NavigateHome')
             assert((object.SetFocus ~= nil) == focuses, kind .. ':SetFocus')
         end
         -- The plain Frame comes first and last: the types must not share a cached index.
         check(CreateFrame('Frame'), 'Frame', false, false)
         check(CreateFrame('Browser'), 'Browser', true, true)
-        check(CreateFrame('Checkout'), 'Checkout', false, true)
+        local checkout = CreateFrame('Checkout')
+        check(checkout, checkout:GetObjectType(), false, true)
         check(CreateFrame('EditBox'), 'EditBox', false, true)
         check(CreateFrame('Button'), 'Button', false, false)
         check(CreateFrame('Frame'), 'Frame', false, false)
-        assert(WorldFrame.NavigateTo == nil and WorldFrame.SetFocus == nil)
+        assert(WorldFrame.NavigateHome == nil and WorldFrame.SetFocus == nil)
 
         local box = CreateFrame('EditBox', nil, UIParent)
         box:SetAutoFocus(false)

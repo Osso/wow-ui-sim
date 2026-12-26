@@ -93,7 +93,12 @@ fn purchase_rank_fires_bounded_trait_node_changed() {
     let env = env();
     env.exec(INSTALL_HOOKS).unwrap();
 
-    let ok: bool = env.eval(&format!("return C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
+    let ok: bool = env
+        .eval(&format!(
+            "return C_Traits.PurchaseRank(1, {})",
+            talent_nodes().0
+        ))
+        .unwrap();
     assert!(ok, "PurchaseRank should succeed for fixture node");
 
     let counts = read_event_counts(&env);
@@ -105,10 +110,16 @@ fn refund_rank_fires_bounded_trait_node_changed() {
     let env = env();
 
     // Purchase first so we can refund
-    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0))
+        .unwrap();
     env.exec(INSTALL_HOOKS).unwrap();
 
-    let ok: bool = env.eval(&format!("return C_Traits.RefundRank(1, {})", talent_nodes().0)).unwrap();
+    let ok: bool = env
+        .eval(&format!(
+            "return C_Traits.RefundRank(1, {})",
+            talent_nodes().0
+        ))
+        .unwrap();
     assert!(ok, "RefundRank should succeed for fixture node");
 
     let counts = read_event_counts(&env);
@@ -204,7 +215,8 @@ fn hero_purchase_increments_hero_currency_spent() {
 fn purchase_rank_reports_affected_node_ids() {
     let env = env();
     env.exec(INSTALL_HOOKS).unwrap();
-    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0))
+        .unwrap();
 
     let result: String = env
         .eval(
@@ -220,7 +232,9 @@ fn purchase_rank_reports_affected_node_ids() {
         .unwrap();
 
     assert!(
-        result.split(',').any(|id| id == talent_nodes().0.to_string()),
+        result
+            .split(',')
+            .any(|id| id == talent_nodes().0.to_string()),
         "Changed node must be in affected set: {result}"
     );
     let count = result.split(',').filter(|s| !s.is_empty()).count();
@@ -240,11 +254,13 @@ fn sequential_purchases_fire_events_independently() {
     let env = env();
     env.exec(INSTALL_HOOKS).unwrap();
 
-    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0))
+        .unwrap();
     let first = read_event_counts(&env).0;
     env.exec(RESET_COUNTS).unwrap();
 
-    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().1)).unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().1))
+        .unwrap();
     let second = read_event_counts(&env).0;
 
     eprintln!("Events: first purchase={first}, second purchase={second}");
@@ -266,9 +282,11 @@ fn sequential_purchases_fire_events_independently() {
 fn talent_change_no_animations_without_ui() {
     let env = env();
 
-    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0))
+        .unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec(&format!("C_Traits.RefundRank(1, {})", talent_nodes().0)).unwrap();
+    env.exec(&format!("C_Traits.RefundRank(1, {})", talent_nodes().0))
+        .unwrap();
     env.fire_on_update(0.016).unwrap();
 
     // Without the talent frame loaded, no animations should have started.
@@ -332,30 +350,29 @@ fn animation_groups_finish_after_duration() {
 }
 
 // ============================================================================
-// PlaySynced starts playback (was previously a no-op)
+// Play starts playback; delays count in the duration
 // ============================================================================
 
 #[test]
-fn play_synced_starts_animation_group() {
+fn play_starts_animation_group_with_delays() {
     let env = env();
     env.exec(
         r#"
         local f = CreateFrame("Frame", "_TestSyncFrame", UIParent)
         _G._testSyncAG = f:CreateAnimationGroup("SyncAnim")
-        _G._testSyncAG.syncKey = "TestSyncKey"
         _G._testSyncAG:SetLooping("REPEAT")
         local a = _G._testSyncAG:CreateAnimation("Translation")
         a:SetDuration(6.5)
         a:SetStartDelay(5)
         a:SetEndDelay(10.5)
         a:SetOffset(150, 0)
-        _G._testSyncAG:PlaySynced()
+        _G._testSyncAG:Play()
         "#,
     )
     .unwrap();
 
     let playing: bool = env.eval("return _G._testSyncAG:IsPlaying()").unwrap();
-    assert!(playing, "PlaySynced should start the animation group");
+    assert!(playing, "Play should start the animation group");
 
     let duration: f64 = env.eval("return _G._testSyncAG:GetDuration()").unwrap();
     let expected = 22.0;

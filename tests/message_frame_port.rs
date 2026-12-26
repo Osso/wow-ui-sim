@@ -1,6 +1,9 @@
 //! Smoke tests for the rilua-ported MessageFrame method family.
 //!
-//! Exercises: AddMessage / GetNumMessages, BackFillMessage.
+//! Exercises: AddMessage / GetNumMessages, BackFillMessage. Only the Wrath
+//! frames have the last two: on the six clients they are methods of
+//! `ScrollingMessageFrameMixin`, not of the native type.
+#![cfg(feature = "client-wrath")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

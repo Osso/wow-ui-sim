@@ -97,7 +97,8 @@ fn get_heirloom_item_id_returns_zero_out_of_range() {
 
 #[test]
 fn set_heirloom_by_item_id_populates_game_tooltip() {
-    let env = env();
+    let env = crate::common::env_with_tooltip_data();
+    crate::common::collection_rows::supply_heirlooms(&env);
     let result: String = env
         .eval(
             r#"
@@ -163,7 +164,8 @@ fn owned_heirloom_journal_hover_uses_collected_item_identity() {
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
-    env.exec(include_str!("fixtures/heirloom_journal_hover.lua")).unwrap();
+    env.exec(include_str!("fixtures/heirloom_journal_hover.lua"))
+        .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

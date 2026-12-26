@@ -465,11 +465,14 @@ pub(crate) fn supports_model_scene(id: i64) -> bool {
 /// Script tags for the generated model scenes; 3D rendering remains unsupported.
 pub fn default_model_scenes() -> HashMap<i64, Vec<String>> {
     let mut scenes: HashMap<i64, Vec<String>> = HashMap::new();
-    for &(_, scene, tag) in sim_data::model_scenes::ACTORS {
-        if !supports_model_scene(scene) {
+    for actor in sim_data::model_scenes::ACTORS {
+        if !supports_model_scene(actor.scene) {
             continue;
         }
-        scenes.entry(scene).or_default().push(tag.to_owned());
+        scenes
+            .entry(actor.scene)
+            .or_default()
+            .push(actor.tag.to_owned());
     }
     scenes
 }

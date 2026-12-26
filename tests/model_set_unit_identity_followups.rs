@@ -109,18 +109,20 @@ fn tabard_model_set_unit_obeys_identity_contract() {
 }
 
 #[test]
-fn model_scene_set_unit_obeys_identity_contract() {
-    assert_set_unit_identity_contract("ModelScene");
+fn model_scene_has_no_set_unit() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("assert(CreateFrame('ModelScene').SetUnit == nil)")
+        .unwrap();
 }
 
 #[test]
 fn tooltip_set_unit_keeps_content_binding() {
-    let env = WowLuaEnv::new().expect("tooltip environment");
+    let env = crate::common::env_with_tooltip_data();
     env.exec(
         r#"
         assert(GameTooltip:SetUnit('player') == true)
         assert(GameTooltip:NumLines() >= 2 and GameTooltip:IsVisible())
-        local name, unit = GameTooltip:GetUnit()
+        local name, unit = (GameTooltip.GetUnit or TooltipUtil.GetDisplayedUnit)(GameTooltip)
         assert(name == UnitName('player') and unit == 'player')
         "#,
     )

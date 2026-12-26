@@ -140,7 +140,7 @@ mod model_identity {
         }
         env.exec(
             r#"
-            BindingModel = CreateFrame('Model', 'BindingModel')
+            BindingModel = CreateFrame('PlayerModel', 'BindingModel')
             local scene = CreateFrame('ModelScene', 'BindingScene')
             BindingActor = scene:CreateActor('BindingActor')
             FirstIdentity = UnitGUID('party1')

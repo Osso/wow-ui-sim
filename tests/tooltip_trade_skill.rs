@@ -56,6 +56,12 @@ fn c_tooltip_info_trade_skill_item_routes_recipe_outputs_and_reagents() {
     assert_eq!(recipe_reagent_level, expected_reagent_level);
 }
 
+// Stock Lua has no SetTradeSkillItem on Retail, PTR and Forever.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn game_tooltip_set_trade_skill_item_populates_item_lines() {
     let env = WowLuaEnv::new().expect("should create WowLuaEnv");

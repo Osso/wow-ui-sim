@@ -124,7 +124,7 @@ fn create_template_child_frame(
     deferred_on_loads: &mut Vec<u64>,
 ) -> LuaResult<Option<u64>> {
     let Some((frame, widget_type_name, intrinsic)) =
-        super::template_child_type(child_frame, child_tag)
+        crate::loader::frame_element_to_type(child_frame, child_tag)
     else {
         return Ok(None);
     };
@@ -423,7 +423,7 @@ fn apply_child_template_properties(
         super::apply_child_template_chain(state, child_id, chain, name_parent)?;
     }
     if let Some(intrinsic) = intrinsic {
-        crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic);
+        crate::lua_api::globals::template::set_intrinsic(state, child_id, intrinsic)?;
     }
     apply_child_node_data(state, child_id, frame)?;
     if let Some(scripts) = frame.scripts_merged() {

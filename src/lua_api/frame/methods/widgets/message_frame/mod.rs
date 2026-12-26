@@ -14,9 +14,8 @@ mod transform;
 
 pub(super) use getters::clear;
 
-use crate::lua_api::methods::{borrow_state, get_or_create_frame_fields, table_set_static};
+use crate::lua_api::methods::table_set_static;
 use crate::lua_bridge::table_set_rust_fn;
-use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -127,19 +126,4 @@ pub(crate) fn retain_plain_message_frame_methods(state: &mut LuaState, index: Gc
             table_set_static(state, rilua::Val::Table(index), name, rilua::Val::Nil);
         }
     }
-}
-
-pub(crate) fn install_message_frame_fields(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
-    let plain_wrath = borrow_state(state)?
-        .widgets
-        .get(frame_id)
-        .is_some_and(crate::lua_api::message_frame::uses_wrath_row_lifecycle);
-    if plain_wrath {
-        return Ok(());
-    }
-    let fields = get_or_create_frame_fields(state, frame_id);
-    if let rilua::Val::Table(fields_ref) = fields {
-        table_set_rust_fn_static(state, fields_ref, "SetMaxLines", getters::set_max_lines)?;
-    }
-    Ok(())
 }

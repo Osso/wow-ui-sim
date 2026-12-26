@@ -32,7 +32,7 @@ The source establishes fields/types, ColorMixin shape, and severity values—not
 ## Tests asserting this spec
 
 - `tests/encounter_warning_preview.rs`: complete records, independence, validation, retail baseline, and actual Blizzard preview/timer lifecycle. Timer deadlines are advanced through existing simulator timer state; callbacks are not replaced or injected.
-- `tests/animation_on_play.rs`: resolved-group callback identity, committed playback state, reentrant stop, repeated-call policy, and `SetPlaying(true)` / `PlaySynced` routing.
+- `tests/animation_on_play.rs`: resolved-group callback identity, committed playback state, reentrant stop, repeated-call policy, and `SetPlaying(true)` / `Play` routing.
 - Development proof at `9ae2d2f98`: grouped integration filters `animation_on_play::`, `encounter_warning_preview::`, `animation_anim::`, `animation_group::`, `animation_group_state::`, `animation_query_lifecycle::`, `animation_set_parent::`, `animation_factory::`, and `animation_factory_templates::`. PTR: 86 passed; retail: 83 passed. The actual warning test executed its expiration/cancel/replacement/reuse assertions successfully. Logs: `/tmp/warning-onplay-9ae2d2f98-{ptr,retail}.log`. No final gates were run.
 
 ## Audit credit boundary

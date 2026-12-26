@@ -689,7 +689,11 @@ pub(super) fn c_tooltip_get_spell_by_id(state: &mut LuaState) -> LuaResult<u32> 
     let spell_id = u32::from_stack(state, 1)?;
     let dont_override = stack_val(state, 4).is_truthy();
     let is_link = stack_val(state, 6).is_truthy();
-    let tooltip = super::spell::tooltip_for_spell_options(state, spell_id, dont_override, is_link);
+    let Some(tooltip) =
+        super::spell::tooltip_for_spell_query(state, spell_id, dont_override, is_link)
+    else {
+        return Ok(0);
+    };
     state.push(tooltip);
     Ok(1)
 }
@@ -817,7 +821,9 @@ pub(super) fn c_tooltip_get_world_loot_object(state: &mut LuaState) -> LuaResult
 
 pub(super) fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let tooltip = tooltip_for_unit(state, &unit);
+    let Some(tooltip) = tooltip_for_unit(state, &unit) else {
+        return Ok(0);
+    };
     state.push(tooltip);
     Ok(1)
 }

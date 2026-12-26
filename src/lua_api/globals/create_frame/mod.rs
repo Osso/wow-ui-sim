@@ -121,15 +121,33 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
     Ok(1)
 }
 
-pub fn enumerate_frames(state: &mut LuaState) -> LuaResult<u32> {
+/// The frame after which `EnumerateFrames` goes on, or 0 for the first frame.
+/// The client ignores an argument that is not a table (clean-room answer 249).
+fn enumeration_start(state: &LuaState) -> LuaResult<u64> {
     let current = stack_val(state, 1);
-    let after_id = if current == Val::Nil {
-        0
-    } else {
-        extract_frame_id(state, current)
-            .ok_or_else(|| runtime_error("bad argument #1 to 'EnumerateFrames' (Frame expected)"))?
+    if !matches!(current, Val::Table(_)) {
+        return Ok(0);
+    }
+    let object = match extract_frame_id(state, current) {
+        Some(id) => borrow_state(state)?
+            .widgets
+            .is_frame(id)
+            .map(|frame| (id, frame)),
+        None => None,
     };
+    match object {
+        Some((id, true)) => Ok(id),
+        Some((_, false)) => Err(runtime_error(
+            "EnumerateFrames: Wrong current object type, expected frame",
+        )),
+        None => Err(runtime_error(
+            "EnumerateFrames: Couldn't find 'this' in current object",
+        )),
+    }
+}
 
+pub fn enumerate_frames(state: &mut LuaState) -> LuaResult<u32> {
+    let after_id = enumeration_start(state)?;
     let next_id = {
         let sim = borrow_state(state)?;
         sim.widgets.next_enumerable_id_after(after_id)
@@ -145,7 +163,7 @@ pub fn enumerate_frames(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) use template_chain::{
-    apply_child_object_template, apply_runtime_template_chain,
+    apply_actor_scripts, apply_child_object_template, apply_runtime_template_chain,
     apply_runtime_template_chain_with_frame_overrides, apply_template_scripts, declaration_source,
     fire_template_on_load, first_fast_install_miss, has_named_font_global, is_actor_script_handler,
     replay_runtime_template_parent_links, scripts_support_fast_install, template_source,
@@ -430,6 +448,18 @@ fn is_non_createable_frame_type(frame_type: &str) -> bool {
         || matches!(
             frame_type.to_ascii_lowercase().as_str(),
             "fontstring" | "texture" | "line"
+        )
+        || is_blob_type_of_another_client(frame_type)
+}
+
+/// VERIFIED (wowless product data): Era has the XML tags of the map blob frames, but no such
+/// widget types, and warns about them as unknown.
+fn is_blob_type_of_another_client(frame_type: &str) -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary)
+        && matches!(
+            frame_type.to_ascii_lowercase().as_str(),
+            "archaeologydigsiteframe" | "questpoiframe" | "scenariopoiframe"
         )
 }
 

@@ -177,7 +177,6 @@ fn test_patch_12_1_texture_radial_progress_surface_and_state() {
                 "GetRadialProgressBarFeather",
                 "SetRadialProgressBarReverse",
                 "GetRadialProgressBarReverse",
-                "SetVisualRadialProgressBarMode",
             }
             for _, method in ipairs(methods) do
                 if type(texture[method]) ~= "function" then return "missing:" .. method end
@@ -194,7 +193,6 @@ fn test_patch_12_1_texture_radial_progress_surface_and_state() {
             texture:SetRadialProgressBarEndOffset(0.875)
             texture:SetRadialProgressBarFeather(0.125)
             texture:SetRadialProgressBarReverse(true)
-            texture:SetVisualRadialProgressBarMode()
 
             if texture:GetRadialProgressBarPercent() ~= 0.75 then return "set-percent" end
             if texture:GetRadialProgressBarStartOffset() ~= 0.25 then return "set-start" end

@@ -222,6 +222,8 @@ fn assert_startup_secure_token_defaults(env: &WowLuaEnv) {
 }
 
 }
+/// Mixin methods that the simulator adds to each Wrath frame.
+#[cfg(feature = "client-wrath")]
 const STARTUP_METHODS: &str = r#"
             local panel = CreateFrame("Frame")
             local firstGroup = panel:GetOrCreateGroup("advanced", 7)
@@ -248,13 +250,16 @@ const STARTUP_METHODS: &str = r#"
             assert(type(firstGroup.categories) == "table" and type(panel.groups) == "table")
             assert(type(itemButton.SetItemButtonScale) == "function" and count:GetScale() == 1.25)
             assert(type(actionButton.CalculateAction) == "function" and actionButton:CalculateAction() == 3)
-            assert(calls == 2 and type(C_UnitAuras.SetPrivateWarningTextAnchor) == "function")
+            assert(calls == 2)
 "#;
 
 #[test]
 fn test_startup_runtime_method_and_namespace_gaps_exist() {
     let env = WowLuaEnv::new().unwrap();
+    #[cfg(feature = "client-wrath")]
     env.exec(STARTUP_METHODS).unwrap();
+    env.exec(r#"assert(type(C_UnitAuras.SetPrivateWarningTextAnchor) == "function")"#)
+        .unwrap();
     let names: String = env
         .eval("return table.concat({C_PetBattles.GetAllEffectNames()}, ',')")
         .unwrap();

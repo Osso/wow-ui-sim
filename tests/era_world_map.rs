@@ -5,6 +5,7 @@
 use crate::common;
 use common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::quest_poi_blobs::hit_test_blobs;
 use wow_ui_sim::screen::ScreenKind;
 
 fn era_game_screen() -> WowLuaEnv {
@@ -43,19 +44,17 @@ fn player_starts_in_goldshire_on_the_elwynn_forest_map() {
 #[test]
 fn shipped_quests_and_their_areas_are_on_the_start_map() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        local poi = CreateFrame("Frame", nil, UIParent)
-        poi:SetMapID(C_Map.GetBestMapForUnit("player"))
-        for quest, point in pairs({[80000] = {0.45, 0.58}, [80001] = {0.74, 0.77}}) do
-            assert(GetQuestUiMapID(quest) == poi:GetMapID(), "map of quest "..quest)
-            poi:DrawNone()
-            poi:DrawBlob(quest, true)
-            assert(poi:UpdateMouseOverTooltip(point[1], point[2]) == quest, "area of "..quest)
-        end
-        "#,
-    )
-    .unwrap();
+    let start: u32 = env
+        .eval("return C_Map.GetBestMapForUnit('player')")
+        .unwrap();
+    for (quest, x, y) in [(80000, 0.45, 0.58), (80001, 0.74, 0.77)] {
+        let map: u32 = env
+            .eval(&format!("return GetQuestUiMapID({quest})"))
+            .unwrap();
+        assert_eq!(map, start, "map of quest {quest}");
+        let hit = hit_test_blobs(&[quest], map, x, y).map(|(quest, _)| quest);
+        assert_eq!(hit, Some(quest), "area of {quest}");
+    }
 }
 
 #[test]

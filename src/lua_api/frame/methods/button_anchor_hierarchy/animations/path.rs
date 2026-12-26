@@ -4,52 +4,26 @@ use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref,
 };
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::FromStack;
 use crate::widget::{Frame, WidgetType};
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-pub(super) fn attach_path_methods(state: &mut LuaState, frame: Val) -> LuaResult<()> {
-    attach_methods(
-        state,
-        frame,
-        &[
-            ("CreateControlPoint", create_control_point),
-            ("GetControlPoints", get_control_points),
-            ("GetMaxControlPointOrder", get_max_control_point_order),
-            ("SetCurveType", set_curve_type),
-            ("GetCurveType", get_curve_type),
-        ],
-    )
-}
+pub(super) const PATH_METHODS: &[(&str, RustFn)] = &[
+    ("CreateControlPoint", create_control_point),
+    ("GetControlPoints", get_control_points),
+    ("GetMaxControlPointOrder", get_max_control_point_order),
+    ("SetCurveType", set_curve_type),
+    ("GetCurveType", get_curve_type),
+];
 
-fn attach_control_point_methods(state: &mut LuaState, frame: Val) -> LuaResult<()> {
-    attach_methods(
-        state,
-        frame,
-        &[
-            ("SetOrder", set_point_order),
-            ("GetOrder", get_point_order),
-            ("SetOffset", set_point_offset),
-            ("GetOffset", get_point_offset),
-        ],
-    )
-}
-
-fn attach_methods(
-    state: &mut LuaState,
-    frame: Val,
-    methods: &[(&'static str, RustFn)],
-) -> LuaResult<()> {
-    let Val::Table(table) = frame else {
-        return Err(runtime_error("animation reference must be a table"));
-    };
-    for (name, function) in methods {
-        table_set_rust_fn_static(state, table, name, *function)?;
-    }
-    Ok(())
-}
+pub(crate) const CONTROL_POINT_METHODS: &[(&str, RustFn)] = &[
+    ("SetOrder", set_point_order),
+    ("GetOrder", get_point_order),
+    ("SetOffset", set_point_offset),
+    ("GetOffset", get_point_offset),
+];
 
 fn find_path(sim: &crate::lua_api::SimState, frame_id: u64) -> LuaResult<&AnimState> {
     let (group_id, index) = sim
@@ -93,7 +67,6 @@ fn create_control_point(state: &mut LuaState) -> LuaResult<u32> {
         super::super::shared::bind_named_child_global(state, name, child_id)?;
     }
     let frame = frame_ref(state, child_id)?;
-    attach_control_point_methods(state, frame)?;
     if let Some(template) = template {
         crate::lua_api::globals::create_frame::apply_child_object_template(
             state, child_id, template,

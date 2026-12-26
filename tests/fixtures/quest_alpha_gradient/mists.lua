@@ -29,7 +29,7 @@ local function assert_pending(progress)
     assert(QuestFrameDetailPanel.fadingProgress == progress)
     assert(objectives:GetAlpha() == 0 and rewards:GetAlpha() == 0)
     assert(not QuestFrameAcceptButton:IsEnabled())
-    assert(QuestInfoDescriptionText:HasAlphaGradient())
+    assert(select(2, QuestInfoDescriptionText:GetAlphaGradient()) == QUEST_DESCRIPTION_GRADIENT_LENGTH)
 end
 
 local function assert_complete(progress)
@@ -39,7 +39,8 @@ local function assert_complete(progress)
     assert(objectives:GetAlpha() == 1 and rewards:GetAlpha() == 1,
         "original show helper reveals both dependents")
     assert(QuestFrameAcceptButton:IsEnabled(), "Accept enabled")
-    assert(QuestInfoDescriptionText:HasAlphaGradient(), "stored gradient retained")
+    assert(select(2, QuestInfoDescriptionText:GetAlphaGradient()) == QUEST_DESCRIPTION_GRADIENT_LENGTH,
+        "stored gradient retained")
     QuestFrameDetailPanel_OnUpdate(QuestFrameDetailPanel, 0.25)
     assert(QuestFrameDetailPanel.fadingProgress == progress, "completed callback is idle")
     assert(QuestFrameDetailPanel.fading == nil)

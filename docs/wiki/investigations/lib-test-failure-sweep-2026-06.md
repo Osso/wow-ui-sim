@@ -65,7 +65,9 @@ diff the pre-rebase save branch before assuming the test is stale.
 seeded `provider.pin`, and a bare frameIndex variant won the guard. Same
 pattern with `__wow_modified_clicks`: the runtime bootstrap seeds retail
 defaults (`SELFCAST = "ALT"`), the workaround installer seeded an empty table.
-Both sets are now aligned and cross-referenced in comments.
+Both sets were then aligned and cross-referenced in comments. The generic frame
+helpers were deleted later: the stock mixins own these methods, and no client's
+stock UI calls them on a bare frame.
 
 ### 5. Tests stale against deliberate semantic changes (3 tests)
 

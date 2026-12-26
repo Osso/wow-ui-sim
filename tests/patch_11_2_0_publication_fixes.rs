@@ -58,14 +58,14 @@ fn patch_11_2_0_removed_members_stay_absent_on_repeated_lookup() {
 }
 
 #[test]
-fn patch_11_2_0_browser_keeps_navigation_used_by_current_photo_sharing() {
+fn patch_11_2_0_browser_has_no_navigate_to() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         local browser = CreateFrame('Browser')
-        -- Page row says removed; Blizzard_PhotoSharingBrowser.lua:66,73 still calls it.
-        assert(type(browser.NavigateTo) == 'function')
-        assert(select('#', browser:NavigateTo('https://example.invalid')) == 0)
+        -- The 11.2.0 page removes it and no native list has it. The calls in
+        -- Blizzard_PhotoSharingBrowser.lua:66,73 are dead code.
+        assert(browser.NavigateTo == nil)
         assert(type(browser.NavigateHome) == 'function')
         assert(select('#', browser:NavigateHome()) == 0)
         "#,

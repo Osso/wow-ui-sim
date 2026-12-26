@@ -14,7 +14,7 @@ pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, mt, "ClearAlphaGradient", clear_alpha_gradient)?;
     table_set_rust_fn_static(state, mt, "HasAlphaGradient", has_alpha_gradient)?;
     table_set_rust_fn_static(state, mt, "SetAlphaGradient", set_alpha_gradient)?;
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(state, mt, "GetAlphaGradient", get_alpha_gradient)?;
     Ok(())
 }
@@ -39,7 +39,7 @@ pub fn has_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(not(feature = "client-wrath"))]
 fn get_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let gradient = borrow_state(state)?

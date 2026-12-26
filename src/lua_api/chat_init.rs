@@ -60,8 +60,18 @@ fn register_fake_chat_names(env: &WowLuaEnv) {
 }
 
 fn schedule_fake_chat_tickers(env: &WowLuaEnv) {
-    let _ = env.exec(SCHEDULE_FAKE_CHAT_TICKERS_LUA);
+    let _ = env.exec(&format!(
+        "local ADD_MESSAGE = '{FAKE_CHAT_METHOD}'\n{SCHEDULE_FAKE_CHAT_TICKERS_LUA}"
+    ));
 }
+
+/// `AddMessage` is a Lua method of the stock mixin, except on Wrath: there it is our own
+/// method and writes each message to the terminal.
+const FAKE_CHAT_METHOD: &str = if cfg!(feature = "client-wrath") {
+    "_AddMessageSilent"
+} else {
+    "AddMessage"
+};
 
 const SHOW_CHAT_FRAME_LUA: &str = r#"
     if ChatFrame1 then
@@ -126,7 +136,7 @@ const SCHEDULE_FAKE_CHAT_TICKERS_LUA: &str = r#"
     end
     local function post(channel, prefix, r, g, b)
         local msg, name = fc:pick(channel)
-        ChatFrame1:_AddMessageSilent(timestamp() .. prefix ..
+        ChatFrame1[ADD_MESSAGE](ChatFrame1, timestamp() .. prefix ..
             "|Hplayer:" .. name .. "|h[" .. name .. "]|h: " .. msg,
             r, g, b)
     end
@@ -138,7 +148,7 @@ const SCHEDULE_FAKE_CHAT_TICKERS_LUA: &str = r#"
     end) end)
     C_Timer.After(10, function() C_Timer.NewTicker(40, function()
         local msg, name = fc:pick("say")
-        ChatFrame1:_AddMessageSilent(
+        ChatFrame1[ADD_MESSAGE](ChatFrame1,
             timestamp() .. "|Hplayer:" .. name .. "|h[" .. name .. "]|h says: " .. msg,
             1.0, 1.0, 1.0)
     end) end)

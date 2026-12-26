@@ -22,6 +22,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 
 - `crates/sim-data/`: common catalogs and profession item overrides.
 - `crates/sim-data-profile/`: profile-selected catalogs.
+- `crates/sim-data-profile/src/native_widget.rs`: native methods and parents of each widget type, from `tools/gen_widget_methods.py`. The Wrath list is empty. No runtime code reads it yet.
 - `src/lib.rs`, `src/c_api/c_secrets.rs`: compatibility re-exports.
 - `Cargo.toml`, `Dockerfile`: dependency and build context wiring.
 - `tools/gen*.py`: Python generator paths, including `tools/gen_mythic_plus_season_maps.py` for the pinned Retail 12.1.5.70391 `MythicPlusSeasonTrackedMap` export.

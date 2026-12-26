@@ -1,3 +1,4 @@
+use wow_ui_sim::client_profile::ACTIVE;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::TargetInfo;
 
@@ -9,11 +10,16 @@ fn env() -> WowLuaEnv {
 fn tooltip_spell_identity_survives_missing_local_metadata() {
     let env = env();
     env.state().borrow_mut().action_bars.insert(5, 45524);
+    // Clean room answer 238: no value on Retail, PTR and Forever.
+    let unknown_spell_has_data = ACTIVE.is_classic();
+    env.exec(&format!(
+        "UNKNOWN_SPELL_HAS_DATA = {unknown_spell_has_data}"
+    ))
+    .unwrap();
     env.exec(
         r#"
         for _, id in ipairs({45524, 19750}) do
             local getters = {
-                C_TooltipInfo.GetSpellByID(id),
                 C_TooltipInfo.GetSpell(id),
                 C_TooltipInfo.GetHyperlink("|Hspell:" .. id .. "|h[Spell]|h"),
                 C_TooltipInfo.GetMountBySpellID(id),
@@ -22,6 +28,12 @@ fn tooltip_spell_identity_survives_missing_local_metadata() {
                 assert(data.type == Enum.TooltipDataType.Spell, "wrong tooltip type for spell " .. id)
                 assert(data.id == id, "spell tooltip lost supplied identity " .. id)
             end
+        end
+        assert(C_TooltipInfo.GetSpellByID(19750).id == 19750)
+        if UNKNOWN_SPELL_HAS_DATA then
+            assert(C_TooltipInfo.GetSpellByID(45524).id == 45524)
+        else
+            assert(select('#', C_TooltipInfo.GetSpellByID(45524)) == 0)
         end
         local action = C_TooltipInfo.GetAction(5)
         assert(action.id == 45524, "action tooltip lost spell identity")

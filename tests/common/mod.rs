@@ -276,6 +276,17 @@ pub fn try_create_gpu_device() -> Option<TestGpuDevice> {
     })
 }
 
+/// Rows that a message frame holds. A plain `MessageFrame` has no Lua reader for them.
+pub fn message_texts(env: &WowLuaEnv, name: &str) -> Vec<String> {
+    let sim = env.state().borrow();
+    let id = sim.widgets.get_id_by_name(name).unwrap();
+    let messages = &sim.message_frames[&id].messages;
+    messages
+        .iter()
+        .map(|message| message.text.clone())
+        .collect()
+}
+
 #[cfg(feature = "client-retail")]
 pub fn assert_ui_globals(env: &WowLuaEnv, present: &[&str], tables: &[&str]) {
     for name in present {
@@ -619,6 +630,65 @@ pub fn env_with_shared_xml() -> WowLuaEnv {
         load_required_blizzard_addon(&env, &ui, "Blizzard_SharedXMLBase");
         load_required_blizzard_addon(&env, &ui, "Blizzard_SharedXML");
     }
+    env
+}
+
+/// Give `GameTooltip` its data setters (`SetSpellByID`, ...). They are native methods on Wrath,
+/// Mists and Era; Retail, PTR and Forever take them from the original `TooltipDataHandlerMixin`.
+pub fn add_tooltip_data_setters(env: &WowLuaEnv) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )) {
+        let ui = blizzard_ui_dir();
+        for addon in [
+            "Blizzard_SharedXMLBase",
+            "Blizzard_Colors",
+            "Blizzard_SharedXML",
+            "Blizzard_SharedXMLGame",
+        ] {
+            load_required_blizzard_addon(env, &ui, addon);
+        }
+        env.exec("Mixin(GameTooltip, TooltipDataHandlerMixin)")
+            .expect("add the original tooltip data setters");
+    }
+    env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')")
+        .expect("own GameTooltip");
+}
+
+/// The creature display that a scene actor shows. `actor` is a Lua expression.
+#[cfg(not(feature = "client-wrath"))]
+pub fn actor_display_info(env: &WowLuaEnv, actor: &str) -> Option<i32> {
+    let debug_name: String = env
+        .eval(&format!("return ({actor}):GetDebugName()"))
+        .unwrap();
+    let id = debug_name.strip_prefix("Frame:").unwrap().parse().unwrap();
+    let sim = env.state().borrow();
+    let actor = sim.widgets.get(id).unwrap();
+    actor.model_state().model_appearance.display_info
+}
+
+/// A new environment with an owned `GameTooltip` that has its data setters.
+pub fn env_with_tooltip_data() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    add_tooltip_data_setters(&env);
+    env
+}
+
+/// The original panel templates and `NewScene(name)`: a ModelScene with the original `ModelSceneMixin`.
+/// The Wrath client does not ship that mixin.
+#[cfg(not(feature = "client-wrath"))]
+pub fn env_with_model_scenes() -> WowLuaEnv {
+    let env = env_with_shared_xml();
+    env.exec(
+        r#"
+        function NewScene(name)
+            return CreateFrame("ModelScene", name, UIParent, "ModelSceneMixinTemplate")
+        end
+        "#,
+    )
+    .expect("define NewScene");
     env
 }
 

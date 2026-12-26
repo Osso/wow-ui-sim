@@ -354,9 +354,8 @@ fn append_inherited_fontstring_onload(code: &mut String, inherits: Option<&str>)
     let mut handlers = Vec::new();
     collect_fontstring_onload(inherits, &mut seen, &mut handlers);
     for handler in &handlers {
-        code.push_str(&super::helpers::apply_script_handlers(
-            "fs",
-            &[("OnLoad", Some(handler))],
+        code.push_str(&super::helpers::generate_scripts_code_for_target(
+            "fs", handler,
         ));
     }
     !handlers.is_empty()
@@ -366,7 +365,7 @@ fn append_inherited_fontstring_onload(code: &mut String, inherits: Option<&str>)
 fn collect_fontstring_onload(
     inherits: Option<&str>,
     seen: &mut std::collections::HashSet<String>,
-    handlers: &mut Vec<crate::xml::ScriptBodyXml>,
+    handlers: &mut Vec<crate::xml::ScriptsXml>,
 ) {
     for name in inherits.unwrap_or_default().split(',').map(str::trim) {
         if !seen.insert(name.to_owned()) {
@@ -376,11 +375,11 @@ fn collect_fontstring_onload(
             continue;
         };
         collect_fontstring_onload(template.inherits.as_deref(), seen, handlers);
-        if let Some(handler) = template
+        if let Some(scripts) = template
             .scripts
-            .and_then(|mut scripts| scripts.on_load.pop())
+            .filter(|scripts| !scripts.on_load.is_empty())
         {
-            handlers.push(handler);
+            handlers.push(scripts.handler_scripts("OnLoad"));
         }
     }
 }

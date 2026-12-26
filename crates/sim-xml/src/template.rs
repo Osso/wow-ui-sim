@@ -845,7 +845,7 @@ fn collect_inherited_mixins<'a>(
     mixins
 }
 
-fn append_unique_mixins(
+pub(super) fn append_unique_mixins(
     mixins: &mut Vec<String>,
     seen_mixins: &mut HashSet<String>,
     attr: Option<&str>,

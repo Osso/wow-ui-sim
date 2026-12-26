@@ -7,8 +7,11 @@ table secret; R88ae.3 verifies a `loadstring` closure is published nonsecret.
 The canaccess*/scrub* behavior change is INFERRED from their shared marker
 lookup; R88ae.4 directly verifies only `issecretvalue`.
 
-RED proof is simulator-surface proof: `Frame:CallMethod` is simulator-only,
-not Blizzard's `HANDLE:CallMethod`.
+`Frame:CallMethod` is simulator-only: no native method list has it, so the six
+clients with a list do not offer it to Lua. Snippets call `HANDLE:CallMethod` of
+the stock restricted environment (`LOCAL_CTRL:CallMethod` on Wrath), which passes
+strings, numbers and booleans, replaces tables with nil and returns nothing. The sections
+below record the change of the old frame method.
 
 - INFERRED (simulator mapping of R88ae.4): Retail CallMethod preserves caller taint and dispatch/argument validation but
   never marks ordinary strings secret. It returns the method's values directly.
@@ -32,11 +35,8 @@ in that historical configuration is UNKNOWN (tracked as lt-49cd).
 `value_is_secret_shallow` feeds issecretvalue, canaccessvalue,
 canaccessallvalues, scrub, scrubsecretvalues and recursive canaccesstable.
 
-No tests access the registry directly. The legacy
-`execute_callmethod_propagates_tainted_args_to_insecure_method` expectation is
-retained on Forever only, without a claim about secrecy. Retail and PTR instead run
-`security_api::retail_tainted_callmethod_keeps_plain_strings_public`, whose body
-is identical for RED and GREEN. The table CallMethod test and party identity,
-wrapped-secret and accessibility tests remain unchanged. Other CallMethod search
+No tests access the registry directly. `secure_handler_api` tests `CallMethod`
+through a snippet: `callmethod_from_tainted_caller_keeps_plain_strings_public` and
+`callmethod_drops_table_arguments_and_returns_nothing`. Other CallMethod search
 hits in AccountStore source tests refer to CallMethodOnNearestAncestor, not this
 method or registry.

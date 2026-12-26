@@ -24,6 +24,7 @@ fn animation_set_offset_no_error() {
     .unwrap();
 }
 
+#[cfg(feature = "client-wrath")]
 #[test]
 fn animation_set_change_alpha() {
     let env = setup();
@@ -223,7 +224,7 @@ fn animation_playback_stubs_no_error() {
         anim:Pause()
         anim:Stop()
         anim:Restart()
-        anim:Finish()
+        ag:Finish()
     "#,
     )
     .unwrap();

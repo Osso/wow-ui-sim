@@ -150,8 +150,11 @@ pub(super) fn sizing_drag_update(
     new_width = new_width.max(min_w.max(1.0));
     new_height = new_height.max(min_h.max(1.0));
 
-    if let Some((max_w, max_h)) = frame.resize_bounds_max {
+    let (max_w, max_h) = frame.resize_bounds_max;
+    if max_w > 0.0 {
         new_width = new_width.min(max_w);
+    }
+    if max_h > 0.0 {
         new_height = new_height.min(max_h);
     }
 

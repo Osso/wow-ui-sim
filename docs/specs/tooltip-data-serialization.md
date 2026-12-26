@@ -4,8 +4,21 @@
 
 Retail/PTR common populated tooltip builders follow WM82 and WM63 D56 (Retail
 12.1.5 build 70688). Applying the shared rules to other getters using these
-builders is **INFERRED**, not independent native getter proof. Other profiles and
-existing miss shapes are unchanged.
+builders is **INFERRED**, not independent native getter proof. Other profiles are
+unchanged.
+
+Misses on Retail, PTR and Forever (clean room answer 238):
+
+- `GetUnit` without a unit and `GetSpellByID` of an unknown spell return no value.
+  **VERIFIED**; that an invalid token gives an empty GUID is **INFERRED**. A stock
+  setter then hides the tooltip and returns false.
+- `GetItemByID` of an unknown item returns one table with an empty `lines`.
+  **VERIFIED**. Whether it has `type` or `id` is **UNKNOWN**. On Retail it has a
+  `dataInstanceID`; the simulator gives none on Forever, where this is **UNKNOWN**.
+- `GetUnit` of a unit that the simulator does not model (a pet or a boss) also
+  returns no value. The native client returns its data.
+- The misses of the other getters, and those of Mists, Era and Anniversary, are
+  **UNKNOWN** and unchanged.
 
 Pinned API declarations on both profiles: `Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua:439`
 (`GetItemByID`), `:1045` (`GetSpellByID`), `:1181` (`GetUnit`). Existing getter
@@ -50,7 +63,7 @@ publication is not expanded by this change.
 ## Evidence limits
 
 WM82 and D56 establish the publication boundary, not complete protected getter
-connections or misses. Existing misses retain their prior shapes. No GUID is
+connections or misses. No GUID is
 fabricated. No getter is assigned new nested-row eligibility: the generic builder
 supports later identity assignment, but no current producer requests one.
 

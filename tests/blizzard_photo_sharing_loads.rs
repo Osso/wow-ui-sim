@@ -392,8 +392,8 @@ fn blizzard_photo_sharing_browser_popup_global_keeps_outer_frame(env: &WowLuaEnv
             local outer = PhotoSharingBrowserPopup
             return outer:GetParent() == UIParent,
                 outer.Browser:GetName(),
-                outer.NavigateTo == nil,
-                outer.Browser:NavigateTo("https://example.invalid") == nil
+                outer.NavigateHome == nil,
+                outer.Browser:NavigateHome("PhotoSharing") == nil
                     and PhotoSharingBrowser:NavigateHome("PhotoSharing") == nil
             "#,
         )

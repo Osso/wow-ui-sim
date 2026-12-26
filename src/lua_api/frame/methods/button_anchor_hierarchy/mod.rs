@@ -29,8 +29,8 @@ pub(crate) use line_xml::finish_line_end_for_xml;
 pub(crate) use shared::{bind_named_region_global, publish_region_for_xml, region_label};
 
 pub(crate) use animations::{
-    advance_animation_groups, advance_animation_groups_state,
-    stop_animation_groups_for_hidden_subtree,
+    CONTROL_POINT_METHODS, advance_animation_groups, advance_animation_groups_state,
+    own_animation_methods, stop_animation_groups_for_hidden_subtree,
 };
 pub(crate) use font_strings::{
     apply_font_source_to_frame, create_font_string_for_xml, ensure_button_text_child, is_edit_box,
@@ -374,10 +374,6 @@ const ANIMATION_GROUP_CONTROL_METHODS: &[MethodBinding] = &[
         func: animations::animation_group_play,
     },
     MethodBinding {
-        name: "PlaySynced",
-        func: animations::animation_group_play,
-    },
-    MethodBinding {
         name: "Pause",
         func: animations::animation_group_pause,
     },
@@ -628,19 +624,6 @@ const ANIMATION_TARGET_METHODS: &[MethodBinding] = &[
         func: animations::animation_config_noop,
     },
 ];
-
-fn register_animation_vertex_color(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    let entries: &[(&'static str, RustFn)] = &[
-        ("SetStartColor", animations::animation_set_start_color),
-        ("SetEndColor", animations::animation_set_end_color),
-        ("GetStartColor", animations::animation_get_start_color),
-        ("GetEndColor", animations::animation_get_end_color),
-    ];
-    for (name, function) in entries {
-        table_set_rust_fn_static(state, table, name, *function)?;
-    }
-    Ok(())
-}
 
 fn register_animation_flipbook(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     register_flipbook_grid(state, table)?;

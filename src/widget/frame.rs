@@ -228,7 +228,8 @@ pub struct FrameCold {
     pub movable: bool,
     pub resizable: bool,
     pub resize_bounds_min: (f32, f32),
-    pub resize_bounds_max: Option<(f32, f32)>,
+    /// A zero width or height is no limit.
+    pub resize_bounds_max: (f32, f32),
     pub user_placed: bool,
     pub dont_save_position: bool,
     pub registered_mouse_buttons: HashSet<String>,

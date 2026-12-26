@@ -518,7 +518,7 @@ fn test_get_spell_description_resolves_other_spell_tokens() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn test_original_spell_tooltip_resolves_token_descriptions() {
-    let env = env();
+    let env = crate::common::env_with_tooltip_data();
     for (spell_id, snippet) in [
         (116, "slowing movement speed by 50%"),
         (498, "by 20% for 8."),

@@ -5,13 +5,18 @@ use std::path::{Path, PathBuf};
 use crate::lua_api::frame::methods::text_attribute_event::script_input::ScriptInput;
 use crate::lua_api::script_helpers::ScriptBinding;
 pub use crate::paths::find_case_insensitive;
-use sim_addon_source::{SET_SCRIPT_BINDING_GLOBAL, normalize_virtual_path};
+use sim_addon_source::normalize_virtual_path;
 
 /// Local name under which host chunks receive the evaluate helper.
 const EVALUATE_SCRIPT_LOCAL: &str = "__wow_evaluate_xml_wrapper";
-/// Local name for the helper that takes a script which `HasScript` refuses. The chunks that
-/// contain `<Scripts>` receive it from Rust after the evaluate helper.
-const REJECT_SCRIPT_LOCAL: &str = "__wow_reject_xml_script";
+/// Local name of the helper that tells whether an object takes a script.
+const ACCEPT_SCRIPT_LOCAL: &str = "__wow_accept_xml_script";
+/// Local name of the helper that installs a script in a binding slot.
+const SET_SCRIPT_BINDING_LOCAL: &str = "__wow_set_script_binding";
+/// The locals of each chunk that contains `<Scripts>`, after the argument of the chunk. The
+/// values come from `loader_script_bindings::xml_helper_values`.
+pub(crate) const XML_HELPER_LOCALS: &str =
+    "__wow_evaluate_xml_wrapper, __wow_accept_xml_script, __wow_set_script_binding";
 
 /// Normalize Windows-style paths (backslashes) to Unix-style (forward slashes).
 pub fn normalize_path(path: &str) -> String {
@@ -472,7 +477,7 @@ fn script_setter(target: &str, handler_name: &str, script: &crate::xml::ScriptBo
         && ScriptInput::of_handler(handler_name).is_some();
     if quiet {
         let normal = ScriptBinding::Normal as u8;
-        format!("{SET_SCRIPT_BINDING_GLOBAL}({target}, \"{handler_name}\", {normal}, ")
+        format!("{SET_SCRIPT_BINDING_LOCAL}({target}, \"{handler_name}\", {normal}, ")
     } else {
         format!("{target}:SetScript(\"{handler_name}\", ")
     }
@@ -534,9 +539,8 @@ fn emit_set_script_binding(
     binding: u8,
     handler_expr: &str,
 ) {
-    let helper = SET_SCRIPT_BINDING_GLOBAL;
     code.push_str(&format!(
-        "\n        {helper}({target}, \"{handler_name}\", {binding}, {handler_expr})\n        "
+        "\n        {SET_SCRIPT_BINDING_LOCAL}({target}, \"{handler_name}\", {binding}, {handler_expr})\n        "
     ));
 }
 
@@ -676,20 +680,6 @@ pub(crate) fn inline_wrapper_source(handler_name: &str, body: &str) -> String {
     }
 }
 
-/// Apply a list of (handler_name, optional_script) pairs to a target.
-pub fn apply_script_handlers(
-    target: &str,
-    handlers: &[(&'static str, Option<&crate::xml::ScriptBodyXml>)],
-) -> String {
-    let mut code = String::new();
-    for (name, script) in handlers {
-        if let Some(s) = script {
-            append_script_handler_with_options(&mut code, target, name, s, None);
-        }
-    }
-    code
-}
-
 /// Generate Lua code for setting script handlers.
 pub fn generate_scripts_code(scripts: &crate::xml::ScriptsXml) -> String {
     generate_scripts_code_for_target("frame", scripts)
@@ -697,6 +687,13 @@ pub fn generate_scripts_code(scripts: &crate::xml::ScriptsXml) -> String {
 
 pub fn generate_intrinsic_scripts_code(scripts: &crate::xml::ScriptsXml) -> String {
     generate_scripts_code_for_target_with_options("frame", scripts, Some(0))
+}
+
+/// As [`generate_scripts_code`] for an object without `SetScript`: the client
+/// installs the scripts of an `<Actor>` with no Lua method (clean-room answer 249).
+pub fn generate_methodless_scripts_code(scripts: &crate::xml::ScriptsXml) -> String {
+    let normal = crate::lua_api::script_helpers::ScriptBinding::Normal as u8;
+    generate_scripts_code_for_target_with_options("frame", scripts, Some(normal))
 }
 
 /// Generate Lua code for setting script handlers on a named Lua variable.
@@ -729,15 +726,10 @@ fn generate_scripts_code_for_target_with_options(
     code
 }
 
-/// A tooltip script installs only on an object that takes it.
+/// A script installs only on an object that takes it.
 fn push_script_install(code: &mut String, target: &str, handler_name: &str, install: &str) {
-    if !crate::xml::is_tooltip_script_name(handler_name) {
-        code.push_str(install);
-        return;
-    }
-    let reject = REJECT_SCRIPT_LOCAL;
     code.push_str(&format!(
-        "\n        if {target}:HasScript(\"{handler_name}\") then {install} else {reject}({target}, \"{handler_name}\") end\n        "
+        "\n        if {ACCEPT_SCRIPT_LOCAL}({target}, \"{handler_name}\") then {install} end\n        "
     ));
 }
 
@@ -753,7 +745,7 @@ pub(crate) fn installed_scripts(
     }
     // A name the client does not have is dropped without a warning.
     entries.retain(|(name, _)| {
-        !crate::xml::is_tooltip_script_name(name) || crate::xml::client_has_tooltip_script(name)
+        crate::lua_api::frame::methods::text_attribute_event::client_has_script(name)
     });
     entries
 }
