@@ -363,8 +363,7 @@ fn write_dxt1_columns(path: &std::path::Path) {
 
 /// Minified, a BC upload samples level 0 and an RGBA upload its mip levels, so
 /// the two formats give other pixels.
-#[test]
-fn the_first_picture_of_a_process_has_the_texture_format_of_the_next() {
+fn assert_first_picture_equals_the_next() {
     let directory = tempfile::tempdir().unwrap();
     let addon = directory.path().join("FirstPicture");
     std::fs::create_dir(&addon).unwrap();
@@ -381,10 +380,31 @@ fn the_first_picture_of_a_process_has_the_texture_format_of_the_next() {
         render_to_image(&batch, &mut textures, 4, 4, None).expect("headless render")
     };
 
-    // As in a new process, where no device exists yet.
-    crate::render::shader::atlas::set_bc_supported_for_tests(false);
     let first = picture();
 
     assert_eq!(first.get_pixel(1, 1).0[3], 255, "the file is drawn");
     assert_eq!(first, picture());
+}
+
+/// Runs in a new process, where no device exists yet.
+#[test]
+fn the_first_picture_of_a_process_has_the_texture_format_of_the_next() {
+    const CHILD: &str = "WOW_SIM_FIRST_PICTURE_TEST_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        assert_first_picture_equals_the_next();
+        return;
+    }
+    let (_, module) = module_path!().split_once("::").unwrap();
+    let test = "the_first_picture_of_a_process_has_the_texture_format_of_the_next";
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", &format!("{module}::{test}"), "--nocapture"])
+        .env(CHILD, "1")
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("1 passed"),
+        "{stdout}{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
