@@ -590,15 +590,16 @@ fn strcmputf8i(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// VERIFIED (clean room 279, Mists and Retail): an override spell gives the slot of its base spell.
+/// VERIFIED (275 B, Mists): a future or hidden spell gives nil. INFERRED: a spell of an off-spec
+/// line gives nil too, because the book search of 279 rejects it.
 fn find_spell_book_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::globals::spellbook_data::{find_catalogue_slot, player_catalogue};
     let spell_id = u32::from_stack(state, 1)?;
     let slot = {
         let sim = crate::lua_api::methods::borrow_state(state)?;
         let base = crate::c_api::c_spell_book::overridden_spell(&sim, spell_id);
-        find_catalogue_slot(player_catalogue(&sim), base.unwrap_or(spell_id))
+        crate::lua_api::globals::spellbook_data::held_book_slot(&sim, base.unwrap_or(spell_id))
     };
-    state.push(slot.map_or(Val::Nil, |(slot, _bank)| Val::Num(f64::from(slot))));
+    state.push(slot.map_or(Val::Nil, |slot| Val::Num(f64::from(slot))));
     Ok(1)
 }
 

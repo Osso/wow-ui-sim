@@ -13,6 +13,7 @@
 
 use crate::c_api::cvar_combat_policy::is_combat_protected_cvar;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_wrap_heights_after_display_change;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::taint::is_active_stack_tainted;
@@ -38,6 +39,40 @@ const C_CVAR_FUNCTIONS: &[(&str, RustFn)] = &[
     ("SetCVarBitfield", set_cvar_bitfield),
     ("ResetTestCVars", reset_test_cvars),
 ];
+
+/// Clean room 287 (VERIFIED on Retail, most rows on Mists): the C_CVar functions give nothing, or
+/// one nil from `GetCVar` and `GetCVarBool`, for a name without a registration, and store nothing.
+/// UNKNOWN for the Wrath client, which has no C_CVar documentation: its results stay.
+const REFUSES_UNREGISTERED_CVARS: bool = !cfg!(feature = "client-wrath");
+
+const GET_CVAR_USAGE: &str = "Usage: local value = C_CVar.GetCVar(name)";
+const GET_CVAR_BOOL_USAGE: &str = "Usage: local value = C_CVar.GetCVarBool(name)";
+const GET_CVAR_DEFAULT_USAGE: &str = "Usage: local defaultValue = C_CVar.GetCVarDefault(name)";
+const SET_CVAR_USAGE: &str = "Usage: local success = C_CVar.SetCVar(name [, value])";
+
+/// The name argument, `None` for an empty one. VERIFIED on Retail (clean room 287): a missing or
+/// non-string name is a usage error. INFERRED for the exact text and for the other clients.
+fn cvar_name(state: &mut LuaState, usage: &str) -> LuaResult<Option<String>> {
+    let is_text = matches!(stack_val(state, 1), Val::Str(_) | Val::Num(_));
+    if REFUSES_UNREGISTERED_CVARS && !is_text {
+        return Err(usage_error(state, 1, usage));
+    }
+    Ok(required_string(state, 1))
+}
+
+/// Whether the C_CVar functions refuse `name` because the client has no such CVar.
+fn is_refused(state: &LuaState, name: &str) -> LuaResult<bool> {
+    Ok(REFUSES_UNREGISTERED_CVARS && !borrow_state(state)?.cvars.is_registered(name))
+}
+
+/// The results of a write: `true`, or nothing for a refused one.
+fn push_write_result(state: &mut LuaState, accepted: bool) -> u32 {
+    if !accepted && REFUSES_UNREGISTERED_CVARS {
+        return 0;
+    }
+    state.push(Val::Bool(accepted));
+    1
+}
 
 fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
     Option::<String>::from_stack(state, index)
@@ -67,16 +102,14 @@ fn value_to_string(state: &mut LuaState, index: i32) -> String {
 }
 
 /// `SetCVar(name, value)` — write `value` (stringified) to
-/// `SimState.cvars[name]`. Returns true on success, matching retail.
+/// `SimState.cvars[name]`. Returns true on success and nothing for a refused name.
 fn set_cvar(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(name) = required_string(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
+    let Some(name) = cvar_name(state, SET_CVAR_USAGE)? else {
+        return Ok(push_write_result(state, false));
     };
     let value = value_to_string(state, 2);
     let accepted = write_user_cvar(state, &name, &value)?;
-    state.push(Val::Bool(accepted));
-    Ok(1)
+    Ok(push_write_result(state, accepted))
 }
 
 fn write_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
@@ -111,7 +144,7 @@ fn dispatch_combined_bags_change(state: &mut LuaState, name: &str, old: bool) ->
 }
 
 pub(crate) fn write_user_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
-    if is_native_only_social_ui_cvar(name) {
+    if is_native_only_social_ui_cvar(name) || is_refused(state, name)? {
         return Ok(false);
     }
     require_cvar_write_access(state, name)?;
@@ -243,7 +276,7 @@ fn register_cvar(state: &mut LuaState) -> LuaResult<u32> {
 /// Returns nil for unknown names, matching retail's behaviour for
 /// CVars that haven't been registered.
 fn get_cvar(state: &mut LuaState) -> LuaResult<u32> {
-    push_cvar_string(state, CvarStringSource::Current)
+    push_cvar_string(state, CvarStringSource::Current, GET_CVAR_USAGE)
 }
 
 /// `C_CVar.GetCVar` refuses the hidden Retail/PTR server mirror names.
@@ -262,7 +295,7 @@ fn get_cvar_namespace(state: &mut LuaState) -> LuaResult<u32> {
 /// `GetCVarDefault(name)` — read the YAML/factory default for `name`,
 /// ignoring any session override.
 fn get_cvar_default(state: &mut LuaState) -> LuaResult<u32> {
-    push_cvar_string(state, CvarStringSource::Default)
+    push_cvar_string(state, CvarStringSource::Default, GET_CVAR_DEFAULT_USAGE)
 }
 
 enum CvarStringSource {
@@ -270,11 +303,14 @@ enum CvarStringSource {
     Default,
 }
 
-fn push_cvar_string(state: &mut LuaState, source: CvarStringSource) -> LuaResult<u32> {
-    let Some(name) = required_string(state, 1) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
+fn push_cvar_string(state: &mut LuaState, source: CvarStringSource, usage: &str) -> LuaResult<u32> {
+    let name = cvar_name(state, usage)?.unwrap_or_default();
+    if is_refused(state, &name)? {
+        return Ok(match source {
+            CvarStringSource::Current => push_nil(state),
+            CvarStringSource::Default => 0,
+        });
+    }
     let value = match source {
         CvarStringSource::Current => {
             crate::c_api::forever_startup::read_current_cvar(state, &name)?
@@ -285,12 +321,17 @@ fn push_cvar_string(state: &mut LuaState, source: CvarStringSource) -> LuaResult
     Ok(1)
 }
 
+fn push_nil(state: &mut LuaState) -> u32 {
+    state.push(Val::Nil);
+    1
+}
+
 /// `GetCVarBool(name)` — `true` iff the stored value is `"1"`.
 fn get_cvar_bool(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(name) = required_string(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
+    let name = cvar_name(state, GET_CVAR_BOOL_USAGE)?.unwrap_or_default();
+    if is_refused(state, &name)? {
+        return Ok(push_nil(state));
+    }
     let current = crate::c_api::forever_startup::read_current_cvar(state, &name)?;
     let value = current.as_deref() == Some("1");
     state.push(Val::Bool(value));
@@ -308,6 +349,9 @@ fn get_cvar_bitfield(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
+    if is_refused(state, &name)? {
+        return Ok(push_nil(state));
+    }
     let value = borrow_state(state)?.cvars.get(&name);
     let enabled = value
         .as_deref()
@@ -321,13 +365,15 @@ fn get_cvar_bitfield(state: &mut LuaState) -> LuaResult<u32> {
 /// 6-bit packed format that Blizzard's Lua-side helpers parse.
 fn set_cvar_bitfield(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = required_string(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
+        return Ok(push_write_result(state, false));
     };
     let Some(index) = cvar_bit_index(state, 2) else {
         state.push(Val::Bool(false));
         return Ok(1);
     };
+    if is_refused(state, &name)? {
+        return Ok(push_write_result(state, false));
+    }
     require_cvar_write_access(state, &name)?;
     let enabled = Option::<bool>::from_stack(state, 3)?.unwrap_or(false);
     let current = borrow_state(state)?.cvars.get(&name).unwrap_or_default();
@@ -481,6 +527,7 @@ pub(crate) fn set_native_cvar(state: &mut LuaState, name: &str, value: &str) -> 
 fn dispatch_native_cvar_events(state: &mut LuaState, name: &str, value: &str) -> LuaResult<()> {
     let name_arg = create_string(state, name);
     let value_arg = create_string(state, value);
+    crate::c_api::restricted_actions::update_forced_cvar(state, name)?;
     dispatch_event_now(state, "CVAR_UPDATE", &[name_arg, value_arg])?;
     if is_native_only_social_ui_cvar(name) {
         crate::c_api::c_social_ui::cvar_set_callback(state)?;

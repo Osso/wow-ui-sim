@@ -112,6 +112,8 @@
 - [x] Fix Mists Guild Finder click paths so the Communities list Guild Finder entry and `ToggleGuildFinder()` route open the guild finder panel with seeded rows.
 - [ ] Bring the Mists of Pandaria client profile to feature parity with the retail `wow-ui-sim`: every Blizzard UI panel loads cleanly, renders correctly, and supports the same interactions the retail build supports — no stub-only frames, no silently-broken panels, and `lua-errors` stays empty across the matrix of installed Mists addons.
 
+- [ ] Transmogrifier: set its row in `docs/baselines/mists-panels.md` to `Pass`, run `scripts/mists-panel-parity.sh --panel transmogrifier`, and add its visual baseline and interaction rows (`tests/mists_collections_panel.rs::mists_transmogrifier_opens_and_closes_with_its_interaction`).
+
 ## Lower Priority / Perf-Gated Evidence
 
 - [ ] Optimize the full installed-addon screenshot matrix before using it as routine local proof: keep resumable pass markers reliable, avoid rerunning completed addon rows, and reduce the 9-addon by 38-panel runtime enough that it does not block normal Mists parity work.

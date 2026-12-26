@@ -389,6 +389,18 @@ pub(crate) fn book_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u3
         && find_catalogue_slot(player_catalogue(sim), spell_id).is_none()
 }
 
+/// The slot of the spell in the player's book, if the book shows it as his: see
+/// [`held_book_spells`].
+pub(crate) fn held_book_slot(sim: &crate::lua_api::state::SimState, spell_id: u32) -> Option<i32> {
+    let lines = player_catalogue(sim).iter();
+    let index = lines
+        .flat_map(|line| line.spells.iter().map(move |entry| (line, entry)))
+        .position(|(line, entry)| {
+            entry.spell_id == spell_id && line.off_spec_id.is_none() && !entry.is_future()
+        })?;
+    book_has_spell(sim, spell_id).then_some(index as i32 + 1)
+}
+
 /// The one-based skill line of the player's book that holds the spell as his.
 #[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
 pub(crate) fn held_skill_line(
@@ -424,13 +436,14 @@ pub(crate) fn split_spell_subtext(text: &str) -> Option<(&str, &str)> {
 }
 
 pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static str, u32)> {
-    #[cfg(feature = "retail-12-1-5")]
-    if let Some((name, icon)) = retail::metadata(spell_id) {
-        let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
-        return Some((name, subtext, icon));
-    }
     crate::spells::get_spell(spell_id)
         .map(|spell| (spell.name, spell.subtext, spell.icon_file_data_id))
+}
+
+/// The record of a spell of a Retail class skill line or specialization.
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) fn class_spell_record(spell_id: u32) -> Option<&'static crate::spells::SpellInfo> {
+    retail::spell_record(spell_id)
 }
 
 #[cfg(feature = "retail-12-1-5")]

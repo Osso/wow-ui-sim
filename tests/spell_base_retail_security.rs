@@ -326,17 +326,10 @@ fn relationship_inputs_are_isolated_between_environments() {
 }
 
 #[test]
-fn numeric_relationships_do_not_reverse_identifier_aliases() {
+fn numeric_relationships_do_not_read_a_number_as_a_name() {
     let env = seeded_env();
-    env.state()
-        .borrow_mut()
-        .spell_id_aliases
-        .insert("19750".into(), 26573);
+    crate::common::named_spells::name_spell(&env, 26573, "19750");
     env.exec("BSContexts(function() BSCheck(642, 19750); BSCheck(853, 19750, 70); BSCheck(26573, 26573); BSCheck(642, 642) end)").unwrap();
-    assert_eq!(
-        env.state().borrow().spell_id_aliases.get("19750"),
-        Some(&26573)
-    );
 }
 
 #[test]

@@ -1430,9 +1430,11 @@ pub(crate) fn place_spell_on_cursor(state: &mut LuaState, spell_id: u32) -> LuaR
 }
 
 /// Slot and bank, or nothing (`SpellBookDocumentation.lua`). The original `GoToSpell` needs both.
+/// VERIFIED (Retail and PTR, answer 285 parts 4 and 5): the search uses the base spell.
 #[cfg(modern_retail_api)]
 fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
+    let spell_id = super::c_spell::read_spell_number_or_name(state)?;
+    let spell_id = super::spell_base::player_base_spell(&*borrow_state(state)?, spell_id);
     let lines = spellbook_data::catalogue_for_lua(state);
     let Some((slot, bank)) = spellbook_data::find_catalogue_slot(lines, spell_id) else {
         return Ok(0);
@@ -1444,7 +1446,7 @@ fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResul
 
 #[cfg(not(modern_retail_api))]
 fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
+    let spell_id = super::c_spell::read_spell_number_or_name(state)?;
     match spellbook_data::find_catalogue_slot(spellbook_data::catalogue_for_lua(state), spell_id) {
         Some((slot, _spell_bank)) => state.push(Val::Num(slot as f64)),
         None => state.push(Val::Nil),

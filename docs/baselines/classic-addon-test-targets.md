@@ -1,9 +1,9 @@
 # Mists Addon Validation Targets
 
 Installed Pandaria Classic addons selected to validate the `client-mists`
-surface. The harness prefers installed addons from `MISTS_ADDON_ROOT` /
-`WOW_MISTS_ADDON_ROOT` and falls back to committed fixtures under
-`tools/classic-addon-fixtures/mists/`.
+surface. The harness uses the committed fixtures under
+`tools/classic-addon-fixtures/mists/`. It reads installed addons only when
+`MISTS_ADDON_ROOT` or `WOW_MISTS_ADDON_ROOT` names their folder.
 
 ## Picks
 
@@ -23,7 +23,7 @@ surface. The harness prefers installed addons from `MISTS_ADDON_ROOT` /
 
 `scripts/test-classic-addons.sh` reads `tools/classic-addon-manifest.tsv` and:
 
-1. Resolves each `mists-addon:<addon>` source from an installed addon root or a committed fixture.
+1. Resolves each `mists-addon:<addon>` source from a committed fixture, or from the selected addon root.
 2. Symlinks `Interface/AddOns/<name>` to the resolved source.
 3. Builds `wow-sim` with `--features client-mists`.
 4. Runs `wow-sim lua-errors` and writes `target/addon-harness/<name>-lua-errors.json`.

@@ -1,11 +1,11 @@
 //! INFERRED spell-identifier access to the existing pet bar and spellbook autocast models.
 
-use super::{numeric_spell_id, read_public_spell_identifier_at};
+use super::read_strict_spell_argument;
 use crate::c_api::c_spell_book::{read_auto_cast_flags, update_auto_cast_enabled};
 use crate::lua_api::globals::spellbook_data;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
@@ -14,23 +14,6 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "GetSpellAutoCast", get_autocast)?;
     table_set_rust_fn_static(state, ns, "SetSpellAutoCastEnabled", set_autocast)?;
     table_set_rust_fn_static(state, ns, "ToggleSpellAutoCast", toggle_autocast)
-}
-
-fn resolve_spell(state: &LuaState, api: &str) -> LuaResult<Option<u32>> {
-    if let Some(id) = read_public_spell_identifier_at(state, 1, api)? {
-        return Ok(Some(id));
-    }
-    let name = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
-    let sim = borrow_state(state)?;
-    let pet_id = sim.pet_actions.iter().find_map(|pet| {
-        let named = pet
-            .name
-            .as_ref()
-            .is_some_and(|n| n.eq_ignore_ascii_case(&name));
-        (pet.has_action && named).then_some(pet.spell_id).flatten()
-    });
-    drop(sim);
-    Ok(pet_id.or_else(|| numeric_spell_id(state, 1)))
 }
 
 pub(crate) fn pet_slot(state: &LuaState, id: u32) -> LuaResult<Option<usize>> {
@@ -60,7 +43,7 @@ fn autocast_flags(state: &LuaState, id: u32) -> LuaResult<Option<(bool, bool)>> 
 }
 
 fn get_autocast(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = resolve_spell(state, "C_Spell.GetSpellAutoCast")? else {
+    let Some(id) = read_strict_spell_argument(state, "C_Spell.GetSpellAutoCast")? else {
         return Ok(0);
     };
     let Some((allowed, enabled)) = autocast_flags(state, id)? else {
@@ -72,7 +55,7 @@ fn get_autocast(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_autocast(state: &mut LuaState) -> LuaResult<u32> {
-    let id = resolve_spell(state, "C_Spell.SetSpellAutoCastEnabled")?;
+    let id = read_strict_spell_argument(state, "C_Spell.SetSpellAutoCastEnabled")?;
     let enabled = bool::from_stack(state, 2)?;
     if let Some(id) = id {
         update_autocast(state, id, enabled)?;
@@ -81,7 +64,7 @@ fn set_autocast(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn toggle_autocast(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = resolve_spell(state, "C_Spell.ToggleSpellAutoCast")? else {
+    let Some(id) = read_strict_spell_argument(state, "C_Spell.ToggleSpellAutoCast")? else {
         return Ok(0);
     };
     if let Some((true, enabled)) = autocast_flags(state, id)? {

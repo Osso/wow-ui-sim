@@ -258,10 +258,7 @@ fn secret_action_and_book_selectors_require_untainted_callers_separately_from_ou
 #[test]
 fn tainted_secret_spell_selector_resolves_configured_opaque_charge_table() {
     let env = seed_charge_fixture(true);
-    env.state()
-        .borrow_mut()
-        .spell_id_aliases
-        .insert("fixture heal".into(), 19750);
+    crate::common::named_spells::name_spell(&env, 19750, "Fixture Heal");
     let original = env.state().borrow().spell_charges.get(&19750).copied();
     assert_eq!(
         original,
@@ -292,7 +289,7 @@ fn tainted_secret_spell_selector_resolves_configured_opaque_charge_table() {
             assert(before == 'SecretChargeSelectorProbe')
             local public = C_Spell.GetSpellCharges('fixture heal')
             assert(type(public) == 'table' and public.maxCharges == 3,
-                'public alias resolves configured charge row before secret call')
+                'public name resolves configured charge row before secret call')
             assert(debug.getstacktaint() == before)
             assert(issecretvalue(SecretChargeSpell) and not canaccessvalue(SecretChargeSpell))
             local count, info = capture(C_Spell.GetSpellCharges(SecretChargeSpell))
@@ -344,7 +341,7 @@ fn tainted_secret_spell_selector_resolves_configured_opaque_charge_table() {
         addon()
         "#,
     )
-    .expect("unrestricted public alias preserves configured ordinary charge fields");
+    .expect("unrestricted public name preserves configured ordinary charge fields");
     assert_eq!(
         env.state().borrow().spell_charges.get(&19750).copied(),
         original
@@ -391,10 +388,8 @@ mod ssp1 {
                     should_replace_normal_cooldown: false,
                 },
             );
-            state.spell_id_aliases.insert("900001".into(), 19750);
         }
         install_selector(&env, "Ssp1Selector", 19750.0);
-        install_selector(&env, "Ssp1Alias", 900001.0);
         install_selector(&env, "Ssp1Missing", 900002.0);
         env
     }
@@ -408,7 +403,7 @@ mod ssp1 {
                 assert(before == {}, 'fixture caller security')
                 assert(issecretvalue(Ssp1Selector))
                 capture({query})
-                for _, selector in ipairs({{Ssp1Selector, Ssp1Alias, Ssp1Missing}}) do
+                for _, selector in ipairs({{Ssp1Selector, Ssp1Missing}}) do
                     assert(issecretvalue(selector), 'selector remains secret')
                     if {tainted} then
                         assert(not canaccessvalue(selector))
@@ -555,7 +550,7 @@ mod ssp1 {
         }
     }
 
-    fn exercise_duration(api: &str, expected: [f64; 5], alias_aware: bool) {
+    fn exercise_duration(api: &str, expected: [f64; 5]) {
         let env = fixture(false);
         for restricted in [false, true, false] {
             env.state().borrow_mut().cooldowns_restricted = restricted;
@@ -564,32 +559,18 @@ mod ssp1 {
                     capture(&env, &format!("C_Spell.{api}({selector})"), tainted);
                     assert_duration(&env, expected);
                 }
-                if alias_aware {
-                    for selector in ["900001", "Ssp1Alias"] {
-                        capture(&env, &format!("C_Spell.{api}({selector})"), tainted);
-                        assert_duration(&env, expected);
-                    }
-                }
             }
         }
     }
 
     #[test]
     fn charge_duration_secret_numeric_selector_keeps_public_rate_snapshot() {
-        exercise_duration(
-            "GetSpellChargeDuration",
-            [12.0, 40.0, 20.0, 2.0, 52.0],
-            true,
-        );
+        exercise_duration("GetSpellChargeDuration", [12.0, 40.0, 20.0, 2.0, 52.0]);
     }
 
     #[test]
     fn cooldown_duration_secret_numeric_selector_keeps_public_snapshot() {
-        exercise_duration(
-            "GetSpellCooldownDuration",
-            [12.0, 80.0, 80.0, 1.0, 92.0],
-            true,
-        );
+        exercise_duration("GetSpellCooldownDuration", [12.0, 80.0, 80.0, 1.0, 92.0]);
     }
 
     #[test]
@@ -597,7 +578,6 @@ mod ssp1 {
         exercise_duration(
             "GetSpellLossOfControlCooldownDuration",
             [14.0, 24.0, 12.0, 2.0, 38.0],
-            false,
         );
     }
 

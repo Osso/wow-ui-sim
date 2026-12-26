@@ -10,32 +10,23 @@ fn env() -> WowLuaEnv {
     env
 }
 
-/// Classic casts only known spells by name (docs/specs/spell-cast-times.md), so its casts use
-/// Flash of Light. Era and Anniversary learn it in `env`.
+/// A cast by name needs a known spell (docs/specs/spell-cast-times.md). Era and Anniversary
+/// learn Flash of Light in `env`.
 struct NamedCast {
     argument: &'static str,
     reported: &'static str,
 }
 
-const fn named_cast(name: &'static str) -> NamedCast {
+const fn named_cast() -> NamedCast {
     if cfg!(feature = "client-wrath") {
         NamedCast {
             argument: "Flash of Light(Rank 2)",
             reported: "Flash of Light",
         }
-    } else if cfg!(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    )) {
+    } else {
         NamedCast {
             argument: "Flash of Light",
             reported: "Flash of Light",
-        }
-    } else {
-        NamedCast {
-            argument: name,
-            reported: name,
         }
     }
 }
@@ -74,14 +65,173 @@ fn cast_spell_by_id_populates_unit_casting_info() {
     let (name, spell_id): (String, f64) = env
         .eval(
             r#"
-            CastSpellByID(12345)
+            CastSpellByID(19750)
             local name, _, _, _, _, _, _, _, spellId = UnitCastingInfo("player")
             return name, spellId
             "#,
         )
         .unwrap();
-    assert_eq!(name, "Spell 12345");
-    assert_eq!(spell_id as u32, 12345);
+    assert_eq!(name, "Flash of Light");
+    assert_eq!(spell_id as u32, 19750);
+}
+
+/// No client has the spells 42 and 99999999 and the name.
+#[test]
+fn a_spell_that_does_not_exist_casts_nothing() {
+    env()
+        .exec(
+            r#"
+            local events = {}
+            local frame = CreateFrame("Frame")
+            for _, name in ipairs({ "SENT", "START", "SUCCEEDED", "FAILED", "FAILED_QUIET" }) do
+                frame:RegisterEvent("UNIT_SPELLCAST_" .. name)
+            end
+            frame:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+            A_Admin.SetActionSlot(1, 99999999)
+            UseAction(1)
+            CastSpellByID(42)
+            CastSpellByName("No Such Spell")
+            assert(UnitCastingInfo("player") == nil)
+            assert(#events == 0, table.concat(events, " "))
+            "#,
+        )
+        .expect("casts without a spell");
+}
+
+/// A spell that `CastSpellByID` casts, with the cast time of the client's `SpellCastTimes`.
+struct ClientSpell {
+    id: u32,
+    name: &'static str,
+    millis: u32,
+}
+
+const MOUNT: ClientSpell = ClientSpell {
+    id: 23227,
+    name: "Swift Palomino",
+    millis: if cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )) {
+        3000
+    } else {
+        1500
+    },
+};
+
+/// The use spell of item 118 (Minor Healing Potion). No client has a simulator record of it.
+const USABLE_ITEM: ClientSpell = ClientSpell {
+    id: 439,
+    name: "Healing Potion",
+    millis: 0,
+};
+
+/// The time on Era and Anniversary changes with the level by an unknown formula: 0.
+const RECIPE: ClientSpell = ClientSpell {
+    id: 2660,
+    name: "Rough Sharpening Stone",
+    millis: if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        2000
+    } else if cfg!(feature = "client-wowforever") {
+        5125
+    } else if cfg!(any(feature = "client-mists", feature = "client-wrath")) {
+        1500
+    } else {
+        0
+    },
+};
+
+/// The spell of toy 13379.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+const TOY: ClientSpell = ClientSpell {
+    id: if cfg!(feature = "client-mists") {
+        18400
+    } else {
+        182346
+    },
+    name: "Piccolo of the Flaming Fire",
+    millis: 0,
+};
+
+fn assert_casts(spell: &ClientSpell) {
+    let env = env();
+    let events: String = env
+        .eval(&format!(
+            r#"
+            local events = {{}}
+            local frame = CreateFrame("Frame")
+            for _, name in ipairs({{ "SENT", "START", "SUCCEEDED", "FAILED", "FAILED_QUIET" }}) do
+                frame:RegisterEvent("UNIT_SPELLCAST_" .. name)
+            end
+            frame:SetScript("OnEvent", function(_, event)
+                table.insert(events, (event:gsub("UNIT_SPELLCAST_", "")))
+            end)
+            CastSpellByID({})
+            return table.concat(events, " ")
+            "#,
+            spell.id
+        ))
+        .expect("CastSpellByID");
+    if spell.millis == 0 {
+        assert_eq!(events, "SENT SUCCEEDED", "{}", spell.name);
+        return;
+    }
+    assert_eq!(events, "SENT START", "{}", spell.name);
+    let state = env.state().borrow();
+    let cast = state.casting.as_ref().expect("a running cast");
+    assert_eq!(cast.spell_name, spell.name);
+    assert_eq!((cast.duration * 1000.0).round() as u32, spell.millis);
+}
+
+#[test]
+fn the_spells_of_a_mount_an_item_and_a_recipe_are_cast() {
+    for spell in [MOUNT, USABLE_ITEM, RECIPE] {
+        assert_casts(&spell);
+    }
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn the_spell_of_a_toy_is_cast() {
+    assert_casts(&TOY);
+}
+
+/// The clients with a mount journal, whose default state has this mount collected.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_name_of_a_collected_mount_is_cast() {
+    let env = env();
+    env.exec(r#"CastSpellByName("Swift Palomino")"#)
+        .expect("CastSpellByName");
+    assert_eq!(cast_marker(&env).as_deref(), Some(MOUNT.name));
+}
+
+/// Fireball is in the spell table of each client, but a paladin does not know it.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_name_that_the_player_does_not_know_casts_nothing() {
+    env()
+        .exec(
+            r#"
+            assert(C_Spell.GetSpellInfo(133).name == "Fireball")
+            CastSpellByName("Fireball")
+            assert(UnitCastingInfo("player") == nil)
+            "#,
+        )
+        .expect("cast of an unknown name");
 }
 
 #[test]
@@ -101,7 +251,7 @@ fn cast_spell_by_id_no_arg_is_silent_noop() {
 #[test]
 fn cast_spell_by_name_populates_unit_casting_info() {
     let env = env();
-    let cast = named_cast("Fireball");
+    let cast = named_cast();
     let name: String = env
         .eval(&format!(
             r#"
@@ -157,13 +307,13 @@ fn cast_spell_forwards_to_cast_spell_by_id() {
     let spell_id: f64 = env
         .eval(
             r#"
-            CastSpell(77)
+            CastSpell(19750)
             local _, _, _, _, _, _, _, _, spellId = UnitCastingInfo("player")
             return spellId
             "#,
         )
         .unwrap();
-    assert_eq!(spell_id as u32, 77);
+    assert_eq!(spell_id as u32, 19750);
 }
 
 // ── AttackTarget / StopAttack ─────────────────────────────────────────────────
@@ -182,7 +332,7 @@ fn attack_target_starts_auto_attack_marker() {
 #[test]
 fn stop_attack_clears_auto_attack_only() {
     let env = env();
-    let cast = named_cast("Fireball");
+    let cast = named_cast();
     let after_cast: String = env
         .eval(&format!(
             r#"
@@ -224,7 +374,7 @@ fn spell_target_unit_is_noop_without_pending_cast() {
 #[test]
 fn spell_target_unit_preserves_pending_cast() {
     let env = env();
-    let cast = named_cast("Polymorph");
+    let cast = named_cast();
     let name: String = env
         .eval(&format!(
             r#"
@@ -270,7 +420,7 @@ fn spell_stop_casting_clears_active_cast_and_reports_result() {
             local stoppedAgain = SpellStopCasting()
             return stopped, activeAfterStop == nil, stoppedAgain
             "#,
-            named_cast("Fireball").argument
+            named_cast().argument
         ))
         .unwrap();
 

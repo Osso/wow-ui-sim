@@ -89,7 +89,7 @@ impl CVarStorage {
     /// Get the effective value (temporary, imported, persisted, then default).
     pub fn get(&self, name: &str) -> Option<String> {
         let key = name.to_lowercase();
-        if is_profile_removed_cvar_key(&key) {
+        if is_absent_cvar_key(&key) {
             return None;
         }
         if let Some(value) = self
@@ -114,13 +114,21 @@ impl CVarStorage {
     /// Get the default value for a CVar.
     pub fn get_default(&self, name: &str) -> Option<String> {
         let key = name.to_lowercase();
-        if is_profile_removed_cvar_key(&key) || self.no_default.contains(&key) {
+        if is_absent_cvar_key(&key) || self.no_default.contains(&key) {
             return None;
         }
         self.defaults
             .get(&key)
             .cloned()
             .or_else(|| self.registered_defaults.read().unwrap().get(&key).cloned())
+    }
+
+    /// Whether the client has a CVar with this name, from its catalog or from `RegisterCVar`.
+    /// A stored value alone does not make one.
+    pub(crate) fn is_registered(&self, name: &str) -> bool {
+        let key = name.to_lowercase();
+        !is_absent_cvar_key(&key)
+            && (self.defaults.contains_key(&key) || self.is_runtime_registered(name))
     }
 
     /// Whether this name was registered at runtime rather than supplied by the catalog.
@@ -268,7 +276,7 @@ impl CVarStorage {
                 .filter(|(_, values)| values.imported.is_some())
                 .map(|(key, _)| key.clone()),
         );
-        keys.retain(|key| !is_profile_removed_cvar_key(key) && !server_mirrored.contains_key(key));
+        keys.retain(|key| !is_absent_cvar_key(key) && !server_mirrored.contains_key(key));
         drop(server_mirrored);
         let mut sorted: Vec<String> = keys
             .into_iter()
@@ -309,7 +317,7 @@ impl CVarStorage {
     /// Register a new CVar with a default value.
     pub fn register(&self, name: &str, default: Option<&str>) {
         let key = name.to_lowercase();
-        if self.defaults.contains_key(&key) || is_profile_removed_cvar_key(&key) {
+        if self.defaults.contains_key(&key) || is_absent_cvar_key(&key) {
             return;
         }
 
@@ -456,6 +464,20 @@ fn apply_profile_cvars(
             }
         }
     }
+    #[cfg(not(feature = "client-wrath"))]
+    insert_capture_excluded_cvar(defaults, original_names);
+}
+
+/// The wowless captures leave this native CVar out by name (`data/cvars-info/provenance.json`).
+/// Default: `data/patch-api/sources/9.1.5-api-changes.wikitext:227` and `3.4.1-api-changes.wikitext:353`.
+#[cfg(not(feature = "client-wrath"))]
+fn insert_capture_excluded_cvar(
+    defaults: &mut HashMap<String, String>,
+    original_names: &mut HashMap<String, String>,
+) {
+    let name = "TTSUseCharacterSettings";
+    defaults.insert(name.to_lowercase(), "1".to_owned());
+    original_names.insert(name.to_lowercase(), name.to_owned());
 }
 
 /// Values that the simulator chooses for all clients: no tutorial popups and
@@ -817,6 +839,15 @@ fn remove_profile_cvars(
 ) {
 }
 
+/// Removed in patch 11.1.5, and no wowless capture of the seven clients has it. The stock hero
+/// talent frame of Retail, PTR and Forever still writes it with `SetCVar`.
+const ABSENT_ON_ALL_CLIENTS: &str = "herotalentscollapse";
+
+/// A stored override must not bring back a CVar that the client lacks.
+fn is_absent_cvar_key(key: &str) -> bool {
+    key == ABSENT_ON_ALL_CLIENTS || is_patch_removed_cvar_key(key)
+}
+
 #[cfg(any(
     feature = "retail-12-0-0",
     feature = "retail-12-0-7",
@@ -838,7 +869,7 @@ fn remove_cvar_defaults(
     feature = "retail-12-0-7",
     feature = "retail-12-1-0"
 ))]
-fn is_profile_removed_cvar_key(key: &str) -> bool {
+fn is_patch_removed_cvar_key(key: &str) -> bool {
     if PATCH_12_0_0_REMOVED_CVARS
         .iter()
         .any(|removed| removed.eq_ignore_ascii_case(key))
@@ -886,8 +917,7 @@ fn is_profile_removed_cvar_key(key: &str) -> bool {
     feature = "retail-12-0-7",
     feature = "retail-12-1-0"
 )))]
-fn is_profile_removed_cvar_key(key: &str) -> bool {
-    // A stored override must not bring back a CVar the client lacks.
+fn is_patch_removed_cvar_key(key: &str) -> bool {
     cfg!(classic_client_api)
         && CLASSIC_ABSENT_CVARS
             .iter()
@@ -1267,6 +1297,29 @@ mod tests {
                 "lowercase lookup should also work"
             );
         }
+    }
+
+    #[test]
+    fn a_stored_value_does_not_bring_back_an_absent_cvar() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cvars.json");
+        std::fs::write(
+            &path,
+            r#"{"herotalentscollapse": "1", "somecustomvar": "1"}"#,
+        )
+        .unwrap();
+
+        let storage = CVarStorage::with_path(path);
+        assert_eq!(storage.get("someCustomVar").as_deref(), Some("1"));
+        assert_eq!(storage.get("heroTalentsCollapse"), None);
+        storage.set("heroTalentsCollapse", "1");
+        assert_eq!(storage.get("heroTalentsCollapse"), None);
+        let names = storage.all_keys();
+        assert!(
+            !names
+                .iter()
+                .any(|name| name.eq_ignore_ascii_case("heroTalentsCollapse"))
+        );
     }
 
     /// 12.1.0: autoLootDefault is account wide and survives a new session;

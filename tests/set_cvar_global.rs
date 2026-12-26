@@ -140,6 +140,71 @@ fn set_cvar_fires_cvar_update_after_storing_value() {
     assert_eq!(result, "CVAR_UPDATE:runtimeEventProbe:new:new");
 }
 
+/// Clean room 287 for the C_CVar functions of Retail and Mists. The Wrath client is UNKNOWN.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn an_unregistered_cvar_is_refused_without_an_error() {
+    env()
+        .exec(
+            r##"
+            local updates = 0
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("CVAR_UPDATE")
+            frame:SetScript("OnEvent", function() updates = updates + 1 end)
+            local function count(...) return select("#", ...) end
+            for _, name in ipairs({ "__unregistered_cvar", "" }) do
+                assert(count(C_CVar.SetCVar(name, "1")) == 0, "SetCVar")
+                assert(count(C_CVar.SetCVarBitfield(name, 1, true)) == 0, "bitfield")
+                assert(count(C_CVar.GetCVar(name)) == 1 and C_CVar.GetCVar(name) == nil, "GetCVar")
+                assert(count(C_CVar.GetCVarBool(name)) == 1, "GetCVarBool count")
+                assert(C_CVar.GetCVarBool(name) == nil, "GetCVarBool")
+                assert(count(C_CVar.GetCVarDefault(name)) == 0, "GetCVarDefault")
+                assert(count(C_CVar.GetCVarInfo(name)) == 0, "GetCVarInfo")
+            end
+            assert(updates == 0)
+            C_CVar.RegisterCVar("__unregistered_cvar", "7")
+            assert(C_CVar.GetCVar("__UNREGISTERED_CVAR") == "7", "the refused value is not stored")
+            assert(C_CVar.SetCVar("__Unregistered_CVar", "8") == true and updates == 1)
+            assert(C_CVar.GetCVar("__unregistered_cvar") == "8")
+            "##,
+        )
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_cvar_name_that_is_no_text_is_a_usage_error() {
+    env()
+        .exec(
+            r#"
+            for _, call in ipairs({ "SetCVar", "GetCVar", "GetCVarBool", "GetCVarDefault" }) do
+                for _, name in ipairs({ false, {} }) do
+                    local ok, message = pcall(C_CVar[call], name)
+                    assert(not ok and message:find("C_CVar." .. call, 1, true), call)
+                end
+                assert(not pcall(C_CVar[call]), call .. " without a name")
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+/// The captures leave this native CVar out by name: `data/cvars-info/provenance.json`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_character_speech_settings_cvar_is_registered() {
+    env()
+        .exec(
+            r#"
+            assert(C_CVar.GetCVarDefault("TTSUseCharacterSettings") == "1")
+            assert(C_CVar.SetCVar("TTSUseCharacterSettings", "0") == true)
+            assert(C_CVar.GetCVarBool("TTSUseCharacterSettings") == false)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(feature = "client-wrath")]
 #[test]
 fn set_cvar_empty_name_returns_false() {
     let env = env();
@@ -210,8 +275,8 @@ fn register_cvar_numeric_default_preserves_existing_override_and_first_default()
             r#"
             for index, register in ipairs({ RegisterCVar, C_CVar.RegisterCVar }) do
                 local name = '__numeric_override_' .. index
-                SetCVar(name, '1.25')
                 register(name, 0)
+                SetCVar(name, '1.25')
                 assert(GetCVar(name) == '1.25')
                 assert(GetCVarDefault(name) == '0')
                 register(name, 6)
@@ -340,13 +405,18 @@ fn empty_cvar_registration_preserves_classic_castbar_scale_default() {
         .unwrap();
 }
 
+/// The existing value is one that an earlier session stored.
 #[test]
 fn c_cvar_register_cvar_sets_default_without_overwriting_existing_value() {
     let env = env();
+    let name = "__codex_register_preserve_override";
+    assert!(env.state().borrow().cvars.set(name, "1"));
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec("assert(GetCVar('__codex_register_preserve_override') == nil, 'not registered yet')")
+        .unwrap();
     let (before, after): (String, String) = env
         .eval(
             r#"
-            SetCVar("__codex_register_preserve_override", "1")
             C_CVar.RegisterCVar("__codex_register_preserve_override", "0")
             return GetCVar("__codex_register_preserve_override"), GetCVarDefault("__codex_register_preserve_override")
             "#,

@@ -175,11 +175,8 @@ fn abandon(state: &mut LuaState) -> LuaResult<u32> {
     let Some((id, bags)) = removed else {
         return Ok(0);
     };
-    for bag in &bags {
-        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(*bag))])?;
-    }
     if !bags.is_empty() {
-        dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])?;
+        crate::c_api::new_items::publish_bag_receipts(state, bags)?;
     }
     dispatch_event_now(state, "QUEST_REMOVED", &[Val::Num(f64::from(id))])?;
     dispatch_event_now(state, "QUEST_LOG_UPDATE", &[])?;

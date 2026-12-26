@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Shared source resolution for Mists addon harnesses.
 
+# Only the addon under test loads, not the addons of the WoW install.
+export WOW_SIM_ADDONS_PATH="$REPO_ROOT/Interface/AddOns"
+export WOW_SIM_ADDONS_PATH_EXCLUSIVE=1
+
 classic_addon_fixture_root() {
     echo "${CLASSIC_ADDON_FIXTURE_ROOT:-$REPO_ROOT/tools/classic-addon-fixtures}"
 }
 
+# Empty when the caller selects no folder of installed addons.
 mists_installed_addon_root() {
-    echo "${MISTS_ADDON_ROOT:-${WOW_MISTS_ADDON_ROOT:-/syncthing/World of Warcraft/_classic_/Interface/AddOns}}"
+    echo "${MISTS_ADDON_ROOT:-${WOW_MISTS_ADDON_ROOT:-}}"
 }
 
 is_local_source() {
@@ -43,16 +48,16 @@ resolve_mists_managed_source_root() {
     local addon_name
     addon_name="$(mists_managed_addon_name "$url")"
     local installed_root
-    installed_root="$(mists_installed_addon_root)/$addon_name"
-    if [ -d "$installed_root" ]; then
-        echo "$installed_root"
+    installed_root="$(mists_installed_addon_root)"
+    if [ -n "$installed_root" ] && [ -d "$installed_root/$addon_name" ]; then
+        echo "$installed_root/$addon_name"
         return 0
     fi
 
     local fixture_root
     fixture_root="$(mists_fixture_root "$manifest_name")"
     [ -d "$fixture_root" ] || {
-        echo "ERROR: no installed Mists addon at $installed_root and no fixture at $fixture_root" >&2
+        echo "ERROR: no Mists addon $addon_name in MISTS_ADDON_ROOT ('$installed_root') and no fixture at $fixture_root" >&2
         return 1
     }
     echo "$fixture_root"

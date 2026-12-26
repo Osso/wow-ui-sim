@@ -81,11 +81,21 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   (name, rank, icon, school, target) from the client's tables, so a query by name of a pet book
   spell gives a record. No tab of the player has these spells and no query by name finds them
   without the pet book. Test: `tests/ranked_spell_names.rs`.
-- [ ] Forever: a rank that the player does not know casts nothing and starts no placeholder
-  cast. A cast or macro of a name outside the known spells still resolves in the catalogue.
+- [ ] Forever: a rank that the player does not know casts nothing. A cast
+  of a name outside the known spells still resolves in the catalogue.
 - [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
-- [x] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
-  (simulator default).
+- [x] A spell ID that the client does not have and a name without a spell start no cast and send
+  no event (INFERRED). `data/spell_ids/` has the IDs of the client's `SpellName` table. Test:
+  `a_spell_that_does_not_exist_casts_nothing`.
+- [x] A spell of the client without a simulator record (most item spells and recipes) is cast with
+  its own time. Its name comes from the item and recipe data; without a name there it is
+  `Spell <ID>`. Known gaps: its icon is the question mark, it counts as a spell without a target,
+  and on Retail, PTR and Forever it has the default global cooldown and no own cooldown. Tests:
+  `the_spells_of_a_mount_an_item_and_a_recipe_are_cast`, `the_spell_of_a_toy_is_cast`.
+- [x] `CastSpellByName` finds a collected mount (VERIFIED on Retail for a known mount spell, clean
+  room answer 248; INFERRED elsewhere). Test: `the_name_of_a_collected_mount_is_cast`.
+- [x] Retail and PTR: `CastSpellByName` finds only a known spell, by the lookup of the macros
+  (VERIFIED on Retail, clean room answer 248 section 4; INFERRED on PTR).
 - [x] The table is a static slice, sorted by spell ID, with a binary search. Nothing
   is built at startup.
 - [x] Classic `SpellStopCasting` on a cast sends `UNIT_SPELLCAST_FAILED_QUIET`, then
@@ -109,12 +119,15 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 ## Sources
 
 - VERIFIED, `SpellMisc.CastingTimeIndex` and `SpellCastTimes.Base` of the client
-  build named in each file of `data/cast_times/`
-  (`tools/gen_cast_times.py`, difficulty 0).
-- Retail 12.1.5.70783 (1278 rows), PTR 12.1.7.70493 (1278 rows) and Forever
-  1.60.1.70707 (386 rows) have rows only for the spells of the simulator catalogue
-  (`src/spells.rs`). Regenerate the table when a spell enters the catalogue. The
-  Classic tables have all spells.
+  build named in `data/cast_times/provenance.json`
+  (`tools/gen_cast_times.py`, difficulty 0). Each client has one binary file: 8 bytes for each
+  spell, ID and milliseconds as little endian u32, sorted by ID.
+- The tables have all spells of the client: Retail 12.1.5.70783, PTR 12.1.7.70493,
+  Forever 1.60.1.70707, Mists, Wrath and Era.
+- Retail and PTR: the catalogue includes the 917 spells of the class skill lines and
+  specializations (`data/db2/retail-12.1.5.70783/SpellMisc-class-spellbook-subset.csv`), with
+  name, subtext, icon, school and first target. VERIFIED: names, icons, schools and targets of
+  PTR 12.1.7.70493 are equal. Before, 800 of them had no record, for example Judgment 20271.
 - The Wrath values are from build 3.4.3.53788. The tool source has no table of
   3.3.5a (12340); a difference between the two builds is UNVERIFIED.
 - `isTradeSkill` of `UnitCastingInfo` and `UnitChannelInfo` is `SpellMisc.Attributes[0]`
@@ -122,9 +135,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   without a row (clean room answer 282, VERIFIED on Retail, PTR, Mists and Forever;
   INFERRED on Era, Anniversary and on Wrath 3.3.5a, whose table is from build 3.4.3.53788). `data/trade_spells/` has the spell IDs, for all
   spells of the client. Ten enchanting recipes of the Era profession data do not have the bit.
-- VERIFIED (same answer): a spell ID without a `SpellName` row gives no values. Known gap: on
-  each client except Wrath the simulator gives the cast also when its spell catalogue has no
-  such spell, because the catalogue does not hold the recipes.
+- VERIFIED (same answer): a spell ID without a `SpellName` row gives no values. Lua cannot cast
+  such an ID. Known gap: a cast of `A_Admin` with such an ID gives values, except on Wrath.
 - Haste, talents and forms do not change the time. The native
   `GetSpellInfo` applies the modifiers and the cast speed (clean room request 106, item 1,
   VERIFIED on Mists): known gap.
@@ -164,8 +176,8 @@ events.
   and the auto repeat of Forever. Only `/castsequence` reads SENT of the pet.
 - [ ] `SpellStopCasting` does not read the attributes of spells that the player cannot stop
   (VERIFIED on Mists: `Attributes_10` 0x40000000, for a channel also `Attributes_11` 0x40).
-- [ ] Retail, PTR and Forever: a name that no catalogue has starts a cast of 1.5 seconds
-  (simulator default), and the catalogue also gives spells that the player does not know.
+- [ ] PTR and Forever: a cast by name also finds catalogue spells that the player does not know.
+- [ ] Retail: `CastSpellByName` of a pet spell casts it as a spell of the player.
 - [ ] The server sets the place of `UNIT_SPELLCAST_SUCCEEDED` against CHANNEL_START
   (clean room request 106, item 5). The order here is INFERRED.
 - [ ] A channel applies its effect once, at its start. There are no ticks, no pushback and no
@@ -181,8 +193,6 @@ events.
   `SpellScaling`) or a negative base (clean room request 106). No class spell has `PerLevel`.
 - [ ] The Classic tooltip has one cast time row. It has no combined cost, range and cooldown
   rows and no instant, channeled, next melee or next ranged text (clean room request 106).
-- [ ] A spell that no catalogue names starts no channel. It gets the default
-  cast of 1.5 seconds as before (Mists Drain Life 689).
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
   a negative base (hunter shots), have no row and stay instant. No class spell
   has a `PerLevel` time.
@@ -222,5 +232,6 @@ Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
 
 ## Tests asserting this spec
 
+- `src/spell_cast_times.rs`, `tools/test_gen_cast_times.py` (the files)
 - `tests/combat_verbs.rs`, `tests/classic_cast_times.rs`, `tests/classic_channels.rs`,
   `tests/mainline_cast_times.rs`, `tests/c_spell_probes.rs`, `tests/ranked_spell_names.rs`

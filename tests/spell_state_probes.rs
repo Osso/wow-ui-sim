@@ -11,15 +11,15 @@ fn env() -> WowLuaEnv {
 #[test]
 fn is_current_spell_matches_active_cast() {
     let env = env();
-    env.exec("CastSpellByID(42)").unwrap();
-    let b: bool = env.eval("return IsCurrentSpell(42)").unwrap();
+    env.exec("CastSpellByID(19750)").unwrap();
+    let b: bool = env.eval("return IsCurrentSpell(19750)").unwrap();
     assert!(b);
 }
 
 #[test]
 fn is_current_spell_false_for_different_id() {
     let env = env();
-    env.exec("CastSpellByID(42)").unwrap();
+    env.exec("CastSpellByID(19750)").unwrap();
     let b: bool = env.eval("return IsCurrentSpell(7)").unwrap();
     assert!(!b);
 }
@@ -27,8 +27,8 @@ fn is_current_spell_false_for_different_id() {
 #[test]
 fn is_current_action_matches_action_bar_to_cast() {
     let env = env();
-    env.state().borrow_mut().action_bars.insert(99, 42);
-    env.exec("CastSpellByID(42)").unwrap();
+    env.state().borrow_mut().action_bars.insert(99, 19750);
+    env.exec("CastSpellByID(19750)").unwrap();
     let b: bool = env.eval("return IsCurrentAction(99)").unwrap();
     assert!(b);
 }
@@ -38,7 +38,7 @@ fn c_action_bar_is_current_action_follows_cast_lifecycle() {
     let env = env();
     {
         let mut state = env.state().borrow_mut();
-        state.action_bars.insert(99, 42);
+        state.action_bars.insert(99, 19750);
         state.action_bars.insert(98, 7);
         state.action_bars.remove(&97);
     }
@@ -54,14 +54,14 @@ fn c_action_bar_is_current_action_follows_cast_lifecycle() {
         assert_result(false, C_ActionBar.IsCurrentAction(98))
         assert_result(false, C_ActionBar.IsCurrentAction(97))
 
-        CastSpellByID(42)
-        assert(IsCurrentSpell(42), 'CastSpellByID must create the active cast')
+        CastSpellByID(19750)
+        assert(IsCurrentSpell(19750), 'CastSpellByID must create the active cast')
         assert_result(true, C_ActionBar.IsCurrentAction(99))
         assert_result(false, C_ActionBar.IsCurrentAction(98))
         assert_result(false, C_ActionBar.IsCurrentAction(97))
 
         assert(SpellStopCasting(), 'SpellStopCasting must stop the active cast')
-        assert(not IsCurrentSpell(42))
+        assert(not IsCurrentSpell(19750))
         assert_result(false, C_ActionBar.IsCurrentAction(99))
         assert_result(false, C_ActionBar.IsCurrentAction(98))
         assert_result(false, C_ActionBar.IsCurrentAction(97))
@@ -73,22 +73,22 @@ fn c_action_bar_is_current_action_follows_cast_lifecycle() {
 #[test]
 fn c_action_bar_is_current_action_reflects_slot_changes_during_cast() {
     let env = env();
-    env.state().borrow_mut().action_bars.insert(99, 42);
+    env.state().borrow_mut().action_bars.insert(99, 19750);
     env.exec(
-        "CastSpellByID(42); assert(IsCurrentSpell(42)); assert(C_ActionBar.IsCurrentAction(99))",
+        "CastSpellByID(19750); assert(IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99))",
     )
     .expect("the assigned spell is current after the actual cast producer runs");
 
     env.state().borrow_mut().action_bars.insert(99, 7);
-    env.exec("assert(IsCurrentSpell(42)); assert(C_ActionBar.IsCurrentAction(99) == false)")
+    env.exec("assert(IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == false)")
         .expect("remapping the slot changes the predicate without changing the cast");
 
-    env.state().borrow_mut().action_bars.insert(99, 42);
-    env.exec("assert(IsCurrentSpell(42)); assert(C_ActionBar.IsCurrentAction(99) == true)")
+    env.state().borrow_mut().action_bars.insert(99, 19750);
+    env.exec("assert(IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == true)")
         .expect("restoring the slot observes the same active cast");
 
     env.state().borrow_mut().action_bars.remove(&99);
-    env.exec("assert(IsCurrentSpell(42)); assert(C_ActionBar.IsCurrentAction(99) == false)")
+    env.exec("assert(IsCurrentSpell(19750)); assert(C_ActionBar.IsCurrentAction(99) == false)")
         .expect("removing the slot clears the predicate while the cast stays active");
 }
 

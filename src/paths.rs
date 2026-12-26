@@ -138,10 +138,6 @@ pub fn default_interface_path() -> PathBuf {
     discover_wow_resources().interface_path
 }
 
-pub fn default_addons_path() -> PathBuf {
-    discover_wow_resources().addons_path
-}
-
 /// Find third-party roots, replacing default discovery when CLI roots are supplied.
 pub fn find_addons_paths(exclusive_paths: &[PathBuf]) -> Vec<PathBuf> {
     if exclusive_paths.is_empty() {

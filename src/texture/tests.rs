@@ -207,8 +207,9 @@ fn test_addon_texture_searches_all_configured_addon_roots() {
 }
 
 #[test]
-fn test_simcommands_minimap_placeholder_resolves_from_default_addons_path() {
-    let mut mgr = TextureManager::new().with_addons_path(crate::paths::default_addons_path());
+fn test_simcommands_minimap_placeholder_resolves_from_bundled_addons_path() {
+    let mut mgr =
+        TextureManager::new().with_addons_paths(crate::paths::bundled_addons_path_candidates());
 
     let result = mgr.load(r"Interface\AddOns\SimCommands\textures\minimap-placeholder");
 

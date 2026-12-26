@@ -52,16 +52,16 @@ These cached sources establish contract context only; no vendor/cache files are 
 ### Explicit host inputs and results
 
 - [x] Start with empty, independent per-environment atlas and link maps keyed by resolved spell ID. No production catalog, generic spell-link synthesis, or automatic rarity lookup.
-- [x] Return exact supplied strings for distinct numeric keys, names and full colored-link aliases, including an alias whose embedded spell ID differs from its resolved ID.
+- [x] Return exact supplied strings for distinct numeric keys, known names and links. A link is its embedded ID.
 - [x] **INFERRED** border contract: exactly one public string on a hit, exactly one nil on a miss.
 - [x] **INFERRED** link miss contract: exactly one public string on a hit, zero results on a miss; stored empty strings remain hits. Public outputs are a chosen simulator policy, not native output-security proof.
-- [x] Reflect map replacement/removal and alias replacement immediately; maps are independent, queries are read-only, environments are isolated, caller inputs remain unchanged through GC.
+- [x] Reflect map replacement/removal and name replacement immediately; maps are independent, queries are read-only, environments are isolated, caller inputs remain unchanged through GC.
 
 ### Identifier boundary
 
-- [x] Use the existing shared public reader and lowercase seeded aliases. Numeric aliases take precedence over numeric identity; string numerals and hyperlinks require explicit aliases. Alias removal restores numeric identity, not numeric-string coercion.
-- [x] **INFERRED** shared representation policy: require a public UTF-8 string or finite integral u32 number, including zero and u32 maximum. Missing/nil, wrong types, invalid UTF-8, negative/fractional/nonfinite/out-of-range numbers error before lookup or alias resolution.
-- [x] Unseeded aliases and absent resolved IDs produce each API's specified miss arity; never fall back to an old alias target or another catalog.
+- [x] Resolve the argument with the [spell identifier resolver](spell-identifier-resolver.md).
+- [x] **INFERRED** shared representation policy: require a public UTF-8 string or finite integral u32 number, including zero and u32 maximum. Missing/nil, wrong types, invalid UTF-8, negative/fractional/nonfinite/out-of-range numbers error before the lookup.
+- [x] Unknown names and absent resolved IDs produce each API's specified miss arity; never fall back to an old name target or another catalog.
 
 ### Caller context and conservative security
 
@@ -76,13 +76,13 @@ These cached sources establish contract context only; no vendor/cache files are 
 ## Implementation inventory
 
 - `src/c_api/c_spell_maw_powers.rs` — empty-default `MawPowers` input and two state-backed query providers.
-- `src/c_api/c_spell.rs` — unchanged shared `read_public_spell_identifier_at` validation and alias resolution.
+- `src/c_api/c_spell.rs` — shared `read_strict_spell_argument` validation and resolution.
 - Wired in `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`, `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`.
 - Retirement pending in `src/lua_api/workarounds/temporary/spell_static_defaults.rs`; remove the replaced border shim and shim-specific test expectations.
 
 ## Tests asserting this spec
 
-`tests/spell_maw_powers.rs` — ten grouped tests: empty/unknown misses with exact arity, numeric/name/link hits, numeric alias precedence, alias replacement to absent key, independent live maps, u32 endpoints/empty strings, malformed public inputs, read-only inputs/environment isolation, tainted public calls, authentic secret rejection/GC/recovery. Fixtures do not replace either API.
+`tests/spell_maw_powers.rs` — ten grouped tests: empty/unknown misses with exact arity, numeric/name/link hits, number text before a name, name replacement to absent key, independent live maps, u32 endpoints/empty strings, malformed public inputs, read-only inputs/environment isolation, tainted public calls, authentic secret rejection/GC/recovery. Fixtures do not replace either API.
 
 ## Development proof and independent bounded acceptance — 2026-10-03
 

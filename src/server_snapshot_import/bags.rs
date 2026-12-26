@@ -1,5 +1,6 @@
 //! Validated carried-bag snapshots. Missing data is not an empty inventory.
 
+use crate::c_api::new_items::publish_bag_updates;
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{table_get, val_to_string};
 use crate::lua_api::state::EquippedItem;
@@ -299,9 +300,8 @@ fn apply_equipped_bag(sim: &mut crate::lua_api::state::SimState, info: &BagInfo)
 
 pub(super) fn notify(env: &WowLuaEnv, bags: &[i32]) -> crate::Result<()> {
     for bag in bags {
-        let args = [Val::Num(*bag as f64)];
-        env.fire_event_with_args("BAG_UPDATE", &args)?;
-        env.fire_event_with_args("BAG_CONTAINER_UPDATE", &args)?;
+        publish_bag_updates(env.rilua_mut().state_mut(), [*bag])?;
+        env.fire_event_with_args("BAG_CONTAINER_UPDATE", &[Val::Num(*bag as f64)])?;
     }
     env.fire_event("BAG_UPDATE_DELAYED")
 }

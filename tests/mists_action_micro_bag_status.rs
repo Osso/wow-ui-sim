@@ -159,6 +159,7 @@ fn mists_shows_the_watch_frame_and_has_no_objective_tracker() {
     let output = bounded_process::output(
         90,
         Command::new(wow_sim_binary::path()).args([
+            "--no-addons",
             "--no-saved-vars",
             "--exec-lua",
             r#"

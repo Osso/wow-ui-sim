@@ -115,6 +115,7 @@ add_panel "Raid unit frames LoD panel" "raid-unit-frames" "RaidParentFrame" 'A_A
 add_panel "Arena enemy unit frames LoD panel" "arena-unit-frames" "ArenaEnemyFrame1" 'A_Admin.SetInstanceInfo("Nagrand Arena", "arena", 0, 5); LoadAddOn("Blizzard_ArenaUI"); ArenaEnemyFrames_Enable(ArenaEnemyFrames); for i = 1, 5 do local frame = _G["ArenaEnemyFrame" .. i]; if frame then ArenaEnemyFrame_SetMysteryPlayer(frame); frame:Show() end end'
 add_panel "Battlefield map LoD panel" "battlefield-map" "BattlefieldMapFrame" 'ToggleBattlefieldMap(); BattlefieldMapFrame:RefreshAllDataProviders()'
 add_panel "Collections: mounts, pets, toys, heirlooms, transmog" "collections" "CollectionsJournal" 'ToggleCollectionsJournal()'
+add_panel "Transmogrifier" "transmogrifier" "TransmogFrame" 'FireEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", Enum.PlayerInteractionType.Transmogrifier)'
 add_panel "Pet Journal and Battle Pet UI" "pet-journal" "CollectionsJournal" 'ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_PETS)'
 add_panel "Achievements and Calendar" "achievements-calendar" "AchievementFrame" 'ToggleAchievementFrame()'
 add_panel "Archaeology panel" "archaeology" "ArchaeologyFrame" 'ArchaeologyFrame_LoadUI(); ShowUIPanel(ArchaeologyFrame)'

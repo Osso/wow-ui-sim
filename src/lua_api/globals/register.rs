@@ -444,6 +444,8 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::specialization_system::register(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     super::real::glue_state::register(lua.state_mut())?;
+    #[cfg(modern_retail_api)]
+    super::real::glue_state::register_groups(lua.state_mut())?;
     super::real::achievement_eligibility::register(lua)?;
     super::real::achievement_ui_access::register(lua)?;
     crate::c_api::encoding_util::register(lua.state_mut())?;

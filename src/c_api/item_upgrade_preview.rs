@@ -252,7 +252,7 @@ fn upgrade(state: &mut LuaState) -> LuaResult<u32> {
             dispatch_event_now(state, "CURRENCY_DISPLAY_UPDATE", &[])?;
         }
         dispatch_event_now(state, "ITEM_UPGRADE_MASTER_UPDATE", &[])?;
-        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
+        super::new_items::publish_bag_updates(state, [bag])?;
     } else {
         dispatch_event_now(state, "ITEM_UPGRADE_FAILED", &[])?;
     }

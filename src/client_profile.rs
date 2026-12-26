@@ -269,23 +269,10 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr)
     }
 
-    /// These clients keep each learned rank of a spell.
-    pub const fn has_spell_ranks(self) -> bool {
-        matches!(
-            self,
-            Self::Era | Self::Anniversary | Self::Wrath | Self::WowForever
-        )
-    }
-
-    /// A spell query by name reads the known spells, not all spell records.
-    pub const fn queries_known_spell_names(self) -> bool {
-        !self.uses_retail_model()
-    }
-
-    /// No query by name reads anything but the known spells (clean-room answer 275).
+    /// No query by name reads anything but the known spells (clean-room answers 275 and 285).
     /// UNKNOWN for the other clients, where some queries go on to other spell records.
     pub const fn has_only_known_spell_names(self) -> bool {
-        matches!(self, Self::Mists)
+        matches!(self, Self::Mists | Self::Retail | Self::Ptr)
     }
 
     /// The game world of these clients is the original one: Vanilla zones, dungeons and quests.

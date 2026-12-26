@@ -41,8 +41,7 @@ fn supply_deadly_debuff_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn deadly_debuff_info(state: &mut LuaState) -> LuaResult<u32> {
-    let id =
-        super::c_spell::read_public_spell_identifier_at(state, 1, "C_Spell.GetDeadlyDebuffInfo")?;
+    let id = super::c_spell::read_strict_spell_argument(state, "C_Spell.GetDeadlyDebuffInfo")?;
     let Some(info) = find_warning(state, id)? else {
         return Ok(0);
     };

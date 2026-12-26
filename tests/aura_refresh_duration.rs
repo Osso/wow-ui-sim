@@ -139,7 +139,6 @@ fn explicit_numeric_and_seeded_alias_override_duration_without_matching_aura_spe
     env.exec(
         r#"
         for _, identifier in ipairs({99002, 'DURATION Override'}) do
-            assert(C_Spell.GetSpellIDForSpellIdentifier(identifier) == 99002)
             assert(C_UnitAuras.GetAuraBaseDuration('player', 101, identifier) == 40)
             assert(C_UnitAuras.GetRefreshExtendedDuration('player', 101, identifier) == 45)
         end

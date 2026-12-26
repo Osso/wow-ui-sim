@@ -23,7 +23,7 @@ const ATTRIBUTES_2: usize = 3;
 static AUTO_REPEAT_IDS: OnceLock<Vec<u32>> = OnceLock::new();
 
 pub(super) fn is_auto_repeat_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell = super::read_public_spell_identifier_at(state, 1, "C_Spell.IsAutoRepeatSpell")?;
+    let spell = super::read_strict_spell_argument(state, "C_Spell.IsAutoRepeatSpell")?;
     let active = borrow_state(state)?.ranged_slot.active_repeat_spell;
     state.push(Val::Bool(active.is_some() && spell == active));
     Ok(1)

@@ -13,7 +13,8 @@ fn full_ui() -> WowLuaEnv {
 #[test]
 fn original_color_mixin_formats_two_colors() {
     let env = full_ui();
-    env.exec(r#"
+    env.exec(
+        r#"
         local a = CreateColor(1, 0.5, 0, 0.25)
         local b = CreateColor(0, 0, 1, 0.75)
         assert(a:GenerateHexColor() == 'ffff7f00')
@@ -31,7 +32,9 @@ fn original_color_mixin_formats_two_colors() {
         assert(WrapTextInColor(75, b) == '|cff0000ff75|r')
         assert(WrapTextInColorCode(0, 'ff112233') == '|cff1122330|r')
         assert(WrapTextInColorCode(12.5, 'ff998877') == '|cff99887712.5|r')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -51,20 +54,24 @@ fn check_summon(env: &WowLuaEnv, name: &str, area: &str, accept: bool) {
         sim.summon_request.response = None;
     }
     let callback = if accept { "OnAccept" } else { "OnCancel" };
-    env.exec(&format!(r#"
+    env.exec(&format!(
+        r#"
         local info = StaticPopupDialogs.CONFIRM_SUMMON
         local text = info.GetExpirationText({{dialogInfo=info}}, nil, 30)
         assert(text:find('{name}', 1, true) and text:find('{area}', 1, true))
         info.{callback}()
         assert(not C_IncomingSummon.HasIncomingSummon('player'))
-    "#)).unwrap();
+    "#
+    ))
+    .unwrap();
     assert_eq!(env.state().borrow().summon_request.response, Some(accept));
 }
 
 #[test]
 fn original_edit_mode_dialog_validates_supplied_names() {
     let env = full_ui();
-    env.exec(r#"
+    env.exec(
+        r#"
         local manager = EditModeManagerFrame
         local function validate(name)
             local dialog = {GetEditBoxText = function() return name end}
@@ -74,7 +81,9 @@ fn original_edit_mode_dialog_validates_supplied_names() {
         assert(validate('Dungeon Layout'))
         assert(not validate('Raid\nLayout'))
         assert(not validate('|cffff0000Raid|r'))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -99,6 +108,9 @@ fn seed_pet_autocast(env: &WowLuaEnv) {
         spell_id: Some(2649),
         ..PetActionSlot::default()
     };
+    drop(sim);
+    crate::common::named_spells::name_spell(env, 17253, "Bite");
+    crate::common::named_spells::name_spell(env, 2649, "Growl");
 }
 
 const PET_AUTOCAST_COMMANDS: &str = r#"

@@ -116,6 +116,7 @@ impl SimState {
         self.world.sub_zone_name = "Sentinel Hill".into();
         self.quest_log_selected_map_id = Some(1436.0); // 70707 UiMap.csv
         self.talents.seed_camelot_primary_config();
+        self.skill_info.lines = vec![forever_defense_line(level * 5)];
         crate::c_api::c_major_factions::legacy_track::set_progress(self, 1);
     }
 
@@ -647,6 +648,23 @@ fn scenario_bank_tab(id: u32, name: &str, icon: u32) -> crate::c_api::forever_st
         deposit_flags: 0,
         tab_cleanup_confirmation: String::new(),
         tab_name_edit_box_header: String::new(),
+    }
+}
+
+/// The Defense line at the cap of the level; the Defense row of the character panel reads it.
+/// Name, ID and description: 70707 SkillLine.csv. The rank is scenario data and does not
+/// follow a later level change.
+#[cfg(feature = "client-wowforever")]
+fn forever_defense_line(cap: i32) -> crate::c_api::c_skill_info::SkillLine {
+    crate::c_api::c_skill_info::SkillLine {
+        id: 95,
+        name: "Defense".into(),
+        description: "Higher defense makes you harder to hit and makes monsters less likely to \
+                      land a crushing blow."
+            .into(),
+        rank: cap,
+        max_rank: cap,
+        ..Default::default()
     }
 }
 

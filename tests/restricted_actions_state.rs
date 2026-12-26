@@ -43,14 +43,16 @@ fn forced_restrictions_follow_cvars_and_preserve_supplied_state() {
 
 /// No original consumer: searched pinned Retail AddOns for the restriction
 /// getters, forced CVars and restriction-change event; only API docs matched.
+/// `addonChatRestrictionsEnabled` is in no capture, so Lua cannot write it: a host input.
 #[test]
 fn supplied_restriction_context_controls_encounter_pvp_map_and_chat() {
     let env = WowLuaEnv::new().unwrap();
+    env.set_native_cvar("addonChatRestrictionsEnabled", "1")
+        .unwrap();
     env.exec(
         r#"
         local api = C_RestrictedActions
         local function active(kind) return api.IsAddOnRestrictionActive(kind) end
-        SetCVar('addonChatRestrictionsEnabled', '1')
         -- status, encounter count, PvP state, map classification, map flags, chat client flag
         A_Admin.SetRestrictionContext(false, 0, 0, 1, 0, true)
         assert(active(4) and not active(5))
@@ -70,11 +72,13 @@ fn supplied_restriction_context_controls_encounter_pvp_map_and_chat() {
         assert(active(1) and active(4) and not active(5), 'client flag gates chat')
         A_Admin.SetRestrictionContext(true, 0, 0, 1, 0, true)
         assert(active(5))
-        SetCVar('addonChatRestrictionsEnabled', '0')
-        assert(not active(5), 'chat policy gates activation')
     "#,
     )
     .unwrap();
+    env.set_native_cvar("addonChatRestrictionsEnabled", "0")
+        .unwrap();
+    env.exec("assert(not C_RestrictedActions.IsAddOnRestrictionActive(5), 'chat policy gates activation')")
+        .unwrap();
 }
 
 /// WM61 S1: Chat is derived from policy and context, not a direct input.

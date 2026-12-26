@@ -70,10 +70,7 @@ fn remove_refunded_item(sim: &mut SimState, location: ItemSlot) -> Option<()> {
 fn publish_settlement(state: &mut LuaState, location: ItemSlot) -> LuaResult<()> {
     dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     match location {
-        ItemSlot::Bag(bag, _) => {
-            dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
-            dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])?;
-        }
+        ItemSlot::Bag(bag, _) => crate::c_api::new_items::publish_bag_receipt(state, bag)?,
         ItemSlot::Equipment(slot) => dispatch_event_now(
             state,
             "PLAYER_EQUIPMENT_CHANGED",

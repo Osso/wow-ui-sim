@@ -12,19 +12,24 @@ mod account;
 mod audio;
 #[cfg(feature = "retail-12-1-5")]
 mod background;
-#[cfg(feature = "retail-12-1-5")]
-mod groups;
+#[cfg(modern_retail_api)]
+pub(super) mod groups;
 #[cfg(feature = "retail-12-1-5")]
 mod server;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod undelete;
+
+/// Character groups of the list on Retail, PTR and Forever.
+#[cfg(modern_retail_api)]
+pub(crate) fn register_groups(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
+    groups::register(state)
+}
 
 /// Register the Retail producers over the shared bootstrap's earlier defaults.
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     account::register(state)?;
     server::register(state)?;
-    groups::register(state)?;
     background::register(state)?;
     audio::register(state)?;
     undelete::register(state)
@@ -36,6 +41,7 @@ pub struct GlueHostState {
     pub server: GlueServerState,
     /// Ordered character-select group records supplied by the host.
     pub character_groups: Vec<CharacterGroupInput>,
+    pub timerunning_conversion: TimerunningConversionSettings,
     #[cfg(feature = "retail-12-1-5")]
     undelete: undelete::UndeleteStatus,
     /// R88ad.8 shared minimum-expansion state. The value Lua first observes is
@@ -45,6 +51,26 @@ pub struct GlueHostState {
     /// availability helper returns nonzero. Empty: no native background objects.
     pub login_background_file_ids: BTreeSet<i32>,
     pub audio: GlueAudioState,
+}
+
+/// Server settings of `IsCharacterTimerunningConversionAllowed`. The names are INFERRED; the
+/// defaults are the VERIFIED initial values (answer 285 part 3).
+#[derive(Clone, Debug)]
+pub struct TimerunningConversionSettings {
+    pub enabled: bool,
+    pub delay_seconds: i64,
+    /// A negative number is no limit.
+    pub max_season_id: i64,
+}
+
+impl Default for TimerunningConversionSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            delay_seconds: 0,
+            max_season_id: -1,
+        }
+    }
 }
 
 /// Character-select group metadata read by the original list consumer.

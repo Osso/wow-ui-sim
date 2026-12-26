@@ -31,3 +31,22 @@ fn a_ten_second_spell_fills_the_original_cast_bar() {
     )
     .expect("Hearthstone cast");
 }
+
+/// Judgment of each Paladin specialization: SpellName, SpellMisc and SpellEffect 12.1.5.70783,
+/// equal on PTR 12.1.7.70493. The class table of the spellbook gives the records.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_class_spells_have_records() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("environment");
+    env.exec(
+        r#"
+        for _, id in ipairs({ 20271, 275773, 275779 }) do
+            local info = C_Spell.GetSpellInfo(id)
+            assert(info.name == "Judgment" and info.iconID == 135959 and info.castTime == 0, id)
+            assert(C_Spell.IsSpellHarmful(id) and not C_Spell.IsSpellHelpful(id), id)
+        end
+        assert(C_Spell.GetSpellSubtext(20608) == "Passive", "Reincarnation")
+    "#,
+    )
+    .expect("class spells");
+}

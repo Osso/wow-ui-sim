@@ -204,24 +204,26 @@ fn craft_recipe_consumes_reagents_and_adds_output() {
 
 #[cfg(trade_skill_ui_api)]
 #[test]
-fn craft_recipe_respects_modeled_backpack_capacity_without_invalid_overflow_slots() {
+fn craft_recipe_respects_modeled_bag_capacity_without_invalid_overflow_slots() {
     use wow_ui_sim::c_api::bag_info::BagInfo;
 
     let env = env();
     {
         let mut sim = env.state().borrow_mut();
-        sim.bag_info.insert(
-            0,
-            BagInfo {
-                num_slots: 0,
-                family: 0,
-                name: Some("Backpack".to_string()),
-                inventory_slot: Some(20),
-                item_id: None,
-                hyperlink: None,
-                owned_identity: None,
-            },
-        );
+        for bag in 0..=4 {
+            sim.bag_info.insert(
+                bag,
+                BagInfo {
+                    num_slots: 0,
+                    family: 0,
+                    name: Some("Bag".to_string()),
+                    inventory_slot: Some(20 + bag),
+                    item_id: None,
+                    hyperlink: None,
+                    owned_identity: None,
+                },
+            );
+        }
     }
     let result: String = env
         .eval(&format!(

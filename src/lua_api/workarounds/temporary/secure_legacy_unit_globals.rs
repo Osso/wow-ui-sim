@@ -72,6 +72,7 @@ const CLASSIC_PVP_PROFILES: &[ClientProfile] = &[
 const MISTS_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::Mists];
 const RETAIL_FOREVER_PROFILES: &[ClientProfile] =
     &[ClientProfile::Retail, ClientProfile::WowForever];
+const PTR_FOREVER_PROFILES: &[ClientProfile] = &[ClientProfile::Ptr, ClientProfile::WowForever];
 const FOREVER_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::WowForever];
 const WRATH_FOREVER_PROFILES: &[ClientProfile] = &[ClientProfile::Wrath, ClientProfile::WowForever];
 const WRATH_ONLY_PROFILE: &[ClientProfile] = &[ClientProfile::Wrath];
@@ -241,14 +242,14 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitDefense",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PVP_PROFILES,
+        CLASSIC_PVP_PROFILES,
         "src/lua_api/globals/unit_stats.rs:641",
     ),
     unit_global(
         "UnitDefenseSkill",
-        FOREVER_ONLY_PROFILE,
-        FOREVER_ONLY_PROFILE,
+        PTR_FOREVER_PROFILES,
+        PTR_FOREVER_PROFILES,
         "src/lua_api/globals/unit_stats.rs:643",
     ),
     unit_global(

@@ -78,10 +78,8 @@ fn seeded_env() -> WowLuaEnv {
             (101, FIRST_LINK.into()),
             (202, SECOND_LINK.into()),
         ]);
-        state.spell_id_aliases.clear();
-        state.spell_id_aliases.insert("fixture maw".into(), 101);
-        state.spell_id_aliases.insert(IDENTIFIER_LINK.to_lowercase(), 202);
     }
+    crate::common::named_spells::name_spell(&env, 101, "Fixture Maw");
     env
 }
 
@@ -128,37 +126,33 @@ fn empty_defaults_and_unknown_identifiers_have_distinct_miss_arities() {
     env.exec("CheckMaw(101, nil, nil); CheckMaw('unseeded', nil, nil)")
         .expect("empty host inputs do not manufacture values");
     seeded_env().exec(
-        "CheckMaw(303, nil, nil); CheckMaw('unseeded', nil, nil); CheckMaw('', nil, nil); CheckMaw('101', nil, nil); CheckMaw('|Hspell:101|h[Fixture Maw]|h', nil, nil)",
-    ).expect("strings require explicit aliases, no numeric coercion or hyperlink parser");
+        "CheckMaw(303, nil, nil); CheckMaw('unseeded', nil, nil); CheckMaw('', nil, nil); CheckMaw('303', nil, nil); CheckMaw('|Hspell:303|h[Fixture Maw]|h', nil, nil)",
+    ).expect("a link does not use its name");
 }
 
 #[test]
-fn numbers_names_and_full_link_aliases_return_exact_host_strings() {
+fn numbers_names_and_links_return_exact_host_strings() {
     seeded_env().exec(&format!(
-        "CheckMaw(101, 'fixture-border-A', '{FIRST_LINK}'); CheckMaw(202, 'fixture-border-B', '{SECOND_LINK}'); CheckMaw('FIXTURE Maw', 'fixture-border-A', '{FIRST_LINK}'); CheckMaw('{IDENTIFIER_LINK}', 'fixture-border-B', '{SECOND_LINK}')",
-    )).expect("full link alias overrides embedded 101 with resolved 202");
+        "CheckMaw(101, 'fixture-border-A', '{FIRST_LINK}'); CheckMaw(202, 'fixture-border-B', '{SECOND_LINK}'); CheckMaw('FIXTURE Maw', 'fixture-border-A', '{FIRST_LINK}'); CheckMaw('{IDENTIFIER_LINK}', 'fixture-border-A', '{FIRST_LINK}')",
+    )).expect("a link is its embedded ID");
 }
 
 #[test]
-fn numeric_alias_precedence_and_removal_apply_to_both_queries() {
+fn a_number_text_is_an_id_and_not_a_name() {
     let env = seeded_env();
-    env.state().borrow_mut().spell_id_aliases.insert("101".into(), 202);
+    crate::common::named_spells::name_spell(&env, 202, "101");
     env.exec(&format!(
-        "CheckMaw(101, 'fixture-border-B', '{SECOND_LINK}'); CheckMaw('101', 'fixture-border-B', '{SECOND_LINK}')",
-    )).unwrap();
-    env.state().borrow_mut().spell_id_aliases.remove("101");
-    env.exec(&format!(
-        "CheckMaw(101, 'fixture-border-A', '{FIRST_LINK}'); CheckMaw('101', nil, nil)",
+        "CheckMaw(101, 'fixture-border-A', '{FIRST_LINK}'); CheckMaw('101', 'fixture-border-A', '{FIRST_LINK}')",
     )).unwrap();
 }
 
 #[test]
-fn alias_changes_read_resolved_key_without_falling_back_to_previous_record() {
+fn name_changes_read_resolved_key_without_falling_back_to_previous_record() {
     let env = seeded_env();
-    env.state().borrow_mut().spell_id_aliases.insert("fixture maw".into(), 202);
+    crate::common::named_spells::name_spell(&env, 202, "Fixture Maw");
     env.exec(&format!("CheckMaw('fixture maw', 'fixture-border-B', '{SECOND_LINK}')"))
         .unwrap();
-    env.state().borrow_mut().spell_id_aliases.insert("fixture maw".into(), 303);
+    crate::common::named_spells::name_spell(&env, 303, "Fixture Maw");
     env.exec("CheckMaw('fixture maw', nil, nil)").unwrap();
 }
 
@@ -196,7 +190,6 @@ fn u32_endpoints_and_empty_strings_are_explicit_hits() {
 #[test]
 fn invalid_public_representations_error_before_lookup() {
     let env = seeded_env();
-    env.state().borrow_mut().spell_id_aliases.insert("101".into(), 202);
     env.exec(
         r#"
         RejectMaw(); RejectMaw(nil)
@@ -207,26 +200,24 @@ fn invalid_public_representations_error_before_lookup() {
         end
         CheckMaw(303, nil, nil)
     "#,
-    ).expect("INFERRED strict public identifier validation, no fractional alias bypass");
+    ).expect("INFERRED strict public identifier validation");
 }
 
 #[test]
 fn queries_are_read_only_and_environments_are_isolated() {
     let first = seeded_env();
     let second = seeded_env();
-    let aliases = first.state().borrow().spell_id_aliases.clone();
     let atlases = first.state().borrow().maw_powers.border_atlases.clone();
     let links = first.state().borrow().maw_powers.links.clone();
     first.exec(&format!(
         r#"
         MawCaller = {{identifier = '{IDENTIFIER_LINK}', marker = 17}}
-        CheckMaw(MawCaller.identifier, 'fixture-border-B', '{SECOND_LINK}')
+        CheckMaw(MawCaller.identifier, 'fixture-border-A', '{FIRST_LINK}')
         collectgarbage('collect')
         assert(MawCaller.identifier == '{IDENTIFIER_LINK}' and MawCaller.marker == 17)
         CheckMaw(303, nil, nil)
     "#,
     )).unwrap();
-    assert_eq!(first.state().borrow().spell_id_aliases, aliases);
     assert_eq!(first.state().borrow().maw_powers.border_atlases, atlases);
     assert_eq!(first.state().borrow().maw_powers.links, links);
     first.state().borrow_mut().maw_powers.border_atlases.insert(101, "first-only".into());
@@ -243,7 +234,7 @@ fn public_queries_work_secure_and_tainted_without_changing_caller_taint() {
             local before = debug.getstacktaint()
             CheckMaw(101, 'fixture-border-A', '{FIRST_LINK}')
             CheckMaw('fixture maw', 'fixture-border-A', '{FIRST_LINK}')
-            CheckMaw('{IDENTIFIER_LINK}', 'fixture-border-B', '{SECOND_LINK}')
+            CheckMaw('{IDENTIFIER_LINK}', 'fixture-border-A', '{FIRST_LINK}')
             CheckMaw('unknown', nil, nil)
             assert(debug.getstacktaint() == before)
         end

@@ -22,6 +22,7 @@ PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argum
 - [ ] On Forever the normal environment (VERIFIED) and the secure environment (INFERRED) have the function (item 78 C). UNKNOWN: whether the glue screens have it.
 - [ ] A tainted caller with a truthy `forbidden` raises `CreateFrameWithOptions(): Cannot create a forbidden frame from a tainted context.` and creates no frame. The check is VERIFIED on Retail, PTR and Forever; the text is VERIFIED on Retail and INFERRED on PTR and Forever. INFERRED: `forbidden` is read by Lua truth.
 - UNKNOWN: the effect of `forbidden` in the creator.
+- [ ] XML is different from `CreateFrame`: `<Frame inherits="T"/>` outside the `<ScopedModifier forbidden="true">` that declares T does not make the frame forbidden. INFERRED on Retail and Forever (request 85; the search for writers of the flag was not complete).
 
 ### Simulator assumptions — not native lifecycle evidence
 

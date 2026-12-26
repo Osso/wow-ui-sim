@@ -1,17 +1,18 @@
 //! State and replies for the C_AuctionHouse commodity purchase flow.
 
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::state::{CommodityPurchaseQuote, CommoditySearchResultInfo};
+use super::bag_placement::plan_placement;
+use crate::lua_api::globals::state_backed_queries::{dispatch_event_now, dispatch_inventory_full};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::{CommodityPurchaseQuote, CommoditySearchResultInfo, SimState};
 use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_inventory::BagItem;
+use sim_inventory::CARRIED_BAG_IDS;
+use std::collections::BTreeSet;
 
 // Existing simulator quote window; native hold time is not established by R88h142.
 const QUOTE_SECONDS: f64 = 15.0;
-const PURCHASE_BAG_SLOT: (i32, i32) = (4, 0);
 
 pub(crate) fn queue_results_received(state: &mut LuaState, item_id: i32) -> LuaResult<()> {
     let should_queue = {
@@ -80,19 +81,58 @@ fn publish_quote(state: &mut LuaState, quantity: i32, total: i64) -> LuaResult<(
     )
 }
 
+/// The answer of the server to a purchase that the client sent.
+enum PurchaseReply {
+    /// The changed bags.
+    Bought(BTreeSet<i32>),
+    /// INFERRED: a purchase without room in the bags is refused and costs nothing.
+    NoRoom,
+    Failed,
+}
+
+/// VERIFIED on Retail, INFERRED elsewhere (clean room answer 287): without a matching quote the
+/// client sends nothing. The events of a reply come in this order. `COMMODITY_PURCHASED` is
+/// declared, but no client code sends it.
 pub(crate) fn confirm_purchase(state: &mut LuaState) -> LuaResult<u32> {
     let (item_id, quantity) = read_purchase(state)?;
-    if commit_purchase(state, item_id, quantity)? {
-        dispatch_event_now(state, "COMMODITY_PURCHASE_SUCCEEDED", &[])?;
-        dispatch_event_now(
-            state,
-            "COMMODITY_PURCHASED",
-            &[Val::Num(item_id as f64), Val::Num(quantity as f64)],
-        )?;
-    } else {
-        dispatch_event_now(state, "COMMODITY_PURCHASE_FAILED", &[])?;
+    let Some(reply) = commit_purchase(state, item_id, quantity)? else {
+        return Ok(0);
+    };
+    dispatch_event_now(state, "AUCTION_HOUSE_THROTTLED_MESSAGE_SENT", &[])?;
+    // INFERRED: the item is in the bags before the reply.
+    if let PurchaseReply::Bought(bags) = &reply {
+        super::new_items::publish_bag_receipts(state, bags.clone())?;
+    }
+    dispatch_event_now(
+        state,
+        "AUCTION_HOUSE_THROTTLED_MESSAGE_RESPONSE_RECEIVED",
+        &[],
+    )?;
+    match reply {
+        PurchaseReply::Bought(_) => publish_success(state, item_id, quantity)?,
+        PurchaseReply::NoRoom => dispatch_inventory_full(state)?,
+        PurchaseReply::Failed => dispatch_event_now(state, "COMMODITY_PURCHASE_FAILED", &[])?,
     }
     Ok(0)
+}
+
+/// The client sends the notification when it has the name of the item.
+fn publish_success(state: &mut LuaState, item_id: i32, quantity: i32) -> LuaResult<()> {
+    dispatch_event_now(state, "COMMODITY_PURCHASE_SUCCEEDED", &[])?;
+    let name = {
+        let sim = borrow_state(state)?;
+        sim.item_info(item_id as u32)
+            .map(|item| item.name.to_string())
+    };
+    let Some(name) = name else {
+        return Ok(());
+    };
+    let name = create_string(state, &name);
+    dispatch_event_now(
+        state,
+        "AUCTION_HOUSE_SHOW_COMMODITY_WON_NOTIFICATION",
+        &[name, Val::Num(f64::from(quantity))],
+    )
 }
 
 pub(crate) fn cancel_purchase(state: &mut LuaState) -> LuaResult<u32> {
@@ -145,30 +185,43 @@ fn buyable_quantity(lot: &CommoditySearchResultInfo) -> i32 {
     (lot.quantity - lot.num_owner_items).max(0)
 }
 
-fn commit_purchase(state: &LuaState, item_id: i32, quantity: i32) -> LuaResult<bool> {
+/// Pays and stores the purchase; none without a matching quote. The quote stays when the bags
+/// have no room.
+fn commit_purchase(
+    state: &LuaState,
+    item_id: i32,
+    quantity: i32,
+) -> LuaResult<Option<PurchaseReply>> {
     let mut sim = borrow_state_mut(state)?;
-    let Some(quote) = sim.commodity_purchase_quote.take() else {
-        return Ok(false);
+    let Some(total) = quoted_total(&sim, item_id, quantity) else {
+        return Ok(None);
     };
-    if quote.item_id != item_id
-        || quote.quantity != quantity
-        || quote.expires_at <= sim.clock_elapsed().as_secs_f64()
-    {
-        return Ok(false);
+    let listed = sim
+        .auction_commodity_searches
+        .get(&item_id)
+        .and_then(|bucket| quote_total(&bucket.entries, quantity));
+    if sim.player.money < total || listed != Some(total) {
+        sim.commodity_purchase_quote = None;
+        return Ok(Some(PurchaseReply::Failed));
     }
-    if sim.player.money < quote.total_price {
-        return Ok(false);
-    }
-    let Some(bucket) = sim.auction_commodity_searches.get_mut(&item_id) else {
-        return Ok(false);
+    let Some(placement) = plan_placement(&sim, CARRIED_BAG_IDS, item_id as u32, quantity) else {
+        return Ok(Some(PurchaseReply::NoRoom));
     };
-    if quote_total(&bucket.entries, quantity) != Some(quote.total_price) {
-        return Ok(false);
+    sim.commodity_purchase_quote = None;
+    if let Some(bucket) = sim.auction_commodity_searches.get_mut(&item_id) {
+        drain_listings(&mut bucket.entries, quantity);
     }
-    drain_listings(&mut bucket.entries, quantity);
-    sim.player.money -= quote.total_price;
-    deposit_purchase(&mut sim, item_id as u32, quantity);
-    Ok(true)
+    sim.player.money -= total;
+    let slots = placement.store(&mut sim);
+    let bags = slots.into_iter().map(|(bag, _)| bag).collect();
+    Ok(Some(PurchaseReply::Bought(bags)))
+}
+
+/// The price of the unexpired quote for exactly this purchase.
+fn quoted_total(sim: &SimState, item_id: i32, quantity: i32) -> Option<i64> {
+    let quote = sim.commodity_purchase_quote.as_ref()?;
+    let is_open = quote.expires_at > sim.clock_elapsed().as_secs_f64();
+    (is_open && quote.item_id == item_id && quote.quantity == quantity).then_some(quote.total_price)
 }
 
 fn drain_listings(listings: &mut Vec<CommoditySearchResultInfo>, quantity: i32) {
@@ -180,28 +233,4 @@ fn drain_listings(listings: &mut Vec<CommoditySearchResultInfo>, quantity: i32) 
         remaining -= taken;
         lot.quantity > 0
     });
-}
-
-fn deposit_purchase(sim: &mut crate::lua_api::state::SimState, item_id: u32, quantity: i32) {
-    use std::collections::hash_map::Entry;
-    let new_stack = || BagItem {
-        item_id,
-        stack_count: quantity,
-        hyperlink: None,
-        durability: None,
-        applied_transmog: None,
-        owned_identity: None,
-    };
-    match sim.bag_items.entry(PURCHASE_BAG_SLOT) {
-        Entry::Occupied(mut entry) if entry.get().item_id == item_id => {
-            entry.get_mut().stack_count += quantity
-        }
-        Entry::Occupied(mut entry) => {
-            entry.insert(new_stack());
-        }
-        Entry::Vacant(entry) => {
-            entry.insert(new_stack());
-        }
-    }
-    sim.new_bag_items.insert(PURCHASE_BAG_SLOT);
 }

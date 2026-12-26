@@ -39,8 +39,7 @@ use crate::lua_api::game_data::{
 };
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
-    table_get, val_to_string,
+    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, table_get,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -60,18 +59,17 @@ use recovery::CooldownNotice;
 const BUTTON_STATE_PUSHED: &str = "PUSHED";
 const BUTTON_STATE_NORMAL: &str = "NORMAL";
 
-const DEFAULT_CAST_DURATION: f64 = 1.5;
 const AUTO_ATTACK_NAME: &str = "Auto Attack";
 const DEFAULT_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 
 fn spell_name(spell_id: u32) -> String {
-    crate::spells::get_spell(spell_id)
-        .map(|spell| spell.name.to_string())
-        .unwrap_or_else(|| format!("Spell {spell_id}"))
+    crate::spell_lookup::get_spell_name(spell_id)
+        .or_else(|| crate::spell_lookup::item_spell_name(spell_id))
+        .map_or_else(|| format!("Spell {spell_id}"), str::to_string)
 }
 
 fn spell_icon(spell_id: u32) -> String {
-    crate::spells::get_spell(spell_id)
+    crate::spell_lookup::get_spell(spell_id)
         .and_then(|spell| crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id))
         .unwrap_or(DEFAULT_ICON)
         .to_string()
@@ -214,9 +212,10 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
 }
 
 /// The spell that the text of a cast names. Mists, Wrath, Era and Anniversary find only
-/// spells of the player's book. Forever, Retail and PTR also search the catalogue, which names spells
+/// spells of the player's book. Forever also searches the catalogue, which names spells
 /// outside `known_spells`.
-pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+#[cfg(not(feature = "retail-12-1-5"))]
+fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
     let known = known_spell_by_name(state, name);
     if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return known;
@@ -229,7 +228,7 @@ pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u
 /// The spell that a macro names: only a spell that the player knows (clean room answers 241
 /// section 4 and 243 section 4), in a book or as a collected mount (answer 248). One leading
 /// `!` is not part of the name.
-pub(crate) fn known_macro_spell(state: &mut LuaState, text: &str) -> Option<u32> {
+pub(crate) fn known_macro_spell(state: &LuaState, text: &str) -> Option<u32> {
     let name = text.strip_prefix('!').unwrap_or(text);
     #[cfg(modern_retail_api)]
     let in_books = crate::c_api::action_macros::find_known_spell(state, text);
@@ -238,7 +237,8 @@ pub(crate) fn known_macro_spell(state: &mut LuaState, text: &str) -> Option<u32>
     in_books.or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
 }
 
-/// The known spell of `Name` or `Name(subtext)`. Retail and PTR have no such rule.
+/// The known spell of `Name` or `Name(subtext)`.
+#[cfg(not(feature = "retail-12-1-5"))]
 fn known_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(feature = "client-wrath")]
     return super::real::wrath_spell_slots::spell_id_for_text(state, name);
@@ -249,30 +249,21 @@ fn known_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
         feature = "client-wowforever"
     ))]
     return super::real::known_spell_names::known_spell_for_text(state, name);
-    #[cfg(not(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    )))]
-    {
-        let _ = (state, name);
-        None
-    }
 }
 
 /// The spell queries by name: the player's book, then the pet book. With spell ranks, a name
-/// gives the highest known rank and `Name(Rank N)` gives that rank if it is known.
+/// gives the highest known rank and `Name(Rank N)` gives that rank if it is known. Retail and
+/// PTR use the lookup of the macros (VERIFIED, answer 285 part 4).
 pub(crate) fn known_rank_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    if !crate::client_profile::ACTIVE.queries_known_spell_names() {
-        return None;
-    }
+    #[cfg(feature = "retail-12-1-5")]
+    return known_macro_spell(state, name);
+    #[cfg(not(feature = "retail-12-1-5"))]
     known_spell_by_name(state, name).or_else(|| pet_spell_by_name(state, name))
 }
 
 /// A cast does not read the pet book, because the player does not cast a pet spell. On Wrath
 /// the slot records of [`known_spell_by_name`] hold the pet book.
+#[cfg(not(feature = "retail-12-1-5"))]
 fn pet_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     #[cfg(any(
         feature = "client-mists",
@@ -281,28 +272,18 @@ fn pet_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
         feature = "client-wowforever"
     ))]
     return super::real::known_spell_names::pet_spell_for_text(state, name);
-    #[cfg(not(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(feature = "client-wrath")]
     {
         let _ = (state, name);
         None
     }
 }
 
-/// [`known_rank_by_name`] for a Lua argument. A number or another client gives `None`.
+/// [`known_rank_by_name`] for a Lua argument. A number gives `None`.
+#[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) fn known_rank_argument(state: &LuaState, index: i32) -> Option<u32> {
-    known_rank_by_name(state, &val_to_string(state, stack_val(state, index))?)
-}
-
-/// A rank that the player does not know casts nothing, also where an unknown name
-/// starts a cast.
-fn names_a_rank(text: &str) -> bool {
-    crate::client_profile::ACTIVE.has_spell_ranks()
-        && spellbook_data::split_spell_subtext(text).is_some()
+    let name = crate::lua_api::methods::val_to_string(state, stack_val(state, index))?;
+    known_rank_by_name(state, &name)
 }
 
 fn spell_can_execute_now(
@@ -380,6 +361,8 @@ pub(crate) fn execute_spell_by_id(state: &mut LuaState, spell_id: u32) -> LuaRes
     execute_spell(state, spell_id, None)
 }
 
+/// An ID that the client does not have casts nothing and sends no event (INFERRED). A spell of
+/// the client without a simulator record is cast with its own cast time.
 fn execute_spell(
     state: &mut LuaState,
     spell_id: u32,
@@ -387,6 +370,9 @@ fn execute_spell(
 ) -> LuaResult<()> {
     if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
         return open_spell_profession(state, spell_id, skill_line_id);
+    }
+    if !crate::spell_lookup::spell_exists(spell_id) {
+        return Ok(());
     }
 
     if !spell_can_execute_now(state, spell_id, recipient)? {
@@ -549,7 +535,7 @@ fn start_timed_spell_cast(
     spell_id: u32,
     recipient: Option<&TargetInfo>,
 ) -> LuaResult<bool> {
-    let cast_time_ms = cast_time_ms_for_spell(spell_id);
+    let cast_time_ms = crate::spell_cast_times::cast_time_ms(spell_id);
     if cast_time_ms <= 0 {
         return Ok(false);
     }
@@ -570,14 +556,11 @@ fn start_timed_spell_cast(
     Ok(true)
 }
 
-/// Start the channel of a known spell that has one: at once, or after its cast time.
+/// Start the channel of a spell that has one: at once, or after its cast time.
 pub(crate) fn start_spell_channel(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let Some(millis) = crate::spell_channel_times::channel_time_ms(spell_id) else {
         return Ok(());
     };
-    if crate::spells::get_spell(spell_id).is_none() {
-        return Ok(());
-    }
     let duration = f64::from(millis) / 1000.0;
     let mut channel = cast_payload(
         spell_id,
@@ -607,13 +590,6 @@ fn timed_cast_payload(
         is_player: unit.is_player,
     });
     cast
-}
-
-fn cast_time_ms_for_spell(spell_id: u32) -> i32 {
-    if crate::spells::get_spell(spell_id).is_some() {
-        return crate::spell_cast_times::cast_time_ms(spell_id);
-    }
-    (DEFAULT_CAST_DURATION * 1000.0) as i32
 }
 
 fn dispatch_instant_spell_effect(
@@ -846,8 +822,20 @@ fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
     spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
 }
 
-/// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. On Classic
-/// a name or rank that the player does not know casts nothing (clean room request 105).
+/// The spell that `CastSpellByName` casts. VERIFIED (Retail, answer 248 section 4): the lookup of
+/// the macros, so only a known spell, also of a mount. INFERRED: PTR does the same, and the other
+/// clients find a known mount too.
+fn castable_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    #[cfg(feature = "retail-12-1-5")]
+    return known_macro_spell(state, name);
+    #[cfg(not(feature = "retail-12-1-5"))]
+    resolve_spell_id_by_name(state, name)
+        .or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
+}
+
+/// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. A name without
+/// a spell casts nothing; on Classic also a name or rank that the player does not know (clean
+/// room request 105).
 pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = Option::<String>::from_stack(state, 1)? else {
         return Ok(0);
@@ -857,11 +845,9 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     if name.is_empty() || name.trim().parse::<f64>().is_ok() {
         return Ok(0);
     }
-    if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
+    if let Some(spell_id) = castable_spell_by_name(state, &name) {
         let unit = Option::<String>::from_stack(state, 2)?;
         execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
-    } else if crate::client_profile::ACTIVE.shares_retail_12_api() && !names_a_rank(&name) {
-        let _ = start_cast(state, 0, &name, DEFAULT_ICON, DEFAULT_CAST_DURATION);
     }
     Ok(0)
 }

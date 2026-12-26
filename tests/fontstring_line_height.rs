@@ -93,6 +93,7 @@ fn the_text_scale_does_not_apply_to_the_spacing() {
 
 // With maxLines the permitted height is maxLines x (P + e x ceil(s)) pixels.
 // e = 0.5, font 16, spacing 1: P = 8, S = 1, 3 x 8.5 pixels hold two lines.
+// The equal `SetWidth` clears the stored height (answer 286 a).
 #[test]
 fn max_lines_permits_a_height_with_the_spacing_scaled_after_rounding() {
     env_at(768.0)
@@ -108,7 +109,78 @@ fn max_lines_permits_a_height_with_the_spacing_scaled_after_rounding() {
             local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
             near(fs:GetStringHeight(), 52)
             fs:SetMaxLines(3)
+            fs:SetWidth(200)
             near(fs:GetStringHeight(), 34)
+        "#,
+        )
+        .unwrap();
+}
+
+const FIVE_LINES: &str = r#"
+local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
+local function five_lines(anchored)
+    local fs = CreateFrame('Frame', nil, UIParent):CreateFontString()
+    if anchored then fs:SetPoint('CENTER', UIParent) end
+    fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+    fs:SetWidth(200)
+    fs:SetText('a\na\na\na\na')
+    near(fs:GetHeight(), 60)
+    return fs
+end
+"#;
+
+// Answer 286 (a), case 1: the resolve in `GetHeight` clears the string height,
+// so the next read counts the new limit; the rectangle keeps five lines.
+#[test]
+fn a_resolve_lets_the_string_height_follow_a_later_line_limit() {
+    let case = r#"
+        local fs = five_lines(true)
+        fs:SetMaxLines(1)
+        near(fs:GetStringHeight(), 12)
+        near(fs:GetHeight(), 60)
+    "#;
+    env_at(768.0).exec(&format!("{FIVE_LINES}{case}")).unwrap();
+}
+
+// Answer 286 (a), cases 2 and 3: a height read without a rectangle, or after the
+// last resolve, stays until a clear such as an equal `SetWidth`.
+#[test]
+fn a_stored_string_height_ignores_a_later_line_limit() {
+    let case = r#"
+        for _, anchored in ipairs({ false, true }) do
+            local fs = five_lines(anchored)
+            if anchored then near(fs:GetStringHeight(), 60) end
+            fs:SetMaxLines(1)
+            near(fs:GetStringHeight(), 60)
+            near(fs:GetHeight(), 60)
+        end
+        local fs = five_lines(false)
+        fs:SetMaxLines(1)
+        fs:SetWidth(200)
+        near(fs:GetStringHeight(), 12)
+    "#;
+    env_at(768.0).exec(&format!("{FIVE_LINES}{case}")).unwrap();
+}
+
+// Answer 288: the stored height is in screen pixels. At scale 1.02 the face
+// stays 12 pixels, at 1.1 it is 13 pixels and the text is measured again.
+#[test]
+fn a_scale_change_measures_again_only_for_another_face_size() {
+    env_at(768.0)
+        .exec(
+            r#"
+            local parent = CreateFrame('Frame', nil, UIParent)
+            local fs = parent:CreateFontString()
+            fs:SetFont('Fonts\\FRIZQT__.TTF', 12)
+            fs:SetText('a')
+            local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
+            near(fs:GetStringHeight(), 12)
+            parent:SetScale(1.02)
+            near(fs:GetStringHeight(), 12 / 1.02)
+            parent:SetScale(1.1)
+            near(fs:GetStringHeight(), 13 / 1.1)
+            fs:SetTextHeight(13.2)
+            near(fs:GetStringHeight(), 13.2)
         "#,
         )
         .unwrap();

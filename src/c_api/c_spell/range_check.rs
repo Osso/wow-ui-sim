@@ -20,7 +20,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 }
 
 fn has_range(state: &mut LuaState) -> LuaResult<u32> {
-    let id = super::read_public_spell_identifier_at(state, 1, "C_Spell.SpellHasRange")?;
+    let id = super::read_strict_spell_argument(state, "C_Spell.SpellHasRange")?;
     let sim = borrow_state(state)?;
     let result = id
         .and_then(|id| sim.action_spell_ranges.get(&id))
@@ -40,8 +40,7 @@ pub(super) fn observe(sim: &SimState, id: u32, unit: &str) -> Option<bool> {
 }
 
 fn enable(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) =
-        super::read_public_spell_identifier_at(state, 1, "C_Spell.EnableSpellRangeCheck")?
+    let Some(id) = super::read_strict_spell_argument(state, "C_Spell.EnableSpellRangeCheck")?
     else {
         return Ok(0);
     };

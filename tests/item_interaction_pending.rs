@@ -431,6 +431,37 @@ fn return_to_life_releases_a_left_over_pickup_lock() {
     assert_item_locked(&env, 2, false);
 }
 
+/// VERIFIED (clean room 270): an update of the slot of the item removes its lock. The update of
+/// another slot does not.
+#[test]
+fn a_changed_stack_releases_its_left_over_pickup_lock() {
+    const WATER: u32 = 159;
+    let env = pending_env(&[ITEM_A]);
+    env.exec(&format!(
+        "A_Admin.AddBagItem(0, 4, {WATER}, 1)
+         C_Container.PickupContainerItem(0, 4)"
+    ))
+    .unwrap();
+    select_from_original_flyout(&env, 1);
+    env.exec(&format!(
+        "A_Admin.SetMoney(1000)
+         A_Admin.SetMerchantItems({{{CURSOR_ITEM}, {WATER}}})
+         A_Admin.SetMerchantOfferCost(1, 1, {{}}, {{}})
+         A_Admin.SetMerchantOfferCost(2, 1, {{}}, {{}})
+         A_Admin.OpenMerchant(false)
+         PendingEventProbe:RegisterEvent('BAG_UPDATE')"
+    ))
+    .unwrap();
+    clear_event_history(&env);
+    env.exec("BuyMerchantItem(1)").unwrap();
+    assert_event_sequence(&env, "BAG_UPDATE");
+    assert_item_locked(&env, 4, true);
+    clear_event_history(&env);
+    env.exec("BuyMerchantItem(2)").unwrap();
+    assert_event_sequence(&env, "ITEM_LOCK_CHANGED ITEM_UNLOCKED BAG_UPDATE");
+    assert_item_locked(&env, 4, false);
+}
+
 /// VERIFIED (clean room 269): no nil selection event comes between the two items.
 #[test]
 fn pending_item_replacement_and_clear_send_lock_events_before_one_selection_event() {

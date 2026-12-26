@@ -1,110 +1,55 @@
-use std::fs;
+//! LibStub, the library loader of most addons, runs unchanged. The fixture is the
+//! public domain file of <https://repos.wowace.com/wow/libstub/trunk/LibStub.lua>.
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const LIBSTUB_PATH: &str = "/home/osso/Projects/wow/Rarity/Libs/LibStub/LibStub.lua";
-const CALLBACK_PATH: &str =
-    "/home/osso/Projects/wow/Rarity/Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua";
+const LIBSTUB: &str = include_str!("fixtures/libstub/LibStub.lua");
 
-fn load_libstub(env: &WowLuaEnv) {
-    let code = fs::read_to_string(LIBSTUB_PATH)
-        .expect("LibStub.lua not found — skipping (local-only test)");
-    env.exec(&code).unwrap();
-}
-
-/// Return true if the required Lua files exist on disk (local dev only).
-fn has_test_files() -> bool {
-    std::path::Path::new(LIBSTUB_PATH).exists()
+fn env_with_libstub() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(LIBSTUB).expect("LibStub loads");
+    env
 }
 
 #[test]
-fn test_libstub_loads() {
-    if !has_test_files() {
-        return;
-    }
-    let env = WowLuaEnv::new().unwrap();
-    load_libstub(&env);
-
-    let exists: bool = env.eval("return LibStub ~= nil").unwrap();
-    assert!(exists, "LibStub should exist");
-}
-
-#[test]
-fn test_libstub_new_library() {
-    if !has_test_files() {
-        return;
-    }
-    let env = WowLuaEnv::new().unwrap();
-    load_libstub(&env);
-
-    env.exec(
-        r#"
-        local lib = LibStub:NewLibrary("TestLib", 1)
-        lib.version = 1
-    "#,
-    )
-    .expect("NewLibrary should work");
-
-    let version: i32 = env
-        .eval(
+fn libstub_registers_and_returns_a_library() {
+    env_with_libstub()
+        .exec(
             r#"
-        local lib = LibStub:GetLibrary("TestLib")
-        return lib.version
-    "#,
+            local lib, old = LibStub:NewLibrary("TestLib", "r3")
+            assert(type(lib) == "table" and old == nil)
+            local found, minor = LibStub:GetLibrary("TestLib")
+            assert(found == lib and minor == 3, minor)
+            assert(LibStub("TestLib") == lib, "call form")
+            "#,
         )
         .unwrap();
-
-    assert_eq!(version, 1);
 }
 
 #[test]
-fn test_callbackhandler_loads() {
-    if !has_test_files() {
-        return;
-    }
-    let env = WowLuaEnv::new().unwrap();
-    load_libstub(&env);
-
-    let code = fs::read_to_string(CALLBACK_PATH).unwrap();
-    env.exec(&code).expect("CallbackHandler should load");
-
-    let exists: bool = env
-        .eval(r#"return LibStub:GetLibrary("CallbackHandler-1.0") ~= nil"#)
+fn libstub_upgrades_only_to_a_newer_version() {
+    env_with_libstub()
+        .exec(
+            r#"
+            local lib = LibStub:NewLibrary("TestLib", 2)
+            assert(LibStub:NewLibrary("TestLib", 2) == nil, "same version")
+            assert(LibStub:NewLibrary("TestLib", 1) == nil, "older version")
+            local newer, old = LibStub:NewLibrary("TestLib", 3)
+            assert(newer == lib and old == 2, old)
+            "#,
+        )
         .unwrap();
-    assert!(exists, "CallbackHandler should be registered");
 }
 
 #[test]
-fn test_callbackhandler_works() {
-    if !has_test_files() {
-        return;
-    }
-    let env = WowLuaEnv::new().unwrap();
-    load_libstub(&env);
-
-    let code = fs::read_to_string(CALLBACK_PATH).unwrap();
-    env.exec(&code).unwrap();
-
-    // Create an object with callbacks
-    env.exec(
-        r#"
-        local CBH = LibStub("CallbackHandler-1.0")
-        TestObject = {}
-        TestObject.callbacks = CBH:New(TestObject)
-
-        -- Track if callback was called
-        _G.callbackCalled = false
-
-        -- Register a callback
-        TestObject:RegisterCallback("OnTest", function()
-            _G.callbackCalled = true
-        end)
-
-        -- Fire the callback
-        TestObject.callbacks:Fire("OnTest")
-    "#,
-    )
-    .expect("CallbackHandler usage should work");
-
-    let called: bool = env.eval("return _G.callbackCalled").unwrap();
-    assert!(called, "Callback should have been called");
+fn libstub_raises_an_error_for_an_unknown_library_unless_silent() {
+    env_with_libstub()
+        .exec(
+            r#"
+            assert(LibStub("Missing", true) == nil)
+            local ok, message = pcall(LibStub.GetLibrary, LibStub, "Missing")
+            assert(not ok and message:find("Cannot find a library instance", 1, true), message)
+            "#,
+        )
+        .unwrap();
 }

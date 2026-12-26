@@ -10,10 +10,11 @@ catalogue. Anniversary uses the files of Era.
 Usage: python3 tools/gen_spell_recovery.py CACHE_DIR
 """
 
+import re
 import sys
 
 from classic_db2 import MAINLINE_BUILDS, Tables
-from gen_cast_times import ROOT, catalogue_ids
+from gen_cast_times import ROOT
 
 CLIENTS = ("era", "wrath", "mists", *MAINLINE_BUILDS)
 # The StartRecoveryCategory of the global cooldown.
@@ -23,6 +24,26 @@ GLOBAL_CATEGORY = 133
 UNHASTED_DEFENSE_TYPES = ("2", "3")
 UNHASTED_ATTRIBUTES = 0x02 | 0x10
 NO_CHARGES = "(0, 0, 0)"
+
+
+def source_ids(path, pattern):
+    ids = {int(spell) for spell in re.findall(pattern, (ROOT / path).read_text(), re.MULTILINE)}
+    if not ids:
+        raise SystemExit(f"{path}: no spell IDs")
+    return ids
+
+
+def catalogue_ids(client):
+    """The spells of `src/spells.rs::get_spell` on Retail, PTR or Forever."""
+    ids = source_ids("crates/sim-data/data/spells.rs", r"^ {12}(\d+),$")
+    if client in ("retail", "ptr"):
+        ids |= source_ids("data/db2/retail-12.1.5.70783/SpellMisc-class-spellbook-subset.csv", r",(\d+)$")
+    if client == "wowforever":
+        ids |= source_ids("src/forever_starter_spells.rs", r"^ +(\d+)u32 =>")
+        ids |= source_ids("src/c_api/forever_talents/spell_catalog.rs", r"^ +(\d+)u32 =>")
+        ids |= source_ids("data/forever-spell-ids.txt", r"^(\d+)$")
+        ids |= source_ids("data/spellbook/wowforever.tsv", r"^S\t(\d+)\t")
+    return ids
 
 
 def default_rows(tables, table):

@@ -72,17 +72,16 @@ fn fixture(restricted: bool) -> WowLuaEnv {
         } else {
             state.spell_cast_counts.extend([(19750, 7), (642, 2)]);
         }
-        state.spell_id_aliases.clear();
-        state.spell_id_aliases.extend([
-            ("fixtureheal".into(), 19750),
-            ("flash of light".into(), 19750),
-            ("divine shield".into(), 642),
-            ("19750".into(), 19750),
-            ("642".into(), 642),
-        ]);
         populate_action_slots(&mut state);
         state.spell_charges.clear();
         state.cooldowns_restricted = restricted;
+    }
+    for (spell_id, name) in [
+        (19750, "FixtureHeal"),
+        (19750, "Flash of Light"),
+        (642, "Divine Shield"),
+    ] {
+        crate::common::named_spells::name_spell(&env, spell_id, name);
     }
     env.exec(ASSERTIONS).unwrap();
     env
@@ -381,7 +380,7 @@ fn empty_default_inputs_produce_two_positive_spell_keyed_scalar_domains() {
 }
 
 #[test]
-fn actual_names_and_explicit_aliases_use_same_spell_counts() {
+fn actual_names_and_fixture_names_use_same_spell_counts() {
     let env = fixture(false);
     for id in ["19750", "'19750'", "'fixtureheal'", "'Flash of Light'"] {
         cast_count(&env, id, 7, false);
@@ -404,10 +403,7 @@ fn r88r_numeric_and_spell_text_identifiers_bypass_name_replacement() {
             format!("spell:{id}"),
             format!("|Hspell:{id}:0|h[x]|h"),
         ] {
-            env.state()
-                .borrow_mut()
-                .spell_id_aliases
-                .insert(text, wrong);
+            crate::common::named_spells::name_spell(&env, wrong, &text);
         }
     }
     for (id, count, text) in [(19750, 7, "7"), (642, 2, "2"), (880001, 0, "")] {
@@ -446,28 +442,22 @@ fn retail_cast_count_requires_spell_store_membership() {
 }
 
 #[test]
-fn unresolved_strings_never_reverse_numeric_keys_or_alias_values() {
+fn a_number_text_is_the_id_and_an_unknown_name_has_no_count() {
     let env = fixture(false);
     set_count(&env, 880001, 11);
     if uses_retail_native_count_contract() {
         cast_count(&env, "'880001'", 0, false);
         display(&env, "'880001'", "0", false);
     } else {
-        cast_count(&env, "'880001'", 0, false);
-        display(&env, "'880001'", "", false);
+        cast_count(&env, "'880001'", 11, false);
+        display(&env, "'880001'", "11", false);
     }
     for id in ["'unknown-spell'", "''"] {
         cast_count(&env, id, 0, false);
         display(&env, id, "", false);
     }
-    env.state().borrow_mut().spell_id_aliases.remove("19750");
-    if uses_retail_native_count_contract() {
-        cast_count(&env, "'19750'", 7, false);
-        display(&env, "'19750'", "7", false);
-    } else {
-        cast_count(&env, "'19750'", 0, false);
-        display(&env, "'19750'", "", false);
-    }
+    cast_count(&env, "'19750'", 7, false);
+    display(&env, "'19750'", "7", false);
     cast_count(&env, "19750", 7, false);
 }
 
@@ -648,12 +638,12 @@ fn queries_are_read_only_and_environments_and_result_replacements_isolated() {
     let env = fixture(false);
     let other = fixture(false);
     set_charge(&env, 3, 5);
-    let (counts, charges, aliases, bars, slots, reagents, bags) = {
+    let (counts, charges, pet_spells, bars, slots, reagents, bags) = {
         let state = env.state().borrow();
         (
             state.spell_cast_counts.clone(),
             state.spell_charges.clone(),
-            state.spell_id_aliases.clone(),
+            state.pet.spells.clone(),
             state.action_bars.clone(),
             state.action_use_counts.clone(),
             state.spell_reagent_pairs.clone(),
@@ -686,7 +676,7 @@ fn queries_are_read_only_and_environments_and_result_replacements_isolated() {
         let state = env.state().borrow();
         assert_eq!(state.spell_cast_counts, counts);
         assert_eq!(state.spell_charges, charges);
-        assert_eq!(state.spell_id_aliases, aliases);
+        assert_eq!(state.pet.spells, pet_spells);
         assert_eq!(state.action_bars, bars);
         assert_eq!(state.action_use_counts, slots);
         assert_eq!(state.spell_reagent_pairs, reagents);

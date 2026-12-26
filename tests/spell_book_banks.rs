@@ -172,6 +172,11 @@ fn hidden_future_and_off_spec_spells_are_not_in_the_book() {
             assert(C_SpellBook.IsSpellKnown(id) == known, id .. ' known')
             assert(C_SpellBook.IsSpellInSpellBook(id) == inBook, id .. ' in the book')
             assert(C_SpellBook.IsSpellKnownOrInSpellBook(id) == (known or inBook), id .. ' either')
+            local slot = FindSpellBookSlotBySpellID(id)
+            assert((slot ~= nil) == inBook, id .. ' slot')
+            if slot then
+                assert(select(2, GetSpellBookItemInfo(slot, 'spell')) == id, id .. ' slot item')
+            end
         end
         A_Admin.SetPlayerClass(8)
         A_Admin.SetSpec(2)

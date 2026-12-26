@@ -12,6 +12,14 @@ fn shipped_forever_character_shows_westfall_quests_and_classic_equipment() {
     env.exec(SCENARIO_PANELS).unwrap();
 }
 
+#[test]
+fn shipped_forever_character_has_a_capped_defense_skill() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().populate_shipped_scenario();
+    let skill: (i32, i32) = env.eval("return UnitDefenseSkill('player')").unwrap();
+    assert_eq!(skill, (100, 0), "level 20");
+}
+
 const SCENARIO_PANELS: &str = r#"
     ToggleWorldMap()
     assert(WorldMapFrame:IsVisible())

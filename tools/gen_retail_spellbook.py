@@ -73,7 +73,28 @@ def append_class(output, arms, class_row, skills, abilities, specs, spec_spells,
         arms.append(f'    ({class_id}, {index}, {label}),')
 
 
-def append_lookups(output, arms, levels, names, attributes):
+def record(id, row, names, subtexts, targets):
+    fields = [json.dumps(names[id], ensure_ascii=False), json.dumps(subtexts.get(id, ''), ensure_ascii=False),
+              row['SpellIconFileDataID'], row['SchoolMask'], targets.get(id, '0'), row['Attributes_9']]
+    return f"    ({id}, record({', '.join(fields)})),"
+
+
+def append_records(output, names, attributes, subtexts, targets):
+    output.extend([
+        'const fn record(name: &\'static str, subtext: &\'static str, icon_file_data_id: u32, school_mask: u32, '
+        'implicit_target: u8, attributes_9: u32) -> SpellInfo {',
+        '    SpellInfo { name, subtext, icon_file_data_id, school_mask, implicit_target, '
+        'attributes_9: Some(attributes_9) }',
+        '}', '', 'static RECORDS: &[(u32, SpellInfo)] = &['])
+    output.extend(record(id, row, names, subtexts, targets)
+                  for id, row in sorted(attributes.items(), key=lambda kv: int(kv[0])))
+    output.extend(['];', '', '/// The record of a spell of a class skill line or a specialization.',
+                   'pub(super) fn spell_record(spell_id: u32) -> Option<&\'static SpellInfo> {',
+                   '    let index = RECORDS.binary_search_by_key(&spell_id, |(id, _)| *id).ok()?;',
+                   '    Some(&RECORDS[index].1)', '}', ''])
+
+
+def append_lookups(output, arms, levels):
     output.extend(["static CATALOGUES: &[(i32, i32, &[SkillLineData])] = &[", *arms, '];', '',
                    "pub(super) fn class_catalogue(class_id: i32, spec_index: i32) -> Option<&'static [SkillLineData]> {",
                    '    let mut class = CATALOGUES.iter().filter(|(id, _, _)| *id == class_id);',
@@ -85,12 +106,6 @@ def append_lookups(output, arms, levels, names, attributes):
     output.extend(['];', '', 'pub(super) fn learned_level(spell_id: u32) -> Option<u32> {',
                    '    let index = LEVELS.binary_search_by_key(&spell_id, |(id, _)| *id).ok()?;',
                    '    Some(LEVELS[index].1)', '}', ''])
-    output.extend(['static METADATA: &[(u32, &str, u32)] = &['])
-    output.extend(f'    ({id}, {json.dumps(names[id], ensure_ascii=False)}, {row["SpellIconFileDataID"]}),' 
-                  for id, row in sorted(attributes.items(), key=lambda kv: int(kv[0])))
-    output.extend(['];', '', "pub(super) fn metadata(spell_id: u32) -> Option<(&'static str, u32)> {",
-                   '    let index = METADATA.binary_search_by_key(&spell_id, |(id, _, _)| *id).ok()?;',
-                   '    let (_, name, icon) = METADATA[index];', '    Some((name, icon))', '}', ''])
 
 
 def main():
@@ -104,14 +119,18 @@ def main():
     names = {row['ID']: row['Name_lang'] for row in rows(d / 'SpellName.csv')}
     attributes = {row['SpellID']: row for row in rows(d / 'SpellMisc-class-spellbook-subset.csv')}
     levels = {row['SpellID']: int(row['BaseLevel']) for row in rows(d / 'SpellLevels-class-spellbook-subset.csv')}
+    subtexts = {row['ID']: row['NameSubtext_lang'] for row in rows(d / 'Spell-class-spellbook-subset.csv')}
+    targets = {row['SpellID']: row['ImplicitTarget_0'] for row in rows(d / 'SpellEffect-class-spellbook-subset.csv')}
     output = ['//! Generated from Retail 12.1.5.70783 DB2 rows; membership INFERRED.',
-              'use super::{SkillLineData, spell, passive, NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE};', '']
+              'use super::{SkillLineData, spell, passive, NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE};',
+              'use crate::spells::SpellInfo;', '']
     arms = []
     for class_row in sorted(classes, key=lambda row: int(row['ID'])):
         if not 1 <= int(class_row['ID']) <= 13 or class_row['ID'] == '2':
             continue
         append_class(output, arms, class_row, skills, abilities, specs, spec_spells, names, attributes)
-    append_lookups(output, arms, levels, names, attributes)
+    append_lookups(output, arms, levels)
+    append_records(output, names, attributes, subtexts, targets)
     args.output.write_text('\n'.join(output), encoding='utf-8')
 
 
