@@ -106,6 +106,9 @@ fn a_tooltip_line_without_processing_data_colors_the_escape_in_its_middle() {
         first_line(&env),
         (parts("green", [0, 255, 0]), parts("red", [255, 0, 0]))
     );
+    env.exec(r#"GameTooltip:SetText("a |cff00ff00green|r end", 0.2, 0.4, 0.6)"#)
+        .unwrap();
+    assert_eq!(first_line(&env), (parts("green", [0, 255, 0]), Vec::new()));
     env.exec(r#"GameTooltip:ClearLines(); GameTooltip:AddLine("no escape", 0.2, 0.4, 0.6)"#)
         .unwrap();
     assert_eq!(first_line(&env), (Vec::new(), Vec::new()));

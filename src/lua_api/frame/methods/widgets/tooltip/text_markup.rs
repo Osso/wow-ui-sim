@@ -5,7 +5,7 @@ use crate::lua_api::global_colors::client_color_rgb;
 use rilua::vm::state::LuaState;
 use sim_render::wow_markup::{ColorToken, NamedColor, read_color_escape, read_named_color};
 
-pub(super) fn presentation_segments(
+pub(crate) fn presentation_segments(
     state: &mut LuaState,
     text: &str,
     color: (f32, f32, f32),

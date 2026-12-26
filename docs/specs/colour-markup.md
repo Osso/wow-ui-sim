@@ -12,7 +12,7 @@
 - [ ] `GetText` returns the markup.
 - [ ] INFERRED (question 334 is open): an escape colors only the glyphs after it, also at the start of the text. `GetTextColor` of a FontString, button text or EditBox stays, and text after `|r` and the next plain text have that color.
 - [ ] INFERRED (question 334 is open): an EditBox paints the escapes of its text.
-- [ ] INFERRED (question 334 is open), all clients: `AddLine` and `AddDoubleLine` color the escapes of their text. On Mists, Era, Anniversary, Wrath and Forever the color segments of matching `processingInfo` data win.
+- [ ] INFERRED (question 334 is open), all clients: `AddLine`, `AddDoubleLine` and `GameTooltip:SetText` color the escapes of their text. On Mists, Era, Anniversary, Wrath and Forever the color segments of matching `processingInfo` data win for the first two.
 - [ ] UNKNOWN (Wrath 3.3.5a, no evidence for `|cn`): the simulator keeps its behaviour. FontStrings drop the escape and give no colour; tooltip lines take the constant that `Constants.lua` defines.
 
 ## Implementation inventory

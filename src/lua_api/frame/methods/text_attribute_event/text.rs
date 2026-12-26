@@ -34,6 +34,7 @@ pub(super) use style::{
 pub(super) use truncation::is_truncated;
 
 use super::helpers::val_to_f32;
+use crate::lua_api::frame::methods::widgets::tooltip::text_markup::presentation_segments;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, frame_id_from_stack, frame_ref,
     get_or_create_frame_fields, table_set,
@@ -686,6 +687,7 @@ fn replace_tooltip_lines(
     text: Option<String>,
     tooltip: TooltipLineValues,
 ) -> LuaResult<bool> {
+    let line = text.map(|text| tooltip_text_line(state, text, tooltip));
     let mut sim = borrow_state_mut(state)?;
     crate::lua_api::frame::methods::widgets::release_tooltip_attachments(&mut sim, id);
     let td = sim.tooltips.entry(id).or_default();
@@ -693,33 +695,36 @@ fn replace_tooltip_lines(
     td.anchored_left_lines = 0;
     td.spell_id = None;
     td.item_link = None;
-    let Some(text) = text else { return Ok(false) };
-    let show = !text.is_empty() && td.owner_id.is_some();
+    let Some(mut line) = line else {
+        return Ok(false);
+    };
+    let show = !line.left_text.is_empty() && td.owner_id.is_some();
     // WM84 section 3: SetText passes explicit row inset zero.
-    let inset = td.extra_inset;
-    td.lines.push(tooltip_text_line(text, tooltip, inset));
+    line.inset = td.extra_inset;
+    td.lines.push(line);
     Ok(show)
 }
 
 fn tooltip_text_line(
+    state: &mut LuaState,
     text: String,
     tooltip: TooltipLineValues,
-    inset: f32,
 ) -> crate::lua_api::tooltip::TooltipLine {
+    let color = (
+        val_to_f32(tooltip.r, 1.0),
+        val_to_f32(tooltip.g, 1.0),
+        val_to_f32(tooltip.b, 1.0),
+    );
     crate::lua_api::tooltip::TooltipLine {
+        left_segments: presentation_segments(state, &text, color),
         left_text: text,
-        left_color: (
-            val_to_f32(tooltip.r, 1.0),
-            val_to_f32(tooltip.g, 1.0),
-            val_to_f32(tooltip.b, 1.0),
-        ),
-        left_segments: Vec::new(),
+        left_color: color,
         right_text: None,
         right_color: (1.0, 1.0, 1.0),
         right_segments: Vec::new(),
         wrap: matches!(tooltip.wrap, Val::Bool(true)),
         texture: None,
-        inset,
+        inset: 0.0,
     }
 }
 
