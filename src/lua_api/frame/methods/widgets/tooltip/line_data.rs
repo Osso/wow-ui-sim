@@ -332,13 +332,8 @@ fn double_line_args(state: &mut LuaState) -> LuaResult<RowArgs> {
     let left_color = color_args(state, 4, default_color);
     let right_color = color_args(state, 7, left_color);
     let requested_wrap = val_to_bool(stack_val(state, 10));
-    let right_prevents_wrap = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Wrath
-            | crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-    ) && right_text.as_deref().is_some_and(|text| !text.is_empty());
-    let wrap = requested_wrap && !right_prevents_wrap;
+    let has_right_text = right_text.as_deref().is_some_and(|text| !text.is_empty());
+    let wrap = requested_wrap && !has_right_text;
     Ok(RowArgs {
         left_text: left_text.unwrap_or_default(),
         left_secret,

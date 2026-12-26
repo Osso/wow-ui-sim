@@ -262,3 +262,12 @@ fn a_wrapped_row_that_lua_hides_keeps_its_width() {
         "#
     ));
 }
+
+/// Clean room answer 336: a row with right text never gets the wrap flag.
+#[test]
+fn a_row_with_right_text_does_not_wrap() {
+    let wrapped = format!("tip:AddDoubleLine('{LEFT}', '{RIGHT}', 1, 1, 1, 1, 1, 1, true)");
+    let plain = format!("tip:AddDoubleLine('{LEFT}', '{RIGHT}', 1, 1, 1, 1, 1, 1)");
+    let (source, target) = widths(&wrapped, &plain);
+    assert!((source - target).abs() < 0.01, "{source} {target}");
+}

@@ -15,7 +15,7 @@ Lua reads the text of a tooltip from its named FontStrings: `<tooltip>TextLeftN`
 - [ ] A row side that Lua hides draws no letters on every client. On each client but Wrath the layout reads the shown flag of the FontString, not its visibility through the parents (clean room answer 336: **VERIFIED** on Retail, PTR, Forever and Mists, **INFERRED** on Era and Anniversary, **UNKNOWN** on Wrath, which keeps the hidden rows in its size):
   - Only a row with a shown left FontString adds height and line spacing.
   - In a row without wrap a hidden side adds no width. The space between the columns counts only while both sides are shown.
-  - In a wrapped row the left text adds its width also when it is hidden.
+  - In a wrapped row the left text adds its width also when it is hidden. A row with right text never wraps.
 - [ ] `AppendText` writes only the text of the row. The color and the alpha of its FontString stay. **VERIFIED** on Retail (clean room answer 238), **INFERRED** on the other clients.
 - [ ] `CopyTooltip` takes what the source shows now. The target keeps its own FontStrings.
 - [ ] The frame stack tooltip writes its rows as the other content does.
