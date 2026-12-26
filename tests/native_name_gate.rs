@@ -78,6 +78,36 @@ fn startup_does_not_publish_another_name() {
     assert!(extra.is_empty(), "{} functions: {extra:#?}", extra.len());
 }
 
+/// The names that the gate removed when it was made: published by the program before it, and
+/// in no list of the client. The gate does not read these files. If new client data makes a
+/// name native, delete its line here.
+const REMOVED: &str = if cfg!(feature = "client-wowforever") {
+    include_str!("data/removed-names/wowforever.txt")
+} else if cfg!(feature = "client-ptr") {
+    include_str!("data/removed-names/ptr.txt")
+} else {
+    include_str!("data/removed-names/retail.txt")
+};
+
+#[test]
+fn the_names_that_the_gate_removed_do_not_come_back() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    let present: String = env
+        .eval(&format!(
+            r#"
+            local present = {{}}
+            for name in ([[{REMOVED}]]):gmatch("%S+") do
+                local space, member = name:match("^(.-)%.(.+)$")
+                local owner = space and _G[space] or not space and _G
+                if owner and owner[member or name] ~= nil then present[#present + 1] = name end
+            end
+            return table.concat(present, " ")
+            "#
+        ))
+        .expect("read the removed names");
+    assert_eq!(present, "");
+}
+
 /// Removed names that a stock `Blizzard_Deprecated*` file defines again, with their native
 /// functions. The files need `loadDeprecationFallbacks`, which is on by default.
 fn stock_definitions() -> Vec<(&'static str, &'static str)> {

@@ -246,7 +246,7 @@ fn assert_watch_projection(
              return C_QuestLog.GetNumQuestWatches(), occurrences, \
                  C_QuestLog.GetQuestWatchType({quest_id}) == {expected_type}"
         ))
-        .expect("read coherent watch type/ID/index projection");
+        .expect("read watch count, ID and type");
     assert_eq!(observed, (expected_count, 1, true));
 }
 

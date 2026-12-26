@@ -13,7 +13,7 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 - [ ] These names do not exist although the census has a row or a stock file uses them (clean room answer 311; `NOT_REGISTERED` in `tools/gen_native_keep.py`): the eight event members of `C_CombatLog` in [event filters](combat-log-event-filters.md), `C_CombatLogInternal` (only the documentation has it), `C_ReportSystem.InitiateReportPlayer` and `SendReportPlayer` (VERIFIED), `C_ArtifactRelicForgeUI.IsAtForge` (INFERRED).
 - [ ] Simulator Lua sends events with `A_Admin.FireEvent`. No removed function stays available to add-on code.
 
-`tests/native_name_gate.rs` examines both moments. The open points are not compiled yet.
+`tests/native_name_gate.rs` examines both moments. It also reads `tests/data/removed-names/<client>.txt`, a list that the gate does not use: the names that it removed when it was made must stay absent before the first stock file. The open points are not compiled yet.
 
 ## Limits
 
