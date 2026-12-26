@@ -77,6 +77,32 @@ fn mists_collections_tabs_render() {
     lua_error_output::assert_no_lua_errors("Collections panel", &output);
 }
 
+// Blizzard_UIPanels_Game/Shared/PlayerInteractionFrameManager.lua:117.
+#[test]
+fn mists_transmogrifier_opens_and_closes_with_its_interaction() {
+    let output = bounded_process::output(
+        90,
+        Command::new(wow_sim_binary::path()).args([
+            "--no-addons",
+            "--no-saved-vars",
+            "--exec-lua",
+            r#"
+            local transmogrifier = Enum.PlayerInteractionType.Transmogrifier
+            assert(TransmogFrame == nil, "TransmogFrame is loaded before its interaction")
+            FireEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", transmogrifier)
+            assert(TransmogFrame and TransmogFrame:IsVisible(), "TransmogFrame did not open")
+            assert(TransmogFrame.WardrobeCollection:IsVisible(), "no wardrobe collection")
+            FireEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", transmogrifier)
+            assert(not TransmogFrame:IsShown(), "TransmogFrame did not close")
+            "#,
+            "lua-errors",
+        ]),
+    )
+    .expect("failed to run wow-sim");
+
+    lua_error_output::assert_no_lua_errors("Transmogrifier", &output);
+}
+
 #[test]
 fn mists_collections_rows_drive_mount_toy_and_heirloom_actions() {
     let output = bounded_process::output(

@@ -1,7 +1,6 @@
 //! AddonList ScrollBox behavioral tests.
 //!
-//! These tests require a large collection of addons to populate the scroll list.
-//! They use the local WoW addon directory and skip in CI where it doesn't exist.
+//! A private folder with more addons than the list can show at once fills the scroll list.
 
 use crate::common;
 
@@ -9,7 +8,8 @@ use common::env_with_shared_xml;
 use wow_ui_sim::loader::find_toc_file;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const USER_ADDONS_PATH: &str = "/home/osso/Projects/wow/Interface/AddOns";
+/// The list shows fewer than 30 rows of 20 px.
+const ADDON_COUNT: usize = 60;
 const ADDON_LIST_DEPENDENCY_DIRS: &[&str] = &[
     "Blizzard_SharedXMLBase",
     "Blizzard_Colors",
@@ -28,8 +28,18 @@ const ADDON_LIST_DEPENDENCY_DIRS: &[&str] = &[
     "Blizzard_AddOnList",
 ];
 
-fn has_local_addons() -> bool {
-    std::path::Path::new(USER_ADDONS_PATH).exists()
+fn write_addons(root: &std::path::Path) {
+    let interface = wow_ui_sim::toc::ACTIVE_INTERFACE_VERSION;
+    for index in 1..=ADDON_COUNT {
+        let name = format!("ScrollProbe{index:02}");
+        let directory = root.join(&name);
+        std::fs::create_dir(&directory).expect("create addon folder");
+        std::fs::write(
+            directory.join(format!("{name}.toc")),
+            format!("## Interface: {interface}\n## Title: {name}\n"),
+        )
+        .expect("write addon TOC");
+    }
 }
 
 fn blizzard_addons_base() -> std::path::PathBuf {
@@ -38,11 +48,13 @@ fn blizzard_addons_base() -> std::path::PathBuf {
     )))
 }
 
-/// Load all Blizzard addons needed for AddonList + scan user addons.
+/// Load all Blizzard addons needed for AddonList and register the private addons.
 fn env_with_addon_list() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     load_addon_list_dependencies(&env);
-    env.scan_and_register_addons(std::path::Path::new(USER_ADDONS_PATH));
+    let addons = tempfile::tempdir().expect("create private addon root");
+    write_addons(addons.path());
+    env.scan_and_register_addons(addons.path());
     ensure_addon_list_scrollbox_view(&env);
     env
 }
@@ -82,6 +94,7 @@ fn ensure_addon_list_scrollbox_view(env: &WowLuaEnv) {
 }
 
 /// Return stable identifiers for visible AddonList rows.
+#[cfg(not(feature = "client-wrath"))]
 fn get_visible_entry_ids(env: &WowLuaEnv) -> Vec<String> {
     let result: String = env
         .eval(
@@ -115,6 +128,7 @@ fn get_visible_entry_ids(env: &WowLuaEnv) -> Vec<String> {
 }
 
 /// Show AddonList, populate it, and fire OnUpdate ticks.
+#[cfg(not(feature = "client-wrath"))]
 fn init_addon_list(env: &WowLuaEnv) {
     env.exec("AddonList:Show()").unwrap();
     env.exec("AddonList_Update()").unwrap();
@@ -153,11 +167,10 @@ fn test_addon_list_update_defaults_group_metadata_to_addon_name() {
     }
 }
 
+// The Wrath addon list has no ScrollBox.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_addon_list_scroll_down_changes_entries() {
-    if !has_local_addons() {
-        return;
-    }
     let env = env_with_addon_list();
     init_addon_list(&env);
 
@@ -186,11 +199,10 @@ fn test_addon_list_scroll_down_changes_entries() {
     );
 }
 
+// The Wrath addon list has no ScrollBox.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_addon_list_scroll_up_restores_entries() {
-    if !has_local_addons() {
-        return;
-    }
     let env = env_with_addon_list();
     init_addon_list(&env);
 
@@ -224,11 +236,10 @@ fn test_addon_list_scroll_up_restores_entries() {
     );
 }
 
+// The Wrath addon list has no ScrollBox.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_addon_list_scroll_percentage_changes() {
-    if !has_local_addons() {
-        return;
-    }
     let env = env_with_addon_list();
     init_addon_list(&env);
 
@@ -257,12 +268,10 @@ fn test_addon_list_scroll_percentage_changes() {
     );
 }
 
+// The Wrath addon list has no ScrollBox.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_addon_list_scroll_keeps_rows_initialized_after_update_ticks() {
-    if !has_local_addons() {
-        return;
-    }
-
     let env = env_with_addon_list();
     init_addon_list(&env);
 

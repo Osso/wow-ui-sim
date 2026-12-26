@@ -18,6 +18,7 @@ Each script entry stores the taint source that was current when it was installed
 - [ ] A frame in an addon's XML file is created under that addon, so its inline scripts are tainted. INFERRED.
 - [ ] A tagged addon Lua closure runs under its own tag.
 - [ ] An untagged Blizzard or C function that an addon installs with `SetScript` runs under that addon. The function object itself is not tagged. VERIFIED on Retail, PTR and Mists; INFERRED on the other clients, Forever included.
+- [ ] `<OnClick function="GlobalName"/>` in an addon's XML file stores the function with the source of the load, as `SetScript` does. VERIFIED on Retail and Mists for the tag; that the source is the addon is INFERRED (request 85). UNKNOWN: whether the frame table gets a tag too.
 - [ ] Removing a script removes its source.
 - [ ] A handler that Lua calls itself, for example through `GetScript()`, is not a dispatch and keeps the caller's taint.
 

@@ -480,6 +480,8 @@ pub(crate) fn set_max_lines(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.max_lines = max_lines;
     }
+    drop(sim);
+    super::refresh_unresolved_height(state, id);
     Ok(0)
 }
 
@@ -582,7 +584,7 @@ pub(crate) fn set_smooth_scaling(state: &mut LuaState) -> LuaResult<u32> {
             .ok_or_else(|| rilua::runtime_error("FontString frame no longer exists"))?;
         frame.set_smooth_scaling(enabled);
     }
-    super::refresh_text_measurements(state, id);
+    refresh_after_measurement_input_change(state, id, MeasurementInputChange::SmoothScaling);
     Ok(0)
 }
 
@@ -624,6 +626,6 @@ pub(crate) fn set_text_scale(state: &mut LuaState) -> LuaResult<u32> {
     }
     frame.text_scale = text_scale;
     drop(sim);
-    refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
+    refresh_after_measurement_input_change(state, id, MeasurementInputChange::TextScale);
     Ok(0)
 }

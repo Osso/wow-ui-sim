@@ -319,6 +319,7 @@ fn set_button_text_on_widget(sim: &mut crate::lua_api::SimState, btn_id: u64, te
         if let Some(tc) = sim.widgets.get_mut_visual(tc_id) {
             tc.text_stripped = Some(stripped);
             tc.text = Some(text_string.to_owned());
+            tc.clear_string_height();
         }
     }
 }
@@ -362,6 +363,7 @@ pub fn ui_dropdown_menu_set_text(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         if let Some(f) = sim.widgets.get_mut_visual(id) {
             f.text = text;
+            f.clear_string_height();
         }
     }
     Ok(0)

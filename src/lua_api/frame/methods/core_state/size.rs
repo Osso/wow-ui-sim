@@ -1,8 +1,9 @@
 //! Frame size methods: GetWidth, GetHeight, GetSize, SetSize, SetWidth, SetHeight.
 
 use super::helpers::{
-    apply_explicit_height, apply_explicit_size, apply_explicit_width, clear_auto_height_flag,
-    clear_auto_width_flag, current_explicit_size_state, frame_id, frame_size, opt_f32,
+    SizeRead, apply_explicit_height, apply_explicit_size, apply_explicit_width,
+    clear_auto_height_flag, clear_auto_width_flag, current_explicit_size_state, frame_id,
+    frame_size, opt_f32,
 };
 use crate::loader::stack_taint::with_secure_stack;
 use crate::lua_api::frame::methods::methods_helpers::{
@@ -28,7 +29,7 @@ pub fn get_width(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let ignore = bool::from_stack(state, 2).ok().unwrap_or(false);
-    let (width, _) = frame_size(state, id, ignore)?;
+    let (width, _) = frame_size(state, id, ignore, SizeRead::Width)?;
     #[cfg(feature = "retail-12-1-5")]
     let width = invalid_font_string_width(state, id, ignore, width)?;
     #[cfg(not(feature = "retail-12-1-5"))]
@@ -73,7 +74,7 @@ pub fn get_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let ignore = bool::from_stack(state, 2).ok().unwrap_or(false);
-    let (_, height) = frame_size(state, id, ignore)?;
+    let (_, height) = frame_size(state, id, ignore, SizeRead::Height)?;
     state.push(Val::Num(height as f64));
     Ok(1)
 }
@@ -82,7 +83,7 @@ pub fn get_size(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let ignore = bool::from_stack(state, 2).ok().unwrap_or(false);
-    let (width, height) = frame_size(state, id, ignore)?;
+    let (width, height) = frame_size(state, id, ignore, SizeRead::Height)?;
     state.push(Val::Num(width as f64));
     state.push(Val::Num(height as f64));
     Ok(2)
@@ -133,6 +134,7 @@ pub fn set_size(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_width = secret_width;
         frame.secret_height = secret_height;
+        frame.clear_string_height();
     }
     let size_changed = current.width != width || current.height != height;
     if size_changed {
@@ -264,6 +266,7 @@ pub(crate) fn store_width(
 
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_width = secret_width;
+        frame.clear_string_height();
     }
     let changed = current.width != width;
     if changed {
@@ -315,6 +318,7 @@ pub fn set_height(state: &mut LuaState) -> LuaResult<u32> {
 
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_height = secret_height;
+        frame.clear_string_height();
     }
     if current.height == height {
         if current.height_is_text_auto {

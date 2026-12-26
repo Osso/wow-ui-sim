@@ -92,6 +92,7 @@ fn update_message_font_string(state: &mut LuaState, font_string_id: u64, message
         return;
     };
     frame.text = Some(message.text.clone());
+    frame.clear_string_height();
     frame.text_stripped = Some(crate::dump::strip_wow_escapes(&message.text));
     frame.text_color = crate::widget::Color::new(message.r, message.g, message.b, message.a);
 }
