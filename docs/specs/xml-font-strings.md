@@ -10,9 +10,9 @@
 
 ### Outline and monochrome
 
-- [ ] XML `outline="NORMAL"` gives the flag `OUTLINE`, `outline="THICK"` gives `THICKOUTLINE`, `NONE` gives none, and `monochrome="true"` gives `MONOCHROME`. This applies to `<Font>`, the roman member of a `<FontFamily>`, `<FontString>` and virtual FontString templates.
+- [ ] XML `outline="NORMAL"` gives the flag `OUTLINE`, `outline="THICK"` gives `THICKOUTLINE`, `NONE` gives none, and `monochrome="true"` gives `MONOCHROME`. This applies to `<Font>`, the roman member of a `<FontFamily>`, `<FontString>` and virtual FontString templates. **VERIFIED**: `NORMAL` and `THICK` occur in the stock XML of all seven clients, `monochrome="true"` in that of Wrath, Mists, Era and Anniversary. **INFERRED**: the flag that each value gives; no clean-room answer states it. No stock XML uses `outline="NONE"`.
 - [ ] `GetFont` of the Font object and of a FontString returns these flags, and the FontString draws the outline that they name.
-- [ ] `OUTLINE` draws black copies of the text 1 pixel away in eight directions. `THICKOUTLINE` draws these and the copies 2 pixels away, so no gap shows beside a thin stroke.
+- [ ] `OUTLINE` draws black copies of the text 1 pixel away in eight directions. `THICKOUTLINE` draws these and the copies 2 pixels away, so no gap shows beside a thin stroke. **VERIFIED** (Mists and Retail, answer 213): an outlined glyph cell is 2 or 4 pixels larger. **INFERRED**: 2 belongs to `OUTLINE` and 4 to `THICKOUTLINE` (answer 214), so the outline is 1 or 2 pixels wide on each side. The copies in eight directions are how the simulator draws it; the native drawing method is **UNKNOWN**.
 - [ ] An element without `outline` and `monochrome` keeps the inherited flags. An element with one of them replaces all inherited flags: an absent one is off. **UNKNOWN** natively; no stock font sets only one of them over an inherited other.
 - [ ] Monochrome text is not drawn: the renderer has no rasterizer without antialiasing. The flag is only in `GetFont`.
 
