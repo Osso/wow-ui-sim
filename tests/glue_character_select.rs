@@ -2331,9 +2331,8 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
     }
 }
 
-// UNKNOWN (Mists 5.5.4.70268 native consumer): this test expects
-// `CharacterCreateFrame.NameChoiceFrame`, which R88ak does not establish.
-#[cfg(not(feature = "client-mists"))]
+// The Classic `CharacterCreate` has no `NameChoiceFrame`.
+#[cfg(not(classic_client_api))]
 #[test]
 #[cfg(not(any(
     feature = "client-retail",
@@ -2371,18 +2370,18 @@ fn character_create_action_updates_player_name_without_lua_errors() {
     }
 }
 
-// UNKNOWN (Mists 5.5.4.70268): this probe targets
-// C_CharacterCreation.SetInCharacterCreate; the selected Classic Lua uses the
-// legacy global SetInCharacterCreate instead.
-#[cfg(not(feature = "client-mists"))]
 #[test]
 fn character_create_records_screen_state() {
+    // `CharacterCreate_Shared.lua:218` of the Classic clients calls the global.
+    let setter = if cfg!(classic_client_api) {
+        "SetInCharacterCreate"
+    } else {
+        "C_CharacterCreation.SetInCharacterCreate"
+    };
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
-    env.exec("C_CharacterCreation.SetInCharacterCreate(true)")
-        .unwrap();
+    env.exec(&format!("{setter}(true)")).unwrap();
     assert!(env.state().borrow().in_character_create);
-    env.exec("C_CharacterCreation.SetInCharacterCreate(false)")
-        .unwrap();
+    env.exec(&format!("{setter}(false)")).unwrap();
     assert!(!env.state().borrow().in_character_create);
 }
 
@@ -2679,9 +2678,9 @@ fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
     .unwrap();
 }
 
-// VERIFIED (Mists cache 5.5.4.70268): Classic CharacterCreate names this
-// control `CharCreateBackButton`, not `CharacterCreateFrame.BackButton`.
-#[cfg(not(feature = "client-mists"))]
+// The Classic `CharacterCreate` names this control `CharCreateBackButton`,
+// not `CharacterCreateFrame.BackButton`.
+#[cfg(not(classic_client_api))]
 #[test]
 fn character_create_screen_populates_races_classes_and_customizations() {
     test_timeout! {
