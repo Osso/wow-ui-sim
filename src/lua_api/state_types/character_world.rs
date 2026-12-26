@@ -903,7 +903,6 @@ pub struct WorldState {
     /// `C_HeirloomInfo.HeirloomsAvailable` and
     /// `C_MountJournal.MountEquipmentAvailable` getters on PTR and WowForever.
     pub collections_availability: crate::c_api::collections_availability::CollectionsAvailability,
-    pub collected_pets: HashSet<i32>,
     pub pets: Vec<PetData>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,

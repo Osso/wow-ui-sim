@@ -71,6 +71,21 @@ fn admin_collections_and_vault_still_update_world_state() {
     assert_eq!(activity.progress, 5);
 }
 
+#[test]
+fn a_pet_species_without_a_journal_row_is_refused() {
+    env()
+        .exec(
+            r#"
+            local message = "pet species 999999 is not in the pet journal"
+            for _, collect in ipairs({ A_Admin.CollectPet, A_Admin.UncollectPet }) do
+                local ok, actual = pcall(collect, 999999)
+                assert(not ok and actual:find(message, 1, true), tostring(actual))
+            end
+            "#,
+        )
+        .expect("refused pet");
+}
+
 /// 10645 (Gnomish Death Ray) is an item of each client and in no default toy list.
 #[test]
 fn a_supplied_toy_without_a_default_row_is_owned() {

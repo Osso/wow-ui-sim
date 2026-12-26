@@ -61,7 +61,7 @@ Toggles whether a battle pet is collected.
 
 - **petId** `number` -- Pet species ID
 - **collected** `boolean`
-- **Affects:** `C_PetJournal.GetNumCollectedInfo(petId)`. On Forever the stored row then sends the no-payload `PET_JOURNAL_LIST_UPDATE` so the open Pet Journal recounts and restyles rows and the current card. VERIFIED event shape (R88h268); native emission (list event, companion event, or both) stays UNKNOWN.
+- **Affects:** `C_PetJournal.GetNumCollectedInfo(petId)`. A species without a row in the pet journal raises an error. On Forever the stored row then sends the no-payload `PET_JOURNAL_LIST_UPDATE` so the open Pet Journal recounts and restyles rows and the current card. VERIFIED event shape (R88h268); native emission (list event, companion event, or both) stays UNKNOWN.
 - **Example:**
 ```lua
 A_Admin.SetPetCollected(39, true)       -- Mechanical Squirrel

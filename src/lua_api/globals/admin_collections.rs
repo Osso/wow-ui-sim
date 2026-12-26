@@ -268,14 +268,6 @@ fn record_achievement_earned(sim: &mut crate::lua_api::state::SimState, id: i32)
     newly_earned
 }
 
-fn update_collected_set(ids: &mut HashSet<i32>, id: u32, collected: bool) {
-    if collected {
-        ids.insert(id as i32);
-    } else {
-        ids.remove(&(id as i32));
-    }
-}
-
 pub(super) fn collect_mount(state: &mut LuaState) -> LuaResult<u32> {
     update_mount_collection(state, u32::from_stack(state, 1)?, true)
 }
@@ -331,15 +323,15 @@ fn update_pet_collection(state: &mut LuaState, species_id: u32, collected: bool)
                 &mut st, species_id,
             );
         }
-        update_collected_set(&mut st.world.collected_pets, species_id, collected);
-        if let Some(pet) = st
-            .world
-            .pets
-            .iter_mut()
-            .find(|p| p.species_id == species_id)
-        {
-            pet.is_collected = collected;
-        }
+        let mut pets = st.world.pets.iter_mut();
+        let pet = pets
+            .find(|pet| pet.species_id == species_id)
+            .ok_or_else(|| {
+                runtime_error(format!(
+                    "A_Admin: pet species {species_id} is not in the pet journal"
+                ))
+            })?;
+        pet.is_collected = collected;
     }
     publish_pet_list_update(state)?;
     Ok(0)
