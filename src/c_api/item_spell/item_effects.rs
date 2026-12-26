@@ -41,8 +41,11 @@ fn use_spell_for_item(item: u32, effects: &[ItemEffect], profile: ClientProfile)
 }
 
 pub(crate) fn selected_use_spell(item: u32) -> Option<(u32, Option<&'static str>)> {
-    let spell = use_spell_for_item(item, ITEM_EFFECTS, ACTIVE)?;
-    Some((spell, get_spell_name(spell)))
+    use_spell_for_item(item, ITEM_EFFECTS, ACTIVE).map(with_spell_name)
+}
+
+fn with_spell_name(spell: u32) -> (u32, Option<&'static str>) {
+    (spell, get_spell_name(spell))
 }
 
 fn equipped_enchant_spell(
@@ -96,7 +99,7 @@ pub(crate) fn get_item_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{selected_use_spell, use_spell_for_item};
+    use super::{selected_use_spell, use_spell_for_item, with_spell_name};
     use crate::client_profile::ClientProfile;
 
     #[test]
@@ -156,10 +159,10 @@ mod tests {
         );
     }
 
-    /// No client has the spell of item 1165. Item 6948 is the Hearthstone.
+    /// The item effects and the spell names can come from different builds.
     #[test]
-    fn missing_name_preserves_the_selected_spell() {
-        assert_eq!(selected_use_spell(1165), Some((7291, None)));
+    fn a_missing_name_keeps_the_selected_spell() {
+        assert_eq!(with_spell_name(u32::MAX), (u32::MAX, None));
         assert_eq!(selected_use_spell(6948), Some((8690, Some("Hearthstone"))));
     }
 
