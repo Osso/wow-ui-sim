@@ -125,6 +125,37 @@ fn unix_cooldowns_round_by_mod_rate_and_reject_values_out_of_range() {
     "#);
 }
 
+/// The values are not stored: VERIFIED for Retail, PTR, Forever and Mists,
+/// answer 221. The error is INFERRED.
+#[test]
+fn numbers_that_are_not_finite_raise_and_keep_the_running_cooldown() {
+    run(r#"
+        local setters = {
+            SetCooldown = { 100, 10, 1 },
+            SetCooldownDuration = { 10, 1 },
+            SetCooldownFromExpirationTime = { 110, 10, 1 },
+        }
+        for name, good in pairs(setters) do
+            for position = 1, #good do
+                for _, bad in ipairs({ 0 / 0, math.huge, -math.huge, 1e300, -1e300 }) do
+                    local case = name .. " argument " .. position .. ": " .. tostring(bad)
+                    local cooldown = hidden_cooldown()
+                    cooldown:SetCooldown(98, 7)
+                    local before, shown = times(cooldown), cooldown:IsShown()
+                    assert(before == "98000 7000", before)
+                    local arguments = { unpack(good) }
+                    arguments[position] = bad
+                    assert(not pcall(cooldown[name], cooldown, unpack(arguments)), case)
+                    assert(times(cooldown) == before, case .. " " .. times(cooldown))
+                    assert(cooldown:IsShown() == shown, case)
+                    cooldown[name](cooldown, unpack(good))
+                    assert(times(cooldown) == "100000 10000", case .. " " .. times(cooldown))
+                end
+            end
+        end
+    "#);
+}
+
 #[test]
 fn other_setters_and_clear_leave_unix_mode() {
     run(r#"
