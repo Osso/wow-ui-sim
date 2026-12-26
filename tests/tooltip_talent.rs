@@ -10,6 +10,8 @@ const TALENT_SPELL_PAIRS: &[(u32,u32)] = if cfg!(feature = "client-wowforever") 
     &[(122583,467911)]
 };
 
+/// The Classic clients have no `C_TooltipInfo.GetTalent`.
+#[cfg(modern_retail_api)]
 #[test]
 fn c_tooltip_info_talent_reuses_spell_tooltips() {
     let env = env();

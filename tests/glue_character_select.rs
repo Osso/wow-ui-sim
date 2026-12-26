@@ -2382,6 +2382,7 @@ fn character_create_action_updates_player_name_without_lua_errors() {
     }
 }
 
+post_wrath_ui_fixture! {
 #[test]
 fn character_create_records_screen_state() {
     // `CharacterCreate_Shared.lua:218` of the Classic clients calls the global.
@@ -2395,6 +2396,7 @@ fn character_create_records_screen_state() {
     assert!(env.state().borrow().in_character_create);
     env.exec(&format!("{setter}(false)")).unwrap();
     assert!(!env.state().borrow().in_character_create);
+}
 }
 
 post_wrath_ui_fixture! {

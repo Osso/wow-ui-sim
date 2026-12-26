@@ -40,7 +40,14 @@ expect(not rowsOnlyPopup.OverflowCount:IsShown(),
        "OverflowCount must stay hidden for 3 results")
 expectEqual(rowsOnlyView:GetExtent(), rowsOnlyPopup:GetHeight(),
             "rows-only popup height must match view extent")
+"#;
 
+/// The overflow row needs the global string `TALENT_FRAME_SEARCH_PREVIEW_OVERFLOW_FORMAT`,
+/// which Mists, Era and Anniversary do not have.
+#[cfg(classic_client_api)]
+const OVERFLOW_PROBE_LUA: &str = "";
+#[cfg(not(classic_client_api))]
+const OVERFLOW_PROBE_LUA: &str = r#"
 local overflowPopup = CreateFrame("Frame", "TestPopupListOverflowResize",
                                  UIParent, "AutoCompletePopupListTemplate")
 overflowPopup:OnLoad()
@@ -57,8 +64,6 @@ expect(overflowPopup.OverflowCount:IsShown(),
        "OverflowCount must show for 8 results with maximumEntries=5")
 expectEqual(expectedOverflowHeight, overflowPopup:GetHeight(),
             "overflow popup height must include view extent and overflow height")
-
-return table.concat(failures, "\n")
 "#;
 
 #[test]
@@ -87,7 +92,9 @@ assert(AutoCompleteBox:GetWidth() > width)
                 );
 
                 let failures: String = env
-                    .eval(RESIZE_PROBE_LUA)
+                    .eval(&format!(
+                        r#"{RESIZE_PROBE_LUA}{OVERFLOW_PROBE_LUA} return table.concat(failures, "\n")"#
+                    ))
                     .expect("AutoCompletePopupList resize probe should run");
                 assert!(
                     failures.is_empty(),

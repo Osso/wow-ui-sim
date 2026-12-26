@@ -115,7 +115,9 @@ fn get_target_returns_owner_when_no_child_key() {
     .unwrap();
 }
 
-/// CAST_BAR_CAST_TIME global string must exist for OnUpdate to work.
+/// CAST_BAR_CAST_TIME global string must exist for OnUpdate to work. The global strings of
+/// Mists, Era and Anniversary do not have it.
+#[cfg(not(classic_client_api))]
 #[test]
 fn cast_bar_cast_time_string_exists() {
     let env = setup();

@@ -327,11 +327,14 @@ fn get_arena_opponent_spec_zero() {
 
 // ── Skill lines (legacy) ──────────────────────────────────────────────────────
 
+/// The temporary Mists defaults give one selected header for the stock SkillFrame.
+const DEFAULT_SKILL_LINES: i32 = if cfg!(feature = "client-mists") { 1 } else { 0 };
+
 #[test]
 fn get_num_skill_lines_zero() {
     let env = env();
     let n: i32 = env.eval("return GetNumSkillLines()").unwrap();
-    assert_eq!(n, 0);
+    assert_eq!(n, DEFAULT_SKILL_LINES);
 }
 
 #[test]
@@ -345,5 +348,5 @@ fn get_skill_line_info_nil() {
 fn get_selected_skill_zero() {
     let env = env();
     let n: i32 = env.eval("return GetSelectedSkill()").unwrap();
-    assert_eq!(n, 0);
+    assert_eq!(n, DEFAULT_SKILL_LINES);
 }
