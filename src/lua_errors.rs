@@ -1,8 +1,10 @@
 //! `lua-errors` subcommand: load UI, collect Lua errors, output unique errors as JSON.
 
-use crate::lua_api::script_helpers::call_error_handler;
+use crate::lua_api::script_helpers::{call_error_handler, collect_lua_error};
 use crate::lua_api::{SimState, WowLuaEnv};
+use crate::screen::ScreenKind;
 use crate::startup::{collect_lua_error_startup, run_lua_error_update_ticks};
+use rilua::LuaApi;
 use std::collections::BTreeMap;
 
 const ERRORS_BY_ADDON_ENV: &str = "WOW_SIM_LUA_ERRORS_BY_ADDON";
@@ -114,6 +116,7 @@ pub fn run_lua_errors(
     exec_lua: Option<&str>,
     exec_lua_secure: bool,
 ) -> bool {
+    let asked_screen = env.state().borrow().screen_kind;
     // Suppress stderr during startup events (errors are collected in SimState)
     let saved_stderr = suppress_stderr();
 
@@ -122,6 +125,10 @@ pub fn run_lua_errors(
     restore_stderr(saved_stderr);
     env.service_headless_reload(saved_vars)
         .expect("lua-errors startup ReloadUI failed");
+    // Before `--exec-lua`, which may leave the screen on purpose.
+    if let Some(problem) = unseen_screen_problem(env, asked_screen) {
+        collect_lua_error(env.rilua().state(), &problem);
+    }
 
     // Restore stdout BEFORE exec-lua so user `print(...)` lands on the
     // real stdout, not the stderr-redirect that startup logging used.
@@ -172,6 +179,29 @@ pub fn run_lua_errors(
     let json = serde_json::to_string_pretty(&errors).expect("JSON serialization failed");
     println!("{json}");
     errors.is_empty()
+}
+
+/// Why this run did not test the asked glue screen. `None` when the frame of the screen is visible.
+///
+/// A hidden screen runs no `OnShow`, so an empty error list would prove nothing.
+fn unseen_screen_problem(env: &WowLuaEnv, asked: ScreenKind) -> Option<String> {
+    let screen = asked.glue_screen_name()?;
+    let frame = asked.glue_frame_expression()?;
+    let visible: Option<bool> = env
+        .eval(&format!(
+            "local frame = {frame} if frame then return frame:IsVisible() end return nil"
+        ))
+        .expect("read the visibility of the asked glue screen");
+    match visible {
+        Some(true) => None,
+        Some(false) => Some(format!(
+            "lua-errors: the asked screen '{screen}' is not visible after startup, so its OnShow code was not tested"
+        )),
+        None => Some(format!(
+            "lua-errors: the {} client has no '{screen}' screen in its loaded UI",
+            crate::client_profile::ACTIVE.subdir()
+        )),
+    }
 }
 
 fn final_error_summary_lines(state: &SimState, errors: &[LuaError]) -> Vec<String> {
@@ -477,9 +507,13 @@ fn restore_stderr(saved: Option<i32>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{collect_unique_errors, errors_by_addon_lines, grouped_errors_by_addon};
+    use super::{
+        collect_unique_errors, errors_by_addon_lines, grouped_errors_by_addon,
+        unseen_screen_problem,
+    };
     use crate::lua_api::AddonInfo;
     use crate::lua_api::WowLuaEnv;
+    use crate::screen::ScreenKind;
     use crate::startup::collect_lua_error_startup;
     use rilua::LuaApi;
 
@@ -524,6 +558,54 @@ mod tests {
                 .any(|error| error.contains("deferred onupdate boom")),
             "lua-errors startup collection should run enough OnUpdate ticks to catch deferred handler errors: {errors:?}"
         );
+    }
+
+    #[test]
+    fn collect_lua_error_startup_shows_the_screen_behind_the_warning() {
+        let env = WowLuaEnv::new().expect("lua env");
+        env.set_screen_mode(ScreenKind::CharacterCreate);
+        env.exec(
+            r#"
+            CreateFrame("Frame", "CharacterCreateFrame"):Hide()
+            CharacterCreateFrame:SetScript("OnShow", function() error("create onshow boom") end)
+            CreateFrame("Frame", "PhotosensitivityWarningFrame")
+            function PhotosensitivityWarningFrame:GetLockedByOtherWarning() return false end
+            function PhotosensitivityWarningFrame:ShowNextFrame()
+                self:Hide()
+                CharacterCreateFrame:Show()
+            end
+            "#,
+        )
+        .expect("install the warning and the screen");
+        let problem = unseen_screen_problem(&env, ScreenKind::CharacterCreate).unwrap();
+        assert!(problem.contains("'charcreate' is not visible"), "{problem}");
+
+        collect_lua_error_startup(&env);
+
+        assert_eq!(
+            unseen_screen_problem(&env, ScreenKind::CharacterCreate),
+            None
+        );
+        let errors = env.state().borrow().lua_errors.clone();
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.contains("create onshow boom")),
+            "{errors:?}"
+        );
+    }
+
+    #[test]
+    fn a_client_without_the_asked_screen_is_named_plainly() {
+        let env = WowLuaEnv::new().expect("lua env");
+        env.set_screen_mode(ScreenKind::Login);
+        env.exec("AccountLogin = nil").unwrap();
+        let problem = unseen_screen_problem(&env, ScreenKind::Login).unwrap();
+        assert!(
+            problem.contains("client has no 'login' screen"),
+            "{problem}"
+        );
+        assert_eq!(unseen_screen_problem(&env, ScreenKind::Game), None);
     }
 
     #[test]
