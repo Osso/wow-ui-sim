@@ -17,5 +17,10 @@ fn test_patch_12_0_0_le_game_err_guild_neighborhood_rename_s() {
         .unwrap();
 
     assert_eq!(result.0, "number");
-    assert_eq!(result.1, 1223.0);
+    let number = if cfg!(feature = "client-ptr") {
+        1240.0
+    } else {
+        1229.0
+    };
+    assert_eq!(result.1, number);
 }

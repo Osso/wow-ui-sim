@@ -64,12 +64,11 @@ pub const TOOLTIP_DEFAULT_COLOR: (f64, f64, f64, f64) = (1.0, 1.0, 1.0, 1.0);
 pub const TOOLTIP_DEFAULT_BG_COLOR: (f64, f64, f64, f64) = (0.0, 0.0, 0.0, 1.0);
 
 // ============================================================================
-// Game Error Integer Constants (LE_GAME_ERR_*)
-// These are integer constants (error message type IDs) used as table keys
-// in UIErrorsFrame.lua and passed to GetGameMessageInfo().
-// Values sourced from real WoW client.
+// Wrath game error numbers (LE_GAME_ERR_*)
+// Wrath has no data source. The other clients use `game_errors`.
 // ============================================================================
 
+#[cfg(feature = "client-wrath")]
 pub const GAME_ERROR_STRINGS: &[IntDef] = &[
     ("LE_GAME_ERR_SPELL_FAILED_TOTEMS", 270),
     ("LE_GAME_ERR_SPELL_FAILED_REAGENTS", 271),

@@ -89,7 +89,7 @@ fn money_error() -> String {
     let text = "You don't have enough money.";
     if cfg!(feature = "client-wrath") {
         format!("UI_ERROR_MESSAGE|{text}")
-    } else if cfg!(feature = "client-mists") {
+    } else if cfg!(classic_client_api) {
         format!("UI_ERROR_MESSAGE|43|{text}")
     } else {
         format!("UI_ERROR_MESSAGE|48|{text}")

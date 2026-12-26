@@ -4,7 +4,7 @@ The original Clean Up Bags button sorts the carried inventory through `C_Contain
 
 ## What it must do
 
-- [ ] INFERRED (R88h145): Compact each carried bag in stable ascending item-ID order. Fill from the end instead when the existing right-to-left preference is set. Leave excluded bags, locked items, and special keystone positions alone. Do not split or merge stacks.
+- [ ] INFERRED (R88h145): Compact each carried bag in stable ascending item-ID order. Fill from the end instead when the existing right-to-left preference is set. Leave excluded bags and special keystone positions alone. One locked carried item refuses the whole sort with `ERR_ITEM_LOCKED`. Do not split or merge stacks.
 - [ ] Keep stack counts and item metadata with the moved item. Publish `BAG_UPDATE` for each changed bag and one `BAG_UPDATE_DELAYED` after the batch.
 
 ## How it works

@@ -257,7 +257,8 @@ pub(crate) fn drop_in_bag(state: &mut LuaState, bag: i32) -> LuaResult<bool> {
 /// Drop the held item on a slot.
 ///
 /// VERIFIED (clean room 172): the own source cancels the pickup before each other test. A
-/// locked target keeps the cursor. Else the client locks an occupied target (not for a split),
+/// locked target keeps the cursor, but a split stack skips this test in a bag (clean room 270,
+/// Retail). Else the client locks an occupied target (not for a split),
 /// clears the cursor and leaves the source locked for the server. The displaced item never goes
 /// on the cursor.
 ///
@@ -285,10 +286,11 @@ fn can_drop(sim: &SimState, target: ItemSlot) -> bool {
         return false;
     };
     let in_letter = held_slot(sim).is_some_and(|source| is_selected_for_mail(sim, source));
-    if in_letter || is_locked_at(sim, target) {
+    let to_bag = matches!(target, ItemSlot::Bag(..));
+    if in_letter || (is_locked_at(sim, target) && !(to_bag && is_split(sim))) {
         return false;
     }
-    if matches!(target, ItemSlot::Bag(..)) {
+    if to_bag {
         return accepts(sim, target, item.item_id);
     }
     item.stack_count == 1 && accepts(sim, target, item.item_id) && is_free_to_leave(sim, target)

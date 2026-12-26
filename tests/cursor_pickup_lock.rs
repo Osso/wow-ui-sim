@@ -175,6 +175,30 @@ fn a_split_part_leaves_the_stack_at_the_drop() {
     .unwrap();
 }
 
+/// VERIFIED (clean room 270): the drop of a split stack does not read the lock of the bag item.
+/// INFERRED: the server merges the stacks. The target keeps its lock.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_split_stack_goes_on_a_locked_bag_item() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.AddBagItem(0, 3, 159, 5)
+        C_Item.LockItem({ bagID = 0, slotIndex = 3 })
+        pickup(0, 2)
+        pickup(0, 3)
+        assert(CursorHasItem(), 'a whole stack stays on the cursor')
+        ClearCursor()
+        C_Container.SplitContainerItem(0, 2, 2)
+        pickup(0, 3)
+        assert(not CursorHasItem())
+        assertStack(2, 159, 3, false)
+        assertStack(3, 159, 7, true)
+        "#,
+    )
+    .unwrap();
+}
+
 /// VERIFIED (clean room 172): a pickup of a locked slot does nothing and reports no error.
 #[test]
 fn a_locked_slot_gives_nothing() {
