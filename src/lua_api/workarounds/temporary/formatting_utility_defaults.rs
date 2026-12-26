@@ -177,16 +177,6 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !crate::client_profile::is_active_retail_12_1_5() {
         lua.exec(STRING_SPLIT_METHOD_COMPAT_LUA)?;
     }
-    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
-    lua.exec(
-        r#"
-        if BreakUpLargeNumbers == nil then
-          function BreakUpLargeNumbers(value)
-            return tostring(value)
-          end
-        end
-        "#,
-    )?;
     Ok(())
 }
 
@@ -288,19 +278,15 @@ mod tests {
     }
 
     fn assert_active_profile_formatter(env: &WowLuaEnv) {
-        let formatted: (String, String, String) = env
-            .eval(
-                "return BreakUpLargeNumbers(12345), \
-                 AbbreviateLargeNumbers(123.9), AbbreviateNumbers(456.7)",
-            )
+        let formatted: (String, String) = env
+            .eval("return AbbreviateLargeNumbers(123.9), AbbreviateNumbers(456.7)")
             .expect("active profile formatter should run after bootstrap reapplication");
         let rust = cfg!(any(
             feature = "retail-12-0-5",
             feature = "client-wowforever"
         ));
-        let grouped = if rust { "12,345" } else { "12345" };
         let large = if rust { "123.9" } else { "123" };
-        let expected = (grouped.into(), large.into(), "456.7".into());
+        let expected = (large.into(), "456.7".into());
         assert_eq!(formatted, expected);
     }
 }

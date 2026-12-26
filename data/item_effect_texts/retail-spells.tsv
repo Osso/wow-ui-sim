@@ -78,7 +78,6 @@
 7178		Allows you to breathe water for 30 min.
 7211		Stabs a devilsaur, inflicting a large dose of poison.
 7285		Place in the Maraudine War Horn, and blow.
-7363		Increase the Stamina of nearby party members by 0.09.
 7434		Heal 2% of your total health any time that you deal a critical hit with a melee or ranged weapon. May only be used within Icecrown.
 7669		Removes the Hex of Ravenclaw.
 7711		Adds 2 fire damage to your melee attacks.
@@ -130,8 +129,8 @@
 9222		Call forth a voidwalker using the summoning circle.
 9223		Call forth a succubus using the summoning circle.
 9224		Call forth a succubus using the summoning circle.
-9252		Restores 140 to 180 mana.
-9253		Restores 400 to 1200 mana.
+9252		Restores 160 mana.
+9253		Restores 800 mana.
 9437		Used to capture a rabid thistle bear.
 9489		Creates a bowl of scrying that will contact Talvash.
 9512		Restores 100 energy.
@@ -282,7 +281,7 @@
 16620		When struck in combat has a 5% chance to make you invulnerable to melee damage for 3 sec. This effect can only occur once every 30 sec.
 16627		Captures the spirit of a Felhound to be used in the creation of a warlockian orb.
 16628		Captures the spirit of an Infernal to be used in the creation of a warlockian orb.
-16629		Inflict 24 to 31 arcane damage on the attuned target, and lower the damage it deals by 25%.
+16629		Inflict 27 arcane damage on the attuned target, and lower the damage it deals by 25%.
 16739		Transforms caster to look like a member of the opposing faction for 5 min.
 16781		Combine the Good Luck Half-Charm with the Good Luck Other-Half-Charm.
 16796		Place at the Stone of Shy-Rotam.
@@ -455,7 +454,7 @@
 23065		Throw rock to a friendly player. If they have free room in their pack they will catch it!
 23126		Enlarges the entire world for 5 min or until you attack.
 23133		Creates a Battle Chicken that will fight for you for 1.5 min or until it is destroyed.
-23134		Creates a mobile bomb that charges the nearest enemy and explodes for 315 to 385 fire damage.
+23134		Creates a mobile bomb that charges the nearest enemy and explodes for 350 fire damage.
 23135		Throw the ball to a friendly player. If they have free room in their pack they will catch it!
 23136		Release the imp J'eevee in the center of the Pedestal of Immol'thar in Dire Maul.
 23151		Forms Benediction when combined with the Eye of Shadow and the Eye of Divinity.
@@ -474,8 +473,8 @@
 23453		Safely transport yourself to Gadgetzan in Tanaris! Emphasis on Safe! Yup, nothing bad could ever happen while using this device!
 23454		Stuns target for 1 sec.
 23514		Place near the well at the center of Aerie Peak. Show those filthy dwarven dogs your resolve! Then run away...
-23538		Place a Battle Standard with 1500 health that increases the maximum damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min. May only be used in Alterac Valley.
-23539		Place a Battle Standard with 1500 health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min. May only be used in Alterac Valley.
+23538		Place a Battle Standard with ${1500} health that increases the maximum damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min. May only be used in Alterac Valley.
+23539		Place a Battle Standard with ${1500} health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min. May only be used in Alterac Valley.
 23604		Reduce your threat to the current target making them less likely to attack you.
 23645		Cures the user of Brood Affliction: Bronze.
 23677		Combine the Ace through Eight of Beasts to complete the set.
@@ -788,7 +787,7 @@
 31920		Allows the Imbiber to breathe water for 5 min.
 31927		Unleashes the essence of fire.
 31949		Place the murloc cage on the flat rock near the northeastern cluster of tents in Daggerfen Village.
-31958		Throw down onto your enemies from above! Deals 12 to 15 fire damage and deals damage equal to 1% of the target's total health every second.
+31958		Throw down onto your enemies from above! Deals 13 fire damage and deals damage equal to 1% of the target's total health every second.
 32001		Hurls Gordawg's boulder at Shattered Rumblers, breaking their outer shell to reveal the true identity of the Usurper.
 32027		Send a distress flare into the sky, calling for a Cenarion Expedition unit to come to your aid. Can only be used in Zangarmarsh while outdoors.
 32028		Briefly slows falling speed.
@@ -954,7 +953,7 @@
 37475		Activate the pendant's ability to steal the souls of fallen arakkoa.
 37495		Allows the bearer to see into the ghost world of Shadowmoon Valley. Only effective in Shadowmoon Valley.
 37573		Targets whatever hatched out of the nether drake egg in order to temporally change it. Can be used to change the target repeatedly.
-37652		Increases attack power by 6.97 when fighting Demons.
+37652		Increases attack power by 7 when fighting Demons.
 37678		Allows the imbiber to see the shadowy spirits of Skettis.
 37830		Activate the repolarized magneto sphere around yourself to absorb scalewing serpent lightning strikes. However, while the sphere is up, you will take more damage from the lightning and move more slowly. The shield can be turned off at any time.
 37834		Dispels the magical wards that keep Azaloth banished.
@@ -1079,7 +1078,7 @@
 41181		Attempt to disguise yourself as an arakkoa.
 41233		Splash it all over to unleash the sophisticated ogre inside. Creatures of all kinds will be certain to notice you from afar. Only works in Blade's Edge Mountains.
 41234		Teleports the bearer to the footsteps of Illidan's fortress.
-41237		Instantly restores 68.14 life. The focus is also rumored to unlock special powers within possessed demons. Kronk in Ogri'la can likely tell you about this.
+41237		Instantly restores 68 life. The focus is also rumored to unlock special powers within possessed demons. Kronk in Ogri'la can likely tell you about this.
 41267		Unlocks Ethereum stasis chambers.
 41291		Siphons the life of Reth'hedron the Subduer.
 41301		Transforms caster to have the appearance of a Skettis arakkoa.
@@ -1743,7 +1742,7 @@
 59070		Combine 5 Broken Noggenfogger Elixir into a Noggenfogger Elixir.
 59090		Feed your Companion Pet a snack.
 59125		Throw this coin back into the Dalaran fountain.
-59188		+1000 Fishing Skill.
+59188		+${1000} Fishing Skill.
 59317		Teleports the caster to and from the spires atop the Violet Citadel. This spell only works in the City of Dalaran.
 59403		Allows opening of locks that require up to 30 lockpicking skill. The skeleton key is consumed in the process.
 59404		Allows opening of locks that require up to 30 lockpicking skill. The skeleton key is consumed in the process.
@@ -2258,7 +2257,7 @@
 76873		Target and use on the corpse of Mad Magus Tirth.
 76958		Dissolves a heap of ore.
 77020		Mines ore from an Incendicite Vein.
-77231		Jab between the plates of a Twilight Juggernaut to pry off a chunk of armor and do 1.03 damage.
+77231		Jab between the plates of a Twilight Juggernaut to pry off a chunk of armor and do 1 damage.
 77275		Breaks The Pewter Prophet artifact into a million tiny pieces.
 77292		Attune yourself with a past vision of the Naz'jar Battlemaiden. Requires a location where she lived out a notable event.
 77295		Used to create rubbings of the runes in the Ruins of Vashj'ir.
@@ -2456,7 +2455,7 @@
 87649		Makes you feel a little better.
 87937		Fire at a Thundermar War Gryphon in order to dismount its rider.
 87996		Siphons the essence from a Furious Specter that has sustained at least 50% damage.
-88026		Grants underwater breathing and increases sea floor movement speed by 59 to 61% while in Swamp of Sorrows.
+88026		Grants underwater breathing and increases sea floor movement speed by 60% while in Swamp of Sorrows.
 88236		Dresses you in a Trooper Uniform in Schnottz's Landing.
 88254		Swipe a glob of honey from a glowing Deadwood Honey Hive.
 88259		Merge the three spherules into a larger, more powerful gem.
@@ -2523,8 +2522,8 @@
 90332		Destroy the weapon at the Black Anvil in Shadowforge City.
 90417		Poison Grain Supplies in Blackrock Depths.
 90679		Targets a wee Hill Fawn to infuse it with the love and adoration of Advisor Duskingdawn.
-90687		Place a Baradin's Wardens Battle Standard with 40000 health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min and only works in Tol Barad.
-90688		Place a Hellscream's Reach Battle Standard with 40000 health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min and only works in Tol Barad.
+90687		Place a Baradin's Wardens Battle Standard with ${40000} health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min and only works in Tol Barad.
+90688		Place a Hellscream's Reach Battle Standard with ${40000} health that increases the damage of all party members that stay within 45 yards of the Battle Standard by 10%. Lasts 2 min and only works in Tol Barad.
 90976		Calls in a Banshee to pick up a wounded SI:7 agent. Target must be at or below 35% health.
 91073		Summon the spirit of Witch Doctor Mau'ari to you, who will turn E'ko into magical charms.
 91085		Plants a Goblin Pocket-Nuke at one of the pre-determined locations in Hillsbrad.
@@ -2843,7 +2842,7 @@
 114450		Deliver a Gooseberry to a targeted villager.
 114610		You hold the master's flame in your hands.
 114706		Blesses all targets with a holy infusion of power or curse them with the bane of all raiders.
-114726		Restores 14000 health and 10000 mana over 15 sec. Increases stats for 1 hr: +45 Strength
+114726		Restores ${14000} health and ${10000} mana over 15 sec. Increases stats for 1 hr: +45 Strength
 115027		Creates a small pool of yolk bait that attracts nearby Silver Goby.
 115029		Fill vial with Yaungol Oil.
 115037		May cause the user to see strange things. Only usable inside Stormstout Brewery.
@@ -2858,11 +2857,11 @@
 116357		Push the Master Plow forward for 4 seconds, breaking up any untilled soil in your path. Can only be used in Sunsong Ranch.
 116484		Throw The Golden Banana.
 116500		Poke a Riverblade trap to trigger it from a safe distance.
-116763		Your healing and damaging spells have a chance to grant 111.27 mastery for 20 sec.
-116764		When you deal damage you have a chance to gain 111.27 mastery for 20 sec.
-116765		Your melee and ranged attacks have a chance to grant 111.27 haste for 20 sec.
-116766		Your melee attacks have a chance to grant 111.27 parry for 20 sec.
-116767		Your melee and ranged attacks have a chance to grant 111.27 haste for 20 sec.
+116763		Your healing and damaging spells have a chance to grant 111 mastery for 20 sec.
+116764		When you deal damage you have a chance to gain 111 mastery for 20 sec.
+116765		Your melee and ranged attacks have a chance to grant 111 haste for 20 sec.
+116766		Your melee attacks have a chance to grant 111 parry for 20 sec.
+116767		Your melee and ranged attacks have a chance to grant 111 haste for 20 sec.
 117053		Increases swim speed by 150% for 15 sec.
 117164		Eat me.
 117472		Use to heal Sage Liao's wounds.
@@ -2871,17 +2870,17 @@
 118276		Warms the bones. Keeps the spirits up.
 118330		Creates a Pool of Harmony at the targeted destination that purifies targets of sha influence.
 118527		Creates a Pool of Harmony at the targeted destination that increases spell casting and attack speed of nearby allies.
-118616		Your healing and damaging spells have a chance to grant 143.24 mastery for 20 sec.
-118617		When you deal damage you have a chance to gain 143.24 mastery for 20 sec.
-118618		Your melee and ranged attacks have a chance to grant 143.24 haste for 20 sec.
-118619		Your melee attacks have a chance to grant 143.24 mastery for 20 sec.
-118620		Your melee and ranged attacks have a chance to grant 143.24 mastery for 20 sec.
-118622		When you deal damage you have a chance to gain 143.24 haste for 20 sec.
-118876		Your healing and damaging spells have a chance to grant 143.24 haste for 20 sec.
-118877		When you deal damage you have a chance to gain 143.24 critical strike for 20 sec.
-118878		Your melee and ranged attacks have a chance to grant 143.24 critical strike for 20 sec.
-118879		Your melee attacks have a chance to grant 143.24 mastery for 20 sec.
-118880		Your melee and ranged attacks have a chance to grant 143.24 critical strike for 20 sec.
+118616		Your healing and damaging spells have a chance to grant 143 mastery for 20 sec.
+118617		When you deal damage you have a chance to gain 143 mastery for 20 sec.
+118618		Your melee and ranged attacks have a chance to grant 143 haste for 20 sec.
+118619		Your melee attacks have a chance to grant 143 mastery for 20 sec.
+118620		Your melee and ranged attacks have a chance to grant 143 mastery for 20 sec.
+118622		When you deal damage you have a chance to gain 143 haste for 20 sec.
+118876		Your healing and damaging spells have a chance to grant 143 haste for 20 sec.
+118877		When you deal damage you have a chance to gain 143 critical strike for 20 sec.
+118878		Your melee and ranged attacks have a chance to grant 143 critical strike for 20 sec.
+118879		Your melee attacks have a chance to grant 143 mastery for 20 sec.
+118880		Your melee and ranged attacks have a chance to grant 143 critical strike for 20 sec.
 118927		Call on Lorewalker Cho.
 118938		Place a Blinding Rage trap, which will blind Kobai when he is lured into it. Once he is blinded, you can steal his mask!
 119033		Throw at the Kri'vess weapons and eggs.
@@ -2906,21 +2905,21 @@
 122159		Carry a keg of brew on your back for 3 min. Drink brew or toss some to friends!
 122190		Resurrect target ally. Only usable outside of combat.
 122523		Burn the corpse of a dead Kor'thik Fleetwing.
-122696		Your healing and damaging spells have a chance to grant 189.66 haste for 20 sec.
-122700		Your melee and ranged attacks have a chance to grant 189.66 haste for 20 sec.
+122696		Your healing and damaging spells have a chance to grant 190 haste for 20 sec.
+122700		Your melee and ranged attacks have a chance to grant 190 haste for 20 sec.
 122779		Strike the ancient ocean-worn rocks in the Briny Muck.
 122816		Rocket across the waters of the Serenity Falls.
 122829		Heals a Wounded Golden Lotus Defender for 60% of their health over 6 sec.
-122901		Your healing and damaging spells have a chance to grant 143.24 mastery for 20 sec.
-122902		When you deal damage you have a chance to gain 143.24 mastery for 20 sec.
-122903		Your melee and ranged attacks have a chance to grant 143.24 haste for 20 sec.
-122904		Your melee attacks have a chance to grant 143.24 parry for 20 sec.
-122905		Your melee and ranged attacks have a chance to grant 143.24 haste for 20 sec.
-122922		Your healing and damaging spells have a chance to grant 143.24 mastery for 20 sec.
-122923		When you deal damage you have a chance to gain 143.24 mastery for 20 sec.
-122924		Your melee and ranged attacks have a chance to grant 143.24 mastery for 20 sec.
-122925		Your melee attacks have a chance to grant 143.24 parry for 20 sec.
-122926		Your melee and ranged attacks have a chance to grant 143.24 haste for 20 sec.
+122901		Your healing and damaging spells have a chance to grant 143 mastery for 20 sec.
+122902		When you deal damage you have a chance to gain 143 mastery for 20 sec.
+122903		Your melee and ranged attacks have a chance to grant 143 haste for 20 sec.
+122904		Your melee attacks have a chance to grant 143 parry for 20 sec.
+122905		Your melee and ranged attacks have a chance to grant 143 haste for 20 sec.
+122922		Your healing and damaging spells have a chance to grant 143 mastery for 20 sec.
+122923		When you deal damage you have a chance to gain 143 mastery for 20 sec.
+122924		Your melee and ranged attacks have a chance to grant 143 mastery for 20 sec.
+122925		Your melee attacks have a chance to grant 143 parry for 20 sec.
+122926		Your melee and ranged attacks have a chance to grant 143 haste for 20 sec.
 123145		It's probably not a good idea to drink this...
 123193		Illuminates the Shao-Tien Surveyors surrounding Whitepetal Lake.
 123199		Throw the highly explosive barrel of oil on the Yaungol and Mantid at Gai-Cho Battlefield. Can be used while mounted.
@@ -3054,7 +3053,7 @@
 127292		Allows you to see far into the distance and grants the ability to create small water droplets.
 127318		Unleash a gentle breeze, lightening your steps. This effect only works in Pandaria.
 127320		Toss a magic banana on the ground, which will trip up the first person to walk over it.
-127322		Increases reputation with the denizens of Pandaria by 1000.
+127322		Increases reputation with the denizens of Pandaria by ${1000}.
 127323		Get ready for fun in the sun!
 127325		Calls Helpful Wikky, who will forage for you and bring back presents. Can only be used in Pandaria.
 127326		Cracks the egg open, causing feverbite spiders to spill out and swarm your enemies for 10 min. Only usable outdoors.
@@ -3318,8 +3317,8 @@
 138072		Use to drain the Animus Remnants from the Blood Golem's corpse.
 138110		Call a creature from beyond the grave.
 138170	h	Throw one of the coins to the ground, propelling yourself in the opposite direction.
-138418		Grants 1000 reputation with the Klaxxi.
-138419		Grants 1000 reputation with the August Celestials.
+138418		Grants ${1000} reputation with the Klaxxi.
+138419		Grants ${1000} reputation with the August Celestials.
 138487		Call a creature from beyond the grave.
 138686		Disguise yourself as a Direhorn, reducing the range at which enemies detect you for 10 min while on the Isle of Giants.
 138927		Harness the essence of Fire granted to the Druids of the Flame.
@@ -3404,11 +3403,11 @@
 146589		This player is holding a skeleton key. It will unlock a single cage in the menagerie.
 146915		Ensnare Gul'dan's soul, imprisoning him for return to Archmage Khadgar at Starfall Outpost.
 147002		Combine the soul shards at the forge in Gul'var to create Gul'dan's Soul Trap.
-147055		Your damage dealing abilities have a chance to produce Piercing Song, dealing 26 to 29 additional damage to your enemy. Only works against creatures of the Timeless Isle.
+147055		Your damage dealing abilities have a chance to produce Piercing Song, dealing 27 additional damage to your enemy. Only works against creatures of the Timeless Isle.
 147286		Issue a challenge to the Ordon Yaungol at Three-Breeze Terrace.
 147412		Take on the form of a Golden Lotus hero.
 147420		Teleports you to a natural location.
-147476		Your damage dealing abilities have a chance to draw on Dew of Eternal Morning, healing you for 16.35. Only works while fighting against creatures of the Timeless Isle.
+147476		Your damage dealing abilities have a chance to draw on Dew of Eternal Morning, healing you for 16. Only works while fighting against creatures of the Timeless Isle.
 147598		Contains 3500 Timeless Coins.
 147604		Unlocks Sunken Treasure.
 147643		Transform into a Cursed Hozen Swabby, able to breathe underwater and swim 200% faster. Only useable in Pandaria.
@@ -3569,7 +3568,7 @@
 153890		Combine ten nuggets into ore.
 153915		override spellbar with garrison debug spells.
 153982		Construct a loyal mechanical tallstrider pet.
-154042		Calls Thaelin Darkanvil in for a bombing run against the Arkonite Protector, that deals 19.43 Physical damage and stuns the target for 10 sec.
+154042		Calls Thaelin Darkanvil in for a bombing run against the Arkonite Protector, that deals 19 Physical damage and stuns the target for 10 sec.
 154161		Heat a Draenic Crucible to smelt a Draenic Steel Bar.
 154471		Unlocks access to the Recall Portal specialization for the garrison Mage Tower building.
 154490		Drops a target dummy on the ground that attracts nearby monsters to attack it. Lasts for 15 seconds or until killed.
@@ -3686,7 +3685,7 @@
 161398		Makes another player appear less menacing.
 161399		Swaps your location with another party member. Cannot be used in combat.
 161414		Assembles the upgraded Blingtron 5000, a savage, yet generous, robot. While he will give out gifts to players once per day, he will also fight other Blingtron units to the death.
-161495		Restores 28 to 36 health and reduces damage taken by 40% for 10 sec. Can only be used in Ashran.
+161495		Restores 32 health and reduces damage taken by 40% for 10 sec. Can only be used in Ashran.
 161761		Throw a bucket of water to douse fires around Squiggy in Arbor Glen.
 161775		Use on a dead Glowgullet Shardshedder or Glowgullet Devourer to extract gas samples.
 161787		Learn the secrets of Draenor Engineering and a number of recipes.
@@ -3711,7 +3710,7 @@
 162896		Strap your rocket pack on and light it to fly up into the air.
 162906		Make someone shine for 5 min.
 162979		Summons a nightmarish hitching post. Party members may use the post to transform their mounts into Warforged Nightmares for 20 min.
-162984		Add 2000 XP to a battle pet in the Beast family.
+162984		Add ${2000} XP to a battle pet in the Beast family.
 163085		Use these pebbles to pop slumberblooms.
 163164		Piece together ten blackened dragonscale fragments to create one complete blackened dragonscale.
 163168		Piece together ten deepsea scale fragments to create one complete deepsea scale.
@@ -3888,7 +3887,6 @@
 169925		Teaches you Draenor Leatherworking and a number of recipes.
 169926		Teaches you Draenor Jewelcrafting and a number of recipes.
 169973		Counter the time enchant.
-170221		Restores 0.06% of your health immediately, but reduces all healing received by 15% for 10 min. This effect stacks.
 170225		Consuming the lingering frost essence lowers the bodys temperature for 2 min minutes.
 170293		Interacting with the permanent frost essence lowers the body's temperature for 2 min.
 170295		Consuming the lingering time essence temporarily takes the person out of time for 20 sec.
@@ -3945,16 +3943,16 @@
 171470		Dress up your Perky Pug.
 171479		Dress up your Perky Pug.
 171513		Open the bag.
-171515		Add 2000 XP to a battle pet in the Aquatic family.
-171516		Add 2000 XP to a battle pet in the Dragonkin family.
-171517		Add 2000 XP to a battle pet in the Humanoid family.
-171518		Add 2000 XP to a battle pet in the Flying family.
-171519		Add 2000 XP to a battle pet in the Undead family.
-171520		Add 2000 XP to a battle pet in the Critter family.
-171521		Add 2000 XP to a battle pet in the Magic family.
-171522		Add 2000 XP to a battle pet in the Elemental family.
-171523		Add 2000 XP to a battle pet in the Mechanical family.
-171525		Add 2000 XP to any battle pet.
+171515		Add ${2000} XP to a battle pet in the Aquatic family.
+171516		Add ${2000} XP to a battle pet in the Dragonkin family.
+171517		Add ${2000} XP to a battle pet in the Humanoid family.
+171518		Add ${2000} XP to a battle pet in the Flying family.
+171519		Add ${2000} XP to a battle pet in the Undead family.
+171520		Add ${2000} XP to a battle pet in the Critter family.
+171521		Add ${2000} XP to a battle pet in the Magic family.
+171522		Add ${2000} XP to a battle pet in the Elemental family.
+171523		Add ${2000} XP to a battle pet in the Mechanical family.
+171525		Add ${2000} XP to any battle pet.
 171549		Places a Cozy Bonfire that increases the Versatility of those nearby by 4 and allows cooking.
 171554		Take on the guise of a fiery defender.
 171567		Feel the emotions of a departed spirit.
@@ -4571,7 +4569,7 @@
 187399		Give your Perky Pug a bone.
 187451		Summon the power of the dead Chieftain to quickly cross vast distances. Only usable in Draenor.
 187534		Open the bag.
-187567		Add 10000 XP to any battle pet.
+187567		Add ${10000} XP to any battle pet.
 187676		Pick a few fel-tainted petals from the blossom.
 187681		Feed to your companion pet to taint them with fel energy.
 187748		Place an enchanted brazier on the ground that will resurrect one nearby party or raid member after combat has ended. Does not work on players whose spirits have been released.
@@ -4634,13 +4632,13 @@
 189016		Drink the remains of the Blood Moon.
 189038		Hurl a trap to the target location that deals physical damage to the first enemy that approaches.
 189134		Detonates Gilnean Heavy Explosives. Stand clear before activating!
-189205		Increases the maximum cache size of your garrison to 1000.
+189205		Increases the maximum cache size of your garrison to ${1000}.
 189244		Inflicts Nature damage.
 189269		Place the corrupted obelisk on the ground. It will attack nearby targets. Only works on Draenor. Lasts 30 sec.
 189363		Don the banner and weaponry of the Burning Blade.
-189386		Gain 1000 Garrison Resources.
+189386		Gain ${1000} Garrison Resources.
 189387		Upgrade a follower's armor and weapon by 50 power levels.
-189389		Crush the medallion, increasing reputation with the denizens of Draenor by 1000.
+189389		Crush the medallion, increasing reputation with the denizens of Draenor by ${1000}.
 189419		Gain 250 Oil.
 189421		Summons forth several Void Tendrils to aid you in combat for 20 sec.
 189439		Summons your Captain's Skiff.
@@ -4983,7 +4981,7 @@
 206680		Incinerate the Shaladrassil Root.
 206807		Drink from the flask to transition into the Emerald Dream.
 206889		The remaining cooldown on Trueshot is reduced by 0.8 sec each time you cast a damaging Shot.
-206902		The remaining cooldown on Revival is reduced by 2 sec each time you cast Renewing Mist.
+206902		The remaining cooldown on Revival is reduced by 2.0 sec each time you cast Renewing Mist.
 206926		Applies a color grading screen effect.
 207271		Lifebloom's final healing is increased by 200% and Lifebloom's periodic healing has a 5% chance heal for its final healing amount.
 207277		After casting Blink, you gain an absorb shield equal to 20% of your maximum health for 15 sec.
@@ -5066,7 +5064,7 @@
 208842		Touch of Karma deals 150% increased damage.
 208868		For 25 sec after casting Summon Doomguard, Summon Infernal, or Summon Demonic Tyrant, you and your minions deal 15% increased damage.
 208878		Zen Meditation has 50% reduced cooldown and is no longer cancelled when you move or when you are hit by melee attacks.
-208881		Increases the duration of Stagger by 3 sec.
+208881		Increases the duration of Stagger by 3.0 sec.
 208883		Cleanses Petrified Nightsabers and Petrified Nightsaber Cubs of their stony affliction.
 208884		Heal for 20% of your maximum health when you activate Feign Death then heal for an additional 5% of your maximum health every sec afterwards for 10 sec while still Feigning Death.
 208889		Right-click to disenchant.
@@ -5082,7 +5080,7 @@
 209228		Death Strike refunds 15% of Runic Power spent if it heals you for more than 10% of your maximum health.
 209256		The duration of Storm, Earth, and Fire is extended by 0.4 sec for every Chi you spend.
 209280		Arcane Barrage grants you 3% of your maximum mana per Arcane Charge spent.
-209311		|cFF808080Each time Arcane Missiles hits an enemy, the damage of your next Mark of Aluneth is increased by 1%. This effect stacks.|r
+209311		|cFF808080Each time Arcane Missiles hits an enemy, the damage of your next Mark of Aluneth is increased by 1.0%. This effect stacks.|r
 209354		The remaining cooldown on Metamorphosis is reduced by 1 sec for every 30 Fury you spend.
 209405		Starsurge and Starfall each have a 20% chance to make the other free.
 209418		Consume 4 Foxflower and Ripe Pumpkin Juice to create a Rivermane Remedy.
@@ -5664,7 +5662,7 @@
 221526		Increases movement speed by 30%. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221543		Increases damage dealt by 10% while under the sky. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221544		Increases health by 15%. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
-221545		Periodically emit bubbles, which cause you and nearby party members to absorb 1.68 damage. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
+221545		Periodically emit bubbles, which cause you and nearby party members to absorb 2 damage. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221547		Allows you to breathe underwater for 1 hr. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221548		Allows you to walk on water for 1 hr. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
 221549		Reduces your fall speed for 1 hr. This effect is only active in the Broken Isles and is unique with other Brewhouse Brews.
@@ -5787,8 +5785,8 @@
 225440		Teleports you to northern city of Lian'tril at the base of the northeastern slopes of the highmountain.
 225443		Extract the Blood of Sargeras.
 225513		Insert 25 |TINTERFACE\ICONS\INV_MISC_ANCIENT_MANA.BLP:15|t Ancient Mana to receive a Charged Spellbomb.
-225517		Open your Followers page and use this item to grant 4000 XP directly to a Champion.
-225567		Awards 1000 Honor.
+225517		Open your Followers page and use this item to grant ${4000} XP directly to a Champion.
+225567		Awards ${1000} Honor.
 225669		Increases the quality of the item awarded by this mission.
 225683		When your Penance damages an enemy, it now also heals allies affected by your Power Word: Barrier.
 225688		The Menagerie is not responsible for any lost or stolen merchandise left on the grounds.
@@ -5813,7 +5811,6 @@
 226325		Increases Haste by 25%. This effect is only active in the Broken Isles.
 226326		Increases the damage dealt by Eye Beam by 50% and reduces the cooldown of Eye Beam by 50%. This effect is only active in the Broken Isles.
 226327		Increases healing received by 50%. This effect is only active in the Broken Isles.
-226329		Your damaging spells and abilities will periodically deal 0.06 Shadowflame damage to an enemy target. This effect is only active in the Broken Isles.
 226748		Shoots a flare into the sky, alerting your location to all allies within Ashran.
 226803		Restores you to full health and mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain Mastery for 1 hr.
 226806		Restores you to full health and mana over 20 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain Versatility for 1 hr.
@@ -5847,12 +5844,12 @@
 228486		Increases your haste by 25%. This effect is only active in the Broken Isles.
 228487		Increases your health regeneration by 100%. This effect is only active in the Broken Isles.
 228539		Toss the mark back into the water in Margoss' Retreat.
-228613		Grants 1500 reputation with the Court of Farondis, up to Exalted reputation.
-228614		Grants 1500 reputation with the Dreamweavers, up to Exalted reputation.
-228615		Grants 1500 reputation with the Highmountain Tribe, up to Exalted reputation.
+228613		Grants ${1500} reputation with the Court of Farondis, up to Exalted reputation.
+228614		Grants ${1500} reputation with the Dreamweavers, up to Exalted reputation.
+228615		Grants ${1500} reputation with the Highmountain Tribe, up to Exalted reputation.
 228616		Grants 750 reputation with The Nightfallen, up to Exalted reputation.
-228617		Grants 1500 reputation with the Valarjar, up to Exalted reputation.
-228618		Grants 1500 reputation with the Wardens, up to Exalted reputation.
+228617		Grants ${1500} reputation with the Valarjar, up to Exalted reputation.
+228618		Grants ${1500} reputation with the Wardens, up to Exalted reputation.
 228807		Break the seal of the book, granting you increased damage done and healing received when dropping below 25% health for 1 hr.
 228849		Break the seal on the book, granting you Torment of the Worgen. When striking an enemy that is below 30% health, you gain the Frenzy of the Worgen, increasing damage done by 15% for 30 sec. This effect cannot occur more than once every 5 minutes.
 228859		Break the seal on the book, causing your heals on players below 25% health to summon a ghostly ally who will heal your party. This effect cannot occur more than once every 20 seconds.
@@ -5944,9 +5941,9 @@
 232323		Combine with 10 Scrolls of Town Portal to create a Tome of Town Portal.
 232454		Sound the Mrglgrlhjorn, causing a stampede of murloc tadpoles.
 232491		Increase haste and movement speed by 20% for 20 sec. Only usable in Broken Isles and Domination of the Discs scenario.
-232498		Surrounds the caster with a shield that lasts 1 min. and can absorb 90.7 Fire damage. Only usable in Broken Isles and Domination of the Discs scenario.
-232499		Surrounds the caster with a shield that lasts 1 min. and can absorb 90.7 Frost damage. Only usable in Broken Isles and Domination of the Discs scenario.
-232500		Surrounds the caster with a shield that lasts 1 min. and can absorb 90.7 Arcane damage. Only usable in Broken Isles and Domination of the Discs scenario.
+232498		Surrounds the caster with a shield that lasts 1 min. and can absorb 91 Fire damage. Only usable in Broken Isles and Domination of the Discs scenario.
+232499		Surrounds the caster with a shield that lasts 1 min. and can absorb 91 Frost damage. Only usable in Broken Isles and Domination of the Discs scenario.
+232500		Surrounds the caster with a shield that lasts 1 min. and can absorb 91 Arcane damage. Only usable in Broken Isles and Domination of the Discs scenario.
 232592		Strum the strings to produce a haunting melody.
 232613		Replace your fishing bobber with a wooden Pepe, sure to attract any fish for 1 hr.
 232648		Ride a Rodent of Usual Size. Usable only in Karazhan.
@@ -6023,7 +6020,7 @@
 234512		Increases your reputation with Operation: Shieldwall by 300.
 234513		Increases your reputation with the Shado-Pan Assault by 300.
 234514		Increases your reputation with The Anglers by 300.
-234515		Increases your reputation with Emperor Shaohao by 1000.
+234515		Increases your reputation with Emperor Shaohao by ${1000}.
 234639		Release your adopted puppies for 10 min of fun.
 234647		Combine a Ship Mast, Mainsail, Rigging Rope, Waxy Reeds, and 20 Submarine Tar to build your own temporary ship! This ship lasts for 7 days and can be used to move rapidly along the water's surface.
 234653		Light of the Protector gains 1 additional charge and has 10% reduced cooldown.
@@ -6104,9 +6101,9 @@
 235265		Instantly heal Fshoo by 5% of its total health.
 235269		Instantly freeze Fshoo for 3 sec, preventing it from growing or taking damage.
 235273		Evocation gains 1 additional charge.
-235300		Each time you dodge or an enemy misses you, the remaining cooldown on your Brews is reduced by 1 sec.
+235300		Each time you dodge or an enemy misses you, the remaining cooldown on your Brews is reduced by 1.0 sec.
 235524		Your Fiery Brand now heals you for 100% of the damage done and each enemy hit by your Sigil of Flame increases the instant damage of your next Fiery Brand by 15%, stacking up to 15 times.
-235556		Death Strike and Death Coil deal 10% increased damage and reduce the remaining cooldown of Death and Decay by 2 sec.
+235556		Death Strike and Death Coil deal 10% increased damage and reduce the remaining cooldown of Death and Decay by 2.0 sec.
 235558		Blood Boil increases the damage and healing done by your next Death Strike by 20%. Stacks up to 5 times.
 235570		Summon a Subdued Punisher to ride.
 235605		Frostwyrm's Fury has 50% reduced cooldown and Freezes all enemies hit for 3 sec.
@@ -6528,12 +6525,12 @@
 240913	h	Teleports the user to Krasus' Landing.
 240924		Commands the Sentinax to fire a Fel Seed at your current location, causing starlight roses to rapidly grow.
 240936		Commands the Sentinax to fire a Bloodstrike at your current location, unearthing Blood of Sargeras. Deals 160% of maximum health as Chaos damage over 4 sec.
-241221		Grants 1500 reputation with the Wardens.
-241222		Grants 1500 reputation with the Court of Farondis.
-241223		Grants 1500 reputation with the Dreamweavers.
-241224		Grants 1500 reputation with the Highmountain Tribe.
+241221		Grants ${1500} reputation with the Wardens.
+241222		Grants ${1500} reputation with the Court of Farondis.
+241223		Grants ${1500} reputation with the Dreamweavers.
+241224		Grants ${1500} reputation with the Highmountain Tribe.
 241225		Grants 750 reputation with The Nightfallen.
-241226		Grants 1500 reputation with the Valarjar.
+241226		Grants ${1500} reputation with the Valarjar.
 241228		Increase reputation with the Nightfallen by 100.
 241232		Increase reputation with the Nightfallen by 25.
 241330		When an enemy is within 8 yards of you, you heal for 2% of your maximum health every 3 sec. When no enemies are within 8 yards of you, your movement speed is increased by 15%.
@@ -6854,7 +6851,7 @@
 247249		Upgrade an heirloom armor, trinket, shield or off-hand allowing it to increase in power up to level 45. Only works on heirlooms that scale to level 40.
 247251		Upgrade an heirloom weapon allowing it to increase in power up to level 45. Only works on heirlooms that scale to level 40.
 247414		Stabilize an Erratic Power Conduit.
-247427		Calls upon the Vindicaar to release a beam of Holy Light to blast your enemies, inflicting 90 to 110 Holy damage to enemies within 15 yards and stunning them for 5 sec. Can only be used on Argus.
+247427		Calls upon the Vindicaar to release a beam of Holy Light to blast your enemies, inflicting 100 Holy damage to enemies within 15 yards and stunning them for 5 sec. Can only be used on Argus.
 247429		Give this toy to your Moonkin Hatchlings, greatly increasing their happiness.
 247508		Gain the Soul of the Forest talent.
 247509		Gain the Vigor talent.
@@ -6880,7 +6877,7 @@
 247875		Combine 10 Broken Isles Recipe Scraps to assemble a cooking recipe you've not yet discovered.
 247876		Throw a trap at a Clampclaw Clacker to capture it.
 248011		Regenerates 10% of maximum health every 2 sec while not in combat. Grants a connection to the Fel Heart of Argus that allows you to be brought back to life should you take fatal damage and knocks back enemies and stuns them for 5 sec. Cannot be protected from fatal damage more than once per 30 min. Can only be used on Argus.
-248029		You have a 0.1% chance per Maelstrom spent to gain Ascendance for 10 sec.
+248029		You have a 0.10% chance per Maelstrom spent to gain Ascendance for 10 sec.
 248034		Wild Growth has a 15% chance to grant you Incarnation: Tree of Life for 12 sec.
 248036		Healing Rain has a 15% chance to grant you Ascendance for 6 sec.
 248037		Power Word: Radiance has a 35% chance to grant you Power Infusion for 9 sec.
@@ -7036,7 +7033,7 @@
 254237		Your Penance leans more towards Shadow.
 254240		Ignite a campfire of crystals, allowing cooking.
 254276		Releases a tortollan from any blood magic binding them.
-254344		Crush the stone, killing the demon permanently and increasing reputation with the factions of the Broken Isles and Argus by 1000. Can only be used on Argus.
+254344		Crush the stone, killing the demon permanently and increasing reputation with the factions of the Broken Isles and Argus by ${1000}. Can only be used on Argus.
 254365		Temporarily control the Radinax, an unstoppable but tubular mount.
 254376		Deploy a turret capable of annihilating nearby critters.
 254385		Open the container.
@@ -7112,7 +7109,7 @@
 255066		Permanently enchants gloves to increase the speed of archaeological surveying on Kul Tiras and Zandalar.
 255068		Permanently enchants bracers to increase the speed of your Hearthstone cast while in Kul Tiras or Zandalar. Only the enchanter's bracers can be enchanted, and doing so will cause them to become soulbound.
 255070		Permanently enchants gloves to increase the speed of crafting items from primary professions of Kul Tiras and Zandalar.
-255249		Open your Followers page and use this item to grant 6000 XP directly to a Champion.
+255249		Open your Followers page and use this item to grant ${6000} XP directly to a Champion.
 255363		Feeds a tasty treat to one of Meerah's alpacas.
 255473		Summons a portable stable master that will allow hunters to interact with it for up to 2 min.
 255491		Deploy a boat which will immediately begin moving across the water for 25 sec. Does not work on land.
@@ -7158,7 +7155,7 @@
 257294		Throw to a Runaway Macaw within 30yds.
 257327		Infuse a Legion Legendary item with greater power, raising its item level to 59.
 257490		Hook an enemy and pull them toward the caster.
-257531		Deals 2 to 3 damage to enemies in the blast radius and stuns them for 5 sec seconds. Only usable in Summit of Subjugation.
+257531		Deals 2 damage to enemies in the blast radius and stuns them for 5 sec seconds. Only usable in Summit of Subjugation.
 257630		Open the container.
 257631		Open the container.
 257632		Open the container.
@@ -7694,7 +7691,7 @@
 286378		Shoots a Tranquilizer Dart at your target, causing them to fall into a deep and blissful slumber.
 286412		Grants a mission to upgrade Brennadam with a fast Harvester mount.
 286414		Upgrade the outpost at Brennadam to access a fast Harvester mount.
-286438		Set the total pet maximum for your Warband to 2000. Usable once per Warband. Consumed on use.
+286438		Set the total pet maximum for your Warband to ${2000}. Usable once per Warband. Consumed on use.
 286559		Sends a bolt of mostly harmless energy at your target.
 286668		Grants a mission to upgrade Castaway Point with a cannon.
 286670		Upgrade the outpost at Castaway Point with a cannon that can be used to travel to Tiragarde Sound.
@@ -7897,7 +7894,7 @@
 295102		Increases your reputation with the Hand of the Prophet by 300.
 295154		Your Speed is increased by 200 for every 20% health you are missing, up to 600 Speed.
 295160		Increases the radius of Lifeblood Shards by 50%.
-295165		The time between Lifeblood Shards erupting from the ground is now 35-25 sec.
+295165		The time between Lifeblood Shards erupting from the ground is now 1-25 sec.
 295208		The duration of all Lifeblood Shards is increased by 50%.
 295209		Worldvein Resonance now creates 1 additional Lifeblood Shard.
 295356		Mill 15 bones into a Pile of Fine Bone Dust.
@@ -8875,7 +8872,7 @@
 334850		Teaches you the skills necessary to tame the Gargon of Revendreth.
 334885		Summon an Armed Scavenger to assist you for 15 sec.
 334888		Dark Transformation also increases the attack speed and damage of you and your Monstrosity by 12%.
-334898		Death Strike and Death Coil deal 35% increased damage and reduce the remaining cooldown of Death and Decay by 2 sec.
+334898		Death Strike and Death Coil deal 35% increased damage and reduce the remaining cooldown of Death and Decay by 2.0 sec.
 334949		Reduces the Runic Power cost of Death Coil by 10 and Death Coil increases the duration of Dark Transformation by 1 sec.
 334962		Sear Woeblade with eternal fire, increasing the Critical Strike chance of attacks against the target by 300% and calling kyrian allies to aid you.
 334974		Your Frost Fever, Blood Plague, and Virulent Plague also apply the other two diseases at reduced effectiveness.
@@ -8920,7 +8917,7 @@
 335891		After using Mana Tide Totem, the cast time of Healing Wave and Chain Heal is reduced by 50%, and the mana cost of Chain Heal and Healing Wave is reduced by 40% for 10 sec.
 335893		Healing Wave and Healing Surge increase the healing done by your next Chain Heal by 20%, stacking up to 5 times.
 335895		Each time Flame Shock deals Periodic damage, increase the damage of your next Lava Lash by 12% and reduce the cooldown of Lava Lash by 0.5 sec.
-335897		Increases the chance to gain a stack of Maelstrom Weapon by 3%, and whenever you gain a stack of Maelstrom Weapon, the cooldown of Feral Spirits is reduced by 2 sec.
+335897		Increases the chance to gain a stack of Maelstrom Weapon by 3%, and whenever you gain a stack of Maelstrom Weapon, the cooldown of Feral Spirits is reduced by 2.0 sec.
 335899		Consuming 5 stacks of Maelstrom Weapon will reset the cooldown of Stormstrike and cause your next Stormstrike to deal 30% increased damage.
 335902		Dropping Windfury Totem grants you 100% chance to gain Windfury Weapon and increases Windfury Weapon damage by 25% for 12 sec. This can only occur once every 1 min.
 335910		Use to dissolve the webbing trapping Twigin once you have enough Venomous Solvent.
@@ -8977,20 +8974,20 @@
 336571		Channel on a Path of Ascension capture target, containing a memory of them within the Soul Mirror to be trained against.
 336679		Channel on a Path of Ascension capture target, containing a memory of them within the Soul Mirror to be trained against.
 336730		Dealing direct Fire, Frost, and Nature damage within 10 sec will increase all damage dealt by 15% for 10 sec. This can only occur once every 30 sec.
-336734		Flame Shock damage over time critical strikes reduce the cooldown of Fire Elemental by 1 sec, and Flame Shock has a 50% increased critical strike chance.
+336734		Flame Shock damage over time critical strikes reduce the cooldown of Fire Elemental by 1.0 sec, and Flame Shock has a 50% increased critical strike chance.
 336735		Casting Chain Heal makes your next Chain Lightning instant cast. Casting Chain Lightning makes your next Chain Heal instant cast.
-336738		Casting Stormstrike has a 8% chance to activate Ascendance for 6 sec.
+336738		Casting Stormstrike has a 8% chance to activate Ascendance for 6.0 sec.
 336739		Earth Elemental has a permanent Earthquake attached to it.
-336741		Bloodlust or any similar effects last an additional 20 sec on you, and you gain an extra 10% Haste from any Bloodlust type effect.
+336741		Bloodlust or any similar effects last an additional 20.0 sec on you, and you gain an extra 10% Haste from any Bloodlust type effect.
 336742		The cooldown of all of your Aspects is reduced by 35%.
 336743		Whenever a trap is triggered, gain 45 Focus and increase all Focus gained by 100% for 5 sec.
-336747		Feign Death cooldown reduced by 15 sec, and Feign Death now removes most negative status effects from yourself.
+336747		Feign Death cooldown reduced by 15.0 sec, and Feign Death now removes most negative status effects from yourself.
 336784		Unlocks an Interrogator's Cage.
 336819		Kill Command has a 30% chance to also summon a Dire Beast to attack your target.
 336822		Cobra Shot has a 50% chance to make your next Kill Command consume no Focus.
 336830		Barbed Shot deals 10% increased damage, and applying Barbed Shot now also resets the cooldown of Kill Command.
 336844		While Bestial Wrath is active, your pet's critical damage dealt is increased by 35%.
-336849		Trueshot lasts an additional 3 sec and reduces the Focus cost of all of your abilities by 25%.
+336849		Trueshot lasts an additional 3.0 sec and reduces the Focus cost of all of your abilities by 25%.
 336865		Taking damage has a chance to heal you, and any overhealing is converted into an absorb.
 336867		Rapid Fire deals 35% additional damage, and Aimed Shot has a 15% chance to reset the cooldown of Rapid Fire.
 336870		Aimed Shot also fires a Serpent Sting at the primary target.
@@ -9029,7 +9026,7 @@
 337146		Hand of Gul'dan has a 15% chance to cast a second time on your target for free.
 337159		Shadow Bolt increases the damage of your Demonbolt by 15%, stacking up to 4 times. Lasts 20 sec.
 337163		Enemies marked by your Havoc take 25% increased damage from your single target spells.
-337166		Conflagrate has 1 additional charge and has its recharge time reduced by 3 sec.
+337166		Conflagrate has 1 additional charge and has its recharge time reduced by 3.0 sec.
 337169		Chaos Bolt increases the damage of Chaos Bolt by 25% and reduces the cast time of Chaos Bolt by 20% for 4 sec.
 337257		Divine Storm projects an additional wave of light, striking all enemies up to 20 yards in front of you for 20% of Divine Storm's damage.
 337260		Pin this charm on your Soulbind, increasing their Health by 10% for their next Path of Ascension encounter.
@@ -9046,7 +9043,7 @@
 337343		Healing with Enveloping Mists or Vivify while channeling Soothing Mists increases their healing done by 20% and reduces their mana cost by 20%. Stacks up to 3 times. When your Soothing Mists channel ends, this effect is cancelled.
 337365		Channel on a Path of Ascension capture target, containing a memory of them within the Soul Mirror to be trained against.
 337473		Casting Vivify or Enveloping Mist on a target with Renewing Mist has a 10% chance to spread the Renewing Mist to another target. Your Vivify healing through Renewing Mist is increased by 20% and your Enveloping Mist also heals allies with Renewing Mist for 20% of its healing.
-337481		Rising Sun Kick critical strikes reduce the cooldown of Fists of Fury by 5 sec. When Fists of Fury ends, the critical strike chance of Rising Sun Kick is increased by 40% for 5 sec.
+337481		Rising Sun Kick critical strikes reduce the cooldown of Fists of Fury by 5.0 sec. When Fists of Fury ends, the critical strike chance of Rising Sun Kick is increased by 40% for 5 sec.
 337486		Sing an Orophean Dirge for 20 sec, forcing players within 10 yards to cry uncontrollably.
 337487		Channel on a Path of Ascension capture target, containing a memory of them within the Soul Mirror to be trained against.
 337504		Casting Fel Devastation summons an allied Havoc Demon Hunter who casts Eye Beam.
@@ -9180,10 +9177,10 @@
 340881		Collect the weapon enchantment appearance of Hunt's Favor.
 340882		Call Gas Bag, in case he is missing or dead.
 340883		Summons fallen souls for 1 min that confuse nearby enemies.
-341081		Throw a Mawrat at a location that explodes inflicting 6.92 Shadow damage to enemies within 7 yards of the impact.
+341081		Throw a Mawrat at a location that explodes inflicting 7 Shadow damage to enemies within 7 yards of the impact.
 341097		Unlock the Animaflow Teleporter in Ve'nari's Refuge, allowing you to travel quickly to The Tremaculum.
 341154		You will be removed from Timewalking Campaigns once you use this scroll. New adventures await within Stormwind!
-341155		Covers your weapon in magma, causing attacks and abilities to sometimes inflict 5 to 6 Fire damage.
+341155		Covers your weapon in magma, causing attacks and abilities to sometimes inflict 5 Fire damage.
 341169		Unlocks a customization option for your Necrotic Acolyte disguise.
 341175		Disguise yourself as an acolyte of the House of Rituals. Cooldown reduced if applied while in Maldraxxus. Can only be used by those pledged to the Necrolords.
 341181		Call The Professor, in case he is missing or dead.
@@ -9399,11 +9396,11 @@
 347450		Collect the appearances of the Corrupted Aspirant's weapon set.
 347451		Collect the appearances of the Corrupted Gladiator's weapon set.
 347452		Collect the appearances of the Corrupted Gladiator's weapon set.
-347495		Open your Companions page and use this item to grant 2000 XP directly to a companion.
-347496		Open your Companions page and use this item to grant 2400 XP directly to a companion.
-347497		Open your Companions page and use this item to grant 3600 XP directly to a companion.
-347498		Open your Companions page and use this item to grant 5000 XP directly to a companion.
-347499		Open your Companions page and use this item to grant 6000 XP directly to a companion.
+347495		Open your Companions page and use this item to grant ${2000} XP directly to a companion.
+347496		Open your Companions page and use this item to grant ${2400} XP directly to a companion.
+347497		Open your Companions page and use this item to grant ${3600} XP directly to a companion.
+347498		Open your Companions page and use this item to grant ${5000} XP directly to a companion.
+347499		Open your Companions page and use this item to grant ${6000} XP directly to a companion.
 347555		Infuse 3 stored Anima into your covenant's Reservoir.
 347596		Remove an annoying Stonewrought Sentry in the area.
 347600		Track all nearby creatures and objects that need Infused Rubies.
@@ -9432,7 +9429,7 @@
 349982		Add the page to the Partial Rune Codex.
 349983		Add the page to the Partial Rune Codex.
 349984		Add the page to the Partial Rune Codex.
-350233		Removes the runes protecting an enemy, inflicting 17 to 20 Nature damage to enemies within 7 yards, reducing health by 30%, and reducing all damage dealt by 30% for 2 min. Removed runes will be tossed to the ground for collection.
+350233		Removes the runes protecting an enemy, inflicting 18 Nature damage to enemies within 7 yards, reducing health by 30%, and reducing all damage dealt by 30% for 2 min. Removed runes will be tossed to the ground for collection.
 350266		On Pickup: Recover your Phantasma from the Phantasmic Amalgamation.
 350274		Summon and mount your Feral Shadehound.
 350532		Call for the Maldraxxi troops to assist you in battle.
@@ -9479,7 +9476,7 @@
 353737		Allows you to track and locate Stolen Anima Vessels while on assaults into the Maw.
 353822		When Shackle the Unworthy is applied to an enemy, instantly gain a Rune and your damage is increased by 4%, stacking up to 20% for 15 sec.
 353824		Teaches you how to craft an Optional Reagent that sets the required level to 60, item level to 230, and makes the item Unique Equipped. Usable with Shadowlands recipes for Rare (blue) armor and accessories.
-353852		Open your Companions page and use this item to grant 75000 XP directly to a companion.
+353852		Open your Companions page and use this item to grant ${75000} XP directly to a companion.
 353855		When summoned, Pepe will sometimes be dressed like a Night Fae.
 353878		Throw a fae spear at a Mawsworn Harbinger, dragging it down to you.
 353882		The Strength gained from Death's Due is increased by 3% and persists for 2 sec longer. While standing within your Death's Due your Runic Power generation is increased by 20%.
@@ -9556,7 +9553,7 @@
 355893		Elysian Decree shatters 2 additional Lesser Soul Fragments and grants you Blind Faith for 20 sec. For each Lesser Soul Fragment you consume while Blind Faith is active you gain 10 Fury and 1% Versatility, up to 20%.
 355953		Create your own Personal Ball and Chain to drag around.
 355996		When Fodder to the Flame's demon explodes it inflicts Fiery Brand to 5 nearby enemies for 5 sec. Additionally Shattered Soul's duration is increased by 8 sec.
-356030		Open to gain 1300 Soul Ash.
+356030		Open to gain ${1300} Soul Ash.
 356054		Call on help from the spy catching cat, Fiona.
 356199		Use some of the remnant magic in the ring to summon a mirror image which copies your actions.
 356203		Allows you to interact with the swords near ancient shrines granting you the ability to reach inaccessible relic treasures.
@@ -9565,13 +9562,13 @@
 356214		Allows you to upgrade your items from Korthia and the Maw to Rank 10.
 356215		Allows you to upgrade your items from Korthia and the Maw to Rank 5.
 356216		Allows you to upgrade your items from Korthia and the Maw to Rank 6.
-356218		Each pulse of Fae Transfusion's damage effect reduces the cooldown of Feral Spirit by 9 sec and increases your critical strike chance by 4% for 15 sec.
+356218		Each pulse of Fae Transfusion's damage effect reduces the cooldown of Feral Spirit by 9.0 sec and increases your critical strike chance by 4% for 15 sec.
 356221		Break the seal of the bottle allowing the shade within to possess you for a short time.
 356226		Permanently grants you the ability to find 10 extra Stygia when completing Daily Quests, looting treasures, or killing rare creatures that reward Stygia in the Maw or Korthia.
 356229		Cast the runes to reveal fate.
 356245		[DNT] Increases Damage, Healing, and Absorb done by 5%. Increases Health by 3%. Use this tabard to simulate endgame Shards of Domination tuning.
 356248		Discover an upgrade to a random Conduit from among your lowest item level Conduits for your current specialization, up to item level 252.
-356250		Up to 5 friendly targets healed by Chain Harvest will have Riptide cast on them. Up to 5 enemy targets damaged by Chain Harvest will have Flame Shock cast on them. Flame Shock critical strikes reduce the cooldown of Chain Harvest by 1 sec.
+356250		Up to 5 friendly targets healed by Chain Harvest will have Riptide cast on them. Up to 5 enemy targets damaged by Chain Harvest will have Flame Shock cast on them. Flame Shock critical strikes reduce the cooldown of Chain Harvest by 1.0 sec.
 356254		When Scouring Tithe generates Soul Shards, gain 100% increased movement speed and 45% increased critical strike chance for 8 sec. If Scouring Tithe expires, gain 33% increased movement speed and 15% increased critical strike chance instead.
 356258		Grants you a 20% chance to find more relic fragments when looting rares and treasures in Korthia.
 356259		Impending Catastrophe's damage over time is increased by 125% plus 15% for each enemy target hit on the way to its final target, to a maximum of 275%.
@@ -9618,9 +9615,9 @@
 357381		Enter the Jailer's Deluxe cell.
 357433		A Tasty looking fungus, that beckons to be consumed.
 357437		Causes your steward companion to revert to a more youthful form. Can only be used by those sworn to the service of the Kyrian.
-357445		Open your Companions page and use this item to grant 3000 XP directly to a companion.
-357447		Open your Companions page and use this item to grant 7500 XP directly to a companion.
-357448		Open your Companions page and use this item to grant 10000 XP directly to a companion.
+357445		Open your Companions page and use this item to grant ${3000} XP directly to a companion.
+357447		Open your Companions page and use this item to grant ${7500} XP directly to a companion.
+357448		Open your Companions page and use this item to grant ${10000} XP directly to a companion.
 357459		Summons a miniature shadow realm.
 357489		Wear shadowland sunblock.
 357546		Customize your Rockin' Rollin' Racer!
@@ -9712,7 +9709,7 @@
 361754		Creates an Emergency Broker Portal allowing you to travel to random locations to find Prying Eyes.
 361886	h	Gain 10 Grateful Offerings.
 361937		Catapults you into the air!
-361952		Add 1000 anima to your current covenant's reservoir.
+361952		Add ${1000} anima to your current covenant's reservoir.
 362169		Collect the appearances of the Ravencrest's Battleplate armor set.
 362332		Become Mudborne, rapidly absorbing <medium> damage and pulsing <medium> nature damage every second for 10 seconds. Periodic damage you take coalesces into pungent mud to feed the ritual, reducing this cooldown by 2 seconds.
 362793		Attaches the Aurelid Lure to your fishing rod.
@@ -9734,7 +9731,7 @@
 363591		Vendetta causes Poisons and Bleeds on your target to expire 100% faster.
 363592		Pistol Shot has a 100% chance to load a Hidden Bullet from your sleeves, up to 6 times. After loading 6 bullets, your next Pistol Shot also fires Between The Eyes as though 6 combo points were spent.
 363655		Permanently increases cyphers acquired by this character by 50%. Can only be used once per character.
-363665		Kill Command critical hits empower your next Cobra Shot or Multi-Shot, increasing the damage and cooldown reduction of Cobra Shot by 40% or causing Multi-Shot to grant an additional 6 sec of Beast Cleave.
+363665		Kill Command critical hits empower your next Cobra Shot or Multi-Shot, increasing the damage and cooldown reduction of Cobra Shot by 40% or causing Multi-Shot to grant an additional 6.0 sec of Beast Cleave.
 363666		Spending 40 Focus grants you 1 charge of Trick Shots.
 363667		Your Wildfire Bombs deal 20% additional damage. This bonus is increased to 50% for bombs empowered by Mad Bombardier.
 363668		Your Feral Spirits' attacks have a 20% chance to trigger Stormbringer, resetting the cooldown of your Stormstrike.
@@ -9792,7 +9789,7 @@
 364639		Avatar increases your damage dealt by an additional 10% and decreases damage taken by 10%. Avatar instantly grants Outburst.
 364642		Gain a legendary effect of your chosen Covenant.
 364667		Shiv causes enemies within 15 yards to take 40% increased damage from your Poisons and Bleeds for 9 seconds.
-364685		Hurl Feroz's herbal remedy. Lashers in the Catalyst Gardens struck by the effect will either return to a docile state or take 7 to 9 damage and become aggravated.
+364685		Hurl Feroz's herbal remedy. Lashers in the Catalyst Gardens struck by the effect will either return to a docile state or take 8 damage and become aggravated.
 364715		Casting Blessing of Summer grants Equinox after 10 sec. |cFFFFFFFFEquinox:|r The effectiveness of Blessing of Summer is increased by 100% for 10 sec.
 364719		Vanquisher's Hammer gains 1 additional charge. An additional cast of Word of Glory will automatically trigger Shield of the Righteous.
 364722		Ashen Hallow's duration is increased by 50%. Cancelling your Ashen Hallow early will reduce its cooldown by up to 50%, proportional to its remaining duration.
@@ -9943,7 +9940,7 @@
 370098		Combine the objects into something new!
 370150		Plucks feathers! 70% Non-Fatal!
 370183		Instantly trains any battle pet to gain 25 levels. The stone is consumed on use.
-370240		Add 2000 XP to a battle pet in the Beast family.
+370240		Add ${2000} XP to a battle pet in the Beast family.
 370241		Instantly upgrades an Elemental battle pet to Epic quality.
 370274		Direct the I.P.F. Mark 15 at a potentially frozen artifact for defrosting.
 370298		Combine 30 Key Fragments and 3 Key Framing together to create a Greater or Restored Obsidian Key.
@@ -10134,7 +10131,7 @@
 377990		Feed one of Valdrakken's hungry critters.
 378019		When Obtained: Imbues yourself in an arcane barrier that reduces damage taken and lashes out when struck.
 378032		Unleashes annoying robots in an area to distract and reveal all enemies for 30 sec. Usable in the Obsidian Citadel and adjacent lava fields.
-378041		Throw a Scrap Trap on the ground that will detonate for 25.09 fire damage when an enemy walks on it. Useable in the Obsidian Citadel and adjacent lava fields.
+378041		Throw a Scrap Trap on the ground that will detonate for 25 fire damage when an enemy walks on it. Useable in the Obsidian Citadel and adjacent lava fields.
 378089		Build a rocket capable of unstoppable flight that lasts for 1 min. Usable in the Obsidian Citadel and adjacent lava fields.
 378090		Changes your jump into a fiery leap. Deals Fire damage and knocks down enemies at the impact location. Usable in the Obsidian Citadel and adjacent lava fields.
 378091		Place a pristine figurine inspired by the tuskarr culture nearby which grants +15 Fishing skill to everyone who stands near it for 5 min.
@@ -10444,7 +10441,7 @@
 383416		Shrinks the caster and party members within 40 yards for 10 min.
 383463		Arachnophobia test.
 383503		Cover the recently deceased in a mourning cloth.
-383606		Open to gain 1250 Cosmic Flux.
+383606		Open to gain ${1250} Cosmic Flux.
 383668		Equip Prototype F. Usable in the Obsidian Citadel and adjacent lava fields.
 383675		Deals 290 to 430 Arcane damage to all enemies within 7 yards of impact. Useable in the Obsdian Citadel and adjacent lava fields.
 383728		Shoot a set of fireworks honoring the Blue Dragonflight.
@@ -10452,17 +10449,17 @@
 383731		Shoot a set of fireworks honoring the Green Dragonflight.
 383789		Ride the glider, reducing your falling speed for 2 min. Only usable in the Dragon Isles.
 383812		Your spells and abilities have a chance to call a Ruby Whelpling, which will try to be helpful and assist you in combat.
-383901	h	Gain 1000 Specialization Points for Dragon Isles Blacksmithing.
-383902	h	Gain 1000 Specialization Points for Dragon Isles Alchemy.
-383903	h	Gain 1000 Specialization Points for Dragon Isles Enchanting.
-383904	h	Gain 1000 Specialization Points for Dragon Isles Engineering.
-383905	h	Gain 1000 Specialization Points for Dragon Isles Herbalism.
-383906	h	Gain 1000 Specialization Points for Dragon Isles Inscription.
-383907	h	Gain 1000 Specialization Points for Dragon Isles Jewelcrafting.
-383908	h	Gain 1000 Specialization Points for Dragon Isles Leatherworking.
-383909	h	Gain 1000 Specialization Points for Dragon Isles Mining.
-383910	h	Gain 1000 Specialization Points for Dragon Isles Skinning.
-383911	h	Gain 1000 Specialization Points for Dragon Isles Tailoring.
+383901	h	Gain ${1000} Specialization Points for Dragon Isles Blacksmithing.
+383902	h	Gain ${1000} Specialization Points for Dragon Isles Alchemy.
+383903	h	Gain ${1000} Specialization Points for Dragon Isles Enchanting.
+383904	h	Gain ${1000} Specialization Points for Dragon Isles Engineering.
+383905	h	Gain ${1000} Specialization Points for Dragon Isles Herbalism.
+383906	h	Gain ${1000} Specialization Points for Dragon Isles Inscription.
+383907	h	Gain ${1000} Specialization Points for Dragon Isles Jewelcrafting.
+383908	h	Gain ${1000} Specialization Points for Dragon Isles Leatherworking.
+383909	h	Gain ${1000} Specialization Points for Dragon Isles Mining.
+383910	h	Gain ${1000} Specialization Points for Dragon Isles Skinning.
+383911	h	Gain ${1000} Specialization Points for Dragon Isles Tailoring.
 383931		Your harmful spells and abilities have a chance to impale the target with a shard of jagged ice, stacking up to 4.
 384009		Throw into a cooking fire in the Dragonscale Basecamp to make Charred Zandali Chilis.
 384129		Makes you immune to some annoyances. Persists through death. Lasts 12 hr.
@@ -10597,7 +10594,7 @@
 387288		Place a time-traveling cushion that can be sat on and moves through time for 5 min.
 387313		+10 Dragon Isles Tailoring Skill You have a chance to occasionally find cloth on Dragonkin in the Dragon Isles.
 387381		Place a cooling cushion to soothe a rough wipe.
-387431		Boon of the Covenants passively increases your damage and healing by an additional 5%.
+387431		Boon of the Covenants passively increases your damage and healing by an additional 5.0%.
 387447		Set up a vaguely comfortable mechanical seat. Better than sitting on the floor!
 387661		Faces adorn the back of this cloak, their appearance fading out of view as quickly as you notice them.
 387686		Shrouds the target in shadows.
@@ -10678,7 +10675,7 @@
 390467		Add the Oily Dropcap Head to your Dragon Isles Supplies.
 390468		Add the Inferno Seeds to your Dragon Isles Supplies.
 390568		Drain essence from defeated water elementals.
-390580		Deploys a landmine that detonates for 5100 to 6900 Fire damage.
+390580		Deploys a landmine that detonates for ${6000} Fire damage.
 390643		Perform the summoning ritual and commune with one of the Primal Turtles to gain its blessing. The ritual site can be found south of Uktulut Pier in The Waking Shores, near the remains of a dragon.
 390703		Add the Meaty Stem to your Dragon Isles Supplies.
 390704		Add the Hydro Life Seed to your Dragon Isles Supplies.
@@ -10879,16 +10876,16 @@
 393656		Fire Blast, Phoenix Flames, and Fireball deal 10% increased damage and their chance to critically strike is increased by 10%.
 393657		Ice Lance and Frozen Orb damage increased by 10%.
 393658		Consuming Fingers of Frost increases spell damage by 8% for 6 sec.
-393659		Hitting an enemy with Tiger Palm or Spinning Crane Kick grants Brewmaster's Rhythm, increasing damage dealt and reducing damage taken by 1% for 15 sec, stacking up to 4 times.
+393659		Hitting an enemy with Tiger Palm or Spinning Crane Kick grants Brewmaster's Rhythm, increasing damage dealt and reducing damage taken by 1.0% for 15 sec, stacking up to 4 times.
 393660		For each stack of Brewmaster's Rhythm, Purifying Brew clears 3% more of your damage delayed with Stagger.
 393661		Healing from your Enveloping Mist, Essence Font, and Vivify is increased by 10% on targets with your Renewing Mist.
-393663		Essence Font and Vivify healing are increased by 10% and your Renewing Mists on targets healed by Essence Font are extended by 1 sec for each direct heal.
+393663		Essence Font and Vivify healing are increased by 10% and your Renewing Mists on targets healed by Essence Font are extended by 1.0 sec for each direct heal.
 393666		Fists of Fury increases the damage dealt by your next 2 Rising Sun Kicks or Spinning Crane Kicks by 40%.
 393668		Fists of Fury now instead enhances your next 3 Rising Sun Kicks or Spinning Crane Kicks and enhanced kicks increase the damage of your next Fists of Fury by 7%, stacking up to 3 times.
 393670		Holy Shock increases the chance for your spells to critically strike by 4% for 10 sec.
 393672		Holy Light, Flash of Light, Light of Dawn, Word of Glory, and Bestow Faith healing is increased by 6% and their critical effects increase the damage or healing of your next Holy Shock by 20%.
 393673		Avenger's Shield grants you and your closest ally Ally of the Light, increasing Versatility by 8% for 8 sec.
-393674		Crusader Strike increases your Parry by 7% for 10 sec, and extends the duration of Ally of the Light by 1 sec.
+393674		Crusader Strike increases your Parry by 7% for 10 sec, and extends the duration of Ally of the Light by 1.0 sec.
 393675		Judgment, Blade of Justice, and Wake of Ashes damage increased by 15%.
 393677		Your damaging Holy Power abilities deal 10% increased damage.
 393679		Power Word: Shield increases the effectiveness of your next direct damage or healing spell by 10%.
@@ -10897,11 +10894,11 @@
 393683		When Holy Word: Serenity or Holy Word: Sanctify finish their cooldown, you gain 10% critical strike chance for 6 sec.
 393684		Mind Blast increases the damage of your next Devouring Plague by 12%, stacking up to 3 times.
 393685		Devouring Plague increases your haste by 4% for 8 sec.
-393688		Lightning Bolt, Chain Lightning, and Lava Burst increase the damage of your next Earth Shock or Earthquake by 3%, stacking up to 3 times.
+393688		Lightning Bolt, Chain Lightning, and Lava Burst increase the damage of your next Earth Shock or Earthquake by 3.0%, stacking up to 3 times.
 393689		Increases the speed you craft Dragon Isles recipes by 24%.|n|nLasts 30 min and through death. Consuming an identical phial will add another 30 min.
 393691		Stormstrike increases the damage of your next direct Fire, Frost, or Nature spell by 10% and causes it to generate 1 additional stack of Maelstrom Weapon.
 393692		Increases the speed you craft Dragon Isles recipes by 30%.|n|nLasts 30 min and through death. Consuming an identical phial will add another 30 min.
-393693		Consuming Maelstrom Weapon stacks increases your Haste by 0.5% per stack for 3 sec.
+393693		Consuming Maelstrom Weapon stacks increases your Haste by 0.50% per stack for 3 sec.
 393695		While Healing Stream Totem is active, your chance to critically strike is increased by 15%.
 393697		Your critical heals have 220% effectiveness instead of the usual 200%.
 393698		When Agony grants you a Soul Shard, you have a chance to gain Cruel Inspiration, increasing your haste by 12% for 6 sec.
@@ -10968,10 +10965,10 @@
 394317		Serve tea with your Whale Bone Tea Set.
 394318		Serve tea with your Dragon Tea Set.
 394505		Teaches you how to create Elemental Potions of Ultimate Power and Potion Cauldrons of Ultimate Power.
-394704		Grants 2500 reputation with the Valdrakken Accord.
-394713		Grants 2500 reputation with the Valdrakken Accord.
-394716		Grants 2500 reputation with the Dragonscale Expedition.
-394718		Grants 2500 reputation with the Iskaara Tuskarr.
+394704		Grants ${2500} reputation with the Valdrakken Accord.
+394713		Grants ${2500} reputation with the Valdrakken Accord.
+394716		Grants ${2500} reputation with the Dragonscale Expedition.
+394718		Grants ${2500} reputation with the Iskaara Tuskarr.
 394780		Unlocks this customization option for the Renewed Proto-Drake at the Rostrum of Transformation.
 394788		Read the book to gain the knowledge needed to befriend lesser dragonkin.
 394789		Unlocks this customization option for the Highland Drake at the Rostrum of Transformation.
@@ -11055,10 +11052,10 @@
 396767		Recklessly, but nonetheless effectively, remove a Tinker module from its socket for later use.
 396776		Restores 30% health.
 396781		Swaps positions with a hostile player.
-396830		Grants 2500 reputation with the Dragonscale Expedition.
-396832		Grants 2500 reputation with the Iskaara Tuskarr.
-396834		Grants 2500 reputation with the Valdrakken Accord.
-396835		Grants 2500 reputation with the Maruuk Centaur.
+396830		Grants ${2500} reputation with the Dragonscale Expedition.
+396832		Grants ${2500} reputation with the Iskaara Tuskarr.
+396834		Grants ${2500} reputation with the Valdrakken Accord.
+396835		Grants ${2500} reputation with the Maruuk Centaur.
 396896		Arm a Timewalker Resistance Defender with a weapon that will stun its target periodically.
 396963		Unleashes a stampede of murlocs.
 397012		Restores 20% of your health per second for 5 sec. Must remain seated while eating. Note: May cause excitability.
@@ -11351,7 +11348,7 @@
 405508		Soul Fragments heal for 10% more and generating a Soul Fragment increases your Fire damage by 2% for 6 sec. Multiple applications may overlap.
 405509		Shear and Fracture deal Fire damage, and after consuming 60 Soul Fragments, your next cast of Shear or Fracture will apply Fiery Brand for 3 sec to its target.
 405510		Sunfire radius increased by 3 yds. Sunfire, Moonfire and Shooting Stars damage increased by 20%.
-405512		Your auto-attacks have a 25% chance to grant Shadows of the Predator, increasing your Agility by 1%. Each application past 5 has an increasing chance to reset to 2 stacks.
+405512		Your auto-attacks have a 25% chance to grant Shadows of the Predator, increasing your Agility by 1.0%. Each application past 5 has an increasing chance to reset to 2 stacks.
 405513		When a Shadows of the Predator application resets stacks, you gain 8% increased Agility and you generate 1 combo point every 2 secs for 8 sec.
 405514		When you take damage, Mangle and Thrash damage and Rage generation are increased by 15% for 8 sec and you heal for 6% of damage taken over 8 sec.
 405515		Maul damage increased by 20% and casting Ironfur or Maul increases your maximum health by 3% for 12 sec, stacking 5 times.
@@ -11363,11 +11360,11 @@
 405521		Teleports the caster to Morqut Village. Must be within the Forbidden Reach to activate.
 405522		After casting 4 empower spells, gain Essence Burst immediately and another 3 sec later.
 405524		Cobra Shot and Kill Command damage increased by 15%.
-405525		Cobra Shot, Kill Command, and Multi-Shot reduce the cooldown of Bestial Wrath by 2 sec.
+405525		Cobra Shot, Kill Command, and Multi-Shot reduce the cooldown of Bestial Wrath by 2.0 sec.
 405526		Arcane Shot and Multi-Shot deal 10% increased damage and have an 8% chance to grant the Deathblow effect.
 405527		Kill Shot deals 15% increased damage and reduces the cooldown of Aimed Shot and Rapid Fire by 1.5 sec.
 405528		Wildfire Bomb damage increased by 10%, and throwing a Wildfire Bomb increases the damage of your next Kill Command by 40%.
-405530		Every 30 Focus spent reduces the cooldown of Wildfire Bomb by 1 sec.
+405530		Every 30 Focus spent reduces the cooldown of Wildfire Bomb by 1.0 sec.
 405532		Arcane Surge increases Spell Damage by an additional 10% and its duration is increased by 3 sec.
 405534		Phoenix Flames applies Charring Embers to all enemies it damages, increasing their damage taken from you by 6% for 14 sec.
 405535		When your direct damage spells hit an enemy affected by Charring Embers 25 times the damage of your next 2 Phoenix Flames is increased by 100% and they refund a charge on use.
@@ -11377,7 +11374,7 @@
 405540		Rising Sun Kick grants a stack of Elusive Brawler, and when you dodge, the damage and critical strike chance of your next Spinning Crane Kick or Rising Sun Kick is increased by 5%, stacking up to 5.
 405541		Renewing Mist, Soothing Mist, and Enveloping Mist healing increased by 12%.
 405542		Drinking a Tea increases the healing of your Vivify and Renewing Mists by 40% for 6 sec.
-405545		Holy Shock's critical strikes heal for 80% more and reduce the cooldown of Light's Hammer by 2 sec, or Holy Prism by 1 sec.
+405545		Holy Shock's critical strikes heal for 80% more and reduce the cooldown of Light's Hammer by 2 sec, or Holy Prism by 1.0 sec.
 405546		Light's Hammer heals 100% more frequently and generates 1 Holy Power every 4 sec. Holy Prism's healing is increased by 40% and it generates 1 Holy Power if cast on an enemy target, or 3 if cast on an ally.
 405547		Avenger's Shield causes targets struck to burn with Heartfire, dealing an additional 20% of damage dealt over 5 sec. Heartfire heals you for 100% of the damage it deals.
 405548		Judgment critical strikes apply Heartfire and can trigger Grand Crusader.
@@ -11398,13 +11395,13 @@
 405565		Gain Stormkeeper every 50 sec.
 405566		For 8 sec after you consume Stormkeeper, your Lightning Bolt, Lava Burst, Icefury, and Frost Shock generate 50% more Maelstrom, and your Chain Lightning, Lava Beam, and Earthquake deal 20% increased critical damage.
 405568		Sundering increases your Physical and Fire damage dealt by 20% for 15 sec and your next 2 Chain Lightning casts deal 20% increased damage and refund 50% of Maelstrom Weapon stacks consumed.
-405570		Each ally healed by Tidewaters increases your healing done by 1% for 8 sec and increases the healing of your next Healing Wave or Healing Surge by 10%, or your next Chain Heal by 2%.
+405570		Each ally healed by Tidewaters increases your healing done by 1.0% for 8 sec and increases the healing of your next Healing Wave or Healing Surge by 10%, or your next Chain Heal by 2%.
 405571		Vile Taint cooldown reduced by 5 sec and Phantom Singularity cooldown reduced by 12 sec. Vile Taint and Phantom Singularity damage increased by 60%.
 405572		Enemies damaged by Phantom Singularity gain Infirmity for its duration and enemies damaged by Vile Taint gain Infirmity for 10 sec, increasing damage taken by 10%.
 405573		Demonbolt deals 20% additional damage. Consuming a Demonic Core reduces the cooldown of Grimoire: Felguard by 0.5 sec.
 405574		Grimoire: Felguard damage increased by 20%. While Grimoire: Felguard is active, all of your demons deal 20% additional damage.
 405575		Channel Demonfire bolts, Immolate, and Incinerate have a chance to fire an additional Demonfire bolt. These bolts deal 50% increased damage to their main target.
-405576		Demonfire bolts increase your Fire damage by 1% for 13 sec, stacking up to 8 times. Gaining a stack does not refresh the duration. Casting Channel Demonfire resets this effect.
+405576		Demonfire bolts increase your Fire damage by 1.0% for 13 sec, stacking up to 8 times. Gaining a stack does not refresh the duration. Casting Channel Demonfire resets this effect.
 405579		Rampage damage and critical strike chance increased by 15%.
 405580		Rampage causes your next Bloodthirst to have a 12% increased critical strike chance, deal 35% increased damage and generate 2 additional Rage. Stacking up to 10 times.
 405581		Shield Slam deals 15% increased damage and reduces the cooldown of Last Stand by 2 sec. During Last Stand these effects are doubled.
@@ -11448,9 +11445,9 @@
 407886		Stand still to take pictures of nearby proto-dragons.
 408067		Bump fists with your best brul!
 408595		Combine 10 Dracothyst Shards into a whole Dracothyst.
-409074		Grants 1000 reputation with the Loamm Niffen.
-409092		Grants 1000 reputation with the Valdrakken Accord.
-409125		Grants 1000 reputation with the Dragonscale Expedition.
+409074		Grants ${1000} reputation with the Loamm Niffen.
+409092		Grants ${1000} reputation with the Valdrakken Accord.
+409125		Grants ${1000} reputation with the Dragonscale Expedition.
 409147		Dig a tunnel back to Loamm from elsewhere in Zaralek Cavern.
 409218		Bestow a Temporal Gossamer to friendly players. Empowering the Temporal Gossamer can further assist the Evoker in finding Temporal Vestigials. Ancient Memories will also teach a friendly Blacksmith, Jewelcrafter, or Engineer how to craft a piece of the Oathbinder.
 409277		Throw a rock at a current enemy target, making them regret their decision to cross you during a dig.
@@ -11519,7 +11516,7 @@
 411474		Discard a Boulder Pebble.
 411553		Give Myrrit the map, allowing him to go on another dig with you. Must be used near Myrrit in Loamm. Myrrit can hold up to 3 maps at a time.
 411580		Grants 500 reputation with the Loamm Niffen.
-411602		Grants 2500 reputation with the Loamm Niffen.
+411602		Grants ${2500} reputation with the Loamm Niffen.
 411613		Set the dungeon map of a Mythic Keystone to The Vortex Pinnacle.
 411634		Add a socket to a Dragonflight Season 2 item that does not already have one. Can be used on Helms, Necks, Bracers, Belts, or Rings.
 411653		Plant the Nightmare Banner.
@@ -11775,8 +11772,8 @@
 421823		Collect the appearances contained in the Cosmic Weapons Cache.
 421833		Open to gain 500 Paracausal Flakes.
 421843		Sprinkle water upon enchanted shrubs, giving them the energy to deliver themselves to Magnolia Oaken.
-421860		Crush to gain 1000 Paracausal Flakes.
-421862		Read to gain 1000 reputation with Soridormi.
+421860		Crush to gain ${1000} Paracausal Flakes.
+421862		Read to gain ${1000} reputation with Soridormi.
 421889		Combine the Titan Crystal Shard, Titan Crystal Tip, and Titan Light Focuser to restore the Titan Focusing Crystal component.
 421891		Combine 2 Titan Block Key Fragments to restore the Titan Block Key component.
 421892		Combine the Titan Energy Core and Titan Cube Housing to restore the Titan Energy Cube component.
@@ -11805,17 +11802,17 @@
 422842		Increase mastery by 3% while within a delve.
 422843		Increase haste by 3% while within a delve.
 422850		Consuming Runic Power has a chance to cause your next Heart Strike to apply Ashen Decay, reducing damage dealt to you by 10% and increasing your damage dealt to afflicted targets by 20% for 8 sec.
-422851		Soul Reaper's execute damage and Abomination Limb's damage applies Ashen Decay to enemy targets, and Heart Strike and Blood Boil's direct damage extends Ashen Decay by 1 sec.
+422851		Soul Reaper's execute damage and Abomination Limb's damage applies Ashen Decay to enemy targets, and Heart Strike and Blood Boil's direct damage extends Ashen Decay by 1.0 sec.
 422852		Chill Streak's range is increased by 4 yds and can bounce off of you. Each time Chill Streak bounces your damage is increased by 4% for 12 sec, stacking up to 5 times.
 422853		Chill Streak can bounce 3 additional times and each time it bounces, you have a 35% chance to gain a Rune, reduce Chill Streak cooldown by 5 sec, or reduce the cooldown of Empower Rune Weapon by 6 sec.
 422854		Apocalypse summons an additional Magus of the Dead. Your Magus of the Dead Shadow Bolt now fires a volley of Shadow Bolts at up to 4 nearby enemies.
 422855		Each Rune you spend increases the duration of your active Magi by 0.5 sec and your Magi will now also cast Amplify Damage, increasing the damage you deal by 5% for 10 sec.
 422857		Blade Dance automatically triggers Throw Glaive on your primary target for 100% damage and each slash has a 50% chance to Throw Glaive an enemy for 35% damage.
-422859		Throw Glaive reduces the remaining cooldown of The Hunt by 2 sec, and The Hunt's damage over time effect lasts 6 sec longer.
+422859		Throw Glaive reduces the remaining cooldown of The Hunt by 2.0 sec, and The Hunt's damage over time effect lasts 6 sec longer.
 422860		When you attack a target afflicted by Sigil of Flame, your damage and healing are increased by 2% and your Stamina is increased by 2% for 8 sec, stacking up to 5.
 422862		When Eclipse ends or when you enter combat, enter a Dreamstate, reducing the cast time of your next 2 Starfires or Wraths by 40% and increasing their damage by 100%.
 422863		Starsurge or Starfall increase your current Eclipse's Arcane or Nature damage bonus by an additional 2%, up to 10%.
-422865		Each 40 Rage you spend while Rage of the Sleeper is active extends its duration by 1 sec, up to 5. Your Dream Thorns become Blazing Thorns, causing 100% of damage absorbed to be reflected at the attacker.
+422865		Each 40 Rage you spend while Rage of the Sleeper is active extends its duration by 1.0 sec, up to 5.0. Your Dream Thorns become Blazing Thorns, causing 100% of damage absorbed to be reflected at the attacker.
 422867		Consuming Clearcasting now causes your Regrowth to also cast Nourish onto a nearby injured ally at 200% effectiveness, preferring those with your heal over time effects.
 422868		Every third Prescience lasts 100% longer.
 422870		While Dragonrage is active you gain Emerald Trance every 6 sec, increasing your damage done by 5%, stacking up to 5 times.
@@ -11837,21 +11834,21 @@
 422889		Renewing Mist applies Chi Harmony to its initial target, increasing their healing taken from you by 25% for 8 sec.
 422890		20% of all healing you do to targets with Chi Harmony is stored and then dispersed evenly among your allies with Renewing Mist when Chi Harmony fades or is refreshed.
 422891		Free Spinning Crane Kicks grant Blackout Reinforcement, increasing the damage of your next Blackout Kick by 250%. Melee abilities have a chance to grant Blackout Reinforcement.
-422892		Blackout Reinforcement empowered Blackout Kicks reduce the cooldown of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch by 3 sec. Damage of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch increased by 4%.
+422892		Blackout Reinforcement empowered Blackout Kicks reduce the cooldown of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch by 3.0 sec. Damage of Fists of Fury, Rising Sun Kick, Strike of the Windlord, and Whirling Dragon Punch increased by 4%.
 422894		Daybreak now increases Haste by 25% for 6 sec and its cooldown is reduced by 15 sec.
 422896		While you are within an empowered Consecration, your abilities have a chance to deal 40% bonus damage or healing as Fire.
-422899		Smite and Penance damage increased by 20% and Smite extends the duration of an active Atonement by 2 sec.
+422899		Smite and Penance damage increased by 20% and Smite extends the duration of an active Atonement by 2.0 sec.
 422901		Holy Word: Serenity applies 18 sec of Renew to its target. Holy Word: Sanctify applies 6 sec of Renew to allies it heals.
 422902		Renew's healing has a chance to cause your next Holy Word: Sanctify or Holy Word: Serenity to not consume a charge when cast and cost 50% less Mana, accumulating up to 2 charges.
 422904		Each time you take damage from Shadow Word: Death, gain a stack of Death's Torment, increasing the initial damage of your next cast of Shadow Word: Pain by 225% or increasing the damage of your next Shadow Crash by 50%, stacking up to 12 times.
-422905		Each 10 energy you spend grants Natureblight, granting 1% attack speed and 1% Nature Damage for 6 sec. Multiple instances of Natureblight may overlap, up to 12.
+422905		Each 10 energy you spend grants Natureblight, granting 1.0% attack speed and 1.0% Nature Damage for 6 sec. Multiple instances of Natureblight may overlap, up to 12.
 422907		Sinister Strike has an additional 10% chance of striking an additional time.
 422908		Roll the Bones additionally refreshes a random Roll the Bones combat enhancement buff you currently possess.
 422909		Your shadow clones deal 20% increased damage with all attacks and grant you 2 combo points per clone when summoned.
 422910		Using Eviscerate, Rupture, or Black Powder has a chance to summon a shadow clone to echo your finishing move for 70% additional Shadow damage.
-422911		Primordial Wave also casts an Elemental Blast at the target at 70% effectiveness, and grants you all three Elemental Blast bonus effects for 10 sec.
+422911		Primordial Wave also casts an Elemental Blast at the target at 70% effectiveness, and grants you all three Elemental Blast bonus effects for 10.0 sec.
 422913		Primordial Wave summons a Lightning Feral Spirit that increases your Nature damage dealt by 20% for 15 sec.
-422914		Summoning a Feral Spirit reduces the cooldown of Primordial Wave by 7 sec.
+422914		Summoning a Feral Spirit reduces the cooldown of Primordial Wave by 7.0 sec.
 422915		Chain Heal, Healing Surge, and Healing Wave mark their initial target with a Tidal Reservoir, causing them to receive 15% of all Riptide healing you deal for 15 sec.
 422916		Riptide's healing is increased by 25%. If Riptide is active on the same target as Tidal Reservoir, its heal over time effect has a 6% chance to create a new Riptide on a nearby ally.
 422917		Soul Rot deals 15% increased damage and lasts an additional 4 sec.
@@ -11862,7 +11859,7 @@
 422925		Odyn's Fury deals 50% increased damage and causes your next 3 Bloodthirsts to deal 150% additional damage and have 100% increased critical strike chance against its primary target.
 422926		Bloodthirst critical strikes reduce the cooldown of Odyn's Fury by 2.5 sec.
 422927		Spending Rage has a chance to cause your next Shield Slam to consume your bleeds on a target, instantly dealing 40% of the remaining damage of your Deep Wounds and Rend and 100% of Thunderous Roar's, and reducing your damage taken by 10% for 5 sec.
-422928		For each bleed effect consumed from a target, your damage taken is reduced by an additional 2%. When Shield Slam consumes a bleed, the cooldown of Thunder Clap is reset and the cooldown of Thunderous Roar is reduced by 3 sec.
+422928		For each bleed effect consumed from a target, your damage taken is reduced by an additional 2%. When Shield Slam consumes a bleed, the cooldown of Thunder Clap is reset and the cooldown of Thunderous Roar is reduced by 3.0 sec.
 422973		Calls down Vyranoth's icy wrath on Wildfire enemies in the area to stun them and increase their damage taken. Dispels shadowflame shields.
 423067		Collect the appearances of the Raiment of Amirdrassil set. This set can only be used by Night Elf characters.
 423074		Increase maximum health, haste, and mastery by 5% while within a delve.
@@ -11911,8 +11908,8 @@
 425586		Grants 50 reputation with the Dream Wardens.
 425587		Grants 250 reputation with the Dream Wardens.
 425588		Grants 500 reputation with the Dream Wardens.
-425590		Grants 2500 reputation with the Dream Wardens.
-425591		Grants 2500 reputation with the Loamm Niffen.
+425590		Grants ${2500} reputation with the Dream Wardens.
+425591		Grants ${2500} reputation with the Loamm Niffen.
 425647		Unlocks this customization option for the Highland Drake at the Rostrum of Transformation.
 425693		Add a socket to a Dragonflight Season 3 item that does not already have one. Can be used on Helms, Bracers, Belts, or Rings.
 425813		Use the light to expose a hidden shadow.
@@ -11965,7 +11962,7 @@
 426512		Touching the Ironfur grants you immense resilience for a few minutes while outdoors in the Emerald Dream!
 426620		Teleport to the coordinates stored in the hologem's memory.
 426679		Put down a post for nearby owls to rest on.
-426729		Grants 2500 reputation with the Dream Wardens.
+426729		Grants ${2500} reputation with the Dream Wardens.
 426767		Stand still to take pictures of nearby wildlife.
 426871		Channel at a targeted dreamsaber, attuning the mark to their form.
 426874		Use the juice of a Dream Fruit to resuscitate an injured Sprite Dreamer.
@@ -12005,7 +12002,7 @@
 427844		Bestow the blessing of Coalesced Moonlight.
 427939		Collect the appearances of various weapons Lady Moonberry has collected during her travels.
 427968		Use the charm on a target under 50% health to burn away Mueh'zala's influence.
-427993		Inflicts 8 to 9 Holy damage to enemies within 10 yards of the impact. This may reveal hidden items as well.
+427993		Inflicts 8 Holy damage to enemies within 10 yards of the impact. This may reveal hidden items as well.
 428045		Unlocks the Boreal Dreamtalon form customization option in the barbershop.
 428050		Unlocks the Auroral Dreamtalon form customization option in the barbershop.
 428081		Collect the appearances of the Burden of Unrelenting Justice.
@@ -12076,7 +12073,7 @@
 429136		Fully attune this item and receive the Rune of Shadowbinding.
 429137		Fully attune this item and receive the Concentrated Sophic Vellum.
 429141		Each time you shapeshift into Moonkin Form, your shapeshifted form will be randomized.
-429240		Grants 1000 reputation with the Dream Wardens.
+429240		Grants ${1000} reputation with the Dream Wardens.
 429364		Plant a banner representing your successes against the Dreaming.
 429468		Collect the appearances of the Darkspear heritage armor. This includes the Covenant of the Darkspear set, the Loyalty of the Darkspear set, and two masks from Darkspear-allied loa. These appearances can only be used by Darkspear troll characters.
 429921		Combine 2 Splintered Spark of Awakening to create a Spark of Awakening.
@@ -12103,7 +12100,7 @@
 431019		Play near a Hearthstone Game Table.
 431058		Shoots a lovely firework into the air.
 431168		Rapid Fire deals 20% additional damage. Trick Shots causes Rapid Fire to launch a Volley for 6 sec, dealing 100% of normal damage.
-431172		Every 10 Focus you spend has a 3% chance to reset the cooldown of Rapid Fire and cause your next Rapid Fire to shoot 100% additional shots during its channel.
+431172		Every 10 Focus you spend has a 3.0% chance to reset the cooldown of Rapid Fire and cause your next Rapid Fire to shoot 100% additional shots during its channel.
 431325		Collect the appearances of the Dreadlord's Shadowsbane Regalia.
 431326		Collect the appearances of the Dreadlord's Venombane Regalia.
 431329		Collect the appearances of the Love Witch's Attire.
@@ -12491,7 +12488,7 @@
 440348		Soul Rot now resembles the Night Fae Covenant Ability.
 440354		Infuses the target with brilliance, increasing their Intellect by 4% for 1 hr. If the target is in your party or raid, all party and raid members will be affected.
 440355		Infuses the target with vitality, increasing their Stamina by 4% for 1 hr. If the target is in your party or raid, all party and raid members will be affected.
-440361		Infuse a friendly target with the power of the wild, increasing their Versatility by 2.4% for 1 hr. If target is in your party or raid, all party and raid members will be affected.
+440361		Infuse a friendly target with the power of the wild, increasing their Versatility by 2% for 1 hr. If target is in your party or raid, all party and raid members will be affected.
 440364		Increases the attack power of all raid and party members within 100 yards by 4% for 1 hr.
 440537		Awaken the power within Nasz'uro, the Unbound Legacy, increasing its item level to 502 and allowing it to be upgraded further.
 440572		Awaken the power within Fyr'alath the Dreamrender, increasing its item level to 502 and allowing it to be upgraded further.
@@ -12533,7 +12530,7 @@
 440973		Collect the appearances of this armor set. Appearances only usable by a Shaman.
 441033		Retrieving an item.
 441076		Increases Haste by 15% for all party and raid members. Lasts 40 sec. Allies receiving this effect will become Exhausted and be unable to benefit from Bloodlust, Heroism, or similar effects again for 10 min.
-441079		Increases your mana regeneration by 1000% for 6 sec. Reduces movement speed by 50%.
+441079		Increases your mana regeneration by ${1000}% for 6 sec. Reduces movement speed by 50%.
 441117		Fully restores Skyriding Charges and grants a burst of flying speed. Only usable while dragonriding.
 441151		Healing an ally beneath 35% health will grant them a shield absorbing 50% of the amount healed.
 441153		Dispels all harmful curse, magic, poison, and disease effects from the target ally.
@@ -12792,17 +12789,17 @@
 450904		Fog beast residue imbues you, increasing Versatility by 10% for 30 sec.
 450905		Fog beast residue imbues you, reducing damage taken by 15% for 30 sec.
 450906		Roots all enemies within 6 yards in place for 15 sec. Damage may interrupt the effect. Targets that are rooted take 10% increased damage from you.
-450934	h	Gain 1000 Specialization Points for Khaz Algar Alchemy.
-450935	h	Gain 1000 Specialization Points for Khaz Algar Blacksmithing.
-450936	h	Gain 1000 Specialization Points for Khaz Algar Enchanting.
-450937	h	Gain 1000 Specialization Points for Khaz Algar Engineering.
-450938	h	Gain 1000 Specialization Points for Khaz Algar Herbalism.
-450940	h	Gain 1000 Specialization Points for Khaz Algar Inscription.
-450942	h	Gain 1000 Specialization Points for Khaz Algar Jewelcrafting.
-450943	h	Gain 1000 Specialization Points for Khaz Algar Leatherworking.
-450944	h	Gain 1000 Specialization Points for Khaz Algar Mining.
-450945	h	Gain 1000 Specialization Points for Khaz Algar Skinning.
-450947	h	Gain 1000 Specialization Points for Khaz Algar Tailoring.
+450934	h	Gain ${1000} Specialization Points for Khaz Algar Alchemy.
+450935	h	Gain ${1000} Specialization Points for Khaz Algar Blacksmithing.
+450936	h	Gain ${1000} Specialization Points for Khaz Algar Enchanting.
+450937	h	Gain ${1000} Specialization Points for Khaz Algar Engineering.
+450938	h	Gain ${1000} Specialization Points for Khaz Algar Herbalism.
+450940	h	Gain ${1000} Specialization Points for Khaz Algar Inscription.
+450942	h	Gain ${1000} Specialization Points for Khaz Algar Jewelcrafting.
+450943	h	Gain ${1000} Specialization Points for Khaz Algar Leatherworking.
+450944	h	Gain ${1000} Specialization Points for Khaz Algar Mining.
+450945	h	Gain ${1000} Specialization Points for Khaz Algar Skinning.
+450947	h	Gain ${1000} Specialization Points for Khaz Algar Tailoring.
 450951		Set the skill of all Khaz Algar professions you know to their maximum value and teaches you all associated recipes.
 450959		Provides a comforting light in even the darkest mine, increasing movement speed by 25% and reducing Shadow damage taken by 25%. Lasts for 10 min. Only useable in Khaz Algar.
 450974		Occasionally deal additional Fire damage when attacking. Lasts for 10 min. Only useable in Khaz Algar.
@@ -12902,8 +12899,8 @@
 453623		Blackout Kick and Keg Smash deal 20% additional damage, and Shuffle also grants 3% damage reduction.
 453624		Blackout Kick increases your damage dealt by 1% for 15 sec, stacking up to 3, and has a chance to reset the cooldown of Keg Smash and make its next cast cost no energy.
 453625		Your other melee abilities increase the damage of your next Tiger Palm by 25%, stacking up to 6 times. 15% of Tiger Palm's damage is dealt onto nearby enemies, reduced beyond 5 targets.
-453626		Tiger Palm increases the damage of your next melee ability by 5%.
-453627		Vivify extends the duration of Renewing Mist and Enveloping Mist on its primary target by 3 sec, up to 3 sec.
+453626		Tiger Palm increases the damage of your next melee ability by 5.0%.
+453627		Vivify extends the duration of Renewing Mist and Enveloping Mist on its primary target by 3.0 sec, up to 3.0 sec.
 453628		Enveloping Mist and Renewing Mist healing increased by 10%.
 453630		Your damage is increased by 0.5% per active Bone Shield charge. Taking damage while below 6 Bone Shield charges has a chance to generate 1-2 Bone Shield charges.
 453631		Consuming Runic Power has a chance to increase your Strength by 10% for 8 sec.
@@ -12940,18 +12937,18 @@
 453667		Lunar Eclipse and Solar Eclipse each increase the Astral Power Wrath generates by 2 and Starfire generates by 5.
 453668		Your healing is increased by 8% when consuming Soul of the Forest's bonus and for 6 sec afterward.
 453669		Regrowth, Wild Growth, and Swiftmend healing increased by 10%.
-453670		Tiger's Fury increases your chance to Critically Strike for 10 sec, starting at 6% and increasing by 1% every 2 sec.
-453671		Ebon Might increases primary stats by an additional 0.4% of your own every 2 sec it remains active, up to 2%.
+453670		Tiger's Fury increases your chance to Critically Strike for 10 sec, starting at 6% and increasing by 1.0% every 2 sec.
+453671		Ebon Might increases primary stats by an additional 0.4% of your own every 2 sec it remains active, up to 2.0%.
 453672		Upheaval deals 15% increased damage and increases the damage of your next 2 Eruption casts by 15%.
 453673		Reversion's healing is increased by 10%, and it has a 50% chance to grant 1 additional stack of Temporal Compression.
 453674		Temporal Compression increases the healing of your next empower spell by 5% per stack.
-453675		Eternity Surge and Shattering Star's cooldowns are decreased by 1 sec and Eternity Surge now grants Essence Burst.
+453675		Eternity Surge and Shattering Star's cooldowns are decreased by 1.0 sec and Eternity Surge now grants Essence Burst.
 453676		Disintegrate damage increased by 6% and Pyre damage increased by 6%.
 453677		Serendipity is 10% more effective.
 453678		Heal, Flash Heal, and Prayer of Healing have a 50% chance to cast again at 35% effectiveness.
 453679		Smite and Penance increase the damage of your next Mind Blast by 25% or absorb amount of your next Power Word: Shield by 15%, up to 3 times.
-453680		Atonement healing increased by 5%.
-453681		The duration of Devouring Plague is increased by 1 sec.
+453680		Atonement healing increased by 5.0%.
+453681		The duration of Devouring Plague is increased by 1.0 sec.
 453682		Devouring Plague increases your damage done by 2% for 10 sec, multiple applications may overlap.
 453684		Earth Shock damage increased by 25%. Earthquake damage increased by 25%.
 453685		Spending Maelstrom grants you 5% increased critical strike chance and 10% increased critical damage dealt for 5 sec.
@@ -12960,7 +12957,7 @@
 453707		Soul Cleave deals 10% increased damage and has a 25% chance to shatter 1 Lesser Soul fragments from a target it hits.
 453708		Activating Feral Spirits summons 1 extra Feral Spirit.
 453710		Consuming a Soul Fragment increases the damage and healing of your next Fel Devastation by 2%, up to 30%.
-453713		When your bleeds deal damage, they have a chance to grant you Vile Tincture for 8 sec, increasing your poison damage by 1% per stack (up to 5 stacks).
+453713		When your bleeds deal damage, they have a chance to grant you Vile Tincture for 8 sec, increasing your poison damage by 1.0% per stack (up to 5 stacks).
 453714		While you have 5 or more stacks of Vile Tincture, Garrote, Rupture, and Crimson Tempest deal 10% additional damage.
 453715		Your Sinister Strike, Pistol Shot, and Ambush have a 35% chance to Ethereal Rampage, dealing 30% increased damage as Shadow.
 453716		Symbols of Death increases the damage of your next Secret Technique by 20%.
@@ -13316,10 +13313,10 @@
 462172		Proudly show the world your most treasured companion.
 462407		Guaranteed to let the imbiber speak to rats.
 462526		Your spells and abilities have a low chance of triggering the Singing Thunder Citrine effects of 4 nearby allies. Whenever an allied player dies, this effect is triggered immediately.
-462527		Grants 8211 Stamina and increases your size slightly. In addition, being above 80% health causes attackers to take 8839 Frost damage.
+462527		Grants ${8211} Stamina and increases your size slightly. In addition, being above 80% health causes attackers to take ${8838} Frost damage.
 462528		Your spells and abilities have a chance to cast a random Singing Citrine effect at 150% effectiveness.
-462534		Grants 1888 of your highest secondary stat.
-462535		Grants 1510 Mastery. In addition, all other Singing Citrine effects are increased based on your total Mastery.
+462534		Grants ${1887} of your highest secondary stat.
+462535		Grants ${1510} Mastery. In addition, all other Singing Citrine effects are increased based on your total Mastery.
 462536		Grants 472 of every secondary stat.
 462576		Something skitters in the corner of your eyes. Everywhere.
 462683		Summon Lil Wick to carry you around. Only usable outdoors.
@@ -13419,7 +13416,7 @@
 466876		Add the Xal'atath's Bargain: Devour affix to a Mythic Keystone.
 466877		Add the Xal'atath's Guile affix to a Mythic Keystone.
 466879		Add the Challenger's Peril affix to a Mythic Keystone.
-466882		Paint a target location, causing a powerful warhead to land there after 10 sec, dealing 131.2 Fire damage to all enemies within 12 yards. Usable in the outdoor areas of Siren Isle.
+466882		Paint a target location, causing a powerful warhead to land there after 10 sec, dealing 131 Fire damage to all enemies within 12 yards. Usable in the outdoor areas of Siren Isle.
 466946		Using this will reset your position to where you started. Hopefully.
 466964		Unlocks this customization option for the Gob-Trotter at the Rostrum of Transformation.
 466966		Unlocks this customization option for the Gob-Trotter at the Rostrum of Transformation.
@@ -13835,9 +13832,9 @@
 1215496		Upgrades your Wormhole Generator: Khaz Algar to support locations in Undermine. This upgrade applies to your entire Warband.
 1215566		Defuse to preserve your life and, more importantly, the fireworks.
 1215609		Casting Renewing Mist applies |cFFFFFFFFInsurance!|r for 6 sec. The healing of |cFFFFFFFFInsurance!|r is increased by up to 50% in proportion to the coverage Renewing Mist has on you and up to 10 allies.
-1215610		Verdant Embrace always grants |cFFFFFFFFInsurance!|r to you and your target for 6 sec and its cooldown is reduced by 4 sec.
+1215610		Verdant Embrace always grants |cFFFFFFFFInsurance!|r to you and your target for 6 sec and its cooldown is reduced by 4.0 sec.
 1215611		When you cast Healing Rain, 1 ally in the radius has |cFFFFFFFFInsurance!|r applied to them. When |cFFFFFFFFInsurance!|r is consumed, your next Chain Heal, Healing Surge, or Healing Wave is increased by 10%.
-1215613		Divine Toll applies |cFFFFFFFFInsurance!|r to allies it heals for 8 sec. Divine Toll's cooldown is reduced by 1 sec each time you spend Holy Power.
+1215613		Divine Toll applies |cFFFFFFFFInsurance!|r to allies it heals for 8 sec. Divine Toll's cooldown is reduced by 1.0 sec each time you spend Holy Power.
 1215619		Lifebloom's bloom has a 30% chance to apply |cFFFFFFFFInsurance!|r to its target for 10 sec. When |cFFFFFFFFInsurance!|r is consumed or removed, it leaves a missing Rejuvenation, Regrowth, or Wild Growth heal over time effect for 15 sec on its target.
 1215621		When your Power Word: Shield is completely absorbed on an ally, they are granted |cFFFFFFFFInsurance!|r at 40% effectiveness. Allies with your |cFFFFFFFFInsurance!|r or absorption effects receive 15% increased healing from you.
 1215623		Holy Word: Serenity and Holy Word: Sanctify apply |cFFFFFFFFInsurance!|r for 10 sec to one target while Apotheosis is active. Your healing is increased by 1% for each |cFFFFFFFFInsurance!|r active on allies.
@@ -13847,7 +13844,7 @@
 1215633		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that increases your auto shot damage by 200% and reduces the time between auto shots by 0.5 sec for 10 sec. Casting Trueshot always hits a |cFFFFFFFFJackpot!|r
 1215634		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that fires a Barbed Shot at 100% effectiveness. Casting Bestial Wrath always hits a |cFFFFFFFFJackpot!|r
 1215645		Consuming Lock and Load also fires an Explosive Shot at 125% effectiveness.
-1215675		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that summons a Fire Elemental for 6 sec. Casting Ascendance always hits a |cFFFFFFFFJackpot!|r
+1215675		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that summons a Fire Elemental for 6.0 sec. Casting Ascendance always hits a |cFFFFFFFFJackpot!|r
 1215676		When you summon or extend your Fire Elemental, your Lightning Bolt, Chain Lightning, and Lava Burst deal 30% increased damage for 8 sec.
 1215678		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that increases your haste by 12% for 12 sec. Casting Summon Darkglare always hits a |cFFFFFFFFJackpot!|r
 1215679		Your spells and abilities have a chance to hit a |cFFFFFFFFJackpot!|r that summons a Greater Dreadstalker at 180% effectiveness. Casting Summon Demonic Tyrant always hits a |cFFFFFFFFJackpot!|r
@@ -13861,11 +13858,11 @@
 1215695		Your damaging spells have a chance to hit a |cFFFFFFFFJackpot!|r, growing a Wild Mushroom at a nearby enemy's location at 100% effectiveness. Casting Celestial Alignment or Incarnation: Chosen of Elune always hits a |cFFFFFFFFJackpot!|r.
 1215698		Starfall and Starsurge damage against targets affected by your Wild Mushroom's damage over time effect is increased by 20%.
 1215702		Your damaging spells have a chance to hit a |cFFFFFFFFJackpot!|r that fires a Void Bolt at an enemy at 100% effectiveness. Casting Dark Ascension or Void Eruption always hits a |cFFFFFFFFJackpot!|r
-1215703		Hitting a |cFFFFFFFFJackpot!|r grants you 5 seconds of Power Infusion. Mind Blast and Void Bolt deal 10% increased damage while Power Infusion is active.
+1215703		Hitting a |cFFFFFFFFJackpot!|r grants you 5.0 seconds of Power Infusion. Mind Blast and Void Bolt deal 10% increased damage while Power Infusion is active.
 1215707		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Templar's Verdict and Divine Storm by 2% stacking up to 10 times. Spending Holy Power on damaging abilities has a 12% chance to remove |cFFFFFFFFWinning Streak!|r
-1215709		When you lose your |cFFFFFFFFWinning Streak!|r you get the last Holy Power spent back, you cannot lose Holy Power for the next 4 sec, and the damage of your Holy Power abilities are increased by 10%.
-1215710		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Stormstrike, Lava Lash and Doom Winds by 5%, up to 25%. Maelstrom Weapon spenders have a 1% chance to remove |cFFFFFFFFWinning Streak!|r per Maelstrom Weapon spent.
-1215712		When you lose your |cFFFFFFFFWinning Streak!|r the winds shift into Doom Winds for 3 sec. When Doom Winds deal damage, your next Crash Lightning deals 12% increased damage, up to 60%. This effect can be stored up to 10 stacks. Additionally, Crash Lightning deals 75% more damage to your main target.
+1215709		When you lose your |cFFFFFFFFWinning Streak!|r you get the last Holy Power spent back, you cannot lose Holy Power for the next 4.0 sec, and the damage of your Holy Power abilities are increased by 10%.
+1215710		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Stormstrike, Lava Lash and Doom Winds by 5%, up to 25%. Maelstrom Weapon spenders have a 1.0% chance to remove |cFFFFFFFFWinning Streak!|r per Maelstrom Weapon spent.
+1215712		When you lose your |cFFFFFFFFWinning Streak!|r the winds shift into Doom Winds for 3 sec. When Doom Winds deal damage, your next Crash Lightning deals 12.0% increased damage, up to 60.0%. This effect can be stored up to 10 stacks. Additionally, Crash Lightning deals 75% more damage to your main target.
 1215715		When you gain a stack of |cFFFFFFFFWinning Streak!|r you have an even chance to either cause your next Bloodthirst to deal 15% increased damage and have 25% increased chance to critically strike or cause your next Raging Blow to deal 15% increased damage and generate 2 additional Rage.
 1215716		When your |cFFFFFFFFWinning Streak!|r ends you gain 2% Haste and your Mortal Strike and Cleave damage is increased by 2% per stack of |cFFFFFFFFWinning Streak!|r you had for 12 sec.
 1215717		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r, increasing the damage of your Rising Sun Kick and Spinning Crane Kick by 3%, stacking up to 10 times. Rising Sun Kick and Spinning Crane Kick have a 15% chance to remove|cFFFFFFFF Winning Streak!|r
@@ -13882,18 +13879,18 @@
 1215731		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r increasing the damage of your Blade Dance and Chaos Strike by 3% stacking up to 10 times. Blade Dance and Chaos Strike have a 15% chance to remove|cFFFFFFFF Winning Streak!|r
 1215732		|cFFFFFFFFWinning Streak!|r persists for 8 sec after being removed by Blade Dance or Chaos Strike. Entering demon form sacrifices all |cFFFFFFFFWinning Streak!|r stacks to gain 2% critical strike chance per stack consumed. Lasts 15 sec.
 1215734		Your spells and abilities have a chance to activate a|cFFFFFFFF Winning Streak!|r, increasing the damage of your Ferocious Bite, Rip, and Primal Wrath by 3%, stacking up to 10 times. Ferocious Bite, Rip, and Primal Wrath have a 15% chance to remove|cFFFFFFFF Winning Streak!|r. Free Ferocious Bites are exempt from this chance.
-1215986		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r causing you to cast Survival Instincts for 4 sec. Your damage done is increased by 15% for 8 sec after|cFFFFFFFF Luck of the Draw!|r activates.
-1215987		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r, causing you to cast Guardian of Ancient Kings for 4 sec. Your damage done is increased by 15% for 10 sec after|cFFFFFFFF Luck of the Draw!|r activates.
+1215986		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r causing you to cast Survival Instincts for 4.0 sec. Your damage done is increased by 15% for 8 sec after|cFFFFFFFF Luck of the Draw!|r activates.
+1215987		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r, causing you to cast Guardian of Ancient Kings for 4.0 sec. Your damage done is increased by 15% for 10 sec after|cFFFFFFFF Luck of the Draw!|r activates.
 1215988		After you gain |cFFFFFFFF Luck of the Draw!|r your next 10 Druid abilities cast another Druid ability at 125% effectiveness.
 1215989		While you have |cFFFFFFFF Luck of the Draw!|r Shield of the Righteous refunds 1-3 Holy Power and extends the duration of |cFFFFFFFF Luck of the Draw!|r by 0.5 sec, up to 10 sec.
 1215990		Each time you take damage you have a chance to cast Metamorphosis for 4 sec and gain |cFFFFFFFFLuck of the Draw!|r which increases your damage dealt by 15% for 10 sec.
 1215991		The Hunt has a high chance to refresh its cooldown when you gain |cFFFFFFFFLuck of the Draw!|r
 1215992		Each time you take damage you have a chance to cast Icebound Fortitude for 4 sec and gain |cFFFFFFFFLuck of the Draw!|r which increases your damage dealt by 15% for 10 sec.
 1215993		|cFFFFFFFFLuck of the Draw!|r has 2 sec increased duration. While |cFFFFFFFFLuck of the Draw!|r is active, Death Strike costs 10 less Runic Power and can strike up to 2 additional nearby enemies.
-1215994		Each time you take damage you have a chance to cast Shield Wall for 4 sec and gain |cFFFFFFFFLuck of the Draw!|r, which increases your damage dealt by 15% for 12 sec.
-1215995		During |cFFFFFFFFLuck of the Draw!|r Shield Slam's chance to critically strike is increased by 75% and its critical strikes reduce the cooldown of Shield Charge by 12 sec.
-1215996		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r causing you to cast Fortifying Brew for 6 sec. Your damage done is increased by 15% for 8 sec after|cFFFFFFFF Luck of the Draw!|r activates.
-1215997		When you gain |cFFFFFFFF Luck of the Draw!|r, your next 2 casts of Blackout Kick deal 250% increased damage and incur a 2 sec reduced cooldown.
+1215994		Each time you take damage you have a chance to cast Shield Wall for 4.0 sec and gain |cFFFFFFFFLuck of the Draw!|r, which increases your damage dealt by 15% for 12 sec.
+1215995		During |cFFFFFFFFLuck of the Draw!|r Shield Slam's chance to critically strike is increased by 75% and its critical strikes reduce the cooldown of Shield Charge by 12.0 sec.
+1215996		Each time you take damage you have a chance to activate|cFFFFFFFF Luck of the Draw!|r causing you to cast Fortifying Brew for 6.0 sec. Your damage done is increased by 15% for 8 sec after|cFFFFFFFF Luck of the Draw!|r activates.
+1215997		When you gain |cFFFFFFFF Luck of the Draw!|r, your next 2 casts of Blackout Kick deal 250% increased damage and incur a 2.0 sec reduced cooldown.
 1216064		When your|cFFFFFFFF Winning Streak!|r ends, your next Raptor Strike deals 400% increased damage and reduces the cooldown of Wildfire Bomb by 10 sec.
 1216097		Collect the appearances of the Ornaments of the Pearlescent Butterfly.
 1216099		Don a hat loaded with fireworks for 15 sec. Releases fireworks when you jump.
@@ -14269,7 +14266,7 @@
 1221202		Wear Zo'Kita harvesting gear to locate and harvest Zo'kita safely.
 1221223		Stand still to document nearby flora and fauna.
 1221228		Suck up nearby critters, ne'er-do-wells, and cosmic entities (probably). May walk while casting.
-1221237		Awards 1500 Reputation with the Severed Threads faction of your choice.
+1221237		Awards ${1500} Reputation with the Severed Threads faction of your choice.
 1221338		Kick the ball to a friendly player. If possible, they will automatically return it.
 1221355		Throw a disc to shrink creatures to a portable size.
 1221356		Teleports the caster to Orgrimmar.
@@ -14622,7 +14619,7 @@
 1234663		Add this Decor to your House Chest.
 1234710		The Void's influence can be overbearing against even the most resilient void elves.
 1234882		Add this Decor to your House Chest.
-1235082		A Phased Ethereal arrow at your current target, dealing 27 to 33 Arcane damage. Only usable in Untethered Space.
+1235082		A Phased Ethereal arrow at your current target, dealing 30 Arcane damage. Only usable in Untethered Space.
 1235196		This Decor will be added immediately on purchase to your House Chest.
 1235197		This Decor will be added immediately on purchase to your House Chest.
 1235207		Agitate the Warping Wise, teleporting you.
@@ -14652,7 +14649,7 @@
 1235725		This Decor will be added immediately on purchase to your House Chest.
 1235780		Open the device.
 1235959		Ice Lance and Icicle damage increased by 10% and Ice Lance has a 50% chance to generate 1 stack of Cold Front. Direct Splinter damage has a 15% chance to grant a stack of Cold Front.
-1235962		Spellfire Sphere spell damage bonus increased by 1%. Mana Cascade now grants an additional 0.5% Haste per stack.
+1235962		Spellfire Sphere spell damage bonus increased by 1.0%. Mana Cascade now grants an additional 0.5% Haste per stack.
 1235963		Meteor and Frostfire Burst damage increased by 30%. Frostfire Bolt damage increased by 10%. Meteor, Frostfire Burst, and Frostfire Bolt now apply Ignite, dealing an additional 25% damage over 9 sec.
 1235964		Splinter damage increased by 8%. Arcane Orb has a 100% chance to grant a stack of Arcane Harmony, up to 8 times. When Cold Front summons a Frozen Orb, increase your spell damage by 8% for 10 sec.
 1235965		Exceptional spells cast by your Phoenix adds an additional 0.2 sec to the duration of your next Hyperthermia. When your Phoenix expires, it empowers you even further beyond, granting Lesser Time Warp and 10% increased spell damage for 10 sec.
@@ -14663,7 +14660,7 @@
 1236249		This Decor will be added immediately on purchase to your House Chest.
 1236253		Casting Reaper's Mark grants 1 stack of Exterminate with 150% first scythe and 125% second scythe effectiveness.
 1236254		Exterminate deals 20% increased damage, and Reaper's Mark can stack up to 15 additional times. Upon exploding, Reaper's Mark increases your critical strike chance by 10% for 8 sec.
-1236259		Infliction of Sorrow extends the duration of your disease by an additional 4 sec on your main target, and Essence of the Blood Queen additionally increases your Mastery by 0.5% per stack.
+1236259		Infliction of Sorrow extends the duration of your disease by an additional 4.0 sec on your main target, and Essence of the Blood Queen additionally increases your Mastery by 0.5% per stack.
 1236260		Infliction of Sorrow deals 50% increased damage, and Vampiric Strike increases the damage of your Dancing Rune Weapons by 20% for 8 sec. Multiple applications may overlap.
 1236309		Collect the appearances of the Ashvane Smuggler's Attire.
 1236330		Ravage has a 40% chance to make you Ravage your target again 4 sec later at 60% effectiveness.
@@ -14699,10 +14696,10 @@
 1236390		Hammer and Anvil also grants a stack of Masterwork, causing your next Holy Armament to cast one Lesser version of itself on a nearby ally for each stack.
 1236391		Your Empyrean Hammer deals 20% increased critical strike damage and its critical strikes have 50% chance to grant an additional stack of Light's Deliverance.
 1236392		Hammer of Light deals 35% increased damage to its primary target, strikes 3 additional secondary targets, and can now be cast 1 more time after Eye of Tyr.
-1236395		Casting Premonition of Piety or Premonition of Solace grants 2 stacks of Premonition of Insight at 100% effectiveness. Consuming a stack of Premonition of Insight increases your Haste by 1% for 10 sec. Multiple applications may overlap.
+1236395		Casting Premonition of Piety or Premonition of Solace grants 2 stacks of Premonition of Insight at 100% effectiveness. Consuming a stack of Premonition of Insight increases your Haste by 1.0% for 10 sec. Multiple applications may overlap.
 1236396		Void Blast damage is increased by 30% and Void Blast's cast time is reduced by 20%.
 1236397		Void Blast now also causes Entropic Rift to grow, Collapsing Void increases Entropic Rift's damage by an additional 10%, and the damage of your next Void Torrent is increased by up to 200% based on the size of Entropic Rift when it collapses.
-1236398		Halos reduce the cooldown of your Holy Word: Serenity and Holy Word: Sanctify by 5 sec and Resonant Energy additionally increases the healing of your Holy Words by 5%.
+1236398		Halos reduce the cooldown of your Holy Word: Serenity and Holy Word: Sanctify by 5 sec and Resonant Energy additionally increases the healing of your Holy Words by 5.0%.
 1236399		While Power Surge is active, every 2 casts of Devouring Plague adds another Halo to the effect at 100% effectiveness, up to 2 times.
 1236400		Symbols of Death increases the effectiveness of all Deathstalker damage effects and damage bonuses by 40% while active.
 1236401		Symbols of Death has 3 sec increased duration and consumes an application of your active Deathstalker's Mark when activated.
@@ -14712,7 +14709,7 @@
 1236405		Coup de Grace may now be activated a second time within 5 sec, dealing 150% of normal damage.
 1236406		Ancestral Swiftness summons an empowered Ancestor for 15 sec that deals 10% increased damage and healing.
 1236407		Ancestral Swiftness increases the damage and healing of your spells by 25%, reduces the mana cost of your spells by 25%, and increases the recharge rate of Lava Burst by 50% for 8 sec.
-1236408		Ascendance has a 100% chance to grant a charge of Tempest and every 8 Awakening Storms now activates Ascendance for 6 sec.
+1236408		Ascendance has a 100% chance to grant a charge of Tempest and every 8 Awakening Storms now activates Ascendance for 6.0 sec.
 1236410		After you consume all the Whirling Element Motes, you cast Downpour at 200% effectiveness at your Surging Totem's location.
 1236411		After casting Downpour, your next Chain Heal, Healing Wave, or Healing Surge casts again at 150% effectiveness.
 1236413		Mark of Xavius increases Blackened Soul damage by an additional 3% per stack. Malevolence increases the stack count of Wither by an additional 2 stacks.
@@ -15663,7 +15660,7 @@
 1247075		Add this Decor to your House Chest.
 1247076		Add this Decor to your House Chest.
 1247083		Deploy a W-47CH D0G unit that will calm the nerves of nearby party members, halting the expiration of Thalassian Flasks, Phials, and Well Fed effects. The pylon is extremely fragile and will detonate in the presence of violence.
-1247091		Slink into darkness and reduce the chance for enemies to detect your presence. Effect lasts for 900000004s-1 min (dependent on potion quality) or ends upon moving.
+1247091		Slink into darkness and reduce the chance for enemies to detect your presence. Effect lasts for ${90000000}4s-1 min (dependent on potion quality) or ends upon moving.
 1247093		Add a socket to a War Within Season 3 item that does not already have one. Can be used on Helms, Bracers, or Belts. Cannot be used on PvP equipment.
 1247149		Open a wormhole that allows the user to quickly travel to a random Midnight location.
 1247244		Quench the blade in the essence of dead creatures near you.
@@ -15838,15 +15835,15 @@
 1249654		Add this Decor to your House Chest.
 1249655		Add this Decor to your House Chest.
 1249656		Add this Decor to your House Chest.
-1249734		Grants 2000 reputation with the Army of the Light.
-1249736		Grants 2000 reputation with the Wardens.
-1249738		Grants 2000 reputation with the Valarjar.
-1249739		Grants 2000 reputation with The Nightfallen.
-1249740		Grants 2000 reputation with Armies of Legionfall.
-1249742		Grants 2000 reputation with the Highmountain Tribe.
-1249744		Grants 2000 reputation with the Dreamweavers.
-1249745		Grants 2000 reputation with the Court of Farondis.
-1249746		Grants 2000 reputation with the Argussian Reach.
+1249734		Grants ${2000} reputation with the Army of the Light.
+1249736		Grants ${2000} reputation with the Wardens.
+1249738		Grants ${2000} reputation with the Valarjar.
+1249739		Grants ${2000} reputation with The Nightfallen.
+1249740		Grants ${2000} reputation with Armies of Legionfall.
+1249742		Grants ${2000} reputation with the Highmountain Tribe.
+1249744		Grants ${2000} reputation with the Dreamweavers.
+1249745		Grants ${2000} reputation with the Court of Farondis.
+1249746		Grants ${2000} reputation with the Argussian Reach.
 1249842		This Decor will be added immediately on purchase to your House Chest.
 1249843		This Decor will be added immediately on purchase to your House Chest.
 1249844		Add this Decor to your House Chest.
@@ -16392,7 +16389,7 @@
 1257074		Add this Decor to your House Chest.
 1257075		Add this Decor to your House Chest.
 1257077		This Decor will be added immediately on purchase to your House Chest.
-1257179		Grants 1500 reputation with every faction that protects the Broken Isles.
+1257179		Grants ${1500} reputation with every faction that protects the Broken Isles.
 1257513		Add this Decor to your House Chest.
 1257555	h	Combine 100 of these to gain a significant amount of Infinite Power and Stamina.
 1257668		Increase the minimum item level of Manaforge Omega set helm, chestpiece, or leg armor to 170 in Arenas and Battlegrounds. Helms will not become eligible for additional sockets from Astral Jeweler's Settings.
@@ -16499,18 +16496,18 @@
 1259251		Add this Decor to your House Chest.
 1259252		Add this Decor to your House Chest.
 1259253		Add this Decor to your House Chest.
-1259300	h	Gain 1000 Specialization Points for Khaz Algar Herbalism.
-1259301	h	Gain 1000 Specialization Points for Midnight Leatherworking.
-1259302	h	Gain 1000 Specialization Points for Midnight Engineering.
-1259303	h	Gain 1000 Specialization Points for Midnight Mining.
-1259305	h	Gain 1000 Specialization Points for Midnight Skinning.
-1259306	h	Gain 1000 Specialization Points for Midnight Enchanting.
-1259307	h	Gain 1000 Specialization Points for Midnight Jewelcrafting.
-1259308	h	Gain 1000 Specialization Points for Midnight Alchemy.
-1259309	h	Gain 1000 Specialization Points for Midnight Blacksmithing.
-1259310	h	Gain 1000 Specialization Points for Midnight Inscription.
+1259300	h	Gain ${1000} Specialization Points for Khaz Algar Herbalism.
+1259301	h	Gain ${1000} Specialization Points for Midnight Leatherworking.
+1259302	h	Gain ${1000} Specialization Points for Midnight Engineering.
+1259303	h	Gain ${1000} Specialization Points for Midnight Mining.
+1259305	h	Gain ${1000} Specialization Points for Midnight Skinning.
+1259306	h	Gain ${1000} Specialization Points for Midnight Enchanting.
+1259307	h	Gain ${1000} Specialization Points for Midnight Jewelcrafting.
+1259308	h	Gain ${1000} Specialization Points for Midnight Alchemy.
+1259309	h	Gain ${1000} Specialization Points for Midnight Blacksmithing.
+1259310	h	Gain ${1000} Specialization Points for Midnight Inscription.
 1259312		This Decor will be added immediately on purchase to your House Chest.
-1259313	h	Gain 1000 Specialization Points for Midnight Tailoring.
+1259313	h	Gain ${1000} Specialization Points for Midnight Tailoring.
 1259315		This Decor will be added immediately on purchase to your House Chest.
 1259316		This Decor will be added immediately on purchase to your House Chest.
 1259320		This Decor will be added immediately on purchase to your House Chest.
@@ -16528,7 +16525,7 @@
 1259617		Add this Decor to your House Chest.
 1259687		Bounce gently atop this springy toy horse, or raise your weapon and call forth fire for a rollicking ride.
 1259706		Rearm the trap and toss it at an ambushing Prey, dealing massive damage and causing them to flee.
-1259728		Awards 2500 Reputation with the Severed Threads faction of your choice.
+1259728		Awards ${2500} Reputation with the Severed Threads faction of your choice.
 1259841		Add this Decor to your House Chest.
 1259843		Add this Decor to your House Chest.
 1259844		Add this Decor to your House Chest.
@@ -17030,7 +17027,7 @@
 1264819		Eruption damage increased by 10%.
 1264820		While Ebon Might is active, empower spells deal 10% more damage and cool down 10% faster.
 1264821		Azure Sweep damage increased by 50% and its damage against your primary target is increased by an additional 100%.
-1264822		Eternity Surge grants 1 additional charge of Azure Sweep. Casting Azure Sweep reduces the cooldown of Eternity Surge by 2 sec.
+1264822		Eternity Surge grants 1 additional charge of Azure Sweep. Casting Azure Sweep reduces the cooldown of Eternity Surge by 2.0 sec.
 1264823		Verdant Embrace healing increased by 20% and cooldown reduced by 2 sec.
 1264824		Verdant Embrace grows an Emerald Blossom on your target at 100% effectiveness.
 1264825		Bestial Wrath's direct damage is increased by 25%.
@@ -17038,10 +17035,10 @@
 1264828		Precise Shots damage increased by an additional 20%.
 1264830		Wildfire Bomb damage increased by 10%.
 1264831		Wildfire Bomb provokes an additional Strike as One at 100% effectiveness.
-1264832		Each Arcane Charge increases your critical strike chance by 1%.
+1264832		Each Arcane Charge increases your critical strike chance by 1.0%.
 1264833		The critical strike damage of your Arcane spells is increased by 10%.
 1264834		Pyroblast and Flamestrike deal 6% increased damage.
-1264835		Casting Pyroblast or Flamestrike reduces the cooldown of Fire Blast by 0.3 sec.
+1264835		Casting Pyroblast or Flamestrike reduces the cooldown of Fire Blast by 0.30 sec.
 1264836		Flurry damage increased by 10% and Flurry has a 10% chance to grant Fingers of Frost.
 1264837		Fingers of Frost increases Shatter's damage by 15%.
 1264838		Keg Smash damage increased by 10%. Breath of Fire damage increased by 10%.
@@ -17058,20 +17055,20 @@
 1264850		Flash Heal, Shadow Mend, and Power Word: Radiance healing increased by 25%.
 1264851		Atonements applied by Flash Heal and Power Word: Radiance last an additional 3 sec.
 1264852		Casting Benediction has a high chance to summon a Divine Image.
-1264853		Divine Image lasts for an additional 3 seconds and its healing and damage is increased by 30%.
+1264853		Divine Image lasts for an additional 3.0 seconds and its healing and damage is increased by 30%.
 1264854		Shadow Word: Madness damage increased by 10% and Insanity cost reduced by 5.
 1264855		Shadowy Apparitions and Void Apparitions damage increased by 40%.
 1264856		Garrote's damage is increased by 30% and it also applies your weapon poisons.
 1264857		Garrote's Energy cost is reduced by 10. Mutilate, Ambush and Fan of Knives deal 25% increased damage to targets affected by your weapon poisons.
 1264858		Blade Rush's damage is increased by 30% and its damage to your primary target is increased by an additional 15%.
 1264859		Blade Rush's cooldown is reduced by 6 sec and it increases your damage dealt by 5% for 8 sec.
-1264860		Finishing moves deal 1% more damage per combo point spent.
-1264861		Shadow Blades has 4 sec increased duration and causes your attacks to deal an additional 6% damage as Shadow.
+1264860		Finishing moves deal 1.0% more damage per combo point spent.
+1264861		Shadow Blades has 4.0 sec increased duration and causes your attacks to deal an additional 6.0% damage as Shadow.
 1264862		Casting Stormkeeper grants 15% haste for 10 sec.
 1264863		Stormkeeper grants 1 additional stack and increases the damage of Lightning Bolt and Chain Lightning by 25%.
 1264864		Stormstrike deals 15% increased damage and Lava Lash deals 15% increased damage.
 1264865		Crash Lightning weapon enhancement effect additionally increases your Mastery by 2%.
-1264866		Unleash Life's cooldown is reduced by 3 sec and its direct healing is increased by 50%.
+1264866		Unleash Life's cooldown is reduced by 3.0 sec and its direct healing is increased by 50%.
 1264867		Unleash Life affects an additional spell cast at 100% effectiveness.
 1264868		Add this Decor to your House Chest.
 1264869		Unstable Affliction and Seed of Corruption damage increased by 10%.
@@ -17081,7 +17078,7 @@
 1264873		Chaos Bolt and Rain of Fire damage increased by 5%.
 1264874		Conflagrate generates 2 additional Soul Shard fragments and its damage is increased by 10%.
 1264875		Mortal Strike and Cleave damage increased by 5%. Colossus Smash increases damage taken by an additional 3%.
-1264876		Damaging a target affected by Colossus Smash with Mortal Strike or Cleave that hits 3 or more targets extends Colossus Smash's effect on them by 1 sec.
+1264876		Damaging a target affected by Colossus Smash with Mortal Strike or Cleave that hits 3 or more targets extends Colossus Smash's effect on them by 1.0 sec.
 1264877		Rampage damage increased by 10% and Odyn's Fury damage increased by 10%.
 1264878		Rampage reduces the cooldown of Odyn's Fury by 2.5 sec and Odyn's Fury damage is increased by an additional 10%.
 1264879		Shield Slam damage increased by 10% and Shield Charge damage increased by 100%.
@@ -18454,7 +18451,7 @@
 1296574		When their energy depletes, Wild Imps have a 20% chance to fling themselves at their target and Implode at 350% effectiveness to their main target and 315% effectiveness to other targets.
 1296575		Each target affected by your Renew increases the critical strike chance of your spells and abilities by 2%, up to 6%.
 1296576		Renew healing increased by 10%. Light's Resurgence now has a 100% chance to leave a Renew on the first target Prayer of Mending heals.
-1296577		Penance damage and healing increased by 20%. Casting Penance reduces the cooldown of Mind Blast by 2 sec.
+1296577		Penance damage and healing increased by 20%. Casting Penance reduces the cooldown of Mind Blast by 2.0 sec.
 1296578		After casting Mind Blast, your next Power Word: Shield or Void Shield absorbs 25% more damage.
 1296579		Tentacle Slam's cooldown is reduced by 3 sec and its damage is increased by 100%.
 1296580		Tentacle Slam has a 100% chance to grant a free use of Void Volley at 100% effectiveness.
@@ -18477,8 +18474,8 @@
 1296609		Rejuvenation has a 15% chance to grant Genesis, causing all your heal over time effects to heal for 15% more for 8 sec. Multiple applications may overlap.
 1296610		Nature's Swiftness, Tranquility, and Convoke the Spirits have a 100% chance to grant Genesis, and Genesis duration is increased by 8 sec.
 1296611		Blade Dance, Chaos Strike, and Essence Break have 12% increased damage.
-1296612		Essence Break now applies and benefits from the effects of Cycle of Hatred, has 35% increased initial strike damage, and has 2 sec increased duration.
-1296613		Sigil of Flame's damage over time is increased by 50%. Soul Cleave increases the duration of Sigil of Flame on your primary target by 2 sec.
+1296612		Essence Break now applies and benefits from the effects of Cycle of Hatred, has 35% increased initial strike damage, and has 2.0 sec increased duration.
+1296613		Sigil of Flame's damage over time is increased by 50%. Soul Cleave increases the duration of Sigil of Flame on your primary target by 2.0 sec.
 1296614		Immolation Aura and Sigil of Spite have 100% increased damage against targets affected by your Sigil of Flame.
 1296616		Soulburst generates 2 Soul Fragments and grants Moment of Craving. Reap deals 10% increased damage.
 1296619		Rising Sun Kick deals 30% increased damage and Rushing Wind Kick's healing is increased by 100%.
@@ -18487,13 +18484,13 @@
 1296624		Fists of Fury increases the damage of your next Rising Sun Kick by 10% or Spinning Crane Kick by 20% each time it strikes, stacking up to 6 times.
 1296625		Earth Shock, Earthquake, and Elemental Blast damage increased by 25%.
 1296627		Voltaic Blaze causes your primary target to erupt in a Fire Nova every 2 sec for 6 sec. Fire Nova deals 200% increased damage to the primary target of your Voltaic Blaze.
-1296628		Fire Nova reduces the cooldown of Crash Lightning by 2 sec and increases the damage of your next Crash Lightning by 8%, stacking up to 5 times.
-1296629		Healing Wave and Chain Heal have a chance to create a Healing Rain at the target's location for 8 sec.
+1296628		Fire Nova reduces the cooldown of Crash Lightning by 2.0 sec and increases the damage of your next Crash Lightning by 8%, stacking up to 5 times.
+1296629		Healing Wave and Chain Heal have a chance to create a Healing Rain at the target's location for 8.0 sec.
 1296631		Barbed Shot causes your pets to stomp one additional time at 50% effectiveness.
 1296632		Stomp causes your next Cobra Shot to either benefit from Beast Cleave at 30% effectiveness, or strike your primary target for 20% additional damage, stacking up to 4 times.
-1296633		Explosive Shot lasts 1 sec longer and deals 5% increased damage.
+1296633		Explosive Shot lasts 1.0 sec longer and deals 5% increased damage.
 1296634		Aimed Shot and Rapid Fire damage increased by 5%. Each time Explosive Shot causes a burst of damage, the cooldown of Aimed Shot and Rapid Fire is reduced by 0.5 sec.
-1296635		Each blast of Boomstick extends the duration of Mongoose Fury by 1 sec. Mongoose Fury effects are increased by 10%.
+1296635		Each blast of Boomstick extends the duration of Mongoose Fury by 1.0 sec. Mongoose Fury effects are increased by 10%.
 1296637		Upheaval's cooldown is reduced by 10 sec.
 1296638		Upheaval magnifies your Fate Mirror effects for 8 sec, increasing the amount of damage echoed to 45%.
 1296639		Shattering Star's damage is increased by 50%, and it always casts as if you had reached maximum empower level.
@@ -18504,7 +18501,7 @@
 1296645		Raging Blow damage increased by 15%. During Recklessness Raging Blow extends the duration of Recklessness by 2 sec, up to 6 sec.
 1296646		Bloodthirst damage increased by 10%. During Recklessness Bloodthirst increases the critical strike bonus of Recklessness by 3%, up to 6%.
 1296647		Your free Revenges deal 15% additional damage and cause your next Shield Slam to deal 20% additional damage.
-1296650		When you Death Strike, gain a stack of Blood Debt, increasing Strength by 0.5%, up to 5%. When Blood Debt reaches 10 stacks, your next Marrowrend consumes it granting 10% Strength for 10 sec.
+1296650		When you Death Strike, gain a stack of Blood Debt, increasing Strength by 0.5%, up to 5.0%. When Blood Debt reaches 10 stacks, your next Marrowrend consumes it granting 10% Strength for 10 sec.
 1296652		Each time Remorseless Winter damages at least 1 enemy, gain Freezing Tempest which grants 1% attack speed and 2% increased Icy Death Torrent damage for 5 sec, stacking.
 1296653		Remorseless Winter deals damage 25% more frequently, and Freezing Tempest lasts 5 sec longer.
 1296654		Your Magus of the Dead and Lord of the Dead cast a more powerful Necrotic Bolt instead of Frostbolt, and Withering Grasp instead of Shadow Bolt.
@@ -19192,5 +19189,5 @@
 1318594		Unlock the Spirited Grimtide Manse house exterior for your account.
 1319902		You have acquired an Archaic Amani Key. Use it to unlock a hidden door concealed within the Labyrinth.
 1320592		Update your Delve-O-Bot 7001, adding The Labyrinth of Kindo'jan to its destination matrix.
-1320729		Gain 2500 reputation with the Singularity.
+1320729		Gain ${2500} reputation with the Singularity.
 1320854		While in the Labyrinth of Kindo'jan, end your current run and teleport your party to the treasure room, where you can claim your rewards.

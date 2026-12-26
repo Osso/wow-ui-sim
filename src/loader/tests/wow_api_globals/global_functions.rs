@@ -353,6 +353,7 @@ fn test_retail_get_specialization_system_via_cached_unit_util() {
 fn test_global_functions_callable() {
     let env = WowLuaEnv::new().unwrap();
     for f in &[
+        #[cfg(not(feature = "client-wrath"))]
         "BreakUpLargeNumbers",
         "PlaySound",
         "ReloadUI",

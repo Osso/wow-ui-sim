@@ -30,9 +30,30 @@ VERIFIED means the static evidence of clean room answers 309, 310, 312, 313 and 
 
 VERIFIED: Retail shows the effects before durability and requirements, Mists after them. In both, the remaining cooldown is after the requirements. The simulator has no line of durability, requirement or flavour yet, so this difference has no effect now. A lane that adds these lines must keep it.
 
+## Amounts
+
+VERIFIED on Retail, Mists and Forever by clean room answers 317, 319 and 320; INFERRED on the other clients. The rules hold for all spell texts, also outside items.
+
+- [ ] An amount is a whole number: its fraction is cut, but less than 0.001 below a whole number gives that number. So 69.9995 is `70` and 69.99 is `69`.
+- [ ] From 1000 an amount has groups of three digits. The separator is the client string `LARGE_NUMBER_SEPERATOR`.
+- [ ] From 1,000,000 the text is short: `1.2 million`. One decimal, cut, only after a whole part of one or two digits; `1 million` for 1,050,000.
+- [ ] The CVar `breakUpLargeNumbers` off gives plain digits. Its default comes from [the captured CVar tables](native-cvar-profile-defaults.md):
+  - VERIFIED: "0" on Era and Anniversary (field `default` of `data/products/wow_classic_era/cvars.yaml` and `data/products/wow_anniversary/cvars.yaml` in wowless `3f355e4`).
+  - VERIFIED by answer 317: "1" on Retail, Mists and Forever; their tables agree. The PTR table also has "1".
+  - Wrath has no such CVar: plain digits, and no short text (INFERRED: no Wrath file of the client uses it, and `BreakUpLargeNumbers` came in 6.0.2).
+- [ ] Only `$s`, `$m`, `$o`, `$c`, `$p`, their capitals and `${...}` are amounts. Charges, radii, values of the player and numbers typed in the text stay as they are.
+- [ ] Outside `${...}` an amount has no sign. In `${...}` the values have their sign and their fraction, and `$s` is the average, also where the text shows a range. All steps are in 32 bits.
+- [ ] `${...}` below 1000 is a rounded whole number, and `${...}.N` has N decimals; from 1000 the fraction is cut. The choice comes before the rounding, so 999.7 is `1000`. A negative result has its sign and no groups: `-1500`. A `$<variable>` has the same form (INFERRED).
+- [ ] The limits of an amount are amount - half and amount + half, with half = variance * amount / 2. Each limit is rounded, an exact .5 to the even number. Effect type 915, aura type 2342 and an amount with a coefficient are not rounded. `$o` uses the amount without this rounding (VERIFIED for spell 371546: 25 ticks of 2.8 are 70).
+- [ ] `$s` and `$o` with a spread: the average, cut, on Retail and PTR; `INT_SPELL_POINTS_SPREAD_TEMPLATE` with both limits elsewhere. On Forever `tooltipPointsShowMinAndMax` off gives the average.
+- [ ] `$o` is duration / period * amount, without whole ticks. A row without a period has 5200 ms on Retail, PTR and Forever, and 5000 ms elsewhere. `$t` has the same period.
+- [ ] `$t` is in seconds, with one decimal if the time is not whole in its largest unit: `5.2`, `120`, but `90.0` for 90 seconds.
+
+The generated texts mark an amount of 1000 or more as `${14000}` and a spread as `${280:360}`; `src/spell_description_resolver/amount_text.rs` writes both.
+
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 19196, PTR 19409, Forever 3900, Wrath 5626, Mists 4062, Era and Anniversary 5092. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 19193, PTR 19406, Forever 3902, Wrath 5627, Mists 4062, Era and Anniversary 5094. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
 
 INFERRED: where a description depends on the player (`$?` with a known spell, aura, class, player condition, quest, level or faction), the text is the last branch. Item spells with such a branch: Retail 286, PTR 289, Forever 22, Mists 10, Wrath 2, Era and Anniversary 9. A later step can choose the branch when the tooltip is made.
 
@@ -50,11 +71,17 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - `tests/ui_fix_84_item_use.rs`: bag, by-ID and toy routes, and `$z`, on Retail.
 - `tests/tooltip_measured_row_heights.rs`: the row heights of item 6948.
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
-- Unit tests in `cooldown_text.rs` and `item_effect_texts.rs`.
+- `tests/forever_fix_63.rs`, `tests/forever_fix_64.rs`, `tests/forever_items_66.rs`: food and potions on Forever.
+- Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.
 
 ## Known gaps
 
 - No line for a description that scales with a level, refers to a text that is not resolved, or has an unknown value.
 - Not modelled: lines of artifacts, runeforge powers, the PvP restriction and transmog; the red line above the maximum usable level; the previous rank; the glyph effect text; the created item and the reagents of a recipe; effects that item bonuses add; `SPELL_CHARGEUP_TIME` and `COOLDOWN_ON_LEAVE_COMBAT`.
 - The client subtracts the category reduction of the player from the total cooldown, and applies the spell modifiers. The simulator has none of them.
+- A change of the client strings in Lua does not change the amounts.
+- A spell attribute that adds one tick to `$o` is not modelled.
+- An effect flag can give `$t` another default period (answer 319). The column of this flag in the tables is UNKNOWN.
+- Retail scales the amount of some effects with a value of the level, also with coefficient 0 (answer 320). The simulator shows the amount of the row, so these numbers in Retail and PTR texts are not the native ones.
+- UNKNOWN: the form of an amount with a factor, `$/10;s1`. Its decimals stay.
 - UNKNOWN: when Retail puts a blank line before the first effect.

@@ -4,7 +4,7 @@ const CASES: &str = r#"
 local cases = {
     {id=724, name='Goretusk Liver Pie', level=15, required=5, stack=20, price=25,
      icon=133952, bonding=0, spell=1248384, effect='Nutritious Food',
-     desc='Restores 232 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Strength for 15 min.'},
+     desc='Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Strength for 15 min.'},
     {id=737, name='Holy Spring Water', level=1, required=0, stack=1, price=0,
      icon=134712, bonding=1, spell=3591, effect='Blessing of the Holy Spring',
      desc='Blessing from the Holy Spring of Stranglethorn Vale.',

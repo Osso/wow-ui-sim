@@ -48,11 +48,6 @@ fn audit60_effect(spell_id: u32, index: u32) -> Option<Effect> {
             period: Some(5.0),
             ..Effect::base(42.0)
         }, // 679364 idx0, Misc 314456
-        (434, 1) => Effect {
-            period: Some(5.0),
-            ..Effect::base(58.0)
-        }, // 686231 idx0, Misc 320493
-        (439, 1) => Effect::base(80.0), // 679187 idx0, Misc 314300
         (6262, 1) => Effect::base(120.0), // 683069 idx0, Misc 317770
         _ => return None,
     })
@@ -188,20 +183,6 @@ fn audit61_extra_effect(spell_id: u32, index: u32) -> Option<Effect> {
 
 fn audit61_item_effect(spell_id: u32, index: u32) -> Option<Effect> {
     Some(match (spell_id, index) {
-        // Item spells (70707 VERIFIED rows). Food 433/435: period
-        // field is 0 (VERIFIED, R88h279); the 5 s divisor below is
-        // the single modeled INFERRED rule (Drink divisor, Food 434
-        // precedent) — no verified native zero-period policy exists.
-        (433, 1) => Effect {
-            period: Some(5.0),
-            ..Effect::base(17.0)
-        }, // 679026 idx0, Misc 314169
-        (435, 1) => Effect {
-            period: Some(5.0),
-            ..Effect::base(115.0)
-        }, // 679367 idx0, Misc 314459
-        (440, 1) => Effect::base(160.0), // 679188 idx0, Misc 314301
-        (441, 1) => Effect::base(320.0), // 679189 idx0, Misc 314302
         (1248384, 2) => Effect::base(3.0), // 1251279, not the triggered spell's 1251341.
         _ => return None,
     })
@@ -276,7 +257,7 @@ pub(super) fn is_holy_shock_description(spell_id: u32) -> bool {
 }
 
 pub(super) fn is_modeled_description(spell_id: u32) -> bool {
-    matches!(spell_id, 116 | 433 | 434 | 435 | 439 | 440 | 441 | 589)
+    matches!(spell_id, 116 | 589)
 }
 
 /// Drink's VERIFIED-as-exported 70707 Spell template (subset export,
@@ -296,36 +277,12 @@ pub(super) fn modeled_description(sim: &SimState, spell_id: u32) -> String {
         // Values/durations follow the effect rows above (INFERRED rendering).
         116 => format!(
             "Launches a bolt of frost at the enemy, causing {} Frost damage and slowing movement speed by {}% for 5 sec.",
-            super::format_tooltip_value(amount(2)),
-            super::format_tooltip_value(amount(1))
-        ),
-        433 => format!(
-            "Restores {} health over 18 sec. Must remain seated while eating.",
-            super::format_tooltip_value(spell_periodic_total(sim, spell_id, 1))
-        ),
-        434 => format!(
-            "Restores {} health over 21 sec. Must remain seated while eating.",
-            super::format_tooltip_value(spell_periodic_total(sim, spell_id, 1))
-        ),
-        435 => format!(
-            "Restores {} health over 24 sec. Must remain seated while eating.",
-            super::format_tooltip_value(spell_periodic_total(sim, spell_id, 1))
-        ),
-        439 => format!(
-            "Restores {} health.",
-            super::format_tooltip_value(amount(1))
-        ),
-        440 => format!(
-            "Restores {} health.",
-            super::format_tooltip_value(amount(1))
-        ),
-        441 => format!(
-            "Restores {} health.",
-            super::format_tooltip_value(amount(1))
+            super::amount_text::amount_text(sim, amount(2)),
+            super::amount_text::amount_text(sim, amount(1))
         ),
         589 => format!(
             "A word of darkness that causes {} Shadow damage over 18 sec.",
-            super::format_tooltip_value(spell_periodic_total(sim, spell_id, 1))
+            super::amount_text::amount_text(sim, spell_periodic_total(sim, spell_id, 1))
         ),
         _ => String::new(),
     }
@@ -341,8 +298,8 @@ pub(super) fn holy_shock_description(sim: &SimState) -> String {
     let healing = amount(sim, 25914, 1).unwrap_or(156.0);
     format!(
         "Blasts the target with Holy energy, causing {} Holy damage to an enemy, or {} healing to an ally.",
-        super::format_tooltip_value(damage),
-        super::format_tooltip_value(healing)
+        super::amount_text::amount_text(sim, damage),
+        super::amount_text::amount_text(sim, healing)
     )
 }
 
@@ -355,8 +312,6 @@ pub(super) fn periodic_total(sim: &SimState, spell_id: u32, index: u32) -> Optio
 }
 
 /// Evidenced aura tick interval in seconds, for the Forever `$t` token.
-/// (Food totals instead use the explicit INFERRED 5 s divisor above;
-/// R88h279: native zero-period behavior is UNKNOWN.)
 /// Wisdom rows store 5000 ms (VERIFIED); presenting it in seconds is
 /// INFERRED (R88h276, /1000). `None` drops the token on Forever.
 pub(super) fn tick_period(spell_id: u32, index: u32) -> Option<f64> {
@@ -374,15 +329,13 @@ pub(super) fn duration(spell_id: u32) -> Option<f64> {
     // Retail 70783 SpellDuration table — INFERRED for Forever, not a
     // Forever table (revised R88h273 provenance). Index 28 = 5000 ms.
     match spell_id {
-        116 => Some(5.0),              // SpellMisc 314147, DurationIndex 28.
-        133 => Some(4.0),              // SpellMisc 314166 references SpellDuration 35.
-        430 | 433 | 589 => Some(18.0), // DurationIndex 85 (Misc 314456/314169/314213).
-        434 => Some(21.0),             // DurationIndex 86 (Misc 320493).
-        435 => Some(24.0),             // DurationIndex 106 (Misc 314459).
+        116 => Some(5.0),        // SpellMisc 314147, DurationIndex 28.
+        133 => Some(4.0),        // SpellMisc 314166 references SpellDuration 35.
+        430 | 589 => Some(18.0), // DurationIndex 85 (Misc 314456/314213).
         467 | 782 | 976 | 10957 | 10958 => Some(600.0), // DurationIndex 6.
         5242 | 11549 | 11550 | 11551 | 25289 => Some(180.0), // DurationIndex 25.
-        24705 => Some(7200.0),         // DurationIndex 367 (Misc 333166).
-        1248422 => Some(900.0),        // DurationIndex 347 (Misc 802562).
+        24705 => Some(7200.0),   // DurationIndex 367 (Misc 333166).
+        1248422 => Some(900.0),  // DurationIndex 347 (Misc 802562).
         1243 | 1459 | 10157 => Some(3600.0), // DurationIndex 42.
         1244 | 1245 | 1460 | 1461 | 2791 | 10156 | 1038 | 1126 | 21562 | 23028 | 19742 | 19850
         | 19977 | 19978 | 19979 | 20217 | 21849 | 21850 | 25290 | 25890 | 25894 | 25895 | 25898

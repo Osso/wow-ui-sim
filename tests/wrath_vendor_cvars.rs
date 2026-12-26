@@ -41,3 +41,11 @@ fn default_combat_text_selects_the_player_without_errors() {
         "{errors:?}"
     );
 }
+
+/// INFERRED: patch 6.0.2 added the function, and no 12340 file of the client has the CVar.
+#[test]
+fn large_numbers_have_no_setting_and_no_function() {
+    let env = common::panel_fixtures::setup_env();
+    env.exec("assert(GetCVar('breakUpLargeNumbers') == nil and BreakUpLargeNumbers == nil)")
+        .expect("later API is absent");
+}

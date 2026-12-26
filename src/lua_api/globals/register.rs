@@ -247,13 +247,13 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::math_extensions::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::table_extensions::register_all(lua)?;
-    // Forever 70707 publishes the Retail table/string extensions and
-    // BreakUpLargeNumbers with the same signatures (see the api-gaps-1 report).
+    // Forever 70707 publishes the Retail table/string extensions with the same signatures (see
+    // the api-gaps-1 report).
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::real::table_freeze::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::string_extensions::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::break_up_large_numbers::register_all(lua)?;
     super::real::net_stats::register_all(lua)?;
     // Added in 7.0.3; every client except Wrath documents it.
