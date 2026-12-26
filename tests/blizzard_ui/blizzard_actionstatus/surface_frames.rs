@@ -3,6 +3,8 @@
 use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 
 const ROOT: &str = "Blizzard_ActionStatus";
+// The frame of the Classic `WorldFrame.xml` has no mixin.
+#[cfg(modern_retail_api)]
 const ACTION_STATUS_MIXIN_METHODS: &[&str] = &[
     "OnLoad",
     "OnEvent",
@@ -44,6 +46,7 @@ struct ActionStatusTextSurface {
 fn action_status_frame_surface_matches_xml_contract() {
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
         assert_action_status_frame_shape(env);
+        #[cfg(modern_retail_api)]
         assert_action_status_mixin_methods_are_bound(env);
         assert_action_status_script_handlers_are_bound(env);
         assert_action_status_text_surface(env);
@@ -71,6 +74,7 @@ fn assert_action_status_frame_shape(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     assert!(!is_shown, "`ActionStatus` XML declares hidden=\"true\"");
 }
 
+#[cfg(modern_retail_api)]
 fn assert_action_status_mixin_methods_are_bound(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     for method_name in ACTION_STATUS_MIXIN_METHODS {
         let is_function: bool = env

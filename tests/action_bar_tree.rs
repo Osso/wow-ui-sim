@@ -127,6 +127,49 @@ fn load_settled_game_ui() -> common::LockedEnv {
     })
 }
 
+/// Size of the action button and of its normal texture: `Classic/ActionButtonTemplate.xml`
+/// has its own values.
+#[cfg(not(classic_client_api))]
+const BUTTON_SIZE: (i32, i32) = (45, 45);
+#[cfg(classic_client_api)]
+const BUTTON_SIZE: (i32, i32) = (36, 36);
+// Master dump: 46x45 (NormalTexture is 1px wider than the button to
+// cover both edges of the gold frame).
+#[cfg(not(classic_client_api))]
+const NORMAL_TEXTURE_SIZE: (i32, i32) = (46, 45);
+#[cfg(classic_client_api)]
+const NORMAL_TEXTURE_SIZE: (i32, i32) = (40, 40);
+
+/// Asserts the image that draws the frame of the button.
+#[cfg(not(classic_client_api))]
+fn assert_button_frame_image(env: &WowLuaEnv) {
+    let atlas: String = env
+        .eval("return ActionButton1NormalTexture:GetAtlas() or ''")
+        .expect("eval the frame atlas");
+    assert_eq!(
+        atlas.to_ascii_lowercase(),
+        "ui-hud-actionbar-iconframe",
+        "ActionButton1NormalTexture must use UI-HUD-ActionBar-IconFrame (got {atlas:?})",
+    );
+}
+
+#[cfg(classic_client_api)]
+fn assert_button_frame_image(env: &WowLuaEnv) {
+    let (atlas_is_nil, file): (bool, String) = env
+        .eval(
+            r#"
+            local texture = ActionButton1NormalTexture
+            return texture:GetAtlas() == nil, tostring(texture:GetTexture())
+            "#,
+        )
+        .expect("eval the frame texture");
+    assert!(
+        atlas_is_nil,
+        "the Classic template sets a file, not an atlas"
+    );
+    assert_eq!(file, r"Interface\Buttons\UI-Quickslot2");
+}
+
 #[test]
 fn action_button1_has_icon_hotkey_and_normal_texture() {
     wrath_action_case!(button_children);
@@ -149,8 +192,8 @@ fn action_button1_has_icon_hotkey_and_normal_texture() {
         assert!(ab1_visible, "ActionButton1 must be IsVisible()");
         assert_eq!(
             (ab1_w as i32, ab1_h as i32),
-            (45, 45),
-            "ActionButton1 size must be 45x45",
+            BUTTON_SIZE,
+            "ActionButton1 must have the size of its template",
         );
 
         // Master has three critical child regions on every action button:
@@ -188,31 +231,24 @@ fn action_button1_normal_texture_uses_iconframe_atlas() {
     test_timeout! {
         let env = load_settled_game_ui();
 
-        let (atlas, width, height, visible): (String, f64, f64, bool) = env
+        let (exists, width, height, visible): (bool, f64, f64, bool) = env
             .eval(
                 r#"
                 local nt = _G.ActionButton1NormalTexture
-                if not nt then return "<missing>", 0, 0, false end
-                local a = (nt.GetAtlas and nt:GetAtlas()) or ""
+                if not nt then return false, 0, 0, false end
                 local w, h = nt:GetSize()
-                return a, w, h, nt:IsVisible()
+                return true, w, h, nt:IsVisible()
                 "#,
             )
             .expect("eval ActionButton1NormalTexture");
 
-        assert_ne!(
-            atlas, "<missing>",
+        assert!(
+            exists,
             "ActionButton1NormalTexture must exist so the gold action-bar frame can render",
         );
-        assert_eq!(
-            atlas.to_ascii_lowercase(),
-            "ui-hud-actionbar-iconframe",
-            "ActionButton1NormalTexture must use UI-HUD-ActionBar-IconFrame (got {atlas:?})",
-        );
+        assert_button_frame_image(&env);
         assert!(visible, "ActionButton1NormalTexture must be IsVisible()");
-        // Master dump: 46x45 (NormalTexture is 1px wider than the button to
-        // cover both edges of the gold frame).
-        assert_eq!((width as i32, height as i32), (46, 45));
+        assert_eq!((width as i32, height as i32), NORMAL_TEXTURE_SIZE);
     }
 }
 
