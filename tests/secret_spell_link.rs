@@ -96,16 +96,14 @@ fn public_selector_returns_ordinary_spell_link() {
 }
 
 #[test]
-fn unknown_spell_link_returns_one_ordinary_nil() {
+fn unknown_spell_link_returns_no_value() {
     let env = fixture();
     for tainted in [false, true] {
         invoke(
             &env,
             r#"
             for _, selector in ipairs({900002, Missing}) do
-                assert(select('#', C_Spell.GetSpellLink(selector)) == 1)
-                local link = C_Spell.GetSpellLink(selector)
-                assert(link == nil and not issecretvalue(link), 'one ordinary nil on miss')
+                assert(select('#', C_Spell.GetSpellLink(selector)) == 0)
             end
         "#,
             tainted,
