@@ -576,6 +576,8 @@ fn successive_casts_advance_cast_id() {
 /// cast GUID. SENT has the target name before it.
 const CAST_IDENTITY: u32 = if cfg!(feature = "client-wrath") { 4 } else { 2 };
 
+const IS_WRATH: bool = cfg!(feature = "client-wrath");
+
 const CAST_EVENT_LOG: &str = r##"
     castEvents = {}
     local names = {"SENT", "START", "STOP", "SUCCEEDED", "FAILED", "FAILED_QUIET", "INTERRUPTED"}
@@ -632,7 +634,9 @@ fn a_cast_without_its_enemy_sends_failed_only() {
     assert_eq!(cast_marker(&env), None);
 }
 
-/// Clean room answer 117, item 1.
+/// Clean room answers 117, item 1, and 331, A: a spell that goes to the player has his name (INFERRED;
+/// his GUID in the request is VERIFIED), a spell without a unit in its mask has no name, also with a
+/// target. UNKNOWN on Wrath: the simulator gives no name without a target.
 #[test]
 fn the_sent_event_has_no_target_name_without_a_target() {
     let env = env();
@@ -648,13 +652,19 @@ fn the_sent_event_has_no_target_name_without_a_target() {
         ClearTarget()
         CastSpellByID(19750)
         local sent = castEvents[1]
-        assert(sent.name == "SENT" and sent.count == {count} and sent[{target}] == nil)
+        local receiver = not {IS_WRATH} and UnitName("player") or nil
+        assert(sent.name == "SENT" and sent.count == {count} and sent[{target}] == receiver)
         assert(SpellStopCasting())
         TargetUnit("party1")
         assert(UnitName("target"))
         CastSpellByID(19750)
         sent = castEvents[#castEvents - 1]
         assert(sent.name == "SENT" and sent[{target}] == UnitName("target"), sent[{target}])
+        assert(SpellStopCasting())
+        CastSpellByID(642)
+        sent = castEvents[#castEvents - 1]
+        assert(sent.name == "SENT" and sent.count == {count}, eventNames())
+        assert(sent[{target}] == nil, sent[{target}])
         "#
     ))
     .unwrap();

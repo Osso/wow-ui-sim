@@ -38,8 +38,9 @@ fn unit_of_cast(setup: &str, spell: u32, unit: &str) -> String {
 
 /// `autoSelfCast` and the target of a cast without a named unit. The order after the first unit is
 /// VERIFIED on Retail, Mists, PTR and Forever (clean room answer 328, B), INFERRED on Era and
-/// Anniversary, UNKNOWN on Wrath. INFERRED: the first unit of `CastSpellByID`, which these tests call,
-/// and the refusal, where the client can also show the targeting cursor.
+/// Anniversary, UNKNOWN on Wrath. INFERRED: the first unit of `CastSpellByID`, which these tests call.
+/// Known deviation: where these tests expect a refusal, the client starts the targeting cursor
+/// (answer 331, B1).
 #[cfg(not(feature = "client-wrath"))]
 mod without_a_named_unit {
     use super::*;
@@ -88,7 +89,26 @@ mod without_a_named_unit {
     }
 }
 
-/// INFERRED: the cast has the rule of the range check for a dead unit (clean room answer 329, B).
+/// Clean room answer 331, A3: the target GUID of a spell with an empty mask is empty, with or without
+/// the key and a target. INFERRED: the nil name, and the same for a named unit.
+#[test]
+fn a_spell_on_the_caster_only_names_no_unit() {
+    let friend = "TargetUnit('party1')";
+    let key = "SetModifiedClick('SELFCAST', 'ALT') A_Admin.SetAltKeyDown(true)";
+    // Divine Shield, Cat Form, Consecration.
+    for spell in [642, 768, 26573] {
+        for setup in ["", friend, key, &format!("{key} {friend}")] {
+            for unit in ["nil", "'party1'"] {
+                let result = unit_of_cast(setup, spell, unit);
+                assert_eq!(result, "no unit", "{spell} {setup} {unit}");
+            }
+        }
+    }
+}
+
+/// VERIFIED on Retail, PTR, Forever and Mists: the cast has the rule of the range check for a dead unit
+/// (clean room answer 331, C1). Known deviation: for a living friend the client starts the targeting
+/// cursor (C2), the simulator sends FAILED.
 #[test]
 fn a_resurrection_is_cast_on_a_dead_friend_only() {
     let result = |setup| unit_of_cast(setup, RESURRECTION, "'party1'");

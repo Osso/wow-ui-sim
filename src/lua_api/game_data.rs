@@ -205,11 +205,15 @@ pub(crate) fn spell_accepts(spell_id: u32, unit: &sim_input::TargetInfo) -> bool
     !spell_names_unit(spell_id) || spell_can_have(spell_id, unit)
 }
 
-/// Whether the target mask has a living unit or a corpse. A mask with only a dead unit, for example of
-/// Skinning, names none: UNKNOWN how its cast finds the unit.
+/// Whether the target mask has a unit, living or dead. Without one the client sends the cast at once,
+/// with an empty target GUID (clean room answer 331).
 pub(crate) fn spell_names_unit(spell_id: u32) -> bool {
-    spell_target_type(spell_id) != SpellTargetType::SelfOnly
-        || spell_has_any(spell_id, &[SpellFlag::CorpseAlly, SpellFlag::CorpseEnemy])
+    let dead = [
+        SpellFlag::CorpseAlly,
+        SpellFlag::CorpseEnemy,
+        SpellFlag::DeadUnit,
+    ];
+    spell_target_type(spell_id) != SpellTargetType::SelfOnly || spell_has_any(spell_id, &dead)
 }
 
 /// Whether the target mask has a friend or the corpse of a friend, and no enemy and not any unit.
@@ -221,8 +225,9 @@ pub(crate) fn spell_needs_friend(spell_id: u32) -> bool {
     }
 }
 
-/// The rule of the range check for a unit, living or dead. The cast reads it too (INFERRED). A mask
-/// with a dead unit takes no living one.
+/// The rule of the range check for a unit, living or dead. The cast has the same rule (VERIFIED on
+/// Retail, PTR, Forever and Mists, clean room answer 331, C1). A mask with a dead unit takes no living
+/// one.
 pub(crate) fn spell_can_have(spell_id: u32, unit: &sim_input::TargetInfo) -> bool {
     if unit.health > 0 {
         !spell_has_any(spell_id, &[SpellFlag::DeadUnit]) && spell_has_reaction(spell_id, unit)

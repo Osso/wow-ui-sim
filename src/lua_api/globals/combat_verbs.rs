@@ -325,9 +325,13 @@ pub(crate) fn execute_spell_on_unit(
 }
 
 /// Cast on the unit of the token, not on the current target. INFERRED: a unit for which `UnitExists`
-/// is false is a bad target, and a spell that needs no target unit is cast anyway.
+/// is false is a bad target. A spell with an empty target mask is sent without a unit (VERIFIED on
+/// Retail, PTR, Forever and Mists, clean room answer 331, A3; INFERRED on the other clients).
 fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) -> LuaResult<()> {
     let spell_id = request.spell_id;
+    if !game_data::spell_names_unit(spell_id) {
+        return execute_spell(state, &request);
+    }
     let token = super::unit_misc::normalize_unit_token(token);
     // The cast keeps the unit, not the pointer: `mouseover` is read once.
     let token = super::unit_api::resolve_mouseover(&*borrow_state(state)?, &token).to_owned();
@@ -338,9 +342,6 @@ fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) 
         target_type == SpellTargetType::Harmful,
     );
     let Some(mut target) = target else {
-        if !game_data::spell_names_unit(spell_id) {
-            return execute_spell(state, &request);
-        }
         return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
     };
     target.name = super::group_queries::unit_name_for(state, &token)?;
