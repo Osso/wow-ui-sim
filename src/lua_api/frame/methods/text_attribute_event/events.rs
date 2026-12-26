@@ -488,15 +488,18 @@ fn script_supported_for_widget(
 }
 
 /// Handlers of one named frame type that shares its `WidgetType` with others
-/// (wowless `uiobjects.yaml`; the subtitle tags are from vendor `UI.xsd`).
+/// (wowless `uiobjects.yaml`). Patch 10.2.0 removed the two subtitle scripts; wowless has them for
+/// no current client, only the Wrath `MovieFrame.xml` uses them.
 fn supports_object_type_script(object_type_name: Option<&str>, handler_name: &str) -> bool {
     match handler_name {
         "OnButtonUpdate" | "OnError" | "OnExternalLink" => {
             matches!(object_type_name, Some("Browser" | "Checkout"))
         }
         "OnRequestNewSize" => object_type_name == Some("Checkout"),
-        "OnMovieFinished" | "OnMovieShowSubtitle" | "OnMovieHideSubtitle" => {
-            object_type_name == Some("MovieFrame")
+        "OnMovieFinished" => object_type_name == Some("MovieFrame"),
+        "OnMovieShowSubtitle" | "OnMovieHideSubtitle" => {
+            crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
+                && object_type_name == Some("MovieFrame")
         }
         _ => false,
     }
