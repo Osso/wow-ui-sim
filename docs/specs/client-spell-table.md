@@ -7,7 +7,7 @@ Each client reads the name and the icon of its spells from the `SpellName` and `
 - `tools/gen_spell_table.py` writes `crates/sim-data-profile/data/spells_<client>.bin` from wago.tools exports. The script has the format; provenance is beside the tables. The program contains only the table of the active client.
 - Builds: Retail 12.1.5.70783, PTR 12.1.7.70493, Forever 1.60.1.70707, Mists 5.5.4.70268, Wrath 3.4.3.53788, Era 1.15.9.70003.
 - Other Retail data files use other builds: 12.1.5.70688, 12.1.5.70391 (for example `crates/sim-data/data/spells.rs`), 12.1.5.70575 (`item_effects_retail.rs`), 12.1.5.70448 and 12.1.5.70961. The provenance of each file names its build. A spell of one file can thus be absent from another.
-- `spell_lookup::{get_spell_name, get_spell_icon, spell_exists}` are the lookups. On Forever a spell that the host supplies is before the table.
+- `spell_lookup::{get_spell_name, get_spell_icon, spell_exists}` are the lookups. [Item spells](item-spell-query.md), [mount links](retail-mount-journal-link.md) and [encounter events](encounter-event-records.md) also use them. On Forever a spell that the host supplies is before the table.
 - `spell_lookup::get_spell` gives the simulator record (target, school, passive, subtext). It does not decide whether a spell exists.
 
 ## Behavior
