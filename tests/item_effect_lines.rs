@@ -99,7 +99,7 @@ fn a_potion_has_no_total_and_shows_its_running_cooldown() {
         A_Admin.AddBagItem(0, 1, 118, 5)
         local remaining = ITEM_COOLDOWN_TIME:sub(1, 8)
         assert(not find(C_TooltipInfo.GetBagItem(0, 1), remaining))
-        UseContainerItem(0, 1)
+        C_Container.UseContainerItem(0, 1)
         data = C_TooltipInfo.GetBagItem(0, 1)
         assert(find(data, remaining), "the category cooldown runs")
         "#,
