@@ -214,7 +214,23 @@ fn the_cooldown_of_a_hearthstone_starts_at_the_end_of_its_cast() {
     );
     run(&env, "A_Admin.AdvanceTime(6)");
     tick_casting(&env);
-    run(&env, "assert(cooldown(6948) >= 1800) check(stack(3), 1)");
+    // Era and Forever have an hour. On Retail and PTR it is the recovery of the only charge.
+    let hour = cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    ));
+    let seconds = if hour { 3600 } else { 1800 };
+    run(
+        &env,
+        &format!(
+            r#"
+            check(select(2, C_Container.GetContainerItemCooldown(0, 3)), {seconds})
+            check(cooldown(6948), {seconds})
+            check(stack(3), 1)
+            "#
+        ),
+    );
 }
 
 #[test]
