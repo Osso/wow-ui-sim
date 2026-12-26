@@ -235,6 +235,15 @@ fn register_classic_character_select(env: &WowLuaEnv, is_glue: bool) {
         .expect("register Classic Glue character-select and realm-list APIs");
 }
 
+/// The Mainline character list asks for the VAS lock of each row.
+fn register_mainline_character_select(env: &WowLuaEnv, is_glue: bool) {
+    use crate::lua_api::globals::real::classic_character_select::update_vas_lock_registration;
+    if ACTIVE.shares_retail_12_api() {
+        update_vas_lock_registration(env.lua.borrow_mut().state_mut(), is_glue)
+            .expect("register Mainline Glue IsCharacterVASLocked");
+    }
+}
+
 /// Update screen-scoped C_Login members.
 pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
     if ACTIVE != ClientProfile::Wrath {
@@ -245,6 +254,7 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
         .expect("register Glue-only IsCharacterVASLocked");
     }
     register_classic_character_select(env, screen.is_glue());
+    register_mainline_character_select(env, screen.is_glue());
     #[cfg(any(
         feature = "client-mists",
         feature = "client-era",

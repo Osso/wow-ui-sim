@@ -1,5 +1,6 @@
 //! Character-select globals of the Classic screens (Mists, Era, Anniversary),
-//! read from the same roster as the Retail Glue globals.
+//! read from the same roster as the Retail Glue globals. The Mainline screens
+//! share `IsCharacterVASLocked`.
 
 use crate::c_api::c_character_creation::classic_glue::{self, EventArg};
 use crate::c_api::c_login::character_roster::{
@@ -57,6 +58,7 @@ pub(crate) fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaRes
             table_set_static(state, Val::Table(state.global), name, Val::Nil);
         }
     }
+    update_vas_lock_registration(state, is_glue)?;
     if is_glue {
         super::glue_select_character::register(state)?;
     } else {
@@ -66,6 +68,16 @@ pub(crate) fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaRes
     super::glue_enter_world::register(state)?;
     super::glue_save_character_order::register(state)?;
     super::glue_background::register_background_only(state)
+}
+
+/// The character lists of the Classic and Mainline glue screens call this global.
+pub(crate) fn update_vas_lock_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
+    const NAME: &str = "IsCharacterVASLocked";
+    if is_glue {
+        return table_set_rust_fn_static(state, state.global, NAME, is_character_vas_locked);
+    }
+    table_set_static(state, Val::Table(state.global), NAME, Val::Nil);
+    Ok(())
 }
 
 /// Zero-based roster position named by the one-based first argument.

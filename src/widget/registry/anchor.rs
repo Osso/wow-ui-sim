@@ -37,7 +37,7 @@ impl WidgetRegistry {
             self.remove_all_anchor_dependents_for(frame_id);
         }
         let direct_targets = self.collect_direct_anchor_targets(frame_id);
-        if crate::client_profile::ACTIVE.uses_wowless_pass_geometry() {
+        if crate::client_profile::ACTIVE.shares_retail_12_api() {
             let mut removed = self
                 .frame_anchor_targets
                 .get(&frame_id)
