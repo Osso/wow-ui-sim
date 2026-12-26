@@ -6,6 +6,7 @@ use super::error::LoadError;
 use super::helpers::{escape_lua_string, get_size_values, lua_global_ref};
 use super::stack_taint::{SlotSource, slot_source, with_optional_source, with_slot_source};
 use super::xml_lua_args::XmlLuaArgs;
+use super::xml_texture::{wrap_mode_arguments, wrap_mode_suffix};
 
 /// One XML state texture of a button, with the Lua expressions its generated code uses.
 /// `get` and `set` are the native functions, not the public methods of the button.
@@ -43,8 +44,9 @@ fn generate_texture_setter_code(slot: &ButtonTextureSlot<'_>) -> String {
     if let Some(atlas) = &slot.texture.atlas {
         let use_atlas_size = slot.texture.use_atlas_size == Some(true);
         format!(
-            "do\n    local tex = {get}({button})\n    if tex then tex:SetAtlas(\"{}\", {use_atlas_size}) end\nend\n",
-            escape_lua_string(atlas)
+            "do\n    local tex = {get}({button})\n    if tex then tex:SetAtlas(\"{}\", {use_atlas_size}{}) end\nend\n",
+            escape_lua_string(atlas),
+            wrap_mode_suffix(slot.texture, "nil, nil, ")
         )
     } else if let Some(file) = &slot.texture.file {
         format!("{set}({button}, \"{}\")\n", escape_lua_string(file))
@@ -109,6 +111,27 @@ fn generate_texture_layout_snippet(slot: &ButtonTextureSlot<'_>, args: &mut XmlL
     code
 }
 
+/// Wrap modes of a file texture: the button setter takes the file alone.
+fn generate_texture_file_wrap_snippet(
+    slot: &ButtonTextureSlot<'_>,
+    args: &mut XmlLuaArgs,
+) -> String {
+    let ButtonTextureSlot {
+        button,
+        get,
+        texture,
+        ..
+    } = slot;
+    if texture.atlas.is_some() || texture.file.is_none() {
+        return String::new();
+    }
+    let Some(modes) = wrap_mode_arguments(texture) else {
+        return String::new();
+    };
+    let set = args.bind_xml_wrap_modes();
+    format!("do local t = {get}({button}) if t then {set}(t, {modes}) end end\n")
+}
+
 fn generate_texture_tex_coords_snippet(texture: &crate::xml::TextureXml) -> String {
     let Some(tex_coords) = &texture.tex_coords else {
         return String::new();
@@ -143,6 +166,7 @@ fn generate_texture_parent_key_snippet(slot: &ButtonTextureSlot<'_>) -> String {
 /// and register the texture as a global if it has a `$parent`-prefixed name.
 fn generate_button_texture_code(slot: &ButtonTextureSlot<'_>, args: &mut XmlLuaArgs) -> String {
     let mut code = generate_texture_setter_code(slot);
+    code.push_str(&generate_texture_file_wrap_snippet(slot, args));
     code.push_str(&generate_texture_layout_snippet(slot, args));
     code.push_str(&generate_texture_presentation(slot));
     code.push_str(&generate_texture_parent_key_snippet(slot));

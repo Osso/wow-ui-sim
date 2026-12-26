@@ -173,20 +173,53 @@ impl TextureXml {
     }
 
     pub fn wants_horiz_tile(&self) -> bool {
-        self.horiz_tile == Some(true)
-            || self
-                .h_wrap_mode
-                .as_deref()
-                .is_some_and(|mode| mode.eq_ignore_ascii_case("REPEAT"))
+        let stored = self.xml_wrap_modes()[0];
+        wants_tile(self.horiz_tile, self.h_wrap_mode.as_deref(), stored)
     }
 
     pub fn wants_vert_tile(&self) -> bool {
-        self.vert_tile == Some(true)
-            || self
-                .v_wrap_mode
-                .as_deref()
-                .is_some_and(|mode| mode.eq_ignore_ascii_case("REPEAT"))
+        let stored = self.xml_wrap_modes()[1];
+        wants_tile(self.vert_tile, self.v_wrap_mode.as_deref(), stored)
     }
+
+    /// The wrap mode that the XML states per axis. TexCoords outside 0..1 select
+    /// REPEAT over `hWrapMode`/`vWrapMode`, which win over the tile attribute.
+    pub fn xml_wrap_modes(&self) -> [Option<&str>; 2] {
+        let coords = self.tex_coords.as_ref();
+        [
+            axis_wrap_mode(
+                coords.is_some_and(|c| leaves_unit_range([c.left, c.right])),
+                self.h_wrap_mode.as_deref(),
+                self.horiz_tile,
+            ),
+            axis_wrap_mode(
+                coords.is_some_and(|c| leaves_unit_range([c.top, c.bottom])),
+                self.v_wrap_mode.as_deref(),
+                self.vert_tile,
+            ),
+        ]
+    }
+}
+
+/// The tile flag draws repeats, so it needs REPEAT as the wrap mode of its
+/// axis: `hWrapMode="CLAMP"` also stops `horizTile`.
+fn wants_tile(tile: Option<bool>, wrap: Option<&str>, stored: Option<&str>) -> bool {
+    let repeat = |mode: Option<&str>| mode.is_some_and(|mode| mode.eq_ignore_ascii_case("REPEAT"));
+    (tile == Some(true) || repeat(wrap)) && repeat(stored)
+}
+
+fn leaves_unit_range(coords: [Option<f32>; 2]) -> bool {
+    coords
+        .into_iter()
+        .flatten()
+        .any(|value| !(0.0..=1.0).contains(&value))
+}
+
+fn axis_wrap_mode(beyond: bool, wrap: Option<&str>, tile: Option<bool>) -> Option<&str> {
+    if beyond {
+        return Some("REPEAT");
+    }
+    wrap.or((tile == Some(true)).then_some("REPEAT"))
 }
 
 /// TexCoords element with left/right/top/bottom UV coordinates.

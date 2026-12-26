@@ -1,6 +1,6 @@
 use super::HeadlessRenderContext;
 use crate::render::QuadBatch;
-use crate::render::shader::{GpuTextureData, WowUiPrimitive};
+use crate::render::shader::{FLAG_BORDER_SHIFT, FLAG_NEAREST, GpuTextureData, WowUiPrimitive};
 use iced::{Point, Rectangle, Size};
 use std::sync::Arc;
 
@@ -270,4 +270,77 @@ fn assert_green_slot_without_bleed(image: &image::RgbaImage) {
             );
         }
     }
+}
+
+#[test]
+fn nearest_magnification_draws_only_texel_colours() {
+    let path = "sampler-nearest-checker";
+    let mut batch = QuadBatch::new();
+    batch.push_textured_path(
+        Rectangle::new(Point::ORIGIN, Size::new(32.0, 16.0)),
+        path,
+        [1.0; 4],
+        crate::BlendMode::Alpha,
+    );
+    batch.set_extra_flags(4, FLAG_NEAREST);
+    let black = [0u8, 0, 0, 255];
+    let white = [255u8, 255, 255, 255];
+    let texture = GpuTextureData {
+        path: path.into(),
+        width: 2,
+        height: 2,
+        rgba: [black, white, white, black].concat().into(),
+    };
+
+    let image = render_with(batch, texture);
+
+    assert!(image.pixels().all(|px| px.0[0] == 0 || px.0[0] == 255));
+    assert_eq!(image.get_pixel(15, 3).0, black);
+    assert_eq!(image.get_pixel(16, 3).0, white);
+    assert_eq!(image.get_pixel(15, 12).0, white);
+    assert_eq!(image.get_pixel(16, 12).0, black);
+}
+
+/// A red texture whose left half lies one file width outside the file.
+fn render_half_outside(border: u32) -> image::RgbaImage {
+    let path = "sampler-border-red";
+    let mut batch = QuadBatch::new();
+    batch.push_textured_path(
+        Rectangle::new(Point::ORIGIN, Size::new(32.0, 4.0)),
+        path,
+        [1.0; 4],
+        crate::BlendMode::Alpha,
+    );
+    batch.set_extra_flags(4, border << FLAG_BORDER_SHIFT);
+    for vertex in &mut batch.vertices {
+        let right = vertex.position[0] > 0.0;
+        vertex.local_uv = [if right { 0.5 } else { -0.5 }, 1.0e6];
+    }
+    render_with(batch, solid_texture(path, [255, 0, 0, 255]))
+}
+
+#[test]
+fn border_wrap_modes_draw_their_colour_outside_the_file() {
+    for (border, colour) in [(1, [0, 0, 0, 255]), (3, [255, 255, 255, 255])] {
+        let image = render_half_outside(border);
+
+        assert_eq!(image.get_pixel(14, 2).0, colour, "border {border}");
+        assert_eq!(
+            image.get_pixel(17, 2).0,
+            [255, 0, 0, 255],
+            "border {border}"
+        );
+    }
+}
+
+fn render_with(batch: QuadBatch, texture: GpuTextureData) -> image::RgbaImage {
+    let (width, height) = batch.vertices.iter().fold((0.0f32, 0.0f32), |(w, h), v| {
+        (w.max(v.position[0]), h.max(v.position[1]))
+    });
+    let mut primitive =
+        WowUiPrimitive::new_merged_with_textures(Arc::new(batch), vec![texture], Vec::new());
+    HeadlessRenderContext::new(width as u32, height as u32)
+        .expect("headless GPU")
+        .render(&mut primitive)
+        .expect("read back")
 }

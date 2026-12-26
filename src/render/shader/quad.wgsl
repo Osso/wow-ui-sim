@@ -104,6 +104,8 @@ const BLEND_ALPHA: u32 = 0u;
 const BLEND_ADDITIVE: u32 = 1u;
 const BLEND_MODULATE: u32 = 2u;
 const BLEND_OPAQUE: u32 = 3u;
+const FLAG_NEAREST: u32 = 0x1000u;
+const FLAG_BORDER_SHIFT: u32 = 13u;
 const TEX_INDEX_GLYPH: i32 = 5;
 const ATLAS_SIZE: f32 = 4096.0;
 const MAX_ATLAS_UV: f32 = 4095.5 / 4096.0;
@@ -254,6 +256,42 @@ fn extra_mask_coverage(tex_index: i32, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<
     return sample_tiered_texture(tex_index, uv, ddx, ddy).a;
 }
 
+// filterMode NEAREST: sample level 0 at the centre of the texel that holds `uv`.
+fn sample_nearest_texture(tex_index: i32, uv: vec2<f32>) -> vec4<f32> {
+    var size = vec2<f32>(ATLAS_SIZE);
+    if tex_index == 6 {
+        size = vec2<f32>(textureDimensions(bc1_atlas));
+    } else if tex_index == 7 {
+        size = vec2<f32>(textureDimensions(bc3_atlas));
+    }
+    let texel = (floor(uv * size) + 0.5) / size;
+    return sample_tiered_texture(tex_index, texel, vec2<f32>(0.0), vec2<f32>(0.0));
+}
+
+// Border colour of CLAMPTOBLACK, CLAMPTOBLACKADDITIVE and CLAMPTOWHITE.
+// `edge_distance` is the distance to the file edge in texels, negative outside.
+fn apply_wrap_border(
+    tex_color: vec4<f32>,
+    flags: u32,
+    edge_distance: vec2<f32>,
+) -> vec4<f32> {
+    let kind = (flags >> FLAG_BORDER_SHIFT) & 3u;
+    if kind == 0u {
+        return tex_color;
+    }
+    var weight = clamp(edge_distance + 0.5, vec2<f32>(0.0), vec2<f32>(1.0));
+    if (flags & FLAG_NEAREST) != 0u {
+        weight = step(vec2<f32>(0.0), edge_distance);
+    }
+    var border = vec4<f32>(0.0, 0.0, 0.0, 1.0);
+    if kind == 2u {
+        border = vec4<f32>(0.0);
+    } else if kind == 3u {
+        border = vec4<f32>(1.0);
+    }
+    return mix(border, tex_color, weight.x * weight.y);
+}
+
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // Compute derivatives before any control-flow branch (WGSL uniformity requirement).
@@ -286,9 +324,14 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         color = prepare_solid_color(in.color);
     } else {
         // Textured quad - sample from the appropriate tier atlas
-        let tex_color = sample_tiered_texture(in.tex_index, in.tex_coords, tex_ddx, tex_ddy);
+        var tex_color: vec4<f32>;
+        if (in.flags & FLAG_NEAREST) != 0u && in.tex_index != TEX_INDEX_GLYPH {
+            tex_color = sample_nearest_texture(in.tex_index, in.tex_coords);
+        } else {
+            tex_color = sample_tiered_texture(in.tex_index, in.tex_coords, tex_ddx, tex_ddy);
+        }
         color = modulate_texture(
-            tex_color,
+            apply_wrap_border(tex_color, in.flags, in.local_uv),
             in.color,
             in.tex_index != TEX_INDEX_GLYPH,
         );

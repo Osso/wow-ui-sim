@@ -2,7 +2,7 @@ use iced::{Point, Rectangle, Size};
 use std::borrow::Cow;
 
 use wow_ui_sim::atlas::{AtlasSliceMode, get_atlas_slice_info};
-use wow_ui_sim::render::{BlendMode, QuadBatch};
+use wow_ui_sim::render::{BlendMode, QuadBatch, QuadVertex};
 use wow_ui_sim::widget::{
     Color, Frame, Gradient, WidgetRegistry, WidgetType, texture_alpha_byte, texture_alpha_from_byte,
 };
@@ -14,6 +14,7 @@ use super::super::slice_render::{
 use super::super::statusbar::StatusBarFill;
 use super::super::tiling::{emit_tiled_texture, has_uv_repeat};
 use super::clipping::{uv_outside_unit, wrap_texture_uvs};
+use super::sampling::{apply_texture_sampling, border_code};
 
 const TEXTURE_SLICE_MODE_STRETCHED: i32 = 0;
 const TEXTURE_SLICE_MODE_TILED: i32 = 1;
@@ -45,15 +46,26 @@ pub(crate) fn build_texture_quads(
     }
 }
 
+fn has_border_wrap(frame: &Frame) -> bool {
+    frame
+        .wrap_modes
+        .into_iter()
+        .any(|m| border_code(m).is_some())
+}
+
 /// Whether a texture can draw triangles that are not axis-aligned rects:
-/// after rotation, vertex offsets or the split at wrapped UVs.
+/// after rotation, vertex offsets, the split at wrapped UVs or the split of a
+/// border wrap mode.
 pub(crate) fn texture_is_deformed(frame: &Frame) -> bool {
     let wrapped = || {
         let uvs = region_uv_quad(frame);
         uvs.into_iter().flatten().any(uv_outside_unit) && !has_uv_repeat(frame)
     };
     frame.widget_type == WidgetType::Texture
-        && (frame.rotation != 0.0 || frame.vertex_offsets.is_some() || wrapped())
+        && (frame.rotation != 0.0
+            || frame.vertex_offsets.is_some()
+            || has_border_wrap(frame)
+            || wrapped())
 }
 
 /// Turn the drawn vertices about the normalized pivot. The native formula is
@@ -136,6 +148,7 @@ fn emit_texture_geometry(
     let vertex_start = batch.vertices.len();
     emit_textured_quad(batch, bounds, f, bar_fill, tex_path.as_ref(), tint, alpha);
     wrap_texture_uvs(batch, vertex_start, f.wrap_modes);
+    apply_texture_sampling(batch, vertex_start, f.wrap_modes, f.nearest_filter);
     apply_texture_effects(batch, vertex_start, bounds, f, alpha);
 }
 
@@ -409,9 +422,29 @@ fn emit_mapped_texture_slice(
     let emitted =
         emit_explicit_texture_slice_mode(batch, mode, bounds, texture, margins, source_size);
     if crop.is_none() {
-        map_uvs_through_quad(&mut batch.vertices[start..], quad);
+        map_slice_uvs(&mut batch.vertices[start..], frame, quad);
     }
     emitted
+}
+
+/// A border wrap measures its edge distance from the mapped UVs.
+fn map_slice_uvs(
+    vertices: &mut [QuadVertex],
+    frame: &wow_ui_sim::widget::Frame,
+    quad: [[f32; 2]; 4],
+) {
+    map_uvs_through_quad(vertices, quad);
+    if has_border_wrap(frame) {
+        follow_tex_coords(vertices);
+    }
+}
+
+/// A border wrap mode takes the distance to the file edge from `local_uv`, so
+/// it has to name the same texels as `tex_coords`.
+fn follow_tex_coords(vertices: &mut [wow_ui_sim::render::QuadVertex]) {
+    for vertex in vertices {
+        vertex.local_uv = vertex.tex_coords;
+    }
 }
 
 const FULL_UVS: TextureUvs = (0.0, 1.0, 0.0, 1.0);

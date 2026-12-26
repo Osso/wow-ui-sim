@@ -563,49 +563,42 @@ fn apply_rgba_entry(
     entry: &crate::render::shader::atlas::TextureEntry,
     use_uv_inset: bool,
 ) {
-    let tex_idx = entry.tex_index();
-    for vertex in vertices.iter_mut() {
-        if vertex.tex_index == -2 {
-            vertex.tex_index = tex_idx;
-            vertex.tex_coords[0] = remap_entry_uv(
-                vertex.tex_coords[0],
-                UvRemap::entry_axis(entry.uv_x, entry.uv_width, entry.original_width, entry.tier)
-                    .with_inset(use_uv_inset),
-            );
-            vertex.tex_coords[1] = remap_entry_uv(
-                vertex.tex_coords[1],
-                UvRemap::entry_axis(
-                    entry.uv_y,
-                    entry.uv_height,
-                    entry.original_height,
-                    entry.tier,
-                )
-                .with_inset(use_uv_inset),
-            );
-        }
-    }
+    let axis = |base, span, size| {
+        UvRemap::entry_axis(base, span, size, entry.tier).with_inset(use_uv_inset)
+    };
+    let axes = [
+        axis(entry.uv_x, entry.uv_width, entry.original_width),
+        axis(entry.uv_y, entry.uv_height, entry.original_height),
+    ];
+    remap_pending_vertices(vertices, entry.tex_index(), axes);
 }
 
 fn apply_bc_entry(
     vertices: &mut [crate::render::QuadVertex],
-    bc_entry: &crate::render::shader::atlas::BcTextureEntry,
+    entry: &crate::render::shader::atlas::BcTextureEntry,
 ) {
-    let tex_idx = bc_entry.tex_index();
-    for vertex in vertices.iter_mut() {
-        if vertex.tex_index == -2 {
-            vertex.tex_index = tex_idx;
-            vertex.tex_coords[0] = remap_bc_entry_uv(
-                vertex.tex_coords[0],
-                bc_entry.uv_x,
-                bc_entry.uv_width,
-                bc_entry.original_width,
-            );
-            vertex.tex_coords[1] = remap_bc_entry_uv(
-                vertex.tex_coords[1],
-                bc_entry.uv_y,
-                bc_entry.uv_height,
-                bc_entry.original_height,
-            );
+    let axes = [
+        UvRemap::bc_axis(entry.uv_x, entry.uv_width, entry.original_width),
+        UvRemap::bc_axis(entry.uv_y, entry.uv_height, entry.original_height),
+    ];
+    remap_pending_vertices(vertices, entry.tex_index(), axes);
+}
+
+/// Point the pending vertices at their atlas entry, one `UvRemap` per axis.
+fn remap_pending_vertices(
+    vertices: &mut [crate::render::QuadVertex],
+    tex_index: i32,
+    axes: [UvRemap; 2],
+) {
+    for vertex in vertices.iter_mut().filter(|vertex| vertex.tex_index == -2) {
+        let nearest = vertex.flags & crate::render::shader::FLAG_NEAREST != 0;
+        vertex.tex_index = tex_index;
+        vertex.tex_coords = std::array::from_fn(|i| {
+            remap_entry_uv(vertex.tex_coords[i], axes[i].with_nearest(nearest))
+        });
+        if vertex.flags & crate::render::shader::FLAG_BORDER_MASK != 0 {
+            // The shader takes the distance to the file edge in texels.
+            vertex.local_uv = std::array::from_fn(|i| vertex.local_uv[i] * axes[i].uploaded_size());
         }
     }
 }
@@ -675,6 +668,7 @@ struct UvRemap {
     original_size: u32,
     use_uv_inset: bool,
     cell_size: u32,
+    nearest: bool,
 }
 
 impl UvRemap {
@@ -685,6 +679,40 @@ impl UvRemap {
             original_size,
             use_uv_inset: true,
             cell_size: crate::render::shader::atlas::TIER_SIZES[tier as usize],
+            nearest: false,
+        }
+    }
+
+    /// An axis of a BC atlas entry (fixed 256x256 cell size).
+    fn bc_axis(base_uv: f32, span_uv: f32, original_size: u32) -> Self {
+        Self {
+            base_uv,
+            span_uv,
+            original_size,
+            use_uv_inset: true,
+            cell_size: crate::render::shader::atlas::BC_CELL_SIZE,
+            nearest: false,
+        }
+    }
+
+    fn with_nearest(self, nearest: bool) -> Self {
+        Self { nearest, ..self }
+    }
+
+    /// Texels of this axis in the atlas.
+    fn uploaded_size(&self) -> f32 {
+        self.original_size.min(self.cell_size).max(1) as f32
+    }
+
+    /// Distance of the first and last sample from the slot edges. NEAREST
+    /// only has to stay inside the slot: a half-texel inset would move the
+    /// texel borders.
+    fn inset(&self) -> f32 {
+        let uploaded = self.uploaded_size();
+        if self.nearest && uploaded > 1.0 {
+            self.span_uv * NEAREST_EDGE_INSET_TEXELS / uploaded
+        } else {
+            half_texel_inset(self.span_uv, uploaded, self.use_uv_inset)
         }
     }
 
@@ -695,6 +723,9 @@ impl UvRemap {
         }
     }
 }
+
+/// Inset of a NEAREST axis, in texels.
+const NEAREST_EDGE_INSET_TEXELS: f32 = 0.01;
 
 /// Half-texel UV inset for one atlas axis.
 ///
@@ -715,17 +746,13 @@ fn half_texel_inset(span_uv: f32, uploaded_size: f32, use_uv_inset: bool) -> f32
 }
 
 fn remap_entry_uv(local_uv: f32, remap: UvRemap) -> f32 {
-    let uploaded_size = remap.original_size.min(remap.cell_size).max(1) as f32;
-    let inset = half_texel_inset(remap.span_uv, uploaded_size, remap.use_uv_inset);
+    let inset = remap.inset();
     remap.base_uv + inset + local_uv * (remap.span_uv - inset * 2.0).max(0.0)
 }
 
-/// Remap UV for BC atlas entries (fixed 256x256 cell size).
+/// Remap UV for BC atlas entries.
 fn remap_bc_entry_uv(local_uv: f32, base_uv: f32, span_uv: f32, original_size: u32) -> f32 {
-    let cell_size = crate::render::shader::atlas::BC_CELL_SIZE;
-    let uploaded_size = original_size.min(cell_size).max(1) as f32;
-    let inset = half_texel_inset(span_uv, uploaded_size, true);
-    base_uv + inset + local_uv * (span_uv - inset * 2.0).max(0.0)
+    remap_entry_uv(local_uv, UvRemap::bc_axis(base_uv, span_uv, original_size))
 }
 
 /// Hide unresolved textures and scale positions to physical pixels.

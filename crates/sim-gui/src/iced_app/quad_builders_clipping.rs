@@ -57,12 +57,13 @@ fn clip_triangle(batch: &mut QuadBatch, triangle: &[u32], edges: &[(usize, f32, 
     }
 }
 
-/// Axes 0 and 1 are the screen position, 2 and 3 the texture coordinates.
+/// Axes 0 and 1 are the screen position, 2 and 3 the texture coordinates, 4 and
+/// 5 the quad-local UV.
 fn coordinate(v: &QuadVertex, axis: usize) -> f32 {
-    if axis < 2 {
-        v.position[axis]
-    } else {
-        v.tex_coords[axis - 2]
+    match axis {
+        0 | 1 => v.position[axis],
+        2 | 3 => v.tex_coords[axis - 2],
+        _ => v.local_uv[axis - 4],
     }
 }
 
@@ -74,7 +75,7 @@ fn inside(v: &QuadVertex, (axis, limit, greater): (usize, f32, bool)) -> bool {
     }
 }
 
-fn clip_polygon(points: &[QuadVertex], edge: (usize, f32, bool)) -> Vec<QuadVertex> {
+pub(super) fn clip_polygon(points: &[QuadVertex], edge: (usize, f32, bool)) -> Vec<QuadVertex> {
     let mut result = Vec::new();
     let Some(&last) = points.last() else {
         return result;
@@ -111,7 +112,11 @@ fn interpolate_vertex(mut from: QuadVertex, to: QuadVertex, fraction: f32) -> Qu
     from
 }
 
-fn append_clipped_triangle(batch: &mut QuadBatch, source: u32, vertices: [QuadVertex; 3]) {
+pub(super) fn append_clipped_triangle(
+    batch: &mut QuadBatch,
+    source: u32,
+    vertices: [QuadVertex; 3],
+) {
     let start = batch.vertices.len() as u32;
     batch.vertices.extend(vertices);
     batch.vertices.push(vertices[2]);
