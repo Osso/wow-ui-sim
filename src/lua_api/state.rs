@@ -1170,7 +1170,6 @@ macro_rules! build_empty_sim_state {
             arrow_callouts: ArrowCalloutState::default(),
             gardenweald: GardenwealdState::default(),
             viewed_artifact: ViewedArtifactState::default(),
-            relic_forge_at_forge: false,
             artifact_relic_items: HashSet::new(),
             quest_log: Vec::new(),
             quest_watch_types: crate::c_api::seed_quest_watch_types(&quest_log_entries.entries),

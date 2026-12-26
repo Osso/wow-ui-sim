@@ -103,6 +103,8 @@ fn modeled_c_character_services_have_no_active_boosts_by_default() {
     assert!(trial.is_none(), "no class trial boost is active by default");
 }
 
+/// Retail, PTR and Forever do not have this function (VERIFIED, clean room answer 311).
+#[cfg(not(modern_retail_api))]
 #[test]
 fn modeled_c_report_system_allocates_positive_report_token() {
     let env = env();

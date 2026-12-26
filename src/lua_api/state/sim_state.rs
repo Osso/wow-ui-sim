@@ -1461,7 +1461,6 @@ pub struct SimState {
     pub arrow_callouts: ArrowCalloutState,
     pub gardenweald: GardenwealdState,
     pub viewed_artifact: ViewedArtifactState,
-    pub relic_forge_at_forge: bool,
     pub artifact_relic_items: HashSet<i32>,
     pub quest_log: Vec<u32>,
     pub quest_log_entries: QuestLogState,

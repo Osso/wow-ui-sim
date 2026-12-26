@@ -2,9 +2,9 @@
 use super::permanent_shims::c_browser;
 use super::permanent_shims::{c_fog_of_war, c_nameplate};
 use super::{
-    c_allied_races, c_ardenweald_gardening, c_arrow_callout_manager, c_artifact_relic_forge_ui,
-    c_artifact_ui, c_azerite_empowered_item, c_azerite_essence, c_azerite_item, c_barber_shop,
-    c_cursor, c_major_factions, c_map, c_map_exploration_info, c_paper_doll_info,
+    c_allied_races, c_ardenweald_gardening, c_arrow_callout_manager, c_artifact_ui,
+    c_azerite_empowered_item, c_azerite_essence, c_azerite_item, c_barber_shop, c_cursor,
+    c_major_factions, c_map, c_map_exploration_info, c_paper_doll_info,
     c_player_interaction_manager, c_spell, c_spell_diminish, c_widget,
 };
 
@@ -124,7 +124,6 @@ pub(crate) fn register_item_power_tables(state: &mut LuaState) -> LuaResult<()> 
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::ranged_slot::register(state)?;
     c_artifact_ui::register_c_artifact_ui_surface(state)?;
-    c_artifact_relic_forge_ui::register_c_artifact_relic_forge_ui_surface(state)?;
     c_azerite_item::register_c_azerite_item_surface(state)?;
     c_azerite_essence::register_c_azerite_essence_surface(state)?;
     c_azerite_empowered_item::register_c_azerite_empowered_item_surface(state)
