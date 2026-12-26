@@ -1,5 +1,6 @@
-//! Pending RED fixtures for the Retail 12.0.5 single-boolean chat lockdown contract.
-#![cfg(all(feature = "retail-12-0-5", feature = "profile-retail"))]
+//! Single-boolean chat lockdown contract for every client that declares the
+//! query: Retail 12.0.5+, PTR, Forever, Mists, Era and Anniversary.
+#![cfg(chat_lockdown_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -21,6 +22,19 @@ fn assert_lockdown(env: &WowLuaEnv, expected: bool) {
 fn fresh_state_returns_exactly_one_false() {
     let env = WowLuaEnv::new().expect("create chat lockdown environment");
     assert!(!env.state().borrow().chat_messaging_lockdown);
+    assert_lockdown(&env, false);
+}
+
+#[test]
+fn admin_input_sets_the_query() {
+    let env = WowLuaEnv::new().expect("create chat lockdown environment");
+    for restricted in [true, false] {
+        env.exec(&format!("A_Admin.SetChatMessagingLockdown({restricted})"))
+            .expect("supply the restriction");
+        assert_lockdown(&env, restricted);
+    }
+    env.exec("assert(not pcall(A_Admin.SetChatMessagingLockdown, 1))")
+        .expect("a number is not a restriction input");
     assert_lockdown(&env, false);
 }
 

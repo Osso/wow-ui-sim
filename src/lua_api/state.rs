@@ -363,7 +363,7 @@ macro_rules! build_empty_sim_state {
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
             #[cfg(feature = "retail-12-0-7")]
             unsupported_unit_tokens: HashSet::new(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(chat_lockdown_api)]
             chat_messaging_lockdown: false,
             outgoing_addon_chat_restricted: false,
             emote_requests: Vec::new(),

@@ -197,3 +197,112 @@ fn multiple_messages_append_in_order() {
     assert_eq!(st.message_log[2].message, "three");
     assert_eq!(st.message_log[2].kind, "addon");
 }
+
+// ── Away and Busy status ─────────────────────────────────────────────────────
+
+/// The status events since the last call, as `NAME|first argument`.
+fn status_events(env: &WowLuaEnv) -> Vec<String> {
+    event_log::take(env)
+        .iter()
+        .filter(|line| {
+            line.starts_with("CHAT_MSG_SYSTEM|") || line.starts_with("PLAYER_FLAGS_CHANGED|")
+        })
+        .map(|line| line.split('|').take(2).collect::<Vec<_>>().join("|"))
+        .collect()
+}
+
+/// The system line of the GlobalStrings row `key`, with `text` (a Lua expression).
+fn system_line(env: &WowLuaEnv, key: &str, text: &str) -> String {
+    env.eval(&format!(
+        "return 'CHAT_MSG_SYSTEM|' .. string.format({key}, {text})"
+    ))
+    .unwrap()
+}
+
+fn assert_status(env: &WowLuaEnv, send: &str, lines: &[(&str, &str)], units: &[&str]) {
+    env.exec(send).unwrap();
+    let mut expected: Vec<String> = lines
+        .iter()
+        .map(|(key, text)| system_line(env, key, text))
+        .collect();
+    expected.extend(
+        units
+            .iter()
+            .map(|unit| format!("PLAYER_FLAGS_CHANGED|{unit}")),
+    );
+    assert_eq!(status_events(env), expected, "{send}");
+}
+
+#[test]
+fn a_dnd_message_turns_busy_on_and_an_empty_one_turns_it_off() {
+    let env = env();
+    env.exec("Echoed = 0; ChatFrame1 = { AddMessage = function() Echoed = Echoed + 1 end }")
+        .unwrap();
+    event_log::install(&env);
+    assert_status(
+        &env,
+        "SendChatMessage('raiding', 'DND')",
+        &[("MARKED_DND", "'raiding'")],
+        &["player"],
+    );
+    env.exec("assert(UnitIsDND('player') and not UnitIsDND('party1') and not UnitIsDND('npc'))")
+        .unwrap();
+    if cfg!(not(feature = "client-wrath")) {
+        env.exec("assert(IsChatDND() and not IsChatAFK())").unwrap();
+    }
+    assert_status(
+        &env,
+        "SendChatMessage('still raiding', 'DND')",
+        &[("MARKED_DND", "'still raiding'")],
+        &[],
+    );
+    assert_status(
+        &env,
+        "SendChatMessage('', 'DND')",
+        &[("CLEARED_DND", "nil")],
+        &["player"],
+    );
+    env.exec("assert(not UnitIsDND('player') and Echoed == 0)")
+        .unwrap();
+    assert_status(
+        &env,
+        "SendChatMessage('', 'DND')",
+        &[("MARKED_DND", "DEFAULT_DND_MESSAGE")],
+        &["player"],
+    );
+}
+
+#[test]
+fn away_and_busy_exclude_each_other_and_report_each_own_unit() {
+    let env = env();
+    env.exec("SetCVar('autoClearAFK', '1'); TargetUnit('player'); SendChatMessage('', 'DND')")
+        .unwrap();
+    event_log::install(&env);
+    let own = ["player", "target"];
+    assert_status(
+        &env,
+        "SendChatMessage('lunch', 'AFK')",
+        &[("CLEARED_DND", "nil"), ("MARKED_AFK_MESSAGE", "'lunch'")],
+        &own,
+    );
+    assert_status(&env, "SendChatMessage('dinner', 'AFK')", &[], &[]);
+    assert_status(
+        &env,
+        "SendChatMessage('pull', 'DND')",
+        &[("CLEARED_AFK", "nil"), ("MARKED_DND", "'pull'")],
+        &own,
+    );
+    env.exec(
+        "SetCVar('autoClearAFK', '0'); SendChatMessage('', 'DND'); SendChatMessage('', 'AFK')",
+    )
+    .unwrap();
+    status_events(&env);
+    assert_status(
+        &env,
+        "SendChatMessage('pull', 'DND')",
+        &[("MARKED_DND", "'pull'")],
+        &own,
+    );
+    env.exec("assert(UnitIsAFK('target') and UnitIsDND('target'))")
+        .unwrap();
+}

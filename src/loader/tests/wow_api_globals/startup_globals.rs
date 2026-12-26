@@ -227,14 +227,7 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
                 if r ~= 1 or g ~= 1 or b ~= 1 or a ~= 1 then return "modeled-event-color" end
                 if C_EncounterTimeline.GetEventColor(id + 1) ~= nil then return "unknown-event-color" end
             else
-                local r, g, b, a = C_EncounterTimeline.GetEventColor(1)
-                if r ~= 1 or g ~= 1 or b ~= 1 or a ~= 1 then return "event-color" end
-                C_EncounterEvents.SetEventColor(1, { r = 0.2, g = 0.4, b = 0.6, a = 0.8 })
-                r, g, b, a = C_EncounterTimeline.GetEventColor(1)
-                if r ~= 0.2 or g ~= 0.4 or b ~= 0.6 or a ~= 0.8 then return "event-color-state" end
-                C_EncounterEvents.SetEventColor(1, nil)
-                r, g, b, a = C_EncounterTimeline.GetEventColor(1)
-                if r ~= 1 or g ~= 1 or b ~= 1 or a ~= 1 then return "event-color-cleared" end
+                return "no-timeline"
             end
             if C_HousingCatalog.GetCatalogCategoryAndSubcategoryNames(1) ~= nil then return "housing-catalog" end
             if C_HousingCustomizeMode.RoomConnectionSupportsDoorType(1, 1) ~= false then return "housing-door" end

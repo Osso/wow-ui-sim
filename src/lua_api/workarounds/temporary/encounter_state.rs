@@ -82,16 +82,17 @@ mod tests {
     #[test]
     fn installs_legacy_timeline_demo() {
         let env = crate::lua_api::WowLuaEnv::new().unwrap();
-        env.exec(
+        let native = crate::c_api::c_encounter_events::native_rows().len();
+        env.exec(&format!(
             r#"
             assert(C_EncounterTimeline.GetEventList()[1] == 1)
             assert(C_EncounterTimeline.GetEventInfo(1).spellName == "Flash of Light")
             assert(C_EncounterTimeline.GetEventTimer(1):GetRemainingDuration() == 12.5)
             local track,index = C_EncounterTimeline.GetEventTrack(1)
             assert(track == Enum.EncounterTimelineTrack.Short and index == 1)
-            assert(#C_EncounterEvents.GetEventList() == 0)
-        "#,
-        )
+            assert(#C_EncounterEvents.GetEventList() == {native}, 'no record from the demo')
+        "#
+        ))
         .unwrap();
     }
 }

@@ -23,7 +23,7 @@ C_UnitAuras.AddBlockedAura("player", 1)
 C_UnitAuras.SwitchAuraDataProvider()
 C_EventScheduler.SetReminder("probe")
 C_DelvesUI.SelectDelveEntranceTier(2)
-C_EncounterEvents.SetEventColor(1, { r = 0, g = 1, b = 0, a = 1 })
+C_EncounterEvents.SetEventColor(1, 0, { r = 0, g = 1, b = 0, a = 1 })
 assertNoInternalNamespaceFields("after namespace updates")
 
 assert(C_EventScheduler.HasSavedReminders(), "reminder state was not retained")

@@ -317,11 +317,6 @@ pub(crate) fn publish_chat_list_message(
 }
 
 /// Prints a `GlobalStrings` line as a system message; `name` fills its placeholder.
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
 pub(crate) fn publish_system_line(
     state: &mut LuaState,
     key: &str,

@@ -9,8 +9,7 @@ pub(crate) struct RegisteredLoadWith {
 }
 
 pub struct SimState {
-    pub encounter_events:
-        std::collections::BTreeMap<u32, crate::c_api::c_encounter_events::EncounterEvent>,
+    pub encounter_events: crate::c_api::c_encounter_events::EncounterEvents,
     pub unit_portraits: HashMap<String, u32>,
     pub creature_portraits: HashMap<u32, u32>,
     /// FontStrings linked to each Font object. The Lua font-object store keeps the keys alive.
@@ -275,7 +274,7 @@ pub struct SimState {
     #[cfg(feature = "retail-12-0-7")]
     pub unsupported_unit_tokens: HashSet<String>,
     /// Explicit chat restriction input; false default is simulator policy, not a native producer.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(chat_lockdown_api)]
     pub chat_messaging_lockdown: bool,
     /// Supplied addon-message restriction, independent of normal chat lockdown.
     pub outgoing_addon_chat_restricted: bool,

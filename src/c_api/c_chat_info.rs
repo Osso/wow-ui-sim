@@ -1,4 +1,4 @@
-//! Explicit chat messaging restriction query and Retail producer guard.
+//! Retail `C_ChatInfo` queries and the chat lockdown producer guard.
 // C_ChatInfo.IsLoggingChat: ChatInfoDocumentation.lua:363.
 
 use super::helpers::set_table_array;
@@ -12,15 +12,8 @@ use rilua::{LuaResult, Val, runtime_error};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod emotes;
 
-// Forever 70707 ChatInfoDocumentation.lua:292.
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "InChatMessagingLockdown",
-        in_chat_messaging_lockdown,
-    )?;
     table_set_rust_fn_static(state, namespace, "GetColorForChatType", chat_type_color)?;
     register_channel_queries(state, namespace)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -211,22 +204,6 @@ fn channel_roster_row(
     Some((name.clone(), owner, moderator, guid))
 }
 
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn register_admin(
-    builder: crate::lua_bridge::TableBuilder,
-) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetChatMessagingLockdown", set_chat_messaging_lockdown)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn set_chat_messaging_lockdown(state: &mut LuaState) -> LuaResult<u32> {
-    let Val::Bool(restricted) = crate::lua_bridge::stack_val(state, 1) else {
-        return Err(runtime_error("SetChatMessagingLockdown: expected boolean"));
-    };
-    crate::lua_api::methods::borrow_state_mut(state)?.chat_messaging_lockdown = restricted;
-    Ok(0)
-}
-
 /// Explicit rejection is simulator policy; native error wording is unknown.
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn reject_chat_messaging_lockdown(
@@ -257,12 +234,6 @@ fn community_stream_ids(state: &mut LuaState) -> LuaResult<u32> {
         set_table_array(state, table, index as i64 + 1, Val::Num(id as f64));
     }
     state.push(table);
-    Ok(1)
-}
-
-fn in_chat_messaging_lockdown(state: &mut LuaState) -> LuaResult<u32> {
-    let restricted = borrow_state(state)?.chat_messaging_lockdown;
-    state.push(Val::Bool(restricted));
     Ok(1)
 }
 

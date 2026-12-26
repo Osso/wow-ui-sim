@@ -499,16 +499,27 @@ fn unit_player_controlled(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_is_afk(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?;
-    let local_player = unit.is_some_and(|unit| unit.eq_ignore_ascii_case("player"));
-    let afk = local_player && borrow_state(state)?.player.afk_message.is_some();
+    let sim = borrow_state(state)?;
+    let local = unit.is_some_and(|unit| is_local_player_unit(&sim, &unit));
+    let afk = local && sim.player.afk_message.is_some();
+    drop(sim);
     state.push(Val::Bool(afk));
     Ok(1)
 }
 
 fn unit_is_dnd(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
+    let unit = Option::<String>::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let local = unit.is_some_and(|unit| is_local_player_unit(&sim, &unit));
+    let dnd = local && sim.player.dnd_message.is_some();
+    drop(sim);
+    state.push(Val::Bool(dnd));
     Ok(1)
+}
+
+pub(crate) fn is_local_player_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> bool {
+    let unit = unit.to_ascii_lowercase();
+    existing_guid_for_unit(sim, &unit).as_deref() == Some(SEEDED_LOCAL_CHARACTER_GUID)
 }
 
 fn comparison_unit_token(state: &LuaState, index: i32) -> LuaResult<Option<String>> {

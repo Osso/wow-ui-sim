@@ -26,6 +26,8 @@ Labels are for native behaviour. VERIFIED and INFERRED come from the decompilati
 - `wow-sim screenshot`: the frame that the command renders, for a call from a startup script or addon.
 - Without a picture source (tests, `run-tests`, `lua-errors`, `dump-tree`), the call fails at the next timer pass. (our rule)
 - A renderer without a GPU reports an error; it does not stop the process. (our rule)
+- `wow-sim screenshot` and the live screenshot wait until the GPU gives the picture, with no time limit: a busy computer only takes longer. (our rule)
+- A GPU device failure is an error of the screenshot, not a panic or an endless wait. (our rule)
 
 ## Key
 
