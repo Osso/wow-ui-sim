@@ -369,6 +369,15 @@ fn execute_on_optional_unit(
     }
 }
 
+/// The optional unit token of a use. A string or a number is a token; the other types, as the
+/// `onSelf` flag of old callers, name no unit.
+pub(crate) fn read_unit_argument(state: &LuaState, index: i32) -> Option<String> {
+    match stack_val(state, index) {
+        Val::Num(number) => Some(number.to_string()),
+        value => val_to_string(state, value),
+    }
+}
+
 /// Cast the use spell of an item. The player does not have to know the spell.
 pub(crate) fn cast_item_spell(
     state: &mut LuaState,

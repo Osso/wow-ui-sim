@@ -7,11 +7,12 @@ use crate::c_api::cursor_hold;
 use crate::c_api::item_location::{ItemSlot, location_number};
 use crate::c_api::item_spell::item_equip::{is_selected_for_mail, merge_records};
 use crate::c_api::item_spell::item_use_confirm::use_item_at;
+use crate::lua_api::globals::combat_verbs::read_unit_argument;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::classic_bag_layout;
 use crate::lua_api::state::{EquippedItem, SimState};
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_inventory::BagItem;
@@ -104,7 +105,7 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     if crate::c_api::item_spell::item_equip::equip_used_bag_item(state, (bag, slot))? {
         return Ok(0);
     }
-    let unit = Option::<String>::from_stack(state, 3)?;
+    let unit = read_unit_argument(state, 3);
     use_item_at(state, ItemSlot::Bag(bag, slot), unit.as_deref())?;
     Ok(0)
 }
@@ -128,7 +129,7 @@ pub(crate) fn use_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
             crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)?;
         }
         // INFERRED: a use by slot asks the same prompts as a use from a bag.
-        let unit = Option::<String>::from_stack(state, 2)?;
+        let unit = read_unit_argument(state, 2);
         use_item_at(state, ItemSlot::Equipment(slot), unit.as_deref())?;
     }
     Ok(0)

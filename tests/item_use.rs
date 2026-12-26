@@ -92,6 +92,17 @@ fn a_drink_is_cast_and_leaves_its_stack_before_the_cooldown_event() {
     run(&env, "check(stack(1), 4) check(stack(2), 5)");
 }
 
+/// Old callers give the `onSelf` flag in the place of the unit.
+#[test]
+fn a_flag_in_the_place_of_the_unit_is_ignored() {
+    let env = env();
+    run(&env, "UseContainerItem(0, 1, true) check(stack(1), 4)");
+    run(
+        &env,
+        "A_Admin.AdvanceTime(2) UseContainerItem(0, 1, {}) check(stack(1), 3)",
+    );
+}
+
 /// The cast layer sends the error first, and then the event of the cast.
 #[test]
 fn an_item_on_cooldown_gives_its_error_and_a_failed_cast() {
