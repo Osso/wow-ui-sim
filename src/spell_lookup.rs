@@ -27,6 +27,12 @@ pub fn has_flag(id: u32, flag: SpellFlag) -> bool {
     row.is_some_and(|row| row.has(flag))
 }
 
+/// The size of the effect list of a spell of the client.
+pub(crate) fn effect_count(id: u32) -> Option<u32> {
+    let row = spell_table::client_table().row(id)?;
+    Some(row.effect_count.into())
+}
+
 /// Read a set of spell IDs with one bit for each ID; bit 0 of byte 0 is ID 0.
 pub(crate) fn has_bit(set: &[u8], id: u32) -> bool {
     set.get(id as usize / 8)

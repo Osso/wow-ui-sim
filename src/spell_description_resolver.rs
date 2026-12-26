@@ -653,7 +653,8 @@ fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Opti
     let spell_id = referenced_id.unwrap_or(current_spell_id);
     let suffix = &token[digits..];
     let (kind, length) = split_letter(suffix)?;
-    let (effect_index, effect_digits) = parse_effect_index(kind, &suffix[length..]);
+    let (named_index, effect_digits) = parse_effect_index(kind, &suffix[length..]);
+    let effect_index = existing_effect_index(kind, spell_id, named_index);
     let consumed = digits + length + effect_digits;
     let value = effect_value(sim, spell_id, effect_index, kind)?;
     Some((value, consumed))
@@ -738,16 +739,30 @@ fn parse_angle_value_token(sim: &SimState, spell_id: u32, token: &str) -> Option
 
 /// The effect index, from 1, behind the letter of a variable and the length of its digits. VERIFIED
 /// for the amounts (clean room answer 327, A): the index has at most two digits, and 0 is the first
-/// effect. Known gap: an index above the effects of the spell is the first effect too, but the
-/// modeled effects do not give their number.
+/// effect.
 fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
-    if !matches!(kind, 's' | 'S' | 'm' | 'M' | 'o' | 'O') {
+    if !is_amount(kind) {
         let (index, digits) = parse_number_prefix(text);
         return (index.unwrap_or(1), digits);
     }
     let digits = parse_number_prefix(text).1.min(2);
     let index = text[..digits].parse().unwrap_or(1);
     (index.max(1), digits)
+}
+
+/// The index of an amount above the effects of the spell is the first effect (VERIFIED, answer 327,
+/// A). `amount_place` in `tools/classic_db2.py` is this rule for the generated texts.
+fn existing_effect_index(kind: char, spell_id: u32, index: u32) -> u32 {
+    let is_above = |count| is_amount(kind) && index > count;
+    if crate::spell_lookup::effect_count(spell_id).is_some_and(is_above) {
+        1
+    } else {
+        index
+    }
+}
+
+fn is_amount(kind: char) -> bool {
+    matches!(kind, 's' | 'S' | 'm' | 'M' | 'o' | 'O')
 }
 
 fn parse_number_prefix(text: &str) -> (Option<u32>, usize) {
@@ -1302,6 +1317,25 @@ mod tests {
                 assert_eq!(parse_effect_index(kind, text), expected, "{kind}{text}");
             }
         }
+    }
+
+    #[test]
+    fn an_amount_above_the_effects_of_the_spell_is_the_first_effect() {
+        let mut sim = SimState::default();
+        sim.player.stats.intellect = 100.0;
+        let first = resolve_text(&sim, 133, "$s1", 0);
+        assert!(
+            !first.is_empty() && first != "0" && !first.contains('$'),
+            "{first}"
+        );
+        assert_eq!(resolve_text(&sim, 133, "$s99", 0), first);
+        let count = crate::spell_lookup::effect_count(133).unwrap();
+        for kind in ['s', 'S', 'm', 'M', 'o', 'O'] {
+            assert_eq!(existing_effect_index(kind, 133, count), count, "{kind}");
+            assert_eq!(existing_effect_index(kind, 133, count + 1), 1, "{kind}");
+            assert_eq!(existing_effect_index(kind, u32::MAX, 9), 9, "no table row");
+        }
+        assert_eq!(existing_effect_index('a', 133, count + 1), count + 1);
     }
 
     // Standalone `$?a` chains (Combustion 190319 shape): single-branch

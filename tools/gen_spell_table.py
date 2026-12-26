@@ -5,7 +5,8 @@ Usage: gen_spell_table.py --cache DIR [--out DIR] [CLIENT ...]
 
 Without CLIENT all tables are written. The build of each client is in `classic_db2.py`.
 A table has each spell of `SpellName` with its name, its subtext (`Spell`), the icon, the school
-mask and three attributes of its `SpellMisc` row and the first target of its `SpellEffect` row 0.
+mask and three attributes of its `SpellMisc` row, the first target of its `SpellEffect` row 0 and the
+size of its effect list.
 The rows are those of difficulty 0. A value is 0 or empty without its row. Layout, little endian,
 no compression:
 
@@ -15,7 +16,8 @@ no compression:
     u32 icon file IDs, ascending
     u16 icon of each spell, an index into the icon file IDs
     u16 detail record of each spell, an index
-    detail records: u32 offset of the subtext, u8 school mask, u8 target, u16 flags (`FLAGS`)
+    detail records: u32 offset of the subtext, u8 school mask, u8 target, u8 flags (`FLAGS`),
+        u8 number of effects
     names and subtexts in UTF-8, each with a zero byte at its end; equal texts are stored one time
 
 `crates/sim-data-profile/src/spell_table.rs` reads it. Each table is read back and compared
@@ -29,10 +31,10 @@ import struct
 from pathlib import Path
 from typing import NamedTuple
 
-from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
+from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables, effect_counts
 
 HEADER = struct.Struct("<3I")
-DETAIL = struct.Struct("<I2BH")
+DETAIL = struct.Struct("<I4B")
 # (column of `SpellMisc`, its bit, the flag): passive, trade spell, ranged auto attack.
 FLAGS = (("Attributes_0", 0x40, 1), ("Attributes_0", 0x20, 2), ("Attributes_9", 0x1000000, 4))
 CLIENTS = (*BUILDS, *MAINLINE_BUILDS)
@@ -46,6 +48,7 @@ class Spell(NamedTuple):
     school: int = 0
     target: int = 0
     flags: int = 0
+    effects: int = 0
 
     def detail(self):
         return self[2:]
@@ -69,6 +72,7 @@ def source_rows(tables):
         for row in tables.rows("SpellEffect")
         if row["DifficultyID"] == row["EffectIndex"] == "0"
     }
+    counts = effect_counts(tables.rows("SpellEffect"))
     subtexts = {int(row["ID"]): row["NameSubtext_lang"] for row in tables.rows("Spell")}
     names = {int(row["ID"]): row["Name_lang"] for row in tables.rows("SpellName")}
     if len(names) != len(tables.rows("SpellName")):
@@ -76,7 +80,7 @@ def source_rows(tables):
 
     def values(spell):
         found = {"subtext": subtexts.get(spell, ""), "target": targets.get(spell, 0)}
-        return found | misc.get(spell, {})
+        return found | {"effects": counts.get(spell, 0)} | misc.get(spell, {})
 
     return {spell: Spell(name, **values(spell)) for spell, name in names.items()}
 

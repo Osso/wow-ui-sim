@@ -44,11 +44,11 @@ SPELL_EFFECT = """SpellID,DifficultyID,EffectIndex,ImplicitTarget_0
 """
 ROWS = [
     (4, Spell("No Misc Row")),
-    (7, Spell("Fireball", 135812, "Rank 1", school=4, target=6)),
+    (7, Spell("Fireball", 135812, "Rank 1", school=4, target=6, effects=2)),
     (20, Spell("", 136243, school=2, flags=4)),
     (300, Spell("Fireball", 11, "Rank 1", school=16, flags=1)),
     (44511, Spell("No Icon", flags=7)),
-    (70000, Spell("Épée", 135812, "Rang 1", school=1, target=25, flags=2)),
+    (70000, Spell("Épée", 135812, "Rang 1", school=1, target=25, flags=2, effects=1)),
 ]
 SOURCES = {
     "SpellName": SPELL_NAME,

@@ -1,6 +1,6 @@
 # Client spell table
 
-Each client reads the name, the subtext, the icon, the school and the first target of its spells from the `SpellName`, `Spell`, `SpellMisc` and `SpellEffect` rows of its own build. Era and Anniversary are the same product and build (1.15.9), so they read one table.
+Each client reads the name, the subtext, the icon, the school, the first target and the number of effects of its spells from the `SpellName`, `Spell`, `SpellMisc` and `SpellEffect` rows of its own build. Era and Anniversary are the same product and build (1.15.9), so they read one table.
 
 ## Data
 

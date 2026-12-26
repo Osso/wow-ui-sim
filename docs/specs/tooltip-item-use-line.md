@@ -117,5 +117,4 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - The amounts in the hand-written item effects of Retail and Forever do not depend on a level.
 - Without the aura, the client has the value 0 for `$w` and marks the variable as failed (VERIFIED, answer 323). What the text then shows is UNKNOWN; the simulator shows the amount of the spell.
 - An amount whose base in the tables is 0 and that has a coefficient for spell power or attack power is not known, so its text is left out (Retail and PTR 69, Mists and Wrath 1).
-- A resolver text with an index above the effects of the spell keeps the token: the modeled effects do not give their number. The generated texts follow the rule.
 - UNKNOWN: when Retail puts a blank line before the first effect.

@@ -23,7 +23,7 @@ static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_era.bin");
 
 /// One attribute of a spell. The values are those of the generator.
 #[derive(Clone, Copy, Debug)]
-#[repr(u16)]
+#[repr(u8)]
 pub enum SpellFlag {
     Passive = 1,
     TradeSpell = 2,
@@ -40,12 +40,14 @@ pub struct SpellRow {
     pub school_mask: u8,
     /// `ImplicitTarget_0` of the first effect.
     pub implicit_target: u8,
-    flags: u16,
+    flags: u8,
+    /// The size of the effect list: the highest effect index, from 1.
+    pub effect_count: u8,
 }
 
 impl SpellRow {
     pub fn has(&self, flag: SpellFlag) -> bool {
-        self.flags & flag as u16 != 0
+        self.flags & flag as u8 != 0
     }
 }
 
@@ -82,7 +84,8 @@ impl SpellTable {
             subtext: text(detail),
             school_mask: self.bytes[detail + 4],
             implicit_target: self.bytes[detail + 5],
-            flags: self.u16_at(detail + 6),
+            flags: self.bytes[detail + 6],
+            effect_count: self.bytes[detail + 7],
         })
     }
 
@@ -142,14 +145,14 @@ mod tests {
     #[test]
     fn a_row_has_the_values_of_the_generator() {
         let rows = [
-            (4, "No Misc Row", 0, "", [0, 0], 0),
-            (7, "Fireball", 135812, "Rank 1", [4, 6], 0),
-            (20, "", 136243, "", [2, 0], 4),
-            (300, "Fireball", 11, "Rank 1", [16, 0], 1),
-            (44511, "No Icon", 0, "", [0, 0], 7),
-            (70000, "Épée", 135812, "Rang 1", [1, 25], 2),
+            (4, "No Misc Row", 0, "", [0, 0], 0, 0),
+            (7, "Fireball", 135812, "Rank 1", [4, 6], 0, 2),
+            (20, "", 136243, "", [2, 0], 4, 0),
+            (300, "Fireball", 11, "Rank 1", [16, 0], 1, 0),
+            (44511, "No Icon", 0, "", [0, 0], 7, 0),
+            (70000, "Épée", 135812, "Rang 1", [1, 25], 2, 1),
         ];
-        for (id, name, icon, subtext, [school_mask, implicit_target], flags) in rows {
+        for (id, name, icon, subtext, [school_mask, implicit_target], flags, effect_count) in rows {
             let expected = SpellRow {
                 name,
                 icon,
@@ -157,6 +160,7 @@ mod tests {
                 school_mask,
                 implicit_target,
                 flags,
+                effect_count,
             };
             assert_eq!(FIXTURE.row(id), Some(expected), "spell {id}");
         }

@@ -188,6 +188,17 @@ def cache_argument(description):
     return parser.parse_args().cache
 
 
+def effect_counts(rows):
+    """`{spell ID: size of its effect list}` of the `SpellEffect` rows of difficulty 0. A spell with
+    rows of another difficulty only has 0."""
+    counts = {}
+    for row in rows:
+        spell = int(row["SpellID"])
+        size = int(row["EffectIndex"]) + 1 if row["DifficultyID"] == "0" else 0
+        counts[spell] = max(counts.get(spell, 0), size)
+    return counts
+
+
 class SpellText:
     """Resolve spell description tokens from SpellEffect and related tables."""
 
@@ -202,15 +213,12 @@ class SpellText:
         self.spells = tables.by_id("Spell")
         self.durations = tables.by_id("SpellDuration")
         self.radii = tables.by_id("SpellRadius")
-        self.effects = {}
-        self.effect_counts = {}
-        for row in tables.rows("SpellEffect"):
-            spell, index = int(row["SpellID"]), int(row["EffectIndex"])
-            count = self.effect_counts.get(spell, 0)
-            self.effect_counts[spell] = count
-            if row["DifficultyID"] == "0":
-                self.effects[(spell, index)] = row
-                self.effect_counts[spell] = max(count, index + 1)
+        self.effects = {
+            (int(row["SpellID"]), int(row["EffectIndex"])): row
+            for row in tables.rows("SpellEffect")
+            if row["DifficultyID"] == "0"
+        }
+        self.effect_counts = effect_counts(tables.rows("SpellEffect"))
         self.misc = {int(r["SpellID"]): r for r in tables.rows("SpellMisc") if r["DifficultyID"] == "0"}
         self.options = {int(r["SpellID"]): r for r in tables.rows("SpellAuraOptions")}
 
