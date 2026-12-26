@@ -1,8 +1,19 @@
 //! Layout of the professions tab of the Mists spell book.
 //!
 //! Mists ships no ProfessionsBookFrame: `Mists/SpellBookFrame.xml:367-960` holds the
-//! profession rows. The rectangles follow from its sizes and anchors, and from the panel
-//! position (16, -116) on a screen of 1024x768.
+//! profession rows. Each expected value below comes from these lines, on a screen of 1024x768:
+//!
+//! - Panel, left 16, bottom 160: `SpellBookFrame.xml:638` gives 550x525. `Classic/UIParent.xml:7-8`
+//!   gives the offsets 16 and -116. `SpellBookFrame.lua:2` declares a height of 545, so
+//!   `ClampUIPanelY` (`UIParentPanelManager.lua:942-954`) moves the panel up to keep 140 px
+//!   below that height: the offset is 140 + 545 - 768 = -83. The bottom is 768 - 83 - 525 = 160.
+//! - Inset, left 20, bottom 164, 540x497: `SpellBookFrame.lua:42-43` hides the button bar and the
+//!   attic, so `SharedUIPanelTemplates.lua:4-8,111-139` insets it by 4, -24, -6 and 4.
+//! - Close button, 32x32: `Classic/SharedUIPanelTemplates.xml:174`.
+//! - `PrimaryProfession1`, left 96, bottom 537: 80, -67 from the panel (`SpellBookFrame.xml:905`),
+//!   437x81 (`:368`); 685 - 67 - 81 = 537.
+//! - `SpellButton2`, left 384, bottom 575: -109, -3 from the top right of the row (`:423`), 40x40
+//!   (`:222`); 618 - 3 - 40 = 575. `SpellButton1` hangs below it (`:428`): bottom 535.
 
 #![cfg(feature = "client-mists")]
 
@@ -82,11 +93,11 @@ fn professions_book_primary_spell_buttons_layout() {
 
     assert_eq!(
         primary,
-        (96.0, 504.0, 437.0, 81.0),
+        (96.0, 537.0, 437.0, 81.0),
         "PrimaryProfession1 rect"
     );
-    assert_eq!(b1, (384.0, 502.0, 40.0, 40.0), "SpellButton1 rect");
-    assert_eq!(b2, (384.0, 542.0, 40.0, 40.0), "SpellButton2 rect");
+    assert_eq!(b1, (384.0, 535.0, 40.0, 40.0), "SpellButton1 rect");
+    assert_eq!(b2, (384.0, 575.0, 40.0, 40.0), "SpellButton2 rect");
 
     // Rank status bar must show formatted "<rank>/<max>", never the raw
     // "%d/%d" format string. Regression for SetFormattedText writing the
@@ -170,13 +181,13 @@ fn professions_book_frame_layout_stays_locked() {
             local close_rect, close_err = rect(SpellBookFrameCloseButton, "close")
             if not close_rect then return close_err end
 
-            if not approx(panel_rect.l, 16) or not approx(panel_rect.b, 127) then
+            if not approx(panel_rect.l, 16) or not approx(panel_rect.b, 160) then
                 return "panel_origin=" .. tostring(panel_rect.l) .. "," .. tostring(panel_rect.b)
             end
             if not approx(panel_rect.w, 550, 0.1) or not approx(panel_rect.h, 525, 0.1) then
                 return "panel_size=" .. tostring(panel_rect.w) .. "x" .. tostring(panel_rect.h)
             end
-            if not approx(inset_rect.l, 20, 2.0) or not approx(inset_rect.b, 131, 2.0) then
+            if not approx(inset_rect.l, 20, 2.0) or not approx(inset_rect.b, 164, 2.0) then
                 return "inset_origin=" .. tostring(inset_rect.l) .. "," .. tostring(inset_rect.b)
             end
             if not approx(inset_rect.w, 540, 0.1) or not approx(inset_rect.h, 497, 0.1) then
@@ -213,16 +224,16 @@ fn professions_book_frame_layout_stays_locked() {
             local b2_rect, b2_err = rect(b2, "b2")
             if not b2_rect then return b2_err end
 
-            if not approx(primary_rect.l, 96) or not approx(primary_rect.b, 504) then
+            if not approx(primary_rect.l, 96) or not approx(primary_rect.b, 537) then
                 return "primary_origin=" .. tostring(primary_rect.l) .. "," .. tostring(primary_rect.b)
             end
             if not approx(primary_rect.w, 437, 0.1) or not approx(primary_rect.h, 81, 0.1) then
                 return "primary_size=" .. tostring(primary_rect.w) .. "x" .. tostring(primary_rect.h)
             end
-            if not approx(b1_rect.l, 384) or not approx(b1_rect.b, 502) then
+            if not approx(b1_rect.l, 384) or not approx(b1_rect.b, 535) then
                 return "b1_origin=" .. tostring(b1_rect.l) .. "," .. tostring(b1_rect.b)
             end
-            if not approx(b2_rect.l, 384) or not approx(b2_rect.b, 542) then
+            if not approx(b2_rect.l, 384) or not approx(b2_rect.b, 575) then
                 return "b2_origin=" .. tostring(b2_rect.l) .. "," .. tostring(b2_rect.b)
             end
             if not approx(b1_rect.w, 40, 0.1) or not approx(b1_rect.h, 40, 0.1) then

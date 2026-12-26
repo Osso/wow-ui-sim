@@ -50,8 +50,6 @@ pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    // The 3.3.5 client has no reserved chat windows.
-    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn installs_chat_info_no_state_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -63,7 +61,6 @@ mod tests {
                 if C_ChatInfo.IsValidChatLine(1) ~= false then return "valid" end
                 if C_ChatInfo.ReplaceIconAndGroupExpressions("hello") ~= "hello" then return "replace" end
                 if C_ChatInfo.AreOutgoingAddonChatMessagesRestricted() ~= false then return "restricted" end
-                if C_ChatInfo.GetNumReservedChatWindows() ~= 0 then return "reserved" end
                 if C_ChatInfo.GetChannelRulesetForChannelID(1) ~= 0 then return "ruleset-id" end
                 if C_ChatInfo.GetChannelRuleset("General") ~= 0 then return "ruleset" end
                 if C_ChatInfo.GetChatLineText(1, 1) ~= nil then return "line-text" end
@@ -79,6 +76,14 @@ mod tests {
             .expect("C_ChatInfo no-state defaults should be callable");
 
         assert_eq!(result, "ok");
+
+        // The 3.3.5 client has no reserved chat windows.
+        #[cfg(not(feature = "client-wrath"))]
+        assert_eq!(
+            env.eval::<i32>("return C_ChatInfo.GetNumReservedChatWindows()")
+                .unwrap(),
+            0
+        );
     }
 
     #[test]

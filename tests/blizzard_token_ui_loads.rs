@@ -676,14 +676,14 @@ fn body_resolves_to_five_entries_in_declared_order() {
             "Mainline/Blizzard_TokenUI.xml",
         ]
     } else {
-        // Retail, Era and Anniversary keep the TokenUI files at the addon root.
+        // Retail, Wrath, Era and Anniversary keep the TokenUI files at the addon root.
         ["Blizzard_TokenUI.lua", "Blizzard_TokenUI.xml"]
     };
     let expected: &[&str] = &[
-        // The Classic clients ship no currency transfer.
-        #[cfg(not(classic_client_api))]
+        // The Classic clients and Wrath ship no currency transfer.
+        #[cfg(not(any(classic_client_api, feature = "client-wrath")))]
         "Blizzard_CurrencyTransfer.lua",
-        #[cfg(not(classic_client_api))]
+        #[cfg(not(any(classic_client_api, feature = "client-wrath")))]
         "Blizzard_CurrencyTransfer.xml",
         token_files[0],
         token_files[1],

@@ -1,6 +1,9 @@
 //! `ActionStatus` of the Classic `WorldFrame.xml` shows a message or the result of a
 //! screenshot. On Mists, Era and Anniversary `Blizzard_UIParent` creates this frame before
 //! `Blizzard_ActionStatus` creates its own, and the first frame keeps the global name.
+//!
+//! The first non-nil global stays: VERIFIED for Mists 5.5.4.70631 (clean-room answer 66, also
+//! Retail, PTR and Forever), INFERRED for Era and Anniversary, for which no answer exists.
 #![cfg(any(classic_client_api, feature = "client-wrath"))]
 
 use crate::common::panel_fixtures::setup_env;

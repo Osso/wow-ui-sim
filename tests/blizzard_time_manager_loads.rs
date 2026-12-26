@@ -83,7 +83,6 @@ fn load_full_game_ui() -> WowLuaEnv {
     env
 }
 
-post_wrath_ui_fixture! {
 #[test]
 fn find_toc_file_resolves_mainline_flavor_toc() {
     let resolved = find_toc_file(&time_manager_dir()).expect("TimeManager TOC resolves");
@@ -95,9 +94,7 @@ fn find_toc_file_resolves_mainline_flavor_toc() {
          unified TOC"
     );
 }
-}
 
-post_wrath_ui_fixture! {
 #[test]
 fn toc_is_load_on_demand_with_current_dependencies() {
     let toc = TocFile::from_file(&time_manager_toc()).expect("TOC parses");
@@ -145,9 +142,7 @@ fn toc_is_load_on_demand_with_current_dependencies() {
     );
     assert!(toc.default_enabled());
 }
-}
 
-post_wrath_ui_fixture! {
 #[test]
 fn saved_variables_per_character_published_for_stopwatch_options() {
     let toc = TocFile::from_file(&time_manager_toc()).expect("TOC parses");
@@ -169,9 +164,7 @@ fn saved_variables_per_character_published_for_stopwatch_options() {
         toc.saved_variables_per_character()
     );
 }
-}
 
-post_wrath_ui_fixture! {
 #[test]
 fn allow_load_game_restricts_to_game_screen_only() {
     let toc = TocFile::from_file(&time_manager_toc()).expect("TOC parses");
@@ -194,14 +187,22 @@ fn allow_load_game_restricts_to_game_screen_only() {
         );
     }
 }
-}
 
-post_wrath_ui_fixture! {
 #[test]
 fn toc_raw_bytes_pin_current_metadata_directives_and_bootstrap() {
     let raw = std::fs::read_to_string(time_manager_toc()).expect("TOC reads utf-8");
 
-    let expected_directives: &[&str] = if toc_layout::classic_cache() {
+    let expected_directives: &[&str] = if toc_layout::wrath() {
+        &[
+            "## Interface: 30300",
+            "## Title: Blizzard Time Manager",
+            "## Secure: 1",
+            "## LoadOnDemand: 1",
+            "## SavedVariablesPerCharacter: BlizzardStopwatchOptions",
+            "Blizzard_TimeManager.xml",
+            "Localization.lua",
+        ]
+    } else if toc_layout::classic_cache() {
         &[
             "## Title: Blizzard Time Manager",
             "## Author: Blizzard Entertainment",
@@ -257,9 +258,7 @@ fn toc_raw_bytes_pin_current_metadata_directives_and_bootstrap() {
     assert!(!raw.contains("## LoadFirst"));
     assert!(!raw.contains("## DefaultState"));
 }
-}
 
-post_wrath_ui_fixture! {
 #[test]
 fn body_resolves_bootstrap_and_profile_entries_with_normalized_slashes() {
     let toc = TocFile::from_file(&time_manager_toc()).expect("TOC parses");
@@ -270,7 +269,10 @@ fn body_resolves_bootstrap_and_profile_entries_with_normalized_slashes() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    let expected: &[&str] = if cfg!(classic_client_api) {
+    let expected: &[&str] = if toc_layout::wrath() {
+        // The XML file loads the Lua file.
+        &["Blizzard_TimeManager.xml", "Localization.lua"]
+    } else if cfg!(classic_client_api) {
         &[
             "Classic/Blizzard_TimeManager.lua",
             #[cfg(feature = "client-mists")]
@@ -302,7 +304,6 @@ fn body_resolves_bootstrap_and_profile_entries_with_normalized_slashes() {
          Got: {body:?}"
     );
 }
-}
 
 #[cfg(feature = "client-wrath")]
 #[test]
@@ -321,6 +322,18 @@ fn toggle_loads_and_shows_the_time_manager() {
         "#,
     )
     .expect("12340 TimeManager lazy toggle lifecycle");
+    for (kind, names) in [
+        (
+            "function",
+            [TIME_MANAGER_GLOBAL_FUNCTIONS, STOPWATCH_GLOBAL_FUNCTIONS].concat(),
+        ),
+        ("table", NAMED_TOPLEVEL_FRAMES.to_vec()),
+    ] {
+        for name in names {
+            let found: String = env.eval(&format!("return type({name})")).unwrap();
+            assert_eq!(found, kind, "{name}");
+        }
+    }
 }
 
 #[test]
