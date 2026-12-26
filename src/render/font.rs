@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use cosmic_text::fontdb;
 
-use crate::render::indented_wrap::{Wrap, drawn_line_count, placed_runs, shape_tail};
+use crate::render::indented_wrap::{Wrap, drawn_line_count, placed_runs, shape_tail, wrap_limit};
 use crate::render::inline_layout::{InlineBlock, InlineLayoutSpec, InlineTextRun, lay_out_block};
 
 /// WoW font path constants (as they appear in Lua/XML).
@@ -785,7 +785,7 @@ impl WowFontSystem {
         let metrics = cosmic_text::Metrics::new(font_size, line_height);
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);
         buffer.set_wrap(&mut self.font_system, extent_wrap(wrap_width, glyph_wrap));
-        buffer.set_size(&mut self.font_system, wrap_width, None);
+        buffer.set_size(&mut self.font_system, wrap_width.map(wrap_limit), None);
         buffer.set_text(
             &mut self.font_system,
             text,
@@ -914,7 +914,7 @@ impl WowFontSystem {
     ) -> Vec<f32> {
         let attrs = self.attrs_owned(font_path);
         let shape_width = match wrap.width {
-            Some(w) if w > 0.0 => w,
+            Some(w) if w > 0.0 => wrap_limit(w),
             _ => 10000.0,
         };
         let mut buffer = cosmic_text::Buffer::new(&mut self.font_system, metrics);

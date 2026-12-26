@@ -465,6 +465,61 @@ fn word_wrap_off_measures_one_line_and_counts_two() {
         .unwrap();
 }
 
+/// Two texts of `words` words in their own width less `less`: `Case{case}`, and
+/// `Control{case}`, which keeps its automatic width. Returns the line count that
+/// Lua reads from the first.
+fn wrap_in_own_width(env: &WowLuaEnv, case: &str, args: (usize, f64, bool, i32)) -> i64 {
+    let (words, ui_scale, non_space, less) = args;
+    env.eval(&format!(
+        r#"
+        local text = string.rep("A ", {words} - 1) .. "A"
+        local function setup(fs)
+            fs:GetParent():SetScale({ui_scale})
+            fs:SetWordWrap(true)
+            fs:SetNonSpaceWrap({non_space})
+        end
+        region("Control{case}", text, setup)
+        local fs = region("Case{case}", text, setup)
+        fs:SetWidth(fs:GetStringWidth() - {less})
+        return fs:GetNumLines()
+        "#
+    ))
+    .unwrap()
+}
+
+// A width goes through the UI scale before the text is drawn in it.
+#[test]
+fn a_text_in_exactly_its_own_width_draws_its_last_word() {
+    let env = one_line_env();
+    for (scale_name, ui_scale) in [("Full", 1.0), ("Small", 0.64)] {
+        for non_space in [false, true] {
+            for words in 2..=12 {
+                let case = format!("{scale_name}{non_space}{words}");
+                let lines = wrap_in_own_width(&env, &case, (words, ui_scale, non_space, 0));
+                assert_eq!(lines, 1, "{case}: GetNumLines()");
+                assert_eq!(drawn_lines(&env, &format!("Case{case}")), 1, "{case}");
+                let drawn = glyphs(&env, &format!("Case{case}")).len();
+                let control = glyphs(&env, &format!("Control{case}")).len();
+                assert!(control >= 4 * words, "{case}: {control} corners");
+                assert_eq!(drawn, control, "{case}: glyph corners");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_text_wider_than_its_width_still_wraps() {
+    let env = one_line_env();
+    for (scale_name, ui_scale) in [("Full", 1.0), ("Small", 0.64)] {
+        for non_space in [false, true] {
+            let case = format!("Narrow{scale_name}{non_space}");
+            let lines = wrap_in_own_width(&env, &case, (6, ui_scale, non_space, 1));
+            assert_eq!(lines, 2, "{case}: GetNumLines()");
+            assert_eq!(drawn_lines(&env, &format!("Case{case}")), 2, "{case}");
+        }
+    }
+}
+
 /// `width_of(text, scale)` is `GetStringWidth()` of `text` at a text scale.
 /// `pair` draws `text` in the width of `fits`, and in `Control{case}` the text
 /// `fits` by the path that never cuts (both wraps on). Returns `IsTruncated()`.
