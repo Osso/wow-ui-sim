@@ -27,6 +27,7 @@ impl SimState {
         }
         let replaced = source::remove_replaced_by(self, spell_id);
         self.refresh_shapeshift_forms();
+        self.enter_start_stance();
         replace_on_bar(&mut self.action_bars, &replaced, spell_id);
         // The seeded copy too, so that a seeded bar stays one.
         replace_on_bar(&mut self.player.seeded_action_bars, &replaced, spell_id);
@@ -41,6 +42,7 @@ impl SimState {
     pub(crate) fn unlearn_spell(&mut self, spell_id: u32) -> bool {
         let was_known = self.known_spells.remove(&spell_id);
         self.refresh_shapeshift_forms();
+        self.enter_start_stance();
         self.usability_watch.mark_dirty();
         was_known
     }

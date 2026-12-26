@@ -94,7 +94,6 @@ impl SimState {
             self.set_form(higher_rank);
         }
         self.follow_form_buffs();
-        self.enter_start_stance();
     }
 
     /// INFERRED scenario policy: a warrior or monk of the Classic clients and Forever always has

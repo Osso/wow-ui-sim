@@ -131,7 +131,8 @@ fn a_new_monk_sees_page_1() {
     run(
         &env,
         r#"
-        A_Admin.SetPlayerClass(8)
+        A_Admin.SetPlayerClass(11)
+        assert(page(7) ~= EMPTY, "the page of the class before")
         A_Admin.SetPlayerLevel(1)
         A_Admin.SetPlayerClass(10)
         assert(has(1, 100780) and page(7) == EMPTY, page(7))
