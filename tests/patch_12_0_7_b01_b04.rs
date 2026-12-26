@@ -195,7 +195,7 @@ fn b02_numeric_invitation_requests_replace_live_input_without_fake_friendship() 
         Some(91023)
     );
     assert_eq!(env.state().borrow().bnet_friends.len(), before);
-    let result: f64 = env.eval("return C_BattleNet.GetNumFriends()").unwrap();
+    let result: f64 = env.eval("return (BNGetNumFriends())").unwrap();
     assert_eq!(result, before as f64);
     let other = new_env();
     assert_eq!(

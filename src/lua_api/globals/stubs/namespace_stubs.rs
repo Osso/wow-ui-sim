@@ -30,7 +30,7 @@ static NAMESPACE_NIL_STUBS: &[NsStub] = &[
     // are SimState-backed in missing_surface/auction_house.rs, not
     // stubs.
     // C_BattleNet GetAccountInfoByGUID / GetFriendAccountInfo /
-    // GetGameAccountInfoByGUID / GetFriendNumAccounts / GetNumFriends
+    // GetGameAccountInfoByGUID / GetFriendNumGameAccounts
     // are SimState-backed in missing_surface/battle_net.rs, not stubs.
     // C_CharacterServices GetActiveCharacterUpgradeBoostType /
     // GetActiveClassTrialBoostType are SimState-backed in
@@ -157,7 +157,8 @@ static NAMESPACE_FALSE_STUBS: &[NsStub] = &[
     // missing_surface/achievement_info.rs, not a stub.
     // C_Bank.HasFullBankAccess is registered (returns true) in
     // missing_surface/small_namespaces.rs, not a stub.
-    // C_BattleNet
+    // C_BattleNet: no function list exists for Wrath, so its name stays.
+    #[cfg(feature = "client-wrath")]
     ("C_BattleNet", "IsAccountMuted", stub_false),
     // C_CharacterServices HasRequiredServiceForCharacterUpgrade lives in
     // workarounds::temporary::character_services_defaults, not a stub.
@@ -205,7 +206,7 @@ static NAMESPACE_FALSE_STUBS: &[NsStub] = &[
 
 static NAMESPACE_ZERO_STUBS: &[NsStub] = &[
     // C_BattleNet
-    // C_BattleNet GetFriendNumAccounts / GetNumFriends are
+    // C_BattleNet GetFriendNumGameAccounts are
     // SimState-backed in missing_surface/battle_net.rs, not stubs.
     // C_Club GetClubCapacity is WorldState-backed in missing_surface/club_info.rs, not a stub.
     // C_GarrisonInfo.GetGarrisonType is registered in

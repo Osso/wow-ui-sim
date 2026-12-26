@@ -211,10 +211,10 @@ fn supply_bridge_inputs(env: &WowLuaEnv) {
 
 #[cfg(feature = "retail-12-0-7")]
 const SAFE_GLOBAL_BRIDGES: &str = r#"
-            local initialBNetFriends = C_BattleNet.GetNumFriends()
+            local initialBNetFriends = BNGetNumFriends()
             if select('#', C_BattleNet.InviteFriend(64217)) ~= 0 then return "bnet-invite-arity" end
             C_BattleNet.InviteFriend(64217)
-            if C_BattleNet.GetNumFriends() ~= initialBNetFriends then return "bnet-fabricated-friend" end
+            if BNGetNumFriends() ~= initialBNetFriends then return "bnet-fabricated-friend" end
             if type(C_Container.CalculateTotalNumberOfFreeBagSlots()) ~= "number" then return "container-free" end
             if C_DelvesUI.GetDelveEntranceTitleString(1) ~= nil then return "delve-title" end
             if type(C_DelvesUI.GetWorldTierDifficultyForActivePlayer()) ~= "number" then return "delve-world-tier" end
@@ -1758,16 +1758,16 @@ fn test_addon_startup_time_and_string_helpers_exist() {
 fn test_pre_12_0_7_bnet_string_invite_and_delve_title_defaults() {
     let env = WowLuaEnv::new().unwrap();
     let result: String = env.eval(r#"
-            local initialBNetFriends = C_BattleNet.GetNumFriends()
+            local initialBNetFriends = BNGetNumFriends()
             C_BattleNet.InviteFriend("Jaina#3000")
-            if C_BattleNet.GetNumFriends() ~= initialBNetFriends + 1 then return "bnet-invite-count" end
+            if BNGetNumFriends() ~= initialBNetFriends + 1 then return "bnet-invite-count" end
             local invitedInfo = C_BattleNet.GetFriendAccountInfo(initialBNetFriends + 1)
             if type(invitedInfo) ~= "table" then return "bnet-invite-info" end
             if invitedInfo.battleTag ~= "Jaina#3000" then return "bnet-invite-tag" end
             if invitedInfo.accountName ~= "Jaina" then return "bnet-invite-account" end
             if invitedInfo.isFriend ~= true then return "bnet-invite-friend" end
             C_BattleNet.InviteFriend("Jaina#3000")
-            if C_BattleNet.GetNumFriends() ~= initialBNetFriends + 1 then return "bnet-invite-duplicate" end
+            if BNGetNumFriends() ~= initialBNetFriends + 1 then return "bnet-invite-duplicate" end
             if type(C_DelvesUI.GetDelveEntranceTitleString(1)) ~= "string" then return "delve-title" end
             return "ok"
     "#).unwrap();

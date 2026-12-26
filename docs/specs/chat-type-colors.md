@@ -53,5 +53,5 @@ Chat-type ids:
 
 ## Out of scope
 
-- `ResetChatWindows` and `ResetChatColors` on clients where the simulator does not have them: PTR, Wrath, Era, Anniversary (and `ResetChatColors` on Forever).
+- `ResetChatColors` on Wrath: the simulator does not have it.
 - Wrath `BATTLEGROUND` and `BATTLEGROUND_LEADER` colors: no native row. They stay white.
