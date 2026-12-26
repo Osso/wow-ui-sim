@@ -1227,25 +1227,20 @@ fn build_font_inheritance_code(
 /// Lua statements applying a `<Shadow>` element to the font object or font
 /// string `name`.
 pub(super) fn shadow_override_lines(name: &str, shadow: &crate::xml::ShadowXml) -> String {
-    let mut code = String::new();
-    if let Some(offset) = &shadow.offset {
-        code.push_str(&format!(
-            "{name}:SetShadowOffset({}, {})\n",
-            offset.x(),
-            offset.y()
-        ));
-    }
-    if let Some(color) = &shadow.color {
-        if let Some(named) = lua_color_name(color) {
-            code.push_str(&format!(
-                "do local c = _G[\"{named}\"]; if c and c.GetRGBA then {name}:SetShadowColor(c:GetRGBA()) end end\n"
-            ));
-        } else {
-            let channels = lua_channels(color, 0.0).join(", ");
-            code.push_str(&format!("{name}:SetShadowColor({channels})\n"));
-        }
-    }
-    code
+    let (x, y) = shadow.stored_offset();
+    let color = shadow.color.as_ref();
+    let color = if let Some(named) = color.and_then(lua_color_name) {
+        format!(
+            "do local c = _G[\"{named}\"]; if c and c.GetRGBA then {name}:SetShadowColor(c:GetRGBA()) end end\n"
+        )
+    } else {
+        let channels = color.map_or_else(
+            || "0, 0, 0, 1".to_string(),
+            |color| lua_channels(color, 0.0).join(", "),
+        );
+        format!("{name}:SetShadowColor({channels})\n")
+    };
+    format!("{name}:SetShadowOffset({x}, {y})\n{color}")
 }
 
 /// Lua statements applying a font's `<Color>` element to font object `name`,

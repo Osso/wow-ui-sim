@@ -14,7 +14,7 @@ use iced::Rectangle;
 
 use super::font::{GLYPH_ATLAS_SIZE, LineRule, WowFontSystem, line_height, spaced_text_height};
 use super::indented_wrap::{
-    IndentedTail, PlacedRun, drawn_line_count, line_x, placed_runs, second_line_start, shape_tail,
+    IndentedTail, PlacedRun, drawn_line_count, placed_runs, second_line_start, shape_tail,
     wrap_limit,
 };
 use super::inline_layout::InlineBlock;
@@ -23,6 +23,7 @@ use crate::widget::TextJustify;
 
 mod inline_emit;
 mod line_cache;
+mod pixel_grid;
 mod span_rects;
 mod text_emit;
 pub use super::inline_layout::InlineTextRun;
@@ -32,6 +33,8 @@ pub use text_emit::{
     PreparedBufferTextRequest, emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
 pub use text_emit::{StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads};
+
+use pixel_grid::PixelGrid;
 
 /// A rasterized glyph in the atlas.
 #[derive(Debug, Clone, Copy)]
@@ -191,6 +194,26 @@ impl GlyphAtlas {
         LineRule::Pixel {
             px_per_unit: self.line_px_per_unit,
         }
+    }
+
+    fn pixel_grid(&self, rule: LineRule) -> PixelGrid {
+        PixelGrid::new(rule, self.raster_scale)
+    }
+
+    /// `bounds` with the left and right between which text of `rule` as wide as
+    /// `bounds` is drawn, to clip it there.
+    pub fn text_sides(
+        &self,
+        bounds: Rectangle,
+        justify_h: TextJustify,
+        rule: LineRule,
+    ) -> Rectangle {
+        self.pixel_grid(rule).sides(bounds, justify_h)
+    }
+
+    /// Where text of `rule` that continues a line at `x` starts.
+    pub fn text_start(&self, x: f32, rule: LineRule) -> f32 {
+        self.pixel_grid(rule).nearest(x)
     }
 
     /// The unique texture path used to identify this atlas in the GPU texture system.
@@ -595,6 +618,7 @@ fn extract_layout_runs(
     raster_scale: f32,
     rule: LineRule,
 ) -> Vec<CachedLayoutRun> {
+    let grid = PixelGrid::new(rule, raster_scale);
     let baseline = font_system.line_baseline(head, rule);
     let scalar_positions = ScalarPositions::new(head, tail);
     let mut runs = placed_runs(head, tail);
@@ -610,7 +634,7 @@ fn extract_layout_runs(
                 line_top,
                 line_w: font_system.natural_line_width(run),
                 indent: *indent,
-                glyphs: cached_glyphs(&scalar_positions, placed, raster_scale),
+                glyphs: cached_glyphs(&scalar_positions, placed, grid),
             }
         })
         .collect()
@@ -666,13 +690,13 @@ fn scalar_count_before(buffer: &Buffer, end: usize) -> usize {
 fn cached_glyphs(
     scalar_positions: &ScalarPositions,
     placed: &PlacedRun<'_>,
-    raster_scale: f32,
+    grid: PixelGrid,
 ) -> Vec<CachedGlyph> {
     let (run, ..) = placed;
     run.glyphs
         .iter()
         .map(|g| {
-            let pg = g.physical((0.0, 0.0), raster_scale);
+            let pg = grid.place_glyph(g);
             CachedGlyph {
                 cache_key: pg.cache_key,
                 x: pg.x,
@@ -695,6 +719,7 @@ pub(super) struct GlyphCacheEmitRequest<'a> {
     offset: (f32, f32),
     glyph_tex_index: i32,
     alpha_gradient: Option<crate::widget::AlphaGradient>,
+    grid: PixelGrid,
 }
 
 /// Emit glyph quads from cached layout runs with a given color and offset.
@@ -705,7 +730,13 @@ fn emit_glyphs_from_cache(
     request: GlyphCacheEmitRequest<'_>,
 ) {
     for run in request.runs {
-        let origin = line_origin(request.bounds, request.y_offset, request.justify_h, run);
+        let origin = line_origin(
+            request.grid,
+            request.bounds,
+            request.y_offset,
+            request.justify_h,
+            run,
+        );
         for glyph in &run.glyphs {
             emit_cached_glyph(
                 batch,
@@ -723,17 +754,21 @@ fn emit_glyphs_from_cache(
 /// The point the glyphs and the box of one line are placed from: its left edge
 /// and the top of the text block. Drawing and hit tests both read it.
 fn line_origin(
+    grid: PixelGrid,
     bounds: Rectangle,
     y_offset: f32,
     justify_h: TextJustify,
     run: &CachedLayoutRun,
 ) -> iced::Point {
-    let x_offset = if bounds.width <= 0.0 {
-        0.0
+    let (justify_h, indent) = if bounds.width <= 0.0 {
+        (TextJustify::Left, 0.0)
     } else {
-        line_x(justify_h, bounds.width, run.line_w, run.indent)
+        (justify_h, run.indent)
     };
-    iced::Point::new(bounds.x + x_offset, bounds.y + y_offset)
+    iced::Point::new(
+        grid.line_start(bounds, justify_h, run.line_w, indent),
+        grid.block_top(bounds.y + y_offset),
+    )
 }
 
 fn emit_cached_glyph(
@@ -751,7 +786,7 @@ fn emit_cached_glyph(
 
     let color = cached_glyph_color(request, glyph.scalar_position);
     batch.push_quad(
-        cached_glyph_bounds(request, run, origin, glyph, entry, glyph_atlas.raster_scale),
+        cached_glyph_bounds(request, run, origin, glyph, entry),
         cached_glyph_uv(entry),
         color,
         request.glyph_tex_index,
@@ -788,27 +823,14 @@ fn cached_glyph_bounds(
     origin: iced::Point,
     glyph: &CachedGlyph,
     entry: GlyphEntry,
-    raster_scale: f32,
 ) -> Rectangle {
-    let (glyph_x, glyph_y) = if raster_scale == 1.0 {
-        let x = origin.x + glyph.x as f32 + entry.left as f32 + request.offset.0;
-        let y = origin.y + run.line_y + glyph.y as f32 - entry.top as f32 + request.offset.1;
-        (x, y)
-    } else {
-        // Align the line's origin to the same pixel grid as the glyph bitmap.
-        let origin_x = (origin.x + request.offset.0) * raster_scale;
-        let origin_y = (origin.y + run.line_y + request.offset.1) * raster_scale;
-        (
-            (origin_x.round() + glyph.x as f32 + entry.left as f32) / raster_scale,
-            (origin_y.round() + glyph.y as f32 - entry.top as f32) / raster_scale,
-        )
-    };
-
+    let (grid, offset) = (request.grid, request.offset);
+    let line = iced::Point::new(origin.x + offset.0, origin.y + run.line_y + offset.1);
     Rectangle::new(
-        iced::Point::new(glyph_x, glyph_y),
+        grid.glyph_corner(line, (glyph.x, glyph.y), (entry.left, entry.top)),
         iced::Size::new(
-            entry.width as f32 / raster_scale,
-            entry.height as f32 / raster_scale,
+            grid.units(entry.width as f32),
+            grid.units(entry.height as f32),
         ),
     )
 }

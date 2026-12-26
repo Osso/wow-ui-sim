@@ -549,8 +549,9 @@ fn emit_editbox_text(
         return;
     };
     let vert_before = batch.vertices.len();
+    let sides = ga.text_sides(text_bounds, request.justify_h, request.rule);
     emit_prepared_buffer_text_quads(batch, fs, ga, request);
-    clip_recent_quads(batch, vert_before, text_bounds);
+    clip_recent_quads(batch, vert_before, sides);
 }
 
 fn editbox_text_request<'a>(

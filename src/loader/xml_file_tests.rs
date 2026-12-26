@@ -274,11 +274,9 @@ fn roman_font_overrides_emit_shadow_from_xml() {
                 font: Some("Fonts\\Test.TTF".to_string()),
                 height: Some(14.0),
                 shadow: Some(crate::xml::ShadowXml {
-                    offset: Some(crate::xml::ShadowOffsetXml {
-                        x: Some(1.0),
-                        y: Some(-1.0),
-                        abs_dimension: None,
-                    }),
+                    x: Some(1.0),
+                    y: Some(-1.0),
+                    offset: None,
                     color: Some(crate::xml::ColorXml {
                         r: Some(0.1),
                         g: Some(0.2),

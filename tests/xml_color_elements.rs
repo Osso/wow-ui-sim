@@ -64,7 +64,7 @@ const SHADOW_TEMPLATE_XML: &str = r#"<Ui>
         <FontHeight val="12"/>
         <Shadow>
             <Color r="1" g="0.5"/>
-            <Offset x="2" y="-3"/>
+            <Offset><AbsDimension x="2" y="-3"/></Offset>
         </Shadow>
     </FontString>
 </Ui>
@@ -91,6 +91,24 @@ fn font_string_template_gives_its_shadow_to_create_font_string() {
     );
     let offset: (f64, f64) = env.eval("return Shadowed:GetShadowOffset()").unwrap();
     assert_eq!(offset, (2.0, -3.0));
+}
+
+/// Fonts.xml writes these offsets as `<Shadow x="1" y="-1">`: a font family, the font
+/// that inherits it, and a font with its own shadow.
+#[test]
+fn vendor_fonts_take_the_offset_written_on_the_shadow() {
+    with_blizzard_addon_closure(&["Blizzard_Fonts_Shared"], &[], |env, _| {
+        for font in [
+            "SystemFont_Shadow_Small",
+            "GameFontNormalSmall",
+            "QuestFont_Shadow_Huge",
+        ] {
+            let offset: (f64, f64) = env
+                .eval(&format!("return {font}:GetShadowOffset()"))
+                .unwrap();
+            assert_eq!(offset, (1.0, -1.0), "{font}");
+        }
+    });
 }
 
 /// Blizzard_Fonts_Shared/Shared/GameFonts.xml: the roman member of

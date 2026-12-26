@@ -225,6 +225,36 @@ fn a_message_line_draws_the_shadow_of_its_frame() {
     assert_eq!(red(&shadowed), plain.vertices.len());
 }
 
+// The offset is in screen pixels, not in units of the frame (answer 289).
+#[test]
+fn a_shadow_is_as_far_from_its_text_at_every_frame_scale() {
+    for scale in [0.4, 1.0, 2.0] {
+        let script = format!(
+            "Chat:SetScale({scale}) Chat:SetShadowColor(1, 0, 0, 1)
+            Chat:SetShadowOffset(1.5, -1.5) Chat:AddMessage('ab')"
+        );
+        let batch = draw(&script, 300.0, 0.0).0;
+        let (shadow, text): (Vec<_>, Vec<_>) = batch
+            .vertices
+            .iter()
+            .partition(|vertex| vertex.color == [1.0, 0.0, 0.0, 1.0]);
+        assert!(!shadow.is_empty());
+        assert_eq!(shadow.len(), text.len());
+        for (shadow, text) in shadow.iter().zip(text) {
+            let moved = [0, 1].map(|axis| shadow.position[axis] - text.position[axis]);
+            assert_eq!(moved, [1.0, 2.0], "scale {scale}");
+        }
+    }
+}
+
+#[test]
+fn a_shadow_without_offset_is_not_drawn() {
+    let plain = draw("Chat:AddMessage('ab')", 300.0, 0.0).0;
+    let script = "Chat:SetShadowColor(1, 0, 0, 1) Chat:SetShadowOffset(0, 0) Chat:AddMessage('ab')";
+    let shadowed = draw(script, 300.0, 0.0).0;
+    assert_eq!(shadowed.vertices.len(), plain.vertices.len());
+}
+
 #[test]
 fn a_scaled_frame_draws_messages_and_icons_scaled() {
     let height = |script: &str| {

@@ -3,7 +3,7 @@
 use iced::{Point, Rectangle};
 
 use super::hyperlink_input::TextLayouts;
-use super::quad_builders::{color_with_alpha, screen_shadow_offset};
+use super::quad_builders::color_with_alpha;
 use wow_ui_sim::lua_api::message_frame::MessageFrameData;
 use wow_ui_sim::lua_api::simple_html::document::{Hyperlink, character_spans, hyperlinks};
 use wow_ui_sim::render::QuadBatch;
@@ -389,7 +389,7 @@ fn render_message_style(f: &Frame, line: &MessageLine<'_>) -> TextStyle {
     TextStyle {
         color: [line.msg.r, line.msg.g, line.msg.b, line.msg.a * line.alpha],
         shadow: (f.shadow_color.a > 0.0).then(|| color_with_alpha(&f.shadow_color, line.alpha)),
-        shadow_offset: screen_shadow_offset(f),
+        shadow_offset: f.shadow_offset,
         outline: f.font_outline,
         justify_h: f.justify_h,
         justify_v: TextJustify::Left,

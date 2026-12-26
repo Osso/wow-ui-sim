@@ -9,7 +9,7 @@
 - [ ] `SetFont`, `SetFontHeight` and `SetTextScale` measure an auto-size FontString again, so its stored width and height follow (**VERIFIED** Retail and Forever, clean-room items 45 and 47; **INFERRED** PTR, Mists, Era, Anniversary and Wrath).
 - [ ] A scale that is not above 2^-23, or that differs from the current scale by less than 2^-22, does nothing (**VERIFIED** Mists, answer 201; **INFERRED** for the other clients).
 - [ ] The indent of indented word wrap stays 15 screen pixels.
-- [ ] The shadow offset does not change with the text scale (**UNKNOWN** natively).
+- [ ] The shadow offset does not change with the text scale (**VERIFIED** Mists and Retail, answer 289; [rule](fontstring-smooth-scaling.md)).
 
 ## Tests asserting this spec
 

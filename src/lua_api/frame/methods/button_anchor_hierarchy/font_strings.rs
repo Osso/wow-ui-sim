@@ -666,10 +666,10 @@ fn apply_font_string_template_shadow(
     fontstring: &mut crate::widget::Frame,
     shadow: &crate::xml::ShadowXml,
 ) {
-    if let Some(offset) = &shadow.offset {
-        fontstring.shadow_offset = (offset.x(), offset.y());
-    }
-    if let Some(color) = template_color(state, shadow.color.as_ref(), 0.0) {
+    fontstring.shadow_offset = shadow.stored_offset();
+    if shadow.color.is_none() {
+        fontstring.shadow_color = crate::widget::Color::new(0.0, 0.0, 0.0, 1.0);
+    } else if let Some(color) = template_color(state, shadow.color.as_ref(), 0.0) {
         fontstring.shadow_color = color;
     }
     fontstring.own_font_property(FontProperties::SHADOW);

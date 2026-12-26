@@ -601,7 +601,7 @@ struct TooltipSegmentFlow {
 
 fn emit_tooltip_text_segments(
     tr: &mut TooltipTextRenderer<'_>,
-    segment_run: TooltipTextSegments<'_>,
+    mut segment_run: TooltipTextSegments<'_>,
 ) {
     if tooltip_text_has_inline_icons(segment_run) {
         emit_inline_tooltip_text(tr, segment_run);
@@ -612,6 +612,9 @@ fn emit_tooltip_text_segments(
         return;
     }
 
+    let atlas = &tr.glyph_atlas;
+    let sides = atlas.text_sides(segment_run.bounds, TextJustify::Left, atlas.pixel_rule());
+    segment_run.bounds.x = sides.x;
     let mut flow = tooltip_segment_flow(tr, segment_run);
     for segment in segment_run.segments {
         emit_tooltip_segment_chunks(tr, segment_run, segment, &mut flow);
@@ -755,8 +758,9 @@ fn emit_tooltip_segment_chunks(
             flow.x = segment_run.bounds.x;
             flow.y += flow.line_height;
         }
+        let atlas = &tr.glyph_atlas;
         let chunk_bounds = tooltip_line_bounds(
-            flow.x,
+            atlas.text_start(flow.x, atlas.pixel_rule()),
             flow.y,
             chunk_width.max(1.0),
             flow.line_height.min(segment_run.bounds.height),

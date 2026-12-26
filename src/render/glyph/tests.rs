@@ -108,6 +108,7 @@ fn zero_font_size_emits_no_text_quads() {
 #[test]
 fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
     let mut fonts = WowFontSystem::new();
+    let rule = LineRule::Pixel { px_per_unit: 1.0 };
     let bounds = Rectangle::new(Point::new(10.25, 20.25), Size::new(120.0, 40.0));
     let (shaped, expected_height) = shape_text_to_runs(
         &mut fonts,
@@ -120,12 +121,12 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
             word_wrap: false,
             max_lines: 0,
             spacing: 0.0,
-            rule: LineRule::Exact,
+            rule,
             indent: 0.0,
         },
     );
     let logical_run = shaped.head.layout_runs().next().unwrap();
-    let baseline = fonts.line_baseline(&shaped.head, LineRule::Exact).unwrap();
+    let baseline = fonts.line_baseline(&shaped.head, rule).unwrap();
     let line_y = logical_run.line_top + baseline;
 
     let [base_span, native_span] = [1.0, 2.75].map(|scale| {
@@ -144,7 +145,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                     word_wrap: false,
                     max_lines: 0,
                     spacing: 0.0,
-                    rule: LineRule::Exact,
+                    rule,
                     indent: 0.0,
                 },
                 style: crate::render::glyph::TextStyle {
@@ -177,13 +178,8 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
             assert_eq!(uv_span * GLYPH_ATLAS_SIZE as f32, texels);
             let layout_span = bottom_right.position[axis] - top_left.position[axis];
             assert!((layout_span * scale - texels).abs() < 0.001);
-            if scale != 1.0 {
-                let start = top_left.position[axis] * scale;
-                assert!((start - start.round()).abs() < 0.001);
-            }
-        }
-        if scale == 1.0 {
-            assert_eq!(top_left.position[0].fract(), 0.25);
+            let start = top_left.position[axis] * scale;
+            assert!((start - start.round()).abs() < 0.001);
         }
 
         let mut prepared = QuadBatch::new();
@@ -195,7 +191,7 @@ fn glyph_raster_scale_uses_native_texels_without_resizing_layout() {
                 buffer: &shaped.head,
                 bounds,
                 spacing: 0.0,
-                rule: LineRule::Exact,
+                rule,
                 justify_h: TextJustify::Left,
                 justify_v: TextJustify::Left,
                 color: [1.0; 4],

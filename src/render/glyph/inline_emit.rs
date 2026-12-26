@@ -12,8 +12,8 @@ use sim_render::wow_markup::QualityOverrides;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use super::GlyphAtlas;
 use super::text_emit::{StyledTextRequest, TextLayoutCacheRequest, emit_colored_text_quads};
+use super::{GlyphAtlas, PixelGrid};
 use crate::render::font::{LineRule, WowFontSystem, line_metrics};
 use crate::render::indented_wrap::line_x;
 use crate::render::inline_layout::{
@@ -41,6 +41,7 @@ pub struct InlineTextRequest<'a> {
     pub rule: LineRule,
     pub glyph_tex_index: i32,
     pub shadow_color: Option<[f32; 4]>,
+    /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
     pub outline: crate::widget::TextOutline,
     /// Alpha the icons are drawn with.
@@ -85,12 +86,13 @@ pub fn emit_inline_markup_quads(
     let Some(block) = glyph_atlas.inline_block(font_system, &request.layout_spec()) else {
         return;
     };
+    let grid = glyph_atlas.pixel_grid(request.rule);
     let mut target = InlineTarget {
         batch,
         font_system,
         glyph_atlas,
     };
-    for (line, line_box) in line_boxes(request, &block) {
+    for (line, line_box) in line_boxes(request, &block, grid) {
         emit_inline_line(&mut target, request, line, &line_box, snap_icon_edge);
     }
 }
@@ -109,16 +111,19 @@ fn emit_inline_line(
     line_box: &LineBox,
     snap_icon_edge: bool,
 ) {
-    for (item_x, placed) in item_positions(line, line_box.x, snap_icon_edge) {
+    let grid = target.glyph_atlas.pixel_grid(request.rule);
+    for (item_x, placed) in item_positions(line, line_box.x, snap_icon_edge, grid) {
         emit_inline_item(target, request, line_box, placed, item_x);
     }
 }
 
-/// Each item of a line with the x it is drawn at.
+/// Each item of a line with the x it is drawn at. Text continues the line on
+/// the nearest pixel.
 pub(super) fn item_positions(
     line: &InlineLine,
     start: f32,
     snap_icon_edge: bool,
+    grid: PixelGrid,
 ) -> impl Iterator<Item = (f32, &PlacedItem)> {
     line.items.iter().scan(start, move |cursor, placed| {
         let x = if snap_icon_edge {
@@ -126,11 +131,12 @@ pub(super) fn item_positions(
         } else {
             start + placed.x
         };
-        *cursor = match placed.item {
-            InlineItem::Text(_) => x + placed.width,
-            InlineItem::Icon(_) => snap_icon_right_edge(x, placed.width),
+        let (drawn_x, end) = match placed.item {
+            InlineItem::Text(_) => (grid.nearest(x), x + placed.width),
+            InlineItem::Icon(_) => (x, snap_icon_right_edge(x, placed.width)),
         };
-        Some((x, placed))
+        *cursor = end;
+        Some((drawn_x, placed))
     })
 }
 
@@ -138,12 +144,16 @@ pub(super) fn item_positions(
 pub(super) fn line_boxes<'a>(
     request: &'a InlineTextRequest<'a>,
     block: &'a InlineBlock,
+    grid: PixelGrid,
 ) -> impl Iterator<Item = (&'a InlineLine, LineBox)> {
-    let top = block_top(request, block.total_height(request.line_spacing()));
+    let top = grid.block_top(block_top(
+        request,
+        block.total_height(request.line_spacing()),
+    ));
     let lines = block.lines.iter().zip(&block.heights).enumerate();
     lines.scan(top, move |y, (index, (line, &height))| {
         let line_box = LineBox {
-            x: line_start_x(request, index, line.width),
+            x: line_start_x(request, index, line.width, grid),
             y: *y,
             height,
             text_height: block.line_height,
@@ -269,14 +279,21 @@ impl LineBox {
     }
 }
 
-fn line_start_x(request: &InlineTextRequest<'_>, index: usize, line_width: f32) -> f32 {
-    let x = line_x(
-        request.justify_h,
-        request.bounds.width,
-        line_width,
-        request.layout_spec().line_indent(index),
-    );
-    request.bounds.x + x.max(0.0)
+/// A line wider than the bounds starts at their left.
+fn line_start_x(
+    request: &InlineTextRequest<'_>,
+    index: usize,
+    line_width: f32,
+    grid: PixelGrid,
+) -> f32 {
+    let indent = request.layout_spec().line_indent(index);
+    let (anchor, offset) = line_x(request.justify_h, request.bounds.width, line_width, indent);
+    let (justify_h, indent) = if anchor + offset < 0.0 {
+        (TextJustify::Left, 0.0)
+    } else {
+        (request.justify_h, indent)
+    };
+    grid.line_start(request.bounds, justify_h, line_width, indent)
 }
 
 fn emit_text_piece(

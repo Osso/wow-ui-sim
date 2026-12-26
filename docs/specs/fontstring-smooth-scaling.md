@@ -15,10 +15,16 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 - [ ] A change of its linked Font object reaches an EditBox, but not for a property that a setter of the EditBox set after the link (**INFERRED** from the rule for FontStrings, all clients).
 - [ ] A native MessageFrame places its messages on a grid of slots, without text scale. The slot pitch is the font height plus the spacing, each rounded up to a pixel; the frame holds `floor(height / pitch)` slots, counting a slot that ends exactly at the edge; a message takes `floor(message height / line height + 0.5)` slots (**VERIFIED** Mists and Retail, answer 213; **INFERRED** for the other clients; that the message is anchored at the outer edge of its slots is **INFERRED**). ScrollingMessageFrame is not native and keeps its Lua or stacked layout.
 - [ ] Each SimpleHTML block is its string height plus one spacing of its style, rounded up to a pixel without the frame scale (**VERIFIED** Mists and Retail, answer 213; **INFERRED** for the other clients).
+- [ ] Text starts on whole screen pixels, once per text: the top of the block after `justifyV` goes down to a pixel, and the left, center or right goes left to one. Each line adds its own offset (0, minus half its width, minus its width) to the nearest pixel, half away from zero. The later lines follow in whole-pixel steps (**VERIFIED** Mists and Retail, answer 286 d; **INFERRED** for the other clients). Each glyph starts on a whole pixel (**INFERRED**).
+- [ ] The shadow is drawn `floor(x)` right and `floor(y)` up from the drawn text, in screen pixels, with the numbers of `SetShadowOffset`. No scale applies and there is no minimum. (0, 0) draws no shadow (**VERIFIED** Mists and Retail, answer 289; **INFERRED** for the other clients).
+- [ ] After `SetSmoothScaling(true)` the origin, the line height and the line offset are not rounded, at any screen size (**VERIFIED** Mists and Retail, answer 286 d).
+- [ ] A changed `SetTextHeight` value does not stop the drawn rounding, and `SetSmoothScaling(false)` starts it again: the origin is on whole pixels (**VERIFIED** Mists and Retail, answer 289), and a drawn line is `h * t` to the nearest pixel (**VERIFIED** Mists and Retail, answer 211). The line offset is rounded too (**VERIFIED** Mists, **INFERRED** Retail). All **INFERRED** for the other clients.
+- [ ] A value within 1/256 pixel of a whole pixel is that pixel. Our choice against rounding errors; native **UNKNOWN**.
+- [ ] The left and right cut of the text moves with the text to whole pixels (our choice).
 - [x] `GetLineHeight` returns `P` in UI units, without spacing. Tooltips, message frames, edit boxes and SimpleHTML use the same line.
 - [x] The rectangle of a FontString or SimpleHTML block cuts its text at the left and right only, so accents and descenders outside a line show. With `maxLines` 0, lines beyond those that fit in the height are not drawn; see the next line for `maxLines`. ScrollFrame and `SetClipsChildren` ancestors also clip vertically. INFERRED: native clips the same way.
 - [ ] With `maxLines` > 0, line n is laid out only if `(n - 1) * (P + S)` is less than the FontString height, also a height from two anchors. Such a line is complete. A line lost to the height gets no "..." and `IsTruncated` does not see it. `justifyV` places the block of laid out lines: it leaves a lower rectangle below with TOP, above and below with MIDDLE, above with BOTTOM (**VERIFIED** Mists and Retail, clean-room answer 214; **INFERRED** for the other clients).
-- [x] A changed `SetTextHeight` value and `SetSmoothScaling(true)` (also from XML) make the line `h * t`, not rounded, for good. An unchanged `SetTextHeight` value, `SetSmoothScaling(false)` and `SetFont` do not change this. `GetLineHeight` then returns `h`.
+- [x] A changed `SetTextHeight` value and `SetSmoothScaling(true)` (also from XML) make the measured line `h * t`, not rounded, for good. An unchanged `SetTextHeight` value, `SetSmoothScaling(false)` and `SetFont` do not change this. `GetLineHeight` then returns `h`.
 - [x] `GetSmoothScaling` returns the last `SetSmoothScaling` / XML value, initially false. It is a flag apart from pixel mode: `SetTextHeight` and Font objects do not change it, and `SetSmoothScaling(true)` also turns pixel mode off (**VERIFIED** Mists and Retail, answer 214; **INFERRED** for the other clients).
 - [x] Round-trip per FontString, one getter result, no setter results. Reject missing, nil and nonboolean input before mutation. Secret booleans require an untainted caller.
 - [x] Keep `FontStringScaleAnimationMode` independent.
@@ -26,13 +32,14 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 ## Known gaps
 
 - The face size is drawn at `h * t * px`, not snapped to `P`.
-- With exact line heights, the drawn distance between lines is not rounded to whole pixels; native rounds it.
+- The caret and the selection of an EditBox do not follow the rounded origin of its text; the difference is under 1 pixel.
 - EditBox cursor lines use the drawn pitch `P + S`. Other native EditBox line arithmetic uses the unrounded `h + s` (**VERIFIED** Mists and Retail, answer 213); that the cursor uses it is **INFERRED**. The difference is under 1 pixel per line.
 - `SetSmoothScaling` and XML `smoothScaling` are absent before 12.0.5; native has the flag in Mists too.
 
 ## Implementation inventory
 
 - `crates/sim-render/src/font.rs` — `LineRule` and `line_metrics`, the one line formula.
+- `src/render/glyph/pixel_grid.rs` — the origin of the text on the pixels of the picture.
 - `src/widget/font_properties.rs` — the rule of a frame and the exact-line-height flag.
 - `src/lua_api/frame/methods/text_attribute_event/` — Lua methods and measurement.
 - `crates/sim-gui/src/iced_app/` — drawing, at the rule of the atlas screen.
@@ -42,6 +49,7 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 - `tests/fontstring_line_height.rs` — fit table at five screen heights, `SetTextHeight`.
 - `tests/fontstring_smooth_scaling.rs` — public API, errors, secrets, XML, the flag.
 - `crates/sim-gui/src/iced_app/quad_builders_tests.rs` — drawn line distance and cached measurement.
+- `src/render/glyph/pixel_grid_tests.rs` — the origin of the text on whole pixels.
 - `tests/fontstring_max_lines.rs` — permitted lines, descenders, ancestor clipping.
 
 ## Out of scope
