@@ -4821,23 +4821,23 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Current C_ColorUtil defaults implement the standard normalized color conversion with three numeric outputs."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Rust implementation: hue in degrees 0 to 360, the other values 0 to 1; each argument is limited, NaN is 0, a grey color gives hue -1."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Focused internal test covers normalized conversion vectors, primary/fractional/achromatic/boundary behavior, exact three-number returns, and the tested missing-argument clamping convention."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Focused internal test covers primary, fractional and grey colors, limits, NaN, hue 360 and -1, three number returns, and the error for a nil argument."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/color_defaults.rs::patch_12_0_0_color_util_conversions_and_wrapping"
+        "src/c_api/color_conversions.rs::color_util_conversions_use_degrees_and_native_edges"
       ],
       "assertions": [],
       "commit": "d79c8510cbb8cd4b4d8c6f52159743e47115d23f",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to normalized conversion vectors, primary/fractional/achromatic/boundary behavior, exact three-number returns, and the tested missing-argument clamping convention. No localization, untested out-of-range input contract, consumers, rendering, persistence, or broader color-system semantics are claimed."
+      "notes": "Degrees, argument limits, NaN and the grey hue -1 are VERIFIED for current Retail (clean-room answers 293 and 301). The error for a missing or nil argument is INFERRED. The historical 12.0.0 client, secret values and exact error text are not claimed."
     },
     {
       "id": "added:C_ColorUtil.ConvertHSVToHSL",
@@ -4855,23 +4855,23 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Current C_ColorUtil defaults implement the standard normalized color conversion with three numeric outputs."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Rust implementation: hue in degrees 0 to 360, the other values 0 to 1; each argument is limited, NaN is 0, a grey color gives hue -1."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Focused internal test covers normalized conversion vectors, primary/fractional/achromatic/boundary behavior, exact three-number returns, and the tested missing-argument clamping convention."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Focused internal test covers primary, fractional and grey colors, limits, NaN, hue 360 and -1, three number returns, and the error for a nil argument."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/color_defaults.rs::patch_12_0_0_color_util_conversions_and_wrapping"
+        "src/c_api/color_conversions.rs::color_util_conversions_use_degrees_and_native_edges"
       ],
       "assertions": [],
       "commit": "d79c8510cbb8cd4b4d8c6f52159743e47115d23f",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to normalized conversion vectors, primary/fractional/achromatic/boundary behavior, exact three-number returns, and the tested missing-argument clamping convention. No localization, untested out-of-range input contract, consumers, rendering, persistence, or broader color-system semantics are claimed."
+      "notes": "Degrees, argument limits, NaN and the grey hue -1 are VERIFIED for current Retail (clean-room answers 293 and 301). The error for a missing or nil argument is INFERRED. The historical 12.0.0 client, secret values and exact error text are not claimed."
     },
     {
       "id": "added:C_ColorUtil.ConvertHSVToRGB",
@@ -4889,23 +4889,23 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Current C_ColorUtil defaults implement the standard normalized color conversion with three numeric outputs."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Rust implementation: hue in degrees 0 to 360, the other values 0 to 1; each argument is limited, NaN is 0, a grey color gives hue -1."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Focused internal test covers normalized conversion vectors, primary/fractional/achromatic/boundary behavior, exact three-number returns, and the tested missing-argument clamping convention."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Focused internal test covers primary, fractional and grey colors, limits, NaN, hue 360 and -1, three number returns, and the error for a nil argument."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/color_defaults.rs::patch_12_0_0_color_util_conversions_and_wrapping"
+        "src/c_api/color_conversions.rs::color_util_conversions_use_degrees_and_native_edges"
       ],
       "assertions": [],
       "commit": "d79c8510cbb8cd4b4d8c6f52159743e47115d23f",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to normalized conversion vectors, primary/fractional/achromatic/boundary behavior, exact three-number returns, and the tested missing-argument clamping convention. No localization, untested out-of-range input contract, consumers, rendering, persistence, or broader color-system semantics are claimed."
+      "notes": "Degrees, argument limits, NaN and the grey hue -1 are VERIFIED for current Retail (clean-room answers 293 and 301). The error for a missing or nil argument is INFERRED. The historical 12.0.0 client, secret values and exact error text are not claimed."
     },
     {
       "id": "added:C_ColorUtil.ConvertRGBToHSV",
@@ -4923,23 +4923,23 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Current C_ColorUtil defaults implement the standard normalized color conversion with three numeric outputs."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Rust implementation: hue in degrees 0 to 360, the other values 0 to 1; each argument is limited, NaN is 0, a grey color gives hue -1."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Focused internal test covers normalized conversion vectors, primary/fractional/achromatic/boundary behavior, exact three-number returns, and the tested missing-argument clamping convention."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Focused internal test covers primary, fractional and grey colors, limits, NaN, hue 360 and -1, three number returns, and the error for a nil argument."
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/color_defaults.rs::patch_12_0_0_color_util_conversions_and_wrapping"
+        "src/c_api/color_conversions.rs::color_util_conversions_use_degrees_and_native_edges"
       ],
       "assertions": [],
       "commit": "d79c8510cbb8cd4b4d8c6f52159743e47115d23f",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence is limited to normalized conversion vectors, primary/fractional/achromatic/boundary behavior, exact three-number returns, and the tested missing-argument clamping convention. No localization, untested out-of-range input contract, consumers, rendering, persistence, or broader color-system semantics are claimed."
+      "notes": "Degrees, argument limits, NaN and the grey hue -1 are VERIFIED for current Retail (clean-room answers 293 and 301). The error for a missing or nil argument is INFERRED. The historical 12.0.0 client, secret values and exact error text are not claimed."
     },
     {
       "id": "added:C_ColorUtil.GenerateTextColorCode",
@@ -4957,8 +4957,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Temporary C_ColorUtil defaults convert tested RGB channels to a lowercase ffRRGGBB text color code."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Rust implementation converts RGB channels to a lowercase ffRRGGBB text color code."
         },
         {
           "kind": "test",
@@ -4991,8 +4991,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Current C_ColorUtil defaults publish WrapTextInColor through GenerateTextColorCode and the committed focused test verifies the direct RGB-table wrapper."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Rust implementation wraps text with the code of an RGB color table."
         },
         {
           "kind": "test",
@@ -5001,7 +5001,7 @@
         }
       ],
       "tests": [
-        "src/lua_api/workarounds/temporary/color_defaults.rs::patch_12_0_0_color_util_conversions_and_wrapping"
+        "src/lua_api/workarounds/temporary/color_defaults.rs::installs_color_defaults"
       ],
       "assertions": [],
       "commit": "d79c8510cbb8cd4b4d8c6f52159743e47115d23f",
@@ -5025,8 +5025,8 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
-          "summary": "Temporary C_ColorUtil defaults explicitly wrap text with a supplied color code and closing |r."
+          "reference": "src/c_api/color_conversions.rs",
+          "summary": "Rust implementation wraps text with the supplied color code and a closing |r."
         },
         {
           "kind": "test",
