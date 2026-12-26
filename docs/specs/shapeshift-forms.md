@@ -15,17 +15,31 @@
 - [ ] The list follows a change of class, level, race, specialization and known spells. A form that stays in the list stays active.
 - [ ] `UPDATE_SHAPESHIFT_FORMS` follows `SPELLS_CHANGED` and only when the list changed. A class change on Retail, PTR and Forever always sends it.
 - [ ] A completed cast of a listed spell and `CastShapeshiftForm` do the same: they enter the form, or leave it when it is active. A spell whose form has the flag 0x2 of `SpellShapeshiftForm.Flags` (warrior stances, monk stances) stays active and sends no event.
+- [ ] The active form is the last active one of the list. VERIFIED on Mists and Retail (clean room answer 292, as all VERIFIED rules below), INFERRED on the other clients.
+- [ ] `GetShapeshiftFormID()` is the `SpellShapeshiftForm` ID of the active form. It is one nil without a form and for a listed spell without a form (paladin auras, seals, aspects, presences). `GetShapeshiftForm(true)` is 0 for such a spell.
+- [ ] Retail and PTR: Stealth is form 30. INFERRED from its aura 443 with the value 30. The warrior stances and the paladin auras are no forms there.
 - [ ] The texture is a path on Wrath and a file ID on the other clients of the table.
+
+### Bonus bar
+
+- [ ] One function sets the bonus bar from the active form. With the offset `SpellShapeshiftForm.BonusActionBar`: `HasBonusActionBar` is true, `GetBonusBarIndex` is 6 + offset, `GetBonusBarOffset` is the offset. Without a form, with offset 0 or for a form with preset spells: false, 0 and 0. VERIFIED on Mists and Retail, INFERRED on the other clients.
+- [ ] A form change sends, in this order: `UNIT_DISPLAYPOWER` if the power type changed, `UPDATE_SHAPESHIFT_FORM` with the new offset already stored, and at the next frame `UPDATE_BONUS_ACTIONBAR` once if the bonus bar changed. VERIFIED for one unit update. INFERRED: with network delay a real cast often shows `UPDATE_BONUS_ACTIONBAR` first; the simulator has no such delay.
+- [ ] A change of the page alone sends no `ACTIONBAR_SLOT_CHANGED`.
+- [ ] The login sends `UPDATE_BONUS_ACTIONBAR` only for a changed bonus bar.
+- [ ] `C_ActionBar.GetBonusBarIndexForSlot(slot)`: 7 to 11 for the slots 73 to 132, one nil for all others, for every class and form. VERIFIED on Retail, INFERRED on PTR and Forever. Mists does not have the function (VERIFIED), Era and Anniversary neither (INFERRED). The shared `ActionButtonUtil.lua` calls it there only for the search of the spell book, which no frame of these clients uses.
 
 ## Known gaps
 
-- The bonus bar offset of the table selects only the [seeded form pages](spell-usability.md). A form does not show its page yet.
+- An aura of type 446 (Skyriding, page 11) is read before the form natively. The simulator has no such aura.
+- Shadow Dance of Retail (185422, page 7) is not in the Retail list.
 - UNKNOWN: which form a new warrior or monk has. The simulator starts without one.
 - The active state of a paladin aura does not follow the buff: a second cast makes the button inactive and the buff stays.
 
 ## Tests
 
 - `tests/shapeshift_forms.rs`
+- `tests/form_bar_page.rs`
+- `tests/blizzard_ui/blizzard_actionbarcontroller/behavior_form_page.rs`: the stock main bar
 - `tests/c_shapeshift_globals.rs`
 - `tests/tooltip_basic.rs`: `test_set_shapeshift_populates_spell_tooltip`
 - `tests/forever_audit6_consumers.rs`: `stance_hover_follows_the_active_class`

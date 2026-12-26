@@ -4,16 +4,17 @@
 
 ## What it must do
 
-- [ ] `stance` and `form`: the index of the active form on the [stance bar](shapeshift-forms.md), 0 without one.
+VERIFIED on Mists and Retail (clean room answer 292), INFERRED on the other clients: the rules of `stance`, `form` and `bonusbar`.
+
+- [ ] `stance` and `form`: the index of the active form on the [stance bar](shapeshift-forms.md), 0 without one. Without a number: any form.
 - [ ] `actionbar` and `bar`: the page of the main action bar.
-- [ ] `bonusbar`: the bonus bar offset. INFERRED from the documentation.
+- [ ] `bonusbar:N`: the player has a [bonus bar](shapeshift-forms.md) and its offset is N. `bonusbar:0` and `bonusbar` without a number are always false.
 - [ ] `stealth` and `IsStealthed()`: the active form is Stealth or Shadow Dance.
-- [ ] `/` separates the numbers of a condition. Without a number, every value but 0 matches.
+- [ ] `/` separates the numbers of a condition. `actionbar` without a number is true.
 - [ ] `no` before a condition gives the opposite answer, with the same numbers.
 
 ## Known gaps
 
-- No form changes the page or the bonus bar yet. Only a supplied bonus bar makes `bonusbar` true.
 - Prowl is not a form of the stance bar, so it is not stealth.
 - `UPDATE_STEALTH` is not sent. The state driver reads the conditions again for `UPDATE_SHAPESHIFT_FORM`.
 

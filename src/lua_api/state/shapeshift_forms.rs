@@ -2,7 +2,24 @@
 
 use super::{ShapeshiftForm, SimState};
 
+/// `SpellShapeshiftForm` ID.
+const STEALTH_FORM: u32 = 30;
+
+/// What the events of a form change report.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct FormState {
+    pub(crate) spell: Option<u32>,
+    pub(crate) power_type: i32,
+}
+
 impl SimState {
+    pub(crate) fn form_state(&self) -> FormState {
+        FormState {
+            spell: self.active_form_spell(),
+            power_type: self.player.power_type,
+        }
+    }
+
     /// The forms follow the class and the known spells. A form that stays in the list keeps
     /// its active state.
     pub(super) fn refresh_shapeshift_forms(&mut self) {
@@ -21,60 +38,88 @@ impl SimState {
         self.shapeshift_forms = forms;
         self.shapeshift_cooldowns.clear();
         if active != self.active_form_spell() {
-            self.select_form_power();
+            self.follow_active_form();
         }
+    }
+
+    /// The power and the bonus bar follow the active form.
+    fn follow_active_form(&mut self) {
+        self.select_form_power();
+        self.refresh_bonus_bar();
+    }
+
+    /// The only writer of the bonus bar. VERIFIED on Mists and Retail (clean room answer 292),
+    /// INFERRED on the other clients: a form with a bar offset shows page 6 plus the offset, and
+    /// a form with preset spells shows no bonus bar. The client reads an aura of type 446
+    /// (Skyriding) before the form; the simulator has no such aura.
+    fn refresh_bonus_bar(&mut self) {
+        let offset = self.active_form_spell().and_then(source::bar_offset);
+        let index = offset.map_or(0, |offset| 6 + offset as i32);
+        if index == self.bonus_bar_index {
+            return;
+        }
+        self.bonus_bar_index = index;
+        self.has_bonus_action_bar = index != 0;
+        self.bonus_bar_changed = true;
     }
 
     pub(crate) fn form_spells(&self) -> impl Iterator<Item = u32> + '_ {
         self.shapeshift_forms.iter().map(|form| form.spell_id)
     }
 
+    /// The client searches from the last form to the first (VERIFIED, clean room answer 292).
     fn active_form_spell(&self) -> Option<u32> {
-        let active = self.shapeshift_forms.iter().find(|form| form.is_active);
+        let active = self.shapeshift_forms.iter().rfind(|form| form.is_active);
         active.map(|form| form.spell_id)
+    }
+
+    /// The `SpellShapeshiftForm` ID of the active form; `None` for a spell without a form.
+    pub(crate) fn active_form_id(&self) -> Option<u32> {
+        self.active_form_spell()
+            .map(source::form_id)
+            .filter(|&form| form != 0)
     }
 
     /// The one-based index of the active form; 0 for none.
     pub(crate) fn active_form_index(&self) -> usize {
-        let active = self.shapeshift_forms.iter().position(|form| form.is_active);
+        let active = self
+            .shapeshift_forms
+            .iter()
+            .rposition(|form| form.is_active);
         active.map_or(0, |index| index + 1)
     }
 
     /// Only the forms on the stance bar count, not Prowl.
     pub(crate) fn is_stealthed(&self) -> bool {
-        self.active_form_spell().is_some_and(source::is_stealth)
+        self.active_form_id() == Some(STEALTH_FORM)
     }
 
     /// The action bar pages of the known forms. INFERRED: page 6 plus the bonus bar offset.
-    #[cfg(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-retail"))]
     pub(super) fn form_pages(&self) -> impl Iterator<Item = u32> + '_ {
         self.form_spells()
             .filter_map(source::bar_offset)
             .map(|offset| 6 + offset)
     }
 
-    /// Enter the form, or leave it if it is active and a second cast leaves it. Returns
-    /// whether the active form changed.
-    pub(crate) fn toggle_shapeshift_form(&mut self, index: usize) -> bool {
+    /// Enter the form, or leave it if it is active and a second cast leaves it.
+    pub(crate) fn toggle_shapeshift_form(&mut self, index: usize) {
         let Some(form) = self.shapeshift_forms.get(index) else {
-            return false;
+            return;
         };
-        let was_active = form.is_active;
-        if was_active && !source::second_cast_leaves(form.spell_id) {
-            return false;
+        let spell_id = form.spell_id;
+        if !form.is_active {
+            self.set_form(Some(spell_id));
+        } else if source::second_cast_leaves(spell_id) {
+            self.set_form(None);
         }
+    }
+
+    pub(crate) fn set_form(&mut self, spell_id: Option<u32>) {
         for form in &mut self.shapeshift_forms {
-            form.is_active = false;
+            form.is_active = spell_id == Some(form.spell_id);
         }
-        self.shapeshift_forms[index].is_active = !was_active;
-        self.select_form_power();
-        true
+        self.follow_active_form();
     }
 }
 
@@ -101,14 +146,11 @@ mod source {
     #[cfg(feature = "client-wowforever")]
     const ROWS: &str = include_str!("../../../data/shapeshift_forms/wowforever.tsv");
 
-    /// `SpellShapeshiftForm` ID.
-    const STEALTH_FORM: i32 = 30;
-
     struct FormSpell {
         order: i32,
         /// `SpellShapeshiftForm` ID; 0 for an aura, a seal or a presence without a form.
-        form: i32,
-        /// 0 for a form without a bonus bar.
+        form: u32,
+        /// 0 for a form without a bonus bar or with preset spells.
         bar_offset: u32,
         second_cast_leaves: bool,
         /// The spell that this one replaces; 0 for none.
@@ -130,7 +172,7 @@ mod source {
         };
         let form_spell = FormSpell {
             order,
-            form,
+            form: form as u32,
             bar_offset: bar_offset as u32,
             second_cast_leaves: leaves == 1,
             replaces: replaces as u32,
@@ -149,10 +191,8 @@ mod source {
         (spell.bar_offset != 0).then_some(spell.bar_offset)
     }
 
-    pub(super) fn is_stealth(spell_id: u32) -> bool {
-        form_spells()
-            .get(&spell_id)
-            .is_some_and(|spell| spell.form == STEALTH_FORM)
+    pub(super) fn form_id(spell_id: u32) -> u32 {
+        form_spells().get(&spell_id).map_or(0, |spell| spell.form)
     }
 
     /// Only the last known rank is a form.
@@ -212,8 +252,26 @@ mod source {
     const TRAVEL_FORM: u32 = 783;
     const STEALTH: u32 = 1784;
 
-    pub(super) fn is_stealth(spell_id: u32) -> bool {
-        spell_id == STEALTH
+    /// VERIFIED data: Cat and Bear Form have aura 36 with the form. INFERRED: the aura 443 of
+    /// Stealth sets form 30, and Travel Form has the form of its ground spell. The auras of the
+    /// paladin and the stances of the warrior have no form.
+    pub(super) fn form_id(spell_id: u32) -> u32 {
+        match spell_id {
+            768 => 1,
+            TRAVEL_FORM => 3,
+            5487 => 5,
+            STEALTH => super::STEALTH_FORM,
+            _ => 0,
+        }
+    }
+
+    /// `SpellShapeshiftForm.BonusActionBar`.
+    pub(super) fn bar_offset(spell_id: u32) -> Option<u32> {
+        match form_id(spell_id) {
+            1 | super::STEALTH_FORM => Some(1),
+            5 => Some(3),
+            _ => None,
+        }
     }
 
     pub(super) fn second_cast_leaves(_spell_id: u32) -> bool {

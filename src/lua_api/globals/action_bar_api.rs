@@ -82,9 +82,14 @@ fn push_no_results(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The page of a slot on the bonus pages, for every class and form. VERIFIED on Retail (clean
+/// room answer 292), INFERRED on PTR and Forever.
+#[cfg(modern_retail_api)]
 fn get_bonus_bar_index_for_slot(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_i32(state, 0)
+    match stack_slot(state) {
+        Some(slot @ 73..=132) => push_i32(state, (slot as i32 - 1) / 12 + 1),
+        _ => push_nil(state),
+    }
 }
 
 fn get_current_action_bar_by_class(state: &mut LuaState) -> LuaResult<u32> {

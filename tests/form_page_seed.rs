@@ -1,6 +1,5 @@
 //! The seeded action bar fills the pages of the forms.
 //! See `docs/specs/spell-usability.md`.
-#![cfg(not(feature = "client-ptr"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -47,13 +46,13 @@ fn a_form_page_has_the_spells_of_the_client_data() {
 #[cfg(not(any(feature = "client-mists", feature = "client-retail")))]
 #[test]
 fn a_form_page_is_a_copy_of_the_first_page() {
-    // The three stances of the warrior.
+    // Cat Form has page 7, Bear Form page 9.
     run(
-        &player(1),
+        &player(11),
         r#"
         assert(page(1) ~= EMPTY)
-        for number = 7, 9 do assert(page(number) == page(1), page(number)) end
-        assert(page(10) == EMPTY and page(2) == EMPTY)
+        assert(page(7) == page(1) and page(9) == page(1), page(7))
+        assert(page(8) == EMPTY and page(2) == EMPTY)
         "#,
     );
 }

@@ -68,20 +68,27 @@ fn actionbar_reads_the_page() {
 
 #[test]
 fn bonusbar_reads_the_offset() {
-    let env = player(1);
-    check(&env, &[("bonusbar", false), ("nobonusbar", true)]);
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.has_bonus_action_bar = true;
-        sim.bonus_bar_index = 9;
-    }
+    // Stealth has offset 1 on every client.
+    let env = player(4);
     check(
         &env,
         &[
-            ("bonusbar", true),
-            ("bonusbar:3", true),
-            ("bonusbar:1/2", false),
-            ("nobonusbar", false),
+            ("bonusbar", false),
+            ("nobonusbar", true),
+            ("bonusbar:0", false),
+            ("bonusbar:1", false),
+        ],
+    );
+    env.exec("CastShapeshiftForm(1)").expect("enter stealth");
+    check(
+        &env,
+        &[
+            ("bonusbar", false),
+            ("nobonusbar", true),
+            ("bonusbar:1", true),
+            ("bonusbar:2/1", true),
+            ("bonusbar:2/3", false),
+            ("nobonusbar:1", false),
         ],
     );
 }

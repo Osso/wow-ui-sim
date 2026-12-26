@@ -12,6 +12,7 @@ use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 type ActionBarMethod = (&'static str, RustFn);
 
 const GENERAL_METHODS: &[ActionBarMethod] = &[
+    #[cfg(modern_retail_api)]
     ("GetBonusBarIndexForSlot", get_bonus_bar_index_for_slot),
     (
         "GetCurrentActionBarByClass",

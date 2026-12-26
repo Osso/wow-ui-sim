@@ -49,6 +49,12 @@ def replaced_spells(tables):
     return replaced
 
 
+def bar_offset(record):
+    """A form with preset spells shows them instead of a bonus bar."""
+    presets = [record[name] for name in record if name.startswith("PresetSpellID")]
+    return 0 if any(int(spell) for spell in presets) else int(record["BonusActionBar"])
+
+
 def form_rows(tables):
     forms = forms_of_spells(tables)
     records = tables.by_id("SpellShapeshiftForm")
@@ -57,7 +63,7 @@ def form_rows(tables):
     for spell in sorted((forms.keys() | stance_bar_spells(tables)) & replaced.keys()):
         form = forms.get(spell, 0)
         record = records.get(form)
-        offset = int(record["BonusActionBar"]) if record else 0
+        offset = bar_offset(record) if record else 0
         toggles = 0 if record and int(record["Flags"]) & NOT_TOGGLEABLE else 1
         yield spell, order.get(spell, 0), form, offset, toggles, replaced[spell]
 

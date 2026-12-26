@@ -27,7 +27,6 @@ On Mists and Retail a newly learned spell goes to empty action slots by itself. 
 
 ## Known gaps
 
-- No form or stance supplies a bonus bar: `has_bonus_action_bar` and `bonus_bar_index` have no writer outside the tests. A Mists druid in Cat Form therefore has page 1 as the shown page, in the stock bar too, and page 7 is written at once instead of through the queue.
 - A change of class or level fills the bar from the class data and does not use this rule.
 - Retail flyout spells with their own attribute are left out by the generator; `SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR` is not sent.
 - The checks of talent definitions and the restore case of an attribute are not modeled.

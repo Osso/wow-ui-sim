@@ -13,9 +13,9 @@
 //! - `GetShapeshiftFormCooldown(index)` → `(start, duration, enable)` from
 //!   `state.shapeshift_cooldowns[index]`. Missing entries return `(0, 0, 1)`
 //!   like every other cooldown global.
-//! - `CastShapeshiftForm(index)` → toggles `is_active` on the indexed form,
-//!   clears every other form's `is_active`, and fires `UPDATE_SHAPESHIFT_FORM`
-//!   so `StanceBarMixin:OnEvent` re-runs `Update`.
+//! - `GetShapeshiftFormID()` → the `SpellShapeshiftForm` ID of the active form, or nil.
+//! - `CastShapeshiftForm(index)` → enters or leaves the indexed form; `change_form` sends
+//!   the events.
 //!
 //! The existing `runtime_surface_bootstrap.lua` `if ... == nil` guards on
 //! shapeshift APIs are no-ops — registration here runs before the bootstrap
@@ -24,7 +24,7 @@
 use crate::lua_api::globals::real::texture_result::stored_path;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::state::ShapeshiftForm;
+use crate::lua_api::state::{ShapeshiftForm, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -97,11 +97,26 @@ fn get_num_shapeshift_forms(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetShapeshiftForm()` — active 1-based stance/form index, or `0` when no
-/// form is active.
+/// `GetShapeshiftForm([needsForm])` — active 1-based stance/form index, or `0` when no
+/// form is active. VERIFIED (clean room answer 292): with a true argument also 0 for an
+/// active spell without a form, such as a paladin aura.
 fn get_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
-    let active_index = borrow_state(state)?.active_form_index();
-    state.push(Val::Num(active_index as f64));
+    let needs_form = !matches!(stack_val(state, 1), Val::Nil | Val::Bool(false));
+    let index = {
+        let sim = borrow_state(state)?;
+        if needs_form && sim.active_form_id().is_none() {
+            0
+        } else {
+            sim.active_form_index()
+        }
+    };
+    state.push(Val::Num(index as f64));
+    Ok(1)
+}
+
+fn get_shapeshift_form_id(state: &mut LuaState) -> LuaResult<u32> {
+    let form = borrow_state(state)?.active_form_id();
+    state.push(form.map_or(Val::Nil, |form| Val::Num(f64::from(form))));
     Ok(1)
 }
 
@@ -167,7 +182,7 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     let Some(zero_based) = form_index_to_zero_based(index) else {
         return Ok(0);
     };
-    toggle_form(state, zero_based)?;
+    change_form(state, |sim| sim.toggle_shapeshift_form(zero_based))?;
     Ok(0)
 }
 
@@ -178,46 +193,55 @@ pub(crate) fn cast_form_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<
         .form_spells()
         .position(|form| form == spell_id);
     match index {
-        Some(index) => toggle_form(state, index),
+        Some(index) => change_form(state, |sim| sim.toggle_shapeshift_form(index)),
         None => Ok(()),
     }
 }
 
-fn toggle_form(state: &mut LuaState, index: usize) -> LuaResult<()> {
-    if borrow_state_mut(state)?.toggle_shapeshift_form(index) {
-        fire_form_events(state);
+/// Run a change of the form and send its events. VERIFIED on Mists and Retail (clean room
+/// answer 292), INFERRED on the other clients: the power event comes first, and the bonus bar
+/// already has its new value in `UPDATE_SHAPESHIFT_FORM`.
+fn change_form(state: &mut LuaState, change: impl FnOnce(&mut SimState)) -> LuaResult<()> {
+    let (before, after) = {
+        let mut sim = borrow_state_mut(state)?;
+        let before = sim.form_state();
+        change(&mut sim);
+        (before, sim.form_state())
+    };
+    if before.power_type != after.power_type {
+        let player = create_string(state, "player");
+        fire_named_event_state(state, "UNIT_DISPLAYPOWER", &[player]);
+    }
+    if before.spell != after.spell {
+        fire_named_event_state(state, "UPDATE_SHAPESHIFT_FORM", &[]);
     }
     Ok(())
 }
 
-fn fire_form_events(state: &mut LuaState) {
-    fire_named_event_state(state, "UPDATE_SHAPESHIFT_FORM", &[]);
-    let player = create_string(state, "player");
-    fire_named_event_state(state, "UNIT_DISPLAYPOWER", &[player]);
+/// The client sends this event at its next flush, once and only for a changed bonus bar. The
+/// flush of the simulator is the next frame.
+pub(crate) fn publish_bonus_bar(state: &mut LuaState) -> LuaResult<()> {
+    let changed = std::mem::take(&mut borrow_state_mut(state)?.bonus_bar_changed);
+    if changed {
+        fire_named_event_state(state, "UPDATE_BONUS_ACTIONBAR", &[]);
+    }
+    Ok(())
 }
 
 // VERIFIED R88h175: require player and current form. The active record
-// represents the matched effect; event timing remains an inferred simulator policy.
+// represents the matched effect.
 #[cfg(feature = "retail-12-1-5")]
 fn cancel_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if !sim.player.present {
-            return Ok(0);
-        }
-        let Some(form) = sim.shapeshift_forms.iter_mut().find(|form| form.is_active) else {
-            return Ok(0);
-        };
-        form.is_active = false;
-        sim.select_form_power();
+    if borrow_state(state)?.player.present {
+        change_form(state, |sim| sim.set_form(None))?;
     }
-    fire_form_events(state);
     Ok(0)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumShapeshiftForms", get_num_shapeshift_forms)?;
     LuaApiMut::register_function(lua, "GetShapeshiftForm", get_shapeshift_form)?;
+    LuaApiMut::register_function(lua, "GetShapeshiftFormID", get_shapeshift_form_id)?;
     LuaApiMut::register_function(lua, "GetShapeshiftFormInfo", get_shapeshift_form_info)?;
     LuaApiMut::register_function(
         lua,

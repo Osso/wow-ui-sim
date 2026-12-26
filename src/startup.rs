@@ -623,7 +623,9 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     refresh_party_frames(env);
     fire("ACTIONBAR_UPDATE_STATE");
     fire("ACTIONBAR_UPDATE_COOLDOWN");
-    fire("UPDATE_BONUS_ACTIONBAR");
+    if std::mem::take(&mut env.state().borrow_mut().bonus_bar_changed) {
+        fire("UPDATE_BONUS_ACTIONBAR");
+    }
     send_login_shapeshift_forms(env);
     fire("PLAYER_CAN_GLIDE_CHANGED");
     fire("PLAYER_IS_GLIDING_CHANGED");

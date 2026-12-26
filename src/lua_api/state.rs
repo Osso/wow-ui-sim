@@ -497,6 +497,7 @@ macro_rules! build_empty_sim_state {
             temp_shapeshift_bar_index: 1,
             has_bonus_action_bar: false,
             bonus_bar_index: 0,
+            bonus_bar_changed: false,
             spell_labels: HashMap::new(),
             action_bars: $collections.action_bars,
             action_flyout_ids: HashMap::new(),

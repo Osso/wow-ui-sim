@@ -148,12 +148,17 @@ mod source {
             use crate::lua_api::globals::spellbook_data::starter_class_actions;
             let mut bar = HashMap::new();
             super::fill_page(&mut bar, 1, starter_class_actions(sim));
-            // The pages that a form shows. PTR has no page data.
+            // The pages that a form shows.
             #[cfg(feature = "client-retail")]
             for page in 7..=10 {
                 let spells = starter_class_actions(sim)
                     .filter(|&spell| crate::spell_auto_place::has_page(spell, page));
                 super::fill_page(&mut bar, page, spells);
+            }
+            // Without page data the page of a form is a copy of the first page.
+            #[cfg(feature = "client-ptr")]
+            for page in sim.form_pages() {
+                super::fill_page(&mut bar, page, starter_class_actions(sim));
             }
             return bar;
         }
