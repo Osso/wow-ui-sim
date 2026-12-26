@@ -2036,6 +2036,9 @@ pub struct SimState {
     pub wrath_spell_slots: crate::lua_api::globals::real::wrath_spell_slots::SpellSlots,
     pub wrath_spell_selection: (Option<u32>, Option<u32>),
     pub known_spells: ::std::collections::HashSet<u32>,
+    /// The spells of the imported action bars. The captured character knew them, so the player
+    /// knows them too, but his spell book does not list them. A class change keeps them.
+    pub imported_bar_spells: ::std::collections::HashSet<u32>,
     pub harmful_spells: ::std::collections::HashSet<u32>,
     pub helpful_spells: ::std::collections::HashSet<u32>,
     /// Explicit host booleans; only Retail/PTR publish the query, never inferred.

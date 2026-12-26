@@ -906,6 +906,54 @@ mod unknown_spells {
             .unwrap();
     }
 
+    /// The two gated paths, each with a new environment, because the first cast starts a cooldown.
+    #[cfg(feature = "client-retail")]
+    fn assert_both_paths(setup: &str, spell: u32, events: &str) {
+        for path in [format!("CastSpellByID({spell})"), "UseAction(1)".into()] {
+            let env = env_with_fireball_slot();
+            env.exec(setup).unwrap();
+            env.exec(&format!(
+                r#"
+                A_Admin.SetActionSlot(1, {spell})
+                castEvents = {{}}
+                {path}
+                assert(eventNames() == "{events}", eventNames())
+                "#
+            ))
+            .unwrap_or_else(|error| panic!("{path} after {setup}: {error}"));
+        }
+    }
+
+    /// Blade of Justice is a Retribution spell and Avenger's Shield a Protection spell.
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn a_paladin_casts_the_spells_of_the_active_specialization_only() {
+        for (spec, blade, shield) in [
+            (3, "SENT,SUCCEEDED", ""),
+            (2, "", "SENT,SUCCEEDED"),
+            (1, "", ""),
+        ] {
+            let setup = format!("A_Admin.SetSpec({spec})");
+            assert_both_paths(&setup, 184575, blade);
+            assert_both_paths(&setup, 31935, shield);
+        }
+    }
+
+    /// Node 81497 of the Protection tree gives Sentinel, which no line of the book has. A rank
+    /// gives its spell from the commit, and only in the specialization of the node.
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn a_paladin_casts_the_spell_of_a_committed_talent() {
+        const SENTINEL: u32 = 389539;
+        let staged = "A_Admin.SetTalentRank(81497, 1)";
+        let committed =
+            format!("{staged}; assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))");
+        assert_both_paths("", SENTINEL, "");
+        assert_both_paths(staged, SENTINEL, "");
+        assert_both_paths(&committed, SENTINEL, "SENT,SUCCEEDED");
+        assert_both_paths(&format!("{committed}; A_Admin.SetSpec(3)"), SENTINEL, "");
+    }
+
     /// Only Retail has the replacement input. The base spell is Flash of Light.
     #[cfg(feature = "client-retail")]
     #[test]

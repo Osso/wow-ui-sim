@@ -6,8 +6,7 @@
 
 mod bags;
 
-use crate::c_api::action_usability::is_member;
-use crate::lua_api::{SimState, WowLuaEnv};
+use crate::lua_api::WowLuaEnv;
 use crate::saved_variables::SavedVariablesManager;
 use std::collections::HashMap;
 
@@ -126,21 +125,16 @@ pub fn apply_loaded_snapshot(env: &WowLuaEnv) -> crate::Result<i64> {
     apply_keybindings(env)?;
     let imported = env.eval(&snapshot_chunk(APPLY_SNAPSHOT_BODY))?;
     if imported > 0 {
-        know_action_bar_spells(&mut env.state().borrow_mut());
+        let sim = &mut *env.state().borrow_mut();
+        // Not `SimState::learn_spell`: that would put the spells in more slots, and a higher rank
+        // would take the slot of a lower rank.
+        sim.imported_bar_spells = sim.action_bars.values().copied().collect();
     }
     if let Some(bags) = bags {
         let changed = bags::apply(env, bags);
         bags::notify(env, &changed)?;
     }
     Ok(imported)
-}
-
-/// The captured character knew the spells of its slots. This is not [`SimState::learn_spell`]:
-/// that would put them in more slots, and a higher rank would take the slot of a lower rank.
-fn know_action_bar_spells(sim: &mut SimState) {
-    let spells = sim.action_bars.values().copied();
-    let unknown: Vec<u32> = spells.filter(|&spell| !is_member(sim, spell)).collect();
-    sim.known_spells.extend(unknown);
 }
 
 /// Write the captured keys as the client reads its binding file: `SetBinding` would

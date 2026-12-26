@@ -95,7 +95,7 @@ mod source {
     feature = "client-wowforever"
 )))]
 mod source {
-    use super::{HashMap, SimState};
+    use super::{HashMap, SimState, player_knows_spell};
     use crate::lua_api::game_data::default_action_bars;
 
     pub(super) fn learn_class_spells(_sim: &mut SimState) {}
@@ -110,7 +110,9 @@ mod source {
             use crate::lua_api::globals::spellbook_data::starter_class_actions;
             return super::numbered(starter_class_actions(sim));
         }
-        let _ = sim;
-        default_action_bars()
+        let mut bar = default_action_bars();
+        // The authored bar is for Protection.
+        bar.retain(|_, spell| player_knows_spell(sim, *spell));
+        bar
     }
 }

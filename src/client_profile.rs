@@ -290,16 +290,13 @@ impl ClientProfile {
         matches!(self, Self::Era | Self::Anniversary)
     }
 
-    /// The client puts a learned spell on the action bars and has the global
-    /// `SetBarSlotFromIntro` (clean room answers 275 and 276). `data/auto_place` has these two.
-    pub const fn places_learned_spells(self) -> bool {
-        matches!(self, Self::Mists | Self::Retail)
-    }
-
-    /// `CastSpellByID` and a spell slot in `UseAction` do nothing for a spell that the player
-    /// does not know (clean room answer 287: VERIFIED on Retail, the silent end INFERRED on
-    /// Mists). The other clients were not checked.
-    pub const fn refuses_unknown_casts(self) -> bool {
+    /// The clients whose learned-spell rules the clean room checked. The other clients were not
+    /// checked.
+    /// - The client puts a learned spell on the action bars and has the global
+    ///   `SetBarSlotFromIntro` (answers 275 and 276). `data/auto_place` has these two.
+    /// - `CastSpellByID` and a spell slot in `UseAction` do nothing for a spell that the player
+    ///   does not know (answer 287: VERIFIED on Retail, the silent end INFERRED on Mists).
+    pub const fn has_checked_learned_spell_rules(self) -> bool {
         matches!(self, Self::Mists | Self::Retail)
     }
 

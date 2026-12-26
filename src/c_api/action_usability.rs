@@ -51,14 +51,16 @@ fn classify_spell(sim: &SimState, spell_id: u32, admitted: bool) -> ActionUsabil
 }
 
 /// The player or the pet has the spell, or the player has the spell that replaces it.
-pub(crate) fn is_member(sim: &SimState, spell_id: u32) -> bool {
+fn is_member(sim: &SimState, spell_id: u32) -> bool {
     knows(sim, spell_id) || knows(sim, replacement(sim, spell_id))
 }
 
 /// Whether `CastSpellByID` and a spell slot in `UseAction` try the cast. A refused spell gives
 /// no event and no error. The client also accepts the spell that replaces a known one.
 pub(crate) fn may_cast(sim: &SimState, spell_id: u32) -> bool {
-    !ACTIVE.refuses_unknown_casts() || is_member(sim, spell_id) || is_replacement(sim, spell_id)
+    !ACTIVE.has_checked_learned_spell_rules()
+        || is_member(sim, spell_id)
+        || is_replacement(sim, spell_id)
 }
 
 fn knows(sim: &SimState, spell_id: u32) -> bool {
