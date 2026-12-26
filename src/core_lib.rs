@@ -100,6 +100,7 @@ pub use c_api::forever_talents::specializations;
 pub use sim_data::spec_display_spells;
 #[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::specializations;
+pub(crate) mod base_mana;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",

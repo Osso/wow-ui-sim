@@ -3,7 +3,6 @@
 
 use crate::c_api::action_macros::{MacroTarget, action_target};
 use crate::c_api::action_slot::{self, read_action_slot};
-use crate::c_api::item_spell::selected_use_spell;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
@@ -27,13 +26,5 @@ pub(super) fn get_action_charge_duration(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn action_spell(state: &mut LuaState, slot: u32) -> LuaResult<Option<u32>> {
-    Ok(match action_target(state, slot)? {
-        Some(MacroTarget::Spell(spell)) => Some(spell),
-        Some(MacroTarget::Item(item)) => item_spell(item),
-        Some(MacroTarget::EquipmentSet(_)) | None => None,
-    })
-}
-
-fn item_spell(item: u32) -> Option<u32> {
-    selected_use_spell(item).map(|(spell, _)| spell)
+    Ok(action_target(state, slot)?.and_then(MacroTarget::spell))
 }

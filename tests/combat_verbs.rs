@@ -780,7 +780,7 @@ fn a_cast_puts_the_spells_of_its_category_on_cooldown() {
     .unwrap();
 }
 
-/// A healing spell of the client, and its cost with 10000 maximum mana.
+/// A healing spell of the client, and its cost with 10000 base mana.
 const HEAL_COST: (u32, i32) = if cfg!(feature = "client-wrath") {
     (19750, 700)
 } else if cfg!(feature = "client-mists") {
@@ -801,6 +801,7 @@ fn a_cast_without_enough_mana_is_refused() {
         -- From a slot: 82326 is a Holy spell, which the Protection paladin does not cast by ID.
         A_Admin.SetActionSlot(1, {spell})
         A_Admin.SetPlayerPower({cost} - 1, 10000, 0)
+        A_Admin.SetBaseMana(10000)
         UseAction(1)
         assert(eventNames() == "FAILED", eventNames())
         A_Admin.SetPlayerPower({cost}, 10000, 0)

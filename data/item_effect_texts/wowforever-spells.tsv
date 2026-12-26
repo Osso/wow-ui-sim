@@ -3431,7 +3431,7 @@
 1292706		When struck in combat, drain 2 mana from the attacker.
 1292765		When damaged, has a chance to reduce threat level on all enemies by a small amount for 10 sec.
 1292804		Allow a wisp to rejoin its ancestral roots.
-1292851		Blasts a target for ${19:37} Nature damage. Mechanical targets take ${19:37}2x damage.
+1292851		Blasts a target for ${19:37} Nature damage. Mechanical targets take 2x damage.
 1292880		When struck in combat has a 5% chance of inflicting ${65:121} Nature damage to the attacker.
 1292997		Increase experience gained from slaying Undead by 10% for 5 min.
 1293003		Fire damage taken increased by 10%.

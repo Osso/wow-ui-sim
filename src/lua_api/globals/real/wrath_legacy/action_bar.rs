@@ -18,11 +18,10 @@ fn is_action_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let result = match read_action_slot(state) {
         Some(slot) => {
             let unit = match stack_val(state, 2) {
-                Val::Nil => "target".to_string(),
-                value => val_to_string(state, value).unwrap_or_default(),
+                Val::Nil => None,
+                value => Some(val_to_string(state, value).unwrap_or_default()),
             };
-            let sim = borrow_state(state)?;
-            crate::c_api::action_spell_range::lookup_range(&sim, slot, &unit)
+            crate::c_api::action_spell_range::action_range(state, slot, unit.as_deref())?
         }
         None => None,
     };

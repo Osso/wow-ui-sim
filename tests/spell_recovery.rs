@@ -193,24 +193,99 @@ fn a_rage_cost_is_in_displayed_points() {
     );
 }
 
-/// Heart Strike costs 10 percent of the maximum health with one aura, 3 percent with another.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+/// Fireball at a base mana of 20000 and of 30000. Era, Anniversary and Forever have a flat cost.
+fn fireball_costs() -> (i32, i32) {
+    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        (200, 300)
+    } else if cfg!(feature = "client-mists") {
+        (800, 1200)
+    } else if cfg!(feature = "client-wrath") {
+        (1600, 2400)
+    } else {
+        (30, 30)
+    }
+}
+
+/// Fireball. VERIFIED on Retail, Mists and Forever (clean room answer 323): the percentage is of the
+/// base mana.
 #[test]
-fn a_health_cost_is_a_percentage_of_the_maximum_health() {
-    let env = caster(0);
-    env.state().borrow_mut().player.health_max = 1000;
+fn a_cost_in_percent_is_a_part_of_the_base_mana() {
+    let (of_20000, of_30000) = fireball_costs();
     run(
-        &env,
-        r#"
-        A_Admin.AddBuff(202846, "First", 135873, 0, 0, "player")
-        A_Admin.AddBuff(356456, "Second", 135873, 0, 0, "player")
-        local costs = {}
-        for _, cost in ipairs(C_Spell.GetSpellPowerCost(206930)) do
-            if cost.type == -2 then costs[#costs + 1] = cost.cost end
-        end
-        assert(#costs == 2 and costs[1] == 100 and costs[2] == 30, table.concat(costs, ","))
-    "#,
+        &caster(0),
+        &format!(
+            r#"
+            local function cost() return C_Spell.GetSpellPowerCost(133)[1].cost end
+            local ofTheClass = cost()
+            A_Admin.SetBaseMana(20000)
+            assert(cost() == {of_20000}, cost())
+            A_Admin.SetPlayerPower({of_20000} - 1, 50000, 0)
+            assert(cost() == {of_20000}, "the maximum does not change the cost")
+            assert(select(2, C_Spell.IsSpellUsable(133)) == true)
+            A_Admin.SetPlayerPower({of_20000}, 50000, 0)
+            assert(select(2, C_Spell.IsSpellUsable(133)) == false)
+            A_Admin.SetBaseMana(30000)
+            assert(cost() == {of_30000}, cost())
+            assert(not pcall(A_Admin.SetBaseMana, -1))
+            A_Admin.SetPlayerPower(100000, 100000, 0)
+            A_Admin.SetBaseMana()
+            assert(cost() == ofTheClass, cost())
+            "#
+        ),
     );
+}
+
+/// The scenario of the app gives its level 90 character full mana. A warrior has no base mana, so
+/// his unused mana pool does not change.
+#[cfg(feature = "client-retail")]
+#[test]
+fn the_shipped_character_has_his_base_mana() {
+    let env = WowLuaEnv::new().expect("create env");
+    env.state().borrow_mut().populate_shipped_scenario();
+    {
+        let sim = env.state().borrow();
+        assert_eq!((sim.player.power, sim.player.power_max), (250_000, 250_000));
+    }
+
+    let env = WowLuaEnv::new().expect("create env");
+    let mana_before = (
+        env.state().borrow().player.power,
+        env.state().borrow().player.power_max,
+    );
+    run(&env, "A_Admin.SetPlayerClass(1)");
+    env.state().borrow_mut().populate_shipped_scenario();
+    let sim = env.state().borrow();
+    let mana = &sim.player.secondary_powers[&0];
+    assert_eq!((mana.current, mana.max), mana_before);
+    assert_eq!((sim.player.power_type, sim.player.power_max), (1, 100));
+}
+
+/// VERIFIED on Retail and Forever (clean room answer 326, C): the list has no health cost, but the combo
+/// points of each class. Heart Strike costs a rune, gives runic power and costs health with an aura.
+#[test]
+fn the_costs_of_a_spell_leave_out_health_on_the_clients_of_retail() {
+    let shared = cfg!(modern_retail_api);
+    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        run(
+            &caster(0),
+            r#"
+            local costs = C_Spell.GetSpellPowerCost(206930)
+            assert(#costs == 2 and costs[1].type == 5 and costs[2].type == 6)
+            "#,
+        );
+    }
+    // Life Tap has a health cost only.
+    let life_tap = format!(
+        r#"
+        local costs = C_Spell.GetSpellPowerCost(1454)
+        if {shared} then
+            assert(costs == nil)
+        else
+            assert(#costs == 1 and costs[1].type == -2)
+        end
+        "#
+    );
+    run(&caster(0), &life_tap);
 }
 
 /// Word of Mass Recall (OLD) is a spell of each client. It has no row in the cooldown tables, which

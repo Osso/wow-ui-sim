@@ -22,7 +22,7 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - Forever Perks categories: `A_Admin.SetPerksProgramCategories(json)` replaces the ordered category catalogue. See [Perks vendor categories](../specs/perks-vendor-categories.md).
 - [Forever spell flyouts](../specs/forever-spell-flyouts.md) — SetSpellFlyouts
 - [Beta script policy](beta-script-policy.md) — SetScriptsDisallowedForBeta
-- [Combat](combat.md) — SetInCombat, SetCasting, StopCasting, SetGCD, SetSpellCooldown, SetCombatLogEntries
+- [Combat](combat.md) — SetInCombat, SetCasting, StopCasting, SetGCD, SetSpellCooldown, SetSpellInRange, SetCombatLogEntries
 - [Camera and tutorials](camera-tutorials.md) — SetCameraFOV, SetTutorialFlag, SetTutorialsEnabled, SetPlayerNPERestricted
 - Retail: [SetManagedFrameVisibility](../specs/managed-frame-visibility.md) supplies a frame-type decision; [SetGameMessageInfo](../specs/vocal-ui-errors.md) supplies one game-error metadata row.
 - [Gamepad input](gamepad.md) — SetUsingGamepad, GetGamePadCursorControlEnabled
@@ -42,7 +42,7 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - [Store Glue](store-glue.md) — SetStoreGluePurchaseState
 - [Chat windows](chat-windows.md) — SetChatWindowState
 - [Voice chat](voice-chat.md) — SetCanPlayerUseVoiceChat, SetVoiceChatConnected, SetRemoteTtsVoices
-- [Health & Power](health-power.md) — SetPlayerHealth, SetPlayerPower, SetTargetHealth, SetReleaseTimeRemaining, SetNoReleaseAura, AddSelfResurrectOption, ClearSelfResurrectOptions, AddDeathRecap, ClearDeathRecaps, SetCorpseMapPosition, ClearCorpse
+- [Health & Power](health-power.md) — SetPlayerHealth, SetPlayerPower, SetBaseMana, SetTargetHealth, SetReleaseTimeRemaining, SetNoReleaseAura, AddSelfResurrectOption, ClearSelfResurrectOptions, AddDeathRecap, ClearDeathRecaps, SetCorpseMapPosition, ClearCorpse
 - [Targeting](targeting.md) — SetTarget, SetTargetInteractable, ClearTarget, SetFocus, ClearFocus
 - [Challenge mode](challenge-mode.md) — SetChallengePowerLevelMods
 - [Party](party.md) — SetPartySize, SetPartyMember, SetPartyMemberHealth, KillPartyMember, ResPartyMember, SetRotDamage, SetLFGRoleCheck, ClearLFGRoleCheck, ShowLfgExpandSearchPrompt

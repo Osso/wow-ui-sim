@@ -45,6 +45,18 @@ A_Admin.SetPlayerPower(50000, 100000, 0)    -- 50% mana
 A_Admin.SetPlayerPower(0, 100, 1)           -- 0 rage
 ```
 
+### A_Admin.SetBaseMana([amount])
+
+Supplies the base mana of the player. A spell cost in percent is a part of this value, not of the maximum mana. Without an argument, the player has the value of the client table for the class and level again. Era, Anniversary and Wrath have no table; there the maximum mana is used.
+
+- **amount** `number` or nil -- 0 or more
+- **Affects:** `C_Spell.GetSpellPowerCost`, `C_Spell.IsSpellUsable`, the cost in a spell tooltip
+- **Example:**
+```lua
+A_Admin.SetBaseMana(10000)    -- a spell of 7 % costs 700 mana
+A_Admin.SetBaseMana()
+```
+
 ### A_Admin.SetUnitChargedPowerPoints(unit, indices) (Retail and WoW Forever)
 
 Supplies the charged combo-point indices for `unit`. `indices` must be a dense array of positive whole numbers. The setter replaces the prior list and fires `UNIT_POWER_POINT_CHARGE(unit)` so the original class-power bar refreshes. An empty array supplies no charged points. The API returns no values until this input is supplied for the unit.

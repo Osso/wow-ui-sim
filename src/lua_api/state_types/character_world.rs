@@ -391,6 +391,8 @@ pub struct PlayerState {
     pub power: i32,
     pub power_max: i32,
     pub power_type: i32,
+    /// The base mana that the host supplies; `None` uses the table (`crate::base_mana`).
+    pub supplied_base_mana: Option<i32>,
     /// Secondary power pools keyed by Enum.PowerType value (e.g. Holy Power).
     pub secondary_powers: HashMap<i32, SecondaryPowerState>,
     #[cfg(feature = "retail-12-1-5")]

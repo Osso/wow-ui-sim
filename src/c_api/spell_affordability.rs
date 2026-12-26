@@ -2,9 +2,9 @@
 
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
-use crate::spell_power::{HEALTH_POWER_TYPE, SpellPowerCost, units_per_point};
-
-const MANA_POWER_TYPE: i8 = 0;
+use crate::spell_power::{
+    HEALTH_POWER_TYPE, MANA_POWER_TYPE, SpellPowerCost, base_maximum, units_per_point,
+};
 
 /// The costs that apply to the player now.
 pub(crate) fn applicable_costs(
@@ -53,13 +53,35 @@ pub(crate) fn power_pool(sim: &SimState, power_type: i8) -> Option<(i32, i32)> {
 }
 
 /// The lowest price of the spell in displayed points. VERIFIED on Retail, Mists and Forever (clean
-/// room answer 147, item 4): each part is divided and cut to an integer before the sum. A power
-/// that the spell gives is a negative amount in the table, and its price is 0 (VERIFIED, answer 321).
+/// room answers 147, 323 and 326): each part is a whole number before the sum. The part of the base
+/// mana and the part of the maximum power are rounded, and the flat amount is cut. A power that the
+/// spell gives is a negative amount in the table, and its price is 0 (VERIFIED, answer 321).
 pub(crate) fn min_cost_points(sim: &SimState, cost: &SpellPowerCost) -> i32 {
     let price = cost.mana_cost / units_per_point(cost.power_type)
-        + percentage(base_power(sim, cost.power_type), cost.cost_pct)
-        + percentage(maximum_power(sim, cost.power_type), cost.cost_max_pct);
+        + base_part(sim, cost.power_type, cost.cost_pct)
+        + maximum_part(sim, cost);
     price.max(0)
+}
+
+/// VERIFIED on Retail and Forever (answer 326, B): nothing for a cost that also has a part of the base
+/// mana. INFERRED on the other clients.
+fn maximum_part(sim: &SimState, cost: &SpellPowerCost) -> i32 {
+    if cost.cost_pct != 0.0 {
+        return 0;
+    }
+    percent_part(cost.cost_max_pct, cost_maximum(sim, cost.power_type))
+}
+
+/// VERIFIED on Retail and Forever (answer 326, B): health and mana have the maximum of the player,
+/// "most other powers" that of the table. INFERRED: all other powers, and PTR. The other clients use
+/// the maximum of the player (VERIFIED on Mists).
+fn cost_maximum(sim: &SimState, power_type: i8) -> i32 {
+    let is_of_player = matches!(power_type, HEALTH_POWER_TYPE | MANA_POWER_TYPE);
+    if is_of_player || !ACTIVE.shares_retail_12_api() {
+        maximum_power(sim, power_type)
+    } else {
+        base_maximum(power_type)
+    }
 }
 
 /// The price with the optional part. VERIFIED on Retail (answer 321, C4): not more than the maximum
@@ -76,28 +98,88 @@ pub(crate) fn total_cost_points(sim: &SimState, cost: &SpellPowerCost) -> i32 {
 /// The price of each second in whole displayed points (VERIFIED, answer 321, B3).
 pub(crate) fn points_per_second(sim: &SimState, cost: &SpellPowerCost) -> i32 {
     let price = cost.cost_per_sec / units_per_point(cost.power_type)
-        + percentage(base_power(sim, cost.power_type), cost.cost_per_sec_pct);
+        + base_part(sim, cost.power_type, cost.cost_per_sec_pct);
     price.max(0)
 }
 
-fn base_power(sim: &SimState, power_type: i8) -> i32 {
-    if power_type == MANA_POWER_TYPE {
-        base_mana(sim)
-    } else {
-        maximum_power(sim, power_type)
-    }
+/// VERIFIED on Retail, Mists and Forever (clean room answer 323, E1): 32 bits in this order, rounded
+/// to the nearest whole number. INFERRED: an exact .5 to the even one, and the same rule for the
+/// price of each second.
+fn base_part(sim: &SimState, power_type: i8, percent: f32) -> i32 {
+    percent_part(percent, base_power(sim, power_type))
 }
 
-/// The native client takes the percentage from the base mana (INFERRED, item 4). The simulator has
-/// no base mana, so the maximum mana replaces it.
-fn base_mana(sim: &SimState) -> i32 {
-    maximum_power(sim, MANA_POWER_TYPE)
+fn percent_part(percent: f32, power: i32) -> i32 {
+    (percent * power as f32 * 0.01).round_ties_even() as i32
+}
+
+/// INFERRED: the maximum, for a power that is not mana and on a client without a known base mana.
+fn base_power(sim: &SimState, power_type: i8) -> i32 {
+    let base_mana = (power_type == MANA_POWER_TYPE)
+        .then(|| crate::base_mana::player_base_mana(sim))
+        .flatten();
+    base_mana.unwrap_or_else(|| maximum_power(sim, power_type))
 }
 
 fn maximum_power(sim: &SimState, power_type: i8) -> i32 {
     power_pool(sim, power_type).map_or(0, |(_, maximum)| maximum)
 }
 
-fn percentage(maximum: i32, percent: f32) -> i32 {
-    (maximum as f32 * percent / 100.0) as i32
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_part_of_the_base_mana_is_rounded() {
+        let mut sim = SimState::default();
+        for (base, percent, want) in [
+            (250_000, 2.0, 5000),
+            (412, 7.0, 29),    // 28.84
+            (1760, 37.8, 665), // 665.28
+            (0, 10.0, 0),
+        ] {
+            sim.player.supplied_base_mana = Some(base);
+            assert_eq!(base_part(&sim, MANA_POWER_TYPE, percent), want);
+        }
+    }
+
+    #[test]
+    fn a_part_of_the_maximum_needs_a_cost_without_a_part_of_the_base() {
+        let mut sim = SimState::default();
+        sim.player.power_type = 3;
+        sim.player.power_max = 150;
+        let mut cost = crate::spell_power::get_spell_power(3).unwrap()[0];
+        cost.mana_cost = 0;
+        cost.cost_max_pct = 30.0;
+        // The mana pool of the test is not the active power.
+        let mana = crate::lua_api::state::SecondaryPowerState {
+            current: 999,
+            max: 999,
+        };
+        sim.player.secondary_powers.insert(0, mana);
+        assert_eq!(min_cost_points(&sim, &cost), 300, "299.7 mana");
+        cost.power_type = 3;
+        let energy = if ACTIVE.shares_retail_12_api() {
+            30
+        } else {
+            45
+        };
+        assert_eq!(min_cost_points(&sim, &cost), energy);
+        cost.cost_pct = 0.001;
+        assert_eq!(min_cost_points(&sim, &cost), 0);
+    }
+
+    /// Heart Strike costs 10 percent of the maximum health with one aura, 3 percent with another.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[test]
+    fn a_health_cost_is_a_percentage_of_the_maximum_health() {
+        let mut sim = SimState::default();
+        sim.player.health_max = 1000;
+        let costs = crate::spell_power::get_spell_power(206930).unwrap();
+        let health = costs
+            .iter()
+            .filter(|cost| cost.power_type == HEALTH_POWER_TYPE);
+        let points: Vec<_> = health.map(|cost| min_cost_points(&sim, cost)).collect();
+        assert_eq!(points, [100, 30]);
+    }
 }

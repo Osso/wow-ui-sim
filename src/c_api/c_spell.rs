@@ -820,13 +820,24 @@ fn power_cost_entry_table(state: &mut LuaState, entry: &PowerCostEntry) -> Val {
     info
 }
 
-/// The list of `GetSpellPowerCost` and `GetSpellBookItemPowerCost`, or nil without a cost.
+/// VERIFIED on Retail and Forever (clean room answer 326, C): no health cost (type -2) and no type from
+/// 30 on. INFERRED on PTR. For the other clients the rule is UNKNOWN, so they list each cost.
+fn is_listed_cost(cost: &crate::spell_power::SpellPowerCost) -> bool {
+    !crate::client_profile::ACTIVE.shares_retail_12_api() || (0..30).contains(&cost.power_type)
+}
+
+/// The list of `GetSpellPowerCost` and `GetSpellBookItemPowerCost`, or nil without a cost. INFERRED:
+/// also nil if the client lists none of the costs.
 pub(super) fn spell_power_costs_value(state: &mut LuaState, spell_id: u32) -> LuaResult<Val> {
     let Some(costs) = crate::spell_power::get_spell_power(spell_id) else {
         return Ok(Val::Nil);
     };
+    let mut listed = costs.iter().filter(|cost| is_listed_cost(cost)).peekable();
+    if listed.peek().is_none() {
+        return Ok(Val::Nil);
+    }
     let list = create_table(state);
-    for (index, cost) in costs.iter().enumerate() {
+    for (index, cost) in listed.enumerate() {
         let entry = power_cost_entry(&*borrow_state(state)?, cost);
         let info = power_cost_entry_table(state, &entry);
         if let Val::Table(list) = list {

@@ -105,12 +105,6 @@ fn has_flyout_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     push_bool(state, false)
 }
 
-fn enable_action_range_check(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    let _ = stack_val(state, 2);
-    push_no_results(state)
-}
-
 fn is_assisted_combat_action(state: &mut LuaState) -> LuaResult<u32> {
     let _ = stack_val(state, 1);
     push_bool(state, false)

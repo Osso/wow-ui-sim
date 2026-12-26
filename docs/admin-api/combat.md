@@ -49,6 +49,26 @@ Adds or removes a supplied player-known spell ID. The known-spell queries includ
 
 Supplies whether a spell is classified as helpful or harmful. Pass `"helpful"`, `"harmful"`, or `nil`; each call replaces that spell's prior classification, and `nil` removes it. `C_Spell.IsSpellHelpful` and `C_Spell.IsSpellHarmful` use this input before the spell table. `C_Item.IsHelpfulItem` and `C_Item.IsHarmfulItem` read only this input for the use spell of the item. It does not create spell or item data.
 
+### A_Admin.SetSpellInRange(spellID, unit, inRange)
+
+Supplies whether a unit is in range of a spell. The simulator does not compute distances.
+
+- **spellID** `number` -- a spell of the client; another value raises an error
+- **unit** `string` -- a unit that exists now, for example `"target"`; another value raises an error. The value stays with this unit, also when it is no longer the target.
+- **inRange** `boolean` or `nil` -- `nil` clears the value, so the spell has no range check for this unit
+- **Affects:** `C_ActionBar.IsActionInRange` and `C_ActionBar.HasRangeRequirements` for a slot with the spell, the spell range query of the client (`C_Spell.IsSpellInRange` on Retail, PTR and Forever, `IsSpellInRange` on the others), and on Wrath `IsActionInRange`. The player cannot cast the spell at a unit for which the value is `false`.
+- The spell queries keep their rules for the spell and their return form: `C_Spell.IsSpellInRange` gives `true` or `false`, `IsSpellInRange` gives 1 or 0. Without a value, a unit that they can reach is in range.
+- **Fires:** nothing
+- **Example:**
+```lua
+TargetUnit("enemy1")
+A_Admin.SetActionSlot(1, 853)
+A_Admin.SetSpellInRange(853, "target", false)
+print(C_ActionBar.IsActionInRange(1))   -- false
+A_Admin.SetSpellInRange(853, "target", nil)
+print(C_ActionBar.IsActionInRange(1))   -- nil
+```
+
 ### A_Admin.SetSpellBookItemLowRank(spellID, lowRank) (PTR)
 
 Sets or clears a scenario low-rank flag for a spell ID. The scenario starts with no flagged spells; this is not native rank data. `C_SpellBook.IsSpellBookItemLowRank` reads this input. WoWForever computes the result from the spell book and does not have this function.

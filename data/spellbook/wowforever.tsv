@@ -52,7 +52,7 @@ S	1259813	1	64	1	0	Your non-periodic damaging abilities have their Rage cost red
 S	1259817	1	64	128	0	Your damaging abilities have their Mana cost reduced by 10% and deal 10% more damage for 8 sec.
 S	1259821	1	64	256	0	Your non-periodic damaging abilities have their Mana cost reduced by 10% and deal 10% more damage for 8 sec.
 S	1259823	1	64	16	0	Your non-periodic damaging or healing abilities have their Mana cost reduced by 10% and deal 10% more damage or healing for 8 sec.
-S	1259918	1	32	0	1	Gain 1% increased movement speed every 5 sec spent moving, up to a maximum of 30% increase. Taking damage or standing still will reduce this effect. In addition, you move 14% faster while mounted.
+S	1259918	1	32	0	1	Gain 1% increased movement speed every 5 sec spent moving, up to a maximum of 30% increase. Taking damage or standing still will reduce this effect. In addition, you move 3% faster while mounted.
 S	1260189	1	16	11	1	Your spells and attacks have a 20% chance to drain Health from the target, up to 5% of your maximum Health.
 S	1260201	1	16	400	1	Your spells and attacks have a 30% chance to drain Health from the target, up to 5% of your maximum Health.
 S	1260270	1	128	0	0	Regenerate 50% of your maximum Health over 6 sec. Any movement, action, or damage taken will cancel the effect.
@@ -1278,7 +1278,7 @@ S	5211	14	0	1024	0	Stuns the target for 2 sec.
 S	5215	20	0	1024	0	Allows the Druid to prowl around, but reduces your movement speed by 40%.  Lasts until cancelled.
 S	5221	20	0	1024	0	Shred the target, causing 155% damage plus 22 to the target.  Must be behind the target.  Awards 1 combo point.
 S	5225	32	0	1024	0	Shows the location of all nearby humanoids on the minimap.  Only one type of thing can be tracked at a time.
-S	5487	10	0	1024	0	Shapeshift into Bear Form, increasing Attack Power by 1804, Armor contribution from items by 180%, and Health by 180.  Also protects the caster from Polymorph effects and allows the use of various bear abilities.\n\nThe act of shapeshifting frees the caster of Polymorph and Movement Impairing effects.
+S	5487	10	0	1024	0	Shapeshift into Bear Form, increasing Attack Power by 30, Armor contribution from items by 180%, and Health by 180.  Also protects the caster from Polymorph effects and allows the use of various bear abilities.\n\nThe act of shapeshifting frees the caster of Polymorph and Movement Impairing effects.
 S	6783	40	0	1024	0	Allows the Druid to prowl around, but reduces your movement speed by 35%.  Lasts until cancelled.
 S	6785	32	0	1024	0	Ravage the target, causing 350% damage plus 147 to the target.  Must be prowling and behind the target.  Awards 1 combo point.
 S	6787	42	0	1024	0	Ravage the target, causing 350% damage plus 217 to the target.  Must be prowling and behind the target.  Awards 1 combo point.
@@ -1297,7 +1297,7 @@ S	9005	36	0	1024	0	Pounce, stunning the target for 2 sec and causing 90 damage o
 S	9490	32	0	1024	0	The druid roars, decreasing nearby enemies' melee attack power by 95.  Lasts 30 sec.
 S	9492	28	0	1024	0	Finishing move that causes damage over time.  Damage increases per combo point and by your Attack Power:\n   1 point  : 67.2 damage over 12 sec.\n   2 points: 110.4 damage over 12 sec.\n   3 points: 153.6 damage over 12 sec.\n   4 points: 196.8 damage over 12 sec.\n   5 points: 240 damage over 12 sec.
 S	9493	36	0	1024	0	Finishing move that causes damage over time.  Damage increases per combo point and by your Attack Power:\n   1 point  : 87 damage over 12 sec.\n   2 points: 138 damage over 12 sec.\n   3 points: 189 damage over 12 sec.\n   4 points: 240 damage over 12 sec.\n   5 points: 291 damage over 12 sec.
-S	9634	40	0	1024	0	Shapeshift into Dire Bear Form, increasing Attack Power by 3604, Armor contribution from items by 360%, and Health by 600.  Also protects the caster from Polymorph effects and allows the use of various bear abilities.\n\nThe act of shapeshifting frees the caster of Polymorph and Movement Impairing effects.
+S	9634	40	0	1024	0	Shapeshift into Dire Bear Form, increasing Attack Power by 120, Armor contribution from items by 360%, and Health by 600.  Also protects the caster from Polymorph effects and allows the use of various bear abilities.\n\nThe act of shapeshifting frees the caster of Polymorph and Movement Impairing effects.
 S	9745	42	0	1024	0	Increases the druid's next attack by 71 damage.
 S	9747	42	0	1024	0	The druid roars, decreasing nearby enemies' melee attack power by 144.  Lasts 30 sec.
 S	9752	44	0	1024	0	Finishing move that causes damage over time.  Damage increases per combo point and by your Attack Power:\n   1 point  : 124.2 damage over 12 sec.\n   2 points: 200.4 damage over 12 sec.\n   3 points: 276.6 damage over 12 sec.\n   4 points: 352.8 damage over 12 sec.\n   5 points: 429 damage over 12 sec.

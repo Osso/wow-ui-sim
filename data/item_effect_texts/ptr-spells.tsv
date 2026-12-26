@@ -9995,7 +9995,7 @@
 371500		Light an agitating incense sure to incite intense emotions. The incense will burn for 8 min.
 371525		Combine 20 Confounding Antique Cyphers to create the |cFFE6CC80Cosmic Creation Impetus|r, which can be used to improve Fated raid items to Heroic quality.
 371541		Restores 60% Mana over 30 sec. Must remain seated while drinking. Each sip has a chance to transform you into a cute and cuddly creature!
-371546		Restores 70% Mana over 25 sec. Must remain seated while drinking. Each sip has a chance to transform you into a cute and cuddly creature!
+371546		Restores 75% Mana over 25 sec. Must remain seated while drinking. Each sip has a chance to transform you into a cute and cuddly creature!
 371547		Restores 80% Mana over 20 sec. Must remain seated while drinking. Each sip has a chance to transform you into a cute and cuddly creature!
 371574		Combine 20 Confounding Ancient Cyphers to create the |cFFE6CC80Sacred Creation Impetus|r, which can be used to improve Fated raid items to Mythic quality.
 371603		Hammers a nail just about anywhere.
@@ -10007,7 +10007,7 @@
 371700		Increases the duration of Dragon Isles potions by 50%.
 371707		[Template] Open a cave-in door
 371723	h	Set out a Cauldron of the Pooka for 3 min. Allies can take a sample of the suspiciously fuzzy liquid as a refreshing drink to restore 60% mana over 30 sec. Each sip has a chance to transform them into a cute and cuddly creature!
-371724	h	Set out a Cauldron of the Pooka for 3 min. Allies can take a sample of the suspiciously fuzzy liquid as a refreshing drink to restore 70% mana over 25 sec. Each sip has a chance to transform them into a cute and cuddly creature!
+371724	h	Set out a Cauldron of the Pooka for 3 min. Allies can take a sample of the suspiciously fuzzy liquid as a refreshing drink to restore 75% mana over 25 sec. Each sip has a chance to transform them into a cute and cuddly creature!
 371725	h	Set out a Cauldron of the Pooka for 3 min. Allies can take a sample of the suspiciously fuzzy liquid as a refreshing drink to restore 80% mana over 20 sec. Each sip has a chance to transform them into a cute and cuddly creature!
 371768		Fully repair a weapon or piece of plate armor (consumed on use).
 371793		Blasts targets within 15 yards in front of you with a violent Typhoon, knocking them back and dazing them for 6 sec.
@@ -13901,7 +13901,7 @@
 1216150		Collect the appearances of the Ornaments of the Blood Monarch.
 1216152		Collect the appearances of the Ornaments of the Midnight Butterfly.
 1216162		Place down an Exploded Plunger. You may push and pull on the plunger with all your might to demonstrate your strength to whomever might be interested. If used in Undermine, your Strength becomes 8% more impressive.
-1216185		Roll 21d6 and hope for the best! If rolled in Undermine, your Agility will be increased by X%, where X is the total of your roll. A roll of Snake Eyes may result in a terrible fate.
+1216185		Roll 2d6 and hope for the best! If rolled in Undermine, your Agility will be increased by X%, where X is the total of your roll. A roll of Snake Eyes may result in a terrible fate.
 1216235		Nerubian knickknacks to be sold to the highest bidder... until you came along.
 1216285		Drops a floatmingo on the ground to confuse and distract your foes. Lasts for 15 sec or until it pops. Can only be used in Undermine.
 1216352		Brann's spells and abilities have the chance to commission the pocket factory to build 3 turrets to assist for 20 sec.
@@ -15674,7 +15674,7 @@
 1247075		Add this Decor to your House Chest.
 1247076		Add this Decor to your House Chest.
 1247083		Deploy a W-47CH D0G unit that will calm the nerves of nearby party members, halting the expiration of Thalassian Flasks, Phials, and Well Fed effects. The pylon is extremely fragile and will detonate in the presence of violence.
-1247091		Slink into darkness and reduce the chance for enemies to detect your presence. Effect lasts for ${90000000}4s-1 min (dependent on potion quality) or ends upon moving.
+1247091		Slink into darkness and reduce the chance for enemies to detect your presence. Effect lasts for 20s-1 min (dependent on potion quality) or ends upon moving.
 1247093		Add a socket to a War Within Season 3 item that does not already have one. Can be used on Helms, Bracers, or Belts. Cannot be used on PvP equipment.
 1247149		Open a wormhole that allows the user to quickly travel to a random Midnight location.
 1247244		Quench the blade in the essence of dead creatures near you.

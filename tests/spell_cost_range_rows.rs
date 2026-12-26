@@ -78,14 +78,13 @@ fn a_cost_per_second_is_in_the_text() {
     assert_eq!(rows(&env(), 755)[0], expected);
 }
 
-/// Life Tap has only zeros in the other tables.
+/// Clean room answer 325, C. Life Tap has only zeros in the other tables.
 #[test]
 fn a_cost_of_the_maximum_health_is_a_percentage() {
     let env = env();
     let expected = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => {
-            "15% of Maximum Health|"
-        }
+        ClientProfile::Retail | ClientProfile::Ptr => "15.0% of Maximum Health|",
+        ClientProfile::Mists => "15% of Maximum Health|",
         _ => "Instant|",
     };
     assert_eq!(rows(&env, 1454)[0], expected);
@@ -150,16 +149,19 @@ fn a_spell_that_uses_all_mana_says_so_only_on_the_older_clients() {
 #[test]
 fn a_button_without_enhanced_tooltips_shows_only_the_name() {
     let env = env();
-    env.exec(&format!(
-        "A_Admin.SetActionSlot(1, {FROSTBOLT}) SetCVar('UberTooltips', '1')"
-    ))
-    .unwrap();
-    let details = rows(&env, FROSTBOLT);
-    assert_eq!(rows_of(&env, "GameTooltip:SetAction(1)"), details);
-    env.exec("SetCVar('UberTooltips', '0')").unwrap();
-    let compact = rows_after_name(&env, "GameTooltip:SetAction(1)");
-    assert!(compact.is_empty(), "{compact:?}");
-    assert_eq!(rows(&env, FROSTBOLT), details, "a query is not a button");
+    // The second one uses all mana, which has a row on the older clients.
+    for spell_id in [FROSTBOLT, 5003] {
+        env.exec(&format!(
+            "A_Admin.SetActionSlot(1, {spell_id}) SetCVar('UberTooltips', '1')"
+        ))
+        .unwrap();
+        let details = rows(&env, spell_id);
+        assert_eq!(rows_of(&env, "GameTooltip:SetAction(1)"), details);
+        env.exec("SetCVar('UberTooltips', '0')").unwrap();
+        let compact = rows_after_name(&env, "GameTooltip:SetAction(1)");
+        assert!(compact.is_empty(), "{compact:?}");
+        assert_eq!(rows(&env, spell_id), details, "a query is not a button");
+    }
 }
 
 #[test]
