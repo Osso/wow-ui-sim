@@ -1286,11 +1286,7 @@ macro_rules! build_empty_sim_state {
             current_title: -1,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             runes: Default::default(),
-            shapeshift_forms: if cfg!(feature = "client-wowforever") {
-                Vec::new()
-            } else {
-                default_paladin_aura_forms()
-            },
+            shapeshift_forms: Vec::new(),
             shapeshift_cooldowns: ::std::collections::HashMap::new(),
             pet_actions: vec![PetActionSlot::default(); PET_ACTION_SLOT_COUNT],
             glyph: GlyphState::default(),
@@ -1764,9 +1760,8 @@ mod class_kit;
 pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
-#[cfg(feature = "client-wowforever")]
-pub(crate) mod forever_stances;
 mod inventory;
+mod shapeshift_forms;
 mod shipped_scenario;
 mod sim_state;
 mod support_types;
@@ -1995,77 +1990,6 @@ const INITIAL_CAST_ID: u32 = 1;
 const DEFAULT_SCREEN_WIDTH: f32 = 1024.0;
 const DEFAULT_SCREEN_HEIGHT: f32 = 768.0;
 
-fn default_paladin_aura_forms() -> Vec<ShapeshiftForm> {
-    const PALADIN_AURA_FORMS: &[(u32, &str)] = &[
-        (465, "Devotion Aura"),
-        (32223, "Crusader Aura"),
-        (183435, "Retribution Aura"),
-    ];
-
-    PALADIN_AURA_FORMS
-        .iter()
-        .map(|(spell_id, fallback_name)| ShapeshiftForm {
-            name: spell_name_or_fallback(*spell_id, fallback_name).to_string(),
-            texture: spell_texture_path(*spell_id),
-            spell_id: *spell_id,
-            is_active: false,
-            is_castable: true,
-        })
-        .collect()
-}
-
-#[cfg(feature = "retail-12-1-5")]
-const TRAVEL_FORM: u32 = 783;
-
-#[cfg(feature = "retail-12-1-5")]
-fn retail_class_forms(class_id: i32) -> Vec<ShapeshiftForm> {
-    // INFERRED scenario membership and order. Spell IDs and icons are catalog data.
-    let spells: &[u32] = match class_id {
-        1 => &[386164, 386208, 386196],
-        2 => return default_paladin_aura_forms(),
-        4 => &[1784],
-        11 => &[768, 5487, TRAVEL_FORM],
-        _ => &[],
-    };
-    spells
-        .iter()
-        .copied()
-        .filter_map(retail_class_form)
-        .collect()
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn retail_class_form(spell_id: u32) -> Option<ShapeshiftForm> {
-    // The spellbook catalog records Travel Form's display data under its learned entry.
-    const TRAVEL_FORM_LEARNED_ENTRY: u32 = 159456;
-    let display_id = if spell_id == TRAVEL_FORM {
-        TRAVEL_FORM_LEARNED_ENTRY
-    } else {
-        spell_id
-    };
-    let (name, _, icon) = super::globals::spellbook_data::spell_metadata(display_id)?;
-    Some(ShapeshiftForm {
-        name: name.to_owned(),
-        texture: icon.to_string(),
-        spell_id,
-        is_active: false,
-        is_castable: true,
-    })
-}
-
-fn spell_name_or_fallback<'a>(spell_id: u32, fallback: &'a str) -> &'a str {
-    crate::spells::get_spell(spell_id)
-        .map(|spell| spell.name)
-        .unwrap_or(fallback)
-}
-
-fn spell_texture_path(spell_id: u32) -> String {
-    crate::spells::get_spell(spell_id)
-        .and_then(|spell| crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id))
-        .unwrap_or("Interface/Icons/INV_Misc_QuestionMark")
-        .to_string()
-}
-
 impl EmptyRuntimeState {
     fn new() -> Self {
         build_initialized_empty_runtime_state(Instant::now())
@@ -2154,8 +2078,6 @@ impl SimState {
         self.player.power = 50_000;
         self.player.power_max = 100_000;
         self.player.buffs = default_player_buffs();
-        #[cfg(feature = "client-wowforever")]
-        self.update_class_stances();
         self.seed_titles();
         #[cfg(feature = "client-mists")]
         {

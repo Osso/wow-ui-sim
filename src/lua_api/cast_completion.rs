@@ -134,6 +134,14 @@ fn start_channel_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
     }
 }
 
+/// Ghost Wolf has a cast time.
+fn change_form_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
+    use crate::lua_api::globals::real::shapeshift::cast_form_spell;
+    if let Err(error) = cast_form_spell(env.rilua_mut().state_mut(), spell_id) {
+        tracing::error!(%error, spell_id, "failed to change the form after the cast");
+    }
+}
+
 /// Give back the charges whose recovery ended, start the cooldowns of the completed cast, and send
 /// one notice for both.
 ///
@@ -158,6 +166,7 @@ pub fn tick_casting(env: &crate::lua_api::WowLuaEnv) {
         fire_cast_complete_events(env, cast.cast_id, cast.spell_id);
         start_channel_after_cast(env, cast.spell_id);
         update_cooldowns(env, Some(cast.spell_id));
+        change_form_after_cast(env, cast.spell_id);
         let recipient = cast.target.as_ref().map(|target| target.guid.as_str());
         apply_spell_effect(env.state(), env, cast.spell_id, recipient);
         apply_spec_change(env.state(), env);

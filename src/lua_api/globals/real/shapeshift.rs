@@ -163,9 +163,8 @@ fn form_cooldown_times(sim: &crate::lua_api::SimState, index: i32) -> (f64, f64)
         .map_or((0.0, 0.0), |cd| (cd.start, cd.duration))
 }
 
-/// `CastShapeshiftForm(index)` — toggles activation on the indexed form and
-/// fires `UPDATE_SHAPESHIFT_FORM`. Out-of-range indexes are silent no-ops
-/// (matches Blizzard: clicking a non-existent stance is harmless).
+/// `CastShapeshiftForm(index)` enters or leaves the indexed form. Out-of-range indexes are
+/// silent no-ops (matches Blizzard: clicking a non-existent stance is harmless).
 fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
         return Ok(0);
@@ -173,26 +172,33 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     let Some(zero_based) = form_index_to_zero_based(index) else {
         return Ok(0);
     };
-    let updated = {
-        let mut sim = borrow_state_mut(state)?;
-        let in_range = zero_based < sim.shapeshift_forms.len();
-        if !in_range {
-            return Ok(0);
-        }
-        let was_active = sim.shapeshift_forms[zero_based].is_active;
-        for form in sim.shapeshift_forms.iter_mut() {
-            form.is_active = false;
-        }
-        sim.shapeshift_forms[zero_based].is_active = !was_active;
-        sim.select_form_power();
-        true
-    };
-    if updated {
-        fire_named_event_state(state, "UPDATE_SHAPESHIFT_FORM", &[]);
-        let player = crate::lua_api::methods::create_string(state, "player");
-        fire_named_event_state(state, "UNIT_DISPLAYPOWER", &[player]);
-    }
+    toggle_form(state, zero_based)?;
     Ok(0)
+}
+
+/// A completed cast of a stance bar spell enters or leaves its form, as a click on the
+/// stance bar does.
+pub(crate) fn cast_form_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let index = borrow_state(state)?
+        .form_spells()
+        .position(|form| form == spell_id);
+    match index {
+        Some(index) => toggle_form(state, index),
+        None => Ok(()),
+    }
+}
+
+fn toggle_form(state: &mut LuaState, index: usize) -> LuaResult<()> {
+    if borrow_state_mut(state)?.toggle_shapeshift_form(index) {
+        fire_form_events(state);
+    }
+    Ok(())
+}
+
+fn fire_form_events(state: &mut LuaState) {
+    fire_named_event_state(state, "UPDATE_SHAPESHIFT_FORM", &[]);
+    let player = create_string(state, "player");
+    fire_named_event_state(state, "UNIT_DISPLAYPOWER", &[player]);
 }
 
 // VERIFIED R88h175: require player and current form. The active record
@@ -210,9 +216,7 @@ fn cancel_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
         form.is_active = false;
         sim.select_form_power();
     }
-    fire_named_event_state(state, "UPDATE_SHAPESHIFT_FORM", &[]);
-    let player = create_string(state, "player");
-    fire_named_event_state(state, "UNIT_DISPLAYPOWER", &[player]);
+    fire_form_events(state);
     Ok(0)
 }
 

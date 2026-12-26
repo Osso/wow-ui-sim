@@ -9,6 +9,7 @@ impl SimState {
     /// Call after a change of class, race, level or specialization.
     pub fn refresh_class_kit(&mut self) {
         source::learn_class_spells(self);
+        self.refresh_shapeshift_forms();
         self.reseed_action_bar();
         self.usability_watch.mark_dirty();
     }
@@ -23,6 +24,7 @@ impl SimState {
             return None;
         }
         let replaced = source::remove_replaced_by(self, spell_id);
+        self.refresh_shapeshift_forms();
         replace_on_bar(&mut self.action_bars, &replaced, spell_id);
         // The seeded copy too, so that a seeded bar stays one.
         replace_on_bar(&mut self.player.seeded_action_bars, &replaced, spell_id);
@@ -31,6 +33,14 @@ impl SimState {
             return Some(Vec::new());
         }
         Some(crate::spell_auto_place::place(self, spell_id))
+    }
+
+    /// `A_Admin.UnlearnSpell`. Returns whether the spell was known.
+    pub(crate) fn unlearn_spell(&mut self, spell_id: u32) -> bool {
+        let was_known = self.known_spells.remove(&spell_id);
+        self.refresh_shapeshift_forms();
+        self.usability_watch.mark_dirty();
+        was_known
     }
 
     /// A bar that differs from the last seeded bar is the user's and stays.

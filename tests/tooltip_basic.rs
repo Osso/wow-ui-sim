@@ -41,15 +41,21 @@ fn test_addline_and_numlines() {
 #[test]
 fn test_set_shapeshift_populates_spell_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    if cfg!(feature = "client-mists") {
+        env.exec("A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)")
+            .unwrap();
+        assert_form_tooltip(&env, 1, 105361, "Seal of Command");
+        return;
+    }
     env.exec("A_Admin.SetPlayerLevel(1); A_Admin.SetPlayerClass(2)")
         .unwrap();
     assert_form_tooltip(&env, 1, 465, "Devotion Aura");
-    if cfg!(feature = "client-wowforever") {
+    if wow_ui_sim::client_profile::LEARNS_FROM_CLASS_DATA {
         env.exec("A_Admin.SetPlayerLevel(22)").unwrap();
         assert_form_tooltip(&env, 1, 643, "Devotion Aura");
         assert_form_tooltip(&env, 2, 7294, "Retribution Aura");
     } else {
-        assert_form_tooltip(&env, 2, 32223, crate::common::SPELL_32223);
+        assert_form_tooltip(&env, 2, 32223, "Crusader Aura");
     }
 }
 

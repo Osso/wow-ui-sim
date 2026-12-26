@@ -410,8 +410,9 @@ pub fn stance_icons() {
         .exec(
             r#"
         ShapeshiftBar_Update()
-        assert(GetNumShapeshiftForms() == 3 and ShapeshiftBarFrame:IsShown())
-        for i = 1, 3 do
+        -- The level 70 paladin: six auras and Crusader Aura.
+        assert(GetNumShapeshiftForms() == 7 and ShapeshiftBarFrame:IsShown())
+        for i = 1, 7 do
             local texture, name, active, castable = GetShapeshiftFormInfo(i)
             assert(type(name) == "string" and name ~= "")
             assert(active == nil and castable == 1)
@@ -419,7 +420,7 @@ pub fn stance_icons() {
             assert(not _G["ShapeshiftButton"..i]:GetChecked())
             assert(_G["ShapeshiftButton"..i.."Icon"]:GetTexture() ~= nil)
         end
-        assert(not ShapeshiftButton4:IsShown())
+        assert(not ShapeshiftButton8:IsShown())
     "#,
         )
         .unwrap();

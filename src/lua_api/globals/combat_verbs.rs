@@ -486,6 +486,7 @@ fn execute_instant_spell(
     );
     start_spell_channel(state, spell_id)?;
     start_instant_spell_cooldowns(state, spell_id)?;
+    super::real::shapeshift::cast_form_spell(state, spell_id)?;
     dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))
 }
 

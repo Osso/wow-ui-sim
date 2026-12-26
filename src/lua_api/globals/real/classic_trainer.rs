@@ -10,7 +10,7 @@ use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{List, Row};
 use crate::c_api::classic_professions::trainer::{self, Filters, Teaches};
 use crate::c_api::classic_professions::{self, BLACKSMITHING, ENCHANTING};
-use crate::lua_api::globals::admin::{change_and_compare_bar, publish_learned_spell};
+use crate::lua_api::globals::admin::{change_and_compare_bars, publish_learned_spell};
 use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
 use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
@@ -304,12 +304,12 @@ fn buy_recipe(state: &mut LuaState, recipe: &Recipe) -> LuaResult<()> {
 /// INFERRED event order: the money, the learned spell as for `A_Admin.LearnSpell`, then
 /// the trainer.
 fn buy_spell(state: &mut LuaState, entry: &ClassSpell) -> LuaResult<()> {
-    let (placed, changed) = change_and_compare_bar(state, |sim| class_trainer::learn(sim, entry))?;
+    let (placed, bars) = change_and_compare_bars(state, |sim| class_trainer::learn(sim, entry))?;
     let Some(placed) = placed else {
         return Ok(());
     };
     fire_named_event_state(state, "PLAYER_MONEY", &[]);
-    publish_learned_spell(state, entry.spell, &changed, &placed)?;
+    publish_learned_spell(state, entry.spell, &bars, &placed)?;
     fire_named_event_state(state, "TRAINER_UPDATE", &[]);
     Ok(())
 }

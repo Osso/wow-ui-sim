@@ -2173,10 +2173,6 @@ impl SimState {
         if changed {
             self.runes = Default::default();
         }
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        if changed {
-            self.update_class_stances();
-        }
         if cfg!(feature = "client-wowforever") {
             self.player.active_spec_index = 1;
             if let Some(spec) = crate::specializations::specs_for_class(class_index as u32).next() {
@@ -2226,17 +2222,6 @@ impl SimState {
             _ => 11,
         };
         self.select_primary_power_for_class(resource_class);
-    }
-
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub(crate) fn update_class_stances(&mut self) {
-        #[cfg(feature = "retail-12-1-5")]
-        let forms = super::retail_class_forms(self.player.class_index);
-        #[cfg(feature = "client-wowforever")]
-        let forms =
-            super::forever_stances::forms_for_character(self.player.class_index, self.player.level);
-        self.shapeshift_forms = forms;
-        self.shapeshift_cooldowns.clear();
     }
 
     /// Share source lookup with every environment-associated renderer, synchronizing
