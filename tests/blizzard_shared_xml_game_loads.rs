@@ -167,22 +167,38 @@ fn body_substitutes_family_and_drops_vanilla_only_entries() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    let expected = [
-        "Shared/Localization.lua",
-        "Mainline/Localization.lua",
-        "Tooltip/TooltipUtil.lua",
-        "Tooltip/TooltipDataHandler.lua",
-        "Tooltip/TooltipDataRules.lua",
-        "Tooltip/TooltipComparisonManager.lua",
-        "StaticModelInfo.lua",
-        "DressUpModelFrameMixin.lua",
-        "Mainline/LootSpecialization.lua",
-        "CompactUnitFramesConstants.lua",
-    ];
+    // `[Family]` lines are for mainline only. Vanilla has its own localization, the other
+    // Classic clients the tooltip data handler.
+    let expected: &[&str] = if cfg!(vanilla_client_api) {
+        &[
+            "Shared/Localization.lua",
+            "Vanilla/Localization.lua",
+            "CompactUnitFramesConstants.lua",
+        ]
+    } else if cfg!(classic_client_api) {
+        &[
+            "Shared/Localization.lua",
+            "Tooltip/TooltipDataHandler.lua",
+            "CompactUnitFramesConstants.lua",
+        ]
+    } else {
+        &[
+            "Shared/Localization.lua",
+            "Mainline/Localization.lua",
+            "Tooltip/TooltipUtil.lua",
+            "Tooltip/TooltipDataHandler.lua",
+            "Tooltip/TooltipDataRules.lua",
+            "Tooltip/TooltipComparisonManager.lua",
+            "StaticModelInfo.lua",
+            "DressUpModelFrameMixin.lua",
+            "Mainline/LootSpecialization.lua",
+            "CompactUnitFramesConstants.lua",
+        ]
+    };
 
     assert_eq!(
         body, expected,
-        "TOC body MUST reduce to exactly 10 entries on Mainline. The \
+        "TOC body MUST reduce to exactly 10 entries on Mainline and 3 on Classic. The \
          loader (src/toc.rs:138-152) does three things per body line: \
          (1) drops lines tagged `[AllowLoadGameType vanilla]` (the \
          `[Game]\\Localization.lua` line is vanilla-only and thus \

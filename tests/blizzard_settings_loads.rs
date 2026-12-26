@@ -132,7 +132,7 @@ fn toc_raw_bytes_pin_three_metadata_lines_with_single_lua_body() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn lua_body_is_a_single_global_flag_assignment() {
     let raw = std::fs::read_to_string(settings_lua()).expect("Blizzard_Settings.lua reads utf-8");
@@ -212,6 +212,7 @@ fn settings_addon_loaded_global_is_nil_before_explicit_load() {
     );
 }
 
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn explicit_load_emits_no_lua_errors_and_publishes_global_flag() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -254,8 +255,9 @@ fn explicit_load_emits_no_lua_errors_and_publishes_global_flag() {
          SettingsAddonLoaded` gate"
     );
 }
+}
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn is_addon_loaded_transitions_false_to_true_after_explicit_load() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
