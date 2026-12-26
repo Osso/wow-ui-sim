@@ -18,8 +18,9 @@ pub type QualityOverrides = [Option<u32>; 9];
 
 /// One color escape.
 pub enum ColorToken {
-    /// `|cAARRGGBB` as RGBA; `None` for digits that are not a color.
-    Literal(Option<[u8; 4]>),
+    /// `|cAARRGGBB` as RGB; `None` for digits that are not a color. The client reads AA and drops it
+    /// (VERIFIED, clean room answer 334): the alpha of the text applies.
+    Literal(Option<[u8; 3]>),
     /// `|cnNAME:`. The caller resolves the name, or rejects the escape.
     Named(String),
     /// `|r`.
@@ -35,7 +36,7 @@ pub enum NamedColor<'a> {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct InlineColorChange {
     pub scalar_position: usize,
-    pub rgba: Option<[u8; 4]>,
+    pub rgb: Option<[u8; 3]>,
 }
 
 /// Read the color escape at the start of `code`, the characters after a `|`.
@@ -93,7 +94,7 @@ fn read_literal_token(code: impl Iterator<Item = char>) -> (usize, ColorToken) {
         .flatten();
     (
         digits.len() + 1,
-        ColorToken::Literal(word.map(rgba_from_word)),
+        ColorToken::Literal(word.map(rgb_from_word)),
     )
 }
 
@@ -131,14 +132,14 @@ fn read_decimal_prefix(text: &str) -> i32 {
         })
 }
 
-fn rgba_from_word(word: u32) -> [u8; 4] {
-    let [alpha, red, green, blue] = word.to_be_bytes();
-    [red, green, blue, alpha]
+fn rgb_from_word(word: u32) -> [u8; 3] {
+    let [_alpha, red, green, blue] = word.to_be_bytes();
+    [red, green, blue]
 }
 
 /// Color of a `|cn` name at glyph build. `None` rejects the escape, which then
 /// stays as text. `Some(None)` takes the escape and gives no color.
-fn client_named_color(name: &str, overrides: &QualityOverrides) -> Option<Option<[u8; 4]>> {
+fn client_named_color(name: &str, overrides: &QualityOverrides) -> Option<Option<[u8; 3]>> {
     // UNKNOWN for Wrath 3.3.5a: no evidence for `|cn`. Its text loses the escape.
     if !CLIENT_HAS_COLOR_ROWS {
         return Some(None);
@@ -150,7 +151,7 @@ fn client_named_color(name: &str, overrides: &QualityOverrides) -> Option<Option
             overrides[quality].or_else(|| global_color_word(QUALITY_COLOR_TAGS[quality]))
         }
     };
-    word.map(|word| Some(rgba_from_word(word)))
+    word.map(|word| Some(rgb_from_word(word)))
 }
 
 pub fn strip_markup_with_colors(
@@ -191,7 +192,7 @@ pub(crate) fn strip_markup(
 }
 
 enum PaintStep {
-    Push(Option<[u8; 4]>),
+    Push(Option<[u8; 3]>),
     Pop,
 }
 
@@ -202,7 +203,7 @@ fn read_paint_step(
 ) -> Option<(usize, PaintStep)> {
     let (taken, token) = read_color_token(chars.clone())?;
     let step = match token {
-        ColorToken::Literal(rgba) => PaintStep::Push(rgba),
+        ColorToken::Literal(rgb) => PaintStep::Push(rgb),
         ColorToken::Named(name) => PaintStep::Push(client_named_color(&name, overrides)?),
         ColorToken::Reset => PaintStep::Pop,
     };
@@ -212,21 +213,21 @@ fn read_paint_step(
 #[derive(Default)]
 pub(crate) struct InlinePaint {
     position: usize,
-    colors: Vec<Option<[u8; 4]>>,
+    colors: Vec<Option<[u8; 3]>>,
     pub(crate) changes: Vec<InlineColorChange>,
 }
 
 impl InlinePaint {
     fn apply(&mut self, step: PaintStep) {
         match step {
-            PaintStep::Push(rgba) => self.colors.push(rgba),
+            PaintStep::Push(rgb) => self.colors.push(rgb),
             PaintStep::Pop => {
                 self.colors.pop();
             }
         }
         self.changes.push(InlineColorChange {
             scalar_position: self.position,
-            rgba: self.colors.last().copied().flatten(),
+            rgb: self.colors.last().copied().flatten(),
         });
     }
 }

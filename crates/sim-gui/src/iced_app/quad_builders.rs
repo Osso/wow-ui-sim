@@ -383,7 +383,7 @@ fn inline_text_request<'a>(
         shadow_color: shadow,
         shadow_offset: f.shadow_offset,
         outline: f.font_outline,
-        alpha: layout.alpha,
+        alpha: layout.alpha * f.text_color.a,
         indent: indent_in_units(f.indented_word_wrap, raster_scale),
     }
 }

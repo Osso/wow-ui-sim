@@ -773,16 +773,16 @@ fn cached_glyph_color(request: &GlyphCacheEmitRequest<'_>, position: usize) -> [
     let end = request
         .inline_colors
         .partition_point(|change| change.scalar_position <= position);
-    if let Some([r, g, b, a]) = request.inline_colors[..end]
+    if let Some([r, g, b]) = request.inline_colors[..end]
         .last()
-        .and_then(|change| change.rgba)
+        .and_then(|change| change.rgb)
     {
         let scale = 1.0 / f32::from(u8::MAX);
         color = [
             f32::from(r) * scale,
             f32::from(g) * scale,
             f32::from(b) * scale,
-            color[3] * f32::from(a) * scale,
+            color[3],
         ];
     }
     if let Some(gradient) = request.alpha_gradient {

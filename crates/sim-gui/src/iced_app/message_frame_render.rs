@@ -371,7 +371,7 @@ fn message_inline_request<'a>(
         shadow_color: style.shadow,
         shadow_offset: style.shadow_offset,
         outline: style.outline,
-        alpha: line.alpha,
+        alpha: style.color[3],
         indent,
     }
 }

@@ -62,7 +62,7 @@ fn full_line_color_markup(state: &mut LuaState, text: &str) -> Option<(f64, f64,
         return None;
     }
     match token {
-        ColorToken::Literal(rgba) => rgba.map(rgb_from_rgba),
+        ColorToken::Literal(rgb) => rgb.map(rgb_from_bytes),
         ColorToken::Named(name) => named_color(state, &name),
         ColorToken::Reset => None,
     }
@@ -134,9 +134,7 @@ fn parse_color_markup(
 ) -> Option<ParsedColorMarkup> {
     let (len, token) = read_color_escape(text)?;
     let action = match token {
-        ColorToken::Literal(rgba) => {
-            ColorMarkupAction::Push(rgba.map_or(base_color, rgb_from_rgba))
-        }
+        ColorToken::Literal(rgb) => ColorMarkupAction::Push(rgb.map_or(base_color, rgb_from_bytes)),
         ColorToken::Named(name) => ColorMarkupAction::Push(named_color(state, &name)?),
         ColorToken::Reset => ColorMarkupAction::Pop,
     };
@@ -157,7 +155,7 @@ fn push_color_segment(
     });
 }
 
-fn rgb_from_rgba([red, green, blue, _alpha]: [u8; 4]) -> (f64, f64, f64) {
+fn rgb_from_bytes([red, green, blue]: [u8; 3]) -> (f64, f64, f64) {
     (
         f64::from(red) / 255.0,
         f64::from(green) / 255.0,

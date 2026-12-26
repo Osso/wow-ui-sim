@@ -17,10 +17,11 @@ fn painted(env: &WowLuaEnv, text: &str) -> Painted {
     let (visible, changes) = strip_markup_with_colors(text, &overrides);
     let chars: Vec<char> = visible.chars().collect();
     let mut cuts = vec![(0, None)];
-    cuts.extend(changes.iter().map(|change| {
-        let rgb = change.rgba.map(|[r, g, b, _]| [r, g, b]);
-        (change.scalar_position, rgb)
-    }));
+    cuts.extend(
+        changes
+            .iter()
+            .map(|change| (change.scalar_position, change.rgb)),
+    );
     cuts.iter()
         .enumerate()
         .map(|(index, &(start, color))| {

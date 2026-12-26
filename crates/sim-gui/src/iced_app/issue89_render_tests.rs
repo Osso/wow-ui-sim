@@ -531,3 +531,39 @@ fn a_leading_color_escape_paints_only_its_own_letters() {
         assert!(!columns(&image, row, blue).is_empty(), "row {row}");
     }
 }
+
+/// VERIFIED (clean room answer 334, item 5): an icon takes the alpha of the text color, not its RGB.
+#[test]
+fn an_icon_in_text_takes_only_the_alpha_of_the_text_color() {
+    let mut fixture = Fixture::new();
+    fixture.env.set_screen_size(100.0, 60.0);
+    let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
+    fixture.env.set_font_system(Rc::clone(&fonts));
+    fixture
+        .env
+        .exec(
+            r#"
+            local root = CreateFrame("Frame", "IconRoot", UIParent)
+            root:SetAllPoints(UIParent)
+            IconText = root:CreateFontString()
+            IconText:SetFont("Fonts\\FRIZQT__.TTF", 20, "")
+            IconText:SetPoint("TOPLEFT")
+            IconText:SetText("|cff00ff00|TInterface/AddOns/Issue89/neighbour0.png:32|t|r")
+            "#,
+        )
+        .unwrap();
+    for (color, shown) in [("0, 0, 1, 1", true), ("1, 1, 1, 0", false)] {
+        let script = format!("IconText:SetTextColor({color})");
+        fixture.env.exec(&script).unwrap();
+        let image = render_registry(
+            &fixture.env,
+            &fonts,
+            "IconRoot",
+            100,
+            60,
+            &mut fixture.textures,
+        );
+        let magenta = |pixel: &Rgba<u8>| pixel.0[0] > 200 && pixel.0[1] < 50 && pixel.0[2] > 200;
+        assert_eq!(image.pixels().any(magenta), shown, "{color}");
+    }
+}
