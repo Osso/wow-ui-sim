@@ -171,23 +171,16 @@ fn test_patch_12_1_duration_binding_reference_lifetime_and_identity() {
 #[test]
 fn test_patch_12_0_7_safe_global_bridges() {
     let env = WowLuaEnv::new().unwrap();
-    let retail_12_1_5 = cfg!(feature = "retail-12-1-5");
-    let ping_check = if retail_12_1_5 {
+    env.exec(
         r#"
         assert(C_PingSecure == nil)
         assert(__secureenv.C_PingSecure.ClearPendingPingOffScreenCallback == nil)
-        __secureenv.C_PingSecure.SetPendingPingOffScreenCallback(function() return "ping" end)
-        assert(type(GetSecurePendingPingOffScreenCallback()) == "function")
-        "#
-    } else {
-        r#"
-        C_PingSecure.SetPendingPingOffScreenCallback(function() return "ping" end)
-        assert(type(GetSecurePendingPingOffScreenCallback()) == "function")
-        C_PingSecure.ClearPendingPingOffScreenCallback()
-        assert(GetSecurePendingPingOffScreenCallback() == nil)
-        "#
-    };
-    env.exec(ping_check).unwrap();
+        local callback = function() return "ping" end
+        __secureenv.C_PingSecure.SetPendingPingOffScreenCallback(callback)
+        assert(__wow_ping_secure_callbacks.pendingPingOffScreen == callback)
+        "#,
+    )
+    .unwrap();
     supply_bridge_inputs(&env);
     let result: String = env.eval(SAFE_GLOBAL_BRIDGES).unwrap();
     assert_eq!(result, "ok");

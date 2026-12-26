@@ -59,8 +59,6 @@ pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<
         ensure_namespace(state, "C_PingSecure")?
     };
     table_set_rust_fn_static(state, table_ref, "CreateFrame", create_frame)?;
-    #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-    register_global_callback_accessors(state)?;
     register_callback_setters(state, table_ref)?;
     if is_retail_12_1_5() {
         register_macro_ping(state)?;
@@ -122,48 +120,6 @@ fn register_ping_target_options(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-fn register_global_callback_accessors(state: &mut LuaState) -> LuaResult<()> {
-    let globals = state.global;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "GetSecurePendingButtonCallback",
-        get_button_callback,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "GetSecurePendingPingOffScreenCallback",
-        get_pending_ping_off_screen_callback,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "GetSecurePendingToggleRunCallback",
-        get_toggle_run_callback,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "SetSecurePendingButtonCallback",
-        set_button_callback,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "SetSecurePendingPingOffScreenCallback",
-        set_pending_ping_off_screen_callback,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "SetSecurePendingToggleRunCallback",
-        set_toggle_run_callback,
-    )?;
-    Ok(())
-}
-
 fn register_callback_setters(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -177,7 +133,7 @@ fn register_callback_setters(
 const PING_SECURE_CALLBACK_SETTERS: &[(&str, fn(&mut LuaState) -> LuaResult<u32>)] = &[
     (
         "SetPendingPingOffScreenCallback",
-        set_namespace_pending_ping_off_screen_callback,
+        set_pending_ping_off_screen_callback,
     ),
     (
         "SetPingCooldownStartedCallback",
@@ -285,62 +241,8 @@ fn read_error_text(state: &LuaState) -> LuaResult<String> {
     text.ok_or_else(|| runtime_error("Usage: C_PingSecure.DisplayError(error)"))
 }
 
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
 fn set_pending_ping_off_screen_callback(state: &mut LuaState) -> LuaResult<u32> {
-    store_stack_callback(state, "pendingPingOffScreen")
-}
-
-fn set_namespace_pending_ping_off_screen_callback(state: &mut LuaState) -> LuaResult<u32> {
-    if is_retail_12_1_5() {
-        return set_namespace_callback(state, "pendingPingOffScreen");
-    }
-    let callback = stack_val(state, 1);
-    #[cfg(feature = "retail-12-0-7")]
-    let callback = authenticate_pending_ping_callback(state, callback)?;
-    let callbacks = callback_table(state);
-    table_set(state, callbacks, "pendingPingOffScreen", callback);
-    Ok(0)
-}
-
-#[cfg(feature = "retail-12-0-7")]
-fn authenticate_pending_ping_callback(state: &LuaState, callback: Val) -> LuaResult<Val> {
-    let callback = rilua::table_security::unwrap_secret(state, callback)?;
-    // INFERRED: ignore extra arguments after authenticating every supplied value.
-    for argument in state.stack.iter().take(state.top).skip(state.base + 1) {
-        rilua::table_security::unwrap_secret(state, *argument)?;
-    }
-    // INFERRED: accept functions only, not nil or callable tables; clear uses the separate API.
-    if !matches!(callback, Val::Function(_)) {
-        return Err(rilua::runtime_error(
-            "pending ping callback must be a function",
-        ));
-    }
-    Ok(callback)
-}
-
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-fn get_pending_ping_off_screen_callback(state: &mut LuaState) -> LuaResult<u32> {
-    get_callback(state, "pendingPingOffScreen")
-}
-
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-fn set_button_callback(state: &mut LuaState) -> LuaResult<u32> {
-    store_stack_callback(state, "button")
-}
-
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-fn get_button_callback(state: &mut LuaState) -> LuaResult<u32> {
-    get_callback(state, "button")
-}
-
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-fn set_toggle_run_callback(state: &mut LuaState) -> LuaResult<u32> {
-    store_stack_callback(state, "toggleRun")
-}
-
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-fn get_toggle_run_callback(state: &mut LuaState) -> LuaResult<u32> {
-    get_callback(state, "toggleRun")
+    set_namespace_callback(state, "pendingPingOffScreen")
 }
 
 fn clear_pending_ping_off_screen_callback(state: &mut LuaState) -> LuaResult<u32> {
@@ -460,14 +362,6 @@ fn clear_callback(state: &mut LuaState, key: &str) -> LuaResult<u32> {
     let callbacks = callback_table(state);
     table_set(state, callbacks, key, Val::Nil);
     Ok(0)
-}
-
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-fn get_callback(state: &mut LuaState, key: &str) -> LuaResult<u32> {
-    let callbacks = callback_table(state);
-    let callback = table_get(state, callbacks, key);
-    state.push(callback);
-    Ok(1)
 }
 
 fn callback_table(state: &mut LuaState) -> Val {
