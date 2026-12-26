@@ -2344,7 +2344,7 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
 }
 
 // The Classic `CharacterCreate` has no `NameChoiceFrame`.
-#[cfg(not(classic_client_api))]
+#[cfg(not(any(classic_client_api, feature = "client-wrath")))]
 #[test]
 #[cfg(not(any(
     feature = "client-retail",
@@ -2696,7 +2696,7 @@ fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
 
 // The Classic `CharacterCreate` names this control `CharCreateBackButton`,
 // not `CharacterCreateFrame.BackButton`.
-#[cfg(not(classic_client_api))]
+#[cfg(not(any(classic_client_api, feature = "client-wrath")))]
 #[test]
 fn character_create_screen_populates_races_classes_and_customizations() {
     test_timeout! {
