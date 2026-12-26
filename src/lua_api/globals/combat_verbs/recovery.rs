@@ -13,7 +13,7 @@ use crate::lua_api::SimState;
 use crate::lua_api::game_data::{CastItem, CastRequest, SpellCooldownState};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::spell_recovery::{
-    category_spells, cooldown_categories, hasted_global_cooldown_ms, use_spell_waits_for_global,
+    category_spells, cooldown_categories, hasted_global_cooldown_ms,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -44,9 +44,6 @@ impl CooldownNotice {
 
     pub(crate) fn start_global_cooldown(&mut self, sim: &mut SimState, request: &CastRequest) {
         let spell_id = request.spell_id;
-        if request.item.is_some() && !use_spell_waits_for_global(spell_id) {
-            return;
-        }
         let haste = sim.player.stats.haste_pct();
         if let Some(millis) = hasted_global_cooldown_ms(spell_id, haste).filter(|time| *time > 0.0)
         {

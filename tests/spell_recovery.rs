@@ -211,14 +211,8 @@ fn a_health_cost_is_a_percentage_of_the_maximum_health() {
     );
 }
 
-/// Word of Mass Recall (OLD) has no simulator record and no row in the cooldown tables, which have
-/// each spell of these clients.
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+/// Word of Mass Recall (OLD) is a spell of each client. It has no row in the cooldown tables, which
+/// have each spell with a cooldown.
 #[test]
 fn a_spell_without_a_cooldown_row_has_no_global_cooldown() {
     assert_eq!(wow_ui_sim::spell_recovery::global_cooldown_ms(3), None);
@@ -239,6 +233,12 @@ fn the_base_cooldown_has_no_haste() {
         local cooldown, global = GetSpellBaseCooldown(642)
         assert(cooldown == 300000 and global == 1500, tostring(cooldown))
         assert(select('#', GetSpellBaseCooldown(999999999)) == 0)
+        -- Portal: Stormwind has no simulator record on most clients.
+        cooldown, global = GetSpellBaseCooldown(10059)
+        assert(cooldown == 60000 and global == 1500, tostring(cooldown))
+        -- Word of Mass Recall (OLD) exists without a cooldown.
+        cooldown, global = GetSpellBaseCooldown(3)
+        assert(cooldown == 0 and global == 0, tostring(cooldown))
     "#,
     );
 }

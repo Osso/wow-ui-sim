@@ -52,7 +52,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 ## Sources
 
 - `tools/gen_item_use.py` writes `data/item_use/<client>.bin` from `ItemEffect`; `provenance.json` has the builds and hashes. Era and Anniversary share one file.
-- `tools/gen_spell_recovery.py` also writes the use spells of the items of Retail, PTR and Forever.
+- `tools/gen_spell_recovery.py` writes the cooldowns of the use spells, as of all spells.
 - `tools/gen_cast_times.py` writes `data/peaceful_spells/`.
 
 ## Implementation inventory

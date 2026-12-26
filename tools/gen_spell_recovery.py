@@ -1,65 +1,74 @@
-"""Generate data/spell_recovery/<client>.rs and data/spell_power/<client>.rs.
+#!/usr/bin/env python3
+"""Generate data/spell_recovery/<client>.bin and data/spell_power/<client>.rs.
 
-Recovery: SpellCooldowns, SpellCategories, SpellCategory and SpellMisc,
-difficulty 0, one row for each spell with a cooldown, a shared cooldown category,
-charges or the global cooldown.
-Power: SpellPower, in the units of the table. Both files are slices, sorted by
-spell ID. Retail, PTR and Forever have rows only for the spells of the simulator
-catalogue, and recovery rows also for the use spells of items. Anniversary uses the files of Era.
+Both have all spells of the client. Anniversary uses the files of Era.
 
-Usage: python3 tools/gen_spell_recovery.py CACHE_DIR
+Recovery: SpellCooldowns, SpellCategories, SpellCategory and SpellMisc, difficulty 0, one
+record for each spell with a cooldown, a cooldown category, charges or the global cooldown.
+Many spells have the same values, so a file stores each set of values one time. Layout,
+little endian, no compression:
+
+    u32 number of spells, u32 number of value sets
+    u32 spell IDs, ascending
+    8 x i32 of each value set (`Values`)
+    u16 value set of each spell
+
+`src/spell_recovery/table.rs` reads it. Builds, counts and hashes are in
+data/spell_recovery/provenance.json.
+
+Power: SpellPower without the rows of other difficulties, in the units of the table. A slice,
+sorted by spell ID.
+
+The recovery table is compared with its CSV files before it is written.
 """
 
-import re
-import sys
+import argparse
+import hashlib
+import json
+import struct
+from typing import NamedTuple
 
 from classic_db2 import MAINLINE_BUILDS, Tables
 from gen_cast_times import ROOT
 
 CLIENTS = ("era", "wrath", "mists", *MAINLINE_BUILDS)
+# The other clients have no table SpellPowerDifficulty.
+CLIENTS_WITH_POWER_DIFFICULTIES = ("wrath", "mists", "retail", "ptr")
 # The StartRecoveryCategory of the global cooldown.
 GLOBAL_CATEGORY = 133
 # Haste does not change the global cooldown of these spells (clean room answer
 # 147, item 2): SpellCategories.DefenseType and bits of SpellMisc.Attributes_0.
 UNHASTED_DEFENSE_TYPES = ("2", "3")
 UNHASTED_ATTRIBUTES = 0x02 | 0x10
-NO_CHARGES = "(0, 0, 0)"
+HEADER = struct.Struct("<2I")
 
 
-def source_ids(path, pattern):
-    ids = {int(spell) for spell in re.findall(pattern, (ROOT / path).read_text(), re.MULTILINE)}
-    if not ids:
-        raise SystemExit(f"{path}: no spell IDs")
-    return ids
+class Values(NamedTuple):
+    """The times are milliseconds. The global cooldown is -1 without its start category."""
+
+    own_ms: int = 0
+    category: int = 0
+    category_ms: int = 0
+    global_ms: int = -1
+    is_hasted: int = 0
+    charge_category: int = 0
+    max_charges: int = 0
+    charge_ms: int = 0
 
 
-def catalogue_ids(client):
-    """The spells of `src/spells.rs::get_spell` on Retail, PTR or Forever."""
-    ids = source_ids("crates/sim-data/data/spells.rs", r"^ {12}(\d+),$")
-    if client in ("retail", "ptr"):
-        ids |= source_ids("data/db2/retail-12.1.5.70783/SpellMisc-class-spellbook-subset.csv", r",(\d+)$")
-    if client == "wowforever":
-        ids |= source_ids("src/forever_starter_spells.rs", r"^ +(\d+)u32 =>")
-        ids |= source_ids("src/c_api/forever_talents/spell_catalog.rs", r"^ +(\d+)u32 =>")
-        ids |= source_ids("data/forever-spell-ids.txt", r"^(\d+)$")
-        ids |= source_ids("data/spellbook/wowforever.tsv", r"^S\t(\d+)\t")
-    return ids
-
-
-def use_spell_ids(client):
-    """The use spells (trigger type 0) of the committed item effects."""
-    return source_ids(f"crates/sim-data-profile/data/item_effects_{client}.rs", r"^\s*\(\d+, \d+, (\d+), 0, \d+\)")
+NO_RECOVERY = Values()
+VALUES = struct.Struct(f"<{len(Values._fields)}i")
 
 
 def default_rows(tables, table):
     return {int(row["SpellID"]): row for row in tables.rows(table) if row["DifficultyID"] == "0"}
 
 
-def charge_text(categories, category):
+def charge_values(categories, category):
     """(category, charges, milliseconds of one charge), or zeros without charges."""
     row = categories.get(int(category), {})
     charges, time = int(row.get("MaxCharges", 0)), int(row.get("ChargeRecoveryTime", 0))
-    return f"({category}, {charges}, {time})" if charges > 0 and time > 0 else NO_CHARGES
+    return (int(category), charges, time) if charges > 0 and time > 0 else (0, 0, 0)
 
 
 def is_hasted(groups, misc):
@@ -67,31 +76,96 @@ def is_hasted(groups, misc):
     return groups.get("DefenseType") not in UNHASTED_DEFENSE_TYPES and not attributes & UNHASTED_ATTRIBUTES
 
 
-def recovery_rows(tables, selected):
-    """Yield (spell, own ms, category, category ms, global ms or -1, hasted, charges)."""
+def recovery_values(tables):
+    """`{spell ID: Values}` of the spells that have a recovery."""
     cooldowns = default_rows(tables, "SpellCooldowns")
     categories = default_rows(tables, "SpellCategories")
     misc = default_rows(tables, "SpellMisc")
     charge_categories = tables.by_id("SpellCategory")
-    rows = []
-    for spell in sorted(filter(selected, cooldowns.keys() | categories.keys())):
+    spells = {}
+    for spell in sorted(cooldowns.keys() | categories.keys()):
         times, groups = cooldowns.get(spell, {}), categories.get(spell, {})
         uses_global = int(groups.get("StartRecoveryCategory", 0)) == GLOBAL_CATEGORY
-        rows.append((
-            spell,
+        values = Values(
             int(times.get("RecoveryTime", 0)),
             int(groups.get("Category", 0)),
             int(times.get("CategoryRecoveryTime", 0)),
             int(times.get("StartRecoveryTime", 0)) if uses_global else -1,
-            uses_global and is_hasted(groups, misc.get(spell, {})),
-            charge_text(charge_categories, groups.get("ChargeCategory", "0")),
-        ))
-    shared = {row[2] for row in rows if row[2] and row[3]}
-    return [
-        f"({', '.join(map(str, row[:5]))}, {str(row[5]).lower()}, {row[6]})"
-        for row in rows
-        if row[1] or row[3] or row[4] >= 0 or row[2] in shared or row[6] != NO_CHARGES
-    ]
+            int(uses_global and is_hasted(groups, misc.get(spell, {}))),
+            *charge_values(charge_categories, groups.get("ChargeCategory", "0")),
+        )
+        if values != NO_RECOVERY:
+            spells[spell] = values
+    return spells
+
+
+def build_recovery(spells):
+    sets = sorted(set(spells.values()))
+    index = {values: position for position, values in enumerate(sets)}
+    count = len(spells)
+    return b"".join(
+        [
+            HEADER.pack(count, len(sets)),
+            struct.pack(f"<{count}I", *spells),
+            *(VALUES.pack(*values) for values in sets),
+            struct.pack(f"<{count}H", *(index[values] for values in spells.values())),
+        ]
+    )
+
+
+def read_recovery(data):
+    count, set_count = HEADER.unpack_from(data)
+    sets_start = HEADER.size + 4 * count
+    indexes_start = sets_start + VALUES.size * set_count
+    ids = struct.unpack_from(f"<{count}I", data, HEADER.size)
+    sets = [Values(*row) for row in VALUES.iter_unpack(data[sets_start:indexes_start])]
+    indexes = struct.unpack(f"<{count}H", data[indexes_start:])
+    return dict(zip(ids, (sets[index] for index in indexes), strict=True))
+
+
+def spells_with_recovery(tables):
+    """The spells that need a record, straight from the CSV files."""
+    charges = {
+        row["ID"]
+        for row in tables.rows("SpellCategory")
+        if int(row["MaxCharges"]) > 0 and int(row["ChargeRecoveryTime"]) > 0
+    }
+    timed = {
+        int(row["SpellID"])
+        for row in tables.rows("SpellCooldowns")
+        if row["DifficultyID"] == "0" and (row["RecoveryTime"] != "0" or row["CategoryRecoveryTime"] != "0")
+    }
+    return timed | {
+        int(row["SpellID"])
+        for row in tables.rows("SpellCategories")
+        if row["DifficultyID"] == "0"
+        and (
+            row["Category"] != "0"
+            or row["StartRecoveryCategory"] == str(GLOBAL_CATEGORY)
+            or row["ChargeCategory"] in charges
+        )
+    }
+
+
+def check_spells(name, written, expected):
+    """Stop if a spell of the CSV files has no row, or a row has no spell there."""
+    if different := sorted(written ^ expected):
+        raise SystemExit(f"{name}: {len(different)} spells are different, the first is {different[0]}")
+
+
+def write_recovery(client, cache, folder):
+    """Write the table and return its provenance."""
+    tables = Tables(client, cache)
+    spells = recovery_values(tables)
+    data = build_recovery(spells)
+    if read_recovery(data) != spells:
+        raise SystemExit(f"{client}: the recovery table does not read back equal")
+    check_spells(f"{client} recovery", spells.keys(), spells_with_recovery(tables))
+    folder.mkdir(exist_ok=True)
+    (folder / f"{client}.bin").write_bytes(data)
+    print(client, "recovery", len(spells), "spells,", len(data), "bytes")
+    sources = {f"{name} sha256": digest for name, digest in sorted(tables.used.items())}
+    return {"build": tables.build, "spells": len(spells), "sha256": hashlib.sha256(data).hexdigest(), **sources}
 
 
 def decimal(value):
@@ -100,41 +174,44 @@ def decimal(value):
     return text if "." in text else text + ".0"
 
 
-def power_rows(tables, selected):
-    rows = [row for row in tables.rows("SpellPower") if selected(int(row["SpellID"]))]
-    rows.sort(key=lambda row: (int(row["SpellID"]), int(row["OrderIndex"]), int(row["ID"])))
-    for row in rows:
-        yield (
-            f"cost({row['SpellID']}, {row['PowerType']}, {row['ManaCost']}, "
-            f"({decimal(row['PowerCostPct'])}, {decimal(row['PowerCostMaxPct'])}), {decimal(row['ManaPerSecond'])}, "
-            f"{row['RequiredAuraSpellID']}, {row['OptionalCost']})"
-        )
+def default_power_rows(client, tables):
+    """The SpellPower rows of difficulty 0: SpellPowerDifficulty names the rows of the others."""
+    rows = tables.rows("SpellPower")
+    if client not in CLIENTS_WITH_POWER_DIFFICULTIES:
+        return rows
+    others = {row["ID"] for row in tables.rows("SpellPowerDifficulty") if row["DifficultyID"] != "0"}
+    return [row for row in rows if row["ID"] not in others]
 
 
-def write_slice(client, tables, folder, title, rows):
-    comments = [line.replace("#", "//", 1) for line in tables.header(f"{title} of {client}")]
-    comments.append("// Generated by tools/gen_spell_recovery.py")
-    output = ROOT / f"data/{folder}/{client}.rs"
-    output.parent.mkdir(exist_ok=True)
-    output.write_text("\n".join([*comments, "&[", *(f"    {row}," for row in rows), "]"]) + "\n")
-    print(client, folder, len(rows), "rows,", output.stat().st_size, "bytes")
+def power_text(row):
+    return (
+        f"cost({row['SpellID']}, {row['PowerType']}, {row['ManaCost']}, "
+        f"({decimal(row['PowerCostPct'])}, {decimal(row['PowerCostMaxPct'])}), {decimal(row['ManaPerSecond'])}, "
+        f"{row['RequiredAuraSpellID']}, {row['OptionalCost']})"
+    )
 
 
-def write_recovery(client, cache, catalogue):
-    spells = catalogue and catalogue | use_spell_ids(client)
+def write_power(client, cache):
     tables = Tables(client, cache)
-    rows = recovery_rows(tables, lambda spell: spells is None or spell in spells)
-    write_slice(client, tables, "spell_recovery", "Spell recovery", rows)
+    source = default_power_rows(client, tables)
+    rows = sorted(source, key=lambda row: (int(row["SpellID"]), int(row["OrderIndex"]), int(row["ID"])))
+    comments = [line.replace("#", "//", 1) for line in tables.header(f"Spell costs of {client}")]
+    comments.append("// Generated by tools/gen_spell_recovery.py")
+    output = ROOT / f"data/spell_power/{client}.rs"
+    output.write_text("\n".join([*comments, "&[", *(f"    {power_text(row)}," for row in rows), "]"]) + "\n")
+    print(client, "power", len(rows), "rows,", output.stat().st_size, "bytes")
 
 
-def main(cache):
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("cache", help="directory of the DB2 CSV files; missing files are downloaded")
+    cache = parser.parse_args().cache
+    folder = ROOT / "data/spell_recovery"
+    provenance = {client: write_recovery(client, cache, folder) for client in CLIENTS}
+    (folder / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
     for client in CLIENTS:
-        catalogue = catalogue_ids(client) if client in MAINLINE_BUILDS else None
-        write_recovery(client, cache, catalogue)
-        tables = Tables(client, cache)
-        selected = lambda spell: catalogue is None or spell in catalogue
-        write_slice(client, tables, "spell_power", "Spell costs", list(power_rows(tables, selected)))
+        write_power(client, cache)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main()
