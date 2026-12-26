@@ -192,7 +192,7 @@ pub enum SpellEffectResult {
 pub enum SpellTargetType {
     /// Damage/CC spells — require a hostile target.
     Harmful,
-    /// Healing/buff spells — require a friendly target (auto-target self if none).
+    /// Healing/buff spells — require a friendly target.
     Helpful,
     /// A living unit of each reaction; without one the cast goes on.
     AnyUnit,
@@ -200,12 +200,59 @@ pub enum SpellTargetType {
     SelfOnly,
 }
 
-/// Whether the cast on `unit` can go on: the unit is alive and the spell can have its reaction, or the
-/// spell needs no unit. Known gap: the cast of a resurrection needs a dead unit. The range check has
-/// its own rule for dead units.
+/// Whether the cast on `unit` can go on: the spell can have the unit, or it needs none.
 pub(crate) fn spell_accepts(spell_id: u32, unit: &sim_input::TargetInfo) -> bool {
-    spell_target_type(spell_id) == SpellTargetType::SelfOnly
-        || (unit.health > 0 && spell_has_reaction(spell_id, unit))
+    !spell_names_unit(spell_id) || spell_can_have(spell_id, unit)
+}
+
+/// Whether the target mask has a living unit or a corpse. A mask with only a dead unit, for example of
+/// Skinning, names none: UNKNOWN how its cast finds the unit.
+pub(crate) fn spell_names_unit(spell_id: u32) -> bool {
+    spell_target_type(spell_id) != SpellTargetType::SelfOnly
+        || spell_has_any(spell_id, &[SpellFlag::CorpseAlly, SpellFlag::CorpseEnemy])
+}
+
+/// Whether the target mask has a friend or the corpse of a friend, and no enemy and not any unit.
+pub(crate) fn spell_needs_friend(spell_id: u32) -> bool {
+    match spell_target_type(spell_id) {
+        SpellTargetType::Helpful => true,
+        SpellTargetType::SelfOnly => spell_has_any(spell_id, &[SpellFlag::CorpseAlly]),
+        SpellTargetType::Harmful | SpellTargetType::AnyUnit => false,
+    }
+}
+
+/// The rule of the range check for a unit, living or dead. The cast reads it too (INFERRED). A mask
+/// with a dead unit takes no living one.
+pub(crate) fn spell_can_have(spell_id: u32, unit: &sim_input::TargetInfo) -> bool {
+    if unit.health > 0 {
+        !spell_has_any(spell_id, &[SpellFlag::DeadUnit]) && spell_has_reaction(spell_id, unit)
+    } else {
+        spell_can_have_dead(spell_id, unit)
+    }
+}
+
+/// VERIFIED on Retail, PTR, Forever and Mists for the range (clean room answer 329, B): a corpse bit
+/// takes a dead player. Each other type of the mask needs a bit or an attribute that lets a dead unit
+/// pass. INFERRED on Era, Anniversary and Wrath.
+fn spell_can_have_dead(spell_id: u32, unit: &sim_input::TargetInfo) -> bool {
+    let corpse = if unit.is_enemy {
+        SpellFlag::CorpseEnemy
+    } else {
+        SpellFlag::CorpseAlly
+    };
+    let passes = [
+        SpellFlag::CorpseAlly,
+        SpellFlag::CorpseEnemy,
+        SpellFlag::DeadUnit,
+        SpellFlag::AllowsDeadTarget,
+    ];
+    (unit.is_player && spell_has_any(spell_id, &[corpse]))
+        || (spell_has_any(spell_id, &passes) && spell_has_reaction(spell_id, unit))
+}
+
+fn spell_has_any(spell_id: u32, flags: &[SpellFlag]) -> bool {
+    let row = spell_table::client_table().row(spell_id);
+    row.is_some_and(|row| flags.iter().any(|&flag| row.has(flag)))
 }
 
 /// Whether the target mask of the spell names any unit or the reaction of `unit`.
@@ -215,8 +262,7 @@ pub(crate) fn spell_has_reaction(spell_id: u32, unit: &sim_input::TargetInfo) ->
     } else {
         SpellFlag::FriendlyUnit
     };
-    let row = spell_table::client_table().row(spell_id);
-    row.is_some_and(|row| row.has(reaction) || row.has(SpellFlag::AnyUnit))
+    spell_has_any(spell_id, &[reaction, SpellFlag::AnyUnit])
 }
 
 /// The units of the target mask of the client table, from the targets of all effects.
@@ -312,10 +358,10 @@ fn heal_explicit_unit(sim: &mut super::state::SimState, guid: &str, amount: i32)
         sync_target_health(sim, guid, health);
         return Some(token);
     }
-    if !sim.party_group_active {
-        return None;
-    }
-    let index = (0..sim.party_members.len()).find(|&index| party_guid_for_index(index) == guid)?;
+    let index = (0..sim.party_members.len()).find(|&index| party_guid_for_index(index) == guid);
+    let Some(index) = index.filter(|_| sim.party_group_active) else {
+        return heal_friendly_target(sim, guid, amount);
+    };
     let unit = &mut sim.party_members[index];
     if unit.health <= 0 {
         return None;
@@ -324,6 +370,24 @@ fn heal_explicit_unit(sim: &mut super::state::SimState, guid: &str, amount: i32)
     let health = unit.health;
     sync_target_health(sim, guid, health);
     Some(format!("party{}", index + 1))
+}
+
+/// A friend outside the group has its health only in the target and the focus.
+fn heal_friendly_target(
+    sim: &mut super::state::SimState,
+    guid: &str,
+    amount: i32,
+) -> Option<String> {
+    let unit = [&sim.current_target, &sim.current_focus]
+        .into_iter()
+        .flatten()
+        .find(|unit| unit.guid == guid && !unit.is_enemy && unit.health > 0)?;
+    let (token, health) = (
+        unit.unit_id.clone(),
+        (unit.health + amount).min(unit.health_max),
+    );
+    sync_target_health(sim, guid, health);
+    Some(token)
 }
 
 fn sync_target_health(sim: &mut super::state::SimState, guid: &str, health: i32) {
