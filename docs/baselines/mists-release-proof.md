@@ -275,10 +275,10 @@ The full proof uses the `mists` rows from `tools/classic-addon-manifest.tsv`:
 | `Plater` | `mists-addon:Plater` |
 | `SimpleItemLevel` | `mists-addon:SimpleItemLevel` |
 
-`mists-addon:<name>` resolves to the installed addon under `MISTS_ADDON_ROOT`
-or `WOW_MISTS_ADDON_ROOT` when available. CI falls back to the committed
-fixtures under `tools/classic-addon-fixtures/mists/<name>/`, so the release
-proof no longer depends on a runner-local WoW install.
+`mists-addon:<name>` resolves to the committed fixture under
+`tools/classic-addon-fixtures/mists/<name>/`. It resolves to an installed addon
+only when `MISTS_ADDON_ROOT` or `WOW_MISTS_ADDON_ROOT` names the addon folder.
+Without these variables the harness does not look into the WoW install.
 
 Latest full-run result: `passed: 9`, `failed: 0` for startup, installed-addon
 panel parity, and installed-addon panel parity with SavedVariables.

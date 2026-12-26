@@ -20,8 +20,6 @@ fn file_inventory_toc() -> PathBuf {
     }
 }
 
-const ACE3_TOC: &str = "/home/osso/Projects/wow/reference-addons/Ace3/Ace3.toc";
-
 /// The fixtures below gate on the `mainline` token. Retail, PTR and Forever
 /// admit it; the classic-flavor profiles do not.
 fn is_mainline_profile() -> bool {
@@ -213,16 +211,23 @@ fn test_parse_blizzard_shared_xml_base() {
 }
 
 #[test]
-fn test_parse_ace3() {
-    let path = Path::new(ACE3_TOC);
-    if !path.exists() {
-        eprintln!("Skipping test_parse_ace3: {} not found", ACE3_TOC);
-        return;
-    }
+fn test_parse_third_party_library_toc() {
+    let root = tempfile::tempdir().expect("create addon folder");
+    let path = root.path().join("LibraryProbe.toc");
+    std::fs::write(
+        &path,
+        "## Interface: 11507, 50500, 110200\n\
+         ## Title: Lib: LibraryProbe\n\
+         ## OptionalDeps: OtherLibrary\n\
+         \n\
+         LibStub\\LibStub.lua\n\
+         CallbackProbe\\CallbackProbe.xml\n",
+    )
+    .expect("write addon TOC");
 
-    let toc = TocFile::from_file(path).expect("Failed to read TOC file");
+    let toc = TocFile::from_file(&path).expect("Failed to read TOC file");
 
-    assert_eq!(toc.name, "Lib: Ace3");
+    assert_eq!(toc.name, "Lib: LibraryProbe");
     assert!(!toc.is_blizzard_addon());
 
     let versions = toc.interface_versions();
