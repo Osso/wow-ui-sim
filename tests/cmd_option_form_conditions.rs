@@ -32,7 +32,8 @@ fn stance_and_form_read_the_active_form() {
             ("stance:1/2", false),
         ],
     );
-    // Three stances on every client.
+    // The list has three stances on every client. `[stance]` reads the position in the list; the
+    // stances of Retail and PTR have no form ID.
     let env = player(1);
     env.exec("CastShapeshiftForm(2)").expect("enter a stance");
     check(
