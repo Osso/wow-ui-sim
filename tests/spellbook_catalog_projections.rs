@@ -191,6 +191,32 @@ fn a_book_item_of_another_specialization_has_no_range() {
     .unwrap();
 }
 
+/// VERIFIED (clean room answer 329, A): the ID of a pet spell is its spell ID, and a command has no spell.
+#[test]
+fn the_range_of_a_pet_book_item_is_the_range_of_its_spell() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local pet = Enum.SpellBookSpellBank.Pet
+        A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })
+        A_Admin.SetPetSpells([=[[{"spellId": 17253, "name": "Bite", "icon": 132278}]]=])
+        TargetUnit("enemy1")
+        local function expect(slot, unit, value)
+            local result = C_SpellBook.IsSpellBookItemInRange(slot, pet, unit)
+            assert(result == value, slot .. " " .. tostring(unit) .. ": " .. tostring(result))
+        end
+        A_Admin.SetSpellInRange(17253, "target", true)
+        expect(1, "target", true)
+        A_Admin.SetSpellInRange(17253, "target", false)
+        expect(1, nil, false)
+        expect(1, "player", nil)
+        expect(2, "target", nil)
+        expect(0, "target", nil)
+    "#,
+    )
+    .unwrap();
+}
+
 fn supply_spellbook_facts(env: &WowLuaEnv, target_guid: String) {
     use wow_ui_sim::c_api::c_action_bar_queries::ActionSpellRange;
     use wow_ui_sim::c_api::c_spec::PvpTalentInfoRecord;

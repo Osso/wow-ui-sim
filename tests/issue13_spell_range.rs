@@ -18,7 +18,6 @@ const EVENT_HELPERS: &str = r#"
         assert(actual == expected, "expected '" .. expected .. "', got '" .. actual .. "'")
         received = {}
     end
-    function forgetEvents() received = {} end
     A_Admin.LearnSpell(853)
 "#;
 
@@ -146,10 +145,10 @@ fn the_spell_range_event_uses_the_replacement_and_the_target() {
     );
     tick(
         &env,
-        "expectEvents('') A_Admin.SetSpellInRange(853, 'target', true)",
+        "expectEvents('853:false:false') A_Admin.SetSpellInRange(853, 'target', true)",
     );
     tick(&env, "expectEvents('853:true:true') TargetUnit('player')");
-    tick(&env, "expectEvents('853:false:false') TargetUnit('enemy1')");
+    tick(&env, "expectEvents('853:true:false') TargetUnit('enemy1')");
     tick(
         &env,
         r#"
@@ -162,10 +161,11 @@ fn the_spell_range_event_uses_the_replacement_and_the_target() {
     env.exec("expectEvents('853:false:true')").unwrap();
 }
 
-/// INFERRED: the spell event follows the action event of Mists (clean room answers 326, A and 328, C).
-#[cfg(classic_client_api)]
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 329, E), INFERRED on Era and
+/// Anniversary: the next update makes the first check and always sends it, a second enable sends
+/// nothing, and a lost check keeps the old range. INFERRED: an enable after the last disable is new.
 #[test]
-fn the_first_classic_check_sends_and_a_lost_check_keeps_the_old_range() {
+fn the_first_spell_check_sends_and_a_lost_check_keeps_the_old_range() {
     let env = event_env();
     tick(&env, "enable(853, true) expectEvents('')");
     tick(
@@ -174,7 +174,12 @@ fn the_first_classic_check_sends_and_a_lost_check_keeps_the_old_range() {
     );
     tick(&env, "expectEvents('853:true:true') enable(853, true)");
     tick(&env, "expectEvents('') ClearTarget()");
-    tick(&env, "expectEvents('853:true:false')");
+    tick(
+        &env,
+        "expectEvents('853:true:false') enable(853, false) enable(853, false)",
+    );
+    tick(&env, "expectEvents('') enable(853, true)");
+    tick(&env, "expectEvents('853:false:false')");
     env.exec("expectEvents('')").unwrap();
 }
 
@@ -186,17 +191,19 @@ fn a_spell_range_registration_is_counted() {
         &env,
         "TargetUnit('enemy1') range(853, 'target', true) enable(853, true) enable(853, true)",
     );
-    // The client decides whether the first check of an entry sends.
     tick(
         &env,
-        "forgetEvents() enable(853, false) range(853, 'target', false)",
+        "expectEvents('853:true:true') enable(853, false) range(853, 'target', false)",
     );
     tick(
         &env,
         "expectEvents('853:false:true') enable(853, false) range(853, 'target', true)",
     );
     tick(&env, "expectEvents('') enable(853, false)");
-    tick(&env, "forgetEvents() range(853, 'target', false)");
+    tick(
+        &env,
+        "expectEvents('853:true:true') range(853, 'target', false)",
+    );
     tick(
         &env,
         "expectEvents('853:false:true') enable(853, true) range(853, 'target', true)",

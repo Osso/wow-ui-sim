@@ -4,8 +4,9 @@
 use crate::c_api::action_slot::{RANGE_CHECK, read_action_slot};
 use crate::c_api::action_spell_range::action_range;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -30,14 +31,14 @@ pub struct RangeCheck {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct RangeState {
-    pub(crate) in_range: bool,
-    pub(crate) checks_range: bool,
+struct RangeState {
+    in_range: bool,
+    checks_range: bool,
 }
 
 impl RangeState {
     /// The values of the event for a slot or a spell.
-    pub(crate) fn payload(self, id: u32) -> [Val; 3] {
+    fn payload(self, id: u32) -> [Val; 3] {
         [
             Val::Num(id.into()),
             Val::Bool(self.in_range),
@@ -49,7 +50,7 @@ impl RangeState {
 impl RangeCheck {
     /// Record a check. The result is the state to send: that of the first check, of a changed one
     /// and of a forced one. Without a check, `in_range` keeps its old value.
-    pub(crate) fn update(&mut self, in_range: Option<bool>, forced: bool) -> Option<RangeState> {
+    fn update(&mut self, in_range: Option<bool>, forced: bool) -> Option<RangeState> {
         let old = self.sent;
         let next = RangeState {
             in_range: in_range.unwrap_or(old.is_some_and(|old| old.in_range)),
@@ -73,7 +74,7 @@ pub(crate) fn enable_action_range_check(state: &mut LuaState) -> LuaResult<u32> 
         enable,
     );
     if enable && CHECKS_AT_ENABLE {
-        check(state, slot, true)?;
+        ACTION_EVENT.check(state, slot, true)?;
     }
     Ok(0)
 }
@@ -88,31 +89,50 @@ pub(crate) fn count_call(checks: &mut RangeChecks, id: u32, enable: bool) {
     }
 }
 
-/// One check of each enabled slot in each world update.
-pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
-    let slots: Vec<u32> = borrow_state(state)?
-        .action_range_checks
-        .keys()
-        .copied()
-        .collect();
-    for slot in slots {
-        check(state, slot, false)?;
-    }
-    Ok(())
+/// One of the two range events. Both follow one rule for each entry (clean room answers 326, A and 329,
+/// E): VERIFIED on Retail, PTR, Forever and Mists, INFERRED on Era and Anniversary.
+pub(crate) struct RangeEvent {
+    pub(crate) name: &'static str,
+    pub(crate) checks: fn(&mut SimState) -> &mut RangeChecks,
+    /// The range of a slot or a spell, or `None` without a check.
+    pub(crate) observe: fn(&mut LuaState, u32) -> LuaResult<Option<bool>>,
 }
 
-/// An event of this sweep or the enable call can remove the entry.
-fn check(state: &mut LuaState, slot: u32, forced: bool) -> LuaResult<()> {
-    if !borrow_state(state)?.action_range_checks.contains_key(&slot) {
-        return Ok(());
+const ACTION_EVENT: RangeEvent = RangeEvent {
+    name: "ACTION_RANGE_CHECK_UPDATE",
+    checks: |sim| &mut sim.action_range_checks,
+    observe: |state, slot| action_range(state, slot, None),
+};
+
+impl RangeEvent {
+    /// One check of each entry in each world update.
+    pub(crate) fn sweep(&self, state: &mut LuaState) -> LuaResult<()> {
+        let ids: Vec<u32> = (self.checks)(&mut *borrow_state_mut(state)?)
+            .keys()
+            .copied()
+            .collect();
+        for id in ids {
+            self.check(state, id, false)?;
+        }
+        Ok(())
     }
-    let in_range = action_range(state, slot, None)?;
-    let update = borrow_state_mut(state)?
-        .action_range_checks
-        .get_mut(&slot)
-        .and_then(|entry| entry.update(in_range, forced));
-    let Some(update) = update else {
-        return Ok(());
-    };
-    dispatch_event_now(state, "ACTION_RANGE_CHECK_UPDATE", &update.payload(slot))
+
+    /// An event of this sweep or the enable call can remove the entry.
+    fn check(&self, state: &mut LuaState, id: u32, forced: bool) -> LuaResult<()> {
+        if !(self.checks)(&mut *borrow_state_mut(state)?).contains_key(&id) {
+            return Ok(());
+        }
+        let in_range = (self.observe)(state, id)?;
+        let update = (self.checks)(&mut *borrow_state_mut(state)?)
+            .get_mut(&id)
+            .and_then(|entry| entry.update(in_range, forced));
+        let Some(update) = update else {
+            return Ok(());
+        };
+        dispatch_event_now(state, self.name, &update.payload(id))
+    }
+}
+
+pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
+    ACTION_EVENT.sweep(state)
 }
