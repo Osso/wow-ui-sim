@@ -39,8 +39,7 @@ use crate::lua_api::game_data::{
 };
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
-    table_get, val_to_string,
+    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, table_get,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -213,9 +212,10 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
 }
 
 /// The spell that the text of a cast names. Mists, Wrath, Era and Anniversary find only
-/// spells of the player's book. Forever, Retail and PTR also search the catalogue, which names spells
+/// spells of the player's book. Forever also searches the catalogue, which names spells
 /// outside `known_spells`.
-pub(crate) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+#[cfg(not(feature = "retail-12-1-5"))]
+fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
     let known = known_spell_by_name(state, name);
     if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return known;
@@ -282,7 +282,8 @@ fn pet_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
 /// [`known_rank_by_name`] for a Lua argument. A number gives `None`.
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) fn known_rank_argument(state: &LuaState, index: i32) -> Option<u32> {
-    known_rank_by_name(state, &val_to_string(state, stack_val(state, index))?)
+    let name = crate::lua_api::methods::val_to_string(state, stack_val(state, index))?;
+    known_rank_by_name(state, &name)
 }
 
 fn spell_can_execute_now(
@@ -822,15 +823,14 @@ fn catalogue_spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {
 }
 
 /// The spell that `CastSpellByName` casts. VERIFIED (Retail, answer 248 section 4): the lookup of
-/// the macros, so only a known spell, also of a mount. INFERRED: the other clients find a known
-/// mount too.
-fn castable_spell_by_name(state: &mut LuaState, name: &str) -> Option<u32> {
-    if cfg!(feature = "client-retail") {
-        known_macro_spell(state, name)
-    } else {
-        resolve_spell_id_by_name(state, name)
-            .or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
-    }
+/// the macros, so only a known spell, also of a mount. INFERRED: PTR does the same, and the other
+/// clients find a known mount too.
+fn castable_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    #[cfg(feature = "retail-12-1-5")]
+    return known_macro_spell(state, name);
+    #[cfg(not(feature = "retail-12-1-5"))]
+    resolve_spell_id_by_name(state, name)
+        .or_else(|| find_mount_spell(&*borrow_state(state).ok()?, name))
 }
 
 /// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell. A name without

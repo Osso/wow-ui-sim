@@ -94,8 +94,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   `the_spells_of_a_mount_an_item_and_a_recipe_are_cast`, `the_spell_of_a_toy_is_cast`.
 - [x] `CastSpellByName` finds a collected mount (VERIFIED on Retail for a known mount spell, clean
   room answer 248; INFERRED elsewhere). Test: `the_name_of_a_collected_mount_is_cast`.
-- [x] Retail: `CastSpellByName` finds only a known spell, by the lookup of the macros (VERIFIED,
-  clean room answer 248 section 4).
+- [x] Retail and PTR: `CastSpellByName` finds only a known spell, by the lookup of the macros
+  (VERIFIED on Retail, clean room answer 248 section 4; INFERRED on PTR).
 - [x] The table is a static slice, sorted by spell ID, with a binary search. Nothing
   is built at startup.
 - [x] Classic `SpellStopCasting` on a cast sends `UNIT_SPELLCAST_FAILED_QUIET`, then

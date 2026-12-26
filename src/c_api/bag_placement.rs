@@ -17,10 +17,39 @@ pub(crate) struct Placement {
 }
 
 /// The slots of `bags` for `count` of a new item, or `None` without room for all of them.
-/// Only a general bag gives a free slot. An item without a record does not stack.
+/// Only a general bag gives a free slot.
 pub(crate) fn plan_placement(
     sim: &SimState,
     bags: RangeInclusive<i32>,
+    item_id: u32,
+    count: i32,
+) -> Option<Placement> {
+    let free_slots = sim
+        .inventory()
+        .free_general_bag_slots()
+        .filter(|(bag, _)| bags.contains(bag));
+    place_in(sim, &bags, free_slots, item_id, count)
+}
+
+/// The slots of the one bag that the player chose. Each free slot counts, as for a moved item
+/// (`cursor_hold::drop_in_bag`): the simulator has no bag family of an item.
+pub(crate) fn plan_placement_in_bag(
+    sim: &SimState,
+    bag: i32,
+    item_id: u32,
+    count: i32,
+) -> Option<Placement> {
+    let free_slots = (1..=sim.inventory().bag_num_slots(bag))
+        .map(|slot| (bag, slot))
+        .filter(|slot| !sim.bag_items.contains_key(slot));
+    place_in(sim, &(bag..=bag), free_slots, item_id, count)
+}
+
+/// Fills the stacks of `bags`, then `free_slots`. An item without a record does not stack.
+fn place_in(
+    sim: &SimState,
+    bags: &RangeInclusive<i32>,
+    free_slots: impl Iterator<Item = BagSlot>,
     item_id: u32,
     count: i32,
 ) -> Option<Placement> {
@@ -35,16 +64,11 @@ pub(crate) fn plan_placement(
     let limit = sim
         .item_info(item_id)
         .map_or(1, |info| info.stackable as i32);
-    let free_slots = sim
-        .inventory()
-        .free_general_bag_slots()
-        .filter(|(bag, _)| bags.contains(bag))
-        .map(|slot| (slot, limit.max(1)));
     let mut left = count;
     let mut parts = Vec::new();
-    for (slot, room) in stacks_with_room(sim, &bags, &item)
+    for (slot, room) in stacks_with_room(sim, bags, &item)
         .into_iter()
-        .chain(free_slots)
+        .chain(free_slots.map(|slot| (slot, limit.max(1))))
     {
         if left <= 0 {
             break;
