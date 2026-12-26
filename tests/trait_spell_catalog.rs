@@ -1,11 +1,12 @@
 //! Shared generated-catalog lookup contracts, not original-consumer RED proof.
 use std::collections::BTreeSet;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::spell_lookup::spell_exists;
 use wow_ui_sim::{spells, traits};
 
-#[test]
-fn dangling_70391_trait_spells_return_nil_info_and_no_texture() {
-    let missing: BTreeSet<u32> = traits::TRAIT_DEFINITION_DB
+/// The spells of the trait definitions that neither the simulator records nor the client has.
+fn dangling_trait_spells() -> BTreeSet<u32> {
+    traits::TRAIT_DEFINITION_DB
         .values()
         .flat_map(|definition| {
             [
@@ -14,8 +15,24 @@ fn dangling_70391_trait_spells_return_nil_info_and_no_texture() {
                 definition.visible_spell_id,
             ]
         })
-        .filter(|id| *id != 0 && spells::get_spell(*id).is_none())
-        .collect();
+        .filter(|&id| id != 0 && spells::get_spell(id).is_none() && !spell_exists(id))
+        .collect()
+}
+
+/// Mists, Wrath, Era and Anniversary have some of the 184 spells that Retail does not have.
+const DANGLING_COUNT: usize = if cfg!(feature = "client-mists") {
+    180
+} else if cfg!(feature = "client-wrath") {
+    182
+} else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+    183
+} else {
+    184
+};
+
+#[test]
+fn dangling_70391_trait_spells_return_nil_info_and_no_texture() {
+    let missing = dangling_trait_spells();
     // Concrete export census prevents an empty/vacuous unknown-lookup test.
     if cfg!(feature = "client-wowforever") {
         // camelot-traits-provenance.json: no SpellName or SpellMisc rows for these IDs.
@@ -24,7 +41,7 @@ fn dangling_70391_trait_spells_return_nil_info_and_no_texture() {
             BTreeSet::from([20234, 22571, 407669, 426158, 1309389, 1310310, 1322612])
         );
     } else {
-        assert_eq!(missing.len(), 184);
+        assert_eq!(missing.len(), DANGLING_COUNT);
         assert!(missing.contains(&316099));
     }
     let env = WowLuaEnv::new().unwrap();
