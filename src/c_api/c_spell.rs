@@ -524,22 +524,26 @@ fn legacy_get_spell_charges(state: &mut LuaState) -> LuaResult<u32> {
     super::charge_state::push_legacy_charges(state, spell_id)
 }
 
-/// Supplied item records only: see the bounded PTR I4 shape contract.
-/// Enabled/unmodified playback preserves the existing simulator cooldown policy;
-/// native eligibility, category arbitration and secrecy remain unknown.
+/// Nil for an item without a stored or running cooldown: see the bounded PTR I4 shape contract.
+/// Native eligibility and secrecy remain unknown.
 fn get_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
-    let cooldown = borrow_state(state)?.item_cooldowns.get(&item_id).cloned();
-    let Some(cooldown) = cooldown else {
+    let cooldown = {
+        let sim = borrow_state(state)?;
+        let is_stored = sim.item_cooldowns.contains_key(&item_id);
+        super::item_spell::item_cast::running_item_cooldown(&sim, item_id)
+            .or(is_stored.then_some((0.0, 0.0)))
+    };
+    let Some((start, duration)) = cooldown else {
         state.push(Val::Nil);
         return Ok(1);
     };
     let info = create_table_with_capacity(state, SPELL_COOLDOWN_HASH_FIELDS);
     state.push(info);
-    table_set_static(state, info, "startTime", Val::Num(cooldown.start));
-    table_set_static(state, info, "duration", Val::Num(cooldown.duration));
+    table_set_static(state, info, "startTime", Val::Num(start));
+    table_set_static(state, info, "duration", Val::Num(duration));
     table_set_static(state, info, "isEnabled", Val::Bool(true));
-    let active = cooldown.start != 0.0 && cooldown.duration != 0.0;
+    let active = start != 0.0 && duration != 0.0;
     table_set_static(state, info, "isActive", Val::Bool(active));
     table_set_static(state, info, "modRate", Val::Num(1.0));
     Ok(1)

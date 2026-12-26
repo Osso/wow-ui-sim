@@ -125,10 +125,7 @@ pub fn apply_loaded_snapshot(env: &WowLuaEnv) -> crate::Result<i64> {
     apply_keybindings(env)?;
     let imported = env.eval(&snapshot_chunk(APPLY_SNAPSHOT_BODY))?;
     if imported > 0 {
-        let sim = &mut *env.state().borrow_mut();
-        // Not `SimState::learn_spell`: that would put the spells in more slots, and a higher rank
-        // would take the slot of a lower rank.
-        sim.imported_bar_spells = sim.action_bars.values().copied().collect();
+        env.state().borrow_mut().know_imported_bar_spells();
     }
     if let Some(bags) = bags {
         let changed = bags::apply(env, bags);

@@ -204,6 +204,7 @@ S	7328	Redemption		135955	13	0	2	0	2	0	Brings a dead ally back to life with 35% 
 S	10326	Turn Evil		571559	46	0	2	0	2	6	The power of the Light compels an Undead, Aberration, or Demon target to flee for up to 40 sec.  Only one target can be turned at a time.
 S	19740	Blessing of Might		135908	81	0	2	0	2	118	Places a Blessing on the friendly target, increasing mastery by 5.\n\nIf the target is in your party or raid, all party and raid members will be affected.  Players may only have one Blessing on them per Paladin at any one time.
 S	19750	Flash of Light		135907	14	0	2	0	2	21	A quick, expensive heal that heals a friendly target for 1.
+S	20154	Seal of Righteousness		135960	42	0	2	0	2	1	
 S	20165	Seal of Insight		135917	32	0	2	0	2	1	Fills you with Holy Light, increasing your casting speed by 10%, improving healing spells by 5% and giving melee attacks a chance to heal you for 0.
 S	20217	Blessing of Kings		135993	30	0	2	0	2	118	Places a Blessing on the friendly target, increasing Strength, Agility, and Intellect by 5%.  \n\nIf the target is in your party or raid, all party and raid members will be affected.  Players may only have one Blessing on them per Paladin at any one time.
 S	20271	Judgment		135959	5	0	2	0	2	6	A magic attack that unleashes the energy of a Seal to cause 1 Holy damage.
@@ -1036,6 +1037,7 @@ S	33745	Lacerate		132131	38	0	0	0	1	6	Lacerates the enemy target, dealing 1 blee
 S	33786	Cyclone		136022	78	0	0	0	8	6	Tosses the enemy target into the air, preventing all action but making them invulnerable for up to 6 sec.  Only one target can be affected by your Cyclone at a time.
 S	33917	Mangle		132135	6	0	0	0	1	6	Mangle the target for physical damage.  Damage varies by shapeshift form.  Generates 5 Rage when used in Bear Form and awards 1 combo point when used in Cat Form.
 S	33943	Flight Form	Shapeshift	132128	58	0	0	0	1	1	Shapeshift into flight form, increasing movement speed by 150% and allowing you to fly.  Cannot use in combat. \n\nThe act of shapeshifting frees the caster of movement impairing effects.
+S	40120	Swift Flight Form	Shapeshift	132128	70	0	0	0	1	1	Shapeshift into swift flight form, increasing movement speed by 280% and allowing you to fly.  Cannot use in combat.  Replaces Flight Form.\n\nThe act of shapeshifting frees the caster of movement impairing effects.
 S	50769	Revive		132132	12	0	0	0	8	0	Returns the spirit to the body, restoring a dead target to life with 35% of maximum health and mana.  Cannot be cast when in combat.
 S	106785	Swipe		134296	22	0	0	0	1	22	Swipe nearby enemies, inflicting physical damage.  Damage dealt varies by shapeshift form.\n\nDeals 20% additional damage against bleeding targets.
 S	106898	Stampeding Roar		464343	84	0	0	0	1	22	
@@ -1137,6 +1139,7 @@ R	29722	686
 R	31801	105361
 R	32645	2098
 R	34490	147362
+R	40120	33943
 R	49143	45902
 R	55050	45902
 R	77130	51886

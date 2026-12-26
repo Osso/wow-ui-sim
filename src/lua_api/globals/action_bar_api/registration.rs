@@ -12,6 +12,7 @@ use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 type ActionBarMethod = (&'static str, RustFn);
 
 const GENERAL_METHODS: &[ActionBarMethod] = &[
+    #[cfg(modern_retail_api)]
     ("GetBonusBarIndexForSlot", get_bonus_bar_index_for_slot),
     (
         "GetCurrentActionBarByClass",
@@ -97,6 +98,15 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         "IsAttackAction",
         crate::lua_api::workarounds::wrath_attack_action::query_non_attack,
     )?;
+    // The original Wrath button shows the count of an item through these globals.
+    #[cfg(feature = "client-wrath")]
+    for (name, query) in [
+        ("GetActionCount", get_action_count as RustFn),
+        ("IsStackableAction", is_stackable_action),
+        ("IsEquippedAction", is_equipped_action),
+    ] {
+        LuaApiMut::register_function(state, name, query)?;
+    }
     // These approved legacy consumers share the namespaced state-backed query.
     if matches!(
         crate::client_profile::ACTIVE,

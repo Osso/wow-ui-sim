@@ -136,6 +136,35 @@ pub struct CastingState {
     pub empower: Option<EmpowerTiming>,
     /// Cumulative simulator delay input, in seconds.
     pub delay_time: f64,
+    /// The item whose use started the cast.
+    pub item: Option<CastItem>,
+}
+
+/// The item of a cast. A cast that ends early spends nothing of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CastItem {
+    pub item_id: u32,
+    /// The owned copy, which can move during the cast. A toy has none.
+    pub identity: Option<u64>,
+}
+
+/// A cast that the player asks for.
+#[derive(Clone)]
+pub struct CastRequest {
+    pub spell_id: u32,
+    /// Without one, the cast goes to the current target.
+    pub recipient: Option<sim_input::TargetInfo>,
+    pub item: Option<CastItem>,
+}
+
+impl CastRequest {
+    pub fn of_spell(spell_id: u32) -> Self {
+        Self {
+            spell_id,
+            recipient: None,
+            item: None,
+        }
+    }
 }
 
 /// Per-spell cooldown tracking.
@@ -149,7 +178,6 @@ pub struct SpellCooldownState {
 
 pub enum SpellEffectResult {
     UnitHealthChanged(String),
-    PlayerAurasChanged,
     #[cfg(not(modern_retail_api))]
     TrackingChanged,
 }
@@ -163,10 +191,6 @@ pub enum SpellTargetType {
     Helpful,
     /// Self-only spells (defensives, auras) — always cast regardless of target.
     SelfOnly,
-}
-
-fn is_paladin_aura_spell(spell_id: u32) -> bool {
-    matches!(spell_id, 465 | 32223 | 317920 | 183435)
 }
 
 /// Classify a spell by its target type using the `implicit_target` field
@@ -224,9 +248,6 @@ pub fn apply_spell_to_state(
     spell_id: u32,
     recipient: Option<&str>,
 ) -> Option<SpellEffectResult> {
-    if apply_player_aura_spell(state, spell_id) {
-        return Some(SpellEffectResult::PlayerAurasChanged);
-    }
     #[cfg(not(modern_retail_api))]
     if crate::c_api::classic_tracking::is_tracking_spell(spell_id) {
         let mut sim = state.borrow_mut();
@@ -302,44 +323,14 @@ fn sync_target_health(sim: &mut super::state::SimState, guid: &str, health: i32)
     }
 }
 
-fn apply_player_aura_spell(
-    state: &std::rc::Rc<std::cell::RefCell<super::state::SimState>>,
-    spell_id: u32,
-) -> bool {
-    if !is_paladin_aura_spell(spell_id) {
-        return false;
-    }
-    let Some(spell) = crate::spell_lookup::get_spell(spell_id) else {
-        return false;
-    };
-    replace_player_aura(state, spell_id, spell);
-    true
-}
-
-fn replace_player_aura(
-    state: &std::rc::Rc<std::cell::RefCell<super::state::SimState>>,
-    spell_id: u32,
-    spell: &crate::spells::SpellInfo,
-) {
-    let mut sim = state.borrow_mut();
-    let aura_instance_id = existing_or_next_player_aura_instance_id(&sim, spell_id);
-    sim.player
-        .buffs
-        .retain(|aura| !is_paladin_aura_spell(aura.spell_id as u32));
-    sim.player
-        .buffs
-        .push(player_aura_info(spell_id, spell, aura_instance_id));
-}
-
-fn player_aura_info(
-    spell_id: u32,
-    spell: &crate::spells::SpellInfo,
-    aura_instance_id: i32,
-) -> AuraInfo {
-    AuraInfo {
-        name: spell.name.to_string(),
+/// A permanent buff that the player casts on itself, with a new instance ID.
+pub(super) fn player_aura(sim: &super::state::SimState, spell_id: u32) -> Option<AuraInfo> {
+    let name = crate::spell_lookup::get_spell_name(spell_id)?;
+    let icon = crate::spell_lookup::get_spell_icon(spell_id).unwrap_or_default();
+    Some(AuraInfo {
+        name: name.to_string(),
         spell_id: spell_id as i32,
-        icon: AuraIcon::FileId(spell.icon_file_data_id as i32),
+        icon: AuraIcon::FileId(icon as i32),
         duration: 0.0,
         expiration_time: 0.0,
         applications: 0,
@@ -351,17 +342,8 @@ fn player_aura_info(
         can_apply_aura: true,
         is_from_player_or_player_pet: true,
         dispel_type: None,
-        aura_instance_id,
-    }
-}
-
-fn existing_or_next_player_aura_instance_id(sim: &super::state::SimState, spell_id: u32) -> i32 {
-    sim.player
-        .buffs
-        .iter()
-        .find(|aura| aura.spell_id == spell_id as i32)
-        .map(|aura| aura.aura_instance_id)
-        .unwrap_or_else(|| next_player_aura_instance_id(sim))
+        aura_instance_id: next_player_aura_instance_id(sim),
+    })
 }
 
 fn next_player_aura_instance_id(sim: &super::state::SimState) -> i32 {
@@ -708,8 +690,6 @@ const BUFF_POOL: &[(&'static str, i32, i32, f64, &str, bool)] = &[
     ("Arcane Intellect", 1459, 135932, 3600.0, "party2", true),
     ("Mark of the Wild", 1126, 136078, 3600.0, "party3", true),
     ("Battle Shout", 6673, 132333, 3600.0, "party1", true),
-    ("Retribution Aura", 183435, 135889, 0.0, "player", false),
-    ("Devotion Aura", 465, 135893, 0.0, "player", false),
     (
         "Blessing of the Bronze",
         381748,

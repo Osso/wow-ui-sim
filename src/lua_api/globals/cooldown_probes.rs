@@ -9,15 +9,17 @@
 //! - `GetActionCooldown(slot)`             → same shape, resolving
 //!   `action_bars[slot]` to a spell id first.
 //! - `GetInventoryItemCooldown(unit, slot)`→ `(start, duration, enable)`
-//!   from a new `SimState.inventory_item_cooldowns` map (keyed by
-//!   equipment slot id).
+//!   of the item in the equipment slot.
 //! - `GetSpellBonusDamage(school)`         → integer SP derived from
 //!   `PlayerState.stats.intellect`. School arg is informational — the
 //!   sim has one bucket.
 //! - `GetSpellBonusHealing()`              → same helper, same shape.
 //! - `GetSpellLevelLearned(spellID)`       → 1 for known spells, else 0.
 
+use crate::c_api::action_macros::{MacroTarget, plain_target};
 use crate::c_api::c_secrets::push_stat_number;
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::helpers::item_cooldown_pair;
 use crate::lua_api::globals::action_bar_api::spell_cooldown_times;
 use crate::lua_api::methods::borrow_state;
 #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wrath")))]
@@ -83,18 +85,18 @@ fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `GetActionCooldown(slot)` — retail: `(start, duration, enable, modRate)`.
-/// Resolves `action_bars[slot]` to a spell id and reuses the spell-cooldown
-/// helper (which already blends GCD).
+/// The cooldown of the spell or of the item in the slot, with the global cooldown.
 fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_u32(state, 1).unwrap_or(0);
     let (start, duration) = {
         let sim = borrow_state(state)?;
-        match sim.action_bars.get(&slot).copied() {
-            Some(spell_id) => {
+        match plain_target(&sim, slot) {
+            Some(MacroTarget::Spell(spell_id)) => {
                 let now = sim.clock_elapsed().as_secs_f64();
                 spell_cooldown_times(&sim, spell_id, now)
             }
-            None => (0.0, 0.0),
+            Some(MacroTarget::Item(item_id)) => item_cooldown_pair(&sim, Some(item_id)),
+            _ => (0.0, 0.0),
         }
     };
     push_cooldown_quad(state, start, duration);
@@ -106,11 +108,8 @@ fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 fn get_inventory_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_i32(state, 2).unwrap_or(0);
     let sim = borrow_state(state)?;
-    let entry = sim.inventory_item_cooldowns.get(&slot).cloned();
+    let (start, duration) = item_cooldown_pair(&sim, ItemSlot::Equipment(slot).item_id(&sim));
     drop(sim);
-    let (start, duration) = entry
-        .map(|cd| (cd.start, cd.duration))
-        .unwrap_or((0.0, 0.0));
     state.push(Val::Num(start));
     state.push(Val::Num(duration));
     state.push(Val::Num(1.0));

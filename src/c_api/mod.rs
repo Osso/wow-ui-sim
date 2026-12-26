@@ -743,7 +743,6 @@ pub mod c_wowtoken_secure;
 pub mod c_xml_util;
 pub(crate) mod c_zone_ability_icon;
 pub mod charge_state;
-pub mod container_actions;
 pub(crate) mod container_inventory;
 pub(crate) mod cooldown_duration;
 pub(crate) mod cursor_hold;

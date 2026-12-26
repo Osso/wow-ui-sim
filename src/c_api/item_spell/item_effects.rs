@@ -9,9 +9,14 @@ use rilua::{LuaResult, Val, runtime_error};
 use sim_data::item_enchants::ENCHANT_SPELLS;
 use sim_data_profile::item_effects::ITEM_EFFECTS;
 
+/// (item, effect ID, spell, trigger type, slot).
 type ItemEffect = (u32, u32, i32, i32, i32);
 
-fn use_spell_for_item(item: u32, effects: &[ItemEffect], profile: ClientProfile) -> Option<u32> {
+fn use_effect_for_item(
+    item: u32,
+    effects: &[ItemEffect],
+    profile: ClientProfile,
+) -> Option<&ItemEffect> {
     let start = effects.partition_point(|row| row.0 < item);
     let end = effects.partition_point(|row| row.0 <= item);
     let effects = &effects[start..end];
@@ -21,27 +26,31 @@ fn use_spell_for_item(item: u32, effects: &[ItemEffect], profile: ClientProfile)
         return effects
             .iter()
             .filter(|row| row.3 == 0 && row.2 > 0)
-            .min_by_key(|row| (row.4, row.1))
-            .map(|row| row.2 as u32);
+            .min_by_key(|row| (row.4, row.1));
     }
     let mut slots = [None; 5];
-    for &(_, _, spell, trigger, slot) in effects {
-        let slot = usize::try_from(slot)
+    for effect in effects {
+        let slot = usize::try_from(effect.4)
             .ok()
             .filter(|slot| *slot < slots.len())?;
         if slots[slot].is_some() {
             return None;
         }
-        slots[slot] = Some((spell, trigger));
+        slots[slot] = Some(effect);
     }
     slots
         .into_iter()
         .flatten()
-        .find_map(|(spell, trigger)| (trigger == 0 && spell > 0).then_some(spell as u32))
+        .find(|effect| effect.3 == 0 && effect.2 > 0)
+}
+
+/// The effect whose spell a use of the item casts.
+pub(super) fn selected_use_effect(item: u32) -> Option<&'static ItemEffect> {
+    use_effect_for_item(item, ITEM_EFFECTS, ACTIVE)
 }
 
 pub(crate) fn selected_use_spell(item: u32) -> Option<(u32, Option<&'static str>)> {
-    use_spell_for_item(item, ITEM_EFFECTS, ACTIVE).map(with_spell_name)
+    selected_use_effect(item).map(|effect| with_spell_name(effect.2 as u32))
 }
 
 fn with_spell_name(spell: u32) -> (u32, Option<&'static str>) {
@@ -99,8 +108,16 @@ pub(crate) fn get_item_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{selected_use_spell, use_spell_for_item, with_spell_name};
+    use super::{ItemEffect, selected_use_spell, use_effect_for_item, with_spell_name};
     use crate::client_profile::ClientProfile;
+
+    fn use_spell_for_item(
+        item: u32,
+        effects: &[ItemEffect],
+        profile: ClientProfile,
+    ) -> Option<u32> {
+        use_effect_for_item(item, effects, profile).map(|effect| effect.2 as u32)
+    }
 
     #[test]
     fn use_selection_keeps_passive_rows_and_follows_legacy_slot_order() {

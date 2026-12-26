@@ -399,6 +399,7 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     // this is the second, after variables load and the UI scale applies.
     fire("DISPLAY_SIZE_CHANGED");
     fire("UI_SCALE_CHANGED");
+    send_login_form(env);
     enter_world_with_edit_mode_layouts(env);
 
     // In WoW, IsLoggedIn() returns true once the player is logged in.
@@ -623,7 +624,9 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     refresh_party_frames(env);
     fire("ACTIONBAR_UPDATE_STATE");
     fire("ACTIONBAR_UPDATE_COOLDOWN");
-    fire("UPDATE_BONUS_ACTIONBAR");
+    if std::mem::take(&mut env.state().borrow_mut().bonus_bar_changed) {
+        fire("UPDATE_BONUS_ACTIONBAR");
+    }
     send_login_shapeshift_forms(env);
     fire("PLAYER_CAN_GLIDE_CHANGED");
     fire("PLAYER_IS_GLIDING_CHANGED");
@@ -632,6 +635,19 @@ fn fire_post_login_events(env: &WowLuaEnv) {
         fire_chat_settings(env);
     }
     finish_post_login_events(env);
+}
+
+/// The player setup sends this event before PLAYER_LOGIN, only for a character that is already
+/// in a form. VERIFIED on Mists and Retail (clean room 107), INFERRED on the other clients. A
+/// UI reload has no player setup.
+fn send_login_form(env: &WowLuaEnv) {
+    let is_in_form = {
+        let state = env.state().borrow();
+        !state.ui_reloaded && state.shapeshift_forms.iter().any(|form| form.is_active)
+    };
+    if is_in_form {
+        fire_simple_event(env, "UPDATE_SHAPESHIFT_FORM");
+    }
 }
 
 /// The login fills the form list, so the event follows world entry; a UI reload keeps

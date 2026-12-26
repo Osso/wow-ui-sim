@@ -1464,9 +1464,9 @@ fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = entry.spell_id;
     // `targetSelf`: `SpellBookDocumentation.lua`.
     if matches!(stack_val(state, 3), Val::Bool(true)) {
-        combat_verbs::execute_spell_on_unit(state, spell_id, "player")?;
+        combat_verbs::cancel_or_cast_spell(state, spell_id, Some("player"))?;
     } else {
-        combat_verbs::execute_spell_by_id(state, spell_id)?;
+        combat_verbs::cancel_or_cast_spell(state, spell_id, None)?;
     }
     Ok(0)
 }

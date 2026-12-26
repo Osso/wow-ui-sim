@@ -141,10 +141,23 @@ fn owned_toy_is_usable(state: &LuaState, item_id: u32) -> LuaResult<bool> {
         .any(|toy| toy.item_id == item_id && toy.is_collected && toy.is_usable))
 }
 
-// Shared modeled request; native Forever settlement and cooldown effects are UNKNOWN.
+/// The toy of an action button.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) fn use_owned_toy(state: &mut LuaState, item_id: u32) -> LuaResult<()> {
+    if owned_toy_is_usable(state, item_id)? && borrow_state(state)?.player.present {
+        submit_toy_use(state, item_id)?;
+    }
+    Ok(())
+}
+
+/// Send the request, and cast the use spell of a toy that the player has. INFERRED: the cast is the
+/// cast of an item that is in no bag.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn submit_toy_use(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
     borrow_state_mut(state)?.world.last_toy_use_request = Some(item_id);
+    if owned_toy_is_usable(state, item_id)? {
+        crate::c_api::item_spell::item_cast::cast_toy(state, item_id)?;
+    }
     Ok(0)
 }
 

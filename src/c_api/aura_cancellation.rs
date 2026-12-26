@@ -5,9 +5,9 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::game_data::AuraInfo;
 #[cfg(feature = "aura-instance-enumeration")]
 use crate::lua_api::globals::auras::collect_filtered_unit_auras as filtered_auras;
+use crate::lua_api::globals::real::shapeshift::{change_form, publish_auras};
 use crate::lua_api::globals::spellbook_data::split_spell_subtext;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
-use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -117,10 +117,10 @@ fn cancel_matching(state: &mut LuaState, matches: impl Fn(&AuraInfo) -> bool) ->
     let Some(index) = index else {
         return Ok(0);
     };
-    let removed = borrow_state_mut(state)?.player.buffs.remove(index);
-    let update =
-        crate::c_api::unit_aura_access::removal_payload(state, &[removed.aura_instance_id])?;
-    let unit = create_string(state, "player");
-    fire_named_event_state(state, "UNIT_AURA", &[unit, update]);
+    let auras = change_form(state, |sim| {
+        sim.player.buffs.remove(index);
+        sim.follow_form_buffs();
+    })?;
+    publish_auras(state, &auras)?;
     Ok(0)
 }

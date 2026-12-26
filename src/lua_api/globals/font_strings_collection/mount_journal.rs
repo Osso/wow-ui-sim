@@ -581,10 +581,8 @@ pub(crate) fn mount_id_of_spell(
         .map(|mount| mount.mount_id)
 }
 
-/// Dismount if this mount is the active one, and tell whether it was. VERIFIED on Retail and Mists
-/// (clean room answer 305, item 1): the client makes this test before a cast by name and before a
-/// spell of an action slot, and then it does not cast. INFERRED on the other clients and for the
-/// mount action of a slot.
+/// Dismount if this mount is the active one, and tell whether it was. The part for a mount of
+/// `cancel_active_spell`. INFERRED for the mount action of a slot.
 pub(crate) fn dismiss_if_active(state: &mut LuaState, mount_id: Option<u32>) -> LuaResult<bool> {
     let is_active = {
         let sim = borrow_state(state)?;

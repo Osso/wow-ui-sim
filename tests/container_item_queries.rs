@@ -4,7 +4,7 @@
 //! `GetItemInventorySlotKey` (:673) over the bag, equipment and set models.
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
-use crate::common;
+use crate::common::{self, item_use::take_used};
 use wow_ui_sim::c_api::container_purchase::{PurchaseComponent, PurchaseDetails, PurchaseRecord};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -61,7 +61,8 @@ const BAG_PORTRAITS: &str = r#"
 fn container_frame_portrait_follows_the_equipped_bag() {
     let env = WowLuaEnv::new().expect("Lua environment");
     common::load_game_startup_inventory(&env);
-    env.exec(BAG_PORTRAITS).expect("bag portrait follows the equipped bag");
+    env.exec(BAG_PORTRAITS)
+        .expect("bag portrait follows the equipped bag");
 }
 
 #[test]
@@ -71,20 +72,23 @@ fn player_hearthstone_follows_the_bag_contents() {
 }
 
 #[test]
-fn use_hearthstone_submits_only_eligible_carried_slots() {
+fn use_hearthstone_casts_only_from_carried_slots() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(-1, 1, 6948, 1)").unwrap();
-    assert!(!env.eval::<bool>("return C_Container.UseHearthstone()").unwrap());
+    let use_hearthstone = || {
+        env.eval::<bool>("return C_Container.UseHearthstone()")
+            .unwrap()
+    };
+    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(-1, 1, 6948, 1)")
+        .unwrap();
+    assert!(!use_hearthstone());
+    assert_eq!(take_used(&env), None);
     env.exec("A_Admin.AddBagItem(2, 5, 6948, 1)").unwrap();
-    assert!(!env.eval::<bool>("return C_Container.UseHearthstone()").unwrap());
-    env.state().borrow_mut().container_actions.usable_items.insert(6948);
-    assert!(env.eval::<bool>("return C_Container.UseHearthstone()").unwrap());
-    env.exec("A_Admin.RemoveBagItem(2, 5); A_Admin.AddBagItem(0, 3, 6948, 1)").unwrap();
-    assert!(env.eval::<bool>("return C_Container.UseHearthstone()").unwrap());
-    let sim = env.state().borrow();
-    let accepted: Vec<_> = sim.container_actions.use_requests.iter()
-        .map(|r| (r.bag, r.slot, r.item_id)).collect();
-    assert_eq!(accepted, [(2, 5, 6948), (0, 3, 6948)]);
+    assert!(use_hearthstone());
+    assert_eq!(take_used(&env), Some((Some(2), 5)));
+    env.exec("A_Admin.RemoveBagItem(2, 5); A_Admin.AddBagItem(0, 3, 6948, 1)")
+        .unwrap();
+    assert!(use_hearthstone());
+    assert_eq!(take_used(&env), Some((Some(0), 3)));
 }
 
 #[test]
@@ -107,18 +111,29 @@ fn supply_refund_prices(env: &WowLuaEnv) {
     ] {
         let id = slot as u64;
         input.inventory.insert(slot, id);
-        input.records.insert(id, PurchaseRecord {
-            money, item_quantities: [0, count, 0, 0, 0], currency_quantities: [0, 0, count + 1, 0, 0],
-            ..Default::default()
-        });
+        input.records.insert(
+            id,
+            PurchaseRecord {
+                money,
+                item_quantities: [0, count, 0, 0, 0],
+                currency_quantities: [0, 0, count + 1, 0, 0],
+                ..Default::default()
+            },
+        );
         input.details.insert(id, refund_details(item_id, currency));
     }
 }
 
 fn refund_details(item_id: u32, currency: &str) -> PurchaseDetails {
     let mut details = PurchaseDetails::default();
-    details.items[1] = Some(PurchaseComponent {icon_file_id: None, text: format!("item:{item_id}")});
-    details.currencies[2] = Some(PurchaseComponent {icon_file_id: Some(134400), text: currency.into()});
+    details.items[1] = Some(PurchaseComponent {
+        icon_file_id: None,
+        text: format!("item:{item_id}"),
+    });
+    details.currencies[2] = Some(PurchaseComponent {
+        icon_file_id: Some(134400),
+        text: currency.into(),
+    });
     details
 }
 
@@ -147,20 +162,23 @@ const REFUND_POPUP: &str = r#"
 #[test]
 fn container_item_set_info_follows_the_saved_sets() {
     let env = WowLuaEnv::new().expect("Lua environment");
-    env.exec(EQUIPMENT_SETS).expect("set info follows saved sets");
+    env.exec(EQUIPMENT_SETS)
+        .expect("set info follows saved sets");
 }
 
 #[test]
 fn item_inventory_slot_key_follows_the_inventory_type() {
     let env = WowLuaEnv::new().expect("Lua environment");
-    env.exec(SLOT_KEYS).expect("slot keys follow the inventory type");
+    env.exec(SLOT_KEYS)
+        .expect("slot keys follow the inventory type");
 }
 
 #[test]
 fn original_container_headers_show_equipped_bag_names_and_icons() {
     let env = WowLuaEnv::new().expect("Lua environment");
     common::load_game_startup_inventory(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         SetCVar("combinedBags", "0")
         A_Admin.SetManualClock(100)
         A_Admin.ClearBags()
@@ -183,5 +201,7 @@ fn original_container_headers_show_equipped_bag_names_and_icons() {
             assert(GetInventoryItemID("player", slot) == item)
             assert(GetInventoryItemTexture("player", slot) == icon)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

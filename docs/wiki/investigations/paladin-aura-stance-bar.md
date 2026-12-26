@@ -19,7 +19,7 @@ Broken output reported zero forms. Fixed output reports three forms and populate
 
 ## Fix
 
-The historical Retail fix seeds three Paladin aura forms. Forever uses the [Camelot class roster](../../specs/forever-class-stances.md) instead; the Retail three-form fixture is not a Camelot class or learning rule.
+The historical Retail fix seeds three Paladin aura forms. Classic and Forever use the [form list of the client data](../../specs/shapeshift-forms.md) instead.
 
 Retail fixture spells:
 

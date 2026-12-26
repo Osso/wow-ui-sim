@@ -689,7 +689,7 @@ fn assert_mists_chat_frame_position_inputs(env: &WowLuaEnv) {
         r#"
         local className = UnitClass("player")
         assert(className == "Paladin", "configured Mists fixture character is Paladin")
-        assert(GetNumShapeshiftForms() == 3, "three configured Paladin aura forms")
+        assert(GetNumShapeshiftForms() == 3, "three seals of the configured Paladin")
 
         local chatInfo = EditModeManagerFrame:GetActiveLayoutSystemInfo(
             Enum.EditModeSystem.ChatFrame,

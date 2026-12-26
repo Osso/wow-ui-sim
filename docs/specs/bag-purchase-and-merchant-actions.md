@@ -10,7 +10,7 @@ VERIFIED: Forever 1.60.1.70707 and pinned Retail both declare `GetContainerItemP
 - [x] INFERRED: An affordable purchase goes into the bags as [the placement of a received item](bag-placement.md) says. The wallet and the bags change only after the model finds room for the purchase.
 - [x] VERIFIED (Retail R88h234): A cheap refundable merchant-cursor checkout through `C_Container.PickupContainerItem` requests the clicked bag and slot before clearing the cursor. A cheap nonrefundable cursor checkout and ordinary right-click use `BuyMerchantItem` without a destination and clear a held merchant offer before lookup. INFERRED: Settle an affordable targeted purchase in the selected empty carried general slot; untargeted settlement keeps the existing storage policy. A second empty-slot click without a fresh merchant cursor does not buy again. Native placement after settlement is UNKNOWN.
 - [x] VERIFIED (R88h235): with an active player, generic `BuyMerchantItem` clears an ordinary owned-item pickup before offer lookup, including a miss. Native pickup leaves the source stack in place; the simulator returns its extracted bag payload to that same slot on checkout.
-- [x] INFERRED: `UseHearthstone` returns true only when the carried Hearthstone passes the existing container-use gate and a request is submitted. It must not use bank, empty or invalid slots or claim the player teleported.
+- [x] INFERRED: `UseHearthstone` returns true only when the carried Hearthstone passes the checks of [item use](item-use.md) and reaches the cast. It must not use bank, empty or invalid slots or claim the player teleported.
 
 ## How it works
 

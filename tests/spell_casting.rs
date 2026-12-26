@@ -751,67 +751,73 @@ fn self_only_spell_succeeds_with_no_target() {
     }
 }
 
-/// Mists has no Devotion Aura (465).
-#[cfg(not(feature = "client-mists"))]
+/// Two spells that show a buff and replace each other. Mists has no paladin auras, so it uses
+/// two hunter aspects.
+const FORM_BUFFS: [(i32, &str); 2] = if cfg!(feature = "client-mists") {
+    [(13165, "Aspect of the Hawk"), (13159, "Aspect of the Pack")]
+} else if cfg!(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)) {
+    [(465, "Devotion Aura"), (7294, "Retribution Aura")]
+} else {
+    [(465, "Devotion Aura"), (32223, "Crusader Aura")]
+};
+
+fn cast_form_buff(env: &WowLuaEnv, spell: i32) {
+    // The first cast started the global cooldown.
+    env.exec(&format!(
+        "A_Admin.LearnSpell({spell}); A_Admin.SetGCD(0); CastSpellByID({spell})"
+    ))
+    .expect("cast a form buff");
+}
+
+fn player_buff_name(env: &WowLuaEnv, spell: i32) -> Option<String> {
+    env.eval(&format!(
+        "local aura = C_UnitAuras.GetPlayerAuraBySpellID({spell}); return aura and aura.name or nil"
+    ))
+    .unwrap()
+}
+
 #[test]
 fn paladin_aura_spell_applies_player_buff() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("create env");
         env.exec("A_Admin.ClearBuffs()").expect("clear seeded buffs");
+        let (spell, name) = FORM_BUFFS[0];
 
-        env.exec("A_Admin.LearnSpell(465); CastSpellByID(465)")
-            .expect("cast Devotion Aura");
+        cast_form_buff(&env, spell);
 
-        let (is_casting, aura_name, aura_spell_id): (bool, Option<String>, Option<i32>) = env
-            .eval(
-                r#"
-                local aura = C_UnitAuras.GetPlayerAuraBySpellID(465)
-                return UnitCastingInfo("player") ~= nil,
-                    aura and aura.name or nil,
-                    aura and aura.spellId or nil
-                "#,
-            )
-            .unwrap();
-
+        let is_casting: bool = env.eval("return UnitCastingInfo('player') ~= nil").unwrap();
         assert!(!is_casting, "Paladin aura should be instant, not a cast bar spell");
-        assert_eq!(aura_name.as_deref(), Some("Devotion Aura"));
-        assert_eq!(aura_spell_id, Some(465));
+        assert_eq!(player_buff_name(&env, spell).as_deref(), Some(name));
     }
 }
 
-/// Only these clients have Devotion Aura (465) and Crusader Aura (32223).
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wrath"
-))]
 #[test]
 fn paladin_aura_spell_replaces_previous_paladin_aura() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("create env");
         env.exec("A_Admin.ClearBuffs()").expect("clear seeded buffs");
+        let [(first, _), (second, name)] = FORM_BUFFS;
 
-        env.exec("A_Admin.LearnSpell(465); CastSpellByID(465)")
-            .expect("cast Devotion Aura");
-        // Devotion Aura started the global cooldown.
-        env.exec("A_Admin.LearnSpell(32223); A_Admin.SetGCD(0); CastSpellByID(32223)").expect("cast Crusader Aura");
+        cast_form_buff(&env, first);
+        cast_form_buff(&env, second);
 
-        let (devotion_present, crusader_name, helpful_count): (bool, Option<String>, i32) = env
+        let helpful_count: i32 = env
             .eval(
                 r#"
-                local devotion = C_UnitAuras.GetPlayerAuraBySpellID(465) ~= nil
-                local crusader = C_UnitAuras.GetPlayerAuraBySpellID(32223)
                 local count = 0
                 AuraUtil.ForEachAura("player", "HELPFUL", nil, function()
                     count = count + 1
                 end)
-                return devotion, crusader and crusader.name or nil, count
+                return count
                 "#,
             )
             .unwrap();
-
-        assert!(!devotion_present, "new Paladin aura should replace the previous aura");
-        assert_eq!(crusader_name.as_deref(), Some("Crusader Aura"));
+        assert_eq!(player_buff_name(&env, first), None);
+        assert_eq!(player_buff_name(&env, second).as_deref(), Some(name));
         assert_eq!(helpful_count, 1);
     }
 }
@@ -828,25 +834,27 @@ fn paladin_aura_cast_refreshes_blizzard_buff_frame(env: &WowLuaEnv) {
             if BuffFrame then
                 BuffFrame:Update()
             end
-            A_Admin.LearnSpell(465)
-            CastSpellByID(465)
             "#,
         )
-        .expect("cast Devotion Aura through Blizzard UI");
+        .expect("clear the buffs through Blizzard UI");
+        let (spell, _) = FORM_BUFFS[0];
+        cast_form_buff(env, spell);
 
-        let (aura_present, buff_frame_count, first_button_shown): (bool, i32, bool) = env
+        let (buff_frame_count, first_button_shown): (i32, bool) = env
             .eval(
                 r#"
-                local aura = C_UnitAuras.GetPlayerAuraBySpellID(465)
                 local count = BuffFrame and BuffFrame.auraInfo and #BuffFrame.auraInfo or -1
                 local first = BuffFrame and BuffFrame.auraFrames and BuffFrame.auraFrames[1]
-                return aura ~= nil, count, first and first:IsShown() or false
+                return count, first and first:IsShown() or false
                 "#,
             )
             .unwrap();
         let errors = drain_test_errors(&env);
 
-        assert!(aura_present, "cast should add Devotion Aura to player auras");
+        assert!(
+            player_buff_name(env, spell).is_some(),
+            "the cast should add the buff to the player auras"
+        );
         assert!(
             errors.is_empty(),
             "no Lua errors expected while updating BuffFrame: {errors:?}"

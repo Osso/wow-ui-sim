@@ -179,7 +179,8 @@ fn get_num_shapeshift_forms_reports_sim_state_len() {
     env.exec("A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)")
         .unwrap();
     let count = || env.eval::<i32>("return GetNumShapeshiftForms()").unwrap();
-    assert_eq!(count(), 3, "seeded Paladin exposes three aura forms");
+    let expected = if cfg!(feature = "client-mists") { 1 } else { 3 };
+    assert_eq!(count(), expected, "the forms of a level 22 Paladin");
 
     if cfg!(any(
         feature = "client-retail",

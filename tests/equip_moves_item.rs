@@ -2,6 +2,7 @@
 //! character window shows it. A typed `/use` of its name does not wear a carried
 //! item. Each client runs its own frames.
 
+use crate::common::item_use::take_used;
 use crate::common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
 use wow_ui_sim::c_api::item_spell::item_equip::OwnedItemEquipInputs;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -292,27 +293,14 @@ fn right_click_deposits_at_an_open_bank_and_equips_after_it_closes() {
     feature = "client-wowforever"
 ))]
 #[test]
-fn right_click_on_a_bag_hearthstone_requests_its_use() {
+fn right_click_on_a_bag_hearthstone_uses_it() {
     let env = vendor_env();
-    env.state()
-        .borrow_mut()
-        .container_actions
-        .usable_items
-        .insert(6948);
     env.exec(
         "A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, 6948) openBackpack() \
          bagButton(0, 1):Click('RightButton')",
     )
     .unwrap_or_else(|error| panic!("{error}"));
-    let requests: Vec<_> = env
-        .state()
-        .borrow()
-        .container_actions
-        .use_requests
-        .iter()
-        .map(|request| (request.bag, request.slot, request.item_id))
-        .collect();
-    assert_eq!(requests, [(0, 1, 6948)]);
+    assert_eq!(take_used(&env), Some((Some(0), 1)));
 }
 
 /// The chat edit box of the client. Wrath sends it through `ChatEdit_SendText`.
@@ -361,7 +349,7 @@ fn assert_use_line_ignores(name: &str, item_id: u32) {
     assert_eq!(typed_use(&env, name, item_id), "");
     let sim = env.state().borrow();
     assert!(sim.item_equip.requests.is_empty());
-    assert!(sim.container_actions.use_requests.is_empty());
+    assert!(sim.casting.is_none());
 }
 
 #[test]
@@ -387,28 +375,20 @@ fn typed_use_line_does_nothing_for_a_weapon_that_only_classic_data_lists() {
 fn typed_use_line_with_an_unworn_on_use_trinket() {
     const TRINKET: u32 = 18820;
     let env = vendor_env();
-    env.state()
-        .borrow_mut()
-        .container_actions
-        .usable_items
-        .insert(TRINKET);
     let seen = typed_use(&env, "Talisman of Ephemeral Power", TRINKET);
-    let used = env.state().borrow().container_actions.use_requests.clone();
+    // The use spell is instant: a use starts the cooldown of the item.
+    let used = env.state().borrow().item_cooldowns.contains_key(&TRINKET);
     if cfg!(any(
         feature = "client-retail",
         feature = "client-ptr",
         feature = "client-wowforever"
     )) {
         assert_eq!(seen, "");
-        assert_eq!(used.len(), 1);
-        assert_eq!(
-            (used[0].bag, used[0].slot, used[0].item_id),
-            (0, 1, TRINKET)
-        );
+        assert!(used);
     } else {
         let must_equip: String = env.eval("return ERR_MUST_EQUIP_ITEM").unwrap();
         assert_eq!(seen, must_equip);
-        assert!(used.is_empty());
+        assert!(!used);
     }
     assert!(env.state().borrow().item_equip.requests.is_empty());
 
@@ -431,7 +411,6 @@ fn a_bag_click_asks_the_first_use_prompt_that_applies() {
         let row = wow_ui_sim::items::get_item(HEARTHSTONE).unwrap().clone();
         let bind_on_use = wow_ui_sim::items::ItemInfo { bonding: 3, ..row };
         sim.item_overrides.insert(HEARTHSTONE, bind_on_use);
-        sim.container_actions.usable_items.insert(HEARTHSTONE);
         let item = BagItem {
             owned_identity: Some(63),
             item_id: HEARTHSTONE,
@@ -453,16 +432,13 @@ fn a_bag_click_asks_the_first_use_prompt_that_applies() {
         .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
     let seen: String = env.eval("return table.concat(seen, ';')").expect("events");
-    let (events, uses) = if cfg!(feature = "client-wrath") {
-        ("", 1)
+    let (events, used) = if cfg!(feature = "client-wrath") {
+        ("", Some((Some(0), 1)))
     } else {
-        ("USE_BIND_CONFIRM", 0)
+        ("USE_BIND_CONFIRM", None)
     };
     assert_eq!(seen, events);
-    assert_eq!(
-        env.state().borrow().container_actions.use_requests.len(),
-        uses
-    );
+    assert_eq!(take_used(&env), used);
 }
 
 /// Skinning Knife (7005) is one-handed on these clients. It goes beside the sword only

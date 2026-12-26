@@ -377,12 +377,6 @@ if InitWorldMapPing == nil then
   end
 end
 
-if IsEquippedAction == nil then
-  function IsEquippedAction()
-    return false
-  end
-end
-
 if IsRaidOfficer == nil then
   function IsRaidOfficer()
     return false
@@ -477,12 +471,6 @@ if rawget(_G, "GetVideoCaps") == nil then
   -- fallback — callers do `caps.foo` lookups that all return nil.
   function GetVideoCaps()
     return {}
-  end
-end
-
-if rawget(_G, "IsStackableAction") == nil then
-  function IsStackableAction(slot)
-    return false
   end
 end
 

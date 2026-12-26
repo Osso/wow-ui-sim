@@ -361,7 +361,6 @@ fn the_tooltip_methods_return_the_values_of_the_result() {
     );
 }
 
-/// `PlaceAction` puts no item on a slot of these clients, so the host state does.
 #[test]
 fn plain_spell_and_item_slots_give_the_values_of_get_spell_and_get_item() {
     use wow_ui_sim::lua_api::state::CollectionAction;
