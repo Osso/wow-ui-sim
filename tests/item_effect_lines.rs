@@ -56,6 +56,97 @@ fn a_use_line_has_label_description_and_total_cooldown_in_green() {
     );
 }
 
+/// The end of the "Use:" line of the item.
+fn check_total(item: u32, total: &str) {
+    let script = format!(
+        r#"
+        local line = find(C_TooltipInfo.GetItemByID({item}), "Use:")
+        local _, _, text = line.leftText:find("(%([^()]* Cooldown%))$")
+        check(text, {total})
+        "#
+    );
+    run(&env(), &script);
+}
+
+/// VERIFIED on Retail and Mists (answer 316), INFERRED on the other clients. The own time of
+/// the Staff of Conjuring (1933) is 5 minutes; it has no category.
+#[test]
+fn the_total_is_the_own_cooldown_of_the_item() {
+    check_total(1933, "ITEM_COOLDOWN_TOTAL:format(units(MINUTES_ABBR, 5))");
+}
+
+/// The same answer: Thunderstrike (17074) has only a category time, of one minute.
+#[test]
+fn the_category_time_of_the_item_gives_no_total() {
+    check_total(17074, "nil");
+}
+
+/// The same answer: item 22589 has no time, and its spell 28148 has an own cooldown.
+#[test]
+fn an_item_without_times_shows_the_cooldown_of_its_spell() {
+    check_total(22589, "ITEM_COOLDOWN_TOTAL:format(units(MINUTES_ABBR, 1))");
+}
+
+/// The same answer: the own time 0 of the potion (118) hides its category time. The category time
+/// counts in the row of the remaining cooldown. Retail and PTR have an own time of 5 minutes.
+#[test]
+fn a_potion_has_no_total_and_shows_its_running_cooldown() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(60)
+        A_Admin.AddBagItem(0, 1, 118, 5)
+        local remaining = ITEM_COOLDOWN_TIME:sub(1, 8)
+        assert(not find(C_TooltipInfo.GetBagItem(0, 1), remaining))
+        UseContainerItem(0, 1)
+        data = C_TooltipInfo.GetBagItem(0, 1)
+        assert(find(data, remaining), "the category cooldown runs")
+        "#,
+    );
+    if !cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        run(
+            &env,
+            r#"
+            for _, line in ipairs(data.lines) do
+                assert(not (line.leftText or ""):find(" Cooldown)", 1, true), line.leftText)
+            end
+            "#,
+        );
+    }
+}
+
+/// VERIFIED on Retail and Mists (answers 313, A and 316): the time of Hearthstone. Retail and PTR
+/// have it only in the charges of the spell.
+#[test]
+fn the_recharge_of_the_spell_gives_no_total() {
+    let total = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        "nil"
+    } else if cfg!(any(feature = "client-mists", feature = "client-wrath")) {
+        "ITEM_COOLDOWN_TOTAL:format(units(MINUTES_ABBR, 30))"
+    } else {
+        "ITEM_COOLDOWN_TOTAL:format(units(HOURS_ABBR, 1))"
+    };
+    check_total(6948, total);
+}
+
+/// INFERRED (answer 313, D): the spell of the staff 1933 waits for the global cooldown, that of the
+/// water does not.
+#[test]
+fn a_global_cooldown_alone_gives_a_remaining_row() {
+    run(
+        &env(),
+        r#"
+        A_Admin.AddBagItem(0, 1, 1933, 1)
+        A_Admin.AddBagItem(0, 2, WATER, 1)
+        A_Admin.SetGCD(1.5)
+        local line = find(C_TooltipInfo.GetBagItem(0, 1), ITEM_COOLDOWN_TIME:sub(1, 8))
+        check(line and line.leftText, ITEM_COOLDOWN_TIME:format(units(SECONDS_ABBR, 1)))
+        assert(not find(C_TooltipInfo.GetBagItem(0, 2), ITEM_COOLDOWN_TIME:sub(1, 8)))
+        "#,
+    );
+}
+
 /// VERIFIED on Retail (answer 310, F), INFERRED on PTR and Forever.
 #[test]
 fn a_use_line_has_the_type_and_the_spell_of_its_effect() {

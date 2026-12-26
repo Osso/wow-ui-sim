@@ -28,7 +28,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 - [ ] The use starts only the global cooldown, if the use spell has one. The cooldown of the item starts when the cast succeeds (VERIFIED).
 - [ ] The own time, the category time and the category come from `ItemEffect`; an absent value (a time below 0, a category of 0) comes from the spell. A time of 0 in `ItemEffect` replaces the time of the spell (VERIFIED).
 - [ ] The own time belongs to the item, so two items with one use spell do not share it. The category time belongs to all items and spells of the category (VERIFIED).
-- [ ] All queries of an item give one pair: the cooldown that ends last of the item, its category, the charges of its spell, and the global cooldown if the spell waits for it. VERIFIED on Mists; the choice of the last end is INFERRED on Retail. The [tooltip](tooltip-item-use-line.md) does not count the global cooldown (INFERRED).
+- [ ] All queries of an item give one pair: the cooldown that ends last of the item, its category, the charges of its spell, and the global cooldown if the spell waits for it. VERIFIED on Mists; the choice of the last end is INFERRED on Retail. The [tooltip](tooltip-item-use-line.md) shows the same pair as its remaining cooldown.
 - [ ] Events of a success: `UNIT_SPELLCAST_SUCCEEDED`, `BAG_UPDATE`, `ACTIONBAR_UPDATE_COOLDOWN`, `BAG_UPDATE_COOLDOWN`, `BAG_UPDATE_DELAYED`, `SPELL_UPDATE_COOLDOWN`. VERIFIED from `BAG_UPDATE` on; the place of the first event is a choice of the simulator.
 - [ ] On Retail, PTR and Forever the cooldown of a normal spell also sends `BAG_UPDATE_COOLDOWN` (VERIFIED on Retail). On Mists it does not (VERIFIED).
 

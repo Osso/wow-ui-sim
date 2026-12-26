@@ -1,7 +1,6 @@
 //! What the tooltip of an item says about its effects.
 //! See `docs/specs/tooltip-item-use-line.md`.
 
-use super::item_cast::CastTimes;
 pub(crate) use super::item_effects::LEARN_TRIGGER;
 use super::item_effects::{ItemEffect, effects_of, selected_use_effect};
 use crate::client_profile::ACTIVE;
@@ -10,6 +9,7 @@ use crate::item_use_data::item_use;
 use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::state::SimState;
 use crate::spell_description_resolver::resolve_client_spell_description;
+use crate::spell_recovery::base_cooldown_ms;
 use sim_data_profile::item_effects::ITEM_EFFECT_METADATA;
 
 pub(crate) const USE_TRIGGER: i32 = 0;
@@ -79,15 +79,20 @@ fn fits_specialization(sim: &SimState, effect: u32) -> bool {
     specialization == 0 || player_spec_id(sim) == Some(specialization)
 }
 
-/// VERIFIED (answer 310, D): only a use effect shows it, and Retail not for each spell. INFERRED:
-/// PTR does as Retail.
+/// VERIFIED on Retail and Mists (answers 310, D and 316): only a use effect shows it, and Retail not
+/// for each spell. A category time of the item gives no text. This is not the cooldown that starts
+/// (`CastTimes::of_effect`). INFERRED: PTR does as Retail.
 fn total_cooldown_ms(effect: &ItemEffect) -> u32 {
     let spell_id = effect.2 as u32;
     if effect.3 != USE_TRIGGER || (ACTIVE.uses_retail_model() && hides_total_cooldown(spell_id)) {
         return 0;
     }
-    let times = CastTimes::of_effect(effect, spell_id);
-    times.own_ms.max(times.category_ms)
+    let item = item_use(effect.1);
+    match (item.cooldown_ms, item.category_cooldown_ms) {
+        (own_ms @ 0.., _) => own_ms.unsigned_abs(),
+        (_, 0..) => 0,
+        _ => base_cooldown_ms(spell_id).0,
+    }
 }
 
 /// VERIFIED on Retail and Mists (answer 309, B): no line if the full charges are 0 or -1.

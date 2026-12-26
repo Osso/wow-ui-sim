@@ -66,24 +66,19 @@ pub(crate) fn running_item_cooldown(sim: &SimState, item_id: u32) -> Option<(f64
         .filter(|effect| use_spell_waits_for_global(spell_of(effect)))
         .and(sim.gcd)
         .filter(|&cooldown| is_running(sim, cooldown));
-    let own = stored_cooldown(sim, item_id, effect);
+    let own = cooldown_without_global(sim, item_id, effect);
     own.into_iter().chain(global).max_by(ends_later)
 }
 
-/// The same without the global cooldown.
-pub(crate) fn item_cooldown_without_global(sim: &SimState, item_id: u32) -> Option<(f64, f64)> {
-    stored_cooldown(sim, item_id, selected_use_effect(item_id))
-}
-
-/// The milliseconds until the cooldown of the item ends, without the global cooldown.
+/// The milliseconds until the running cooldown of the item ends.
 pub(crate) fn item_cooldown_left_ms(sim: &SimState, item_id: u32) -> Option<u64> {
-    let (start, duration) = item_cooldown_without_global(sim, item_id)?;
+    let (start, duration) = running_item_cooldown(sim, item_id)?;
     let seconds = start + duration - sim.clock_elapsed().as_secs_f64();
     Some((seconds * 1000.0).round() as u64).filter(|left| *left > 0)
 }
 
 /// The cooldown of the item, of its category, or of the charges of its use spell.
-fn stored_cooldown(
+fn cooldown_without_global(
     sim: &SimState,
     item_id: u32,
     effect: Option<&ItemEffect>,

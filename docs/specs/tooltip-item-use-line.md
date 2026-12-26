@@ -2,7 +2,7 @@
 
 The tooltip of an item shows one line for each effect of the item, on all clients. It replaces the single `Use:` line of UI-fix-84.
 
-VERIFIED means the static evidence of clean room answers 309, 310 and 312 for Retail 12.1.5 and Mists 5.5.4. INFERRED: PTR and Forever do as Retail, and Wrath, Era and Anniversary as Mists.
+VERIFIED means the static evidence of clean room answers 309, 310, 312, 313 and 316 for Retail 12.1.5 and Mists 5.5.4. INFERRED: PTR and Forever do as Retail, and Wrath, Era and Anniversary as Mists. The Wrath client was not checked.
 
 ## What it must do
 
@@ -11,9 +11,9 @@ VERIFIED means the static evidence of clean room answers 309, 310 and 312 for Re
 - [ ] No description, no line: no label alone, no spell name and no placeholder. VERIFIED. A description that the simulator does not know has no line, and no Retail text on another client.
 - [ ] Trigger 6 (an item that teaches a spell): `ITEM_SPELL_TRIGGER_ONUSE` and the description of the item, once. A glyph has `ITEM_GLYPH_ONUSE`. VERIFIED.
 - [ ] Colour: `FRIENDLY_STATUS_COLOR`, wrapped. A recipe for an item is `HIGHLIGHT_FONT_COLOR`. A requirement that the player does not meet changes nothing here. VERIFIED.
-- [ ] The total cooldown is at the end of the line of a trigger 0 effect: `ITEM_COOLDOWN_TOTAL` with the larger of the own and the category time. Each time of the item replaces that of the spell. A spell with attribute 6 bit 0 does not show it on Retail. VERIFIED.
+- [ ] The total cooldown is at the end of the line of a trigger 0 effect: `ITEM_COOLDOWN_TOTAL`, only above 0. The own time of the item if it is 0 or more; else 0 if the category time of the item is 0 or more; else the larger of the own and the category time of the spell. So a potion with only a category time has no text. The recharge of charges never counts (Hearthstone on Retail). The cooldown that a use starts has [another rule](item-use.md). A spell with attribute 6 bit 0 does not show it on Retail. VERIFIED.
 - [ ] The line of the charges follows the line of its effect, white. VERIFIED. It also comes if the description is absent (INFERRED).
-- [ ] The remaining cooldown of an owned item has its own white line, `ITEM_COOLDOWN_TIME`, after all effects. Both cooldown texts can show together. VERIFIED. A plain item link has none (INFERRED).
+- [ ] The remaining cooldown of an owned item has its own white line, `ITEM_COOLDOWN_TIME`, after all effects. Both cooldown texts can show together. The time is that of the cooldown that ends last: of the item, its category, or its charges when all are used up. VERIFIED. A global cooldown that the use spell waits for counts too (INFERRED). A plain item link has none (INFERRED).
 - [ ] Mount equipment without a total cooldown shows its description without a label on Retail. VERIFIED.
 - [ ] An effect of another specialization does not show. VERIFIED.
 - [ ] Line types on Retail, PTR and Forever: 44, 45 and 46 for the triggers 0, 1 and 2, 38 for trigger 6, with `spellID` on the line; all others 0. VERIFIED on Retail. The original clients have 0.
@@ -46,7 +46,7 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 
 ## Tests asserting this spec
 
-- `tests/item_effect_lines.rs`: labels, colour, types, both cooldown texts, charges, recipe, sockets.
+- `tests/item_effect_lines.rs`: labels, colour, types, both cooldown texts and their times, charges, recipe, sockets.
 - `tests/ui_fix_84_item_use.rs`: bag, by-ID and toy routes, and `$z`, on Retail.
 - `tests/tooltip_measured_row_heights.rs`: the row heights of item 6948.
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
@@ -56,5 +56,5 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 
 - No line for a description that scales with a level, refers to a text that is not resolved, or has an unknown value.
 - Not modelled: lines of artifacts, runeforge powers, the PvP restriction and transmog; the red line above the maximum usable level; the previous rank; the glyph effect text; the created item and the reagents of a recipe; effects that item bonuses add; `SPELL_CHARGEUP_TIME` and `COOLDOWN_ON_LEAVE_COMBAT`.
-- The total cooldown of a spell whose time is the recharge of its charges (Hearthstone on Retail) does not show. The native text is UNKNOWN: answer 310 names only the recovery and the category recovery.
+- The client subtracts the category reduction of the player from the total cooldown, and applies the spell modifiers. The simulator has none of them.
 - UNKNOWN: when Retail puts a blank line before the first effect.
