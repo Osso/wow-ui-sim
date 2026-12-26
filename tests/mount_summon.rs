@@ -86,7 +86,8 @@ fn mounted_env() -> WowLuaEnv {
     env
 }
 
-/// The order of the events after `SUCCEEDED` is a choice of the simulator.
+/// The first two events are those of each cast (`docs/specs/spell-cast-times.md`). The order of the
+/// mount events after them is a choice of the simulator.
 #[test]
 fn a_mount_cast_sends_its_events_and_gives_the_aura() {
     let env = env();
@@ -99,18 +100,24 @@ fn a_mount_cast_sends_its_events_and_gives_the_aura() {
         "#,
     );
     finish_cast(&env);
+    let cast_end = if cfg!(feature = "client-mists") {
+        r#""SUCCEEDED", "STOP""#
+    } else {
+        r#""STOP", "SUCCEEDED""#
+    };
     run(
         &env,
-        r#"
-        checkMount(91)
-        assert(hasAura(23227))
-        checkEvents("SUCCEEDED", "STOP", "COMPANION_UPDATE MOUNT",
-            "PLAYER_MOUNT_DISPLAY_CHANGED true")
-        A_Admin.AdvanceTime(0.1)
-        checkEvents("UNIT_AURA")
-        A_Admin.AdvanceTime(0.1)
-        checkEvents()
-        "#,
+        &format!(
+            r#"
+            checkMount(91)
+            assert(hasAura(23227))
+            checkEvents({cast_end}, "COMPANION_UPDATE MOUNT", "PLAYER_MOUNT_DISPLAY_CHANGED true")
+            A_Admin.AdvanceTime(0.1)
+            checkEvents("UNIT_AURA")
+            A_Admin.AdvanceTime(0.1)
+            checkEvents()
+            "#
+        ),
     );
 }
 
