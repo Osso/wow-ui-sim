@@ -123,7 +123,7 @@ fn fontstring_gradient_continues_across_color_segments_and_paint_passes() {
         T4Styled:SetSize(200, 600)
         T4Styled:SetText('HHHH')
         T4Styled:SetShadowColor(0, 0, 0, 0.4)
-        T4Styled:SetShadowOffset(0, 0)
+        T4Styled:SetShadowOffset(1, -1)
         T4Styled:SetFont('Fonts/FRIZQT__.TTF', 12, 'OUTLINE')
         T4Styled:SetAlphaGradient(0, 4)
     "#,

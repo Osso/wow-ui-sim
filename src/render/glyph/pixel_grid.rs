@@ -32,6 +32,13 @@ impl PixelGrid {
         pixels / self.raster_scale
     }
 
+    /// How far the shadow of a text is drawn from it, in layout units, for the
+    /// numbers of `SetShadowOffset`. They are screen pixels at every scale, each
+    /// rounded down with y pointing up; layout y points down (answer 289).
+    pub(super) fn shadow_offset(self, (x, y): (f32, f32)) -> (f32, f32) {
+        (self.units(x.floor()), self.units(-y.floor()))
+    }
+
     /// `value` layout units in pixels, on the nearest one, half away from zero.
     pub(super) fn nearest_pixel(self, value: f32) -> f32 {
         self.pixels(value, f32::round)

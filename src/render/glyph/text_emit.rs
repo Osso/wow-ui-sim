@@ -76,6 +76,7 @@ pub struct StyledTextRequest<'a> {
 pub struct TextStyle {
     pub color: [f32; 4],
     pub shadow: Option<[f32; 4]>,
+    /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
     pub outline: crate::widget::TextOutline,
     pub justify_h: TextJustify,
@@ -202,6 +203,7 @@ pub struct PreparedBufferTextRequest<'a> {
     pub color: [f32; 4],
     pub glyph_tex_index: i32,
     pub shadow_color: Option<[f32; 4]>,
+    /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
     pub outline: crate::widget::TextOutline,
 }
@@ -475,8 +477,12 @@ fn emit_shadow_text_pass(
     shadow_color: Option<[f32; 4]>,
     shadow_offset: (f32, f32),
 ) {
+    if shadow_offset == (0.0, 0.0) {
+        return;
+    }
     if let Some(color) = visible_shadow_color(shadow_color) {
-        emit_text_pass(batch, glyph_atlas, font_system, pass, color, shadow_offset);
+        let offset = pass.grid.shadow_offset(shadow_offset);
+        emit_text_pass(batch, glyph_atlas, font_system, pass, color, offset);
     }
 }
 

@@ -189,19 +189,6 @@ fn fontstring_alpha_gradient(
     f.alpha_gradient.as_deref().copied()
 }
 
-/// The shadow offset a FontString stores is in WoW's UI units with y pointing
-/// up (`SetShadowOffset(1, -1)` is one unit right and one DOWN), while the quad
-/// builders work in screen pixels with y pointing down. Flip y and scale both
-/// axes by the frame's effective scale; passing the raw pair drew the shadow
-/// one unscaled pixel ABOVE the glyphs, so the bottom edge of every text lost
-/// its shadow at any UI scale.
-pub(super) fn screen_shadow_offset(f: &wow_ui_sim::widget::Frame) -> (f32, f32) {
-    (
-        f.shadow_offset.0 * f.effective_scale,
-        -f.shadow_offset.1 * f.effective_scale,
-    )
-}
-
 /// Emit text quads for a widget, extracting color/shadow from the frame.
 pub(super) fn emit_widget_text_quads(
     text_renderer: &mut WidgetTextRenderer<'_>,
@@ -273,7 +260,7 @@ fn plain_text_request<'a>(
         style: TextStyle {
             color,
             shadow,
-            shadow_offset: screen_shadow_offset(frame),
+            shadow_offset: frame.shadow_offset,
             outline: frame.font_outline,
             justify_h: layout.justify_h,
             justify_v: layout.justify_v,
@@ -391,7 +378,7 @@ fn inline_text_request<'a>(
         rule: f.line_rule(ppu),
         glyph_tex_index: GLYPH_ATLAS_TEX_INDEX,
         shadow_color: shadow,
-        shadow_offset: screen_shadow_offset(f),
+        shadow_offset: f.shadow_offset,
         outline: f.font_outline,
         alpha: layout.alpha,
         indent: indent_in_units(f.indented_word_wrap, raster_scale),
@@ -482,7 +469,7 @@ fn emit_text_segment_chunk(
                 justify_h: TextJustify::Left,
                 justify_v: TextJustify::Center,
                 shadow,
-                shadow_offset: screen_shadow_offset(f),
+                shadow_offset: f.shadow_offset,
                 outline: f.font_outline,
                 alpha_gradient,
             },
