@@ -12,7 +12,7 @@ use super::builders::{
 use super::resolved_action::push_resolved_action_tooltip;
 use super::sources::{
     inbox_attachment_item_id, merchant_item_id, parse_spell_source, recipe_output_item,
-    tooltip_for_bag_item, tooltip_for_currency, tooltip_for_item_source,
+    tooltip_for_bag_item, tooltip_for_currency, tooltip_for_equipped_item, tooltip_for_item_source,
     tooltip_for_send_mail_item, tooltip_for_trade_player_item, trade_skill_item_id,
     trade_slot_item_id,
 };
@@ -269,7 +269,7 @@ fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
         };
         return Some(match slot {
             ItemSlot::Bag(bag, index) => tooltip_for_bag_item(state, bag, index),
-            ItemSlot::Equipment(slot) => super::sources::tooltip_for_equipped_item(state, slot, id),
+            ItemSlot::Equipment(slot) => tooltip_for_equipped_item(state, slot, id),
         });
     }
     #[cfg(not(feature = "retail-12-1-5"))]
@@ -306,20 +306,10 @@ fn owned_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Val> {
     drop(sim);
     Ok(match (bag, equipped, known) {
         (Some((bag, slot)), _, _) => tooltip_for_bag_item(state, bag, slot),
-        (None, Some(slot), _) => owned_equipped_tooltip(state, slot, item_id),
+        (None, Some(slot), _) => tooltip_for_equipped_item(state, slot, item_id),
         (None, None, true) => tooltip_for_item_id(state, item_id),
         (None, None, false) => empty_tooltip(state, TOOLTIP_TYPE_ITEM),
     })
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn owned_equipped_tooltip(state: &mut LuaState, slot: i32, item_id: u32) -> Val {
-    super::sources::tooltip_for_equipped_item(state, slot, item_id)
-}
-
-#[cfg(not(feature = "retail-12-1-5"))]
-fn owned_equipped_tooltip(state: &mut LuaState, _slot: i32, item_id: u32) -> Val {
-    tooltip_for_item_id(state, item_id)
 }
 
 pub(super) fn c_tooltip_get_recipe_reagent_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -633,10 +623,7 @@ pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u3
     else {
         return Ok(0);
     };
-    #[cfg(feature = "retail-12-1-5")]
-    let tooltip = super::sources::tooltip_for_equipped_item(state, slot, item_id);
-    #[cfg(not(feature = "retail-12-1-5"))]
-    let tooltip = tooltip_for_item_id(state, item_id);
+    let tooltip = tooltip_for_equipped_item(state, slot, item_id);
     #[cfg(feature = "retail-12-1-5")]
     {
         let cost = {

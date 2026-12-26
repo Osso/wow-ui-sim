@@ -13,6 +13,7 @@ use crate::lua_api::methods::{
     call_function_state, create_string, table_get, table_set, val_to_string,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
+pub(crate) use builders::OwnedPresentation;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use builders::empty_untyped_tooltip;
 pub(crate) use builders::{
@@ -242,16 +243,14 @@ pub(crate) fn tooltip_for_item_context(
     }
 }
 
-pub(crate) fn tooltip_for_item_context_with_socket_projection(
+pub(crate) fn tooltip_for_owned_item_context(
     state: &mut LuaState,
     item_id: u32,
     item: Option<&crate::items::ItemInfo>,
-    projection: &[sim_inventory::ItemSocketProjectionRow],
+    owned: &OwnedPresentation,
 ) -> rilua::Val {
     match item {
-        Some(item) => {
-            builders::tooltip_for_item_info_with_socket_projection(state, item_id, item, projection)
-        }
+        Some(item) => builders::tooltip_for_owned_item_info(state, item_id, item, owned),
         None => builders::empty_tooltip(state, super::TOOLTIP_TYPE_ITEM),
     }
 }
