@@ -78,6 +78,7 @@ fn modeled_c_chat_bubbles_returns_empty_default_collection() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn modeled_c_party_info_has_no_active_group_by_default() {
     let env = env();
     let group_type: Option<i32> = env.eval("return C_PartyInfo.GetActiveGroupType()").unwrap();

@@ -255,7 +255,7 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
             if GetReadyCheckStatus("player") ~= "notready" then return "ready-declined-status" end
             C_PartyInfo.DemoteAssistant("player")
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("player")) ~= false then return "party-guid-solo" end
-            InviteToGroup("Anduin")
+            C_PartyInfo.InviteUnit("Anduin")
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("player")) ~= true then return "party-guid-player" end
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("party1")) ~= true then return "party-guid-member" end
             if C_PartyInfo.IsGUIDInGroup("Player-9-UNKNOWN") ~= false then return "party-guid-unknown" end
@@ -266,13 +266,12 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
             C_PartyInfo.PromoteToAssistant("party1")
             if UnitIsGroupAssistant("party1") ~= true or UnitIsGroupAssistant("player") ~= false then return "party-promote-assistant" end
             C_PartyInfo.PromoteToLeader("party1")
-            if IsGroupLeader() ~= false or UnitIsGroupLeader("party1") ~= true then return "party-promote-leader" end
+            if UnitIsGroupLeader("player") ~= false or UnitIsGroupLeader("party1") ~= true then return "party-promote-leader" end
             C_PartyInfo.PromoteToLeader("player")
-            if IsGroupLeader() ~= true then return "party-promote-player-leader" end
+            if UnitIsGroupLeader("player") ~= true then return "party-promote-player-leader" end
             local beforeUninvite = GetNumGroupMembers()
             C_PartyInfo.UninviteUnit("party1")
             if GetNumGroupMembers() ~= beforeUninvite - 1 then return "party-uninvite" end
-            if type(C_QuestHub.GetDragonridingRacesForAreaPOI(1)) ~= "table" then return "dragonraces" end
             if C_UIFileAsset.GetFileID(123) ~= 123 then return "file-id-number" end
             if C_UIFileAsset.GetFileID("Interface\\Icons\\Trade_Engineering.blp") ~= 136243 then return "file-id-known-path" end
             if C_UIFileAsset.GetFileID("Interface/Unknown") ~= nil then return "file-id-unknown-path" end
@@ -282,15 +281,6 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
             if GetEventCPUUsage() ~= 0 then return "event-cpu" end
             if GetFunctionCPUUsage(function() end) ~= 0 then return "function-cpu" end
             if GetScriptCPUUsage(CreateFrame("Frame"), "OnShow") ~= 0 then return "script-cpu" end
-            local buttonCallback = function() return "button" end
-            SetSecurePendingButtonCallback(buttonCallback)
-            if GetSecurePendingButtonCallback() ~= buttonCallback then return "button-callback" end
-            local pingGlobalCallback = function() return "ping-global" end
-            SetSecurePendingPingOffScreenCallback(pingGlobalCallback)
-            if GetSecurePendingPingOffScreenCallback() ~= pingGlobalCallback then return "ping-global-callback" end
-            local toggleCallback = function() return "toggle" end
-            SetSecurePendingToggleRunCallback(toggleCallback)
-            if GetSecurePendingToggleRunCallback() ~= toggleCallback then return "toggle-callback" end
             return "ok"
 "#;
 

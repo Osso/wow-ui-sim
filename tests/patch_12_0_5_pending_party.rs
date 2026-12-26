@@ -7,9 +7,9 @@ fn leadership_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        LeaveParty()
-        InviteToGroup('Ada-Realm')
-        InviteToGroup('Bea-Realm')
+        C_PartyInfo.LeaveParty()
+        C_PartyInfo.InviteUnit('Ada-Realm')
+        C_PartyInfo.InviteUnit('Bea-Realm')
         C_PartyInfo.PromoteToAssistant('party1')
         calls = {
             function() C_PartyInfo.PromoteToAssistant('party2') end,
@@ -68,7 +68,11 @@ fn leadership_secure_combat_and_addon_out_of_combat_calls_mutate_live_state() {
     for combat in [true, false] {
         let env = leadership_env();
         env.state().borrow_mut().player.in_combat = combat;
-        let invoke = if combat { "calls[index]()" } else { "callFromAddon(index)" };
+        let invoke = if combat {
+            "calls[index]()"
+        } else {
+            "callFromAddon(index)"
+        };
         env.exec(&format!(
             r#"
             for index = 1, #calls do

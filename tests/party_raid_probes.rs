@@ -21,7 +21,7 @@ fn probes_default_to_false_when_not_in_group() {
     set_party_active(&env, false);
     let tuple: (bool, bool, bool, bool, bool) = env
         .eval(
-            "return IsInGroup(), IsInRaid(), IsPartyLFG(), IsGroupLeader(), IsEveryoneAssistant()",
+            "return IsInGroup(), IsInRaid(), IsPartyLFG(), UnitIsGroupLeader('player'), IsEveryoneAssistant()",
         )
         .unwrap();
     assert_eq!(tuple, (false, false, false, false, false));
@@ -66,6 +66,7 @@ fn is_party_lfg_reads_sim_state_flag() {
 // ── IsGroupLeader ─────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_group_leader_requires_active_group() {
     let env = env();
     // Flag says no group — default leader is the player but in solo we report false.
@@ -75,6 +76,7 @@ fn is_group_leader_requires_active_group() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_group_leader_true_when_player_leads_active_party() {
     let env = env();
     set_party_active(&env, true);
@@ -84,6 +86,7 @@ fn is_group_leader_true_when_player_leads_active_party() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_group_leader_false_when_party_member_leads() {
     let env = env();
     {

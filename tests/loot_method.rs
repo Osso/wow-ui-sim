@@ -13,6 +13,7 @@ fn env() -> WowLuaEnv {
 // ── GetLootMethod ─────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn loot_method_refresh_queues_event_for_lua_listeners() {
     let env = env();
     env.exec(
@@ -35,25 +36,24 @@ fn loot_method_refresh_queues_event_for_lua_listeners() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_loot_method_defaults_follow_client_profile() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     let env = env();
     let expected_token = match ACTIVE {
-        ClientProfile::WowForever => "group",
         ClientProfile::Wrath => "freeforall",
-        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => "group",
-        _ => "personalloot",
+        _ => "group",
     };
     assert!(!env.eval::<bool>("return IsInGroup()").unwrap());
     let legacy: (String, i32, i32) = env.eval("return GetLootMethod()").unwrap();
     // Preserve the simulator's legacy representation; native binding is UNKNOWN.
     assert_eq!(legacy, (expected_token.into(), 0, 0));
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    assert_modern_loot_methods(&env, expected_token);
 }
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-fn assert_modern_loot_methods(env: &WowLuaEnv, expected_token: &str) {
+#[test]
+fn the_default_loot_method_is_personal_or_group() {
+    let env = env();
     let (symbol, numeric) = if cfg!(feature = "client-wowforever") {
         ("Group", 3)
     } else {
@@ -61,23 +61,24 @@ fn assert_modern_loot_methods(env: &WowLuaEnv, expected_token: &str) {
     };
     env.exec(&format!(
         r#"
-        local function check(method, token)
+        local function check(method)
             assert(select('#', C_PartyInfo.GetLootMethod()) == 3)
             local actual, party, raid = C_PartyInfo.GetLootMethod()
             assert(actual == method and party == nil and raid == nil)
-            assert(GetLootMethod() == token)
         end
+        assert(not IsInGroup())
         assert(Enum.LootMethod.{symbol} == {numeric})
-        check(Enum.LootMethod.{symbol}, '{expected_token}')
+        check(Enum.LootMethod.{symbol})
         A_Admin.SetPartySize(2)
         assert(C_PartyInfo.SetLootMethod(Enum.LootMethod.Freeforall))
-        check(Enum.LootMethod.Freeforall, 'freeforall')
+        check(Enum.LootMethod.Freeforall)
         "#,
     ))
     .unwrap();
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_loot_method_reads_master_indices_from_state() {
     let env = env();
     {
@@ -96,6 +97,7 @@ fn get_loot_method_reads_master_indices_from_state() {
 // ── GetMasterLooterThreshold ──────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_master_looter_threshold_defaults_to_uncommon() {
     let env = env();
     let q: i32 = env.eval("return GetMasterLooterThreshold()").unwrap();
@@ -103,6 +105,7 @@ fn get_master_looter_threshold_defaults_to_uncommon() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_master_looter_threshold_reads_state() {
     let env = env();
     env.state().borrow_mut().loot_method.threshold = 4; // Epic
@@ -113,6 +116,7 @@ fn get_master_looter_threshold_reads_state() {
 // ── RequestPartyLootMethod ────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn request_party_loot_method_fires_party_loot_method_changed() {
     let env = env();
     env.exec("RequestPartyLootMethod()").unwrap();

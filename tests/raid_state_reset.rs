@@ -34,7 +34,7 @@ fn assert_raid_state_is_cleared_by(leave: &str) {
 
 #[test]
 fn leaving_the_group_clears_the_raid_state() {
-    assert_raid_state_is_cleared_by("LeaveParty()");
+    assert_raid_state_is_cleared_by("C_PartyInfo.LeaveParty()");
 }
 
 #[test]
