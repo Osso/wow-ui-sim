@@ -68,6 +68,7 @@ fn spell_subtext_returns_rank_from_forever_spell_data() {
         assert(getSubtext(782) == "Rank 2")
         assert(select('#', getSubtext("Thorns")) == 0, "a paladin has no Thorns")
         A_Admin.SetPlayerClass(11)
+        A_Admin.SetPlayerLevel(20)
         assert(getSubtext("Thorns(Rank 1)") == "Rank 1")
         assert(getSubtext("Thorns(Rank 2)") == "Rank 2")
         assert(getSubtext("thorns") == "Rank 2", "the highest rank of a level 20 druid")
