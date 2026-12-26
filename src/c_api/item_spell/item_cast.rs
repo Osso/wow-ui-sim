@@ -1,8 +1,9 @@
 //! The use of an item: the checks of the item, the cast of its use spell, and its cooldown.
 //! See `docs/specs/item-use.md`.
 
+use super::item_charges::{charges_left, full_charges};
 use super::item_effects::{ItemEffect, selected_item_spell, selected_use_effect};
-use super::item_equip::{ensure_identity, missing_requirement};
+use super::item_equip::{ensure_identity, identity_at, missing_requirement};
 use crate::c_api::charge_state::spent_charge_recovery;
 use crate::c_api::item_location::ItemSlot;
 use crate::item_use_data::item_use;
@@ -130,9 +131,23 @@ pub(crate) fn submit_item_use(
         )?;
         return Ok(false);
     }
+    if has_no_charge_left(&*borrow_state(state)?, item_id, slot) {
+        // VERIFIED on Retail and Mists (clean room answer 309, C): no cast event.
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_SPELL_FAILED_S",
+            "SPELL_FAILED_NO_CHARGES_REMAIN",
+        )?;
+        return Ok(false);
+    }
     let identity = ensure_identity(&mut *borrow_state_mut(state)?, slot);
     cast_item_spell(state, spell_id, CastItem { item_id, identity }, unit)?;
     Ok(true)
+}
+
+/// Only an item that stays after its last charge can have none.
+fn has_no_charge_left(sim: &SimState, item_id: u32, slot: ItemSlot) -> bool {
+    full_charges(item_id) > 0 && charges_left(sim, item_id, identity_at(sim, slot)) == 0
 }
 
 /// Cast the use spell of a toy. A toy is in no bag, so the use takes no item.
