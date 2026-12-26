@@ -36,6 +36,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitRace", unit_race)?;
     LuaApiMut::register_function(lua, "UnitSex", unit_sex)?;
     LuaApiMut::register_function(lua, "UnitSexBase", unit_sex)?;
+    // The shipped files of Mists, Era and Anniversary call it in no code that runs.
+    #[cfg(not(classic_client_api))]
     LuaApiMut::register_function(lua, "UnitHonorLevel", unit_honor_level)?;
     LuaApiMut::register_function(lua, "UnitPowerBarTimerInfo", unit_power_bar_timer_info)?;
     super::real::cursor_presentation::register_all(lua)?;
@@ -505,6 +507,7 @@ fn unit_sex(state: &mut LuaState) -> LuaResult<u32> {
     super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 1)
 }
 
+#[cfg(not(classic_client_api))]
 fn unit_honor_level(state: &mut LuaState) -> LuaResult<u32> {
     let _ = Option::<String>::from_stack(state, 1)?;
     let honor_level = borrow_state(state)?.player.honor_level;

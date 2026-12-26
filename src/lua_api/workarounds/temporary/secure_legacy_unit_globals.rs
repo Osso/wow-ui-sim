@@ -54,6 +54,12 @@ const RETAIL_PTR_FOREVER_PROFILES: &[ClientProfile] = &[
     ClientProfile::Ptr,
     ClientProfile::WowForever,
 ];
+const NOT_MISTS_ERA_ANNIVERSARY_PROFILES: &[ClientProfile] = &[
+    ClientProfile::Retail,
+    ClientProfile::Ptr,
+    ClientProfile::Wrath,
+    ClientProfile::WowForever,
+];
 const NON_WRATH_PROFILES: &[ClientProfile] = &[
     ClientProfile::Retail,
     ClientProfile::Ptr,
@@ -422,8 +428,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitHonorLevel",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
         "src/lua_api/globals/state_backed_queries.rs:35",
     ),
     unit_global(
