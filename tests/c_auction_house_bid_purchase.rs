@@ -384,7 +384,11 @@ fn confirm_commodities_purchase_sends_the_reply_events_in_order() {
     seed_commodity_listings(&env, &[(20, 50)]);
     let name = {
         let state = env.state().borrow();
-        state.item_info(MOONCLOTH_ID as u32).unwrap().name.to_string()
+        state
+            .item_info(MOONCLOTH_ID as u32)
+            .unwrap()
+            .name
+            .to_string()
     };
     let expected = [
         "AUCTION_HOUSE_THROTTLED_MESSAGE_SENT".to_string(),

@@ -94,7 +94,7 @@ fn a_merchant_purchase_above_the_limit_makes_several_stacks() {
 
 /// Listens to `UI_ERROR_MESSAGE`. `Errors` has a mark for each error with the text and, except
 /// on Wrath, the number of a full inventory.
-const ERROR_LISTENER: &str = r#"
+const ERROR_LISTENER: &str = r##"
     Errors = ""
     local frame = CreateFrame("Frame")
     frame:RegisterEvent("UI_ERROR_MESSAGE")
@@ -104,7 +104,7 @@ const ERROR_LISTENER: &str = r#"
         local isFull = text == ERR_INV_FULL and number == LE_GAME_ERR_INV_FULL
         Errors = Errors .. (isFull and "full " or "other ")
     end)
-"#;
+"##;
 
 fn errors(env: &WowLuaEnv) -> String {
     env.eval("return Errors").unwrap()

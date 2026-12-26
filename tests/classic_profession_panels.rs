@@ -273,7 +273,7 @@ fn a_craft_without_room_shows_the_inventory_error() {
     }
     run(
         &env,
-        r#"
+        r##"
         InventoryErrors = 0
         local frame = CreateFrame("Frame")
         frame:RegisterEvent("UI_ERROR_MESSAGE")
@@ -282,7 +282,7 @@ fn a_craft_without_room_shows_the_inventory_error() {
             InventoryErrors = InventoryErrors + 1
         end)
         DoTradeSkill(tradeRow("Runed Copper Pants"))
-        "#,
+        "##,
     );
     assert_eq!(env.eval::<i32>("return InventoryErrors").unwrap(), 1);
     assert_eq!(carried(&env, RUNED_COPPER_PANTS), 0);
