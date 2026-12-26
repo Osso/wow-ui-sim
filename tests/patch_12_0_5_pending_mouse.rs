@@ -43,7 +43,7 @@ fn parent_under_mouse_uses_rectangle_not_hover_focus() {
     move_cursor_to_bottom_origin(&env, 150.0, 140.0);
     env.exec(
         r#"
-        assert(GetMouseFocus() == nil, 'no hovered-frame shortcut')
+        assert(GetMouseFoci()[1] == nil, 'no hovered-frame shortcut')
         assert(mouseHandle:IsUnderMouse(false), 'parent rectangle contains cursor')
         assert(mouseHandle:IsUnderMouse(true), 'recursive parent check also succeeds')
         "#,

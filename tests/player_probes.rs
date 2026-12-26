@@ -27,6 +27,7 @@ fn is_logged_in_reads_sim_state() {
 // ── IsMenuOpen ────────────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn is_menu_open_reads_sim_state() {
     let env = env();
     let b: bool = env.eval("return IsMenuOpen()").unwrap();

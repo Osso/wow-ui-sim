@@ -30,7 +30,7 @@ const RANK: &str = r#"
     A_Admin.SetPlayerLevel(40)
     SetCVar('ShowAllSpellRanks', 0)
     for _, id in ipairs(higher) do A_Admin.UnlearnSpell(id) end
-    ToggleSpellBook(); A_Admin.AdvanceTime(.6)
+    PlayerSpellsUtil.ToggleSpellBookFrame(); A_Admin.AdvanceTime(.6)
     local f = PlayerSpellsFrame.SpellBookFrame
     local row = f:GoToSpell(spell, true); A_Admin.AdvanceTime(.6)
     assert(f:IsVisible() and row and row:IsVisible(), 'initial spell row missing: '..spell)

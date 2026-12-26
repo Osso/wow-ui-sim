@@ -40,7 +40,7 @@ fn cli_class_and_spec_are_visible_to_exec_lua() {
                     "--spec",
                     spec,
                     "--exec-lua",
-                    "print('CLI_CONTEXT:' .. UnitClass('player') .. ':' .. GetSpecialization())",
+                    "print('CLI_CONTEXT:' .. UnitClass('player') .. ':' .. C_SpecializationInfo.GetSpecialization())",
                     "dump-tree",
                     "--filter",
                     "__no_such_frame__",
@@ -73,7 +73,7 @@ fn assert_monk_specialization(spec: &str, expected: &str) {
 
 const MONK_CONTEXT_LUA: &str = r#"
     assert(C_AddOns.LoadAddOn('Blizzard_PlayerSpells'))
-    local index = GetSpecialization()
+    local index = C_SpecializationInfo.GetSpecialization()
     local frame = CreateFrame('Frame', nil, UIParent, 'ClassSpecContentFrameTemplate')
     frame:Setup(index, UnitSex('player'), 200, 3)
     local id, name = C_SpecializationInfo.GetSpecializationInfo(index)
@@ -132,7 +132,7 @@ fn spec_without_class_is_seeded_then_resolved_again_after_startup() {
     )
     .unwrap();
     std::fs::write(addon.join("Issue5ContextProbe.lua"), r#"
-        Issue5Initial = UnitClass('player') .. ':' .. GetSpecialization()
+        Issue5Initial = UnitClass('player') .. ':' .. C_SpecializationInfo.GetSpecialization()
         local frame = CreateFrame('Frame')
         frame:RegisterEvent('PLAYER_ENTERING_WORLD')
         frame:RegisterUnitEvent('PLAYER_SPECIALIZATION_CHANGED', 'player')
@@ -141,7 +141,7 @@ fn spec_without_class_is_seeded_then_resolved_again_after_startup() {
                 Issue5WorldCount = (Issue5WorldCount or 0) + 1
                 A_Admin.SetPlayerClass(5)
             else
-                Issue5Observed = UnitClass('player') .. ':' .. GetSpecialization() .. ':' .. tostring(unit)
+                Issue5Observed = UnitClass('player') .. ':' .. C_SpecializationInfo.GetSpecialization() .. ':' .. tostring(unit)
             end
         end)
     "#).unwrap();
@@ -227,7 +227,7 @@ fn numeric_class_and_spec_indices_are_visible_to_exec_lua() {
                 "--spec",
                 "2",
                 "--exec-lua",
-                "print('NUMERIC_CONTEXT:' .. UnitClass('player') .. ':' .. GetSpecialization())",
+                "print('NUMERIC_CONTEXT:' .. UnitClass('player') .. ':' .. C_SpecializationInfo.GetSpecialization())",
                 "dump-tree",
                 "--filter",
                 "__no_such_frame__",

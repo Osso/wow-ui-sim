@@ -9,6 +9,7 @@ fn env() -> WowLuaEnv {
 // ── Talent tab / talent info ──────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_num_talent_tabs_counts_the_classic_talent_trees() {
     let env = env();
     let n: i32 = env.eval("return GetNumTalentTabs()").unwrap();
@@ -42,6 +43,7 @@ fn wrath_talent_info_returns_the_first_holy_talent() {
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wrath")))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_talent_info_returns_nil() {
     let env = env();
     let v: Option<String> = env.eval("return GetTalentInfo(1, 1)").unwrap();
@@ -65,6 +67,8 @@ fn load_original_specialization_addon(env: &WowLuaEnv) {
         .expect("selected specialization addon should load");
 }
 
+// Forever does not load the stock alias of Retail and PTR.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn specialization_talent_info_uses_distinct_queries() {
     let env = env();
@@ -292,6 +296,7 @@ fn specialization_class_id_preserves_non_retail_player_selection() {
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pvp_talent_slot_info_returns_table_for_valid_slots() {
     let env = env();
     let (slot_index, enabled, locked, selected): (i32, bool, bool, i32) = env
@@ -310,6 +315,7 @@ fn get_pvp_talent_slot_info_returns_table_for_valid_slots() {
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_pvp_talent_slot_info_nil_for_out_of_range_slot() {
     let env = env();
     let v: Option<String> = env.eval("return GetPvpTalentSlotInfo(4)").unwrap();

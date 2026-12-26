@@ -209,7 +209,6 @@ fn cached_secure_aura_header_reorders_and_hides_stale_children() {
     assert_no_lua_errors(&env);
 }
 
-
 fn load_helper_ui() -> WowLuaEnv {
     load_helper_ui_for_spec(3)
 }
@@ -443,7 +442,7 @@ fn listen_for_helper_lifecycle(env: &WowLuaEnv) {
             listener:RegisterEvent(event)
         end
         listener:SetScript('OnEvent', function(_, event, ...)
-            local row = {event = event, count = select('#', ...), spec = GetSpecialization(),
+            local row = {event = event, count = select('#', ...), spec = C_SpecializationInfo.GetSpecialization(),
                          config = C_ClassTalents.GetActiveConfigID(), ...}
             table.insert(HelperLifecycleEvents, row)
         end)

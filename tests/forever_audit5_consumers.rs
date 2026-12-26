@@ -430,13 +430,13 @@ fn gamepad_spellbook_positions_the_original_cursor_at_the_selected_entry() {
 const GAMEPAD_SPELLBOOK: &str = r#"
     C_CVar.SetCVar('GamePadEnable','1')
     A_Admin.SetUsingGamepad(true)
-    ToggleSpellBook()
+    PlayerSpellsUtil.ToggleSpellBookFrame()
     assert(PlayerSpellsFrame:IsVisible())
     local selected = assert(SmartNavigation.currentButton, 'spellbook selects a button')
     assert(selected:IsVisible() and selected:GetParent().spellBookItemInfo)
     local _, anchor = SmartNavigation:GetPoint(1)
     assert(anchor == selected, 'cursor is positioned on the spell entry')
-    ToggleSpellBook()
+    PlayerSpellsUtil.ToggleSpellBookFrame()
     assert(not PlayerSpellsFrame:IsVisible())
     assert(SmartNavigation.currentButton ~= selected, 'closed book does not retain selection')
 "#;
@@ -449,7 +449,7 @@ fn gamepad_spellbook_applies_distinct_xbox_glyphs_to_original_prompts() {
 const SPELLBOOK_GLYPHS: &str = r#"
     C_CVar.SetCVar('GamePadEnable','1')
     A_Admin.SetUsingGamepad(true)
-    ToggleSpellBook()
+    PlayerSpellsUtil.ToggleSpellBookFrame()
     local legend = PlayerSpellsFrame.SpellsFrameFooterinputLegend.promptContainerFrame
     local found = {}
     for _, prompt in ipairs({legend:GetChildren()}) do
