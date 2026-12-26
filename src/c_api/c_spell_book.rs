@@ -13,6 +13,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::state::{SimState, SpellFlyoutInfo, SpellFlyoutSlot};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::spell_lookup::spell_exists;
 use crate::spells;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -994,11 +995,7 @@ fn set_spell_trade_skill_link(state: &mut LuaState) -> LuaResult<u32> {
     let id =
         read_untainted_u32_argument(state, 1, "A_Admin.SetSpellTradeSkillLink", "spellID, link")?;
     let link = Option::<String>::from_stack(state, 2)?;
-    let known_recipe = i32::try_from(id)
-        .ok()
-        .and_then(crate::lua_api::globals::profession_data::get_recipe)
-        .is_some();
-    if spells::get_spell(id).is_none() && !known_recipe {
+    if !spell_exists(id) {
         return Err(rilua::runtime_error("unknown spell in trade skill link"));
     }
     let mut sim = borrow_state_mut(state)?;
@@ -1026,7 +1023,7 @@ fn set_spell_book_override_observation(state: &mut LuaState) -> LuaResult<u32> {
     };
     let base = read_id(1)?;
     let result = read_id(2)?;
-    if spells::get_spell(result as u32).is_none() {
+    if !spell_exists(result as u32) {
         return Err(rilua::runtime_error(
             "A_Admin.SetSpellBookOverrideObservation: result is not in the spell catalog",
         ));
@@ -1255,7 +1252,7 @@ fn c_spell_book_find_spell_override_by_id(state: &mut LuaState) -> LuaResult<u32
         .get(&spell_id)
         .copied()
         .unwrap_or(spell_id);
-    state.push(if spells::get_spell(spell_id as u32).is_some() {
+    state.push(if spell_exists(spell_id as u32) {
         Val::Num(f64::from(spell_id))
     } else {
         Val::Nil
@@ -1287,7 +1284,7 @@ fn c_spell_book_find_base_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     // C_Spell BaseSpellRelationships fixture is not evidence for this resolver.
     let base = overridden_spell(&*borrow_state(state)?, spell_id as u32);
     let spell_id = base.map_or(spell_id, |base| base as i32);
-    state.push(if spells::get_spell(spell_id as u32).is_some() {
+    state.push(if spell_exists(spell_id as u32) {
         Val::Num(f64::from(spell_id))
     } else {
         Val::Nil
