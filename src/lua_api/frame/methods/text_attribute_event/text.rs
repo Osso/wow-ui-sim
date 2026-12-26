@@ -462,12 +462,15 @@ fn refresh_dependent_wrap_heights(state: &mut LuaState, id: u64, edges: WrapDepe
 /// Whether `change` in a frame around `frame` can change its measured text.
 fn text_follows(frame: &crate::widget::Frame, change: MeasurementInputChange) -> bool {
     let scale = matches!(change, MeasurementInputChange::Scale);
-    auto_height_follows_layout(frame) || scale && auto_width_follows_pixels(frame)
+    auto_height_follows_layout(frame) || scale && auto_size_follows_pixels(frame)
 }
 
-/// Whether the text of `frame` sets its width, in whole screen pixels.
-fn auto_width_follows_pixels(frame: &crate::widget::Frame) -> bool {
-    frame.widget_type == WidgetType::FontString && frame.width_is_text_auto && !frame.has_no_text()
+/// Whether the text of `frame` sets its width or its height. Letters and lines
+/// take whole screen pixels, so the lines in a fixed width can change too.
+fn auto_size_follows_pixels(frame: &crate::widget::Frame) -> bool {
+    frame.widget_type == WidgetType::FontString
+        && (frame.width_is_text_auto || frame.height_is_text_auto)
+        && !frame.has_no_text()
 }
 
 /// Whether an auto text height can change without a change of the frame's own

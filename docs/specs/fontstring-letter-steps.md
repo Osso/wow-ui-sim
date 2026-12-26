@@ -14,7 +14,7 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 - [ ] `GetStringWidth` is the width of the widest explicit line. Each later line also has the step from the last letter before it to its first letter, and only the first line has the room of the outline before it. Drawing and wrapping do not add this step. **INFERRED**: an empty line keeps the letter before it, and no step crosses an icon.
 - [ ] A line wraps only when it is wider than its region. The region is rounded up to a whole pixel of the face. The space at the break does not count.
 - [ ] A letter before an inline icon has the width of a last letter, and no pair crosses the icon. Drawing starts the text after an icon on a whole pixel; measuring and wrapping do not round it. A color code changes nothing.
-- [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels.
+- [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels. In a fixed width the number of lines can change, so an automatic height follows, and the anchors on it.
 - [ ] A white space without a picture ends a line with `floor((P + 3) / 4)` as its bitmap width. It is not trimmed: `n` spaces are `n - 1` steps and one end width, and an empty text is 0. Its advance comes from the font.
 - [ ] The letter before the caret has its step if a letter follows, else its end width.
 - [ ] INFERRED: a wrapped line that is not the last one is as wide as the sum of its steps.
