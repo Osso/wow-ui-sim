@@ -851,7 +851,7 @@ pub struct SimState {
     #[cfg(modern_retail_api)]
     pub pending_spell_intros: HashSet<u32>,
     /// Supplied low-rank spell IDs for the current scenario. Forever computes them.
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(feature = "client-ptr")]
     pub spellbook_low_rank: HashSet<u32>,
     /// Class talent spell IDs supplied by the current talent catalog.
     pub spellbook_class_talents: HashSet<u32>,

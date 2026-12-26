@@ -719,7 +719,7 @@ macro_rules! build_empty_sim_state {
             spellbook_auto_cast: HashMap::new(),
             #[cfg(modern_retail_api)]
             pending_spell_intros: Default::default(),
-            #[cfg(not(feature = "client-wowforever"))]
+            #[cfg(feature = "client-ptr")]
             spellbook_low_rank: HashSet::new(),
             spellbook_class_talents: HashSet::new(),
             spellbook_loose_flyout_members: HashSet::new(),
