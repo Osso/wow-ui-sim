@@ -51,6 +51,7 @@ pub use sim_data_profile::global_strings;
 #[cfg(not(target_os = "linux"))]
 pub mod inspector_server_stub;
 pub mod install_paths;
+pub mod item_use_data;
 pub mod items;
 mod key_names;
 pub use key_names::ascii_control_key_to_letter;
