@@ -29,11 +29,11 @@ const CONSUMER_CHECK: &str = r#"
 "#;
 
 /// WM63 L23 section 2: the widest wrapped contribution is capped by the custom
-/// wrap value and shrunk to its fitted width. A right column on a different row
-/// only raises the unwrapped floor; it must not disable the shrink of the
-/// wrapped row, which keeps the selected width (WM72).
+/// wrap value and shrunk to its fitted width. A right column that any row shows stops
+/// the shrink (clean room answer 337, Q3: VERIFIED on Retail and PTR), and the wrapped
+/// row keeps the selected width (WM72).
 #[test]
-fn blizzard_tooltip_shrink_survives_a_sibling_right_column_row() {
+fn blizzard_tooltip_right_column_of_a_sibling_row_stops_the_shrink() {
     let env = setup_full_env();
     env.exec(&format!(
         r#"
@@ -59,11 +59,10 @@ fn blizzard_tooltip_shrink_survives_a_sibling_right_column_row() {
         local with_right = GameTooltip:GetWidth() - 20.48
         local row_width = GameTooltip:GetLeftLine(1):GetWidth()
 
-        assert(wrapped_only <= 200.01,
-            string.format("custom wrap value caps the wrapped candidate: %.3f", wrapped_only))
-        assert(math.abs(with_right - wrapped_only) < 0.5, string.format(
-            "a sibling right column must not disable shrink-to-fit: wrapped only %.3f, with right row %.3f",
-            wrapped_only, with_right))
+        assert(wrapped_only < 199, string.format(
+            "the widest line is shorter than the custom wrap value: %.3f", wrapped_only))
+        assert(math.abs(with_right - 200) < 0.05, string.format(
+            "a right column keeps the custom wrap value: %.3f", with_right))
         assert(math.abs(row_width - with_right) < 0.5, string.format(
             "wrapped left FontString keeps the selected width: row %.3f, content %.3f",
             row_width, with_right))

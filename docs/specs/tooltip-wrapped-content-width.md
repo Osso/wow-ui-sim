@@ -6,7 +6,8 @@ wrapped size. Source: `src/lua_api/tooltip.rs` (`TooltipData::select_content_wid
 shared by all sizing paths), `src/tooltip_measure.rs` (glyph-measured layout)
 and `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (estimated geometry on
 content changes before the measurement). Native evidence: WM63-L23 section 2 and WM72, Retail
-12.1.5.70688; clean room answer 336, VERIFIED on Retail, PTR, Forever and Mists. INFERRED for
+12.1.5.70688; clean room answers 336 and 337, VERIFIED on Retail, PTR, Forever and Mists.
+Answer 337 corrects 336: the shrink can reduce the width. INFERRED for
 Era and Anniversary: the rule of Mists. Wrath: see
 [wrath-tooltip-attachment](wrath-tooltip-attachment.md).
 
@@ -32,15 +33,16 @@ Era and Anniversary: the rule of Mists. Wrath: see
       determines the available wrapping width.
 - [x] A nonempty right text disables that row's requested wrap flag, also in a row of
       tooltip data; an empty or missing right text preserves the requested flag.
-- [x] Shrink-to-fit starts enabled. A wrapped row is re-measured at its assigned
-      width, and the widest fitted row can reduce the selected width.
+- [x] Shrink-to-fit starts enabled, and `ClearLines` enables it again. A wrapped row is
+      re-measured at its assigned width, and the widest fitted row can reduce the selected width
+      (VERIFIED on Retail, PTR and Forever). UNKNOWN: whether the space at a line break counts.
 - [x] The shrink cannot cross the unwrapped-row or explicit-minimum floor and
       cannot increase the selected width.
-- [x] A right column on another row only raises that floor; it does not disable
-      the shrink of the wrapped rows.
+- [x] A right text that any row shows stops the shrink of the wrapped rows.
 - [x] `SetMinimumWidth` with force enabled sends every row through wrapped sizing
       and disables the shrink path. Such a row is also drawn wrapped, with its right text
-      at the right edge.
+      at the right edge. The cap stays 230.4, the minimum is a floor, and right texts do not count.
+- [x] `ClearLines` sets the minimum width to 0 only without the force flag.
 - [x] The selected content width is assigned to each wrapped left FontString after
       subtracting that row's inset and attachment reservation.
 - [x] A build without `gui` measures a sized tooltip with glyphs, as a build with
@@ -69,14 +71,14 @@ Era and Anniversary: the rule of Mists. Wrath: see
 
 ## Tests asserting this spec
 
-- `tests/tooltip_wrap_width_lane.rs` — sibling right column does not disable
+- `tests/tooltip_wrap_width_lane.rs` — a sibling right column stops the
   shrink; the shrink stops at the unwrapped floor.
 - `tests/tooltip_geometry_lane.rs` — custom value as cap; cap and
   `SetMinimumWidth(..., true)` assigned to the left FontString.
 - `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (`mod tests`) —
   estimated geometry cap and cap-not-floor.
-- `tests/tooltip_row_source.rs` — column gap, wrapped row, minimum width and forced minimum
-  width on each client but Wrath.
+- `tests/tooltip_row_source.rs` — column gap, wrapped row, longest line, minimum width, forced
+  minimum width and `ClearLines` on each client but Wrath.
 - `tests/tooltip_text.rs` — `test_wrapped_line_does_not_expand_width`: the measured width.
 - `tests/tooltip_word_wrap_min_width.rs` — custom wrap width on wrapped-only
   content.

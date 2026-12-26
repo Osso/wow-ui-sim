@@ -27,11 +27,13 @@ fn blizzard_tooltip_wrap_cap_and_minimum_set_line_width() {
         r#"
         local text = string.rep("many words ", 40)
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
-        GameTooltip:SetShrinkToFitWrapped(false)
         GameTooltip:SetCustomWordWrapMinWidth(120)
         assert(GameTooltip:ProcessInfo({ tooltipData = { lines = {
             { type = 0, leftText = text, wrapText = true },
         } } }))
+        -- ProcessInfo calls ClearLines, which enables the shrink (clean room answer 337, Q3).
+        GameTooltip:SetShrinkToFitWrapped(false)
+        GameTooltip:Show()
         assert(math.abs(GameTooltip:GetWidth() - 140.48) < 0.1)
         assert(math.abs(GameTooltip:GetLeftLine(1):GetWidth() - 120) < 0.1)
         GameTooltip:SetCustomWordWrapMinWidth(200)

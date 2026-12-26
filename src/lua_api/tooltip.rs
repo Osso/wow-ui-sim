@@ -429,7 +429,7 @@ impl TooltipData {
     }
 
     /// The content width selected before outer padding, on each client but Wrath (WM63 L23
-    /// section 2; clean room answer 336).
+    /// section 2; clean room answers 336 and 337).
     ///
     /// A wrapped row contributes its intrinsic left width capped at the custom
     /// wrap value, or at 230.4 by default. Every other row contributes both
@@ -437,6 +437,8 @@ impl TooltipData {
     /// with the explicit minimum. `fitted_width` re-measures a wrapped row at
     /// its assigned text width; when shrink-to-fit is enabled the selected width
     /// shrinks to the widest fitted row without crossing the floor or growing.
+    /// A shown right text on any row stops that (answer 337, VERIFIED on Retail, PTR
+    /// and Forever).
     pub(crate) fn select_content_width(
         &self,
         rows: &[TooltipWidthRow],
@@ -459,9 +461,10 @@ impl TooltipData {
                 width = width.max(floor);
             }
         }
-        // The Classic clients have no pass that fits the wrapped rows (answer 336).
+        // The Classic clients have no pass that fits the wrapped rows (answers 336 and 337).
         let fits_rows = self.shrink_to_fit_wrapped && !crate::client_profile::ACTIVE.is_classic();
-        if fits_rows && !self.force_min_width {
+        let has_right_column = rows.iter().any(|row| row.right > 0.0);
+        if fits_rows && !self.force_min_width && !has_right_column {
             let mut fitted = floor;
             for (index, row) in rows.iter().enumerate() {
                 if !self.row_wraps(index) {

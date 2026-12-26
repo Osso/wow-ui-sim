@@ -25,8 +25,13 @@ pub(crate) fn inferred_clear_lines_preserving_font_string_state(
     tooltip.lines.clear();
     tooltip.anchored_left_lines = 0;
     tooltip.extra_inset = 0.0;
-    if is_wrath {
+    // VERIFIED on Retail, PTR and Forever (clean room answer 337, Q3).
+    tooltip.shrink_to_fit_wrapped = true;
+    // VERIFIED on Retail, PTR, Forever and Mists (answer 337, Q4): a forced width stays.
+    if is_wrath || !tooltip.force_min_width {
         tooltip.min_width = 0.0;
+    }
+    if is_wrath {
         tooltip.wrath_texture_rows.clear();
     }
     tooltip.spell_id = None;

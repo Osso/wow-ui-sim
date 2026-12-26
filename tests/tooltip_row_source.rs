@@ -323,3 +323,112 @@ fn a_row_with_right_text_does_not_wrap() {
     let (source, target) = widths(&wrapped, &plain);
     assert!((source - target).abs() < 0.01, "{source} {target}");
 }
+
+/// The content width that the glyphs of the filled `RowSource` give.
+#[cfg(not(feature = "client-wrath"))]
+fn content_width(fill: &str) -> f64 {
+    let measured = |fill: &str| {
+        let env = env_with(&format!(
+            "local tip = RowSource tip:AddLine('t') {fill} tip:Show()"
+        ));
+        let mut state = env.state().borrow_mut();
+        let id = state.widgets.get_id_by_name("RowSource").unwrap();
+        let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
+        let (width, _) = wow_ui_sim::tooltip_measure::measure_tooltip(&mut state, id, &mut fonts);
+        f64::from(width)
+    };
+    measured(fill) - measured("tip:SetMinimumWidth(900)") + 900.0
+}
+
+#[cfg(not(feature = "client-wrath"))]
+const WRAP_LIMIT: f64 = 230.4;
+
+/// A row of `count` equal words.
+#[cfg(not(feature = "client-wrath"))]
+fn words(count: usize, wrap: bool) -> String {
+    let text = vec!["wwwww"; count].join(" ");
+    format!("tip:AddLine('{text}', 1, 1, 1, {wrap})")
+}
+
+/// The width of the most words that go on one line at the wrap limit. UNKNOWN: whether the space
+/// at a line break counts, so the second value has it.
+#[cfg(not(feature = "client-wrath"))]
+fn longest_line() -> (f64, f64) {
+    let one_line = |count| content_width(&words(count, false));
+    let space = one_line(2) - 2.0 * one_line(1);
+    let lines = (1..=10).map(one_line);
+    let longest = lines.take_while(|width| *width <= WRAP_LIMIT).last();
+    let longest = longest.expect("one word is shorter than the wrap limit");
+    assert!(longest + space < WRAP_LIMIT - 1.0, "{longest} {space}");
+    (longest, longest + space)
+}
+
+/// Clean room answer 337, Q3: the longest line of a wrapped text sets the width on Retail, PTR and
+/// Forever (VERIFIED). Mists keeps the wrap limit (VERIFIED), and Era and Anniversary follow it
+/// (INFERRED). A right text on any row keeps the limit on each client.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_text_that_breaks_is_as_wide_as_its_longest_line() {
+    let text = words(10, true);
+    let (least, most) = longest_line();
+    for fill in [text.clone(), format!("tip:AddLine('short') {text}")] {
+        let width = content_width(&fill);
+        if wow_ui_sim::client_profile::ACTIVE.is_classic() {
+            assert!((width - WRAP_LIMIT).abs() < 0.05, "{fill}: {width}");
+        } else {
+            assert!(
+                width > least - 0.05 && width < most + 0.05,
+                "{fill}: {width} is not {least} or {most}"
+            );
+        }
+    }
+    let with_right = content_width(&format!("{text} tip:AddDoubleLine('a', 'b')"));
+    assert!((with_right - WRAP_LIMIT).abs() < 0.05, "{with_right}");
+}
+
+/// Clean room answer 337, Q4: the limit stays 230.4 with the force argument, and the minimum width
+/// is only a floor.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_forced_minimum_width_does_not_change_the_wrap_limit() {
+    let text = words(10, false);
+    let forced = content_width(&format!("tip:SetMinimumWidth(100, true) {text}"));
+    assert!((forced - WRAP_LIMIT).abs() < 0.05, "{forced}");
+    let short = content_width("tip:SetMinimumWidth(100, true) tip:AddLine('short')");
+    assert!((short - 100.0).abs() < 0.05, "{short}");
+}
+
+/// Clean room answer 337, Q4: VERIFIED on Retail, PTR, Forever and Mists, INFERRED on Era and
+/// Anniversary.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn clear_lines_keeps_only_a_forced_minimum_width() {
+    env_with(
+        r#"
+        local function width() return (RowSource:GetMinimumWidth()) end
+        RowSource:SetMinimumWidth(300)
+        RowSource:ClearLines()
+        assert(width() == 0, width())
+        RowSource:SetMinimumWidth(300, true)
+        RowSource:ClearLines()
+        assert(width() == 300, width())
+        "#,
+    );
+    let text = words(10, false);
+    let kept = content_width(&format!(
+        "tip:SetMinimumWidth(100, true) tip:ClearLines() {text}"
+    ));
+    assert!((kept - WRAP_LIMIT).abs() < 0.05, "{kept}");
+}
+
+/// Clean room answer 337, Q3. The other clients have no `SetShrinkToFitWrapped`.
+#[cfg(not(any(feature = "client-wrath", classic_client_api)))]
+#[test]
+fn clear_lines_turns_the_fit_of_wrapped_rows_on() {
+    let text = words(10, true);
+    let off = content_width(&format!("tip:SetShrinkToFitWrapped(false) {text}"));
+    assert!((off - WRAP_LIMIT).abs() < 0.05, "{off}");
+    let cleared = format!("tip:SetShrinkToFitWrapped(false) tip:ClearLines() {text}");
+    let on = content_width(&cleared);
+    assert!(on < WRAP_LIMIT - 1.0, "{on}");
+}
