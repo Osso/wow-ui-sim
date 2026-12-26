@@ -506,6 +506,10 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
             let measured: f64 = env.eval("return fs:GetStringHeight()").unwrap();
             let lines = (rendered_height / line_height).round();
             assert!((measured as f32 - lines * 13.2).abs() < 0.01);
+            // Without smooth scaling the drawn lines have whole pixels (answer 289).
+            if smooth {
+                assert!((measured as f32 - rendered_height).abs() < 0.01);
+            }
         }
         heights.push(cached_height);
     }
