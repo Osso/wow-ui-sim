@@ -2,6 +2,7 @@
 //! of the client. See `docs/specs/spell-usability.md`.
 
 use super::SimState;
+use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use std::collections::HashMap;
 
 impl SimState {
@@ -12,19 +13,24 @@ impl SimState {
         self.usability_watch.mark_dirty();
     }
 
-    /// A trainer and `A_Admin.LearnSpell` add one spell here. No action moves and no empty
-    /// slot is filled: the new spell takes the slots of the spells that it replaces.
-    /// Returns false for a known spell.
-    pub(crate) fn learn_spell(&mut self, spell_id: u32) -> bool {
+    /// A trainer and `A_Admin.LearnSpell` add one spell here. It takes the slots of the spells
+    /// that it replaces. Mists and Retail put another new spell in empty slots and get these
+    /// slots back. Returns `None` for a spell that was added before.
+    pub(crate) fn learn_spell(&mut self, spell_id: u32) -> Option<Vec<u32>> {
+        // Retail also knows the spells of its class catalogue.
+        let was_known = player_knows_spell(self, spell_id);
         if !self.known_spells.insert(spell_id) {
-            return false;
+            return None;
         }
         let replaced = source::remove_replaced_by(self, spell_id);
         replace_on_bar(&mut self.action_bars, &replaced, spell_id);
         // The seeded copy too, so that a seeded bar stays one.
         replace_on_bar(&mut self.player.seeded_action_bars, &replaced, spell_id);
         self.usability_watch.mark_dirty();
-        true
+        if was_known || !replaced.is_empty() {
+            return Some(Vec::new());
+        }
+        Some(crate::spell_auto_place::place(self, spell_id))
     }
 
     /// A bar that differs from the last seeded bar is the user's and stays.

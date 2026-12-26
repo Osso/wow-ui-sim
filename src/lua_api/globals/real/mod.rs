@@ -382,6 +382,7 @@ pub(crate) mod specialization_system;
 ))]
 pub(crate) mod spell_confirmation_prompts;
 pub mod spell_flyout_legacy;
+pub(crate) mod spell_intro;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
 pub(super) mod stdlib_arguments;

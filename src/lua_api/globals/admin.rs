@@ -1491,7 +1491,7 @@ pub(crate) fn change_and_compare_bar<T>(
 }
 
 /// Action buttons read a slot again only for its `ACTIONBAR_SLOT_CHANGED`.
-pub(super) fn publish_slot_changes(state: &mut LuaState, slots: &[u32]) -> LuaResult<()> {
+pub(crate) fn publish_slot_changes(state: &mut LuaState, slots: &[u32]) -> LuaResult<()> {
     for &slot in slots {
         super::state_backed_queries::dispatch_event_now(
             state,
@@ -1727,27 +1727,41 @@ fn set_spell_targeting(state: &mut LuaState) -> LuaResult<u32> {
 
 fn learn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let (is_new, slots) = change_and_compare_bar(state, |sim| {
-        let is_new = sim.learn_spell(id);
+    let (placed, changed) = change_and_compare_bar(state, |sim| {
+        let placed = sim.learn_spell(id);
         #[cfg(feature = "retail-12-1-5")]
         if crate::client_profile::ACTIVE.uses_retail_model() {
             // INFERRED host wiring: LearnSpell supplies a ranged-ID update input.
             crate::c_api::c_spell::record_ranged_auto_attack_spell(sim, id);
             sim.usability_watch.mark_dirty();
         }
-        is_new
+        placed
     })?;
-    if is_new {
-        publish_learned_spell(state, id, &slots)?;
+    if let Some(placed) = placed {
+        publish_learned_spell(state, id, &changed, &placed)?;
     }
     Ok(0)
 }
 
 /// The notifications of a learned spell, for a trainer and `A_Admin.LearnSpell`. INFERRED
-/// order: the learned event, the action slots, `SPELLS_CHANGED`.
-pub(crate) fn publish_learned_spell(state: &mut LuaState, id: u32, slots: &[u32]) -> LuaResult<()> {
+/// order: the learned event, the changed action slots, the slots where the client puts the
+/// spell, `SPELLS_CHANGED`.
+pub(crate) fn publish_learned_spell(
+    state: &mut LuaState,
+    id: u32,
+    changed: &[u32],
+    placed: &[u32],
+) -> LuaResult<()> {
     announce_learned_spell(state, id)?;
-    publish_slot_changes(state, slots)?;
+    publish_slot_changes(state, changed)?;
+    for &slot in placed {
+        let position = crate::spell_auto_place::position_on_page(slot);
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "SPELL_PUSHED_TO_ACTIONBAR",
+            &[id, slot, position].map(|number| Val::Num(f64::from(number))),
+        )?;
+    }
     notify_classic_spells_changed(state)
 }
 

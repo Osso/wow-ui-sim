@@ -203,10 +203,13 @@ static SPELL_IDS: &[u8] = include_bytes!("../data/spell_ids/era.bin");
 
 /// Whether the client has the spell, also when the simulator has no record of it.
 pub fn spell_exists(id: u32) -> bool {
-    let in_client = SPELL_IDS
-        .get(id as usize / 8)
-        .is_some_and(|&bits| bits & (1u8 << (id % 8)) != 0);
-    in_client || get_spell(id).is_some()
+    has_bit(SPELL_IDS, id) || get_spell(id).is_some()
+}
+
+/// Read a set of spell IDs with one bit for each ID; bit 0 of byte 0 is ID 0.
+pub(crate) fn has_bit(set: &[u8], id: u32) -> bool {
+    set.get(id as usize / 8)
+        .is_some_and(|&bits| bits & (1u8 << (id % 8)) != 0)
 }
 
 /// The name of a spell that an item casts or teaches.

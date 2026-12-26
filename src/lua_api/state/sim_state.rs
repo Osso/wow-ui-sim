@@ -849,6 +849,8 @@ pub struct SimState {
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
     #[cfg(modern_retail_api)]
     pub pending_spell_intros: HashSet<u32>,
+    /// Learned spells whose action slot waits for the global `SetBarSlotFromIntro`.
+    pub spell_intro_queue: Vec<crate::spell_auto_place::QueuedSpell>,
     /// Supplied low-rank spell IDs for the current scenario. Forever computes them.
     #[cfg(feature = "client-ptr")]
     pub spellbook_low_rank: HashSet<u32>,

@@ -296,6 +296,12 @@ impl ClientProfile {
         matches!(self, Self::Era | Self::Anniversary)
     }
 
+    /// The client puts a learned spell on the action bars and has the global
+    /// `SetBarSlotFromIntro` (clean room answers 275 and 276). `data/auto_place` has these two.
+    pub const fn places_learned_spells(self) -> bool {
+        matches!(self, Self::Mists | Self::Retail)
+    }
+
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
     pub const fn publishes_edit_mode_layouts(self) -> bool {
         !matches!(self, Self::Wrath)

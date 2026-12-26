@@ -1,0 +1,180 @@
+//! A newly learned spell goes to the action bars. See `docs/specs/spell-auto-place.md`.
+#![cfg(any(feature = "client-mists", feature = "client-retail"))]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// The mage spells 133, 116 and 122 are unknown to the default paladin.
+const HELPERS: &str = r#"
+    function spellAt(slot) return (select(2, GetActionInfo(slot))) end
+    function clearPageOne()
+        for slot = 1, 12 do
+            PickupAction(slot)
+            ClearCursor()
+        end
+    end
+    function fillPageOne()
+        for slot = 1, 12 do A_Admin.SetActionSlot(slot, 853) end
+    end
+    function record()
+        pushed, changed = {}, {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("SPELL_PUSHED_TO_ACTIONBAR")
+        frame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+        frame:SetScript("OnEvent", function(_, event, ...)
+            if event == "SPELL_PUSHED_TO_ACTIONBAR" then
+                table.insert(pushed, table.concat({...}, ","))
+            else
+                table.insert(changed, (...))
+            end
+        end)
+    end
+    function expect(list, text)
+        local found = table.concat(list, " ")
+        assert(found == text, "expected '" .. text .. "', got '" .. found .. "'")
+    end
+"#;
+
+fn run(code: &str) {
+    let env = WowLuaEnv::new().expect("environment");
+    env.exec(HELPERS).expect("helpers");
+    env.exec(code).expect("auto-place assertions");
+}
+
+#[test]
+fn a_spell_waits_for_the_intro_in_the_first_empty_slot() {
+    run(r#"
+        clearPageOne()
+        A_Admin.SetActionSlot(1, 853)
+        record()
+        A_Admin.LearnSpell(133)
+        A_Admin.LearnSpell(116)
+        expect(pushed, "133,2,2 116,3,3")
+        expect(changed, "")
+        assert(spellAt(2) == nil and spellAt(3) == nil)
+
+        SetBarSlotFromIntro(3)
+        expect(changed, "3")
+        assert(spellAt(2) == nil and spellAt(3) == 116)
+        SetBarSlotFromIntro("2")
+        expect(changed, "3 2")
+        assert(spellAt(2) == 133)
+    "#);
+}
+
+#[test]
+fn a_slot_is_written_from_the_queue_only_once() {
+    run(r#"
+        clearPageOne()
+        A_Admin.LearnSpell(133)
+        SetBarSlotFromIntro(1)
+        PickupAction(1)
+        ClearCursor()
+        record()
+        SetBarSlotFromIntro(1)
+        SetBarSlotFromIntro(5)
+        expect(changed, "")
+        assert(spellAt(1) == nil and spellAt(5) == nil)
+    "#);
+}
+
+#[test]
+fn a_full_first_page_sends_the_spell_to_the_bottom_left_bar() {
+    run(r#"
+        fillPageOne()
+        record()
+        A_Admin.LearnSpell(133)
+        expect(pushed, "133,61,1")
+        assert(spellAt(61) == nil)
+        SetBarSlotFromIntro(61)
+        assert(spellAt(61) == 133)
+    "#);
+}
+
+/// The queue belongs to the shown page.
+#[test]
+fn a_page_that_is_not_shown_gets_the_spell_at_once() {
+    run(r#"
+        clearPageOne()
+        C_ActionBar.SetActionBarPage(2)
+        record()
+        A_Admin.LearnSpell(133)
+        expect(pushed, "133,1,1")
+        expect(changed, "1")
+        assert(spellAt(1) == 133)
+    "#);
+}
+
+/// Rising Sun Kick has the three stance pages of the monk in its mask.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_page_mask_places_the_spell_on_each_of_its_pages() {
+    run(r#"
+        clearPageOne()
+        record()
+        A_Admin.LearnSpell(107428)
+        expect(pushed, "107428,73,1 107428,85,1 107428,97,1")
+        table.sort(changed)
+        expect(changed, "73 85 97")
+        assert(spellAt(1) == nil)
+        for _, slot in ipairs({ 73, 85, 97 }) do assert(spellAt(slot) == 107428) end
+    "#);
+}
+
+/// Blacksmithing, Defensive Stance and the mount Brown Horse are not placeable.
+#[test]
+fn some_spells_stay_off_the_bars() {
+    run(r#"
+        clearPageOne()
+        A_Admin.SetActionSlot(40, 116)
+        record()
+        for _, spell in ipairs({ 2018, 71, 458 }) do A_Admin.LearnSpell(spell) end
+        A_Admin.LearnSpell(116) -- already on a bar
+        expect(pushed, "")
+
+        C_CVar.SetCVar("AutoPushSpellToActionBar", "0")
+        A_Admin.LearnSpell(133)
+        expect(pushed, "")
+        C_CVar.SetCVar("AutoPushSpellToActionBar", "1")
+        A_Admin.LearnSpell(133) -- known
+        expect(pushed, "")
+        A_Admin.LearnSpell(122)
+        expect(pushed, "122,1,1")
+    "#);
+}
+
+/// The Retail paladin knows Hammer of Justice from the class catalogue.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_catalogue_spell_is_not_new() {
+    run(r#"
+        clearPageOne()
+        assert(C_SpellBook.IsSpellKnown(853))
+        record()
+        A_Admin.LearnSpell(853)
+        expect(pushed, "")
+    "#);
+}
+
+#[test]
+fn set_bar_slot_from_intro_needs_a_number() {
+    run(r#"
+        for _, argument in ipairs({ "none", true, {} }) do
+            local ok, message = pcall(SetBarSlotFromIntro, argument)
+            assert(not ok and message:find("Usage: SetBarSlotFromIntro(slot)", 1, true), message)
+        end
+        assert(not pcall(SetBarSlotFromIntro))
+    "#);
+}
+
+prefork_full_ui_case! {
+fn the_stock_intro_animation_fills_the_slot(env: &WowLuaEnv) {
+    env.exec(HELPERS).expect("helpers");
+    env.exec("clearPageOne() A_Admin.LearnSpell(133) assert(spellAt(1) == nil)")
+        .expect("queue the spell");
+    for _ in 0..40 {
+        env.fire_on_update(0.1).expect("animate the icon");
+    }
+    env.exec("assert(spellAt(1) == 133, tostring(spellAt(1)))")
+        .expect("the animation writes the slot");
+}
+}
