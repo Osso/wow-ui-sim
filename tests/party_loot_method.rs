@@ -447,7 +447,7 @@ fn loot_method_style_reads_rule_157_and_ignores_loot_method() {
         assert(select('#', query('ignored')) == 1, 'one result with ignored extra arguments')
         assert(query() == 0, 'missing style rule defaults to Mainline')
         A_Admin.SetGameRule('LootMethodStyle', Enum.LootMethodStyles.Vanilla)
-        assert(C_GameRules.GetGameRuleAsInt(157) == 1, 'rule state accepts numeric ID lookup')
+        assert(C_GameRules.GetGameRuleAsFloat(157) == 1, 'rule state accepts numeric ID lookup')
         assert(query() == Enum.LootMethodStyles.Vanilla, 'getter reads rule 157')
         for _, method in ipairs({0, 1}) do
             assert(C_PartyInfo.SetLootMethod(method), 'set loot method ' .. method)
@@ -458,7 +458,7 @@ fn loot_method_style_reads_rule_157_and_ignores_loot_method() {
         assert(C_PartyInfo.SetLootMethod(3), 'set group loot')
         assert(query() == Enum.LootMethodStyles.Vanilla, 'group loot does not change style')
         A_Admin.SetGameRule('LootMethodStyle', nil)
-        assert(C_GameRules.GetGameRuleAsInt(157) == 0, 'removed rule defaults to zero')
+        assert(C_GameRules.GetGameRuleAsFloat(157) == 0, 'removed rule defaults to zero')
         assert(query() == 0, 'getter follows removal of rule 157')
         "#,
     )
