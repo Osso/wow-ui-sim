@@ -11,7 +11,7 @@ const CLOSURE_OVERRIDES: &[BlizzardAddonOverride<'_>] = &[BlizzardAddonOverride 
 }];
 const CURRENCY_UPDATE_PROBE: &str = r#"
 local frame = AnimaDiversionFrame
-frame.mapID = C_Map.GetCurrentMapID()
+frame.mapID = C_Map.GetBestMapForUnit('player')
 frame.uiTextureKit = "Kyrian"
 frame.covenantData = {
     animaGemsFullSoundKit = 0,

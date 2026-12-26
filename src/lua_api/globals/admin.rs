@@ -100,8 +100,8 @@ use super::admin_zone_economy::{
     set_alt_key_down, set_bind_location, set_control_key_down, set_game_time, set_guild_emblem,
     set_guild_ranks, set_guild_roster, set_in_instance, set_instance_info, set_item_level,
     set_meta_key_down, set_money, set_mouse_over_frame, set_mouse_position, set_net_stats,
-    set_shift_key_down, set_store_frame_shown, set_sub_zone, set_timerunning_season_id, set_zone,
-    set_zone_pvp,
+    set_player_map, set_shift_key_down, set_store_frame_shown, set_sub_zone,
+    set_timerunning_season_id, set_zone, set_zone_pvp,
 };
 
 // ── Entry point ──────────────────────────────────────────────────────────────
@@ -913,6 +913,7 @@ fn register_zone_and_economy(b: TableBuilder) -> LuaResult<TableBuilder> {
             super::real::vehicle_seats::admin_enter_vehicle,
         )?;
     b.set_function("SetZone", set_zone)?
+        .set_function("SetPlayerMap", set_player_map)?
         .set_function("SetSubZone", set_sub_zone)?
         .set_function("SetBindLocation", set_bind_location)?
         .set_function("SetInstanceInfo", set_instance_info)?

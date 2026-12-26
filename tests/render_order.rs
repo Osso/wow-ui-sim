@@ -600,7 +600,7 @@ fn isolated_world_map_current_map_does_not_render_fog_of_war_without_db_entry() 
 fn exploration_sample_points(env: &wow_ui_sim::lua_api::WowLuaEnv) -> (f32, f32, f32, f32) {
     env.eval(
         r#"
-        local mapID = C_Map.GetCurrentMapID()
+        local mapID = C_Map.GetBestMapForUnit('player')
         local exploredRightX, exploredRightY
         local unexploredLeftX, unexploredLeftY
 

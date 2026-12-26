@@ -11,7 +11,7 @@ const CLOSURE_OVERRIDES: &[BlizzardAddonOverride<'_>] = &[BlizzardAddonOverride 
 }];
 const INSTALL_HIDE_SPY: &str = r#"
 local frame = AnimaDiversionFrame
-frame.mapID = C_Map.GetCurrentMapID()
+frame.mapID = C_Map.GetBestMapForUnit('player')
 frame.bolsterProgress = 0
 frame.covenantData = { animaChannelActiveSoundKit = 0 }
 frame:Show()

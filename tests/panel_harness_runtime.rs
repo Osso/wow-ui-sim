@@ -562,7 +562,7 @@ fn group_members_pin_acquire_keeps_data_provider_on_pin() {
             if not (map and map.ScrollContainer and map.ScrollContainer.Child) then
                 return "missing_map"
             end
-            map:SetMapID(C_Map.GetCurrentMapID())
+            map:SetMapID(C_Map.GetBestMapForUnit('player'))
 
             local provider = CreateFromMixins(GroupMembersDataProviderMixin)
             map:AddDataProvider(provider)

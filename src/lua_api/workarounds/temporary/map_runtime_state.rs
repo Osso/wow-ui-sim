@@ -387,10 +387,7 @@ mod tests {
         let result: String = env
             .eval(
                 r#"
-                C_Map.SetMapForQuestLog(TEST_MAP)
-                if C_Map.GetCurrentMapID() ~= TEST_MAP then
-                    return "bad_current_map"
-                end
+                A_Admin.SetPlayerMap(TEST_MAP)
                 if C_Map.GetBestMapForUnit("player") ~= TEST_MAP then
                     return "bad_best_map"
                 end

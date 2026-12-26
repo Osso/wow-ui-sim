@@ -44,7 +44,7 @@ fn world_map_events_tab_click_and_zone_switch_without_errors(env: &WowLuaEnv) {
                     return "events_tab_not_selected"
                 end
 
-                C_Map.SetMapForQuestLog(1)
+                WorldMapFrame:SetMapID(1)
 
                 if WorldMapFrame:GetMapID() ~= 1 then
                     return "quest_log_map_not_switched"
