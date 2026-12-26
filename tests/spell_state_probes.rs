@@ -109,6 +109,51 @@ fn is_spell_known_false_for_unknown_id() {
     assert!(!b);
 }
 
+/// Swift Palomino, a collected mount of the default character. No book lists it.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_spell_of_a_mount_is_known_while_the_mount_is_collected() {
+    env()
+        .exec(
+            r#"
+            local MOUNT, SPELL = C_MountJournal.GetMountFromSpell(23227), 23227
+            assert(IsSpellKnown(SPELL) and C_SpellBook.IsSpellKnown(SPELL))
+            assert(C_SpellBook.FindSpellBookSlotForSpell(SPELL) == nil)
+            A_Admin.SetMountCollected(MOUNT, false)
+            assert(not IsSpellKnown(SPELL))
+            A_Admin.SetMountCollected(MOUNT, true)
+            assert(IsSpellKnown(SPELL))
+            "#,
+        )
+        .expect("known mount spell");
+}
+
+/// Blacksmithing and Mining are the two professions of the default character.
+#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+#[test]
+fn the_spells_of_a_profession_are_known_until_it_is_abandoned() {
+    env()
+        .exec(
+            r#"
+            local function known(expected, ...)
+                for _, spell in ipairs({ ... }) do
+                    assert(IsSpellKnown(spell) == expected, spell)
+                end
+            end
+            known(true, 2018, 2575, 2576, 2657)
+            A_Admin.UnlearnProfession(186)
+            known(true, 2018)
+            known(false, 2575, 2576, 2657)
+            "#,
+        )
+        .expect("known profession spells");
+}
+
 #[test]
 fn is_spell_known_or_overrides_alias() {
     let env = env();

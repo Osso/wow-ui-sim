@@ -113,6 +113,7 @@ pub(crate) fn abandon_profession_impl(state: &mut LuaState, skill_line_id: i32) 
         Err(_) => return,
     };
     sim.crafting.unlearned_profession_ids.insert(skill_line_id);
+    sim.usability_watch.mark_dirty();
     if sim.crafting.active_base_profession_id == Some(skill_line_id) {
         sim.crafting.active_base_profession_id = None;
         sim.crafting.data_source_change = None;
@@ -130,6 +131,7 @@ pub(crate) fn relearn_profession_impl(state: &mut LuaState, skill_line_id: i32) 
         Err(_) => return,
     };
     sim.crafting.unlearned_profession_ids.remove(&skill_line_id);
+    sim.usability_watch.mark_dirty();
 }
 
 fn c_crafting_orders_get_order_claim_info(state: &mut LuaState) -> LuaResult<u32> {

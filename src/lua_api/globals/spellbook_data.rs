@@ -328,9 +328,38 @@ pub(crate) fn is_future_spell(lines: &[SkillLineData], spell_id: u32) -> bool {
     entries.any(|entry| entry.spell_id == spell_id && entry.is_future())
 }
 
-/// A learned spell or a spell of the player's catalogue.
+/// A learned spell, a spell of the player's catalogue or a spell that a mount or a profession
+/// supplies.
 pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
-    sim.known_spells.contains(&spell_id) || player_knows_catalogue_spell(sim, spell_id)
+    sim.known_spells.contains(&spell_id)
+        || player_knows_catalogue_spell(sim, spell_id)
+        || collection_supplies_spell(sim, spell_id)
+        || profession_supplies_spell(sim, spell_id)
+}
+
+/// `known_spells` does not hold the mounts, because the book lists each spell of that set.
+fn collection_supplies_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    #[cfg(collections_api)]
+    return crate::c_api::action_macros::is_collected_mount_spell(sim, spell_id);
+    #[cfg(not(collections_api))]
+    {
+        let _ = (sim, spell_id);
+        false
+    }
+}
+
+/// The spells of the two seeded professions, until the player abandons the profession. The
+/// catalogue of Retail and PTR has them.
+fn profession_supplies_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    if !cfg!(any(feature = "client-mists", feature = "client-wowforever")) {
+        return false;
+    }
+    let skill_line = match spell_id {
+        2018 => 164,
+        2575 | 2576 | 2657 => 186,
+        _ => return false,
+    };
+    !sim.crafting.unlearned_profession_ids.contains(&skill_line)
 }
 
 pub(crate) fn player_knows_catalogue_spell(

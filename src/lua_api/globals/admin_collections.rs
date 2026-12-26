@@ -289,6 +289,7 @@ fn update_mount_collection(state: &mut LuaState, mount_id: u32, collected: bool)
             mount.is_collected = collected;
             mount.is_usable = collected;
         }
+        st.usability_watch.mark_dirty();
     }
     publish_mount_usability_changed(state)?;
     Ok(0)
