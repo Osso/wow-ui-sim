@@ -1164,6 +1164,9 @@ const IMPLIED_ANCHOR_XML: &str = r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
     <FontString name="ImpliedLeftFont" virtual="true" justifyH="LEFT"/>
     <FontString name="ImpliedRightFont" virtual="true" justifyH="RIGHT"/>
     <FontString name="ImpliedInheritedFont" virtual="true" inherits="ImpliedRightFont"/>
+    <Font name="ImpliedFontObject" font="Fonts\FRIZQT__.TTF" height="17"/>
+    <Font name="ImpliedSharedName" font="Fonts\FRIZQT__.TTF" height="17"/>
+    <FontString name="ImpliedSharedName" virtual="true" justifyH="LEFT" mixin="ImpliedSharedMixin"/>
     <Frame name="ImpliedAnchorHost" parent="UIParent">
         <Size x="80" y="30"/>
         <Anchors><Anchor point="CENTER"/></Anchors>
@@ -1250,6 +1253,25 @@ fn center_added_to_template_default_points_keeps_the_parent_size() {
             return true
         end)()"#,
         "the two default points should still size the region",
+    );
+}
+
+/// Clean-room 230: the Font object wins over a font string template of its name.
+#[test]
+fn font_object_name_gives_no_default_point() {
+    let t = load_test_xml("font-object-implied-anchor", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            ImpliedSharedMixin = { FromTemplate = function() end }
+            for _, name in ipairs({ "ImpliedFontObject", "ImpliedSharedName" }) do
+                local region = ImpliedAnchorHost:CreateFontString(nil, "ARTWORK", name)
+                assert(region:GetNumPoints() == 0, name)
+                assert(select(2, region:GetFont()) == 17, name)
+                assert(region.FromTemplate == nil, name)
+            end
+            return true
+        end)()"#,
+        "a Font object should give its font and no point",
     );
 }
 

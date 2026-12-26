@@ -248,7 +248,11 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         None
     };
+    // Clean-room 230 (VERIFIED): a Font object hides a font string template with
+    // its name, so the template gives no mixin and no point.
+    let xml_template = font_template.filter(|name| !has_named_font_global(state, name));
     let child_id = create_font_string_for_parent(state, parent_id, font_template.into_iter())?;
+    apply_font_string_template_mixins(state, child_id, xml_template)?;
     push_font_string(state, child_id)?;
     crate::lua_api::globals::create_frame::apply_runtime_template_chain(
         state,
@@ -256,7 +260,7 @@ pub(super) fn create_font_string(state: &mut LuaState) -> LuaResult<u32> {
         frame_template,
         true,
     )?;
-    apply_font_template_default_point(state, child_id, parent_id, font_template)?;
+    apply_font_template_default_point(state, child_id, parent_id, xml_template)?;
     Ok(1)
 }
 
@@ -334,7 +338,8 @@ pub(crate) fn create_font_string_for_xml(state: &mut LuaState) -> LuaResult<u32>
     let parent_id = frame_id_from_stack_unrestricted(state, 1)?;
     let inherits = opt_string(state, 4);
     let names = crate::xml::xml_template_names(inherits.as_deref());
-    let id = create_font_string_for_parent(state, parent_id, names)?;
+    let id = create_font_string_for_parent(state, parent_id, names.clone())?;
+    apply_font_string_template_mixins(state, id, names)?;
     push_font_string(state, id)?;
     Ok(1)
 }
@@ -348,7 +353,7 @@ fn push_font_string(state: &mut LuaState, id: u64) -> LuaResult<()> {
 fn create_font_string_for_parent<'a>(
     state: &mut LuaState,
     parent_id: u64,
-    names: impl Iterator<Item = &'a str> + Clone,
+    names: impl Iterator<Item = &'a str>,
 ) -> LuaResult<u64> {
     use crate::widget::{DrawLayer, Frame, WidgetType};
     let name_raw = Option::<String>::from_stack(state, 2)?;
@@ -361,7 +366,7 @@ fn create_font_string_for_parent<'a>(
         fontstring.draw_layer = draw_layer;
     }
     let inherited_font_object =
-        apply_font_inherit_names(state, &mut fontstring, names.clone(), &mut HashSet::new());
+        apply_font_inherit_names(state, &mut fontstring, names, &mut HashSet::new());
     let child_id = fontstring.id;
     register_font_string(state, parent_id, fontstring)?;
     if let Some(name) = &name {
@@ -370,7 +375,6 @@ fn create_font_string_for_parent<'a>(
     if let Some(font_object) = inherited_font_object {
         store_font_object_for_frame(state, child_id, font_object)?;
     }
-    apply_font_string_template_mixins(state, child_id, names)?;
     Ok(child_id)
 }
 

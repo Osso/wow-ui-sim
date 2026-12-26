@@ -10,6 +10,7 @@ XML texture instances retain template anchors unless the instance declares its o
 - [ ] `CreateTexture` or `CreateMaskTexture` with a texture template without anchors gives the same two points; without a template it gives none, and `SetAtlas` and `SetSize` add none (**VERIFIED** for Mists; Retail and Forever have one **INFERRED** link, clean-room 229).
 - [ ] After those two points, `SetSize` and `SetPoint("CENTER")` without `ClearAllPoints` give three points, and `GetSize` stays the parent size (edges win: **VERIFIED** for Mists, **INFERRED** for Retail and Forever; the size: **INFERRED**).
 - [ ] `CreateFontString` with a found font string template without anchors has one point on its parent: `LEFT` for `justifyH` LEFT, `RIGHT` for RIGHT, else `CENTER`. A later `SetPoint` adds or replaces only its own slot (**VERIFIED**, clean-room 229).
+- [ ] `CreateFontString` with the name of a Font object gives no point. The Font object also wins over a font string template of the same name (**VERIFIED** Retail and Mists, clean-room 230; **INFERRED** the other clients).
 - [ ] A button slot texture with `useAtlasSize="true"` has its atlas size (**INFERRED** from the Forever LFG category), and `Texture:SetAtlas` does not change the shown state of a highlight slot (**INFERRED**, clean-room 229). Shown-flag rules: [button highlight](button-locked-highlight-rendering.md).
 
 ## How it works
@@ -36,7 +37,6 @@ XML texture instances retain template anchors unless the instance declares its o
 - [ ] `CreateTexture` with a texture template does not apply the template anchors or `setAllPoints` with a `relativeTo`.
 - [ ] `CreateFontString` with a font string template does not apply the template anchors or `setAllPoints`.
 - [ ] A region with an edge, the center and a set size keeps its set size. Native takes the size from the two points (**INFERRED**, clean-room 229).
-- [ ] `CreateFontString` with a Font object name and no template gets no point. The native result is **UNKNOWN**.
 - [ ] Complete merged-tree preservation proof. PTR and Retail original spellbook tests and the synthetic anchor regression pass. The synthetic case also passes on Forever; its Retail-geometry spellbook fixtures still fail and do not establish a resolver regression.
 
 ## Out of scope
