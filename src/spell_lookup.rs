@@ -205,7 +205,7 @@ static SPELL_IDS: &[u8] = include_bytes!("../data/spell_ids/era.bin");
 pub fn spell_exists(id: u32) -> bool {
     let in_client = SPELL_IDS
         .get(id as usize / 8)
-        .is_some_and(|bits| bits & (1 << (id % 8)) != 0);
+        .is_some_and(|&bits| bits & (1u8 << (id % 8)) != 0);
     in_client || get_spell(id).is_some()
 }
 
