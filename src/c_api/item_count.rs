@@ -1,6 +1,9 @@
 //! `C_Item.GetItemCount`: owned items by the place that holds them.
 //! See `docs/specs/item-count.md`.
 
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_charges::{charges_left, full_charges};
+use crate::c_api::item_spell::item_equip::identity_at;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state;
@@ -8,7 +11,6 @@ use crate::lua_api::state::classic_bag_layout::{BANK_CONTAINER, KEYRING_CONTAINE
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_data_profile::item_charges::ITEM_CHARGES;
 use sim_inventory::{ACCOUNT_BANK_TYPE, CARRIED_BAG_IDS, modern_bank_type};
 
 /// `Enum.BagIndex.Keyring` of Forever; Retail and PTR keep a bank there.
@@ -31,12 +33,6 @@ struct CountScope {
 }
 
 impl CountScope {
-    const CARRIED: Self = Self {
-        bank: false,
-        uses: false,
-        account_bank: false,
-    };
-
     fn from_arguments(state: &LuaState) -> Self {
         let is_set = |index| !matches!(stack_val(state, index), Val::Nil | Val::Bool(false));
         Self {
@@ -116,20 +112,38 @@ fn count_items(sim: &SimState, item_id: u32, scope: &CountScope) -> i64 {
     stored + worn
 }
 
-/// Charges of an unstackable item that its last charge destroys. INFERRED: the item
-/// has all of them; the simulator does not track used ones.
-fn destroying_charges(item_id: u32) -> Option<i64> {
-    ITEM_CHARGES
-        .binary_search_by_key(&item_id, |&(item, _)| item)
-        .ok()
-        .map(|index| i64::from(ITEM_CHARGES[index].1))
+/// An item that does not stack and that its last charge destroys counts by its charges
+/// (clean-room 99).
+fn counts_by_charges(sim: &SimState, item_id: u32) -> bool {
+    let unstackable = sim
+        .item_info(item_id)
+        .is_some_and(|item| item.stackable <= 1);
+    unstackable && full_charges(item_id) < 0
 }
 
-/// The charge scan replaces the count and reads only carried items (clean-room 99).
+/// The charges left of the carried items (clean-room 99).
+fn carried_charges(sim: &SimState, item_id: u32) -> i64 {
+    let is_carried = |store| store == Some(Store::Carried);
+    let stored = sim
+        .bag_items
+        .iter()
+        .filter(|&(&(bag, _), item)| item.item_id == item_id && is_carried(store_of_container(bag)))
+        .map(|(_, item)| item.owned_identity);
+    let worn = worn_items(sim)
+        .filter(|&(slot, id)| id == item_id && is_carried(store_of_inventory_slot(sim, slot)))
+        .map(|(slot, _)| identity_at(sim, ItemSlot::Equipment(slot)));
+    stored
+        .chain(worn)
+        .map(|identity| i64::from(charges_left(sim, item_id, identity)))
+        .sum()
+}
+
+/// The charge scan replaces a count above zero.
 fn count_with_uses(sim: &SimState, item_id: u32, count: i64) -> i64 {
-    match destroying_charges(item_id) {
-        Some(charges) if count > 0 => charges * count_items(sim, item_id, &CountScope::CARRIED),
-        _ => count,
+    if count > 0 && counts_by_charges(sim, item_id) {
+        carried_charges(sim, item_id)
+    } else {
+        count
     }
 }
 

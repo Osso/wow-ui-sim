@@ -18,6 +18,7 @@ mod gem_link_field;
 pub(crate) mod helpers;
 mod item_attachments;
 pub(crate) mod item_cast;
+pub(crate) mod item_charges;
 pub mod item_child;
 mod item_classifiers;
 pub mod item_confirmations;

@@ -1,10 +1,8 @@
-//! The use of an item: the checks of the item, the cast of its use spell, its cooldown and its
-//! stack. See `docs/specs/item-use.md`.
+//! The use of an item: the checks of the item, the cast of its use spell, and its cooldown. See `docs/specs/item-use.md`.
 
 use super::item_effects::{selected_item_spell, selected_use_effect, selected_use_spell};
-use super::item_equip::{ensure_identity, find_identity_slot, missing_requirement};
+use super::item_equip::{ensure_identity, missing_requirement};
 use crate::c_api::charge_state::spent_charge_recovery;
-use crate::c_api::gem_socketing::use_up_one;
 use crate::c_api::item_location::ItemSlot;
 use crate::item_use_data::item_use;
 use crate::lua_api::game_data::{CastItem, SpellCooldownState};
@@ -15,9 +13,6 @@ use crate::lua_api::state::SimState;
 use crate::spell_recovery::{category_cooldown_ms, own_cooldown_ms, use_spell_waits_for_global};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-
-/// `ItemEffect.Charges` of an item that one use takes from its stack.
-const TAKES_ONE: i32 = -1;
 
 /// The cooldowns that a cast starts, in milliseconds; 0 is no cooldown and no category.
 pub(crate) struct CastTimes {
@@ -135,22 +130,6 @@ pub(crate) fn cast_toy(state: &mut LuaState, item_id: u32) -> LuaResult<()> {
         identity: None,
     };
     cast_item_spell(state, spell_id, item, None)
-}
-
-/// Take the used item from its stack. Returns the bag that changed.
-///
-/// Items with more than one charge keep their count, and a worn item stays: the bag and equipment
-/// records have no field for the charges.
-pub(crate) fn take_used_item(sim: &mut SimState, item: &CastItem) -> Option<i32> {
-    let &(_, effect, ..) = selected_use_effect(item.item_id)?;
-    if item_use(effect).charges != TAKES_ONE {
-        return None;
-    }
-    let ItemSlot::Bag(bag, slot) = find_identity_slot(sim, item.identity?)? else {
-        return None;
-    };
-    use_up_one(sim, (bag, slot));
-    Some(bag)
 }
 
 /// The error of an item that waits for its cooldown. VERIFIED on Retail and Mists (clean room answer

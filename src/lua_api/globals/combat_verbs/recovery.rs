@@ -1,7 +1,10 @@
 //! The cooldowns that a cast starts. See `docs/specs/spell-recovery.md`.
 
 use crate::c_api::charge_state::{spend_charge, store_recovered_charges};
-use crate::c_api::item_spell::item_cast::{CastTimes, take_used_item};
+use crate::c_api::cursor_hold;
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_cast::CastTimes;
+use crate::c_api::item_spell::item_charges::spend_item_charge;
 use crate::c_api::new_items::publish_bag_updates;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
@@ -10,8 +13,8 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::spell_recovery::{
     category_spells, cooldown_categories, hasted_global_cooldown_ms, use_spell_waits_for_global,
 };
-use rilua::Val;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 
 /// The changes that one drain of the event queue publishes: each event once, however many casts and
@@ -23,7 +26,8 @@ pub(crate) struct CooldownNotice {
     /// The spells whose cooldown started; nothing for a change without a spell.
     sources: Vec<Option<u32>>,
     bag_cooldown: bool,
-    changed_bag: Option<i32>,
+    /// The place of the used item.
+    changed_slot: Option<ItemSlot>,
 }
 
 impl CooldownNotice {
@@ -90,7 +94,7 @@ impl CooldownNotice {
             }
             self.add_stored_cooldown(spell_id, item);
         }
-        self.changed_bag = item.and_then(|item| take_used_item(sim, item));
+        self.changed_slot = item.and_then(|item| spend_item_charge(sim, item));
     }
 
     /// VERIFIED (clean room answer 306, C): the cooldown of a normal spell also updates the bags on
@@ -118,10 +122,10 @@ impl CooldownNotice {
     /// `BAG_UPDATE` before the others. UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the
     /// charges; the simulator does not send it.
     pub(crate) fn publish(self, state: &mut LuaState) {
-        if let Some(bag) = self.changed_bag
-            && let Err(error) = publish_bag_updates(state, [bag])
+        if let Some(slot) = self.changed_slot
+            && let Err(error) = publish_used_item(state, slot)
         {
-            tracing::error!(%error, bag, "failed to publish the bag of a used item");
+            tracing::error!(%error, ?slot, "failed to publish the place of a used item");
         }
         if !self.sources.is_empty() {
             fire_named_event_state(state, "ACTIONBAR_UPDATE_COOLDOWN", &[]);
@@ -129,7 +133,7 @@ impl CooldownNotice {
         if self.bag_cooldown {
             fire_named_event_state(state, "BAG_UPDATE_COOLDOWN", &[]);
         }
-        if self.changed_bag.is_some() {
+        if matches!(self.changed_slot, Some(ItemSlot::Bag(..))) {
             fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
         }
         if self.charges {
@@ -138,6 +142,14 @@ impl CooldownNotice {
         for source in self.sources {
             fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &cooldown_event_args(source));
         }
+    }
+}
+
+/// The events of a worn item are those of any item that leaves its slot (INFERRED).
+fn publish_used_item(state: &mut LuaState, slot: ItemSlot) -> LuaResult<()> {
+    match slot {
+        ItemSlot::Bag(bag, _) => publish_bag_updates(state, [bag]),
+        ItemSlot::Equipment(_) => cursor_hold::publish_source(state, Some(slot)),
     }
 }
 
