@@ -68,16 +68,36 @@ impl CooldownNotice {
             || CastTimes::of_spell(spell_id),
             |item| CastTimes::of_item(item.item_id, spell_id),
         );
+        self.start_own_cooldown(sim, spell_id, item, times.own_ms);
+        self.start_category_cooldown(sim, spell_id, item, &times);
+        self.changed_bag = item.and_then(|item| take_used_item(sim, item));
+    }
+
+    fn start_own_cooldown(
+        &mut self,
+        sim: &mut SimState,
+        spell_id: u32,
+        item: Option<&CastItem>,
+        time_ms: u32,
+    ) {
         let now = sim.clock_elapsed().as_secs_f64();
-        if times.own_ms > 0 {
+        if time_ms > 0 {
             match item {
-                Some(item) => {
-                    start_cooldown(&mut sim.item_cooldowns, item.item_id, now, times.own_ms)
-                }
-                None => start_cooldown(&mut sim.spell_cooldowns, spell_id, now, times.own_ms),
+                Some(item) => start_cooldown(&mut sim.item_cooldowns, item.item_id, now, time_ms),
+                None => start_cooldown(&mut sim.spell_cooldowns, spell_id, now, time_ms),
             }
             self.add_stored_cooldown(spell_id, item);
         }
+    }
+
+    fn start_category_cooldown(
+        &mut self,
+        sim: &mut SimState,
+        spell_id: u32,
+        item: Option<&CastItem>,
+        times: &CastTimes,
+    ) {
+        let now = sim.clock_elapsed().as_secs_f64();
         if times.category > 0 && times.category_ms > 0 {
             start_cooldown(
                 &mut sim.category_cooldowns,
@@ -90,7 +110,6 @@ impl CooldownNotice {
             }
             self.add_stored_cooldown(spell_id, item);
         }
-        self.changed_bag = item.and_then(|item| take_used_item(sim, item));
     }
 
     /// VERIFIED (clean room answer 306, C): the cooldown of a normal spell also updates the bags on
