@@ -1,6 +1,6 @@
 //! Full profile-pinned item effects, sparse metadata, and source provenance.
 
-use super::super::csv_util::{escape_str, parse_csv_line, read_csv_records};
+use super::super::csv_util::{parse_csv_line, read_csv_records};
 use super::{field, header_index};
 use clap::ValueEnum;
 use serde_json::{Value, json};
@@ -58,7 +58,6 @@ struct InputTable {
 #[derive(Debug)]
 struct Catalog {
     rows: Vec<EffectRow>,
-    names: BTreeMap<u32, String>,
     unresolved: Vec<(u32, u32)>,
     source_associations: usize,
     has_specialization_ids: bool,
@@ -82,18 +81,15 @@ pub(super) fn run(
     } else {
         Some(read_table("ItemXItemEffect", &build, csv_dir)?)
     };
-    let names = read_table("SpellName", &build, csv_dir)?;
     let mut catalog = build_catalog(
         &effects.records,
         relations.as_ref().map(|table| table.records.as_slice()),
-        &names.records,
     )?;
     let source_effect_rows = catalog.rows.len();
     let mut sources = vec![effects.source];
     if let Some(relations) = relations {
         sources.push(relations.source);
     }
-    sources.push(names.source);
     let baseline = if profile == Profile::Retail {
         let (preserved, source) = read_retail_baseline(retail_baseline)?;
         let receipt = merge_retail_baseline(&mut catalog, preserved)?;
@@ -103,18 +99,7 @@ pub(super) fn run(
     };
     catalog.rows.sort_unstable();
     catalog.unresolved.sort_unstable();
-    let used_spells: BTreeSet<u32> = catalog
-        .rows
-        .iter()
-        .filter_map(|row| u32::try_from(row.2).ok())
-        .collect();
-    catalog.names.retain(|id, _| used_spells.contains(id));
     let metadata = sparse_metadata(&catalog.rows)?;
-    let missing_names: BTreeSet<u32> = used_spells
-        .iter()
-        .copied()
-        .filter(|id| !catalog.names.contains_key(id))
-        .collect();
     let missing_effects: BTreeSet<u32> = catalog.unresolved.iter().map(|row| row.1).collect();
     let output = format!("crates/sim-data-profile/data/item_effects_{profile_name}.rs");
     let command = format!("wow-cli generate items --profile {profile_name} --build {build}");
@@ -131,10 +116,8 @@ pub(super) fn run(
         "resolved_source_effect_rows": source_effect_rows,
         "output_effect_rows": catalog.rows.len(),
         "output_metadata_rows": metadata.len(),
-        "output_spell_name_rows": catalog.names.len(),
         "unresolved_associations": catalog.unresolved,
         "missing_item_effect_ids": missing_effects,
-        "missing_spell_name_ids": missing_names,
         "metadata_columns": {
             "ChrSpecializationID": catalog.has_specialization_ids,
             "PlayerConditionID": catalog.has_player_condition_ids,
@@ -165,10 +148,9 @@ pub(super) fn run(
         serde_json::to_string_pretty(&provenance)? + "\n",
     )?;
     println!(
-        "{profile_name} {build}: {} effect rows, {} sparse metadata rows, {} spell names; {} unresolved associations",
+        "{profile_name} {build}: {} effect rows, {} sparse metadata rows; {} unresolved associations",
         catalog.rows.len(),
         metadata.len(),
-        catalog.names.len(),
         catalog.unresolved.len(),
     );
     println!("Output: {output}");
@@ -250,7 +232,6 @@ fn require_columns(table: &str, index: &HashMap<String, usize>, columns: &[&str]
 fn build_catalog(
     effect_records: &[String],
     relation_records: Option<&[String]>,
-    name_records: &[String],
 ) -> Result<Catalog> {
     let index = header_index(effect_records.first().ok_or("empty ItemEffect.csv")?);
     require_columns(
@@ -285,18 +266,6 @@ fn build_catalog(
             return Err(format!("duplicate ItemEffect.ID {id}").into());
         }
     }
-    let index = header_index(name_records.first().ok_or("empty SpellName.csv")?);
-    require_columns("SpellName", &index, &["ID", "Name_lang"])?;
-    let mut names = BTreeMap::new();
-    for record in &name_records[1..] {
-        let fields = parse_csv_line(record);
-        let id = field(&fields, &index, "ID").parse::<u32>()?;
-        let name = field(&fields, &index, "Name_lang").to_owned();
-        if names.insert(id, name).is_some() {
-            return Err(format!("duplicate SpellName.ID {id}").into());
-        }
-    }
-
     let (associations, effect_column, item_column, table) = match relation_records {
         Some(records) => (records, "ItemEffectID", "ItemID", "ItemXItemEffect"),
         None => (effect_records, "ID", "ParentItemID", "ItemEffect"),
@@ -336,7 +305,6 @@ fn build_catalog(
     rows.sort_unstable();
     Ok(Catalog {
         rows,
-        names,
         unresolved,
         source_associations,
         has_specialization_ids,
@@ -382,7 +350,6 @@ fn read_retail_baseline(path: Option<&Path>) -> Result<(Catalog, Value)> {
         "bytes": normalized.len(),
         "normalization": "CRLF to LF",
         "effect_rows": catalog.rows.len(),
-        "spell_name_rows": catalog.names.len(),
     });
     Ok((catalog, source))
 }
@@ -392,12 +359,11 @@ fn parse_retail_baseline(source: &str) -> Result<Catalog> {
     // Parse that exact historical format as data; never execute the source.
     let mut array = "";
     let mut rows = Vec::new();
-    let mut names = BTreeMap::new();
     for line in source.lines() {
         if line.starts_with("pub static ITEM_EFFECTS:") {
             array = "effects";
         } else if line.starts_with("pub static ITEM_SPELL_NAMES:") {
-            array = "names";
+            array = "other";
         } else if let Some(tuple) = line
             .trim()
             .strip_prefix('(')
@@ -425,23 +391,17 @@ fn parse_retail_baseline(source: &str) -> Result<Catalog> {
                         condition,
                     ));
                 }
-                "names" => {
-                    let (spell, name): (u32, String) = serde_json::from_str(&json)?;
-                    if names.insert(spell, name).is_some() {
-                        return Err(format!("duplicate historical spell name {spell}").into());
-                    }
-                }
+                "other" => {}
                 _ => return Err("tuple outside the historical item arrays".into()),
             }
         }
     }
-    if rows.is_empty() || names.is_empty() {
-        return Err("historical Retail mapping has missing arrays".into());
+    if rows.is_empty() {
+        return Err("historical Retail mapping has no effect array".into());
     }
     let source_associations = rows.len();
     Ok(Catalog {
         rows,
-        names,
         unresolved: Vec::new(),
         source_associations,
         has_specialization_ids: true,
@@ -495,21 +455,10 @@ fn merge_retail_baseline(catalog: &mut Catalog, baseline: Catalog) -> Result<Val
     catalog
         .unresolved
         .retain(|association| !preserved.contains_key(association));
-    let mut restored_names = 0;
-    let mut added_names = 0;
-    for (spell, name) in baseline.names {
-        match catalog.names.insert(spell, name.clone()) {
-            Some(current) if current != name => restored_names += 1,
-            None => added_names += 1,
-            _ => {}
-        }
-    }
     Ok(json!({
-        "policy": "Preserve historical association values and spell-name spelling; retain all new source associations.",
+        "policy": "Preserve historical association values; retain all new source associations.",
         "historical_associations_added": added_count,
         "source_associations_restored": restored_rows,
-        "historical_names_added": added_names,
-        "source_names_restored": restored_names,
     }))
 }
 
@@ -560,11 +509,6 @@ fn write_catalog(
     for &(effect, specialization, condition) in metadata {
         writeln!(out, "    ({effect}, {specialization}, {condition}),")?;
     }
-    writeln!(out, "];\n\n#[rustfmt::skip]")?;
-    writeln!(out, "pub static ITEM_SPELL_NAMES: &[(u32, &str)] = &[")?;
-    for (spell, name) in &catalog.names {
-        writeln!(out, "    ({spell}, \"{}\"),", escape_str(name))?;
-    }
     writeln!(out, "];")
 }
 
@@ -578,13 +522,12 @@ mod tests {
     }
 
     #[test]
-    fn all_effect_rows_survive_with_signed_spells_missing_names_and_sparse_metadata() {
+    fn all_effect_rows_survive_with_signed_spells_and_sparse_metadata() {
         let effects = records(
             "ID,SpellID,TriggerType,LegacySlotIndex,ChrSpecializationID,PlayerConditionID\n1,100,1,0,0,0\n2,200,0,2,71,0\n3,-1,0,1,0,9\n4,0,0,9,0,0\n",
         );
         let relations = records("ItemID,ItemEffectID\n10,1\n10,2\n10,2\n20,3\n30,4\n40,99\n");
-        let names = records("ID,Name_lang\n100,Passive\n200,\n");
-        let catalog = build_catalog(&effects, Some(&relations), &names).unwrap();
+        let catalog = build_catalog(&effects, Some(&relations)).unwrap();
         assert_eq!(
             catalog.rows,
             [
@@ -595,7 +538,6 @@ mod tests {
                 (30, 4, 0, 0, 9, 0, 0),
             ]
         );
-        assert_eq!(catalog.names[&200], "");
         assert_eq!(catalog.unresolved, [(40, 99)]);
         assert_eq!(catalog.source_associations, 6);
         assert_eq!(
@@ -610,8 +552,7 @@ mod tests {
         let effects = records(
             "ID,SpellID,TriggerType,LegacySlotIndex,ChrSpecializationID,ParentItemID\n1,100,1,0,0,10\n2,-1,0,2,0,10\n3,300,0,1,0,0\n",
         );
-        let names = records("ID,Name_lang\n100,Passive\n300,Unassociated\n");
-        let catalog = build_catalog(&effects, None, &names).unwrap();
+        let catalog = build_catalog(&effects, None).unwrap();
         assert_eq!(
             catalog.rows,
             [(10, 1, 100, 1, 0, 0, 0), (10, 2, -1, 0, 2, 0, 0)]
@@ -625,10 +566,9 @@ mod tests {
     #[test]
     fn duplicate_effect_records_and_conflicting_sparse_values_are_rejected() {
         let effects = records("ID,SpellID,TriggerType,LegacySlotIndex\n1,100,0,0\n1,200,0,1\n");
-        let names = records("ID,Name_lang\n100,Name\n");
         let relations = records("ItemID,ItemEffectID\n10,1\n");
         assert_eq!(
-            build_catalog(&effects, Some(&relations), &names)
+            build_catalog(&effects, Some(&relations))
                 .unwrap_err()
                 .to_string(),
             "duplicate ItemEffect.ID 1"
@@ -642,14 +582,13 @@ mod tests {
     }
 
     #[test]
-    fn historical_retail_preservation_keeps_old_rows_names_and_all_new_associations() {
+    fn historical_retail_preservation_keeps_old_rows_and_all_new_associations() {
         let old = "pub static ITEM_EFFECTS: &[(u32,u32,u32,i32,i32,u32,u32)] = &[\n    (10, 1, 100, 0, 0, 71, 9),\n    (30, 3, 300, 1, 0, 0, 0),\n];\npub static ITEM_SPELL_NAMES: &[(u32,&str)] = &[\n    (100, \"Old\\nspelling\"),\n    (300, \"Preserved\"),\n];\n";
         let effects = records(
             "ID,SpellID,TriggerType,LegacySlotIndex,ChrSpecializationID,PlayerConditionID\n1,101,0,0,0,0\n2,200,0,0,0,0\n",
         );
         let relations = records("ItemID,ItemEffectID\n10,1\n20,2\n20,2\n");
-        let names = records("ID,Name_lang\n100,Changed\n101,New\n200,New association\n");
-        let mut catalog = build_catalog(&effects, Some(&relations), &names).unwrap();
+        let mut catalog = build_catalog(&effects, Some(&relations)).unwrap();
         let receipt =
             merge_retail_baseline(&mut catalog, parse_retail_baseline(old).unwrap()).unwrap();
         catalog.rows.sort_unstable();
@@ -662,15 +601,12 @@ mod tests {
                 (30, 3, 300, 1, 0, 0, 0),
             ]
         );
-        assert_eq!(catalog.names[&100], "Old\nspelling");
         assert_eq!(receipt["historical_associations_added"], 1);
         assert_eq!(receipt["source_associations_restored"], 1);
-        assert_eq!(receipt["source_names_restored"], 1);
     }
 
     #[test]
     fn retail_preservation_rejects_unknown_metadata_on_new_associations() {
-        let names = records("ID,Name_lang\n100,Preserved\n200,New association\n");
         let relations = records("ItemID,ItemEffectID\n20,2\n");
         let baseline_effects = records(
             "ID,SpellID,TriggerType,LegacySlotIndex,ChrSpecializationID,PlayerConditionID\n1,100,0,0,71,9\n",
@@ -686,10 +622,9 @@ mod tests {
                 "ID,SpellID,TriggerType,LegacySlotIndex,ChrSpecializationID\n2,200,0,0,0\n",
             ),
         ] {
-            let mut catalog = build_catalog(&records(source), Some(&relations), &names).unwrap();
+            let mut catalog = build_catalog(&records(source), Some(&relations)).unwrap();
             let original_rows = catalog.rows.clone();
-            let baseline =
-                build_catalog(&baseline_effects, Some(&baseline_relations), &names).unwrap();
+            let baseline = build_catalog(&baseline_effects, Some(&baseline_relations)).unwrap();
             assert_eq!(
                 merge_retail_baseline(&mut catalog, baseline)
                     .unwrap_err()
@@ -715,7 +650,6 @@ mod tests {
         assert_eq!(table.source["columns"], json!(["ID", "Name_lang"]));
         let catalog = Catalog {
             rows: vec![(10, 1, 100, 1, 0, 0, 0)],
-            names: BTreeMap::from([(100, "First\r\n\"Second\"".to_owned())]),
             unresolved: vec![],
             source_associations: 1,
             has_specialization_ids: false,
@@ -726,24 +660,13 @@ mod tests {
         let text = String::from_utf8(output).unwrap();
         assert!(text.contains("HAS_PLAYER_CONDITION_IDS: bool = false"));
         assert!(text.contains("(10, 1, 100, 1, 0),"));
-        assert!(text.contains(r#"(100, "First\r\n\"Second\""),"#));
     }
 
     #[test]
-    fn missing_required_name_and_classic_association_columns_are_rejected() {
+    fn a_missing_classic_association_column_is_rejected() {
         let effects = records("ID,SpellID,TriggerType,LegacySlotIndex\n1,100,0,0\n");
-        let names = records("ID,Name\n100,Unrecognized\n");
         assert_eq!(
-            build_catalog(&effects, None, &names)
-                .unwrap_err()
-                .to_string(),
-            "SpellName.csv is missing Name_lang"
-        );
-        let names = records("ID,Name_lang\n100,Named\n");
-        assert_eq!(
-            build_catalog(&effects, None, &names)
-                .unwrap_err()
-                .to_string(),
+            build_catalog(&effects, None).unwrap_err().to_string(),
             "ItemEffect.csv is missing ParentItemID"
         );
     }

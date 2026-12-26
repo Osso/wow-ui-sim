@@ -6,4 +6,3 @@ pub const HAS_SPECIALIZATION_IDS: bool = false;
 pub const HAS_PLAYER_CONDITION_IDS: bool = false;
 pub static ITEM_EFFECTS: &[(u32, u32, i32, i32, i32)] = &[];
 pub static ITEM_EFFECT_METADATA: &[(u32, u32, u32)] = &[];
-pub static ITEM_SPELL_NAMES: &[(u32, &str)] = &[];

@@ -1044,7 +1044,7 @@ describes one full effect mapping per profile, sparse specialization/condition
 metadata, Classic legacy wrappers and profile-aware selection. Retail retains its
 slot validation and enchantment precedence; other profiles retain candidate
 ordering, including Forever use spells with a non-use effect in the same slot.
-The generator preserves historical Retail rows and name bytes while adding CSV
+The generator preserves historical Retail rows while adding CSV
 associations; passive, signed and unnamed effects remain available to runtime
 consumers. Explicit data builds and provenance preserve source identity
 independently of UI pins. Native selection limits remain in the

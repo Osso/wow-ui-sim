@@ -3,10 +3,11 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::stack_val;
+use crate::spell_lookup::get_spell_name;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use sim_data::item_enchants::ENCHANT_SPELLS;
-use sim_data_profile::item_effects::{ITEM_EFFECTS, ITEM_SPELL_NAMES};
+use sim_data_profile::item_effects::ITEM_EFFECTS;
 
 type ItemEffect = (u32, u32, i32, i32, i32);
 
@@ -40,21 +41,8 @@ fn use_spell_for_item(item: u32, effects: &[ItemEffect], profile: ClientProfile)
 }
 
 pub(crate) fn selected_use_spell(item: u32) -> Option<(u32, Option<&'static str>)> {
-    selected_use_spell_from_catalog(item, ITEM_EFFECTS, ITEM_SPELL_NAMES, ACTIVE)
-}
-
-fn selected_use_spell_from_catalog<'a>(
-    item: u32,
-    effects: &[ItemEffect],
-    names: &[(u32, &'a str)],
-    profile: ClientProfile,
-) -> Option<(u32, Option<&'a str>)> {
-    let spell = use_spell_for_item(item, effects, profile)?;
-    let name = names
-        .binary_search_by_key(&spell, |entry| entry.0)
-        .ok()
-        .map(|index| names[index].1);
-    Some((spell, name))
+    let spell = use_spell_for_item(item, ITEM_EFFECTS, ACTIVE)?;
+    Some((spell, get_spell_name(spell)))
 }
 
 fn equipped_enchant_spell(
@@ -108,7 +96,7 @@ pub(crate) fn get_item_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{selected_use_spell_from_catalog, use_spell_for_item};
+    use super::{selected_use_spell, use_spell_for_item};
     use crate::client_profile::ClientProfile;
 
     #[test]
@@ -168,27 +156,11 @@ mod tests {
         );
     }
 
+    /// No client has the spell of item 1165. Item 6948 is the Hearthstone.
     #[test]
     fn missing_name_preserves_the_selected_spell() {
-        let effects = [(10, 1, 100, 0, 0)];
-        assert_eq!(
-            selected_use_spell_from_catalog(
-                10,
-                &effects,
-                &[(200, "Another spell")],
-                ClientProfile::Retail
-            ),
-            Some((100, None))
-        );
-        assert_eq!(
-            selected_use_spell_from_catalog(
-                10,
-                &effects,
-                &[(100, "Use spell")],
-                ClientProfile::Retail
-            ),
-            Some((100, Some("Use spell")))
-        );
+        assert_eq!(selected_use_spell(1165), Some((7291, None)));
+        assert_eq!(selected_use_spell(6948), Some((8690, Some("Hearthstone"))));
     }
 
     #[test]
@@ -205,8 +177,8 @@ mod tests {
             ClientProfile::WowForever,
         ] {
             assert_eq!(
-                selected_use_spell_from_catalog(239695, &effects, &[(55884, "Learning")], profile),
-                Some((55884, Some("Learning"))),
+                use_spell_for_item(239695, &effects, profile),
+                Some(55884),
                 "{profile:?}"
             );
         }

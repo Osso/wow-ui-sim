@@ -33,7 +33,7 @@ their provenance in `data/item-effects/`. The no-profile command continues to
 generate common item data but no longer emits the moved effect mapping. The four
 official Classic profiles read associations from `ItemEffect.ParentItemID`, while
 Retail, PTR and Forever use `ItemXItemEffect`. Retail generation merges the pinned
-historical mapping with its CSV source to retain existing rows and name bytes;
+historical mapping with its CSV source to retain existing rows;
 only the resulting profile catalog participates in runtime lookup. See the
 [item-spell contract](../../specs/item-spell-query.md) for source pins, sparse
 metadata semantics and reproducible generation options.

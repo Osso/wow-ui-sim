@@ -64,7 +64,7 @@ fn mount_link(world: &WorldState, mount: &MountData) -> Option<String> {
             ));
         }
     };
-    let caption = crate::spell_lookup::item_spell_name(mount.spell_id);
+    let caption = crate::spell_lookup::get_spell_name(mount.spell_id);
     Some(format_mount_link(mount.spell_id, &selection, caption))
 }
 

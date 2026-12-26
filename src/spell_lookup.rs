@@ -230,15 +230,6 @@ pub(crate) fn has_bit(set: &[u8], id: u32) -> bool {
         .is_some_and(|&bits| bits & (1u8 << (id % 8)) != 0)
 }
 
-/// The name of a spell that an item casts or teaches.
-pub(crate) fn item_spell_name(id: u32) -> Option<&'static str> {
-    use sim_data_profile::item_effects::ITEM_SPELL_NAMES;
-    let index = ITEM_SPELL_NAMES
-        .binary_search_by_key(&id, |&(spell, _)| spell)
-        .ok()?;
-    Some(ITEM_SPELL_NAMES[index].1)
-}
-
 #[cfg(test)]
 mod tests {
     use super::get_spell;
