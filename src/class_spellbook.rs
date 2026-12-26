@@ -106,6 +106,9 @@ struct Catalog {
     by_id: HashMap<u32, usize>,
     /// `(new, old)`: a player with the new spell does not have the old one. Mists only.
     replacements: Vec<(u32, u32)>,
+    /// Spells that the client does not put in the book.
+    #[cfg(feature = "client-mists")]
+    hidden: HashSet<u32>,
 }
 
 fn catalog() -> &'static Catalog {
@@ -126,6 +129,10 @@ fn parse(rows: &'static str) -> Catalog {
                 catalog.spells.push(spell);
             }
             ["R", new, old] => catalog.replacements.push((number(new), number(old))),
+            #[cfg(feature = "client-mists")]
+            ["H", id] => {
+                catalog.hidden.insert(number(id));
+            }
             _ => panic!("spellbook table: unknown row {row:?}"),
         }
     }
@@ -294,6 +301,12 @@ pub(crate) fn book_order(id: u32) -> (&'static str, i32, &'static str, u32) {
     let spell = crate::spells::get_spell(id);
     let (name, subtext) = spell.map_or(("", ""), |spell| (spell.name, spell.subtext));
     (name, parse_rank(subtext), subtext, id)
+}
+
+/// Whether the client keeps the spell out of the book of a player who has it.
+#[cfg(feature = "client-mists")]
+pub(crate) fn is_hidden(id: u32) -> bool {
+    catalog().hidden.contains(&id)
 }
 
 /// The first number of a subtext such as `Rank 2`; 0 without one.

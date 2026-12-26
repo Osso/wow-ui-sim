@@ -78,7 +78,27 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     }
     add_unlisted_spells(sim, &mut lines);
     lines.append(&mut off_spec_lines);
+    #[cfg(feature = "client-mists")]
+    put_in_mists_order(&mut lines, sim.player.level);
     lines
+}
+
+/// Drops the hidden spells of each tab and moves, in the name order that the tab has,
+/// future spells last, then spells above the player level by level, then passive spells.
+/// VERIFIED (answer 274); INFERRED for a spell of an off specialization. Not modeled: the
+/// player flag that turns the level key off.
+#[cfg(feature = "client-mists")]
+fn put_in_mists_order(lines: &mut [Line], player_level: i32) {
+    for line in lines {
+        line.spells
+            .retain(|&(id, _)| !class_spellbook::is_hidden(id));
+        line.spells.sort_by_key(|&(id, future_level)| {
+            let (level, passive) =
+                class_spellbook::spell(id).map_or((0, false), |spell| (spell.level, spell.passive));
+            let later_level = if level > player_level { level } else { 0 };
+            (future_level != 0, later_level, passive)
+        });
+    }
 }
 
 fn line(tab: &Tab, spells: impl Iterator<Item = Item>) -> Line {
