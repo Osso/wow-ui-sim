@@ -139,9 +139,9 @@ pub(crate) fn store_recovered_charges(sim: &mut SimState) -> bool {
     recovered
 }
 
-/// The seconds until the next charge of a spell with more than one charge, and the charge rate.
+/// The seconds until the next charge, and the charge rate.
 pub(crate) fn time_to_next_charge(sim: &SimState, spell_id: u32) -> Option<(f64, f64)> {
-    let state = read_charge_state(sim, Some(spell_id)).filter(|state| state.max_charges > 1)?;
+    let state = read_charge_state(sim, Some(spell_id))?;
     let end = state.recharge_start + state.running_seconds()?;
     let left = end - sim.clock_elapsed().as_secs_f64();
     Some((left, state.charge_mod_rate))

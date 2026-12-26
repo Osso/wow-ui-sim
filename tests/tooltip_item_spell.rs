@@ -546,11 +546,10 @@ fn test_set_spell_by_id_colors_cooldown_line() {
     let cooldown = td
         .lines
         .iter()
-        .find(|line| line.left_text.contains("cooldown"))
+        .find(|line| line.right_text.as_deref() == Some("5 min cooldown"))
         .expect("Divine Shield tooltip should include cooldown line");
 
-    assert_eq!(cooldown.left_text, "5 min cooldown");
-    assert_color_close(cooldown.left_color, highlight, "cooldown line");
+    assert_color_close(cooldown.right_color, highlight, "cooldown line");
     drop(state);
     // Flash of Light has only the global cooldown.
     env.exec("GameTooltip:SetSpellByID(19750)").unwrap();
@@ -609,33 +608,17 @@ fn test_set_spell_by_id_shows_cast_time() {
 fn test_set_spell_by_id_instant_cast() {
     let env = crate::common::env_with_tooltip_data();
 
-    // R81 Q3: a nonpositive cast result alone does not establish Instant.
-    env.state()
-        .borrow_mut()
-        .spell_tooltip_inputs
-        .entry(853)
-        .or_default()
-        .alternate_cast_text = Some("Instant".into());
     env.exec("GameTooltip:SetSpellByID(853)").unwrap();
 
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
     assert_eq!(td.lines[0].left_text, "Hammer of Justice");
-    let has_instant = td.lines.iter().any(|l| l.left_text == "Instant");
-    assert!(has_instant, "Supplied alternate text should appear");
-    drop(state);
-    env.state().borrow_mut().spell_tooltip_inputs.clear();
-    env.exec("GameTooltip:SetSpellByID(853)").unwrap();
+    // Era, Anniversary and Wrath add " cast".
     assert!(
-        !env.state()
-            .borrow()
-            .tooltips
-            .get(&gt_id)
-            .unwrap()
-            .lines
-            .iter()
-            .any(|line| line.left_text == "Instant")
+        td.lines[1].left_text.starts_with("Instant"),
+        "{:?}",
+        td.lines[1]
     );
 }
 

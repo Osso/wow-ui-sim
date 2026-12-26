@@ -51,7 +51,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [ ] `C_Spell.GetSpellIDForSpellIdentifier` with a name gives the spell that
   `CastSpellByName` casts (INFERRED). `CastSequenceManager.lua:27` compares it with the events.
 - [x] `GetSpellInfo` and `C_Spell.GetSpellInfo` give the time in milliseconds.
-- [x] Spell tooltips show the time. An instant spell gets no row (known gap).
+- [x] Spell tooltips show the time, or the [text of a spell without a time](tooltip-spell-composition.md).
 - [x] Classic `CastSpellByName` finds known spells only (clean room request 105, VERIFIED on
   Mists, INFERRED on Wrath, Era and Anniversary). The whole text is a name first. Then
   `Name(Rank 2)` casts that rank, and `Name()` is the same as `Name`. An unknown name or rank
@@ -194,16 +194,12 @@ events.
 - [ ] Auto attack uses the cast slot, so `AttackTarget` ends a channel, and on Mists, Era and
   Anniversary `UnitCastingInfo` gives the attack, also during a channel. A cast with a time
   replaces the attack, so a spell with a cast and then a channel (Mind Control) ends it.
-- [ ] The instant text of the tooltip. VERIFIED on Mists (clean room request 106, item 3): a
-  time of zero gives `SPELL_CAST_TIME_INSTANT` if the spell has a positive mana cost line, else
-  `SPELL_CAST_TIME_INSTANT_NO_MANA`; a negative time gives `SPELL_CAST_TIME_INSTANT`. Channeled,
-  next melee and next ranged spells have their own texts.
 - [ ] The cast time does not include modifiers, haste, the level rule (`PerLevel`, `Minimum`,
   `SpellScaling`) or a negative base (clean room request 106). No class spell has `PerLevel`.
 - [ ] The Classic tooltip has one row for the cast time and the
-  [full cooldown](tooltip-spell-composition.md). It has no combined cost and range row and no instant, channeled, next melee or next ranged text (clean room request 106).
+  [full cooldown](tooltip-spell-composition.md). It has no combined cost and range row (clean room request 106).
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
-  a negative base (hunter shots), have no row and stay instant. No class spell
+  a negative base and a minimum of 0 or more, have no row and stay instant. No class spell
   has a `PerLevel` time.
 - [ ] Forever: the shared catalogue has spells that the Forever tables do not have
   (Holy Light 82326). They are instant there.

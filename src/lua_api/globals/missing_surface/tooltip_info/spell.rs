@@ -7,11 +7,11 @@ use super::builders::{
     stamp_data_instance, tooltip_for_item_id,
 };
 use super::cooldown_text::cooldown_text;
-use super::spell_cooldown_lines::spell_cooldown_texts;
+use super::spell_cast_row::push_cast_row;
+use super::spell_cooldown_lines::{push_cooldown_rows, push_last_row};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::lua_api::game_data;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
-use crate::spell_cast_times::cast_time_ms;
 use crate::spell_lookup::{get_spell_name, spell_exists};
 use crate::spells;
 use rilua::Val;
@@ -19,7 +19,12 @@ use rilua::vm::state::LuaState;
 
 const SPELL_TOOLTIP_WORD_WRAP_MIN_WIDTH: f64 = 240.0;
 
-fn push_highlight_spell_line(state: &mut LuaState, lines: Val, index: i64, text: &str) -> Val {
+pub(super) fn push_highlight_spell_line(
+    state: &mut LuaState,
+    lines: Val,
+    index: i64,
+    text: &str,
+) -> Val {
     let color = spell_color(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 1.0, 1.0));
     push_tooltip_line(state, lines, index, 0.0, text, Some(color), false)
 }
@@ -111,15 +116,10 @@ fn push_spell_detail_lines(
     let index = push_replacement_spell_line(state, lines, first_line, &input)?;
     let index = push_azerite_annotation_line(state, lines, index, &input);
     let index = push_cost_range_lines(state, lines, index, spell_id, &input);
-    let cast = spell_cast_text(state, &input, is_link)?;
-    let cooldown = spell_cooldown_texts(state, spell_id, &input)?;
-    let mut index = push_cast_and_cooldown_line(state, lines, index, cast, cooldown.total);
-    if let Some(text) = cooldown.time_left {
-        push_highlight_spell_line(state, lines, index, &text);
-        index += 1;
-    }
+    let index = push_cast_row(state, lines, index, spell_id, &input, is_link)?;
+    let index = push_cooldown_rows(state, lines, index, spell_id, is_link)?;
     push_spell_description_line(state, lines, index, spell_id);
-    Ok(())
+    push_last_row(state, lines, index + 1, spell_id)
 }
 
 // R88h194: the name row carries subtext in both modes. The ordinary details
@@ -172,16 +172,10 @@ fn read_spell_tooltip_input(
     spell_id: u32,
 ) -> crate::c_api::spell_tooltip::SpellTooltipInput {
     let sim = borrow_state(state).expect("spell tooltip requires simulator state");
-    let mut input = sim
-        .spell_tooltip_inputs
+    sim.spell_tooltip_inputs
         .get(&spell_id)
         .cloned()
-        .unwrap_or_default();
-    let is_supplied = input.cast_ms.is_some() || input.alternate_cast_text.is_some();
-    if !is_supplied {
-        input.cast_ms = Some(cast_time_ms(spell_id));
-    }
-    input
+        .unwrap_or_default()
 }
 
 fn push_replacement_spell_line(
@@ -220,24 +214,7 @@ fn push_azerite_annotation_line(
     index + 1
 }
 
-/// The cast time with the full cooldown on its right side. VERIFIED on Mists (clean room answer 106,
-/// item 3), INFERRED on the other clients. INFERRED: without a cast time the cooldown is left.
-fn push_cast_and_cooldown_line(
-    state: &mut LuaState,
-    lines: Val,
-    index: i64,
-    cast: Option<String>,
-    cooldown: Option<String>,
-) -> i64 {
-    let mut texts = cast.into_iter().chain(cooldown);
-    let Some(left) = texts.next() else {
-        return index;
-    };
-    push_highlight_pair(state, lines, index, &left, texts.next().as_deref());
-    index + 1
-}
-
-fn push_highlight_pair(
+pub(super) fn push_highlight_pair(
     state: &mut LuaState,
     lines: Val,
     index: i64,
@@ -292,28 +269,6 @@ pub(crate) fn cast_time_text(state: &mut LuaState, cast_ms: i32) -> rilua::LuaRe
         ("SPELL_CAST_TIME_MIN", 60000.0)
     };
     super::format_global_numeric(state, token, f64::from(cast_ms) / divisor)
-}
-
-fn spell_cast_text(
-    state: &mut LuaState,
-    input: &crate::c_api::spell_tooltip::SpellTooltipInput,
-    is_link: bool,
-) -> rilua::LuaResult<Option<String>> {
-    if !input.cast_is_visible() {
-        return Ok(None);
-    }
-    let cast_ms = if is_link {
-        input.link_cast_ms.or(input.cast_ms)
-    } else {
-        input.cast_ms
-    };
-    match cast_ms {
-        Some(ms) if ms > 0 => cast_time_text(state, ms).map(Some),
-        _ => Ok(input
-            .alternate_cast_text
-            .clone()
-            .filter(|text| !text.is_empty())),
-    }
 }
 
 pub(super) fn append_spell_to_tooltip(

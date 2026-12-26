@@ -8,6 +8,7 @@ mod recipe_rank;
 mod resolved_action;
 mod sources;
 mod spell;
+mod spell_cast_row;
 mod spell_cooldown_lines;
 mod unit;
 
