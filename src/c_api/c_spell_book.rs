@@ -1309,9 +1309,10 @@ fn c_spell_book_find_base_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
         "C_SpellBook.FindBaseSpellByID",
         FIND_BASE_SPELL_USAGE,
     )?;
-    // R88m.4: the no-link path retains the input before the final record test.
-    // Native selected-context links are not modeled; the separate C_Spell
-    // BaseSpellRelationships fixture is not evidence for this resolver.
+    // R88m.4: the no-link path retains the input before the final record test. The separate
+    // C_Spell BaseSpellRelationships fixture is not evidence for this resolver.
+    let base = overridden_spell(&*borrow_state(state)?, spell_id as u32);
+    let spell_id = base.map_or(spell_id, |base| base as i32);
     state.push(if spells::get_spell(spell_id as u32).is_some() {
         Val::Num(f64::from(spell_id))
     } else {

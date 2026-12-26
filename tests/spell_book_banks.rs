@@ -232,6 +232,24 @@ fn a_bad_bank_or_a_missing_spell_is_an_error() {
     .expect("argument errors");
 }
 
+/// One step for each call, the same step as `includeOverrides`.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn find_base_spell_goes_one_step_up_from_an_override() {
+    let env = env_with_player_and_pet_spell();
+    env.exec(
+        r#"
+        local base = C_SpellBook.FindBaseSpellByID
+        assert(base(133) == 133)
+        A_Admin.SetSpellBookOverrideObservation(BOOK_SPELL, 133)
+        A_Admin.SetSpellBookOverrideObservation(133, 172)
+        assert(base(172) == 133 and base(133) == BOOK_SPELL)
+        assert(base(BOOK_SPELL) == BOOK_SPELL)
+        "#,
+    )
+    .expect("base spell");
+}
+
 /// `FindSpellBookSlotBySpellID` goes to the base spell first, then searches the book.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
