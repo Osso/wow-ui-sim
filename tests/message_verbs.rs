@@ -41,24 +41,6 @@ fn own_addon_line(env: &WowLuaEnv, text: &str, channel: &str) -> String {
     format!("CHAT_MSG_ADDON|MYADDON|{text}|{channel}|{sender}|{target}|0|0||0")
 }
 
-// ── CancelAuction ─────────────────────────────────────────────────────────────
-// The classic clients replace this verb with the auction house model
-// (tests/classic_auction_house.rs).
-
-#[test]
-#[cfg(not(any(
-    feature = "client-wrath",
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
-#[test]
-#[cfg(not(any(
-    feature = "client-wrath",
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
 // ── SendAddonMessage ──────────────────────────────────────────────────────────
 #[test]
 fn send_addon_message_logs_entry_and_returns_to_the_party() {

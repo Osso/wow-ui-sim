@@ -76,11 +76,11 @@ fn c_tutorial_flags_round_trip_and_documented_helpers_exist() {
 fn tutorial_area_functions_give_no_values() {
     env()
         .exec(
-            r#"
+            r##"
             assert(select("#", C_Tutorial.GetCombatEventInfo()) == 0)
             C_Tutorial.ReturnToTutorialArea()
             C_Tutorial.AbandonTutorialArea()
-            "#,
+            "##,
         )
         .unwrap();
 }

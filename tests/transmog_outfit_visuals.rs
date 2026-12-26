@@ -4,6 +4,10 @@ use wow_ui_sim::lua_api::{
     state::{AppearanceSourceInfo, EquippedItem},
 };
 
+#[path = "common/transmog_option_names.rs"]
+mod transmog_option_names;
+use transmog_option_names::with_client_names;
+
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().transmog_availability.enabled = Some(true);
