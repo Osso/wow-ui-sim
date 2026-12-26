@@ -31,9 +31,9 @@ Evidence: clean room answer 186.
 A spell that the user places on the bar without knowing it is unusable (INFERRED).
 
 - [ ] The player has three lists (clean room answers 287, 300, 303: VERIFIED on Retail and Mists, INFERRED on PTR and Forever). The known set is stored state: the spells of the class and specialization, committed talents, learned spells, collected mounts, professions and imported bar spells. `C_SpellBook.IsSpellKnown`, spell slots and usability read it. Tests: `tests/known_and_book_spells.rs`.
-- [ ] The name list is each known spell except recipes. `CastSpellByName`, macros and the name queries read it, on every client.
+- [ ] The name list is each known spell; Retail, PTR, Mists and Forever leave out recipes. `CastSpellByName`, macros and the name queries read it, on every client.
 - [ ] The book list is each known spell with a book item: no mount, recipe or imported bar spell, and no spell that another known spell has as its override now. `C_SpellBook.IsSpellInSpellBook` reads it; with its default argument it also finds the current override of a book spell. `CastSpellByID` casts a spell of this list, with overrides, or of the pet, and else does nothing.
-- [ ] Era, Anniversary and Wrath have the same known set and name list. `CastSpellByID` has no list check there; natively this was not examined.
+- [ ] Era, Anniversary and Wrath have the same known set. `CastSpellByID` has no list check there, and a name also finds a recipe; natively this was not examined.
 - [ ] The global `IsSpellKnown` is native only on Wrath. On the other clients the stock `Blizzard_DeprecatedSpellBook` defines it, together with `IsSpellKnownOrOverridesKnown` and `IsPlayerSpell`.
 - [ ] Change of class, race, level or specialization: the known spells and the seeded bar follow the class data of the client. A bar that the user changed stays.
 - [ ] Each spell on the seeded bar is known.
@@ -74,7 +74,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 ## Known gaps
 
-- The client leaves a mount out of the book by the mount flag 0x100; the simulator has no such flag and leaves out every mount.
+- A mount whose record has the flag 0x100 gets a normal book item (VERIFIED, clean room answer 300). The mount data has no flags, so the simulator leaves out every mount.
 - The spells of a scenario step are not in the known set. Recipes of the profession model (`A_Admin.LearnRecipe`) are not either; a recipe that `A_Admin.LearnSpell` gives is.
 - Smelt Copper (2657) is a recipe with a row in the book catalogue, so it has a book item and `CastSpellByID` casts it.
 - The override of a talent definition (`overrides_spell_id`) is not read, so a talent spell that replaces another one stays a book item of its own.
