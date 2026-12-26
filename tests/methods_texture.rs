@@ -71,17 +71,20 @@ fn duplicate_named_textures_keep_first_global_binding() {
 fn test_set_texture_known_path_returns_fdid_and_no_args_clear() {
     let env = env();
     let (_, tex) = setup_texture(&env, "TexPath");
-    let (file_data_id, cleared): (i64, bool) = env
+    let (texture, cleared): (String, bool) = env
         .eval(&format!(
             r#"
             {tex}:SetTexture("Interface\\Buttons\\UI-Panel-Button-Up")
             local fileDataID = {tex}:GetTexture()
             {tex}:SetTexture()
-            return fileDataID, {tex}:GetTexture() == nil
+            return type(fileDataID) .. ":" .. tostring(fileDataID), {tex}:GetTexture() == nil
             "#
         ))
         .unwrap();
-    assert_eq!(file_data_id, 130828);
+    assert_eq!(
+        texture,
+        texture_result(130828, r"Interface\Buttons\UI-Panel-Button-Up")
+    );
     assert!(cleared);
 }
 
@@ -109,24 +112,37 @@ fn test_get_texture_default_nil() {
     assert!(is_nil, "Texture path should be nil by default");
 }
 
+/// `GetTexture` gives the path on Wrath and the file ID on the later clients.
+fn texture_result(file_id: u32, path: &str) -> String {
+    if cfg!(feature = "client-wrath") {
+        format!("string:{path}")
+    } else {
+        format!("number:{file_id}")
+    }
+}
+
 #[test]
 fn test_set_texture_file_data_id_resolves_path_and_round_trips() {
     let env = env();
     let (_, tex) = setup_texture(&env, "TexFileId");
     env.exec(&format!(r#"{tex}:SetTexture(136243)"#)).unwrap();
 
-    let texture_value: i64 = env.eval(&format!("return {tex}:GetTexture()")).unwrap();
-    assert_eq!(texture_value, 136243);
-
-    let state = env.state().borrow();
-    let id = state.widgets.get_id_by_name(&tex).unwrap();
-    let widget = state.widgets.get(id).unwrap();
     let expected_path = format!(
         "Interface\\{}",
         wow_ui_sim::manifest_interface_data::get_texture_path(136243)
             .expect("test fileDataID should exist in the texture manifest")
             .replace('/', "\\")
     );
+    let texture_value: String = env
+        .eval(&format!(
+            "local t = {tex}:GetTexture() return type(t) .. ':' .. tostring(t)"
+        ))
+        .unwrap();
+    assert_eq!(texture_value, texture_result(136243, &expected_path));
+
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name(&tex).unwrap();
+    let widget = state.widgets.get(id).unwrap();
     assert_eq!(
         widget.texture_file_data_id,
         Some(136243),

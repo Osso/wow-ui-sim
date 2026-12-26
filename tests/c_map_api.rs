@@ -1170,6 +1170,7 @@ fn test_ui_map_point_create_from_coordinates() {
 // C_DateAndTime
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_current_calendar_time() {
     let env = env();
@@ -1273,6 +1274,8 @@ fn invalid_clock_observations_preserve_both_supplied_values() {
         .expect("invalid host observations must not modify the clock");
 }
 
+// The 3.3.5 client has no C_DateAndTime; its calendar uses CalendarGetDate.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_adjust_time_by_minutes_crosses_day_boundaries() {
     let env = env();
@@ -1303,6 +1306,8 @@ fn test_adjust_time_by_minutes_crosses_day_boundaries() {
     assert_eq!(next_minute, 0);
 }
 
+// The 3.3.5 client has no communities.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn test_get_club_calendar_events_defaults_empty() {
@@ -1392,6 +1397,8 @@ fn test_get_seconds_until_weekly_reset() {
     feature = "client-era",
     feature = "client-anniversary"
 )))]
+// The 3.3.5 client has no C_Minimap.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_minimap_is_inside_quest_blob() {
     let env = env();

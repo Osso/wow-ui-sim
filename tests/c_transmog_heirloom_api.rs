@@ -717,6 +717,8 @@ fn test_transmog_sets_get_variant_sets_empty() {
 }
 }
 
+// The 3.3.5 client has no transmogrification sets.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_transmog_sets_get_set_info() {
     let env = env();
@@ -769,6 +771,7 @@ fn test_transmog_sets_get_usable_sets_empty() {
     assert_eq!(count, 0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_transmog_sets_has_available_sets_false_when_set_inventory_is_empty() {
     let env = env();

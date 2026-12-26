@@ -50,6 +50,8 @@ pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
+    // The 3.3.5 client has no reserved chat windows.
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn installs_chat_info_no_state_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

@@ -161,7 +161,8 @@ fn the_removed_faction_globals_do_not_exist() {
 
 // ── GetGuildFactionInfo ───────────────────────────────────────────────────────
 
-#[cfg(not(modern_retail_api))]
+// The 3.3.5 client has no guild reputation.
+#[cfg(classic_client_api)]
 #[test]
 fn get_guild_faction_info_reads_world_guild_name() {
     let env = env();

@@ -4,6 +4,8 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+// The 3.3.5 client has no C_PvP, no brawl and no solo shuffle.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn pvp_no_state_defaults_do_not_override_state_backed_pvp_methods() {
     let env = env();
