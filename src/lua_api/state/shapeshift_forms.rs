@@ -9,19 +9,24 @@ const STEALTH_FORM: u32 = 30;
 /// Prowl and its ranks. The spell sets no form, so it is not on the stance bar.
 const PROWL: [u32; 3] = [5215, 6783, 9913];
 
-/// Client, spell and mask of the forms that the spell needs; bit 0 is form 1.
+const CAT_FORM: u32 = 768;
+
+/// Client, spell, mask of the forms that the spell needs (bit 0 is form 1) and their names.
 const NEEDED_FORMS: &str = include_str!("../../../data/shapeshift_forms/needed_forms.tsv");
 
-/// 0 for a spell that needs no form.
-fn needed_forms(spell_id: u32) -> u32 {
+/// The mask and the names of the forms; `None` for a spell that needs no form.
+fn needed_forms(spell_id: u32) -> Option<(u32, &'static str)> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let client = match ACTIVE {
         ClientProfile::Anniversary => ClientProfile::Era,
         client => client,
     };
     let key = format!("{}\t{spell_id}\t", client.cache_subdir());
-    let mask = NEEDED_FORMS.lines().find_map(|row| row.strip_prefix(&key));
-    mask.map_or(0, |mask| mask.parse().expect("mask of needed_forms.tsv"))
+    let row = NEEDED_FORMS
+        .lines()
+        .find_map(|row| row.strip_prefix(&key))?;
+    let (mask, names) = row.split_once('\t').expect("row of needed_forms.tsv");
+    Some((mask.parse().expect("mask of needed_forms.tsv"), names))
 }
 
 /// What the events of a form change report.
@@ -193,14 +198,15 @@ impl SimState {
         self.active_form_id() == Some(STEALTH_FORM) || PROWL.iter().any(|&id| self.has_own_buff(id))
     }
 
-    /// Prowl needs Cat Form, but not on Mists, Retail and PTR.
-    pub(crate) fn has_needed_form(&self, spell_id: u32) -> bool {
-        let forms = needed_forms(spell_id);
+    /// The names of the forms that the spell needs, if the player is in none of them. Prowl
+    /// needs Cat Form, but not on Mists, Retail and PTR.
+    pub(crate) fn missing_form(&self, spell_id: u32) -> Option<&'static str> {
+        let (forms, names) = needed_forms(spell_id)?;
         let is_active = |form: u32| {
             1u32.checked_shl(form - 1)
                 .is_some_and(|bit| forms & bit != 0)
         };
-        forms == 0 || self.active_form_id().is_some_and(is_active)
+        (!self.active_form_id().is_some_and(is_active)).then_some(names)
     }
 
     fn has_own_buff(&self, spell_id: u32) -> bool {
@@ -220,30 +226,69 @@ impl SimState {
         PROWL.contains(&spell_id) || source::is_form_spell(spell_id) || self.is_listed(spell_id)
     }
 
-    /// A completed cast enters the form, or leaves it if it is active and a second cast leaves
-    /// it. The spell can be a lower rank, which is not on the stance bar.
+    /// A completed cast enters the form. The spell can be a lower rank, which is not on the
+    /// stance bar. UNKNOWN: what the server does for an active spell. The simulator keeps it,
+    /// with the same buff.
     pub(crate) fn cast_form(&mut self, spell_id: u32) {
-        if PROWL.contains(&spell_id) {
-            self.toggle_prowl(spell_id);
+        if self.is_active_form_spell(spell_id) {
             return;
         }
-        let is_active = self.active_form_spell() == Some(spell_id) || self.has_own_buff(spell_id);
-        if !is_active {
+        if PROWL.contains(&spell_id) {
+            self.enter_prowl(spell_id);
+        } else {
             self.set_form(Some(spell_id));
-        } else if source::second_cast_leaves(spell_id) {
-            self.set_form(None);
         }
     }
 
-    /// Prowl is a buff beside Cat Form.
-    fn toggle_prowl(&mut self, spell_id: u32) {
-        let was_active = self.has_own_buff(spell_id);
+    fn is_active_form_spell(&self, spell_id: u32) -> bool {
+        self.active_form_spell() == Some(spell_id) || self.has_own_buff(spell_id)
+    }
+
+    /// Prowl is a buff beside Cat Form. INFERRED from the text of the spell (clean room answer
+    /// 305): the server also enters Cat Form. A client that needs the form refuses the cast.
+    fn enter_prowl(&mut self, spell_id: u32) {
+        if self.active_form_spell() != Some(CAT_FORM) {
+            self.set_form(Some(CAT_FORM));
+        }
         let prowl = player_aura(self, spell_id);
         let buffs = &mut self.player.buffs;
         buffs.retain(|aura| !(is_own_buff(aura) && PROWL.contains(&(aura.spell_id as u32))));
-        if !was_active {
-            buffs.extend(prowl);
+        buffs.extend(prowl);
+    }
+
+    /// The client cancels an active spell instead of a cast. VERIFIED on Mists and Retail (clean
+    /// room answer 305), INFERRED on the other clients: the spell has an active icon, and the
+    /// player has its aura, from any caster. A form without a buff counts as its aura.
+    pub(crate) fn click_cancels(&self, spell_id: u32) -> bool {
+        let has_active_icon = PROWL.contains(&spell_id)
+            || self.is_form_or_prowl(spell_id) && source::has_active_icon(spell_id);
+        let mut buffs = self.player.buffs.iter().filter(|aura| aura.is_helpful);
+        has_active_icon
+            && (self.active_form_spell() == Some(spell_id)
+                || buffs.any(|aura| aura.spell_id as u32 == spell_id))
+    }
+
+    /// Cancel an active spell of the form model. A stance of a warrior or monk stays.
+    pub(crate) fn cancel_form_spell(&mut self, spell_id: u32) {
+        if source::refuses_cancel(spell_id) {
+            return;
         }
+        if !PROWL.contains(&spell_id) && self.is_active_form_spell(spell_id) {
+            self.set_form(None);
+        }
+        let buffs = &mut self.player.buffs;
+        buffs.retain(|aura| !(aura.is_helpful && aura.spell_id as u32 == spell_id));
+    }
+
+    /// `CancelShapeshiftForm` cancels the aura of type 36 with the current form. Stealth has
+    /// another aura type on Retail. VERIFIED on Mists and Retail (clean room answer 305).
+    pub(crate) fn can_cancel_form(&self) -> bool {
+        let is_modern = cfg!(feature = "retail-12-1-5");
+        self.active_form_spell().is_some_and(|spell| {
+            let form = source::form_id(spell);
+            let has_form_aura = form != 0 && !(is_modern && form == STEALTH_FORM);
+            has_form_aura && !source::refuses_cancel(spell)
+        })
     }
 
     /// The only writer of the active form and its buff. A change of the form also ends Prowl.
@@ -282,9 +327,9 @@ impl SimState {
     }
 }
 
-/// A form that a second cast does not leave: the stances of a warrior or monk.
+/// A form that the player cannot cancel: the stances of a warrior or monk.
 fn is_permanent_form(spell_id: u32) -> bool {
-    source::form_id(spell_id) != 0 && !source::second_cast_leaves(spell_id)
+    source::form_id(spell_id) != 0 && source::refuses_cancel(spell_id)
 }
 
 fn is_own_buff(aura: &AuraInfo) -> bool {
@@ -325,7 +370,8 @@ mod source {
         form: u32,
         /// 0 for a form without a bonus bar or with preset spells.
         bar_offset: u32,
-        second_cast_leaves: bool,
+        has_active_icon: bool,
+        refuses_cancel: bool,
         /// The spell that this one replaces; 0 for none.
         replaces: u32,
         puts_buff: bool,
@@ -341,7 +387,18 @@ mod source {
 
     fn parse_row(row: &str) -> (u32, FormSpell) {
         let fields: Option<Vec<i32>> = row.split('\t').map(|field| field.parse().ok()).collect();
-        let Some(&[spell, order, form, bar_offset, leaves, replaces, buff]) = fields.as_deref()
+        let Some(
+            &[
+                spell,
+                order,
+                form,
+                bar_offset,
+                icon,
+                refused,
+                replaces,
+                buff,
+            ],
+        ) = fields.as_deref()
         else {
             panic!("shapeshift form table: bad row {row:?}");
         };
@@ -349,7 +406,8 @@ mod source {
             order,
             form: form as u32,
             bar_offset: bar_offset as u32,
-            second_cast_leaves: leaves == 1,
+            has_active_icon: icon == 1,
+            refuses_cancel: refused == 1,
             replaces: replaces as u32,
             puts_buff: buff == 1,
         };
@@ -371,10 +429,17 @@ mod source {
             .is_some_and(|spell| spell.puts_buff)
     }
 
-    pub(super) fn second_cast_leaves(spell_id: u32) -> bool {
+    /// A spell that a host lists has no row; its button cancels it.
+    pub(super) fn has_active_icon(spell_id: u32) -> bool {
         form_spells()
             .get(&spell_id)
-            .is_none_or(|spell| spell.second_cast_leaves)
+            .is_none_or(|spell| spell.has_active_icon)
+    }
+
+    pub(super) fn refuses_cancel(spell_id: u32) -> bool {
+        form_spells()
+            .get(&spell_id)
+            .is_some_and(|spell| spell.refuses_cancel)
     }
 
     pub(super) fn bar_offset(spell_id: u32) -> Option<u32> {
@@ -448,6 +513,7 @@ mod source {
 
     const TRAVEL_FORM: u32 = 783;
     const STEALTH: u32 = 1784;
+    const WARRIOR_STANCES: [u32; 3] = [386_164, 386_208, 386_196];
 
     /// VERIFIED data: Cat and Bear Form have aura 36 with the form. INFERRED: the aura 443 of
     /// Stealth sets form 30, and Travel Form has the form of its ground spell. The auras of the
@@ -474,7 +540,6 @@ mod source {
     /// The listed spells of all classes, and Concentration Aura.
     pub(super) fn is_form_spell(spell_id: u32) -> bool {
         const PALADIN_AURAS: [u32; 4] = [465, 32223, 183435, 317_920];
-        const WARRIOR_STANCES: [u32; 3] = [386_164, 386_208, 386_196];
         form_id(spell_id) != 0
             || PALADIN_AURAS.contains(&spell_id)
             || WARRIOR_STANCES.contains(&spell_id)
@@ -485,9 +550,14 @@ mod source {
         is_form_spell(spell_id)
     }
 
-    /// INFERRED: a second cast keeps an aura or a stance, which have no form.
-    pub(super) fn second_cast_leaves(spell_id: u32) -> bool {
-        form_id(spell_id) != 0
+    /// VERIFIED data: `SpellMisc.ActiveIconFileDataID` is not 0 for all these spells.
+    pub(super) fn has_active_icon(_spell_id: u32) -> bool {
+        true
+    }
+
+    /// VERIFIED data: bit 31 of `SpellMisc.Attributes_0`.
+    pub(super) fn refuses_cancel(spell_id: u32) -> bool {
+        WARRIOR_STANCES.contains(&spell_id)
     }
 
     /// The lists have no ranks.
@@ -497,7 +567,7 @@ mod source {
 
     pub(super) fn forms_of_player(sim: &SimState) -> Vec<ShapeshiftForm> {
         let spells: &[u32] = match sim.player.class_index {
-            1 => &[386164, 386208, 386196],
+            1 => &WARRIOR_STANCES,
             2 => return paladin_auras(),
             4 => &[STEALTH],
             11 => &[768, 5487, TRAVEL_FORM],

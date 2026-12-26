@@ -21,6 +21,12 @@ const PROBE: &str = r#"
         A_Admin.SetGCD(0)
         CastSpellByID(spell)
     end
+    -- `cast` is a direct cast; the click of an action button can cancel an active spell.
+    function click(spell)
+        A_Admin.SetGCD(0)
+        A_Admin.SetActionSlot(1, spell)
+        UseAction(1)
+    end
     function check_events(expected)
         local actual = table.concat(events, ",")
         assert(actual == expected, actual)
@@ -67,19 +73,104 @@ fn active_form(env: &WowLuaEnv) -> Option<u32> {
     active.map(|form| form.spell_id)
 }
 
+/// The ways to use Cat Form that cancel it when it is active (clean room answer 305).
+fn canceling_uses(env: &WowLuaEnv) -> Vec<String> {
+    let index = {
+        let sim = env.state().borrow();
+        let mut forms = sim.shapeshift_forms.iter();
+        forms.position(|form| form.spell_id == CAT_FORM)
+    };
+    let index = index.expect("Cat Form is on the stance bar") + 1;
+    let mut uses = vec![
+        format!("CastShapeshiftForm({index})"),
+        "click(CAT_FORM)".to_owned(),
+        r#"CastSpellByName("Cat Form")"#.to_owned(),
+    ];
+    // On Wrath the chat frame of the stock UI runs the line.
+    if !cfg!(feature = "client-wrath") {
+        uses.push(r#"C_Macro.RunMacroText("/cast Cat Form")"#.to_owned());
+    }
+    uses
+}
+
 #[test]
-fn a_second_cast_removes_the_form_and_its_buff() {
-    let env = druid();
+fn a_second_use_cancels_the_form_and_its_buff() {
+    for use_form in canceling_uses(&druid()) {
+        run(
+            &druid(),
+            &format!(
+                r#"
+                local casts = 0
+                local frame = CreateFrame("Frame")
+                frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+                frame:SetScript("OnEvent", function() casts = casts + 1 end)
+                {use_form}
+                check_form(CAT_FORM, true)
+                check_events("UPDATE_SHAPESHIFT_FORM,UNIT_AURA")
+                A_Admin.SetGCD(0)
+                casts = 0
+                {use_form}
+                check_form(CAT_FORM, false)
+                check_events("UPDATE_SHAPESHIFT_FORM,UNIT_AURA")
+                assert(casts == 0, casts)
+                "#
+            ),
+        );
+    }
+}
+
+/// UNKNOWN: what the server does for a direct cast of an active form. The form stays.
+#[test]
+fn a_direct_cast_keeps_the_form() {
+    let third_argument_cancels = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    run(
+        &druid(),
+        &format!(
+            r#"
+            CastSpellByName("!Cat Form")
+            check_form(CAT_FORM, true)
+            wipe(events)
+            A_Admin.SetGCD(0)
+            CastSpellByName("!Cat Form")
+            cast(CAT_FORM)
+            check_form(CAT_FORM, true)
+            check_events("")
+            A_Admin.SetGCD(0)
+            CastSpellByID(CAT_FORM, nil, true)
+            check_form(CAT_FORM, not {third_argument_cancels})
+            "#
+        ),
+    );
+}
+
+/// The client refuses to cancel a stance, and it does not cast it either.
+#[test]
+fn a_click_on_the_active_stance_does_nothing() {
+    let env = player(1);
+    let stance = env.state().borrow().shapeshift_forms[1].spell_id;
     run(
         &env,
-        r#"
-        cast(CAT_FORM)
-        check_form(CAT_FORM, true)
-        check_events("UPDATE_SHAPESHIFT_FORM,UNIT_AURA")
-        cast(CAT_FORM)
-        check_form(CAT_FORM, false)
-        check_events("UPDATE_SHAPESHIFT_FORM,UNIT_AURA")
-        "#,
+        &format!(
+            r#"
+            A_Admin.LearnSpell({stance})
+            click({stance})
+            assert(GetShapeshiftForm() == 2, GetShapeshiftForm())
+            wipe(events)
+            local casts = 0
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+            frame:SetScript("OnEvent", function() casts = casts + 1 end)
+            click({stance})
+            CastShapeshiftForm(2)
+            CancelShapeshiftForm()
+            assert(GetShapeshiftForm() == 2 and casts == 0, casts)
+            check_events("")
+            "#
+        ),
     );
 }
 
@@ -136,10 +227,14 @@ fn prowl_is_stealth_beside_cat_form() {
         assert(IsStealthed() and SecureCmdOptionParse("[stealth] yes; no") == "yes")
         check_events("UPDATE_STEALTH,UNIT_AURA")
         cast(PROWL)
+        assert(IsStealthed())
+        check_events("")
+        click(PROWL)
+        check_form(CAT_FORM, true)
         assert(not IsStealthed() and not has_buff(PROWL))
         check_events("UPDATE_STEALTH,UNIT_AURA")
         cast(PROWL)
-        cast(CAT_FORM)
+        click(CAT_FORM)
         assert(not IsStealthed() and not has_buff(PROWL))
         "#,
     );
@@ -189,13 +284,15 @@ fn buff_instances(env: &WowLuaEnv, spell: i32) -> Vec<i32> {
 }
 
 /// Devotion Aura, or Aspect of the Hawk on Mists: on the stance bar without a form.
+const AURA: (i32, i32) = if cfg!(feature = "client-mists") {
+    (3, 13165)
+} else {
+    (2, 465)
+};
+
 #[test]
-fn a_second_cast_keeps_an_aura() {
-    let (class, spell) = if cfg!(feature = "client-mists") {
-        (3, 13165)
-    } else {
-        (2, 465)
-    };
+fn a_direct_cast_keeps_an_aura_and_a_click_cancels_it() {
+    let (class, spell) = AURA;
     let env = player(class);
     let cast = format!("A_Admin.LearnSpell({spell}) cast({spell})");
     run(&env, &cast);
@@ -203,18 +300,99 @@ fn a_second_cast_keeps_an_aura() {
     assert_eq!(first.len(), 1);
     run(&env, &cast);
     assert_eq!(buff_instances(&env, spell), first);
+    run(&env, &format!("click({spell}) check_form({spell}, false)"));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+/// The client does not read the caster of the aura.
 #[test]
-fn cancel_shapeshift_form_leaves_a_form_and_keeps_an_aura() {
+fn a_click_cancels_the_aura_of_another_player() {
+    let (class, spell) = AURA;
+    let env = player(class);
+    run(
+        &env,
+        &format!("A_Admin.LearnSpell({spell}) cast({spell}) wipe(events)"),
+    );
+    for aura in &mut env.state().borrow_mut().player.buffs {
+        aura.source_unit = "party1".to_owned();
+    }
+    run(
+        &env,
+        &format!(r#"click({spell}) assert(not has_buff({spell}))"#),
+    );
+}
+
+/// The seals of Mists have an active icon and show no buff.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_second_click_cancels_a_seal() {
     run(
         &player(2),
-        "cast(465) CancelShapeshiftForm() check_form(465, true)",
+        r#"
+        CastShapeshiftForm(1)
+        assert(GetShapeshiftForm() == 1)
+        CancelShapeshiftForm()
+        assert(GetShapeshiftForm() == 1)
+        CastShapeshiftForm(1)
+        assert(GetShapeshiftForm() == 0)
+        "#,
+    );
+}
+
+/// Seal of Righteousness has no active icon on these clients.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-retail",
+    feature = "client-ptr"
+)))]
+#[test]
+fn a_second_click_casts_a_seal_again() {
+    run(
+        &player(2),
+        r#"
+        local SEAL, casts = 21084, 0
+        A_Admin.LearnSpell(SEAL)
+        A_Admin.AddBuff(SEAL, "Seal of Righteousness", "132325", 0, 0)
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+        frame:SetScript("OnEvent", function() casts = casts + 1 end)
+        click(SEAL)
+        assert(casts == 1 and has_buff(SEAL), casts)
+        "#,
+    );
+}
+
+#[test]
+fn cancel_shapeshift_form_leaves_only_a_form() {
+    let (class, spell) = AURA;
+    run(
+        &player(class),
+        &format!(
+            "A_Admin.LearnSpell({spell}) cast({spell}) CancelShapeshiftForm() check_form({spell}, true)"
+        ),
     );
     run(
         &druid(),
         "cast(CAT_FORM) CancelShapeshiftForm() check_form(CAT_FORM, false)",
+    );
+}
+
+/// The aura of Stealth has another type on Retail, so `CancelShapeshiftForm` does not find it.
+#[test]
+fn cancel_shapeshift_form_leaves_stealth_only_on_classic_clients() {
+    let stays = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    let env = player(4);
+    run(
+        &env,
+        &format!(
+            r#"
+            CastShapeshiftForm(1)
+            CancelShapeshiftForm()
+            assert((GetShapeshiftForm() == 1) == {stays}, GetShapeshiftForm())
+            if not {stays} then CastShapeshiftForm(1) end
+            CastShapeshiftForm(1)
+            assert(GetShapeshiftForm() == 0 and not IsStealthed())
+            "#
+        ),
     );
 }
 
@@ -236,7 +414,7 @@ fn a_lower_rank_of_stealth_is_the_form_stealth() {
         assert(GetNumShapeshiftForms() == 1 and GetShapeshiftForm() == 2, GetShapeshiftForm())
         assert(GetShapeshiftFormID() == 30 and C_ActionBar.GetBonusBarOffset() == 1)
         assert(SecureCmdOptionParse("[form:2,stealth] yes; no") == "yes")
-        cast(STEALTH_RANK_1)
+        click(STEALTH_RANK_1)
         assert(not IsStealthed() and GetShapeshiftForm() == 0)
         assert(C_ActionBar.GetBonusBarOffset() == 0)
         "#,
@@ -270,7 +448,7 @@ fn a_new_rank_takes_the_place_of_the_active_form() {
     assert_eq!(active_form(&env), Some(9634));
 }
 
-/// The spell data of Mists, Retail and PTR names no needed form.
+/// The spell data of Mists, Retail and PTR names no needed form. There Prowl enters Cat Form too.
 #[test]
 fn prowl_needs_cat_form_where_the_spell_data_says_so() {
     let needs_cat_form = !cfg!(any(
@@ -283,14 +461,25 @@ fn prowl_needs_cat_form_where_the_spell_data_says_so() {
         &env,
         &format!(
             r#"
-            local failed = 0
+            local failed, message = 0, nil
             local frame = CreateFrame("Frame")
             frame:RegisterEvent("UNIT_SPELLCAST_FAILED")
-            frame:SetScript("OnEvent", function() failed = failed + 1 end)
+            frame:RegisterEvent("UI_ERROR_MESSAGE")
+            frame:SetScript("OnEvent", function(_, event, ...)
+                if event == "UI_ERROR_MESSAGE" then
+                    message = select(-1, ...)
+                else
+                    failed = failed + 1
+                end
+            end)
             cast(PROWL)
+            check_form(CAT_FORM, not {needs_cat_form})
             local is_stealthed = IsStealthed() and true or false
             assert(is_stealthed == not {needs_cat_form} and has_buff(PROWL) == is_stealthed)
             assert(failed == ({needs_cat_form} and 1 or 0), failed)
+            assert(message == ({needs_cat_form} and "Must be in Cat Form" or nil), message)
+            check_events({needs_cat_form} and ""
+                or "UPDATE_SHAPESHIFT_FORM,UPDATE_STEALTH,UNIT_AURA")
             "#
         ),
     );

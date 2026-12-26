@@ -14,7 +14,7 @@
 //!   `state.shapeshift_cooldowns[index]`. Missing entries return `(0, 0, 1)`
 //!   like every other cooldown global.
 //! - `GetShapeshiftFormID()` → the `SpellShapeshiftForm` ID of the active form, or nil.
-//! - `CastShapeshiftForm(index)` → enters or leaves the indexed form; `change_form` sends
+//! - `CastShapeshiftForm(index)` → enters or cancels the indexed form; `change_form` sends
 //!   the events.
 //!
 //! The existing `runtime_surface_bootstrap.lua` `if ... == nil` guards on
@@ -173,8 +173,9 @@ fn form_cooldown_times(sim: &crate::lua_api::SimState, index: i32) -> (f64, f64)
         .map_or((0.0, 0.0), |cd| (cd.start, cd.duration))
 }
 
-/// `CastShapeshiftForm(index)` enters or leaves the indexed form. Out-of-range indexes are
-/// silent no-ops (matches Blizzard: clicking a non-existent stance is harmless).
+/// `CastShapeshiftForm(index)` enters the indexed form, or cancels it if it is active.
+/// Out-of-range indexes are silent no-ops (matches Blizzard: clicking a non-existent stance is
+/// harmless).
 fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
         return Ok(0);
@@ -183,14 +184,27 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let spell_id = borrow_state(state)?.form_spells().nth(zero_based);
-    if let Some(spell_id) = spell_id {
+    if let Some(spell_id) = spell_id
+        && !cancel_active_spell(state, spell_id)?
+    {
         cast_form_spell(state, spell_id)?;
     }
     Ok(0)
 }
 
-/// A completed cast of a form spell enters or leaves its form, as a click on the stance bar
-/// does. Another spell changes nothing.
+/// The entries of the player call this before a cast. True if the spell is active and its click
+/// cancels it: then there is no cast, also if the client refuses to cancel a stance. Only the
+/// spells of the form model. VERIFIED on Mists and Retail (clean room answer 305).
+pub(crate) fn cancel_active_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    if !borrow_state(state)?.click_cancels(spell_id) {
+        return Ok(false);
+    }
+    let auras = change_form(state, |sim| sim.cancel_form_spell(spell_id))?;
+    publish_auras(state, &auras)?;
+    Ok(true)
+}
+
+/// A completed cast of a form spell enters its form. Another spell changes nothing.
 pub(crate) fn cast_form_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     if !borrow_state(state)?.is_form_or_prowl(spell_id) {
         return Ok(());
@@ -274,12 +288,12 @@ pub(crate) fn publish_bonus_bar(state: &mut LuaState) -> LuaResult<()> {
 }
 
 // VERIFIED R88h175: require player and current form. The active record
-// represents the matched effect. INFERRED: a paladin aura or a stance is no form and stays.
-#[cfg(feature = "retail-12-1-5")]
+// represents the matched effect. A paladin aura, a seal and a stance stay. The slash command
+// /cancelform of every client calls this function.
 fn cancel_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     let is_in_form = {
         let sim = borrow_state(state)?;
-        sim.player.present && sim.active_form_id().is_some()
+        sim.player.present && sim.can_cancel_form()
     };
     if is_in_form {
         let auras = change_form(state, |sim| sim.set_form(None))?;
@@ -299,7 +313,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         get_shapeshift_form_cooldown,
     )?;
     LuaApiMut::register_function(lua, "CastShapeshiftForm", cast_shapeshift_form)?;
-    #[cfg(feature = "retail-12-1-5")]
     LuaApiMut::register_function(lua, "CancelShapeshiftForm", cancel_shapeshift_form)?;
     Ok(())
 }

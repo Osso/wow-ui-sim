@@ -110,11 +110,12 @@ fn a_class_without_forms_has_an_empty_bar() {
 }
 
 #[test]
-fn a_second_cast_leaves_a_form_but_not_a_stance() {
+fn a_second_click_leaves_a_form_but_not_a_stance() {
     let druid = player(DRUID, 40);
     cast(&druid, CAT_FORM);
     assert_eq!(active_form(&druid), Some(CAT_FORM));
-    cast(&druid, CAT_FORM);
+    // Bear, Aquatic, Cat and Travel Form.
+    run(&druid, "CastShapeshiftForm(3)");
     assert_eq!(active_form(&druid), None);
 
     let warrior = player(WARRIOR, 60);
