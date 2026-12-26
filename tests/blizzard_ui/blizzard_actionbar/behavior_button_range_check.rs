@@ -28,6 +28,128 @@ fn range_check_event_updates_registered_button_hotkey_color() {
     }
 }
 
+/// Slot 1 is Hammer of Justice (853) and slot 13, on page 2, is Fireball (133). The stock button
+/// enables the check of its own slot. Wrath: `wrath_action_case!(range_color)` above.
+#[cfg(not(feature = "client-wrath"))]
+fn show_stock_button(env: &WowLuaEnv, hotkey: &str) {
+    env.exec(&format!(
+        r#"
+        A_Admin.SetActionSlot(1, 853)
+        A_Admin.SetActionSlot(13, 133)
+        TargetUnit("enemy1")
+        MainActionBar:Show()
+        ActionButton1:Show()
+        assert(ActionButton1:IsVisible() and ActionButton1.action == 1)
+        ActionButton1.HotKey:SetText({hotkey})
+        "#
+    ))
+    .expect("the stock button must show slot 1");
+}
+
+/// Run `lua`, then one world update.
+#[cfg(not(feature = "client-wrath"))]
+fn update_after(env: &WowLuaEnv, lua: &str) {
+    env.exec(lua).expect("range input must run cleanly");
+    env.fire_on_update(0.01).expect("world update must run");
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_supplied_range_colors_the_hotkey_of_the_stock_button() {
+    test_timeout! {
+    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        show_stock_button(env, "'1'");
+
+        update_after(env, "A_Admin.SetSpellInRange(853, 'target', false)");
+        assert_hotkey_matches_red_font_color(env);
+
+        update_after(env, "A_Admin.SetSpellInRange(853, 'target', true)");
+        assert_hotkey_matches_actionbar_font_color(env);
+    });
+    }
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_button_without_a_key_shows_the_range_dot_only_with_a_check() {
+    test_timeout! {
+    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        show_stock_button(env, "RANGE_INDICATOR");
+
+        update_after(env, "A_Admin.SetSpellInRange(853, 'target', false)");
+        env.exec("assert(ActionButton1.HotKey:IsShown())")
+            .expect("a checked action shows the dot");
+        assert_hotkey_matches_red_font_color(env);
+
+        update_after(env, "ClearTarget()");
+        env.exec("assert(not ActionButton1.HotKey:IsShown())")
+            .expect("an action without a check hides the dot");
+    });
+    }
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_page_change_gives_the_hotkey_the_color_of_the_new_slot() {
+    test_timeout! {
+    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        show_stock_button(env, "'1'");
+        update_after(
+            env,
+            "A_Admin.SetSpellInRange(853, 'target', true) A_Admin.SetSpellInRange(133, 'target', false)",
+        );
+        assert_hotkey_matches_actionbar_font_color(env);
+
+        update_after(env, "C_ActionBar.SetActionBarPage(2)");
+        env.exec("assert(ActionButton1.action == 13)")
+            .expect("the button must have the slot of page 2");
+        assert_hotkey_matches_red_font_color(env);
+
+        update_after(env, "C_ActionBar.SetActionBarPage(1)");
+        assert_hotkey_matches_actionbar_font_color(env);
+    });
+    }
+}
+
+/// `Blizzard_GamepadActionBars` is for the Forever game type only (its TOC, line 5).
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_supplied_range_colors_the_dot_of_a_gamepad_button() {
+    let source = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path()
+        .expect("source cache")
+        .join("Blizzard_GamepadActionBars/ActionBarButton.lua");
+    let source = std::fs::read_to_string(source).expect("stock gamepad button");
+    test_timeout! {
+    with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
+        env.exec(&source).expect("the stock gamepad button must load");
+        env.exec(
+            r#"
+            A_Admin.SetActionSlot(181, 853)
+            TargetUnit("enemy1")
+            pad = Mixin(CreateFrame("CheckButton"), GamepadActionBarStandardButtonMixin)
+            pad.action = 181
+            pad.HotKey = pad:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+            pad.RangeIndicator = pad:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+            ActionBarButtonRangeCheckFrame:RegisterFrame(181, pad)
+            function expectDot(color)
+                assert(pad.RangeIndicator:IsShown() == (color ~= nil))
+                if color then
+                    local r, g = pad.RangeIndicator:GetVertexColor()
+                    local er, eg = color:GetRGB()
+                    assert(math.abs(r - er) < 0.001 and math.abs(g - eg) < 0.001, r .. ", " .. g)
+                end
+            end
+            "#,
+        )
+        .expect("the gamepad button must register its slot");
+        update_after(env, "A_Admin.SetSpellInRange(853, 'target', false)");
+        update_after(env, "expectDot(RED_FONT_COLOR) A_Admin.SetSpellInRange(853, 'target', true)");
+        update_after(env, "expectDot(ACTIONBAR_HOTKEY_FONT_COLOR) ClearTarget()");
+        env.exec("expectDot(nil)").expect("no check, no dot");
+    });
+    }
+}
+
 fn register_action_button_for_range_checks(env: &WowLuaEnv) {
     env.exec(
         r#"

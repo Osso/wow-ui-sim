@@ -193,6 +193,18 @@ pub enum SpellTargetType {
     SelfOnly,
 }
 
+impl SpellTargetType {
+    /// Whether the reaction and the life of `unit` suit the spell. Known gap: a resurrection needs
+    /// a dead unit.
+    pub(crate) fn accepts(self, unit: &sim_input::TargetInfo) -> bool {
+        match self {
+            Self::Harmful => unit.is_enemy && unit.health > 0,
+            Self::Helpful => !unit.is_enemy && unit.health > 0,
+            Self::SelfOnly => true,
+        }
+    }
+}
+
 /// Classify a spell by its target type using the `implicit_target` field
 /// from SpellEffect.db2 (auto-generated into `crates/sim-data/data/spells.rs`).
 ///

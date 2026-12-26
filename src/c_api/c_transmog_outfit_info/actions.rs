@@ -1,7 +1,7 @@
 //! Catalog-backed active outfit selection shared by secure actions and /outfit.
 
 #[cfg(feature = "retail-12-0-5")]
-use crate::lua_api::globals::security::resolve_cmd_option;
+use crate::lua_api::globals::security::resolve_cmd_option_with_explicit_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -79,7 +79,7 @@ pub(crate) fn run_outfit_command(state: &mut LuaState, argument: &str) -> LuaRes
     }
     let selected = {
         let sim = borrow_state(state)?;
-        resolve_cmd_option(argument, &sim).map(str::to_owned)
+        resolve_cmd_option_with_explicit_unit(argument, &sim).map(|(value, _)| value.to_owned())
     };
     let Some(selected) = selected else {
         return Ok(());

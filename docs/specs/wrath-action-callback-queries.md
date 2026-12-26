@@ -8,7 +8,7 @@ Native Wrath action, stance and pet callbacks must read profile-correct query re
 
 - [x] Supplied spell/target GUID range snapshots can be seeded by Wrath fixtures without publishing `C_ActionBar.IsActionInRange`, `HasRangeRequirements` or `GetActionAutocast` on Wrath. Modern registration is selected by Retail's `retail-12-0-0`, Forever, Mists, Era and Anniversary; the shared backing model uses the `action-spell-range` capability.
 - [x] Legacy `IsActionInRange(slot[, unit])` returns exactly one numeric 1/0 or nil; never boolean. Valid supplied in-range/out-of-range snapshots drive original `ActionButton_OnUpdate` hotkey colors.
-- [x] Invalid/missing slot or index outside 1..144 returns one nil; ordinary decimal numeric strings are accepted. Empty/unresolved action, target or snapshot returns nil. Omitted unit uses current target for directly bound spells.
+- [x] Invalid/missing slot or index outside 1..144 returns one nil; ordinary decimal numeric strings are accepted. Empty/unresolved action, target or snapshot returns nil. Omitted unit uses the unit of the macro or the default unit; see [action range check](action-range-check.md).
 - [x] No special unranged-action result is invented. **INFERRED host model:** absent supplied range/eligibility data remains indeterminate; snapshots represent the result of the shared native range/target-validity checker, not computed geometry.
 
 ### Stance and pet shapes

@@ -85,8 +85,9 @@ fn knows(sim: &SimState, spell_id: u32) -> bool {
     player_knows_spell(sim, spell_id) || pet_knows()
 }
 
+/// The spell that replaces `spell_id` now, else `spell_id`.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn replacement(sim: &SimState, spell_id: u32) -> u32 {
+pub(crate) fn replacement(sim: &SimState, spell_id: u32) -> u32 {
     crate::c_api::c_spell::effective_player_spell(sim, spell_id)
 }
 
@@ -97,7 +98,7 @@ fn is_replacement(sim: &SimState, spell_id: u32) -> bool {
 
 /// These clients have no spell replacement input in the simulator.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn replacement(_sim: &SimState, spell_id: u32) -> u32 {
+pub(crate) fn replacement(_sim: &SimState, spell_id: u32) -> u32 {
     spell_id
 }
 

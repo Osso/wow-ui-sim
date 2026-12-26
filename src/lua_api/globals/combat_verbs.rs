@@ -296,11 +296,7 @@ fn spell_can_execute_now(
     }
     let target_type = game_data::spell_target_type(spell_id);
     if let Some(unit) = recipient {
-        return Ok(match target_type {
-            SpellTargetType::Harmful => unit.is_enemy && unit.health > 0,
-            SpellTargetType::Helpful => !unit.is_enemy && unit.health > 0,
-            SpellTargetType::SelfOnly => true,
-        });
+        return Ok(target_type.accepts(unit));
     }
     Ok(target_type != SpellTargetType::Harmful
         || st.current_target.as_ref().is_some_and(|unit| unit.is_enemy))

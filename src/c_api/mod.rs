@@ -154,6 +154,8 @@ pub use action_count_info::ActionUseCountInfo;
 pub mod action_button_hover;
 pub mod action_combat_range_check;
 pub mod action_macros;
+#[cfg(not(feature = "client-wrath"))]
+pub mod action_range_check;
 pub mod action_repeat;
 pub(crate) mod action_slot;
 #[cfg(feature = "action-spell-range")]

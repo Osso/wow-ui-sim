@@ -324,23 +324,25 @@ fn range_env() -> WowLuaEnv {
     env
 }
 
+/// Flash of Light (19750): a harmful spell has no range check for a friendly unit.
 #[test]
 fn a_supplied_range_belongs_to_one_unit_until_it_is_cleared() {
     range_env()
         .exec(
             r#"
+            A_Admin.SetActionSlot(1, 19750)
             expectRange("player", nil)
-            TargetUnit("enemy1")
-            A_Admin.SetSpellInRange(853, "target", false)
+            TargetUnit("party1")
+            A_Admin.SetSpellInRange(19750, "target", false)
             expectRange(nil, false)
             expectRange("player", nil)
-            A_Admin.SetSpellInRange(853, "player", true)
+            A_Admin.SetSpellInRange(19750, "player", true)
             expectRange(nil, false)
             TargetUnit("player")
             expectRange(nil, true)
-            A_Admin.SetSpellInRange(853, "player", nil)
+            A_Admin.SetSpellInRange(19750, "player", nil)
             expectRange(nil, nil)
-            expectRange("enemy1", false)
+            expectRange("party1", false)
             "#,
         )
         .unwrap();
@@ -351,20 +353,21 @@ fn a_supplied_range_needs_a_real_spell_a_present_unit_and_a_boolean() {
     range_env()
         .exec(
             r#"
-            A_Admin.SetSpellInRange(853, "player", true)
+            TargetUnit("enemy1")
+            A_Admin.SetSpellInRange(853, "target", true)
             local function refused(...)
                 local ok, message = pcall(A_Admin.SetSpellInRange, ...)
                 assert(not ok, "accepted")
                 assert(message:find("A_Admin.SetSpellInRange", 1, true), message)
             end
-            refused(0, "player", false)
-            refused(853.5, "player", false)
-            refused("853", "player", false)
-            refused(999999999, "player", false)
+            refused(0, "target", false)
+            refused(853.5, "target", false)
+            refused("853", "target", false)
+            refused(999999999, "target", false)
             refused(853, "missing", false)
             refused(853, nil, false)
-            refused(853, "player", 0)
-            expectRange("player", true)
+            refused(853, "target", 0)
+            expectRange("target", true)
             "#,
         )
         .unwrap();

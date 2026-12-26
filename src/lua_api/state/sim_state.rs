@@ -540,6 +540,8 @@ pub struct SimState {
     /// INFERRED empty host range inputs and tier-completion snapshots.
     #[cfg(feature = "action-spell-range")]
     pub action_spell_ranges: HashMap<u32, crate::c_api::action_spell_range::ActionSpellRange>,
+    #[cfg(not(feature = "client-wrath"))]
+    pub action_range_checks: crate::c_api::action_range_check::ActionRangeChecks,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub spell_range_checks:
         std::collections::BTreeMap<u32, crate::c_api::c_spell::range_check::Registration>,
