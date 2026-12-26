@@ -11,6 +11,11 @@ mod forever_effects;
 #[cfg(feature = "retail-12-1-5")]
 mod retail_effects;
 
+#[cfg(feature = "client-wowforever")]
+use forever_effects::amount as aura_amount;
+#[cfg(feature = "retail-12-1-5")]
+use retail_effects::amount as aura_amount;
+
 pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
     spell_description(sim, spell_id).unwrap_or_else(|| "No description available.".to_string())
 }
@@ -561,6 +566,7 @@ fn display_value_token(
             amount_text::amount_text(sim, value)
         }
         Some('t') => amount_text::period_text(value),
+        Some('W') => format!("{value:.1}"),
         _ => format_tooltip_value(value),
     };
     #[cfg(feature = "client-wowforever")]
@@ -577,8 +583,9 @@ fn variable_letter(sim: &SimState, token: &str) -> Option<char> {
     let (_, digits) = parse_number_prefix(token);
     parse_special_value_token(sim, token)
         .is_none()
-        .then(|| token[digits..].chars().next())
+        .then(|| split_letter(&token[digits..]))
         .flatten()
+        .map(|(letter, _)| letter)
 }
 
 // INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs;
@@ -612,6 +619,19 @@ fn display_forever_text_token(token: &str, last: f64) -> Option<(String, usize)>
     Some((selected.to_owned(), token.len() - rest.len()))
 }
 
+/// Stands for the letters `signw`.
+const SIGNED_AURA_AMOUNT: char = '±';
+
+/// The letter of a variable and its length in the text.
+fn split_letter(text: &str) -> Option<(char, usize)> {
+    if text.starts_with("signw") {
+        return Some((SIGNED_AURA_AMOUNT, 5));
+    }
+    text.chars()
+        .next()
+        .map(|letter| (letter, letter.len_utf8()))
+}
+
 fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Option<(f64, usize)> {
     if let Some(value) = parse_special_value_token(sim, token) {
         return Some(value);
@@ -620,10 +640,10 @@ fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Opti
     let (referenced_id, digits) = parse_number_prefix(token);
     let spell_id = referenced_id.unwrap_or(current_spell_id);
     let suffix = &token[digits..];
-    let kind = suffix.chars().next()?;
-    let (effect_index, effect_digits) = parse_number_prefix(&suffix[kind.len_utf8()..]);
+    let (kind, length) = split_letter(suffix)?;
+    let (effect_index, effect_digits) = parse_number_prefix(&suffix[length..]);
     let effect_index = effect_index.unwrap_or(1);
-    let consumed = digits + kind.len_utf8() + effect_digits;
+    let consumed = digits + length + effect_digits;
     let value = effect_value(sim, spell_id, effect_index, kind)?;
     Some((value, consumed))
 }
@@ -634,14 +654,13 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
         'A' => spell_radius_value(spell_id, index)?,
         #[cfg(feature = "retail-12-1-5")]
         'a' => retail_effects::radius(spell_id, index)?,
-        #[cfg(feature = "retail-12-1-5")]
-        'w' => retail_effects::amount(sim, spell_id, index)?.abs(),
         'x' => spell_count(spell_id, index),
         't' => spell_tick_time_value(spell_id, index)?,
-        // Forever (R88h276): `$w` binds the same effect index as `$s`;
-        // 467 uses `$w` in both texts, 1244 mixes `$s`/`$w` per field.
-        #[cfg(feature = "client-wowforever")]
-        'w' => forever_effects::amount(sim, spell_id, index)?.abs(),
+        // VERIFIED (answer 323): `$w` and `$signw` are whole, .5 away from zero, also in `${...}`.
+        // They have the effect index of `$s` (R88h276).
+        'w' => aura_amount(sim, spell_id, index)?.abs().round(),
+        SIGNED_AURA_AMOUNT => aura_amount(sim, spell_id, index)?.round(),
+        'W' => aura_amount(sim, spell_id, index)?,
         'u' => spell_stack_count(spell_id),
         'h' => spell_proc_chance(spell_id),
         's' | 'm' => spell_amount(sim, spell_id, index)?,
@@ -653,6 +672,12 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
         'o' => forever_effects::periodic_total(sim, spell_id, index)?,
         _ => return None,
     })
+}
+
+/// Only Retail, PTR and Forever have modeled effects.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+fn aura_amount(_sim: &SimState, _spell_id: u32, _index: u32) -> Option<f64> {
+    None
 }
 
 /// Duration seconds, or None on Forever when unmodelled (token drops
@@ -1399,10 +1424,29 @@ mod tests {
             ("390578s2", Some('s')),
             ("M1", Some('M')),
             ("t1", Some('t')),
+            ("signw1", Some(SIGNED_AURA_AMOUNT)),
             ("MHP", None),
             ("AP", None),
         ] {
             assert_eq!(variable_letter(&sim, token), letter, "{token}");
+        }
+    }
+
+    // 498 and 205708 have the amounts -20 and -50.
+    #[cfg(feature = "retail-12-1-5")]
+    #[test]
+    fn aura_amounts_keep_the_sign_only_in_two_forms() {
+        let sim = SimState::default();
+        for (text, want) in [
+            ("by $w1%", "by 20%"),
+            ("by $signw1%", "by -20%"),
+            ("by $W1%", "by -20.0%"),
+            ("by ${$w1*2}%", "by 40%"),
+            ("by ${$signw1*2}%", "by -40%"),
+            ("by ${$W1*2}%", "by -40%"),
+            ("by $205708w1%", "by 50%"),
+        ] {
+            assert_eq!(resolve_text(&sim, 498, text, 0), want);
         }
     }
 

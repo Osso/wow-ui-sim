@@ -32,7 +32,7 @@ VERIFIED: Retail shows the effects before durability and requirements, Mists aft
 
 ## Amounts
 
-VERIFIED on Retail, Mists and Forever by clean room answers 317, 319 and 320; INFERRED on the other clients. The rules hold for all spell texts, also outside items.
+VERIFIED on Retail, Mists and Forever by clean room answers 317, 319, 320 and 323; INFERRED on the other clients. The rules hold for all spell texts, also outside items.
 
 - [ ] An amount is a whole number: its fraction is cut, but less than 0.001 below a whole number gives that number. So 69.9995 is `70` and 69.99 is `69`.
 - [ ] From 1000 an amount has groups of three digits. The separator is the client string `LARGE_NUMBER_SEPERATOR`.
@@ -44,9 +44,11 @@ VERIFIED on Retail, Mists and Forever by clean room answers 317, 319 and 320; IN
 - [ ] Only `$s`, `$m`, `$o`, `$c`, `$p`, their capitals and `${...}` are amounts. Charges, radii, values of the player and numbers typed in the text stay as they are.
 - [ ] Outside `${...}` an amount has no sign. In `${...}` the values have their sign and their fraction, and `$s` is the average, also where the text shows a range. All steps are in 32 bits.
 - [ ] `${...}` below 1000 is a rounded whole number, and `${...}.N` has N decimals; from 1000 the fraction is cut. The choice comes before the rounding, so 999.7 is `1000`. A negative result has its sign and no groups: `-1500`. A `$<variable>` has the same form (INFERRED).
-- [ ] The limits of an amount are amount - half and amount + half, with half = variance * amount / 2. Each limit is rounded, an exact .5 to the even number. Effect type 915, aura type 2342 and an amount with a coefficient are not rounded. `$o` uses the amount without this rounding (VERIFIED for spell 371546: 25 ticks of 2.8 are 70).
+- [ ] The limits of an amount are amount - half and amount + half, with half = variance * amount / 2. Each limit is rounded, an exact .5 to the even number. Effect type 915, aura type 2342 and an amount with a coefficient are not rounded. `$o` uses the same rounded limits (VERIFIED by answer 323, which corrects 319: 25 ticks of 2.8 are 75, spell 371546).
 - [ ] `$s` and `$o` with a spread: the average, cut, on Retail and PTR; `INT_SPELL_POINTS_SPREAD_TEMPLATE` with both limits elsewhere. On Forever `tooltipPointsShowMinAndMax` off gives the average.
 - [ ] `$o` is duration / period * amount, without whole ticks. A row without a period has 5200 ms on Retail, PTR and Forever, and 5000 ms elsewhere. `$t` has the same period.
+- [ ] A factor, `$/10;s1`, multiplies both limits after the ticks of `$o`. Equal limits are one number. A limit is then cut, but `$s` first moves a maximum that is not whole up to the next whole number. So 450 and 750 with `/10` are `45 to 75` (VERIFIED on Mists; INFERRED on the other clients). In `${...}` the number is the average after the factor, not cut. `$S` with a limit that is not whole is the average with one decimal.
+- [ ] `$w` is a whole number without its sign and `$signw` a whole number with its sign, .5 away from zero; both are the same in `${...}`. `$W` has its sign and one decimal, and is not rounded in `${...}`. INFERRED: a whole `$W` also has its decimal, `-20.0`.
 - [ ] `$t` is in seconds, with one decimal if the time is not whole in its largest unit: `5.2`, `120`, but `90.0` for 90 seconds.
 
 The generated texts mark an amount of 1000 or more as `${14000}` and a spread as `${280:360}`; `src/spell_description_resolver/amount_text.rs` writes both.
@@ -84,5 +86,6 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - A spell attribute that adds one tick to `$o` is not modelled.
 - An effect flag can give `$t` another default period (answer 319). The column of this flag in the tables is UNKNOWN.
 - Retail scales the amount of some effects with a value of the level, also with coefficient 0 (answer 320). The simulator shows the amount of the row, so these numbers in Retail and PTR texts are not the native ones.
-- UNKNOWN: the form of an amount with a factor, `$/10;s1`. Its decimals stay.
+- INFERRED, a choice of the simulator: an item effect whose amount is 0 gives no line. No answer has such a rule for the client; the server supplies most of these amounts, so the 0 of the table is not certain.
+- Without the aura, the client has the value 0 for `$w` and marks the variable as failed (VERIFIED, answer 323). What the text then shows is UNKNOWN; the simulator shows the amount of the spell.
 - UNKNOWN: when Retail puts a blank line before the first effect.
