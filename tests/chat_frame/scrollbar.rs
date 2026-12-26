@@ -29,6 +29,8 @@ fn chat_scrollbar_stays_attached_to_chat_frame_right_edge(env: &WowLuaEnv) {
 #[test]
 fn chat_scrollbar_stays_attached_to_chat_frame_right_edge() {
     let env = setup_env();
+    // The Classic button column is a layout frame: its height comes from the first update.
+    wow_ui_sim::startup::run_extra_update_ticks(&env, 1);
     chat_scrollbar_stays_attached_to_chat_frame_right_edge::run(&env);
 }
 
