@@ -3,6 +3,15 @@ use super::*;
 #[test]
 fn compact_raid_group_type_enum_matches_edit_mode_unit_frame_indices() {
     let env = WowLuaEnv::new().expect("create Lua environment");
+    // On the Classic clients only the stock Lua defines this global.
+    #[cfg(classic_client_api)]
+    {
+        let path = wow_ui_sim::paths::default_blizzard_ui_addons_path()
+            .expect("Blizzard UI cache")
+            .join("Blizzard_SharedXMLGame/CompactUnitFramesConstants.lua");
+        env.exec(&std::fs::read_to_string(&path).expect("read the stock constants"))
+            .expect("run the stock constants");
+    }
 
     let (party, raid, arena, edit_party, edit_raid, edit_arena): (i32, i32, i32, i32, i32, i32) =
         env.eval(
@@ -22,7 +31,31 @@ fn compact_raid_group_type_enum_matches_edit_mode_unit_frame_indices() {
     assert_eq!(arena, edit_arena);
 }
 
-post_wrath_ui_fixture! {
+/// `EditModeManagerConstantsDocumentation.lua` is the same file on Mists, Era
+/// and Anniversary: both enums end before the values that Retail added.
+#[cfg(classic_client_api)]
+#[test]
+fn classic_edit_mode_setting_enums_end_before_the_retail_additions() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r#"
+        local function check(name, last, count, absent)
+            local enum, meta = Enum[name], Enum[name .. "Meta"]
+            assert(enum[last] == count - 1, name .. "." .. last .. " is " .. tostring(enum[last]))
+            assert(meta.MinValue == 0 and meta.MaxValue == count - 1 and meta.NumValues == count,
+                name .. "Meta")
+            for _, field in ipairs(absent) do
+                assert(enum[field] == nil, name .. "." .. field .. " is not a Classic value")
+            end
+        end
+        check("EditModeAccountSetting", "ShowTotemActionBar", 34, { "ShowRaidWarning", "ShowLossOfControl" })
+        check("EditModeUnitFrameSetting", "BigDefensiveIconSize", 22, { "BuffIconSize", "DebuffIconSize" })
+        "#,
+    )
+    .expect("Classic edit mode enums should match the Classic document");
+}
+
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn unit_frame_edit_mode_setting_meta_includes_big_defensive_icon_size() {
     let env = WowLuaEnv::new().expect("create Lua environment");
@@ -147,7 +180,7 @@ fn status_tracking_bar_edit_mode_setting_ids_match_live_docs() {
     assert_eq!(num_values, 4);
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn edit_mode_account_setting_ids_include_raid_warning_and_loss_of_control() {
     let env = WowLuaEnv::new().expect("create Lua environment");
@@ -236,6 +269,9 @@ fn edit_mode_profile_option_enums_match_blizzard_docs() {
     }
     if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Ptr {
         env.exec("ptrEditModeTest = true").unwrap();
+    }
+    if cfg!(classic_client_api) {
+        env.exec("classicEditModeTest = true").unwrap();
     }
 
     env.exec(
@@ -354,6 +390,15 @@ fn edit_mode_profile_option_enums_match_blizzard_docs() {
             -- EditModeManagerConstantsDocumentation.lua: Forever 242–246; PTR 70493 215–260.
             table.insert(settingEnums.EditModeAccountSetting, 36, "ShowGroupFinder")
             table.insert(settingEnums.EditModeAccountSetting, "ShowSwingTimer")
+        end
+        if classicEditModeTest then
+            -- EditModeManagerConstantsDocumentation.lua of Mists, Era and Anniversary.
+            local account = settingEnums.EditModeAccountSetting
+            table.remove(account) -- ShowLossOfControl
+            table.remove(account, 34) -- ShowRaidWarning
+            local unitFrame = settingEnums.EditModeUnitFrameSetting
+            table.remove(unitFrame) -- BuffIconSize
+            unitFrame[20] = "IconSize"
         end
         if foreverEditModeTest then
             -- Forever EditModeManagerConstantsDocumentation.lua:559–569.
