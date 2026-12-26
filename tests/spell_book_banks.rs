@@ -1,19 +1,31 @@
 //! The arguments `spellBank` and `includeOverrides` of the known-spell queries.
 
 use crate::common::panel_fixtures::blizzard_ui_dir;
-use wow_ui_sim::lua_api::{WowLuaEnv, state::PetSpell};
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::{PetActionSlot, PetSpell, PetState};
 
-/// The player knows 116 only and the pet has 2649 only.
+/// A spell of the player's book. Retail and PTR have a fixed paladin book; the book of the other
+/// clients comes from the known spells.
+const BOOK_SPELL: u32 = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    19750
+} else {
+    116
+};
+
+/// The player has `BOOK_SPELL` and the pet has 2649 only.
 fn env_with_player_and_pet_spell() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua environment");
     {
         let mut sim = env.state().borrow_mut();
-        sim.known_spells = [116].into();
+        sim.known_spells = [BOOK_SPELL].into();
+        sim.pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
         sim.pet.spells = vec![PetSpell {
             spell_id: 2649,
             ..PetSpell::default()
         }];
     }
+    env.exec(&format!("BOOK_SPELL = {BOOK_SPELL}"))
+        .expect("book spell");
     env
 }
 
@@ -27,8 +39,8 @@ fn each_bank_knows_its_own_spells() {
             local query = C_SpellBook[name]
             -- Wrath has no IsSpellKnownOrInSpellBook.
             if query then
-                assert(query(116) == true and query(116, player) == true, name .. ' player spell')
-                assert(query(116, pet) == false, name .. ' player spell in the pet bank')
+                assert(query(BOOK_SPELL) == true and query(BOOK_SPELL, player) == true, name .. ' player spell')
+                assert(query(BOOK_SPELL, pet) == false, name .. ' player spell in the pet bank')
                 assert(query(2649, pet) == true, name .. ' pet spell')
                 assert(query(2649) == false and query(2649, player) == false,
                     name .. ' pet spell in the player bank')
@@ -37,7 +49,7 @@ fn each_bank_knows_its_own_spells() {
         "#,
     )
     .expect("bank membership");
-    env.state().borrow_mut().pet.spells.clear();
+    env.state().borrow_mut().pet = PetState::default();
     env.exec(
         r#"
         assert(C_SpellBook.IsSpellKnown(2649, Enum.SpellBookSpellBank.Pet) == false)
@@ -61,7 +73,7 @@ fn the_legacy_global_reads_the_pet_argument() {
     env.exec(
         r#"
         for _, query in ipairs({IsSpellKnown, IsSpellKnownOrOverridesKnown}) do
-            assert(query(116) and not query(116, true))
+            assert(query(BOOK_SPELL) and not query(BOOK_SPELL, true))
             assert(query(2649, true) and not query(2649, false))
         end
         "#,
@@ -69,27 +81,153 @@ fn the_legacy_global_reads_the_pet_argument() {
     .expect("legacy pet argument");
 }
 
+/// Two links: 172 overrides 133, and 133 overrides the spell of the book.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn an_override_counts_only_with_include_overrides() {
+fn an_override_is_in_the_book_through_its_base_spells() {
     let env = env_with_player_and_pet_spell();
     env.exec(
         r#"
         local player, pet = Enum.SpellBookSpellBank.Player, Enum.SpellBookSpellBank.Pet
-        local inBook = C_SpellBook.IsSpellInSpellBook
+        local inBook, either = C_SpellBook.IsSpellInSpellBook, C_SpellBook.IsSpellKnownOrInSpellBook
         assert(inBook(133) == false)
-        A_Admin.SetSpellBookOverrideObservation(116, 133)
-        for _, query in ipairs({inBook, C_SpellBook.IsSpellKnownOrInSpellBook}) do
-            assert(query(133) == true and query(133, player, true) == true)
-            assert(query(133, player, false) == false)
-            assert(query(133, pet, true) == false)
-            assert(query(116, player, false) == true and query(116, player, true) == true)
+        A_Admin.SetSpellBookOverrideObservation(BOOK_SPELL, 133)
+        A_Admin.SetSpellBookOverrideObservation(133, 172)
+        for _, query in ipairs({inBook, either}) do
+            for _, override in ipairs({133, 172}) do
+                assert(query(override) == true and query(override, player, true) == true)
+                assert(query(override, player, false) == false)
+                assert(query(override, pet, true) == false)
+            end
+            assert(query(BOOK_SPELL, player, false) == true and query(BOOK_SPELL) == true)
         end
         assert(C_SpellBook.IsSpellKnown(133) == false)
-        -- The override of a spell that the player does not know.
-        A_Admin.SetSpellBookOverrideObservation(686, 172)
-        assert(inBook(172) == false)
+        -- The pet bank goes to the base spells too.
+        A_Admin.SetSpellBookOverrideObservation(2649, 642)
+        assert(inBook(642, pet) == true and inBook(642, pet, false) == false)
+        assert(C_SpellBook.IsSpellKnown(642, pet) == false)
+        -- A base spell does not get into the book through its override.
+        A_Admin.SetSpellBookOverrideObservation(686, BOOK_SPELL)
+        assert(inBook(686) == false and either(686) == false)
         "#,
     )
     .expect("override membership");
+}
+
+/// A Protection paladin: 20473 (Holy Shock) is in an off-spec line.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn an_off_spec_item_is_not_in_the_book() {
+    let env = env_with_player_and_pet_spell();
+    env.exec(
+        r#"
+        for _, name in ipairs({'IsSpellKnown', 'IsSpellInSpellBook', 'IsSpellKnownOrInSpellBook'}) do
+            assert(C_SpellBook[name](20473) == false, name)
+        end
+        assert(C_SpellBook.IsSpellInSpellBook(2641) == false)
+        "#,
+    )
+    .expect("unknown off-spec spell");
+    env.state().borrow_mut().known_spells = [20473, 2641, 883].into();
+    env.exec(
+        r#"
+        assert(C_SpellBook.IsSpellKnown(20473) == true)
+        assert(C_SpellBook.IsSpellInSpellBook(20473) == false)
+        assert(C_SpellBook.IsSpellKnownOrInSpellBook(20473) == true)
+        -- Dismiss Pet needs no item.
+        assert(C_SpellBook.IsSpellInSpellBook(2641) == true)
+        -- Learned, and no line lists it.
+        assert(C_SpellBook.IsSpellInSpellBook(883) == true)
+        "#,
+    )
+    .expect("known off-spec spell");
+}
+
+/// The base must be in the book: the known off-spec spell 20473 is not enough.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_known_base_spell_without_an_item_does_not_count() {
+    let env = env_with_player_and_pet_spell();
+    env.state().borrow_mut().known_spells = [20473].into();
+    env.exec(
+        r#"
+        A_Admin.SetSpellBookOverrideObservation(20473, 133)
+        assert(C_SpellBook.IsSpellKnownOrInSpellBook(20473) == true)
+        assert(C_SpellBook.IsSpellInSpellBook(133) == false)
+        assert(C_SpellBook.IsSpellKnownOrInSpellBook(133) == false)
+        "#,
+    )
+    .expect("the known test is for the given spell only");
+}
+
+/// The level 10 Fire mage of `classic_spellbook_sources`: 133 comes at level 12, and 116 is in the
+/// Frost line. 81 (Dodge) of a warrior is known and hidden.
+#[cfg(feature = "client-mists")]
+#[test]
+fn hidden_future_and_off_spec_spells_are_not_in_the_book() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r#"
+        local function check(id, known, inBook)
+            assert(C_SpellBook.IsSpellKnown(id) == known, id .. ' known')
+            assert(C_SpellBook.IsSpellInSpellBook(id) == inBook, id .. ' in the book')
+            assert(C_SpellBook.IsSpellKnownOrInSpellBook(id) == (known or inBook), id .. ' either')
+        end
+        A_Admin.SetPlayerClass(8)
+        A_Admin.SetSpec(2)
+        A_Admin.SetPlayerLevel(10)
+        check(2136, true, true)
+        check(133, false, false)
+        check(116, false, false)
+        A_Admin.SetPlayerClass(1)
+        check(81, true, false)
+        "#,
+    )
+    .expect("book items");
+}
+
+#[test]
+fn a_spell_on_the_pet_bar_only_is_in_the_pet_book() {
+    let env = env_with_player_and_pet_spell();
+    env.state().borrow_mut().pet_actions[0] = PetActionSlot {
+        has_action: true,
+        spell_id: Some(17253),
+        ..PetActionSlot::default()
+    };
+    env.exec(
+        r#"
+        local pet = Enum.SpellBookSpellBank.Pet
+        assert(C_SpellBook.IsSpellInSpellBook(17253, pet) == true)
+        assert(C_SpellBook.IsSpellKnown(17253, pet) == false)
+        assert(C_SpellBook.IsSpellInSpellBook(17253) == false)
+        "#,
+    )
+    .expect("pet bar membership");
+    env.state().borrow_mut().pet = PetState::default();
+    env.exec("assert(C_SpellBook.IsSpellInSpellBook(17253, Enum.SpellBookSpellBank.Pet) == false)")
+        .expect("no pet, no pet bar");
+}
+
+#[test]
+fn a_bad_bank_or_a_missing_spell_is_an_error() {
+    let env = env_with_player_and_pet_spell();
+    env.exec(
+        r#"
+        for _, name in ipairs({'IsSpellKnown', 'IsSpellInSpellBook', 'IsSpellKnownOrInSpellBook'}) do
+            local query = C_SpellBook[name]
+            if query then
+                for _, bank in ipairs({2, -1, true, false, 'pet'}) do
+                    local ok, message = pcall(query, BOOK_SPELL, bank)
+                    local text = name .. ' ' .. tostring(bank) .. ': ' .. tostring(message)
+                    assert(not ok, text)
+                    assert(message:find("bad argument #2 to 'C_SpellBook." .. name .. "'", 1, true), text)
+                    assert(message:find('C_SpellBook.' .. name .. '(spellID [, spellBank', 1, true), text)
+                end
+                assert(query(BOOK_SPELL, nil) == true, name)
+                assert(not pcall(query) and not pcall(query, nil, 0), name)
+            end
+        end
+        "#,
+    )
+    .expect("argument errors");
 }
