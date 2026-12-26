@@ -25,6 +25,8 @@ use crate::c_api::container_inventory::{
 };
 use crate::c_api::{cursor_hold, cursor_return};
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::font_strings_collection::mount_journal::displayed_mount_ids;
+use crate::lua_api::globals::real::companions::companion_of_spell;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::merchant_pickup::pickup_merchant_item;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
@@ -250,7 +252,9 @@ fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> LuaResu
         Some(CursorInfo::TransmogOutfit { outfit_id }) => {
             push_cursor_kind_number(state, "outfit", outfit_id as f64)?
         }
-        Some(CursorInfo::Action { spell_id, .. }) => push_cursor_kind_id(state, "spell", spell_id)?,
+        Some(CursorInfo::Action { spell_id, .. }) => {
+            return push_spell_action_info(state, spell_id);
+        }
         Some(CursorInfo::ActionBar { item_id }) => push_cursor_kind_id(state, "item", item_id)?,
         Some(CursorInfo::Mount { mount_id, .. }) => {
             push_cursor_kind_id(state, "summonmount", mount_id)?
@@ -266,6 +270,20 @@ fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> LuaResu
         }
     };
     state.push(Val::Nil);
+    Ok(3)
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 315, B): the spell of a companion has its own
+/// kind.
+fn push_spell_action_info(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
+    let companion = companion_of_spell(&*borrow_state(state)?, spell_id);
+    let kind = companion.map_or("spell", |_| "companion");
+    push_cursor_kind_id(state, kind, spell_id)?;
+    let companion_type = match companion {
+        Some((companion_type, _)) => create_string(state, companion_type),
+        None => Val::Nil,
+    };
+    state.push(companion_type);
     Ok(3)
 }
 
@@ -379,6 +397,15 @@ fn get_cursor_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_cursor_info(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<u32> {
+    if let CursorInfo::Spell { spell_id } | CursorInfo::Action { spell_id, .. } = cursor {
+        let companion = companion_of_spell(&*borrow_state(state)?, spell_id);
+        if let Some((companion_type, index)) = companion {
+            push_cursor_kind_number(state, "companion", index as f64)?;
+            let companion_type = create_string(state, companion_type);
+            state.push(companion_type);
+            return Ok(3);
+        }
+    }
     if cursor_model::native_projection_supported(&cursor)
         && let Some(count) = push_native_projection(state, &cursor)?
     {
@@ -409,11 +436,7 @@ fn push_shared_projection(state: &mut LuaState, cursor: CursorInfo) -> LuaResult
         CursorInfo::EquipmentSet { .. } | CursorInfo::Currency { .. } => Ok(0),
         CursorInfo::BattlePet { pet_id } => push_battle_pet_cursor(state, &pet_id),
         CursorInfo::StablePet { slot } => push_cursor_kind_id(state, "pet", slot),
-        CursorInfo::Mount {
-            mount_id,
-            display_index,
-            ..
-        } => push_mount_cursor(state, mount_id, display_index),
+        CursorInfo::Mount { mount_id, .. } => push_mount_cursor(state, mount_id),
     }
 }
 
@@ -462,19 +485,13 @@ fn push_legacy_item_cursor(state: &mut LuaState, item_id: u32, stack_count: i32)
     Ok(3)
 }
 
-fn push_mount_cursor(state: &mut LuaState, mount_id: u32, display_index: i32) -> LuaResult<u32> {
-    let index = if ACTIVE.uses_retail_model() {
-        borrow_state(state)?
-            .world
-            .mounts
-            .iter()
-            .position(|mount| mount.mount_id == mount_id)
-            .map_or(0, |index| index + 1) as f64
-    } else {
-        f64::from(display_index)
-    };
+/// The third value is the index in the list that the journal shows now, or 0. VERIFIED on Retail
+/// (clean room answer 315, A), INFERRED on PTR and Forever.
+fn push_mount_cursor(state: &mut LuaState, mount_id: u32) -> LuaResult<u32> {
+    let displayed = displayed_mount_ids(&*borrow_state(state)?);
+    let position = displayed.iter().position(|&id| id == mount_id);
     push_cursor_kind_id(state, "mount", mount_id)?;
-    state.push(Val::Num(index));
+    state.push(Val::Num(position.map_or(0, |index| index + 1) as f64));
     Ok(3)
 }
 
@@ -636,17 +653,6 @@ fn assign_collection_action(sim: &mut SimState, slot: u32, cursor: &CursorInfo) 
     if !holds_item && !ACTIVE.shares_retail_12_api() {
         return Ok(false);
     }
-    // Camelot's dragonriding tutorial matches the mount ID on summonmount actions.
-    #[cfg(feature = "client-wowforever")]
-    if let CursorInfo::Mount {
-        mount_id, spell_id, ..
-    } = cursor
-        && !sim.world.dragonriding_mounts.contains(mount_id)
-    {
-        crate::c_api::action_macros::clear_slot(sim, slot);
-        sim.action_bars.insert(slot, *spell_id);
-        return Ok(true);
-    }
     let Some(action) = collection_action(sim, cursor) else {
         return Ok(false);
     };
@@ -657,9 +663,7 @@ fn assign_collection_action(sim: &mut SimState, slot: u32, cursor: &CursorInfo) 
 
 fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAction> {
     match cursor {
-        CursorInfo::Mount {
-            mount_id, spell_id, ..
-        } => Some(CollectionAction::Mount {
+        CursorInfo::Mount { mount_id, spell_id } => Some(CollectionAction::Mount {
             mount_id: *mount_id,
             spell_id: *spell_id,
         }),
@@ -743,7 +747,7 @@ fn place_action(state: &mut LuaState) -> LuaResult<u32> {
     if !action_slot_valid(slot) {
         return Ok(0);
     }
-    if reject_ptr_place_action(state)? {
+    if refuse_place_action(state)? {
         return Ok(0);
     }
     let cursor = match borrow_state(state) {
@@ -767,15 +771,17 @@ fn place_action(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn reject_ptr_place_action(state: &mut LuaState) -> LuaResult<bool> {
-    let refused = ACTIVE == ClientProfile::Ptr
+/// A refused call also clears the cursor. VERIFIED on Retail and Mists (clean room answer 315, A),
+/// INFERRED on Forever, Era and Anniversary. Wrath: UNKNOWN, so it has no check.
+fn refuse_place_action(state: &mut LuaState) -> LuaResult<bool> {
+    let refused = ACTIVE != ClientProfile::Wrath
         && crate::lua_api::globals::real::protected_globals::protected_call_refused(
             state,
             "PlaceAction",
             true,
         )?;
     if refused {
-        cursor_model::clear_action_bar(state)?;
+        cursor_model::clear_and_announce(state)?;
     }
     Ok(refused)
 }

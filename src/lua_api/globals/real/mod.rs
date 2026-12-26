@@ -96,6 +96,7 @@ pub(crate) mod client_info;
 pub mod combat_probes;
 pub mod combat_stats;
 pub mod combo_points;
+pub(crate) mod companions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod configuration_warnings;
 pub(crate) mod console_presentation;

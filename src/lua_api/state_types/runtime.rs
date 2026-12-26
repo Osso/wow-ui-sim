@@ -39,12 +39,9 @@ pub enum CursorInfo {
     /// Native mode 12 (WM46): an equipment-set key from
     /// `C_EquipmentSet.PickupEquipmentSet`. Retail only.
     EquipmentSet { set_id: i32 },
-    /// Native UICursorType.Mount (17); Retail publishes the mount-list index (R88h159).
-    Mount {
-        mount_id: u32,
-        display_index: i32,
-        spell_id: u32,
-    },
+    /// Native UICursorType.Mount (17). The random favorite has the ID
+    /// `mount_summon::RANDOM_FAVORITE_MOUNT`.
+    Mount { mount_id: u32, spell_id: u32 },
     /// Native mode 13 (WM46): a currency ID from `C_CurrencyInfo.PickupCurrency`.
     Currency { currency_id: i32 },
     /// Owned Battle Pet GUID, projected as native cursor mode 16.
@@ -71,7 +68,6 @@ impl CollectionAction {
             Self::Mount { mount_id, spell_id } => CursorInfo::Mount {
                 mount_id: *mount_id,
                 spell_id: *spell_id,
-                display_index: 0,
             },
             Self::BattlePet(pet_id) => CursorInfo::BattlePet {
                 pet_id: pet_id.clone(),

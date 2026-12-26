@@ -69,7 +69,7 @@ elseif FOREVER_CASE == "toy_search" then
     assert(#toyIDs() == 0)
 elseif FOREVER_CASE == "mount_drag" then
     open(1)
-    for _, value in ipairs({{"Brown Horse", 458}, {"Swift Palomino", 23227}}) do
+    for _, value in ipairs({{"Brown Horse", 458, 6}, {"Swift Palomino", 23227, 91}}) do
         local button = findFrame(function(f)
             local parent = f:GetParent()
             return f.GetScript and f:GetScript("OnDragStart") and parent and parent.DragButton == f and f:IsEnabled() and parent.index
@@ -77,7 +77,7 @@ elseif FOREVER_CASE == "mount_drag" then
         end)
         local name, spell = C_MountJournal.GetDisplayedMountInfo(button:GetParent().index)
         assert(name == value[1] and spell == value[2])
-        drop(button, "spell", spell)
+        drop(button, "summonmount", value[3])
     end
 elseif FOREVER_CASE == "toy_drag" then
     open(3)

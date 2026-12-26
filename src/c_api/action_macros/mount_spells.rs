@@ -5,6 +5,7 @@
 use crate::lua_api::SimState;
 #[cfg(not(collections_api))]
 use crate::lua_api::globals::spellbook_data::spell_metadata;
+use crate::lua_api::state_types::MountData;
 
 /// The collected mount spell of `Name` or `Name()`, in any case. A mount spell has no subtext.
 #[cfg(not(collections_api))]
@@ -28,11 +29,13 @@ pub(crate) fn is_mount_spell(sim: &SimState, spell_id: u32) -> bool {
 }
 
 /// Read from the mount journal state. Its mounts have no faction, so none is left out for it.
-fn collected_mount_spells(sim: &SimState) -> impl Iterator<Item = u32> {
+pub(crate) fn collected_mounts(sim: &SimState) -> impl Iterator<Item = &MountData> {
     let mounts = sim.world.mounts.iter();
-    mounts
-        .filter(|mount| mount.is_collected && client_has_mount(sim, mount.mount_id))
-        .map(|mount| mount.spell_id)
+    mounts.filter(|mount| mount.is_collected && client_has_mount(sim, mount.mount_id))
+}
+
+fn collected_mount_spells(sim: &SimState) -> impl Iterator<Item = u32> {
+    collected_mounts(sim).map(|mount| mount.spell_id)
 }
 
 /// Wrath has the mounts of its companion list only.

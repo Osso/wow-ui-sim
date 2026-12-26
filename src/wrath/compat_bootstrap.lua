@@ -133,12 +133,6 @@ if GetAvailableRoles == nil then
   end
 end
 
-if GetCompanionInfo == nil then
-  function GetCompanionInfo()
-    return nil
-  end
-end
-
 if GetCurrentMultisampleFormat == nil then
   function GetCurrentMultisampleFormat()
     return 0

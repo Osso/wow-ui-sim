@@ -5,6 +5,7 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
+use super::real::companions::{mount_spells, publish_list_change};
 use super::state_backed_queries::dispatch_event_now;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::event::{Event, EventArg};
@@ -277,8 +278,9 @@ pub(super) fn uncollect_mount(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn update_mount_collection(state: &mut LuaState, mount_id: u32, collected: bool) -> LuaResult<u32> {
-    {
+    let [before, after] = {
         let mut st = borrow_state_mut(state)?;
+        let before = mount_spells(&st).len();
         let mut mounts = st.world.mounts.iter_mut();
         let mount = mounts
             .find(|mount| mount.mount_id == mount_id)
@@ -290,6 +292,10 @@ fn update_mount_collection(state: &mut LuaState, mount_id: u32, collected: bool)
         mount.is_collected = collected;
         mount.is_usable = collected;
         st.usability_watch.mark_dirty();
+        [before, mount_spells(&st).len()]
+    };
+    if after != before {
+        publish_list_change(state, after > before)?;
     }
     publish_mount_usability_changed(state)?;
     Ok(0)

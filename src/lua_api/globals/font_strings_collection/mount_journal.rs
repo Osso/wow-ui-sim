@@ -408,7 +408,7 @@ fn signal_search_updated(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn displayed_mount_ids(st: &crate::lua_api::state::SimState) -> Vec<u32> {
+pub(crate) fn displayed_mount_ids(st: &crate::lua_api::state::SimState) -> Vec<u32> {
     st.world
         .mounts
         .iter()
