@@ -8,7 +8,9 @@
 //! startup, apply the UI scale, apply the canvas size, run the extra ticks.
 
 use crate::common;
-use crate::common::toc_layout;
+
+#[path = "common/toc_layout.rs"]
+mod toc_layout;
 
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
