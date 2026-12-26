@@ -1,9 +1,8 @@
-//! Unpacked HSL/HSV conversions. VERIFIED (clean-room Q4, Retail and
-//! Mists 5.5.4): hue is degrees clamped to [0, 360] (the -1 achromatic
-//! sentinel passes through), S/V/L clamp to [0, 1], a nil/non-number
-//! argument raises a Lua error, and RGB->HSV keeps NaN until RGB
-//! validation. Forever is INFERRED from the same leaves.
-//! INFERRED (Forever): same conversion leaves as Retail/Mists.
+//! Unpacked HSL/HSV conversions. VERIFIED (clean-room 293 and 301; Retail, PTR
+//! and Mists): the argument reader limits every number before the conversion.
+//! Hue is in degrees, 0 to 360 without a wrap; all other values are 0 to 1; NaN
+//! is 0. A grey color gives hue -1. A missing or nil argument raises an error
+//! (INFERRED). Forever is INFERRED.
 use super::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
@@ -17,10 +16,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let ns = ensure_namespace(state, "C_ColorUtil")?;
-    // VERIFIED: conversions exist on Retail and Mists (identical leaves).
-    // Forever is INFERRED. PTR declares them too, but its ConvertHSVToRGB
-    // head diverges (S==0 check first; full semantics UNKNOWN) — PTR keeps
-    // base behaviour.
+    // Era and Anniversary keep their Lua conversions.
     if matches!(
         ACTIVE,
         ClientProfile::Retail
@@ -96,38 +92,30 @@ fn wrap_text(state: &mut LuaState, code: &str) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn required_number(state: &mut LuaState, index: i32) -> LuaResult<f64> {
-    // VERIFIED (Q4): nil/missing/non-number raises.
-    f64::from_stack(state, index)
-        .map_err(|_| rilua::runtime_error("ColorUtil conversion expects a number argument"))
-}
-
-fn conversion_number(state: &mut LuaState, index: i32) -> LuaResult<f64> {
-    // VERIFIED (Q4): NaN becomes 0 for HSV/HSL inputs.
-    Ok(match required_number(state, index)? {
-        value if value.is_nan() => 0.0,
-        value => value,
+/// VERIFIED (clean-room 293, 301): limits the number without an error; NaN is 0.
+fn limited_number(state: &mut LuaState, index: i32, maximum: f64) -> LuaResult<f64> {
+    let number = f64::from_stack(state, index)
+        .map_err(|_| rilua::runtime_error("ColorUtil conversion expects a number argument"))?;
+    Ok(if number.is_nan() {
+        0.0
+    } else {
+        number.clamp(0.0, maximum)
     })
 }
 
 fn read_hsv_color(state: &mut LuaState) -> LuaResult<(f64, f64, f64)> {
-    let hue = conversion_number(state, 1)?;
-    let saturation = conversion_number(state, 2)?.clamp(0.0, 1.0);
-    let value = conversion_number(state, 3)?.clamp(0.0, 1.0);
-    // VERIFIED (Q4): hue -1 sentinel passes; other hues clamp to [0, 360].
-    let hue = if hue == -1.0 {
-        hue
-    } else {
-        hue.clamp(0.0, 360.0)
-    };
-    Ok((hue, saturation, value))
+    Ok((
+        limited_number(state, 1, 360.0)?,
+        limited_number(state, 2, 1.0)?,
+        limited_number(state, 3, 1.0)?,
+    ))
 }
 
 fn read_rgb_color(state: &mut LuaState) -> LuaResult<(f64, f64, f64)> {
     Ok((
-        required_number(state, 1)?,
-        required_number(state, 2)?,
-        required_number(state, 3)?,
+        limited_number(state, 1, 1.0)?,
+        limited_number(state, 2, 1.0)?,
+        limited_number(state, 3, 1.0)?,
     ))
 }
 
@@ -151,14 +139,6 @@ fn hsl_to_hsv(state: &mut LuaState) -> LuaResult<u32> {
 
 fn hsv_to_rgb(state: &mut LuaState) -> LuaResult<u32> {
     let (hue, saturation, value) = read_hsv_color(state)?;
-    // VERIFIED (Q4): H=-1 with S=0 returns the gray (V,V,V).
-    if hue == -1.0 && saturation == 0.0 {
-        return push_color(state, (value, value, value));
-    }
-    // VERIFIED (Q4): out-of-range hue returns black outside the sentinel.
-    if !(0.0..=360.0).contains(&hue) {
-        return push_color(state, (0.0, 0.0, 0.0));
-    }
     let sector = (hue / 60.0).floor();
     let fraction = hue / 60.0 - sector;
     let p = value * (1.0 - saturation);
@@ -188,10 +168,6 @@ fn hsv_to_hsl(state: &mut LuaState) -> LuaResult<u32> {
 
 fn rgb_to_hsv(state: &mut LuaState) -> LuaResult<u32> {
     let (red, green, blue) = read_rgb_color(state)?;
-    // VERIFIED (Q4): any channel outside [0,1] returns (-1, 0, 0).
-    if [red, green, blue].iter().any(|c| !(0.0..=1.0).contains(c)) {
-        return push_color(state, (-1.0, 0.0, 0.0));
-    }
     let maximum = red.max(green).max(blue);
     let delta = maximum - red.min(green).min(blue);
     if delta == 0.0 {
@@ -214,6 +190,7 @@ fn rgb_to_hsv(state: &mut LuaState) -> LuaResult<u32> {
     test,
     any(
         feature = "client-retail",
+        feature = "client-ptr",
         feature = "client-wowforever",
         feature = "client-mists"
     )
@@ -228,34 +205,46 @@ const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
         near(h, 240); near(s, 1); near(v, 1)
         h, s, v = C_ColorUtil.ConvertRGBToHSV(0.25, 0.5, 0.75)
         near(h, 210); near(s, 2 / 3); near(v, 0.75)
-        assert(C_ColorUtil.ConvertRGBToHSV(0, 0, 0) == -1)
-        assert(C_ColorUtil.ConvertRGBToHSV(0.5, 0.5, 0.5) == -1)
-        local ih, is, iv = C_ColorUtil.ConvertRGBToHSV(2, 0, 0)
-        assert(ih == -1 and is == 0 and iv == 0)
-        ih, is, iv = C_ColorUtil.ConvertRGBToHSV(0/0, 1, 1)
-        assert(ih == -1 and is == 0 and iv == 0)
-        local ir, ig, ib = C_ColorUtil.ConvertHSVToRGB(720, 1, 1)
-        assert(ir == 1 and ig == 0 and ib == 0)
-        ir, ig, ib = C_ColorUtil.ConvertHSVToRGB(-1, 1, 1)
-        assert(ir == 0 and ig == 0 and ib == 0)
         local r, g, b = C_ColorUtil.ConvertHSVToRGB(0, 1, 1)
         near(r, 1); near(g, 0); near(b, 0)
         r, g, b = C_ColorUtil.ConvertHSVToRGB(120, 1, 1)
         near(r, 0); near(g, 1); near(b, 0)
-        r, g, b = C_ColorUtil.ConvertHSVToRGB(-1, 0, 0.5)
-        near(r, 0.5); near(g, 0.5); near(b, 0.5)
         local hh, ss, vv = C_ColorUtil.ConvertHSLToHSV(120, 1, 0.5)
         near(hh, 120); near(ss, 1); near(vv, 1)
         hh, ss, vv = C_ColorUtil.ConvertHSVToHSL(120, 1, 1)
         near(hh, 120); near(ss, 1); near(vv, 0.5)
-        assert(not pcall(C_ColorUtil.ConvertRGBToHSV, nil, 0, 0))
-        assert(not pcall(C_ColorUtil.ConvertHSVToRGB, 0, nil, 1))
+        local function gives(convert, a, b, c, x, y, z)
+            local first, second, third = convert(a, b, c)
+            near(first, x); near(second, y); near(third, z)
+        end
+        local toHSV, toRGB = C_ColorUtil.ConvertRGBToHSV, C_ColorUtil.ConvertHSVToRGB
+        gives(toHSV, 0, 0, 0, -1, 0, 0)
+        gives(toHSV, 0.5, 0.5, 0.5, -1, 0, 0.5)
+        gives(toHSV, 2, 0, 0, 0, 1, 1)
+        gives(toHSV, 0/0, 1, 1, 180, 1, 1)
+        gives(toRGB, 400, 1, 1, 1, 0, 0)
+        gives(toRGB, -1, 1, 1, 1, 0, 0)
+        gives(toRGB, -1, 0, 0.5, 0.5, 0.5, 0.5)
+        gives(toRGB, 400, 0, 0.5, 0.5, 0.5, 0.5)
+        gives(toRGB, 120, 0, 2, 1, 1, 1)
+        gives(toRGB, 120, 0, -1, 0, 0, 0)
+        gives(toRGB, 120, -3, 0.5, 0.5, 0.5, 0.5)
+        -- The hue -1 of a grey color goes in as 0.
+        gives(C_ColorUtil.ConvertHSLToHSV, -1, 0, 0.5, 0, 0, 0.5)
+        gives(C_ColorUtil.ConvertHSVToHSL, -1, 0, 0.5, 0, 0, 0.5)
+        -- `Color.lua:29` gives that hue to ConvertHSVToHSL.
+        local grey = CreateColor(0.5, 0.5, 0.5)
+        local hue, saturation, lightness, alpha = grey:GetHSL()
+        assert(hue == 0 and saturation == 0 and lightness == 0.5 and alpha == 1)
+        assert(not pcall(toHSV, nil, 0, 0))
+        assert(not pcall(toRGB, 0, nil, 1))
     "#;
 
 #[cfg(all(
     test,
     any(
         feature = "client-retail",
+        feature = "client-ptr",
         feature = "client-wowforever",
         feature = "client-mists"
     )
