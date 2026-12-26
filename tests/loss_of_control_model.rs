@@ -1,3 +1,4 @@
+#[cfg(feature = "client-retail")]
 use crate::common::panel_fixtures::setup_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -61,14 +62,11 @@ fn loss_of_control_units_and_optional_fields_are_independent() {
     .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn loss_of_control_original_display_tracks_supplied_state() {
     // FrameXML.toc:126-128 selects this consumer only for mists/mainline.
     // Proof scope is Retail; PTR's original OnLoad aborts in the display-info chain.
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE != ClientProfile::Retail {
-        return;
-    }
     let env = setup_env();
     env.exec(
         r#"

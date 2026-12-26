@@ -181,15 +181,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn installs_difficulty_and_pvp_defaults() {
-        if cfg!(any(
-            feature = "retail-12-1-5",
-            feature = "client-wowforever"
-        )) {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec("DifficultyUtil = nil; PVPUtil = nil; GetDifficultyInfo = nil")
             .expect("fixture should clear utility defaults");
@@ -240,14 +234,9 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn preserves_existing_utility_members() {
-        if cfg!(any(
-            feature = "retail-12-1-5",
-            feature = "client-wowforever"
-        )) {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(
             r#"

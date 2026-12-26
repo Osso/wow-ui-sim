@@ -1,4 +1,5 @@
-use wow_ui_sim::{client_profile::ClientProfile, lua_api::WowLuaEnv};
+#[cfg(not(feature = "client-wrath"))]
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
@@ -13,11 +14,9 @@ fn virtual_gamepad_configuration_and_outputs() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn issue52_gamepad_button_scripts_register_on_every_frame_type_only() {
-    if wow_ui_sim::client_profile::ACTIVE == ClientProfile::Wrath {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
         for _, kind in ipairs({'Frame','Button','CheckButton'}) do

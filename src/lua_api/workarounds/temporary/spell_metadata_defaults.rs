@@ -71,7 +71,7 @@ fn apply_count_defaults(_lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+    #[cfg(classic_client_api)]
     #[test]
     fn installs_spell_metadata_functions() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

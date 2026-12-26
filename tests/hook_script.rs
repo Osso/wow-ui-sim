@@ -879,6 +879,7 @@ fn hook_script_ignores_tainted_helper_slot() {
     assert_eq!(taint, None, "hook saw helper slot taint: {taint:?}");
 }
 
+#[cfg(feature = "forbidden-aspects")]
 const UNTRUSTED_XML_TEMPLATES: &str = r#"<Ui>
     <Frame name="HookTaintAddonBaseTemplate" virtual="true">
         <Scripts><OnShow>self.baseRan = true</OnShow></Scripts>
@@ -888,6 +889,7 @@ const UNTRUSTED_XML_TEMPLATES: &str = r#"<Ui>
     </Frame>
 </Ui>"#;
 
+#[cfg(feature = "forbidden-aspects")]
 const ADDON_XML_CHAIN_PROBE: &str = r#"
     HookTaintAddonCleanHookRan = false
     local frame = CreateFrame('Frame', 'HookTaintAddonInstance', UIParent, 'HookTaintAddonNewTemplate')
@@ -903,6 +905,7 @@ const ADDON_XML_CHAIN_PROBE: &str = r#"
     return baseRan, newRan, hookBefore, frame.baseRan, frame.newRan, HookTaintAddonCleanHookRan == true
 "#;
 
+#[cfg(feature = "forbidden-aspects")]
 fn assert_addon_xml_chain_probe(state: (bool, bool, bool, Option<bool>, Option<bool>, bool)) {
     let (base_before, new_before, hook_before, base, new, hook) = state;
     assert!(
@@ -922,11 +925,9 @@ fn assert_addon_xml_chain_probe(state: (bool, bool, bool, Option<bool>, Option<b
     assert!(hook, "clean hook must run");
 }
 
+#[cfg(feature = "forbidden-aspects")]
 #[test]
 fn addon_xml_chain_stays_addon_installed_under_untrusted_execution() {
-    if !cfg!(feature = "forbidden-aspects") {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     let _root = load_addon_fixture(
         &env,

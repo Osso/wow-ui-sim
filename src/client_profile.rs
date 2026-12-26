@@ -655,11 +655,9 @@ mod tests {
         }
     }
 
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn classic_player_cap_is_the_cap_of_the_running_expansion() {
-        if ACTIVE.shares_retail_12_api() {
-            return;
-        }
         let running = (ACTIVE.current_expansion_level(), DEFAULT_MAX_PLAYER_LEVEL);
         assert!(EXPANSION_LEVEL_CAPS.contains(&running), "{running:?}");
     }

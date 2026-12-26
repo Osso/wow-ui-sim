@@ -1,8 +1,6 @@
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+#![cfg(feature = "client-wrath")]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
-fn wrath() -> bool {
-    ACTIVE == ClientProfile::Wrath
-}
 #[path = "common/wrath_label_fixtures.rs"]
 mod originals;
 use originals::{lfr_env, tooltip_env};
@@ -16,9 +14,6 @@ fn read_stored_texture_size(env: &WowLuaEnv, name: &str) -> (f32, f32) {
 
 #[test]
 fn b6_u1_original_lfr_row_attachment() {
-    if !wrath() {
-        return;
-    }
     let env = lfr_env();
     assert_eq!(
         read_stored_texture_size(&env, "B6TipTexture1"),
@@ -43,9 +38,6 @@ fn b6_u1_original_lfr_row_attachment() {
 }
 #[test]
 fn b6_u1_original_lfr_gap_is_local_6_4_at_four_three() {
-    if !wrath() {
-        return;
-    }
     let env = lfr_env();
     {
         let mut sim = env.state().borrow_mut();
@@ -61,9 +53,6 @@ fn b6_u1_original_lfr_gap_is_local_6_4_at_four_three() {
 
 #[test]
 fn b6_u1_attached_icon_follows_caption_after_cached_layout() {
-    if !wrath() {
-        return;
-    }
     let env = lfr_env();
     env.state().borrow_mut().ensure_layout_rects();
     let before: (f64, f64) = env
@@ -87,9 +76,6 @@ fn b6_u1_attached_icon_follows_caption_after_cached_layout() {
 
 #[test]
 fn b6_u1_xml_stored_size_parent_fill_and_single_attachment_anchor() {
-    if !wrath() {
-        return;
-    }
     let env = tooltip_env();
     assert_eq!(
         read_stored_texture_size(&env, "B6TipTexture1"),
@@ -123,9 +109,6 @@ fn b6_u1_xml_stored_size_parent_fill_and_single_attachment_anchor() {
 }
 #[test]
 fn b6_u1_no_slot_and_too_few_rows_do_not_insert() {
-    if !wrath() {
-        return;
-    }
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
@@ -141,9 +124,6 @@ fn b6_u1_no_slot_and_too_few_rows_do_not_insert() {
 
 #[test]
 fn b6_u1_numeric_legacy_input_attaches_not_new_row() {
-    if !wrath() {
-        return;
-    }
     let env = tooltip_env();
     env.exec(
         r#"
@@ -167,9 +147,6 @@ fn b6_measure_tip(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::WowFontSystem
 #[cfg(feature = "gui")]
 #[test]
 fn b6_u1_slot_size_blank_spacing_and_ten_slot_cap() {
-    if !wrath() {
-        return;
-    }
     let env = tooltip_env();
     let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
@@ -218,9 +195,6 @@ fn b6_u1_slot_size_blank_spacing_and_ten_slot_cap() {
 
 #[test]
 fn b6_u1_previous_most_recent_texture_aligns_captions_not_icon_left_edges() {
-    if !wrath() {
-        return;
-    }
     let env = tooltip_env();
     env.exec(
         r#"

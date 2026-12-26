@@ -486,6 +486,7 @@ mod tests {
             has(_G, "flagnamespaceneither"), has(__secureenv, "flagnamespaceneither"),
         }
         "#;
+    #[cfg(feature = "client-retail")]
     const PEER_FLAGS_PROBE: &str = r#"
         local public = rawget(_G, "existingpairedflagnamespace")
         local secure = rawget(__secureenv, "existingpairedflagnamespace")
@@ -556,11 +557,9 @@ mod tests {
             .expect("namespace flag destination probe")
     }
 
+    #[cfg(feature = "client-retail")]
     #[test]
     fn namespace_flags_select_tables_and_members() {
-        if !crate::client_profile::is_active_retail_12_1_5() {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env");
         register_namespace_flag_probes(&env);
         let result = namespace_flags_probe(&env);
@@ -572,11 +571,9 @@ mod tests {
         );
     }
 
+    #[cfg(not(feature = "client-retail"))]
     #[test]
     fn non_retail_namespace_flags_do_not_create_secure_namespaces() {
-        if crate::client_profile::is_active_retail_12_1_5() {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env");
         register_namespace_flag_probes(&env);
         let result = namespace_flags_probe(&env);
@@ -588,6 +585,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "client-retail")]
     fn register_peer_namespace_probes(env: &WowLuaEnv) {
         let mut lua = env.rilua_mut();
         let state = lua.state_mut();
@@ -611,16 +609,15 @@ mod tests {
         .expect("register secure-only member");
     }
 
+    #[cfg(feature = "client-retail")]
     fn peer_namespace_flags_probe(env: &WowLuaEnv) -> Vec<bool> {
         env.eval(PEER_FLAGS_PROBE)
             .expect("paired namespace flag probe")
     }
 
+    #[cfg(feature = "client-retail")]
     #[test]
     fn flag_destinations_do_not_mirror_into_an_existing_namespace_peer() {
-        if !crate::client_profile::is_active_retail_12_1_5() {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env");
         register_peer_namespace_probes(&env);
         let result = peer_namespace_flags_probe(&env);
@@ -646,9 +643,6 @@ mod tests {
     #[cfg(feature = "client-retail")]
     #[test]
     fn retail_c_timer_dual_publication_constructs_distinct_rust_handlers() {
-        if !crate::client_profile::is_active_retail_12_1_5() {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env");
         register_c_timer_flag3_probes(&env);
         let result = c_timer_flag3_probe(&env);

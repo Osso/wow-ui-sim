@@ -119,14 +119,9 @@ pub(crate) fn patch(env: &WowLuaEnv) {
 mod tests {
     use super::*;
 
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn installs_missing_game_time_clock_default() {
-        if cfg!(any(
-            feature = "retail-12-1-5",
-            feature = "client-wowforever"
-        )) {
-            return;
-        }
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec("GameTime_GetTime = nil")
             .expect("game time fixture should clear global");

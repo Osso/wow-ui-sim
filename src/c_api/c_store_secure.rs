@@ -81,9 +81,6 @@ mod tests {
     #[cfg(feature = "client-retail")]
     #[test]
     fn secure_store_ui_can_call_simulated_product_list() {
-        if !crate::client_profile::is_active_retail_12_1_5() {
-            return;
-        }
         let env = WowLuaEnv::new().expect("Lua environment should initialize");
         assert_store_secure_members(&env);
         assert_secure_product_list_request(&env);

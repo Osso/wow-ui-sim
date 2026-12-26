@@ -15,6 +15,7 @@ pub(crate) fn original_audio_env() -> WowLuaEnv {
 
 /// The original Audio registrant schedules its polling ticker on this clock, so a
 /// later `AdvanceTime` reaches the five-second deadline deterministically.
+#[cfg(any(feature = "client-ptr", classic_client_api))]
 pub(crate) fn original_audio_env_with_manual_clock() -> WowLuaEnv {
     original_audio_env_inner(&[], true)
 }
@@ -50,8 +51,15 @@ fn original_audio_env_inner(extra_roots: &[&str], manual_clock: bool) -> WowLuaE
         | ClientProfile::Anniversary => Some(false),
         ClientProfile::Wrath => None,
     };
-    assert_eq!(env.state().borrow().voice_chat.can_access_settings, expected);
-    let roots: Vec<&str> = extra_roots.iter().copied().chain(["Blizzard_SettingsDefinitions_Shared"]).collect();
+    assert_eq!(
+        env.state().borrow().voice_chat.can_access_settings,
+        expected
+    );
+    let roots: Vec<&str> = extra_roots
+        .iter()
+        .copied()
+        .chain(["Blizzard_SettingsDefinitions_Shared"])
+        .collect();
     load_blizzard_addon_closure_into_env(&env, &ui, &roots, &[]);
     env.exec(include_str!("voice_settings_access/original_callback.lua"))
         .expect("selected original Audio registration must create its polling callback");
@@ -82,7 +90,11 @@ fn exercise_original_branches(initial: bool) {
     let first = original_audio_env();
     // The initial observation is false on every declaring profile: the voice
     // service is never ready, so the original polling loop stays in its wait branch.
-    assert!(!first.eval::<bool>("return ObserveOriginalVoiceSettings()").unwrap());
+    assert!(
+        !first
+            .eval::<bool>("return ObserveOriginalVoiceSettings()")
+            .unwrap()
+    );
     assert_original_branch(&first, initial);
     assert_original_branch(&first, !initial);
     let second = original_audio_env();
@@ -107,14 +119,9 @@ fn exercise_original_branches(initial: bool) {
 /// The pinned Audio.lua polls `CanAccessSettings` from a five-second ticker and
 /// expects a boolean while the voice proxy is not ready. Crossing that deadline on
 /// a profile without a voice proxy must continue polling, not raise a Lua error.
+#[cfg(any(feature = "client-ptr", classic_client_api))]
 #[test]
 fn original_audio_ticker_past_polling_deadline_does_not_raise_unsupplied_access() {
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Ptr | ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
-    ) {
-        return;
-    }
     let env = original_audio_env_with_manual_clock();
     env.state().borrow_mut().lua_errors.clear();
     env.exec("A_Admin.AdvanceTime(5)")
@@ -128,7 +135,10 @@ fn original_audio_ticker_past_polling_deadline_does_not_raise_unsupplied_access(
         access_errors.is_empty(),
         "original polling ticker raised unsupplied settings access: {access_errors:?}"
     );
-    assert_eq!(env.state().borrow().voice_chat.can_access_settings, Some(false));
+    assert_eq!(
+        env.state().borrow().voice_chat.can_access_settings,
+        Some(false)
+    );
 }
 
 #[test]
@@ -141,11 +151,9 @@ fn original_audio_allowed_then_denied_isolation_and_unset_recovery() {
     exercise_original_branches(true);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn original_audio_initially_unset_then_supplied() {
-    if ACTIVE == ClientProfile::Wrath {
-        return;
-    }
     let env = original_audio_env();
     // Initially false: the original consumer keeps polling instead of initializing.
     let enters_initialization: bool = env.eval("return ObserveOriginalVoiceSettings()").unwrap();

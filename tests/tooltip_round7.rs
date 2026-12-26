@@ -248,11 +248,9 @@ tooltip_selection_getters_fixture! {
         "#)).unwrap();
     }
 
+    #[cfg(not(feature = "client-ptr"))]
     #[test]
     fn tooltip_round7_runeforge_original_accessor_uses_owned_guid_and_level() {
-        if ACTIVE == ClientProfile::Ptr {
-            return;
-        }
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         env.exec(r#"
             A_Admin.AddBagItem(0, 3, 19168, 1)

@@ -1078,19 +1078,13 @@ fn no_values() -> LuaResult<u32> {
     crate::c_api::tooltip_data::unknown_getter_failure()
 }
 
-#[cfg(test)]
+#[cfg(all(test, modern_retail_api))]
 mod tests {
     use super::*;
     use crate::lua_api::state_types::{AzeriteEssenceInfo, AzeriteEssenceMilestoneInfo};
 
     #[test]
     fn populated_azerite_selection_misses_without_rank_spell_data() {
-        if !matches!(
-            ACTIVE,
-            ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-        ) {
-            return;
-        }
         let env = crate::lua_api::WowLuaEnv::new().unwrap();
         {
             let mut sim = env.state().borrow_mut();
