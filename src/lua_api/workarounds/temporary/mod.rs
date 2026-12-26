@@ -45,8 +45,6 @@ pub(crate) mod auto_complete_defaults;
 pub(crate) mod battle_net_account_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod behavioral_messaging_defaults;
-#[cfg(feature = "client-wrath")]
-pub(crate) mod black_market_defaults;
 pub(crate) mod c_chat_info_defaults;
 pub(crate) mod calendar_defaults;
 pub(crate) mod callback_registry_defaults;

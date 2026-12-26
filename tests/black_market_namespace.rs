@@ -1,6 +1,6 @@
 //! wowless lists `C_BlackMarket` for Retail, PTR and Forever only. The Classic caches hold the
-//! stock panel, but it loads on demand and only `BLACK_MARKET_OPEN` opens it.
-#![cfg(any(modern_retail_api, classic_client_api))]
+//! stock panel, but it loads on demand and only `BLACK_MARKET_OPEN` opens it. No file of
+//! the 3.3.5 client names it.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
