@@ -1,15 +1,35 @@
-//! Supplied character-select group metadata (Retail list consumer).
+//! Supplied character-select group metadata (Mainline list consumer).
 
 use super::CharacterGroupInput;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, table_set_num, table_set_static,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set_num, table_set_static,
 };
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    table_set_rust_fn_static(state, state.global, "GetCharacterListGroupsInfo", groups)
+    let functions: [(&'static str, rilua::RustFn); 2] = [
+        ("GetCharacterListGroupsInfo", groups),
+        ("SetWarbandGroupCollapsedState", set_collapsed),
+    ];
+    for (name, function) in functions {
+        table_set_rust_fn_static(state, state.global, name, function)?;
+    }
+    Ok(())
+}
+
+/// `SetWarbandGroupCollapsedState(groupID, collapsed)`: the next group list reports the
+/// state. INFERRED from the list consumer: no return value, and an unknown group is ignored.
+fn set_collapsed(state: &mut LuaState) -> LuaResult<u32> {
+    let group_id = u32::from_stack(state, 1)?;
+    let collapsed = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
+    let mut sim = borrow_state_mut(state)?;
+    let groups = &mut sim.glue_state.character_groups;
+    if let Some(group) = groups.iter_mut().find(|group| group.group_id == group_id) {
+        group.is_collapsed = collapsed;
+    }
+    Ok(0)
 }
 
 fn groups(state: &mut LuaState) -> LuaResult<u32> {

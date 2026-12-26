@@ -12,19 +12,24 @@ mod account;
 mod audio;
 #[cfg(feature = "retail-12-1-5")]
 mod background;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 mod groups;
 #[cfg(feature = "retail-12-1-5")]
 mod server;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod undelete;
 
+/// Character groups of the list on Retail, PTR and Forever.
+#[cfg(modern_retail_api)]
+pub(crate) fn register_groups(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
+    groups::register(state)
+}
+
 /// Register the Retail producers over the shared bootstrap's earlier defaults.
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     account::register(state)?;
     server::register(state)?;
-    groups::register(state)?;
     background::register(state)?;
     audio::register(state)?;
     undelete::register(state)

@@ -1100,7 +1100,6 @@ fn character_select_boot_skips_core_missing_stub_errors() {
                     || msg.contains("IsTimerunningEnabled")
                     || msg.contains("IsTrialBoostEnabled")
                     || msg.contains("GetCharacterTimerunningSeasonID")
-                    || msg.contains("IsCharacterTimerunningConversionAllowed")
                     || msg.contains("GetLiveRegionCharacterCopySourceRegions")
                     || msg.contains("IsTimerunningSeasonActive")
                     || msg.contains("RequestAutoRealmJoin")
@@ -4712,6 +4711,79 @@ fn original_warband_group_scene_tracks_supplied_records() {
             )
         );
     }
+}
+
+/// Clicks the header of the first group row and returns the stored state, the shown state
+/// of the row and the state in a new list.
+#[cfg(modern_retail_api)]
+const CLICK_GROUP_HEADER: &str = r#"
+    local row
+    CharacterSelectCharacterFrame.ScrollBox:ForEachFrame(function(frame)
+        if frame.groupButtons then row = row or frame end
+    end)
+    assert(row, 'no group row')
+    assert(row.Header:IsEnabled(), 'the header is disabled')
+    row.Header:Click()
+    local stored = GetCharacterListGroupsInfo()[1].isCollapsed
+    local contents = row.Contents:IsShown()
+    CharacterSelectCharacterFrame:UpdateCharacterSelection()
+    local first
+    CharacterSelectCharacterFrame.ScrollBox:ForEachElementData(function(data)
+        first = first or data
+    end)
+    return stored, contents, first.isGroup and first.collapsed
+"#;
+
+#[test]
+#[cfg(modern_retail_api)]
+fn click_on_a_group_header_stores_the_collapsed_state() {
+    use wow_ui_sim::lua_api::globals::real::glue_state::CharacterGroupInput;
+    // The photosensitivity screen hides the list until the player has seen it.
+    let env = load_blizzard_screen_before_workarounds(ScreenKind::CharacterSelect, |env| {
+        env.exec("SetCVar('showPhotosensitivityWarning', LE_EXPANSION_LEVEL_CURRENT)")
+            .unwrap();
+        env.state().borrow_mut().glue_state.character_groups = vec![CharacterGroupInput {
+            group_id: 7,
+            name: "Expedition".into(),
+            warband_scene_id: 0,
+            random_warband_scene_id: 0,
+            num_char_slots: 2,
+            char_start_index: 1,
+            is_collapsed: false,
+        }];
+    });
+    let click = || -> (bool, bool, bool) { env.eval(CLICK_GROUP_HEADER).unwrap() };
+    assert_eq!(click(), (true, false, true), "first click collapses");
+    assert_eq!(click(), (false, true, false), "second click expands");
+}
+
+#[test]
+#[cfg(modern_retail_api)]
+fn collapsed_state_changes_only_the_named_group() {
+    use wow_ui_sim::lua_api::globals::real::glue_state::CharacterGroupInput;
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().glue_state.character_groups = [7, 9]
+        .map(|group_id| CharacterGroupInput {
+            group_id,
+            name: format!("Group {group_id}"),
+            warband_scene_id: 0,
+            random_warband_scene_id: 0,
+            num_char_slots: 2,
+            char_start_index: 1,
+            is_collapsed: false,
+        })
+        .into();
+    let states: (bool, bool) = env
+        .eval(
+            r#"
+            SetWarbandGroupCollapsedState(9, true)
+            SetWarbandGroupCollapsedState(11, true)
+            local groups = GetCharacterListGroupsInfo()
+            return groups[1].isCollapsed, groups[2].isCollapsed
+            "#,
+        )
+        .unwrap();
+    assert_eq!(states, (false, true));
 }
 
 #[test]

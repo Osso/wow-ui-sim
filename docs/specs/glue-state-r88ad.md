@@ -44,6 +44,18 @@ profile the getters return `""` and the setters write nothing. The native
 setter's runtime callback and its decline paths are not modelled. Non-UTF-8
 bytes are stored lossily because the CVar store holds UTF-8 text.
 
+### Character groups and Timerunning conversion (Retail, PTR, Forever)
+
+VERIFIED for Retail 12.1.5.70688 (R88y): the client registers both names, in Glue only.
+Their behavior is INFERRED from the stock character list.
+
+- [ ] `SetWarbandGroupCollapsedState(groupID, collapsed)` stores the state of one group;
+  `GetCharacterListGroupsInfo` reports it as `isCollapsed`. An unknown group is ignored.
+- [ ] `IsCharacterTimerunningConversionAllowed(guid)` returns the host input of the
+  character record; false for a GUID without a record. The native rule is UNKNOWN.
+- `HideGMOnly` is not registered. It is not in the R88y table, and the stock files call it
+  only after `IsGMClient()`, which is false. Whether a native client has it is UNKNOWN.
+
 ### R88ad.8 connection, realm and expansion state
 
 - [x] VERIFIED: `GetServerName` reads no argument. While the connection-availability

@@ -1887,6 +1887,37 @@ fn glue_character_timerunning_season_uses_requested_record_without_active_fallba
 }
 
 #[test]
+#[cfg(modern_retail_api)]
+fn timerunning_conversion_follows_the_requested_record_in_glue_only() {
+    use wow_ui_sim::c_api::c_login::character_roster::CharacterSlot;
+    let env = common::lock_env(|| WowLuaEnv::new().unwrap());
+    env.set_screen_mode(ScreenKind::Login);
+    let fixture = env.state().borrow().bnet_friends[0].game_accounts[0].clone();
+    let slots = [("host-one", false), ("host-two", true)].map(|(guid, allowed)| {
+        let mut account = fixture.clone();
+        account.wow_account_guid = guid.into();
+        let mut slot = CharacterSlot::from(account);
+        slot.record.as_mut().unwrap().timerunning_conversion_allowed = allowed;
+        slot
+    });
+    env.state().borrow_mut().glue_login.characters = slots.into();
+    let answers: (bool, bool, bool) = env
+        .eval(
+            r#"
+            local allowed = IsCharacterTimerunningConversionAllowed
+            return allowed('host-one'), allowed('host-two'), allowed('unknown')
+            "#,
+        )
+        .unwrap();
+    assert_eq!(answers, (false, true, false));
+    env.set_screen_mode(ScreenKind::Game);
+    let in_game: String = env
+        .eval("return type(IsCharacterTimerunningConversionAllowed)")
+        .unwrap();
+    assert_eq!(in_game, "nil");
+}
+
+#[test]
 #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 fn glue_experience_preset_setter_orders_native_cvar_and_login_events() {
     let env = common::lock_env(|| WowLuaEnv::new().unwrap());
