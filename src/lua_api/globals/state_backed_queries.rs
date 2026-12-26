@@ -10,7 +10,7 @@ use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::globals::strings::client_string;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set, val_to_string,
 };
 use crate::lua_api::script_helpers::{dispatch_named_event_handlers, get_event_listeners};
 use crate::lua_api::state::{
@@ -99,6 +99,19 @@ pub(crate) fn dispatch_named_game_error(
     text_name: &str,
 ) -> LuaResult<()> {
     let message = client_string(state, text_name)?;
+    dispatch_game_error(state, type_global, message)
+}
+
+/// As `dispatch_named_game_error`, with `value` in place of the first `placeholder` of the text.
+pub(crate) fn dispatch_formatted_game_error(
+    state: &mut LuaState,
+    type_global: &str,
+    text_name: &str,
+    (placeholder, value): (&str, &str),
+) -> LuaResult<()> {
+    let format = client_string(state, text_name)?;
+    let text = val_to_string(state, format).unwrap_or_default();
+    let message = create_string(state, &text.replacen(placeholder, value, 1));
     dispatch_game_error(state, type_global, message)
 }
 

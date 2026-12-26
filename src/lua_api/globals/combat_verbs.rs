@@ -44,9 +44,8 @@ use crate::lua_api::game_data::{
 };
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::globals::state_backed_queries::{
-    dispatch_game_error, dispatch_named_game_error,
+    dispatch_formatted_game_error, dispatch_named_game_error,
 };
-use crate::lua_api::globals::strings::client_string;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
     table_get, val_to_string,
@@ -454,10 +453,12 @@ fn report_missing_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let Some(form) = borrow_state(state)?.missing_form(spell_id) else {
         return Ok(());
     };
-    let format = client_string(state, "SPELL_FAILED_ONLY_SHAPESHIFT")?;
-    let text = val_to_string(state, format).unwrap_or_default();
-    let message = create_string(state, &text.replacen("%s", form, 1));
-    dispatch_game_error(state, "LE_GAME_ERR_SPELL_FAILED_S", message)
+    dispatch_formatted_game_error(
+        state,
+        "LE_GAME_ERR_SPELL_FAILED_S",
+        "SPELL_FAILED_ONLY_SHAPESHIFT",
+        ("%s", form),
+    )
 }
 
 /// VERIFIED on Retail and Mists (clean room answer 306, A and B): the error, then the event of the
