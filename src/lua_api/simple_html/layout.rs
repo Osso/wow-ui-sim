@@ -7,6 +7,7 @@ use super::{
 use crate::render::font::{LineRule, WowFontSystem, ceil_to_pixel, line_metrics};
 #[cfg(feature = "gui")]
 use crate::render::glyph::InlineTextRequest;
+use crate::render::indented_wrap::wrap_limit;
 use crate::render::inline_layout::{InlineLayoutSpec, InlineTextRun, lay_out_block};
 use crate::render::inline_markup::has_inline_icons;
 use crate::widget::Frame;
@@ -122,7 +123,11 @@ fn shape_text_block(
     let attrs = fonts.attrs_owned(style.font.as_deref());
     let metrics = cosmic_text::Metrics::new(style.font_size, line.height);
     let mut buffer = cosmic_text::Buffer::new(&mut fonts.font_system, metrics);
-    buffer.set_size(&mut fonts.font_system, Some(width.max(1.0)), None);
+    buffer.set_size(
+        &mut fonts.font_system,
+        Some(wrap_limit(width.max(1.0))),
+        None,
+    );
     buffer.set_text(
         &mut fonts.font_system,
         &block.text,
@@ -208,4 +213,55 @@ fn shape_icon_block(
         line_metrics(style.font_size, style.spacing, rule).map_or(0.0, |line| line.spacing);
     lay_out_block(fonts, &Default::default(), &spec)
         .map_or(0.0, |block| block.total_height(spacing))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const RULE: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
+
+    fn block(text: &str) -> Block {
+        parse_document(&format!("<p>{text}</p>"), "|H%s|h%s|h").remove(0)
+    }
+
+    fn style() -> TextStyle {
+        TextStyle {
+            font_size: 14.0,
+            ..TextStyle::default()
+        }
+    }
+
+    fn icon_line_width(block: &Block, fonts: &mut WowFontSystem) -> f32 {
+        let style = style();
+        let runs = [InlineTextRun {
+            text: &block.marked,
+            color: [1.0; 4],
+        }];
+        let spec = block_layout_spec(&style, &runs, 1000.0, (1.0, RULE));
+        lay_out_block(fonts, &Default::default(), &spec)
+            .expect("the size gives a line")
+            .lines[0]
+            .width
+    }
+
+    /// One line is 14 high. The drawing wraps at `wrap_limit`, so a width that is
+    /// smaller by a rounding error still holds the line.
+    fn assert_one_line_in(block: &Block, width: f32, fonts: &mut WowFontSystem) {
+        let mut height = |width| shape_block(block, &style(), (width, RULE), fonts);
+        assert_eq!(height(width), 14.0, "exact width");
+        assert_eq!(height(width - 0.005), 14.0, "rounding error");
+        assert_eq!(height(width - 1.0), 28.0, "too narrow");
+    }
+
+    #[test]
+    fn a_line_that_fits_exactly_is_one_line_with_and_without_an_icon() {
+        let mut fonts = WowFontSystem::new();
+        let width = fonts.measure_text_advance("A A", None, 14.0);
+        assert_one_line_in(&block("A A"), width, &mut fonts);
+
+        let with_icon = block(r"|TInterface\Icons\Tall:14|tA A");
+        let width = icon_line_width(&with_icon, &mut fonts);
+        assert_one_line_in(&with_icon, width, &mut fonts);
+    }
 }
