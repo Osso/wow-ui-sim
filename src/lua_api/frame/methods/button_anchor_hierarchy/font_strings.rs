@@ -652,7 +652,7 @@ fn apply_font_string_template_line_style(
     template: &crate::xml::FontStringXml,
 ) {
     if let Some(spacing) = template.spacing {
-        fontstring.text_line_spacing = spacing;
+        fontstring.text_line_spacing = fontstring.stored_line_spacing(spacing);
         fontstring.own_font_property(FontProperties::SPACING);
     }
     if let Some(indented) = template.indented {
@@ -834,7 +834,7 @@ pub(crate) fn apply_font_object_snapshot(
         fontstring.font_size = height;
     }
     if let Some(spacing) = fields.spacing {
-        fontstring.text_line_spacing = spacing;
+        fontstring.text_line_spacing = fontstring.stored_line_spacing(spacing);
     }
     if let Some(outline) = fields.font_outline {
         fontstring.font_outline = outline;
@@ -914,7 +914,7 @@ fn font_object_changes_resource(frame: &crate::widget::Frame, fields: &FontObjec
 fn font_object_changes_spacing(frame: &crate::widget::Frame, fields: &FontObjectFields) -> bool {
     fields
         .spacing
-        .is_some_and(|spacing| frame.text_line_spacing != spacing)
+        .is_some_and(|spacing| frame.text_line_spacing != frame.stored_line_spacing(spacing))
 }
 
 fn font_object_snapshot_changes_frame(
