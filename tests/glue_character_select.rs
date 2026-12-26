@@ -2278,7 +2278,7 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
         let original_name: String = env.eval("return UnitName('player')").unwrap();
         let original_count: i32 = env.eval("return GetNumCharacters()").unwrap();
         let errors_before = env.state().borrow().lua_errors.len();
-        let submission = env.exec(r#"
+        env.exec(r#"
             GlueParent_SetScreen("charcreate")
             assert(CharacterCreateFrame:IsShown())
             local original = C_CharacterCreation.CreateCharacter
@@ -2300,6 +2300,12 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
             click(button, "LeftButton")
             CharacterCreateFrame.NameChoiceFrame.EditBox:SetText("Newhero")
             CharacterCreateFrame.NameChoiceFrame.EditBoxSurname:SetText("Example")
+        "#).expect("PTR name fields must take text");
+        // Forward stays disabled until the queued OnTextChanged runs.
+        run_extra_update_ticks(&env, 1);
+        let submission = env.exec(r#"
+            local button = CharacterCreateFrame.ForwardButton
+            local click = button:GetScript("OnClick")
             for step = 1, 3 do
                 if CharacterCreateFrame.creatingCharacter then break end
                 assert(button:IsEnabled())
@@ -2311,8 +2317,8 @@ fn ptr_character_creation_submit_real_controls_do_not_invent_outcome() {
             local args = __ptrCreateCalls[1]
             assert(args.n == 4 and args[1] == "Newhero")
             assert(args[2] == CharacterCreateFrame:GetSelectedSurname())
-            assert(args[3] == ZoneChoiceFrame.useNPE)
-            assert(args[4] == RaceAndClassFrame:GetCreateCharacterFaction())
+            assert(args[3] == CharacterCreateFrame.ZoneChoiceFrame.useNPE)
+            assert(args[4] == CharacterCreateFrame.RaceAndClassFrame:GetCreateCharacterFaction())
             assert(#__ptrCreateEvents == 0, "submit must not invent result/list events")
         "#);
         let first_error = env.state().borrow().lua_errors[errors_before..]
