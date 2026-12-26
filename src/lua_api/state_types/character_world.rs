@@ -891,7 +891,6 @@ pub struct WorldState {
     pub transmog_search_text: HashMap<i32, String>,
     /// Applied transmog per equipment slot: slotID → sourceID.
     pub applied_transmog_slots: HashMap<i32, i32>,
-    pub collected_mounts: HashSet<i32>,
     pub mounts: Vec<MountData>,
     pub favorite_mounts: HashSet<u32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -910,7 +909,6 @@ pub struct WorldState {
     pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
-    pub collected_toys: HashSet<i32>,
     pub toys: Vec<ToyData>,
     pub toy_fanfare: crate::c_api::c_toy_box_info::ToyFanfare,
     #[cfg(collections_api)]

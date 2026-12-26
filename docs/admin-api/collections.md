@@ -49,10 +49,10 @@ Toggles whether a mount is collected.
 
 - **mountId** `number` -- Mount ID from `C_MountJournal`
 - **collected** `boolean` -- `true` = collected, `false` = not collected
-- **Affects:** `C_MountJournal.GetMountInfoByID(mountId)` -- `isCollected` field. On Forever the stored row then sends the no-payload `MOUNT_JOURNAL_USABILITY_CHANGED` so the open Mount Journal recounts and restyles rows. VERIFIED event shape (R88h268); which event a native ownership transition emits and equal-write policy are INFERRED/UNKNOWN.
+- **Affects:** `C_MountJournal.GetMountInfoByID(mountId)` -- `isCollected` field. A mount without a row in the mount journal raises an error: `GetMountInfoByID` returns nothing for it. On Forever the stored row then sends the no-payload `MOUNT_JOURNAL_USABILITY_CHANGED` so the open Mount Journal recounts and restyles rows. VERIFIED event shape (R88h268); which event a native ownership transition emits and equal-write policy are INFERRED/UNKNOWN.
 - **Example:**
 ```lua
-A_Admin.SetMountCollected(232, true)    -- Invincible
+A_Admin.SetMountCollected(363, true)    -- Invincible
 ```
 
 ### A_Admin.SetPetCollected(petId, collected)
@@ -73,10 +73,10 @@ Toggles whether a toy is in the toy box.
 
 - **toyId** `number` -- Item ID for the toy
 - **collected** `boolean`
-- **Affects:** `PlayerHasToy(toyId)`. Newly collecting a known catalog toy sets `C_ToyBoxInfo.NeedsFanfare(toyId)` and the fifth `C_ToyBox.GetToyInfo` result; clearing fanfare preserves ownership. Uncollecting clears fanfare. Repeating collection does not rewrap a toy. On Forever the stored row then sends `TOYS_UPDATED(itemID, new, fanfare)` with fanfare read from the toy record, so the open Toy Box refreshes pages, progress, and buttons. VERIFIED tuple shape (R88h268); the exact unlearn tuple and equal-write policy are INFERRED/UNKNOWN.
+- **Affects:** `PlayerHasToy(toyId)`. An item without a toy row gets one, with the name and the icon of the item; an ID that is no item of the client raises an error. Newly collecting a toy sets `C_ToyBoxInfo.NeedsFanfare(toyId)` and the fifth `C_ToyBox.GetToyInfo` result; clearing fanfare preserves ownership. Uncollecting clears fanfare. Repeating collection does not rewrap a toy. On Forever the stored row then sends `TOYS_UPDATED(itemID, new, fanfare)` with fanfare read from the toy record, so the open Toy Box refreshes pages, progress, and buttons. VERIFIED tuple shape (R88h268); the exact unlearn tuple and equal-write policy are INFERRED/UNKNOWN.
 - **Example:**
 ```lua
-A_Admin.SetToyCollected(37710, true)    -- Paper Flying Machine Kit
+A_Admin.SetToyCollected(13379, true)    -- Piccolo of the Flaming Fire
 ```
 
 ### A_Admin.SetCampsiteCollected(campsiteId, collected)
