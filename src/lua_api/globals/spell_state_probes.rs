@@ -125,6 +125,9 @@ fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResul
 }
 
 fn find_known_range_spell(sim: &SimState, name: &str) -> Option<u32> {
+    if crate::client_profile::ACTIVE.has_only_known_spell_names() {
+        return None;
+    }
     sim.known_spells
         .iter()
         .copied()

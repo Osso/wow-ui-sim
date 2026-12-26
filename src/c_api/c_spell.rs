@@ -721,9 +721,7 @@ fn legacy_get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let first_arg = i32::from_stack(state, 1)?;
-    let Some(spell_id) = legacy_spell_id_from_arg(state, first_arg, has_book_type_arg(state))
-    else {
+    let Some(spell_id) = legacy_spell_argument(state)? else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -737,15 +735,22 @@ fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-fn legacy_spell_id_from_arg(
-    state: &LuaState,
-    first_arg: i32,
-    has_book_type_arg: bool,
-) -> Option<u32> {
-    if has_book_type_arg {
-        return spellbook_data::player_slot(state, first_arg).map(|(_, entry, _)| entry.spell_id);
+/// The spell of `(slot, bookType)` or `(spellID)`. Mists also takes a name:
+/// `Mists/Blizzard_TalentUI.lua:672` calls `IsPassiveSpell(spellName)`.
+pub(super) fn legacy_spell_argument(state: &LuaState) -> LuaResult<Option<u32>> {
+    let has_book_type = has_book_type_arg(state);
+    if crate::client_profile::ACTIVE.has_only_known_spell_names()
+        && !has_book_type
+        && matches!(stack_val(state, 1), Val::Str(_))
+    {
+        return Ok(numeric_spell_id(state, 1));
     }
-    u32::try_from(first_arg).ok()
+    let number = i32::from_stack(state, 1)?;
+    if has_book_type {
+        let slot = spellbook_data::player_slot(state, number);
+        return Ok(slot.map(|(_, entry, _)| entry.spell_id));
+    }
+    Ok(u32::try_from(number).ok())
 }
 
 fn has_book_type_arg(state: &LuaState) -> bool {
@@ -1237,7 +1242,12 @@ fn read_spell_existence_id(state: &LuaState) -> LuaResult<Option<u32>> {
     Ok(parse_spell_number_text(&text)
         .or_else(|| parse_prefixed_id(&text, "spell"))
         .or(resolved)
-        .or_else(|| resolve_spell_text(&text)))
+        .or_else(|| {
+            if crate::client_profile::ACTIVE.has_only_known_spell_names() {
+                return None;
+            }
+            resolve_spell_text(&text)
+        }))
 }
 
 fn parse_spell_number_text(text: &str) -> Option<u32> {
@@ -1252,7 +1262,7 @@ pub(super) fn read_catalogue_spell_identifier(
     let id = read_public_spell_identifier_at(state, 1, api)?;
     Ok(id.or_else(|| {
         let text = val_to_string(state, stack_val(state, 1))?;
-        if !crate::client_profile::ACTIVE.has_spell_ranks() {
+        if !crate::client_profile::ACTIVE.queries_known_spell_names() {
             return resolve_spell_text(&text);
         }
         parse_spell_id_text(&text).or_else(|| queried_spell_by_name(state, &text))
@@ -1564,11 +1574,12 @@ pub(super) fn numeric_spell_id_value(state: &LuaState, value: Val) -> Option<u32
     }
 }
 
-/// The spell that a query by name asks for. A client with spell ranks reads the spells
-/// of the player only: the highest known rank, or the rank of `Name(Rank N)`, and nothing
-/// for another name (INFERRED). Other clients read all spell records.
+/// The spell that a query by name asks for. Wrath, Mists, Era, Anniversary and Forever read
+/// the spells of the player only and find nothing for another name (VERIFIED for Mists,
+/// answer 275; INFERRED for the others). Retail and PTR read all spell records here, although
+/// the native Retail rule is the same (answer 275).
 fn queried_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    if crate::client_profile::ACTIVE.has_spell_ranks() {
+    if crate::client_profile::ACTIVE.queries_known_spell_names() {
         return known_rank_by_name(state, name);
     }
     spell_id_by_name(name, None)
