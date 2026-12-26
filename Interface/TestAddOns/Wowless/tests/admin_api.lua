@@ -286,15 +286,24 @@ end)
 -- Buffs
 -- ============================================================================
 
-test("AddBuff and RemoveBuff affect UnitBuff", function()
+-- Only Wrath has no C_UnitAuras; newer clients have no UnitBuff.
+local function firstBuffName()
+    if not C_UnitAuras then
+        return (UnitBuff("player", 1))
+    end
+    local aura = C_UnitAuras.GetBuffDataByIndex("player", 1)
+    return aura and aura.name
+end
+
+test("AddBuff and RemoveBuff affect the player's buffs", function()
     A_Admin.ClearBuffs()
     A_Admin.AddBuff(1459, "Arcane Intellect", "136930", 3600, 1)
 
-    local name = UnitBuff("player", 1)
+    local name = firstBuffName()
     assertEquals("Arcane Intellect", name)
 
     A_Admin.RemoveBuff(1459)
-    name = UnitBuff("player", 1)
+    name = firstBuffName()
     assertNil(name)
 end)
 
@@ -303,7 +312,7 @@ test("ClearBuffs removes all buffs", function()
     A_Admin.AddBuff(21562, "Power Word: Fortitude", "135987", 3600, 1)
     A_Admin.ClearBuffs()
 
-    local name = UnitBuff("player", 1)
+    local name = firstBuffName()
     assertNil(name)
 end)
 
