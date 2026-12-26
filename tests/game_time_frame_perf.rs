@@ -1,3 +1,6 @@
+//! Era and Anniversary load `GameTime_NoCalendar.lua`, which has no `GameTimeFrame_SetDate`.
+#![cfg(not(vanilla_client_api))]
+
 use crate::common;
 use crate::common::blizzard_ui_dir;
 
