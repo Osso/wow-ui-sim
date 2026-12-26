@@ -102,6 +102,9 @@ pub struct ItemEquipState {
     pub pending_confirmation: Option<PendingEquip>,
     pub confirmations: Vec<Option<PendingEquip>>,
     pub(crate) staged: Option<StagedEquip>,
+    /// The place and the count of each item that kept its pickup lock after the cursor was
+    /// cleared, by identity.
+    left_over_locks: HashMap<u64, (ItemSlot, i32)>,
     /// UI initialization enables pickup control (WM57 Q7).
     pub pickup_control_enabled: bool,
     /// Native enable marker for two-handed weapons in the off hand (WM67).
@@ -119,6 +122,7 @@ impl Default for ItemEquipState {
             pending_confirmation: None,
             confirmations: Vec::new(),
             staged: None,
+            left_over_locks: HashMap::new(),
             pickup_control_enabled: true,
             offhand_two_hand_marker: false,
         }
@@ -380,13 +384,68 @@ pub(crate) fn restore_staged_lock(sim: &mut SimState) -> Option<ItemSlot> {
 }
 
 /// VERIFIED (clean room 270, Retail 70688): the return to life removes the pickup reason from all
-/// carried and worn items. An update of the item or its slot also does; that is not modeled.
+/// carried and worn items.
 pub(crate) fn release_pickup_locks(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     let unlocked = clear_pickup_reasons(&mut *crate::lua_api::methods::borrow_state_mut(state)?);
     for slot in unlocked {
         dispatch_lock_transition(state, slot, false)?;
     }
     Ok(())
+}
+
+/// Keeps the pickup lock of the item in `slot` after the cursor lets go of it.
+pub(crate) fn keep_pickup_lock(sim: &mut SimState, slot: ItemSlot) {
+    let Some(identity) = ensure_identity(sim, slot) else {
+        return;
+    };
+    set_lock_reason(sim, slot, identity, PICKUP_LOCK_REASON, true);
+    let place = (slot, count_at(sim, slot));
+    sim.item_equip.left_over_locks.insert(identity, place);
+}
+
+fn count_at(sim: &SimState, slot: ItemSlot) -> i32 {
+    match slot {
+        ItemSlot::Bag(bag, index) => sim
+            .bag_items
+            .get(&(bag, index))
+            .map_or(0, |item| item.stack_count),
+        ItemSlot::Equipment(_) => 1,
+    }
+}
+
+/// VERIFIED (clean room 270, Retail 70688): an update of the slot of the item removes the pickup
+/// reason. INFERRED: an update of its stack count also does. The model sees a slot update only
+/// as a new place or a new count of the item.
+pub(crate) fn release_changed_left_over_locks(
+    state: &mut rilua::vm::state::LuaState,
+) -> rilua::LuaResult<()> {
+    let unlocked = {
+        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+        clear_changed_left_over_locks(&mut sim)
+    };
+    for slot in unlocked {
+        dispatch_lock_transition(state, slot, false)?;
+    }
+    Ok(())
+}
+
+fn clear_changed_left_over_locks(sim: &mut SimState) -> Vec<ItemSlot> {
+    let mut unlocked = Vec::new();
+    let mut left_over: Vec<_> = std::mem::take(&mut sim.item_equip.left_over_locks)
+        .into_iter()
+        .collect();
+    left_over.sort_unstable_by_key(|&(identity, _)| identity);
+    for (identity, place) in left_over {
+        let slot = find_identity_slot(sim, identity);
+        if slot.map(|slot| (slot, count_at(sim, slot))) == Some(place) {
+            sim.item_equip.left_over_locks.insert(identity, place);
+        } else if let Some(slot) = slot
+            && set_lock_reason(sim, slot, identity, PICKUP_LOCK_REASON, false)
+        {
+            unlocked.push(slot);
+        }
+    }
+    unlocked
 }
 
 /// The slots that have no lock now. INFERRED: the order of the items.

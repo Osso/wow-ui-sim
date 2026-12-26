@@ -140,7 +140,7 @@ fn insert_gem(state: &mut LuaState, target: Target, index: i32, proposal: Val) -
         used
     };
     if used {
-        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(bag.into())])?;
+        super::new_items::publish_bag_updates(state, [bag])?;
     }
     Ok(())
 }

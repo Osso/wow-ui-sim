@@ -1986,9 +1986,7 @@ fn publish_item_cooldown(
     }
     // INFERRED (R88h246): BAG_UPDATE invalidates the selected bank tab;
     // the native publisher and order for stored-copy cooldowns are unknown.
-    for bag in bank_bags {
-        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
-    }
+    crate::c_api::new_items::publish_bag_updates(state, bank_bags)?;
     // INFERRED: R88h237 verifies the toy repaint event, not the native sequence.
     if ACTIVE.uses_retail_model() && is_toy {
         dispatch_event_now(state, "SPELL_UPDATE_COOLDOWN", &[])?;

@@ -291,11 +291,7 @@ fn fire_purchase(state: &mut LuaState, changed: Changed, currency: bool) -> LuaR
         dispatch_event_now(state, "CURRENCY_DISPLAY_UPDATE", &[])?;
     }
     match changed {
-        Changed::Bags(bags) => {
-            for bag in bags {
-                dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
-            }
-        }
+        Changed::Bags(bags) => crate::c_api::new_items::publish_bag_updates(state, bags)?,
         Changed::Equipment { slot, is_empty } => dispatch_event_now(
             state,
             "PLAYER_EQUIPMENT_CHANGED",

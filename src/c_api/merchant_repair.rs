@@ -212,8 +212,7 @@ pub(crate) fn repair_bag_click(state: &mut LuaState, slot: (i32, i32)) -> LuaRes
         pay_and_restore_bag_item(&mut sim, slot)
     };
     if is_repaired(state, settlement)? {
-        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(slot.0))])?;
-        dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])?;
+        super::new_items::publish_bag_receipt(state, slot.0)?;
         dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
         dispatch_event_now(state, "PLAYER_MONEY", &[])?;
         dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;

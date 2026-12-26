@@ -2,7 +2,7 @@
 
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::{self, Crafted};
-use crate::c_api::crafting_execution::publish_bag_changes;
+use crate::c_api::new_items::publish_bag_receipts;
 use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::state_backed_queries::dispatch_game_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -200,7 +200,7 @@ pub(super) fn craft(
     if crafted.count == 0 {
         return Ok(());
     }
-    publish_bag_changes(state, &crafted.bags)?;
+    publish_bag_receipts(state, crafted.bags)?;
     if crafted.ranks_gained > 0 {
         fire_named_event_state(state, "SKILL_LINES_CHANGED", &[]);
     }

@@ -5,12 +5,10 @@ use std::collections::HashMap;
 use crate::c_api::c_challenge_mode::KeystoneLocation;
 use crate::c_api::item_location::ItemSlot;
 use crate::lua_api::SimState;
-use crate::lua_api::globals::state_backed_queries::{
-    dispatch_event_now, dispatch_named_game_error,
-};
+use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
-use rilua::{LuaResult, Val, vm::state::LuaState};
+use rilua::{LuaResult, vm::state::LuaState};
 
 use super::{BAG_SLOT_FLAG_DISABLE_AUTO_SORT, bag_slot_flag_is_set};
 
@@ -104,11 +102,8 @@ fn purchased_bank_bags(sim: &SimState, bank: i32) -> Vec<i32> {
 
 fn sort_and_notify(state: &mut LuaState, bags: Vec<i32>) -> LuaResult<u32> {
     let changed = sort_selected_bags(&mut *borrow_state_mut(state)?, bags);
-    for bag in &changed {
-        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num((*bag).into())])?;
-    }
     if !changed.is_empty() {
-        dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])?;
+        crate::c_api::new_items::publish_bag_receipts(state, changed)?;
     }
     Ok(0)
 }
