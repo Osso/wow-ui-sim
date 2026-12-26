@@ -518,9 +518,14 @@ fn micro_menu_layout_stays_locked() {
                 .unwrap();
             return;
         }
-        if cfg!(feature = "client-mists") {
-            env.exec(include_str!("micro_menu/mists_layout.lua"))
-                .unwrap();
+        if cfg!(classic_client_api) {
+            let buttons = if cfg!(feature = "client-mists") {
+                include_str!("micro_menu/mists_layout.lua")
+            } else {
+                include_str!("micro_menu/vanilla_layout.lua")
+            };
+            let checks = include_str!("micro_menu/classic_layout.lua");
+            env.exec(&format!("{buttons}{checks}")).unwrap();
             return;
         }
         let result: String = env

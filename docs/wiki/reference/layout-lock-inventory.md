@@ -51,6 +51,7 @@ This page treats a layout as "locked" when tests assert concrete geometry/anchor
 
 - `MicroButtonAndBagsBar`, `MicroMenuContainer`, `MicroMenu`
 - Micro buttons: `CharacterMicroButton`, `ProfessionMicroButton`, `PlayerSpellsMicroButton`, `AchievementMicroButton`, `QuestLogMicroButton`, `MainMenuMicroButton`
+- Mists, Era and Anniversary: `MicroMenuContainer` at `MainMenuBarArtFrame`, and the buttons of `tests/micro_menu/{mists,vanilla}_layout.lua`
 
 `tests/chat_frame.rs` (`chat_frame_layout_stays_locked`):
 
