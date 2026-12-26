@@ -5,6 +5,12 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 
 const ROOT: &str = "Blizzard_ActionBarController";
 
+/// The function that `ValidateActionBarTransition` of this client calls last.
+#[cfg(classic_client_api)]
+const MANAGE_POSITIONS: &str = "UIParent_ManageFramePositions";
+#[cfg(not(classic_client_api))]
+const MANAGE_POSITIONS: &str = "ManageFramePositions";
+
 #[test]
 fn validate_transition_successful_paths_update_multibars_then_relayout_uiparent() {
     test_timeout! {
@@ -17,7 +23,7 @@ fn validate_transition_successful_paths_update_multibars_then_relayout_uiparent(
         &[],
         |env, _loaded| {
         env.exec(
-            r#"
+            &r#"
             _G.transitionRelayoutLog = {}
             _G.transitionRelayoutCases = {}
 
@@ -46,7 +52,7 @@ fn validate_transition_successful_paths_update_multibars_then_relayout_uiparent(
                 end
             end
 
-            function ManageFramePositions()
+            function MANAGE_POSITIONS()
                 table.insert(_G.transitionRelayoutLog, "uiparent")
             end
 
@@ -76,7 +82,8 @@ fn validate_transition_successful_paths_update_multibars_then_relayout_uiparent(
             StanceBar:Hide()
             OverrideActionBar:Hide()
             _G.runTransitionRelayoutCase("mainHiddenOverride")
-            "#,
+            "#
+            .replace("MANAGE_POSITIONS", MANAGE_POSITIONS),
         )
         .expect("main-state relayout probe must run cleanly");
 
@@ -189,7 +196,7 @@ fn assert_transition_relayout(
     );
     assert_eq!(
         second_call, "uiparent",
-        "{case_name} must call ManageFramePositions after MultiActionBar_Update"
+        "{case_name} must call {MANAGE_POSITIONS} after MultiActionBar_Update"
     );
     assert!(
         call_count >= 2,
