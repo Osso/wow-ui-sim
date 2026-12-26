@@ -92,6 +92,24 @@ fn a_merchant_purchase_above_the_limit_makes_several_stacks() {
     assert_eq!(money(&env), MONEY - i64::from(limit + 4));
 }
 
+/// Listens to `UI_ERROR_MESSAGE`. `Errors` has a mark for each error with the text and, except
+/// on Wrath, the number of a full inventory.
+const ERROR_LISTENER: &str = r#"
+    Errors = ""
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("UI_ERROR_MESSAGE")
+    frame:SetScript("OnEvent", function(_, _, ...)
+        local text = select(select("#", ...), ...)
+        local number = select("#", ...) == 2 and ... or LE_GAME_ERR_INV_FULL
+        local isFull = text == ERR_INV_FULL and number == LE_GAME_ERR_INV_FULL
+        Errors = Errors .. (isFull and "full " or "other ")
+    end)
+"#;
+
+fn errors(env: &WowLuaEnv) -> String {
+    env.eval("return Errors").unwrap()
+}
+
 #[test]
 fn a_merchant_purchase_without_room_changes_nothing() {
     let env = env_with_hearthstone();
@@ -104,7 +122,9 @@ fn a_merchant_purchase_without_room_changes_nothing() {
     .unwrap();
     fill_bags(&env);
     let before = bag_contents(&env);
+    env.exec(ERROR_LISTENER).unwrap();
     env.exec("BuyMerchantItem(1, 4)").unwrap();
+    assert_eq!(errors(&env), "full ");
     assert_eq!(bag_contents(&env), before);
     assert_eq!(money(&env), MONEY);
 }
@@ -151,14 +171,18 @@ mod commodities {
         assert_eq!(money(&env), MONEY - i64::from(limit + 4));
     }
 
-    /// The bags keep each item. The reply is INFERRED; the native result is UNKNOWN.
+    /// The refusal is a choice of the simulator. VERIFIED on Retail (clean room answer 287):
+    /// the inventory error comes without `COMMODITY_PURCHASE_FAILED`, and the quote stays.
     #[test]
     fn a_commodity_purchase_without_room_costs_nothing() {
         let env = env_with_hearthstone();
         fill_bags(&env);
         let before = bag_contents(&env);
+        env.exec(ERROR_LISTENER).unwrap();
         let reply = buy(&env, 2);
-        assert_eq!(reply, ("COMMODITY_PURCHASE_FAILED".into(), String::new()));
+        assert_eq!(reply, (String::new(), String::new()));
+        assert_eq!(errors(&env), "full ");
+        assert!(env.state().borrow().commodity_purchase_quote.is_some());
         assert_eq!(bag_contents(&env), before);
         assert_eq!(money(&env), MONEY);
     }
@@ -229,7 +253,9 @@ mod crafting {
         seed_reagents(&env, recipe, 1);
         fill_bags(&env);
         let before = bag_contents(&env);
+        env.exec(ERROR_LISTENER).unwrap();
         assert!(!craft(&env, recipe, 1));
+        assert_eq!(errors(&env), "full ");
         assert_eq!(bag_contents(&env), before);
     }
 }

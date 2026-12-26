@@ -102,6 +102,12 @@ pub(crate) fn dispatch_named_game_error(
     dispatch_game_error(state, type_global, message)
 }
 
+/// The server refuses an item for want of space. VERIFIED on Retail (clean room answer 287):
+/// inventory result 51 gives this error.
+pub(crate) fn dispatch_inventory_full(state: &mut LuaState) -> LuaResult<()> {
+    dispatch_named_game_error(state, "LE_GAME_ERR_INV_FULL", "ERR_INV_FULL")
+}
+
 /// The 12340 event carries the text only; the later clients put the error number before it.
 pub(crate) fn dispatch_game_error(
     state: &mut LuaState,

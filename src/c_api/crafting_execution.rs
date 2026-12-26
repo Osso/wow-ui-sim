@@ -5,6 +5,7 @@ use super::{crafting_input, crafting_plan, crafting_tables};
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::CastingState;
 use crate::lua_api::globals::profession_data;
+use crate::lua_api::globals::state_backed_queries::dispatch_inventory_full;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
@@ -37,14 +38,13 @@ pub(crate) fn craft_recipe(state: &mut LuaState, recipe_id: i32, count: i32) -> 
         return Ok(false);
     };
 
-    let (affected_bags, output_guid) = {
-        let mut sim = borrow_state_mut(state)?;
-        let Some((bags, (bag, slot))) = commit_inventory(&mut sim, &plan) else {
-            return Ok(false);
-        };
-        let guid = super::item_spell::item_guid_for_bag_slot(bag, slot, plan.output_item_id);
-        (bags, guid)
+    let committed = commit_inventory(&mut *borrow_state_mut(state)?, &plan);
+    let Some((affected_bags, (bag, slot))) = committed else {
+        // INFERRED: the server gives this error; its error for a craft is UNKNOWN.
+        dispatch_inventory_full(state)?;
+        return Ok(false);
     };
+    let output_guid = super::item_spell::item_guid_for_bag_slot(bag, slot, plan.output_item_id);
 
     start_crafting_cast(state, &plan);
 

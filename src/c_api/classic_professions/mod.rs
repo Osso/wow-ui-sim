@@ -106,6 +106,8 @@ pub struct Crafted {
     pub count: u32,
     pub bags: BTreeSet<i32>,
     pub ranks_gained: u32,
+    /// The bags had no room for the next product.
+    pub is_out_of_room: bool,
 }
 
 /// Craft up to `count` times while reagents and bag space last.
@@ -116,6 +118,7 @@ pub fn craft(sim: &mut SimState, recipe: &Recipe, count: u32) -> Crafted {
     let mut crafted = Crafted::default();
     while crafted.count < count && available(sim, recipe) > 0 {
         let Some(product) = plan_product(sim, recipe) else {
+            crafted.is_out_of_room = true;
             break;
         };
         craft_once(sim, recipe, product, &mut crafted);

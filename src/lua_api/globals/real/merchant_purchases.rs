@@ -20,7 +20,7 @@ use crate::c_api::cursor_hold;
 use crate::c_api::item_count::is_carried_container;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::cursor_slot_compatibility::empty_slot_accepts;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::globals::state_backed_queries::{dispatch_event_now, dispatch_inventory_full};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{MerchantCostRecord, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -301,6 +301,14 @@ fn fire_purchase(state: &mut LuaState, changed: Changed, currency: bool) -> LuaR
     dispatch_event_now(state, "MERCHANT_UPDATE", &[])
 }
 
+/// Why a merchant sells nothing.
+enum Refusal {
+    /// No such offer, or the player cannot pay.
+    NoSale,
+    /// The destination does not take the item.
+    NoRoom,
+}
+
 /// Pays for and stores `quantity` of the offer; returns the changed place and whether a
 /// currency was spent.
 fn purchase(
@@ -308,18 +316,19 @@ fn purchase(
     index: i64,
     quantity: u32,
     destination: Destination,
-) -> Option<(Changed, bool)> {
-    let (_, item_id, record) = offer(sim, index)?;
+) -> Result<(Changed, bool), Refusal> {
+    let (_, item_id, record) = offer(sim, index).ok_or(Refusal::NoSale)?;
     let costs = costs(&record);
     if quantity == 0 || !affordable(sim, record.price, &costs, u64::from(quantity)) {
-        return None;
+        return Err(Refusal::NoSale);
     }
+    let count = i32::try_from(quantity).map_err(|_| Refusal::NoSale)?;
     // Without room for the item, nothing is paid.
-    let changed = store_purchase(sim, destination, item_id, i32::try_from(quantity).ok()?)?;
+    let changed = store_purchase(sim, destination, item_id, count).ok_or(Refusal::NoRoom)?;
     sim.player.money -= (record.price * u64::from(quantity)) as i64;
     pay_costs(sim, &costs, quantity);
     let currency = costs.iter().any(|cost| matches!(cost, Cost::Currency(..)));
-    Some((changed, currency))
+    Ok((changed, currency))
 }
 
 fn empty_purchase_slot(sim: &SimState, (bag, slot): (i32, i32)) -> Option<(i32, i32)> {
@@ -344,8 +353,11 @@ fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
         quantity,
         Destination::AnyBag,
     );
-    if let Some((changed, currency)) = bought {
-        fire_purchase(state, changed, currency)?;
+    // INFERRED: the server refuses an automatic purchase without room (clean room answer 287).
+    match bought {
+        Ok((changed, currency)) => fire_purchase(state, changed, currency)?,
+        Err(Refusal::NoRoom) => dispatch_inventory_full(state)?,
+        Err(Refusal::NoSale) => {}
     }
     Ok(0)
 }
@@ -410,6 +422,7 @@ pub(crate) fn checkout_held_offer(
             1,
             destination,
         )
+        .ok()
     } else {
         None
     };
