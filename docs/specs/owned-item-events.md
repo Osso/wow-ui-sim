@@ -9,7 +9,7 @@ One owner, `src/c_api/owned_stock.rs`, sends the events that follow a change of 
 - [ ] A move sends no slot event and no `ITEM_COUNT_CHANGED`. A split or a merge changes the stacks, so it sends the slot events only. INFERRED: so does a deposit in a bank, which the button does not count.
 - [ ] INFERRED: an item in a trade offer or in the sell slot of the auction house still belongs to the player. Its `ITEM_COUNT_CHANGED` comes when the trade or the post completes, and a canceled one sends none.
 - [ ] A change of a worn item sends the slot events and `ITEM_COUNT_CHANGED` with its own events, and no bag event.
-- [ ] The items present at the start and at login are known; they send no event.
+- [ ] The items present at the start and at login are known; they send no event. The items of an imported [server snapshot](server-snapshot-bags.md) are known before its bag events.
 
 `BAG_UPDATE_DELAYED` is queued on the clients. The simulator sends it at once, in the same order.
 
