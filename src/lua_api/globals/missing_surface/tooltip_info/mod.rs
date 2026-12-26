@@ -10,6 +10,7 @@ mod sources;
 mod spell;
 mod spell_cast_row;
 mod spell_cooldown_lines;
+mod spell_cost_range;
 mod unit;
 
 use super::ensure_namespace;
@@ -307,7 +308,8 @@ pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
 }
 
 pub(crate) use probes::trade_skill_item_tooltip;
-pub(crate) use spell::{cast_time_text, spell_cost_text, tooltip_for_mount_link};
+pub(crate) use spell::{cast_time_text, tooltip_for_button_spell, tooltip_for_mount_link};
+pub(crate) use spell_cost_range::cost_range_rows;
 
 pub(crate) fn uses_stance_spell_content() -> bool {
     use crate::client_profile::ACTIVE;
@@ -586,16 +588,26 @@ pub(crate) fn format_global_pair(
 }
 
 /// Format a pinned global string with one text argument.
-
 pub(crate) fn format_global_text(
     state: &mut LuaState,
     key: &str,
     value: &str,
 ) -> LuaResult<String> {
-    let template = crate::c_api::global_val(state, key);
+    format_global_texts(state, key, &[value])
+}
+
+/// Format a pinned global string with text arguments.
+pub(crate) fn format_global_texts(
+    state: &mut LuaState,
+    key: &str,
+    values: &[impl AsRef<str>],
+) -> LuaResult<String> {
     let formatter = crate::c_api::global_val(state, "format");
-    let text = create_string(state, value);
-    let formatted = call_function_state(state, formatter, &[template, text])?;
+    let mut arguments = vec![crate::c_api::global_val(state, key)];
+    for value in values {
+        arguments.push(create_string(state, value.as_ref()));
+    }
+    let formatted = call_function_state(state, formatter, &arguments)?;
     val_to_string(state, formatted)
         .ok_or_else(|| rilua::runtime_error(format!("localized formatter did not return {key}")))
 }

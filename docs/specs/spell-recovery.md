@@ -82,6 +82,12 @@ Item numbers are those of clean room answer 147.
   for a point of some powers (`PowerType.DisplayModifier`): 15 rage is 150. VERIFIED on Retail, Mists
   and Forever (item 4): each part of the cost is cut to an integer before the sum. `PowerCostMaxPct`
   is of the maximum power. INFERRED: `PowerCostPct` is of the base mana.
+- [ ] `GetSpellPowerCost` gives all costs of the table, also those of 0 (VERIFIED on Retail and Mists,
+  clean room answer 321). `hasRequiredAura` is true only if the cost needs an aura and the player has
+  it. Without that aura `minCost` and `cost` are 0: this is not a free cast. `cost` includes the
+  optional part, on Retail not above the maximum power (VERIFIED): Kidney Shot has `minCost` 1 and
+  `cost` 5. A power that the spell gives has a cost of 0. INFERRED: `costPerSec` is also 0 without
+  the aura.
 - [ ] The tables have all spells of the client. A spell without a row has no cooldown and does not
   wait for the global cooldown.
 

@@ -202,6 +202,8 @@ fn a_health_cost_is_a_percentage_of_the_maximum_health() {
     run(
         &env,
         r#"
+        A_Admin.AddBuff(202846, "First", 135873, 0, 0, "player")
+        A_Admin.AddBuff(356456, "Second", 135873, 0, 0, "player")
         local costs = {}
         for _, cost in ipairs(C_Spell.GetSpellPowerCost(206930)) do
             if cost.type == -2 then costs[#costs + 1] = cost.cost end

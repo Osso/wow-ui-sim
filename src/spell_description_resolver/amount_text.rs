@@ -106,6 +106,15 @@ pub(super) fn points_text(sim: &SimState, low: f64, high: f64) -> String {
     )
 }
 
+/// A whole number without an abbreviation (VERIFIED for a spell cost, answer 321, B1).
+pub(crate) fn plain_integer_text(sim: &SimState, value: i32) -> String {
+    if groups_digits(sim) {
+        grouped(i64::from(value))
+    } else {
+        value.to_string()
+    }
+}
+
 /// Groups of three digits, with the sign.
 fn grouped(value: i64) -> String {
     let separator = client_string("LARGE_NUMBER_SEPERATOR");
@@ -136,7 +145,7 @@ fn short_text(value: i64, unit: i64, unit_name: &str) -> String {
 }
 
 /// The client string with its `%s` and `%lld` places filled in order.
-fn filled(name: &str, values: &[&str]) -> String {
+pub(crate) fn filled(name: &str, values: &[&str]) -> String {
     let template = client_string(name).replace("%lld", "%s");
     values
         .iter()

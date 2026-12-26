@@ -93,8 +93,9 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
         local nr,ng,nb = NORMAL_FONT_COLOR:GetRGB()
         assert(math.abs(r-nr)<0.005 and math.abs(g-ng)<0.005 and math.abs(b-nb)<0.005)
         assert(t.lines[3].leftText == 'host essence' and t.lines[3].rightText == nil)
-        assert(t.lines[4].leftText == 'host cost' and t.lines[4].rightText == 'near')
-        assert(t.lines[5].leftText == 'far' and t.lines[5].rightText == nil)
+        -- Clean room answer 321, F1: the last range is beside the cost.
+        assert(t.lines[4].leftText == '' and t.lines[4].rightText == 'near')
+        assert(t.lines[5].leftText == 'host cost' and t.lines[5].rightText == 'far')
         assert(t.lines[6].leftText == format(SPELL_CAST_TIME_SEC, 1.5))
         for i=4,6 do
             assert(t.lines[i].type == 0)
@@ -102,7 +103,8 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
             assert(r > 0.99 and g > 0.99 and b > 0.99)
         end
         GameTooltip:SetSpellByID(19750)
-        assert(GameTooltipTextLeft4:GetText() == 'host cost' and GameTooltipTextRight4:GetText() == 'near')
+        assert(GameTooltipTextRight4:GetText() == 'near')
+        assert(GameTooltipTextLeft5:GetText() == 'host cost' and GameTooltipTextRight5:GetText() == 'far')
     "#).unwrap();
     seed(
         &env,
@@ -129,7 +131,7 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
 #[test]
 fn r81_spell_cast_uses_localized_threshold_and_instant() {
     let env = consumer_env();
-    // The empty cost text hides the cost of the Forever table.
+    // The empty texts hide the cost and the range of the client table.
     // R81 Q2 cast-time bullet: SEC below 60000; MIN at/above. Not a live cast formula.
     for (ms, token, value) in [
         (59999, "SPELL_CAST_TIME_SEC", 59.999),
@@ -141,6 +143,7 @@ fn r81_spell_cast_uses_localized_threshold_and_instant() {
             19750,
             SpellTooltipInput {
                 cost: Some(String::new()),
+                ranges: vec![String::new()],
                 cast_ms: Some(ms),
                 ..Default::default()
             },
@@ -158,6 +161,7 @@ fn r81_spell_cast_uses_localized_threshold_and_instant() {
             19750,
             SpellTooltipInput {
                 cost: Some(String::new()),
+                ranges: vec![String::new()],
                 cast_ms: ms,
                 ..Default::default()
             },

@@ -26,7 +26,9 @@ use super::spell::lookup_player_aura_by_instance_id;
     feature = "client-anniversary"
 )))]
 use super::spell::spell_id_for_talent_id;
-use super::spell::{tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura};
+use super::spell::{
+    tooltip_for_button_spell, tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura,
+};
 use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_loot};
 use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -94,7 +96,7 @@ fn project_action_tooltip(
     if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
         super::spell::tooltip_for_mount_spell_id(state, spell_id)
     } else {
-        action_spell.map_or(Val::Nil, |id| tooltip_for_spell_id(state, id))
+        action_spell.map_or(Val::Nil, |id| tooltip_for_button_spell(state, id))
     }
 }
 

@@ -1,7 +1,9 @@
 //! WM98 outer eligibility, exercised through both public data getters.
-use super::spell_tooltip_cost::{SpellTooltipCostContext, plain_cost};
-use crate::client_profile::ACTIVE;
+#[cfg(feature = "client-wowforever")]
+use super::spell_tooltip_cost::table_cost_texts;
+use super::spell_tooltip_cost::{CostText, SpellTooltipCostContext, cost_text};
 use crate::lua_api::WowLuaEnv;
+use crate::spell_power::get_spell_power;
 
 const FLASH_OF_LIGHT: u32 = 19750;
 const FROSTBOLT: u32 = 116;
@@ -76,22 +78,30 @@ fn an_empty_host_text_hides_the_cost_of_the_table() {
     assert_eq!(has_cost(&env, FROSTBOLT), (false, false));
 }
 
-/// The texts of several costs and of a cost per second are UNKNOWN.
+/// VERIFIED on Forever (clean room answer 321, C2): Warriors and Mages have no combo points.
+#[cfg(feature = "client-wowforever")]
 #[test]
-fn only_a_single_plain_cost_has_a_text() {
-    const CHARGE: u32 = 100;
+fn some_forever_classes_do_not_see_combo_points() {
     const KIDNEY_SHOT: u32 = 408;
-    const EVISCERATE: u32 = 2098;
     let env = WowLuaEnv::new().unwrap();
-    let state = env.state().borrow();
-    assert_eq!(plain_cost(&state, CHARGE), None);
-    let energy = |points| (!ACTIVE.shares_retail_12_api()).then_some(("ENERGY_COST", points));
-    assert_eq!(plain_cost(&state, KIDNEY_SHOT), energy(25));
-    assert_eq!(plain_cost(&state, EVISCERATE), energy(35));
-    #[cfg(feature = "client-wowforever")]
-    assert_eq!(
-        plain_cost(&state, 755),
-        None,
-        "Health Funnel costs health per second"
-    );
+    for (class_index, cost_count) in [(1, 1), (4, 2), (8, 1)] {
+        env.exec(&format!("A_Admin.SetPlayerClass({class_index})"))
+            .unwrap();
+        let costs = table_cost_texts(&env.state().borrow(), KIDNEY_SHOT);
+        assert_eq!(costs.len(), cost_count, "class {class_index}: {costs:?}");
+    }
+}
+
+/// The spells with such a name are test spells and spells of vehicles.
+#[test]
+fn a_cost_can_have_its_own_name() {
+    let env = WowLuaEnv::new().unwrap();
+    let sim = env.state().borrow();
+    // 10 Mana.
+    let cost = get_spell_power(3).unwrap()[0];
+    let named = cost_text(&sim, &cost.with_display("MANA"));
+    let values = vec!["10".to_owned(), "Mana".to_owned()];
+    assert_eq!(named, Some(CostText::global("POWER_DISPLAY_COST", values)));
+    let bar = cost_text(&sim, &cost.with_bar("%d Chi"));
+    assert_eq!(bar, Some(CostText::Plain("10 Chi".to_owned())));
 }

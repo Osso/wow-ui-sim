@@ -47,16 +47,17 @@ fn all_rows_after(env: &WowLuaEnv, script: &str) -> Vec<String> {
         .collect()
 }
 
-fn is_cost_row(row: &str) -> bool {
-    [" Mana|", " Rage|", " Focus|"]
+/// A cost, a range, or a cost with its range on the right.
+fn is_cost_or_range_row(row: &str) -> bool {
+    [" Mana|", " Rage|", " Focus|", " range|", "Range|"]
         .iter()
-        .any(|end| row.ends_with(end))
+        .any(|end| row.contains(end))
 }
 
-/// The rows from the cast row on. The cost row before it has its own tests.
+/// The rows from the cast row on. The row of the cost and the range has its own tests.
 fn rows_after(env: &WowLuaEnv, script: &str) -> Vec<String> {
     let mut rows = all_rows_after(env, script);
-    if rows.first().is_some_and(|row| is_cost_row(row)) {
+    if rows.first().is_some_and(|row| is_cost_or_range_row(row)) {
         rows.remove(0);
     }
     rows
@@ -91,10 +92,12 @@ fn the_cost_has_its_own_row_before_the_cast_row() {
     env.exec("A_Admin.SetPlayerPower(100000, 100000, 0)")
         .unwrap();
     let cost = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr => "700 Mana|",
-        ClientProfile::WowForever | ClientProfile::Era | ClientProfile::Anniversary => "30 Mana|",
-        ClientProfile::Wrath => "3000 Mana|",
-        ClientProfile::Mists => "3,500 Mana|",
+        ClientProfile::Retail | ClientProfile::Ptr => "700 Mana|10 yd range",
+        ClientProfile::WowForever | ClientProfile::Era | ClientProfile::Anniversary => {
+            "30 Mana|10 yd range"
+        }
+        ClientProfile::Wrath => "3000 Mana|10 yd range",
+        ClientProfile::Mists => "3,500 Mana|10 yd range",
     };
     let rows = all_rows_after(&env, &set_spell(HAMMER_OF_JUSTICE));
     assert_eq!(rows[0], cost);
@@ -120,8 +123,8 @@ fn a_cost_with_an_aura_shows_only_with_that_aura() {
         .unwrap();
     let set_flash_of_light = set_spell(FLASH_OF_LIGHT);
     assert_eq!(
-        all_rows_after(&env, &set_flash_of_light)[0],
-        "1.5 sec cast|"
+        all_rows_after(&env, &set_flash_of_light)[..2],
+        ["40 yd range|", "1.5 sec cast|"]
     );
     env.exec(&format!(
         "A_Admin.AddBuff({RETRIBUTION_AURA}, 'Specialization', 135873, 0, 0, 'player')"
@@ -129,7 +132,7 @@ fn a_cost_with_an_aura_shows_only_with_that_aura() {
     .unwrap();
     assert_eq!(
         all_rows_after(&env, &set_flash_of_light)[..2],
-        ["10,000 Mana|", "1.5 sec cast|"]
+        ["10,000 Mana|40 yd range", "1.5 sec cast|"]
     );
 }
 

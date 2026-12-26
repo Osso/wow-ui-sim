@@ -1,4 +1,4 @@
-# Shared spell-tooltip cost eligibility
+# Costs and range in a spell tooltip
 
 `C_TooltipInfo.GetHyperlink` and `GetSpellByID` share resource-cost eligibility.
 WM98 native control-flow evidence covers Forever 1.60.1.70707, Retail 12.1.5.70688
@@ -15,23 +15,50 @@ why the older frame-method note is not a modern data-getter oracle.
   must not suppress the existing eligible cost fixture.
 - [x] Read supplied context first, otherwise normal mode 0 with content
   suppression clear. Normal getter defaults are source-backed by WM98.
-- [x] Read source attribute group 9 from generated CSV build 12.1.5.70391 or
-  the selected Forever spell cache. Preserve absent-row identity as `None`.
-  **UNKNOWN:** `unknown_spell_attributes_9` treats an absent attribute row as
-  clear bits; this is the sole missing-attribute seam, not native parity.
-- [ ] Show the cost of the client table (`data/spell_power/`) on the line after
-  the name, for example `25 Mana`, when no host supplies a text. An empty host
-  text hides the line. Not compiled.
-- [ ] The amount is the `cost` of `C_Spell.GetSpellPowerCost`. INFERRED: it has the
-  digit groups of the spell texts (`1,250 Mana`; Wrath has plain digits).
-- [ ] A cost with a required aura shows only while the player has that aura. No cost
-  that applies, or an amount of 0, gives no line. The cast row then follows the name.
-- [ ] Only a spell with exactly one cost that applies has the line, without a part per
-  second and without an optional part, and with a power that has one plain text
-  (`MANA_COST`, `RAGE_COST`, ...). The texts of the other costs are UNKNOWN: no line.
-- Limit: a percentage of the base mana uses the maximum mana, because the simulator
-  has no base mana. The tooltip then agrees with `C_Spell.GetSpellPowerCost`, but the
-  number can differ from the client.
+- [ ] Without a context the attribute comes from the client table (`data/spell_ranges/`). A spell
+  without a record has clear bits.
+- [ ] Without a host text the costs come from `data/spell_power/`. An empty host text hides them.
+
+Clean room answer 321. VERIFIED on Retail, Mists and Forever unless a rule names a client. INFERRED:
+PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
+
+### Costs
+
+- [ ] All shown costs are one left text with a line feed between them, in the order of the table:
+  `1 Blood`, `1 Frost`, `1 Unholy`. The color is always the highlight color.
+- [ ] A cost with a required aura shows only while the player has the aura. An amount of 0 or less
+  without a part per second has no text. A spell that the player does not know shows its costs also.
+- [ ] The global string is the cost string of the `PowerType` row of the client, not a name from the
+  token: type 5 is `RUNES` but `RUNE_COST`. A part per second adds `_PER_TIME`, or
+  `_PER_TIME_NO_BASE` without a base cost. The `_LARGE` strings are not used. A string that the
+  client does not have gives no text (INFERRED).
+- [ ] A cost with a `PowerDisplay` row uses `POWER_DISPLAY_COST` with the name of that row. A cost of a
+  `UnitPowerBar` row uses the cost text of that row.
+- [ ] An optional part gives a spread: `1 to 5 Combo Points`.
+- [ ] Only a part of the maximum health gives `HEALTH_COST_PCT`: `15% of Maximum Health`.
+- [ ] Amounts have digit groups and no abbreviation: `1,250 Mana`. Wrath has plain digits (INFERRED).
+- [ ] Forever: Warriors and Mages do not see combo points.
+- [ ] `Uses 100% mana` is a row of its own on Mists for a spell that uses all power (`SpellMisc`
+  attribute group 1, 0x2). Retail and Forever show no text. INFERRED: Wrath, and the position after the
+  cooldown rows.
+
+### Range
+
+- [ ] The texts are `40 yd range`, `8-25 yd range`, `Melee Range` and, from 50,000 yards,
+  `Unlimited range`. A maximum of 0 has no text.
+- [ ] Different ranges for an enemy and a friend give two texts: `Enemy: 20 yd range`, then
+  `Friendly: 40 yd range`.
+- [ ] The last range is the right text of the costs. The first of two ranges is the right text of a
+  row above it with an empty left side. Without a cost each range is a left text. The ranges that a
+  host supplies have the same places.
+- [ ] A spell for the next swing and a spell with bit 30 of attribute group 3 have no range text.
+
+### Buttons
+
+- [ ] While CVar `UberTooltips` is 0, an action button, its macro spell, a stance button and a
+  possession button show no cost and no range. They also show no cast row (answer 314) and no
+  description (VERIFIED for a stance button, INFERRED for the others).
+- [ ] A pet action, the spell book, a trainer, a talent, a link and a query by ID always show both.
 
 ## How it works
 
@@ -40,25 +67,25 @@ why the older frame-method note is not a modern data-getter oracle.
 
 ## Implementation inventory
 
-- `src/c_api/spell_tooltip_cost.rs`: shared mode/content/attribute gates and
-  the one named absent-attribute seam.
-- `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: shared DTO producer;
-  `spell_cost_text` also gives the row of the Wrath spellbook.
+- `src/c_api/spell_tooltip_cost.rs`: shared mode/content/attribute gates and the text of each cost.
+- `src/lua_api/globals/missing_surface/tooltip_info/spell_cost_range.rs`: the range texts and the rows,
+  also for the Wrath spellbook.
+- `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: shared DTO producer; which rows a
+  button shows.
 - `src/c_api/spell_affordability.rs`: the costs that apply and their amounts.
+- `src/spell_power.rs`: `SpellPower` and `PowerType` of each client (`tools/gen_spell_recovery.py`).
+- `src/spell_ranges.rs`: the ranges and the attribute rules (`tools/gen_spell_ranges.py`).
 - `src/spell_description_resolver/amount_text.rs`: the digit groups.
 - `src/lua_api/state{,/sim_state}.rs`: supplied per-spell cost context.
-- `src/bin/wow_cli/gen_spells.rs`: full and attribute-only generation paths.
-- `crates/sim-data/data/spells.rs`: source-backed optional attribute group 9.
-- `src/forever_spell_runtime.rs`: retains cached Forever Attributes_9.
-- `src/spell_lookup.rs`: supplement rows explicitly lack attribute provenance.
 
 ## Tests asserting this spec
 
 - `src/c_api/spell_tooltip_cost_tests.rs`: both public getters, positive and
-  negative gate controls for a host text and a table cost, the empty host text, and
-  the costs without a known text.
-- `tests/tooltip_spell_cooldown_lines.rs`: the row of each client, a spell without a
-  cost, and a cost with an aura.
+  negative gate controls for a host text and a table cost, the empty host text, the
+  Forever classes without combo points, and the costs with their own name.
+- `tests/spell_cost_range_rows.rs`: the costs, the ranges, the CVar and `GetSpellPowerCost`.
+- `tests/tooltip_spell_cooldown_lines.rs`: the rows before and after the cast row.
+- `tools/test_gen_spell_ranges.py`, `tools/test_gen_spell_recovery.py`: the tables.
 - `tests/wrath_spellbook_catalog.rs`: the row in the Wrath spellbook.
 - `src/loader/tests/wow_api_tooltip.rs`: item/spell link payload, cost, cast text.
 - `tests/patch_6_2_0_behavior.rs`: short/full links, cost retention, direct-query
@@ -74,13 +101,18 @@ tests. These are simulator tests, not new native runtime observations.
 ## Known gaps (current cycle)
 
 - [ ] PTR native evidence is build 70668, not pinned simulator UI 70493.
-- [ ] Clean-room question 321: several costs, costs per second, optional costs, runes,
-  negative amounts, the large text forms and the range on the same line.
+- [ ] The simulator has no base mana: a percentage uses the maximum mana. The tooltip agrees with
+  `C_Spell.GetSpellPowerCost`, but the number can differ from the client.
+- [ ] The simulator has no modifiers of costs and ranges from talents, auras and equipment, no reach of
+  the units and no range factor of a ranged weapon. A range is the number of the table.
+- [ ] The current power display of the player does not change the name of a cost.
+- [ ] Mists has a rule for a friendly minimum range that has no model.
+- [ ] A mount on an action button shows its rows also while `UberTooltips` is 0.
+- [ ] The rune text keeps its plural form raw: `1 |4Rune:Runes;`.
 - [ ] WM98 is native local control-flow evidence, not observed client Lua output.
 
 ## Out of scope
 
-Range/cast text rules, override selection, special effect-215 rewards, native
-cost/range row placement and historical 6.2.0 frame-method conformance remain
+Cast text rules, override selection, special effect-215 rewards and historical 6.2.0 frame-method conformance remain
 separate contracts. The current frame presentation delegates to the shared DTO;
 these tests do not claim independently observed native frame behavior.

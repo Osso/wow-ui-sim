@@ -36,7 +36,9 @@ pub(crate) mod presentation;
 use super::action_usability::{push_usability, spell_usability};
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
-use crate::c_api::spell_affordability::{min_cost_points, total_cost_points};
+use crate::c_api::spell_affordability::{
+    cost_applies, has_required_aura, min_cost_points, points_per_second, total_cost_points,
+};
 use crate::lua_api::globals::combat_verbs::known_rank_by_name;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
@@ -773,26 +775,50 @@ fn has_book_type_arg(state: &LuaState) -> bool {
     !matches!(stack_val(state, 2), Val::Nil)
 }
 
-fn spell_power_cost_table(
-    state: &mut LuaState,
-    cost: &crate::spell_power::SpellPowerCost,
-    (min_cost, total_cost): (i32, i32),
-) -> Val {
+/// An entry of `GetSpellPowerCost`.
+struct PowerCostEntry {
+    cost: &'static crate::spell_power::SpellPowerCost,
+    min_cost: i32,
+    total_cost: i32,
+    per_second: i32,
+    has_required_aura: bool,
+}
+
+/// VERIFIED on Retail and Mists (clean room answer 321, C3): all costs of the table are entries. The
+/// amounts of a cost whose aura the player does not have are 0. INFERRED for the amount per second.
+fn power_cost_entry(
+    sim: &crate::lua_api::SimState,
+    cost: &'static crate::spell_power::SpellPowerCost,
+) -> PowerCostEntry {
+    let applies = cost_applies(sim, cost);
+    let amount = |points: i32| if applies { points } else { 0 };
+    PowerCostEntry {
+        cost,
+        min_cost: amount(min_cost_points(sim, cost)),
+        total_cost: amount(total_cost_points(sim, cost)),
+        per_second: amount(points_per_second(sim, cost)),
+        has_required_aura: has_required_aura(sim, cost),
+    }
+}
+
+fn power_cost_entry_table(state: &mut LuaState, entry: &PowerCostEntry) -> Val {
+    let cost = entry.cost;
     let info = create_table(state);
-    let name = create_string(state, crate::spell_power::power_type_name(cost.power_type));
+    let token = crate::spell_power::power_type_token(cost.power_type).unwrap_or_default();
+    let name = create_string(state, token);
     table_set_static(state, info, "name", name);
     for (field, value) in [
         ("type", f64::from(cost.power_type)),
-        ("cost", f64::from(total_cost)),
-        ("minCost", f64::from(min_cost)),
+        ("cost", f64::from(entry.total_cost)),
+        ("minCost", f64::from(entry.min_cost)),
         ("costPercent", f64::from(cost.cost_pct)),
-        ("costPerSec", f64::from(cost.cost_per_sec)),
+        ("costPerSec", f64::from(entry.per_second)),
         ("requiredAuraID", f64::from(cost.required_aura_id)),
     ] {
         table_set_static(state, info, field, Val::Num(value));
     }
-    let needs_no_aura = Val::Bool(cost.required_aura_id == 0);
-    table_set_static(state, info, "hasRequiredAura", needs_no_aura);
+    let has_aura = Val::Bool(entry.has_required_aura);
+    table_set_static(state, info, "hasRequiredAura", has_aura);
     info
 }
 
@@ -803,11 +829,8 @@ pub(super) fn spell_power_costs_value(state: &mut LuaState, spell_id: u32) -> Lu
     };
     let list = create_table(state);
     for (index, cost) in costs.iter().enumerate() {
-        let points = {
-            let sim = borrow_state(state)?;
-            (min_cost_points(&sim, cost), total_cost_points(&sim, cost))
-        };
-        let info = spell_power_cost_table(state, cost, points);
+        let entry = power_cost_entry(&*borrow_state(state)?, cost);
+        let info = power_cost_entry_table(state, &entry);
         if let Val::Table(list) = list {
             table_set_num(state, list, (index + 1) as f64, info);
         }

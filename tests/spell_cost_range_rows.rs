@@ -1,0 +1,243 @@
+//! The costs and the range in a spell tooltip, and `C_Spell.GetSpellPowerCost`.
+//! VERIFIED on Retail, Mists and Forever (clean room answer 321); INFERRED on Era, Anniversary and Wrath.
+//! See `docs/specs/spell-tooltip-cost.md`.
+
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const FROSTBOLT: u32 = 116;
+
+fn env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        function Text(data)
+            local rows = {}
+            for index = 2, #data.lines do
+                local line = data.lines[index]
+                if line.wrapText then break end
+                rows[#rows + 1] = (line.leftText or "") .. "|" .. (line.rightText or "")
+            end
+            return table.concat(rows, "/")
+        end
+        "#,
+    )
+    .unwrap();
+    env
+}
+
+/// The rows between the name and the description as `left|right`.
+fn rows_of(env: &WowLuaEnv, getter: &str) -> Vec<String> {
+    let text: String = env
+        .eval(&format!("return Text(C_TooltipInfo.{getter})"))
+        .unwrap();
+    text.split('/').map(str::to_owned).collect()
+}
+
+fn rows(env: &WowLuaEnv, spell_id: u32) -> Vec<String> {
+    rows_of(env, &format!("GetSpellByID({spell_id})"))
+}
+
+fn eval_text(env: &WowLuaEnv, code: &str) -> String {
+    env.eval(&format!("return {code}")).unwrap()
+}
+
+#[test]
+fn several_costs_have_one_text_with_the_melee_range_beside_it() {
+    let env = env();
+    let combo_points = if ACTIVE.shares_retail_12_api() {
+        eval_text(&env, r#""\n" .. COMBO_POINTS_COST:format("1 to 5")"#)
+    } else {
+        String::new()
+    };
+    let expected = format!("25 Energy{combo_points}|Melee Range");
+    assert_eq!(rows(&env, 408)[0], expected, "Kidney Shot");
+}
+
+/// The runic power that the spell gives has no text.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
+#[test]
+fn army_of_the_dead_costs_runes() {
+    let env = env();
+    let expected = if ACTIVE.uses_retail_model() {
+        eval_text(&env, r#"RUNE_COST:format("1")"#)
+    } else {
+        "1 Blood\n1 Frost\n1 Unholy".to_owned()
+    };
+    assert_eq!(rows(&env, 42650)[0], format!("{expected}|"));
+}
+
+/// Health Funnel has no such cost on Mists, Retail and PTR.
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
+#[test]
+fn a_cost_per_second_is_in_the_text() {
+    let range = if ACTIVE == ClientProfile::Wrath {
+        45
+    } else {
+        20
+    };
+    let expected = format!("11 Health, plus 5 per sec|{range} yd range");
+    assert_eq!(rows(&env(), 755)[0], expected);
+}
+
+/// Life Tap has only zeros in the other tables.
+#[test]
+fn a_cost_of_the_maximum_health_is_a_percentage() {
+    let env = env();
+    let expected = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => {
+            "15% of Maximum Health|"
+        }
+        _ => "Instant|",
+    };
+    assert_eq!(rows(&env, 1454)[0], expected);
+}
+
+#[test]
+fn an_unknown_spell_shows_its_cost_and_its_range() {
+    let env = env();
+    env.exec("assert(select(2, UnitClass('player')) == 'PALADIN')")
+        .unwrap();
+    let cost: i32 = env
+        .eval("return C_Spell.GetSpellPowerCost(116)[1].cost")
+        .unwrap();
+    let cost = eval_text(&env, &format!("MANA_COST:format({})", digits(cost)));
+    let range = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => 40,
+        _ => 30,
+    };
+    assert_eq!(rows(&env, FROSTBOLT)[0], format!("{cost}|{range} yd range"));
+}
+
+/// The amount in the text, as a Lua string. Wrath has no digit groups.
+fn digits(amount: i32) -> String {
+    if amount < 1000 || ACTIVE == ClientProfile::Wrath {
+        format!("'{amount}'")
+    } else {
+        format!("'{},{:03}'", amount / 1000, amount % 1000)
+    }
+}
+
+/// None of these spells has a cost.
+#[test]
+fn a_range_without_a_cost_is_on_the_left() {
+    let env = env();
+    assert_eq!(rows(&env, 100)[0], "8-25 yd range|", "Charge");
+    assert_eq!(rows(&env, 265)[0], "Unlimited range|", "Area Death (TEST)");
+}
+
+/// An enemy and a friend have different ranges.
+#[test]
+fn two_ranges_have_two_rows() {
+    let env = env();
+    // (spell with a cost, its ranges, spell without a cost, its ranges)
+    let (costly, near, far, free, free_near, free_far) = match ACTIVE {
+        ClientProfile::Era | ClientProfile::Anniversary => (402_174, 30, 40, 1_230_090, 30, 40),
+        ClientProfile::WowForever => (20_473, 20, 40, 1_230_090, 30, 40),
+        ClientProfile::Wrath => (20_473, 20, 40, 57_642, 20, 30),
+        ClientProfile::Mists | ClientProfile::Retail | ClientProfile::Ptr => {
+            (65_546, 30, 40, 57_642, 20, 30)
+        }
+    };
+    let found = rows(&env, costly);
+    assert_eq!(found[0], format!("|Enemy: {near} yd range"));
+    let (cost, range) = found[1].split_once('|').unwrap();
+    assert!(cost.ends_with(" Mana"), "{found:?}");
+    assert_eq!(range, format!("Friendly: {far} yd range"));
+    assert_eq!(
+        rows(&env, free)[..2],
+        [
+            format!("Enemy: {free_near} yd range|"),
+            format!("Friendly: {free_far} yd range|")
+        ]
+    );
+}
+
+#[test]
+fn a_spell_that_uses_all_mana_says_so_only_on_the_older_clients() {
+    let found = rows(&env(), 5003);
+    let shows = matches!(ACTIVE, ClientProfile::Mists | ClientProfile::Wrath);
+    let is_shown = found.contains(&"Uses 100% mana|".to_owned());
+    assert_eq!(is_shown, shows, "{found:?}");
+}
+
+#[test]
+fn a_button_without_enhanced_tooltips_shows_only_the_name() {
+    let env = env();
+    env.exec(&format!(
+        "A_Admin.SetActionSlot(1, {FROSTBOLT}) SetCVar('UberTooltips', '1')"
+    ))
+    .unwrap();
+    let details = rows(&env, FROSTBOLT);
+    assert_eq!(rows_of(&env, "GetAction(1)"), details);
+    env.exec("SetCVar('UberTooltips', '0')").unwrap();
+    let line_count: i32 = env
+        .eval("return #C_TooltipInfo.GetAction(1).lines")
+        .unwrap();
+    assert_eq!(line_count, 1);
+    assert_eq!(rows(&env, FROSTBOLT), details, "a query is not a button");
+}
+
+#[test]
+fn the_optional_part_is_only_in_the_highest_cost() {
+    let env = env();
+    env.exec(&format!(
+        r#"
+        local costs = C_Spell.GetSpellPowerCost(408)
+        assert(#costs == ({} and 2 or 1), #costs)
+        assert(costs[1].minCost == 25 and costs[1].cost == 25 and costs[1].name == "ENERGY")
+        assert(costs[1].hasRequiredAura == false and costs[1].requiredAuraID == 0)
+        local points = costs[2]
+        assert(not points or points.minCost == 1 and points.cost == 5)
+        "#,
+        ACTIVE.shares_retail_12_api()
+    ))
+    .unwrap();
+}
+
+/// A cost for each specialization. Only the cost of an aura that the player has is a price.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_costs_of_an_absent_aura_are_entries_without_an_amount() {
+    const POWER_WORD_SHIELD: u32 = 17;
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.ClearBuffs()
+        function Costs(expectedAura)
+            local costs = C_Spell.GetSpellPowerCost(17)
+            assert(#costs == 4, #costs)
+            local found
+            for index, aura in ipairs({ 137032, 137031, 137033, 417191 }) do
+                local cost = costs[index]
+                assert(cost.requiredAuraID == aura and cost.type == 0, index)
+                assert(cost.hasRequiredAura == (aura == expectedAura), index)
+                assert((cost.cost > 0) == cost.hasRequiredAura and cost.minCost == cost.cost, index)
+                found = found or cost.hasRequiredAura and cost.cost
+            end
+            return found
+        end
+        Costs(nil)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(rows(&env, POWER_WORD_SHIELD)[0], "40 yd range|");
+    env.exec("A_Admin.AddBuff(137031, 'Holy Priest', 135920, 0, 0, 'player')")
+        .unwrap();
+    let cost: i32 = env.eval("return Costs(137031)").unwrap();
+    let expected = eval_text(&env, &format!("MANA_COST:format({})", digits(cost)));
+    assert_eq!(
+        rows(&env, POWER_WORD_SHIELD)[0],
+        format!("{expected}|40 yd range")
+    );
+}
