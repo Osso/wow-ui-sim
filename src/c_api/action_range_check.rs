@@ -1,4 +1,5 @@
-//! `C_ActionBar.EnableActionRangeCheck` and `ACTION_RANGE_CHECK_UPDATE` (clean room answer 326, A).
+//! `C_ActionBar.EnableActionRangeCheck` and `ACTION_RANGE_CHECK_UPDATE` (clean room answers 326, A
+//! and 328, C).
 //! See `docs/specs/action-range-check.md`.
 use crate::c_api::action_slot::ACTION_SLOT_COUNT;
 use crate::c_api::action_spell_range::action_range;
@@ -20,7 +21,8 @@ pub type ActionRangeChecks = BTreeMap<u32, RangeCheck>;
 
 #[derive(Debug, Default)]
 pub struct RangeCheck {
-    /// +1 for each enable and -1 for each disable. Negative after a disable too many.
+    /// +1 for each enable and -1 for each disable. Negative after a disable too many; the sweep
+    /// checks such an entry too (VERIFIED on Retail, Mists, PTR and Forever).
     count: i32,
     /// What the last event said.
     sent: Option<RangeState>,
@@ -64,7 +66,8 @@ pub(crate) fn enable_action_range_check(state: &mut LuaState) -> LuaResult<u32> 
     Ok(0)
 }
 
-/// The entry goes away when its count is exactly 0.
+/// The entry goes away when its count is exactly 0, also from -1. That enable call has no check and no
+/// event: VERIFIED on Retail and Mists. PTR and Forever have no defined result there.
 fn count_call(checks: &mut ActionRangeChecks, slot: u32, enable: bool) {
     let entry = checks.entry(slot).or_default();
     entry.count += if enable { 1 } else { -1 };
@@ -86,14 +89,9 @@ pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-/// INFERRED: an entry with a negative count has no check. An event of this sweep can disable a slot.
+/// An event of this sweep or the enable call can remove the entry.
 fn check(state: &mut LuaState, slot: u32, forced: bool) -> LuaResult<()> {
-    let is_enabled = |entry: &RangeCheck| entry.count > 0;
-    if !borrow_state(state)?
-        .action_range_checks
-        .get(&slot)
-        .is_some_and(is_enabled)
-    {
+    if !borrow_state(state)?.action_range_checks.contains_key(&slot) {
         return Ok(());
     }
     let in_range = action_range(state, slot, None)?;

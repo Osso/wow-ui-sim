@@ -9,7 +9,7 @@ fn c_spell_range_valid_and_invalid_inputs() {
     env.state().borrow_mut().known_spells.insert(100);
     env.exec(
         r#"
-        -- A harmful spell cannot have the player (clean room answer 326, A3).
+        -- A harmful spell cannot have the player (clean room answer 328, A2).
         assert(C_Spell.IsSpellInRange(100, 'player') == nil)
         assert(C_Spell.IsSpellInRange(99999999, 'player') == nil)
         assert(C_Spell.IsSpellInRange(100, 'nonexistent') == nil)
@@ -55,6 +55,39 @@ fn c_spell_range_needs_a_known_spell() {
     "#,
     )
     .unwrap();
+}
+
+/// Without a unit: VERIFIED on Retail and Forever (clean room answer 328, A).
+#[test]
+fn the_self_cast_key_selects_the_unit_of_the_spell_query_and_event() {
+    let env = WowLuaEnv::new().unwrap();
+    let tick = |script: &str| {
+        env.exec(script).unwrap();
+        env.fire_on_update(0.01).unwrap();
+    };
+    tick(
+        r#"
+        local query = C_Spell.IsSpellInRange
+        SetModifiedClick('SELFCAST', 'ALT')
+        A_Admin.LearnSpell(19750)
+        A_Admin.SetSpellInRange(19750, 'player', true)
+        C_CVar.SetCVar('autoSelfCast', '1')
+        TargetUnit('enemy1')
+        assert(query(19750) == nil, 'the setting has no part')
+        TargetUnit('party1')
+        A_Admin.SetSpellInRange(19750, 'target', false)
+        assert(query(19750) == false, 'the friendly target')
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('SPELL_RANGE_CHECK_UPDATE')
+        watcher:SetScript('OnEvent', function(_, _, ...) lastEvent = { ... } end)
+        C_Spell.EnableSpellRangeCheck(19750, true)
+        A_Admin.SetAltKeyDown(true)
+        assert(query(19750) == true, 'the key')
+        assert(query(19750, 'target') == false, 'the named unit')
+        "#,
+    );
+    env.exec("assert(lastEvent[1] == 19750 and lastEvent[2] == true and lastEvent[3] == true)")
+        .unwrap();
 }
 
 /// The query, the event and the replacement of a spell use the check of the actions.

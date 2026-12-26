@@ -99,7 +99,7 @@ fn is_spell_known_or_overrides(state: &mut LuaState) -> LuaResult<u32> {
 /// Legacy range: 1/0/nil observed in WoW 3.3.5a; name and nil policy
 /// for these profiles is user-approved, not native evidence. Mists returns nothing for a name
 /// that names no known spell with a book slot (answer 276 E). Nil for a unit that the spell cannot have
-/// (answer 326, A3).
+/// (answer 328, A2).
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let book_form =
         matches!(stack_val(state, 1), Val::Num(_)) && matches!(stack_val(state, 3), Val::Str(_));

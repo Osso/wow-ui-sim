@@ -908,6 +908,32 @@ fn the_unit_argument_selects_the_recipient_of_the_cast() {
         .unwrap();
 }
 
+/// VERIFIED on Retail, INFERRED on the other clients (clean room answer 328, B4): the key wins over a
+/// friendly target.
+#[test]
+fn the_self_cast_key_gives_a_helpful_cast_to_the_player() {
+    let env = env_with_enemy();
+    env.state().borrow_mut().party_group_active = true;
+    env.exec(
+        r#"
+        SetModifiedClick("SELFCAST", "ALT")
+        TargetUnit("party1")
+        partyHealth = UnitHealth("party1")
+        A_Admin.SetPlayerHealth(50000, 200000)
+        A_Admin.SetAltKeyDown(true)
+        "#,
+    )
+    .unwrap();
+    cast_to_the_end(&env, HEAL_SPELL, None);
+    env.exec(&format!(
+        r#"
+        assert(castEvents[1].name == "SENT" and castEvents[1][{SENT_TARGET}] == UnitName("player"))
+        assert(UnitHealth("player") == 70000 and UnitHealth("party1") == partyHealth)
+        "#
+    ))
+    .unwrap();
+}
+
 #[test]
 fn a_cast_on_the_pet_goes_on_only_if_the_pet_exists() {
     let env = env_with_enemy();

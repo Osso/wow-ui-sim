@@ -1,7 +1,6 @@
 //! Forever SpellDocumentation.lua:62,1034,1129; Retail :38,960,1055.
-use crate::c_api::action_spell_range::checked_range;
+use crate::c_api::action_spell_range::{checked_range, default_unit};
 use crate::c_api::action_usability::replacement;
-use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -31,9 +30,11 @@ fn has_range(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// The check of the current target.
-fn observe(sim: &SimState, id: u32) -> Option<bool> {
-    checked_range(sim, replacement(sim, id), "target")
+/// The check without a named unit. INFERRED: the unit is that of `C_Spell.IsSpellInRange`.
+fn observe(state: &mut LuaState, id: u32) -> LuaResult<Option<bool>> {
+    let spell = replacement(&*borrow_state(state)?, id);
+    let unit = default_unit(state, spell)?;
+    Ok(checked_range(&*borrow_state(state)?, spell, unit))
 }
 
 fn enable(state: &mut LuaState) -> LuaResult<u32> {
@@ -42,9 +43,9 @@ fn enable(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let enabled = bool::from_stack(state, 2)?;
+    let current = if enabled { observe(state, id)? } else { None };
     let mut sim = borrow_state_mut(state)?;
     if enabled {
-        let current = observe(&sim, id);
         let registration = sim.spell_range_checks.entry(id).or_insert(Registration {
             count: 0,
             previous: current,
@@ -60,14 +61,7 @@ fn enable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
-    let changes = {
-        let mut sim = borrow_state_mut(state)?;
-        let changes = collect_changes(&sim);
-        for &(id, current) in &changes {
-            sim.spell_range_checks.get_mut(&id).unwrap().previous = current;
-        }
-        changes
-    };
+    let changes = take_changes(state)?;
     for (id, current) in changes {
         dispatch_event_now(
             state,
@@ -82,12 +76,22 @@ pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn collect_changes(sim: &SimState) -> Vec<(u32, Option<bool>)> {
-    sim.spell_range_checks
-        .iter()
-        .filter_map(|(&id, registration)| {
-            let current = observe(sim, id);
-            (current != registration.previous).then_some((id, current))
-        })
-        .collect()
+/// The spells whose check changed since the last update, with the new result.
+fn take_changes(state: &mut LuaState) -> LuaResult<Vec<(u32, Option<bool>)>> {
+    let ids: Vec<u32> = borrow_state(state)?
+        .spell_range_checks
+        .keys()
+        .copied()
+        .collect();
+    let mut changes = Vec::new();
+    for id in ids {
+        let current = observe(state, id)?;
+        if let Some(registration) = borrow_state_mut(state)?.spell_range_checks.get_mut(&id)
+            && registration.previous != current
+        {
+            registration.previous = current;
+            changes.push((id, current));
+        }
+    }
+    Ok(changes)
 }

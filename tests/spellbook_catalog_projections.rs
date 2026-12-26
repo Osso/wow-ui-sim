@@ -130,6 +130,66 @@ fn spellbook_supplemental_queries_follow_spell_and_player_facts() {
     env.exec(&with_facts("local usable, low = C_SpellBook.IsSpellBookItemUsable(STUN_SLOT, Enum.SpellBookSpellBank.Player); assert(not usable and low)")).unwrap();
 }
 
+/// VERIFIED on Retail and Forever (clean room answer 328, D): after the item gives its spell, the
+/// function is that of `C_Spell.IsSpellInRange`. The setting has no part in it, the key has.
+#[test]
+fn the_range_of_a_book_item_is_the_range_of_its_spell() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local bank = Enum.SpellBookSpellBank.Player
+        A_Admin.LearnSpell(19750)
+        local slot = assert(C_SpellBook.FindSpellBookSlotForSpell(19750))
+        local function expect(value, unit)
+            local spell = C_Spell.IsSpellInRange(19750, unit)
+            local item = C_SpellBook.IsSpellBookItemInRange(slot, bank, unit)
+            assert(spell == value and item == value, tostring(spell) .. " " .. tostring(item))
+        end
+        SetModifiedClick("SELFCAST", "ALT")
+        C_CVar.SetCVar("autoSelfCast", "1")
+        A_Admin.SetSpellInRange(19750, "player", true)
+        TargetUnit("enemy1")
+        expect(nil)
+        TargetUnit("party1")
+        A_Admin.SetSpellInRange(19750, "target", false)
+        expect(false)
+        A_Admin.SetAltKeyDown(true)
+        expect(true)
+        expect(false, "target")
+        assert(C_SpellBook.IsSpellBookItemInRange(1000, bank, "target") == nil, "no item")
+    "#,
+    )
+    .unwrap();
+}
+
+/// VERIFIED on Retail (answer 328, D2; INFERRED: the name of the flag). The Forever book has no other
+/// specialization.
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_book_item_of_another_specialization_has_no_range() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local bank, checked = Enum.SpellBookSpellBank.Player, 0
+        A_Admin.SetTarget("Range target", 80, 1, true)
+        for slot = 1, 200 do
+            local info = C_SpellBook.GetSpellBookItemInfo(slot, bank)
+            if info and info.isOffSpec and not info.isPassive then
+                A_Admin.LearnSpell(info.spellID)
+                for _, unit in ipairs({ "player", "target" }) do
+                    if C_Spell.IsSpellInRange(info.spellID, unit) ~= nil then
+                        checked = checked + 1
+                        assert(C_SpellBook.IsSpellBookItemInRange(slot, bank, unit) == nil, info.name)
+                    end
+                end
+            end
+        end
+        assert(checked > 0, "no spell to check")
+    "#,
+    )
+    .unwrap();
+}
+
 fn supply_spellbook_facts(env: &WowLuaEnv, target_guid: String) {
     use wow_ui_sim::c_api::c_action_bar_queries::ActionSpellRange;
     use wow_ui_sim::c_api::c_spec::PvpTalentInfoRecord;

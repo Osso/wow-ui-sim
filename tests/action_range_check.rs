@@ -126,13 +126,48 @@ fn the_check_runs_until_the_last_disable() {
     run(&env, "expectEvents('7:true:true')");
 }
 
+/// The enable call to 0 has no event on any client. PTR and Forever have no defined native result
+/// there (clean room answer 328, C3).
 #[test]
 fn a_disable_too_many_takes_one_enable_to_repair() {
     let env = range_env();
     tick(&env, "enable(7, false)");
-    tick(&env, "expectEvents() enable(7, true)");
+    tick(&env, "expectEvents('7:false:false') enable(7, true)");
     tick(&env, "expectEvents() enable(7, true)");
     run(&env, "expectEvents('7:false:false')");
+}
+
+/// VERIFIED on Retail, Mists, PTR and Forever: the sweep has no test of the count (answer 328, C1).
+#[test]
+fn a_slot_with_a_negative_count_sends_its_changes() {
+    let env = range_env();
+    tick(
+        &env,
+        "TargetUnit('enemy1') range(853, 'target', true) enable(7, false)",
+    );
+    tick(
+        &env,
+        "expectEvents('7:true:true') range(853, 'target', false)",
+    );
+    tick(&env, "expectEvents('7:false:true')");
+    run(&env, "expectEvents()");
+}
+
+/// VERIFIED on Retail, Mists and PTR; INFERRED on Forever that the check sends (answer 328, C4).
+#[test]
+fn an_enable_that_stays_below_zero_checks_at_once_on_ptr_and_forever() {
+    let env = range_env();
+    tick(&env, "enable(7, false) enable(7, false)");
+    let at_enable = if CHECKS_AT_ENABLE {
+        "'7:false:false'"
+    } else {
+        ""
+    };
+    tick(
+        &env,
+        &format!("expectEvents('7:false:false') enable(7, true) expectEvents({at_enable})"),
+    );
+    run(&env, "expectEvents()");
 }
 
 #[test]
@@ -247,7 +282,6 @@ fn a_macro_uses_its_spell_and_its_unit() {
     tick(
         &env,
         r#"
-        C_CVar.SetCVar("autoSelfCast", "0")
         A_Admin.SetMacroActionSlot(9, CreateMacro("Heal", 134400, "/cast [@player] Flash of Light"))
         local spell = C_Spell.GetSpellIDForSpellIdentifier("Flash of Light")
         range(spell, "player", true)
@@ -261,23 +295,68 @@ fn a_macro_uses_its_spell_and_its_unit() {
     );
 }
 
+/// VERIFIED on Retail, Mists, PTR and Forever: the range code does not read the setting (answer 328,
+/// A2). The nil result for a hostile and for no target: VERIFIED on Retail, INFERRED on the others.
 #[test]
-fn a_helpful_spell_goes_to_the_player_with_the_key_or_the_setting() {
+fn the_auto_self_cast_setting_has_no_part_in_the_range() {
+    run(
+        &range_env(),
+        r#"
+        range(19750, "player", true)
+        for _, setting in ipairs({ "1", "0" }) do
+            C_CVar.SetCVar("autoSelfCast", setting)
+            TargetUnit("enemy1")
+            expectQuery(8, nil, nil)
+            ClearTarget()
+            expectQuery(8, nil, nil)
+            TargetUnit("party1")
+            range(19750, "target", false)
+            expectQuery(8, nil, false)
+        end
+        "#,
+    );
+}
+
+/// VERIFIED on Retail, Mists, PTR and Forever (answer 328, A1).
+#[test]
+fn the_self_cast_key_gives_a_helpful_spell_to_the_player() {
     let env = range_env();
     run(
         &env,
         r#"
         SetModifiedClick("SELFCAST", "ALT")
         range(19750, "player", true)
-        TargetUnit("enemy1")
-        C_CVar.SetCVar("autoSelfCast", "1")
+        TargetUnit("party1")
+        range(19750, "target", false)
+        expectQuery(8, nil, false)
+        A_Admin.SetAltKeyDown(true)
         expectQuery(8, nil, true)
-        C_CVar.SetCVar("autoSelfCast", "0")
-        expectQuery(8, nil, nil)
+        TargetUnit("enemy1")
+        range(853, "target", false)
+        expectQuery(8, nil, true)
+        -- A harmful spell keeps the target.
+        expectQuery(7, nil, false)
+        ClearTarget()
+        expectQuery(8, nil, true)
         "#,
     );
-    env.state().borrow_mut().modifier_keys.alt = true;
-    run(&env, "expectQuery(8, nil, true) expectQuery(7, nil, nil)");
+}
+
+/// VERIFIED on Retail for this function, on Mists, PTR and Forever for the shared test (answer 328,
+/// A4).
+#[test]
+fn the_self_cast_key_does_not_change_a_named_unit() {
+    run(
+        &range_env(),
+        r#"
+        SetModifiedClick("SELFCAST", "ALT")
+        A_Admin.SetAltKeyDown(true)
+        range(19750, "player", true)
+        TargetUnit("party1")
+        range(19750, "target", false)
+        expectQuery(8, "target", false)
+        "#,
+    );
 }
 
 /// The clients with a supplied spell replacement.

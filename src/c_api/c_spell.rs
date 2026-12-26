@@ -33,7 +33,7 @@ pub(crate) mod autocast;
 #[cfg(modern_retail_api)]
 pub(crate) mod presentation;
 
-use super::action_spell_range::queried_range;
+use super::action_spell_range::{default_unit, queried_range};
 use super::action_usability::{is_replacement, push_usability, replacement, spell_usability};
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
@@ -925,23 +925,37 @@ fn get_spell_link(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Nil for a spell that the player and the pet do not know, also with a valid unit (VERIFIED on
-/// Retail and Mists, clean room answer 299, section 5). The order: the replacement of the spell, the
-/// known gate, then the unit and the range.
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = resolve_spell_argument(state, 1);
-    let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_else(|| "target".to_string());
-    let result = {
-        let sim = borrow_state(state)?;
-        spell_id
-            .map(|id| replacement(&sim, id))
-            .filter(|&id| {
-                super::c_spell_book::is_known_or_in_book(&sim, id) || is_replacement(&sim, id)
-            })
-            .and_then(|id| queried_range(&sim, id, &unit))
-    };
+    let unit = Option::<String>::from_stack(state, 2)?;
+    let result = known_spell_range(state, spell_id, unit)?;
     state.push(result.map_or(Val::Nil, Val::Bool));
     Ok(1)
+}
+
+/// `C_Spell.IsSpellInRange` and, after the item gives its spell, `C_SpellBook.IsSpellBookItemInRange`
+/// (VERIFIED on Retail, PTR and Forever, clean room answer 328, D). `None` for a spell that the player
+/// and the pet do not know, also with a valid unit (VERIFIED on Retail and Mists, answer 299, section
+/// 5). The order: the replacement of the spell, the known gate, then the unit and the range.
+pub(crate) fn known_spell_range(
+    state: &mut LuaState,
+    spell_id: Option<u32>,
+    unit: Option<String>,
+) -> LuaResult<Option<bool>> {
+    let spell_id = {
+        let sim = borrow_state(state)?;
+        spell_id.map(|id| replacement(&sim, id)).filter(|&id| {
+            super::c_spell_book::is_known_or_in_book(&sim, id) || is_replacement(&sim, id)
+        })
+    };
+    let Some(id) = spell_id else {
+        return Ok(None);
+    };
+    let unit = match unit {
+        Some(unit) => unit,
+        None => default_unit(state, id)?.to_owned(),
+    };
+    Ok(queried_range(&*borrow_state(state)?, id, &unit))
 }
 
 fn get_spell_name(state: &mut LuaState) -> LuaResult<u32> {

@@ -21,7 +21,7 @@ pub struct ActionSpellRange {
     pub in_range_by_guid: HashMap<String, bool>,
 }
 
-/// The range check of an action slot (clean room answer 326, A): whether the unit is in range, or
+/// The range check of an action slot (clean room answers 326, A and 328, A): whether the unit is in range, or
 /// `None` if the client does not check the range. `IsActionInRange` and the event
 /// `ACTION_RANGE_CHECK_UPDATE` read it.
 pub(crate) fn action_range(
@@ -66,28 +66,19 @@ fn action_spell(state: &mut LuaState, slot: u32) -> LuaResult<(Option<u32>, Opti
     Ok((spell, None))
 }
 
-/// A helpful spell goes to the player while the self-cast key is held, and with `autoSelfCast` also
-/// without a friendly target. INFERRED: the setting does not replace a friendly target.
-fn default_unit(state: &mut LuaState, spell: u32) -> LuaResult<&'static str> {
-    if spell_target_type(spell) != SpellTargetType::Helpful {
-        return Ok("target");
-    }
-    if is_self_cast_key_down(state)? {
-        return Ok("player");
-    }
-    let sim = borrow_state(state)?;
-    let has_friend = sim
-        .current_target
-        .as_ref()
-        .is_some_and(|unit| !unit.is_enemy);
-    let to_player = !has_friend && sim.cvars.get_bool("autoSelfCast");
+/// The unit of a spell without a named unit, for the range and for the cast. VERIFIED on Retail,
+/// Mists, PTR and Forever (clean room answer 328, A): the key of the modified click `SELFCAST` gives a
+/// helpful spell to the player, also with a friendly target. `autoSelfCast` has no part in it.
+pub(crate) fn default_unit(state: &mut LuaState, spell: u32) -> LuaResult<&'static str> {
+    let to_player =
+        spell_target_type(spell) == SpellTargetType::Helpful && is_self_cast_key_down(state)?;
     Ok(if to_player { "player" } else { "target" })
 }
 
 /// Whether the unit is in range of the spell, or `None` without a check. The caller gives the current
-/// replacement of the spell. The action query, the book query and both range events read it. The
+/// replacement of the spell. The action query and both range events read it. The
 /// supplied value decides the distance only: a unit that the spell cannot have has no check (answer
-/// 326, A3).
+/// 328, A2).
 pub(crate) fn checked_range(sim: &SimState, spell: u32, unit: &str) -> Option<bool> {
     if !sim.action_spell_ranges.contains_key(&spell) {
         return None;

@@ -33,6 +33,7 @@
 
 #[cfg(not(collections_api))]
 use crate::c_api::action_macros::find_mount_spell;
+use crate::c_api::action_spell_range::default_unit;
 use crate::c_api::action_usability::{may_cast_by_id, may_cast_from_slot};
 use crate::c_api::item_spell::item_cast::cooldown_error;
 use crate::c_api::mount_summon;
@@ -355,7 +356,10 @@ pub(crate) fn execute_spell_on_optional_unit(
     execute_on_optional_unit(state, CastRequest::of_spell(spell_id), unit)
 }
 
-/// Cast on the unit, or on the current target without a unit.
+/// Cast on the unit, or on the unit that the client selects without one (clean room answer 328, B):
+/// the player for a helpful spell with the self-cast key, else the current target. VERIFIED on Retail
+/// for `UseAction` and `CastSpellByName`, INFERRED on the other clients and for `CastSpellByID` and
+/// items. Known gap: `autoSelfCast` off does not stop the fall back to the player.
 fn execute_on_optional_unit(
     state: &mut LuaState,
     request: CastRequest,
@@ -363,7 +367,10 @@ fn execute_on_optional_unit(
 ) -> LuaResult<()> {
     match unit {
         Some(unit) if !unit.is_empty() => execute_on_unit(state, request, unit),
-        _ => execute_spell(state, &request),
+        _ => match default_unit(state, request.spell_id)? {
+            "player" => execute_on_unit(state, request, "player"),
+            _ => execute_spell(state, &request),
+        },
     }
 }
 

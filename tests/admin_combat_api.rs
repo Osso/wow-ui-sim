@@ -373,9 +373,9 @@ fn a_supplied_range_needs_a_real_spell_a_present_unit_and_a_boolean() {
         .unwrap();
 }
 
-/// No client has both functions: Retail, PTR and Forever have `C_Spell.IsSpellInRange`, which gives
-/// booleans; the other clients have the global function, which gives 1 and 0. The spell needs a unit
-/// that it can have (clean room answer 326, A3).
+/// The simulator gives each client one of the functions: Retail, PTR and Forever have
+/// `C_Spell.IsSpellInRange`, which gives booleans; the other clients have the global function, which
+/// gives 1 and 0. The spell needs a unit that it can have (clean room answer 328, A2).
 #[test]
 fn a_supplied_range_is_the_result_of_the_spell_query_of_the_client() {
     range_env()
