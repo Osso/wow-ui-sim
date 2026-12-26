@@ -46,9 +46,11 @@ impl Drop for TestSessionDirectory {
 /// Preserve automatic isolation for legacy default constructors in test binaries.
 /// Explicit runtime constructors always use the directory supplied by their caller.
 pub(crate) fn default_constructor_session_wtf_path() -> (PathBuf, Option<TestSessionDirectory>) {
-    let in_test_binary = std::env::current_exe()
-        .ok()
-        .is_some_and(|path| is_cargo_test_executable_path(&path));
+    // The unit tests of this library know that they are tests, in any directory.
+    let in_test_binary = cfg!(test)
+        || std::env::current_exe()
+            .ok()
+            .is_some_and(|path| is_cargo_test_executable_path(&path));
     if in_test_binary {
         let directory = create_test_session_directory();
         return (directory.path.clone(), Some(directory));
