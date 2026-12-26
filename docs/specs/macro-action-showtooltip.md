@@ -111,7 +111,6 @@ Not modeled: `"CRITTER"` for a companion spell, `"pet"` and `"assistedcombat"`, 
 - [ ] Native directive parsing, validation, secret/taint access and valid-slot boundaries remain unverified. The existing tests exercise positive slots, a nonexistent macro ID, and slot zero; empty-name macro assignment remains an untested simulator rule.
 - [ ] Existing macro UI info/count fixtures and macro execution do not model full native macro storage or execution.
 - [ ] `GetActionDisplayCount` of a macro slot does not read the macro's spell. Native behaviour is unverified.
-- [ ] `/cast <mount>` casts the mount spell, but the completed cast does not mount the player.
 - [ ] The toy step tests ownership and the item-name step reads only owned items; natively neither does (answer 248).
 
 ## Out of scope

@@ -561,6 +561,41 @@ pub(crate) fn summon_mount_by_id(state: &mut LuaState, requested_id: u32) -> Lua
     Ok(false)
 }
 
+/// The end of a cast of a mount spell: the same as `C_MountJournal.SummonByID`. Another spell does
+/// nothing.
+pub(crate) fn finish_mount_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let mount_id = mount_id_of_spell(&*borrow_state(state)?, spell_id);
+    if let Some(mount_id) = mount_id {
+        summon_mount_by_id(state, mount_id)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn mount_id_of_spell(
+    sim: &crate::lua_api::state::SimState,
+    spell_id: u32,
+) -> Option<u32> {
+    let mut mounts = sim.world.mounts.iter();
+    mounts
+        .find(|mount| mount.spell_id == spell_id)
+        .map(|mount| mount.mount_id)
+}
+
+/// Dismount if this mount is the active one, and tell whether it was. VERIFIED on Retail and Mists
+/// (clean room answer 305, item 1): the client makes this test before a cast by name and before a
+/// spell of an action slot, and then it does not cast. INFERRED on the other clients and for the
+/// mount action of a slot.
+pub(crate) fn dismiss_if_active(state: &mut LuaState, mount_id: Option<u32>) -> LuaResult<bool> {
+    let is_active = {
+        let sim = borrow_state(state)?;
+        mount_id.is_some() && sim.world.active_mount_id == mount_id && sim.player.movement.mounted
+    };
+    if is_active {
+        set_player_mount(state, None)?;
+    }
+    Ok(is_active)
+}
+
 pub(crate) fn mount_dismiss(state: &mut LuaState) -> LuaResult<u32> {
     set_player_mount(state, None)?;
     Ok(0)

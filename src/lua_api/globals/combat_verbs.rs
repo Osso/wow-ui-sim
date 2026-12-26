@@ -39,6 +39,7 @@ use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
     self, CastTargetSnapshot, CastingState, SpellEffectResult, SpellTargetType,
 };
+use crate::lua_api::globals::font_strings_collection::mount_journal;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, table_get,
@@ -471,7 +472,8 @@ fn execute_instant_spell(
     );
     start_spell_channel(state, spell_id)?;
     start_instant_spell_cooldowns(state, spell_id)?;
-    dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))
+    dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))?;
+    mount_journal::finish_mount_spell(state, spell_id)
 }
 
 /// Reserve the ID that all events of the cast carry, and publish the request to the server.
@@ -705,17 +707,26 @@ fn dispatch_nonmacro_action_slot(
         }
         Some(CollectionAction::Mount { mount_id, .. }) => {
             // INFERRED R88h226: action identity is the journal mount ID.
-            return crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id(state, mount_id);
+            return Ok(mount_journal::dismiss_if_active(state, Some(mount_id))?
+                || mount_journal::summon_mount_by_id(state, mount_id)?);
         }
         _ => {}
     }
     let Some(spell_id) = spell_id else {
         return Ok(false);
     };
-    if may_cast_from_slot(&*borrow_state(state)?, spell_id) {
+    if may_cast_from_slot(&*borrow_state(state)?, spell_id)
+        && !dismiss_mount_of_spell(state, spell_id)?
+    {
         execute_spell_on_optional_unit(state, spell_id, unit)?;
     }
     Ok(true)
+}
+
+/// Whether the spell is that of the active mount, which this dismisses instead of a cast.
+fn dismiss_mount_of_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let mount_id = mount_journal::mount_id_of_spell(&*borrow_state(state)?, spell_id);
+    mount_journal::dismiss_if_active(state, mount_id)
 }
 
 fn lookup_bar_button(state: &mut LuaState, bar_name: &str, id: u32) -> Val {
@@ -840,6 +851,10 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if let Some(spell_id) = castable_spell_by_name(state, &name) {
+        // `!Name` always casts (clean room answer 305, item 1).
+        if !name.starts_with('!') && dismiss_mount_of_spell(state, spell_id)? {
+            return Ok(0);
+        }
         let unit = Option::<String>::from_stack(state, 2)?;
         execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
     }

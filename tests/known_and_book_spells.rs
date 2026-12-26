@@ -8,6 +8,7 @@
 ))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::cast_completion::tick_casting;
 
 /// `check` compares `IsSpellKnown`, `IsSpellInSpellBook` without overrides and with overrides.
 const CHECK: &str = r#"
@@ -155,6 +156,8 @@ fn a_mount_on_the_action_bar_is_summoned() {
         PlaceAction(1)
         UseAction(1)
         assert(activeMount(91))
+        UseAction(1)
+        assert(not IsMounted())
     "#);
 }
 
@@ -164,4 +167,94 @@ fn a_macro_casts_a_mount_by_its_name() {
         RunMacro(CreateMacro("Ride", "icon", "/cast Swift Palomino"))
         assert(castName() == "Swift Palomino")
     "#);
+}
+
+/// An environment with Swift Palomino as a spell on slot 1. `mountEvents` lists the events of a
+/// change of the mount.
+fn mount_caster() -> WowLuaEnv {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(1000)
+        A_Admin.SetActionSlot(1, 23227)
+        mountEvents = {}
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED")
+        watcher:RegisterEvent("COMPANION_UPDATE")
+        watcher:SetScript("OnEvent", function(_, event, kind)
+            table.insert(mountEvents, event .. ":" .. tostring(kind))
+        end)
+        "#,
+    )
+    .expect("prepare the mount");
+    env
+}
+
+/// Start the cast of Swift Palomino with `cast` and wait for its end.
+fn mount_with(env: &WowLuaEnv, cast: &str) {
+    env.exec(&format!(
+        r#"
+        {cast}
+        assert(castName() == "Swift Palomino" and not IsMounted())
+        A_Admin.AdvanceTime(5)
+        "#
+    ))
+    .expect("cast the mount");
+    tick_casting(env);
+}
+
+const MOUNT_CASTS: [&str; 2] = [r#"CastSpellByName("Swift Palomino")"#, "UseAction(1)"];
+
+#[test]
+fn the_end_of_a_mount_cast_is_that_of_the_mount_journal() {
+    for cast in MOUNT_CASTS {
+        let env = mount_caster();
+        env.exec(
+            r#"
+            C_MountJournal.SummonByID(91)
+            Dismount()
+            journalEvents = table.concat(mountEvents, " ")
+            assert(#mountEvents == 4, journalEvents)
+            mountEvents = {}
+            "#,
+        )
+        .expect("the events of the journal");
+        mount_with(&env, cast);
+        env.exec(
+            r#"
+            assert(activeMount(91))
+            Dismount()
+            assert(table.concat(mountEvents, " ") == journalEvents, table.concat(mountEvents, " "))
+            "#,
+        )
+        .unwrap_or_else(|error| panic!("{cast}: {error}"));
+    }
+}
+
+/// Clean room answer 305, item 1: the client makes this test before the cast.
+#[test]
+fn a_second_cast_of_the_active_mount_dismounts_without_a_cast() {
+    for cast in MOUNT_CASTS {
+        let env = mount_caster();
+        mount_with(&env, cast);
+        env.exec(&format!(
+            "{cast}; assert(not IsMounted() and not activeMount(91) and castName() == nil)"
+        ))
+        .unwrap_or_else(|error| panic!("{cast}: {error}"));
+    }
+}
+
+#[test]
+fn an_exclamation_mark_before_the_name_and_a_cast_by_id_do_not_dismount() {
+    let env = mount_caster();
+    mount_with(&env, MOUNT_CASTS[0]);
+    env.exec(
+        r#"
+        CastSpellByID(23227)
+        assert(activeMount(91) and castName() == nil)
+        CastSpellByName("!Swift Palomino")
+        assert(activeMount(91) and castName() == "Swift Palomino")
+        "#,
+    )
+    .expect("casts without the toggle");
 }
