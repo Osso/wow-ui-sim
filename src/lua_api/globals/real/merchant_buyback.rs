@@ -1,5 +1,6 @@
 //! Buyback reads; collection contents are an explicit simulator scenario.
 
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -51,7 +52,7 @@ fn get_buyback_item_info(state: &mut LuaState) -> LuaResult<u32> {
         .ok_or_else(|| unknown_item(entry.item_id))?;
     let name = create_string(state, item.name);
     state.push(name);
-    state.push(Val::Num(item.icon_file_data_id as f64));
+    push_texture(state, item.icon_file_data_id);
     state.push(Val::Num(entry.price as f64));
     state.push(Val::Num(entry.quantity as f64));
     state.push(Val::Num(entry.num_available as f64));

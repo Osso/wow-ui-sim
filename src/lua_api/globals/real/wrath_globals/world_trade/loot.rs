@@ -3,6 +3,7 @@
 //! Consumer: Wrath `LootFrame.lua`.
 
 use super::super::flag;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::LootSlot;
@@ -11,7 +12,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 /// `INV_Misc_Coin_01`.
-const COIN_ICON_FILE_ID: f64 = 133_784.0;
+const COIN_ICON_FILE_ID: u32 = 133_784;
 
 fn slot_at(state: &mut LuaState) -> LuaResult<Option<LootSlot>> {
     let index = usize::try_from(i64::from_stack(state, 1)? - 1).ok();
@@ -38,7 +39,7 @@ pub(super) fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
             let Some(info) = borrow_state(state)?.item_info(item.item_id) else {
                 return Ok(0);
             };
-            let icon = f64::from(info.icon_file_data_id);
+            let icon = info.icon_file_data_id;
             let count = f64::from(item.stack_count.max(1));
             push_slot(state, icon, info.name, (count, f64::from(info.quality)))
         }
@@ -53,12 +54,12 @@ pub(super) fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn push_slot(
     state: &mut LuaState,
-    icon: f64,
+    icon: u32,
     name: &str,
     (quantity, quality): (f64, f64),
 ) -> LuaResult<u32> {
     let name = create_string(state, name);
-    state.push(Val::Num(icon));
+    push_texture(state, icon);
     state.push(name);
     state.push(Val::Num(quantity));
     state.push(Val::Num(quality));

@@ -35,6 +35,7 @@ use crate::lua_api::game_data::{AuraIcon, AuraInfo};
 use crate::lua_api::globals::font_strings_collection::colors::{
     debuff_type_color, make_rilua_color_table,
 };
+use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::methods::{
     borrow_state, call_function_state, create_string, create_table, create_table_with_capacity,
     registry_get, registry_set, table_get, table_set, table_set_num,
@@ -965,14 +966,7 @@ fn write_wrath_legacy_aura_fields(state: &mut LuaState, table: Val, aura: &AuraI
     let party_fallback = super::unit_api::parse_party_index(unit).is_some();
     let icon = match &aura.icon {
         AuraIcon::Path(path) => create_string(state, path),
-        AuraIcon::FileId(file_id) => {
-            crate::manifest_interface_data::get_texture_path(*file_id as u32)
-                .map(|path| {
-                    let filename = format!("Interface\\{}", path.replace('/', "\\"));
-                    create_string(state, &filename)
-                })
-                .unwrap_or(Val::Nil)
-        }
+        AuraIcon::FileId(file_id) => texture_value(state, *file_id as u32),
     };
     // INFERRED: an aura absent from the shared catalog has unspecified rank metadata.
     let rank_text =

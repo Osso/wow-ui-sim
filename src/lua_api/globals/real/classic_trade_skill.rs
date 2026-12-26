@@ -7,6 +7,7 @@ use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{self, List, Row};
 use crate::c_api::classic_professions::{self, Window};
 use crate::lua_api::globals::profession_data;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -237,7 +238,7 @@ fn get_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_icon(state: &mut LuaState) -> LuaResult<u32> {
     match recipe_argument(state)? {
-        Some(recipe) => push_number(state, values::recipe_icon(recipe)),
+        Some(recipe) => push_texture(state, values::recipe_icon(recipe)),
         None => state.push(Val::Nil),
     }
     Ok(1)

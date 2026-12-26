@@ -21,6 +21,7 @@
 //! shapeshift APIs are no-ops — registration here runs before the bootstrap
 //! script.
 
+use crate::lua_api::globals::real::texture_result::stored_path;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::ShapeshiftForm;
@@ -42,9 +43,10 @@ fn form_index_to_zero_based(index: i32) -> Option<usize> {
 const WRATH_INFO: bool = cfg!(feature = "client-wrath");
 
 fn push_form_info(state: &mut LuaState, form: &ShapeshiftForm) -> u32 {
-    let texture = match form.texture.parse::<u32>() {
+    let texture = stored_path(&form.texture);
+    let texture = match texture.parse::<u32>() {
         Ok(icon) => Val::Num(f64::from(icon)),
-        Err(_) => create_string(state, &form.texture),
+        Err(_) => create_string(state, &texture),
     };
     state.push(texture);
     if WRATH_INFO {

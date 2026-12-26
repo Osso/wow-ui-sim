@@ -2,6 +2,7 @@
 //! The icon lists come from `macro_icon_catalog`.
 
 use crate::c_api::parse_numeric_string;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, create_string, create_table};
 use crate::lua_api::state::MacroInfo;
 use crate::lua_bridge::stack_val;
@@ -181,7 +182,10 @@ fn get_item_icon_info(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         index.and_then(|index| sim.macro_icons.items.get(index).copied())
     };
-    state.push(icon.map_or(Val::Nil, |icon| Val::Num(f64::from(icon))));
+    match icon {
+        Some(icon) => push_texture(state, icon as u32),
+        None => state.push(Val::Nil),
+    }
     Ok(1)
 }
 

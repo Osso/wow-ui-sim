@@ -803,6 +803,15 @@ const _: () = {
     }
 };
 
+/// The texture result of the client as text: a path on Wrath, a file ID on the later clients.
+pub fn texture_text(file_id: u32, path: &str) -> String {
+    if cfg!(feature = "client-wrath") {
+        format!("Interface\\{path}")
+    } else {
+        file_id.to_string()
+    }
+}
+
 /// Prefix `code` with a local `GetInventorySlotInfo` bound to the profile's producer.
 ///
 /// 12.1.0 removed the native global; the producer is `C_PaperDollInfo.GetInventorySlotInfo`

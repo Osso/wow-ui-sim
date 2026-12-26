@@ -4,6 +4,7 @@ use super::{Aliases, Functions, flag};
 use crate::lua_api::globals::real::macro_getters::{
     get_macro_body, get_num_macros, macro_argument,
 };
+use crate::lua_api::globals::real::texture_result::stored_path;
 use crate::lua_api::globals::real::wrath_spellbook::macro_icons;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state_types::CursorInfo;
@@ -27,12 +28,7 @@ fn get_macro_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(row) = macro_argument(state)? else {
         return Ok(0);
     };
-    let icon = if row.icon.contains('\\') {
-        row.icon
-    } else {
-        format!("Interface\\Icons\\{}", row.icon)
-    };
-    for text in [&row.name, &icon, &row.body] {
+    for text in [&row.name, &stored_path(&row.icon), &row.body] {
         let value = create_string(state, text);
         state.push(value);
     }

@@ -20,6 +20,7 @@ use crate::c_api::item_spell::item_link_for_id;
 use crate::c_api::item_spell::{c_item_is_consumable_item, c_item_is_equippable_item};
 use crate::event::{Event, EventArg};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::classic_bag_layout;
@@ -175,18 +176,18 @@ pub(super) fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i3
         .or_else(|| bag.and_then(|bag| bag.item_id))
 }
 
-fn fallback_icon_for_slot(slot: i32) -> f64 {
+fn fallback_icon_for_slot(slot: i32) -> u32 {
     match slot {
-        2 => 133311.0,       // Necklace
-        11 | 12 => 133358.0, // Ring
-        13 | 14 => 338783.0, // Trinket
-        _ => 134400.0,       // Question mark fallback
+        2 => 133311,       // Necklace
+        11 | 12 => 133358, // Ring
+        13 | 14 => 338783, // Trinket
+        _ => 134400,       // Question mark fallback
     }
 }
 
-fn inventory_item_texture_for_slot(sim: &SimState, slot: i32, item_id: u32) -> f64 {
+fn inventory_item_texture_for_slot(sim: &SimState, slot: i32, item_id: u32) -> u32 {
     sim.item_icon(item_id)
-        .map_or_else(|| fallback_icon_for_slot(slot), f64::from)
+        .unwrap_or_else(|| fallback_icon_for_slot(slot))
 }
 
 fn get_inventory_item_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -214,7 +215,7 @@ fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
     }
     if let Some(item_id) = player_equipped_item_id(state, &unit, slot) {
         let texture = inventory_item_texture_for_slot(&*borrow_state(state)?, slot, item_id);
-        state.push(Val::Num(texture));
+        push_texture(state, texture);
         return Ok(1);
     }
     // The classic bag and bank buttons draw their own empty texture on nil.

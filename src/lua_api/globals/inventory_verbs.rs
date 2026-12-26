@@ -28,6 +28,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::real::merchant_pickup::pickup_merchant_item;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
+use crate::lua_api::globals::real::texture_result::stored_path;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref, table_get,
 };
@@ -201,7 +202,7 @@ fn get_action_texture(state: &mut LuaState) -> LuaResult<u32> {
     };
     match texture {
         Some(path) => {
-            let path_val = create_string(state, &path);
+            let path_val = create_string(state, &stored_path(&path));
             state.push(path_val);
         }
         None => state.push(Val::Nil),

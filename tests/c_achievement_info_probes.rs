@@ -95,7 +95,7 @@ fn get_achievement_info_returns_full_fifteen_tuple() {
         i32,
         bool,
         String,
-        i32,
+        String,
         bool,
         bool,
     ) = env
@@ -104,7 +104,7 @@ fn get_achievement_info_returns_full_fifteen_tuple() {
             local id, name, points, completed, _, _, _, description,
                   _, icon, _, isGuild, _, _, isStatistic =
                 C_AchievementInfo.GetAchievementInfo(6)
-            return id, name, points, completed, description, icon,
+            return id, name, points, completed, description, tostring(icon),
                    isGuild, isStatistic
             "#,
         )
@@ -114,7 +114,10 @@ fn get_achievement_info_returns_full_fifteen_tuple() {
     assert_eq!(points, 10);
     assert!(!completed, "not earned by default");
     assert_eq!(description, "Reach level 10.");
-    assert_eq!(icon, 236562);
+    assert_eq!(
+        icon,
+        crate::common::texture_text(236562, r"Icons\Achievement_Level_10")
+    );
     assert!(!is_guild);
     assert!(!is_statistic);
 }
