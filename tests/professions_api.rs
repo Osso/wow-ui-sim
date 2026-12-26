@@ -957,7 +957,9 @@ fn categories_are_in_order_and_only_a_flagged_one_has_a_parent() {
             lastOrder, lastName = info.uiOrder, info.name
             local supplied = {parentCategoryID = 7}
             assert(C_TradeSkillUI.GetCategoryInfo(id, supplied) == supplied)
-            assert(supplied.categoryID == id and supplied.parentCategoryID == 7, "an old parent stays")
+            -- Only a positive parent ID is written (clean room 150, section 6).
+            local parent = info.parentCategoryID or 7
+            assert(supplied.categoryID == id and supplied.parentCategoryID == parent, "an old parent stays")
         end
         "#,
     )
