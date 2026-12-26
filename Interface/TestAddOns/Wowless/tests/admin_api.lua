@@ -19,7 +19,7 @@ test("SetPlayerClass changes UnitClass", function()
 end)
 
 test("SetPlayerRace changes UnitRace", function()
-    A_Admin.SetPlayerRace(1) -- Human
+    A_Admin.SetPlayerRace(0) -- Human; the race index starts at 0
     local raceName, raceFile = UnitRace("player")
     assertEquals("Human", raceName)
     assertEquals("Human", raceFile)
@@ -101,7 +101,7 @@ end)
 
 test("SetPartySize creates party members", function()
     A_Admin.SetPartySize(3)
-    assertEquals(3, GetNumGroupMembers())
+    assertEquals(4, GetNumGroupMembers()) -- three members and the player
     assertTrue(IsInGroup())
     assertTrue(UnitExists("party1"))
     assertTrue(UnitExists("party2"))
@@ -221,24 +221,24 @@ test("AddTransmog and RemoveTransmog affect C_TransmogCollection", function()
 end)
 
 test("SetMountCollected affects C_MountJournal", function()
-    A_Admin.SetMountCollected(100, true)
+    local mountID = 6 -- Brown Horse; GetMountInfoByID returns nothing for an unknown mount
+    A_Admin.SetMountCollected(mountID, false)
     -- GetMountInfoByID returns: name, spellID, icon, isActive, isUsable,
     -- sourceType, isFavorite, isFactionSpecific, faction, shouldHideOnChar,
     -- isCollected, mountID, isForDragonriding
-    local info = {C_MountJournal.GetMountInfoByID(100)}
-    assertTrue(info[11]) -- isCollected
+    assertEquals(false, (select(11, C_MountJournal.GetMountInfoByID(mountID)))) -- isCollected
 
-    A_Admin.SetMountCollected(100, false)
-    info = {C_MountJournal.GetMountInfoByID(100)}
-    assertFalse(info[11])
+    A_Admin.SetMountCollected(mountID, true)
+    assertEquals(true, (select(11, C_MountJournal.GetMountInfoByID(mountID))))
 end)
 
-test("SetToyCollected affects C_ToyBox", function()
-    A_Admin.SetToyCollected(200, true)
-    assertTrue(C_ToyBox.PlayerHasToy(200))
+test("SetToyCollected affects PlayerHasToy", function()
+    local toyID = 13379 -- Piccolo of the Flaming Fire
+    A_Admin.SetToyCollected(toyID, false)
+    assertEquals(false, PlayerHasToy(toyID))
 
-    A_Admin.SetToyCollected(200, false)
-    assertFalse(C_ToyBox.PlayerHasToy(200))
+    A_Admin.SetToyCollected(toyID, true)
+    assertEquals(true, PlayerHasToy(toyID))
 end)
 
 test("SetAchievementEarned affects GetAchievementInfo", function()
@@ -264,9 +264,9 @@ test("SetPvPEnabled changes UnitIsPVP", function()
     assertFalse(UnitIsPVP("player"))
 end)
 
-test("SetHonorLevel changes GetHonorLevel", function()
+test("SetHonorLevel changes UnitHonorLevel", function()
     A_Admin.SetHonorLevel(25)
-    assertEquals(25, GetHonorLevel())
+    assertEquals(25, UnitHonorLevel("player"))
 end)
 
 test("SetGuildInfo changes GetGuildInfo and IsInGuild", function()
