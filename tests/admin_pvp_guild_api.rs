@@ -70,7 +70,8 @@ fn test_admin_collections_pvp_method_surface_is_registered() {
 // SetHonorLevel
 // ============================================================================
 
-/// Wowless lists them for Retail, PTR and Forever only.
+/// VERIFIED on Mists (clean room answer 329, F): the client does not have the names. INFERRED on Era and
+/// Anniversary; Wowless lists them for Retail, PTR and Forever only.
 #[cfg(classic_client_api)]
 #[test]
 fn the_unit_honor_functions_are_absent() {
