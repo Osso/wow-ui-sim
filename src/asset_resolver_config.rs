@@ -174,7 +174,7 @@ mod tests {
             ambient.path(),
             gui_casc_cache::Options {
                 index_encoding_file: false,
-                corrupt_encoding_file: false,
+                ..Default::default()
             },
         );
         let output = bounded_process::output(
@@ -224,7 +224,7 @@ mod tests {
             unindexed_install.path(),
             gui_casc_cache::Options {
                 index_encoding_file: false,
-                corrupt_encoding_file: false,
+                ..Default::default()
             },
         );
         run_gui_cache_test("unindexed", unindexed_install.path(), catalog.path(), false);
@@ -233,8 +233,8 @@ mod tests {
         gui_casc_cache::write_install(
             corrupt_install.path(),
             gui_casc_cache::Options {
-                index_encoding_file: true,
                 corrupt_encoding_file: true,
+                ..Default::default()
             },
         );
         run_gui_cache_test("corrupt", corrupt_install.path(), catalog.path(), false);

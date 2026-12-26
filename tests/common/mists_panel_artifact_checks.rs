@@ -4,6 +4,56 @@ use std::path::Path;
 #[path = "mists_panel_interaction_checks.rs"]
 mod mists_panel_interaction_checks;
 
+/// The output of a panel run without faults, in a private directory with a copy
+/// of the panel baseline. The real output in `target/` is not in the repository.
+pub fn panel_run_fixture(source_root: &Path, artifact_root: &str) -> tempfile::TempDir {
+    let fixture = tempfile::tempdir().expect("create panel run fixture");
+    let baselines = fixture.path().join("docs/baselines");
+    std::fs::create_dir_all(&baselines).expect("create baseline directory");
+    std::fs::write(
+        baselines.join("mists-panels.md"),
+        read_panel_baseline(source_root),
+    )
+    .expect("copy panel baseline");
+    let slugs = panel_slugs(source_root, artifact_root);
+    write_panel_artifacts(&fixture.path().join(artifact_root), &slugs);
+    fixture
+}
+
+/// The files that `scripts/mists-panel-parity.sh` writes for each panel.
+pub fn write_panel_artifacts(root: &Path, slugs: &[String]) {
+    for slug in slugs {
+        let panel = root.join(slug);
+        std::fs::create_dir_all(&panel).expect("create panel directory");
+        for (name, contents) in [
+            ("screenshot.webp", "RIFF\u{4}\0\0\0WEBP"),
+            ("dump-tree.txt", "PanelFrame [Frame] (10x10) visible \n"),
+            ("lua-errors.json", "[]\n"),
+            ("lua-errors.stderr", ""),
+            ("dump-tree.stderr", ""),
+            ("screenshot.stderr", ""),
+        ] {
+            std::fs::write(panel.join(name), contents).expect("write panel artifact");
+        }
+    }
+}
+
+/// `check` fails after the file `name` of the character panel gets `contents`.
+pub fn assert_rejects(
+    fixture: &tempfile::TempDir,
+    artifact_root: &str,
+    (name, contents): (&str, &str),
+    check: impl FnOnce(&Path) + std::panic::UnwindSafe,
+) {
+    let root = fixture.path();
+    let file = root.join(artifact_root).join("character").join(name);
+    std::fs::write(&file, contents).expect("write faulty artifact");
+    assert!(
+        std::panic::catch_unwind(|| check(root)).is_err(),
+        "{name} with {contents:?} must be rejected"
+    );
+}
+
 pub fn panel_slugs(repo_root: &Path, artifact_root: &str) -> Vec<String> {
     read_panel_baseline(repo_root)
         .lines()

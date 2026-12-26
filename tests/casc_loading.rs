@@ -4,7 +4,8 @@
 //! [`asset_resolver::wow_install_path`] (`WOW_INSTALL_PATH` /
 //! `WOW_DATA_PATH` env, otherwise the built-in candidate list). When no
 //! install is found they print a skip message and pass — CI without CASC
-//! is expected to skip rather than fail.
+//! is expected to skip rather than fail. The two atlas tests write their own
+//! install.
 //!
 //! Tests are gated on the `casc` Cargo feature; with `--no-default-features`
 //! the file compiles to nothing.
@@ -38,53 +39,79 @@ fn casc_resolution_contains_fdid(fdid: u32) -> bool {
 #[cfg(feature = "client-retail")]
 const CAMPSITE_ATLAS: &str = "Interface/Collections/UICampCollection.blp";
 #[cfg(feature = "client-retail")]
+const EXTRACT_CASE: &str = "casc_loading::casc_extracts_two_installed_atlas_fdids";
+#[cfg(feature = "client-retail")]
 const CACHE_CASE: &str = "casc_loading::casc_cache_rejects_stale_texture_and_crop";
+/// The FileDataID and the side length of `CAMPSITE_ATLAS` and of a quest background.
+#[cfg(feature = "client-retail")]
+const ATLASES: [(u32, u32); 2] = [(6375814, 1024), (4635827, 512)];
 
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
+#[cfg(feature = "client-retail")]
+#[path = "common/gui_casc_cache.rs"]
+mod gui_casc_cache;
+
+/// Run `case` as a child that sees only a written install with the two atlases.
+/// `root` is its cache directory.
+#[cfg(feature = "client-retail")]
+fn run_with_private_install(case: &str, root: &std::path::Path) {
+    let install = root.join("install");
+    let assets = ATLASES.map(|(id, side)| (id, dxt1_texture(side)));
+    gui_casc_cache::write_install(
+        &install,
+        gui_casc_cache::Options {
+            archived_assets: &assets,
+            ..Default::default()
+        },
+    );
+    let catalog = root.join("catalog");
+    std::fs::create_dir_all(&catalog).unwrap();
+    std::fs::write(catalog.join("community-listfile.csv"), b"").unwrap();
+    let result = bounded_process::output(
+        90,
+        std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", case, "--nocapture"])
+            .env("WOW_SIM_CASC_PRIVATE_INSTALL", "1")
+            .env("WOW_SIM_CASC", "1")
+            .env("WOW_PRODUCT", "wow")
+            .env("WOW_INSTALL_PATH", install)
+            .env_remove("WOW_DATA_PATH")
+            .env("ASSET_RESOLVER_DATA_DIR", catalog)
+            .env("ASSET_RESOLVER_CACHE_DIR", root.join("resolver"))
+            .env("XDG_CACHE_HOME", root),
+    )
+    .unwrap();
+    assert!(
+        result.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
 
 #[cfg(feature = "client-retail")]
-fn extract_real_atlas(fdid: u32, directory: &std::path::Path) -> std::path::PathBuf {
-    let path = directory.join(format!("{fdid}.blp"));
-    let resolver = wow_ui_sim::asset_resolver_config::resolver();
-    resolver
-        .ensure_cached(fdid, &path)
-        .expect("read real CASC asset")
+fn in_private_install() -> bool {
+    std::env::var_os("WOW_SIM_CASC_PRIVATE_INSTALL").is_some()
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn casc_extracts_two_installed_atlas_fdids() {
-    if asset_resolver::wow_install_path().is_none() {
-        eprintln!("skipping: no WoW install discovered");
-        return;
-    }
     let root = tempfile::tempdir().unwrap();
-    wow_ui_sim::asset_resolver_config::configure_casc_product_env();
-    let shared = resolver_cache_root().join("data");
-    let resolver = asset_resolver::CascListfileResolver::new(
-        asset_resolver::AssetResolverConfig::new()
-            .with_cache_root(root.path().join("resolution"))
-            .with_data_root(&shared)
-            .with_shared_data_root(shared),
-    );
-    for (id, dimensions) in [(6375814, (1024, 1024)), (4635827, (512, 512))] {
-        let path = root.path().join(format!("{id}.blp"));
-        resolver
-            .ensure_cached(id, &path)
+    if !in_private_install() {
+        return run_with_private_install(EXTRACT_CASE, root.path());
+    }
+    for (id, side) in ATLASES {
+        let path = wow_ui_sim::asset_resolver_config::resolver()
+            .ensure_cached(id, &root.path().join(format!("{id}.blp")))
             .expect("fresh CASC extraction");
         assert_eq!(
             sim_texture::read_texture_dimensions(&path).unwrap(),
-            dimensions
+            (side, side)
         );
+        assert!(std::fs::read(&path).unwrap() == dxt1_texture(side), "{id}");
     }
-}
-
-#[cfg(feature = "client-retail")]
-fn resolver_cache_root() -> std::path::PathBuf {
-    std::env::var_os("ASSET_RESOLVER_CACHE_DIR")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| dirs::cache_dir().unwrap().join("asset-resolver"))
 }
 
 #[cfg(feature = "client-retail")]
@@ -93,7 +120,7 @@ fn seed_stale_atlas(root: &std::path::Path) {
     let relative = "interface/collections/uicampcollection.blp";
     let extract_root = root.join("wow-ui-sim/casc-extract");
     let stale_path = extract_root.join(relative);
-    let stale_bytes = std::fs::read(extract_real_atlas(4635827, root)).unwrap();
+    let stale_bytes = dxt1_texture(ATLASES[1].1);
     let stale_key = cascette_crypto::ContentKey::from_data(&stale_bytes);
     let recorded = extract_root
         .join("by-content")
@@ -125,32 +152,12 @@ fn assert_fresh_atlas_and_crop() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn casc_cache_rejects_stale_texture_and_crop() {
-    if std::env::var_os("WOW_SIM_CASC_CACHE_FIXTURE").is_some() {
+    if in_private_install() {
         return assert_fresh_atlas_and_crop();
-    }
-    if asset_resolver::wow_install_path().is_none() {
-        eprintln!("skipping: no WoW install discovered");
-        return;
     }
     let root = tempfile::tempdir().unwrap();
     seed_stale_atlas(root.path());
-    let cache = resolver_cache_root();
-    let result = bounded_process::output(
-        90,
-        std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", CACHE_CASE, "--nocapture"])
-            .env("WOW_SIM_CASC_CACHE_FIXTURE", "1")
-            .env("WOW_SIM_CASC", "1")
-            .env("ASSET_RESOLVER_CACHE_DIR", cache)
-            .env("XDG_CACHE_HOME", root.path()),
-    )
-    .unwrap();
-    assert!(
-        result.status.success(),
-        "{}\n{}",
-        String::from_utf8_lossy(&result.stdout),
-        String::from_utf8_lossy(&result.stderr)
-    );
+    run_with_private_install(CACHE_CASE, root.path());
 }
 
 #[test]
@@ -251,20 +258,25 @@ const CACHED_TEXTURE_FILE: &str = "interface/dialogframe/ui-dialogbox-background
 const CACHED_TEXTURE_CASE: &str = "casc_loading::extract_cache_serves_textures_without_an_install";
 const CACHED_TEXTURE_MESSAGE: &str = "No WoW install found; using cached textures";
 
-/// A 4x4 DXT1 texture with one mip.
-fn write_cached_texture(cache: &std::path::Path) -> std::path::PathBuf {
-    const MIP_OFFSET: usize = 148 + 1024;
-    let mut blp = vec![0u8; MIP_OFFSET + 8];
+/// A black DXT1 texture of `side` x `side` pixels with one mip.
+fn dxt1_texture(side: u32) -> Vec<u8> {
+    const MIP_OFFSET: u32 = 148 + 1024;
+    let mip_size = side.div_ceil(4).pow(2) * 8;
+    let mut blp = vec![0u8; (MIP_OFFSET + mip_size) as usize];
     blp[..12].copy_from_slice(b"BLP2\x01\0\0\0\x02\0\0\x01");
-    blp[12..16].copy_from_slice(&4u32.to_le_bytes());
-    blp[16..20].copy_from_slice(&4u32.to_le_bytes());
-    blp[20..24].copy_from_slice(&(MIP_OFFSET as u32).to_le_bytes());
-    blp[84..88].copy_from_slice(&8u32.to_le_bytes());
+    blp[12..16].copy_from_slice(&side.to_le_bytes());
+    blp[16..20].copy_from_slice(&side.to_le_bytes());
+    blp[20..24].copy_from_slice(&MIP_OFFSET.to_le_bytes());
+    blp[84..88].copy_from_slice(&mip_size.to_le_bytes());
+    blp
+}
+
+fn write_cached_texture(cache: &std::path::Path) -> std::path::PathBuf {
     let path = cache
         .join("wow-ui-sim/casc-extract")
         .join(CACHED_TEXTURE_FILE);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, blp).unwrap();
+    std::fs::write(&path, dxt1_texture(4)).unwrap();
     path
 }
 

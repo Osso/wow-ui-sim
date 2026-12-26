@@ -61,7 +61,11 @@ fn env() -> WowLuaEnv {
 /// The corners of the glyph quads that show of the frame `owner`, in tenths of
 /// a pixel.
 fn glyphs(env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
-    let (mut fonts, mut atlas) = (WowFontSystem::new_without_casc(), GlyphAtlas::new());
+    glyphs_with(WowFontSystem::new_without_casc(), env, owner)
+}
+
+fn glyphs_with(mut fonts: WowFontSystem, env: &WowLuaEnv, owner: &str) -> Vec<[i64; 2]> {
+    let mut atlas = GlyphAtlas::new();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
     let buckets = state.get_strata_buckets().expect("render buckets").clone();
@@ -118,6 +122,15 @@ fn template_attribute_and_setter_limit_the_drawn_lines() {
 
 fn use_fonts(env: &WowLuaEnv) {
     env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new_without_casc())));
+}
+
+/// `ascii.ttf` as the test font: the widths and descenders of the first system
+/// font are different on each machine.
+fn fixed_fonts() -> WowFontSystem {
+    let mut fonts = WowFontSystem::new_without_casc();
+    let data = include_bytes!("fixtures/overhang_font/ascii.ttf").to_vec();
+    assert!(fonts.register_font(FONT.unwrap(), data));
+    fonts
 }
 
 #[test]
@@ -510,7 +523,7 @@ fn a_too_wide_line_ends_in_dots_exactly_when_it_is_truncated() {
 const FONT: Option<&str> = Some("Fonts\\FRIZQT__.TTF");
 
 fn text_width(text: &str) -> f32 {
-    WowFontSystem::new_without_casc().measure_text_width(text, FONT, 14.0)
+    fixed_fonts().measure_text_width(text, FONT, 14.0)
 }
 
 /// What `text` draws in `width` with `lines` permitted lines, and the
@@ -530,7 +543,7 @@ fn drawn(
         non_space_wrap,
         indent: 0.0,
     };
-    let drawn = drawn_line(&mut WowFontSystem::new_without_casc(), &line);
+    let drawn = drawn_line(&mut fixed_fonts(), &line);
     (drawn.text, drawn.cut.map(|cut| cut.kept))
 }
 
@@ -648,7 +661,10 @@ fn default_button_text_has_one_anchor_and_is_not_cut() {
 /// The lowest edge of the glyphs that show of `owner`, and the lower edge of
 /// `region`, both in tenths of a pixel from the top of the screen.
 fn bottoms(env: &WowLuaEnv, owner: &str, region: &str) -> (i64, i64) {
-    let glyph = glyphs(env, owner).iter().map(|at| at[1]).max();
+    let glyph = glyphs_with(fixed_fonts(), env, owner)
+        .iter()
+        .map(|at| at[1])
+        .max();
     let edge: f64 = env
         .eval(&format!("return 768 - {region}:GetBottom()"))
         .unwrap();
@@ -682,7 +698,7 @@ fn text_beyond_the_permitted_lines_is_not_drawn() {
 #[test]
 fn a_descender_below_the_last_line_is_drawn() {
     let env = env();
-    use_fonts(&env);
+    env.set_font_system(Rc::new(RefCell::new(fixed_fonts())));
     env.exec(FIVE_LINES).unwrap();
     env.exec(r#"Text:SetFont("Fonts\\FRIZQT__.TTF", 40, ""); Text:SetText("gjy")"#)
         .unwrap();
@@ -702,7 +718,7 @@ fn a_clipping_ancestor_cuts_text_below_it() {
     "#;
     for (setup, clipper) in [(clipping_frame, "Owner"), (scroll_frame, "Scroll")] {
         let env = env();
-        use_fonts(&env);
+        env.set_font_system(Rc::new(RefCell::new(fixed_fonts())));
         env.exec(FIVE_LINES).unwrap();
         env.exec(setup).unwrap();
         let (glyph, edge) = bottoms(&env, clipper, clipper);

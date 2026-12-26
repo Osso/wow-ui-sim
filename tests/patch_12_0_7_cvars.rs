@@ -2,8 +2,11 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn fixture_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("create named CVar environment");
+/// An environment with its own empty CVar file. The directory lives as long as the caller keeps it.
+fn fixture_env() -> (tempfile::TempDir, WowLuaEnv) {
+    let session = tempfile::tempdir().expect("create private CVar directory");
+    let env = WowLuaEnv::with_session_wtf_path(session.path().to_path_buf())
+        .expect("create named CVar environment");
     env.exec(
         r#"
         -- Expected defaults are INFERRED simulator choices, not native evidence.
@@ -48,12 +51,12 @@ fn fixture_env() -> WowLuaEnv {
     "#,
     )
     .expect("install assertions without replacing any CVar API or seeding defaults");
-    env
+    (session, env)
 }
 
 fn assert_round_trip(name: &str, default: &str) {
-    fixture_env()
-        .exec(&format!("RoundTripAuditCVar('{name}', '{default}')"))
+    let (_session, env) = fixture_env();
+    env.exec(&format!("RoundTripAuditCVar('{name}', '{default}')"))
         .expect("named default, mutable value and explicit reset through both surfaces");
 }
 
@@ -89,9 +92,9 @@ fn developer_log_filter_spam_round_trip() {
 
 #[test]
 fn named_cvars_coerce_boolean_numeric_and_string_values() {
-    fixture_env()
-        .exec(
-            r#"
+    let (_session, env) = fixture_env();
+    env.exec(
+        r#"
             for _, entry in ipairs(AuditCVarCases) do
                 local name, default = entry[1], entry[2]
                 CheckAuditCVar(name, default, default)
@@ -109,13 +112,13 @@ fn named_cvars_coerce_boolean_numeric_and_string_values() {
                 CheckAuditCVar(name, default, default)
             end
         "#,
-        )
-        .expect("INFERRED stringify inputs and treat only stored '1' as true");
+    )
+    .expect("INFERRED stringify inputs and treat only stored '1' as true");
 }
 
 #[test]
 fn named_cvars_do_not_share_overrides_or_defaults_between_environments() {
-    let first = fixture_env();
+    let (_first_session, first) = fixture_env();
     first
         .exec(
             r#"
@@ -129,7 +132,7 @@ fn named_cvars_do_not_share_overrides_or_defaults_between_environments() {
         "#,
         )
         .expect("mutate first environment before constructing second");
-    let second = fixture_env();
+    let (_second_session, second) = fixture_env();
     second
         .exec(
             r#"
@@ -171,9 +174,9 @@ fn named_cvars_do_not_share_overrides_or_defaults_between_environments() {
 
 #[test]
 fn named_cvar_writes_do_not_change_sibling_cvars() {
-    fixture_env()
-        .exec(
-            r#"
+    let (_session, env) = fixture_env();
+    env.exec(
+        r#"
             for index, entry in ipairs(AuditCVarCases) do
                 local name, default = entry[1], entry[2]
                 CheckAuditCVar(name, default, default)
@@ -187,15 +190,15 @@ fn named_cvar_writes_do_not_change_sibling_cvars() {
                 CheckAuditCVar(name, default, default)
             end
         "#,
-        )
-        .expect("six separate CVar values, not one shared flag");
+    )
+    .expect("six separate CVar values, not one shared flag");
 }
 
 #[test]
 fn unknown_cvar_is_not_a_builtin_default() {
-    fixture_env()
-        .exec(
-            r#"
+    let (_session, env) = fixture_env();
+    env.exec(
+        r#"
             local name = 'p1207B05UnknownCVarControl'
             CheckAuditCVar(name, nil, nil)
             -- Existing general setter permits unknown overrides; that does not
@@ -208,6 +211,6 @@ fn unknown_cvar_is_not_a_builtin_default() {
                 CheckAuditCVar(entry[1], entry[2], entry[2])
             end
         "#,
-        )
-        .expect("unknown override remains distinct from six built-in defaults");
+    )
+    .expect("unknown override remains distinct from six built-in defaults");
 }
