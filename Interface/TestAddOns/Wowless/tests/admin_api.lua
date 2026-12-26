@@ -235,7 +235,7 @@ test("SetMountCollected affects C_MountJournal", function()
 end)
 
 test("SetToyCollected affects PlayerHasToy", function()
-    local toyID = 10645 -- Gnomish Death Ray, an item of each client
+    local toyID = 13379 -- Piccolo of the Flaming Fire
     A_Admin.SetToyCollected(toyID, false)
     assertEquals(false, PlayerHasToy(toyID))
 
