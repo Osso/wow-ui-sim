@@ -125,7 +125,7 @@ fn original_voice_dropdowns_mark_unsupplied_catalog_invalid() {
 #[test]
 fn device_queries_match_documented_shape() {
     let env = WowLuaEnv::new().unwrap();
-    if !publishes_devices() {
+    if cfg!(not(modern_retail_api)) {
         assert!(
             env.eval::<bool>(
                 "return rawget(C_VoiceChat, 'GetAvailableInputDevices') == nil \
