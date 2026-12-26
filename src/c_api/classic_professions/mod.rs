@@ -13,6 +13,7 @@ use crate::lua_api::globals::profession_data::RelativeDifficulty;
 use crate::lua_api::globals::profession_data::skill_lines::{LineRank, line_rank};
 use crate::lua_api::state::SimState;
 use catalog::Recipe;
+use sim_inventory::CARRIED_BAG_IDS;
 use std::collections::BTreeSet;
 
 pub const BLACKSMITHING: u32 = 164;
