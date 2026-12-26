@@ -36,26 +36,6 @@
       "source": "https://wago.tools/db2/SpellMisc/csv?build=12.1.5.70783",
       "source_sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
       "subset_sha256": "5a82e2ca2977828e18f41cc88fcc03f8369a7c45f888bea5118b2bfe2d11ad2d"
-    },
-    "SpellEffect-class-spellbook-subset.csv": {
-      "source": "https://wago.tools/db2/SpellEffect/csv?build=12.1.5.70783",
-      "source_sha256": "cd9c42bb86e807f6ce0b680162ec551d75c3a79d28b253e60c61a56267561d73",
-      "columns": [
-        "SpellID",
-        "EffectIndex",
-        "DifficultyID",
-        "ImplicitTarget_0"
-      ],
-      "subset_sha256": "73ff68047cba2819a747941f6885d71522a09d4ee632c50a8d7a576867f6f117"
-    },
-    "Spell-class-spellbook-subset.csv": {
-      "source": "https://wago.tools/db2/Spell/csv?build=12.1.5.70783",
-      "source_sha256": "a9717488479c9a4074ae82c120492c3a777225a4c19e8c6db4b70cb656b5ae88",
-      "columns": [
-        "ID",
-        "NameSubtext_lang"
-      ],
-      "subset_sha256": "d648599412f9bd64e9675b55cfe1821e2bac772f5fae8f436b646eef19305a85"
     }
   }
 }
