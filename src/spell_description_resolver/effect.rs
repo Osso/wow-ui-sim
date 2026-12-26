@@ -57,8 +57,8 @@ impl Effect {
             .abs()
     }
 
+    /// VERIFIED (answer 317): no whole ticks, and the total is cut to an integer.
     pub(super) fn periodic_total(&self, sim: &SimState, duration: f64) -> Option<f64> {
-        let ticks = (duration / self.period?).floor();
-        Some(self.amount(sim) * ticks)
+        Some((self.amount(sim) * duration / self.period?).trunc())
     }
 }

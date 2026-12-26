@@ -55,15 +55,11 @@ those observations from native rendering inferences.
   (422, 25), Lesser Healing Potion (858, 13), and Healing Potion
   (929, 22). The simulator emits Use lines through the committed item
   mappings to 433/435/440/441, whose bases 17/115/160/320 are
-  **VERIFIED** in the 70707 SpellEffect export. The simulator shows
-  160 and 320 health for the potions.
-- [x] Use `floor(duration/5s) × base` for modeled food totals, as for
-  [Food 434](forever-visible-ui-60.md): 51 over 18 sec and 460 over
-  24 sec, with **INFERRED** durations. **VERIFIED as exported:**
-  433/435 have `EffectAuraPeriod=0`, `$o1` in the cast templates,
-  and `$/5;s1` in the aura templates. R88h279 found no readable native
-  `$o1` arithmetic for zero period. The five-second divisor is a
-  simulator rule, not proof of a native tick period or rounding rule.
+  **VERIFIED** in the 70707 SpellEffect export. With their variance of
+  0.25 the potions show 140 to 180 and 280 to 360 health.
+- [x] Food totals follow the [rule for totals](tooltip-item-use-line.md#amounts):
+  58 over 18 sec and 530 over 24 sec. **VERIFIED as exported:** 433/435
+  have `EffectAuraPeriod=0` and `$o1` in the cast templates.
 
 ### Audit 63: Forever item catalog and Use lines
 
@@ -81,7 +77,7 @@ The names and item levels are **VERIFIED as exported** only in the
   returns `Blessing from the Holy Spring of Stranglethorn Vale.` The
   item tooltip shows that same text once, prefixed with `Use: `.
 - [x] For Goretusk Liver Pie (724), `C_Spell.GetSpellDescription(1248384)`
-  returns `Restores 232 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Strength for 15 min.`
+  returns `Restores 234 health over 21 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 3 Strength for 15 min.`
   The item tooltip shows that same text once, prefixed with `Use: `.
   This is the unconditional portion only.
 
@@ -91,7 +87,7 @@ both descriptions and `Use:` lines for controls 414 and 159.
 
 **VERIFIED as exported:** `forever-fix-66/use-spells.json` contains
 the literal 3591 text and the 1248384 template. For the food clause,
-use spell 434's modeled 232 health over 21 sec, as observed on control
+use spell 434's 234 health over 21 sec, as observed on control
 414. Resolve `$s2` from 1248384's own effect 2 (row 1251279, base 3),
 not from triggered spell 1248422's effect (row 1251341, base 1).
 The `15 min` duration is **INFERRED** from 1248422's DurationIndex 347
@@ -142,8 +138,7 @@ condition is false.
 ## Known gaps
 
 - [ ] **UNKNOWN:** Forever-native duration table values and exact
-  display formatting, radius yardage, native food tick period and
-  rounding, and exact native item Use-line emission.
+  display formatting, radius yardage, and exact native item Use-line emission.
 
 ## Out of scope
 
