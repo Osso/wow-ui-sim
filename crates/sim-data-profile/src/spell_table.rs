@@ -125,6 +125,7 @@ mod tests {
         }
     }
 
+    /// The committed table of the active client.
     #[cfg(any(
         feature = "profile-retail",
         feature = "client-ptr",
@@ -134,10 +135,58 @@ mod tests {
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    #[test]
-    fn the_table_of_the_client_has_its_first_and_its_common_spells() {
-        assert_eq!(client_table().row(1).unwrap().name, "Word of Recall (OLD)");
-        assert_eq!(client_table().row(133), row("Fireball", 135812));
-        assert_eq!(client_table().row(u32::MAX), None);
+    mod client {
+        use super::*;
+
+        const PROVENANCE: &str = if cfg!(feature = "client-ptr") {
+            include_str!("../data/spells_ptr.provenance.json")
+        } else if cfg!(feature = "client-wowforever") {
+            include_str!("../data/spells_wowforever.provenance.json")
+        } else if cfg!(feature = "client-mists") {
+            include_str!("../data/spells_mists.provenance.json")
+        } else if cfg!(feature = "client-wrath") {
+            include_str!("../data/spells_wrath.provenance.json")
+        } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
+            include_str!("../data/spells_era.provenance.json")
+        } else {
+            include_str!("../data/spells_retail.provenance.json")
+        };
+
+        /// The number after `"key": ` in the provenance file.
+        fn provenance_number(key: &str) -> usize {
+            let (_, rest) = PROVENANCE.split_once(&format!("\"{key}\": ")).unwrap();
+            let digits = rest.split(|c: char| !c.is_ascii_digit()).next();
+            digits.unwrap().parse().unwrap()
+        }
+
+        fn spell_ids() -> Vec<u32> {
+            let table = client_table();
+            (0..table.spell_count())
+                .map(|index| table.u32_at(HEADER_BYTES + index * WORD_BYTES))
+                .collect()
+        }
+
+        #[test]
+        fn the_table_has_its_first_and_its_common_spells() {
+            assert_eq!(client_table().row(1).unwrap().name, "Word of Recall (OLD)");
+            assert_eq!(client_table().row(133), row("Fireball", 135812));
+            assert_eq!(client_table().row(u32::MAX), None);
+        }
+
+        /// A search needs ascending IDs, and the generator counts what the reader finds.
+        #[test]
+        fn the_reader_finds_each_spell_of_the_generator() {
+            let ids = spell_ids();
+            assert_eq!(ids.len(), provenance_number("spells"));
+            assert!(ids.is_sorted_by(|left, right| left < right));
+            let rows = ids.iter().map(|&id| client_table().row(id).unwrap());
+            let (mut without_name, mut without_icon) = (0, 0);
+            for row in rows {
+                without_name += usize::from(row.name.is_empty());
+                without_icon += usize::from(row.icon == 0);
+            }
+            assert_eq!(without_name, provenance_number("without_name"));
+            assert_eq!(without_icon, provenance_number("without_icon"));
+        }
     }
 }
