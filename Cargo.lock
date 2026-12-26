@@ -285,7 +285,7 @@ dependencies = [
 [[package]]
 name = "asset-resolver"
 version = "0.1.0"
-source = "git+https://github.com/world-of-osso/asset-resolver?rev=33bfe439df82cd2f69257798fd163abc42f8f4a3#33bfe439df82cd2f69257798fd163abc42f8f4a3"
+source = "git+https://github.com/Osso/asset-resolver?rev=b5ccbe99da35441ca4ec4c5dc752d844faf9d91b#b5ccbe99da35441ca4ec4c5dc752d844faf9d91b"
 dependencies = [
  "binrw",
  "cascette-client-storage",
