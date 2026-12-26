@@ -411,7 +411,9 @@ fn emit_widget_text_segment_quads(
         return;
     };
     let line_height = line.height;
-    let mut x = layout.bounds.x;
+    let atlas = &text_renderer.glyph_atlas;
+    let left = atlas.text_sides(layout.bounds, TextJustify::Left, rule).x;
+    let mut x = left;
     let mut y = layout.bounds.y;
     let right = layout.bounds.x + layout.bounds.width;
     let mut gradient = fontstring_alpha_gradient(f);
@@ -424,10 +426,11 @@ fn emit_widget_text_segment_quads(
                     .font_sys
                     .measure_text_advance(chunk, f.font.as_deref(), font_size);
             if starts_new_segment_line(&layout, chunk, x, width, right) {
-                x = layout.bounds.x;
+                x = left;
                 y += line_height + line.spacing;
             }
-            let bounds = Rectangle::new(Point::new(x, y), Size::new(width.max(1.0), line_height));
+            let start = Point::new(text_renderer.glyph_atlas.text_start(x, rule), y);
+            let bounds = Rectangle::new(start, Size::new(width.max(1.0), line_height));
             emit_text_segment_chunk(
                 text_renderer,
                 f,
@@ -819,10 +822,12 @@ fn emit_fontstring_text(
     f: &wow_ui_sim::widget::Frame,
     layout: WidgetTextLayout<'_>,
 ) {
-    let bounds = layout.bounds;
+    let atlas = &text_renderer.glyph_atlas;
+    let rule = f.line_rule(atlas.line_px_per_unit());
+    let sides = atlas.text_sides(layout.bounds, layout.justify_h, rule);
     let vert_before = text_renderer.batch.vertices.len();
     emit_unclipped_widget_text_quads(text_renderer, f, layout);
-    clip_text_sides(text_renderer.batch, vert_before, bounds);
+    clip_text_sides(text_renderer.batch, vert_before, sides);
 }
 
 /// What FontString `f` with the rectangle `bounds` draws, cut with "..." where
