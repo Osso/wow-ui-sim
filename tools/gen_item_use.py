@@ -7,8 +7,8 @@ CACHE_DIR keeps the downloaded ItemEffect tables as <client>-ItemEffect.csv. The
 one of crates/sim-data-profile/data/item_effects_<client>.rs, so that the effect IDs agree.
 Era and Anniversary share the Era file.
 
-The file has one record of 16 bytes for each use effect (trigger type 0) with a charge count or a
-cooldown, sorted by effect ID, little endian: effect ID (u32), cooldown in milliseconds (i32),
+The file has one record of 16 bytes for each use effect (trigger type 0) with a charge count, a
+cooldown or a category, sorted by effect ID, little endian: effect ID (u32), cooldown in milliseconds (i32),
 category cooldown in milliseconds (i32), spell category (u16), charges (i16). A cooldown of -1 is
 absent. Builds, record counts and hashes: data/item_use/provenance.json.
 """
@@ -26,8 +26,8 @@ OUTPUT = ROOT / "data/item_use"
 CLIENTS = ("retail", "ptr", "wowforever", "wrath", "mists", "era")
 ON_USE = 0
 RECORD = struct.Struct("<IiiHh")
-# Charges, cooldown and category cooldown of an effect that changes nothing.
-NO_CHANGE = (0, -1, -1)
+# Charges, cooldown, category cooldown and category of an effect that changes nothing.
+NO_CHANGE = (0, -1, -1, 0)
 
 
 def effect_build(client):
@@ -42,9 +42,10 @@ def records(rows):
     for row in sorted(rows, key=lambda row: int(row["ID"])):
         charges = int(row["Charges"])
         cooldown, category_cooldown = int(row["CoolDownMSec"]), int(row["CategoryCoolDownMSec"])
-        changes = (charges, cooldown, category_cooldown) != NO_CHANGE
+        category = int(row["SpellCategoryID"])
+        changes = (charges, cooldown, category_cooldown, category) != NO_CHANGE
         if int(row["TriggerType"]) == ON_USE and changes:
-            yield int(row["ID"]), cooldown, category_cooldown, int(row["SpellCategoryID"]), charges
+            yield int(row["ID"]), cooldown, category_cooldown, category, charges
 
 
 def write_client(client, cache):

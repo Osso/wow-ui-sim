@@ -17,6 +17,8 @@ ITEM_EFFECT = """ID,TriggerType,Charges,CoolDownMSec,CategoryCoolDownMSec,SpellC
 12,0,0,300000,-1,0,20
 13,0,0,-1,-1,0,21
 14,1,-1,0,1000,11,22
+15,0,0,-1,-1,30,23
+16,0,0,0,0,0,24
 """
 
 
@@ -28,8 +30,8 @@ class ItemUseTest(unittest.TestCase):
             with mock.patch.object(gen_item_use, "OUTPUT", folder):
                 provenance = write_client("era", folder)
             records = list(RECORD.iter_unpack((folder / "era.bin").read_bytes()))
-        self.assertEqual(records, [(12, 300000, -1, 0, 0), (98985, 0, 1000, 11, -1)])
-        self.assertEqual(provenance["rows"], 2)
+        self.assertEqual(records, [(12, 300000, -1, 0, 0), (15, -1, -1, 30, 0), (16, 0, 0, 0, 0), (98985, 0, 1000, 11, -1)])
+        self.assertEqual(provenance["rows"], 4)
         self.assertEqual(
             provenance["ItemEffect sha256"], hashlib.sha256(ITEM_EFFECT.encode()).hexdigest()
         )

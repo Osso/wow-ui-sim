@@ -5,7 +5,7 @@ difficulty 0, one row for each spell with a cooldown, a shared cooldown category
 charges or the global cooldown.
 Power: SpellPower, in the units of the table. Both files are slices, sorted by
 spell ID. Retail, PTR and Forever have rows only for the spells of the simulator
-catalogue. Anniversary uses the files of Era.
+catalogue, and recovery rows also for the use spells of items. Anniversary uses the files of Era.
 
 Usage: python3 tools/gen_spell_recovery.py CACHE_DIR
 """
@@ -44,6 +44,11 @@ def catalogue_ids(client):
         ids |= source_ids("data/forever-spell-ids.txt", r"^(\d+)$")
         ids |= source_ids("data/spellbook/wowforever.tsv", r"^S\t(\d+)\t")
     return ids
+
+
+def use_spell_ids(client):
+    """The use spells (trigger type 0) of the committed item effects."""
+    return source_ids(f"crates/sim-data-profile/data/item_effects_{client}.rs", r"^\s*\(\d+, \d+, (\d+), 0, \d+\)")
 
 
 def default_rows(tables, table):
@@ -115,13 +120,19 @@ def write_slice(client, tables, folder, title, rows):
     print(client, folder, len(rows), "rows,", output.stat().st_size, "bytes")
 
 
+def write_recovery(client, cache, catalogue):
+    spells = catalogue and catalogue | use_spell_ids(client)
+    tables = Tables(client, cache)
+    rows = recovery_rows(tables, lambda spell: spells is None or spell in spells)
+    write_slice(client, tables, "spell_recovery", "Spell recovery", rows)
+
+
 def main(cache):
     for client in CLIENTS:
         catalogue = catalogue_ids(client) if client in MAINLINE_BUILDS else None
+        write_recovery(client, cache, catalogue)
+        tables = Tables(client, cache)
         selected = lambda spell: catalogue is None or spell in catalogue
-        tables = Tables(client, cache)
-        write_slice(client, tables, "spell_recovery", "Spell recovery", recovery_rows(tables, selected))
-        tables = Tables(client, cache)
         write_slice(client, tables, "spell_power", "Spell costs", list(power_rows(tables, selected)))
 
 

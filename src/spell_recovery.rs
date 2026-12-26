@@ -124,13 +124,24 @@ pub fn own_cooldown_ms(spell_id: u32) -> u32 {
     row(spell_id).map_or(0, |row| row.1)
 }
 
-/// The cooldown that a cast starts for its category, and the spells of the category.
+/// The category of the spell and the cooldown that a cast starts for it; 0 without one.
 ///
 /// A time without a category has no effect (INFERRED in clean room answer 147, item 3).
-pub fn category_cooldown(spell_id: u32) -> Option<(u32, impl Iterator<Item = u32>)> {
-    let &(_, _, category, millis, ..) = row(spell_id)?;
-    let members = ROWS.iter().filter(move |row| row.2 == category);
-    (category != 0 && millis != 0).then(|| (millis, members.map(|row| row.0)))
+pub fn category_cooldown_ms(spell_id: u32) -> (u32, u32) {
+    row(spell_id).map_or((0, 0), |row| (row.2, row.3))
+}
+
+/// The spells that share the cooldown of the category.
+pub fn category_spells(category: u32) -> impl Iterator<Item = u32> {
+    ROWS.iter()
+        .filter(move |row| category != 0 && row.2 == category)
+        .map(|row| row.0)
+}
+
+/// Whether the use spell of an item waits for the global cooldown. The table has a row for each
+/// such spell, so a use spell without one does not wait.
+pub fn use_spell_waits_for_global(spell_id: u32) -> bool {
+    row(spell_id).is_some_and(|row| row.4 >= 0)
 }
 
 #[cfg(test)]
@@ -182,7 +193,7 @@ mod tests {
     #[test]
     fn divine_shield_has_a_cooldown_of_five_minutes() {
         assert_eq!(base_cooldown_ms(642), (300_000, 1500));
-        let shared = category_cooldown(642).map_or(0, |(millis, _)| millis);
+        let (_, shared) = category_cooldown_ms(642);
         assert_eq!(own_cooldown_ms(642).max(shared), 300_000);
     }
 
@@ -194,8 +205,11 @@ mod tests {
     ))]
     #[test]
     fn earth_shock_and_flame_shock_share_a_cooldown() {
-        let (millis, mut members) = category_cooldown(8042).expect("Earth Shock has a category");
+        let (category, millis) = category_cooldown_ms(8042);
         assert_eq!(millis, 6000);
-        assert!(members.any(|spell| spell == 8050), "Flame Shock");
+        assert!(
+            category_spells(category).any(|spell| spell == 8050),
+            "Flame Shock"
+        );
     }
 }

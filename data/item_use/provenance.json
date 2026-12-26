@@ -2,13 +2,13 @@
   "retail": {
     "build": "12.1.5.70575",
     "source": "https://wago.tools/db2",
-    "rows": 35615,
+    "rows": 35638,
     "ItemEffect sha256": "d8f8e214c25e08722e34b66da57d29163211b206b4ce5aeee799163f454520f9"
   },
   "ptr": {
     "build": "12.1.7.70493",
     "source": "https://wago.tools/db2",
-    "rows": 35879,
+    "rows": 35902,
     "ItemEffect sha256": "f57d288dd743961700a55714f84783eaa268ec3667d628d4163f137c663994e9"
   },
   "wowforever": {
@@ -20,19 +20,19 @@
   "wrath": {
     "build": "3.4.3.54261",
     "source": "https://wago.tools/db2",
-    "rows": 8524,
+    "rows": 8526,
     "ItemEffect sha256": "791870fb4ad2c0793a3d46c67ec60d7abe67786b27996b2db74a02a18ee97f3b"
   },
   "mists": {
     "build": "5.5.4.70268",
     "source": "https://wago.tools/db2",
-    "rows": 12513,
+    "rows": 12516,
     "ItemEffect sha256": "8f4f2bab833874fca6b05fc3c72c9cc256e591ac81433dbf743fa11488795499"
   },
   "era": {
     "build": "1.15.9.70003",
     "source": "https://wago.tools/db2",
-    "rows": 5037,
+    "rows": 5038,
     "ItemEffect sha256": "613f2474479fab68b342b60d818f9b0a2d4d60c156026ee8b1830fdc2d2d77f1"
   }
 }

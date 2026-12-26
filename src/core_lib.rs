@@ -107,6 +107,7 @@ pub use sim_data::specializations;
     feature = "client-wowforever"
 ))]
 pub(crate) mod class_spellbook;
+pub mod peaceful_spells;
 pub mod spell_auto_place;
 pub mod spell_cast_times;
 pub mod spell_channel_times;
