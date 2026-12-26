@@ -2,6 +2,7 @@
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod actor_transmog;
+mod map_scene;
 mod model_scene;
 mod model_scene_actors;
 #[cfg(all(
@@ -13,6 +14,8 @@ mod model_unit;
 mod model_unit_guid;
 #[cfg(not(feature = "client-wrath"))]
 mod sheathed;
+
+pub(crate) use map_scene::MAP_SCENE_METHODS;
 
 use super::shared::{opt_bool, val_to_f64};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
@@ -924,6 +927,15 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("TakeActor", scene_take_actor),
     ("SetResetCallback", scene_set_reset_callback),
     ("ClearScene", scene_clear_scene),
+];
+
+/// The own methods of `ModelFFX` (`SimpleModelFFXAPIDocumentation.lua`): `(index?, light)` for the
+/// first three. Permanent 3D non-goal: no light is stored, and no documented method reads one.
+pub(crate) const MODEL_FFX_METHODS: &[(&str, rilua::RustFn)] = &[
+    ("AddCharacterLight", SKIP_3D_RENDERING),
+    ("AddLight", SKIP_3D_RENDERING),
+    ("AddPetLight", SKIP_3D_RENDERING),
+    ("ResetLights", SKIP_3D_RENDERING),
 ];
 
 /// Permanent 3D non-goal: accept CinematicModel camera inputs without rendering.

@@ -119,6 +119,61 @@ fn an_unlisted_native_type_has_the_methods_of_its_parent() {
         .unwrap();
 }
 
+/// `SimpleModelFFXAPIDocumentation.lua` is in the UI cache of all six clients.
+#[test]
+fn only_model_ffx_has_the_light_methods_of_its_documentation() {
+    env()
+        .exec(
+            r##"
+            local ffx = CreateFrame("ModelFFX")
+            local others = { CreateFrame("Model"), CreateFrame("PlayerModel"), CreateFrame("Frame"), CreateFrame("MapScene") }
+            for _, name in ipairs({ "AddCharacterLight", "AddLight", "AddPetLight", "ResetLights" }) do
+                assert(type(ffx[name]) == "function", name)
+                for _, other in ipairs(others) do
+                    assert(other[name] == nil, name .. " on " .. other:GetObjectType())
+                end
+            end
+            local light = { omnidirectional = false, ambientIntensity = 1 }
+            assert(select("#", ffx:AddCharacterLight(nil, light)) == 0)
+            assert(select("#", ffx:AddLight(1, light)) == 0)
+            assert(select("#", ffx:AddPetLight(nil, light)) == 0)
+            assert(select("#", ffx:ResetLights()) == 0)
+            "##,
+        )
+        .unwrap();
+}
+
+/// `SimpleMapSceneAPIDocumentation.lua` is in the UI cache of these three clients only.
+#[cfg(any(
+    feature = "profile-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_map_scene_keeps_its_view_insets_and_model_draw_layer() {
+    env()
+        .exec(
+            r#"
+            local scene, other = CreateFrame("MapScene"), CreateFrame("MapScene")
+            scene:SetViewInsets(1, 2, 3, 4)
+            local left, right, top, bottom = scene:GetViewInsets()
+            assert(left == 1 and right == 2 and top == 3 and bottom == 4)
+            assert(other:GetViewInsets() == 0)
+
+            scene:SetModelDrawLayer("OVERLAY")
+            local layer, sublayer = scene:GetModelDrawLayer()
+            assert(layer == "OVERLAY" and type(sublayer) == "number")
+            assert(other:GetModelDrawLayer() ~= "OVERLAY")
+
+            assert(type(scene:GetMaxCharacterSlotCount()) == "number")
+            assert(CreateFrame("Frame").GetMaxCharacterSlotCount == nil)
+            assert(CreateFrame("Frame").SetModelDrawLayer == nil)
+            assert(scene.SetModel == nil and scene.ResetLights == nil)
+            "#,
+        )
+        .unwrap();
+}
+
 /// Stock login screens make their `ModelFFX` frames from XML and call Model methods on them.
 #[test]
 fn an_unlisted_native_type_from_xml_has_the_methods_of_its_parent() {
