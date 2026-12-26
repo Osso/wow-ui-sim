@@ -431,11 +431,7 @@ mod tests {
                 if C_CombatLog.GetEntryCount() ~= 2 or C_CombatLogSecure.GetEntryCount() ~= 2 then
                     return "bad_count"
                 end
-                local currentEventNamespace = C_CombatLog
-                if select(4, GetBuildInfo()) == 16001 then
-                    currentEventNamespace = C_CombatLogInternal
-                end
-                local message, value = currentEventNamespace.GetCurrentEventInfo()
+                local message, value = C_CombatLog.GetCurrentEventInfo()
                 if message ~= "second" or value ~= 2 then
                     return "bad_current_event"
                 end

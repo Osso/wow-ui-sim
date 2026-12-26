@@ -10,7 +10,7 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 - [ ] PTR and Forever publish `C_TransmogOutfitInfo.GetOptionsForSlot` and `SetViewedOptionForSlot`, with the row field `type` and the event `VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED`. Retail has the older weapon option names.
 - [ ] No simulator code publishes another name later, also not after `Blizzard_EnvironmentCleanup`. Such code is corrected at its source; there is no second gate.
 - [x] The keep list gives a reason for each name: a stock file uses or defines it, the API documentation declares it, the wowless list of the exact build has it, the census of native registrations has it, or it is a simulator tool. `tools/gen_native_keep.py` generates it.
-- [ ] These names do not exist although the census has a row or a stock file uses them (clean room answer 311; `NOT_REGISTERED` in `tools/gen_native_keep.py`): the eight event members of `C_CombatLog` in [event filters](combat-log-event-filters.md), `C_ReportSystem.InitiateReportPlayer` and `SendReportPlayer` (VERIFIED), `C_ArtifactRelicForgeUI.IsAtForge` (INFERRED).
+- [ ] These names do not exist although the census has a row or a stock file uses them (clean room answer 311; `NOT_REGISTERED` in `tools/gen_native_keep.py`): the eight event members of `C_CombatLog` in [event filters](combat-log-event-filters.md), `C_CombatLogInternal` (only the documentation has it), `C_ReportSystem.InitiateReportPlayer` and `SendReportPlayer` (VERIFIED), `C_ArtifactRelicForgeUI.IsAtForge` (INFERRED).
 - [ ] Simulator Lua sends events with `A_Admin.FireEvent`. No removed function stays available to add-on code.
 
 `tests/native_name_gate.rs` examines both moments. The open points are not compiled yet.

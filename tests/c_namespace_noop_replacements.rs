@@ -844,11 +844,7 @@ fn combat_log_namespaces_iterate_seeded_entries_and_messages() {
 
             local publicCountBefore = C_CombatLog.GetEntryCount()
             local secureCountBefore = C_CombatLogSecure.GetEntryCount()
-            local currentEventNamespace = C_CombatLog
-            if select(4, GetBuildInfo()) == 16001 then
-                currentEventNamespace = C_CombatLogInternal
-            end
-            local publicCurrentEvent = { currentEventNamespace.GetCurrentEventInfo() }
+            local publicCurrentEvent = { C_CombatLog.GetCurrentEventInfo() }
             local publicShowCurrent = C_CombatLog.ShouldShowCurrentEntry()
 
             local secureNewestValid = C_CombatLogSecure.SeekToNewestEntry()
@@ -1879,30 +1875,25 @@ mod forever_combat_namespace {
     }
 
     /// The Rust history (398dcad617) is supplied through A_Admin, not `_state`.
-    const SHARED_HISTORY_ENTRIES: &str = r#"
-        assert(type(C_CombatLogInternal) == "table")
-        assert(type(C_CombatLogInternal.GetCurrentEventInfo) == "function")
+    const SUPPLIED_HISTORY_ENTRIES: &str = r#"
         local secure = __secureenv.C_CombatLogSecure
         assert(type(secure.GetCurrentEventInfo) == "function")
         A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 19750, 150}, {"SPELL_HEAL", 19750, 275}})
-        local event, spell, amount = C_CombatLogInternal.GetCurrentEventInfo()
+        local event, spell, amount = secure.GetCurrentEventInfo()
         assert(event == "SPELL_HEAL" and spell == 19750 and amount == 275)
         assert(secure.SeekToPreviousEntry())
         event, spell, amount = secure.GetCurrentEventInfo()
         assert(event == "SPELL_DAMAGE" and spell == 19750 and amount == 150)
-        event, spell, amount = C_CombatLogInternal.GetCurrentEventInfo()
-        assert(event == "SPELL_DAMAGE" and spell == 19750 and amount == 150)
         assert(secure.SeekToNewestEntry())
-        event = C_CombatLogInternal.GetCurrentEventInfo()
+        event = secure.GetCurrentEventInfo()
         assert(event == "SPELL_HEAL")
         C_CombatLog.ClearEntries()
-        assert(C_CombatLogInternal.GetCurrentEventInfo() == nil)
         assert(secure.GetCurrentEventInfo() == nil)
     "#;
 
     #[test]
-    fn documented_getters_share_concrete_fixture_entries() {
-        env().exec(SHARED_HISTORY_ENTRIES).unwrap();
+    fn the_secure_getter_follows_the_supplied_history() {
+        env().exec(SUPPLIED_HISTORY_ENTRIES).unwrap();
     }
 
     /// dbcc3df879 left the legacy combat-log globals to their Blizzard owner,

@@ -56,7 +56,6 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("C_CinematicList.GetUICinematicList", "stock use: Blizzard_GlueXML/Mainline/CinematicsMenu.lua:35"),
     ("C_ClickBindings.GetStringFromModifiers", "stock definition: Blizzard_Deprecated/Mainline/Deprecated_12_0_7.lua:20"),
     ("C_ClickBindings.MakeModifiers", "stock definition: Blizzard_Deprecated/Mainline/Deprecated_12_0_7.lua:16"),
-    ("C_CombatLogInternal.GetCurrentEventInfo", "documented: Blizzard_APIDocumentationGenerated/CombatLogInternalDocumentation.lua:11"),
     ("C_ConfigurationWarnings.GetConfigurationWarningSeen", "documented: Blizzard_APIDocumentationGenerated/ConfigurationWarningsDocumentation.lua:11"),
     ("C_ConfigurationWarnings.GetConfigurationWarningString", "stock use: Blizzard_GlueParent/Mainline/GlueParent.lua:864"),
     ("C_ConfigurationWarnings.GetConfigurationWarnings", "stock use: Blizzard_GlueParent/Mainline/GlueParent.lua:862"),

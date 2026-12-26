@@ -195,8 +195,7 @@ events; this is the only input of that history.
   finite numbers or strings; other values raise an error.
 - The current entry resets to the newest entry.
 - **Affects:** `C_CombatLogSecure.GetEntryCount`, `GetCurrentEventInfo`,
-  `SeekToNewestEntry`/`SeekToPreviousEntry`, `ShouldShowCurrentEntry` and,
-  on WoW Forever, `C_CombatLogInternal.GetCurrentEventInfo`. On Mists these
+  `SeekToNewestEntry`/`SeekToPreviousEntry`, `ShouldShowCurrentEntry`. On Mists these
   functions are in public `C_CombatLog`. `C_CombatLogSecure` is only in the secure
   environment.
 

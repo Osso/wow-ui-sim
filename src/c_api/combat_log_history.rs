@@ -92,7 +92,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     register_combat_log_namespace(state)?;
     register_secure_namespace(state)?;
-    register_internal_namespace(state)?;
     register_history_commands(state)
 }
 
@@ -211,17 +210,6 @@ fn call_secure(state: &mut LuaState, handler: rilua::RustFn) -> LuaResult<u32> {
         return Ok(0);
     }
     handler(state)
-}
-
-fn register_internal_namespace(state: &mut LuaState) -> LuaResult<()> {
-    // VERIFIED-negative (clean-room, Retail 70688/Forever 70707): the native
-    // client has no C_CombatLogInternal table (documentation-only namespace).
-    // Keep the existing Forever publication exactly as at base; do not widen.
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
-        return Ok(());
-    }
-    let namespace = super::ensure_namespace(state, "C_CombatLogInternal")?;
-    table_set_rust_fn_static(state, namespace, "GetCurrentEventInfo", current_event_info)
 }
 
 fn register_history_commands(state: &mut LuaState) -> LuaResult<()> {

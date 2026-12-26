@@ -55,6 +55,9 @@ NOT_REGISTERED = {
     "C_CombatLog.SeekToNewestEntry",
     "C_CombatLog.SeekToPreviousEntry",
     "C_CombatLog.ShouldShowCurrentEntry",
+    # Only the generated documentation has it, no stock file calls it. VERIFIED absent
+    # (Retail 70688, Forever 70707): docs/specs/combat-log-retire-workarounds-93.md.
+    "C_CombatLogInternal.GetCurrentEventInfo",
     "C_ReportSystem.InitiateReportPlayer",
     "C_ReportSystem.SendReportPlayer",
 }

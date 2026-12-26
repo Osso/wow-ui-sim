@@ -12,9 +12,7 @@
 //!
 //! Clean-room labels (Retail 70688 / Forever 70707): no native
 //! `_state`/`filterSettings` field exists (VERIFIED-negative); no native
-//! `C_CombatLogInternal` table exists (VERIFIED-negative) so its publication
-//! stays exactly at base (Forever Rust only, never widened to Retail);
-//! only the secure `C_CombatLogSecure` has `GetCurrentEventInfo` (VERIFIED, clean room
+//! `C_CombatLogInternal` table exists (VERIFIED-negative); only the secure `C_CombatLogSecure` has `GetCurrentEventInfo` (VERIFIED, clean room
 //! answer 311), with zero returns for tainted callers (VERIFIED); empty and success arity
 //! are UNKNOWN and are not asserted here.
 //!
@@ -73,6 +71,7 @@ fn only_the_secure_namespace_has_the_current_event() {
         local seven = secure.GetCurrentEventInfo()
         assert(seven == "SPELL_HEAL", "secure getter must return the newest host entry")
         assert(C_CombatLog.GetCurrentEventInfo == nil)
+        assert(rawget(_G, "C_CombatLogInternal") == nil, "only the documentation has it")
         "#,
     )
     .expect("the secure getter should read the host entries");
@@ -107,26 +106,4 @@ fn no_lua_fallback_definitions_remain_on_model_profiles() {
         "#
     ))
     .expect("model-profile publication should be Rust-only for retired fallbacks");
-}
-
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn forever_internal_publication_stays_at_base() {
-    // Base Forever publication only: the Rust Internal table/getter exist and
-    // are not Lua closures. Entry-sharing through A_Admin host input is
-    // already asserted in a bare environment by
-    // only_the_secure_namespace_has_the_current_event and by
-    // documented_getters_share_concrete_fixture_entries; this selector only
-    // pins the Internal publication shape.
-    let env = env();
-    env.exec(
-        r#"
-        assert(type(C_CombatLogInternal) == "table"
-            and type(C_CombatLogInternal.GetCurrentEventInfo) == "function",
-            "Forever base Internal publication must be preserved")
-        assert(debug.getinfo(C_CombatLogInternal.GetCurrentEventInfo, "S").source ~= "=(string)",
-            "Forever Internal getter remains the Rust registration")
-        "#,
-    )
-    .expect("Forever Internal base publication should be preserved");
 }
