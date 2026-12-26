@@ -427,6 +427,9 @@ const CLASSIC_ABSENT_CVARS: &[&str] = &[
     "showingamenavigation",
     "empowertapcontrols",
     "actionbuttonusekeyheldspell",
+    // Patch 6.0.2 added `BreakUpLargeNumbers`; no 12340 file of the client has the CVar.
+    #[cfg(feature = "client-wrath")]
+    "breakuplargenumbers",
 ];
 
 /// Classic GlobalStrings have no name for these settings, and the Settings code

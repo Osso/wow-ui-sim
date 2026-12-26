@@ -464,9 +464,9 @@ The [numeric-secret extension](../../specs/tooltip-spell-mount-identifiers.md#nu
 
 [Tertiary contract and proof SSOT](../../specs/tertiary-stat-inputs.md#reconciled-batch55-saved-parent-green--2026-10-02) owns shared existing-rating lookup, inferred conversion, snapshot replacement and callback security evidence. Independent acceptance/accounting and native/profile gaps remain pending.
 
-## Retail 12.0.5 BreakUpLargeNumbers
+## BreakUpLargeNumbers
 
-[Formatter proof SSOT](../../specs/break-up-large-numbers.md#reconciled-batch53-saved-parent-green--2026-10-02) owns inferred decimal/natural behavior, corrected secret-wrapper identity and callback failure/GC evidence, saved commands/hashes and dirty-scope limits. Historical failures preserved; source411 and verifier443 acceptance pending. Native errors, permissions and result secrecy unknown.
+[The contract](../../specs/break-up-large-numbers.md) has the texts of clean room answer 319 and the local argument policy. The earlier `GetLocale` and ICU model is gone.
 
 ## WowLuaEnv (`src/lua_api/env.rs`)
 
