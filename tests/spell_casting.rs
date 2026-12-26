@@ -150,11 +150,11 @@ fn cast_completes_and_heals_target() {
 fn instant_spell_does_not_show_cast_bar() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("create env");
-        // Avenger's Shield is harmful — needs hostile target
+        // Hammer of Justice is harmful — needs hostile target
         env.exec("TargetUnit('enemy1')").expect("target enemy1");
 
-        // Avenger's Shield is an instant cast.
-        env.exec("A_Admin.LearnSpell(31935); A_Admin.SetActionSlot(2, 31935)").expect("place Avenger's Shield");
+        // Hammer of Justice is an instant cast.
+        env.exec("A_Admin.LearnSpell(853); A_Admin.SetActionSlot(2, 853)").expect("place Hammer of Justice");
         env.exec("UseAction(2)").expect("UseAction(2)");
 
         let casting: bool = env
@@ -751,6 +751,8 @@ fn self_only_spell_succeeds_with_no_target() {
     }
 }
 
+/// Mists has no Devotion Aura (465).
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn paladin_aura_spell_applies_player_buff() {
     test_timeout! {
@@ -777,6 +779,12 @@ fn paladin_aura_spell_applies_player_buff() {
     }
 }
 
+/// Only these clients have Devotion Aura (465) and Crusader Aura (32223).
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wrath"
+))]
 #[test]
 fn paladin_aura_spell_replaces_previous_paladin_aura() {
     test_timeout! {
@@ -803,11 +811,12 @@ fn paladin_aura_spell_replaces_previous_paladin_aura() {
             .unwrap();
 
         assert!(!devotion_present, "new Paladin aura should replace the previous aura");
-        assert_eq!(crusader_name.as_deref(), Some(common::SPELL_32223));
+        assert_eq!(crusader_name.as_deref(), Some("Crusader Aura"));
         assert_eq!(helpful_count, 1);
     }
 }
 
+#[cfg(not(feature = "client-mists"))]
 prefork_full_ui_case! {
 fn paladin_aura_cast_refreshes_blizzard_buff_frame(env: &WowLuaEnv) {
     wrath_action_case!(callbacks::aura_cast_refresh);
@@ -854,7 +863,7 @@ fn paladin_aura_cast_refreshes_blizzard_buff_frame(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-mists")))]
 #[test]
 fn paladin_aura_cast_refreshes_blizzard_buff_frame() {
     wrath_action_case!(callbacks::aura_cast_refresh);
@@ -875,7 +884,7 @@ fn ui_error_message_wired_with_blizzard_ui(env: &WowLuaEnv) {
         assert!(exists, "UIErrorsFrame should exist");
 
         // Cast harmful spell on friendly target — should fire UI_ERROR_MESSAGE
-        env.exec("CastSpellByID(35395)").expect("CastSpellByID");
+        env.exec("A_Admin.LearnSpell(853); CastSpellByID(853)").expect("CastSpellByID");
 
         let errors = drain_test_errors(&env);
         assert!(

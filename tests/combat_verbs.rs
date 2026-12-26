@@ -1,5 +1,6 @@
 //! Integration tests for `src/lua_api/globals/combat_verbs.rs`.
 
+use crate::common::player_cast::{HEAL_SPELL, cast_to_the_end};
 use wow_ui_sim::client_profile::ACTIVE;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -94,12 +95,16 @@ fn cast_spell_by_id_populates_unit_casting_info() {
     assert_eq!(spell_id as u32, 19750);
 }
 
-/// No client has the spells 42 and 99999999 and the name.
+/// No client has the spells 42 and 99999999 and the name. Only Retail and PTR have Ebon Might
+/// (395296), which has a simulator record on each client.
 #[test]
 fn a_spell_that_does_not_exist_casts_nothing() {
-    env()
-        .exec(
-            r#"
+    let has_ebon_might = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    let env = env();
+    env.exec(&format!("HAS_EBON_MIGHT = {has_ebon_might}"))
+        .unwrap();
+    env.exec(
+        r#"
             local events = {}
             local frame = CreateFrame("Frame")
             for _, name in ipairs({ "SENT", "START", "SUCCEEDED", "FAILED", "FAILED_QUIET" }) do
@@ -109,12 +114,16 @@ fn a_spell_that_does_not_exist_casts_nothing() {
             A_Admin.SetActionSlot(1, 99999999)
             UseAction(1)
             CastSpellByID(42)
+            if not HAS_EBON_MIGHT then
+                A_Admin.LearnSpell(395296)
+                CastSpellByID(395296)
+            end
             CastSpellByName("No Such Spell")
             assert(UnitCastingInfo("player") == nil)
             assert(#events == 0, table.concat(events, " "))
             "#,
-        )
-        .expect("casts without a spell");
+    )
+    .expect("casts without a spell");
 }
 
 /// A spell that `CastSpellByID` casts, with the cast time of the client's `SpellCastTimes`.
@@ -614,8 +623,8 @@ fn a_cast_without_its_enemy_sends_failed_only() {
     env.exec(
         r#"
         ClearTarget()
-        A_Admin.LearnSpell(35395)
-        CastSpellByID(35395)
+        A_Admin.LearnSpell(853)
+        CastSpellByID(853)
         assert(eventNames() == "FAILED" and castEvents[1][1] == "player", eventNames())
         "#,
     )
@@ -836,7 +845,7 @@ fn a_cast_on_a_target_out_of_range_is_refused() {
         env.state()
             .borrow_mut()
             .action_spell_ranges
-            .entry(35395)
+            .entry(853)
             .or_insert_with(|| wow_ui_sim::c_api::action_spell_range::ActionSpellRange {
                 has_range_requirements: true,
                 in_range_by_guid: Default::default(),
@@ -845,12 +854,12 @@ fn a_cast_on_a_target_out_of_range_is_refused() {
             .insert(guid.clone(), in_range);
     };
     supply(false);
-    env.exec("A_Admin.LearnSpell(35395)").unwrap();
-    env.exec(r#"CastSpellByID(35395); assert(eventNames() == "FAILED", eventNames())"#)
+    env.exec("A_Admin.LearnSpell(853)").unwrap();
+    env.exec(r#"CastSpellByID(853); assert(eventNames() == "FAILED", eventNames())"#)
         .unwrap();
     supply(true);
     env.exec(
-        r#"CastSpellByID(35395); assert(eventNames() == "FAILED,SENT,SUCCEEDED", eventNames())"#,
+        r#"CastSpellByID(853); assert(eventNames() == "FAILED,SENT,SUCCEEDED", eventNames())"#,
     )
     .unwrap();
 }
@@ -870,14 +879,15 @@ fn the_unit_argument_selects_the_recipient_of_the_cast() {
         assert(SpellStopCasting())
 
         TargetUnit("party1")
-        local before = UnitHealth("party1")
+        partyHealth = UnitHealth("party1")
         A_Admin.SetPlayerHealth(50000, 200000)
-        A_Admin.LearnSpell(85673)
-        CastSpellByID(85673, "player")
-        assert(UnitHealth("player") == 70000 and UnitHealth("party1") == before)
+        A_Admin.SetGCD(0)
         "#
     ))
     .unwrap();
+    cast_to_the_end(&env, HEAL_SPELL, Some("player"));
+    env.exec(r#"assert(UnitHealth("player") == 70000 and UnitHealth("party1") == partyHealth)"#)
+        .unwrap();
 }
 
 #[test]
@@ -894,15 +904,14 @@ fn a_cast_on_the_pet_goes_on_only_if_the_pet_exists() {
     )
     .unwrap();
     env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+    env.exec(r#"assert(UnitExists("pet")); targetHealth = UnitHealth("target")"#)
+        .unwrap();
+    cast_to_the_end(&env, HEAL_SPELL, Some("pet"));
     env.exec(&format!(
         r#"
-        assert(UnitExists("pet"))
-        local health = UnitHealth("target")
-        A_Admin.LearnSpell(85673)
-        CastSpellByID(85673, "pet")
         local sent = castEvents[3]
         assert(sent.name == "SENT" and sent[{SENT_TARGET}] == UnitName("pet"), eventNames())
-        assert(castEvents[4].name == "SUCCEEDED" and UnitHealth("target") == health)
+        assert(eventNames():find("SUCCEEDED", 1, true) and UnitHealth("target") == targetHealth)
         "#
     ))
     .unwrap();
@@ -920,9 +929,14 @@ fn a_cast_on_the_target_of_the_target_uses_its_guid() {
         r#"
         assert(UnitExists("targettarget"))
         A_Admin.SetPlayerHealth(50000, 200000)
-        A_Admin.LearnSpell(85673)
-        CastSpellByID(85673, "targettarget")
-        assert(eventNames() == "SENT,SUCCEEDED" and UnitHealth("player") == 70000, eventNames())
+        "#,
+    )
+    .unwrap();
+    cast_to_the_end(&env, HEAL_SPELL, Some("targettarget"));
+    env.exec(
+        r#"
+        assert(eventNames():find("SUCCEEDED", 1, true) and not eventNames():find("FAILED", 1, true))
+        assert(UnitHealth("player") == 70000, eventNames())
         "#,
     )
     .unwrap();
@@ -1078,10 +1092,10 @@ fn a_unit_argument_without_a_unit_is_a_bad_target() {
     let env = env_with_enemy();
     env.exec(
         r#"
-        A_Admin.LearnSpell(35395)
-        CastSpellByID(35395, "party9")
+        A_Admin.LearnSpell(853)
+        CastSpellByID(853, "party9")
         assert(eventNames() == "FAILED", eventNames())
-        CastSpellByID(35395, "player")
+        CastSpellByID(853, "player")
         assert(eventNames() == "FAILED,FAILED", "the player is not an enemy")
         CastSpellByID(642, "party9")
         assert(eventNames() == "FAILED,FAILED,SENT,SUCCEEDED", eventNames())

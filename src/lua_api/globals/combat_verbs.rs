@@ -357,9 +357,7 @@ fn execute_spell(
     if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
         return open_spell_profession(state, spell_id, skill_line_id);
     }
-    if !crate::spell_lookup::spell_exists(spell_id)
-        && crate::spell_lookup::get_spell(spell_id).is_none()
-    {
+    if !crate::spell_lookup::spell_exists(spell_id) {
         return Ok(());
     }
 

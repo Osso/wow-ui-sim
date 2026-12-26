@@ -1,3 +1,4 @@
+use crate::common::player_cast::{DAMAGE_SPELL, HEAL_SPELL, cast_to_the_end};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
@@ -5,10 +6,11 @@ fn second_unit_filter_receives_modeled_player_and_target_health_events() {
     let env = WowLuaEnv::new().expect("create unit-event environment");
     env.exec(
         r#"
+        A_Admin.SetManualClock(1000)
         A_Admin.SetPlayerHealth(50000, 200000)
         A_Admin.SetTarget("Boss", 63, 1, true)
         A_Admin.SetTargetHealth(50000, 200000)
-        local bothCalls, playerCalls, targetCalls = {}, {}, {}
+        bothCalls, playerCalls, targetCalls = {}, {}, {}
         local function register(calls, unit1, unit2)
             local frame = CreateFrame("Frame")
             frame:RegisterUnitEvent("UNIT_HEALTH", unit1, unit2)
@@ -18,21 +20,27 @@ fn second_unit_filter_receives_modeled_player_and_target_health_events() {
             end)
             return frame
         end
-        local both = register(bothCalls, "player", "target")
+        both = register(bothCalls, "player", "target")
         register(playerCalls, "player")
         register(targetCalls, "target")
-
-        A_Admin.LearnSpell(85673)
-        A_Admin.LearnSpell(35395)
-        CastSpellByID(85673) -- Word of Glory heals player with an enemy target.
+        "#,
+    )
+    .expect("register the units");
+    cast_to_the_end(&env, HEAL_SPELL, None); // It heals the player with an enemy target.
+    env.exec(
+        r#"
         assert(UnitHealth("player") == 70000, "modeled heal must change player health")
         assert(table.concat(bothCalls, ",") == "player", "first unit must receive player heal")
         assert(table.concat(playerCalls, ",") == "player")
         assert(#targetCalls == 0, "target-only filter must suppress player heal")
-
-        A_Admin.SetGCD(0) -- The heal started the global cooldown.
-        CastSpellByID(35395) -- Crusader Strike damages the target.
-        assert(UnitHealth("target") == 35000, "modeled damage must change target health")
+        "#,
+    )
+    .expect("the heal of the player");
+    cast_to_the_end(&env, DAMAGE_SPELL.0, None);
+    let target_health: i32 = env.eval(r#"return UnitHealth("target")"#).unwrap();
+    assert_eq!(target_health, 50_000 - DAMAGE_SPELL.1);
+    env.exec(
+        r#"
         assert(table.concat(targetCalls, ",") == "target", "single-unit control receives damage")
         assert(table.concat(playerCalls, ",") == "player", "player-only filter suppresses target damage")
         assert(table.concat(bothCalls, ",") == "player,target", "second unit must receive target damage")
