@@ -1189,7 +1189,7 @@ fn does_spell_exist(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn has_spell_data(state: &LuaState, id: u32) -> LuaResult<bool> {
-    Ok(spells::get_spell_name(id).is_some() || is_supplied_pet_spell(&*borrow_state(state)?, id))
+    Ok(spells::spell_exists(id) || is_supplied_pet_spell(&*borrow_state(state)?, id))
 }
 
 /// The vendor pet bar loads the data of each spell on it, so a spell that the
@@ -1586,8 +1586,6 @@ fn request_load_spell_data(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = read_strict_spell_argument(state, "C_Spell.RequestLoadSpellData")? else {
         return Ok(0);
     };
-    // Include the complete profile spell-name catalog, not only the compact
-    // combat spell records: profession recipe loaders also request these IDs.
     let success = has_spell_data(state, id)?;
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,

@@ -8,7 +8,7 @@ One reader turns each `spellIdentifier` argument of `C_Spell` and of `C_SpellBoo
 - [ ] VERIFIED (Retail, PTR): another text finds a known spell of the player or the pet by name, and then the active override replaces it. A future spell has no name.
 - [ ] VERIFIED (PTR, Forever): when each entry of the name has a subtext, an entry with an active override must also have a known override; if none passes, the first entry is used. INFERRED: the set is the known-spell set.
 - [ ] VERIFIED (Retail, PTR): `FindSpellBookSlotForSpell` then searches the book for the base spell. The other `C_SpellBook` functions do not use this reader.
-- [ ] VERIFIED (Retail, PTR): `DoesSpellExist` tests the record of the final ID. INFERRED: the name of an unknown spell gives `false`.
+- [ ] VERIFIED (Retail, PTR): `DoesSpellExist` tests the client record of the final ID (`data/spell_ids`), also without a simulator record. INFERRED: the name of an unknown spell gives `false`.
 - [ ] INFERRED (Forever): the same reader and override step. `DoesSpellExist` with a name goes on to all spell records there and on Wrath, Era and Anniversary; the native rule is UNKNOWN.
 - [ ] Wrath, Mists, Era and Anniversary use their own list of known names (spec [spell cast times](spell-cast-times.md)) and have no override step.
 

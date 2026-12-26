@@ -774,6 +774,11 @@ fn test_spell_does_spell_exist() {
     assert!(exists);
     let no_exist: bool = env.eval("return C_Spell.DoesSpellExist(0)").unwrap();
     assert!(!no_exist);
+    // 439, Healing Potion, is in `SpellName` of each client; no client has the other ID.
+    let item_spell: bool = env.eval("return C_Spell.DoesSpellExist(439)").unwrap();
+    assert!(item_spell);
+    let above: bool = env.eval("return C_Spell.DoesSpellExist(99999999)").unwrap();
+    assert!(!above);
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
