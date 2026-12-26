@@ -9,6 +9,10 @@ Without `--published`, the names of the present lists are examined again. A new 
 `--published DIR`: `DIR/CLIENT.txt` has one published function per line (`Name` or `C_X.Name`).
 Sources of the reasons: the Blizzard UI cache and `data/secure-publication`.
 """
+# The present lists came from these dumps, which are not in the repository (SHA-256):
+#   retail.txt      eee08ca60e9a60af432caaeace399a9a0d0e73acef4fc8ae6ae07a6b8248958d
+#   ptr.txt         85848c00671b22c071c31f73612c37bf81d15a899261b8ea24057629c807b5ad
+#   wowforever.txt  4abb55cd994a42e58ec340b372a2eec42e048aa7c5b05f0721fbe415e1a39444
 import argparse
 import csv
 import re
@@ -43,7 +47,8 @@ BUILD_NAMES = {
 }
 
 # The client does not register these, although a stock file uses them or the census has a row.
-# Source: clean room answer 311; the first name is INFERRED, the others are VERIFIED.
+# Source: clean room answer 311. The first name is INFERRED: no image of the three clients has the
+# name of its table. The others are VERIFIED.
 # The census rows of `C_CombatLog` belong to `C_CombatLogSecure`.
 NOT_REGISTERED = {
     "C_ArtifactRelicForgeUI.IsAtForge",
