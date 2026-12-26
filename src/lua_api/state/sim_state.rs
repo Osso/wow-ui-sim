@@ -572,6 +572,7 @@ pub struct SimState {
     /// Explicit spell-ID usability inputs; missing entries classify as usable.
     pub spell_action_usability: HashMap<u32, crate::c_api::action_usability::ActionUsability>,
     pub usability_watch: crate::c_api::action_usability::UsabilityWatch,
+    pub stock_watch: crate::c_api::owned_stock::StockWatch,
     pub action_outfits: HashMap<u32, i64>,
     pub action_macros: HashMap<u32, u32>,
     pub equipped_gear_outfit_action_slots: HashSet<u32>,
@@ -591,6 +592,8 @@ pub struct SimState {
     pub bonus_bar_index: i32,
     /// The bonus bar changed since the last `UPDATE_BONUS_ACTIONBAR`.
     pub(crate) bonus_bar_changed: bool,
+    /// The aura of the mount changed since the last frame, which sends `UNIT_AURA`.
+    pub(crate) mount_aura_changed: bool,
     pub action_bar_state: ActionBarStateInfo,
     pub spell_range_visualization: crate::c_api::action_button_hover::SpellRangeVisualizationState,
     pub action_combat_range: crate::c_api::action_combat_range_check::ActionCombatRangeState,
@@ -1464,7 +1467,6 @@ pub struct SimState {
     pub arrow_callouts: ArrowCalloutState,
     pub gardenweald: GardenwealdState,
     pub viewed_artifact: ViewedArtifactState,
-    pub relic_forge_at_forge: bool,
     pub artifact_relic_items: HashSet<i32>,
     pub quest_log: Vec<u32>,
     pub quest_log_entries: QuestLogState,
@@ -1689,9 +1691,6 @@ pub struct SimState {
     pub achievement_search: AchievementSearchState,
     pub focused_achievement: Option<i32>,
     pub area_pois: HashMap<i32, AreaPoiInfo>,
-    /// INFERRED row048: ordered race POI identifiers per hub POI; empty by default.
-    #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-    pub quest_hub_dragonriding_races: HashMap<i32, Vec<i32>>,
     pub bnet_friends: Vec<BnetFriend>,
     /// INFERRED — R88g2 (native evidence pending): account of the selected Battle.net friend.
     /// The getter gives its current 1-based index.
@@ -2040,8 +2039,9 @@ pub struct SimState {
     /// The spells of the imported action bars. The captured character knew them, so the player
     /// knows them too, but his spell book does not list them. A class change keeps them.
     pub imported_bar_spells: ::std::collections::HashSet<u32>,
-    pub harmful_spells: ::std::collections::HashSet<u32>,
-    pub helpful_spells: ::std::collections::HashSet<u32>,
+    /// Classification from `A_Admin.SetSpellTargeting`; it wins over the spell table.
+    pub supplied_spell_targeting:
+        ::std::collections::HashMap<u32, crate::c_api::c_spell::SpellTargeting>,
     /// Explicit host booleans; only Retail/PTR publish the query, never inferred.
     pub item_dressability: HashMap<u32, bool>,
     /// Family values supplied for cached item records; absence means cache miss.

@@ -8,7 +8,7 @@
 //! - `GuildUninvite(name)`         — remove by name. Fires `GUILD_ROSTER_UPDATE`.
 //! - `GuildKick(name)`             — alias of `GuildUninvite`.
 //! - `GuildLeave()` — clears guild identity + roster.
-//!   Fires `GUILD_ROSTER_UPDATE`.
+//!   Fires `GUILD_ROSTER_UPDATE` and `PLAYER_GUILD_UPDATE`.
 //! - `GuildPromote(name)` — decrement member's rank_index (minimum 1).
 //!   Fires `GUILD_ROSTER_UPDATE`.
 //! - `GuildSetMOTD(text)`          — write `world.guild_motd`. Fires `GUILD_MOTD`.
@@ -20,8 +20,8 @@
 use crate::event::{Event, EventArg};
 use crate::lua_api::globals::guild_info::queue_roster_update;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::state_types::GuildMember;
+use crate::lua_api::methods::{borrow_state_mut, create_string};
+use crate::lua_api::state_types::{GuildMember, WorldState};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
@@ -33,7 +33,7 @@ fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-fn lowest_rank_index(world: &crate::lua_api::state_types::WorldState) -> i32 {
+fn lowest_rank_index(world: &WorldState) -> i32 {
     if world.guild_ranks.is_empty() {
         1
     } else {
@@ -88,21 +88,36 @@ fn guild_kick(state: &mut LuaState) -> LuaResult<u32> {
     guild_uninvite(state)
 }
 
-/// `GuildLeave()` — clear guild identity + roster, fire roster update.
+/// `C_GuildInfo.Leave()` — the player has no guild any more. Without a guild nothing happens.
+/// INFERRED: the roster update follows `PLAYER_GUILD_UPDATE`.
 pub(crate) fn guild_leave(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut st = borrow_state_mut(state)?;
-        st.world.guild_info_details = None;
-        st.world.guild_name = None;
-        st.world.guild_rank = None;
-        st.world.guild_num_members = 0;
-        st.world.guild_members.clear();
-        st.world.guild_motd.clear();
-        st.world.guild_club_id = None;
-        st.world.guild_is_officer = false;
+        if st.world.guild_name.is_none() {
+            return Ok(0);
+        }
+        clear_guild_state(&mut st.world);
+        queue_roster_update(&mut st);
     }
-    queue_roster_update(&mut *borrow_state_mut(state)?);
+    fire_player_guild_update(state)?;
     Ok(0)
+}
+
+fn clear_guild_state(world: &mut WorldState) {
+    world.guild_info_details = None;
+    world.guild_name = None;
+    world.guild_rank = None;
+    world.guild_num_members = 0;
+    world.guild_members.clear();
+    world.guild_motd.clear();
+    world.supplied_guild_club_id = None;
+    world.guild_is_officer = false;
+}
+
+/// The guild of the player changed; the payload is the unit.
+pub(crate) fn fire_player_guild_update(state: &mut LuaState) -> LuaResult<()> {
+    let player = create_string(state, "player");
+    dispatch_event_now(state, "PLAYER_GUILD_UPDATE", &[player])
 }
 
 /// `GuildPromote(name)` — bump the named member up one rank (minimum 1 =
@@ -168,6 +183,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GuildUninvite", guild_uninvite)?;
     LuaApiMut::register_function(lua, "GuildKick", guild_kick)?;
     LuaApiMut::register_function(lua, "GuildLeave", guild_leave)?;
+    LuaApiMut::register_function(lua, "GuildQuit", guild_leave)?;
     LuaApiMut::register_function(lua, "GuildPromote", guild_promote)?;
     LuaApiMut::register_function(lua, "GuildSetMOTD", guild_set_motd)?;
     LuaApiMut::register_function(lua, "RequestGuildRoster", request_guild_roster)?;

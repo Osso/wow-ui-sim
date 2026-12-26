@@ -17,6 +17,7 @@ mod event_helpers;
 pub mod event_log;
 pub mod game_menu_fixture;
 pub mod grouped_fixture;
+pub mod guild;
 pub mod item_use;
 pub mod lua_error_assertions;
 pub mod named_spells;
@@ -774,7 +775,7 @@ pub fn supply_connected_battle_net(env: &WowLuaEnv) {
 pub fn bnet_friend_index(env: &WowLuaEnv, account_name: &str) -> i32 {
     env.eval(&format!(
         r#"
-        for index = 1, C_BattleNet.GetNumFriends() do
+        for index = 1, (BNGetNumFriends()) do
             if C_BattleNet.GetFriendAccountInfo(index).accountName == {account_name:?} then
                 return index
             end

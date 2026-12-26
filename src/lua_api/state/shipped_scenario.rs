@@ -73,6 +73,7 @@ impl SimState {
             self.seed_vanilla_skills();
         }
         self.seed_scenario_mail();
+        crate::c_api::owned_stock::accept_stock(self);
     }
 
     #[cfg(feature = "client-retail")]
@@ -149,10 +150,8 @@ impl SimState {
 
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn seed_scenario_guild(&mut self) {
-        use crate::c_api::club_model::GUILD_ID;
         self.world.guild_id = 1;
         self.world.guild_player_rank = 2;
-        self.world.guild_club_id = Some(GUILD_ID.into());
         self.world.guild_members = vec![
             guild_member(&self.player.name, 2, true),
             guild_member("Arthax", 0, true),
@@ -160,8 +159,7 @@ impl SimState {
             guild_member("Jaina", 2, false),
         ];
         self.world.guild_num_members = self.world.guild_members.len() as i32;
-        self.clubs
-            .sync_guild(self.world.guild_name.as_deref(), &self.world.guild_members);
+        self.clubs.sync_guild(&self.world);
     }
 
     #[cfg(feature = "client-retail")]

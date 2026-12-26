@@ -107,7 +107,7 @@ fn macro_changes_send_the_list_event_and_the_bound_slots_in_native_order() {
 #[test]
 fn pickup_spell_sets_cursor_to_spell_variant() {
     let env = env();
-    env.exec("PickupSpell(12345)").unwrap();
+    env.exec("C_Spell.PickupSpell(12345)").unwrap();
     assert!(matches!(
         env.state().borrow().cursor_item,
         Some(CursorInfo::Spell { spell_id: 12345 })

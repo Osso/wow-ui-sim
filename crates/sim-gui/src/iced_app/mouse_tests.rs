@@ -103,39 +103,36 @@ fn mouse_focus_order_tracks_gui_hover_after_raise_and_lower() {
     let cursor = Point::new(400.0, 300.0);
 
     let _ = app.update(Message::CanvasEvent(CanvasMessage::MouseMove(cursor)));
-    let (before_get_mouse_focus, before_get_mouse_foci): (bool, bool) = app
+    let before_focus: bool = app
         .env
         .borrow()
-        .eval("return GetMouseFocus() == MouseFocusHigh, GetMouseFoci()[1] == MouseFocusHigh")
+        .eval("return GetMouseFoci()[1] == MouseFocusHigh")
         .expect("before Raise mouse focus query should succeed");
-    assert!(before_get_mouse_focus);
-    assert!(before_get_mouse_foci);
+    assert!(before_focus);
 
     app.env
         .borrow()
         .exec("MouseFocusLow:Raise()")
         .expect("low frame Raise should succeed");
     let _ = app.update(Message::CanvasEvent(CanvasMessage::MouseMove(cursor)));
-    let (after_raise_get_mouse_focus, after_raise_get_mouse_foci): (bool, bool) = app
+    let after_raise_focus: bool = app
         .env
         .borrow()
-        .eval("return GetMouseFocus() == MouseFocusHigh, GetMouseFoci()[1] == MouseFocusHigh")
+        .eval("return GetMouseFoci()[1] == MouseFocusHigh")
         .expect("after low Raise mouse focus query should succeed");
-    assert!(after_raise_get_mouse_focus);
-    assert!(after_raise_get_mouse_foci);
+    assert!(after_raise_focus);
 
     app.env
         .borrow()
         .exec("MouseFocusHigh:Lower()")
         .expect("high frame Lower should succeed");
     let _ = app.update(Message::CanvasEvent(CanvasMessage::MouseMove(cursor)));
-    let (after_lower_get_mouse_focus, after_lower_get_mouse_foci): (bool, bool) = app
+    let after_lower_focus: bool = app
         .env
         .borrow()
-        .eval("return GetMouseFocus() == MouseFocusHigh, GetMouseFoci()[1] == MouseFocusHigh")
+        .eval("return GetMouseFoci()[1] == MouseFocusHigh")
         .expect("after high Lower mouse focus query should succeed");
-    assert!(after_lower_get_mouse_focus);
-    assert!(after_lower_get_mouse_foci);
+    assert!(after_lower_focus);
 
     app.env
         .borrow()
@@ -143,12 +140,12 @@ fn mouse_focus_order_tracks_gui_hover_after_raise_and_lower() {
         .expect("mouse focus frames should hide");
     let _ = app.update(Message::CanvasEvent(CanvasMessage::MouseMove(cursor)));
 
-    let focus_cleared: (bool, bool) = app
+    let focus_cleared: bool = app
         .env
         .borrow()
-        .eval("return GetMouseFocus() == nil, GetMouseFoci()[1] == nil")
+        .eval("return GetMouseFoci()[1] == nil")
         .expect("cleared mouse focus should be readable");
-    assert_eq!(focus_cleared, (true, true));
+    assert!(focus_cleared);
 }
 
 #[cfg(feature = "client-mists")]

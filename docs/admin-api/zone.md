@@ -18,6 +18,19 @@ A_Admin.SetZone("Orgrimmar", 1637)
 print(GetZoneText())    -- "Orgrimmar"
 ```
 
+### A_Admin.SetPlayerMap(uiMapID)
+
+Sets the map of the player.
+
+- **uiMapID** `number` -- UiMap ID
+- **Affects:** `C_Map.GetBestMapForUnit("player")`
+- **Fires:** nothing
+- **Example:**
+```lua
+A_Admin.SetPlayerMap(84)
+print(C_Map.GetBestMapForUnit("player"))    -- 84
+```
+
 ### A_Admin.SetSubZone(name)
 
 Sets the current sub-zone name (interior area within a zone).

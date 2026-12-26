@@ -2,12 +2,14 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(not(feature = "client-ptr"))]
 use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
+#[cfg(not(modern_retail_api))]
 /// Run one call and the following timer pass; return every delivered event.
 fn delivered(env: &WowLuaEnv, code: &str) -> Vec<String> {
     event_log::install(env);
@@ -32,6 +34,7 @@ fn voice_chat_defaults_are_full_volume_unmuted_no_headset() {
 // ── GetMicrophoneVolume ───────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_microphone_volume_reads_current_value() {
     let env = env();
     env.state().borrow_mut().voice_chat.microphone_volume = 0.42;
@@ -42,6 +45,7 @@ fn get_microphone_volume_reads_current_value() {
 // ── SetMicrophoneVolume ───────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_microphone_volume_stores_and_sends_no_event() {
     // No client documents an event for this call.
     let env = env();
@@ -50,6 +54,7 @@ fn set_microphone_volume_stores_and_sends_no_event() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_microphone_volume_clamps_out_of_range() {
     let env = env();
     env.exec(
@@ -64,6 +69,7 @@ fn set_microphone_volume_clamps_out_of_range() {
 // ── SetOutputVolume ───────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_output_volume_stores_and_sends_no_event() {
     // No client documents an event for this call.
     let env = env();
@@ -74,6 +80,7 @@ fn set_output_volume_stores_and_sends_no_event() {
 // ── VoiceChatHeadsetModeCheck ─────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn headset_mode_check_flags_state_and_sends_no_event() {
     // No client documents an event for this call.
     let env = env();

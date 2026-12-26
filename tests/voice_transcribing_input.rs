@@ -126,7 +126,6 @@ fn transcription_input_is_independent_of_permission_and_channel_snapshots() {
     }
     env.exec(
         r#"
-        assert(#C_VoiceChat.GetChannels() == 0)
         assert(C_VoiceChat.GetActiveChannelID() == nil)
         assert(C_VoiceChat.IsTranscriptionAllowed() == false)
         assert(C_VoiceChat.IsTranscribing() == true)

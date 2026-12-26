@@ -139,9 +139,8 @@ fn change_form_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
 }
 
 fn mount_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
-    use crate::lua_api::globals::font_strings_collection::mount_journal;
     let mut lua = env.rilua_mut();
-    if let Err(error) = mount_journal::finish_mount_spell(lua.state_mut(), spell_id) {
+    if let Err(error) = crate::c_api::mount_summon::finish_mount_spell(lua.state_mut(), spell_id) {
         tracing::error!(%error, spell_id, "failed to mount after the cast");
     }
 }

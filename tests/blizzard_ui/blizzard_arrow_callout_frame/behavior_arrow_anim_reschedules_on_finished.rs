@@ -18,7 +18,7 @@ local anchor = CreateFrame("Frame", "AnimLoopCalloutAnchor", UIParent)
 anchor:SetSize(100, 40)
 anchor:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 200, -200)
 
-expect(C_ArrowCalloutManager.ShowCallout({
+A_Admin.FireEvent("SHOW_ARROW_CALLOUT", {
     calloutID = 90,
     calloutFrame = "AnimLoopCalloutAnchor",
     calloutDirection = Enum.ArrowCalloutDirection.Up,
@@ -26,7 +26,7 @@ expect(C_ArrowCalloutManager.ShowCallout({
     calloutText = "Loop",
     offsetX = 0,
     offsetY = 0,
-}), "ShowCallout should accept the animation-loop payload")
+})
 
 local callout = ArrowCalloutFrameManager.currentCallouts[90]
 local arrowPool = callout and callout.arrowPool and callout.arrowPool:GetPool("ArrowCalloutPointerUp")
@@ -118,7 +118,7 @@ if not anim then
 else
     probe.finishCountAfterHide = anim.__finishCount
     probe.playCountAfterHide = anim.__playCount
-    C_ArrowCalloutManager.HideCallout(probe.calloutID)
+    A_Admin.FireEvent("HIDE_ARROW_CALLOUT", probe.calloutID)
 
     if ArrowCalloutFrameManager.currentCallouts[probe.calloutID] ~= nil then
         table.insert(failures, "hiding the callout should clear the manager entry")

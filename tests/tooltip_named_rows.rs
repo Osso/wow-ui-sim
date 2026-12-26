@@ -44,7 +44,7 @@ fn item_link_text_is_readable_in_the_item_ref_tooltip() {
     let env = common::panel_fixtures::setup_env();
     env.exec(
         r#"
-        local name = GetItemInfo(6948)
+        local name = C_Item.GetItemInfo(6948)
         assert(name, "the item has a name")
         SetItemRef("item:6948", "|Hitem:6948|h[" .. name .. "]|h", "LeftButton")
         assert(ItemRefTooltip:IsShown(), "the link opens the tooltip")

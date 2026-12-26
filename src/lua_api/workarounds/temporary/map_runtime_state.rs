@@ -100,7 +100,7 @@ if type(C_MapExplorationInfo.GetExploredAreaIDsAtPosition) ~= "function" then
       return areas
     end
 
-    if mapID == C_Map.GetCurrentMapID() then
+    if mapID == C_Map.GetBestMapForUnit("player") then
       if point.x < 0.10 or point.y < 0.05 then
         return areas
       end
@@ -124,7 +124,7 @@ end
 
 if type(C_MapExplorationInfo.GetExploredMapTextures) ~= "function" then
   C_MapExplorationInfo.GetExploredMapTextures = function(mapID)
-    if mapID ~= C_Map.GetCurrentMapID() and mapID ~= 1 then
+    if mapID ~= C_Map.GetBestMapForUnit("player") and mapID ~= 1 then
       return {}
     end
     return __wow_map_exploration_overlays(mapID)
@@ -224,8 +224,6 @@ if MapUtil.GetDisplayableMapForPlayer == nil then
     if mapID == nil then
       if C_Map.GetFallbackWorldMapID then
         mapID = C_Map.GetFallbackWorldMapID()
-      elseif C_Map.GetCurrentMapID then
-        mapID = C_Map.GetCurrentMapID()
       else
         return 1
       end
@@ -241,12 +239,6 @@ if MapUtil.GetDisplayableMapForPlayer == nil then
       local fallbackMapID = C_Map.GetFallbackWorldMapID()
       if fallbackMapID ~= nil then
         return fallbackMapID
-      end
-    end
-    if C_Map and C_Map.GetCurrentMapID then
-      local currentMapID = C_Map.GetCurrentMapID()
-      if currentMapID ~= nil then
-        return currentMapID
       end
     end
     return 1
@@ -395,10 +387,7 @@ mod tests {
         let result: String = env
             .eval(
                 r#"
-                C_Map.SetMapForQuestLog(TEST_MAP)
-                if C_Map.GetCurrentMapID() ~= TEST_MAP then
-                    return "bad_current_map"
-                end
+                A_Admin.SetPlayerMap(TEST_MAP)
                 if C_Map.GetBestMapForUnit("player") ~= TEST_MAP then
                     return "bad_best_map"
                 end

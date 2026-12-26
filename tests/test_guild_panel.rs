@@ -763,23 +763,18 @@ fn c_guild_info_set_motd_round_trips_through_world_state() {
         local original = C_GuildInfo.GetMOTD()
         C_GuildInfo.SetMOTD("Mythic raid Friday 21:00 server.")
         local updated = C_GuildInfo.GetMOTD()
-        local roster = GetGuildRosterMOTD()
-        return original .. "|" .. updated .. "|" .. roster
+        return original .. "|" .. updated
     "#,
         )
         .expect("SetMOTD should round-trip via world state");
 
     let parts: Vec<&str> = result.split('|').collect();
-    assert_eq!(parts.len(), 3, "expected 3 parts, got {result}");
+    assert_eq!(parts.len(), 2, "expected 2 parts, got {result}");
     assert_eq!(
         parts[0], "Raid invites tonight at 20:00 server. Repairs are on for progression.",
         "initial MOTD should be seeded"
     );
     assert_eq!(parts[1], "Mythic raid Friday 21:00 server.");
-    assert_eq!(
-        parts[2], parts[1],
-        "GetGuildRosterMOTD must return the same world.guild_motd as C_GuildInfo.GetMOTD"
-    );
 }
 
 #[test]

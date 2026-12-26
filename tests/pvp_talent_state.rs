@@ -92,7 +92,7 @@ fn assert_inspect_pvp_slot_icon(env: &WowLuaEnv) {
         InspectFrame_Show("player")
         assert(INSPECTED_UNIT == "player")
         ShowUIPanel(InspectFrame)
-        FireEvent("INSPECT_READY", UnitGUID("player"))
+        A_Admin.FireEvent("INSPECT_READY", UnitGUID("player"))
         InspectSwitchTabs(2)
         assert(InspectFrame:IsShown() and InspectPVPFrame:IsShown())
         local slot = InspectPVPFrame.Slots[2]

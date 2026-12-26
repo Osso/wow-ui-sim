@@ -231,9 +231,9 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::WowForever)
     }
 
-    /// Retail and PTR expose these item APIs through their C_ namespaces.
+    /// Retail, PTR and Forever have these item functions only in their `C_*` namespaces.
     pub const fn has_legacy_item_globals(self) -> bool {
-        !matches!(self, Self::Retail | Self::Ptr)
+        !self.shares_retail_12_api()
     }
 
     /// Disable Midnight secrets on the four official Classic profiles.
@@ -327,12 +327,6 @@ impl ClientProfile {
     /// Retail, PTR and Forever use the supplied C_VignetteInfo model.
     pub const fn uses_vignette_info_model(self) -> bool {
         self.shares_retail_12_api()
-    }
-
-    /// The simulator infers the `Use:` line from the selected trigger-0 spell.
-    /// Retail spell selection is VERIFIED; native line emission is UNKNOWN.
-    pub(crate) const fn publishes_item_use_line(self) -> bool {
-        matches!(self, Self::Retail | Self::WowForever)
     }
 
     /// Retail and Forever dispatch native MapCanvas pin map-change handlers.

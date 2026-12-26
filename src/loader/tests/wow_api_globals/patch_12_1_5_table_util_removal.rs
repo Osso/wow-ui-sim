@@ -6,11 +6,11 @@ use crate::lua_api::WowLuaEnv;
 fn patch_12_1_5_table_util_removal() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
     let kind: String = env
-        .eval("return type(C_TableUtil.FindIndexedMismatch)")
+        .eval("return type(C_TableUtil and C_TableUtil.FindIndexedMismatch)")
         .expect("function lookup should evaluate");
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     assert_eq!(kind, "nil");
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     {
         assert_eq!(kind, "function");
         let mismatch: i32 = env

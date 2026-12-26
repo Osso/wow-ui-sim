@@ -8,7 +8,7 @@ The project-owned ServerSnapshot addon captures carried inventory into account S
 - [ ] Refresh on `BAG_UPDATE_DELAYED`, `BAG_CONTAINER_UPDATE` and world entry. Missing modern APIs, failed reads or an unready backpack omit the entire `bags` domain; never encode those as empty inventory or silently reuse a previous capture.
 - [ ] Import through the selected/latest character's real SavedVariables path, including snapshots with no action-bar data. Missing `bags` preserves existing inventory; a present domain authoritatively replaces carried containers and clears stale/empty slots and unequipped bags.
 - [ ] Use captured capacities for container size/free-slot queries and inventory placement, including reagent slots beyond the former fixed 16-slot limit. Preserve exact captured item links.
-- [ ] Validate the complete bag domain before mutations. Report invalid capacities, IDs/counts, out-of-range slots, incomplete container ranges and conflicting equipment mappings with field context. Preserve non-carried storage and non-bag equipment; notify listeners only after the complete state is installed.
+- [ ] Validate the complete bag domain before mutations. Report invalid capacities, IDs/counts, out-of-range slots, incomplete container ranges and conflicting equipment mappings with field context. Preserve non-carried storage and non-bag equipment; notify listeners only after the complete state is installed. Send the bag events, but no `ITEM_COUNT_CHANGED` and no `ACTIONBAR_SLOT_CHANGED`: the items are not new.
 
 ## Payload
 

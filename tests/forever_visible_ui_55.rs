@@ -38,7 +38,7 @@ const AUDIT55_BOOK: &str = r#"
     A_Admin.SetPlayerLevel(40)
     SetCVar('ShowAllSpellRanks', 0)
     A_Admin.ClearActionBars()
-    ToggleSpellBook(); A_Admin.AdvanceTime(.6)
+    PlayerSpellsUtil.ToggleSpellBookFrame(); A_Admin.AdvanceTime(.6)
     local book = PlayerSpellsFrame.SpellBookFrame
     book:GoToSpell(spell, true); A_Admin.AdvanceTime(.6)
     local row

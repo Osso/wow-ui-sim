@@ -53,7 +53,7 @@ const HYBRID_MAP_CHECK: &str = r#"
 
 const HYBRID_RADIUS_CHECK: &str = r#"
     assert(C_AddOns.IsAddOnLoaded("Blizzard_HybridMinimap"))
-    local mapID = C_Map.GetCurrentMapID()
+    local mapID = C_Map.GetBestMapForUnit('player')
     A_Admin.SetMinimapViewRadius(100)
     assert(HybridMinimap:SetMapID(mapID))
     local first = HybridMinimap.MapCanvas:GetWidth()

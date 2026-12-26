@@ -3,6 +3,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 use crate::common::event_log;
+use crate::common::guild::supply_default_guild;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
@@ -19,7 +20,7 @@ fn fired(env: &WowLuaEnv, name: &str) -> bool {
 #[test]
 fn guild_invite_appends_member_at_lowest_rank_and_fires_roster() {
     let env = env();
-    env.exec(r#"GuildInvite("Recruit1")"#).unwrap();
+    env.exec(r#"C_GuildInfo.Invite("Recruit1")"#).unwrap();
     let st = env.state().borrow();
     let member = st
         .world
@@ -40,7 +41,7 @@ fn guild_invite_appends_member_at_lowest_rank_and_fires_roster() {
 fn guild_invite_empty_name_is_noop() {
     let env = env();
     let before = env.state().borrow().world.guild_members.len();
-    env.exec(r#"GuildInvite("")"#).unwrap();
+    env.exec(r#"C_GuildInfo.Invite("")"#).unwrap();
     assert_eq!(env.state().borrow().world.guild_members.len(), before);
 }
 
@@ -50,11 +51,11 @@ fn guild_invite_empty_name_is_noop() {
 fn guild_uninvite_removes_by_name_and_fires_roster() {
     let env = env();
     env.exec(
-        r#"GuildInvite("Bob")
-               GuildInvite("Alice")"#,
+        r#"C_GuildInfo.Invite("Bob")
+               C_GuildInfo.Invite("Alice")"#,
     )
     .unwrap();
-    env.exec(r#"GuildUninvite("Bob")"#).unwrap();
+    env.exec(r#"C_GuildInfo.Uninvite("Bob")"#).unwrap();
     let st = env.state().borrow();
     assert!(st.world.guild_members.iter().all(|m| m.name != "Bob"));
     assert!(st.world.guild_members.iter().any(|m| m.name == "Alice"));
@@ -63,9 +64,10 @@ fn guild_uninvite_removes_by_name_and_fires_roster() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn guild_kick_aliases_guild_uninvite() {
     let env = env();
-    env.exec(r#"GuildInvite("Carol")"#).unwrap();
+    env.exec(r#"C_GuildInfo.Invite("Carol")"#).unwrap();
     env.exec(r#"GuildKick("Carol")"#).unwrap();
     let st = env.state().borrow();
     assert!(st.world.guild_members.iter().all(|m| m.name != "Carol"));
@@ -75,7 +77,7 @@ fn guild_kick_aliases_guild_uninvite() {
 fn guild_uninvite_unknown_is_noop() {
     let env = env();
     let before = env.state().borrow().world.guild_members.len();
-    env.exec(r#"GuildUninvite("Nobody")"#).unwrap();
+    env.exec(r#"C_GuildInfo.Uninvite("Nobody")"#).unwrap();
     assert_eq!(env.state().borrow().world.guild_members.len(), before);
 }
 
@@ -84,12 +86,13 @@ fn guild_uninvite_unknown_is_noop() {
 #[test]
 fn guild_leave_clears_identity_and_roster() {
     let env = env();
+    supply_default_guild(&env);
     env.exec(
-        r#"GuildInvite("Someone")
-               GuildSetMOTD("Farewell")"#,
+        r#"C_GuildInfo.Invite("Someone")
+               C_GuildInfo.SetMOTD("Farewell")"#,
     )
     .unwrap();
-    env.exec("GuildLeave()").unwrap();
+    env.exec("C_GuildInfo.Leave()").unwrap();
     let st = env.state().borrow();
     assert!(st.world.guild_name.is_none());
     assert!(st.world.guild_rank.is_none());
@@ -105,7 +108,7 @@ fn guild_leave_clears_identity_and_roster() {
 #[test]
 fn guild_promote_decrements_rank_index() {
     let env = env();
-    env.exec(r#"GuildInvite("Alice")"#).unwrap();
+    env.exec(r#"C_GuildInfo.Invite("Alice")"#).unwrap();
     let initial_rank = env
         .state()
         .borrow()
@@ -114,7 +117,7 @@ fn guild_promote_decrements_rank_index() {
         .last()
         .map(|m| m.rank_index)
         .unwrap();
-    env.exec(r#"GuildPromote("Alice")"#).unwrap();
+    env.exec(r#"C_GuildInfo.Promote("Alice")"#).unwrap();
     let new_rank = env
         .state()
         .borrow()
@@ -135,7 +138,7 @@ fn guild_promote_decrements_rank_index() {
 #[test]
 fn guild_promote_unknown_is_noop() {
     let env = env();
-    env.exec(r#"GuildPromote("Nobody")"#).unwrap();
+    env.exec(r#"C_GuildInfo.Promote("Nobody")"#).unwrap();
     // Must not panic; no fired assertion because no event should queue.
 }
 
@@ -144,7 +147,8 @@ fn guild_promote_unknown_is_noop() {
 #[test]
 fn guild_set_motd_writes_world_field_and_fires_motd() {
     let env = env();
-    env.exec(r#"GuildSetMOTD("Weekly raid Tuesday!")"#).unwrap();
+    env.exec(r#"C_GuildInfo.SetMOTD("Weekly raid Tuesday!")"#)
+        .unwrap();
     let st = env.state().borrow();
     assert_eq!(st.world.guild_motd, "Weekly raid Tuesday!");
     drop(st);
@@ -156,8 +160,8 @@ fn guild_set_motd_writes_world_field_and_fires_motd() {
 fn guild_set_motd_empty_clears_motd() {
     let env = env();
     env.exec(
-        r#"GuildSetMOTD("Old MOTD")
-               GuildSetMOTD("")"#,
+        r#"C_GuildInfo.SetMOTD("Old MOTD")
+               C_GuildInfo.SetMOTD("")"#,
     )
     .unwrap();
     assert!(env.state().borrow().world.guild_motd.is_empty());
@@ -166,6 +170,7 @@ fn guild_set_motd_empty_clears_motd() {
 // ── RequestGuildRoster / RequestGuildChallengeInfo ────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn request_guild_roster_fires_event() {
     let env = env();
     env.exec("RequestGuildRoster()").unwrap();

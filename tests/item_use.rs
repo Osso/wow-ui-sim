@@ -81,7 +81,7 @@ fn global_text(env: &WowLuaEnv, name: &str) -> String {
 fn a_drink_is_cast_and_leaves_its_stack_before_the_cooldown_event() {
     let env = env();
     assert_eq!(
-        events(&env, "UseContainerItem(0, 1)"),
+        events(&env, "C_Container.UseContainerItem(0, 1)"),
         [
             "UNIT_SPELLCAST_SENT",
             "UNIT_SPELLCAST_SUCCEEDED",
@@ -96,10 +96,13 @@ fn a_drink_is_cast_and_leaves_its_stack_before_the_cooldown_event() {
 #[test]
 fn a_flag_in_the_place_of_the_unit_is_ignored() {
     let env = env();
-    run(&env, "UseContainerItem(0, 1, true) check(stack(1), 4)");
     run(
         &env,
-        "A_Admin.AdvanceTime(2) UseContainerItem(0, 1, {}) check(stack(1), 3)",
+        "C_Container.UseContainerItem(0, 1, true) check(stack(1), 4)",
+    );
+    run(
+        &env,
+        "A_Admin.AdvanceTime(2) C_Container.UseContainerItem(0, 1, {}) check(stack(1), 3)",
     );
 }
 
@@ -107,7 +110,7 @@ fn a_flag_in_the_place_of_the_unit_is_ignored() {
 fn an_item_without_a_use_spell_does_nothing() {
     let env = env();
     run(&env, "A_Admin.AddBagItem(0, 3, 2589, 7)");
-    let events = events(&env, "UseContainerItem(0, 3)");
+    let events = events(&env, "C_Container.UseContainerItem(0, 3)");
     assert_eq!(events, Vec::<String>::new());
     run(&env, "check(stack(3), 7) check(cooldown(2589), 0)");
 }
@@ -118,9 +121,9 @@ fn an_item_on_cooldown_gives_its_error_and_a_failed_cast() {
     let env = env();
     run(
         &env,
-        "UseContainerItem(0, 2) check(stack(2), 4) assert(cooldown(POTION) >= 60)",
+        "C_Container.UseContainerItem(0, 2) check(stack(2), 4) assert(cooldown(POTION) >= 60)",
     );
-    let again = "UseContainerItem(0, 2)";
+    let again = "C_Container.UseContainerItem(0, 2)";
     assert_eq!(
         events(&env, again),
         ["UI_ERROR_MESSAGE", "UNIT_SPELLCAST_FAILED"]
@@ -139,7 +142,7 @@ fn an_item_on_cooldown_gives_its_error_and_a_failed_cast() {
 fn a_drink_is_refused_in_combat() {
     let env = env();
     run(&env, "A_Admin.SetInCombat(true)");
-    let drink = "UseContainerItem(0, 1)";
+    let drink = "C_Container.UseContainerItem(0, 1)";
     assert_eq!(
         events(&env, drink),
         ["UI_ERROR_MESSAGE", "UNIT_SPELLCAST_FAILED"]
@@ -159,7 +162,7 @@ fn an_item_of_a_higher_level_gives_no_cast_event() {
         &env,
         "A_Admin.AddBagItem(0, 3, 13446, 2) A_Admin.SetPlayerLevel(1)",
     );
-    let drink = "UseContainerItem(0, 3)";
+    let drink = "C_Container.UseContainerItem(0, 3)";
     assert_eq!(events(&env, drink), ["UI_ERROR_MESSAGE"]);
     let error = if cfg!(modern_retail_api) {
         "ERR_SCALING_STAT_ITEM_LEVEL_TOO_LOW"
@@ -180,13 +183,13 @@ fn two_potions_share_the_cooldown_of_their_category() {
         LESSER = 858
         A_Admin.AddBagItem(0, 3, LESSER, 5)
         check(cooldown(LESSER), 0)
-        UseContainerItem(0, 2)
+        C_Container.UseContainerItem(0, 2)
         assert(cooldown(POTION) >= 60)
         check(cooldown(LESSER), cooldown(POTION))
         "#,
     );
     assert_eq!(
-        events(&env, "UseContainerItem(0, 3)"),
+        events(&env, "C_Container.UseContainerItem(0, 3)"),
         ["UI_ERROR_MESSAGE", "UNIT_SPELLCAST_FAILED"]
     );
     run(&env, "check(stack(2), 4) check(stack(3), 5)");
@@ -224,7 +227,7 @@ fn a_time_of_zero_of_the_item_replaces_the_time_of_its_spell() {
     } else {
         235517
     };
-    let script = format!("A_Admin.AddBagItem(0, 3, {item}, 1) UseContainerItem(0, 3)");
+    let script = format!("A_Admin.AddBagItem(0, 3, {item}, 1) C_Container.UseContainerItem(0, 3)");
     let events = events(&env, &script);
     assert!(
         events.iter().any(|name| name == "UNIT_SPELLCAST_SUCCEEDED"),
@@ -243,14 +246,14 @@ fn the_cooldown_of_a_hearthstone_starts_at_the_end_of_its_cast() {
         &env,
         r#"
         A_Admin.AddBagItem(0, 3, 6948, 1)
-        UseContainerItem(0, 3)
+        C_Container.UseContainerItem(0, 3)
         assert(cooldown(6948) < 2)
         A_Admin.AdvanceTime(5)
         check(cooldown(6948), 0)
         "#,
     );
     assert_eq!(
-        events(&env, "UseContainerItem(0, 3)"),
+        events(&env, "C_Container.UseContainerItem(0, 3)"),
         Vec::<String>::new(),
         "a second use during the cast ends silently"
     );
@@ -282,7 +285,7 @@ fn a_stopped_cast_starts_no_cooldown() {
         &env,
         r#"
         A_Admin.AddBagItem(0, 3, 6948, 1)
-        UseContainerItem(0, 3)
+        C_Container.UseContainerItem(0, 3)
         A_Admin.AdvanceTime(5)
         assert(SpellStopCasting())
         A_Admin.AdvanceTime(10)
@@ -328,18 +331,18 @@ fn an_action_button_uses_counts_and_cools_the_item_of_a_bag() {
         &env,
         r#"
         A_Admin.ClearActionSlot(1)
-        PickupContainerItem(0, 1)
+        C_Container.PickupContainerItem(0, 1)
         PlaceAction(1)
         ClearCursor()
         local kind, id = GetActionInfo(1)
         assert(kind == "item" and id == WATER, tostring(kind) .. " " .. tostring(id))
         check(stack(1), 5)
-        check(C_ActionBar.GetActionCount(1), 5)
+        check(C_ActionBar.GetActionUseCount(1), 5)
         assert(C_ActionBar.IsItemAction(1) and C_ActionBar.IsStackableAction(1))
         assert(not C_ActionBar.IsEquippedAction(1))
         UseAction(1)
         check(stack(1), 4)
-        check(C_ActionBar.GetActionCount(1), 4)
+        check(C_ActionBar.GetActionUseCount(1), 4)
         check(C_ActionBar.GetActionCooldown(1).duration, 1)
         "#,
     );
@@ -396,7 +399,7 @@ fn each_use_takes_one_charge_and_the_last_one_takes_the_item() {
     run(&env, CHARGES);
     run(&env, "A_Admin.AddBagItem(0, 3, GOBLET, 1)");
     for left in [2, 1] {
-        finish(&env, "UseContainerItem(0, 3)");
+        finish(&env, "C_Container.UseContainerItem(0, 3)");
         run(
             &env,
             &format!(
@@ -404,7 +407,7 @@ fn each_use_takes_one_charge_and_the_last_one_takes_the_item() {
             ),
         );
     }
-    finish(&env, "UseContainerItem(0, 3)");
+    finish(&env, "C_Container.UseContainerItem(0, 3)");
     run(&env, "check(stack(3), nil) check(uses(GOBLET), 0)");
 }
 
@@ -413,7 +416,7 @@ fn a_moved_item_keeps_its_used_charges() {
     let env = env();
     run(&env, CHARGES);
     run(&env, "A_Admin.AddBagItem(0, 3, DEFLECTOR, 1)");
-    finish(&env, "UseContainerItem(0, 3)");
+    finish(&env, "C_Container.UseContainerItem(0, 3)");
     run(
         &env,
         r#"
@@ -435,10 +438,10 @@ fn an_item_that_stays_is_refused_without_charges() {
     run(&env, CHARGES);
     run(&env, "A_Admin.AddBagItem(0, 3, FLARE, 1)");
     for _ in 0..10 {
-        finish(&env, "UseContainerItem(0, 3)");
+        finish(&env, "C_Container.UseContainerItem(0, 3)");
     }
     run(&env, "check(stack(3), 1) check(uses(FLARE), 1)");
-    let shoot = "UseContainerItem(0, 3)";
+    let shoot = "C_Container.UseContainerItem(0, 3)";
     assert_eq!(events(&env, shoot), ["UI_ERROR_MESSAGE"]);
     assert_eq!(
         error_text(&env, shoot),
@@ -457,7 +460,7 @@ fn a_button_shows_the_charges_and_hears_of_each_use() {
         r#"
         A_Admin.ClearActionSlot(1)
         A_Admin.AddBagItem(0, 3, GOBLET, 1)
-        PickupContainerItem(0, 3)
+        C_Container.PickupContainerItem(0, 3)
         PlaceAction(1)
         ClearCursor()
         assert(C_ActionBar.IsConsumableAction(1) and not C_ActionBar.IsStackableAction(1))
@@ -491,7 +494,7 @@ fn a_button_of_an_item_that_stays_shows_no_count() {
         r#"
         A_Admin.ClearActionSlot(1)
         A_Admin.AddBagItem(0, 3, FLARE, 1)
-        PickupContainerItem(0, 3)
+        C_Container.PickupContainerItem(0, 3)
         PlaceAction(1)
         ClearCursor()
         assert(not C_ActionBar.IsConsumableAction(1))
@@ -516,7 +519,7 @@ fn a_macro_slot_counts_and_cools_its_item() {
         "##,
     );
     event_log::take(&env);
-    run(&env, "UseContainerItem(0, 2)");
+    run(&env, "C_Container.UseContainerItem(0, 2)");
     let events = event_log::take(&env);
     assert!(has(&events, "ACTIONBAR_SLOT_CHANGED|1"), "{events:?}");
     run(
@@ -539,14 +542,14 @@ fn the_slot_of_a_used_recipe_shows_the_learned_spell() {
         r#"
         A_Admin.ClearActionSlot(1)
         A_Admin.AddBagItem(0, 3, 2553, 1)
-        PickupContainerItem(0, 3)
+        C_Container.PickupContainerItem(0, 3)
         PlaceAction(1)
         ClearCursor()
         check((GetActionInfo(1)), "item")
         A_Admin.LearnSpell(3230)
         "#,
     );
-    finish(&env, "UseContainerItem(0, 3)");
+    finish(&env, "C_Container.UseContainerItem(0, 3)");
     run(
         &env,
         r#"
@@ -583,7 +586,7 @@ fn a_tooltip_shows_the_charges_that_are_left() {
         "#,
     );
     for _ in 0..10 {
-        finish(&env, "UseContainerItem(0, 3)");
+        finish(&env, "C_Container.UseContainerItem(0, 3)");
     }
     run(
         &env,
@@ -603,7 +606,7 @@ fn an_item_with_a_mount_spell_mounts_the_player() {
         &env,
         r#"
         A_Admin.AddBagItem(0, 3, 18776, 1)
-        UseContainerItem(0, 3)
+        C_Container.UseContainerItem(0, 3)
         assert(not IsMounted())
         A_Admin.AdvanceTime(5)
         "#,

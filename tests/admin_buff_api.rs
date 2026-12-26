@@ -288,6 +288,7 @@ fn test_clear_buffs_does_not_error_on_empty() {
 // ============================================================================
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_global_get_player_aura_by_spell_id_finds_added_buff() {
     let env = env();
     let (found, name): (bool, String) = env

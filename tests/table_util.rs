@@ -142,8 +142,8 @@ fn table_count_errors_for_missing_argument() {
     assert!(!ok, "missing input should raise like nil");
 }
 
-// Retail retirement: 574474f73; PTR retirement: ac40ca2cd.
-#[cfg(any(feature = "profile-retail", feature = "retail-12-1-5"))]
+// Retail retirement: 574474f73; PTR retirement: ac40ca2cd. The Forever list has no such name.
+#[cfg(modern_retail_api)]
 #[test]
 fn table_util_find_indexed_mismatch_is_retired() {
     let env = env();
@@ -153,7 +153,7 @@ fn table_util_find_indexed_mismatch_is_retired() {
     assert!(absent);
 }
 
-#[cfg(not(any(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn table_util_find_indexed_mismatch_returns_nil_for_equal_arrays() {
     let env = env();
@@ -169,7 +169,7 @@ fn table_util_find_indexed_mismatch_returns_nil_for_equal_arrays() {
     assert_eq!(mismatch_index, None, "equal arrays should not mismatch");
 }
 
-#[cfg(not(any(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn table_util_find_indexed_mismatch_returns_first_mismatch_index() {
     let env = env();
@@ -189,7 +189,7 @@ fn table_util_find_indexed_mismatch_returns_first_mismatch_index() {
     );
 }
 
-#[cfg(not(any(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn table_util_find_indexed_mismatch_detects_length_difference() {
     let env = env();
@@ -209,7 +209,7 @@ fn table_util_find_indexed_mismatch_detects_length_difference() {
     );
 }
 
-#[cfg(not(any(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn table_util_find_indexed_mismatch_supports_comparator_function() {
     let env = env();
@@ -232,7 +232,7 @@ fn table_util_find_indexed_mismatch_supports_comparator_function() {
     );
 }
 
-#[cfg(not(any(feature = "profile-retail", feature = "retail-12-1-5")))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn table_util_find_indexed_mismatch_returns_nil_for_non_tables() {
     let env = env();

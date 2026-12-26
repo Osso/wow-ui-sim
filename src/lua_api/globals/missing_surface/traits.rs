@@ -103,7 +103,8 @@ fn current_spec_id_from_sim(sim: &crate::lua_api::SimState) -> Option<u32> {
     sim.talents.view_spec_id.or_else(|| player_spec_id(sim))
 }
 
-fn player_spec_id(state: &crate::lua_api::SimState) -> Option<u32> {
+/// The active specialization of the player.
+pub(crate) fn player_spec_id(state: &crate::lua_api::SimState) -> Option<u32> {
     specializations::specs_for_class(state.player.class_index as u32)
         .nth(state.player.active_spec_index.max(1) as usize - 1)
         .map(|spec| spec.id)

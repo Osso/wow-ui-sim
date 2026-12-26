@@ -18,13 +18,12 @@ local function observe()
     local info
     if index ~= nil then info = C_QuestLog.GetInfo(index) end
     local count = C_QuestLog.GetNumQuestWatches()
-    local ids, occurrences, watchLogIndex = {}, 0, nil
+    local ids, occurrences = {}, 0
     for watchIndex = 1, count do
         local watchedID = C_QuestLog.GetQuestIDForQuestWatchIndex(watchIndex)
         ids[watchIndex] = tostring(watchedID)
         if watchedID == id then
             occurrences = occurrences + 1
-            watchLogIndex = GetQuestIndexForWatch(watchIndex)
         end
     end
     return {
@@ -34,7 +33,6 @@ local function observe()
         world = info and info.isWorldQuest,
         watchType = C_QuestLog.GetQuestWatchType(id), count = count,
         ids = table.concat(ids, ","), occurrences = occurrences,
-        watchLogIndex = watchLogIndex,
     }
 end
 
@@ -45,7 +43,6 @@ local function describe(stage, value)
         .. " difficulty=" .. tostring(value.difficulty) .. " world=" .. tostring(value.world)
         .. " watchType=" .. tostring(value.watchType) .. " watchCount=" .. tostring(value.count)
         .. " watchIDs=" .. value.ids .. " occurrences=" .. tostring(value.occurrences)
-        .. " watchLogIndex=" .. tostring(value.watchLogIndex)
 end
 
 local before = observe()
@@ -74,7 +71,6 @@ if needsWatch then
 end
 local watchCoherent = added == needsWatch and watched.watchType == expectedType
     and watched.occurrences == 1 and watched.count == expectedCount
-    and watched.watchLogIndex == watched.index
 local report = "offerID=" .. tostring(id) .. " title=" .. title
     .. " offerLevel=" .. tostring(level) .. " questInfoID=" .. tostring(offer.questInfoID)
     .. " selectedID=" .. tostring(selectedID)

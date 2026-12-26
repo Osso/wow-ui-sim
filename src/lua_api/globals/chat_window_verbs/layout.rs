@@ -209,13 +209,13 @@ fn restore_window_records(sim: &mut crate::lua_api::SimState, names: Vec<String>
 
 pub(super) fn register_layout_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ResetChatWindows", reset_chat_windows)?;
-    #[cfg(not(any(feature = "client-wowforever", feature = "client-wrath")))]
+    #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "ResetChatColors", reset_chat_colors)?;
     LuaApiMut::register_function(lua, "GetChatWindowInfo", get_chat_window_info)?;
     LuaApiMut::register_function(lua, "SetChatWindowName", set_chat_window_name)?;
     LuaApiMut::register_function(lua, "SetChatWindowShown", set_chat_window_shown)?;
     LuaApiMut::register_function(lua, "SetChatWindowDocked", set_chat_window_docked)?;
-    #[cfg(not(any(feature = "client-wowforever", feature = "client-wrath")))]
+    #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "RedockChatWindows", redock_chat_windows)?;
     register_saved_geometry_verbs(lua)
 }
@@ -244,8 +244,8 @@ fn register_saved_geometry_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-// VERIFIED R88h165 §7 (Retail 70688), INFERRED on the classics: enabled slots keep their own numeric order.
-#[cfg(not(any(feature = "client-wowforever", feature = "client-wrath")))]
+// VERIFIED R88h165 §7 (Retail 70688), INFERRED on Forever and the classics: enabled slots keep their own numeric order.
+#[cfg(not(feature = "client-wrath"))]
 fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
@@ -267,7 +267,7 @@ fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // VERIFIED on Mists, INFERRED on the others: this reset sends no event.
-#[cfg(not(any(feature = "client-wowforever", feature = "client-wrath")))]
+#[cfg(not(feature = "client-wrath"))]
 fn reset_chat_colors(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.chat_type_colors.clear();
     Ok(0)

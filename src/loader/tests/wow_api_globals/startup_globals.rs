@@ -171,23 +171,16 @@ fn test_patch_12_1_duration_binding_reference_lifetime_and_identity() {
 #[test]
 fn test_patch_12_0_7_safe_global_bridges() {
     let env = WowLuaEnv::new().unwrap();
-    let retail_12_1_5 = cfg!(feature = "retail-12-1-5");
-    let ping_check = if retail_12_1_5 {
+    env.exec(
         r#"
         assert(C_PingSecure == nil)
         assert(__secureenv.C_PingSecure.ClearPendingPingOffScreenCallback == nil)
-        __secureenv.C_PingSecure.SetPendingPingOffScreenCallback(function() return "ping" end)
-        assert(type(GetSecurePendingPingOffScreenCallback()) == "function")
-        "#
-    } else {
-        r#"
-        C_PingSecure.SetPendingPingOffScreenCallback(function() return "ping" end)
-        assert(type(GetSecurePendingPingOffScreenCallback()) == "function")
-        C_PingSecure.ClearPendingPingOffScreenCallback()
-        assert(GetSecurePendingPingOffScreenCallback() == nil)
-        "#
-    };
-    env.exec(ping_check).unwrap();
+        local callback = function() return "ping" end
+        __secureenv.C_PingSecure.SetPendingPingOffScreenCallback(callback)
+        assert(__wow_ping_secure_callbacks.pendingPingOffScreen == callback)
+        "#,
+    )
+    .unwrap();
     supply_bridge_inputs(&env);
     let result: String = env.eval(SAFE_GLOBAL_BRIDGES).unwrap();
     assert_eq!(result, "ok");
@@ -211,10 +204,10 @@ fn supply_bridge_inputs(env: &WowLuaEnv) {
 
 #[cfg(feature = "retail-12-0-7")]
 const SAFE_GLOBAL_BRIDGES: &str = r#"
-            local initialBNetFriends = C_BattleNet.GetNumFriends()
+            local initialBNetFriends = BNGetNumFriends()
             if select('#', C_BattleNet.InviteFriend(64217)) ~= 0 then return "bnet-invite-arity" end
             C_BattleNet.InviteFriend(64217)
-            if C_BattleNet.GetNumFriends() ~= initialBNetFriends then return "bnet-fabricated-friend" end
+            if BNGetNumFriends() ~= initialBNetFriends then return "bnet-fabricated-friend" end
             if type(C_Container.CalculateTotalNumberOfFreeBagSlots()) ~= "number" then return "container-free" end
             if C_DelvesUI.GetDelveEntranceTitleString(1) ~= nil then return "delve-title" end
             if type(C_DelvesUI.GetWorldTierDifficultyForActivePlayer()) ~= "number" then return "delve-world-tier" end
@@ -255,7 +248,7 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
             if GetReadyCheckStatus("player") ~= "notready" then return "ready-declined-status" end
             C_PartyInfo.DemoteAssistant("player")
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("player")) ~= false then return "party-guid-solo" end
-            InviteToGroup("Anduin")
+            C_PartyInfo.InviteUnit("Anduin")
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("player")) ~= true then return "party-guid-player" end
             if C_PartyInfo.IsGUIDInGroup(UnitGUID("party1")) ~= true then return "party-guid-member" end
             if C_PartyInfo.IsGUIDInGroup("Player-9-UNKNOWN") ~= false then return "party-guid-unknown" end
@@ -266,13 +259,12 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
             C_PartyInfo.PromoteToAssistant("party1")
             if UnitIsGroupAssistant("party1") ~= true or UnitIsGroupAssistant("player") ~= false then return "party-promote-assistant" end
             C_PartyInfo.PromoteToLeader("party1")
-            if IsGroupLeader() ~= false or UnitIsGroupLeader("party1") ~= true then return "party-promote-leader" end
+            if UnitIsGroupLeader("player") ~= false or UnitIsGroupLeader("party1") ~= true then return "party-promote-leader" end
             C_PartyInfo.PromoteToLeader("player")
-            if IsGroupLeader() ~= true then return "party-promote-player-leader" end
+            if UnitIsGroupLeader("player") ~= true then return "party-promote-player-leader" end
             local beforeUninvite = GetNumGroupMembers()
             C_PartyInfo.UninviteUnit("party1")
             if GetNumGroupMembers() ~= beforeUninvite - 1 then return "party-uninvite" end
-            if type(C_QuestHub.GetDragonridingRacesForAreaPOI(1)) ~= "table" then return "dragonraces" end
             if C_UIFileAsset.GetFileID(123) ~= 123 then return "file-id-number" end
             if C_UIFileAsset.GetFileID("Interface\\Icons\\Trade_Engineering.blp") ~= 136243 then return "file-id-known-path" end
             if C_UIFileAsset.GetFileID("Interface/Unknown") ~= nil then return "file-id-unknown-path" end
@@ -282,15 +274,6 @@ const SAFE_GLOBAL_BRIDGES: &str = r#"
             if GetEventCPUUsage() ~= 0 then return "event-cpu" end
             if GetFunctionCPUUsage(function() end) ~= 0 then return "function-cpu" end
             if GetScriptCPUUsage(CreateFrame("Frame"), "OnShow") ~= 0 then return "script-cpu" end
-            local buttonCallback = function() return "button" end
-            SetSecurePendingButtonCallback(buttonCallback)
-            if GetSecurePendingButtonCallback() ~= buttonCallback then return "button-callback" end
-            local pingGlobalCallback = function() return "ping-global" end
-            SetSecurePendingPingOffScreenCallback(pingGlobalCallback)
-            if GetSecurePendingPingOffScreenCallback() ~= pingGlobalCallback then return "ping-global-callback" end
-            local toggleCallback = function() return "toggle" end
-            SetSecurePendingToggleRunCallback(toggleCallback)
-            if GetSecurePendingToggleRunCallback() ~= toggleCallback then return "toggle-callback" end
             return "ok"
 "#;
 
@@ -719,8 +702,6 @@ fn test_patch_12_1_housing_editor_decor_layout_state() {
     seed_housing_editor_decor_layout(&env);
     let result: String = env.eval(HOUSING_EDITOR_DECOR_LAYOUT_SCRIPT).unwrap();
     assert_eq!(result, "ok");
-    #[cfg(feature = "retail-12-1-0")]
-    assert_both_placement_budgets(&env);
 }
 
 #[cfg(feature = "housing-blueprints")]
@@ -763,23 +744,6 @@ const HOUSING_EDITOR_DECOR_LAYOUT_SCRIPT: &str = r#"
             if C_HousingLayout.HasSelectedBlueprintFloorplan() ~= true then return "has-floorplan" end
             return "ok"
             "#;
-
-/// Retail-only: neither profile's API docs declare the GetBoth* pair.
-#[cfg(feature = "retail-12-1-0")]
-fn assert_both_placement_budgets(env: &WowLuaEnv) {
-    let result: String = env
-        .eval(
-            r#"
-            local maxIndoor, maxOutdoor = C_HousingDecor.GetBothMaxPlacementBudgets()
-            local spentIndoor, spentOutdoor = C_HousingDecor.GetBothSpentPlacementBudgets()
-            if maxIndoor ~= 100 or maxOutdoor ~= 50 then return "max-budgets" end
-            if spentIndoor ~= 20 or spentOutdoor ~= 5 then return "spent-budgets" end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok");
-}
 
 #[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 fn assert_patch_12_1_safe_global_bridge(script: &str) {
@@ -1061,8 +1025,6 @@ fn test_patch_12_1_housing_decor_layout_bridges() {
             local selectedPet = C_HousingCustomizeMode.GetSelectedDecorPetInfo()
             if type(selectedPet) ~= "table" or selectedPet.petGUID ~= "pet" then return "housing-pet-info" end
             if C_HousingDecor.AnyDecorPlacedInRoom(1) ~= false then return "housing-room-decor" end
-            if C_HousingDecor.GetBothMaxPlacementBudgets() ~= nil then return "housing-max-budgets" end
-            if C_HousingDecor.GetBothSpentPlacementBudgets() ~= nil then return "housing-spent-budgets" end
             if C_HousingDecor.GetDecorAssignedPetName("guid") ~= nil then return "housing-pet-name" end
             if C_HousingDecor.GetDecorCanAttachPet(9999) ~= false then return "housing-can-attach-pet" end
             if C_HousingDecor.GetMaxPetPlacementBudget() ~= nil then return "housing-max-pets" end
@@ -1758,16 +1720,16 @@ fn test_addon_startup_time_and_string_helpers_exist() {
 fn test_pre_12_0_7_bnet_string_invite_and_delve_title_defaults() {
     let env = WowLuaEnv::new().unwrap();
     let result: String = env.eval(r#"
-            local initialBNetFriends = C_BattleNet.GetNumFriends()
+            local initialBNetFriends = BNGetNumFriends()
             C_BattleNet.InviteFriend("Jaina#3000")
-            if C_BattleNet.GetNumFriends() ~= initialBNetFriends + 1 then return "bnet-invite-count" end
+            if BNGetNumFriends() ~= initialBNetFriends + 1 then return "bnet-invite-count" end
             local invitedInfo = C_BattleNet.GetFriendAccountInfo(initialBNetFriends + 1)
             if type(invitedInfo) ~= "table" then return "bnet-invite-info" end
             if invitedInfo.battleTag ~= "Jaina#3000" then return "bnet-invite-tag" end
             if invitedInfo.accountName ~= "Jaina" then return "bnet-invite-account" end
             if invitedInfo.isFriend ~= true then return "bnet-invite-friend" end
             C_BattleNet.InviteFriend("Jaina#3000")
-            if C_BattleNet.GetNumFriends() ~= initialBNetFriends + 1 then return "bnet-invite-duplicate" end
+            if BNGetNumFriends() ~= initialBNetFriends + 1 then return "bnet-invite-duplicate" end
             if type(C_DelvesUI.GetDelveEntranceTitleString(1)) ~= "string" then return "delve-title" end
             return "ok"
     "#).unwrap();

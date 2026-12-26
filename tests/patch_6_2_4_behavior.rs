@@ -29,8 +29,8 @@ fn assert_account_and_game_identity_state(env: &WowLuaEnv) {
             assert(first.gameAccountInfo.gameAccountID == 62041)
             assert(first.gameAccountInfo.characterName == 'Primary')
             assert(second.gameAccountID == 62042 and second.characterName == 'Secondary')
-            assert(C_BattleNet.GetFriendNumAccounts(1) == 2)
-            assert(C_BattleNet.GetFriendNumAccounts(91017) == 0)
+            assert(C_BattleNet.GetFriendNumGameAccounts(1) == 2)
+            assert(C_BattleNet.GetFriendNumGameAccounts(91017) == 0)
             -- Stock passes a character GUID (UnitPopupUtils.lua:26, SocialQueue.lua:178).
             local owner = C_BattleNet.GetAccountInfoByGUID('Player-7-62042')
             assert(owner.bnetAccountID == 91017 and owner.gameAccountInfo.gameAccountID == 62042)
@@ -47,7 +47,7 @@ fn assert_account_and_game_identity_state(env: &WowLuaEnv) {
     let result: bool = env
         .eval(
             r#"
-            assert(C_BattleNet.GetFriendNumAccounts(1) == 1)
+            assert(C_BattleNet.GetFriendNumGameAccounts(1) == 1)
             assert(C_BattleNet.GetGameAccountInfoByGUID('Player-7-62042') == nil)
             assert(C_BattleNet.GetAccountInfoByGUID('BNet-0-91017').bnetAccountID == 91017)
             return true

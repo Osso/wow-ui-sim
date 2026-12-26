@@ -237,13 +237,13 @@ fn restricted_actions_follow_host_lifecycle_inputs() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
         local api = C_RestrictedActions
-        FireEvent('ENCOUNTER_START')
+        A_Admin.FireEvent('ENCOUNTER_START')
         assert(api.IsAddOnRestrictionActive(1))
-        FireEvent('ENCOUNTER_END')
+        A_Admin.FireEvent('ENCOUNTER_END')
         assert(not api.IsAddOnRestrictionActive(1))
-        FireEvent('PVP_MATCH_ACTIVE')
+        A_Admin.FireEvent('PVP_MATCH_ACTIVE')
         assert(api.IsAddOnRestrictionActive(3))
-        FireEvent('PVP_MATCH_COMPLETE')
+        A_Admin.FireEvent('PVP_MATCH_COMPLETE')
         assert(not api.IsAddOnRestrictionActive(3))
         A_Admin.StartChallengeRun({mapChallengeModeID=9001, eventMapID=7001, level=2, affixIDs={}, wasActiveKeystoneCharged=false, numDeaths=0, timeLost=0})
         assert(api.IsAddOnRestrictionActive(2))

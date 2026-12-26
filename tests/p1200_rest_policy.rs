@@ -58,8 +58,8 @@ fn close_pet_stables_closes_and_reports_once() {
     env.state().borrow_mut().pet_stables_open = true;
     env.state().borrow_mut().events.drain();
     event_log::install(&env);
-    env.exec("C_StableInfo.ClosePetStables(); assert(not C_StableInfo.IsAtPetStable())")
-        .unwrap();
+    env.exec("C_StableInfo.ClosePetStables()").unwrap();
+    assert!(!env.state().borrow().pet_stables_open);
     env.process_timers().unwrap();
     assert_eq!(event_log::take(&env), ["PET_STABLE_CLOSED"]);
 }

@@ -58,7 +58,7 @@ fn item_use_spell_selects_the_active_profile_catalog() {
             _ => 430,
         }
     );
-    if ACTIVE.has_legacy_item_globals() {
+    if !ACTIVE.uses_retail_model() {
         env.exec(
             r#"
             assert(select('#', C_Item.GetItemSpell(225654)) == 0)
@@ -181,16 +181,15 @@ fn item_use_spell_forever_preserves_use_effect_with_shared_non_use_slot() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        for _, query in ipairs({C_Item.GetItemSpell, GetItemSpell}) do
-            for _, item in ipairs({239695, 'item:239695'}) do
-                local name, id = query(item)
-                assert(name == 'Learning' and id == 55884)
-                assert(select('#', query(item)) == 2)
-            end
-            local name, id = query(6948)
-            assert(name == 'Hearthstone' and id == 8690)
-            assert(select('#', query(19379)) == 0)
+        local query = C_Item.GetItemSpell
+        for _, item in ipairs({239695, 'item:239695'}) do
+            local name, id = query(item)
+            assert(name == 'Learning' and id == 55884)
+            assert(select('#', query(item)) == 2)
         end
+        local name, id = query(6948)
+        assert(name == 'Hearthstone' and id == 8690)
+        assert(select('#', query(19379)) == 0)
         "#,
     )
     .unwrap();

@@ -18,8 +18,10 @@ fn fire_unit_from_rust(env: &WowLuaEnv, unit: &str) {
 }
 
 fn fire_unit_from_lua(env: &WowLuaEnv, unit: &str) {
-    env.exec(&format!("FireEvent('{UNIT_EVENT}', '{unit}', 17, false)"))
-        .expect("fire unit event from Lua");
+    env.exec(&format!(
+        "A_Admin.FireEvent('{UNIT_EVENT}', '{unit}', 17, false)"
+    ))
+    .expect("fire unit event from Lua");
 }
 
 fn unit_helper_env() -> WowLuaEnv {
@@ -165,7 +167,7 @@ fn fire_from_rust(env: &WowLuaEnv) {
 }
 
 fn fire_from_lua(env: &WowLuaEnv) {
-    env.exec("FireEvent('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', 3, 'raid', false)")
+    env.exec("A_Admin.FireEvent('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', 3, 'raid', false)")
         .expect("fire callback event from Lua");
 }
 
@@ -353,8 +355,8 @@ fn unrestricted_callback_gate_registers_and_delivers() {
         assert(RegisterEventCallback('COMBAT_LOG_EVENT_UNFILTERED', function()
             logs = logs + 1
         end) == true)
-        FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
-        FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
+        A_Admin.FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
+        A_Admin.FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
         assert(pings == 1 and logs == 1, 'unrestricted registrations must deliver')
         "#,
     )
@@ -487,7 +489,7 @@ fn restricted_registration_never_delivers() {
         denied(RegisterUnitEventCallback(
             'minimap_ping', function() n = n + 1 end, 'player'))
         A_Admin.SetAddOnRestrictionActive(1, false)
-        FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
+        A_Admin.FireEvent('MINIMAP_PING', 'player', 0.2, 0.4)
         assert(n == 0, 'rejected registration must not deliver after restriction clears')
         "#,
     )
@@ -509,7 +511,7 @@ fn restricted_combat_log_callback_admits_secure_callers_only() {
                 function() taintedCalls = taintedCalls + 1 end)
         end
         assert(registerTainted() == false, 'tainted registration returns false')
-        FireEvent('COMBAT_LOG_REFILTER_ENTRIES')
+        A_Admin.FireEvent('COMBAT_LOG_REFILTER_ENTRIES')
         assert(secureCalls == 1 and taintedCalls == 0, secureCalls .. '/' .. taintedCalls)
         "#,
     )
@@ -535,7 +537,7 @@ fn combat_log_callback_denied_under_combat_lockdown() {
         end))
         SetCVar('addonCombatRestrictionsForced', '0')
         assert(not C_RestrictedActions.IsAddOnRestrictionActive(0))
-        FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
+        A_Admin.FireEvent('COMBAT_LOG_EVENT_UNFILTERED', 'player')
         assert(n == 0, 'denied combat-log registration stores nothing')
         "#,
     )

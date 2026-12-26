@@ -178,7 +178,7 @@ fn player_spells_panel_replaces_character_frame() {
 }
 
 #[test]
-fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
+fn toggle_spellbook_opens_and_closes_spellbook_panel() {
     test_timeout! {
         let env = setup_env();
         if cfg!(feature = "client-wrath") || common::is_classic_ui_profile() {
@@ -193,11 +193,7 @@ fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
         load_player_spells(&env);
 
         let result: String = env.eval(r#"
-            if not ToggleSpellBook then
-                return "missing_toggle_spellbook"
-            end
-
-            ToggleSpellBook(BOOKTYPE_SPELL)
+            PlayerSpellsUtil.ToggleSpellBookFrame()
             if not PlayerSpellsFrame or not PlayerSpellsFrame:IsShown() then
                 return "spellbook_not_shown"
             end
@@ -205,7 +201,7 @@ fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
                 return "spellbook_tab_not_shown"
             end
 
-            ToggleSpellBook(BOOKTYPE_SPELL)
+            PlayerSpellsUtil.ToggleSpellBookFrame()
             if PlayerSpellsFrame:IsShown() then
                 return "spellbook_not_hidden"
             end
@@ -215,7 +211,7 @@ fn toggle_spellbook_legacy_global_opens_and_closes_spellbook_panel() {
         assert_eq!(
             result,
             "ok",
-            "ToggleSpellBook(BOOKTYPE_SPELL) should toggle the spellbook panel: {result}"
+            "PlayerSpellsUtil.ToggleSpellBookFrame() should toggle the spellbook panel: {result}"
         );
     }
 }

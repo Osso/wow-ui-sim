@@ -59,7 +59,7 @@ fn blizzard_azerite_respec_ui_selection_event_clears_only_matching_slot() {
                         AzeriteRespecFrame.ItemSlot.RefreshTooltip = function() end
 
                         AzeriteRespecFrame.respecItemLocation = itemA
-                        FireEvent("AZERITE_EMPOWERED_ITEM_SELECTION_UPDATED", itemB)
+                        A_Admin.FireEvent("AZERITE_EMPOWERED_ITEM_SELECTION_UPDATED", itemB)
 
                         expect(_G.__azerite_respec_last_compared_location == itemB,
                             "selection event should compare the slotted item against item B")
@@ -68,7 +68,7 @@ fn blizzard_azerite_respec_ui_selection_event_clears_only_matching_slot() {
                         expect(AzeriteRespecFrame.respecItemLocation == itemA,
                             "non-matching selection update should leave item A in the slot")
 
-                        FireEvent("AZERITE_EMPOWERED_ITEM_SELECTION_UPDATED", itemA)
+                        A_Admin.FireEvent("AZERITE_EMPOWERED_ITEM_SELECTION_UPDATED", itemA)
 
                         expect(_G.__azerite_respec_last_compared_location == itemA,
                             "matching selection event should compare the slotted item against item A")

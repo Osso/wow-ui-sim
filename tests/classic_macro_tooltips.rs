@@ -164,9 +164,13 @@ fn set_action_returns_true_while_a_cooldown_or_a_recharge_counts_down() {
     {
         let mut sim = env.state().borrow_mut();
         let now = sim.clock_elapsed().as_secs_f64();
-        // The global cooldown alone does not count.
         sim.gcd = Some((now, 1.5));
     }
+    run(
+        &env,
+        "assert(Hover() == true, 'INFERRED: the global cooldown alone counts')",
+    );
+    env.state().borrow_mut().gcd = None;
     run(&env, "assert(Hover() == false)");
     run(
         &env,

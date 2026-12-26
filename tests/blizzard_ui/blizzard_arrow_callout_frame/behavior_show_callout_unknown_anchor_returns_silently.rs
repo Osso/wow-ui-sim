@@ -16,7 +16,7 @@ local function expect(condition, message)
     end
 end
 
-local shown = C_ArrowCalloutManager.ShowCallout({
+A_Admin.FireEvent("SHOW_ARROW_CALLOUT", {
     calloutID = 2,
     calloutFrame = "DoesNotExist",
     calloutDirection = Enum.ArrowCalloutDirection.Down,
@@ -25,7 +25,6 @@ local shown = C_ArrowCalloutManager.ShowCallout({
     offsetX = 0,
     offsetY = 0,
 })
-expect(shown == true, "ShowCallout should accept the state-backed payload")
 
 local manager = ArrowCalloutFrameManager
 expect(manager.currentCallouts[2] == nil, "unknown anchor should not allocate a callout frame")

@@ -161,11 +161,13 @@ pub(super) fn recipe_info_table(
     let table = create_table_with_capacity(state, RECIPE_INFO_HASH_FIELDS);
     match recipe {
         Some(recipe) => {
-            let favorite = borrow_state(state)
-                .expect("crafting state installed")
-                .crafting
-                .recipe_favorites
-                .contains(recipe.recipe_id);
+            let (learned, favorite) = {
+                let sim = borrow_state(state).expect("crafting state installed");
+                let learned = profession_data::is_recipe_known(&sim.crafting, recipe.recipe_id);
+                let favorites = &sim.crafting.recipe_favorites;
+                (learned, favorites.contains(recipe.recipe_id))
+            };
+            set_bool_field(state, table, "learned", learned);
             populate_recipe_info_table(state, table, recipe, favorite);
         }
         None => populate_missing_recipe_info_table(state, table),
@@ -280,7 +282,6 @@ fn populate_recipe_info_table(
 ) {
     set_number_field(state, table, "recipeID", recipe.recipe_id as f64);
     set_string_field(state, table, "name", recipe.name);
-    set_bool_field(state, table, "learned", recipe.learned);
     set_bool_field(state, table, "craftable", recipe.craftable);
     if cfg!(any(
         feature = "retail-12-1-5",

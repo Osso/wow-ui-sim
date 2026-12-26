@@ -61,7 +61,11 @@ fn supply_task_rows(env: &WowLuaEnv) {
     env.exec("TEST_TASK_MAP_A=2025").unwrap();
     let mut state = env.state().borrow_mut();
     state.quest_log_entries.entries[0].info_flags.is_task = true;
-    state.quest_log_entries.entries[0].map_id = Some(if cfg!(feature = "client-wowforever") { 1426 } else { 2024 });
+    state.quest_log_entries.entries[0].map_id = Some(if cfg!(feature = "client-wowforever") {
+        1426
+    } else {
+        2024
+    });
     state.quest_watch_types.remove(&80000);
     supply_second_world_quest(&mut state);
     for (quest_id, text) in [(90001, "Geodes collected"), (90002, "Rift sealed")] {
@@ -83,7 +87,7 @@ fn supply_task_rows(env: &WowLuaEnv) {
             });
     }
     drop(state);
-    env.exec("C_Map.SetMapForQuestLog(TEST_TASK_MAP_A)")
+    env.exec("A_Admin.SetPlayerMap(TEST_TASK_MAP_A)")
         .expect("set the player's current map");
 }
 

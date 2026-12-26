@@ -69,16 +69,6 @@ fn tainted_admin_dispatch_preserves_blizzard_and_addon_handler_ownership() {
 
 #[test]
 fn buff_caster_controls_aura_ownership() {
-    // Pinned Wrath `FrameXML/BuffFrame.lua:125` reads
-    // `name, rank, texture, count, debuffType, duration, expirationTime,
-    // unitCaster, ...`; the rank-free tuple used by other profiles puts the
-    // caster one slot earlier.
-    let caster_index =
-        if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-            8
-        } else {
-            7
-        };
     let probe = r#"
         A_Admin.SetPartySize(1)
         A_Admin.SetPartyMember(1, 'Caster', 1, 80)
@@ -87,15 +77,32 @@ fn buff_caster_controls_aura_ownership() {
         local aura = C_UnitAuras.GetAuraDataByIndex('player', 1, 'HELPFUL')
         assert(aura.sourceUnit == 'party1', 'recorded source projection (R88h269)')
         assert(aura.isFromPlayerOrPlayerPet == false, 'player ownership')
-        local caster = select(CASTER_INDEX, UnitBuff('player', 1))
-        assert(caster == 'party1', 'legacy recorded source projection')
         A_Admin.ClearBuffs()
         A_Admin.AddBuff(21562, 'Test buff', 135987, 60, 1)
         aura = C_UnitAuras.GetAuraDataByIndex('player', 1, 'HELPFUL')
         assert(aura.sourceUnit == 'player' and aura.isFromPlayerOrPlayerPet)
-    "#
-    .replace("CASTER_INDEX", &caster_index.to_string());
-    WowLuaEnv::new().unwrap().eval::<()>(&probe).unwrap();
+    "#;
+    WowLuaEnv::new().unwrap().eval::<()>(probe).unwrap();
+}
+
+/// Wrath `FrameXML/BuffFrame.lua:125` reads `name, rank, texture, count, debuffType, duration,
+/// expirationTime, unitCaster, ...`; the other Classic clients have no `rank`.
+#[cfg(not(modern_retail_api))]
+#[test]
+fn unit_buff_gives_the_caster() {
+    let index = if cfg!(feature = "client-wrath") { 8 } else { 7 };
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(&format!(
+            r#"
+            A_Admin.SetPartySize(1)
+            A_Admin.SetPartyMember(1, 'Caster', 1, 80)
+            A_Admin.ClearBuffs()
+            A_Admin.AddBuff(21562, 'Test buff', 135987, 60, 1, 'party1')
+            assert(select({index}, UnitBuff('player', 1)) == 'party1')
+            "#
+        ))
+        .unwrap();
 }
 
 #[test]

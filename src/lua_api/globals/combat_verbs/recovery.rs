@@ -7,6 +7,7 @@ use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_cast::CastTimes;
 use crate::c_api::item_spell::item_charges::{UsedItem, spend_item_charge};
 use crate::c_api::new_items::publish_bag_updates;
+use crate::c_api::owned_stock::publish_bag_update_delayed;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::{CastItem, CastRequest, SpellCooldownState};
@@ -16,7 +17,7 @@ use crate::spell_recovery::{
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// The changes that one drain of the event queue publishes: each event once, however many casts and
 /// recoveries caused it. VERIFIED for `ACTIONBAR_UPDATE_COOLDOWN` on Retail and Mists (clean room
@@ -140,7 +141,7 @@ impl CooldownNotice {
 
     /// Send the events. VERIFIED on Retail and Mists (item 5, answer 306, C, and answers 308, E and
     /// 309, D): this order, with the action slots and `BAG_UPDATE` before the others. A used charge
-    /// has no `BAG_UPDATE`. INFERRED: PTR and Forever send `ITEM_COUNT_CHANGED` as Retail.
+    /// has no `BAG_UPDATE`. A used piece ends as each change of a stack, in `owned_stock`.
     /// UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the charges; the simulator does not
     /// send it.
     pub(crate) fn publish(self, state: &mut LuaState) {
@@ -156,14 +157,10 @@ impl CooldownNotice {
         if self.bag_cooldown || change == Some(&UsedItem::Charge) {
             fire_named_event_state(state, "BAG_UPDATE_COOLDOWN", &[]);
         }
-        if matches!(change, Some(UsedItem::Piece(ItemSlot::Bag(..)))) {
-            fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
-        }
-        if let Some((item_id, UsedItem::Piece(_))) = self.used_item
-            && ACTIVE.shares_retail_12_api()
+        if matches!(change, Some(UsedItem::Piece(ItemSlot::Bag(..))))
+            && let Err(error) = publish_bag_update_delayed(state)
         {
-            let item_id = Val::Num(f64::from(item_id));
-            fire_named_event_state(state, "ITEM_COUNT_CHANGED", &[item_id]);
+            tracing::error!(%error, "failed to end the change of a used item");
         }
         if self.charges {
             fire_named_event_state(state, "SPELL_UPDATE_CHARGES", &[]);
@@ -177,9 +174,8 @@ impl CooldownNotice {
 /// The changes that are sent at once. The events of a worn item that is used up are those of any
 /// item that leaves its slot (INFERRED).
 fn publish_used_item(state: &mut LuaState, item_id: u32, change: &UsedItem) -> LuaResult<()> {
-    refresh_item_slots(state, item_id)?;
     match *change {
-        UsedItem::Charge => Ok(()),
+        UsedItem::Charge => refresh_item_slots(state, &BTreeSet::from([item_id])),
         UsedItem::Piece(ItemSlot::Bag(bag, _)) => publish_bag_updates(state, [bag]),
         UsedItem::Piece(slot) => cursor_hold::publish_source(state, Some(slot)),
     }

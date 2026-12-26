@@ -215,7 +215,7 @@ local function probe_cvar()
 end
 local function probe_command()
     local present = false
-    for _, record in ipairs(C_Console.GetAllCommands()) do
+    for _, record in ipairs(ConsoleGetAllCommands()) do
         if record.command == symbol and record.commandType == Enum.ConsoleCommandType.Command then
             present = true
             break

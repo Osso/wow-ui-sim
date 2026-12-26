@@ -114,3 +114,31 @@ fn original_slot_menu_filters_recipe_outputs() {
     env.exec(include_str!("fixtures/forever_fix_37_slots.lua"))
         .unwrap();
 }
+
+#[test]
+fn original_recipe_row_follows_the_learned_state() {
+    let env = open_blacksmithing();
+    env.exec(LEARNED_STATE).unwrap();
+}
+
+const LEARNED_STATE: &str = r#"
+    A_Admin.AdvanceTime(0.5)
+    local learned = {}
+    local listener = CreateFrame('Frame')
+    listener:RegisterEvent('NEW_RECIPE_LEARNED')
+    listener:SetScript('OnEvent', function(_, _, recipeID) table.insert(learned, recipeID) end)
+    local function assertLearned(expected)
+        A_Admin.AdvanceTime(0.1)
+        assert(C_TradeSkillUI.GetRecipeInfo(2662).learned == expected)
+        local row = assert(recipeListRows('Copper Chain Pants')[1], 'the row is visible')
+        assert(row.learned == expected, 'learned state of the row: ' .. tostring(row.learned))
+    end
+    assertLearned(true)
+    A_Admin.LearnRecipe(2662)
+    A_Admin.UnlearnRecipe(2662)
+    assertLearned(false)
+    assert(#learned == 0, 'a known recipe is not learned again')
+    A_Admin.LearnRecipe(2662)
+    assertLearned(true)
+    assert(#learned == 1 and learned[1] == 2662)
+"#;

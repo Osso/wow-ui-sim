@@ -12,11 +12,8 @@ const HELPERS: &str = r#"
     watcher:RegisterEvent("UNIT_SPELLCAST_FAILED")
     watcher:SetScript("OnEvent", function() failed = failed + 1 end)
     function cooldownOf(spell)
-        if C_Spell and C_Spell.GetSpellCooldown then
-            local info = C_Spell.GetSpellCooldown(spell)
-            return info.startTime, info.duration
-        end
-        return GetSpellCooldown(spell)
+        local info = C_Spell.GetSpellCooldown(spell)
+        return info.startTime, info.duration
     end
     function near(value, expected)
         assert(math.abs(value - expected) < 0.001, value .. " is not " .. expected)

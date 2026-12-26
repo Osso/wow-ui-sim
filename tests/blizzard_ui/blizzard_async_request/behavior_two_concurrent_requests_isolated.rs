@@ -36,7 +36,7 @@ fn two_concurrent_requests_keep_response_state_isolated() {
                 first:StartRequest("first-payload")
                 second:StartRequest("second-payload")
 
-                FireEvent("PLAYER_LOGIN")
+                A_Admin.FireEvent("PLAYER_LOGIN")
 
                 return requestPayloads.first[1],
                        requestPayloads.second[1],

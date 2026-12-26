@@ -15,28 +15,28 @@ fn seeded_env() -> WowLuaEnv {
 }
 
 fn seed_player_stats(env: &WowLuaEnv) {
-        let mut state = env.state().borrow_mut();
-        let player = &mut state.player;
-        player.level = 10;
-        player.class_index = 2;
-        player.active_spec_index = 3;
-        player.stats.strength = 300.0;
-        player.stats.agility = 200.0;
-        player.stats.intellect = 500.0;
-        player.stats.armor = 1234;
-        player.stats.parry_chance = 8.0;
-        player.stats.parry_chance_from_attribute = 3.0;
-        player.stats.crit_rating = 360;
-        player.stats.haste_rating = 510;
-        player.stats.mastery_rating = 520;
-        player.stats.versatility_rating = 1025;
-        #[cfg(feature = "client-retail")]
-        {
-            player.movement.moving = true;
-            player.movement_speeds.run = 9.0;
-            player.movement_speeds.flight = 14.0;
-            player.movement_speeds.swim = 4.0;
-        }
+    let mut state = env.state().borrow_mut();
+    let player = &mut state.player;
+    player.level = 10;
+    player.class_index = 2;
+    player.active_spec_index = 3;
+    player.stats.strength = 300.0;
+    player.stats.agility = 200.0;
+    player.stats.intellect = 500.0;
+    player.stats.armor = 1234;
+    player.stats.parry_chance = 8.0;
+    player.stats.parry_chance_from_attribute = 3.0;
+    player.stats.crit_rating = 360;
+    player.stats.haste_rating = 510;
+    player.stats.mastery_rating = 520;
+    player.stats.versatility_rating = 1025;
+    #[cfg(feature = "client-retail")]
+    {
+        player.movement.moving = true;
+        player.movement_speeds.run = 9.0;
+        player.movement_speeds.flight = 14.0;
+        player.movement_speeds.swim = 4.0;
+    }
 }
 
 #[test]
@@ -50,11 +50,7 @@ fn stat_restriction_all_supported_outputs_preserve_values_arity_and_toggle() {
         assertStatOutputs(true)
         for _, value in ipairs({
             GetCombatRatingBonusForCombatRatingValue(9, 360),
-            GetCritChanceFromAgility('player'),
-            GetSpellCritChanceFromIntellect('player'),
-            UnitCriticalStrike('player'), UnitResistance('player', 2),
-            UnitHPPerStamina('player'), GetMeleeMissChance(),
-            GetRangedMissChance(), GetEnemyDodgeChance(), UnitXP('player'),
+            UnitResistance('player', 2), UnitHPPerStamina('player'), UnitXP('player'),
         }) do
             assert(not issecretvalue(value) and canaccessvalue(value))
         end

@@ -51,6 +51,7 @@ pub use sim_data_profile::global_strings;
 #[cfg(not(target_os = "linux"))]
 pub mod inspector_server_stub;
 pub mod install_paths;
+pub mod item_effect_texts;
 pub mod item_use_data;
 pub mod items;
 mod key_names;
@@ -109,6 +110,7 @@ pub use sim_data::specializations;
 pub(crate) mod class_spellbook;
 pub mod peaceful_spells;
 pub mod spell_auto_place;
+pub mod spell_cast_rows;
 pub mod spell_cast_times;
 pub mod spell_channel_times;
 pub mod spell_description_resolver;

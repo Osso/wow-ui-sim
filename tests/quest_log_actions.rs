@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn original_quest_abandon_popup_marks_then_removes_selected_quest() {
     let env = crate::common::panel_fixtures::setup_env();
+    crate::common::event_log::install(&env);
     env.exec(r#"
         local log = C_QuestLog
         A_Admin.SetQuestLogEntry(990001, 'Recover the relic', false)
@@ -20,7 +21,14 @@ fn original_quest_abandon_popup_marks_then_removes_selected_quest() {
         assert(log.GetAbandonQuestItems()[1] == 6948)
         assert(log.IsOnQuest(990001) and log.IsOnQuest(990002))
         local popup = assert(StaticPopup_FindVisible('ABANDON_QUEST_WITH_ITEMS'))
+        EventLog = {}
         popup:GetButton1():Click()
+        local sent = {}
+        for _, line in ipairs(EventLog) do
+            if line:find('^QUEST_REMOVED') or line == 'QUEST_LOG_UPDATE' then sent[#sent + 1] = line end
+        end
+        sent = table.concat(sent, ' ')
+        assert(sent == 'QUEST_REMOVED|990001|false QUEST_LOG_UPDATE', sent)
         assert(not log.IsOnQuest(990001) and log.IsOnQuest(990002))
         assert(log.GetQuestWatchType(990001) == nil)
         assert(C_Container.GetContainerItemID(0, 1) == nil)
@@ -36,7 +44,8 @@ fn original_quest_abandon_popup_marks_then_removes_selected_quest() {
 #[test]
 fn quest_log_header_and_major_rewards_follow_quest_identity() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local log = C_QuestLog
         A_Admin.SetQuestLogEntry(990001, 'First journey', false)
         A_Admin.SetQuestLogEntry(990002, 'Second journey', false)
@@ -58,5 +67,7 @@ fn quest_log_header_and_major_rewards_follow_quest_identity() {
         assert(log.GetQuestLogMajorFactionReputationRewards(990001) == nil)
         assert(not log.DoesQuestAwardReputationWithFaction(990001, 2507))
         assert(log.GetQuestLogMajorFactionReputationRewards(990002)[1].rewardAmount == 50)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

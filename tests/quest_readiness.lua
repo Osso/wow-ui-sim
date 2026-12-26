@@ -20,7 +20,6 @@ end
 function QL2.assertReady()
     assert(C_QuestLog.ReadyForTurnIn(QL2.id))
     assert(C_QuestLog.IsComplete(QL2.id))
-    assert(IsQuestComplete(QL2.id))
     assert(not C_QuestLog.IsFailed(QL2.id))
     assert(C_QuestLog.IsOnQuest(QL2.id))
     assert(not C_QuestLog.IsQuestFlaggedCompleted(QL2.id))

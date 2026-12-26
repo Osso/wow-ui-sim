@@ -132,6 +132,13 @@ pub mod widget_methods;
     path = "../data/api_profile_wowforever.rs"
 )]
 pub mod api_profile;
+#[cfg_attr(feature = "profile-retail", path = "../data/native_keep_retail.rs")]
+#[cfg_attr(feature = "client-ptr", path = "../data/native_keep_ptr.rs")]
+#[cfg_attr(
+    feature = "client-wowforever",
+    path = "../data/native_keep_wowforever.rs"
+)]
+pub mod native_keep;
 #[rustfmt::skip]
 #[cfg_attr(feature = "profile-retail", path = "../data/item_effects_retail.rs")]
 #[cfg_attr(feature = "client-ptr", path = "../data/item_effects_ptr.rs")]

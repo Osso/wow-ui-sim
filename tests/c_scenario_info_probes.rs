@@ -30,6 +30,7 @@ fn get_scenario_step_info_returns_nothing_when_not_in_scenario() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_scenario_bonus_step_reward_returns_nil_when_not_in_scenario() {
     let env = env();
     let result: Option<i32> = env
@@ -176,6 +177,7 @@ fn get_scenario_step_info_by_explicit_step_id() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_scenario_bonus_step_reward_returns_nil_for_non_bonus() {
     let env = env();
     {
@@ -213,6 +215,7 @@ fn get_scenario_bonus_step_reward_returns_nil_for_non_bonus() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_scenario_bonus_step_reward_returns_quest_id_for_bonus() {
     let env = env();
     {

@@ -47,7 +47,7 @@ fn blizzard_azerite_essence_ui_forge_lifecycle_opens_and_closes_panel() {
                         end)
 
                         requireCondition("starts at forge", C_AzeriteEssence.IsAtForge())
-                        FireEvent("AZERITE_ESSENCE_FORGE_OPEN")
+                        A_Admin.FireEvent("AZERITE_ESSENCE_FORGE_OPEN")
                         requireCondition("forge open event", forgeOpenCount == 1)
 
                         local shown = AzeriteEssenceUI:TryShow()

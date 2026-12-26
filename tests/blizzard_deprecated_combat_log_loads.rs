@@ -96,27 +96,21 @@ fn blizzard_deprecated_combat_log_installs_c_combat_log_function_aliases(env: &W
     let installed: bool = env
         .eval(
             "return CombatLog_Object_IsA == C_CombatLog.DoesObjectMatchFilter \
-                and CombatLogAddFilter == C_CombatLog.AddEventFilter \
                 and CombatLogClearEntries == C_CombatLog.ClearEntries \
-                and CombatLogGetCurrentEntry == C_CombatLog.GetCurrentEntryInfo \
-                and CombatLogGetCurrentEventInfo == C_CombatLog.GetCurrentEventInfo \
-                and CombatLogGetNumEntries == C_CombatLog.GetEntryCount \
                 and CombatLogGetRetentionTime == C_CombatLog.GetEntryRetentionTime \
-                and CombatLogResetFilter == C_CombatLog.ClearEventFilters \
                 and CombatLogSetRetentionTime == C_CombatLog.SetEntryRetentionTime \
-                and CombatLogShowCurrentEntry == C_CombatLog.ShouldShowCurrentEntry",
+                and CombatLog_Object_IsA ~= nil and CombatLogClearEntries ~= nil \
+                and CombatLogGetRetentionTime ~= nil and CombatLogSetRetentionTime ~= nil \
+                and CombatLogAddFilter == nil and CombatLogGetCurrentEntry == nil \
+                and CombatLogGetCurrentEventInfo == nil and CombatLogGetNumEntries == nil \
+                and CombatLogResetFilter == nil and CombatLogShowCurrentEntry == nil",
         )
         .expect("C_CombatLog alias query should succeed");
     assert!(
         installed,
-        "Deprecated_CombatLog.lua line 14-23 should publish 10 legacy C_CombatLog aliases as \
-         direct table reference assignments: CombatLog_Object_IsA → DoesObjectMatchFilter, \
-         CombatLogAddFilter → AddEventFilter, CombatLogClearEntries → ClearEntries, \
-         CombatLogGetCurrentEntry → GetCurrentEntryInfo, CombatLogGetCurrentEventInfo → \
-         GetCurrentEventInfo, CombatLogGetNumEntries → GetEntryCount, \
-         CombatLogGetRetentionTime → GetEntryRetentionTime, CombatLogResetFilter → \
-         ClearEventFilters, CombatLogSetRetentionTime → SetEntryRetentionTime, \
-         CombatLogShowCurrentEntry → ShouldShowCurrentEntry"
+        "Deprecated_CombatLog.lua:14-23 should publish the four aliases whose C_CombatLog \
+         function exists; the other six are nil because the public table does not have their \
+         function (VERIFIED, clean room answer 311, C)"
     );
 }
 }

@@ -24,6 +24,13 @@ local function count_item(item_id)
 end
 "#;
 
+#[cfg(trade_skill_ui_api)]
+const ABANDON_LUA: &str = if cfg!(modern_retail_api) {
+    "AbandonProfession = C_SkillInfo.AbandonSkill"
+} else {
+    "AbandonProfession = AbandonSkill"
+};
+
 /// A recipe of the client with two reagents, its output item, the item name and the reagents.
 const CRAFTED_RECIPE: (i32, u32, &str, [(u32, i32); 2]) =
     if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
@@ -85,6 +92,7 @@ fn selected_profession_round_trips_through_admin_and_c_trade_skill_ui() {
 
 #[cfg(trade_skill_ui_api)]
 #[test]
+#[cfg(not(modern_retail_api))]
 fn learning_a_recipe_makes_it_visible_via_is_recipe_learned() {
     let env = env();
     let (recipe, ..) = CRAFTED_RECIPE;
@@ -93,16 +101,16 @@ fn learning_a_recipe_makes_it_visible_via_is_recipe_learned() {
         .eval(
             r#"
             local id = CRAFTED_RECIPE
-            if C_TradeSkillUI.IsRecipeLearned(id) ~= false then
-                return "initial_not_false"
-            end
-            A_Admin.LearnRecipe(id)
             if C_TradeSkillUI.IsRecipeLearned(id) ~= true then
-                return "after_learn_not_true"
+                return "initial_not_true"
             end
             A_Admin.UnlearnRecipe(id)
             if C_TradeSkillUI.IsRecipeLearned(id) ~= false then
                 return "after_unlearn_not_false"
+            end
+            A_Admin.LearnRecipe(id)
+            if C_TradeSkillUI.IsRecipeLearned(id) ~= true then
+                return "after_learn_not_true"
             end
             return "ok"
             "#,
@@ -116,24 +124,24 @@ fn learning_a_recipe_makes_it_visible_via_is_recipe_learned() {
 
 #[cfg(trade_skill_ui_api)]
 #[test]
-fn is_recipe_craftable_returns_false_when_reagents_missing() {
+fn craftable_count_is_zero_when_reagents_missing() {
     let env = env();
     let result: bool = env
         .eval(&format!(
             r#"
             {}
             A_Admin.ClearBags()
-            return C_TradeSkillUI.IsRecipeCraftable(RECIPE)
+            return C_TradeSkillUI.GetCraftableCount(RECIPE) > 0
             "#,
             crafted_recipe_lua()
         ))
         .unwrap();
-    assert!(!result, "IsRecipeCraftable should be false with empty bags");
+    assert!(!result, "GetCraftableCount should be false with empty bags");
 }
 
 #[cfg(trade_skill_ui_api)]
 #[test]
-fn is_recipe_craftable_returns_true_when_all_reagents_present() {
+fn craftable_count_is_positive_when_all_reagents_present() {
     let env = env();
     let result: bool = env
         .eval(&format!(
@@ -141,20 +149,20 @@ fn is_recipe_craftable_returns_true_when_all_reagents_present() {
             {}
             A_Admin.ClearBags()
             add_reagents(1)
-            return C_TradeSkillUI.IsRecipeCraftable(RECIPE)
+            return C_TradeSkillUI.GetCraftableCount(RECIPE) > 0
             "#,
             crafted_recipe_lua()
         ))
         .unwrap();
     assert!(
         result,
-        "IsRecipeCraftable should be true when all reagents present"
+        "GetCraftableCount should be true when all reagents present"
     );
 }
 
 #[cfg(trade_skill_ui_api)]
 #[test]
-fn is_recipe_craftable_handles_count_arg() {
+fn craftable_count_is_one_with_reagents_for_one_craft() {
     let env = env();
     let result: String = env
         .eval(&format!(
@@ -162,8 +170,8 @@ fn is_recipe_craftable_handles_count_arg() {
             {}
             A_Admin.ClearBags()
             add_reagents(1)
-            local one = C_TradeSkillUI.IsRecipeCraftable(RECIPE, 1)
-            local two = C_TradeSkillUI.IsRecipeCraftable(RECIPE, 2)
+            local one = C_TradeSkillUI.GetCraftableCount(RECIPE) >= 1
+            local two = C_TradeSkillUI.GetCraftableCount(RECIPE) >= 2
             if one ~= true then return "one=" .. tostring(one) end
             if two ~= false then return "two=" .. tostring(two) end
             return "ok"
@@ -171,7 +179,7 @@ fn is_recipe_craftable_handles_count_arg() {
             crafted_recipe_lua()
         ))
         .unwrap();
-    assert_eq!(result, "ok", "IsRecipeCraftable with count arg: {result}");
+    assert_eq!(result, "ok", "GetCraftableCount with count arg: {result}");
 }
 
 #[cfg(trade_skill_ui_api)]
@@ -536,7 +544,7 @@ fn seed_reagents_for_recipe_makes_it_craftable_at_count_one() {
             A_Admin.ClearBags()
             local ok = A_Admin.SeedReagentsForRecipe(RECIPE, 1)
             if ok ~= true then return "seed_failed" end
-            if not C_TradeSkillUI.IsRecipeCraftable(RECIPE) then
+            if C_TradeSkillUI.GetCraftableCount(RECIPE) ~= 1 then
                 return "not_craftable"
             end
             for index, reagent in ipairs(REAGENTS) do
@@ -569,8 +577,7 @@ fn seed_reagents_for_recipe_supports_count_arg() {
                 if count ~= 4 * reagent[2] then return "r" .. index .. "=" .. count end
             end
             -- And the recipe is craftable 4 times but not 5.
-            if not C_TradeSkillUI.IsRecipeCraftable(RECIPE, 4) then return "not_4" end
-            if C_TradeSkillUI.IsRecipeCraftable(RECIPE, 5) then return "is_5" end
+            if C_TradeSkillUI.GetCraftableCount(RECIPE) ~= 4 then return "not_4" end
             return "ok"
             "#,
             crafted_recipe_lua()
@@ -651,6 +658,7 @@ fn seed_reagents_for_unknown_recipe_returns_false() {
 #[test]
 fn abandon_skill_removes_profession_from_get_professions() {
     let env = env();
+    env.exec(ABANDON_LUA).unwrap();
     let result: String = env
         .eval(
             r#"
@@ -659,7 +667,7 @@ fn abandon_skill_removes_profession_from_get_professions() {
             if p1 == nil or p2 == nil then return "before_missing p1=" .. tostring(p1) .. " p2=" .. tostring(p2) end
 
             -- Abandon Blacksmithing (skill_line_id 164, PROFESSIONS index 1).
-            AbandonSkill(164)
+            AbandonProfession(164)
 
             local a1, a2 = GetProfessions()
             -- Mining survives at slot 1 (index 2 in PROFESSIONS array).
@@ -669,12 +677,6 @@ fn abandon_skill_removes_profession_from_get_professions() {
             -- GetProfessionInfo for the abandoned index returns nil.
             local info = GetProfessionInfo(1)
             if info ~= nil then return "info_not_nil=" .. tostring(info) end
-
-            -- C_TradeSkillUI.GetProfessions no longer contains 164.
-            local profs = C_TradeSkillUI.GetProfessions()
-            for _, v in ipairs(profs) do
-                if v == 164 then return "164_still_present" end
-            end
 
             return "ok"
             "#,
@@ -715,11 +717,12 @@ fn relearn_profession_round_trip() {
 #[test]
 fn abandon_skill_clears_selection_when_selected_unlearned() {
     let env = env();
+    env.exec(ABANDON_LUA).unwrap();
     let result: String = env
         .eval(
             r#"
             A_Admin.SetSelectedProfession(164)
-            AbandonSkill(164)
+            AbandonProfession(164)
 
             -- GetChildProfessionInfo should not return Blacksmithing.
             local info = C_TradeSkillUI.GetChildProfessionInfo()

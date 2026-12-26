@@ -87,7 +87,7 @@ expect(showOk, "ShowUIPanel error:" .. tostring(showError))
 expect(ArtifactFrame:IsShown(), "ArtifactFrame should be shown before ARTIFACT_CLOSE")
 
 local closeOk, closeError = pcall(function()
-    FireEvent("ARTIFACT_CLOSE")
+    A_Admin.FireEvent("ARTIFACT_CLOSE")
 end)
 ArtifactFrame.PerksTab.OnUIOpened = originalPerksOnUIOpened
 

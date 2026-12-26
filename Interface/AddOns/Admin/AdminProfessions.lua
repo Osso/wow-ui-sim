@@ -6,12 +6,10 @@
 local BUTTON_NAME = "WowSimAdminGrantReagentsButton"
 
 local function FireBagRefreshEvents()
-    if FireEvent then
-        for bag = 0, 4 do
-            FireEvent("BAG_UPDATE", bag)
-        end
-        FireEvent("BAG_UPDATE_DELAYED")
+    for bag = 0, 4 do
+        A_Admin.FireEvent("BAG_UPDATE", bag)
     end
+    A_Admin.FireEvent("BAG_UPDATE_DELAYED")
 end
 
 local function GrantReagentsForCurrentRecipe(schematicForm)

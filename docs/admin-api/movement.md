@@ -10,10 +10,10 @@ Toggles the player movement state.
 
 ### A_Admin.SetMounted(mounted)
 
-Toggles the player's mounted state.
+Supplies the player's mounted state. `true` mounts the player without a mount of the journal; an active mount stays. `false` ends the active mount as a dismount does, with its aura and its events.
 
 - **mounted** `boolean`
-- **Affects:** `IsMounted()`
+- **Affects:** `IsMounted()`; `false` also the active mount of `C_MountJournal`
 - **Example:** `A_Admin.SetMounted(true)`
 
 ### A_Admin.SetFlying(flying)

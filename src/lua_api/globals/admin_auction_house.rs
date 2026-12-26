@@ -14,6 +14,7 @@ use crate::lua_api::state::{
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::collections::BTreeSet;
 
 use super::state_backed_queries::dispatch_event_now;
 
@@ -295,9 +296,11 @@ pub(super) fn add_owned_auction(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn clear_owned_auctions(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
+    let mut bags = BTreeSet::new();
     let posted = std::mem::take(&mut sim.auction_posted_items);
     for (id, item) in posted {
-        if sim.inventory_mut().receive_bag_item(item.clone()).is_some() {
+        if let Some(bag) = sim.inventory_mut().receive_bag_item(item.clone()) {
+            bags.insert(bag);
             sim.auction_index.remove(&i64::from(id));
         } else {
             sim.auction_posted_items.insert(id, item);
@@ -306,6 +309,8 @@ pub(super) fn clear_owned_auctions(state: &mut LuaState) -> LuaResult<u32> {
     let retained: std::collections::HashSet<_> = sim.auction_posted_items.keys().copied().collect();
     sim.auction_owned
         .retain(|row| retained.contains(&row.auction_id));
+    drop(sim);
+    crate::c_api::new_items::publish_bag_receipts(state, bags)?;
     Ok(0)
 }
 

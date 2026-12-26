@@ -7,52 +7,25 @@ const ROOT: &str = "Blizzard_ArtifactUI";
 const ARTIFACT_ICON: &str = "Interface/Icons/inv_sword_2h_artifactashbringer_d_01";
 
 // ArtifactUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
+/// INFERRED (clean room answer 311): the client does not have `C_ArtifactRelicForgeUI`, so
+/// `Blizzard_ArtifactUI.lua:115` raises an error before it shows the panel.
 retail_ptr_forever_toc_fixture! {
 #[test]
-fn artifact_update_when_hidden_auto_shows_outside_relic_forge() {
+fn artifact_update_when_hidden_raises_the_stock_error() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {
-        seed_hidden_artifact_panel(env, false);
+        seed_hidden_artifact_panel(env);
         load_artifact_ui(env);
-
-        let mismatches: Vec<String> = env
-            .eval(HIDDEN_UPDATE_AUTO_SHOW_PROBE)
-            .expect("ArtifactUI hidden update auto-show probe should run cleanly");
-
-        assert!(
-            mismatches.is_empty(),
-            "`{ROOT}` must auto-show from hidden ARTIFACT_UPDATE outside the relic forge; \
-             mismatches: {mismatches:?}"
-        );
+        env.exec(HIDDEN_UPDATE_PROBE)
+            .expect("the hidden update must stop at the missing relic forge query");
     });
 }
 }
 
-retail_ptr_forever_toc_fixture! {
-#[test]
-fn artifact_update_when_hidden_does_not_show_inside_relic_forge() {
-    with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {
-        seed_hidden_artifact_panel(env, true);
-        load_artifact_ui(env);
-
-        let mismatches: Vec<String> = env
-            .eval(HIDDEN_UPDATE_RELIC_FORGE_NO_SHOW_PROBE)
-            .expect("ArtifactUI hidden update relic-forge probe should run cleanly");
-
-        assert!(
-            mismatches.is_empty(),
-            "`{ROOT}` must stay hidden from ARTIFACT_UPDATE inside the relic forge; \
-             mismatches: {mismatches:?}"
-        );
-    });
-}
-}
-
-fn seed_hidden_artifact_panel(env: &wow_ui_sim::lua_api::WowLuaEnv, relic_forge_at_forge: bool) {
+fn seed_hidden_artifact_panel(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     state.viewed_artifact.info = Some(sample_artifact());
     state.viewed_artifact.total_purchased_ranks = 3;
     state.viewed_artifact.is_at_forge = true;
-    state.relic_forge_at_forge = relic_forge_at_forge;
 }
 
 fn sample_artifact() -> ArtifactInfo {
@@ -86,71 +59,10 @@ fn load_artifact_ui(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     );
 }
 
-const HIDDEN_UPDATE_AUTO_SHOW_PROBE: &str = r#"
-local mismatches = {}
-
-local function expect(condition, message)
-    if not condition then
-        table.insert(mismatches, message)
-    end
-end
-
-local showPanelCount = 0
-local originalShowUIPanel = ShowUIPanel
-local originalPerksOnUIOpened = ArtifactFrame.PerksTab.OnUIOpened
-ShowUIPanel = function(frame, ...)
-    if frame == ArtifactFrame then
-        showPanelCount = showPanelCount + 1
-    end
-    return originalShowUIPanel(frame, ...)
-end
-ArtifactFrame.PerksTab.OnUIOpened = function() end
-
-expect(not ArtifactFrame:IsShown(), "ArtifactFrame should start hidden")
-expect(not C_ArtifactRelicForgeUI.IsAtForge(), "relic forge state should be false")
-local ok, errorMessage = pcall(function()
-    ArtifactFrame:OnEvent("ARTIFACT_UPDATE", false)
-end)
-
-ShowUIPanel = originalShowUIPanel
-ArtifactFrame.PerksTab.OnUIOpened = originalPerksOnUIOpened
-
-expect(ok, "ARTIFACT_UPDATE handler error:" .. tostring(errorMessage))
-expect(showPanelCount == 1, "ShowUIPanel call count:" .. tostring(showPanelCount))
-expect(ArtifactFrame:IsShown(), "ArtifactFrame should auto-show outside the relic forge")
-
-return mismatches
-"#;
-
-const HIDDEN_UPDATE_RELIC_FORGE_NO_SHOW_PROBE: &str = r#"
-local mismatches = {}
-
-local function expect(condition, message)
-    if not condition then
-        table.insert(mismatches, message)
-    end
-end
-
-local showPanelCount = 0
-local originalShowUIPanel = ShowUIPanel
-ShowUIPanel = function(frame, ...)
-    if frame == ArtifactFrame then
-        showPanelCount = showPanelCount + 1
-    end
-    return originalShowUIPanel(frame, ...)
-end
-
-expect(not ArtifactFrame:IsShown(), "ArtifactFrame should start hidden")
-expect(C_ArtifactRelicForgeUI.IsAtForge(), "relic forge state should be true")
-local ok, errorMessage = pcall(function()
-    ArtifactFrame:OnEvent("ARTIFACT_UPDATE", false)
-end)
-
-ShowUIPanel = originalShowUIPanel
-
-expect(ok, "ARTIFACT_UPDATE handler error:" .. tostring(errorMessage))
-expect(showPanelCount == 0, "ShowUIPanel call count:" .. tostring(showPanelCount))
-expect(not ArtifactFrame:IsShown(), "ArtifactFrame should stay hidden inside the relic forge")
-
-return mismatches
+const HIDDEN_UPDATE_PROBE: &str = r#"
+assert(C_ArtifactRelicForgeUI == nil)
+assert(not ArtifactFrame:IsShown(), "ArtifactFrame should start hidden")
+local ok, message = pcall(ArtifactFrame.OnEvent, ArtifactFrame, "ARTIFACT_UPDATE", false)
+assert(not ok and message:find("C_ArtifactRelicForgeUI", 1, true), tostring(message))
+assert(not ArtifactFrame:IsShown(), "ArtifactFrame should stay hidden")
 "#;

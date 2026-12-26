@@ -35,9 +35,6 @@ function CheckStoredTargetAuras(present)
         else
             assert(next(tooltip.lines) == nil)
         end
-        assert(UnitAura('target', 1, filter) == expected)
-        local legacy = filter == 'HELPFUL' and UnitBuff or UnitDebuff
-        assert(legacy('target', 1) == expected)
         for _, query in ipairs({
             {'GetAuraDataByIndex', {'target', 1, filter}},
             {filter == 'HELPFUL' and 'GetBuffDataByIndex' or 'GetDebuffDataByIndex', {'target', 1}},
@@ -82,7 +79,6 @@ function CheckStoredTargetAuras(present)
         assert(registered('GetAuraCasterGUID')('target', 2) == nil)
     end
     -- Player-only endpoints cannot have a missing player: retain populated controls.
-    assert(GetPlayerAuraBySpellID(990003).name == 'Fixture Blessing')
     assert(registered('GetPlayerAuraBySpellID')(990003).name == 'Fixture Blessing')
     for _, query in ipairs(invalid_queries) do fails(query[1], query[2]) end
     local function tainted_secrets()

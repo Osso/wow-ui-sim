@@ -616,6 +616,7 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     fire_unit_aura(env);
 
     fire("PET_UI_UPDATE");
+    crate::c_api::owned_stock::accept_stock(&mut env.state().borrow_mut());
     fire("BAG_UPDATE_DELAYED");
     fire("QUEST_LOG_UPDATE");
     if !env.state().borrow().ui_reloaded {

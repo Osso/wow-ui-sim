@@ -21,17 +21,24 @@ fn legacy_specialization_globals_are_not_c_api_surface() {
 #[test]
 fn legacy_specialization_globals_remain_registered() {
     let env = WowLuaEnv::new().expect("failed to create Lua environment");
-    let (num_groups, num_specs_type, lfg_role): (i32, String, String) = env
+    let (num_groups, num_specs_type): (i32, String) = env
         .eval(
             r#"
             return GetNumSpecGroups(),
-                   type(GetNumSpecializations),
-                   GetLFGStringFromEnum(2)
+                   type(GetNumSpecializations)
             "#,
         )
         .expect("legacy specialization globals should run");
 
     assert_eq!(num_groups, 1);
     assert_eq!(num_specs_type, "function");
-    assert_eq!(lfg_role, "DAMAGER");
+}
+
+/// Forever does not have this function.
+#[test]
+#[cfg(not(feature = "client-wowforever"))]
+fn get_lfg_string_from_enum_gives_the_role_name() {
+    let env = WowLuaEnv::new().expect("failed to create Lua environment");
+    let role: String = env.eval("return GetLFGStringFromEnum(2)").unwrap();
+    assert_eq!(role, "DAMAGER");
 }

@@ -14,15 +14,11 @@ pub struct SpellTooltipInput {
     pub cast_ms: Option<i32>,
     /// Final link-context helper output, when it differs from the direct context.
     pub link_cast_ms: Option<i32>,
-    pub alternate_cast_text: Option<String>,
-    pub recast_text: Option<String>,
-    pub cooldown_text: Option<String>,
     pub mode: i32,
     pub alternate_header: bool,
     pub first_effect_kind: Option<u32>,
     pub attributes_0: Option<u32>,
     pub attributes_3: Option<u32>,
-    pub attributes_13: Option<u32>,
 }
 
 impl SpellTooltipInput {
@@ -32,12 +28,9 @@ impl SpellTooltipInput {
             && self.attributes_3.unwrap_or(0) & 1073741824 == 0
     }
 
-    pub(crate) fn cast_is_visible(&self) -> bool {
-        self.mode != 1
-            && !self.alternate_header
-            && !matches!(self.first_effect_kind, Some(47 | 78))
-            && self.attributes_13.unwrap_or(0) & 33554432 == 0
-            && self.attributes_0.unwrap_or(0) & 64 == 0
+    /// The row of the cast time and of the full cooldown.
+    pub(crate) fn cast_row_is_visible(&self) -> bool {
+        self.mode != 1 && !self.alternate_header && !matches!(self.first_effect_kind, Some(47 | 78))
     }
 }
 

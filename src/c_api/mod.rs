@@ -117,6 +117,7 @@ pub(crate) mod journal_collected;
 pub mod mount_filters;
 #[cfg(collections_api)]
 pub(crate) mod mount_pickup;
+pub(crate) mod mount_summon;
 pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
@@ -196,7 +197,6 @@ pub mod c_allied_races;
 pub mod c_ardenweald_gardening;
 pub mod c_area_poi_info;
 pub mod c_arrow_callout_manager;
-pub mod c_artifact_relic_forge_ui;
 pub mod c_artifact_ui;
 pub(crate) mod c_assisted_combat_action;
 #[cfg(feature = "aura-containers")]
@@ -660,6 +660,7 @@ pub(crate) mod patch_12_0_7_inputs;
 pub(crate) mod spell_affordability;
 mod spell_cooldown_output;
 pub mod spell_tooltip;
+pub(crate) mod spell_tooltip_cooldown;
 pub(crate) mod spell_tooltip_cost;
 #[cfg(test)]
 mod spell_tooltip_cost_tests;
@@ -763,6 +764,7 @@ pub(crate) mod item_upgrade_preview;
 pub(crate) mod luaobject;
 pub mod merchant_repair;
 pub(crate) mod new_items;
+pub(crate) mod owned_stock;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_stats::ItemStatsState;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

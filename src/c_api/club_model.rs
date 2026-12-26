@@ -4,12 +4,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::lua_api::state::GuildMember;
+use crate::lua_api::state_types::WorldState;
 
 pub const OWNER: u8 = 1;
 pub const LEADER: u8 = 2;
 pub const MODERATOR: u8 = 3;
 pub const MEMBER: u8 = 4;
-pub const GUILD_ID: &str = "guild-0";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Member {
@@ -198,6 +198,8 @@ pub struct ClubState {
     /// Supplied incoming invitations for the active player; no rows by default.
     pub self_invitations: Vec<super::club_self_invitations::SelfInvitation>,
     pub clubs: BTreeMap<String, Club>,
+    /// The key of the guild in `clubs`, as of the last [`Self::sync_guild`].
+    pub(super) guild_id: Option<String>,
     pub(super) metadata: BTreeMap<String, ClubMetadata>,
     pub(super) tickets: super::club_tickets::TicketState,
     pub(super) name_result_text: BTreeMap<i32, String>,
@@ -231,6 +233,7 @@ impl Default for ClubState {
         Self {
             self_invitations: Vec::new(),
             clubs: BTreeMap::new(),
+            guild_id: None,
             metadata: BTreeMap::new(),
             tickets: Default::default(),
             name_result_text: BTreeMap::new(),
@@ -277,34 +280,25 @@ impl ClubState {
     /// Preserve the legacy guild roster producer without exposing its indices.
     /// INFERRED: full roster name preserves projected member IDs across reordering.
     /// Supplied GUIDs are published; removal/rejoin allocates a new member ID.
-    pub fn sync_guild(&mut self, name: Option<&str>, roster: &[GuildMember]) {
-        let Some(name) = name else {
-            self.clubs.remove(GUILD_ID);
+    /// A new club ID keeps the members and the streams of the guild.
+    pub fn sync_guild(&mut self, world: &WorldState) {
+        let guild = world.guild_club_id().zip(world.guild_name.as_deref());
+        let old = self.take_guild(guild);
+        let Some((id, name)) = guild else {
             return;
         };
-        let old = self.clubs.remove(GUILD_ID);
+        self.guild_id = Some(id.into());
         let is_initial = old.is_none();
         let (old_members, streams) = match old {
             Some(club) => (club.members, club.streams),
             None => (Vec::new(), Stream::guild_streams()),
         };
-        let mut by_name: BTreeMap<_, _> = old_members
-            .into_iter()
-            .map(|member| (member.name.clone(), member))
-            .collect();
-        let members: Vec<Member> = roster
-            .iter()
-            .enumerate()
-            .map(|(index, entry)| {
-                let previous = by_name.remove(&entry.name);
-                self.project_guild_member(entry, previous, is_initial && index == 0)
-            })
-            .collect();
+        let members = self.project_guild_members(&world.guild_members, old_members, is_initial);
         self.archive_guild_authors(&members);
         self.clubs.insert(
-            GUILD_ID.into(),
+            id.into(),
             Club {
-                id: GUILD_ID.into(),
+                id: id.into(),
                 name: name.into(),
                 description: String::new(),
                 club_type: 2,
@@ -315,6 +309,43 @@ impl ClubState {
                 streams,
             },
         );
+    }
+
+    fn project_guild_members(
+        &mut self,
+        roster: &[GuildMember],
+        old_members: Vec<Member>,
+        is_initial: bool,
+    ) -> Vec<Member> {
+        let mut by_name: BTreeMap<_, _> = old_members
+            .into_iter()
+            .map(|member| (member.name.clone(), member))
+            .collect();
+        let entries = roster.iter().enumerate();
+        entries
+            .map(|(index, entry)| {
+                let previous = by_name.remove(&entry.name);
+                self.project_guild_member(entry, previous, is_initial && index == 0)
+            })
+            .collect()
+    }
+
+    /// Remove the guild of the last sync. Another ID or name also drops the metadata.
+    fn take_guild(&mut self, next: Option<(&str, &str)>) -> Option<Club> {
+        let old = self.guild_id.take().and_then(|id| self.clubs.remove(&id));
+        let previous = old
+            .as_ref()
+            .map(|club| (club.id.as_str(), club.name.as_str()));
+        if previous != next {
+            for (id, _) in [previous, next].into_iter().flatten() {
+                self.metadata.remove(id);
+            }
+        }
+        old
+    }
+
+    pub(super) fn guild(&self) -> Option<&Club> {
+        self.clubs.get(self.guild_id.as_ref()?)
     }
 
     fn project_guild_member(

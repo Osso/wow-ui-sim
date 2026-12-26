@@ -526,8 +526,12 @@ fn a_cast_by_id_with_the_toggle_dismounts_the_active_mount() {
     let env = player(2);
     run(
         &env,
+        "A_Admin.SetManualClock(1000) C_MountJournal.SummonByID(91) A_Admin.AdvanceTime(3)",
+    );
+    wow_ui_sim::lua_api::cast_completion::tick_casting(&env);
+    run(
+        &env,
         r#"
-        C_MountJournal.SummonByID(91)
         CastSpellByID(23227)
         assert(IsMounted(), "a direct cast does not dismount")
         CastSpellByID(23227, nil, true)

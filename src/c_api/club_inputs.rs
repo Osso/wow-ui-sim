@@ -1,6 +1,6 @@
 //! Explicit host inputs for club member events; no fabricated live server.
 use super::club_members::{fire_member_event, sync_guild};
-use super::club_model::{GUILD_ID, MEMBER, Member, OWNER};
+use super::club_model::{MEMBER, Member, OWNER};
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::state::{GuildMember, SimState};
 use rilua::{LuaApiMut, LuaResult, runtime_error};
@@ -34,7 +34,7 @@ fn store_member_snapshot(
         .ok_or_else(|| runtime_error(format!("C_Club member input: unknown club {club_id}")))?;
     validate_identity(club, member)?;
     let previous = club.member(&member.id).cloned();
-    if club_id == GUILD_ID {
+    if sim.clubs.guild_id.as_deref() == Some(club_id) {
         member.guid = member
             .guid
             .clone()
@@ -55,7 +55,7 @@ fn store_member_snapshot(
     club.invitations
         .retain(|invitation| invitation.invitee.id != member.id);
     club.candidates.remove(&member.id);
-    if club_id == GUILD_ID {
+    if sim.clubs.guild_id.as_deref() == Some(club_id) {
         update_guild_roster(&mut sim.world.guild_members, previous.as_ref(), member);
     }
     Ok(previous)
@@ -98,7 +98,7 @@ fn remove_member_snapshot(
         ));
     }
     club.members.retain(|member| member.id != member_id);
-    if club_id == GUILD_ID
+    if sim.clubs.guild_id.as_deref() == Some(club_id)
         && let Some(member) = &removed
     {
         sim.world

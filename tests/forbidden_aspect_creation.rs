@@ -294,8 +294,8 @@ fn event_registration_aspect_preserves_callbacks_when_replacement_is_rejected() 
         .expect("prepare callback listeners and attempt replacement after adding the aspect");
     env.exec(
         r#"
-        FireEvent('MINIMAP_PING', 'target')
-        FireEvent('MINIMAP_PING', 'player')
+        A_Admin.FireEvent('MINIMAP_PING', 'target')
+        A_Admin.FireEvent('MINIMAP_PING', 'player')
         local state = EventAspectCallbacks
         assert(state.ordinary == 2, 'ordinary callback must see both pings')
         assert(state.unit == 1, 'original unit callback/filter did not survive')
@@ -377,14 +377,14 @@ fn event_registration_aspect_leaves_zero_mask_callback_delivery_unchanged() {
             assert(owner == unit and token == 'player')
             unitCalls = unitCalls + 1
         end, 'player')
-        FireEvent('MINIMAP_PING', 'target')
-        FireEvent('MINIMAP_PING', 'player')
+        A_Admin.FireEvent('MINIMAP_PING', 'target')
+        A_Admin.FireEvent('MINIMAP_PING', 'player')
         assert(ordinaryCalls == 2 and unitCalls == 1)
         ordinary:UnregisterAllEvents()
         unit:UnregisterAllEvents()
         assert(not ordinary:IsEventRegistered('MINIMAP_PING'))
         assert(not unit:IsEventRegistered('MINIMAP_PING'))
-        FireEvent('MINIMAP_PING', 'player')
+        A_Admin.FireEvent('MINIMAP_PING', 'player')
         assert(ordinaryCalls == 2 and unitCalls == 1)
     "#,
     )

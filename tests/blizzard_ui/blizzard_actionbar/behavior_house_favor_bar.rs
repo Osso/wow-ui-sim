@@ -238,13 +238,13 @@ fn fire_house_level_favor_updated(env: &WowLuaEnv) {
                 houseFavor = {PAYLOAD_HOUSE_FAVOR}, \
                 houseLevel = {PAYLOAD_HOUSE_LEVEL}, \
             }}; \
-            FireEvent(\"HOUSE_LEVEL_FAVOR_UPDATED\", payload); \
+            A_Admin.FireEvent(\"HOUSE_LEVEL_FAVOR_UPDATED\", payload); \
             return true"
         ))
         .expect("HOUSE_LEVEL_FAVOR_UPDATED FireEvent must dispatch cleanly");
     assert!(
         dispatched,
-        "FireEvent(\"HOUSE_LEVEL_FAVOR_UPDATED\", payload) must complete \
+        "A_Admin.FireEvent(\"HOUSE_LEVEL_FAVOR_UPDATED\", payload) must complete \
          cleanly; failure means the dispatch path errored on the table arg."
     );
 }

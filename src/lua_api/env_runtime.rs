@@ -353,6 +353,13 @@ impl WowLuaEnv {
         Ok(id)
     }
 
+    /// The mounted input of the host, as `A_Admin.SetMounted`.
+    pub fn supply_mounted(&self, mounted: bool) -> Result<()> {
+        let mut lua = self.lua.borrow_mut();
+        crate::c_api::mount_summon::supply_mounted(lua.state_mut(), mounted)?;
+        Ok(())
+    }
+
     /// Run ready timers and return how many callbacks fired.
     pub fn process_timers(&self) -> Result<usize> {
         let replies = self.take_timer_reply_snapshot();

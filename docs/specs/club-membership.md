@@ -9,6 +9,7 @@
 - [x] Retail, PTR and Forever: `CompareBattleNetDisplayName` compares the supplied community member display names case-insensitively, returning a negative, zero, or positive number. INFERRED: case folding and errors for unknown IDs; native locale collation is not established. Pinned `ClubDocumentation.lua:106` on both profiles.
 
 - [x] Return stable opaque IDs from member lists, member info and message authors; reject numeric member selectors.
+- [ ] The guild has one club ID: `C_Club.GetGuildClubId`, `C_GuildInfo.GetClubId`, the guild entry of `GetSubscribedClubs` and `C_Calendar.MassInviteGuild` use the ID of `A_Admin.SetGuildClubId`, else the scenario ID. A new ID keeps the members and streams. Without a guild there is no ID (`tests/c_club_probes.rs`: `a_supplied_club_id_moves_the_guild_club`; `tests/guild_info_probes.rs`).
 - [x] Update roles/notes and remove members before synchronous callbacks observe state.
 - [x] Preserve required/unique owner, enforce assignable and kickable role lists.
 - [x] Store pending invitations separately from members; honor invite, revoke and query privileges.

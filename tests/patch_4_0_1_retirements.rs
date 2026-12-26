@@ -6,7 +6,7 @@ fn assert_skill_header_publication(env: &WowLuaEnv) {
             "return type(CollapseSkillHeader) == 'function', type(ExpandSkillHeader) == 'function'",
         )
         .unwrap();
-    if cfg!(feature = "retail-12-0-0") {
+    if cfg!(modern_retail_api) {
         assert_eq!(published, (false, false));
         let raw_absent: bool = env
             .eval("return rawget(_G, 'CollapseSkillHeader') == nil and rawget(_G, 'ExpandSkillHeader') == nil")

@@ -5,6 +5,7 @@ fn env() -> WowLuaEnv {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn c_tutorial_flags_round_trip_and_documented_helpers_exist() {
     let env = env();
     let result: String = env
@@ -68,4 +69,18 @@ fn c_tutorial_flags_round_trip_and_documented_helpers_exist() {
         result, "ok",
         "C_Tutorial should expose state-backed tutorial flags"
     );
+}
+
+#[test]
+#[cfg(modern_retail_api)]
+fn tutorial_area_functions_give_no_values() {
+    env()
+        .exec(
+            r##"
+            assert(select("#", C_Tutorial.GetCombatEventInfo()) == 0)
+            C_Tutorial.ReturnToTutorialArea()
+            C_Tutorial.AbandonTutorialArea()
+            "##,
+        )
+        .unwrap();
 }

@@ -112,6 +112,7 @@ fn assert_open_tabard_frame_closes_once(env: &WowLuaEnv, interaction: i32) {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn close_trainer_frame_fires_trainer_closed() {
     let env = env();
     env.state().borrow_mut().trainer_frame_open = true;
@@ -165,6 +166,7 @@ fn close_guild_registrar_fires_petition_closed() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 fn close_pet_stables_fires_pet_stable_closed() {
     let env = env();
@@ -187,8 +189,12 @@ fn close_already_closed_bank_frame_fires_only_on_modern_clients() {
         feature = "client-era",
         feature = "client-anniversary"
     ));
-    let expected: &[&str] = if classic { &[] } else { &["BANKFRAME_CLOSED"] };
-    assert_eq!(sent_by_next_pass(&env, "CloseBankFrame()"), expected);
+    let (close, expected): (&str, &[&str]) = if classic {
+        ("CloseBankFrame()", &[])
+    } else {
+        ("C_Bank.CloseBankFrame()", &["BANKFRAME_CLOSED"])
+    };
+    assert_eq!(sent_by_next_pass(&env, close), expected);
     assert!(!env.state().borrow().bank_frame_open);
 }
 

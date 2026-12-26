@@ -1,10 +1,15 @@
 #![cfg(feature = "retail-12-0-5")]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "common/transmog_option_names.rs"]
+mod transmog_option_names;
+use transmog_option_names::with_client_names;
+
 #[test]
 fn transmog_outfit_slots_secondary_and_weapon_options_deliver_changes() {
     let env = WowLuaEnv::new().unwrap();
-    env.eval::<()>(r#"
+    let script = with_client_names(
+        r#"
         local api = C_TransmogOutfitInfo
         api.AddNewOutfit('Raid', 135771)
         local id = api.GetOutfitInfoByName('Raid').outfitID
@@ -48,7 +53,9 @@ fn transmog_outfit_slots_secondary_and_weapon_options_deliver_changes() {
         assert(#options == 1 and options[1].weaponOption == 0)
         assert(api.GetCollectionInfoForSlotAndOption(0,0,1).name ~= '')
         assert(api.GetCollectionInfoForSlotAndOption(0,0,20) == nil)
-    "#).unwrap();
+    "#,
+    );
+    env.eval::<()>(&script).unwrap();
 }
 
 #[test]

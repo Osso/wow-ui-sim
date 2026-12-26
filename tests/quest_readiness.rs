@@ -115,7 +115,7 @@ fn ql2_explicit_readiness_rejects_unknown_failed_and_keeps_history_independent()
         entry.is_flagged_completed = true;
         sim.quest_log_entries.completed_quest_ids.insert(990002);
     }
-    env.exec("QL2.configure(false, false); assert(not C_QuestLog.ReadyForTurnIn(990002)); assert(not IsQuestComplete(990002)); assert(C_QuestLog.IsQuestFlaggedCompleted(990002))")
+    env.exec("QL2.configure(false, false); assert(not C_QuestLog.ReadyForTurnIn(990002)); assert(not C_QuestLog.IsComplete(990002)); assert(C_QuestLog.IsQuestFlaggedCompleted(990002))")
         .unwrap();
 }
 

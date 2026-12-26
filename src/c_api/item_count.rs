@@ -92,8 +92,13 @@ fn store_of_inventory_slot(sim: &SimState, slot: i32) -> Option<Store> {
     bag.map_or(Some(Store::Carried), |(&bag, _)| store_of_container(bag))
 }
 
+/// The slot belongs to what the character carries: all slots except those of bank bags.
+pub(crate) fn is_carried_inventory_slot(sim: &SimState, slot: i32) -> bool {
+    store_of_inventory_slot(sim, slot) == Some(Store::Carried)
+}
+
 /// Worn items, with the equipped bags that only `bag_info` records.
-fn worn_items(sim: &SimState) -> impl Iterator<Item = (i32, u32)> + '_ {
+pub(crate) fn worn_items(sim: &SimState) -> impl Iterator<Item = (i32, u32)> + '_ {
     let equipped = &sim.player.equipped_items;
     let bags = sim.bag_info.values().filter_map(move |info| {
         let slot = info.inventory_slot?;
@@ -142,14 +147,13 @@ fn use_spell_casts(sim: &SimState, item_id: u32) -> Option<i64> {
 
 /// The charges left of the carried items (clean-room 99).
 fn carried_charges(sim: &SimState, item_id: u32) -> i64 {
-    let is_carried = |store| store == Some(Store::Carried);
     let stored = sim
         .bag_items
         .iter()
-        .filter(|&(&(bag, _), item)| item.item_id == item_id && is_carried(store_of_container(bag)))
+        .filter(|&(&(bag, _), item)| item.item_id == item_id && is_carried_container(bag))
         .map(|(_, item)| item.owned_identity);
     let worn = worn_items(sim)
-        .filter(|&(slot, id)| id == item_id && is_carried(store_of_inventory_slot(sim, slot)))
+        .filter(|&(slot, id)| id == item_id && is_carried_inventory_slot(sim, slot))
         .map(|(slot, _)| identity_at(sim, ItemSlot::Equipment(slot)));
     stored
         .chain(worn)

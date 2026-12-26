@@ -617,22 +617,12 @@ fn keybind_s_dispatches_directly_to_playerspellsutil_toggle_spellbook_frame() {
             if not (PlayerSpellsUtil and type(PlayerSpellsUtil.ToggleSpellBookFrame) == "function") then
                 error("missing_toggle_spellbook")
             end
-            if type(ToggleSpellBook) ~= "function" then
-                error("missing_legacy_toggle_spellbook")
-            end
 
             original_toggle_spellbook_frame = PlayerSpellsUtil.ToggleSpellBookFrame
-            original_toggle_spellbook = ToggleSpellBook
             spellbook_toggle_frame_calls = 0
-            legacy_toggle_spellbook_calls = 0
 
             PlayerSpellsUtil.ToggleSpellBookFrame = function(...)
                 spellbook_toggle_frame_calls = spellbook_toggle_frame_calls + 1
-                return false
-            end
-
-            ToggleSpellBook = function(...)
-                legacy_toggle_spellbook_calls = legacy_toggle_spellbook_calls + 1
                 return false
             end
             "#,
@@ -642,22 +632,11 @@ fn keybind_s_dispatches_directly_to_playerspellsutil_toggle_spellbook_frame() {
         env.send_key_press("S", None)
             .expect("S keybind dispatch failed");
 
-        let result: (i32, i32) = env
-            .eval(
-                r#"
-                return
-                    spellbook_toggle_frame_calls or 0,
-                    legacy_toggle_spellbook_calls or 0
-                "#,
-            )
-            .unwrap();
+        let calls: i32 = env.eval("return spellbook_toggle_frame_calls").unwrap();
         env.exec(
             r#"
             if original_toggle_spellbook_frame ~= nil then
                 PlayerSpellsUtil.ToggleSpellBookFrame = original_toggle_spellbook_frame
-            end
-            if original_toggle_spellbook ~= nil then
-                ToggleSpellBook = original_toggle_spellbook
             end
             "#,
         )
@@ -671,9 +650,9 @@ fn keybind_s_dispatches_directly_to_playerspellsutil_toggle_spellbook_frame() {
             errors.join("\n"),
         );
         assert_eq!(
-            result,
-            (1, 0),
-            "Spellbook keybind should dispatch directly into PlayerSpellsUtil.ToggleSpellBookFrame, not legacy ToggleSpellBook"
+            calls,
+            1,
+            "Spellbook keybind should dispatch directly into PlayerSpellsUtil.ToggleSpellBookFrame"
         );
     }
 }

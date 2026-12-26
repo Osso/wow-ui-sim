@@ -35,16 +35,16 @@
 use crate::c_api::action_macros::find_mount_spell;
 use crate::c_api::action_usability::{may_cast_by_id, may_cast_from_slot};
 use crate::c_api::item_spell::item_cast::cooldown_error;
+use crate::c_api::mount_summon;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
     self, CastItem, CastRequest, CastTargetSnapshot, CastingState, SpellEffectResult,
     SpellTargetType,
 };
-use crate::lua_api::globals::font_strings_collection::mount_journal;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::globals::state_backed_queries::{
-    dispatch_game_error, dispatch_named_game_error,
+    dispatch_formatted_game_error, dispatch_named_game_error,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
@@ -349,7 +349,8 @@ fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) 
     execute_spell(state, &request)
 }
 
-fn execute_spell_on_optional_unit(
+/// The cast core, below the entries that cancel an active spell.
+pub(crate) fn execute_spell_on_optional_unit(
     state: &mut LuaState,
     spell_id: u32,
     unit: Option<&str>,
@@ -452,10 +453,12 @@ fn report_missing_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let Some(form) = borrow_state(state)?.missing_form(spell_id) else {
         return Ok(());
     };
-    let format = crate::c_api::global_val(state, "SPELL_FAILED_ONLY_SHAPESHIFT");
-    let text = val_to_string(state, format).unwrap_or_default();
-    let message = create_string(state, &text.replacen("%s", form, 1));
-    dispatch_game_error(state, "LE_GAME_ERR_SPELL_FAILED_S", message)
+    dispatch_formatted_game_error(
+        state,
+        "LE_GAME_ERR_SPELL_FAILED_S",
+        "SPELL_FAILED_ONLY_SHAPESHIFT",
+        ("%s", form),
+    )
 }
 
 /// VERIFIED on Retail and Mists (clean room answer 306, A and B): the error, then the event of the
@@ -463,8 +466,11 @@ fn report_missing_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
 fn refuse_in_combat(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
     let refused = borrow_state(state)?.player.in_combat && is_peaceful_spell(spell_id);
     if refused {
-        let message = crate::c_api::global_val(state, "SPELL_FAILED_AFFECTING_COMBAT");
-        dispatch_game_error(state, "LE_GAME_ERR_SPELL_FAILED_S", message)?;
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_SPELL_FAILED_S",
+            "SPELL_FAILED_AFFECTING_COMBAT",
+        )?;
         refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
     }
     Ok(refused)
@@ -579,7 +585,7 @@ fn execute_instant_spell(
     super::real::shapeshift::cast_form_spell(state, spell_id)?;
     let recipient = request.recipient.as_ref().map(|unit| unit.guid.as_str());
     dispatch_instant_spell_effect(state, spell_id, recipient)?;
-    mount_journal::finish_mount_spell(state, spell_id)
+    mount_summon::finish_mount_spell(state, spell_id)
 }
 
 /// Reserve the ID that all events of the cast carry, and publish the request to the server.
@@ -812,10 +818,9 @@ fn dispatch_nonmacro_action_slot(
         Some(CollectionAction::EquipmentSet(id)) => {
             return crate::c_api::item_spell::use_equipment_set_by_id(state, id);
         }
-        Some(CollectionAction::Mount { mount_id, .. }) => {
-            // INFERRED R88h226: action identity is the journal mount ID.
-            return Ok(mount_journal::dismiss_if_active(state, Some(mount_id))?
-                || mount_journal::summon_mount_by_id(state, mount_id)?);
+        Some(CollectionAction::Mount { mount_id, spell_id }) => {
+            use_mount_action(state, mount_id, spell_id, unit)?;
+            return Ok(true);
         }
         // INFERRED: an action button uses the item as its name does.
         Some(CollectionAction::Item(item_id)) => {
@@ -838,6 +843,21 @@ fn dispatch_nonmacro_action_slot(
         cancel_or_cast_spell(state, spell_id, unit)?;
     }
     Ok(true)
+}
+
+/// VERIFIED (clean room answer 307, C): Retail calls the function of `SummonByID`, Mists has only
+/// the spell. INFERRED: PTR and Forever are as Retail.
+fn use_mount_action(
+    state: &mut LuaState,
+    mount_id: u32,
+    spell_id: u32,
+    unit: Option<&str>,
+) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        mount_summon::summon_by_id(state, mount_id)
+    } else {
+        cancel_or_cast_spell(state, spell_id, unit)
+    }
 }
 
 fn lookup_bar_button(state: &mut LuaState, bar_name: &str, id: u32) -> Val {

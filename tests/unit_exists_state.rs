@@ -63,8 +63,6 @@ fn target_aura_queries_follow_selection_and_clear() {
         env.exec(
             r#"
             assert(not UnitExists('target'))
-            assert(UnitAura('target', 1, 'HARMFUL') == nil, 'absent target legacy aura')
-            assert(UnitDebuff('target', 1) == nil)
             assert(C_UnitAuras.GetAuraDataByIndex('target', 1, 'HARMFUL') == nil,
                 'absent target indexed aura')
             assert(C_UnitAuras.GetAuraDataByAuraInstanceID('target', 1) == nil)
@@ -78,15 +76,13 @@ fn target_aura_queries_follow_selection_and_clear() {
     env.exec(
         r#"
         assert(UnitExists('target'))
-        assert(UnitAura('target', 1, 'HARMFUL') == 'Weakened Armor')
-        assert(UnitDebuff('target', 2) == 'Expose Weakness')
         local first = C_UnitAuras.GetAuraDataByIndex('target', 1, 'HARMFUL')
         assert(first.name == 'Weakened Armor' and first.spellId == 113746)
         local second = C_UnitAuras.GetAuraDataByAuraInstanceID('target', 2)
         assert(second.name == 'Expose Weakness' and second.spellId == 53338)
         local continuation, one, two = C_UnitAuras.GetAuraSlots('target', 'HARMFUL')
         assert(continuation == nil and one == 1 and two == 2)
-        assert(UnitAura('target', 3, 'HARMFUL') == nil)
+        assert(C_UnitAuras.GetAuraDataByIndex('target', 3, 'HARMFUL') == nil)
         "#,
     )
     .unwrap();
@@ -106,7 +102,6 @@ fn party_aura_queries_require_active_membership_without_deleting_stored_auras() 
         env.exec(
             r#"
             assert(not UnitExists('party1'))
-            assert(UnitAura('party1', 1, 'HELPFUL') == nil, 'inactive party legacy aura')
             assert(C_UnitAuras.GetAuraDataByIndex('party1', 1, 'HELPFUL') == nil,
                 'inactive party indexed aura')
             "#,
@@ -115,10 +110,9 @@ fn party_aura_queries_require_active_membership_without_deleting_stored_auras() 
     };
     assert_empty();
     env.state().borrow_mut().party_group_active = true;
-    let (legacy, packed): (String, String) = env
-        .eval("return UnitAura('party1', 1, 'HELPFUL'), C_UnitAuras.GetAuraDataByIndex('party1', 1, 'HELPFUL').name")
+    let packed: String = env
+        .eval("return C_UnitAuras.GetAuraDataByIndex('party1', 1, 'HELPFUL').name")
         .unwrap();
-    assert_eq!(legacy, name);
     assert_eq!(packed, name);
     env.state().borrow_mut().party_group_active = false;
     assert_empty();
@@ -280,4 +274,33 @@ fn blizzard_aura_util_visits_only_selected_target_debuffs() {
     env.state().borrow_mut().current_target = None;
     let names: String = env.eval("return TargetDebuffNames()").unwrap();
     assert_eq!(names, "");
+}
+
+/// Retail, PTR and Forever do not have the old aura functions.
+#[cfg(not(modern_retail_api))]
+#[test]
+fn the_old_aura_functions_follow_the_target_and_the_party() {
+    let env = env();
+    let assert_empty = || {
+        env.exec(
+            "assert(UnitAura('target', 1, 'HARMFUL') == nil and UnitDebuff('target', 1) == nil); \
+             assert(UnitAura('party1', 1, 'HELPFUL') == nil)",
+        )
+        .unwrap();
+    };
+    assert_empty();
+    let name = env.state().borrow().party_members[0].buffs[0].name.clone();
+    env.state().borrow_mut().current_target = Some(target());
+    env.state().borrow_mut().party_group_active = true;
+    env.exec(
+        "assert(UnitAura('target', 1, 'HARMFUL') == 'Weakened Armor'); \
+         assert(UnitDebuff('target', 2) == 'Expose Weakness'); \
+         assert(UnitAura('target', 3, 'HARMFUL') == nil)",
+    )
+    .unwrap();
+    let buff: String = env.eval("return UnitAura('party1', 1, 'HELPFUL')").unwrap();
+    assert_eq!(buff, name);
+    env.state().borrow_mut().current_target = None;
+    env.state().borrow_mut().party_group_active = false;
+    assert_empty();
 }

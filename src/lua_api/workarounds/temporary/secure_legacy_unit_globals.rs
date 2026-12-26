@@ -63,7 +63,7 @@ const NON_WRATH_PROFILES: &[ClientProfile] = &[
     ClientProfile::WowForever,
 ];
 const WRATH_MISTS_PROFILES: &[ClientProfile] = &[ClientProfile::Wrath, ClientProfile::Mists];
-const CLASSIC_PVP_PROFILES: &[ClientProfile] = &[
+const CLASSIC_PROFILES: &[ClientProfile] = &[
     ClientProfile::Wrath,
     ClientProfile::Mists,
     ClientProfile::Era,
@@ -104,8 +104,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitAura",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/auras.rs:124; src/mists/compat_bootstrap.lua:822-824 (Mists override)",
     ),
     unit_global(
@@ -122,8 +122,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitBuff",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/auras.rs:122; src/mists/compat_bootstrap.lua:814-816 (Mists override)",
     ),
     unit_global(
@@ -224,8 +224,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitCriticalStrike",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:634",
     ),
     unit_global(
@@ -236,14 +236,14 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitDebuff",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/auras.rs:123; src/mists/compat_bootstrap.lua:818-820 (Mists override)",
     ),
     unit_global(
         "UnitDefense",
-        CLASSIC_PVP_PROFILES,
-        CLASSIC_PVP_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:641",
     ),
     unit_global(
@@ -266,8 +266,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitDodge",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:644",
     ),
     unit_global(
@@ -434,8 +434,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitInAura",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/stubs/global_stubs.rs:130",
     ),
     unit_global(
@@ -524,8 +524,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitIsCivilian",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/group_queries.rs:217",
     ),
     unit_global(
@@ -800,14 +800,14 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitPVPRank",
-        CLASSIC_PVP_PROFILES,
-        CLASSIC_PVP_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/pvp_probes.rs:560 (Mists/Era/Anniversary); src/wrath/compat_bootstrap.lua:507-510 (Wrath)",
     ),
     unit_global(
         "UnitParry",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:645",
     ),
     unit_global(
@@ -896,8 +896,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitRangedAttack",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:640",
     ),
     unit_global(
@@ -908,8 +908,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitRangedCriticalStrike",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        CLASSIC_PROFILES,
+        CLASSIC_PROFILES,
         "src/lua_api/globals/unit_stats.rs:635",
     ),
     unit_global(

@@ -75,22 +75,18 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
                 return "recipe_id=" .. tostring(recipeInfo.recipeID)
             end
 
-            -- Reagent details: GetRecipeReagentInfo is the per-row
-            -- reagent payload the SchematicForm reagent slots read.
-            local r1 = C_TradeSkillUI.GetRecipeReagentInfo(RECIPE, 1)
-            local r2 = C_TradeSkillUI.GetRecipeReagentInfo(RECIPE, 2)
-            if not r1 or r1.itemID ~= REAGENTS[1][1] or r1.numRequired ~= REAGENTS[1][2] then
-                return "reagent1=" .. tostring(r1 and r1.itemID) .. "/" .. tostring(r1 and r1.numRequired)
-            end
-            if not r2 or r2.itemID ~= REAGENTS[2][1] or r2.numRequired ~= REAGENTS[2][2] then
-                return "reagent2=" .. tostring(r2 and r2.itemID) .. "/" .. tostring(r2 and r2.numRequired)
-            end
-            if C_TradeSkillUI.GetRecipeNumReagents(RECIPE) ~= 2 then
-                return "reagent_count=" .. tostring(C_TradeSkillUI.GetRecipeNumReagents(RECIPE))
+            -- Reagent details: the schematic slots that the SchematicForm reads.
+            local slots = C_TradeSkillUI.GetRecipeSchematic(RECIPE, false).reagentSlotSchematics
+            if #slots ~= 2 then return "reagent_count=" .. #slots end
+            for index, slot in ipairs(slots) do
+                local item, quantity = slot.reagents[1].itemID, slot.quantityRequired
+                if item ~= REAGENTS[index][1] or quantity ~= REAGENTS[index][2] then
+                    return "reagent" .. index .. "=" .. tostring(item) .. "/" .. tostring(quantity)
+                end
             end
 
             -- Craftability + transaction, with a recipe whose output every client has.
-            if not C_TradeSkillUI.IsRecipeCraftable(2662) then
+            if C_TradeSkillUI.GetCraftableCount(2662) == 0 then
                 return "not_craftable_post_seed"
             end
 
@@ -117,7 +113,7 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
             if (count_item(2852) - before_out) ~= 1 then
                 return "out_delta=" .. tostring(count_item(2852) - before_out)
             end
-            if C_TradeSkillUI.IsRecipeCraftable(2662) then
+            if C_TradeSkillUI.GetCraftableCount(2662) ~= 0 then
                 return "still_craftable_after_drain"
             end
 

@@ -188,10 +188,11 @@ pub(crate) fn hand_over_held_item(sim: &mut SimState) -> Option<(BagItem, Option
     take_held_item(sim)
 }
 
+/// A detached item left no slot, but the player can own one item less.
 pub(crate) fn publish_source(state: &mut LuaState, source: Option<ItemSlot>) -> LuaResult<()> {
     match source {
         Some(slot) => publish_slots(state, &[(slot, true)]),
-        None => Ok(()),
+        None => super::owned_stock::publish_owned_counts(state),
     }
 }
 

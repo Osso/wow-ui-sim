@@ -12,10 +12,15 @@ if GetLocale == nil then
 end
 "#;
 
-const LEGACY_CONTAINER_GLOBALS_LUA: &str = r#"
+const GAME_LOCALE_LUA: &str = r#"
 if GAME_LOCALE == nil then
     GAME_LOCALE = GetLocale()
 end
+"#;
+
+// Retail, PTR and Forever have this query only in `C_Container`.
+#[cfg(not(modern_retail_api))]
+const LEGACY_CONTAINER_GLOBALS_LUA: &str = r#"
 if GetContainerItemInfo == nil and C_Container ~= nil then
     function GetContainerItemInfo(...)
         return C_Container.GetContainerItemInfo(...)
@@ -26,11 +31,13 @@ end
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_LOCALE_DEFAULT_LUA)?;
+    lua.exec(GAME_LOCALE_LUA)?;
+    #[cfg(not(modern_retail_api))]
     lua.exec(LEGACY_CONTAINER_GLOBALS_LUA)?;
     Ok(())
 }
 
-#[cfg(all(test, not(feature = "retail-12-1-5")))]
+#[cfg(all(test, not(modern_retail_api)))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
@@ -106,8 +113,8 @@ mod retail_tests {
             r#"
             assert(ContainerFrameContainer == nil, 'original XML must own publication')
             assert(GetLocale() == 'enUS' and GAME_LOCALE == GetLocale())
-            assert(type(GetContainerItemInfo) == 'function')
-            assert(type(GetContainerItemInfo(0, 1)) == 'table')
+            assert(GetContainerItemInfo == nil)
+            assert(type(C_Container.GetContainerItemInfo(0, 1)) == 'table')
             originalOwner = { preserved = true }
             ContainerFrameContainer = originalOwner
         "#,

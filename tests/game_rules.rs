@@ -444,21 +444,11 @@ fn active_game_mode_matches_published_enum() {
 
 #[test]
 fn defaults_no_rules_standard_mode_with_profile_glue_default() {
-    let (active, f, i, s, plunder, mode, glue): (
-        bool,
-        f64,
-        i64,
-        String,
-        bool,
-        i64,
-        Option<String>,
-    ) = env()
+    let (active, f, plunder, mode, glue): (bool, f64, bool, i64, Option<String>) = env()
         .eval(
             r#"
             return C_GameRules.IsGameRuleActive(Enum.GameRule.MicrobarScale),
                    C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale),
-                   C_GameRules.GetGameRuleAsInt("Anything"),
-                   C_GameRules.GetGameRuleAsString("Anything"),
                    C_GameRules.IsPlunderstorm(),
                    C_GameRules.GetActiveGameMode(),
                    C_GameRules.GetGameModeGlueScreenName()
@@ -467,35 +457,50 @@ fn defaults_no_rules_standard_mode_with_profile_glue_default() {
         .unwrap();
     assert!(!active);
     assert_eq!(f, 0.0);
-    assert_eq!(i, 0);
-    assert_eq!(s, "");
     assert!(!plunder);
     assert_eq!(mode, 1);
     assert_eq!(glue, expected_default_glue_screen());
 }
 
 #[test]
-fn number_rule_round_trips_as_float_int_and_string() {
+fn number_rule_round_trips_as_float() {
     let env = env();
     env.exec(r#"A_Admin.SetGameRule("MicrobarScale", 42)"#)
         .unwrap();
-    let (active, f, i, s): (bool, f64, i64, String) = env
+    let (active, f): (bool, f64) = env
         .eval(
             r#"
             return C_GameRules.IsGameRuleActive(Enum.GameRule.MicrobarScale),
-                   C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale),
-                   C_GameRules.GetGameRuleAsInt("MicrobarScale"),
-                   C_GameRules.GetGameRuleAsString("MicrobarScale")
+                   C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale)
             "#,
         )
         .unwrap();
     assert!(active);
     assert_eq!(f, 42.0);
-    assert_eq!(i, 42);
-    assert_eq!(s, "42");
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
+fn int_and_string_queries_read_absent_and_number_rules() {
+    let env = env();
+    env.exec(r#"A_Admin.SetGameRule("MicrobarScale", 42)"#)
+        .unwrap();
+    let (absent, absent_text, number, text): (i64, String, i64, String) = env
+        .eval(
+            r#"
+            return C_GameRules.GetGameRuleAsInt("Anything"),
+                   C_GameRules.GetGameRuleAsString("Anything"),
+                   C_GameRules.GetGameRuleAsInt("MicrobarScale"),
+                   C_GameRules.GetGameRuleAsString("MicrobarScale")
+            "#,
+        )
+        .unwrap();
+    assert_eq!((absent, absent_text.as_str()), (0, ""));
+    assert_eq!((number, text.as_str()), (42, "42"));
+}
+
+#[test]
+#[cfg(not(modern_retail_api))]
 fn string_rule_parses_numeric_form_when_possible() {
     let env = env();
     env.exec(r#"A_Admin.SetGameRule("LEVEL_CAP", "80")"#)
@@ -513,6 +518,7 @@ fn string_rule_parses_numeric_form_when_possible() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn non_numeric_string_keeps_string_form_and_reads_int_zero() {
     let env = env();
     env.exec(r#"A_Admin.SetGameRule("SEASON", "DragonFlight")"#)
@@ -608,20 +614,17 @@ fn multiple_rules_coexist() {
     let env = env();
     env.exec(r#"A_Admin.SetGameRule("MicrobarScale", 1)"#)
         .unwrap();
-    env.exec(r#"A_Admin.SetGameRule("B", "bee")"#).unwrap();
     env.exec(r#"A_Admin.SetGameRule("CharacterlessLogin", true)"#)
         .unwrap();
-    let (a, b, c): (f64, String, bool) = env
+    let (a, c): (f64, bool) = env
         .eval(
             r#"
             return C_GameRules.GetGameRuleAsFloat(Enum.GameRule.MicrobarScale),
-                   C_GameRules.GetGameRuleAsString("B"),
                    C_GameRules.IsGameRuleActive(Enum.GameRule.CharacterlessLogin)
             "#,
         )
         .unwrap();
     assert_eq!(a, 1.0);
-    assert_eq!(b, "bee");
     assert!(c);
 }
 

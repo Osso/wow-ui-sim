@@ -1,4 +1,4 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(modern_retail_api)]
 
 #[path = "common/visible_ui_17.rs"]
 mod shared;
@@ -8,14 +8,38 @@ fn original_quick_filters_replay_only_distinct_matching_rows_once() {
     shared::startup().exec(QUICK_FILTERS).unwrap();
 }
 
+/// VERIFIED (clean room answer 311, C): `C_CombatLog.AddEventFilter` does not exist, so the
+/// stock menu function raises an error. Its own comment says that no button calls it.
 #[test]
-#[cfg(feature = "retail-12-1-5")]
+fn a_right_click_on_a_quick_button_does_not_use_the_missing_filter_writer() {
+    let env = shared::startup();
+    let errors_before = env.state().borrow().lua_errors.len();
+    env.exec(
+        r#"
+        ChatFrame2Tab:Click()
+        A_Admin.AdvanceTime(.6)
+        assert(CombatLogQuickButtonFrameButton1:IsVisible())
+        CombatLogQuickButtonFrameButton1:Click("RightButton")
+        A_Admin.AdvanceTime(.6)
+        assert(rawget(_G, "C_CombatLogSecure") == nil and C_CombatLog.AddEventFilter == nil)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(env.state().borrow().lua_errors.len(), errors_before);
+    let is_error: bool = env
+        .eval("return not pcall(Blizzard_CombatLog_QuickButtonRightClick, 'EVERYTHING', 1)")
+        .unwrap();
+    assert!(is_error, "the stock menu function calls AddEventFilter");
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
 fn original_quick_filters_report_progress_using_matching_count() {
     shared::startup().exec(REFILTER_PROGRESS).unwrap();
 }
 
 #[test]
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(feature = "client-retail")]
 fn tainted_aliases_cannot_call_secure_combat_log_members() {
     shared::startup().exec(COMBAT_LOG_RESTRICTIONS).unwrap();
 }
@@ -30,12 +54,13 @@ fn original_combat_log_clear_removes_two_distinct_histories() {
 const CLEAR_HISTORY: &str = r#"
     assert(C_AddOns.IsAddOnLoaded('Blizzard_DeprecatedCombatLog'))
     assert(C_AddOns.IsAddOnLoaded('Blizzard_CombatLog'))
+    local secure = __secureenv and __secureenv.C_CombatLogSecure or C_CombatLogSecure
     for _, row in ipairs({{100, 'First history'}, {200, 'Second history'}}) do
         A_Admin.SetCombatLogEntries({{row[1], 'SWING_DAMAGE', false}})
         ChatFrame2:AddMessage(row[2]); assert(ChatFrame2:GetNumMessages() > 0)
-        assert(C_CombatLog.GetEntryCount() == 1)
+        assert(secure.GetEntryCount() == 1)
         CombatLogClearEntries()
-        assert(C_CombatLog.GetEntryCount() == 0 and ChatFrame2:GetNumMessages() == 0)
+        assert(secure.GetEntryCount() == 0 and ChatFrame2:GetNumMessages() == 0)
     end
 "#;
 
@@ -58,7 +83,7 @@ const UNIT_COLORS: &str = r#"
     assert(CombatLogUtil.GetColorByUnitType(pet, settings) ~= green)
 "#;
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(feature = "client-retail")]
 const REFILTER_PROGRESS: &str = r#"
     assert(C_AddOns.IsAddOnLoaded('Blizzard_CombatLogProcessor'))
     ChatFrame2Tab:Click()
@@ -87,7 +112,7 @@ const REFILTER_PROGRESS: &str = r#"
     end
 "#;
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(feature = "client-retail")]
 const COMBAT_LOG_RESTRICTIONS: &str = r##"
     assert(C_AddOns.IsAddOnLoaded('Blizzard_CombatLogProcessor'))
     assert(rawget(_G, 'C_CombatLogSecure') == nil)

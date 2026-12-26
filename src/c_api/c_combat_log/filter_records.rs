@@ -12,7 +12,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
     crate::c_api::ensure_namespace(state, "C_CombatLog")?;
-    let secure = crate::client_profile::is_active_retail_12_1_5();
+    let secure = crate::client_profile::ACTIVE.shares_retail_12_api();
     let namespace = if secure {
         crate::c_api::ensure_secure_namespace(state, "C_CombatLogSecure")?
     } else {
@@ -20,7 +20,7 @@ pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
     };
     register_object_match(state)?;
     lua.exec(FILTER_RECORDS_LUA)?;
-    if secure {
+    if crate::client_profile::is_active_retail_12_1_5() {
         restrict_secure_filter_writers(lua.state_mut(), Val::Table(namespace));
     }
     Ok(())
@@ -130,15 +130,14 @@ local function RegisterFilterRecords(namespace)
     end
 end
 
-RegisterFilterRecords(C_CombatLog)
-
--- Retail's secure namespace is a separate table from the public namespace.
--- Older profiles publish C_CombatLogSecure on the ordinary global table.
-local secureNamespace = C_CombatLogSecure
-if __secureenv and __secureenv.C_CombatLogSecure then
-    secureNamespace = __secureenv.C_CombatLogSecure
+-- VERIFIED on Retail, PTR and Forever (clean room answer 311, C): only the secure
+-- environment has filters. Mists has them in both ordinary namespaces.
+if rawget(_G, "C_CombatLogSecure") then
+    RegisterFilterRecords(C_CombatLog)
+    RegisterFilterRecords(C_CombatLogSecure)
+else
+    RegisterFilterRecords(__secureenv.C_CombatLogSecure)
 end
-RegisterFilterRecords(secureNamespace)
 
 -- Simulator diagnostic only, not a native filter query API. Keep records rooted
 -- in closures, not untraced Rust Val fields. Public/secure stores stay separate.

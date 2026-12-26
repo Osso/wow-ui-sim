@@ -1,5 +1,7 @@
 //! Tests for `C_Social` probes backed by `SimState.social_friends`.
 
+#![cfg(not(modern_retail_api))]
+
 use wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::SocialFriend;

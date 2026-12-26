@@ -56,3 +56,15 @@ pub fn cast_to_the_end(env: &WowLuaEnv, spell_id: u32, unit: Option<&str>) {
     .expect("cast a spell");
     tick_casting(env);
 }
+
+/// Run a script in parts. The cast of the player comes to its end at each line `--@ the cast ends`;
+/// the script advances the clock.
+pub fn run_with_cast_ends(env: &WowLuaEnv, script: &str) {
+    for (index, part) in script.split("--@ the cast ends\n").enumerate() {
+        if index > 0 {
+            tick_casting(env);
+        }
+        env.exec(part)
+            .unwrap_or_else(|error| panic!("part {index}: {error}"));
+    }
+}

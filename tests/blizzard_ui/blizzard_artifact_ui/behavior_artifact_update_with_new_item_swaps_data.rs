@@ -161,7 +161,7 @@ end
 
 local expectedIcon = 1121487
 local ok, errorMessage = pcall(function()
-    FireEvent("ARTIFACT_UPDATE", true)
+    A_Admin.FireEvent("ARTIFACT_UPDATE", true)
 end)
 local probe = ArtifactFrame.__newItemUpdateProbe
 

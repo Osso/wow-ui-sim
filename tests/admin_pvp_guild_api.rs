@@ -1,18 +1,15 @@
 //! Tests for A_Admin PvP and Guild API.
 
+use crate::common::guild::supply_default_guild;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-/// The default Wrath character has no guild (`WorldState` defaults).
 fn env_with_guild() -> WowLuaEnv {
     let env = env();
-    if cfg!(feature = "client-wrath") {
-        env.exec(r#"A_Admin.JoinGuild("Heroes of Azeroth", "Member", 2)"#)
-            .expect("supply a guild");
-    }
+    supply_default_guild(&env);
     env
 }
 
@@ -171,13 +168,13 @@ fn test_set_honor_level_overwrites_previous() {
 // ============================================================================
 
 #[test]
-fn test_set_guild_info_c_guild_get_guild_info_name() {
+fn test_set_guild_info_get_guild_info_name() {
     let env = env();
     let guild_name: String = env
         .eval(
             r#"
             A_Admin.SetGuildInfo("Epic Guild", "Officer", 150)
-            local guildName = C_Guild.GetGuildInfo("player")
+            local guildName = GetGuildInfo("player")
             return guildName
             "#,
         )
@@ -200,6 +197,7 @@ fn test_set_guild_info_is_in_guild_returns_true() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_set_guild_info_c_guild_is_in_guild_returns_true() {
     let env = env();
     let in_guild: bool = env
@@ -214,13 +212,13 @@ fn test_set_guild_info_c_guild_is_in_guild_returns_true() {
 }
 
 #[test]
-fn test_set_guild_info_c_guild_get_guild_info_rank() {
+fn test_set_guild_info_get_guild_info_rank() {
     let env = env();
     let (guild_name, guild_rank): (String, String) = env
         .eval(
             r#"
             A_Admin.SetGuildInfo("Some Guild", "Guild Master", 42)
-            local name, rank = C_Guild.GetGuildInfo("player")
+            local name, rank = GetGuildInfo("player")
             return name, rank
             "#,
         )
@@ -249,6 +247,7 @@ fn test_clear_guild_is_in_guild_returns_false() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_clear_guild_c_guild_is_in_guild_returns_false() {
     let env = env();
     let in_guild: bool = env
@@ -273,11 +272,12 @@ fn test_in_guild_by_default() {
 #[test]
 fn test_default_guild_name() {
     let env = env_with_guild();
-    let name: String = env.eval("return (C_Guild.GetGuildInfo('player'))").unwrap();
+    let name: String = env.eval("return (GetGuildInfo('player'))").unwrap();
     assert_eq!(name, "Heroes of Azeroth");
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_legacy_get_guild_info_matches_c_guild() {
     let env = env_with_guild();
     let (legacy_name, c_name): (String, String) = env
@@ -296,6 +296,7 @@ fn test_legacy_get_guild_info_matches_c_guild() {
 // ============================================================================
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_guild_quit_clears_guild() {
     let env = env_with_guild();
     assert!(env.eval::<bool>("return IsInGuild()").unwrap());
@@ -304,8 +305,9 @@ fn test_guild_quit_clears_guild() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_guild_quit_fires_event() {
-    let env = env();
+    let env = env_with_guild();
     let fired: bool = env
         .eval(
             r#"
@@ -322,13 +324,40 @@ fn test_guild_quit_fires_event() {
 }
 
 // ============================================================================
+// C_GuildInfo.Leave
+// ============================================================================
+
+#[test]
+fn leaving_the_guild_tells_which_unit_changed() {
+    env_with_guild()
+        .exec(
+            r#"
+            local updates = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("PLAYER_GUILD_UPDATE")
+            frame:SetScript("OnEvent", function(_, _, unit)
+                table.insert(updates, tostring(unit) .. ":" .. tostring(IsInGuild()))
+            end)
+            C_GuildInfo.Leave()
+            assert(GetNumGuildMembers() == 0 and C_Club.GetGuildClubId() == nil)
+            A_Admin.JoinGuild("Test Guild", "Officer", 42)
+            A_Admin.LeaveGuild()
+            A_Admin.LeaveGuild() -- without a guild nothing changes
+            local seen = table.concat(updates, " ")
+            assert(seen == "player:false player:true player:false", seen)
+            "#,
+        )
+        .unwrap();
+}
+
+// ============================================================================
 // A_Admin.JoinGuild
 // ============================================================================
 
 #[test]
 fn test_join_guild_sets_info_and_fires_event() {
     let env = env();
-    env.exec("GuildQuit()").unwrap(); // start fresh
+    env.exec("A_Admin.LeaveGuild()").unwrap(); // start fresh
     let (name, fired): (String, bool) = env
         .eval(
             r#"
@@ -337,7 +366,7 @@ fn test_join_guild_sets_info_and_fires_event() {
             f:RegisterEvent("PLAYER_GUILD_UPDATE")
             f:SetScript("OnEvent", function() fired = true end)
             A_Admin.JoinGuild("Test Guild", "Officer", 42)
-            return (C_Guild.GetGuildInfo("player")), fired
+            return (GetGuildInfo("player")), fired
             "#,
         )
         .unwrap();
@@ -351,7 +380,7 @@ fn test_join_guild_sets_info_and_fires_event() {
 
 #[test]
 fn test_leave_guild_clears_and_fires_event() {
-    let env = env();
+    let env = env_with_guild();
     let (in_guild, fired): (bool, bool) = env
         .eval(
             r#"

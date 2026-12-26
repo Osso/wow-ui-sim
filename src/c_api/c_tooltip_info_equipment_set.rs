@@ -74,15 +74,22 @@ fn get_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn push_equipment_set_tooltip(state: &mut LuaState, set_id: i32) -> LuaResult<u32> {
+    let Some(tooltip) = equipment_set_tooltip(state, set_id)? else {
+        return crate::c_api::tooltip_data::unknown_getter_failure();
+    };
+    state.push(tooltip);
+    Ok(1)
+}
+
+/// The tooltip table of a saved set, or `None` for an unknown set.
+pub(crate) fn equipment_set_tooltip(state: &mut LuaState, set_id: i32) -> LuaResult<Option<Val>> {
     let summary = {
         let sim = borrow_state(state)?;
         summarize_set(&sim, set_id)
     };
-    let Some(summary) = summary else {
-        return crate::c_api::tooltip_data::unknown_getter_failure();
-    };
-    publish_summary(state, &summary)?;
-    Ok(1)
+    summary
+        .map(|summary| publish_summary(state, &summary))
+        .transpose()
 }
 
 fn summarize_set(sim: &SimState, set_id: i32) -> Option<SetSummary> {
@@ -176,7 +183,7 @@ fn summarize_saved_instances(set: &EquipmentSet, availability: SetAvailability) 
     }
 }
 
-fn publish_summary(state: &mut LuaState, summary: &SetSummary) -> LuaResult<()> {
+fn publish_summary(state: &mut LuaState, summary: &SetSummary) -> LuaResult<Val> {
     let tooltip = compose_tooltip(
         state,
         TOOLTIP_TYPE_EQUIPMENT_SET,
@@ -205,8 +212,7 @@ fn publish_summary(state: &mut LuaState, summary: &SetSummary) -> LuaResult<()> 
         "DISABLED_FONT_COLOR",
     )?;
     publish_missing_slots(state, tooltip, &summary.missing_slots)?;
-    state.push(tooltip);
-    Ok(())
+    Ok(tooltip)
 }
 
 fn publish_header(state: &mut LuaState, tooltip: Val, summary: &SetSummary) -> LuaResult<()> {

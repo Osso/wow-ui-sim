@@ -300,7 +300,8 @@ fn test_bn_get_info() {
 #[test]
 fn test_fire_event_no_error() {
     let env = env();
-    env.exec(r#"FireEvent("PLAYER_ENTERING_WORLD")"#).unwrap();
+    env.exec(r#"A_Admin.FireEvent("PLAYER_ENTERING_WORLD")"#)
+        .unwrap();
 }
 
 #[test]

@@ -1,5 +1,6 @@
 //! `GuildControl*` rank probes — SimState-backed round-trip.
 
+use crate::common::guild::supply_default_guild;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn install_three_ranks(env: &WowLuaEnv) {
@@ -37,6 +38,27 @@ fn supplied_guild_has_rank_names() {
 }
 
 #[test]
+fn clearing_the_guild_updates_the_roster() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_default_guild(&env);
+    env.exec(
+        r#"
+        updates = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("PLAYER_GUILD_UPDATE")
+        frame:RegisterEvent("GUILD_ROSTER_UPDATE")
+        frame:SetScript("OnEvent", function(_, event) table.insert(updates, event) end)
+        A_Admin.ClearGuild()
+        A_Admin.ClearGuild()
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    let seen: String = env.eval("return table.concat(updates, ' ')").unwrap();
+    assert_eq!(seen, "PLAYER_GUILD_UPDATE GUILD_ROSTER_UPDATE");
+}
+
+#[test]
 fn no_guild_returns_no_ranks() {
     let env = WowLuaEnv::new().unwrap();
     env.exec("A_Admin.ClearGuild()").unwrap();
@@ -49,7 +71,9 @@ fn no_guild_returns_no_ranks() {
     // Wrath's unselected-rank flags read is undefined natively. The separate
     // native contract case supplies a valid selected rank before removing guild state.
     if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Wrath {
-        let flags_count: i32 = env.eval(r#"return #GuildControlGetRankFlags()"#).unwrap();
+        let flags_count: i32 = env
+            .eval(r#"return #C_GuildInfo.GuildControlGetRankFlags()"#)
+            .unwrap();
         assert_eq!(flags_count, 0);
     }
 }
@@ -199,21 +223,6 @@ fn rank_flags_round_trip_as_boolean_array() {
         .expect("Wrath returns positional stored rights, not a boolean table");
         return;
     }
-    let flags: (bool, bool, bool) = env
-        .eval(
-            r#"
-            local f = GuildControlGetRankFlags(2)
-            return f[1], f[2], f[3]
-            "#,
-        )
-        .unwrap();
-    assert_eq!(flags, (true, false, true));
-}
-
-#[test]
-fn c_guild_info_rank_flags_use_same_backing_state() {
-    let env = WowLuaEnv::new().unwrap();
-    install_three_ranks(&env);
     let flags: (bool, bool, bool) = env
         .eval(
             r#"

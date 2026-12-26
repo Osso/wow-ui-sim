@@ -21,7 +21,7 @@ local function assertEmptyRelease()
     assert(GetCursorInfo() == nil, 'empty cursor release picked up an action')
 end
 local function assertNonPetRelease()
-    PickupSpell(116)
+    C_Spell.PickupSpell(116)
     local kind, id = GetCursorInfo()
     assert(kind == 'spell' and id == 116)
     button:GetScript('OnReceiveDrag')(button)

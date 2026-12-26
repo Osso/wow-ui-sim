@@ -62,6 +62,7 @@ fn hovering_a_saved_set_row_shows_its_summary() {
         assert(GameTooltipTextRight1:GetText() == format(ITEMS_VARIABLE_QUANTITY, Worn))
         assert(GameTooltipTextLeft2:GetText() == format(ITEMS_EQUIPPED, Worn))
         assert(Fired == 1, Fired)
+        assert(C_TooltipInfo == nil or C_TooltipInfo.GetEquipmentSet == nil, "no such getter")
         "#,
     );
     assert_no_lua_errors(&env);

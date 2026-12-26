@@ -571,7 +571,7 @@ fn action_macro_tooltip_slot_mutations_clear_old_associations() {
         PickupAction(201); PlaceAction(203)
         assert(not HasAction(201))
         assert(C_ActionBar.IsMacroActionWithShowTooltip(203))
-        PickupSpell(456); PlaceAction(202)
+        C_Spell.PickupSpell(456); PlaceAction(202)
         assert(C_ActionBar.IsMacroActionWithShowTooltip(202) == false)
         A_Admin.ClearActionSlot(203)
         assert(C_ActionBar.IsMacroActionWithShowTooltip(203) == false)

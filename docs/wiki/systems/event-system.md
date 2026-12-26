@@ -44,7 +44,7 @@ Handlers stored in the `__scripts` global table keyed as `"{widget_id}_{handler_
 
 `fire_script_handler(id, handler_type, args)` fires any non-OnEvent handler on a specific frame. Changed EditBox `SetText`/`SetNumber`/`SetFormattedText` commits text and clamps scalar cursor/selection state, then dispatches synchronous `OnTextSet(self)`. The simulator drains pending `OnTextChanged` when the outermost Lua call returns to the host and the box is visible. R88h233 verifies that an ordinary equal `SetText` or `SetNumber` does not record a change, not the native host-boundary timing. This text notification drain is separate from layout/cursor presentation refresh. Insertion `OnChar` stays synchronous. [Owning EditBox contract](../../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) retains origin rules and native-evidence limits. `EditBox:SetFocus` and `ClearFocus` use the normal ordered binding dispatcher directly: after committing focus state, a transfer calls former owner `OnEditFocusLost`, then current requested owner `OnEditFocusGained`; clearing calls loss only. Repeated focus/clear and clearing a non-owner are no-ops. Loss-handler reentry can replace the requested owner, suppressing its stale gained callback; handler errors are reported and later focus callbacks continue. This closes simulator omissions, not native-WoW skips. Mouse input focus behavior is unchanged.
 
-`FireEvent(event, ...)` — Lua-callable global that performs the same dispatch, useful for tests.
+`A_Admin.FireEvent(event, ...)` — simulator function that performs the same dispatch from Lua, useful for tests. Only Classic clients also have the global `FireEvent` ([native name gate](../../specs/native-name-gate.md)).
 
 ## Explicit unit role notification
 

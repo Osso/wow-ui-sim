@@ -140,13 +140,16 @@ fn the_mount_journal_summons_a_mount_that_cast_spell_by_id_refuses() {
         CastSpellByID(23227)
         assert(castName() == nil and not IsMounted())
         C_MountJournal.SummonByID(91)
-        assert(activeMount(91))
+        assert(castName() == "Swift Palomino")
     "#);
 }
 
 #[test]
 fn a_mount_on_the_action_bar_is_summoned() {
-    run(r#"
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(1000)
         for index = 1, C_MountJournal.GetNumDisplayedMounts() do
             if C_MountJournal.GetDisplayedMountID(index) == 91 then
                 C_MountJournal.Pickup(index)
@@ -154,11 +157,12 @@ fn a_mount_on_the_action_bar_is_summoned() {
         end
         assert(GetCursorInfo() == "mount")
         PlaceAction(1)
-        UseAction(1)
-        assert(activeMount(91))
-        UseAction(1)
-        assert(not IsMounted())
-    "#);
+        "#,
+    )
+    .expect("place the mount");
+    mount_with(&env, "UseAction(1)");
+    env.exec("assert(activeMount(91)) UseAction(1) assert(not IsMounted() and castName() == nil)")
+        .expect("use the slot of the active mount");
 }
 
 #[test]
@@ -209,9 +213,9 @@ const MOUNT_CASTS: [&str; 2] = [r#"CastSpellByName("Swift Palomino")"#, "UseActi
 fn the_end_of_a_mount_cast_is_that_of_the_mount_journal() {
     for cast in MOUNT_CASTS {
         let env = mount_caster();
+        mount_with(&env, "C_MountJournal.SummonByID(91)");
         env.exec(
             r#"
-            C_MountJournal.SummonByID(91)
             Dismount()
             journalEvents = table.concat(mountEvents, " ")
             assert(#mountEvents == 4, journalEvents)

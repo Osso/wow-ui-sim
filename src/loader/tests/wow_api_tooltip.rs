@@ -412,7 +412,7 @@ fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
         .eval(
             r#"
             local itemTooltip = C_TooltipInfo.GetHyperlink("|cff0070dd|Hitem:2852:0:0:0:0:0:0:0:0:0|h[Copper Chain Pants]|h|r")
-            local spellTooltip = C_TooltipInfo.GetHyperlink(GetSpellLink(19750))
+            local spellTooltip = C_TooltipInfo.GetHyperlink(C_Spell.GetSpellLink(19750))
             if not itemTooltip or not spellTooltip then
                 return false
             end
@@ -498,13 +498,7 @@ fn test_c_tooltip_info_get_spell_by_id_returns_spell_tooltip_lines() {
 #[test]
 fn test_c_tooltip_info_get_spell_by_id_resolves_hammer_of_justice_duration() {
     let env = WowLuaEnv::new().unwrap();
-    // R81 Q3: preserve the existing description position with supplied alternate text.
-    env.state()
-        .borrow_mut()
-        .spell_tooltip_inputs
-        .entry(853)
-        .or_default()
-        .alternate_cast_text = Some("Instant".into());
+    // The second row has the cast time and the cooldown.
     let description: String = env
         .eval(
             r#"

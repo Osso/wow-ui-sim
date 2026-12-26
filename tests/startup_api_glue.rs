@@ -244,7 +244,7 @@ fn c_lfg_info_can_player_use_premade_group_can_be_disabled() {
 fn recruit_a_friend_surface_preserves_explicitly_supplied_version_fields() {
     let env = env();
     env.exec("A_Admin.AddRAFVersion(1, 4, 1, 3, 0, 0)").unwrap();
-    let expected_enabled = if cfg!(feature = "retail-12-1-0") {
+    let expected_enabled = if cfg!(modern_retail_api) {
         "absent"
     } else {
         "false"
@@ -296,7 +296,7 @@ fn recruit_a_friend_surface_returns_disabled_empty_defaults() {
         )
         .expect("Recruit-A-Friend fallback surface should be callable");
     // 12.1.0 removed C_RecruitAFriend.IsEnabled.
-    let expected_enabled = if cfg!(feature = "retail-12-1-0") {
+    let expected_enabled = if cfg!(modern_retail_api) {
         "absent"
     } else {
         "false"

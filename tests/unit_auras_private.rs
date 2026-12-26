@@ -168,50 +168,16 @@ fn private_aura_anchor_callbacks_and_state_are_tracked() {
 }
 
 #[test]
-fn private_warning_and_show_dispel_callbacks_are_state_backed() {
-    let env = env();
-    let (warning_frame_stored, dispel_callback_ok, last_show_type_recorded): (bool, bool, bool) =
-        env.eval(
+fn the_private_warning_text_frame_is_stored() {
+    env()
+        .exec(
             r#"
             local warningFrame = CreateFrame("Frame", "UnitAurasPrivateWarningFrame")
             SecurePrivateAuras.SetPrivateWarningTextFrame(warningFrame)
-
-            local dispelCallbackOk = true
-            local lastShowTypeRecorded = true
-            if rawget(C_UnitAuras, "TriggerPrivateAuraShowDispelType") ~= nil then
-                local dispelCalls = {}
-                C_UnitAurasPrivate.SetShowDispelTypeCallback(function(showDispelType)
-                    dispelCalls[#dispelCalls + 1] = showDispelType
-                end)
-
-                C_UnitAuras.TriggerPrivateAuraShowDispelType(true)
-                C_UnitAuras.TriggerPrivateAuraShowDispelType(false)
-
-                dispelCallbackOk = #dispelCalls == 2
-                    and dispelCalls[1] == true
-                    and dispelCalls[2] == false
-                lastShowTypeRecorded = C_UnitAurasPrivate._state.lastShowDispelType == false
-            end
-
-            return C_UnitAurasPrivate._state.warningTextFrame == warningFrame,
-                   dispelCallbackOk,
-                   lastShowTypeRecorded
+            assert(C_UnitAurasPrivate._state.warningTextFrame == warningFrame)
             "#,
         )
         .unwrap();
-
-    assert!(
-        warning_frame_stored,
-        "SetPrivateWarningTextFrame should persist the warning frame reference"
-    );
-    assert!(
-        dispel_callback_ok,
-        "available TriggerPrivateAuraShowDispelType should invoke registered callback"
-    );
-    assert!(
-        last_show_type_recorded,
-        "available show-dispel trigger should update private aura state"
-    );
 }
 
 #[test]
@@ -221,7 +187,7 @@ fn private_aura_update_callbacks_do_not_dispatch_plain_functions() {
         r#"
         local called = false
         SecurePrivateAuras.AddPrivateAuraUpdateCallback('player', function() called = true end)
-        local ok = pcall(C_UnitAurasPrivate._TriggerPrivateAuraUpdate, 'player', 'Private', {})
+        local ok = pcall(A_Admin.TriggerPrivateAuraUpdate, 'player', 'Private', {})
         assert(not ok, 'plain-function callbacks must not be dispatched')
         assert(not called, 'unsupported callback was invoked')
         "#,
@@ -252,7 +218,7 @@ fn private_aura_update_callbacks_and_lookup_queries_are_stateful() {
                 sawFullUpdate = updateInfo and updateInfo.isFullUpdate == true
             end))
 
-            local fired = C_UnitAurasPrivate._TriggerPrivateAuraUpdate("player", "Private", { isFullUpdate = true })
+            local fired = A_Admin.TriggerPrivateAuraUpdate("player", "Private", { isFullUpdate = true })
             local allAuras = SecurePrivateAuras.GetAllPrivateAuras("player")
             local auraByID = SecurePrivateAuras.GetAuraDataByAuraInstanceIDPrivate("player", 11)
 

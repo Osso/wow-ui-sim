@@ -21,7 +21,7 @@
 //! shapeshift APIs are no-ops — registration here runs before the bootstrap
 //! script.
 
-use crate::lua_api::globals::font_strings_collection::mount_journal;
+use crate::c_api::mount_summon;
 use crate::lua_api::globals::real::texture_result::stored_path;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -199,8 +199,8 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
 /// 305); INFERRED on the other clients.
 pub(crate) fn cancel_active_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
     if !borrow_state(state)?.click_cancels(spell_id) {
-        let mount_id = mount_journal::mount_id_of_spell(&*borrow_state(state)?, spell_id);
-        return mount_journal::dismiss_if_active(state, mount_id);
+        let mount_id = mount_summon::mount_id_of_spell(&*borrow_state(state)?, spell_id);
+        return mount_summon::dismiss_if_active(state, mount_id);
     }
     let auras = change_form(state, |sim| sim.cancel_form_spell(spell_id))?;
     publish_auras(state, &auras)?;
@@ -222,14 +222,15 @@ pub(crate) struct AuraChanges {
     pub(crate) added: bool,
 }
 
-/// Run a change of the form or of the player's auras, then send the events of the form. The
-/// caller sends `UNIT_AURA`.
+/// Run a change of the form or of the player's auras, then send the events of the form. A mount
+/// ends with its aura. The caller sends `UNIT_AURA`.
 pub(crate) fn change_form(
     state: &mut LuaState,
     change: impl FnOnce(&mut SimState),
 ) -> LuaResult<AuraChanges> {
-    let change = {
+    let (change, lost_mount) = {
         let mut sim = borrow_state_mut(state)?;
+        let had_mount = mount_summon::has_mount_aura(&sim);
         let before = sim.form_state();
         change(&mut sim);
         // The buff of an unlisted form is its active state, so a change of the buffs alone can
@@ -238,9 +239,14 @@ pub(crate) fn change_form(
         if change.has_new_form() {
             sim.follow_active_form();
         }
-        sim.form_change_since(change.before)
+        let lost_mount = had_mount && !mount_summon::has_mount_aura(&sim);
+        (sim.form_change_since(change.before), lost_mount)
     };
-    Ok(publish_form_change(state, &change))
+    let auras = publish_form_change(state, &change);
+    if lost_mount {
+        mount_summon::set_player_mount(state, None)?;
+    }
+    Ok(auras)
 }
 
 /// VERIFIED on Mists and Retail (clean room answer 292), INFERRED on the other clients: the

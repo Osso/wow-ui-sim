@@ -300,7 +300,7 @@ fn is_addon_loaded_after_eager_glue_sweep() {
 
     let dep_loaded: bool = env
         .eval("return C_AddOns.IsAddOnLoaded('Blizzard_ReportFrameShared')")
-        .expect("IsAddOnLoaded(Blizzard_ReportFrameShared) probe should succeed");
+        .expect("C_AddOns.IsAddOnLoaded(Blizzard_ReportFrameShared) probe should succeed");
     assert!(
         dep_loaded,
         "Blizzard_ReportFrameShared must also be loaded — declared as the sole hard \

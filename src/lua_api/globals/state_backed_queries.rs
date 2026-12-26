@@ -8,8 +8,9 @@ use crate::c_api::item_spell::item_link_for_id;
 use crate::lua_api::frame::methods::text_attribute_event::callbacks::dispatch_unit_event_callbacks;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::globals::real::texture_result::texture_value;
+use crate::lua_api::globals::strings::client_string;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set, val_to_string,
 };
 use crate::lua_api::script_helpers::{dispatch_named_event_handlers, get_event_listeners};
 use crate::lua_api::state::{
@@ -47,7 +48,6 @@ fn register_legacy_guild_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         LuaApiMut::register_function(lua, "GetSpecialization", get_specialization)?;
     }
-    LuaApiMut::register_function(lua, "GuildQuit", guild_quit)?;
     LuaApiMut::register_function(lua, "GetGuildInfo", get_guild_info_for_unit)?;
     LuaApiMut::register_function(lua, "GetGMStatus", get_gm_status)?;
 
@@ -92,13 +92,26 @@ pub(crate) fn dispatch_event_now(
     result
 }
 
-/// Send the game error that two globals name: its number and its text.
+/// Send a game error: the number that `type_global` holds and the client string `text_name`.
 pub(crate) fn dispatch_named_game_error(
     state: &mut LuaState,
     type_global: &str,
-    text_global: &str,
+    text_name: &str,
 ) -> LuaResult<()> {
-    let message = crate::c_api::global_val(state, text_global);
+    let message = client_string(state, text_name)?;
+    dispatch_game_error(state, type_global, message)
+}
+
+/// As `dispatch_named_game_error`, with `value` in place of the first `placeholder` of the text.
+pub(crate) fn dispatch_formatted_game_error(
+    state: &mut LuaState,
+    type_global: &str,
+    text_name: &str,
+    (placeholder, value): (&str, &str),
+) -> LuaResult<()> {
+    let format = client_string(state, text_name)?;
+    let text = val_to_string(state, format).unwrap_or_default();
+    let message = create_string(state, &text.replacen(placeholder, value, 1));
     dispatch_game_error(state, type_global, message)
 }
 
@@ -510,18 +523,6 @@ fn get_specialization(state: &mut LuaState) -> LuaResult<u32> {
     let spec_index = borrow_state(state)?.player.active_spec_index;
     state.push(Val::Num(spec_index as f64));
     Ok(1)
-}
-
-fn guild_quit(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.world.guild_info_details = None;
-        sim.world.guild_name = None;
-        sim.world.guild_rank = None;
-        sim.world.guild_num_members = 0;
-    }
-    dispatch_event_now(state, "PLAYER_GUILD_UPDATE", &[])?;
-    Ok(0)
 }
 
 fn get_gm_status(state: &mut LuaState) -> LuaResult<u32> {

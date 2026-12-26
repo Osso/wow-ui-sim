@@ -26,7 +26,7 @@ const JOIN_AND_QUERY: &str = r#"
         assert(JoinPermanentChannel('') == nil)
         assert(JoinPermanentChannel() == nil)
         assert(#{GetChannelList()} == 6, 'invalid names must not add membership')
-        ChannelLeave(name)
+        LeaveChannelByName(name)
         assert(GetChannelName(name) == 0)
         JoinPermanentChannel(name)
         assert(GetChannelName(name) > 0)
@@ -75,7 +75,7 @@ const JOIN_NOTICES: &str = r#"
 
 const REJOIN_NOTICE: &str = r#"
         assert(type(rawget(_G, 'JoinPermanentChannel')) == 'function')
-        ChannelLeave('SimulatorFriends')
+        LeaveChannelByName('SimulatorFriends')
         JoinPermanentChannel('SimulatorFriends', nil, 3)
         assert(ChannelJoinNotices == 2 and ChannelJoinUpdates == 2)
         "#;
@@ -122,7 +122,7 @@ const LOCKINTOOLS_CHECKS: &str = r#"
         assert(DEFAULT_CHAT_FRAME.channelList[1] == name)
         local channel, zoneID = GetChatWindowChannels(1)
         assert(channel == name and zoneID == 0)
-        ChannelLeave(name)
+        LeaveChannelByName(name)
         assert(consumer:ConfirmChatMembership() == false, 'reject constant membership')
         consumer.chatState.wanted = true
         assert(consumer:JoinChatChannel(false) == true)

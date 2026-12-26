@@ -139,8 +139,6 @@ fn assert_empty_api_results(env: &WowLuaEnv) {
     assert_eq!(env.eval::<i32>(probe).unwrap(), expected_entry_count);
     env.exec(
         r##"
-        assert(C_CombatLog.GetEntryCount() == 0)
-        assert(C_CombatLog.GetCurrentEntryInfo() == 0)
         assert(C_CombatLog.GetEntryRetentionTime() == 300)
         assert(C_CombatLog.GetMessageLimit() == 300)
         assert(C_CombatLog.AreFilteredEventsEnabled() == false)
@@ -151,7 +149,7 @@ fn assert_empty_api_results(env: &WowLuaEnv) {
         assert(eventCount == 1 and event == nil, "empty current-event is one nil")
         assert(__combatLogHistoryTestSecure.SeekToNewestEntry() == false)
         assert(__combatLogHistoryTestSecure.SeekToPreviousEntry() == false)
-        assert(C_CombatLog.ShouldShowCurrentEntry() == false)
+        assert(__combatLogHistoryTestSecure.ShouldShowCurrentEntry() == false)
         "##,
     )
     .expect("empty history API results should match the previous fixture");

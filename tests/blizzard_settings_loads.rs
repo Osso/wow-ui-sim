@@ -206,7 +206,7 @@ fn settings_addon_loaded_global_is_nil_before_explicit_load() {
         kind, "nil",
         "SettingsAddonLoaded must be nil before the LoD addon loads — this is \
          the gate condition the consumer relies on (`if not SettingsAddonLoaded \
-         then ... LoadAddOn(...)`). If startup pre-populates this global, the \
+         then ... C_AddOns.LoadAddOn(...)`). If startup pre-populates this global, the \
          consumer would skip its first-open LoadAddOn call and the tracking \
          signal would never fire"
     );

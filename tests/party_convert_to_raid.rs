@@ -71,14 +71,9 @@ fn assert_master_looter(env: &WowLuaEnv, party: Option<i32>, raid: Option<i32>) 
         local method, partyIndex, raidIndex = C_PartyInfo.GetLootMethod()
         assert(method == 2)
         assert(partyIndex == {party_lua} and raidIndex == {raid_lua})
-        local token, legacyParty, legacyRaid = GetLootMethod()
-        assert(token == 'master')
-        assert(legacyParty == {legacy_party} and legacyRaid == {legacy_raid})
         "#,
-        legacy_party = party.unwrap_or(0),
-        legacy_raid = raid.unwrap_or(0),
     ))
-    .expect("numeric and legacy loot getters should share the selected master looter");
+    .expect("the loot getter should give the selected master looter");
 }
 
 fn assert_raid_addon_send(env: &WowLuaEnv, expected: i32) {

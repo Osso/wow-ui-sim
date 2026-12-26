@@ -1,6 +1,7 @@
 //! Integration tests for `src/lua_api/globals/trade_verbs.rs`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(not(modern_retail_api))]
 use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
 
 use crate::common::event_log;
@@ -147,6 +148,7 @@ fn trade_money_getters_read_player_and_target_money() {
 // ── SetCursorItemSlot ─────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_cursor_item_slot_moves_cursor_item_into_slot() {
     let env = env();
     env.exec(r#"InitiateTrade("Jaina")"#).unwrap();
@@ -167,6 +169,7 @@ fn set_cursor_item_slot_moves_cursor_item_into_slot() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_cursor_item_slot_out_of_range_is_noop() {
     let env = env();
     env.exec(r#"InitiateTrade("Jaina")"#).unwrap();
@@ -193,6 +196,7 @@ fn set_cursor_item_slot_out_of_range_is_noop() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn set_cursor_item_slot_without_item_cursor_is_noop() {
     let env = env();
     env.exec(

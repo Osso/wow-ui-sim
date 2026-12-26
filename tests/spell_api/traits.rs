@@ -5,7 +5,6 @@ const CONFIG: i32 = if FOREVER { 1486 } else { 201 };
 const TREE: i32 = if FOREVER { 1100 } else { 790 };
 const CURRENCY: i32 = if FOREVER { 3820 } else { 2801 };
 
-
 #[test]
 fn test_traits_generate_import_string() {
     let env = env();
@@ -44,7 +43,9 @@ fn test_traits_get_config_info() {
 fn test_traits_get_config_info_exposes_tree_ids() {
     let env = env();
     let first_tree_id: i32 = env
-        .eval(&format!("return C_Traits.GetConfigInfo({CONFIG}).treeIDs[1]"))
+        .eval(&format!(
+            "return C_Traits.GetConfigInfo({CONFIG}).treeIDs[1]"
+        ))
         .unwrap();
     assert_eq!(first_tree_id, TREE);
 }
@@ -60,8 +61,8 @@ fn test_traits_get_node_info_unknown() {
 fn test_traits_get_node_info_exposes_position_fields() {
     let env = env();
     let result: String = env
-        .eval(
-            &format!(r#"
+        .eval(&format!(
+            r#"
             local nodeID = C_Traits.GetTreeNodes({CONFIG}, {TREE})[1]
             local info = C_Traits.GetNodeInfo({CONFIG}, nodeID)
             if type(info) ~= "table" then
@@ -77,8 +78,8 @@ fn test_traits_get_node_info_exposes_position_fields() {
                 return "missing_edges"
             end
             return "ok"
-            "#),
-        )
+            "#
+        ))
         .unwrap();
     assert_eq!(result, "ok");
 }
@@ -96,7 +97,8 @@ fn test_traits_get_entry_info_nil() {
 fn test_traits_get_condition_info_exposes_condition_shape() {
     let env = env();
     if FOREVER {
-        env.exec(r#"
+        env.exec(
+            r#"
             local configID = C_ClassTalents.GetActiveConfigID()
             local node = C_Traits.GetNodeInfo(configID, 105320)
             assert(tContains(node.groupIDs, 11486))
@@ -105,7 +107,9 @@ fn test_traits_get_condition_info_exposes_condition_shape() {
             assert(type(info.ranksGranted) == 'number')
             assert(type(info.isMet) == 'boolean' and type(info.isSufficient) == 'boolean')
             assert(type(info.type) == 'number')
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         return;
     }
     let result: String = env
@@ -152,6 +156,7 @@ fn test_traits_get_condition_info_unknown_returns_nil() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_traits_initialize_view_loadout() {
     let env = env();
     let ok: bool = env
@@ -164,7 +169,11 @@ fn test_traits_initialize_view_loadout() {
 fn test_traits_get_tree_info_valid() {
     let env = env();
     let is_table: bool = env
-        .eval(&format!("return type(C_Traits.GetTreeInfo({}, {})) == 'table'", if FOREVER { CONFIG } else { 1 }, if FOREVER { TREE } else { 1 }))
+        .eval(&format!(
+            "return type(C_Traits.GetTreeInfo({}, {})) == 'table'",
+            if FOREVER { CONFIG } else { 1 },
+            if FOREVER { TREE } else { 1 }
+        ))
         .unwrap();
     assert!(is_table, "Known tree exists in the profile catalog");
 }
@@ -173,8 +182,8 @@ fn test_traits_get_tree_info_valid() {
 fn test_traits_get_tree_hash_is_stable_and_tree_specific() {
     let env = env();
     let result: String = env
-        .eval(
-            &format!(r#"
+        .eval(&format!(
+            r#"
             local function hashString(treeID)
                 local hash = C_Traits.GetTreeHash(treeID)
                 assert(type(hash) == "table" and #hash == 16, "expected a 16-lane tree hash")
@@ -182,8 +191,8 @@ fn test_traits_get_tree_hash_is_stable_and_tree_specific() {
             end
 
             return hashString({TREE}) .. "|" .. hashString(999999)
-            "#),
-        )
+            "#
+        ))
         .unwrap();
 
     let (paladin_hash, missing_hash) = result
@@ -204,8 +213,8 @@ fn test_traits_get_tree_hash_is_stable_and_tree_specific() {
 fn test_traits_get_tree_currency_info_exposes_currency_fields() {
     let env = env();
     let result: String = env
-        .eval(
-            &format!(r#"
+        .eval(&format!(
+            r#"
             local info = C_Traits.GetTreeCurrencyInfo({CONFIG}, {TREE}, false)
             if type(info) ~= "table" then
                 return "expected_table"
@@ -223,8 +232,8 @@ fn test_traits_get_tree_currency_info_exposes_currency_fields() {
                 return "missing_spent"
             end
             return "ok"
-            "#),
-        )
+            "#
+        ))
         .unwrap();
     assert_eq!(result, "ok");
 }
@@ -259,6 +268,7 @@ fn test_traits_get_tree_nodes_empty() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn test_traits_get_all_tree_ids_empty() {
     let env = env();
     let is_table: bool = env
@@ -271,7 +281,9 @@ fn test_traits_get_all_tree_ids_empty() {
 fn test_traits_get_trait_system_flags() {
     let env = env();
     let config = if FOREVER { 1187 } else { 1 };
-    let flags: i32 = env.eval(&format!("return C_Traits.GetTraitSystemFlags({config})")).unwrap();
+    let flags: i32 = env
+        .eval(&format!("return C_Traits.GetTraitSystemFlags({config})"))
+        .unwrap();
     assert_eq!(flags, if FOREVER { 1 } else { 2 });
 }
 

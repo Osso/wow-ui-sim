@@ -161,7 +161,7 @@ fn admin_fire_event_still_preserves_payloads() {
             return received, got_arg1, got_arg2
             "#,
         )
-        .expect("FireEvent");
+        .expect("A_Admin.FireEvent");
 
     assert!(received);
     assert_eq!(arg1, true);

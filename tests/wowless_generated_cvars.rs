@@ -39,7 +39,7 @@ const PROFILE_METADATA: &str = r#"
 
     local function listed(name)
         local target = name:lower()
-        for _, record in ipairs(C_Console.GetAllCommands()) do
+        for _, record in ipairs(ConsoleGetAllCommands()) do
             if record.command:lower() == target and record.commandType == 0 then
                 return true
             end

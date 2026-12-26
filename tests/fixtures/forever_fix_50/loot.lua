@@ -1,7 +1,7 @@
 local rolls = {[77] = {19168, 3000}, [78] = {2840, 7000}}
 local function start(roll, duration)
     local item = rolls[roll][1]
-    local name, link, quality, level, _, _, _, _, _, icon = GetItemInfo(item)
+    local name, link, quality, level, _, _, _, _, _, icon = C_Item.GetItemInfo(item)
     A_Admin.StartLootRoll(roll, duration, name, tostring(icon), quality, level, link)
     return name, link
 end

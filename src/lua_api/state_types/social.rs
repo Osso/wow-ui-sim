@@ -46,7 +46,7 @@ pub const SEEDED_LOCAL_CHARACTER_NAME: &str = "Uther";
 pub const SEEDED_LOCAL_CHARACTER_GUID: &str = "Player-1-00000001";
 
 /// One BattleNet friend entry. Drives `C_BattleNet.GetAccountInfoByGUID`,
-/// `GetFriendAccountInfo`, `GetFriendNumAccounts`, and `GetNumFriends`.
+/// `GetFriendAccountInfo`, `GetFriendNumGameAccounts`, and `BNGetNumFriends`.
 /// The `game_accounts` vec holds all WoW (and other Blizzard game)
 /// accounts attached to this BNet account that are currently online or
 /// were recently seen.

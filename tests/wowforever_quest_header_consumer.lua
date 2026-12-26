@@ -20,17 +20,16 @@ end
 
 local function assertWatches(expected)
     assertIDs(readWatchIDs(), expected)
-    assert(GetNumQuestWatches() == #expected)
+    assert(C_QuestLog.GetNumQuestWatches() == #expected)
     for _, id in ipairs(expected) do
         assert(QuestUtils_IsQuestWatched(id))
-        assert(IsQuestWatched(C_QuestLog.GetLogIndexForQuestID(id)))
     end
     for _, id in ipairs({90001, 90101}) do
         local index = C_QuestLog.GetLogIndexForQuestID(id)
         local info = C_QuestLog.GetInfo(index)
         assert(info.questID == id and info.isWorldQuest and not info.isHeader)
         assert(C_QuestLog.GetQuestWatchType(id) == nil)
-        assert(not QuestUtils_IsQuestWatched(id) and not IsQuestWatched(index))
+        assert(not QuestUtils_IsQuestWatched(id))
     end
 end
 
@@ -68,12 +67,10 @@ local function observeConsumer()
         }
         -- Dispatch can protect callback errors. Retain errors for outer assertions.
         record.ok, record.snapshot = pcall(function()
-            local index = C_QuestLog.GetLogIndexForQuestID(record.id)
             return {
-                ids = readWatchIDs(), count = GetNumQuestWatches(),
+                ids = readWatchIDs(), count = C_QuestLog.GetNumQuestWatches(),
                 watchType = C_QuestLog.GetQuestWatchType(record.id),
                 watched = QuestUtils_IsQuestWatched(record.id),
-                legacyWatched = IsQuestWatched(index),
                 worldOne = QuestUtils_IsQuestWatched(90001),
                 worldTwo = QuestUtils_IsQuestWatched(90101),
             }
@@ -118,7 +115,7 @@ local function assertEvent(context, index, id, added, expected, refreshCount)
     local snapshot = record.snapshot
     assertIDs(snapshot.ids, expected)
     assert(snapshot.count == #expected)
-    assert(snapshot.watched == added and snapshot.legacyWatched == added)
+    assert(snapshot.watched == added)
     local watchType
     if added then watchType = Enum.QuestWatchType.Manual end
     assert(snapshot.watchType == watchType)

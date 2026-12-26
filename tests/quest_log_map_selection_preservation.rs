@@ -22,7 +22,7 @@ fn original_quest_map_follows_two_selected_maps() {
             assert(WorldMapFrame:IsVisible() and QuestMapFrame:IsVisible(),
                 'original world map and quest log should be visible')
             for _, mapID in ipairs({84, 23}) do
-                C_Map.SetMapForQuestLog(mapID)
+                WorldMapFrame:SetMapID(mapID)
                 assert(WorldMapFrame:GetMapID() == mapID,
                     'the original visible map should show the selected zone')
                 assert(QuestMapFrame:SyncQuestSystemWithCurrentMap(),
@@ -67,13 +67,17 @@ fn original_quest_titles_use_the_authored_text_region() {
 fn original_quest_scroll_range_uses_anchor_resolved_viewport() {
     let env = game_env();
     env.state().borrow_mut().populate_shipped_scenario();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.LoadAddOn('Blizzard_WorldMap'))
         OpenQuestLog()
         QuestScrollFrame:UpdateScrollChildRect()
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local s = QuestScrollFrame
         assert(s.Contents:GetHeight() < s:GetHeight())
         assert(s:GetVerticalScrollRange() == 0, s:GetVerticalScrollRange())
@@ -81,14 +85,19 @@ fn original_quest_scroll_range_uses_anchor_resolved_viewport() {
         assert(s:GetVerticalScroll() == 0)
         s:SetPoint('BOTTOMRIGHT', s:GetParent(), 'TOPRIGHT', 0, -90)
         s:UpdateScrollChildRect()
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local s = QuestScrollFrame
         local range = s:GetVerticalScrollRange()
         assert(s.Contents:GetHeight() > s:GetHeight())
         assert(range > 0 and range < s.Contents:GetHeight(), range)
         s:SetVerticalScroll(range)
         assert(s:GetVerticalScroll() == range)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

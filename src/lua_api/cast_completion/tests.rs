@@ -12,7 +12,7 @@ fn listen(env: &WowLuaEnv) {
         f:SetScript('OnEvent', function(_, event, ...)
             local row = {event=event, n=select('#', ...), ...}
             row.queryID = select(10, UnitCastingInfo('player'))
-            row.activeSpec = GetSpecialization()
+            row.activeSpec = C_SpecializationInfo.GetSpecialization()
             table.insert(events, row)
         end)
     "#,

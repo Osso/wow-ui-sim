@@ -17,7 +17,8 @@ fn with_hybrid(run: impl FnOnce(&WowLuaEnv)) {
     with_blizzard_addon_startup_shape(&["Blizzard_Minimap"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_Minimap"));
         load_hybrid_minimap_addon(env);
-        env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_HybridMinimap'))").unwrap();
+        env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_HybridMinimap'))")
+            .unwrap();
         run(env);
     });
 }
@@ -66,9 +67,10 @@ const HYBRID_SIZE: &str = r#"
 #[test]
 fn hybrid_minimap_scales_two_maps_in_world_yards() {
     with_hybrid(|env| {
-        env.exec("A_Admin.SetMinimapViewRadius(250); A_Admin.SetShouldUseHybridMinimap(true)").unwrap();
+        env.exec("A_Admin.SetMinimapViewRadius(250); A_Admin.SetShouldUseHybridMinimap(true)")
+            .unwrap();
         for (map, width, height) in MAPS {
-            env.exec(&format!("C_Map.SetMapForQuestLog({map})")).unwrap();
+            env.exec(&format!("A_Admin.SetPlayerMap({map})")).unwrap();
             env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
             let script = HYBRID_SIZE
                 .replace("%MAP%", &map.to_string())
@@ -250,14 +252,17 @@ fn paper_doll_displays_block_for_shield_but_not_weapon() {
 fn original_splash_gate_respects_new_character_boost() {
     with_blizzard_addon_startup_shape(&["Blizzard_SharedXML"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_SharedXML"));
-        env.exec(r#"
+        env.exec(
+            r#"
             A_Admin.SetSplashScreenObservation('{"canView":true}')
             assert(C_GameRules.IsStandard())
             A_Admin.SetGlobalObservations('{"characterNewlyBoosted":true}')
             assert(not GameRulesUtil.ShouldShowSplashScreen(), 'boost suppresses splash screen')
             A_Admin.SetGlobalObservations('{"characterNewlyBoosted":false}')
             assert(GameRulesUtil.ShouldShowSplashScreen(), 'ordinary character sees splash screen')
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 

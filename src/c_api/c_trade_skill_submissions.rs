@@ -7,6 +7,7 @@ use crate::c_api::crafting_input::{integer, read_allocations, read_array, read_i
 use crate::c_api::crafting_reagents::{CraftingReagentInfo, ItemSlotModification};
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::c_api::item_spell::{item_guid_for_bag_slot, parse_item_guid};
+use crate::lua_api::globals::profession_data::is_recipe_known;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
@@ -333,7 +334,7 @@ fn enchant_eligible(
     item: &Option<String>,
     allocations: &Option<Vec<CraftingReagentInfo>>,
 ) -> bool {
-    let known = sim.crafting.known_recipe_ids.contains(&recipe);
+    let known = is_recipe_known(&sim.crafting, recipe);
     let Some(guid) = item else {
         return known;
     };
@@ -365,7 +366,7 @@ fn salvage_eligible(sim: &SimState, recipe: i32, guid: &str, casts: i32) -> bool
 fn recraft_eligible(sim: &SimState, guid: &str) -> bool {
     let original = sim.crafting.reagents.original_recipe_ids.get(guid);
     original.is_some_and(|recipe| {
-        sim.crafting.known_recipe_ids.contains(recipe) && can_recraft(sim, *recipe, guid)
+        is_recipe_known(&sim.crafting, *recipe) && can_recraft(sim, *recipe, guid)
     })
 }
 

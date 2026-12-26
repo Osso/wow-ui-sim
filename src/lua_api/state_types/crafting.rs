@@ -26,7 +26,7 @@ pub struct CraftingState {
     pub recipe_name_filter: String,
     /// Recipe-list display filters other than the name search.
     pub recipe_filters: RecipeListFilters,
-    /// One deferred recipe-list update for filter changes.
+    /// One deferred recipe-list update for changes of a filter or of the known recipes.
     pub recipe_filter_update_pending: bool,
     /// One deferred recipe-list update for completed bag batches.
     pub recipe_bag_update_pending: bool,
@@ -56,10 +56,9 @@ pub struct CraftingState {
     /// Ranks that differ from the start of the simulator, by skill line. Read them with
     /// `profession_data::skill_lines::line_rank`.
     pub skill_ranks: HashMap<i32, LineRank>,
-    /// Recipes the player knows. Populated by
-    /// `A_Admin.LearnRecipe(id)` / `UnlearnRecipe(id)`. Drives
-    /// `C_TradeSkillUI.IsRecipeLearned(id)`.
-    pub known_recipe_ids: HashSet<i32>,
+    /// Recipes that `A_Admin.LearnRecipe` (true) or `UnlearnRecipe` (false) changed. Read them with
+    /// `profession_data::is_recipe_known`.
+    pub recipe_knowledge: HashMap<i32, bool>,
     /// Recipes with a successful inventory transaction in this simulation.
     pub completed_recipe_ids: HashSet<i32>,
     /// Professions the player has abandoned. Populated by `AbandonSkill(skillLine)`

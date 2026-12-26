@@ -17,7 +17,7 @@ fn patch_11_2_7_console_catalog_publishes_neighborhood_commands() {
                 PlayerDeclineHousingInvitation = true, PlayerGetHousingInvitation = true,
             }
             local count = 0
-            for _, record in ipairs(C_Console.GetAllCommands()) do
+            for _, record in ipairs(ConsoleGetAllCommands()) do
                 if expected[record.command] then
                     assert(record.commandType == Enum.ConsoleCommandType.Command)
                     expected[record.command] = nil

@@ -90,9 +90,9 @@ use super::admin_premade::{add_premade_listing, clear_premade_listings, update_p
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use super::admin_pvp_guild::set_pvp_recent_stats;
 use super::admin_pvp_guild::{
-    clear_guild, join_guild, leave_guild, set_battlefield_arena, set_battlefield_max_id,
-    set_battlefield_queue, set_guild_info, set_guild_perks, set_honor_level, set_player_present,
-    set_pvp_enabled, set_pvp_lifetime_stats, set_pvp_timer,
+    join_guild, set_battlefield_arena, set_battlefield_max_id, set_battlefield_queue,
+    set_guild_info, set_guild_perks, set_honor_level, set_player_present, set_pvp_enabled,
+    set_pvp_lifetime_stats, set_pvp_timer,
 };
 use super::admin_spec::{reset_talents, set_spec, set_talent_rank, set_talent_selection};
 use super::admin_vault::{clear_vault, set_vault_activity, set_vault_rewards};
@@ -100,8 +100,8 @@ use super::admin_zone_economy::{
     set_alt_key_down, set_bind_location, set_control_key_down, set_game_time, set_guild_emblem,
     set_guild_ranks, set_guild_roster, set_in_instance, set_instance_info, set_item_level,
     set_meta_key_down, set_money, set_mouse_over_frame, set_mouse_position, set_net_stats,
-    set_shift_key_down, set_store_frame_shown, set_sub_zone, set_timerunning_season_id, set_zone,
-    set_zone_pvp,
+    set_player_map, set_shift_key_down, set_store_frame_shown, set_sub_zone,
+    set_timerunning_season_id, set_zone, set_zone_pvp,
 };
 
 // ── Entry point ──────────────────────────────────────────────────────────────
@@ -913,6 +913,7 @@ fn register_zone_and_economy(b: TableBuilder) -> LuaResult<TableBuilder> {
             super::real::vehicle_seats::admin_enter_vehicle,
         )?;
     b.set_function("SetZone", set_zone)?
+        .set_function("SetPlayerMap", set_player_map)?
         .set_function("SetSubZone", set_sub_zone)?
         .set_function("SetBindLocation", set_bind_location)?
         .set_function("SetInstanceInfo", set_instance_info)?
@@ -1342,8 +1343,8 @@ const COLLECTIONS_PVP_FUNCTIONS: &[(&str, RustFn)] = &[
     ("SetPVPRecentStats", set_pvp_recent_stats),
     ("SetGuildInfo", set_guild_info),
     ("JoinGuild", join_guild),
-    ("ClearGuild", clear_guild),
-    ("LeaveGuild", leave_guild),
+    ("ClearGuild", super::guild_verbs::guild_leave),
+    ("LeaveGuild", super::guild_verbs::guild_leave),
 ];
 
 fn register_functions<'lua>(
@@ -1730,12 +1731,13 @@ fn set_player_sex(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_spell_targeting(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::c_spell::SpellTargeting;
     let spell_id = u32::from_stack(state, 1)?;
     let classification =
         crate::lua_api::methods::val_to_string(state, crate::lua_bridge::stack_val(state, 2));
     let classification = match classification.as_deref() {
-        Some("helpful") => Some(true),
-        Some("harmful") => Some(false),
+        Some("helpful") => Some(SpellTargeting::Helpful),
+        Some("harmful") => Some(SpellTargeting::Harmful),
         None if matches!(crate::lua_bridge::stack_val(state, 2), Val::Nil) => None,
         _ => {
             return Err(rilua::runtime_error(
@@ -1744,17 +1746,11 @@ fn set_spell_targeting(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     let mut sim = borrow_state_mut(state)?;
-    sim.helpful_spells.remove(&spell_id);
-    sim.harmful_spells.remove(&spell_id);
+    let supplied = &mut sim.supplied_spell_targeting;
     match classification {
-        Some(true) => {
-            sim.helpful_spells.insert(spell_id);
-        }
-        Some(false) => {
-            sim.harmful_spells.insert(spell_id);
-        }
-        None => {}
-    }
+        Some(targeting) => supplied.insert(spell_id, targeting),
+        None => supplied.remove(&spell_id),
+    };
     Ok(0)
 }
 

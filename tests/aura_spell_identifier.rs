@@ -102,30 +102,9 @@ fn player_lookup_remains_helpful_only_and_ignores_existing_block_list() {
         C_UnitAuras.AddBlockedAura('player', 101)
         assert(C_UnitAuras.GetPlayerAuraBySpellID(99001).auraInstanceID == 101)
         assert(C_UnitAuras.GetPlayerAuraBySpellID(99002) == nil)
-        assert(GetPlayerAuraBySpellID(99001).auraInstanceID == 101)
-        assert(GetPlayerAuraBySpellID(99002) == nil)
         "#,
     )
     .expect("preserve helpful-only unblocked player compatibility, not native policy");
-}
-
-#[test]
-fn legacy_player_global_retains_optional_numeric_input_behavior() {
-    let env = seeded_env();
-    env.state()
-        .borrow_mut()
-        .player
-        .buffs
-        .push(fixture_aura(0, 103, true));
-    env.exec(
-        r#"
-        assert(GetPlayerAuraBySpellID().auraInstanceID == 103)
-        assert(GetPlayerAuraBySpellID(nil).auraInstanceID == 103)
-        assert(GetPlayerAuraBySpellID(99001).auraInstanceID == 101)
-        assert(GetPlayerAuraBySpellID(99001.9).auraInstanceID == 101)
-        "#,
-    )
-    .expect("legacy global remains numeric and nil-to-zero compatible");
 }
 
 #[test]
@@ -147,7 +126,7 @@ fn explicitly_seeded_aliases_reuse_shared_spell_resolution_case_normalization() 
 }
 
 #[test]
-fn numeric_alias_precedence_matches_shared_resolver_without_changing_legacy() {
+fn numeric_alias_precedence_matches_shared_resolver() {
     let env = seeded_env();
     {
         let mut state = env.state().borrow_mut();
@@ -160,10 +139,9 @@ fn numeric_alias_precedence_matches_shared_resolver_without_changing_legacy() {
         assert(C_UnitAuras.GetPlayerAuraBySpellID(99001).auraInstanceID == 104)
         assert(C_UnitAuras.GetUnitAuraBySpellID('player', 99001).auraInstanceID == 104)
         assert(C_UnitAuras.GetPlayerAuraBySpellID('99001').auraInstanceID == 104)
-        assert(GetPlayerAuraBySpellID(99001).auraInstanceID == 101)
         "#,
     )
-    .expect("C lookups honor alias-first resolution; legacy still exact numeric");
+    .expect("C lookups honor alias-first resolution");
 }
 
 #[test]
