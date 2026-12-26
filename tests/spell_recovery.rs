@@ -246,6 +246,33 @@ fn the_base_cooldown_has_no_haste() {
     );
 }
 
+/// Healing Potion has the category cooldown, and Word of Mass Recall (OLD) has none. Neither has a
+/// simulator record. Ebon Might has a record, but these clients do not have the spell.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn the_base_cooldown_is_that_of_the_spells_of_the_client() {
+    let potion = if cfg!(feature = "client-mists") {
+        60_000
+    } else {
+        10_000
+    };
+    run(
+        &caster(0),
+        &format!(
+            r#"
+            local function values(spell) return strjoin(",", tostringall(GetSpellBaseCooldown(spell))) end
+            assert(values(439) == "{potion},0", values(439))
+            assert(values(3) == "0,0", values(3))
+            assert(select('#', GetSpellBaseCooldown(395296)) == 0)
+        "#
+        ),
+    );
+}
+
 /// A spell with two charges on action 17, and the recovery of one charge in seconds: Crusader
 /// Strike, or Conflagrate on Mists.
 #[cfg(any(

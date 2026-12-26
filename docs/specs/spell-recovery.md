@@ -69,6 +69,7 @@ Item numbers are those of clean room answer 147.
 - [ ] `GetSpellBaseCooldown(spellID)` gives the greater of the own time and the category time, also
   without a category (VERIFIED, item 3), and the global cooldown, both in milliseconds and without
   haste. INFERRED: an unknown spell gives nothing. Wrath does not have the function.
+  Gap: on Retail, PTR and Forever a spell outside the simulator catalogue gives nothing too.
 - [ ] The cost of a spell comes from the table of the client. A cast with too little power is
   refused.
 - [ ] `GetSpellPowerCost` and the refusal use displayed points. The tables hold more than one unit

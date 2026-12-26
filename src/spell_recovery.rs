@@ -120,6 +120,15 @@ pub fn charge_category_spells(spell_id: u32) -> impl Iterator<Item = u32> {
         .map(|row| row.0)
 }
 
+/// Whether the client has the spell and the tables decide its cooldown.
+pub fn has_cooldown_data(spell_id: u32) -> bool {
+    if TABLES_ARE_COMPLETE {
+        crate::spell_lookup::spell_exists(spell_id)
+    } else {
+        crate::spell_lookup::get_spell(spell_id).is_some()
+    }
+}
+
 /// The values of `GetSpellBaseCooldown`: the greater of the own time and the category time, also
 /// without a category (VERIFIED, clean room answer 147, item 3), then the global cooldown.
 pub fn base_cooldown_ms(spell_id: u32) -> (u32, u32) {
