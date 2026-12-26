@@ -57,6 +57,7 @@ impl SimState {
             self.seed_scenario_mists_wardrobe();
             self.seed_mists_reputation();
             self.seed_scenario_mythic_map_catalog();
+            self.challenge_run.medal_seconds = SCENARIO_MEDAL_SECONDS.into();
         }
         self.refresh_class_kit();
         #[cfg(feature = "client-wrath")]
@@ -560,6 +561,20 @@ const SCENARIO_MYTHIC_MAPS: &[(i32, &str, i32, i32, i32, i32)] = &[
     (76, "Scholomance", 1007, 3300, 136355, 0),
     (77, "Scarlet Halls", 1001, 2700, 643268, 0),
     (78, "Scarlet Monastery", 1004, 2700, 136354, 0),
+];
+
+// CriteriaCount_0 to _2 of the same nine rows. INFERRED: the bronze, silver and gold limits.
+#[cfg(feature = "client-mists")]
+const SCENARIO_MEDAL_SECONDS: [(i32, [i32; 3]); 9] = [
+    (2, [2700, 1500, 900]),
+    (56, [2700, 1260, 720]),
+    (57, [2700, 1320, 780]),
+    (58, [3600, 2100, 1260]),
+    (59, [3000, 1800, 1050]),
+    (60, [2700, 1440, 720]),
+    (76, [3300, 1980, 1140]),
+    (77, [2700, 1320, 780]),
+    (78, [2700, 1320, 780]),
 ];
 
 #[cfg(feature = "client-retail")]

@@ -420,12 +420,17 @@ fn challenge_get_challenge_best_time(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-/// Time limits of the bronze, silver and gold medal, for every map.
-const CHALLENGE_MEDAL_SECONDS: [i32; 3] = [45 * 60, 30 * 60, 15 * 60];
-
+/// The argument is an instance map ID: Mists `WorldStateFrame.lua:52-54` passes the eighth
+/// result of `GetInstanceInfo`, `Mists/Blizzard_ChallengesUI.lua:133` the sixth of `GetMapUIInfo`.
 fn challenge_get_challenge_mode_map_times(state: &mut LuaState) -> LuaResult<u32> {
+    let map_id = i32::from_stack(state, 1)?;
+    let limits = {
+        let sim = borrow_state(state)?;
+        let run = &sim.challenge_run;
+        run.medal_seconds(run.challenge_of_map(map_id).unwrap_or_default())
+    };
     let times = create_table(state);
-    for (medal, seconds) in (1..).zip(CHALLENGE_MEDAL_SECONDS) {
+    for (medal, seconds) in (1..).zip(limits) {
         set_table_array(state, times, medal, Val::Num(f64::from(seconds)));
     }
     state.push(times);
@@ -441,8 +446,11 @@ fn challenge_get_num_challenge_map_rewards(state: &mut LuaState) -> LuaResult<u3
     Ok(1)
 }
 
+/// Bronze, silver and gold.
+const CHALLENGE_MEDALS: f64 = 3.0;
+
 fn challenge_get_num_medals(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(CHALLENGE_MEDAL_SECONDS.len() as f64));
+    state.push(Val::Num(CHALLENGE_MEDALS));
     Ok(1)
 }
 
@@ -671,22 +679,21 @@ fn get_current_season(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(classic_client_api)]
 fn get_season_times_for_map(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = i32::from_stack(state, 1)?;
-    let seconds: Vec<i32> = {
+    let (seconds, limits): (Vec<i32>, _) = {
         let sim = borrow_state(state)?;
         let plus = &sim.mythic_plus;
-        plus.run_history
+        let seconds = plus
+            .run_history
             .iter()
             .filter(|run| run.map_challenge_mode_id == map_id && run.season == plus.current_season)
             .map(|run| run.duration_sec)
-            .collect()
+            .collect();
+        (seconds, sim.challenge_run.medal_seconds(map_id))
     };
     let (Some(&last), Some(&best)) = (seconds.last(), seconds.iter().min()) else {
         return Ok(0);
     };
-    let medal = CHALLENGE_MEDAL_SECONDS
-        .iter()
-        .filter(|&&limit| best <= limit)
-        .count();
+    let medal = limits.iter().filter(|&&limit| best <= limit).count();
     let info = create_table(state);
     table_set(state, info, "bestTime", Val::Num(f64::from(best) * 1000.0));
     table_set(state, info, "lastTime", Val::Num(f64::from(last) * 1000.0));

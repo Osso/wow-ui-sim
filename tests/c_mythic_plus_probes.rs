@@ -147,6 +147,48 @@ fn the_mists_scenario_supplies_the_nine_challenge_maps() {
     .unwrap();
 }
 
+/// Limits: `MapChallengeMode` CriteriaCount_0 to _2 of build 5.5.4.70268. The instance map
+/// selects the map times, the challenge ID the season times. A run of 1500 s is a bronze run
+/// (1) on the first map and a silver run (2) on the second.
+#[cfg(feature = "client-mists")]
+#[test]
+fn each_mists_challenge_map_has_its_own_medal_limits() {
+    let env = env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.populate_shipped_scenario();
+        let season = sim.mythic_plus.current_season;
+        sim.mythic_plus.run_history =
+            vec![season_run(56, season, 1_500), season_run(58, season, 1_500)];
+    }
+    env.exec(
+        r#"
+        local function check(mapID, challengeID, limits, medal)
+            local times = table.concat(C_ChallengeMode.GetChallengeModeMapTimes(mapID), " ")
+            assert(times == limits, mapID .. ": " .. times)
+            local info = C_MythicPlus.GetSeasonTimesForMap(challengeID)
+            assert(info.medal == medal, challengeID .. ": medal " .. info.medal)
+        end
+        check(961, 56, "2700 1260 720", 1)
+        check(959, 58, "3600 2100 1260", 2)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(classic_client_api)]
+fn season_run(map_challenge_mode_id: i32, season: i32, duration_sec: i32) -> MythicPlusRun {
+    MythicPlusRun {
+        map_challenge_mode_id,
+        level: 0,
+        completed: true,
+        season,
+        run_score: 0.0,
+        this_week: true,
+        duration_sec,
+    }
+}
+
 #[test]
 fn challenge_mode_best_time_defaults_empty() {
     let env = env();
@@ -417,20 +459,11 @@ fn season_times_follow_the_supplied_runs_of_the_map() {
     {
         let mut sim = env.state().borrow_mut();
         let season = sim.mythic_plus.current_season;
-        let run = |map_challenge_mode_id, season, duration_sec| MythicPlusRun {
-            map_challenge_mode_id,
-            level: 0,
-            completed: true,
-            season,
-            run_score: 0.0,
-            this_week: true,
-            duration_sec,
-        };
         sim.mythic_plus.run_history = vec![
-            run(2, season, 1_500),
-            run(56, season, 600),
-            run(2, season - 1, 700),
-            run(2, season, 1_900),
+            season_run(2, season, 1_500),
+            season_run(56, season, 600),
+            season_run(2, season - 1, 700),
+            season_run(2, season, 1_900),
         ];
     }
     let times: (i32, i32, i32) = env
