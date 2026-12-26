@@ -19,9 +19,19 @@ why the older frame-method note is not a modern data-getter oracle.
   the selected Forever spell cache. Preserve absent-row identity as `None`.
   **UNKNOWN:** `unknown_spell_attributes_9` treats an absent attribute row as
   clear bits; this is the sole missing-attribute seam, not native parity.
-- [x] Keep only the existing Flash of Light 19750 formatted resource fixture.
-  No fixture means no manufactured resource-cost string. Retain other tooltip
-  lines and spell identity; their exact native layout is not newly claimed.
+- [ ] Show the cost of the client table (`data/spell_power/`) on the line after
+  the name, for example `25 Mana`, when no host supplies a text. An empty host
+  text hides the line. Not compiled.
+- [ ] The amount is the `cost` of `C_Spell.GetSpellPowerCost`. INFERRED: it has the
+  digit groups of the spell texts (`1,250 Mana`; Wrath has plain digits).
+- [ ] A cost with a required aura shows only while the player has that aura. No cost
+  that applies, or an amount of 0, gives no line. The cast row then follows the name.
+- [ ] Only a spell with exactly one cost that applies has the line, without a part per
+  second and without an optional part, and with a power that has one plain text
+  (`MANA_COST`, `RAGE_COST`, ...). The texts of the other costs are UNKNOWN: no line.
+- Limit: a percentage of the base mana uses the maximum mana, because the simulator
+  has no base mana. The tooltip then agrees with `C_Spell.GetSpellPowerCost`, but the
+  number can differ from the client.
 
 ## How it works
 
@@ -32,7 +42,10 @@ why the older frame-method note is not a modern data-getter oracle.
 
 - `src/c_api/spell_tooltip_cost.rs`: shared mode/content/attribute gates and
   the one named absent-attribute seam.
-- `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: shared DTO producer.
+- `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: shared DTO producer;
+  `spell_cost_text` also gives the row of the Wrath spellbook.
+- `src/c_api/spell_affordability.rs`: the costs that apply and their amounts.
+- `src/spell_description_resolver/amount_text.rs`: the digit groups.
 - `src/lua_api/state{,/sim_state}.rs`: supplied per-spell cost context.
 - `src/bin/wow_cli/gen_spells.rs`: full and attribute-only generation paths.
 - `crates/sim-data/data/spells.rs`: source-backed optional attribute group 9.
@@ -42,7 +55,11 @@ why the older frame-method note is not a modern data-getter oracle.
 ## Tests asserting this spec
 
 - `src/c_api/spell_tooltip_cost_tests.rs`: both public getters, positive and
-  negative gate controls, and two spells without cost fixtures.
+  negative gate controls for a host text and a table cost, the empty host text, and
+  the costs without a known text.
+- `tests/tooltip_spell_cooldown_lines.rs`: the row of each client, a spell without a
+  cost, and a cost with an aura.
+- `tests/wrath_spellbook_catalog.rs`: the row in the Wrath spellbook.
 - `src/loader/tests/wow_api_tooltip.rs`: item/spell link payload, cost, cast text.
 - `tests/patch_6_2_0_behavior.rs`: short/full links, cost retention, direct-query
   restoration and frame spell identity through the shared simulator producer.
@@ -57,8 +74,8 @@ tests. These are simulator tests, not new native runtime observations.
 ## Known gaps (current cycle)
 
 - [ ] PTR native evidence is build 70668, not pinned simulator UI 70493.
-- [ ] Complete resource eligibility/formulas, required-aura conditions and
-  formatting. No general resource calculation was added.
+- [ ] Clean-room question 321: several costs, costs per second, optional costs, runes,
+  negative amounts, the large text forms and the range on the same line.
 - [ ] WM98 is native local control-flow evidence, not observed client Lua output.
 
 ## Out of scope

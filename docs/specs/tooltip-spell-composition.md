@@ -25,6 +25,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] `data/spell_cast_rows/` has the rules of each client. A spell whose data does not give the text has no cast row, and never a default text.
 - [x] A passive, trade skill or attack spell has no cast row. VERIFIED (answer 314, A). Only the client data gives this rule and that of the hidden cast text; a host does not supply their attribute bits.
 - [x] The cost of the rule above is the supplied cost text if there is one, else the amount from the client table that `C_Spell.GetSpellPowerCost` gives.
+- [ ] Without a host text the cost line comes from the client table ([cost line](spell-tooltip-cost.md)). Not compiled.
 - [x] UNKNOWN helpers use neutral host inputs: final cost, range and final cast milliseconds. An absent input omits its row, but an absent cast time comes from the client tables ([cast times](spell-cast-times.md)). Aura remaining text is also already formatted and host-supplied by aura instance ID.
 - [x] The unsupported fixed slot-to-key binding line is absent.
 - [x] The full cooldown is on the right side of the cast time, in the same highlighted type 0 row. VERIFIED on Retail and Mists (answer 314, B). It is never on the left side. Retail keeps it when only the cast text is hidden: the left text is then one space. A spell attribute can hide the cooldown alone.
@@ -50,7 +51,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 ## Implementation inventory
 
 - `src/c_api/spell_tooltip.rs`: explicit host helper results and verified native masks.
-- `src/c_api/spell_tooltip_cost.rs`: resource display eligibility and host text.
+- `src/c_api/spell_tooltip_cost.rs`: cost eligibility, the host text and the plain cost of the client table.
 - `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: shared rows and aura presentation.
 - `src/lua_api/globals/missing_surface/tooltip_info/spell_cast_row.rs`: the cast row; `src/spell_cast_rows.rs` and `tools/gen_spell_cast_rows.py`: its rules by client.
 - `src/c_api/spell_tooltip_cooldown.rs`: the full cooldown and the time that is left; the result of `SetAction` for a macro uses it too.

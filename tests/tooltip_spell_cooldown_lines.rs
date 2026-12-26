@@ -2,7 +2,7 @@
 //! VERIFIED on Retail and Mists (clean room answer 314), INFERRED on the other clients.
 //! See `docs/specs/tooltip-spell-composition.md`.
 
-use wow_ui_sim::client_profile::ACTIVE;
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::SpellCooldownState;
 
@@ -31,7 +31,7 @@ fn env() -> WowLuaEnv {
 }
 
 /// The rows after the name, as `left|right`.
-fn rows_after(env: &WowLuaEnv, script: &str) -> Vec<String> {
+fn all_rows_after(env: &WowLuaEnv, script: &str) -> Vec<String> {
     env.exec(script).unwrap();
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
@@ -47,8 +47,27 @@ fn rows_after(env: &WowLuaEnv, script: &str) -> Vec<String> {
         .collect()
 }
 
+fn is_cost_row(row: &str) -> bool {
+    [" Mana|", " Rage|", " Focus|"]
+        .iter()
+        .any(|end| row.ends_with(end))
+}
+
+/// The rows from the cast row on. The cost row before it has its own tests.
+fn rows_after(env: &WowLuaEnv, script: &str) -> Vec<String> {
+    let mut rows = all_rows_after(env, script);
+    if rows.first().is_some_and(|row| is_cost_row(row)) {
+        rows.remove(0);
+    }
+    rows
+}
+
+fn set_spell(spell_id: u32) -> String {
+    format!("GameTooltip:SetSpellByID({spell_id})")
+}
+
 fn detail_rows(env: &WowLuaEnv, spell_id: u32) -> Vec<String> {
-    rows_after(env, &format!("GameTooltip:SetSpellByID({spell_id})"))
+    rows_after(env, &set_spell(spell_id))
 }
 
 fn shield_row() -> String {
@@ -62,6 +81,56 @@ fn start_cooldown(env: &WowLuaEnv, spell_id: u32, seconds_left: f64) {
     };
     let mut state = env.state().borrow_mut();
     state.spell_cooldowns.insert(spell_id, cooldown);
+}
+
+/// The amount of `SpellPower` of each client, and the grouping of its default settings. A percentage
+/// uses the maximum mana of the player: the simulator has no base mana.
+#[test]
+fn the_cost_has_its_own_row_before_the_cast_row() {
+    let env = env();
+    env.exec("A_Admin.SetPlayerPower(100000, 100000, 0)")
+        .unwrap();
+    let cost = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => "700 Mana|",
+        ClientProfile::WowForever | ClientProfile::Era | ClientProfile::Anniversary => "30 Mana|",
+        ClientProfile::Wrath => "3000 Mana|",
+        ClientProfile::Mists => "3,500 Mana|",
+    };
+    let rows = all_rows_after(&env, &set_spell(HAMMER_OF_JUSTICE));
+    assert_eq!(rows[0], cost);
+    assert!(rows[1].starts_with(INSTANT), "{rows:?}");
+    let link = format!("GameTooltip:SetHyperlink('spell:{HAMMER_OF_JUSTICE}')");
+    assert_eq!(all_rows_after(&env, &link)[0], cost);
+}
+
+#[test]
+fn a_spell_without_a_cost_starts_with_the_cast_row() {
+    const HEARTHSTONE: u32 = 8690;
+    let rows = all_rows_after(&env(), &set_spell(HEARTHSTONE));
+    assert!(rows[0].starts_with("10 sec cast|"), "{rows:?}");
+}
+
+/// All costs of Flash of Light need an aura of a specialization.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_cost_with_an_aura_shows_only_with_that_aura() {
+    const RETRIBUTION_AURA: u32 = 137_027;
+    let env = env();
+    env.exec("A_Admin.ClearBuffs() A_Admin.SetPlayerPower(100000, 100000, 0)")
+        .unwrap();
+    let set_flash_of_light = set_spell(FLASH_OF_LIGHT);
+    assert_eq!(
+        all_rows_after(&env, &set_flash_of_light)[0],
+        "1.5 sec cast|"
+    );
+    env.exec(&format!(
+        "A_Admin.AddBuff({RETRIBUTION_AURA}, 'Specialization', 135873, 0, 0, 'player')"
+    ))
+    .unwrap();
+    assert_eq!(
+        all_rows_after(&env, &set_flash_of_light)[..2],
+        ["10,000 Mana|", "1.5 sec cast|"]
+    );
 }
 
 #[test]
@@ -203,7 +272,7 @@ fn a_spell_without_a_cost_has_its_own_instant_text() {
     let input = state.spell_tooltip_inputs.entry(DEVOTION_AURA).or_default();
     input.cost = Some("75 Mana".to_owned());
     drop(state);
-    let rows = detail_rows(&env, DEVOTION_AURA);
+    let rows = all_rows_after(&env, &set_spell(DEVOTION_AURA));
     assert_eq!(rows[..2], ["75 Mana|".to_owned(), format!("{INSTANT}|")]);
 }
 

@@ -15,7 +15,7 @@ const SHORT_UNITS: [(i64, &str); 3] = [
 ];
 
 /// An amount such as `$s1`: always a whole number, without its sign (VERIFIED, answer 320).
-pub(super) fn amount_text(sim: &SimState, value: f64) -> String {
+pub(crate) fn amount_text(sim: &SimState, value: f64) -> String {
     integer_text(sim, whole(value.abs()))
 }
 

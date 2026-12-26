@@ -618,11 +618,16 @@ fn test_set_spell_by_id_instant_cast() {
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
     assert_eq!(td.lines[0].left_text, "Hammer of Justice");
-    // Era, Anniversary and Wrath add " cast".
+    // The cost row is before the cast row. Era, Anniversary and Wrath add " cast".
     assert!(
-        td.lines[1].left_text.starts_with("Instant"),
+        td.lines[1].left_text.ends_with(" Mana"),
         "{:?}",
         td.lines[1]
+    );
+    assert!(
+        td.lines[2].left_text.starts_with("Instant"),
+        "{:?}",
+        td.lines[2]
     );
 }
 

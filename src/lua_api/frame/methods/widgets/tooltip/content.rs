@@ -11,7 +11,7 @@ use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::merchant_repair::{bag_repair_quote, equipped_repair_quote};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
-    cast_time_text, trade_skill_item_tooltip,
+    cast_time_text, spell_cost_text, trade_skill_item_tooltip,
 };
 use crate::lua_api::globals::real::wrath_spell_slots::{SpellSlot, spell_description};
 use crate::lua_api::methods::{
@@ -291,7 +291,7 @@ pub(super) fn set_wrath_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Name with the rank on the right, cast time, description.
+/// Name with the rank on the right, cost, cast time, description.
 fn wrath_spell_lines(state: &mut LuaState, record: SpellSlot) -> LuaResult<Vec<TooltipLine>> {
     let cast_ms = crate::spell_cast_times::cast_time_ms(record.spell_id);
     let description = spell_description(record.spell_id);
@@ -306,6 +306,7 @@ fn wrath_spell_lines(state: &mut LuaState, record: SpellSlot) -> LuaResult<Vec<T
         ..plain_tooltip_line(description)
     };
     let mut lines = vec![title];
+    lines.extend(spell_cost_text(state, record.spell_id)?.map(plain_tooltip_line));
     if cast_ms > 0 {
         let text = cast_time_text(state, cast_ms)?;
         lines.push(plain_tooltip_line(text));

@@ -129,6 +129,7 @@ fn r81_spell_details_follow_verified_order_and_side_publication() {
 #[test]
 fn r81_spell_cast_uses_localized_threshold_and_instant() {
     let env = consumer_env();
+    // The empty cost text hides the cost of the Forever table.
     // R81 Q2 cast-time bullet: SEC below 60000; MIN at/above. Not a live cast formula.
     for (ms, token, value) in [
         (59999, "SPELL_CAST_TIME_SEC", 59.999),
@@ -139,6 +140,7 @@ fn r81_spell_cast_uses_localized_threshold_and_instant() {
             &env,
             19750,
             SpellTooltipInput {
+                cost: Some(String::new()),
                 cast_ms: Some(ms),
                 ..Default::default()
             },
@@ -155,6 +157,7 @@ fn r81_spell_cast_uses_localized_threshold_and_instant() {
             &env,
             19750,
             SpellTooltipInput {
+                cost: Some(String::new()),
                 cast_ms: ms,
                 ..Default::default()
             },
@@ -216,12 +219,17 @@ fn r81_spell_unknown_outputs_are_omitted_and_action_has_no_guessed_key() {
     let env = consumer_env();
     // The client table gives the cooldown; no native support for fixed binding mapping.
     env.state().borrow_mut().action_bars.insert(5, 642);
+    // Divine Shield costs 75 mana on Forever and nothing on Retail and PTR.
+    let cost_rows = i32::from(cfg!(feature = "client-wowforever"));
+    env.exec(&format!("COST_ROWS = {cost_rows}")).unwrap();
     env.exec(
         r#"
         local t=C_TooltipInfo.GetSpellByID(642)
-        assert(#t.lines==3, 'unseeded spell details omitted')
-        assert(t.lines[2].leftText == SPELL_CAST_TIME_INSTANT_NO_MANA, t.lines[2].leftText)
-        assert(t.lines[2].rightText == SPELL_RECAST_TIME_MIN:format(5), t.lines[2].rightText)
+        assert(#t.lines == 3 + COST_ROWS, 'unseeded spell details omitted')
+        assert(COST_ROWS == 0 or t.lines[2].leftText == MANA_COST:format(75), t.lines[2].leftText)
+        local cast = t.lines[2 + COST_ROWS]
+        assert(cast.leftText == SPELL_CAST_TIME_INSTANT_NO_MANA, cast.leftText)
+        assert(cast.rightText == SPELL_RECAST_TIME_MIN:format(5), cast.rightText)
         for _,line in ipairs(C_TooltipInfo.GetAction(5).lines) do
             assert(not line.leftText:find('Key bound') and line.leftText~='Not bound')
         end
@@ -229,11 +237,11 @@ fn r81_spell_unknown_outputs_are_omitted_and_action_has_no_guessed_key() {
         -- PTR loads the vendor `Blizzard_PTRFeedback` (`## OnlyBetaAndPTR`): its spell post-call
         -- adds a blank line and a report line (`Blizzard_PTRFeedback_Frames.lua:1149-1152`).
         local report = C_AddOns.IsAddOnLoaded('Blizzard_PTRFeedback')
-        assert(GameTooltip:NumLines() == (report and 5 or 3))
+        assert(GameTooltip:NumLines() == (report and 5 or 3) + COST_ROWS)
         if report then
-            assert(GameTooltip:GetLeftLine(4):GetText() == ' ')
+            assert(GameTooltip:GetLeftLine(4 + COST_ROWS):GetText() == ' ')
             -- `Bindings.xml` of that addon binds the report action to F6 (`default="F6"`).
-            assert(GameTooltip:GetLeftLine(5):GetText():find('Press F6 to submit an issue for this Spell', 1, true))
+            assert(GameTooltip:GetLeftLine(5 + COST_ROWS):GetText():find('Press F6 to submit an issue for this Spell', 1, true))
         end
     "#,
     )

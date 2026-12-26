@@ -10,8 +10,10 @@ use super::cooldown_text::cooldown_text;
 use super::spell_cast_row::push_cast_row;
 use super::spell_cooldown_lines::{push_cooldown_rows, push_last_row};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
+use crate::c_api::spell_tooltip_cost::{plain_cost, spell_cost_line};
 use crate::lua_api::game_data;
 use crate::lua_api::methods::{borrow_state, table_get, table_set};
+use crate::spell_description_resolver::amount_text::amount_text;
 use crate::spell_lookup::{get_spell_name, spell_exists};
 use crate::spells;
 use rilua::Val;
@@ -115,7 +117,7 @@ fn push_spell_detail_lines(
     let input = read_spell_tooltip_input(state, spell_id);
     let index = push_replacement_spell_line(state, lines, first_line, &input)?;
     let index = push_azerite_annotation_line(state, lines, index, &input);
-    let index = push_cost_range_lines(state, lines, index, spell_id, &input);
+    let index = push_cost_range_lines(state, lines, index, spell_id, &input)?;
     let index = push_cast_row(state, lines, index, spell_id, &input, is_link)?;
     let index = push_cooldown_rows(state, lines, index, spell_id, is_link)?;
     push_spell_description_line(state, lines, index, spell_id);
@@ -235,11 +237,8 @@ fn push_cost_range_lines(
     mut index: i64,
     spell_id: u32,
     input: &crate::c_api::spell_tooltip::SpellTooltipInput,
-) -> i64 {
-    let cost = {
-        let sim = borrow_state(state).expect("spell tooltip requires simulator state");
-        crate::c_api::spell_tooltip_cost::spell_cost_line(&sim, spell_id).map(str::to_owned)
-    };
+) -> rilua::LuaResult<i64> {
+    let cost = spell_cost_text(state, spell_id)?;
     let mut ranges = input
         .ranges
         .iter()
@@ -258,7 +257,25 @@ fn push_cost_range_lines(
         push_highlight_spell_line(state, lines, index, range);
         index += 1;
     }
-    index
+    Ok(index)
+}
+
+/// `75 Mana`: the text of the host, else the cost of the client table.
+pub(crate) fn spell_cost_text(
+    state: &mut LuaState,
+    spell_id: u32,
+) -> rilua::LuaResult<Option<String>> {
+    let (text, amount) = {
+        let sim = borrow_state(state)?;
+        if let Some(supplied) = spell_cost_line(&sim, spell_id) {
+            return Ok(Some(supplied.to_owned()));
+        }
+        let Some((text, points)) = plain_cost(&sim, spell_id) else {
+            return Ok(None);
+        };
+        (text, amount_text(&sim, f64::from(points)))
+    };
+    super::format_global_text(state, text, &amount).map(Some)
 }
 
 /// `1.5 sec cast` or `1 min cast`.
