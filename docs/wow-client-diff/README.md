@@ -19,7 +19,7 @@ Source files in this directory:
 - `diff_enums_missing.txt` / `diff_enums_missing_values.txt` / `diff_enums_extra.txt` — enum gaps
 - `diff_constants_missing.txt` / `diff_constants_wrong.txt` / `diff_constants_extra.txt` — constant gaps
 - `diff_global_functions_missing.txt` / `diff_global_functions_extra.txt` — global function gaps
-- `generated_data_refresh_manifest.json` — tracked source/hash/size manifest for the two large generated Lua files and generated spells table; bulk refreshes must update it in the same commit
+- `generated_data_refresh_manifest.json` — tracked source/hash/size manifest for the two large generated Lua files; bulk refreshes must update it in the same commit
 
 Summary of gaps:
 
@@ -77,6 +77,9 @@ The two large generated Lua data files:
 must stay pinned in [`generated_data_refresh_manifest.json`](./generated_data_refresh_manifest.json).
 Any bulk refresh must update that manifest in the same commit, which makes the source, hash, byte
 count, and line count visible in review instead of burying a huge generated diff by itself.
+The binary spell tables `crates/sim-data-profile/data/spells_<client>.bin` are not in it: they have no
+text diff, and each has its own `spells_<client>.provenance.json` with source, hash and row count, which
+`tools/test_gen_spell_table.py` checks.
 
 ---
 
