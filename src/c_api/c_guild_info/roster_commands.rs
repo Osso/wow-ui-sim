@@ -7,8 +7,7 @@
 use super::read_guild_name;
 use crate::lua_api::globals::guild_info::queue_roster_update;
 use crate::lua_api::globals::guild_verbs::guild_leave;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::WorldState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -89,10 +88,7 @@ fn disband(state: &mut LuaState) -> LuaResult<u32> {
     if !is_leader {
         return Ok(0);
     }
-    guild_leave(state)?;
-    let player = create_string(state, "player");
-    dispatch_event_now(state, "PLAYER_GUILD_UPDATE", &[player])?;
-    Ok(0)
+    guild_leave(state)
 }
 
 fn set_note(state: &mut LuaState) -> LuaResult<u32> {

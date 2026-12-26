@@ -327,6 +327,32 @@ fn test_guild_quit_fires_event() {
 }
 
 // ============================================================================
+// C_GuildInfo.Leave
+// ============================================================================
+
+#[test]
+fn leaving_the_guild_tells_which_unit_changed() {
+    env()
+        .exec(
+            r#"
+            local updates = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("PLAYER_GUILD_UPDATE")
+            frame:SetScript("OnEvent", function(_, _, unit)
+                table.insert(updates, tostring(unit) .. ":" .. tostring(IsInGuild()))
+            end)
+            C_GuildInfo.Leave()
+            assert(GetNumGuildMembers() == 0 and C_Club.GetGuildClubId() == nil)
+            A_Admin.JoinGuild("Test Guild", "Officer", 42)
+            A_Admin.LeaveGuild()
+            local seen = table.concat(updates, " ")
+            assert(seen == "player:false player:true player:false", seen)
+            "#,
+        )
+        .unwrap();
+}
+
+// ============================================================================
 // A_Admin.JoinGuild
 // ============================================================================
 

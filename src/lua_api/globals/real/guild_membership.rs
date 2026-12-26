@@ -6,6 +6,7 @@
 //! (GUILD_INVITE_REQUEST); original consumer Blizzard_FrameXML GuildInviteFrame.
 
 use crate::lua_api::SimState;
+use crate::lua_api::globals::guild_verbs::fire_player_guild_update;
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
@@ -84,7 +85,7 @@ fn accept_guild(state: &mut LuaState) -> LuaResult<u32> {
         sim.world.guild_rank = Some(invite.rank_name);
         sim.world.guild_num_members = invite.num_members;
     }
-    dispatch_event_now(state, "PLAYER_GUILD_UPDATE", &[])?;
+    fire_player_guild_update(state)?;
     Ok(0)
 }
 
