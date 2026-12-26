@@ -566,6 +566,36 @@ pub fn get_scripts_for_dispatch(
     scripts
 }
 
+/// Put the scripts and arguments of one dispatch on the Lua stack and give the old top, which the
+/// caller restores after the last script. A script can replace a later one and collect garbage;
+/// the stack keeps the values that only Rust holds alive.
+pub(crate) fn root_dispatch_values(
+    state: &mut LuaState,
+    handlers: &[ScriptDispatchHandler],
+    args: &[Val],
+) -> usize {
+    let saved_top = state.top;
+    let functions = handlers.iter().map(|entry| entry.handler);
+    for value in functions.chain(args.iter().copied()) {
+        state.push(value);
+    }
+    saved_top
+}
+
+/// Call `run` for each script of one dispatch, with [`root_dispatch_values`] around the loop.
+/// The first error of `run` ends the loop.
+pub(crate) fn for_each_dispatch_script(
+    state: &mut LuaState,
+    handlers: &[ScriptDispatchHandler],
+    args: &[Val],
+    mut run: impl FnMut(&mut LuaState, &ScriptDispatchHandler) -> rilua::LuaResult<()>,
+) -> rilua::LuaResult<()> {
+    let saved_top = root_dispatch_values(state, handlers, args);
+    let result = handlers.iter().try_for_each(|handler| run(state, handler));
+    state.top = saved_top;
+    result
+}
+
 /// The normal-binding handler that engine dispatch would run, after forbidden-aspect
 /// filtering. `get_script` stays unfiltered for script-binding queries.
 pub fn get_dispatch_script(

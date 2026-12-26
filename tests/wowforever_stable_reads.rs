@@ -38,6 +38,7 @@ fn stable_reads_default_and_restore() {
 #[test]
 fn stable_reads_cached_money_event() {
     let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("wtf")).unwrap();
     let output = bounded_process::output(
         90,
         Command::new(env!("CARGO_BIN_EXE_wow-sim"))

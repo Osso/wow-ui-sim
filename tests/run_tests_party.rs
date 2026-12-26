@@ -6,6 +6,7 @@ mod bounded_process;
 #[test]
 fn run_tests_starts_with_demo_party_and_respects_no_party() {
     let root = tempfile::tempdir().expect("create fixture");
+    std::fs::create_dir(root.path().join("wtf")).unwrap();
     let addons = root.path().join("AddOns");
     let addon = addons.join("PartyStartupFixture");
     std::fs::create_dir_all(addon.join("tests")).unwrap();

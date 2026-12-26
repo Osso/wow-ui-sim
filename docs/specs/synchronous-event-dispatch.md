@@ -8,6 +8,7 @@
 - [x] Apply the frame's unit filter to all three script bindings; a missing or different unit must not reach those scripts.
 - [x] Preserve global callback delivery before per-frame delivery. Per-frame callbacks retain their independent unit filters and run before that frame's scripts; a mismatched frame-script filter must not suppress a matching callback. The same-event `UNIT_HEALTH` fixture remains valid on PTR. Retail and Forever exercise `MINIMAP_PING` callbacks alongside ordinary `UNIT_HEALTH` scripts because [unit callback registration](unit-event-callbacks.md) rejects `UNIT_HEALTH` there.
 - [x] Report handler failures through the existing error path and continue later script bindings.
+- [ ] Each script of a dispatch gets its values, also when an earlier script replaces it and collects garbage: `for_each_dispatch_script` keeps the scripts and arguments on the Lua stack. That the replaced script still runs is a simulator policy.
 This preserves existing simulator dispatch ordering and exact unit-token matching; it does not establish new native ordering or alias semantics. Aura producer lifecycle is separately exercised through the existing named-event route, not as proof of this synchronous-route correction.
 
 ## How it works

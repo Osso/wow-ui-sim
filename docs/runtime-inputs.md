@@ -13,7 +13,7 @@ to a separate writable simulator WTF directory.
 | `--addons-path DIR` | Exclusive third-party addon root; repeat for multiple roots |
 | `--session-wtf-path DIR` | Writable directory for simulator session state |
 | `WOW_SIM_ADDONS_TXT` | Optional local addon-enable file, overriding session `AddOns.txt` for reads and saves |
-| `WOW_SIM_WTF_PATH` | Read-only real WoW WTF import directory |
+| `WOW_SIM_WTF_PATH` | Read-only real WoW WTF import directory; startup stops with the path when it is not a directory |
 | `WOW_SIM_WTF_ACCOUNT` | Selected account |
 | `WOW_SIM_WTF_REALM` | Selected realm |
 | `WOW_SIM_WTF_CHARACTER` | Exact imported character; enables addon-visible identity seeding |

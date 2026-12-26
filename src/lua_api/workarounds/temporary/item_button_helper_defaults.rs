@@ -189,6 +189,7 @@ mod tests {
 
         let result: (i64, String, f64, f64, f64, f64, f64, f64) = env
             .eval(
+                // Textures store colors as bytes: multiples of 0.2 come back unchanged.
                 r#"
                 local button = CreateFrame("Button", "TemporaryItemButtonHelperProbe", UIParent)
                 button.icon = button:CreateTexture(nil, "BORDER")
@@ -197,8 +198,8 @@ mod tests {
 
                 SetItemButtonTexture(button, "Interface\\Icons\\INV_Misc_QuestionMark")
                 SetItemButtonCount(button, 7)
-                SetItemButtonTextureVertexColor(button, 0.1, 0.2, 0.3)
-                SetItemButtonNormalTextureVertexColor(button, 0.4, 0.5, 0.6)
+                SetItemButtonTextureVertexColor(button, 0.2, 0.4, 0.6)
+                SetItemButtonNormalTextureVertexColor(button, 0.8, 0.6, 0.4)
 
                 local ir, ig, ib = button.icon:GetVertexColor()
                 local nr, ng, nb = button.normalTexture:GetVertexColor()
@@ -212,12 +213,12 @@ mod tests {
 
         assert_eq!(result.0, 134400);
         assert_eq!(result.1, "7");
-        assert_close(result.2, 0.1);
-        assert_close(result.3, 0.2);
-        assert_close(result.4, 0.3);
-        assert_close(result.5, 0.4);
-        assert_close(result.6, 0.5);
-        assert_close(result.7, 0.6);
+        assert_close(result.2, 0.2);
+        assert_close(result.3, 0.4);
+        assert_close(result.4, 0.6);
+        assert_close(result.5, 0.8);
+        assert_close(result.6, 0.6);
+        assert_close(result.7, 0.4);
     }
     }
 

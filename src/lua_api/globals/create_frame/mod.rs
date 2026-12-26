@@ -204,6 +204,7 @@ pub(crate) fn clear_xml_creation_context(state: &mut LuaState) -> LuaResult<()> 
 }
 
 fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    use crate::lua_api::script_helpers;
     let visible = {
         let sim = borrow_state(state)?;
         sim.widgets.is_ancestor_visible(frame_id)
@@ -213,19 +214,18 @@ fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResul
         return Ok(());
     }
     let frame = frame_ref(state, frame_id)?;
-    for handler in
-        crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
-    {
-        if let Err(error) = crate::lua_api::script_helpers::run_script_entry(
+    let handlers = script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow");
+    script_helpers::for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
+        if let Err(error) = script_helpers::run_script_entry(
             state,
-            &handler,
+            handler,
             &[frame],
-            crate::lua_api::script_helpers::call_void_function_state,
+            script_helpers::call_void_function_state,
         ) {
-            crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
+            script_helpers::call_error_handler_state(state, &error.to_string());
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 fn register_runtime_frame(

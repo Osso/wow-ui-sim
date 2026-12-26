@@ -885,7 +885,6 @@ ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
 ResetView # intentionally-unsupported: 3D camera/model
-RespondMailLockSendItem # not-yet
 RestartGx # not-yet
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet

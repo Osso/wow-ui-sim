@@ -1,6 +1,7 @@
 //! Integration tests for `src/lua_api/globals/mail_verbs.rs`.
 
 use crate::common::event_log;
+use wow_ui_sim::c_api::container_purchase::PurchaseRecord;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -795,6 +796,269 @@ fn a_worn_item_is_not_attached_and_stays_on_the_cursor() {
         "#,
     )
     .unwrap();
+}
+
+// ── RespondMailLockSendItem ───────────────────────────────────────────────────
+//
+// Clean room 281: VERIFIED for Retail and Mists, mostly also for Forever and PTR; INFERRED for the
+// other clients. No simulator code writes a refund record, so these tests supply it.
+
+/// Gives the item in the backpack slot a refund record of the full two hours.
+fn supply_refund_record(env: &WowLuaEnv, slot: i32) {
+    let mut guard = env.state().borrow_mut();
+    let sim = &mut *guard;
+    let item = sim.bag_items.get_mut(&(0, slot)).expect("bag item");
+    let identity = *item.owned_identity.get_or_insert(9_000_000 + slot as u64);
+    sim.purchase_inputs
+        .records
+        .insert(identity, PurchaseRecord::default());
+}
+
+/// The letter of `LETTER_WITH_ITEMS`, and a refundable item of backpack slot 2 in letter slot 2.
+fn env_with_open_request() -> WowLuaEnv {
+    let env = env();
+    env.exec(LETTER_WITH_ITEMS).unwrap();
+    supply_refund_record(&env, 2);
+    env.exec("C_Container.PickupContainerItem(0, 2)").unwrap();
+    event_log::install(&env);
+    env.exec("ClickSendMailItemButton(2)").unwrap();
+    env
+}
+
+fn has_request_event(events: &[String]) -> bool {
+    events
+        .iter()
+        .any(|event| event.starts_with("MAIL_LOCK_SEND_ITEMS"))
+}
+
+/// Puts the item of backpack slot 3 on the cursor and clicks the letter slot.
+fn attach_third_item(env: &WowLuaEnv, letter_slot: i32) -> Vec<String> {
+    env.exec("if not GetCursorInfo() then C_Container.PickupContainerItem(0, 3) end")
+        .unwrap();
+    event_log::take(env);
+    env.exec(&format!("ClickSendMailItemButton({letter_slot})"))
+        .unwrap();
+    event_log::take(env)
+}
+
+fn assert_locked_out(events: &[String]) {
+    assert_eq!(events.len(), 1, "{events:?}");
+    assert!(events[0].starts_with("UI_ERROR_MESSAGE|"), "{events:?}");
+    assert!(
+        events[0].ends_with("|You can't do that right now."),
+        "{events:?}"
+    );
+}
+
+const CANCEL_EVENTS: [&str; 4] = [
+    "ITEM_LOCK_CHANGED|0|2",
+    "ITEM_UNLOCKED|0|2",
+    "MAIL_SEND_INFO_UPDATE",
+    "MAIL_UNLOCK_SEND_ITEMS",
+];
+
+#[test]
+fn an_attach_of_a_refundable_item_asks_before_the_first_update() {
+    let env = env();
+    env.exec(LETTER_WITH_ITEMS).unwrap();
+    supply_refund_record(&env, 2);
+    env.exec(
+        r#"
+        C_Container.PickupContainerItem(0, 2)
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("MAIL_LOCK_SEND_ITEMS")
+        frame:SetScript("OnEvent", function(_, _, slot, link)
+            asked = slot == 2 and link == GetSendMailItemLink(2) and link:find("item:6948") ~= nil
+            assertStack(2, 6948, 1, true)
+            held = select(2, GetCursorInfo()) == 6948
+        end)
+        "#,
+    )
+    .unwrap();
+    event_log::install(&env);
+    env.exec("ClickSendMailItemButton(2); assert(asked and held and not GetCursorInfo())")
+        .unwrap();
+    let names: Vec<String> = event_log::take(&env)
+        .iter()
+        .filter_map(|event| event.split('|').next().map(str::to_owned))
+        .filter(|name| name.starts_with("MAIL_") || name == "CURSOR_CHANGED")
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "MAIL_LOCK_SEND_ITEMS",
+            "MAIL_SEND_INFO_UPDATE",
+            "CURSOR_CHANGED",
+            "MAIL_SEND_INFO_UPDATE"
+        ]
+    );
+}
+
+#[test]
+fn an_attach_without_refund_time_does_not_ask() {
+    for refund_clock in [None, Some(7199), Some(7200)] {
+        let env = env();
+        env.exec(LETTER_WITH_ITEMS).unwrap();
+        if let Some(clock) = refund_clock {
+            supply_refund_record(&env, 3);
+            env.state().borrow_mut().purchase_inputs.refund_clock = clock;
+        }
+        event_log::install(&env);
+        let events = attach_third_item(&env, 2);
+        assert_eq!(
+            has_request_event(&events),
+            refund_clock == Some(7199),
+            "{refund_clock:?}: {events:?}"
+        );
+        env.exec("assert(HasSendMailItem(2))").unwrap();
+    }
+}
+
+#[test]
+fn an_open_request_refuses_each_new_attachment() {
+    let env = env_with_open_request();
+    for letter_slot in [3, 1] {
+        assert_locked_out(&attach_third_item(&env, letter_slot));
+        env.exec(
+            r#"
+            assert(select(2, GetCursorInfo()) == 6948)
+            assert(HasSendMailItem(1) and HasSendMailItem(2) and not HasSendMailItem(3))
+            assertStack(1, 117, 2, true)
+            "#,
+        )
+        .unwrap();
+    }
+    env.exec("RespondMailLockSendItem(2, true)").unwrap();
+    attach_third_item(&env, 3);
+    env.exec("assert(HasSendMailItem(3) and not GetCursorInfo())")
+        .unwrap();
+}
+
+#[test]
+fn a_kept_item_stays_in_the_letter() {
+    for keep in ["true", "0", "''"] {
+        let env = env_with_open_request();
+        event_log::take(&env);
+        env.exec(&format!("RespondMailLockSendItem(2, {keep})"))
+            .unwrap();
+        assert_eq!(event_log::take(&env), ["MAIL_UNLOCK_SEND_ITEMS"], "{keep}");
+        env.exec("assert(HasSendMailItem(2)); assertStack(2, 6948, 1, true)")
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_refused_item_goes_back_to_its_bag_slot() {
+    for arguments in ["2, false", "2, nil", "2", "'2', false", "2.9, false"] {
+        let env = env_with_open_request();
+        event_log::take(&env);
+        env.exec(&format!("RespondMailLockSendItem({arguments})"))
+            .unwrap();
+        assert_eq!(event_log::take(&env), CANCEL_EVENTS, "{arguments}");
+        env.exec(
+            "assert(HasSendMailItem(1) and not HasSendMailItem(2) and not GetCursorInfo()); \
+             assertStack(2, 6948, 1, false)",
+        )
+        .unwrap();
+        // The request is closed, so a second answer changes nothing.
+        env.exec("RespondMailLockSendItem(1, false)").unwrap();
+        assert!(event_log::take(&env).is_empty(), "{arguments}");
+        env.exec("assert(HasSendMailItem(1))").unwrap();
+    }
+}
+
+#[test]
+fn the_answer_uses_the_slot_of_the_caller() {
+    let env = env_with_open_request();
+    env.exec("RespondMailLockSendItem(1, false)").unwrap();
+    env.exec("assert(not HasSendMailItem(1) and HasSendMailItem(2))")
+        .unwrap();
+
+    for slot in ["0", "3", "13", "99"] {
+        let env = env_with_open_request();
+        event_log::take(&env);
+        env.exec(&format!("RespondMailLockSendItem({slot}, false)"))
+            .unwrap();
+        assert_eq!(
+            event_log::take(&env),
+            ["MAIL_SEND_INFO_UPDATE", "MAIL_UNLOCK_SEND_ITEMS"],
+            "{slot}"
+        );
+        env.exec("assert(HasSendMailItem(1) and HasSendMailItem(2))")
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_slot_that_is_not_a_number_is_an_error_and_keeps_the_request() {
+    let env = env_with_open_request();
+    event_log::take(&env);
+    env.exec(
+        r#"
+        for _, slot in ipairs({ "two", {}, true }) do
+            local ok, message = pcall(RespondMailLockSendItem, slot, true)
+            assert(not ok and message:find("Usage: RespondMailLockSendItem(slot, keepItem)", 1, true))
+        end
+        assert(not pcall(RespondMailLockSendItem))
+        "#,
+    )
+    .unwrap();
+    assert!(event_log::take(&env).is_empty());
+    env.exec("RespondMailLockSendItem(2, true)").unwrap();
+    assert_eq!(event_log::take(&env), ["MAIL_UNLOCK_SEND_ITEMS"]);
+}
+
+#[test]
+fn taking_the_item_out_keeps_the_request_open() {
+    for removal in [
+        "ClickSendMailItemButton(2, true)",
+        "ClickSendMailItemButton(2); ClearCursor()",
+    ] {
+        let env = env_with_open_request();
+        event_log::take(&env);
+        env.exec(removal).unwrap();
+        let events = event_log::take(&env);
+        assert!(
+            !events.contains(&"MAIL_UNLOCK_SEND_ITEMS".to_owned()),
+            "{removal}: {events:?}"
+        );
+        env.exec("assert(not HasSendMailItem(2))").unwrap();
+        assert_locked_out(&attach_third_item(&env, 2));
+    }
+}
+
+#[test]
+fn a_reset_letter_closes_the_request_without_an_unlock_event() {
+    for reset in [
+        "ClearSendMail()",
+        "CloseMail()",
+        "SendMail('Jaina', 'Sent while the request is open', '')",
+    ] {
+        let env = env_with_open_request();
+        env.exec("A_Admin.SetMoney(1000)").unwrap();
+        event_log::take(&env);
+        env.exec(reset).unwrap();
+        let events = event_log::take(&env);
+        assert!(
+            !events.contains(&"MAIL_UNLOCK_SEND_ITEMS".to_owned()),
+            "{reset}: {events:?}"
+        );
+        env.exec("assert(not HasSendMailItem(1) and not HasSendMailItem(2))")
+            .unwrap();
+        attach_third_item(&env, 1);
+        env.exec("assert(HasSendMailItem(1) and not GetCursorInfo())")
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_reload_closes_the_request() {
+    let mut env = env_with_open_request();
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+    event_log::install(&env);
+    env.exec("RespondMailLockSendItem(2, true)").unwrap();
+    assert!(!event_log::take(&env).contains(&"MAIL_UNLOCK_SEND_ITEMS".to_owned()));
 }
 
 #[cfg(feature = "client-wowforever")]

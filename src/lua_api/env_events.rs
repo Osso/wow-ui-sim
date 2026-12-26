@@ -8,8 +8,8 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::script_helpers::{
     ScriptBinding, ScriptDispatchHandler, call_error_handler_state, event_matches_unit_filter,
-    get_event_listeners, get_script, get_scripts_for_dispatch, report_failed_handler_if_marked,
-    run_script_entry,
+    for_each_dispatch_script, get_event_listeners, get_script, get_scripts_for_dispatch,
+    report_failed_handler_if_marked, root_dispatch_values, run_script_entry,
 };
 use rilua::{LuaApi, LuaApiMut, Val};
 use std::cell::RefCell;
@@ -553,11 +553,13 @@ impl WowLuaEnv {
         }
         self.log_event_dispatch(&trace_label, event, "begin");
         let call_args = self.build_event_call_args(&mut lua, widget_id, event, args)?;
-        for handler in handlers {
+        let saved_top = root_dispatch_values(lua.state_mut(), &handlers, &call_args);
+        for handler in &handlers {
             self.call_widget_handler(
-                &mut lua, widget_id, addon_idx, "OnEvent", &handler, &call_args,
+                &mut lua, widget_id, addon_idx, "OnEvent", handler, &call_args,
             );
         }
+        lua.state_mut().top = saved_top;
         self.log_event_dispatch(&trace_label, event, "end");
         Ok(())
     }
@@ -626,12 +628,7 @@ impl WowLuaEnv {
         }
 
         let call_args = self.build_script_call_args(&mut lua, widget_id, extra_args)?;
-        // A handler can collect garbage: the Lua stack keeps the values of the next one alive.
-        let saved_top = lua.state().top;
-        let functions = handlers.iter().map(|entry| entry.handler);
-        for value in functions.chain(call_args.iter().copied()) {
-            lua.state_mut().push(value);
-        }
+        let saved_top = root_dispatch_values(lua.state_mut(), &handlers, &call_args);
         let returned =
             self.call_script_bindings(&mut lua, widget_id, handler_name, &handlers, &call_args);
         lua.state_mut().top = saved_top;
@@ -781,19 +778,20 @@ pub(crate) fn fire_script_handler_state(
     // The shared host policy clears its owner at return, as before. This active
     // entry point additionally restores the caller's owner after nested loading.
     let previous_addon = sim.borrow().executing_addon_index;
-    for handler in handlers {
+    let result = for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
         call_widget_handler_state(
             state,
             &sim,
             widget_id,
             addon_idx,
             handler_name,
-            &handler,
+            handler,
             &call_args,
         );
-    }
+        Ok(())
+    });
     sim.borrow_mut().executing_addon_index = previous_addon;
-    Ok(())
+    Ok(result?)
 }
 
 fn call_widget_handler_state(
@@ -991,6 +989,68 @@ mod tests {
             assert(seenPrefix == 'audit-key-' and seenNumber == 123456)",
         )
         .unwrap();
+    }
+
+    /// The dispatches that Rust code starts inside a Lua call. The precall removes the last
+    /// reference to the normal script, and only Rust has the string argument of `OnKeyDown`.
+    #[test]
+    fn a_collection_in_the_precall_handler_keeps_the_values_of_state_dispatches() {
+        use crate::lua_api::script_helpers::{
+            ScriptBinding, dispatch_on_update, dispatch_script_state, fire_named_event_state,
+            set_script_binding,
+        };
+        for script in ["OnEvent", "OnKeyDown", "OnUpdate"] {
+            let env = WowLuaEnv::new().unwrap();
+            env.exec(&format!(
+                r#"
+                SCRIPT, runs = '{script}', 0
+                stateProbe = CreateFrame('Frame', 'StateDispatchGcProbe')
+                stateProbe:RegisterEvent('PLAYER_MONEY')
+                stateProbe:SetScript(SCRIPT, function(_, value)
+                    runs, seen = runs + 1, value
+                end)
+                function stateProbePrecall()
+                    stateProbe:SetScript(SCRIPT, nil)
+                    collectgarbage('collect')
+                    -- New objects take the memory that the collection released.
+                    reused = {{}}
+                    for i = 1, 200 do reused[i] = function() return i end end
+                end
+                "#
+            ))
+            .unwrap();
+            let id = env
+                .state()
+                .borrow()
+                .widgets
+                .get_id_by_name("StateDispatchGcProbe")
+                .unwrap();
+            let precall: rilua::Val = env.eval("return stateProbePrecall").unwrap();
+            let key = env.lua_string(&format!("audit-key-{}", 987654));
+            env.state().borrow_mut().lua_errors.clear();
+            {
+                let mut lua = env.rilua_mut();
+                let state = lua.state_mut();
+                set_script_binding(state, id, script, ScriptBinding::Precall, precall);
+                match script {
+                    "OnEvent" => fire_named_event_state(state, "PLAYER_MONEY", &[]),
+                    "OnKeyDown" => dispatch_script_state(state, id, script, &[key]).unwrap(),
+                    _ => dispatch_on_update(state, &[id], 0.25).unwrap(),
+                }
+            }
+            assert_eq!(
+                env.state().borrow().lua_errors,
+                Vec::<String>::new(),
+                "{script}"
+            );
+            let expected = match script {
+                "OnEvent" => "PLAYER_MONEY".to_string(),
+                "OnKeyDown" => format!("audit-key-{}", 987654),
+                _ => "0.25".to_string(),
+            };
+            let seen: String = env.eval("return runs .. ' ' .. tostring(seen)").unwrap();
+            assert_eq!(seen, format!("1 {expected}"), "{script}");
+        }
     }
 
     #[test]

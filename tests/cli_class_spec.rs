@@ -25,6 +25,7 @@ fn cli_class_and_spec_are_visible_to_exec_lua() {
         ("Mage", "FIRE", "CLI_CONTEXT:Mage:2"),
     ] {
         let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("wtf")).unwrap();
         let data = isolated_data_dir(root.path());
         let output = bounded_process::output(
             90,
@@ -61,6 +62,7 @@ fn assert_monk_specialization(spec: &str, expected: &str) {
         return;
     }
     let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("wtf")).unwrap();
     let data = isolated_data_dir(root.path());
     let output = bounded_process::output(90, &mut monk_command(root.path(), &data, spec)).unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -120,6 +122,7 @@ fn spec_without_class_is_seeded_then_resolved_again_after_startup() {
         return;
     }
     let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("wtf")).unwrap();
     let addons = root.path().join("addons");
     let addon = addons.join("Issue5ContextProbe");
     std::fs::create_dir_all(&addon).unwrap();
@@ -178,6 +181,7 @@ fn unknown_class_and_specialization_report_valid_choices() {
         (vec!["--spec", "NotASpec"], "valid specializations: Holy"),
     ] {
         let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("wtf")).unwrap();
         let data = isolated_data_dir(root.path());
         let output = bounded_process::output(
             90,
@@ -208,6 +212,7 @@ fn numeric_class_and_spec_indices_are_visible_to_exec_lua() {
         return;
     }
     let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("wtf")).unwrap();
     let data = isolated_data_dir(root.path());
     let output = bounded_process::output(
         90,
