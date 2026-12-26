@@ -30,6 +30,13 @@ Item numbers are those of clean room answer 147.
   durations, `GetRecipeCooldown`, the display counts and, on Mists, Era and Anniversary, the global `GetSpellCharges` read
   the same charges as the cooldown query and the refusal. A state in `SimState.spell_charges` that
   the host supplies is the start of the model: casts spend it and time gives it back.
+- [ ] The cooldown queries ask only whether the client has the spell, not whether the player knows it.
+  VERIFIED on Retail and Mists (clean room answer 299), INFERRED on the other clients.
+  - Without a cooldown, `C_Spell.GetSpellCooldown` gives 0, 0, enabled, rate 1 and `isActive` false, and
+    `C_Spell.GetSpellCooldownDuration` gives an empty object.
+  - Both give no value for a spell that the client does not have, and `C_Spell.GetSpellChargeDuration`
+    gives none for a spell without charges. A cooldown that the host supplies counts as the spell.
+  - A spell without a row in the tables does not wait for the global cooldown. There is no default time.
 - [ ] The charge queries and the cooldown events follow clean room answer 156: VERIFIED on Retail and
   Mists, INFERRED on the other clients.
   - A spell without a charge category gives no value (`select("#", ...)` is 0) from

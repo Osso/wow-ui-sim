@@ -26,7 +26,7 @@ impl RecoverySelection {
 }
 
 pub(super) fn companion_cooldown_times(sim: &SimState, spell_id: u32, now: u32) -> (f64, f64, f64) {
-    if crate::spell_lookup::get_spell(spell_id).is_none()
+    if !crate::spell_lookup::spell_exists(spell_id)
         || sim
             .wrath_legacy
             .cooldown_excluded_spells

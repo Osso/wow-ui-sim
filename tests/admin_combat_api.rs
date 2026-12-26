@@ -212,7 +212,7 @@ fn test_set_gcd_shows_on_spell_cooldown() {
         .eval(
             r#"
             A_Admin.SetGCD(1.5)
-            local info = C_Spell.GetSpellCooldown(12345)
+            local info = C_Spell.GetSpellCooldown(853)
             return info.duration
             "#,
         )
@@ -230,7 +230,7 @@ fn test_set_gcd_is_enabled() {
         .eval(
             r#"
             A_Admin.SetGCD(1.5)
-            local info = C_Spell.GetSpellCooldown(12345)
+            local info = C_Spell.GetSpellCooldown(853)
             return info.isEnabled
             "#,
         )

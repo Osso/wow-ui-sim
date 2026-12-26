@@ -961,7 +961,8 @@ fn own_subtext(spell_id: u32) -> &'static str {
 
 /// `C_Spell.GetSpellCooldown(spellID)` → `SpellCooldownInfo` table.
 ///
-/// Retail fields: `startTime, duration, isEnabled, isActive, modRate`.
+/// Retail fields: `startTime, duration, isEnabled, isActive, modRate`. No value for a spell that
+/// the client does not have.
 fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let is_text = matches!(stack_val(state, 1), Val::Str(_));
     if is_text && resolve_spell_argument(state, 1).is_none() {
@@ -981,6 +982,9 @@ fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         Some(spell_id) => spell_id,
         None => read_spell_number_or_name(state)?,
     };
+    if !has_cooldown_data(state, spell_id)? {
+        return Ok(0);
+    }
     push_spell_cooldown_info(state, spell_id)
 }
 
@@ -1115,20 +1119,13 @@ fn read_modeled_u32_spell_id(state: &LuaState) -> LuaResult<u32> {
     read_spell_number_or_name(state)
 }
 
+/// No value for a spell without charges, known or not (clean room answer 299).
 #[cfg(spell_display_api)]
 fn get_spell_charge_duration(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_duration_spell_identifier(state)?;
-    if uses_r17_duration_behavior()
-        && let Some(spell_id) = spell_id
-    {
-        let known = {
-            let sim = borrow_state(state)?;
-            spells::get_spell(spell_id).is_some()
-                || super::charge_state::read_charge_state(&sim, Some(spell_id)).is_some()
-        };
-        if !known {
-            return Ok(0);
-        }
+    let charges = super::charge_state::read_charge_state(&*borrow_state(state)?, spell_id);
+    if charges.is_none() {
+        return Ok(0);
     }
     super::charge_state::push_charge_duration(state, spell_id)
 }
@@ -1147,14 +1144,8 @@ fn get_spell_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         super::cooldown_duration::read_ignore_gcd(state, 2)
     };
-    if uses_r17_duration_behavior() {
-        let known = {
-            let sim = borrow_state(state)?;
-            spells::get_spell(spell_id).is_some() || sim.spell_cooldowns.contains_key(&spell_id)
-        };
-        if !known {
-            return Ok(0);
-        }
+    if !has_cooldown_data(state, spell_id)? {
+        return Ok(0);
     }
     let (start, seconds) = {
         let sim = borrow_state(state)?;
@@ -1199,6 +1190,13 @@ fn has_spell_data(state: &LuaState, id: u32) -> LuaResult<bool> {
     Ok(spells::spell_exists(id) || is_supplied_pet_spell(&*borrow_state(state)?, id))
 }
 
+/// The gate of the cooldown queries: the client has the spell, or the host gave it a cooldown.
+/// Whether the player knows the spell does not matter (VERIFIED on Retail and Mists, clean room
+/// answer 299).
+fn has_cooldown_data(state: &LuaState, id: u32) -> LuaResult<bool> {
+    Ok(has_spell_data(state, id)? || borrow_state(state)?.spell_cooldowns.contains_key(&id))
+}
+
 /// The vendor pet bar loads the data of each spell on it, so a spell that the
 /// host put on the bar or in the pet book exists without a catalog row.
 fn is_supplied_pet_spell(sim: &crate::lua_api::SimState, id: u32) -> bool {
@@ -1235,23 +1233,13 @@ fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
         SPELL_PASSIVE_USAGE,
     )?;
     let is_passive = match spell_id {
-        Some(spell_id) if spell_id != 0 && spell_record_exists(spell_id) => {
+        Some(spell_id) if spells::spell_exists(spell_id) => {
             has_passive_attribute(&*borrow_state(state)?, spell_id)
         }
         _ => false,
     };
     state.push(Val::Bool(is_passive));
     Ok(1)
-}
-
-#[cfg(modern_retail_api)]
-fn spell_record_exists(spell_id: u32) -> bool {
-    // Forever's selected records come from the profile-aware runtime catalog.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        spells::get_spell(spell_id).is_some()
-    } else {
-        SPELL_DB.contains_key(&spell_id)
-    }
 }
 
 #[cfg(modern_retail_api)]

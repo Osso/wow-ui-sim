@@ -21,11 +21,10 @@ pub enum ActionUsability {
     Unusable,
 }
 
-/// Spell queries: a spell needs spell data, not membership. INFERRED (answer 186, part 2): the
-/// client can evaluate a spell that the player has not learned.
+/// Spell queries: the client must have the spell, the player need not know it (VERIFIED on Retail
+/// and Mists, clean room answer 299).
 pub(crate) fn spell_usability(sim: &SimState, spell_id: u32) -> ActionUsability {
-    let has_data = crate::spell_lookup::get_spell(spell_id).is_some();
-    classify_spell(sim, spell_id, has_data)
+    classify_spell(sim, spell_id, crate::spell_lookup::spell_exists(spell_id))
 }
 
 /// Action slots and spell book items: an unknown spell without a known replacement is unusable

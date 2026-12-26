@@ -768,7 +768,8 @@ fn test_patch_12_1_spell_cooldown_payload() {
             if active.startTime < 0 or active.duration ~= 12.5 then return "active-time" end
             if active.isEnabled ~= true or active.isActive ~= true or active.modRate ~= 1 then return "active-flags" end
 
-            local inactive = C_Spell.GetSpellCooldown(999999)
+            if select('#', C_Spell.GetSpellCooldown(999999999)) ~= 0 then return "missing-spell" end
+            local inactive = C_Spell.GetSpellCooldown(3)
             if type(inactive) ~= "table" then return "inactive-type" end
             if inactive.startTime ~= 0 or inactive.duration ~= 0 then return "inactive-time" end
             if inactive.isEnabled ~= true or inactive.isActive ~= false or inactive.modRate ~= 1 then return "inactive-flags" end

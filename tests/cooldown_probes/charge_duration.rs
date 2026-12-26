@@ -56,7 +56,7 @@ fn charge_duration_unknown_spell_and_alias_return_no_recharge() {
     seed_noncharge_spell_with_cooldown(&env);
     env.exec(
         r#"
-        assert(C_Spell.GetSpellChargeDuration(99999) == nil,
+        assert(C_Spell.GetSpellChargeDuration(999999999) == nil,
             'unknown numeric spell must not fabricate recharge')
         assert(C_Spell.GetSpellChargeDuration('unmapped charge spell') == nil,
             'unresolved name must not fabricate recharge')
@@ -100,7 +100,7 @@ fn charge_query_tables_do_not_fabricate_counts_without_charge_input() {
             'action table must agree with absent spell charge state')
         assert(C_Spell.GetSpellCharges('FIXTURE HEAL') == nil,
             'name must agree with numeric spell charge state')
-        assert(C_Spell.GetSpellCharges(99999) == nil,
+        assert(C_Spell.GetSpellCharges(999999999) == nil,
             'unknown spell must not fabricate a charge table')
         local empty = C_ActionBar.GetActionCharges(99)
         assert(empty.currentCharges == 0 and empty.maxCharges == 0,

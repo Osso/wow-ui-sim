@@ -172,7 +172,7 @@ fn cooldown_set_paused_preserves_immediate_cooldown_times() {
 fn get_spell_cooldown_zero_when_no_cooldown() {
     let env = env();
     let (start, duration, enabled, mod_rate): (f64, f64, bool, f64) = env
-        .eval("local info = C_Spell.GetSpellCooldown(12345); return info.startTime, info.duration, info.isEnabled, info.modRate")
+        .eval("local info = C_Spell.GetSpellCooldown(3); return info.startTime, info.duration, info.isEnabled, info.modRate")
         .unwrap();
     assert_eq!(start, 0.0);
     assert_eq!(duration, 0.0);
@@ -321,7 +321,7 @@ fn get_spell_cooldown_duration_selects_later_ending_gcd() {
         let mut state = env.state().borrow_mut();
         let now = state.start_time.elapsed().as_secs_f64();
         state.spell_cooldowns.insert(
-            12345,
+            853,
             SpellCooldownState {
                 start: now - 5.0,
                 duration: 30.0,
@@ -333,8 +333,8 @@ fn get_spell_cooldown_duration_selects_later_ending_gcd() {
     let (start, total, end, rate): (f64, f64, f64, f64) = env
         .eval(
             r#"
-            local duration = C_Spell.GetSpellCooldownDuration(12345)
-            local info = C_Spell.GetSpellCooldown(12345)
+            local duration = C_Spell.GetSpellCooldownDuration(853)
+            local info = C_Spell.GetSpellCooldown(853)
             assert(math.abs(duration:GetStartTime() - info.startTime) < 1e-9)
             assert(math.abs(duration:GetTotalDuration() - info.duration) < 1e-9)
             return duration:GetStartTime(), duration:GetTotalDuration(),
@@ -659,7 +659,7 @@ fn get_action_cooldown_duration_ignores_the_global_cooldown_on_request() {
     {
         let mut state = env.state().borrow_mut();
         let now = state.clock_elapsed().as_secs_f64();
-        state.action_bars.insert(1, 12345);
+        state.action_bars.insert(1, 853);
         state.spell_cooldowns.clear();
         state.gcd = Some((now, 30.0));
     }
@@ -734,9 +734,9 @@ fn get_action_cooldown_duration_selects_later_ending_gcd() {
     let gcd_start = {
         let mut state = env.state().borrow_mut();
         let now = state.start_time.elapsed().as_secs_f64();
-        state.action_bars.insert(1, 12345);
+        state.action_bars.insert(1, 853);
         state.spell_cooldowns.insert(
-            12345,
+            853,
             SpellCooldownState {
                 start: now - 5.0,
                 duration: 30.0,

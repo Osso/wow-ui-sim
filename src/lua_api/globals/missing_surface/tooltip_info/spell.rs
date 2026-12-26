@@ -42,8 +42,17 @@ fn push_spell_name_line(state: &mut LuaState, lines: Val, index: i64, text: &str
     );
 }
 
-fn push_spell_description_line(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) {
-    let description = resolved_spell_description(state, spell_id);
+/// Return the index of the next row. INFERRED: a spell without a description has no row, instead
+/// of a text that the client does not have.
+fn push_spell_description_line(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) -> i64 {
+    let description = borrow_state(state)
+        .map(|sim| {
+            crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
+        })
+        .unwrap_or_default();
+    if description.is_empty() {
+        return index;
+    }
     push_tooltip_line(
         state,
         lines,
@@ -53,6 +62,7 @@ fn push_spell_description_line(state: &mut LuaState, lines: Val, index: i64, spe
         None,
         true,
     );
+    index + 1
 }
 
 fn spell_color(
@@ -89,7 +99,6 @@ pub(super) fn resolved_spell_description(state: &LuaState, spell_id: u32) -> Str
     }
 }
 
-/// A spell without a simulator record has the name row only: no other data of it is known.
 fn push_spell_tooltip_lines(
     state: &mut LuaState,
     lines: Val,
@@ -99,9 +108,6 @@ fn push_spell_tooltip_lines(
     is_link: bool,
 ) -> rilua::LuaResult<()> {
     push_spell_name_line(state, lines, first_line, spell_name);
-    if crate::spell_lookup::get_spell(spell_id).is_none() {
-        return Ok(());
-    }
     push_spell_detail_lines(state, lines, first_line + 1, spell_id, is_link)
 }
 
@@ -118,8 +124,8 @@ fn push_spell_detail_lines(
     let index = push_cost_range_lines(state, lines, index, spell_id, &input);
     let index = push_cast_row(state, lines, index, spell_id, &input, is_link)?;
     let index = push_cooldown_rows(state, lines, index, spell_id, is_link)?;
-    push_spell_description_line(state, lines, index, spell_id);
-    push_last_row(state, lines, index + 1, spell_id)
+    let index = push_spell_description_line(state, lines, index, spell_id);
+    push_last_row(state, lines, index, spell_id)
 }
 
 // R88h194: the name row carries subtext in both modes. The ordinary details
@@ -343,7 +349,7 @@ pub(super) fn tooltip_for_spell_query(
 ) -> Option<Val> {
     let effective = effective_spell_id(state, spell_id, dont_override);
     let has_result = !crate::client_profile::ACTIVE.shares_retail_12_api()
-        || crate::spell_lookup::get_spell(effective).is_some();
+        || crate::spell_lookup::spell_exists(effective);
     has_result.then(|| tooltip_for_spell_source(state, effective, is_link))
 }
 
@@ -526,16 +532,6 @@ fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) 
     let Some((spell_id, _)) = crate::c_api::item_spell::selected_use_spell(item_id) else {
         return;
     };
-    // INFERRED (R88h272 pending, audit retail-visible-ui-63 rank 3): when the
-    // use spell has no catalogued description, omit the generic fallback
-    // line instead of printing placeholder text on an ordinary item route.
-    let described = borrow_state(state).is_ok_and(|sim| {
-        !crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
-            .is_empty()
-    });
-    if !described {
-        return;
-    }
     let saved_top = state.top;
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
