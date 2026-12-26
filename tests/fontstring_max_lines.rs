@@ -504,7 +504,13 @@ fn wrap_in_own_width(env: &WowLuaEnv, case: &str, args: (usize, f64, bool, i32))
 #[test]
 fn a_text_in_exactly_its_own_width_draws_its_last_word() {
     let env = one_line_env();
-    for (scale_name, ui_scale) in [("Full", 1.0), ("Small", 0.64)] {
+    let scales = [
+        ("Full", 1.0),
+        ("Small", 0.64),
+        ("Rounded", 0.71),
+        ("Large", 0.9),
+    ];
+    for (scale_name, ui_scale) in scales {
         for non_space in [false, true] {
             for words in 2..=12 {
                 let case = format!("{scale_name}{non_space}{words}");
