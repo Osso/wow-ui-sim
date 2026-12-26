@@ -73,6 +73,12 @@ impl Frame {
         }
     }
 
+    /// Whether a font of `size` is another face than the loaded one. After a
+    /// changed `SetTextHeight` value the size of the text is not that of its face.
+    pub fn loads_font_size(&self, size: f32) -> bool {
+        self.font_size != size || self.loaded_font_size.is_some()
+    }
+
     /// Load a font of `size`.
     pub fn load_font_size(&mut self, size: f32) {
         self.font_size = size;

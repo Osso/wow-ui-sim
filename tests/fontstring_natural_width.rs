@@ -91,6 +91,29 @@ fn set_font_loads_a_new_face_after_set_text_height() {
     assert!((after - 20.0).abs() < 0.001, "{after}");
 }
 
+// The second Font has the size that the text already has, and nothing else differs.
+#[test]
+fn set_font_object_loads_a_new_face_after_set_text_height() {
+    let width: f64 = env()
+        .eval(
+            r#"
+            local function font(name, size)
+                local object = CreateFont(name)
+                object:SetFont("Fonts\\Kern.ttf", size, "")
+                return object
+            end
+            local text = UIParent:CreateFontString()
+            text:SetFontObject(font("KernTen", 10))
+            text:SetText("VA")
+            text:SetTextHeight(13)
+            text:SetFontObject(font("KernThirteen", 13))
+            return text:GetStringWidth()
+            "#,
+        )
+        .unwrap();
+    assert!((width - 20.0).abs() < 0.001, "{width}");
+}
+
 #[test]
 fn the_widest_explicit_line_gives_the_width() {
     // A later line also has the step from the letter before it, 11 px (answer 304).

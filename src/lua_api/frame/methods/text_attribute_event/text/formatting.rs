@@ -387,7 +387,7 @@ fn apply_font_args(
         let current = frame.font.as_deref();
         !current.is_some_and(|current| same_font_file(current, new))
     });
-    let size = size.filter(|&s| frame.font_size != s || frame.loaded_font_size.is_some());
+    let size = size.filter(|&s| frame.loads_font_size(s));
     let parsed = flags.map(|f| crate::widget::FontFlags::from_wow_str(&f));
     let flags_changed = parsed.filter(|&p| p != frame.font_flags);
     let changed = file_changed || size.is_some() || flags_changed.is_some();
@@ -462,8 +462,12 @@ fn apply_font_height(state: &mut LuaState, keeps_face: bool) -> LuaResult<u32> {
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
-    let loads_face = !keeps_face && frame.loaded_font_size.is_some();
-    if frame.font_size == height && !loads_face {
+    let changed = if keeps_face {
+        frame.font_size != height
+    } else {
+        frame.loads_font_size(height)
+    };
+    if !changed {
         return Ok(0);
     }
     if keeps_face {

@@ -905,7 +905,9 @@ fn font_object_changes_resource(frame: &crate::widget::Frame, fields: &FontObjec
     fields.font.as_deref().is_some_and(|font| {
         let current = frame.font.as_deref();
         !current.is_some_and(|current| same_font_file(current, font))
-    }) || fields.font_size.is_some_and(|size| frame.font_size != size)
+    }) || fields
+        .font_size
+        .is_some_and(|size| frame.loads_font_size(size))
         || fields
             .font_flags
             .is_some_and(|flags| frame.font_flags != flags)
