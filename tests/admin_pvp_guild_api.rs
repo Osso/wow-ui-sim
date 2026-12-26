@@ -1,18 +1,15 @@
 //! Tests for A_Admin PvP and Guild API.
 
+use crate::common::guild::supply_default_guild;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-/// The default Wrath character has no guild (`WorldState` defaults).
 fn env_with_guild() -> WowLuaEnv {
     let env = env();
-    if cfg!(feature = "client-wrath") {
-        env.exec(r#"A_Admin.JoinGuild("Heroes of Azeroth", "Member", 2)"#)
-            .expect("supply a guild");
-    }
+    supply_default_guild(&env);
     env
 }
 
@@ -310,7 +307,7 @@ fn test_guild_quit_clears_guild() {
 #[test]
 #[cfg(not(modern_retail_api))]
 fn test_guild_quit_fires_event() {
-    let env = env();
+    let env = env_with_guild();
     let fired: bool = env
         .eval(
             r#"
@@ -332,7 +329,7 @@ fn test_guild_quit_fires_event() {
 
 #[test]
 fn leaving_the_guild_tells_which_unit_changed() {
-    env()
+    env_with_guild()
         .exec(
             r#"
             local updates = {}
@@ -345,6 +342,7 @@ fn leaving_the_guild_tells_which_unit_changed() {
             assert(GetNumGuildMembers() == 0 and C_Club.GetGuildClubId() == nil)
             A_Admin.JoinGuild("Test Guild", "Officer", 42)
             A_Admin.LeaveGuild()
+            A_Admin.LeaveGuild() -- without a guild nothing changes
             local seen = table.concat(updates, " ")
             assert(seen == "player:false player:true player:false", seen)
             "#,
@@ -382,7 +380,7 @@ fn test_join_guild_sets_info_and_fires_event() {
 
 #[test]
 fn test_leave_guild_clears_and_fires_event() {
-    let env = env();
+    let env = env_with_guild();
     let (in_guild, fired): (bool, bool) = env
         .eval(
             r#"

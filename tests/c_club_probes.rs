@@ -1,10 +1,13 @@
 //! Tests for `C_Club` probes backed by `WorldState.guild_*` fields.
 
+use crate::common::guild::supply_default_guild;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::GuildMember;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    supply_default_guild(&env);
+    env
 }
 
 #[test]

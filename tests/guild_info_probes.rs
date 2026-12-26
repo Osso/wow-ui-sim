@@ -4,6 +4,8 @@
 //! MOTD / InfoText, which are unimplemented and were failing before this
 //! PLAN item. This file scopes to the three probes actually in the PLAN.
 
+#[cfg(not(modern_retail_api))]
+use crate::common::guild::supply_default_guild;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Only the Classic clients of the simulator have `GetClubId`.
@@ -30,6 +32,7 @@ fn defaults_not_officer_can_speak() {
 #[cfg(not(modern_retail_api))]
 fn admin_sets_club_id() {
     let env = WowLuaEnv::new().unwrap();
+    supply_default_guild(&env);
     env.exec(r#"A_Admin.SetGuildClubId("42-alliance-heroes")"#)
         .unwrap();
     let (club, _, _) = probes(&env);
@@ -40,6 +43,7 @@ fn admin_sets_club_id() {
 #[cfg(not(modern_retail_api))]
 fn admin_clears_club_id_on_nil_or_empty() {
     let env = WowLuaEnv::new().unwrap();
+    supply_default_guild(&env);
     let scenario = probes(&env).0;
     assert_eq!(scenario.as_deref(), Some("guild-0"));
     for cleared in ["''", "nil"] {

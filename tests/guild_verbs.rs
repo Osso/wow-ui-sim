@@ -3,6 +3,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 use crate::common::event_log;
+use crate::common::guild::supply_default_guild;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
@@ -85,6 +86,7 @@ fn guild_uninvite_unknown_is_noop() {
 #[test]
 fn guild_leave_clears_identity_and_roster() {
     let env = env();
+    supply_default_guild(&env);
     env.exec(
         r#"C_GuildInfo.Invite("Someone")
                C_GuildInfo.SetMOTD("Farewell")"#,

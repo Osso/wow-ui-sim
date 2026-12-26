@@ -10,6 +10,7 @@ Mists, Era and Anniversary `GuildInfoDocumentation.lua:47, 56, 310, 329`. Retail
 - [ ] Each change fires one `GUILD_ROSTER_UPDATE(false)`. A command without an effect fires nothing.
 - [ ] `C_GuildInfo.Disband()` works only for the guild master. The guild goes away as with `Leave`.
 - [ ] `C_GuildInfo.Leave()` (all clients) removes the guild, its roster, its message and its club ID. `PLAYER_GUILD_UPDATE("player")` fires, then `GUILD_ROSTER_UPDATE(false)` (order INFERRED). A joined guild fires `PLAYER_GUILD_UPDATE("player")` too. The payload is VERIFIED (`GuildInfoDocumentation.lua`, `unitTarget`, not nilable).
+- [ ] `Leave` without a guild fires nothing. The host inputs `A_Admin.LeaveGuild` and `A_Admin.ClearGuild` are the same command.
 - [ ] A tainted caller is refused (`protected_globals.rs`).
 
 ## Limits

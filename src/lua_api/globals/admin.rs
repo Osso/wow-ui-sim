@@ -90,7 +90,7 @@ use super::admin_premade::{add_premade_listing, clear_premade_listings, update_p
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use super::admin_pvp_guild::set_pvp_recent_stats;
 use super::admin_pvp_guild::{
-    clear_guild, join_guild, set_battlefield_arena, set_battlefield_max_id, set_battlefield_queue,
+    join_guild, set_battlefield_arena, set_battlefield_max_id, set_battlefield_queue,
     set_guild_info, set_guild_perks, set_honor_level, set_player_present, set_pvp_enabled,
     set_pvp_lifetime_stats, set_pvp_timer,
 };
@@ -1343,7 +1343,7 @@ const COLLECTIONS_PVP_FUNCTIONS: &[(&str, RustFn)] = &[
     ("SetPVPRecentStats", set_pvp_recent_stats),
     ("SetGuildInfo", set_guild_info),
     ("JoinGuild", join_guild),
-    ("ClearGuild", clear_guild),
+    ("ClearGuild", super::guild_verbs::guild_leave),
     ("LeaveGuild", super::guild_verbs::guild_leave),
 ];
 

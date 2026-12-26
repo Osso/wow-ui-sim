@@ -293,19 +293,7 @@ impl ClubState {
             Some(club) => (club.members, club.streams),
             None => (Vec::new(), Stream::guild_streams()),
         };
-        let mut by_name: BTreeMap<_, _> = old_members
-            .into_iter()
-            .map(|member| (member.name.clone(), member))
-            .collect();
-        let members: Vec<Member> = world
-            .guild_members
-            .iter()
-            .enumerate()
-            .map(|(index, entry)| {
-                let previous = by_name.remove(&entry.name);
-                self.project_guild_member(entry, previous, is_initial && index == 0)
-            })
-            .collect();
+        let members = self.project_guild_members(&world.guild_members, old_members, is_initial);
         self.archive_guild_authors(&members);
         self.clubs.insert(
             id.into(),
@@ -321,6 +309,25 @@ impl ClubState {
                 streams,
             },
         );
+    }
+
+    fn project_guild_members(
+        &mut self,
+        roster: &[GuildMember],
+        old_members: Vec<Member>,
+        is_initial: bool,
+    ) -> Vec<Member> {
+        let mut by_name: BTreeMap<_, _> = old_members
+            .into_iter()
+            .map(|member| (member.name.clone(), member))
+            .collect();
+        let entries = roster.iter().enumerate();
+        entries
+            .map(|(index, entry)| {
+                let previous = by_name.remove(&entry.name);
+                self.project_guild_member(entry, previous, is_initial && index == 0)
+            })
+            .collect()
     }
 
     /// Remove the guild of the last sync. Another ID or name also drops the metadata.

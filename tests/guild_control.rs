@@ -1,5 +1,6 @@
 //! `GuildControl*` rank probes — SimState-backed round-trip.
 
+use crate::common::guild::supply_default_guild;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn install_three_ranks(env: &WowLuaEnv) {
@@ -34,6 +35,27 @@ fn supplied_guild_has_rank_names() {
     assert_eq!(first, "Guild Leader");
     assert_eq!(second, "Officer");
     assert_eq!(third, "Member");
+}
+
+#[test]
+fn clearing_the_guild_updates_the_roster() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_default_guild(&env);
+    env.exec(
+        r#"
+        updates = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("PLAYER_GUILD_UPDATE")
+        frame:RegisterEvent("GUILD_ROSTER_UPDATE")
+        frame:SetScript("OnEvent", function(_, event) table.insert(updates, event) end)
+        A_Admin.ClearGuild()
+        A_Admin.ClearGuild()
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    let seen: String = env.eval("return table.concat(updates, ' ')").unwrap();
+    assert_eq!(seen, "PLAYER_GUILD_UPDATE GUILD_ROSTER_UPDATE");
 }
 
 #[test]

@@ -88,11 +88,14 @@ fn guild_kick(state: &mut LuaState) -> LuaResult<u32> {
     guild_uninvite(state)
 }
 
-/// `C_GuildInfo.Leave()` — the player has no guild any more.
+/// `C_GuildInfo.Leave()` — the player has no guild any more. Without a guild nothing happens.
 /// INFERRED: the roster update follows `PLAYER_GUILD_UPDATE`.
 pub(crate) fn guild_leave(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut st = borrow_state_mut(state)?;
+        if st.world.guild_name.is_none() {
+            return Ok(0);
+        }
         clear_guild_state(&mut st.world);
         queue_roster_update(&mut st);
     }
@@ -100,7 +103,7 @@ pub(crate) fn guild_leave(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(super) fn clear_guild_state(world: &mut WorldState) {
+fn clear_guild_state(world: &mut WorldState) {
     world.guild_info_details = None;
     world.guild_name = None;
     world.guild_rank = None;
