@@ -23,7 +23,7 @@ pub use buttons::refresh_button_font;
 pub(crate) use buttons::{click_from_key_binding, find_bound_button};
 pub(crate) use hierarchy::{
     apply_parent_change, create_line, create_mask_texture, create_texture, create_vector_graphics,
-    warn_unresolved_mask_for_xml,
+    mask_texture_for_xml,
 };
 pub(crate) use line_xml::finish_line_end_for_xml;
 pub(crate) use shared::{bind_named_region_global, publish_region_for_xml, region_label};

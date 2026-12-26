@@ -43,10 +43,16 @@ const ANY_CASE: &str = r#"
 "#;
 
 const RETAIL_ERRORS: &str = r##"
-    for _, method in ipairs({ "SetScript", "HookScript" }) do
-        ExpectFailure(Named, method, "OnClick", "Frame:" .. method
-            .. "(): Cannot assign script handler for 'onclick' (script type not supported by this object)")
+    local function expectOwner(object, method, script, owner)
+        ExpectFailure(object, method, script, owner .. ":" .. method
+            .. "(): Cannot assign script handler for '" .. script:lower()
+            .. "' (script type not supported by this object)")
     end
+    local button = CreateFrame("Button", "ScriptButton")
+    expectOwner(button, "SetScript", "OnValueChanged", "ScriptButton")
+    expectOwner(button, "HookScript", "OnValueChanged", "ScriptButton")
+    expectOwner(Plain:CreateFontString(), "SetScript", "OnClick", "FontString")
+    expectOwner(Plain, "SetScript", "OnClick", "Frame")
     assert(select("#", Plain:GetScript("OnClick")) == 0)
     assert(select("#", Plain:GetScript("OnShow")) == 1)
     ExpectFailure(Plain, "SetScript", "OnNoSuchScript",

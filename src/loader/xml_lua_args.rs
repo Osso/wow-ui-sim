@@ -67,11 +67,10 @@ impl XmlLuaArgs {
         )
     }
 
-    pub fn bind_unresolved_mask_warning(&mut self) -> String {
-        self.bind_native_function(
-            "__warnUnresolvedMask",
-            regions::warn_unresolved_mask_for_xml,
-        )
+    /// The mask function of XML. The Lua method is only on textures, and an addon
+    /// can replace it.
+    pub fn bind_texture_masker(&mut self) -> String {
+        self.bind_native_function("__maskTexture", regions::mask_texture_for_xml)
     }
 
     fn bind_native_function(&mut self, key: &'static str, function: RustFn) -> String {

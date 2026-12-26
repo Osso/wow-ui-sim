@@ -1099,7 +1099,7 @@ fn actor_template_binds_all_six_valid_scripts() {
         )
         .expect("actor six scripts");
     assert!(on_load, "actor OnLoad body must run");
-    env.exec("ActorSixBound = {}").expect("reset");
+    env.exec("wipe(ActorSixBound)").expect("reset");
     for name in ACTOR_SCRIPTS {
         fire_actor_script(&env, "ActorSixObject", name);
         let ran: bool = env
