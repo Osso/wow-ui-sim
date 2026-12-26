@@ -447,14 +447,16 @@ fn texture_slice(frame: &wow_ui_sim::widget::Frame) -> Option<TextureSlice> {
 pub(in crate::iced_app) fn slice_source_size(
     frame: &wow_ui_sim::widget::Frame,
 ) -> Option<(f32, f32)> {
-    let (width, height) = match frame.atlas.as_deref() {
+    match frame.atlas.as_deref() {
         Some(name) => {
             let lookup = wow_ui_sim::atlas::get_render_atlas_info(name)?;
-            (lookup.width(), lookup.height())
+            // A texel count: an atlas size with a fraction is cut.
+            Some((lookup.width().trunc(), lookup.height().trunc()))
         }
-        None => frame.texture_source_dimensions?,
-    };
-    Some((width as f32, height as f32))
+        None => frame
+            .texture_source_dimensions
+            .map(|(width, height)| (width as f32, height as f32)),
+    }
 }
 
 fn atlas_slice_margins(atlas_name: &str) -> Option<((f32, f32, f32, f32), i32)> {
@@ -776,8 +778,9 @@ fn stretch_slice_render<'a>(
         top_px: slice.top as f32,
         right_px: slice.right as f32,
         bottom_px: slice.bottom as f32,
-        atlas_width_px: atlas_info.width() as f32,
-        atlas_height_px: atlas_info.height() as f32,
+        // Texel counts: an atlas size with a fraction is cut.
+        atlas_width_px: atlas_info.width().trunc(),
+        atlas_height_px: atlas_info.height().trunc(),
     })
 }
 
@@ -806,8 +809,9 @@ fn tile_slice_render<'a>(
         top_px: slice.top as f32,
         right_px: slice.right as f32,
         bottom_px: slice.bottom as f32,
-        atlas_width_px: atlas_info.width() as f32,
-        atlas_height_px: atlas_info.height() as f32,
+        // Texel counts: an atlas size with a fraction is cut.
+        atlas_width_px: atlas_info.width().trunc(),
+        atlas_height_px: atlas_info.height().trunc(),
     })
 }
 

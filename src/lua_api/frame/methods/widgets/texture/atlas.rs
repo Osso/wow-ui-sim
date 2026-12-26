@@ -275,7 +275,7 @@ fn resize_to_atlas(
     id: u64,
     lookup: &crate::atlas::AtlasLookup,
 ) {
-    let (width, height) = (lookup.width() as f32, lookup.height() as f32);
+    let (width, height) = (lookup.width(), lookup.height());
     let Some(frame) = widgets.get_mut(id) else {
         return;
     };

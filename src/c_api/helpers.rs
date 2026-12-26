@@ -216,6 +216,28 @@ pub(crate) fn set_global_val(state: &mut LuaState, name: &str, value: Val) {
     state.gc.barrier_back(global);
 }
 
+/// Copy the methods of the Lua mixin `mixin_name` onto `target`, as
+/// `Mixin(target, mixin)` does. Does nothing until the mixin global is loaded;
+/// the data fields still satisfy direct field reads.
+pub(crate) fn copy_mixin(state: &mut LuaState, target: Val, mixin_name: &str) {
+    let Val::Table(target_ref) = target else {
+        return;
+    };
+    let Val::Table(mixin_ref) = global_val(state, mixin_name) else {
+        return;
+    };
+    let entries = match state.gc.tables.get(mixin_ref) {
+        Some(table) => table.hash_entries(),
+        None => return,
+    };
+    for (key, value) in entries {
+        if let Some(target) = state.gc.tables.get_mut(target_ref) {
+            let _ = target.raw_set(key, value, &state.gc.string_arena);
+        }
+    }
+    state.gc.barrier_back(target_ref);
+}
+
 pub(crate) fn global_val(state: &mut LuaState, name: &str) -> Val {
     let key = state.gc.intern_string(name.as_bytes());
     state

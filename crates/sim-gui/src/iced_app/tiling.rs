@@ -79,7 +79,7 @@ fn tile_dimensions(f: &wow_ui_sim::widget::Frame, uv_w: f32, uv_h: f32) -> (f32,
     if let Some(atlas_name) = f.atlas.as_deref()
         && let Some(info) = wow_ui_sim::atlas::get_atlas_info(atlas_name)
     {
-        return (info.width() as f32, info.height() as f32);
+        return (info.width(), info.height());
     }
 
     let tile_w = if f.width > 0.0 {
@@ -167,7 +167,7 @@ fn uv_repeat_tile_size(
     if let Some(atlas_name) = f.atlas.as_deref()
         && let Some(info) = wow_ui_sim::atlas::get_atlas_info(atlas_name)
     {
-        return (info.width() as f32, info.height() as f32);
+        return (info.width(), info.height());
     }
 
     let repeat_w = bounds.width / info.repeat_x.max(1.0);

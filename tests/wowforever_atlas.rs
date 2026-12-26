@@ -2,28 +2,23 @@
 #![cfg(feature = "client-wowforever")]
 
 #[test]
-fn forever_backpack_metal_aliases_use_logical_geometry_without_resizing_explicit_members() {
+fn forever_metal_elements_have_logical_geometry_and_member_names_find_nothing() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     env.exec(
         r#"
         local entries = {
-            {"ui-frame-portraitmetal-cornertopleftsmall", "ui-frame-portraitmetal-cornertopleftsmall-c60-2x", 95, 95, 190, 190},
-            {"ui-frame-metal-cornerbottomleft", "ui-frame-metal-cornerbottomleft-c60-2x", 95, 100, 190, 200},
-            {"_ui-frame-metal-edgetop", "_ui-frame-metal-edgetop-c60-2x", 128, 95, 256, 190},
+            {"ui-frame-portraitmetal-cornertopleftsmall", "ui-frame-portraitmetal-cornertopleftsmall-c60-2x", 95, 95},
+            {"ui-frame-metal-cornerbottomleft", "ui-frame-metal-cornerbottomleft-c60-2x", 95, 100},
+            {"_ui-frame-metal-edgetop", "_ui-frame-metal-edgetop-c60-2x", 128, 95},
         }
         for _, entry in ipairs(entries) do
-            local alias, explicit, width, height, physicalWidth, physicalHeight = unpack(entry)
-            local info = C_Texture.GetAtlasInfo(alias)
-            local physical = C_Texture.GetAtlasInfo(explicit)
-            assert(info and info.width == width and info.height == height, alias)
-            assert(physical and physical.width == physicalWidth and physical.height == physicalHeight, explicit)
-            assert(info.leftTexCoord == physical.leftTexCoord and info.rightTexCoord == physical.rightTexCoord
-                and info.topTexCoord == physical.topTexCoord and info.bottomTexCoord == physical.bottomTexCoord, alias .. " UV")
+            local element, member, width, height = unpack(entry)
+            local info = C_Texture.GetAtlasInfo(element)
+            assert(info and info.width == width and info.height == height, element)
+            assert(C_Texture.GetAtlasInfo(member) == nil, member)
             local texture = UIParent:CreateTexture(nil, "ARTWORK")
-            texture:SetAtlas(alias, true)
-            assert(texture:GetWidth() == width and texture:GetHeight() == height, alias .. " texture")
-            texture:SetAtlas(explicit, true)
-            assert(texture:GetWidth() == physicalWidth and texture:GetHeight() == physicalHeight, explicit .. " texture")
+            texture:SetAtlas(element, true)
+            assert(texture:GetWidth() == width and texture:GetHeight() == height, element .. " texture")
         end
     "#,
     )
@@ -49,4 +44,25 @@ fn forever_minimap_cycle_resolves_element_geometry() {
         wow_ui_sim::atlas::get_atlas_name_by_element_id(35224),
         Some("ui-hud-minimap-frame-cycle")
     );
+}
+
+/// Clean-room 229: the set 1 member of an element wins over the set 0 member.
+#[test]
+fn forever_elements_use_their_set_1_member() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local entries = {
+            {"groupfinder-button-cover", 418, 67},
+            {"groupfinder-background", 449, 448},
+            {"groupfinder-icon-leader", 19, 15},
+        }
+        for _, entry in ipairs(entries) do
+            local element, width, height = unpack(entry)
+            local info = C_Texture.GetAtlasInfo(element)
+            assert(info.width == width and info.height == height, element .. " " .. info.width)
+        end
+    "#,
+    )
+    .unwrap();
 }
