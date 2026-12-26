@@ -41,8 +41,9 @@ fn generate_texture_setter_code(slot: &ButtonTextureSlot<'_>) -> String {
         button, get, set, ..
     } = slot;
     if let Some(atlas) = &slot.texture.atlas {
+        let use_atlas_size = slot.texture.use_atlas_size == Some(true);
         format!(
-            "do\n    local tex = {get}({button})\n    if tex then tex:SetAtlas(\"{}\") end\nend\n",
+            "do\n    local tex = {get}({button})\n    if tex then tex:SetAtlas(\"{}\", {use_atlas_size}) end\nend\n",
             escape_lua_string(atlas)
         )
     } else if let Some(file) = &slot.texture.file {

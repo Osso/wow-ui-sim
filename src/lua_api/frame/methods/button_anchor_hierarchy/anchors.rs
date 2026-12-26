@@ -771,6 +771,23 @@ fn apply_set_point(
     Ok(0)
 }
 
+/// `SetPoint(point)` on the parent, for a point that a template load implies.
+pub(super) fn apply_parent_point(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    parent_id: u64,
+    point: crate::widget::AnchorPoint,
+) -> LuaResult<()> {
+    let request = SetPointRequest {
+        point,
+        relative_to: Some(parent_id as usize),
+        relative_point: point,
+        x_offset: 0.0,
+        y_offset: 0.0,
+    };
+    apply_set_point(sim, id, request).map(|_| ())
+}
+
 fn reindex_legacy_point_dependency(
     sim: &mut crate::lua_api::SimState,
     id: u64,
@@ -817,7 +834,7 @@ pub(crate) fn set_all_points_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn apply_set_all_points(
+pub(super) fn apply_set_all_points(
     sim: &mut crate::lua_api::SimState,
     id: u64,
     relative_to_id: Option<usize>,

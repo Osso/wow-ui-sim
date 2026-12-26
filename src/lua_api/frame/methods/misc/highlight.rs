@@ -79,25 +79,28 @@ fn push_frame_bool(state: &mut LuaState, read: impl FnOnce(&Frame) -> bool) -> L
 
 pub fn lock_highlight(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    set_highlight_with_texture(state, id, true)
+    store_highlight_lock(state, id, true)
 }
 
 pub fn unlock_highlight(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    set_highlight_with_texture(state, id, false)
+    store_highlight_lock(state, id, false)
 }
 
-fn set_highlight_with_texture(state: &mut LuaState, id: u64, locked: bool) -> LuaResult<u32> {
+/// The lock is a flag of the button. It never shows or hides the highlight
+/// texture: the renderer reads the flag (`docs/specs/button-locked-highlight-rendering.md`).
+fn store_highlight_lock(state: &mut LuaState, id: u64, locked: bool) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.highlight_locked = locked;
     }
-    if let Some(highlight_id) = sim
+    // The lock moves the highlight region between render passes.
+    if let Some(&highlight_id) = sim
         .widgets
         .get(id)
-        .and_then(|frame| frame.children_keys.get("HighlightTexture").copied())
+        .and_then(|frame| frame.children_keys.get("HighlightTexture"))
     {
-        sim.widgets.set_visible(highlight_id, locked);
+        sim.widgets.mark_visual_dirty(highlight_id);
     }
     drop(sim);
     super::super::button_anchor_hierarchy::refresh_button_font(state, id)?;
@@ -111,13 +114,7 @@ pub fn is_ignoring_children_for_bounds(state: &mut LuaState) -> LuaResult<u32> {
 pub fn set_highlight_locked(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let locked = bool::from_stack(state, 2)?;
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.highlight_locked = locked;
-    }
-    drop(sim);
-    super::super::button_anchor_hierarchy::refresh_button_font(state, id)?;
-    Ok(0)
+    store_highlight_lock(state, id, locked)
 }
 
 pub fn set_ignoring_children_for_bounds(state: &mut LuaState) -> LuaResult<u32> {
