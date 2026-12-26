@@ -42,10 +42,7 @@ pub(super) fn cancel_auto_repeat_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(feature = "client-wowforever")]
-pub(crate) fn start_auto_repeat_if_capable(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
-    if !can_repeat(spell_id) {
-        return Ok(false);
-    }
+pub(crate) fn start_auto_repeat(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let previous = borrow_state_mut(state)?
         .ranged_slot
         .active_repeat_spell
@@ -53,11 +50,11 @@ pub(crate) fn start_auto_repeat_if_capable(state: &mut LuaState, spell_id: u32) 
     if previous != Some(spell_id) {
         dispatch_event_now(state, "START_AUTOREPEAT_SPELL", &[])?;
     }
-    Ok(true)
+    Ok(())
 }
 
 #[cfg(feature = "client-wowforever")]
-fn can_repeat(id: u32) -> bool {
+pub(crate) fn can_repeat(id: u32) -> bool {
     AUTO_REPEAT_IDS
         .get_or_init(|| {
             SPELL_MISC

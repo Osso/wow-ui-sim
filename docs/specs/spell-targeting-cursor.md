@@ -18,7 +18,7 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 - [ ] A known token without a unit, also `target` without a target, fails with the error of no target. It starts no cursor and does not use the target or the player. This is the same for a friend and an enemy in the mask. VERIFIED on Mists and Retail.
 - [ ] `nil` and the empty text are no token: `selected_unit` gives the unit, and without a fitting one the cursor starts. VERIFIED on Mists.
 - [ ] `none` does not use the target. A spell for a friend starts the cursor. A spell for an enemy fails: `SPELL_FAILED_BAD_TARGETS` with a target, the error of no target without one. VERIFIED on Mists and Retail.
-- [ ] INFERRED: a text that is no unit token casts nothing and sends no event.
+- [ ] INFERRED: a text that is no unit token casts nothing and sends no event. INFERRED: `cursor`, which a macro can name, is a token.
 - [ ] VERIFIED on Mists: a spell with an empty mask ignores the token and is sent.
 
 ## A new cast while one waits
@@ -30,6 +30,7 @@ VERIFIED on Mists is this order. On Retail, PTR and Forever, only the place of s
 - [ ] 3. The old cast is cancelled with all its events.
 - [ ] 4. The other checks of the new cast. If one fails, the old cursor is gone.
 - [ ] 5. The unit, then the new cursor or the send.
+- [ ] INFERRED (question 335 is open), Forever: a repeated shot with its form and a fitting unit starts before step 1. A running cast, a cooldown, the power and combat do not stop it. It ends the old cursor.
 
 ## Click
 

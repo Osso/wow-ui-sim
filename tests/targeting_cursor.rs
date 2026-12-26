@@ -229,10 +229,39 @@ fn a_named_token_without_a_unit_fails() {
             fails(spell, "target")
             fails(spell, "party4")
         end
+        for _, unit in ipairs({"FOCUS", "pet", "vehicle", "cursor", "nameplate9", "partypet4", "raidpet9",
+            "arena3", "party4target"}) do
+            fails(19750, unit)
+        end
         TargetUnit("party1")
         fails(19750, "party4")
         TargetUnit("enemy1")
         fails(853, "party4")
+        "#);
+}
+
+/// INFERRED: a running cast and the global cooldown do not stop Auto Shot 75, and it ends the cursor.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_repeated_shot_starts_during_a_cast_and_the_global_cooldown() {
+    run(r#"
+        A_Admin.LearnSpell(75)
+        TargetUnit("enemy1")
+        CastSpellByID(19750)
+        expect("CHANGED false")
+        A_Admin.SetGCD(1.5)
+        CastSpellByID(75)
+        expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
+        assert(C_Spell.IsAutoRepeatSpell(75) and not SpellIsTargeting())
+        assert(C_Spell.CancelAutoRepeatSpell())
+        CastSpellByID(19750, "party1")
+        expect("FAILED", "CHANGED false")
+        A_Admin.SetGCD(0)
+        CastSpellByID(19750, "party1")
+        expect("SENT " .. FRIEND, "START")
+        CastSpellByID(75)
+        expect()
+        assert(C_Spell.IsAutoRepeatSpell(75) and UnitCastingInfo("player") == "Flash of Light")
         "#);
 }
 

@@ -509,6 +509,10 @@ fn run_sent_cast(state: &mut LuaState, cast_id: u32, request: &CastRequest) -> L
 /// cursor is VERIFIED. INFERRED: the order of the other checks, and all of it on Era and Anniversary.
 fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
     let spell_id = request.spell_id;
+    #[cfg(feature = "client-wowforever")]
+    if starts_auto_repeat(state, request)? {
+        return Ok(true);
+    }
     if refuse_during_cast(state, request)?
         || targeting_cursor::keeps_same_spell(&*borrow_state(state)?, request)
     {
@@ -529,11 +533,27 @@ fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bo
         targeting_cursor::start(state, request)?;
         return Ok(true);
     }
-    #[cfg(feature = "client-wowforever")]
-    if crate::c_api::c_spell::auto_repeat::start_auto_repeat_if_capable(state, spell_id)? {
-        return Ok(true);
-    }
     queue_unready_cast(state, request)
+}
+
+/// Start a repeated shot that has its form and its unit. INFERRED: a running cast, a cooldown, the power
+/// and combat do not stop it, and it ends a waiting cursor.
+#[cfg(feature = "client-wowforever")]
+fn starts_auto_repeat(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
+    use crate::c_api::c_spell::auto_repeat::{can_repeat, start_auto_repeat};
+
+    let spell_id = request.spell_id;
+    let starts = {
+        let sim = borrow_state(state)?;
+        can_repeat(spell_id)
+            && !spell_is_blocked(&sim, spell_id)
+            && targeting_cursor::check_target(&sim, request) == TargetCheck::Fits
+    };
+    if starts {
+        targeting_cursor::cancel(state)?;
+        start_auto_repeat(state, spell_id)?;
+    }
+    Ok(starts)
 }
 
 /// The order of the checks on Wrath is UNKNOWN: the unit comes before the running cast.
