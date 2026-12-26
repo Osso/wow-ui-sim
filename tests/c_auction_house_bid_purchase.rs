@@ -8,8 +8,8 @@
 //! COMMODITY_PRICE_UNAVAILABLE / COMMODITY_PURCHASE_SUCCEEDED /
 //! COMMODITY_PURCHASED event dispatch.
 //!
-//! Era and Anniversary have no `C_AuctionHouse` (wowless API lists).
-#![cfg(not(vanilla_client_api))]
+//! Wrath, Era and Anniversary have no `C_AuctionHouse`: see `classic_auction_house`.
+#![cfg(any(modern_retail_api, feature = "client-mists"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{
