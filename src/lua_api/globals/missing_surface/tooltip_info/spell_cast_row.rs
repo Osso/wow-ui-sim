@@ -8,6 +8,7 @@ use super::val_to_string;
 use crate::c_api::global_val;
 use crate::c_api::spell_affordability::{applicable_costs, total_cost_points};
 use crate::c_api::spell_tooltip::SpellTooltipInput;
+use crate::c_api::spell_tooltip_cost::spell_cost_line;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state;
@@ -35,7 +36,7 @@ pub(super) fn push_cast_row(
     } else {
         total_cooldown_text(state, spell_id)?
     };
-    let left = if input.hides_cast_text() || rules.has(CastRowRule::NoCastText) {
+    let left = if rules.has(CastRowRule::NoCastText) {
         hidden_cast_text(cooldown.is_some())
     } else {
         cast_text(state, spell_id, supplied_cast_ms(input, is_link), rules)?
@@ -96,6 +97,10 @@ fn timeless_cast_text(rules: CastRowRules, is_negative: bool, has_cost: bool) ->
     }
 }
 
+/// As for the cast time: a supplied text comes before the client table.
 fn has_cost(sim: &SimState, spell_id: u32) -> bool {
+    if spell_cost_line(sim, spell_id).is_some() {
+        return true;
+    }
     applicable_costs(sim, spell_id).any(|cost| total_cost_points(sim, cost) > 0)
 }

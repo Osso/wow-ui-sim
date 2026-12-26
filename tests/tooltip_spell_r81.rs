@@ -170,17 +170,17 @@ fn r81_spell_cast_uses_localized_threshold_and_instant() {
 fn r81_spell_range_and_cast_skip_masks() {
     let env = consumer_env();
     // R81 Q3 range/cast skip bullets, supplied as native attribute groups, not inferred DB2 mappings.
-    for (mode, a0, a3, a13, effect, header, range, cast) in [
-        (0, 0, 0, 0, 0, false, true, true),
-        (1, 0, 0, 0, 0, false, false, false),
-        (0, 4, 0, 0, 0, false, false, true),
-        (0, 1024, 0, 0, 0, false, false, true),
-        (0, 0, 1073741824, 0, 0, false, false, true),
-        (0, 0, 0, 33554432, 0, false, true, false),
-        (0, 64, 0, 0, 0, false, true, false),
-        (0, 0, 0, 0, 47, false, true, false),
-        (0, 0, 0, 0, 78, false, true, false),
-        (0, 0, 0, 0, 0, true, true, false),
+    // The bits that hide the cast row or its text come from the client data:
+    // `tests/tooltip_spell_cooldown_lines.rs`.
+    for (mode, a0, a3, effect, header, range, cast) in [
+        (0, 0, 0, 0, false, true, true),
+        (1, 0, 0, 0, false, false, false),
+        (0, 4, 0, 0, false, false, true),
+        (0, 1024, 0, 0, false, false, true),
+        (0, 0, 1073741824, 0, false, false, true),
+        (0, 0, 0, 47, false, true, false),
+        (0, 0, 0, 78, false, true, false),
+        (0, 0, 0, 0, true, true, false),
     ] {
         seed(
             &env,
@@ -189,7 +189,6 @@ fn r81_spell_range_and_cast_skip_masks() {
                 mode,
                 attributes_0: Some(a0),
                 attributes_3: Some(a3),
-                attributes_13: Some(a13),
                 first_effect_kind: Some(effect),
                 alternate_header: header,
                 ranges: vec!["host range".into()],

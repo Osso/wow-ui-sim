@@ -560,7 +560,8 @@ fn test_set_spell_by_id_colors_cooldown_line() {
         .iter()
         .map(|line| (line.left_text.clone(), line.right_text.clone()))
         .collect();
-    assert!(!format!("{texts:?}").contains("cooldown"), "{texts:?}");
+    let shown = format!("{texts:?}").to_lowercase();
+    assert!(!shown.contains("cooldown"), "{texts:?}");
 }
 
 #[test]

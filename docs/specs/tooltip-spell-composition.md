@@ -23,7 +23,8 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] VERIFIED R81 Q2: positive final cast milliseconds select SPELL_CAST_TIME_SEC below 60000 and SPELL_CAST_TIME_MIN otherwise, formatted through the Blizzard global.
 - [x] The text without a cast time, first match: channeled `SPELL_CAST_CHANNELED`; a negative time `SPELL_CAST_TIME_INSTANT`; on the next swing `SPELL_ON_NEXT_SWING`; on the next ranged attack `SPELL_ON_NEXT_RANGED` (not Retail, PTR and Forever); with a cost above 0 `SPELL_CAST_TIME_INSTANT`; else `SPELL_CAST_TIME_INSTANT_NO_MANA`. VERIFIED on Retail and Mists (clean room answer 314, A). INFERRED: PTR and Forever do as Retail, the other clients as Mists.
 - [x] `data/spell_cast_rows/` has the rules of each client. A spell whose data does not give the text has no cast row, and never a default text.
-- [x] A passive, trade skill or attack spell has no cast row. VERIFIED (answer 314, A).
+- [x] A passive, trade skill or attack spell has no cast row. VERIFIED (answer 314, A). Only the client data gives this rule and that of the hidden cast text; a host does not supply their attribute bits.
+- [x] The cost of the rule above is the supplied cost text if there is one, else the amount from the client table that `C_Spell.GetSpellPowerCost` gives.
 - [x] UNKNOWN helpers use neutral host inputs: final cost, range and final cast milliseconds. An absent input omits its row, but an absent cast time comes from the client tables ([cast times](spell-cast-times.md)). Aura remaining text is also already formatted and host-supplied by aura instance ID.
 - [x] The unsupported fixed slot-to-key binding line is absent.
 - [x] The full cooldown is on the right side of the cast time, in the same highlighted type 0 row. VERIFIED on Retail and Mists (answer 314, B). It is never on the left side. Retail keeps it when only the cast text is hidden: the left text is then one space. A spell attribute can hide the cooldown alone.
@@ -70,6 +71,8 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 
 Not modelled in the cast and cooldown rows:
 
+- `GameTooltip:SetSpell` on Wrath (`src/lua_api/frame/methods/widgets/tooltip/content.rs`, `wrath_spell_lines`) has its own builder: no Instant text, no full cooldown and no rows for a running cooldown or charges. `SetSpellByID` has them. INFERRED: the native spellbook tooltip has the same rows.
+- The cost row shows a supplied text only. No tooltip shows the cost of the client table.
 - The text of an empowered spell, and of a time that changes with the level or is negative with a minimum of 0 or more. These spells have no cast row.
 - UNKNOWN: the left text on Mists when only the cast text is hidden. The simulator has no row then.
 - Spells with a weekly limit; the lines for passive, upgrade and curio spells on Retail; the green colour of a changed cooldown; haste on a cooldown.

@@ -2,7 +2,6 @@
 //! VERIFIED on Retail and Mists (clean room answer 314), INFERRED on the other clients.
 //! See `docs/specs/tooltip-spell-composition.md`.
 
-use wow_ui_sim::c_api::charge_state::SpellChargeState;
 use wow_ui_sim::client_profile::ACTIVE;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::SpellCooldownState;
@@ -83,7 +82,7 @@ fn an_instant_spell_has_its_full_cooldown_on_the_right_side() {
     );
 }
 
-/// INFERRED: the running global cooldown counts, but it is no full cooldown.
+/// INFERRED: the running global cooldown counts, but it is no full cooldown. 1.2 seconds go up to 2.
 #[test]
 fn the_global_cooldown_alone_gives_a_remaining_row_only() {
     let env = env();
@@ -91,41 +90,121 @@ fn the_global_cooldown_alone_gives_a_remaining_row_only() {
         detail_rows(&env, FLASH_OF_LIGHT),
         ["1.5 sec cast|", DESCRIPTION]
     );
-    env.state().borrow_mut().gcd = Some((NOW, 1.5));
+    env.state().borrow_mut().gcd = Some((NOW, 1.2));
     assert_eq!(
         detail_rows(&env, FLASH_OF_LIGHT),
         ["1.5 sec cast|", "Cooldown remaining: 2 sec|", DESCRIPTION]
     );
 }
 
-#[test]
-fn a_spell_without_a_cast_row_has_no_full_cooldown() {
-    let env = env();
-    env.state()
-        .borrow_mut()
-        .spell_tooltip_inputs
-        .entry(DIVINE_SHIELD)
-        .or_default()
-        .attributes_0 = Some(64);
-    assert_eq!(detail_rows(&env, DIVINE_SHIELD), [DESCRIPTION]);
+/// The left text of the cast row of a spell with one rule in the client data.
+fn cast_text(env: &WowLuaEnv, spell_id: u32) -> String {
+    let rows = detail_rows(env, spell_id);
+    rows[0].split('|').next().unwrap().to_owned()
 }
 
-/// The row stays on Retail when only the cast text is hidden.
 #[test]
-fn a_hidden_cast_text_keeps_the_full_cooldown_on_retail() {
+fn a_channeled_spell_has_the_channel_text() {
+    const TRANQUILITY: u32 = 740;
     let env = env();
-    env.state()
-        .borrow_mut()
-        .spell_tooltip_inputs
-        .entry(DIVINE_SHIELD)
-        .or_default()
-        .attributes_13 = Some(33_554_432);
-    let expected: &[&str] = if ACTIVE.shares_retail_12_api() {
-        &[" |5 min cooldown", DESCRIPTION]
+    assert_eq!(cast_text(&env, TRANQUILITY), "Channeled");
+    // Mind Control is channeled after a cast time. The cast time shows.
+    assert!(cast_text(&env, 605).ends_with(" sec cast"));
+}
+
+#[test]
+fn an_attack_spell_has_no_cast_row() {
+    assert_eq!(detail_rows(&env(), 6603), [DESCRIPTION]);
+}
+
+/// Cleave of the client with a "next melee" bit. Retail, PTR and Mists have no such spell record.
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_spell_of_the_next_swing_says_so() {
+    assert_eq!(cast_text(&env(), 845), "Next melee");
+}
+
+/// The data of all clients have the bit for Multi-Shot.
+#[test]
+fn a_spell_of_the_next_ranged_attack_says_so_on_classic_clients() {
+    let expected = if ACTIVE.shares_retail_12_api() {
+        "Instant"
     } else {
-        &[DESCRIPTION]
+        "Attack speed"
     };
-    assert_eq!(detail_rows(&env, DIVINE_SHIELD), expected);
+    assert_eq!(cast_text(&env(), 2643), expected);
+}
+
+/// Concussive Shot has the bit of the next ranged attack too. The negative time comes first.
+#[cfg(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+))]
+#[test]
+fn a_negative_cast_time_is_instant() {
+    assert_eq!(cast_text(&env(), 5116), "Instant cast");
+}
+
+/// Eternity Surge is empowered, and the time of the Classic spell changes with the level. Both
+/// have a cooldown, which does not make a row.
+#[cfg(not(any(feature = "client-mists", feature = "client-wowforever")))]
+#[test]
+fn a_spell_without_a_known_cast_text_has_no_cast_row() {
+    let spell_id = if cfg!(modern_retail_api) {
+        359_073
+    } else {
+        21_935
+    };
+    assert_eq!(detail_rows(&env(), spell_id), [DESCRIPTION]);
+}
+
+/// Minute Glass has a cooldown of one hour, and Roll of Mists has a recharge of 20 seconds.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn a_spell_can_hide_its_full_cooldown_alone() {
+    let spell_id = if cfg!(feature = "client-mists") {
+        109_132
+    } else {
+        417_592
+    };
+    assert_eq!(detail_rows(&env(), spell_id)[0], "Instant|");
+}
+
+/// Venomous Hunt hides the cast text. Only a full time keeps the row then.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_hidden_cast_text_keeps_the_full_time() {
+    const VENOMOUS_HUNT: u32 = 1_307_823;
+    let env = env();
+    assert_eq!(detail_rows(&env, VENOMOUS_HUNT), [DESCRIPTION]);
+    charges::set_charges(&env, VENOMOUS_HUNT, 2, 2);
+    assert_eq!(detail_rows(&env, VENOMOUS_HUNT)[0], " |30 sec recharge");
+}
+
+/// Era, Anniversary and Wrath have two texts. The other clients say "Instant" in both cases. The
+/// Mists data has no spell 465.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn a_spell_without_a_cost_has_its_own_instant_text() {
+    const DEVOTION_AURA: u32 = 465;
+    let env = env();
+    assert_eq!(cast_text(&env, DEVOTION_AURA), "Instant");
+    let mut state = env.state().borrow_mut();
+    let input = state.spell_tooltip_inputs.entry(DEVOTION_AURA).or_default();
+    input.cost = Some("75 Mana".to_owned());
+    drop(state);
+    let rows = detail_rows(&env, DEVOTION_AURA);
+    assert_eq!(rows[..2], ["75 Mana|".to_owned(), format!("{INSTANT}|")]);
 }
 
 #[test]
@@ -155,12 +234,18 @@ fn a_running_cooldown_has_its_own_row_until_it_ends() {
 #[cfg(not(feature = "client-wrath"))]
 mod charges {
     use super::*;
+    use wow_ui_sim::c_api::charge_state::SpellChargeState;
 
     const FULL: &str = "1.5 sec cast|30 sec recharge";
     const RECHARGING: &str = "Recharging: 30 sec|";
     const MAXIMUM: &str = "Max 2 Charges|";
 
-    fn set_charges(env: &WowLuaEnv, spell_id: u32, current_charges: u32, max_charges: u32) {
+    pub(super) fn set_charges(
+        env: &WowLuaEnv,
+        spell_id: u32,
+        current_charges: u32,
+        max_charges: u32,
+    ) {
         let charges = SpellChargeState {
             current_charges,
             max_charges,
@@ -207,6 +292,16 @@ mod charges {
         set_charges(&env, FLASH_OF_LIGHT, 0, 2);
         let rows = detail_rows(&env, FLASH_OF_LIGHT);
         assert_eq!(rows[1..], with_maximum(Some(RECHARGING), None));
+    }
+
+    /// The state still has the spent charge when its recovery has ended.
+    #[test]
+    fn a_recovery_that_has_ended_has_no_row() {
+        let env = env();
+        set_charges(&env, FLASH_OF_LIGHT, 1, 2);
+        env.exec("A_Admin.AdvanceTime(30)").unwrap();
+        let rows = detail_rows(&env, FLASH_OF_LIGHT);
+        assert_eq!(rows[1..], with_maximum(None, None));
     }
 
     #[test]

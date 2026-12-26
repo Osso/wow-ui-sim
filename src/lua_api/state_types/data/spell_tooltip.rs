@@ -19,7 +19,6 @@ pub struct SpellTooltipInput {
     pub first_effect_kind: Option<u32>,
     pub attributes_0: Option<u32>,
     pub attributes_3: Option<u32>,
-    pub attributes_13: Option<u32>,
 }
 
 impl SpellTooltipInput {
@@ -34,12 +33,6 @@ impl SpellTooltipInput {
         self.mode != 1
             && !self.alternate_header
             && !matches!(self.first_effect_kind, Some(47 | 78))
-            && self.attributes_0.unwrap_or(0) & 64 == 0
-    }
-
-    /// The row stays, with the full cooldown only.
-    pub(crate) fn hides_cast_text(&self) -> bool {
-        self.attributes_13.unwrap_or(0) & 33554432 != 0
     }
 }
 
