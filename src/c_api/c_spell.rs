@@ -39,7 +39,7 @@ use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::c_api::spell_affordability::{
     cost_applies, has_required_aura, min_cost_points, points_per_second, total_cost_points,
 };
-use crate::lua_api::globals::combat_verbs::known_rank_by_name;
+use crate::lua_api::globals::combat_verbs::{known_rank_by_name, targeting_cursor};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, create_table, create_table_with_capacity,
@@ -1679,7 +1679,7 @@ pub(crate) fn read_spell_identifier_value(state: &LuaState, raw: Val) -> LuaResu
     Ok(alias.or(numeric_id))
 }
 
-/// `C_Spell.IsCurrentSpell(spellID)` → `true` when the active cast matches.
+/// `C_Spell.IsCurrentSpell(spellID)` → `true` for the active cast and the one that waits for its unit.
 ///
 /// Mirrors the global `IsCurrentSpell` probe so flyout / stance / possess
 /// `UpdateState` paths stay aligned regardless of which surface they reach
@@ -1689,10 +1689,7 @@ fn is_current_spell(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    let match_cast = borrow_state(state)?
-        .casting
-        .as_ref()
-        .is_some_and(|c| c.spell_id == spell_id);
+    let match_cast = targeting_cursor::is_current_spell(&*borrow_state(state)?, spell_id);
     state.push(Val::Bool(match_cast));
     Ok(1)
 }

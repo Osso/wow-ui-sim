@@ -349,7 +349,7 @@ fn camera_or_select_or_move_start(state: &mut LuaState) -> LuaResult<u32> {
 
 fn camera_or_select_or_move_stop(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::pet_orders::confirm_screen_click(state)?;
-    super::super::combat_verbs::targeting_cursor::click_unit(state, "mouseover")?;
+    super::super::combat_verbs::targeting_cursor::click_world(state)?;
     Ok(0)
 }
 

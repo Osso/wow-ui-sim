@@ -20,6 +20,7 @@ use crate::c_api::c_action_bar_counts::{
 use crate::c_api::c_action_bar_loss_of_control::get_action_loss_of_control_cooldown_info;
 use crate::c_api::cooldown_duration;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::combat_verbs::targeting_cursor::is_current_spell;
 use crate::lua_api::globals::lua_duration_object::new_duration_object_value;
 #[cfg(not(feature = "retail-12-0-5"))]
 use crate::lua_api::methods::create_table_with_capacity;
@@ -377,11 +378,8 @@ fn is_current_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_slot(state).unwrap_or(0);
     let is_current = {
         let sim = borrow_state(state)?;
-        if let Some(casting) = sim.casting.as_ref().map(|cast| cast.spell_id) {
-            sim.action_bars.get(&slot).copied() == Some(casting)
-        } else {
-            false
-        }
+        let spell = sim.action_bars.get(&slot).copied();
+        spell.is_some_and(|spell| is_current_spell(&sim, spell))
     };
     state.push(Val::Bool(is_current));
     Ok(1)

@@ -61,7 +61,7 @@ fn a_spell_without_its_friend_waits_and_goes_to_the_clicked_unit() {
         expect("CHANGED false")
         assert(SpellIsTargeting() == true and UnitCastingInfo("player") == nil)
         SpellTargetUnit("party1")
-        expect("CHANGED false", "SENT " .. FRIEND, "START")
+        expect("SENT " .. FRIEND, "CHANGED false", "START")
         assert(SpellIsTargeting() == false and UnitCastingInfo("player") == "Flash of Light")
         "#);
 }
@@ -87,7 +87,7 @@ fn a_spell_for_any_unit_waits_without_a_target() {
         CastSpellByID(20473)
         expect("CHANGED false")
         SpellTargetUnit("party1")
-        expect("CHANGED false", "SENT " .. FRIEND, "SUCCEEDED")
+        expect("SENT " .. FRIEND, "CHANGED false", "SUCCEEDED")
         "#);
 }
 
@@ -128,11 +128,11 @@ fn a_resurrection_on_a_living_friend_waits_for_a_dead_one() {
         assert(SpellIsTargeting())
         A_Admin.KillPartyMember(1)
         SpellTargetUnit("party1")
-        expect("CHANGED false", "SENT " .. FRIEND, "START")
+        expect("SENT " .. FRIEND, "CHANGED false", "START")
         "#);
 }
 
-/// INFERRED: the check of the click.
+/// VERIFIED on Mists (clean room answer 333, B8): the kind of the unit, not its range.
 #[test]
 fn spell_can_target_unit_has_the_target_check_of_the_waiting_cast() {
     run(r#"
@@ -141,11 +141,13 @@ fn spell_can_target_unit_has_the_target_check_of_the_waiting_cast() {
         CastSpellByID(19750)
         assert(SpellCanTargetUnit("party1") == true and SpellCanTargetUnit("player") == true)
         assert(SpellCanTargetUnit("target") == false and SpellCanTargetUnit("party4") == false)
+        A_Admin.SetSpellInRange(19750, "party1", false)
+        assert(SpellCanTargetUnit("party1") == true, "the range does not count")
         assert(SpellIsTargeting(), "a question does not end the cursor")
         "#);
 }
 
-/// INFERRED: the next cast cancels the one that waits.
+/// VERIFIED on Mists (clean room answer 333, B2): the old cast ends before the events of the new one.
 #[test]
 fn the_next_cast_ends_the_cursor_of_the_first() {
     run(r#"
@@ -155,6 +157,157 @@ fn the_next_cast_ends_the_cursor_of_the_first() {
         expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true", "SENT " .. FRIEND, "START")
         assert(SpellIsTargeting() == false)
         "#);
+}
+
+/// Clean room answer 333, B2 and B3: the cooldown is read after the end of the old cursor, and only a
+/// new cast of the same spell keeps it.
+#[test]
+fn a_refused_cast_ends_the_cursor_of_another_spell_only() {
+    run(r#"
+        CastSpellByID(19750)
+        expect("CHANGED false")
+        A_Admin.SetGCD(1.5)
+        CastSpellByID(19750)
+        expect()
+        assert(SpellIsTargeting())
+        CastSpellByID(2006)
+        expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true", "FAILED", "CHANGED false")
+        assert(SpellIsTargeting() == false)
+        "#);
+}
+
+/// Clean room answer 333, B3: the click does not read the cooldown again.
+#[test]
+fn a_click_does_not_repeat_the_cooldown_check() {
+    run(r#"
+        CastSpellByID(19750)
+        A_Admin.SetGCD(1.5)
+        SpellTargetUnit("party1")
+        expect("CHANGED false", "SENT " .. FRIEND, "CHANGED false", "START")
+        "#);
+}
+
+/// Clean room answer 333, B1.
+#[test]
+fn a_unit_of_the_wrong_kind_keeps_the_cursor() {
+    run(r#"
+        A_Admin.SetTarget("Boss", 63, 1, true)
+        CastSpellByID(19750)
+        expect("CHANGED false")
+        SpellTargetUnit("target")
+        expect()
+        assert(SpellIsTargeting())
+        "#);
+}
+
+/// Clean room answer 333, B1: a unit out of range and a token without a unit.
+#[test]
+fn a_unit_out_of_range_ends_the_cast() {
+    run(r#"
+        A_Admin.SetSpellInRange(19750, "party1", false)
+        for _, unit in ipairs({"party1", "party4"}) do
+            CastSpellByID(19750)
+            expect("CHANGED false")
+            SpellTargetUnit(unit)
+            expect("ERROR " .. SPELL_FAILED_OUT_OF_RANGE, "FAILED", "CHANGED false")
+            assert(SpellIsTargeting() == false, unit)
+        end
+        "#);
+}
+
+/// Clean room answer 333, B4: no cursor, and neither the setting nor the target gives another unit.
+#[test]
+fn a_named_token_without_a_unit_fails() {
+    run(r#"
+        C_CVar.SetCVar("autoSelfCast", "1")
+        local function fails(spell, unit)
+            CastSpellByID(spell, unit)
+            expect("ERROR " .. ERR_GENERIC_NO_TARGET, "FAILED", "CHANGED false")
+            assert(SpellIsTargeting() == false, spell .. unit)
+        end
+        for _, spell in ipairs({19750, 853, 20473}) do
+            fails(spell, "target")
+            fails(spell, "party4")
+        end
+        TargetUnit("party1")
+        fails(19750, "party4")
+        TargetUnit("enemy1")
+        fails(853, "party4")
+        "#);
+}
+
+/// Clean room answer 333, B4. INFERRED: a text that is no token casts nothing.
+#[test]
+fn the_token_none_and_an_unknown_text_do_not_use_the_target() {
+    run(r#"
+        CastSpellByID(853, "none")
+        expect("ERROR " .. ERR_GENERIC_NO_TARGET, "FAILED", "CHANGED false")
+        TargetUnit("enemy1")
+        CastSpellByID(853, "none")
+        expect("ERROR " .. SPELL_FAILED_BAD_TARGETS, "FAILED", "CHANGED false")
+        TargetUnit("party1")
+        CastSpellByID(19750, "somebody")
+        expect()
+        CastSpellByID(19750, "none")
+        expect("CHANGED false")
+        assert(SpellIsTargeting())
+        "#);
+}
+
+/// Clean room answer 333, B6.
+#[test]
+fn the_reticle_event_has_no_cast_guid_and_the_other_events_keep_one() {
+    run(r#"
+        local guids = {}
+        local watcher = CreateFrame("Frame")
+        for _, event in ipairs({"SENT", "START", "RETICLE_CLEAR", "FAILED_QUIET"}) do
+            watcher:RegisterEvent("UNIT_SPELLCAST_" .. event)
+        end
+        watcher:SetScript("OnEvent", function(_, event, _, ...)
+            local name = event:gsub("UNIT_SPELLCAST_", "")
+            local guid, spell = select(name == "SENT" and 2 or 1, ...)
+            assert(spell == 19750, name)
+            guids[name] = guid or "nil"
+        end)
+        CastSpellByID(19750)
+        SpellStopTargeting()
+        assert(guids.RETICLE_CLEAR == "nil" and guids.FAILED_QUIET ~= "nil")
+        CastSpellByID(19750)
+        SpellTargetUnit("party1")
+        assert(guids.SENT ~= "nil" and guids.SENT == guids.START)
+        assert(guids.SENT ~= guids.FAILED_QUIET, "another cast")
+        "#);
+}
+
+/// Clean room answer 333, B5.
+#[test]
+fn a_spell_is_current_while_it_waits_for_its_unit() {
+    let env = WowLuaEnv::new().expect("create env");
+    run_in(
+        &env,
+        r#"
+        A_Admin.SetActionSlot(1, 19750)
+        STATE_UPDATES = 0
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("ACTIONBAR_UPDATE_STATE")
+        watcher:SetScript("OnEvent", function() STATE_UPDATES = STATE_UPDATES + 1 end)
+        function expectCurrent(expected)
+            assert(C_Spell.IsCurrentSpell(19750) == expected)
+            assert(C_ActionBar.IsCurrentAction(1) == expected)
+            assert(C_Spell.IsCurrentSpell(2006) == false)
+        end
+        expectCurrent(false)
+        CastSpellByID(19750)
+        expectCurrent(true)
+        SpellStopTargeting()
+        expectCurrent(false)
+        CastSpellByID(19750)
+        assert(STATE_UPDATES == 0, "the update waits for the flush")
+        "#,
+    );
+    env.process_timers().expect("flush the events");
+    env.exec("assert(STATE_UPDATES == 1, STATE_UPDATES) expectCurrent(true)")
+        .expect("one update for three changes");
 }
 
 /// INFERRED: the change drops the waiting cast as it drops the running one. The wowless data have this
@@ -185,7 +338,7 @@ fn an_item_waits_for_its_unit_and_is_spent_after_the_click() {
         expect("CHANGED false")
         assert(SpellIsTargeting() and stack() == 5)
         SpellTargetUnit("party1")
-        expect("CHANGED false", "SENT " .. FRIEND, "SUCCEEDED")
+        expect("SENT " .. FRIEND, "CHANGED false", "SUCCEEDED")
         assert(stack() == 4, stack())
         "#);
 }
@@ -206,7 +359,7 @@ fn the_stock_unit_button_world_click_and_escape_end_the_cursor() {
 
         CastSpellByID(19750)
         button:Click("LeftButton")
-        expect("CHANGED false", "CHANGED false", "SENT " .. FRIEND, "START")
+        expect("CHANGED false", "SENT " .. FRIEND, "CHANGED false", "START")
         assert(not UnitExists("target"), "the click goes to the spell, not to the target")
         assert(SpellStopCasting())
         A_Admin.SetGCD(0)

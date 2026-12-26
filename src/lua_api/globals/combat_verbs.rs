@@ -36,9 +36,10 @@ use crate::c_api::item_spell::item_cast::cooldown_error;
 use crate::c_api::mount_summon;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
+use crate::lua_api::frame::methods::text_attribute_event::unit_event::is_unit_token;
 use crate::lua_api::game_data::{
     self, CastItem, CastRequest, CastTargetSnapshot, CastingState, SpellEffectResult,
-    SpellTargetType,
+    SpellTargetType, WithoutRecipient,
 };
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::globals::state_backed_queries::{
@@ -97,7 +98,7 @@ fn start_cast(
     publish_cast(state, cast)
 }
 
-fn reserve_cast_id(state: &LuaState) -> LuaResult<u32> {
+pub(crate) fn reserve_cast_id(state: &LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let cast_id = sim.next_cast_id;
     sim.next_cast_id = cast_id.wrapping_add(1);
@@ -287,23 +288,23 @@ fn spell_is_blocked(sim: &SimState, spell_id: u32) -> bool {
         || sim.missing_form(spell_id).is_some()
 }
 
-/// Refuse a cast that the player or its unit does not allow. A cast that needs the targeting cursor
-/// goes on.
-fn refuse_blocked_cast(
-    state: &mut LuaState,
-    spell_id: u32,
-    target: TargetCheck,
-) -> LuaResult<bool> {
-    let is_blocked = spell_is_blocked(&*borrow_state(state)?, spell_id);
-    if !is_blocked && matches!(target, TargetCheck::Fits | TargetCheck::NeedsCursor) {
+fn refuse_blocked_cast(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    if !spell_is_blocked(&*borrow_state(state)?, spell_id) {
         return Ok(false);
     }
     crate::logging::eprintln_elapsed(&format!("[spellcast] BLOCKED spell_id={spell_id}"));
-    if is_blocked {
-        report_missing_form(state, spell_id)?;
-    } else {
-        targeting_cursor::report_target_error(state, target)?;
+    report_missing_form(state, spell_id)?;
+    refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
+    Ok(true)
+}
+
+/// Refuse a cast without a fitting unit. One that needs the targeting cursor goes on.
+fn refuse_target(state: &mut LuaState, spell_id: u32, target: TargetCheck) -> LuaResult<bool> {
+    if matches!(target, TargetCheck::Fits | TargetCheck::NeedsCursor) {
+        return Ok(false);
     }
+    crate::logging::eprintln_elapsed(&format!("[spellcast] BLOCKED spell_id={spell_id}"));
+    targeting_cursor::report_target_error(state, target)?;
     refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
     Ok(true)
 }
@@ -327,20 +328,38 @@ pub(crate) fn execute_spell_on_unit(
     execute_on_unit(state, CastRequest::of_spell(spell_id), token)
 }
 
-/// Cast on the unit of the token, not on the current target. INFERRED: a unit for which `UnitExists`
-/// is false is a bad target. A spell with an empty target mask is sent without a unit (VERIFIED on
-/// Retail, PTR, Forever and Mists, clean room answer 331, A3; INFERRED on the other clients).
+/// Cast on the unit of the token that the caller gave, not on the current target. A token without a
+/// unit fails, `none` gives no unit, and a text that is no token casts nothing (clean room answer 333,
+/// B4; the last is INFERRED). A spell with an empty target mask is sent without a unit (VERIFIED on
+/// Retail, PTR, Forever and Mists, answer 331, A3; INFERRED on the other clients).
 fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) -> LuaResult<()> {
     let spell_id = request.spell_id;
     if !game_data::spell_names_unit(spell_id) {
         return execute_spell(state, &request);
     }
-    request.recipient = named_recipient(state, spell_id, token)?;
-    // Without a current target, the cast core decides between an error and the targeting cursor.
-    let core_decides = targeting_cursor::HAS_CURSOR && token.eq_ignore_ascii_case("target");
-    if request.recipient.is_none() && !core_decides {
-        targeting_cursor::report_target_error(state, TargetCheck::NoTarget)?;
-        return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
+    let token = super::unit_misc::normalize_unit_token(token);
+    request.recipient = named_recipient(state, spell_id, &token)?;
+    if request.recipient.is_none() {
+        if !targeting_cursor::HAS_CURSOR {
+            return refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED");
+        }
+        request.without_recipient = match &*token {
+            "none" => WithoutRecipient::IgnoresTarget,
+            text if is_unit_token(text) => WithoutRecipient::Fails,
+            _ => return Ok(()),
+        };
+    }
+    execute_spell(state, &request)
+}
+
+/// Cast on the unit of [`selected_unit`]. Without one, the cast core decides between an error and the
+/// targeting cursor.
+fn execute_on_selected_unit(state: &mut LuaState, mut request: CastRequest) -> LuaResult<()> {
+    let spell_id = request.spell_id;
+    if let Some(unit) = selected_unit(state, spell_id)?
+        && game_data::spell_names_unit(spell_id)
+    {
+        request.recipient = named_recipient(state, spell_id, unit)?;
     }
     execute_spell(state, &request)
 }
@@ -384,10 +403,7 @@ fn execute_on_optional_unit(
 ) -> LuaResult<()> {
     match unit {
         Some(unit) if !unit.is_empty() => execute_on_unit(state, request, unit),
-        _ => match selected_unit(state, request.spell_id)? {
-            Some(unit) => execute_on_unit(state, request, unit),
-            None => execute_spell(state, &request),
-        },
+        _ => execute_on_selected_unit(state, request),
     }
 }
 
@@ -467,48 +483,82 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
         return Ok(());
     }
 
-    let target = targeting_cursor::check_target(&*borrow_state(state)?, request);
-    if refuse_blocked_cast(state, spell_id, target)? {
+    let ends_here = if targeting_cursor::HAS_CURSOR {
+        ends_before_send(state, request)?
+    } else {
+        ends_before_send_on_wrath(state, request)?
+    };
+    if ends_here {
         return Ok(());
     }
+    let cast_id = reserve_cast_id(state)?;
+    send_cast(state, cast_id, request)?;
+    run_sent_cast(state, cast_id, request)
+}
 
-    #[cfg(feature = "client-wowforever")]
-    if crate::c_api::c_spell::auto_repeat::start_auto_repeat_if_capable(state, spell_id)? {
-        return Ok(());
-    }
-    // INFERRED: these checks come before the targeting cursor, not after the click.
-    if refuse_cast_now(state, request)? {
-        return Ok(());
-    }
-    if target == TargetCheck::NeedsCursor {
-        return targeting_cursor::start(state, request);
-    }
-    targeting_cursor::cancel(state)?;
-    let cast_id = send_cast(state, spell_id, request.recipient.as_ref())?;
+fn run_sent_cast(state: &mut LuaState, cast_id: u32, request: &CastRequest) -> LuaResult<()> {
     if start_timed_spell_cast(state, cast_id, request)? {
         return Ok(());
     }
     execute_instant_spell(state, cast_id, request)
 }
 
-/// Refuse a cast that combat, a running cast, a cooldown or the power does not allow now.
-fn refuse_cast_now(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
+/// Whether the cast is refused, queued or waits for a unit. The order is VERIFIED on Mists (clean room
+/// answer 333, B2 and B3) for a running cast, the queue check of the same spell, the end of the old
+/// cursor, the other checks and the unit. On Retail, PTR and Forever only the place of the end of the
+/// cursor is VERIFIED. INFERRED: the order of the other checks, and all of it on Era and Anniversary.
+fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
     let spell_id = request.spell_id;
-    if refuse_in_combat(state, spell_id)? || is_repeated_item_cast(&*borrow_state(state)?, request)
+    if refuse_during_cast(state, request)?
+        || targeting_cursor::keeps_same_spell(&*borrow_state(state)?, request)
     {
+        return Ok(true);
+    }
+    targeting_cursor::cancel(state)?;
+    if refuse_blocked_cast(state, spell_id)?
+        || refuse_unready(state, request)?
+        || refuse_in_combat(state, spell_id)?
+    {
+        return Ok(true);
+    }
+    let target = targeting_cursor::check_target(&*borrow_state(state)?, request);
+    if refuse_target(state, spell_id, target)? {
+        return Ok(true);
+    }
+    if target == TargetCheck::NeedsCursor {
+        targeting_cursor::start(state, request)?;
+        return Ok(true);
+    }
+    #[cfg(feature = "client-wowforever")]
+    if crate::c_api::c_spell::auto_repeat::start_auto_repeat_if_capable(state, spell_id)? {
+        return Ok(true);
+    }
+    queue_unready_cast(state, request)
+}
+
+/// The order of the checks on Wrath is UNKNOWN: the unit comes before the running cast.
+fn ends_before_send_on_wrath(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
+    let spell_id = request.spell_id;
+    let target = targeting_cursor::check_target(&*borrow_state(state)?, request);
+    Ok(refuse_blocked_cast(state, spell_id)?
+        || refuse_target(state, spell_id, target)?
+        || refuse_in_combat(state, spell_id)?
+        || refuse_during_cast(state, request)?
+        || refuse_unready(state, request)?
+        || queue_unready_cast(state, request)?)
+}
+
+fn refuse_during_cast(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
+    if is_repeated_item_cast(&*borrow_state(state)?, request) {
         return Ok(true);
     }
     // UNKNOWN: native can also queue the cast (clean room answer 119, item 1). INFERRED: the player
     // sees "Another action is in progress", and the running cast continues.
-    if spell_cast_in_progress(&*borrow_state(state)?) {
-        refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED_QUIET")?;
-        return Ok(true);
+    if !spell_cast_in_progress(&*borrow_state(state)?) {
+        return Ok(false);
     }
-    if !spell_is_ready(&*borrow_state(state)?, request) {
-        queue_or_refuse_cast(state, request)?;
-        return Ok(true);
-    }
-    Ok(false)
+    refuse_cast(state, request.spell_id, "UNIT_SPELLCAST_FAILED_QUIET")?;
+    Ok(true)
 }
 
 /// VERIFIED on Mists and Retail: the text (clean room answer 305), and the error before the event of
@@ -552,24 +602,35 @@ fn spell_is_ready(sim: &SimState, request: &CastRequest) -> bool {
 }
 
 fn target_of<'a>(sim: &'a SimState, request: &'a CastRequest) -> Option<&'a TargetInfo> {
-    let recipient = request.recipient.as_ref();
-    recipient.or_else(|| current_target_for(sim, request.spell_id))
+    let reads_target = request.without_recipient == WithoutRecipient::UsesTarget;
+    let target = || current_target_for(sim, request.spell_id).filter(|_| reads_target);
+    request.recipient.as_ref().or_else(target)
 }
 
-/// Keep the cast until its cooldown is over if that is soon, or refuse it. VERIFIED: the cast checks
-/// of Retail and Mists consider the queue window (clean room answer 147, item 1). INFERRED: one cast
-/// waits, the last one, and it sends its events when it starts.
-fn queue_or_refuse_cast(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
-    let can_wait = {
+/// Refuse a cast that the range, a cooldown or the power stops, and that the queue does not take.
+/// VERIFIED: the cast checks of Retail and Mists consider the queue window (clean room answer 147,
+/// item 1).
+fn refuse_unready(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
+    let goes_on = {
         let sim = borrow_state(state)?;
-        refusal::cast_can_wait(&sim, request, target_of(&sim, request))
+        spell_is_ready(&sim, request)
+            || refusal::cast_can_wait(&sim, request, target_of(&sim, request))
     };
-    if !can_wait {
+    if !goes_on {
         report_item_cooldown(state, request)?;
-        return refuse_cast(state, request.spell_id, "UNIT_SPELLCAST_FAILED");
+        refuse_cast(state, request.spell_id, "UNIT_SPELLCAST_FAILED")?;
     }
-    borrow_state_mut(state)?.queued_cast = Some(request.clone());
-    Ok(())
+    Ok(!goes_on)
+}
+
+/// Keep the cast until its cooldown is over. INFERRED: one cast waits, the last one, and it sends its
+/// events when it starts.
+fn queue_unready_cast(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
+    let waits = !spell_is_ready(&*borrow_state(state)?, request);
+    if waits {
+        borrow_state_mut(state)?.queued_cast = Some(request.clone());
+    }
+    Ok(waits)
 }
 
 /// VERIFIED (clean room answer 306, A): the error comes before the event of the cast. UNKNOWN: the
@@ -628,9 +689,13 @@ fn spell_cast_in_progress(sim: &SimState) -> bool {
 /// Retail spells with a special attribute, which is UNKNOWN.
 fn refuse_cast(state: &mut LuaState, spell_id: u32, event: &str) -> LuaResult<()> {
     let cast_id = reserve_cast_id(state)?;
+    fail_cast(state, cast_id, spell_id, event)
+}
+
+fn fail_cast(state: &mut LuaState, cast_id: u32, spell_id: u32, event: &str) -> LuaResult<()> {
     crate::lua_api::spellcast_events::fire_player_cast_event(state, event, cast_id, spell_id);
     if targeting_cursor::HAS_CURSOR && event == "UNIT_SPELLCAST_FAILED" {
-        targeting_cursor::fire_current_cast_changed(state, false);
+        targeting_cursor::fire_current_cast_changed(state, false)?;
     }
     Ok(())
 }
@@ -657,24 +722,16 @@ fn execute_instant_spell(
     mount_summon::finish_mount_spell(state, spell_id)
 }
 
-/// Reserve the ID that all events of the cast carry, and publish the request to the server.
-fn send_cast(
-    state: &mut LuaState,
-    spell_id: u32,
-    recipient: Option<&TargetInfo>,
-) -> LuaResult<u32> {
-    let cast_id = reserve_cast_id(state)?;
-    let target_name = match recipient {
-        Some(unit) => Some(unit.name.clone()),
-        None => current_target_for(&*borrow_state(state)?, spell_id).map(|unit| unit.name.clone()),
-    };
+/// Publish the request to the server. All events of the cast carry `cast_id`.
+fn send_cast(state: &mut LuaState, cast_id: u32, request: &CastRequest) -> LuaResult<()> {
+    let target_name = target_of(&*borrow_state(state)?, request).map(|unit| unit.name.clone());
     crate::lua_api::spellcast_events::fire_player_cast_sent(
         state,
         cast_id,
-        spell_id,
+        request.spell_id,
         target_name.as_deref(),
     );
-    Ok(cast_id)
+    Ok(())
 }
 
 /// The current target if it is a valid target of the spell. A cast on Wrath goes on with a dead friend

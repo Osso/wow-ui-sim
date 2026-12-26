@@ -25,12 +25,15 @@ pub(super) fn cast_can_wait(
     request: &CastRequest,
     target: Option<&TargetInfo>,
 ) -> bool {
-    if request.item.is_some() {
-        return false;
-    }
-    let remaining_ms = remaining_cooldown(sim, request) * 1000.0;
-    crate::c_api::c_spell::spell_queue_window_ms(sim).is_some_and(|window| remaining_ms <= window)
+    request.item.is_none()
+        && cooldown_fits_queue(sim, request)
         && !is_obstructed(sim, request.spell_id, target)
+}
+
+/// Whether the cooldown is over inside the queue window.
+pub(super) fn cooldown_fits_queue(sim: &SimState, request: &CastRequest) -> bool {
+    let window = crate::c_api::c_spell::spell_queue_window_ms(sim).unwrap_or(0.0);
+    remaining_cooldown(sim, request) * 1000.0 <= window
 }
 
 fn is_obstructed(sim: &SimState, spell_id: u32, target: Option<&TargetInfo>) -> bool {
@@ -62,11 +65,11 @@ fn power_is_short(sim: &SimState, spell_id: u32) -> bool {
 
 /// Only a supplied range fact refuses a cast.
 #[cfg(feature = "action-spell-range")]
-fn is_out_of_range(sim: &SimState, spell_id: u32, unit: &TargetInfo) -> bool {
+pub(super) fn is_out_of_range(sim: &SimState, spell_id: u32, unit: &TargetInfo) -> bool {
     crate::c_api::action_spell_range::supplied_range(sim, spell_id, &unit.guid) == Some(false)
 }
 
 #[cfg(not(feature = "action-spell-range"))]
-fn is_out_of_range(_sim: &SimState, _spell_id: u32, _unit: &TargetInfo) -> bool {
+pub(super) fn is_out_of_range(_sim: &SimState, _spell_id: u32, _unit: &TargetInfo) -> bool {
     false
 }

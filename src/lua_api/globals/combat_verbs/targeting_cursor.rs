@@ -1,13 +1,14 @@
 //! The targeting cursor: a cast without a fitting unit waits for a click on one. The start, the events
-//! and the cancel are VERIFIED on Retail, PTR, Forever and Mists where clean room answer 331 (B to D)
-//! says so, and INFERRED on Era and Anniversary; each other rule has its own label. UNKNOWN on Wrath,
-//! which has no cursor here. See `docs/specs/spell-targeting-cursor.md`.
+//! and the cancel are VERIFIED on Retail, PTR, Forever and Mists where clean room answers 331 (B to D)
+//! and 333 (B) say so, and INFERRED on Era and Anniversary; each other rule has its own label. UNKNOWN
+//! on Wrath, which has no cursor here. See `docs/specs/spell-targeting-cursor.md`.
 
-use super::{execute_spell, named_recipient, reserve_cast_id};
+use super::{fail_cast, named_recipient, refusal, reserve_cast_id, run_sent_cast, send_cast};
 use crate::c_api::target_spell::PendingTargetSpell;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
-use crate::lua_api::game_data::{self, CastRequest, SpellTargetType};
+use crate::lua_api::env::WowLuaEnv;
+use crate::lua_api::game_data::{self, CastRequest, SpellTargetType, WithoutRecipient};
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -15,6 +16,7 @@ use crate::lua_api::spellcast_events::fire_player_cast_event;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_input::TargetInfo;
 
 pub(super) const HAS_CURSOR: bool = !matches!(ACTIVE, ClientProfile::Wrath);
 
@@ -27,19 +29,28 @@ pub(super) enum TargetCheck {
     BadTarget,
 }
 
-/// Only a spell with the enemy bit fails without a fitting unit; each other spell starts the cursor.
+/// Only a spell with the enemy bit fails without a fitting unit; each other spell starts the cursor. A
+/// token of the caller that has no unit fails for both.
 pub(super) fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck {
     let spell_id = request.spell_id;
-    let unit = request.recipient.as_ref().or(sim.current_target.as_ref());
+    let reads_target = request.without_recipient == WithoutRecipient::UsesTarget;
+    let target = sim.current_target.as_ref();
+    let unit = request.recipient.as_ref();
+    let unit = unit.or(target.filter(|_| reads_target));
     let fits = !game_data::spell_names_unit(spell_id)
         || unit.is_some_and(|unit| game_data::spell_can_have(spell_id, unit));
     let needs_enemy = game_data::spell_target_type(spell_id) == SpellTargetType::Harmful;
     let goes_on = !HAS_CURSOR && request.recipient.is_none() && !needs_enemy;
-    match unit {
-        _ if fits || goes_on => TargetCheck::Fits,
-        _ if HAS_CURSOR && !needs_enemy => TargetCheck::NeedsCursor,
-        None => TargetCheck::NoTarget,
-        Some(_) => TargetCheck::BadTarget,
+    if fits || goes_on {
+        TargetCheck::Fits
+    } else if request.without_recipient == WithoutRecipient::Fails {
+        TargetCheck::NoTarget
+    } else if HAS_CURSOR && !needs_enemy {
+        TargetCheck::NeedsCursor
+    } else if unit.or(target).is_none() {
+        TargetCheck::NoTarget
+    } else {
+        TargetCheck::BadTarget
     }
 }
 
@@ -56,82 +67,134 @@ pub(super) fn report_target_error(state: &mut LuaState, check: TargetCheck) -> L
     dispatch_named_game_error(state, code, text)
 }
 
-pub(super) fn fire_current_cast_changed(state: &mut LuaState, cancelled: bool) {
+/// `CURRENT_SPELL_CAST_CHANGED` at once, and one `ACTIONBAR_UPDATE_STATE` at the flush of the queue.
+/// VERIFIED on Mists (clean room answer 333, B5), INFERRED on the other clients.
+pub(super) fn fire_current_cast_changed(state: &mut LuaState, cancelled: bool) -> LuaResult<()> {
+    borrow_state_mut(state)?
+        .events
+        .push_unique("ACTIONBAR_UPDATE_STATE");
     fire_named_event_state(state, "CURRENT_SPELL_CAST_CHANGED", &[Val::Bool(cancelled)]);
+    Ok(())
 }
 
-/// Keep the cast until the player gives it a unit.
+/// Whether the player casts the spell, or the spell waits for its unit.
+pub(crate) fn is_current_spell(sim: &SimState, spell_id: u32) -> bool {
+    let casting = sim.casting.as_ref().map(|cast| cast.spell_id);
+    let waiting = sim.pending_target_spell.request();
+    casting == Some(spell_id) || waiting.is_some_and(|waiting| waiting.spell_id == spell_id)
+}
+
+/// A new cast of the spell that waits ends without an event if its cooldown is longer than the queue
+/// window. VERIFIED on Mists (clean room answer 333, B2), INFERRED on the other clients.
+pub(super) fn keeps_same_spell(sim: &SimState, request: &CastRequest) -> bool {
+    let waiting = sim.pending_target_spell.request();
+    waiting.is_some_and(|waiting| waiting.spell_id == request.spell_id)
+        && !refusal::cooldown_fits_queue(sim, request)
+}
+
+/// Keep the cast until the player gives it a unit. The caller cancels the one that waits.
 pub(super) fn start(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
-    cancel(state)?;
     let waiting = CastRequest {
         recipient: None,
         ..request.clone()
     };
-    borrow_state_mut(state)?.pending_target_spell = PendingTargetSpell::of_cast(waiting);
-    fire_current_cast_changed(state, false);
-    Ok(())
+    let cast_id = reserve_cast_id(state)?;
+    borrow_state_mut(state)?.pending_target_spell = PendingTargetSpell::of_cast(cast_id, waiting);
+    fire_current_cast_changed(state, false)
 }
 
-/// Drop the cast that waits for a unit. INFERRED: a cast that starts after it drops it too.
-/// Returns whether one waited.
+/// Drop the cast that waits for a unit. Returns whether one waited.
 pub(crate) fn cancel(state: &mut LuaState) -> LuaResult<bool> {
-    let Some(request) = take_waiting(state)? else {
+    let Some((cast_id, request)) = take_waiting(state)? else {
         return Ok(false);
     };
-    let cast_id = reserve_cast_id(state)?;
     for event in [
         "UNIT_SPELLCAST_RETICLE_CLEAR",
         "UNIT_SPELLCAST_FAILED_QUIET",
     ] {
         fire_player_cast_event(state, event, cast_id, request.spell_id);
     }
-    fire_current_cast_changed(state, true);
+    fire_current_cast_changed(state, true)?;
     Ok(true)
 }
 
-fn take_waiting(state: &LuaState) -> LuaResult<Option<CastRequest>> {
+fn take_waiting(state: &LuaState) -> LuaResult<Option<(u32, CastRequest)>> {
     let mut sim = borrow_state_mut(state)?;
-    Ok(std::mem::take(&mut sim.pending_target_spell).into_request())
+    Ok(std::mem::take(&mut sim.pending_target_spell).into_cast())
 }
 
-/// The waiting cast with the unit of `token`, if its spell can have that unit.
-fn waiting_cast_on(state: &mut LuaState, token: &str) -> LuaResult<Option<CastRequest>> {
-    let waiting = borrow_state(state)?.pending_target_spell.request().cloned();
-    let Some(request) = waiting else {
-        return Ok(None);
-    };
-    let spell_id = request.spell_id;
-    let recipient = named_recipient(state, spell_id, token)?
-        .filter(|unit| game_data::spell_can_have(spell_id, unit));
-    Ok(recipient.map(|unit| CastRequest {
-        recipient: Some(unit),
-        ..request
-    }))
+fn waiting_spell(state: &LuaState) -> LuaResult<Option<u32>> {
+    let sim = borrow_state(state)?;
+    Ok(sim.pending_target_spell.request().map(|cast| cast.spell_id))
 }
 
-/// The player clicks a unit. UNKNOWN: what a unit that the spell cannot have does; the cast waits on.
-pub(crate) fn click_unit(state: &mut LuaState, token: &str) -> LuaResult<()> {
-    let Some(request) = waiting_cast_on(state, token)? else {
+/// The player clicks in the world. Without a unit under the pointer the cast waits on.
+pub(crate) fn click_world(state: &mut LuaState) -> LuaResult<()> {
+    let Some(spell_id) = waiting_spell(state)? else {
         return Ok(());
     };
-    take_waiting(state)?;
-    fire_current_cast_changed(state, false);
-    execute_spell(state, &request)
+    match named_recipient(state, spell_id, "mouseover")? {
+        Some(unit) => give_unit(state, spell_id, unit),
+        None => Ok(()),
+    }
 }
 
-/// `SpellTargetUnit(unit)`
+/// Give the unit to the waiting cast. A unit of the wrong kind changes nothing, and one that is out of
+/// range ends the cast (VERIFIED on Mists and Retail, clean room answer 333, B1; INFERRED on the other
+/// clients). The cooldown, the power and combat are not checked again (VERIFIED on Mists, B3).
+fn give_unit(state: &mut LuaState, spell_id: u32, unit: TargetInfo) -> LuaResult<()> {
+    if !game_data::spell_can_have(spell_id, &unit) {
+        return Ok(());
+    }
+    if refusal::is_out_of_range(&*borrow_state(state)?, spell_id, &unit) {
+        return fail_out_of_range(state);
+    }
+    let Some((cast_id, mut request)) = take_waiting(state)? else {
+        return Ok(());
+    };
+    request.recipient = Some(unit);
+    // VERIFIED on Mists (B7): the send, then the change. INFERRED: the start of the cast is the answer
+    // of the server, so it comes after both.
+    send_cast(state, cast_id, &request)?;
+    fire_current_cast_changed(state, false)?;
+    run_sent_cast(state, cast_id, &request)
+}
+
+/// INFERRED: the text of the error and its number, that of the other spell errors.
+fn fail_out_of_range(state: &mut LuaState) -> LuaResult<()> {
+    let Some((cast_id, request)) = take_waiting(state)? else {
+        return Ok(());
+    };
+    dispatch_named_game_error(
+        state,
+        "LE_GAME_ERR_SPELL_FAILED_S",
+        "SPELL_FAILED_OUT_OF_RANGE",
+    )?;
+    fail_cast(state, cast_id, request.spell_id, "UNIT_SPELLCAST_FAILED")
+}
+
+/// `SpellTargetUnit(unit)`. A token without a unit ends the cast as out of range (VERIFIED on Mists and
+/// Retail, clean room answer 333, B1; INFERRED on the other clients).
 pub(super) fn spell_target_unit(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(token) = Option::<String>::from_stack(state, 1)? {
-        click_unit(state, &token)?;
+    let token = Option::<String>::from_stack(state, 1)?;
+    let (Some(token), Some(spell_id)) = (token, waiting_spell(state)?) else {
+        return Ok(0);
+    };
+    match named_recipient(state, spell_id, &token)? {
+        Some(unit) => give_unit(state, spell_id, unit)?,
+        None => fail_out_of_range(state)?,
     }
     Ok(0)
 }
 
-/// `SpellCanTargetUnit(unit)`. INFERRED: the target check of the click.
+/// `SpellCanTargetUnit(unit)`: the kind of the unit, without its range. VERIFIED on Mists (clean room
+/// answer 333, B8), INFERRED on the other clients.
 pub(super) fn spell_can_target_unit(state: &mut LuaState) -> LuaResult<u32> {
-    let fits = match Option::<String>::from_stack(state, 1)? {
-        Some(token) => waiting_cast_on(state, &token)?.is_some(),
-        None => false,
+    let token = Option::<String>::from_stack(state, 1)?;
+    let fits = match (token, waiting_spell(state)?) {
+        (Some(token), Some(spell_id)) => named_recipient(state, spell_id, &token)?
+            .is_some_and(|unit| game_data::spell_can_have(spell_id, &unit)),
+        _ => false,
     };
     state.push(Val::Bool(fits));
     Ok(1)
@@ -139,10 +202,7 @@ pub(super) fn spell_can_target_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `SpellIsTargeting()`. An order of the pet that waits for a click is no spell.
 pub(super) fn spell_is_targeting(state: &mut LuaState) -> LuaResult<u32> {
-    let waits = borrow_state(state)?
-        .pending_target_spell
-        .request()
-        .is_some();
+    let waits = waiting_spell(state)?.is_some();
     state.push(Val::Bool(waits));
     Ok(1)
 }
@@ -158,4 +218,13 @@ pub(super) fn spell_stop_targeting(state: &mut LuaState) -> LuaResult<u32> {
     let stopped_cast = cancel(state)?;
     state.push(Val::Bool(stopped_order || stopped_cast));
     Ok(1)
+}
+
+impl WowLuaEnv {
+    /// The right button goes down on the world: the cast that waits for a unit is cancelled. VERIFIED
+    /// on Retail, PTR, Forever and Mists (clean room answer 333, B9), INFERRED on Era and Anniversary.
+    pub fn press_right_on_world(&self) -> crate::Result<()> {
+        cancel(self.rilua_mut().state_mut())?;
+        Ok(())
+    }
 }
