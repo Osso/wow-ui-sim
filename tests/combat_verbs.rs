@@ -59,6 +59,24 @@ fn wrath_cast_spell_by_id_populates_the_nine_casting_values() {
     }
 }
 
+/// The use spell of a potion has no simulator record; the client table has its name.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn a_wrath_cast_event_names_a_spell_without_a_simulator_record() {
+    env()
+        .exec(
+            r#"
+            local name, rank
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+            frame:SetScript("OnEvent", function(_, _, unit, ...) name, rank = ... end)
+            CastSpellByID(439)
+            assert(name == "Healing Potion" and rank == "", tostring(name))
+            "#,
+        )
+        .expect("cast of a potion spell");
+}
+
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn cast_spell_by_id_populates_unit_casting_info() {
