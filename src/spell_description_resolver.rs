@@ -1392,13 +1392,17 @@ mod tests {
     }
 
     #[test]
-    fn only_amount_variables_are_grouped() {
+    fn a_value_of_the_player_is_not_a_variable_of_a_spell() {
         let sim = SimState::default();
-        for token in ["s1", "390578s2", "m1", "M1", "o1"] {
-            assert!(is_amount_token(&sim, token), "{token}");
-        }
-        for token in ["d", "t1", "a1", "n", "x1", "w1", "MHP", "AP"] {
-            assert!(!is_amount_token(&sim, token), "{token}");
+        for (token, letter) in [
+            ("s1", Some('s')),
+            ("390578s2", Some('s')),
+            ("M1", Some('M')),
+            ("t1", Some('t')),
+            ("MHP", None),
+            ("AP", None),
+        ] {
+            assert_eq!(variable_letter(&sim, token), letter, "{token}");
         }
     }
 
