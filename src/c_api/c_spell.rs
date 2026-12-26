@@ -51,6 +51,7 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::spell_cast_times::player_cast_time_ms;
 use crate::spell_lookup as spells;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -666,7 +667,7 @@ fn get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = spells::get_spell_name(spell_id) else {
         return Ok(0);
     };
-    push_spell_info(state, name, spell_id);
+    push_spell_info(state, name, spell_id)?;
     Ok(1)
 }
 
@@ -675,7 +676,7 @@ fn icon_value(spell_id: u32) -> Val {
     spells::get_spell_icon(spell_id).map_or(Val::Nil, |icon| Val::Num(f64::from(icon)))
 }
 
-fn push_spell_info(state: &mut LuaState, name: &str, spell_id: u32) {
+fn push_spell_info(state: &mut LuaState, name: &str, spell_id: u32) -> LuaResult<()> {
     let info = create_table_with_capacity(state, SPELL_INFO_HASH_FIELDS);
     // Keep the DTO reachable while the identity wrapper allocates.
     state.push(info);
@@ -684,7 +685,7 @@ fn push_spell_info(state: &mut LuaState, name: &str, spell_id: u32) {
     for field in ["iconID", "originalIconID"] {
         table_set_static(state, info, field, icon_value(spell_id));
     }
-    let cast_time = crate::spell_cast_times::cast_time_ms(spell_id);
+    let cast_time = player_cast_time_ms(&*borrow_state(state)?, spell_id);
     table_set_static(state, info, "castTime", Val::Num(f64::from(cast_time)));
     for field in ["minRange", "maxRange"] {
         table_set_static(state, info, field, Val::Num(0.0));
@@ -696,6 +697,7 @@ fn push_spell_info(state: &mut LuaState, name: &str, spell_id: u32) {
         Val::Num(f64::from(spell_id))
     };
     table_set_static(state, info, "spellID", identity);
+    Ok(())
 }
 
 fn get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
@@ -730,7 +732,7 @@ fn legacy_get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(name);
     state.push(sub_name);
     state.push(icon_value(spell_id_arg));
-    let cast_time = crate::spell_cast_times::cast_time_ms(spell_id_arg);
+    let cast_time = player_cast_time_ms(&*borrow_state(state)?, spell_id_arg);
     state.push(Val::Num(f64::from(cast_time)));
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));

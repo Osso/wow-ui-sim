@@ -59,7 +59,7 @@ static POWER_TYPES: &[PowerType] = include!("../data/power_types/era.rs");
 /// A row of `SpellPower`. The amounts are in the units of the table (`units_per_point`).
 #[derive(Debug, Clone, Copy)]
 pub struct SpellPowerCost {
-    spell_id: u32,
+    pub spell_id: u32,
     pub power_type: i8,
     pub mana_cost: i32,
     /// A percentage of the base mana.

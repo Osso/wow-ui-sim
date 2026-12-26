@@ -37,6 +37,9 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
   `0 Steam Pressure, plus 20 per sec`. No client uses `POWER_DISPLAY_COST_PER_TIME_NO_BASE`.
 - [ ] A cost of an alternate power is the amount, a space and the cost text of its `UnitPowerBar` row:
   `8 Willpower` (122395). Without such a row there is no text.
+- [ ] Mists: below the last cast-time level the whole price has the factor of the
+  [cast time](spell-cast-times.md), and is rounded to the nearest whole number again (VERIFIED, clean room
+  answer 323, E1).
 - [ ] An optional part gives a spread: `1 to 5 Combo Points`. The plural form of the string is not yet
   resolved, see the known gaps.
 - [ ] A part of the maximum health gives `HEALTH_COST_PCT`. Retail, PTR and Forever: the whole cost with a

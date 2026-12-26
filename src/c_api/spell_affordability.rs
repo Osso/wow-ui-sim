@@ -60,7 +60,17 @@ pub(crate) fn min_cost_points(sim: &SimState, cost: &SpellPowerCost) -> i32 {
     let price = cost.mana_cost / units_per_point(cost.power_type)
         + base_part(sim, cost.power_type, cost.cost_pct)
         + maximum_part(sim, cost);
+    #[cfg(feature = "client-mists")]
+    let price = low_level_price(cost.spell_id, sim.player.level, price);
     price.max(0)
+}
+
+/// VERIFIED (clean room answer 323, E1): the whole price has the factor of the cast time, and is
+/// rounded to the nearest whole number again.
+#[cfg(feature = "client-mists")]
+fn low_level_price(spell_id: u32, level: i32, price: i32) -> i32 {
+    let factor = crate::spell_amounts::cast_time_factor(spell_id, level);
+    (price as f32 * factor).round_ties_even() as i32
 }
 
 /// VERIFIED on Retail and Forever (answer 326, B): nothing for a cost that also has a part of the base
@@ -167,6 +177,24 @@ mod tests {
         assert_eq!(min_cost_points(&sim, &cost), energy);
         cost.cost_pct = 0.001;
         assert_eq!(min_cost_points(&sim, &cost), 0);
+    }
+
+    /// Fireball (133) has the full cast time from level 20.
+    #[cfg(feature = "client-mists")]
+    #[test]
+    fn a_spell_with_a_shorter_cast_time_costs_less() {
+        let mut sim = SimState::default();
+        sim.player.supplied_base_mana = Some(100_000);
+        let cost = crate::spell_power::get_spell_power(133).unwrap()[0];
+        let mut price_at = |level| {
+            sim.player.level = level;
+            min_cost_points(&sim, &cost)
+        };
+        let full = price_at(20);
+        assert!(full > 0);
+        assert_eq!(price_at(90), full);
+        let expected = f64::from(full) * 1855.0 / 2250.0;
+        assert_eq!(price_at(10), expected.round() as i32);
     }
 
     /// Heart Strike costs 10 percent of the maximum health with one aura, 3 percent with another.

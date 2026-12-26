@@ -112,6 +112,16 @@ mod mists {
         }
     }
 
+    /// Clean room answer 106, item 2. The `SpellCastTimes` row of Shadow Bolt (686) has 1700.
+    #[test]
+    fn the_cast_time_grows_up_to_its_last_level() {
+        for (level, expected) in [(1, 1500), (10, 1855), (20, 2250), (90, 2250)] {
+            assert_eq!(growing_cast_time_ms(133, level), Some(expected), "{level}");
+        }
+        assert_eq!(growing_cast_time_ms(686, 90), Some(2500));
+        assert_eq!(growing_cast_time_ms(44457, 1), None);
+    }
+
     #[test]
     fn a_fireball_grows_with_the_level_of_the_player() {
         assert_eq!(limits(133, player(1)), (10.0, 12.0));

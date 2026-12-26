@@ -631,7 +631,8 @@ fn start_timed_spell_cast(
     request: &CastRequest,
 ) -> LuaResult<bool> {
     let spell_id = request.spell_id;
-    let cast_time_ms = crate::spell_cast_times::cast_time_ms(spell_id);
+    let cast_time_ms =
+        crate::spell_cast_times::player_cast_time_ms(&*borrow_state(state)?, spell_id);
     if cast_time_ms <= 0 {
         return Ok(false);
     }

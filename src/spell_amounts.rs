@@ -152,6 +152,14 @@ fn mists_spread(average: f32, fields: Fields) -> (f32, f32) {
 #[cfg(feature = "client-mists")]
 const CAST_TIMES: &str = include_str!("../data/item_effect_texts/mists-cast-times.tsv");
 
+/// The cast time of a spell whose `SpellScaling` row makes it grow with the level of the player.
+/// VERIFIED (clean room answer 106, item 2): that row wins over `SpellCastTimes`.
+#[cfg(feature = "client-mists")]
+pub fn growing_cast_time_ms(spell_id: u32, level: i32) -> Option<i32> {
+    let (_, cast) = row(CAST_TIMES, spell_id)?;
+    grown_cast_time(Fields(cast), level).map(|(milliseconds, _)| milliseconds)
+}
+
 /// Part A of answer 323 A3 for the level of the player; 1.0 without a `SpellScaling` row. The cost of a
 /// spell on Mists uses it too (answer 323 E).
 #[cfg(feature = "client-mists")]
@@ -163,15 +171,18 @@ pub fn cast_time_factor(spell_id: u32, level: i32) -> f32 {
 
 /// The amounts are lower while the cast time of the spell grows with the level of the player.
 fn low_level_factor(fields: Fields, player: u32) -> f32 {
-    let Some([minimum, maximum, last_level]) = fields.list("cast") else {
-        return 1.0;
-    };
-    let level = player as i32;
+    grown_cast_time(fields, player as i32)
+        .map_or(1.0, |(grown, maximum)| grown as f32 / maximum as f32)
+}
+
+/// The cast time at a level and the one of the last level, in milliseconds.
+fn grown_cast_time(fields: Fields, level: i32) -> Option<(i32, i32)> {
+    let [minimum, maximum, last_level] = fields.list("cast")?;
     if level >= last_level {
-        return 1.0;
+        return Some((maximum, maximum));
     }
     let grown = (maximum - minimum) * (level - 1) / (last_level - 1);
-    (grown + minimum) as f32 / maximum as f32
+    Some((grown + minimum, maximum))
 }
 
 /// Answer 322, C: the limits are already rounded.

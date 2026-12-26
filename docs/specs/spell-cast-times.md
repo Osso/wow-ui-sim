@@ -7,6 +7,11 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 - [x] All clients: the cast time of a spell comes from the client tables. A spell
   without a cast time is instant.
+- [ ] Mists: a `SpellScaling` row whose cast time grows wins over `SpellCastTimes` (VERIFIED, clean room
+  answer 106, item 2). From `CastTimeMaxLevel` the time is `CastTimeMax`; below it the time is
+  `CastTimeMin + (CastTimeMax - CastTimeMin) * (level - 1) / (CastTimeMaxLevel - 1)` in whole
+  milliseconds. Fireball: 1500 at level 1, 1855 at 10, 2250 from 20. Test:
+  `a_cast_time_grows_with_the_level_of_the_player`.
 - [x] A cast with a time sends `UNIT_SPELLCAST_START`, fills `UnitCastingInfo` for
   that time and shows the original cast bar. At the end the Classic clients send
   `UNIT_SPELLCAST_SUCCEEDED`, then `UNIT_SPELLCAST_STOP`, with the GUID of START (clean room
@@ -188,8 +193,10 @@ events.
 - [ ] Auto attack uses the cast slot, so `AttackTarget` ends a channel, and on Mists, Era and
   Anniversary `UnitCastingInfo` gives the attack, also during a channel. A cast with a time
   replaces the attack, so a spell with a cast and then a channel (Mind Control) ends it.
-- [ ] The cast time does not include modifiers, haste, the level rule (`PerLevel`, `Minimum`,
-  `SpellScaling`) or a negative base (clean room request 106). No class spell has `PerLevel`.
+- [ ] The cast time does not include modifiers, haste, the level rule of `SpellCastTimes` (`PerLevel`,
+  `Minimum`) or a negative base (clean room request 106). No class spell has `PerLevel`.
+- [ ] Mists: a `SpellScaling` row with the same cast time at each level does not yet win over a different
+  time in `SpellCastTimes`.
 - [ ] The Classic tooltip has one row for the cast time and the
   [full cooldown](tooltip-spell-composition.md). It has no combined cost and range row (clean room request 106).
 - [ ] Spells with a time that changes with the level (`PerLevel`), and spells with
