@@ -422,8 +422,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitHonor",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
         "src/lua_api/globals/real/xp_honor_rest.rs:146",
     ),
     unit_global(
@@ -434,8 +434,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitHonorMax",
-        ALL_PROFILES,
-        ALL_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
+        NOT_MISTS_ERA_ANNIVERSARY_PROFILES,
         "src/lua_api/globals/real/xp_honor_rest.rs:147",
     ),
     unit_global(

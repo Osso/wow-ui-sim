@@ -93,10 +93,12 @@ fn push_player_xp_field(
     Ok(1)
 }
 
+#[cfg(not(classic_client_api))]
 fn unit_honor(state: &mut LuaState) -> LuaResult<u32> {
     push_player_xp_field(state, |xp| xp.honor as i64)
 }
 
+#[cfg(not(classic_client_api))]
 fn unit_honor_max(state: &mut LuaState) -> LuaResult<u32> {
     push_player_xp_field(state, |xp| xp.honor_max as i64)
 }
@@ -204,8 +206,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         "IsPlayerAtEffectiveMaxLevel",
         is_player_at_effective_max_level,
     )?;
-    LuaApiMut::register_function(lua, "UnitHonor", unit_honor)?;
-    LuaApiMut::register_function(lua, "UnitHonorMax", unit_honor_max)?;
+    // The shipped files of Mists, Era and Anniversary call them in no code that runs.
+    #[cfg(not(classic_client_api))]
+    {
+        LuaApiMut::register_function(lua, "UnitHonor", unit_honor)?;
+        LuaApiMut::register_function(lua, "UnitHonorMax", unit_honor_max)?;
+    }
     register_account_type_apis(lua)?;
     Ok(())
 }

@@ -70,11 +70,13 @@ fn test_admin_collections_pvp_method_surface_is_registered() {
 // SetHonorLevel
 // ============================================================================
 
-/// Wowless lists it for Retail, PTR and Forever only.
+/// Wowless lists them for Retail, PTR and Forever only.
 #[cfg(classic_client_api)]
 #[test]
-fn unit_honor_level_is_absent() {
-    env().exec("assert(UnitHonorLevel == nil)").unwrap();
+fn the_unit_honor_functions_are_absent() {
+    env()
+        .exec("assert(not (UnitHonor or UnitHonorLevel or UnitHonorMax))")
+        .unwrap();
 }
 
 #[cfg(not(classic_client_api))]
@@ -92,6 +94,7 @@ fn test_set_honor_level_unit_honor_level_returns_level() {
     assert_eq!(level, 50);
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn test_unit_honor_returns_zero() {
     let env = env();
