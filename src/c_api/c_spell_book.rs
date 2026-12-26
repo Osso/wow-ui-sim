@@ -14,7 +14,7 @@ use crate::lua_api::script_helpers::{
     call_error_handler_state, get_event_listeners, get_scripts_for_dispatch,
     protected_lua_pcall_state, run_script_entry,
 };
-use crate::lua_api::state::{SpellFlyoutInfo, SpellFlyoutSlot};
+use crate::lua_api::state::{SimState, SpellFlyoutInfo, SpellFlyoutSlot};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spells;
@@ -1333,32 +1333,63 @@ fn c_spell_book_get_override_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
-    const PLAYER_SPELL_BANK: i32 = 0;
-    const PET_SPELL_BANK: i32 = 1;
+const PLAYER_SPELL_BANK: i32 = 0;
+const PET_SPELL_BANK: i32 = 1;
+
+/// `spellID` and `spellBank`, the player bank by default (`SpellBookDocumentation.lua`).
+fn read_spell_and_bank(state: &LuaState) -> LuaResult<(u32, i32)> {
     let spell_id = u32::from_stack(state, 1)?;
     let bank = Option::<i32>::from_stack(state, 2)?.unwrap_or(PLAYER_SPELL_BANK);
-    let present = match bank {
-        PLAYER_SPELL_BANK => {
-            spellbook_data::player_knows_spell(&*borrow_state(state)?, spell_id)
-                || spellbook_data::find_catalogue_slot(
-                    spellbook_data::catalogue_for_lua(state),
-                    spell_id,
-                )
-                .is_some()
-        }
-        PET_SPELL_BANK => borrow_state(state)?.pet.spell(spell_id).is_some(),
+    Ok((spell_id, bank))
+}
+
+/// INFERRED: the pet bank is the pet spellbook. An unknown bank has no spells.
+fn bank_knows_spell(sim: &SimState, spell_id: u32, bank: i32) -> bool {
+    match bank {
+        PLAYER_SPELL_BANK => spellbook_data::player_knows_spell(sim, spell_id),
+        PET_SPELL_BANK => sim.pet.spell(spell_id).is_some(),
         _ => false,
-    };
-    // The existing override model is identity-only; both includeOverrides modes
-    // therefore project the same supplied membership.
-    state.push(Val::Bool(present));
+    }
+}
+
+/// INFERRED: the override of a spell of the bank counts as a spell of that bank.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn overrides_bank_spell(sim: &SimState, spell_id: u32, bank: i32) -> bool {
+    sim.spellbook_override_observations
+        .iter()
+        .any(|(&base, &result)| {
+            i64::from(result) == i64::from(spell_id) && bank_knows_spell(sim, base as u32, bank)
+        })
+}
+
+/// These clients have no override state.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+fn overrides_bank_spell(_sim: &SimState, _spell_id: u32, _bank: i32) -> bool {
+    false
+}
+
+/// `spellID, spellBank, includeOverrides`; the last is true by default (`SpellBookDocumentation.lua`).
+fn is_bank_spell_or_override(state: &LuaState) -> LuaResult<bool> {
+    let (spell_id, bank) = read_spell_and_bank(state)?;
+    let include_overrides = Option::<bool>::from_stack(state, 3)?.unwrap_or(true);
+    let sim = borrow_state(state)?;
+    Ok(bank_knows_spell(&sim, spell_id, bank)
+        || (include_overrides && overrides_bank_spell(&sim, spell_id, bank)))
+}
+
+fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
+    let (spell_id, bank) = read_spell_and_bank(state)?;
+    let present = is_bank_spell_or_override(state)?;
+    let in_player_catalogue = bank == PLAYER_SPELL_BANK
+        && spellbook_data::find_catalogue_slot(spellbook_data::catalogue_for_lua(state), spell_id)
+            .is_some();
+    state.push(Val::Bool(present || in_player_catalogue));
     Ok(1)
 }
 
 fn c_spell_book_is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
-    let known = spellbook_data::player_knows_spell(&*borrow_state(state)?, spell_id);
+    let (spell_id, bank) = read_spell_and_bank(state)?;
+    let known = bank_knows_spell(&*borrow_state(state)?, spell_id, bank);
     state.push(Val::Bool(known));
     Ok(1)
 }
@@ -1420,9 +1451,8 @@ fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_spell_book_is_spell_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
-    let known = spellbook_data::player_knows_spell(&*borrow_state(state)?, spell_id);
-    state.push(Val::Bool(known));
+    let present = is_bank_spell_or_override(state)?;
+    state.push(Val::Bool(present));
     Ok(1)
 }
 

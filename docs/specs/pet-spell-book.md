@@ -17,9 +17,12 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 - [x] VERIFIED (`ActionBarFrameDocumentation.lua` of each client with API documentation): `C_ActionBar.FindPetActionButtons` and `GetPetActionPetBarIndices` return a slot list, or nothing without a match; `HasPetActionButtons` and `HasPetActionPetBarIndices` return a boolean. VERIFIED on Mists: the two player-bar functions find nothing. VERIFIED on Mists and Retail: the comparison uses the mask `0x3FFFFFFF`, commands and modes included, and the pet bar search needs a pet. UNKNOWN on the other clients: the comparison uses the low 24 bits.
 - [x] `C_PetInfo.IsPetActionPassive(petActionID)` reads the passive rows of the pet book and the passive slots of the pet bar. VERIFIED (`ActionButtonUtil.lua:319`): the argument is a pet action.
 - [x] VERIFIED (`Mists/SpellBookFrame.lua:560`, `Classic/SpellBookFrame.lua:324`): `GetSpellCooldown(slot, bookType)` takes a book slot, for the player book also. An empty slot has no cooldown.
+- [ ] `C_SpellBook.IsSpellKnown`, `IsSpellInSpellBook` and `IsSpellKnownOrInSpellBook` read `spellBank`. VERIFIED (`SpellBookDocumentation.lua`): the default is the player bank, and `includeOverrides` of the last two is true by default. INFERRED: the pet bank is the rows of the pet spellbook, passive spells included; an unknown bank has no spells; with `includeOverrides` the override of a spell of the bank counts also. Only Retail, PTR and Forever have override state (`A_Admin.SetSpellBookOverrideObservation`).
+- [ ] The globals `IsSpellKnown(spellID, isPet)` and `IsSpellKnownOrOverridesKnown(spellID, isPet)` read the pet rows for a true `isPet`. VERIFIED (`Deprecated_SpellBook.lua:16-26`): the stock wrappers select the pet bank for it.
 
 ## Gaps
 
+- UNKNOWN (clean-room question 279 is open): the native result of these queries for a hidden, a future and an inactive-specialization spell, for an unknown bank, and for the two sides of an override. The player bank tests the known spells.
 - Mists has no subtext rows for the player spells; the shared rows are those of Retail and are not shown.
 - The simulator has no spell list for each pet family; without supplied rows the book is empty.
 - The cast of a pet spell from the book uses no focus, needs no target and has no effect on it.
@@ -29,4 +32,5 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 ## Source and tests
 
 - `src/lua_api/globals/real/pet_spell_book.rs`, `src/lua_api/globals/combat_verbs/pet_cast.rs`, `src/lua_api/globals/action_bar_api/pet_actions.rs`, `src/c_api/legacy_spell_book.rs` (Mists), `src/lua_api/globals/real/classic_spellbook.rs` (Era, Anniversary).
+- `src/c_api/c_spell_book.rs`, `tests/spell_book_banks.rs` (banks and overrides).
 - `tests/classic_pet_spell_book.rs`, `tests/pet_assist_consumer.rs` (Retail), `tests/spell_state_probes.rs`.
