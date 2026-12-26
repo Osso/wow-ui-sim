@@ -172,7 +172,9 @@ end)
 
 test("SetSpec changes GetSpecialization", function()
     A_Admin.SetSpec(2)
-    assertEquals(2, GetSpecialization())
+    -- Clients without the old global have C_SpecializationInfo.
+    local getSpecialization = GetSpecialization or C_SpecializationInfo.GetSpecialization
+    assertEquals(2, getSpecialization())
 end)
 
 -- ============================================================================
@@ -317,40 +319,40 @@ test("ClearBuffs removes all buffs", function()
 end)
 
 -- ============================================================================
--- Events
+-- Events (clients refuse to register an event name that they do not know)
 -- ============================================================================
 
 test("FireEvent dispatches to registered handlers", function()
     local received = false
     local receivedArg = nil
     local f = CreateFrame("Frame")
-    f:RegisterEvent("CUSTOM_TEST_EVENT")
+    f:RegisterEvent("UNIT_NAME_UPDATE")
     f:SetScript("OnEvent", function(self, event, arg1)
-        if event == "CUSTOM_TEST_EVENT" then
+        if event == "UNIT_NAME_UPDATE" then
             received = true
             receivedArg = arg1
         end
     end)
 
-    A_Admin.FireEvent("CUSTOM_TEST_EVENT", "hello")
+    A_Admin.FireEvent("UNIT_NAME_UPDATE", "player")
     -- Events are queued; need an OnUpdate tick to dispatch
 end)
 
 async_test("FireEvent dispatches after tick", function(done)
     local f = CreateFrame("Frame")
-    f:RegisterEvent("ADMIN_TEST_ASYNC")
+    f:RegisterEvent("UNIT_NAME_UPDATE")
     local receivedArg = nil
     f:SetScript("OnEvent", function(self, event, arg1)
-        if event == "ADMIN_TEST_ASYNC" then
+        if event == "UNIT_NAME_UPDATE" then
             receivedArg = arg1
         end
     end)
 
-    A_Admin.FireEvent("ADMIN_TEST_ASYNC", "world")
+    A_Admin.FireEvent("UNIT_NAME_UPDATE", "player")
 
     C_Timer.After(0, function()
         done(function()
-            assertEquals("world", receivedArg)
+            assertEquals("player", receivedArg)
         end)
     end)
 end)
