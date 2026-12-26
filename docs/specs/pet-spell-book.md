@@ -17,9 +17,19 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 - [x] VERIFIED (`ActionBarFrameDocumentation.lua` of each client with API documentation): `C_ActionBar.FindPetActionButtons` and `GetPetActionPetBarIndices` return a slot list, or nothing without a match; `HasPetActionButtons` and `HasPetActionPetBarIndices` return a boolean. VERIFIED on Mists: the two player-bar functions find nothing. VERIFIED on Mists and Retail: the comparison uses the mask `0x3FFFFFFF`, commands and modes included, and the pet bar search needs a pet. UNKNOWN on the other clients: the comparison uses the low 24 bits.
 - [x] `C_PetInfo.IsPetActionPassive(petActionID)` reads the passive rows of the pet book and the passive slots of the pet bar. VERIFIED (`ActionButtonUtil.lua:319`): the argument is a pet action.
 - [x] VERIFIED (`Mists/SpellBookFrame.lua:560`, `Classic/SpellBookFrame.lua:324`): `GetSpellCooldown(slot, bookType)` takes a book slot, for the player book also. An empty slot has no cooldown.
+- [ ] The next four points are VERIFIED (clean-room answer 279: Mists 5.5.4 build 70631, Retail 12.1.5 build 70688, Forever 1.60.1 build 70707, static reading); INFERRED for PTR, Era and Anniversary.
+- [ ] `C_SpellBook.IsSpellKnown(spellID, spellBank)` tests the known set of the player, or the spell list of the pet with its passive spells.
+- [ ] `C_SpellBook.IsSpellInSpellBook(spellID, spellBank, includeOverrides)` tests the items of the player's book: a normal spell with this ID. A known hidden spell, a `FutureSpell` and a spell of an off-spec line give false. A known 2641 (Dismiss Pet) is always true. The pet bank is the pet spell list and the pet bar; without a pet it is false.
+- [ ] `includeOverrides`, true by default, goes from the given spell to the spell that it overrides, step by step, and tests each one in the book, never from a base to its override. `IsSpellKnownOrInSpellBook` is `IsSpellKnown` of the given spell, or `IsSpellInSpellBook` with the same arguments. Only Retail, PTR and Forever have override state (`A_Admin.SetSpellBookOverrideObservation`).
+- [ ] `spellBank` is the player bank when it is absent. Each value but 0 and 1 is an error for argument 2 with the usage text (INFERRED for a boolean); a missing `spellID` is an error for argument 1.
+- [ ] `C_SpellBook.FindBaseSpellByID(spellID)` gives the spell that the given spell overrides, or the given spell without a link. VERIFIED (answer 279): it is the same step as that of `includeOverrides`.
+- [ ] `FindSpellBookSlotBySpellID(spellID)` goes to the base spell first, then searches the book: for an override it gives the slot of the base spell (VERIFIED on Mists and Retail, answer 279; INFERRED for the other clients).
+- [ ] Retail and PTR have a fixed catalogue. INFERRED: a learned spell that no line lists has a book item natively, so `IsSpellInSpellBook` is true for it (the stable asks for the Call Pet spells).
+- [ ] The globals `IsSpellKnown(spellID, isPet)` and `IsSpellKnownOrOverridesKnown(spellID, isPet)` read the pet rows for a true `isPet`. VERIFIED (`Deprecated_SpellBook.lua:16-26`): the stock wrappers select the pet bank for it.
 
 ## Gaps
 
+- VERIFIED (clean-room answer 279): the native pet list leaves out spells with `Attributes[0]` 0x80, `Attributes[4]` 0x8000 or `Attributes[7]` 0x10000 on Mists; Retail and Forever leave out those of the last two as well. The pet rows are supplied and the simulator has no attributes for them.
 - Mists has no subtext rows for the player spells; the shared rows are those of Retail and are not shown.
 - The simulator has no spell list for each pet family; without supplied rows the book is empty.
 - The cast of a pet spell from the book uses no focus, needs no target and has no effect on it.
@@ -29,4 +39,5 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 ## Source and tests
 
 - `src/lua_api/globals/real/pet_spell_book.rs`, `src/lua_api/globals/combat_verbs/pet_cast.rs`, `src/lua_api/globals/action_bar_api/pet_actions.rs`, `src/c_api/legacy_spell_book.rs` (Mists), `src/lua_api/globals/real/classic_spellbook.rs` (Era, Anniversary).
+- `src/c_api/c_spell_book.rs`, `tests/spell_book_banks.rs` (banks and overrides).
 - `tests/classic_pet_spell_book.rs`, `tests/pet_assist_consumer.rs` (Retail), `tests/spell_state_probes.rs`.
