@@ -308,6 +308,21 @@ fn toc_raw_bytes_pin_three_metadata_directives() {
 }
 }
 
+/// Entries that the one TOC of the Classic clients selects.
+const CLASSIC_BODY: &[&str] = &[
+    "GameDialogDefsUtil.lua",
+    "GameDialogDefs.lua",
+    "Classic/GameDialogDefs.lua",
+    "GameDialog.lua",
+    "Classic/GameDialog.lua",
+    "GameDialog.xml",
+    #[cfg(feature = "client-mists")]
+    "Mists/StaticPopupGlyphs.lua",
+    "Classic/StaticPopupSpecial.lua",
+    "Classic/StaticPopupSpecial.xml",
+    "Classic/InviteConfirmationDialog.lua",
+];
+
 post_wrath_ui_fixture! {
 #[test]
 fn body_selects_active_profile_family_and_game_entries() {
@@ -319,7 +334,9 @@ fn body_selects_active_profile_family_and_game_entries() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    let expected: &[&str] = if toc_layout::forever() {
+    let expected: &[&str] = if toc_layout::classic_cache() {
+        CLASSIC_BODY
+    } else if toc_layout::forever() {
         // The Forever TOC adds [Game] GameDialogDefs.lua for Camelot.
         &[
             "GameDialogDefsUtil.lua",
@@ -942,14 +959,17 @@ fn create_frame_onload_error_reports_and_preserves_partial_template() {
 
 #[cfg(feature = "client-retail")]
 fn settle_turn_strafe_startup_dialog(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         if StaticPopup1:IsShown() then
             assert(StaticPopup1.which == 'RPE_TURNSTRAFE_CHANGED')
             assert(C_KeyBindings.GetTurnStrafeStyle() == Enum.TurnStrafeStyle.Custom)
             assert(not C_CVar.GetCVarBool('accountNeedsTurnStrafeDialog'))
             StaticPopup_Hide('RPE_TURNSTRAFE_CHANGED')
         end
-    "#).expect("only the turn/strafe migration may occupy the first startup slot");
+    "#,
+    )
+    .expect("only the turn/strafe migration may occupy the first startup slot");
 }
 
 prefork_full_ui_case! {

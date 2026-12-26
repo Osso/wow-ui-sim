@@ -419,9 +419,27 @@ fn shared_subdir_holds_localization_and_widget_subdirs() {
 }
 }
 
+/// The Classic caches have no `Mainline` directory: `Classic` holds the overrides.
+fn assert_classic_subdir_replaces_mainline() {
+    assert!(!shared_xml_dir().join("Mainline").exists());
+    let classic_dir = shared_xml_dir().join("Classic");
+    for filename in [
+        "ModelFrames.lua",
+        "NineSliceLayouts.lua",
+        "Sound.lua",
+        "ScrollDefine.lua",
+    ] {
+        assert!(classic_dir.join(filename).is_file(), "Classic/{filename}");
+    }
+}
+
 post_wrath_ui_fixture! {
 #[test]
 fn mainline_subdir_holds_retail_only_overrides() {
+    if cfg!(classic_client_api) {
+        assert_classic_subdir_replaces_mainline();
+        return;
+    }
     let mainline_dir = shared_xml_dir().join("Mainline");
     assert!(mainline_dir.is_dir());
 

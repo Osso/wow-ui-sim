@@ -70,7 +70,26 @@ const SHARED_DIALOG_KEYS: &[&str] = &[
     "CONFIRM_VAS_FACTION_CHANGE",
 ];
 
-const MAINLINE_DIALOG_KEYS: &[&str] = &[
+#[cfg(not(classic_client_api))]
+const DIALOG_BACKGROUND_TOP: &str = "UI-DiamondDialogBox-Border";
+#[cfg(classic_client_api)]
+const DIALOG_BACKGROUND_TOP: &str = "UI-DiamondDialogBox-ClassicBorder";
+
+/// Dialogs of `Classic/GlueDialogDefs.lua`.
+#[cfg(classic_client_api)]
+const FAMILY_DIALOG_KEYS: &[&str] = &[
+    "REALM_IS_FULL",
+    "CONFIRM_PAID_SERVICE",
+    "QUEUED_WITH_FCM",
+    "CHARACTER_BOOST_NO_CHARACTERS_WARNING",
+    "ADVANCED_CHARACTER_CREATION_WARNING",
+    "DOWNLOAD_HIGH_RES_TEXTURES",
+    "REALM_IS_LOCKED",
+    "FORCE_RENAME_CHARACTER",
+];
+/// Dialogs of `Mainline/GlueDialogDefs.lua`.
+#[cfg(not(classic_client_api))]
+const FAMILY_DIALOG_KEYS: &[&str] = &[
     "ERROR_CONNECT_TO_EVENT_REALM_FAILED",
     "RPE_BOOST_ALLIED_RACE_HERITAGE_ARMOR_WARNING",
     "EVOKER_NEW_PLAYER_WARNING",
@@ -237,7 +256,16 @@ fn body_selects_family_and_game_entries_for_active_profile() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    let expected: &[&str] = if cfg!(feature = "client-wowforever") {
+    let expected: &[&str] = if cfg!(classic_client_api) {
+        &[
+            "GlueDialogDefs.lua",
+            "Classic/GlueDialogDefs.lua",
+            "GlueDialog.lua",
+            "Classic/GlueDialog.lua",
+            "GlueDialogUserScaledTemplates.lua",
+            "GlueDialog.xml",
+        ]
+    } else if cfg!(feature = "client-wowforever") {
         // Forever's TOC includes [Game] Camelot/GlueDialogDefs.lua.
         &[
             "GlueDialogDefs.lua",
@@ -452,7 +480,7 @@ fn glue_dialog_button_mixin_publishes_on_text_scale_updated() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn glue_announcement_dialog_mixin_publishes_with_two_methods() {
     let env = load_full_ui_for(ScreenKind::Login);
@@ -499,8 +527,8 @@ fn glue_dialog_background_top_atlas_global_publishes() {
         .eval("return GlueDialogBackgroundTop")
         .expect("GlueDialogBackgroundTop value");
     assert_eq!(
-        value, "UI-DiamondDialogBox-Border",
-        "Mainline atlas name pinned"
+        value, DIALOG_BACKGROUND_TOP,
+        "the atlas name of the active family is pinned"
     );
 }
 }
@@ -529,16 +557,13 @@ post_wrath_ui_fixture! {
 fn mainline_glue_dialog_definitions_seed_into_dispatcher() {
     let env = load_full_ui_for(ScreenKind::Login);
 
-    for key in MAINLINE_DIALOG_KEYS {
+    for key in FAMILY_DIALOG_KEYS {
         let kind: String = env
             .eval(&format!("return type(StaticPopupDialogs['{key}'])"))
             .unwrap_or_else(|err| panic!("StaticPopupDialogs[{key}] probe: {err}"));
         assert_eq!(
             kind, "table",
-            "StaticPopupDialogs['{key}'] seeded by Mainline/\
-             GlueDialogDefs.lua — covers Plunderstorm error, evoker \
-             warnings, BN friend mgmt, swapping environment, account \
-             store, character group deletion"
+            "StaticPopupDialogs['{key}'] seeded by the GlueDialogDefs.lua of the family"
         );
     }
 }
@@ -596,7 +621,7 @@ fn glue_dialog_button_template_materializes_via_create_frame() {
     );
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn glue_announcement_dialog_named_frame_materializes_on_glue() {
     let env = load_full_ui_for(ScreenKind::Login);
@@ -614,7 +639,7 @@ fn glue_announcement_dialog_named_frame_materializes_on_glue() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn glue_announcement_dialog_delegates_underlay_and_close_behavior() {
     let env = load_full_ui_for(ScreenKind::Login);

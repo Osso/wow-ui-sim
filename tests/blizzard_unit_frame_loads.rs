@@ -119,7 +119,10 @@ fn representative_body_files() -> &'static [&'static str] {
 }
 
 const FAMILY_PLACEHOLDER_BODY_FILE: &str = "[Family]\\CompactUnitFrameOptions.lua";
+#[cfg(not(classic_client_api))]
 const FAMILY_PLACEHOLDER_RESOLVED_RELATIVE: &str = "Mainline/CompactUnitFrameOptions.lua";
+#[cfg(classic_client_api)]
+const FAMILY_PLACEHOLDER_RESOLVED_RELATIVE: &str = "Classic/CompactUnitFrameOptions.lua";
 
 const REPRESENTATIVE_FRAME_MIXINS: &[&str] = &[
     "PlayerBottomManagedFrameContainerMixin",
@@ -386,8 +389,9 @@ fn classic_companion_is_restricted_on_mainline_build() {
     }
     let classic = TocFile::from_file(&unit_frame_classic_toc()).expect("Classic TOC parses");
 
-    assert!(
+    assert_eq!(
         classic.is_game_type_restricted(),
+        !cfg!(classic_client_api),
         "Companion `_Classic.toc` carries `## AllowLoadGameType: classic` \
          which hits toc.rs:294-302 as a non-{{standard,mainline}} value \
          → restricted on a mainline build. The Classic body files (with \

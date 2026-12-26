@@ -533,19 +533,26 @@ post_wrath_ui_fixture! {
 fn family_placeholder_resolves_to_profile_selected_subdirs() {
     let toc = TocFile::from_file(&settings_shared_toc()).expect("TOC parses");
 
-    let mainline_files: Vec<String> = toc
+    let family = if toc_layout::classic_cache() { "Classic/" } else { "Mainline/" };
+    let family_files: Vec<String> = toc
         .files
         .iter()
         .filter_map(|f| {
             let s = f.to_string_lossy().into_owned();
-            if s.starts_with("Mainline/") {
+            if s.starts_with(family) {
                 Some(s)
             } else {
                 None
             }
         })
         .collect();
-    let mut expected_mainline_files = if toc_layout::forever() {
+    let mut expected_family_files = if toc_layout::classic_cache() {
+        vec![
+            "Classic/Blizzard_SettingsPanelTemplates.xml",
+            "Classic/GraphicsOverrides.lua",
+            "Classic/AudioOverrides.lua",
+        ]
+    } else if toc_layout::forever() {
         // Forever selects Camelot NewDefinitions; the [Family] overrides stay Mainline.
         vec![
             "Mainline/Blizzard_SettingsPanelTemplates.xml",
@@ -562,18 +569,18 @@ fn family_placeholder_resolves_to_profile_selected_subdirs() {
     };
     if toc_layout::ptr() {
         // PTR Blizzard_Settings_Shared.toc adds the Mainline language override.
-        expected_mainline_files.push("Mainline/LanguagesOverrides.lua");
+        expected_family_files.push("Mainline/LanguagesOverrides.lua");
     }
     assert_eq!(
-        mainline_files.len(),
-        expected_mainline_files.len(),
-        "profile-selected Mainline entries must match the active TOC: {mainline_files:?}"
+        family_files.len(),
+        expected_family_files.len(),
+        "profile-selected family entries must match the active TOC: {family_files:?}"
     );
 
-    for expected in expected_mainline_files.iter() {
+    for expected in expected_family_files.iter() {
         assert!(
-            mainline_files.iter().any(|file| file.as_str() == *expected),
-            "Mainline body entry {expected} must be present after normalization"
+            family_files.iter().any(|file| file.as_str() == *expected),
+            "Family body entry {expected} must be present after normalization"
         );
     }
 

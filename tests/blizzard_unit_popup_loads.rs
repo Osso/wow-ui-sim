@@ -28,7 +28,10 @@ const GLUE_SCREENS: &[ScreenKind] = &[
     ScreenKind::CharacterCreate,
 ];
 
+#[cfg(not(classic_client_api))]
 const TOC_DEPENDENCIES: &[&str] = &["Blizzard_UnitPopupShared", "Blizzard_SocialUIShared"];
+#[cfg(classic_client_api)]
+const TOC_DEPENDENCIES: &[&str] = &["Blizzard_UnitPopupShared", "Blizzard_VoiceToggleButton"];
 
 const REPRESENTATIVE_BODY_FILES: &[&str] = &[
     "UnitPopupSlider.lua",
@@ -40,7 +43,13 @@ const REPRESENTATIVE_BODY_FILES: &[&str] = &[
 ];
 
 const FAMILY_PLACEHOLDER_BODY_FILE: &str = "[Family]\\UnitPopup.lua";
+#[cfg(not(classic_client_api))]
 const FAMILY_PLACEHOLDER_RESOLVED_RELATIVE: &str = "Mainline/UnitPopup.lua";
+// Each Classic TOC names the directory itself.
+#[cfg(feature = "client-mists")]
+const FAMILY_PLACEHOLDER_RESOLVED_RELATIVE: &str = "TBC/UnitPopup.lua";
+#[cfg(vanilla_client_api)]
+const FAMILY_PLACEHOLDER_RESOLVED_RELATIVE: &str = "Vanilla/UnitPopup.lua";
 
 const GAME_PLACEHOLDER_BODY_FILES: &[&str] = &[
     "[Game]\\UnitPopupButtons.lua [AllowLoadGameType standard, plunderstorm, wowhack, vanilla, tbc, wrath]",

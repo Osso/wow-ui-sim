@@ -661,7 +661,9 @@ fn body_resolves_to_five_entries_in_declared_order() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    let token_files = if toc_layout::forever() {
+    let token_files = if cfg!(feature = "client-mists") {
+        ["Cata/Blizzard_TokenUI.lua", "Cata/Blizzard_TokenUI.xml"]
+    } else if toc_layout::forever() {
         // Forever's TOC excludes Mainline entries and selects Camelot files.
         [
             "Camelot/Blizzard_TokenUI.lua",
@@ -674,20 +676,23 @@ fn body_resolves_to_five_entries_in_declared_order() {
             "Mainline/Blizzard_TokenUI.xml",
         ]
     } else {
-        // Retail keeps TokenUI files at the addon root.
+        // Retail, Era and Anniversary keep the TokenUI files at the addon root.
         ["Blizzard_TokenUI.lua", "Blizzard_TokenUI.xml"]
     };
-    let expected = vec![
-        "Blizzard_CurrencyTransfer.lua".to_string(),
-        "Blizzard_CurrencyTransfer.xml".to_string(),
-        token_files[0].to_string(),
-        token_files[1].to_string(),
-        "Localization.lua".to_string(),
+    let expected: &[&str] = &[
+        // The Classic clients ship no currency transfer.
+        #[cfg(not(classic_client_api))]
+        "Blizzard_CurrencyTransfer.lua",
+        #[cfg(not(classic_client_api))]
+        "Blizzard_CurrencyTransfer.xml",
+        token_files[0],
+        token_files[1],
+        "Localization.lua",
     ];
 
     assert_eq!(
         body, expected,
-        "Body must be 5 entries in declared order. \
+        "Body must have the entries of the active TOC in declared order. \
          CurrencyTransfer-lua-then-xml is loaded BEFORE TokenUI-lua-then-xml \
          because TokenUI.xml line 179 has `<Frame name=\"CurrencyTransferLog\" \
          inherits=\"CurrencyTransferLogTemplate\">` which requires \

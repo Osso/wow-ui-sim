@@ -480,10 +480,12 @@ fn xml_files_load_after_their_lua_companions() {
         .iter()
         .position(|p| p == "ColorSwatch.lua")
         .expect("ColorSwatch.lua present");
-    assert!(
+    // The template is virtual, so a client reads its mixin when it creates a frame. The TOC of
+    // the Classic clients lists the XML file first.
+    assert_eq!(
         swatch_lua < swatch_xml,
-        "ColorSwatch.lua must load before ColorSwatch.xml so the virtual \
-         ColorSwatchTemplate resolves ColorSwatchMixin at XML parse time. \
+        !cfg!(classic_client_api),
+        "ColorSwatch files must keep the order of the active TOC. \
          Got lua at {} xml at {}",
         swatch_lua,
         swatch_xml

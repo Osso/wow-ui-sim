@@ -270,27 +270,35 @@ fn body_resolves_bootstrap_and_profile_entries_with_normalized_slashes() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    let expected = if cfg!(feature = "client-wowforever") {
+    let expected: &[&str] = if cfg!(classic_client_api) {
+        &[
+            "Classic/Blizzard_TimeManager.lua",
+            #[cfg(feature = "client-mists")]
+            "Cata/Blizzard_TimeManagerOverrides.lua",
+            "Classic/Blizzard_TimeManager.xml",
+            "Classic/Localization.lua",
+        ]
+    } else if cfg!(feature = "client-wowforever") {
         // The Forever TOC adds the Camelot TimeManager override before XML.
-        vec![
-            "Blizzard_TimeManager_Bootstrap.lua".to_string(),
-            "Mainline/Blizzard_TimeManager.lua".to_string(),
-            "Camelot/Blizzard_TimeManagerOverrides.lua".to_string(),
-            "Mainline/Blizzard_TimeManager.xml".to_string(),
-            "Mainline/Localization.lua".to_string(),
+        &[
+            "Blizzard_TimeManager_Bootstrap.lua",
+            "Mainline/Blizzard_TimeManager.lua",
+            "Camelot/Blizzard_TimeManagerOverrides.lua",
+            "Mainline/Blizzard_TimeManager.xml",
+            "Mainline/Localization.lua",
         ]
     } else {
-        vec![
-            "Blizzard_TimeManager_Bootstrap.lua".to_string(),
-            "Mainline/Blizzard_TimeManager.lua".to_string(),
-            "Mainline/Blizzard_TimeManager.xml".to_string(),
-            "Mainline/Localization.lua".to_string(),
+        &[
+            "Blizzard_TimeManager_Bootstrap.lua",
+            "Mainline/Blizzard_TimeManager.lua",
+            "Mainline/Blizzard_TimeManager.xml",
+            "Mainline/Localization.lua",
         ]
     };
 
     assert_eq!(
         body, expected,
-        "Body must resolve to the bootstrap followed by the three declared Mainline entries. \
+        "Body must resolve to the entries that the active TOC declares. \
          Got: {body:?}"
     );
 }
