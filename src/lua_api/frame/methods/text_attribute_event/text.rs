@@ -902,10 +902,7 @@ pub(super) fn get_unbounded_string_width_for_text(state: &mut LuaState) -> LuaRe
 }
 
 fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f64 {
-    measure_wrapped_height(state, id, wrap_before_text_scale(state, id, wrap_width))
-}
-
-fn measure_wrapped_height(state: &LuaState, id: u64, wrap: Wrap) -> f64 {
+    let wrap = wrap_before_text_scale(state, id, wrap_width);
     MeasuredText::of(state, id).height(state, wrap)
 }
 
@@ -1021,24 +1018,8 @@ fn wrap_before_text_scale(state: &LuaState, id: u64, width: Option<f32>) -> Wrap
     Wrap {
         width: width.map(|width| width / text_scale),
         indent: local_indent(state, id) / text_scale,
-        max_lines: measured_max_lines(state, id),
+        max_lines: truncation::string_height_lines(state, id),
     }
-}
-
-/// The line limit of the FontString whose text is measured. Word wrap off
-/// without non-space wrap measures one line (answer 205).
-fn measured_max_lines(state: &LuaState, id: u64) -> u32 {
-    let sim = borrow_state(state).expect("sim state should exist");
-    sim.widgets.get(id).map_or(0, |frame| {
-        let frame = text_measurement_frame(&sim, frame);
-        if crate::render::single_line::draws_one_line(frame) {
-            1
-        } else if frame.max_lines > 0 {
-            crate::render::single_line::permitted_lines(frame, None, sim.px_per_unit())
-        } else {
-            0
-        }
-    })
 }
 
 /// The indented-wrap offset of a FontString in its local units.
@@ -1079,11 +1060,7 @@ pub(super) fn get_string_width(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_string_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let wrap_width = text_measurement_wrap_width(state, id)?;
-    let wrap = Wrap {
-        max_lines: truncation::string_height_lines(state, id)?,
-        ..wrap_before_text_scale(state, id, wrap_width)
-    };
-    state.push(Val::Num(measure_wrapped_height(state, id, wrap)));
+    state.push(Val::Num(measure_text_height(state, id, wrap_width)));
     Ok(1)
 }
 

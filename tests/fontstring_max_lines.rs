@@ -679,6 +679,44 @@ fn text_beyond_the_permitted_lines_is_not_drawn() {
     assert_eq!(drawn_lines(&env, "Owner"), 2);
 }
 
+// Answer 277 (d): `maxLines` limits a height only at an explicit width. With
+// the width of two anchors the string height, the height and the rectangle hold
+// all five lines, and two are drawn.
+#[test]
+fn a_line_limit_leaves_the_height_at_an_anchored_width() {
+    let env = env();
+    use_fonts(&env);
+    env.exec(
+        r#"
+        function limited(name, setup)
+            local owner = CreateFrame("Frame", name, UIParent)
+            owner:SetSize(200, 200); owner:SetPoint("CENTER")
+            local fs = owner:CreateFontString(nil, "ARTWORK")
+            fs:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+            fs:SetSpacing(3)
+            fs:SetMaxLines(2)
+            setup(fs)
+            fs:SetText("A\nA\nA\nA\nA")
+            return fs
+        end
+        function check(fs, lines)
+            local height = lines * fs:GetLineHeight() + (lines - 1) * 3
+            local _, _, _, rect = fs:GetRect()
+            local got = { string = fs:GetStringHeight(), stored = fs:GetHeight(), rect = rect }
+            for name, value in pairs(got) do
+                assert(math.abs(value - height) < 0.01, name .. " " .. value .. " vs " .. height)
+            end
+            assert(fs:IsTruncated())
+        end
+        check(limited("Anchored", function(fs) fs:SetPoint("LEFT"); fs:SetPoint("RIGHT") end), 5)
+        check(limited("Explicit", function(fs) fs:SetPoint("LEFT"); fs:SetWidth(200) end), 2)
+        "#,
+    )
+    .unwrap();
+    assert_eq!(drawn_lines(&env, "Anchored"), 2);
+    assert_eq!(drawn_lines(&env, "Explicit"), 2);
+}
+
 #[test]
 fn a_descender_below_the_last_line_is_drawn() {
     let env = env();

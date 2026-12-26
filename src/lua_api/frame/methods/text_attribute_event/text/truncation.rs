@@ -63,25 +63,26 @@ fn rect_height(sim: &SimState, frame: &Frame) -> f32 {
     crate::layout::compute_frame_rect(&sim.widgets, frame.id, size.0, size.1).height
 }
 
-/// The lines `GetStringHeight()` counts, 0 for all. It reads the explicit size
-/// only, never a size from anchors.
-pub(super) fn string_height_lines(state: &LuaState, id: u64) -> LuaResult<u32> {
-    let sim = borrow_state(state)?;
+/// The lines that `GetStringHeight()` and the automatic height count, 0 for
+/// all. It reads the explicit size only, never a size from anchors: without an
+/// explicit width no line limit applies (answer 277 d).
+pub(super) fn string_height_lines(state: &LuaState, id: u64) -> u32 {
+    let sim = borrow_state(state).expect("sim state should exist");
     let Some(own) = sim.widgets.get(id) else {
-        return Ok(0);
+        return 0;
     };
     let frame = text_measurement_frame(&sim, own);
     if frame.widget_type != WidgetType::FontString {
-        return Ok(frame.max_lines);
+        return frame.max_lines;
     }
     if !frame.word_wrap {
-        return Ok(1);
+        return 1;
     }
     if frame.width_is_text_auto {
-        return Ok(0);
+        return 0;
     }
     let height = (!frame.height_is_text_auto).then_some(frame.height);
-    Ok(permitted_lines(frame, height, sim.px_per_unit()))
+    permitted_lines(frame, height, sim.px_per_unit())
 }
 
 fn text_is_cut(state: &LuaState, id: u64, limits: &LayoutLimits, non_space_wrap: bool) -> bool {

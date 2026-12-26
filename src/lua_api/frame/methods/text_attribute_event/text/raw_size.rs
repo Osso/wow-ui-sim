@@ -1,7 +1,7 @@
 //! The size that `GetWidth(true)` and `GetHeight(true)` report for a
 //! FontString (clean-room 220 a).
 
-use super::{Wrap, measure_text_width, measure_wrapped_height, truncation, wrap_before_text_scale};
+use super::{measure_text_height, measure_text_width};
 use crate::lua_api::methods::borrow_state;
 use crate::widget::{Frame, MINIMUM_FONTSTRING_EXTENT};
 use rilua::LuaResult;
@@ -32,7 +32,7 @@ pub(crate) fn font_string_raw_size(state: &LuaState, id: u64) -> LuaResult<(f32,
         .unwrap_or_else(|| (measure_text_width(state, id) as f32).max(MINIMUM_FONTSTRING_EXTENT));
     let height = match inputs.explicit.1 {
         Some(height) => height,
-        None => text_height_at(state, id, given_width.filter(|_| inputs.word_wrap))?,
+        None => measure_text_height(state, id, given_width.filter(|_| inputs.word_wrap)) as f32,
     };
     Ok((width, height.max(MINIMUM_FONTSTRING_EXTENT)))
 }
@@ -52,12 +52,4 @@ fn explicit_size(frame: &Frame) -> (Option<f32>, Option<f32>) {
     let width = (frame.width != 0.0 && !frame.width_is_text_auto).then_some(frame.width);
     let height = (frame.height != 0.0 && !frame.height_is_text_auto).then_some(frame.height);
     (width, height)
-}
-
-fn text_height_at(state: &LuaState, id: u64, width: Option<f32>) -> LuaResult<f32> {
-    let wrap = Wrap {
-        max_lines: truncation::string_height_lines(state, id)?,
-        ..wrap_before_text_scale(state, id, width)
-    };
-    Ok(measure_wrapped_height(state, id, wrap) as f32)
 }
