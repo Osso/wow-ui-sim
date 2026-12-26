@@ -13,6 +13,7 @@
 //! - `IsItemInRange(itemId, unit)`        — unit in range (sim has no
 //!                                            per-item range data)
 //! - `IsUsableSpell(id)`                  — the shared rule of `action_usability`
+//!                                            (not on Retail, PTR and Forever)
 //! - `IsHarmfulSpell(id)`                 — harmful_spells.contains(id)
 //! - `IsHelpfulSpell(id)`                 — helpful_spells.contains(id)
 //! - `HasPetSpells()`                     — the pet spellbook
@@ -155,7 +156,7 @@ fn find_known_range_spell(sim: &SimState, name: &str) -> Option<u32> {
 }
 
 /// `IsUsableSpell(spellId)` → `(isUsable, insufficientPower)`.
-#[cfg(not(feature = "retail-12-0-0"))]
+#[cfg(not(modern_retail_api))]
 fn is_usable_spell(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::action_usability::{ActionUsability, push_usability, spell_usability};
     let ranked = super::combat_verbs::known_rank_argument(state, 1);
@@ -215,7 +216,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
         LuaApiMut::register_function(lua, "IsItemInRange", c_item_is_item_in_range)?;
     }
-    #[cfg(not(feature = "retail-12-0-0"))]
+    #[cfg(not(modern_retail_api))]
     LuaApiMut::register_function(lua, "IsUsableSpell", is_usable_spell)?;
     LuaApiMut::register_function(lua, "IsHarmfulSpell", is_harmful_spell)?;
     LuaApiMut::register_function(lua, "IsHelpfulSpell", is_helpful_spell)?;

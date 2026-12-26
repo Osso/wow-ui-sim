@@ -4,8 +4,9 @@
 //! These legacy globals remain here for older Blizzard/addon callers until the
 //! compatibility boundary is narrowed further.
 
-#[cfg(not(feature = "retail-12-0-0"))]
-const PRE_12_0_0_SPELL_GLOBALS_LUA: &str = r#"
+// Retail, PTR and Forever publish these queries only in `C_Spell` and `C_SpellBook`.
+#[cfg(not(modern_retail_api))]
+const CLASSIC_SPELL_GLOBALS_LUA: &str = r#"
 if GetSpellBookItemName == nil and C_SpellBook ~= nil then
     function GetSpellBookItemName(...)
         return C_SpellBook.GetSpellBookItemName(...)
@@ -98,8 +99,8 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(feature = "retail-12-0-0"))]
-    lua.exec(PRE_12_0_0_SPELL_GLOBALS_LUA)?;
+    #[cfg(not(modern_retail_api))]
+    lua.exec(CLASSIC_SPELL_GLOBALS_LUA)?;
     lua.exec(LEGACY_SPELL_GLOBALS_LUA)?;
     if !crate::client_profile::ACTIVE.uses_retail_model() {
         lua.exec(NON_RETAIL_SPELL_ALIASES_LUA)?;
@@ -113,7 +114,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
-    #[cfg(not(feature = "retail-12-0-0"))]
+    #[cfg(not(modern_retail_api))]
     #[test]
     fn keeps_state_backed_legacy_spell_globals_callable() {
         let env = WowLuaEnv::new().expect("lua env should initialize");

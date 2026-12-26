@@ -95,8 +95,8 @@ fn a_running_global_cooldown_does_not_change_the_result() {
     );
 }
 
-/// The legacy globals of the clients before Retail 12.0.0.
-#[cfg(not(feature = "retail-12-0-0"))]
+/// The legacy global of the Classic clients.
+#[cfg(not(modern_retail_api))]
 #[test]
 fn the_legacy_spell_query_has_the_same_three_results() {
     run(

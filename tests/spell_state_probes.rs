@@ -186,7 +186,7 @@ fn spell_readiness_false_on_cooldown() {
 }
 
 /// A cooldown does not change the result (`docs/specs/spell-usability.md`).
-#[cfg(not(feature = "retail-12-0-0"))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn global_is_usable_spell_ignores_a_running_cooldown() {
     let env = env();
