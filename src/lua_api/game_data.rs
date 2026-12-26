@@ -163,7 +163,7 @@ pub struct CastRequest {
 #[derive(Clone)]
 pub struct QueuedCast {
     pub request: CastRequest,
-    /// The ID of a cast that the click on its unit already sent.
+    /// The ID of the cast, which is already sent. Wrath has none: it sends the cast when it starts.
     pub sent_id: Option<u32>,
 }
 

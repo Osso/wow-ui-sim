@@ -403,7 +403,8 @@ fn the_cursor_starts_during_a_cast() {
         "#);
 }
 
-/// INFERRED (clean room answer 335): a cast shortly before the end of the running one waits for it.
+/// Clean room answer 335: the client sends the cast at the press. INFERRED: SENT comes then, and the
+/// server keeps a cast shortly before the end of the running one.
 #[test]
 fn a_cast_shortly_before_the_end_of_a_cast_waits() {
     let env = WowLuaEnv::new().expect("create env");
@@ -414,13 +415,94 @@ fn a_cast_shortly_before_the_end_of_a_cast_waits() {
         expect("SENT " .. FRIEND, "START")
         A_Admin.AdvanceTime(1.2)
         CastSpellByID(19750, "party1")
-        expect()
+        expect("SENT " .. FRIEND)
         A_Admin.AdvanceTime(0.35)
         "#,
     );
     tick_casting(&env);
-    env.exec(r#"expect("SUCCEEDED", "SENT " .. FRIEND, "START")"#)
+    env.exec(r#"expect("SUCCEEDED", "START")"#)
         .expect("the second cast starts after the first one");
+}
+
+/// The first cast runs for 1.2 seconds, and the second one of the current target waits for its end.
+fn env_with_waiting_cast() -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("create env");
+    run_in(
+        &env,
+        r#"
+        TargetUnit("party1")
+        CastSpellByID(19750)
+        expect("SENT " .. FRIEND, "START")
+        A_Admin.AdvanceTime(1.2)
+        CastSpellByID(19750)
+        expect("SENT " .. FRIEND)
+        "#,
+    );
+    env
+}
+
+/// Clean room answer 335: the waiting cast was sent before the cursor of the next spell started, so its
+/// start does not end the cursor.
+#[test]
+fn the_start_of_a_waiting_cast_keeps_the_cursor_of_a_later_spell() {
+    let env = env_with_waiting_cast();
+    env.exec(
+        r#"
+        CastSpellByID(2006)
+        expect("CHANGED false")
+        A_Admin.AdvanceTime(0.35)
+        "#,
+    )
+    .expect("the cursor of the next spell starts");
+    tick_casting(&env);
+    env.exec(r#"expect("SUCCEEDED", "START") assert(SpellIsTargeting())"#)
+        .expect("the cursor stays");
+}
+
+/// INFERRED: a sent cast keeps its unit while it waits.
+#[test]
+fn a_waiting_cast_goes_to_the_unit_of_the_press() {
+    let env = env_with_waiting_cast();
+    env.exec("ClearTarget() A_Admin.AdvanceTime(0.35)").unwrap();
+    tick_casting(&env);
+    env.exec(r#"expect("SUCCEEDED", "START")"#).unwrap();
+    let sim = env.state().borrow();
+    let target = sim.casting.as_ref().and_then(|cast| cast.target.as_ref());
+    assert!(target.is_some(), "the cast has the unit of the press");
+}
+
+/// INFERRED: the server refuses a sent cast if its unit is out of range at the start.
+#[test]
+fn a_waiting_cast_is_refused_if_its_unit_goes_out_of_range() {
+    let env = env_with_waiting_cast();
+    env.exec(
+        r#"
+        A_Admin.SetSpellInRange(19750, "party1", false)
+        A_Admin.AdvanceTime(0.35)
+        "#,
+    )
+    .unwrap();
+    tick_casting(&env);
+    env.exec(r#"expect("SUCCEEDED", "FAILED", "CHANGED false")"#)
+        .expect("the server refuses the waiting cast");
+}
+
+/// INFERRED: a sent cast that leaves the queue ends with FAILED_QUIET.
+#[test]
+fn a_waiting_cast_that_is_cancelled_or_replaced_ends_quietly() {
+    let env = env_with_waiting_cast();
+    env.exec(
+        r#"
+        CastSpellByID(19750)
+        expect("SENT " .. FRIEND, "FAILED_QUIET")
+        SpellCancelQueuedSpell()
+        expect("FAILED_QUIET")
+        A_Admin.AdvanceTime(0.35)
+        "#,
+    )
+    .expect("one cast waits");
+    tick_casting(&env);
+    env.exec(r#"expect("SUCCEEDED")"#).expect("no cast waits");
 }
 
 /// Clean room answer 333, B4. INFERRED: a text that is no token casts nothing.

@@ -495,7 +495,7 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     }
     let cast_id = reserve_cast_id(state)?;
     send_cast(state, cast_id, request)?;
-    run_sent_cast(state, cast_id, request)
+    receive_sent_cast(state, cast_id, request.clone())
 }
 
 /// An auto repeat only starts here: its shots are not modelled. VERIFIED on Retail, PTR, Forever and
@@ -539,55 +539,91 @@ fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bo
         targeting_cursor::start(state, request)?;
         return Ok(true);
     }
-    ends_on_server(state, request)
+    refuse_during_long_cast(state, request)
 }
 
-/// The part of the server before a cast starts. The client itself sends a cast during another one
-/// (VERIFIED on Forever and Mists, clean room answer 335, 1b). INFERRED: an auto repeat starts at once,
-/// another spell waits if the running cast ends inside the queue window, and else it is refused.
-fn ends_on_server(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
-    #[cfg(feature = "client-wowforever")]
-    if auto_repeat::can_repeat(request.spell_id) {
-        return Ok(false);
-    }
-    if running_cast_refuses(&*borrow_state(state)?, request) {
+/// The refusal of the server during another cast. The client itself sends the cast (VERIFIED on Forever
+/// and Mists, clean room answer 335, 1b). INFERRED: the server does not send SENT for it.
+fn refuse_during_long_cast(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
+    let refused = running_cast_refuses(&*borrow_state(state)?, request);
+    if refused {
         refuse_cast(state, request.spell_id, "UNIT_SPELLCAST_FAILED_QUIET")?;
-        return Ok(true);
     }
-    queue_unready_cast(state, request)
+    Ok(refused)
 }
 
 /// INFERRED: an item does not wait for the running cast, as it does not wait for its cooldown.
 fn running_cast_refuses(sim: &SimState, request: &CastRequest) -> bool {
+    if starts_at_once(request.spell_id) {
+        return false;
+    }
     let remaining = refusal::remaining_cast(sim);
     remaining > 0.0 && (request.item.is_some() || !refusal::fits_queue(sim, remaining))
 }
 
-/// A cast that the click on its unit sent. INFERRED (clean room answer 335, 2): the server keeps it
-/// until its cooldown and the running cast are over, and refuses it during a longer cast.
+/// INFERRED: an auto repeat does not wait for a cast or a cooldown.
+#[cfg(feature = "client-wowforever")]
+fn starts_at_once(spell_id: u32) -> bool {
+    auto_repeat::can_repeat(spell_id)
+}
+
+/// The other clients have no auto repeat here.
+#[cfg(not(feature = "client-wowforever"))]
+fn starts_at_once(_: u32) -> bool {
+    false
+}
+
+/// The server part of a sent cast. INFERRED (clean room answer 335, 2): the server keeps it until its
+/// cooldown and the running cast are over, and refuses it during a longer cast.
 fn receive_sent_cast(state: &mut LuaState, cast_id: u32, request: CastRequest) -> LuaResult<()> {
     let (is_refused, waits) = {
         let sim = borrow_state(state)?;
         let cooldown = refusal::remaining_cooldown(&sim, &request);
-        let waits = cooldown > 0.0 || spell_cast_in_progress(&sim);
-        (running_cast_refuses(&sim, &request), waits)
+        let is_busy = cooldown > 0.0 || spell_cast_in_progress(&sim);
+        (
+            running_cast_refuses(&sim, &request),
+            is_busy && !starts_at_once(request.spell_id),
+        )
     };
     if is_refused {
-        return fail_cast(
-            state,
-            cast_id,
-            request.spell_id,
-            "UNIT_SPELLCAST_FAILED_QUIET",
-        );
+        let event = "UNIT_SPELLCAST_FAILED_QUIET";
+        return fail_cast(state, cast_id, request.spell_id, event);
     }
     if waits {
-        borrow_state_mut(state)?.queued_cast = Some(QueuedCast {
-            request,
-            sent_id: Some(cast_id),
-        });
-        return Ok(());
+        return queue_sent_cast(state, cast_id, request);
     }
     run_sent_cast(state, cast_id, &request)
+}
+
+/// Keep a sent cast with the unit that it has now. INFERRED: one cast waits, the last one.
+fn queue_sent_cast(state: &mut LuaState, cast_id: u32, mut request: CastRequest) -> LuaResult<()> {
+    drop_queued_cast(state)?;
+    let unit = target_of(&*borrow_state(state)?, &request).cloned();
+    request.recipient = unit;
+    borrow_state_mut(state)?.queued_cast = Some(QueuedCast {
+        request,
+        sent_id: Some(cast_id),
+    });
+    Ok(())
+}
+
+/// INFERRED: a sent cast that leaves the queue ends with FAILED_QUIET. The stock `/castsequence` waits
+/// for an end event of each sent cast.
+fn drop_queued_cast(state: &mut LuaState) -> LuaResult<()> {
+    let dropped = borrow_state_mut(state)?.queued_cast.take();
+    let Some(QueuedCast {
+        request,
+        sent_id: Some(cast_id),
+    }) = dropped
+    else {
+        return Ok(());
+    };
+    fail_cast(
+        state,
+        cast_id,
+        request.spell_id,
+        "UNIT_SPELLCAST_FAILED_QUIET",
+    )
 }
 
 /// The order of the checks on Wrath is UNKNOWN: the unit comes before the running cast.
@@ -599,7 +635,7 @@ fn ends_before_send_on_wrath(state: &mut LuaState, request: &CastRequest) -> Lua
         || refuse_in_combat(state, spell_id)?
         || refuse_during_cast(state, request)?
         || refuse_unready(state, request)?
-        || queue_unready_cast(state, request)?)
+        || queue_unsent_cast(state, request)?)
 }
 
 fn refuse_during_cast(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
@@ -629,10 +665,14 @@ fn report_missing_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     )
 }
 
+fn combat_stops(sim: &SimState, spell_id: u32) -> bool {
+    sim.player.in_combat && is_peaceful_spell(spell_id)
+}
+
 /// VERIFIED on Retail and Mists (clean room answer 306, A and B): the error, then the event of the
 /// cast, without `UNIT_SPELLCAST_SENT`. INFERRED on the other clients.
 fn refuse_in_combat(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
-    let refused = borrow_state(state)?.player.in_combat && is_peaceful_spell(spell_id);
+    let refused = combat_stops(&*borrow_state(state)?, spell_id);
     if refused {
         dispatch_named_game_error(
             state,
@@ -677,13 +717,10 @@ fn refuse_unready(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool
     Ok(!goes_on)
 }
 
-/// Keep the cast until its cooldown and the running cast are over. INFERRED: one cast waits, the last
-/// one, and it sends its events when it starts.
-fn queue_unready_cast(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
-    let waits = {
-        let sim = borrow_state(state)?;
-        spell_cast_in_progress(&sim) || !spell_is_ready(&sim, request)
-    };
+/// Wrath keeps the cast until its cooldown is over. INFERRED: one cast waits, the last one, and it
+/// sends its events when it starts.
+fn queue_unsent_cast(state: &mut LuaState, request: &CastRequest) -> LuaResult<bool> {
+    let waits = !spell_is_ready(&*borrow_state(state)?, request);
     if waits {
         borrow_state_mut(state)?.queued_cast = Some(QueuedCast {
             request: request.clone(),
@@ -726,16 +763,31 @@ pub(crate) fn run_queued_cast(state: &mut LuaState) -> LuaResult<()> {
         Some(QueuedCast {
             request,
             sent_id: Some(cast_id),
-        }) => run_sent_cast(state, cast_id, &request),
+        }) => start_waiting_cast(state, cast_id, &request),
         Some(QueuedCast { request, .. }) => execute_spell(state, &request),
         None => Ok(()),
     }
 }
 
+/// INFERRED: the server refuses a sent cast if its form, its power, its range or combat stops it now.
+fn start_waiting_cast(state: &mut LuaState, cast_id: u32, request: &CastRequest) -> LuaResult<()> {
+    let spell_id = request.spell_id;
+    let is_stopped = {
+        let sim = borrow_state(state)?;
+        spell_is_blocked(&sim, spell_id)
+            || combat_stops(&sim, spell_id)
+            || !spell_is_ready(&sim, request)
+    };
+    if is_stopped {
+        return fail_cast(state, cast_id, spell_id, "UNIT_SPELLCAST_FAILED");
+    }
+    run_sent_cast(state, cast_id, request)
+}
+
 /// `SpellCancelQueuedSpell()`, for the `/cancelqueuedspell` command.
 #[cfg(not(feature = "client-wrath"))]
 fn spell_cancel_queued_spell(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.queued_cast = None;
+    drop_queued_cast(state)?;
     Ok(0)
 }
 

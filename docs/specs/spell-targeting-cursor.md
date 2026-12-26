@@ -42,9 +42,10 @@ VERIFIED on Forever and Mists: the client sends the cast at once, also during an
 
 - [ ] A cast waits if the running cast and the cooldown end inside the queue window. One cast waits, the last one.
 - [ ] During a longer cast it is refused with `UNIT_SPELLCAST_FAILED_QUIET`. An item does not wait for a cast.
-- [ ] After a click on the unit, `UNIT_SPELLCAST_SENT` is already sent. The cast waits for each cooldown, and it starts later without a second `UNIT_SPELLCAST_SENT`.
-- [ ] Known difference: another cast that waits sends `UNIT_SPELLCAST_SENT` when it starts, not at the press.
-- [ ] UNKNOWN: the events of a sent cast that `SpellCancelQueuedSpell` or a later cast removes from the queue. Here it has none.
+- [ ] A cast that waits sends `UNIT_SPELLCAST_SENT` at the press, or at the click on its unit, and none at its start. It keeps the unit of that moment, and its start does not touch the cursor of a later spell. The event is a message of the server (VERIFIED on Mists and Retail, answer 113, item 15), so its time is INFERRED.
+- [ ] After a click on the unit, the cast waits for each cooldown, also one longer than the queue window.
+- [ ] If the form, combat, the power or the range stops the cast at its start, it ends with `UNIT_SPELLCAST_FAILED` and `CURRENT_SPELL_CAST_CHANGED(false)`. UNKNOWN: its error text; here it has none.
+- [ ] A sent cast that `SpellCancelQueuedSpell` or a later cast removes from the queue ends with `UNIT_SPELLCAST_FAILED_QUIET`. Without an end event, the stock `/castsequence` waits for it forever.
 
 ## Auto repeat
 
@@ -101,7 +102,7 @@ Only Forever has it here, for the spells of `SpellMisc-starter-spellbook-subset.
 
 - `src/lua_api/globals/combat_verbs/targeting_cursor.rs`
 - `src/c_api/target_spell.rs`: `PendingTargetSpell`, the state
-- `src/lua_api/globals/combat_verbs.rs`: `execute_on_unit`, `ends_before_send`, `ends_on_server`, `receive_sent_cast`
+- `src/lua_api/globals/combat_verbs.rs`: `execute_on_unit`, `ends_before_send`, `receive_sent_cast`, `start_waiting_cast`
 - `src/c_api/c_spell/auto_repeat.rs`
 - `src/lua_api/globals/real/shapeshift.rs`: `cancel_active_spell`, the toggle
 - `src/lua_api/globals/real/pet_bar.rs`: `register_world_click`
