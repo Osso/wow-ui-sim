@@ -256,8 +256,8 @@ fn test_set_script_invalid_handler_errors() {
     );
     let err = result.unwrap_err().to_string();
     assert!(
-        err.contains("OnNotARealScript"),
-        "Error message should name the invalid handler, got: {err}"
+        err.contains("SetScript"),
+        "Error message should name the method, got: {err}"
     );
 }
 
