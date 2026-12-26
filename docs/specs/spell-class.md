@@ -10,7 +10,7 @@ Labels: VERIFIED means on Retail, PTR, Forever and Mists. Era and Anniversary us
 - [ ] VERIFIED: both target columns of all effects count. Arcane Explosion 1449 (targets 22 and 15) is harmful. Hex of Ravenclaw 7655 has the caster as its first target and is harmful by a later effect.
 - [ ] VERIFIED: the lists of targets differ. Target 53 is not harmful on Mists, 153 is helpful on PTR and Forever, 61 on Mists. The script has the lists.
 - Six Retail rows have a target graph, which replaces the targets of the effect. The generator does not read the graph: these rows get their class from the two targets.
-- [ ] A class that the host supplies (`A_Admin.SetSpellTargeting`; Retail, PTR and Forever) is before the table.
+- [ ] A class that the host supplies (`A_Admin.SetSpellTargeting`) is before the table, on each client and also for `IsHarmfulSpell` and `IsHelpfulSpell`.
 
 ## Readers
 

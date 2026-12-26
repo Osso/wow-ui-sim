@@ -165,3 +165,19 @@ fn the_old_globals_read_the_class_and_the_attribute() {
         assert(IsHarmfulSpell(1, "pet") == true and IsHelpfulSpell(1, "pet") == false)
         "#);
 }
+
+#[cfg(classic_client_api)]
+#[test]
+fn the_supplied_class_wins_in_the_old_globals() {
+    run(r#"
+        local function expect(harmful, helpful)
+            assert(IsHarmfulSpell(133) == harmful and C_Spell.IsSpellHarmful(133) == harmful)
+            assert(IsHelpfulSpell(133) == helpful and C_Spell.IsSpellHelpful(133) == helpful)
+        end
+        expect(true, false)
+        A_Admin.SetSpellTargeting(133, "helpful")
+        expect(false, true)
+        A_Admin.SetSpellTargeting(133, nil)
+        expect(true, false)
+        "#);
+}
