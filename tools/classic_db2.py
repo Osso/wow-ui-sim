@@ -181,7 +181,10 @@ def strip_conditionals(text):
 class SpellText:
     """Resolve spell description tokens from SpellEffect and related tables."""
 
-    TOKEN = re.compile(r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])([123])?(?![A-Za-z])")
+    # After an index any text can follow, `$s1d6`; without one a letter makes another name, `$sp`.
+    TOKEN = re.compile(
+        r"\$(?:([*/])(\d+);)?(\d*)([smoatdhnuxbSD])(?:([1-9])|(?![A-Za-z]))"
+    )
 
     EXPRESSION = re.compile(r"\$\{([^}]*)\}(?:\.(\d))?")
 

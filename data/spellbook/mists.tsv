@@ -145,7 +145,7 @@ S	122475	Throw		132324	1	0	1	0	1	6	Hurl a dagger at an enemy target.
 L	1	Arms	132355	1	71
 S	1464	Slam		132340	18	0	1	0	1	6	Slams the opponent, causing 275% weapon damage plus 1 to that target.
 S	1680	Whirlwind		132369	26	0	1	0	1	22	
-S	7384	Overpower		132223	30	0	1	0	1	6	Instantly overpower the enemy causing 105% weapon damage. Cannot be blocked, dodged or parried. Overpower has a 60% increased chance to be a critical strike.\n\nOverpower is activated by Taste for Blood.\n\nCasts of Overpower reduce the remaining cooldown of Mortal Strike by 0.11 sec.
+S	7384	Overpower		132223	30	0	1	0	1	6	Instantly overpower the enemy causing 105% weapon damage. Cannot be blocked, dodged or parried. Overpower has a 60% increased chance to be a critical strike.\n\nOverpower is activated by Taste for Blood.\n\nCasts of Overpower reduce the remaining cooldown of Mortal Strike by 0.5 sec.
 S	12294	Mortal Strike		132355	10	0	1	0	1	6	A vicious strike that deals 175% weapon damage plus 1 and causes Mortal Wounds on the target. \n\nGenerates 10 Rage.\n\n|Tinterface\icons\ability_criticalstrike.blp:24|t |cFFFFFFFFMortal Wounds|r\nGrievously wounds the target, reducing the effectiveness of any healing received for 10 sec.
 S	12328	Sweeping Strikes		132306	60	0	1	0	1	1	Your melee attacks strike an additional nearby opponent for 75% damage. Lasts 10 sec.
 S	12712	Seasoned Soldier		132400	10	0	1	1	1	1	While wielding a two-handed melee weapon, your Physical damage dealt is increased by 25%, and the Rage cost of Whirlwind and Thunder Clap are reduced by 10.
@@ -154,7 +154,7 @@ S	56636	Taste for Blood		236276	30	0	1	1	1	1	Your Mortal Strike hits grant 2 use
 S	76838	Mastery: Strikes of Opportunity		132350	80	0	1	1	1	1	Grants a 0% chance for your melee attacks to instantly trigger an additional melee attack for 55% normal damage.
 S	84615	Blood and Thunder		460957	46	0	1	1	32	1	Your Thunder Clap hits for 50% additional damage and applies Deep Wounds.
 S	86101	Plate Specialization		132748	50	0	1	1	1	1	Increases your Strength by 5% while wearing only Plate armor.
-S	86346	Colossus Smash		464973	81	0	1	0	1	6	Smashes a target for 175% weapon damage plus 1 and weakens their defenses, allowing your attacks to bypass 100% of their armor for 14 sec, and causes the Physical Vulnerability effect on the target. Bypasses less armor on players.\n\n|Tinterface\icons\ability_deathknight_brittlebones.blp:24|t |cFFFFFFFFPhysical Vulnerability|r\nWeakens the constitution of an enemy target, increasing their physical damage taken by 4% for 30 sec.
+S	86346	Colossus Smash		464973	81	0	1	0	1	6	Smashes a target for 175% weapon damage plus 1 and weakens their defenses, allowing your attacks to bypass 100% of their armor for 6 sec, and causes the Physical Vulnerability effect on the target. Bypasses less armor on players.\n\n|Tinterface\icons\ability_deathknight_brittlebones.blp:24|t |cFFFFFFFFPhysical Vulnerability|r\nWeakens the constitution of an enemy target, increasing their physical damage taken by 4% for 30 sec.
 S	118038	Die by the Sword		132336	56	0	1	0	1	1	Increases your parry chance by 100% and reduces damage taken by 20% for 8 sec.
 S	143268	Unbridled Wrath		800997	56	0	1	1	1	1	Whenever you are struck by a Stun or Immobilize effect, you generate 15 Rage over 10 sec.
 L	1	Fury	132347	2	72
@@ -169,7 +169,7 @@ S	76856	Mastery: Unshackled Fury		132344	80	0	1	1	1	1	Increases physical damage 
 S	81099	Single-Minded Fury		458974	38	0	1	1	1	1	When you dual-wield one-handed weapons, all damage is increased by 35%, and your off-hand weapon will deal an additional 35% damage.
 S	85288	Raging Blow		589119	30	0	1	0	1	6	A mighty blow that deals 190% weapon damage from both melee weapons.\n\nBecoming Enraged enables one use of Raging Blow. \n\nLimit 2 charges.
 S	86110	Plate Specialization		132738	50	0	1	1	1	1	Increases your Strength by 5% while wearing only Plate armor.
-S	86346	Colossus Smash		464973	81	0	1	0	1	6	Smashes a target for 175% weapon damage plus 1 and weakens their defenses, allowing your attacks to bypass 100% of their armor for 14 sec, and causes the Physical Vulnerability effect on the target. Bypasses less armor on players.\n\n|Tinterface\icons\ability_deathknight_brittlebones.blp:24|t |cFFFFFFFFPhysical Vulnerability|r\nWeakens the constitution of an enemy target, increasing their physical damage taken by 4% for 30 sec.
+S	86346	Colossus Smash		464973	81	0	1	0	1	6	Smashes a target for 175% weapon damage plus 1 and weakens their defenses, allowing your attacks to bypass 100% of their armor for 6 sec, and causes the Physical Vulnerability effect on the target. Bypasses less armor on players.\n\n|Tinterface\icons\ability_deathknight_brittlebones.blp:24|t |cFFFFFFFFPhysical Vulnerability|r\nWeakens the constitution of an enemy target, increasing their physical damage taken by 4% for 30 sec.
 S	100130	Wild Strike		589068	18	0	1	0	1	6	A quick strike with your off-hand weapon that deals 230% weapon damage plus 1 and causes Mortal Wounds on the target.\n\n|Tinterface\icons\ability_criticalstrike.blp:24|t |cFFFFFFFFMortal Wounds|r\nGrievously wounds the target, reducing the effectiveness of any healing received for 10 sec.
 S	118038	Die by the Sword		132336	56	0	1	0	1	1	Increases your parry chance by 100% and reduces damage taken by 20% for 8 sec.
 S	143268	Unbridled Wrath		800997	56	0	1	1	1	1	Whenever you are struck by a Stun or Immobilize effect, you generate 15 Rage over 10 sec.
@@ -180,7 +180,7 @@ S	6572	Revenge		132353	30	0	1	0	1	6	Instantly attack an enemy and two additional
 S	12975	Last Stand		135871	38	0	1	0	1	1	Increases current and maximum health by 30% for 20 sec.
 S	20243	Devastate		135291	26	0	1	0	1	6	Deals 220% weapon damage plus 2.2 and sunders the target, causing Weakened Armor.\n\nReplaces Sunder Armor.\n\n|Tinterface\icons\ability_warrior_sunder.blp:24|t |cFFFFFFFFWeakened Armor|r\nWeakens the armor of the target by 4% for 30 sec.  Stacks up to 3 times.
 S	23922	Shield Slam		134951	10	0	1	0	1	6	
-S	29144	Unwavering Sentinel		133123	10	0	1	1	1	1	Increases your total Stamina by 15%.\nReduces the chance you will be critically hit by melee attacks by 154%.\nIncreases your armor value from items by 25%.\nReduces the Rage cost of Thunder Clap by 100%.
+S	29144	Unwavering Sentinel		133123	10	0	1	1	1	1	Increases your total Stamina by 15%.\nReduces the chance you will be critically hit by melee attacks by 6%.\nIncreases your armor value from items by 25%.\nReduces the Rage cost of Thunder Clap by 100%.
 S	46953	Sword and Board		236315	50	0	1	1	1	1	Your Devastate has a 30% chance of resetting the cooldown of your Shield Slam and increasing the Rage it generates by 5. Lasts 5 sec.
 S	76857	Mastery: Critical Block		236307	80	0	1	1	1	1	Increases your chance to block by 0% and your chance to critically block by 0%.
 S	84608	Bastion of Defense		132359	60	0	1	1	1	1	Increases your block chance by 10% and your dodge chance by 2%.\n\nReduces the cooldown of your Shield Wall by 1 min.
@@ -242,15 +242,15 @@ S	85512	Tower of Radiance		236394	64	0	2	1	1	1	Healing the target of your Beacon
 S	86103	Plate Specialization	Holy, Passive	132751	50	0	2	1	1	1	Increases your Intellect by 5% while wearing only Plate armor.
 S	86669	Guardian of Ancient Kings		135919	75	0	2	0	2	47	Summons a Guardian of Ancient Kings to help you heal for 15 sec.  \n\nThe Guardian of Ancient Kings will heal the targets of your heals for an additional 100% of the amount healed and grants you 10% haste for its duration.
 S	88821	Daybreak		134909	56	0	2	1	1	1	
-S	112859	Holy Insight		135977	10	0	2	1	1	1	Increases the effectiveness of your healing by 4006% and your Word of Glory, Eternal Flame and Light of Dawn by 4009%.\n\nIncreases your mana pool by 400%.\n\nAllows 50% of your mana regeneration from Spirit to continue while in combat.\n\nIncreases your chance to hit with Holy Shock, Judgment, and Denounce by 4004%.\n\nGrants hit and expertise equal to 26% Spirit gained from items or effects while outside of Arenas and Battlegrounds.
+S	112859	Holy Insight		135977	10	0	2	1	1	1	Increases the effectiveness of your healing by 25% and your Word of Glory, Eternal Flame and Light of Dawn by 50%.\n\nIncreases your mana pool by 400%.\n\nAllows 50% of your mana regeneration from Spirit to continue while in combat.\n\nIncreases your chance to hit with Holy Shock, Judgment, and Denounce by 15%.\n\nGrants hit and expertise equal to 50% Spirit gained from items or effects while outside of Arenas and Battlegrounds.
 L	2	Protection	236264	2	66
 S	26573	Consecration		135926	34	0	2	0	2	1	Consecrates the land beneath you, causing 9 Holy damage over 9 sec to enemies who enter the area.
 S	31850	Ardent Defender		135870	70	0	2	0	1	1	Reduce damage taken by 20% for 10 sec. While Ardent Defender is active, the next attack that would otherwise kill you will instead cause you to be healed for 15% of your maximum health.
 S	31935	Avenger's Shield		135874	10	0	2	0	2	6	Hurls your shield at an enemy target, dealing 440 to 536 Holy damage, silencing and interrupting spellcasting for 3 sec, and then jumping to additional nearby enemies.\n\nAffects 3 total targets.
-S	53592	Guarded by the Light		236267	10	0	2	1	1	1	Increases your total Stamina by 25% and your block chance by 506%.\n\nReduces the chance you will be critically hit by melee attacks by 505%.\n\nWord of Glory is no longer on the global cooldown.\n\nYour spell power is now equal to 50% of your attack power, and you no longer benefit from other sources of spell power.\n\nGrants 15% of your maximum mana every 2 sec.
+S	53592	Guarded by the Light		236267	10	0	2	1	1	1	Increases your total Stamina by 25% and your block chance by 10%.\n\nReduces the chance you will be critically hit by melee attacks by 6%.\n\nWord of Glory is no longer on the global cooldown.\n\nYour spell power is now equal to 50% of your attack power, and you no longer benefit from other sources of spell power.\n\nGrants 15% of your maximum mana every 2 sec.
 S	53595	Hammer of the Righteous		236253	20	0	2	0	1	6	
 S	53600	Shield of the Righteous		236265	40	0	2	0	2	6	
-S	76671	Mastery: Divine Bulwark		135923	80	0	2	1	1	1	Increases the damage reduction of your Shield of the Righteous by 04%, adds 0% to your Bastion of Glory, and increases your chance to block melee attacks by 0%.
+S	76671	Mastery: Divine Bulwark		135923	80	0	2	1	1	1	Increases the damage reduction of your Shield of the Righteous by 0%, adds 0% to your Bastion of Glory, and increases your chance to block melee attacks by 0%.
 S	84839	Vengeance		136129	10	0	2	1	1	1	Each time you take damage, you gain 1.8% of the unmitigated damage taken as attack power for 20 sec.
 S	85043	Grand Crusader		133176	50	0	2	1	1	1	When you dodge or parry a melee attack you have a 30% chance of refreshing the cooldown on your next Avenger's Shield and causing it to generate a charge of Holy Power if used within 6 sec.
 S	86102	Plate Specialization	Protection, Passive	132750	50	0	2	1	1	1	Increases your Stamina by 5% while wearing only Plate armor.
@@ -262,7 +262,7 @@ L	2	Retribution	135873	3	70
 S	879	Exorcism		135903	46	0	2	0	2	6	Forcefully attempt to expel the evil from the target with a blast of Holy Light. Causes 1 Holy damage and generates a charge of Holy Power.
 S	20164	Seal of Justice		135971	70	0	2	0	2	1	Fills you with Holy Light, causing melee attacks to deal 20% additional Holy damage and reduce the target's movement speed by 50% for 8 sec.
 S	53385	Divine Storm		236250	34	0	2	0	2	22	
-S	53503	Sword of Light		236263	10	0	2	1	1	1	Increases the damage you deal with two-handed melee weapons by 30%.\n\nYour spell power is now equal to 50% of your attack power, and you no longer benefit from other sources of spell power.\n\nGrants 6% of your maximum mana every 2 sec.\n\nIncreases the healing done by Word of Glory by 60% and Flash of Light by 506%.
+S	53503	Sword of Light		236263	10	0	2	1	1	1	Increases the damage you deal with two-handed melee weapons by 30%.\n\nYour spell power is now equal to 50% of your attack power, and you no longer benefit from other sources of spell power.\n\nGrants 6% of your maximum mana every 2 sec.\n\nIncreases the healing done by Word of Glory by 60% and Flash of Light by 100%.
 S	53595	Hammer of the Righteous		236253	20	0	2	0	1	6	
 S	76672	Mastery: Hand of Light		236248	80	0	2	1	1	1	Your Crusader Strike, Hammer of the Righteous, Hammer of Wrath, Templar's Verdict and Divine Storm deal 0% additional damage as Holy damage.
 S	84963	Inquisition		461858	81	0	2	0	2	1	Consumes up to 3 Holy Power to increase your Holy Damage by 30% and critical strike chance by 10%. Lasts 20 sec per charge of Holy Power consumed.
@@ -352,7 +352,7 @@ S	3674	Black Arrow		136181	50	0	4	0	32	6	Fires a Black Arrow at the target, deal
 S	19387	Entrapment		136100	55	0	4	1	1	1	When your Ice Trap or Snake Trap are triggered you entrap all afflicted targets, preventing them from moving for 4 sec.
 S	53301	Explosive Shot		236178	10	0	4	0	4	6	
 S	56343	Lock and Load		236185	43	0	4	1	1	1	You have a 100% chance when you trap a target with Freezing Trap or Ice Trap, and a 20% chance when your Black Arrow deals damage to cause your next two Explosive Shots to cost no Focus and trigger no cooldown. Effect lasts for 12 sec and cannot occur more often than once every 10 sec.
-S	63458	Trap Mastery		132149	64	0	4	1	1	1	Reduces the cooldown of all traps and Black Arrow by 0.034 sec, and provides additional benefits on each Trap:\n\nIce Trap and Freezing Trap - Increases duration by 30%.\n\nExplosive Trap and Black Arrow - Increases periodic damage done by 30%.\n\nSnake Trap - Increases number of snakes summoned by 4.
+S	63458	Trap Mastery		132149	64	0	4	1	1	1	Reduces the cooldown of all traps and Black Arrow by 6 sec, and provides additional benefits on each Trap:\n\nIce Trap and Freezing Trap - Increases duration by 30%.\n\nExplosive Trap and Black Arrow - Increases periodic damage done by 30%.\n\nSnake Trap - Increases number of snakes summoned by 4.
 S	76658	Mastery: Essence of the Viper		135833	80	0	4	1	1	1	Increases all magical damage you deal by 0%.
 S	77767	Cobra Shot		461114	81	0	4	0	8	6	Deals 77% weapon damage in the form of Nature damage and increases the duration of your Serpent Sting on the target by 6 sec. Generates 14 Focus.\n\nUseable while moving.
 S	82834	Improved Serpent Sting		132204	70	0	4	1	1	1	Increases the damage of your Serpent Sting by 50%, and causes it to also deal instant damage equal to 15% of its total periodic effect.
@@ -422,7 +422,7 @@ S	121152	Blindside		236274	70	0	8	1	1	1	Performing a successful Mutilate has a 3
 L	4	Combat	132090	2	260
 S	13750	Adrenaline Rush		136206	40	0	8	0	1	1	Increases your Energy regeneration rate by 100% and your melee attack speed by 20% for 15 sec. \nWhile Adrenaline Rush is active, the global cooldown of Sinister Strike, Revealing Strike, Eviscerate, Slice and Dice, and Rupture reduced by 0.2 sec
 S	13852	Ambidexterity		132147	10	0	8	1	1	1	Increases the damage you deal with your off-hand weapon by 75%.
-S	13877	Blade Flurry		132350	10	0	8	0	1	1	While active, your attacks strike up to 204 additional nearby opponents for 40% of normal damage, but Energy regeneration is reduced by 20%. Lasts until canceled.
+S	13877	Blade Flurry		132350	10	0	8	0	1	1	While active, your attacks strike up to 4 additional nearby opponents for 40% of normal damage, but Energy regeneration is reduced by 20%. Lasts until canceled.
 S	14161	Ruthlessness		132122	32	0	8	1	1	1	Gives your finishing moves a 20% chance per combo point to add a combo point to your target.
 S	35551	Combat Potency		135673	30	0	8	1	1	1	Gives your successful off-hand melee attacks and Main Gauche attacks a chance to generate 15 Energy.  Slower off-hand weapons have a proportionally higher chance to trigger Combat Potency.
 S	51690	Killing Spree		236277	80	0	8	0	1	1	Step through the shadows to an enemy within 10 yards, attacking it every 0.5 sec with both weapons until 7 assaults are made, and increasing all damage done by 50% for the duration. Cannot hit invisible or stealthed targets.\n\n|CFFFFFFFFBlade Flurry Effect:|R Killing Spree will teleport to and damage a nearby enemy target every 0.5 sec instead of focusing on your primary target.
@@ -434,7 +434,7 @@ S	84654	Bandit's Guile		236278	60	0	8	1	1	1	Your training allows you to recogniz
 L	4	Subtlety	132320	3	261
 S	53	Backstab		132090	40	0	8	0	1	6	Backstab the target, causing 380% weapon damage plus 1 to the target.  Must be behind the target.  Requires a dagger in the main hand.  Awards 1 combo point.
 S	14183	Premeditation		136183	30	0	8	0	1	6	When used, adds 2 combo points to your target.  You must add to or use those combo points within 18 sec or the combo points are lost.
-S	16511	Hemorrhage		136168	10	0	8	0	1	6	An instant strike that deals 160% weapon damage (232% if a dagger is equipped), causing profuse bleeding that deals an additional 04% of the direct strike's damage over 24 sec.  Awards 1 combo point.\n\nReplaces Sinister Strike.
+S	16511	Hemorrhage		136168	10	0	8	0	1	6	An instant strike that deals 160% weapon damage (232% if a dagger is equipped), causing profuse bleeding that deals an additional 50% of the direct strike's damage over 24 sec.  Awards 1 combo point.\n\nReplaces Sinister Strike.
 S	31220	Sinister Calling		132305	10	0	8	1	1	1	Increases your total Agility by 30%.
 S	31223	Master of Subtlety		132299	10	0	8	1	1	1	Attacks made while stealthed and for 6 seconds after breaking stealth cause an additional 10% damage.
 S	51701	Honor Among Thieves		236275	50	0	8	1	1	1	When any player in your party or raid critically hits with a spell or ability, you gain a combo point on your current target.  This effect cannot occur more than once every 2 seconds, and can only occur while you are in combat.
@@ -521,11 +521,11 @@ S	108968	Void Shift		537079	87	0	16	0	32	57	You and the currently targeted party
 S	122098	Divine Fury		135971	16	0	16	1	1	1	Increases your chance to hit with Penance, Smite, Power Word: Solace, Cascade, Divine Star, Halo, and Holy Fire by 15%.
 S	126135	Lightwell		135980	36	0	16	0	2	87	Creates a Holy Lightwell.  Every 1 sec the Lightwell will attempt to heal party and raid members lower than 50% health for 1 every 2 sec for 6 sec.  Attacks done to the target equal to 30% of your total health will cancel the effect. Lightwell lasts for 3 min or until 15 heals are expended.
 L	5	Shadow	136207	3	258
-S	2944	Devouring Plague		252997	21	0	16	0	32	6	Consumes all of the caster's Shadow Orbs to deal 14 Shadow damage and an additional 15 Shadow damage every 1 sec for 6 sec. Also heals the caster for 1% of their maximum health when it deals periodic damage.\n\nDamage and healing increased based on the number of Shadow Orbs consumed.
+S	2944	Devouring Plague		252997	21	0	16	0	32	6	Consumes all of the caster's Shadow Orbs to deal 0 Shadow damage and an additional 0 Shadow damage every 1 sec for 6 sec. Also heals the caster for 1% of their maximum health when it deals periodic damage.\n\nDamage and healing increased based on the number of Shadow Orbs consumed.
 S	8092	Mind Blast		136224	21	0	16	0	32	6	Blasts the target for 1 Shadow damage and generates 1 Shadow Orb.
 S	15286	Vampiric Embrace		136230	78	0	16	0	32	1	Fills you with the embrace of Shadow energy, causing you and your allies to be healed for 50% of any single-target Shadow spell damage you deal, split evenly between them. Lasts 15 sec.
 S	15407	Mind Flay		136208	10	0	16	0	32	6	Assault the target's mind with Shadow energy, causing 30 Shadow damage over 3 sec and slowing their movement speed by 50%.
-S	15473	Shadowform		136200	24	0	16	0	32	1	Assume a Shadowform, increasing your Shadow damage by 25%, increasing your armor by 07%, and increasing all party and raid members spell haste by 5%. However, you may not cast Holy spells except for Renew, Prayer of Mending, and Leap of Faith while in this form.
+S	15473	Shadowform		136200	24	0	16	0	32	1	Assume a Shadowform, increasing your Shadow damage by 25%, increasing your armor by 100%, and increasing all party and raid members spell haste by 5%. However, you may not cast Holy spells except for Renew, Prayer of Mending, and Leap of Faith while in this form.
 S	15487	Silence		458230	52	0	16	0	32	6	Silences the target, preventing them from casting spells for 5 sec.  Non-player victim spellcasting is also interrupted for 3 sec.
 S	34914	Vampiric Touch		135978	28	0	16	0	32	6	Causes 5 Shadow damage over 15 sec. Each time Vampiric Touch deals damage the caster gains 2% of maximum mana.
 S	47573	Spiritual Precision		135898	10	0	16	1	1	1	Grants hit equal to any Spirit gained from items or effects.
@@ -549,9 +549,9 @@ S	47476	Strangulate		136214	58	0	32	0	32	6	Shadowy tendrils constrict an enemy's
 S	47528	Mind Freeze		237527	57	0	32	0	16	6	Smash the target's mind with cold, interrupting spellcasting and preventing any spell in that school from being cast for 4 sec.
 S	47541	Death Coil		136145	55	0	32	0	32	25	
 S	47568	Empower Rune Weapon		135372	76	0	32	0	1	1	Empower your rune weapon, immediately activating all your runes and generating 25 Runic Power.
-S	48263	Blood Presence		135770	57	0	32	0	1	1	You assume the presence of Blood, increasing Stamina by 08%, increasing base armor by 06%, and reducing damage taken by 10%. Threat generation is also significantly increased.\n\nOnly one Presence may be active at a time, and assuming a new Presence will consume any stored Runic Power.
+S	48263	Blood Presence		135770	57	0	32	0	1	1	You assume the presence of Blood, increasing Stamina by 25%, increasing base armor by 55%, and reducing damage taken by 10%. Threat generation is also significantly increased.\n\nOnly one Presence may be active at a time, and assuming a new Presence will consume any stored Runic Power.
 S	48265	Unholy Presence		135775	64	0	32	0	32	1	You are infused with unholy fury, increasing haste by 10%, and movement speed by 15%.\n\nOnly one Presence may be active at a time, and assuming a new Presence will consume any stored Runic Power.
-S	48266	Frost Presence		135773	55	0	32	0	16	1	Strengthens you with the presence of Frost, increasing Runic Power generation by 20%, and reducing the duration of effects that remove control of your character by 205%.  \n\nOnly one Presence may be active at a time, and assuming a new Presence will consume any stored Runic Power.
+S	48266	Frost Presence		135773	55	0	32	0	16	1	Strengthens you with the presence of Frost, increasing Runic Power generation by 20%, and reducing the duration of effects that remove control of your character by 20%.  \n\nOnly one Presence may be active at a time, and assuming a new Presence will consume any stored Runic Power.
 S	48707	Anti-Magic Shell		136120	68	0	32	0	32	1	Surrounds the Death Knight in an Anti-Magic Shell, absorbing 75% of damage dealt by harmful spells (up to a maximum of 50% of the Death Knight's health) and preventing application of harmful magical effects.  Damage absorbed generates Runic Power. Lasts 5 sec.
 S	48721	Blood Boil		237513	56	0	32	0	32	22	
 S	48792	Icebound Fortitude		237525	62	0	32	0	1	1	The Death Knight freezes his blood to become immune to Stun effects and reduce all damage taken by 20% for 12 sec.
@@ -577,7 +577,7 @@ S	49509	Scent of Blood		132284	62	0	32	1	1	1	Your successful main-hand autoattac
 S	49542	Blood Parasite		136211	66	0	32	1	32	1	Your melee attacks have a 10% chance to spawn a Bloodworm.  The Bloodworm attacks your enemies, gorging itself with blood until it bursts to heal nearby allies.  Lasts up to 20 sec.
 S	50029	Veteran of the Third War		136005	55	0	32	1	1	1	Increases your total Stamina by 9% and your chance to dodge by 2%.
 S	50034	Blood Rites		237515	55	0	32	1	32	1	Whenever you hit with Death Strike, the Frost and Unholy Runes will become Death Runes when they activate. Death Runes count as a Blood, Frost or Unholy Rune.\n\nAdditionally, increases the damage of your Death Strike by 40%.
-S	50371	Improved Blood Presence		135770	64	0	32	1	1	1	Increases your rune regeneration by 20% and reduces the chance that you will be critically hit by melee attacks while in Blood Presence by 205%.
+S	50371	Improved Blood Presence		135770	64	0	32	1	1	1	Increases your rune regeneration by 20% and reduces the chance that you will be critically hit by melee attacks while in Blood Presence by 6%.
 S	55050	Heart Strike		135675	60	0	32	0	1	6	
 S	55233	Vampiric Blood		136168	76	0	32	0	1	1	Temporarily grants the Death Knight 15% of maximum health and increases the amount of health received from healing spells and effects by 25% for 10 sec.  After the effect expires, the health is lost.
 S	56222	Dark Command		136088	58	0	32	0	1	6	Commands the target to attack you, and increases threat that you generate against the target by 200% for 3 sec.
@@ -670,7 +670,7 @@ S	116956	Grace of Air		136046	80	0	64	1	1	1	Empowering winds swirl around the Sh
 S	120668	Stormlash Totem		538575	78	0	64	0	8	43	Summons an Air Totem with 5 health at the feet of the caster, empowering allies within 40 yards with lightning.  While empowered, allies' spells and attacks will trigger bursts of electricity, dealing additional Nature damage to their target. Lasts 10 sec.
 S	450762	Ancestral Vision		237576	44	0	0	0	8	119	Brings all dead party and raid members back to life with 35% health and 35% mana. Cannot be cast in combat or while in a battleground or arena.
 L	7	Elemental	136048	1	262
-S	16164	Elemental Focus		136170	40	0	64	1	1	1	When you land a non-periodic critical strike with a Fire, Frost, or Nature damage spell, you enter a Clearcasting state.\n\nThe Clearcasting state reduces the mana cost of your next 2 damage or healing spells by 25%, increases spell damage done by 20%, and increases single-target healing done by 254%.
+S	16164	Elemental Focus		136170	40	0	64	1	1	1	When you land a non-periodic critical strike with a Fire, Frost, or Nature damage spell, you enter a Clearcasting state.\n\nThe Clearcasting state reduces the mana cost of your next 2 damage or healing spells by 25%, increases spell damage done by 20%, and increases single-target healing done by 50%.
 S	29000	Elemental Reach		136099	10	0	64	1	1	1	Increases the range of your Lightning Bolt, Chain Lightning, and Lava Burst spells by 10 yards, and increases the range of your Shock spells and Searing Totem by 15 yards.
 S	30674	Elemental Precision		136028	10	0	64	1	1	1	Grants Hit equal to any Spirit gained from items or effects.
 S	30823	Shamanistic Rage		136088	65	0	64	0	1	1	Reduces all damage taken by 30% and causes your skills, totems, and offensive spells to consume no mana for 15 sec. This spell is usable while stunned.
@@ -707,7 +707,7 @@ S	331	Healing Wave		136052	20	0	64	0	8	45	Heals a friendly target for 34 to 44.
 S	974	Earth Shield		136089	26	0	64	0	8	21	
 S	16190	Mana Tide Totem		135861	56	0	64	0	8	42	Summons a Water Totem with 10% of the caster's health at the feet of the caster for 16 sec.  Party and raid members within 40 yards of the totem gain 200% of the caster's Spirit (excluding short-duration Spirit bonuses).
 S	16196	Resurgence		132315	40	0	64	1	1	1	While Water Shield is active, you recover mana when your direct healing spells have a critical effect.  You regain 40 mana from a Healing Wave or Greater Healing Wave critical, 24 mana from a Healing Surge, Riptide, or Unleash Life critical, and 13.32 mana from a Chain Heal critical.
-S	16213	Purification		135865	10	0	64	1	1	1	Increases the effectiveness of your healing spells by 25%,  the healing done by your Water Totems by an additional 50%, and the healing done by your Healing Rain by an additional 254%.\n\nIn addition, heals you cast increase allies' maximum health by 10% of the amount healed, up to a maximum of 10% of their health.
+S	16213	Purification		135865	10	0	64	1	1	1	Increases the effectiveness of your healing spells by 25%,  the healing done by your Water Totems by an additional 50%, and the healing done by your Healing Rain by an additional 100%.\n\nIn addition, heals you cast increase allies' maximum health by 10% of the amount healed, up to a maximum of 10% of their health.
 S	51505	Lava Burst		237582	34	0	64	0	4	6	You hurl molten lava at the target, dealing 1 Fire damage.  Lava Burst will always deal a critical strike.  If your Flame Shock is on the target, Lava Burst will deal 50% additional damage.
 S	51558	Ancestral Awakening		237571	34	0	64	1	1	1	When you critically heal with a single-target direct heal, you summon an ancestral spirit to aid you, instantly healing the most injured party or raid target within 40 yards for 30% of the amount healed.
 S	51564	Tidal Waves		237590	50	0	64	1	1	1	When you cast Chain Heal or Riptide, you gain the Tidal Waves effect, which reduces the cast time of your Healing Wave and Greater Healing Wave spells by 30% and increases the critical effect chance of your Healing Surge spell by 30%. 2 charges.
@@ -869,7 +869,7 @@ S	108558	Nightfall		136223	54	0	256	1	1	1	Your most recently applied Corruption 
 S	113860	Dark Soul: Misery		463284	84	0	256	0	32	1	Infuses your soul with the misery of fallen foes, increasing spell haste by 30% for 20 sec.
 S	141931	Soulburn: Soul Swap		460857	79	0	256	1	1	1	Grants the Soulburn empowerment to your Soul Swap.\n\nSoul Swap will instantly apply your Corruption, Unstable Affliction, and Agony to your current target without requiring them to be removed from a previous target.
 L	9	Demonology	136172	2	266
-S	1949	Hellfire		135818	22	0	256	0	4	1	Ignites the area surrounding the caster, causing 1 Fire damage to himself and 1 Fire damage to all nearby enemies every 1 sec.  Lasts 14 sec.\n\nGenerates 10 Demonic Fury per second plus 14 Demonic Fury per second on secondary targets.
+S	1949	Hellfire		135818	22	0	256	0	4	1	Ignites the area surrounding the caster, causing 1 Fire damage to himself and 1 Fire damage to all nearby enemies every 1 sec.  Lasts 14 sec.\n\nGenerates 10 Demonic Fury per second plus 3 Demonic Fury per second on secondary targets.
 S	6353	Soul Fire		135808	13	0	256	0	4	6	Burn the enemy's soul, causing 1 Fire damage.\n\nSoul Fire always critically strikes. In addition, the damage is increased by your critical strike chance.
 S	30146	Summon Felguard	Summon	136216	42	0	256	0	32	32	Summons a Felguard under the command of the Warlock.\n\nFelguard are powerful melee fighters who excel against multiple targets and reduce healing received by their target.
 S	77219	Mastery: Master Demonologist		136203	80	0	256	1	1	1	Increases the damage done by your demon servants by 0%.\n\nIncreases the damage you deal in caster form by 0%.\n\nIncreases the damage you deal while in Metamorphosis form by 0%.
@@ -919,7 +919,7 @@ S	100784	Blackout Kick		574575	7	0	512	0	1	6
 S	100787	Tiger Palm		606551	3	0	512	0	1	6	
 S	101546	Spinning Crane Kick		606543	46	0	512	0	1	1	
 S	101643	Transcendence		627608	87	0	0	0	1	1	You split your body and spirit, leaving your spirit behind for 15 min.\n\nUse Transcendence: Transfer to swap locations with your spirit.
-S	103985	Stance of the Fierce Tiger	Stance	611420	1	0	512	0	1	1	Increases your movement speed by 05%, increases damage done by 10% and increases the amount of Chi generated by your Jab and Expel Harm abilities by 04.
+S	103985	Stance of the Fierce Tiger	Stance	611420	1	0	512	0	1	1	Increases your movement speed by 10%, increases damage done by 10% and increases the amount of Chi generated by your Jab and Expel Harm abilities by 1.
 S	109132	Roll		574574	5	0	512	0	1	1	Roll a short distance.
 S	115072	Expel Harm		627486	26	0	512	0	8	1	
 S	115078	Paralysis		629534	44	0	512	0	1	6	You cause the target's muscles to contract, incapacitating them for 40 sec. If done from behind the target, the duration is increased 50%. Only one target can be victim to Paralysis at any given time.\n\nAny damage taken will cancel the effect.
@@ -939,7 +939,7 @@ S	117952	Crackling Jade Lightning		606542	54	0	0	0	8	6
 S	119996	Transcendence: Transfer		237585	87	0	0	0	1	1	Your body and spirit swap locations.
 S	124334	Swift Reflexes	Passive	132171	23	0	0	1	1	1	
 S	126892	Zen Pilgrimage		775462	20	0	0	0	8	1	Your spirit travels to the Peak of Serenity in Pandaria, leaving your body behind. \n\nUse Zen Pilgrimage again to return near to where you were.
-S	137562	Nimble Brew		839394	30	0	0	0	1	1	Clears you of all root, stun, fear and horror effects and reduces the duration of future such effects by 1004% for 6 sec.
+S	137562	Nimble Brew		839394	30	0	0	0	1	1	Clears you of all root, stun, fear and horror effects and reduces the duration of future such effects by 60% for 6 sec.
 S	1245934	Reawaken		608952	44	0	0	0	8	119	Brings all dead party and raid members back to life with 35% health and 35% mana. Cannot be cast in combat or while in a battleground or arena.
 L	10	Brewmaster	608951	1	268
 S	115069	Stance of the Sturdy Ox	Brewmaster Stance	611419	10	0	512	0	1	1	
@@ -1018,7 +1018,7 @@ S	5176	Wrath		535045	1	0	0	0	8	6	Causes 1 Nature damage to the target.
 S	5185	Healing Touch		136041	26	0	0	0	8	21	Heals a friendly target for 37 to 51.
 S	5215	Prowl		514640	6	0	0	0	1	1	Allows the Druid to prowl around, but reduces movement speed by 30%.  Lasts until cancelled.  Using this ability activates Cat Form.
 S	5225	Track Humanoids		132328	36	0	0	0	1	1	Shows the location of all nearby humanoids on the minimap.
-S	5487	Bear Form	Shapeshift	132276	8	0	0	0	1	1	Shapeshift into Bear Form, increasing armor contribution from cloth and leather items by 120% and Stamina by 40%.\n\nSignificantly increases threat generation, causes Agility to increase attack power, increases haste and critical strike from items by 1004%, and also protects the caster from Polymorph effects and allows the use of various bear abilities.\n\nRage is set to 10 upon shifting into Bear Form.\n\nThe act of shapeshifting frees the caster of movement impairing effects.
+S	5487	Bear Form	Shapeshift	132276	8	0	0	0	1	1	Shapeshift into Bear Form, increasing armor contribution from cloth and leather items by 120% and Stamina by 40%.\n\nSignificantly increases threat generation, causes Agility to increase attack power, increases haste and critical strike from items by 50%, and also protects the caster from Polymorph effects and allows the use of various bear abilities.\n\nRage is set to 10 upon shifting into Bear Form.\n\nThe act of shapeshifting frees the caster of movement impairing effects.
 S	6795	Growl		132270	8	0	0	0	1	6	Taunts the target to attack you, and increases threat that you generate against the target by 200% for 3 sec.
 S	6807	Maul		132136	8	0	0	0	1	6	Maul the target for 110% weapon damage.\n\nDeals 20% additional damage against bleeding targets.\n\nUse when you have more Rage than you can spend.
 S	8921	Moonfire		136096	3	0	0	0	64	6	Burns the enemy for 1 Arcane damage and then an additional 7 Arcane damage over 14 sec.
@@ -1093,7 +1093,7 @@ S	1079	Rip		132152	20	0	1024	0	1	6
 S	2782	Remove Corruption		135952	22	0	1024	0	64	21	Nullifies corrupting effects on the friendly target, removing all Curse and Poison effects.
 S	5229	Enrage		132126	76	0	1024	0	1	1	Generates 20 Rage, and then generates an additional 10 Rage over 10 sec.
 S	6785	Ravage		132141	54	0	1024	0	1	6	Ravage the target, causing 950% damage plus 1 to the target.  Must be prowling and behind the target.  Awards 1 combo point.\n\nRavage has a 50% increased chance to critically strike targets with over 80% health.
-S	16931	Thick Hide		134355	14	0	1024	1	1	1	Increases the armor bonus of Bear Form to 330%, reduces all magical damage taken by 25%, reduces all physical damage taken by 65%, and reduces the chance you'll be critically hit by attacks by 6%.\n\nAlso reduces the cooldown on Barkskin by 0.01 sec.
+S	16931	Thick Hide		134355	14	0	1024	1	1	1	Increases the armor bonus of Bear Form to 330%, reduces all magical damage taken by 25%, reduces all physical damage taken by 12%, and reduces the chance you'll be critically hit by attacks by 6%.\n\nAlso reduces the cooldown on Barkskin by 30 sec.
 S	17007	Leader of the Pack		136112	46	0	1024	1	1	1	While in Bear Form or Cat Form, increases critical strike chance of all party and raid members within 100 yards by 5%.\n\nAlso causes your melee critical strikes to heal you for 4% of your health and energize you for 8% of your mana.  This effect cannot occur more than once every 6 sec.
 S	33873	Nurturing Instinct		132130	34	0	1024	1	1	1	Increases your Nature spell power by 100% of your Agility.
 S	48484	Infected Wounds		236158	40	0	1024	1	1	1	Your Shred, Ravage, Maul, and Mangle attacks cause an Infected Wound in the target. The Infected Wound reduces the movement speed of the target by 50%.  Lasts 12 sec.
