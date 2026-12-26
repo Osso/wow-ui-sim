@@ -87,6 +87,12 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [x] A spell ID that the client does not have and a name without a spell start no cast and send
   no event (INFERRED). `data/spell_ids/` has the IDs of the client's `SpellName` table. Test:
   `a_spell_that_does_not_exist_casts_nothing`.
+- [ ] Mists and Retail: `CastSpellByID` and a spell slot in `UseAction` do nothing for a spell
+  that neither the player nor the pet knows: no event, no error, no return value (clean room
+  answer 287: VERIFIED on Retail; on Mists the silent end is INFERRED). The replacement of a
+  known spell is cast. The other clients were not checked and still cast the spell. Known gaps:
+  the exception list of the client (INFERRED: the spells of the scenario step) and the slot
+  subtypes that skip the test. Tests: `tests/combat_verbs.rs`, module `unknown_spells`.
 - [x] A spell of the client without a simulator record (most item spells and recipes) is cast with
   its own time. Its name comes from the item and recipe data; without a name there it is
   `Spell <ID>`. Known gaps: its icon is the question mark, it counts as a spell without a target,

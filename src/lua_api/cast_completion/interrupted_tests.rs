@@ -5,6 +5,7 @@ use crate::lua_api::WowLuaEnv;
 fn listen_for_cancellation(env: &WowLuaEnv) {
     env.exec(
         r#"
+        A_Admin.LearnSpell(82326)
         cancellationEvents = {}
         cancellationListener = CreateFrame("Frame")
         for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_INTERRUPTED",

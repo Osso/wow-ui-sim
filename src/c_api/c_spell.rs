@@ -445,6 +445,19 @@ pub(crate) fn effective_player_spell(sim: &crate::lua_api::SimState, spell_id: u
         .unwrap_or(spell_id)
 }
 
+/// Whether `spell_id` replaces a spell that the current player knows.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) fn replaces_known_spell(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
+    let supplied = sim.spell_override_observations.iter();
+    let mut bases = supplied
+        .filter(|&(_, &replacement)| replacement == spell_id)
+        .map(|(request, _)| request.spell_id);
+    bases.any(|base| {
+        crate::lua_api::globals::spellbook_data::player_knows_spell(sim, base)
+            && effective_player_spell(sim, base) == spell_id
+    })
+}
+
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_override_spell(state: &mut LuaState) -> LuaResult<u32> {
     let request = read_override_request(state)?;

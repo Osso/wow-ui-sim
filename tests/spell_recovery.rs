@@ -279,6 +279,7 @@ fn caster_with_two_charges() -> WowLuaEnv {
     let (spell, seconds) = TWO_CHARGES;
     env.state().borrow_mut().action_bars.insert(17, spell);
     run(&env, &format!("SPELL, SECONDS = {spell}, {seconds}"));
+    run(&env, "A_Admin.LearnSpell(SPELL)");
     run(&env, CHARGE_HELPERS);
     env
 }
@@ -378,6 +379,7 @@ fn the_spells_of_a_charge_category_share_the_charges() {
         &env,
         r#"
         TargetUnit("enemy1")
+        A_Admin.LearnSpell(17962)
         CastSpellByID(17962)
         assert(C_Spell.GetSpellCharges(108685).currentCharges == 1)
         local current, maximum, start, duration, rate = GetSpellCharges(108685)

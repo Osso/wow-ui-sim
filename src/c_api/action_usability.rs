@@ -55,6 +55,12 @@ pub(crate) fn is_member(sim: &SimState, spell_id: u32) -> bool {
     knows(sim, spell_id) || knows(sim, replacement(sim, spell_id))
 }
 
+/// Whether `CastSpellByID` and a spell slot in `UseAction` try the cast. A refused spell gives
+/// no event and no error. The client also accepts the spell that replaces a known one.
+pub(crate) fn may_cast(sim: &SimState, spell_id: u32) -> bool {
+    !ACTIVE.refuses_unknown_casts() || is_member(sim, spell_id) || is_replacement(sim, spell_id)
+}
+
 fn knows(sim: &SimState, spell_id: u32) -> bool {
     let pet_knows = || {
         sim.pet
@@ -70,10 +76,20 @@ fn replacement(sim: &SimState, spell_id: u32) -> u32 {
     crate::c_api::c_spell::effective_player_spell(sim, spell_id)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_replacement(sim: &SimState, spell_id: u32) -> bool {
+    crate::c_api::c_spell::replaces_known_spell(sim, spell_id)
+}
+
 /// These clients have no spell replacement input in the simulator.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn replacement(_sim: &SimState, spell_id: u32) -> u32 {
     spell_id
+}
+
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+fn is_replacement(_sim: &SimState, _spell_id: u32) -> bool {
+    false
 }
 
 #[cfg(modern_retail_api)]

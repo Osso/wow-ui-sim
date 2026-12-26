@@ -457,7 +457,8 @@ mod mists {
             CastSpellByID(42955)
             CastSpell(slot, "spell")
             C_SpellBook.CastSpellBookItem(slot, Enum.SpellBookSpellBank.Player)
-            assert(#sent == 0 and #failed == 3 and failed[1] == 42955, #sent .. " " .. #failed)
+            -- CastSpellByID of an unknown spell sends no event (clean room answer 287).
+            assert(#sent == 0 and #failed == 2 and failed[1] == 42955, #sent .. " " .. #failed)
             A_Admin.SetPlayerLevel(38)
             CastSpellByID(42955)
             assert(#sent == 1 and sent[1] == 42955, #sent .. " " .. #failed)

@@ -32,6 +32,7 @@
 //! stub_nil entries that slipped through the stubs pass.
 
 use crate::c_api::action_macros::find_mount_spell;
+use crate::c_api::action_usability::may_cast;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
@@ -726,7 +727,9 @@ fn dispatch_nonmacro_action_slot(
     let Some(spell_id) = spell_id else {
         return Ok(false);
     };
-    execute_spell_on_optional_unit(state, spell_id, unit)?;
+    if may_cast(&*borrow_state(state)?, spell_id) {
+        execute_spell_on_optional_unit(state, spell_id, unit)?;
+    }
     Ok(true)
 }
 
@@ -752,13 +755,15 @@ fn integer_table_entry(
         .unwrap_or(Val::Nil)
 }
 
-/// `CastSpellByID(spellId [, unit])` — set `SimState.casting` to the spell.
+/// `CastSpellByID(spellId [, unit])` — set `SimState.casting` to the spell. See [`may_cast`].
 pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = stack_u32(state, 1) else {
         return Ok(0);
     };
     let unit = Option::<String>::from_stack(state, 2)?;
-    execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
+    if may_cast(&*borrow_state(state)?, spell_id) {
+        execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
+    }
     Ok(0)
 }
 

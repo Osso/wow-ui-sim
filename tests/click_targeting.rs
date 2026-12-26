@@ -393,7 +393,7 @@ fn use_action_instant_spell_succeeds() {
         env.exec("TargetUnit('party1')").expect("target");
 
         // Judgement
-        env.exec("A_Admin.SetActionSlot(2, 20271)")
+        env.exec("A_Admin.LearnSpell(20271) A_Admin.SetActionSlot(2, 20271)")
             .expect("place the instant spell");
         env.exec("UseAction(2)").expect("UseAction(2)");
 

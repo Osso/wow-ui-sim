@@ -170,10 +170,11 @@ fn assert_casts(spell: &ClientSpell) {
             frame:SetScript("OnEvent", function(_, event)
                 table.insert(events, (event:gsub("UNIT_SPELLCAST_", "")))
             end)
-            CastSpellByID({})
+            A_Admin.LearnSpell({id})
+            CastSpellByID({id})
             return table.concat(events, " ")
             "#,
-            spell.id
+            id = spell.id
         ))
         .expect("CastSpellByID");
     if spell.millis == 0 {
@@ -455,6 +456,8 @@ fn successive_casts_advance_cast_id() {
     let (id1, id2): (f64, f64) = env
         .eval(&format!(
             r#"
+            A_Admin.LearnSpell({first})
+            A_Admin.LearnSpell({second})
             CastSpellByID({first})
             local castId1 = select({identity_slot}, UnitCastingInfo("player"))
             assert(SpellStopCasting())
@@ -575,6 +578,7 @@ fn a_cast_during_the_global_cooldown_is_refused() {
     // Moonfire has the global cooldown and no other cooldown on every client.
     env.exec(
         r#"
+        A_Admin.LearnSpell(8921)
         CastSpellByID(8921)
         CastSpellByID(8921)
         assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
@@ -608,6 +612,7 @@ fn an_instant_spell_on_the_player_starts_the_global_cooldown_and_waits_for_it() 
     let env = env_with_enemy();
     env.exec(
         r#"
+        A_Admin.LearnSpell(8921)
         CastSpellByID(642)
         CastSpellByID(8921)
         assert(eventNames() == "SENT,SUCCEEDED,FAILED", eventNames())
@@ -631,6 +636,7 @@ fn a_spell_without_the_global_cooldown_neither_starts_it_nor_waits() {
     let env = env_with_enemy();
     env.exec(
         r#"
+        A_Admin.LearnSpell(8921)
         CastSpellByID(53600)
         CastSpellByID(8921)
         -- More than SpellQueueWindow is left: the cast is refused, not queued.
@@ -658,6 +664,8 @@ fn a_cast_puts_the_spells_of_its_category_on_cooldown() {
     let env = env_with_enemy();
     env.exec(
         r#"
+        A_Admin.LearnSpell(8042)
+        A_Admin.LearnSpell(8050)
         CastSpellByID(8042)
         A_Admin.AdvanceTime(2)
         CastSpellByID(8050)
@@ -687,6 +695,7 @@ fn a_cast_without_enough_mana_is_refused() {
     let env = env_with_enemy();
     env.exec(&format!(
         r#"
+        A_Admin.LearnSpell({spell})
         A_Admin.SetPlayerPower({cost} - 1, 10000, 0)
         CastSpellByID({spell})
         assert(eventNames() == "FAILED", eventNames())
@@ -711,6 +720,7 @@ fn a_cast_without_enough_rage_is_refused() {
     let env = env_with_enemy();
     env.exec(&format!(
         r#"
+        A_Admin.LearnSpell(1464)
         A_Admin.SetPlayerPower({rage} - 1, 100, 1)
         CastSpellByID(1464)
         assert(eventNames() == "FAILED", eventNames())
@@ -817,6 +827,79 @@ fn a_cast_on_the_target_of_the_target_uses_its_guid() {
         "#,
     )
     .unwrap();
+}
+
+/// Fireball, which a paladin does not know (clean room answer 287).
+#[cfg(any(feature = "client-retail", feature = "client-mists"))]
+mod unknown_spells {
+    use super::*;
+
+    fn env_with_fireball_slot() -> WowLuaEnv {
+        let env = env_with_enemy();
+        env.exec(
+            r#"
+            A_Admin.SetPlayerPower(100000, 100000, 0)
+            A_Admin.SetActionSlot(1, 133)
+            uiErrors = 0
+            local watcher = CreateFrame("Frame")
+            watcher:RegisterEvent("UI_ERROR_MESSAGE")
+            watcher:SetScript("OnEvent", function() uiErrors = uiErrors + 1 end)
+            "#,
+        )
+        .unwrap();
+        env
+    }
+
+    #[test]
+    fn an_unknown_spell_does_nothing_by_id_and_from_a_slot() {
+        env_with_fireball_slot()
+            .exec(
+                r##"
+                assert(C_Spell.GetSpellInfo(133).name == "Fireball")
+                assert(select("#", CastSpellByID(133)) == 0)
+                assert(select("#", UseAction(1)) == 0)
+                assert(eventNames() == "" and uiErrors == 0, eventNames())
+                assert(UnitCastingInfo("player") == nil)
+                "##,
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn a_learned_spell_is_cast_by_id_and_from_a_slot() {
+        env_with_fireball_slot()
+            .exec(
+                r#"
+                A_Admin.LearnSpell(133)
+                for _, cast in ipairs({
+                    function() CastSpellByID(133) end,
+                    function() UseAction(1) end,
+                }) do
+                    castEvents = {}
+                    cast()
+                    assert(eventNames() == "SENT,START", eventNames())
+                    assert(SpellStopCasting())
+                    A_Admin.SetGCD(0)
+                end
+                "#,
+            )
+            .unwrap();
+    }
+
+    /// Only Retail has the replacement input. The base spell is Flash of Light.
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn the_replacement_of_a_known_spell_is_cast() {
+        env_with_fireball_slot()
+            .exec(
+                r#"
+                A_Admin.SetSpellOverrideObservation(19750, 0, true, 0, 133)
+                CastSpellByID(133)
+                assert(eventNames() == "SENT,START", eventNames())
+                "#,
+            )
+            .unwrap();
+    }
 }
 
 #[test]

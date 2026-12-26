@@ -302,6 +302,13 @@ impl ClientProfile {
         matches!(self, Self::Mists | Self::Retail)
     }
 
+    /// `CastSpellByID` and a spell slot in `UseAction` do nothing for a spell that the player
+    /// does not know (clean room answer 287: VERIFIED on Retail, the silent end INFERRED on
+    /// Mists). The other clients were not checked.
+    pub const fn refuses_unknown_casts(self) -> bool {
+        matches!(self, Self::Mists | Self::Retail)
+    }
+
     /// Wrath ships no Edit Mode; the other clients publish the layouts at world entry.
     pub const fn publishes_edit_mode_layouts(self) -> bool {
         !matches!(self, Self::Wrath)

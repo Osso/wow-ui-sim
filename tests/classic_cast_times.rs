@@ -177,7 +177,7 @@ fn spell_stop_casting_does_not_end_auto_attack() {
 #[test]
 fn a_ten_second_spell_is_not_instant() {
     let env = caster();
-    run(&env, "CastSpellByID(8690)");
+    run(&env, "A_Admin.LearnSpell(8690) CastSpellByID(8690)");
     assert_eq!(casting_spell(&env), Some(8690));
     run(
         &env,
@@ -206,7 +206,7 @@ fn the_cooldown_of_hearthstone_starts_when_its_cast_is_complete() {
     } else {
         3600.0
     };
-    run(&env, "CastSpellByID(8690)");
+    run(&env, "A_Admin.LearnSpell(8690) CastSpellByID(8690)");
     assert_eq!(cooldown_seconds(&env, 8690), None);
     run(&env, "A_Admin.AdvanceTime(11)");
     tick_casting(&env);

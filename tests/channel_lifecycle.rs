@@ -175,6 +175,7 @@ fn channel_replacement_callbacks_preserve_new_modes_and_cancel_spec() {
     env.exec(r#"
         assert(UnitChannelInfo('player') == nil and UnitCastingInfo('player') ~= nil)
         A_Admin.StartChannel(15407, 'Channel', '', 10)
+        A_Admin.LearnSpell(82326)
         CastSpellByID(82326)
         assert(UnitChannelInfo('player') == nil and select(9, UnitCastingInfo('player')) == 82326)
         A_Admin.StartChannel(15407, 'Channel', '', 10)
