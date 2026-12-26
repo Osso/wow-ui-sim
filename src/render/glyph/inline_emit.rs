@@ -440,6 +440,7 @@ mod tests {
     /// Nothing but the steps of the letters follows whole pixels.
     const SMOOTH: LineRule = LineRule::Smooth {
         px_per_unit: 1.0,
+        face_ratio: 1.0,
         drawn: true,
     };
     const GLYPHS: i32 = 7;

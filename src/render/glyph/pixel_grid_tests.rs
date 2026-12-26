@@ -12,8 +12,11 @@ use iced::{Point, Rectangle, Size};
 const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
 
 fn smooth(px_per_unit: f32) -> LineRule {
-    let drawn = true;
-    LineRule::Smooth { px_per_unit, drawn }
+    LineRule::Smooth {
+        px_per_unit,
+        face_ratio: 1.0,
+        drawn: true,
+    }
 }
 
 /// The top left of each glyph of `text` in picture pixels, at the font size of
@@ -73,7 +76,11 @@ fn assert_moved(from: &[[f32; 2]], to: &[[f32; 2]], by: [f32; 2]) {
 fn a_fractional_top_moves_all_letters_to_the_next_pixel_row() {
     let text = "Requires Level 90";
     // Also after a changed `SetTextHeight` (answer 289).
-    for rule in [PIXEL, LineRule::Scaled { px_per_unit: 1.0 }] {
+    let scaled = LineRule::Scaled {
+        px_per_unit: 1.0,
+        face_ratio: 1.0,
+    };
+    for rule in [PIXEL, scaled] {
         let whole = corners(text, Point::ORIGIN, rule, 1.0);
         assert!(whole.iter().flatten().all(|value| value.fract() == 0.0));
         let fractional = corners(text, Point::new(0.625, 0.625), rule, 1.0);

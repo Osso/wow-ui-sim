@@ -36,11 +36,20 @@ impl Frame {
     /// The line rule that measures the text of this frame, for a size in units
     /// of `px_per_unit` screen pixels.
     pub fn line_rule(&self, px_per_unit: f32) -> LineRule {
+        let face_ratio = self
+            .loaded_font_size
+            .map_or(1.0, |loaded| f64::from(loaded) / f64::from(self.font_size));
         if self.font_string_smooth_scaling {
-            let drawn = false;
-            LineRule::Smooth { px_per_unit, drawn }
+            LineRule::Smooth {
+                px_per_unit,
+                face_ratio,
+                drawn: false,
+            }
         } else if self.font_string_exact_line_height {
-            LineRule::Exact { px_per_unit }
+            LineRule::Exact {
+                px_per_unit,
+                face_ratio,
+            }
         } else {
             LineRule::Pixel { px_per_unit }
         }
@@ -51,13 +60,30 @@ impl Frame {
     /// line exact and leaves the drawn one on whole pixels (answer 289).
     pub fn drawn_line_rule(&self, px_per_unit: f32) -> LineRule {
         match self.line_rule(px_per_unit) {
-            LineRule::Exact { .. } => LineRule::Scaled { px_per_unit },
-            LineRule::Smooth { .. } => {
-                let drawn = true;
-                LineRule::Smooth { px_per_unit, drawn }
-            }
+            LineRule::Exact { face_ratio, .. } => LineRule::Scaled {
+                px_per_unit,
+                face_ratio,
+            },
+            LineRule::Smooth { face_ratio, .. } => LineRule::Smooth {
+                px_per_unit,
+                face_ratio,
+                drawn: true,
+            },
             rule => rule,
         }
+    }
+
+    /// Load a font of `size`.
+    pub fn load_font_size(&mut self, size: f32) {
+        self.font_size = size;
+        self.loaded_font_size = None;
+    }
+
+    /// A changed `SetTextHeight` value: the loaded face stays (answer 288).
+    pub fn scale_text_to_height(&mut self, height: f32) {
+        self.loaded_font_size.get_or_insert(self.font_size);
+        self.font_size = height;
+        self.font_string_exact_line_height = true;
     }
 
     /// `SetSmoothScaling` and XML `smoothScaling`. Only `true` changes the line

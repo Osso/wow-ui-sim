@@ -32,7 +32,11 @@ impl TextFace<'_> {
     /// The room of the outline before the first letter, in the units of the
     /// size (answer 214).
     pub(crate) fn outline_start(&self) -> f32 {
-        outline_pad(self.outline) as f32 / self.rule.px_per_unit()
+        let Some(pixels) = font_pixels(self.size, self.rule) else {
+            return 0.0;
+        };
+        let pad = outline_pad(self.outline) as f32;
+        pad * pixels.drawn / pixels.face / self.rule.px_per_unit()
     }
 }
 

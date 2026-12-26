@@ -6,29 +6,44 @@ const MIN_FACE_PIXELS: f32 = 2.0;
 const MAX_FACE_PIXELS: f32 = 256.0;
 
 /// How the lines and letters of a text follow its font size. `px_per_unit` is
-/// the screen pixels per unit of the font size.
+/// the screen pixels per unit of the font size, `face_ratio` the size that the
+/// face is loaded in per font size: not 1 after a changed `SetTextHeight`, which
+/// keeps the face (answer 288).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LineRule {
     /// A line is the face height, a whole number of screen pixels.
     Pixel { px_per_unit: f32 },
     /// As `Pixel`, for drawn text that is scaled from its face after a changed
     /// `SetTextHeight`: the limits of a face do not apply.
-    Scaled { px_per_unit: f32 },
+    Scaled { px_per_unit: f32, face_ratio: f64 },
     /// Measures such text: the font size and the spacing as given, without
     /// rounding, and the letters of `Scaled`.
-    Exact { px_per_unit: f32 },
+    Exact { px_per_unit: f32, face_ratio: f64 },
     /// Smooth scaling: nothing follows whole pixels but the steps of the
     /// letters, and those only when `drawn`.
-    Smooth { px_per_unit: f32, drawn: bool },
+    Smooth {
+        px_per_unit: f32,
+        face_ratio: f64,
+        drawn: bool,
+    },
 }
 
 impl LineRule {
     pub fn px_per_unit(self) -> f32 {
         match self {
             Self::Pixel { px_per_unit }
-            | Self::Scaled { px_per_unit }
-            | Self::Exact { px_per_unit }
+            | Self::Scaled { px_per_unit, .. }
+            | Self::Exact { px_per_unit, .. }
             | Self::Smooth { px_per_unit, .. } => px_per_unit,
+        }
+    }
+
+    fn face_ratio(self) -> f64 {
+        match self {
+            Self::Pixel { .. } => 1.0,
+            Self::Scaled { face_ratio, .. }
+            | Self::Exact { face_ratio, .. }
+            | Self::Smooth { face_ratio, .. } => face_ratio,
         }
     }
 }
@@ -37,6 +52,7 @@ impl Hash for LineRule {
     fn hash<H: Hasher>(&self, state: &mut H) {
         std::mem::discriminant(self).hash(state);
         self.px_per_unit().to_bits().hash(state);
+        self.face_ratio().to_bits().hash(state);
         matches!(self, Self::Smooth { drawn: true, .. }).hash(state);
     }
 }
@@ -57,7 +73,10 @@ pub fn font_pixels(size: f32, rule: LineRule) -> Option<FontPixels> {
         return None;
     }
     let whole = (exact + 0.5).floor();
-    let face = whole.clamp(MIN_FACE_PIXELS, MAX_FACE_PIXELS);
+    // In f64: a face of exactly half a pixel must not lose its half to the ratio.
+    let loaded = f64::from(size) * rule.face_ratio() * f64::from(rule.px_per_unit());
+    let face = (loaded as f32 + 0.5).floor();
+    let face = face.clamp(MIN_FACE_PIXELS, MAX_FACE_PIXELS);
     let drawn = match rule {
         LineRule::Pixel { .. } => face,
         // A shaped line needs a height.
@@ -83,7 +102,7 @@ pub fn line_metrics(size: f32, spacing: f32, rule: LineRule) -> Option<LineMetri
             height: size,
             spacing,
         },
-        LineRule::Pixel { px_per_unit } | LineRule::Scaled { px_per_unit } => LineMetrics {
+        LineRule::Pixel { px_per_unit } | LineRule::Scaled { px_per_unit, .. } => LineMetrics {
             height: pixels.drawn / px_per_unit,
             spacing: ceil_to_pixel(spacing, px_per_unit),
         },
@@ -101,7 +120,7 @@ pub fn line_height(size: f32, rule: LineRule) -> Option<f32> {
 pub fn baseline_offset(line_height: f32, ascender_share: f32, rule: LineRule) -> f32 {
     match rule {
         LineRule::Exact { .. } | LineRule::Smooth { .. } => line_height * ascender_share,
-        LineRule::Pixel { px_per_unit } | LineRule::Scaled { px_per_unit } => {
+        LineRule::Pixel { px_per_unit } | LineRule::Scaled { px_per_unit, .. } => {
             (line_height * px_per_unit * ascender_share + 0.5).floor() / px_per_unit
         }
     }
@@ -141,22 +160,55 @@ mod tests {
     fn pixel_spacing_rounds_up_and_exact_keeps_both_values() {
         let pixel = line_metrics(12.0, 1.2, LineRule::Pixel { px_per_unit: 1.0 }).unwrap();
         assert_eq!((pixel.height, pixel.spacing), (12.0, 2.0));
-        let scaled = |size| line_metrics(size, 1.2, LineRule::Scaled { px_per_unit: 1.0 }).unwrap();
+        let (px_per_unit, face_ratio) = (1.0, 1.0);
+        let rule = LineRule::Scaled {
+            px_per_unit,
+            face_ratio,
+        };
+        let scaled = |size| line_metrics(size, 1.2, rule).unwrap();
         assert_eq!((scaled(13.2).height, scaled(13.2).spacing), (13.0, 2.0));
         assert_eq!(scaled(300.0).height, 300.0);
-        let exact = line_metrics(13.2, 1.2, LineRule::Exact { px_per_unit: 1.0 }).unwrap();
+        let rule = LineRule::Exact {
+            px_per_unit,
+            face_ratio,
+        };
+        let exact = line_metrics(13.2, 1.2, rule).unwrap();
         assert_eq!((exact.height, exact.spacing), (13.2, 1.2));
     }
 
     #[test]
     fn only_smooth_text_is_scaled_to_a_part_of_a_pixel() {
-        let px_per_unit = 1.0;
+        let (px_per_unit, face_ratio) = (1.0, 10.0 / 13.2);
         let at = |rule| font_pixels(13.2, rule).map(|pixels| (pixels.face, pixels.drawn));
         assert_eq!(at(LineRule::Pixel { px_per_unit }), Some((13.0, 13.0)));
-        assert_eq!(at(LineRule::Scaled { px_per_unit }), Some((13.0, 13.0)));
-        assert_eq!(at(LineRule::Exact { px_per_unit }), Some((13.0, 13.0)));
+        let scaled = LineRule::Scaled {
+            px_per_unit,
+            face_ratio,
+        };
+        assert_eq!(at(scaled), Some((10.0, 13.0)));
+        let exact = LineRule::Exact {
+            px_per_unit,
+            face_ratio,
+        };
+        assert_eq!(at(exact), Some((10.0, 13.0)));
         let drawn = true;
-        let smooth = LineRule::Smooth { px_per_unit, drawn };
-        assert_eq!(at(smooth), Some((13.0, 13.2)));
+        let smooth = LineRule::Smooth {
+            px_per_unit,
+            face_ratio,
+            drawn,
+        };
+        assert_eq!(at(smooth), Some((10.0, 13.2)));
+    }
+
+    #[test]
+    fn a_kept_face_of_half_a_pixel_still_rounds_up() {
+        // 12 units are 22.5 pixels on a screen 1440 pixels high.
+        for height in [13.0, 13.2, 17.7, 30.1_f32] {
+            let rule = LineRule::Scaled {
+                px_per_unit: 1.875,
+                face_ratio: 12.0 / f64::from(height),
+            };
+            assert_eq!(font_pixels(height, rule).unwrap().face, 23.0, "{height}");
+        }
     }
 }

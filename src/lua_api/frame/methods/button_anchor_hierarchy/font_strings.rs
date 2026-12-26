@@ -624,7 +624,7 @@ fn apply_font_string_template_font(
         .as_ref()
         .and_then(|font_height| font_height.value())
     {
-        fontstring.font_size = height as f32;
+        fontstring.load_font_size(height as f32);
         fontstring.own_font_property(FontProperties::FONT);
     }
     if let Some(flags) = template.xml_font_flags() {
@@ -831,7 +831,7 @@ pub(crate) fn apply_font_object_snapshot(
         fontstring.font = Some(path.clone());
     }
     if let Some(height) = fields.font_size {
-        fontstring.font_size = height;
+        fontstring.load_font_size(height);
     }
     if let Some(spacing) = fields.spacing {
         fontstring.text_line_spacing = fontstring.stored_line_spacing(spacing);

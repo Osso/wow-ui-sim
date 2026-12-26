@@ -476,8 +476,11 @@ fn smooth_scaling_wrapped_render_and_cached_measurement_agree() {
         let rendered_height = last - first + line_height;
         let px_per_unit = atlas.line_px_per_unit();
         let rule = if smooth {
-            let drawn = true;
-            LineRule::Smooth { px_per_unit, drawn }
+            LineRule::Smooth {
+                px_per_unit,
+                face_ratio: 1.0,
+                drawn: true,
+            }
         } else {
             LineRule::Pixel { px_per_unit }
         };

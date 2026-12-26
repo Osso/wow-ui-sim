@@ -387,7 +387,7 @@ fn apply_font_args(
         let current = frame.font.as_deref();
         !current.is_some_and(|current| same_font_file(current, new))
     });
-    let size = size.filter(|&s| frame.font_size != s);
+    let size = size.filter(|&s| frame.font_size != s || frame.loaded_font_size.is_some());
     let parsed = flags.map(|f| crate::widget::FontFlags::from_wow_str(&f));
     let flags_changed = parsed.filter(|&p| p != frame.font_flags);
     let changed = file_changed || size.is_some() || flags_changed.is_some();
@@ -395,7 +395,7 @@ fn apply_font_args(
         frame.font = Some(f);
     }
     if let Some(s) = size {
-        frame.font_size = s;
+        frame.load_font_size(s);
     }
     if let Some(p) = flags_changed {
         frame.font_flags = p;
@@ -446,13 +446,13 @@ pub(crate) fn set_font_height(state: &mut LuaState) -> LuaResult<u32> {
     apply_font_height(state, false)
 }
 
-/// As `SetFontHeight`, and a changed height turns the pixel rounding of the
-/// line height off for good (answer 211).
+/// Scales the text to a changed height without a new font face (answer 288). It
+/// turns the pixel rounding of the line height off for good (answer 211).
 pub(crate) fn set_text_height(state: &mut LuaState) -> LuaResult<u32> {
     apply_font_height(state, true)
 }
 
-fn apply_font_height(state: &mut LuaState, exact_when_changed: bool) -> LuaResult<u32> {
+fn apply_font_height(state: &mut LuaState, keeps_face: bool) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let Val::Num(height) = stack_val(state, 2) else {
         return Ok(0);
@@ -462,11 +462,15 @@ fn apply_font_height(state: &mut LuaState, exact_when_changed: bool) -> LuaResul
     let Some(frame) = sim.widgets.get_mut(id) else {
         return Ok(0);
     };
-    if frame.font_size == height {
+    let loads_face = !keeps_face && frame.loaded_font_size.is_some();
+    if frame.font_size == height && !loads_face {
         return Ok(0);
     }
-    frame.font_size = height;
-    frame.font_string_exact_line_height |= exact_when_changed;
+    if keeps_face {
+        frame.scale_text_to_height(height);
+    } else {
+        frame.load_font_size(height);
+    }
     drop(sim);
     refresh_after_measurement_input_change(state, id, MeasurementInputChange::FontResource);
     Ok(0)

@@ -98,6 +98,7 @@ macro_rules! frame_defaults {
                 shadow_offset: (0.0, 0.0),
                 font: None,
                 font_size: 14.0,
+                loaded_font_size: None,
                 font_outline: TextOutline::None,
                 font_flags: FontFlags::default(),
                 justify_h: TextJustify::Center,

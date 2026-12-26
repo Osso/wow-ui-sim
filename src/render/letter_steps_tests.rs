@@ -75,14 +75,40 @@ fn an_outline_adds_its_room_at_both_ends() {
 #[test]
 fn scaled_text_rounds_each_step_only_when_drawn() {
     let mut fonts = fonts();
+    let (px_per_unit, face_ratio) = (1.0, 1.0);
     let smooth = |drawn| LineRule::Smooth {
-        px_per_unit: 1.0,
+        px_per_unit,
+        face_ratio,
         drawn,
     };
     // The face has 10 px, the text 10.4.
     for (rule, step) in [(smooth(true), 8.0), (smooth(false), 8.32)] {
         let width = fonts.measure_text_advance(("A", Some('V')), &plain(10.4, rule));
         assert_near(width, step, &format!("{rule:?}"));
+    }
+}
+
+/// `SetTextHeight` keeps the face: 13 px text of the steps of 10 px (answers 288
+/// and 289).
+#[test]
+fn text_of_another_height_scales_the_steps_of_its_face() {
+    let mut fonts = fonts();
+    let (px_per_unit, face_ratio) = (1.0, 10.0 / 13.0);
+    let drawn = LineRule::Scaled {
+        px_per_unit,
+        face_ratio,
+    };
+    let measured = LineRule::Exact {
+        px_per_unit,
+        face_ratio,
+    };
+    // 8 * 1.3 and 7 * 1.3.
+    for (rule, [av, va]) in [(drawn, [10.0, 9.0]), (measured, [10.4, 9.1])] {
+        let face = plain(13.0, rule);
+        for (letter, next, step) in [("A", 'V', av), ("V", 'A', va)] {
+            let width = fonts.measure_text_advance((letter, Some(next)), &face);
+            assert_near(width, step, &format!("{rule:?} {letter}"));
+        }
     }
 }
 
