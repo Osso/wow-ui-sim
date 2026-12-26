@@ -10,7 +10,7 @@ Each client reads the name, the subtext, the icon, the school and the first targ
 - Other Retail data files use other builds: 12.1.5.70688, 12.1.5.70391 (for example `crates/sim-data/data/traits.rs`), 12.1.5.70575 (`item_effects_retail.rs`), 12.1.5.70448 and 12.1.5.70961. The provenance of each file names its build. A spell of one file can thus be absent from another.
 - `spell_lookup::{get_spell_name, get_spell_icon, spell_exists}` are the lookups. [Item spells](item-spell-query.md), [mount links](retail-mount-journal-link.md) and [encounter events](encounter-event-records.md) also use them. On Forever a spell that the host supplies is before the table.
 - `spells::get_spell` gives the record of a spell: the row of the table, with an empty text or 0 where the client has no value. No client gets the value of another client.
-- `spell_lookup::has_flag` gives an attribute of the table on every client: passive, trade spell, ranged auto attack.
+- `spell_lookup::has_flag` gives an attribute of the table on every client: passive, trade spell, ranged auto attack. A spell that the Forever host supplies has the same flags: VERIFIED for all 74 spells of the cache (build 1.60.1.70685, the only one that is accepted), whose whole records also agree with the table.
 
 ## Behavior
 
@@ -36,5 +36,5 @@ A spell exists if the table has a row for it. Clean-room answers 294 to 297 give
 
 - [ ] `IsSpellDataCached` is true and the description is empty for a spell without a text in our data. The empty text is a gap of the data, not a load state.
 - [ ] `SpellXSpellVisual` icons are not read. VERIFIED (data): they would change the icon of 77 spells on Retail and on PTR, most with a condition on the caster, and of 2 on Era and Forever (436516, 425187).
-- [ ] `C_Spell.IsSpellHarmful` and `IsSpellHelpful` use one rule: first target 1 (the caster) is helpful, each other spell is harmful. This is a known fault: a heal on an ally gives harmful. The globals `IsHarmfulSpell` and `IsHelpfulSpell` are false without a supplied class. Clean room question 324 asks for the native rule; it is not changed before the answer.
+- [ ] `C_Spell.IsSpellHarmful` and `IsSpellHelpful` use one rule: first target 1 (the caster) is helpful, each other spell is harmful. This is a known fault: a heal on an ally gives harmful. The globals `IsHarmfulSpell` and `IsHelpfulSpell` are false without a supplied class. The rule reads only the first effect, and so does `spell_target_type`, which asks for an enemy only for the targets 6, 24 and 104. Thus these spells cast without a target: Arcane Missiles 5143 (target 1 on Era, Anniversary and Forever), Hunter's Mark 1130 (target 25 there), Kill Command 34026 (target 1 on Wrath) and Empower Rune Weapon 47568 (target 1 on Wrath and Mists). 5143, 34026 and 47568 had the Retail target 6 before and needed an enemy. Clean room question 324 asks for the native rule; it is not changed before the answer, and must be repaired before this work goes to master.
 - [ ] Special icons of Attack, ranged and pet family spells (answer 295) are not modeled here.

@@ -19,8 +19,8 @@ fn dangling_trait_spells() -> BTreeSet<u32> {
         .collect()
 }
 
-/// The trait table of Mists, Wrath, Era and Anniversary is that of Retail, with 5,607 spells. These
-/// clients have few of them.
+/// KNOWN FAULT: Mists, Wrath, Era and Anniversary use the trait table of Retail, with 5,607 spells.
+/// These clients have few of them, so their counts below pin that fault and not native data.
 const DANGLING_COUNT: usize = if cfg!(feature = "client-mists") {
     5206
 } else if cfg!(feature = "client-wrath") {
