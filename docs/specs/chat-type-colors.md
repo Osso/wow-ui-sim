@@ -27,7 +27,7 @@ User changes:
 - [ ] A `ChangeChatColor` color stays through later sends, and `C_ChatInfo.GetColorForChatType` returns it. Without a change it returns the client's color; it returns nil for an unknown type.
 - [ ] **INFERRED:** `ChangeChatColor` sends `UPDATE_CHAT_COLOR` for its type. The chat frames recolor the stored lines of that type only.
 - [ ] `ResetChatWindows` (every client) restores the client colors and sends all the events again. **VERIFIED** on Mists, **INFERRED** on the other clients.
-- [ ] `ResetChatColors` (every client but Forever and Wrath) restores the client colors and sends no event, so the chat frames keep their colors until the next send. **VERIFIED** on Mists, **INFERRED** on Retail.
+- [ ] `ResetChatColors` (every client but Wrath) restores the client colors and sends no event, so the chat frames keep their colors until the next send. **VERIFIED** on Mists, **INFERRED** on the others.
 - [ ] **UNKNOWN:** whether a reset clears the class-color flags. The simulator keeps them.
 
 Chat-type ids:
