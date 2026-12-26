@@ -1080,7 +1080,6 @@ fn no_values() -> LuaResult<u32> {
 
 #[cfg(all(test, modern_retail_api))]
 mod tests {
-    use super::*;
     use crate::lua_api::state_types::{AzeriteEssenceInfo, AzeriteEssenceMilestoneInfo};
 
     #[test]

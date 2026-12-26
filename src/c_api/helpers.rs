@@ -461,10 +461,9 @@ fn ensure_table_at_parent(state: &mut LuaState, parent: GcRef<Table>, name: &str
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        ensure_namespace_pair, register_namespace_function_with_flags,
-        register_namespace_value_with_flags,
-    };
+    #[cfg(feature = "client-retail")]
+    use super::ensure_namespace_pair;
+    use super::{register_namespace_function_with_flags, register_namespace_value_with_flags};
     use crate::lua_api::WowLuaEnv;
     use crate::lua_api::methods::{registry_get, table_get_static};
     use rilua::vm::state::LuaState;

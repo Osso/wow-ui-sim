@@ -7,9 +7,9 @@ const ROOT: &str = "Blizzard_ArtifactUI";
 const ARTIFACT_ICON: &str = "Interface/Icons/inv_sword_2h_artifactashbringer_d_01";
 
 // ArtifactUI vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
+retail_ptr_forever_toc_fixture! {
 /// INFERRED (clean room answer 311): the client does not have `C_ArtifactRelicForgeUI`, so
 /// `Blizzard_ArtifactUI.lua:115` raises an error before it shows the panel.
-retail_ptr_forever_toc_fixture! {
 #[test]
 fn artifact_update_when_hidden_raises_the_stock_error() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {
