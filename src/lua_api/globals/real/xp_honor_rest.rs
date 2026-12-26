@@ -5,7 +5,7 @@
 //! mode cluster). Honor and trial unit probes treat unit tokens other than
 //! `"player"` as nil/0 — the simulator only models the local player here.
 //!
-//! Globals registered:
+//! Globals registered (Wrath has only the rest, level and honor functions):
 //!
 //! - `GetXPExhaustion()` → rest XP (nil when none).
 //! - `GetRestState()` → `(state, name, multiplier)`.
@@ -168,7 +168,7 @@ fn get_expansion_trial_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-/// No stock 3.3.5 file uses these five functions.
+/// No stock 3.3.5 file uses these ten functions.
 fn register_account_type_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
@@ -178,6 +178,19 @@ fn register_account_type_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsRestrictedAccount", is_restricted_account)?;
     LuaApiMut::register_function(lua, "IsExpansionTrial", is_expansion_trial)?;
     LuaApiMut::register_function(lua, "GetExpansionTrialInfo", get_expansion_trial_info)?;
+    LuaApiMut::register_function(lua, "GetRestrictedAccountData", get_restricted_account_data)?;
+    LuaApiMut::register_function(lua, "UnitTrialXP", unit_trial_xp)?;
+    LuaApiMut::register_function(lua, "UnitTrialBankedLevels", unit_trial_banked_levels)?;
+    LuaApiMut::register_function(
+        lua,
+        "GameLimitedMode_IsBankedXPActive",
+        game_limited_mode_is_banked_xp_active,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "GameLimitedMode_GetLevelLimit",
+        game_limited_mode_get_level_limit,
+    )?;
     Ok(())
 }
 
@@ -191,21 +204,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         "IsPlayerAtEffectiveMaxLevel",
         is_player_at_effective_max_level,
     )?;
-    LuaApiMut::register_function(
-        lua,
-        "GameLimitedMode_IsBankedXPActive",
-        game_limited_mode_is_banked_xp_active,
-    )?;
-    LuaApiMut::register_function(
-        lua,
-        "GameLimitedMode_GetLevelLimit",
-        game_limited_mode_get_level_limit,
-    )?;
     LuaApiMut::register_function(lua, "UnitHonor", unit_honor)?;
     LuaApiMut::register_function(lua, "UnitHonorMax", unit_honor_max)?;
-    LuaApiMut::register_function(lua, "UnitTrialXP", unit_trial_xp)?;
-    LuaApiMut::register_function(lua, "UnitTrialBankedLevels", unit_trial_banked_levels)?;
-    LuaApiMut::register_function(lua, "GetRestrictedAccountData", get_restricted_account_data)?;
     register_account_type_apis(lua)?;
     Ok(())
 }

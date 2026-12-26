@@ -54,7 +54,7 @@ const RETAIL_PTR_FOREVER_PROFILES: &[ClientProfile] = &[
     ClientProfile::Ptr,
     ClientProfile::WowForever,
 ];
-const UNIT_IN_SUBGROUP_PROFILES: &[ClientProfile] = &[
+const NON_WRATH_PROFILES: &[ClientProfile] = &[
     ClientProfile::Retail,
     ClientProfile::Ptr,
     ClientProfile::Mists,
@@ -481,8 +481,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitInSubgroup",
-        UNIT_IN_SUBGROUP_PROFILES,
-        UNIT_IN_SUBGROUP_PROFILES,
+        NON_WRATH_PROFILES,
+        NON_WRATH_PROFILES,
         "src/lua_api/globals/group_queries.rs:153",
     ),
     unit_global(
@@ -1027,15 +1027,15 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitTrialBankedLevels",
-        ALL_PROFILES,
-        ALL_PROFILES,
-        "src/lua_api/globals/real/xp_honor_rest.rs:149",
+        NON_WRATH_PROFILES,
+        NON_WRATH_PROFILES,
+        "src/lua_api/globals/real/xp_honor_rest.rs (register_account_type_apis)",
     ),
     unit_global(
         "UnitTrialXP",
-        ALL_PROFILES,
-        ALL_PROFILES,
-        "src/lua_api/globals/real/xp_honor_rest.rs:148",
+        NON_WRATH_PROFILES,
+        NON_WRATH_PROFILES,
+        "src/lua_api/globals/real/xp_honor_rest.rs (register_account_type_apis)",
     ),
     unit_global(
         "UnitUsesAmmo",

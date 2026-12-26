@@ -74,6 +74,8 @@ fn get_net_stats_returns_four_zeros() {
     assert_eq!(latency_world, 0.0);
 }
 
+/// No stock 3.3.5 file uses it, so Wrath does not have it.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_restricted_account_data_returns_safe_caps() {
     let env = env();

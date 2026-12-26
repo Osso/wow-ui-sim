@@ -28,7 +28,9 @@ fn account_type_queries_describe_a_full_account_by_default() {
     let probe = if cfg!(feature = "client-wrath") {
         r#"
         for _, name in ipairs({"IsTrialAccount", "IsVeteranTrialAccount", "IsRestrictedAccount",
-            "IsExpansionTrial", "GetExpansionTrialInfo"}) do
+            "IsExpansionTrial", "GetExpansionTrialInfo", "GetRestrictedAccountData",
+            "UnitTrialXP", "UnitTrialBankedLevels", "GameLimitedMode_IsBankedXPActive",
+            "GameLimitedMode_GetLevelLimit"}) do
             assert(rawget(_G, name) == nil, name)
         end
         "#

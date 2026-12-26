@@ -101,7 +101,7 @@ print(UnitSex("player"))    -- 3
 
 ## A_Admin.SetAccountType(account)
 
-Supplies account state on every client except Wrath: no stock 3.3.5 file uses the five trial and restriction queries, so Wrath has neither them nor this input. The Era, Anniversary and Mists `ExpansionDocumentation.lua` declare the remaining time of `GetExpansionTrialInfo()` as nilable (VERIFIED); the other results are INFERRED to be equal on the Classic clients. The native claims below are **INFERRED (R88fw; Retail 12.1.5.70688 / Forever 1.60.1.70707)** unless marked UNKNOWN.
+Supplies account state on every client except Wrath: no stock 3.3.5 file uses the trial and restriction queries, so Wrath has neither them nor this input. The Era, Anniversary and Mists `ExpansionDocumentation.lua` declare the remaining time of `GetExpansionTrialInfo()` as nilable (VERIFIED); the other results are INFERRED to be equal on the Classic clients. The native claims below are **INFERRED (R88fw; Retail 12.1.5.70688 / Forever 1.60.1.70707)** unless marked UNKNOWN.
 
 - **account** `table` -- All fields are required:
   - `accountType` `number` -- Shared account-type word. `5` makes `IsTrialAccount()` true; `4` makes `IsVeteranTrialAccount()` true. These results are mutually exclusive.
