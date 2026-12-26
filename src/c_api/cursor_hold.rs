@@ -10,7 +10,7 @@
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::cursor_slot_compatibility::{bag_fits_container, is_item_compatible};
 use crate::c_api::item_spell::item_equip::{
-    dispatch_lock_transition, is_locked_at, is_selected_for_mail,
+    dispatch_lock_transition, forget_merged_stack, is_locked_at, is_selected_for_mail,
 };
 use crate::c_api::item_spell::{ChangedSlots, item_id_is_keystone, publish_changes};
 use crate::c_api::{classic_bag_slots, container_inventory, item_upgrade_eligibility};
@@ -373,14 +373,13 @@ fn apply_move(sim: &mut SimState, submitted: &Move, primaries: Primaries) -> boo
     if is_inside(sim, source, target) || !is_free_to_leave(sim, source) {
         return false;
     }
-    let part = slot_item(sim, source).and_then(|stack| part_of(stack, submitted.count));
-    let Some(part) = part else {
+    let Some(stack) = slot_item(sim, source) else {
         return false;
     };
     let Some(occupant) = slot_item(sim, target) else {
         return transfer(sim, submitted);
     };
-    let room = container_inventory::matching_stack_room(sim, &part, &occupant).unwrap_or(0);
+    let room = container_inventory::matching_stack_room(sim, &stack, &occupant).unwrap_or(0);
     if room > 0 {
         return merge(sim, source, target, submitted.count.min(room));
     }
@@ -414,9 +413,10 @@ fn merge(sim: &mut SimState, source: ItemSlot, target: ItemSlot, count: i32) -> 
     let ItemSlot::Bag(bag, index) = target else {
         return false;
     };
-    if take_from_slot(sim, source, count).is_none() {
+    let Some(taken) = take_from_slot(sim, source, count) else {
         return false;
-    }
+    };
+    forget_merged_stack(sim, taken.owned_identity);
     if let Some(stack) = sim.bag_items.get_mut(&(bag, index)) {
         stack.stack_count += count;
     }
@@ -491,6 +491,9 @@ fn fill_from_cursor(sim: &mut SimState, target: ItemSlot) -> Option<i32> {
     let rest = held.stack_count - moved;
     if let Some(CursorInfo::Item { stack_count, .. }) = &mut sim.cursor_item {
         *stack_count = rest;
+    }
+    if rest == 0 {
+        forget_merged_stack(sim, held.owned_identity);
     }
     Some(rest)
 }

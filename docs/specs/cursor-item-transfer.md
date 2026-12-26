@@ -80,6 +80,9 @@ VERIFIED (clean room 172, Retail and Mists) unless marked. The other clients are
 - [ ] INFERRED: an item that left its slot while it was held cannot be dropped, slotted or handed over. The cursor only clears.
 - [ ] INFERRED: a letter and the keystone slot take over the lock of the held item.
 - [ ] A payload that is in no slot (guild bank split, item taken out of a trade or an auction) is detached: the cursor has its data. INFERRED: it fills only an empty slot or a matching stack.
+- [ ] INFERRED: an identity (GUID) or a lock that ended does not keep two stacks of one item apart. The target keeps its identity and its lock.
+- [ ] INFERRED (the server decides this; no native proof): stacks with different bound, refund, trade, flag or context records stay apart. A split part has the records of its stack. An identity without a record equals no identity.
+- [ ] INFERRED: the records and locks of a stack end when the whole stack goes into another stack.
 
 `src/c_api/cursor_hold.rs` owns these rules. `src/c_api/cursor_return.rs` gives a detached payload back. Tests: `tests/cursor_pickup_lock.rs`, `tests/cursor_return.rs`, `tests/container_split_use.rs`, `tests/inventory_verbs.rs`.
 

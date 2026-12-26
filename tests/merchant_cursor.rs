@@ -391,3 +391,29 @@ fn the_repair_mode_ends_after_the_close_event() {
     )
     .unwrap();
 }
+
+#[test]
+fn a_purchase_without_an_empty_slot_fills_a_stack_with_an_identity() {
+    let env = open_merchant(&[BREAD]);
+    env.exec(&format!(
+        r#"
+        for bag = 0, 4 do
+            for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                A_Admin.AddBagItem(bag, slot, {HEARTHSTONE}, 1)
+            end
+        end
+        A_Admin.AddBagItem(0, 2, {BREAD}, 5)
+        "#
+    ))
+    .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.bag_items.get_mut(&(0, 2)).unwrap().owned_identity = Some(91);
+    }
+    env.exec("BuyMerchantItem(1)").unwrap();
+    assert_eq!(bag_places(&env, BREAD), [(0, 2)]);
+    let sim = env.state().borrow();
+    let stack = &sim.bag_items[&(0, 2)];
+    assert_eq!((stack.stack_count, stack.owned_identity), (6, Some(91)));
+    assert_eq!(sim.player.money, 900);
+}
