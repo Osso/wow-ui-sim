@@ -261,37 +261,24 @@ pub(crate) type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLin
 
 pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     #[cfg(feature = "retail-12-1-5")]
-    if sim.player.class_index != 2 {
-        return retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index)
-            .unwrap_or(&[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE]);
-    }
-    #[cfg(feature = "retail-12-1-5")]
-    match sim.player.active_spec_index {
-        1 => return &HOLY_BOOK,
-        3 => return &RETRIBUTION_BOOK,
-        _ => {}
-    }
-    #[cfg(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    ))]
-    {
-        class_book::player_book(sim)
-    }
-    // Retail and PTR.
-    #[cfg(not(any(
-        feature = "client-wrath",
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary",
-        feature = "client-wowforever"
-    )))]
-    {
-        let _ = sim;
-        SKILL_LINES
+    let book = retail_book(sim);
+    #[cfg(not(feature = "retail-12-1-5"))]
+    let book = class_book::player_book(sim);
+    book
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn retail_book(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
+    let player = &sim.player;
+    match (player.class_index, player.active_spec_index) {
+        (2, 1) => &HOLY_BOOK,
+        (2, 3) => &RETRIBUTION_BOOK,
+        (2, _) => SKILL_LINES,
+        (class, spec) => retail::class_catalogue(class, spec).unwrap_or(&[
+            NEUTRAL_GENERAL_LINE,
+            BLACKSMITHING_LINE,
+            MINING_LINE,
+        ]),
     }
 }
 
