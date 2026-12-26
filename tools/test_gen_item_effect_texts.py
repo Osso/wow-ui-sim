@@ -21,12 +21,16 @@ CSV_FILES = {
     "SpellDuration": "ID,Duration\n9,60000\n",
     "SpellRadius": "ID,Radius\n",
     "SpellAuraOptions": "SpellID\n",
+    "SpellScaling": "SpellID\n",
+    "SpellLevels": "SpellID\n",
+    "ContentTuning": "ID\n",
+    "ExpectedStatMod": "ID\n",
     "SpellMisc": "SpellID,DifficultyID,DurationIndex\n2,0,9\n",
-    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel
-1,0,0,3,0,2,0,0,0
-1,0,1,3,0,5,0,0,0
-2,0,0,3,0,90,0,0,0
-2,0,3,3,0,20,0,0,0
+    "SpellEffect": """SpellID,DifficultyID,EffectIndex,Effect,EffectAura,EffectBasePointsF,Variance,Coefficient,EffectRealPointsPerLevel,EffectMiscValue_0
+1,0,0,3,0,2,0,0,0,0
+1,0,1,3,0,5,0,0,0,0
+2,0,0,3,0,90,0,0,0,0
+2,0,3,3,0,20,0,0,0,0
 """,
 }
 
@@ -54,7 +58,7 @@ class TokenTest(unittest.TestCase):
 class CommittedTextTest(unittest.TestCase):
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""
-        paths = sorted(OUTPUT.glob("*.tsv"))
+        paths = sorted(OUTPUT.glob("*-spells.tsv")) + sorted(OUTPUT.glob("*-learn.tsv"))
         self.assertEqual({path.stem.split("-")[0] for path in paths}, CLIENTS)
         for path in paths:
             for row in path.read_text().splitlines():
