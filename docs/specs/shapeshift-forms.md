@@ -19,7 +19,8 @@
 - [ ] Retail and PTR: `CancelShapeshiftForm()` leaves a form. INFERRED: it does nothing for a listed spell without a form.
 - [ ] The active form is the last active one of the list. VERIFIED on Mists and Retail (clean room answer 292, as all VERIFIED rules below), INFERRED on the other clients.
 - [ ] `GetShapeshiftFormID()` is the `SpellShapeshiftForm` ID of the active form. It is one nil without a form and for a listed spell without a form (paladin auras, seals, aspects, presences). `GetShapeshiftForm(true)` is 0 for such a spell.
-- [ ] Classic clients and Forever: a warrior or monk without a stance enters the first known one (Battle Stance for a new warrior). INFERRED scenario policy.
+- [ ] Classic clients and Forever: a warrior or monk without a stance enters the first known one (Battle Stance for a new warrior). INFERRED scenario policy. It does not enter a stance whose page has no action while page 1 has one, because the main bar would be empty. The rule applies after each change of the character and after the import of a snapshot; it stores nothing.
+- [ ] `A_Admin.SetActionSlot` writes the slot and never changes the form. The main bar of a warrior in Battle Stance shows the slots 73 to 84, not 1 to 12. A script fills the slots of the page `C_ActionBar.GetBonusBarIndex()`, or page 1 when that is 0.
 - [ ] The login sends `UPDATE_SHAPESHIFT_FORM` before `PLAYER_LOGIN`, only for a character that is already in a form. VERIFIED on Mists and Retail (clean room answer 107), INFERRED on the other clients. A UI reload does not send it.
 - [ ] Retail and PTR: Stealth is form 30. INFERRED from its aura 443 with the value 30. The warrior stances and the paladin auras are no forms there.
 - [ ] The texture is a path on Wrath and a file ID on the other clients of the table.
@@ -56,6 +57,8 @@
 - `tests/shapeshift_forms.rs`
 - `tests/form_buffs.rs`
 - `tests/form_bar_page.rs`
+- `tests/form_page_seed.rs`
+- `tests/server_snapshot_import.rs`: `an_import_without_a_stance_page_shows_page_1`
 - `tests/blizzard_ui/blizzard_actionbarcontroller/behavior_form_page.rs`: the stock main bar
 - `tests/c_shapeshift_globals.rs`
 - `tests/tooltip_basic.rs`: `test_set_shapeshift_populates_spell_tooltip`

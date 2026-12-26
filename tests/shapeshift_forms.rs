@@ -201,8 +201,8 @@ fn a_new_warrior_is_in_battle_stance() {
 #[test]
 fn a_monk_is_in_the_first_known_stance() {
     let env = player(MONK, 60);
-    assert_eq!(active_form(&env), forms(&env).first().copied());
-    assert!(active_form(&env).is_some());
+    const FIERCE_TIGER: u32 = 103_985;
+    assert_eq!(active_form(&env), Some(FIERCE_TIGER));
 }
 
 #[test]

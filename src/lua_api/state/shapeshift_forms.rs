@@ -73,16 +73,30 @@ impl SimState {
 
     /// INFERRED scenario policy: a warrior or monk of the Classic clients and Forever always has
     /// a stance, because it is a form that a second cast does not leave. Without one, the first
-    /// known stance is active. The stances of Retail and PTR are no forms.
-    fn enter_start_stance(&mut self) {
-        if self.active_form_spell().is_none() {
-            let start = self
-                .form_spells()
-                .find(|&form| source::form_id(form) != 0 && !source::second_cast_leaves(form));
-            if start.is_some() {
-                self.set_form(start);
-            }
+    /// known stance is active, but it does not hide the actions of page 1 behind an empty page.
+    /// The stances of Retail and PTR are no forms.
+    pub(super) fn enter_start_stance(&mut self) {
+        if self.active_form_spell().is_some() {
+            return;
         }
+        let start = self.form_spells().find(|&form| is_permanent_form(form));
+        if start.is_some_and(|stance| !self.hides_the_main_bar(stance)) {
+            self.set_form(start);
+        }
+    }
+
+    /// Call after a host replaced the action bars.
+    pub(crate) fn restart_stance(&mut self) {
+        if self.active_form_spell().is_some_and(is_permanent_form) {
+            self.set_form(None);
+        }
+        self.enter_start_stance();
+    }
+
+    fn hides_the_main_bar(&self, form: u32) -> bool {
+        use crate::spell_auto_place::page_is_empty;
+        let page = source::bar_offset(form).map(|offset| 6 + offset);
+        page.is_some_and(|page| page_is_empty(self, page)) && !page_is_empty(self, 1)
     }
 
     /// The power and the bonus bar follow the active form.
@@ -234,6 +248,11 @@ impl SimState {
             self.follow_active_form();
         }
     }
+}
+
+/// A form that a second cast does not leave: the stances of a warrior or monk.
+fn is_permanent_form(spell_id: u32) -> bool {
+    source::form_id(spell_id) != 0 && !source::second_cast_leaves(spell_id)
 }
 
 fn is_own_buff(aura: &AuraInfo) -> bool {

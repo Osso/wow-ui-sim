@@ -126,7 +126,9 @@ pub fn apply_loaded_snapshot(env: &WowLuaEnv) -> crate::Result<i64> {
     apply_keybindings(env)?;
     let imported = env.eval(&snapshot_chunk(APPLY_SNAPSHOT_BODY))?;
     if imported > 0 {
-        know_action_bar_spells(&mut env.state().borrow_mut());
+        let mut sim = env.state().borrow_mut();
+        know_action_bar_spells(&mut sim);
+        sim.restart_stance();
     }
     if let Some(bags) = bags {
         let changed = bags::apply(env, bags);

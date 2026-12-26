@@ -135,6 +135,11 @@ fn is_queued(sim: &SimState, slot: u32) -> bool {
     sim.spell_intro_queue.iter().any(|entry| entry.slot == slot)
 }
 
+pub(crate) fn page_is_empty(sim: &SimState, page: u32) -> bool {
+    let first = (page - 1) * SLOTS_PER_PAGE + 1;
+    (first..first + SLOTS_PER_PAGE).all(|slot| is_empty(sim, slot))
+}
+
 /// INFERRED: the slot of a deleted macro is empty too.
 fn is_empty(sim: &SimState, slot: u32) -> bool {
     !(sim.action_bars.contains_key(&slot)

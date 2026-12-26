@@ -78,3 +78,64 @@ fn a_changed_bar_keeps_its_form_pages() {
         "#,
     );
 }
+
+/// A class with a stance page: the monk on Mists, else the warrior.
+const STANCE_CLASS: i32 = if cfg!(feature = "client-mists") {
+    10
+} else {
+    1
+};
+
+#[test]
+fn a_stance_does_not_hide_a_changed_bar() {
+    let env = player(8);
+    run(
+        &env,
+        &format!(
+            r#"
+            A_Admin.SetActionSlot(1, 853)
+            A_Admin.SetPlayerClass({STANCE_CLASS})
+            assert(has(1, 853) and page(7) == EMPTY, page(7))
+            assert(C_ActionBar.GetBonusBarOffset() == 0, "the main bar shows page 1")
+            "#
+        ),
+    );
+    // The stances of Retail and PTR have no page.
+    if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        return;
+    }
+    run(
+        &env,
+        r#"
+        A_Admin.SetActionSlot(73, 853)
+        A_Admin.SetPlayerLevel(59)
+        assert(C_ActionBar.GetBonusBarOffset() == 1, "the stance page has an action")
+        "#,
+    );
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn a_seeded_bar_starts_in_the_stance() {
+    run(
+        &player(STANCE_CLASS),
+        "assert(page(7) ~= EMPTY and C_ActionBar.GetBonusBarOffset() == 1)",
+    );
+}
+
+/// A new monk knows Jab only, which has no slot on the page of the stance.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_new_monk_sees_page_1() {
+    let env = player(STANCE_CLASS);
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerClass(8)
+        A_Admin.SetPlayerLevel(1)
+        A_Admin.SetPlayerClass(10)
+        assert(has(1, 100780) and page(7) == EMPTY, page(7))
+        assert(C_ActionBar.GetBonusBarOffset() == 0)
+        "#,
+    );
+}

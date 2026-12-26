@@ -11,6 +11,8 @@ impl SimState {
         source::learn_class_spells(self);
         self.refresh_shapeshift_forms();
         self.reseed_action_bar();
+        // The pages of the bar decide if the start stance is entered.
+        self.enter_start_stance();
         self.usability_watch.mark_dirty();
     }
 
