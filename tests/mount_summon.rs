@@ -164,10 +164,20 @@ fn the_host_mounts_the_player_without_a_mount_of_the_journal() {
     env.supply_mounted(true).expect("mounted input");
     run(
         &env,
-        "assert(IsMounted() and activeMount() == nil) checkEvents()",
+        r#"
+        assert(IsMounted() and activeMount() == nil)
+        checkEvents("PLAYER_MOUNT_DISPLAY_CHANGED true")
+        "#,
+    );
+    env.supply_mounted(true).expect("mounted input");
+    run(&env, "checkEvents()");
+    env.supply_mounted(false).expect("mounted input");
+    run(
+        &env,
+        r#"checkMount(nil) checkEvents("PLAYER_MOUNT_DISPLAY_CHANGED false")"#,
     );
     env.supply_mounted(false).expect("mounted input");
-    run(&env, "checkMount(nil)");
+    run(&env, "checkEvents()");
 }
 
 #[test]

@@ -28,6 +28,8 @@ VERIFIED: the wowless history has each PTR, Mists and Era pin build, and its nam
 
 - [ ] The text of an error that the client raises itself is the row of its GlobalStrings table. This is also so for a row whose flags keep it out of the Lua globals, as `ERR_MOUNT_NO_MOUNTS` (Flags 0) on Mists. INFERRED: a Lua program that changes the global does not change the text.
 
+- [ ] The Era and Anniversary tables have the number `LE_GAME_ERR_MOUNT_NO_MOUNTS` but no row `ERR_MOUNT_NO_MOUNTS`. The simulator sends no message for it there. INFERRED: without a text the client shows nothing.
+
 ## Gaps
 
 - Wrath has no table of its own here, so its text is the Lua global, which comes from the `GlobalStrings.lua` of the client.
@@ -45,5 +47,6 @@ VERIFIED: the wowless history has each PTR, Mists and Era pin build, and its nam
 ## Tests asserting this spec
 
 - `tests/mount_summon.rs`: `the_journal_refuses_a_mount_with_an_error_only`, `a_changed_global_does_not_change_the_error_of_the_client`
+- `tests/vanilla_mount_errors.rs`
 - `src/loader/tests/wow_api_globals/startup_globals.rs`: `*_game_errors_have_the_*_numbers`, `test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path`
 - `tests/secureenv_isolation.rs`: `retail_r88ac_verified_game_numbers_are_published_to_secureenv`

@@ -59,7 +59,12 @@ fn report_no_favorite(state: &mut LuaState) -> LuaResult<()> {
     }
 }
 
+/// The Era and Anniversary tables have the number of this error but no text. INFERRED: without a
+/// text the client shows nothing.
 fn report_no_mount(state: &mut LuaState) -> LuaResult<()> {
+    if cfg!(vanilla_client_api) {
+        return Ok(());
+    }
     dispatch_named_game_error(state, "LE_GAME_ERR_MOUNT_NO_MOUNTS", "ERR_MOUNT_NO_MOUNTS")
 }
 
@@ -151,8 +156,12 @@ pub(crate) fn supply_mounted(state: &mut LuaState, mounted: bool) -> LuaResult<(
     if !mounted {
         return set_player_mount(state, None);
     }
-    borrow_state_mut(state)?.player.movement.mounted = true;
-    Ok(())
+    let was_mounted =
+        std::mem::replace(&mut borrow_state_mut(state)?.player.movement.mounted, true);
+    if was_mounted {
+        return Ok(());
+    }
+    dispatch_event_now(state, "PLAYER_MOUNT_DISPLAY_CHANGED", &[])
 }
 
 pub(crate) fn dismiss(state: &mut LuaState) -> LuaResult<u32> {
