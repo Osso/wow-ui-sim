@@ -6,7 +6,7 @@ use crate::c_api::classic_bag_slots;
 use crate::c_api::container_actions::{ContainerUseRequest, EquippedUseRequest};
 use crate::c_api::cursor_hold;
 use crate::c_api::item_location::{ItemSlot, location_number};
-use crate::c_api::item_spell::item_equip::is_selected_for_mail;
+use crate::c_api::item_spell::item_equip::{is_selected_for_mail, merge_records};
 use crate::c_api::item_spell::item_use_confirm::use_item_at;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
 use crate::lua_api::methods::borrow_state;
@@ -217,16 +217,17 @@ pub(crate) fn matching_stack_room(
     dest: &BagItem,
 ) -> Option<i32> {
     let limit = sim.item_info(incoming.item_id)?.stackable as i32;
-    if limit <= 1 || !stack_payloads_match(incoming, dest) {
+    if limit <= 1 || !stack_payloads_match(sim, incoming, dest) {
         return None;
     }
     Some(limit.saturating_sub(dest.stack_count).max(0))
 }
 
-fn stack_payloads_match(a: &BagItem, b: &BagItem) -> bool {
+/// An identity alone keeps no stacks apart (INFERRED: each native item has a GUID and stacks
+/// merge). The records of the identity do.
+fn stack_payloads_match(sim: &SimState, a: &BagItem, b: &BagItem) -> bool {
     a.item_id == b.item_id
-        && a.owned_identity.is_none()
-        && b.owned_identity.is_none()
+        && merge_records(sim, a.owned_identity) == merge_records(sim, b.owned_identity)
         && a.hyperlink == b.hyperlink
         && a.durability == b.durability
         && a.applied_transmog == b.applied_transmog
