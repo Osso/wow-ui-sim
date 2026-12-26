@@ -108,43 +108,35 @@ pub(super) fn clear_buffs(state: &mut LuaState) -> LuaResult<u32> {
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
+    const ADD_DEBUFF: &str = r#"A_Admin.ClearBuffs(); A_Admin.AddDebuff(589, "Shadow Word: Pain", "136207", 30, 1, "Magic")"#;
+
     #[test]
     fn add_debuff_populates_player_harmful_aura_queries() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.exec(ADD_DEBUFF).unwrap();
+        env.exec(
+            r#"
+            local aura = C_UnitAuras.GetAuraDataByIndex("player", 1, "HARMFUL")
+            assert(aura.name == "Shadow Word: Pain" and aura.dispelName == "Magic")
+            "#,
+        )
+        .unwrap();
+    }
 
-        // Pinned Wrath `FrameXML/BuffFrame.lua:125` reads
-        // `name, rank, texture, count, debuffType, ...`, so the legacy tuple
-        // inserts `rank` at 2 and moves `debuffType` to 5. Other profiles use
-        // the rank-free tuple with `debuffType` at 4.
-        let dispel_index =
-            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-                5
-            } else {
-                4
-            };
-        let probe = r#"
-                A_Admin.ClearBuffs()
-                A_Admin.AddDebuff(589, "Shadow Word: Pain", "136207", 30, 1, "Magic")
-
-                local fields = {UnitDebuff("player", 1)}
-                local name, debuffName = fields[1], fields[DISPEL_INDEX]
-                if name ~= "Shadow Word: Pain" then
-                    return "missing_unit_debuff"
-                end
-                if debuffName ~= "Magic" then
-                    return "missing_dispel_name"
-                end
-
-                local aura = C_UnitAuras.GetAuraDataByIndex("player", 1, "HARMFUL")
-                if not aura or aura.dispelName ~= "Magic" then
-                    return "missing_harmful_aura_data"
-                end
-
-                return "ok"
-                "#
-        .replace("DISPEL_INDEX", &dispel_index.to_string());
-        let result: String = env.eval(&probe).expect("admin aura probe should run");
-
-        assert_eq!(result, "ok");
+    /// Wrath `FrameXML/BuffFrame.lua:125` reads `name, rank, texture, count, debuffType, ...`;
+    /// the other Classic clients have no `rank`.
+    #[cfg(not(modern_retail_api))]
+    #[test]
+    fn add_debuff_populates_unit_debuff() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.exec(ADD_DEBUFF).unwrap();
+        let dispel_index = if cfg!(feature = "client-wrath") { 5 } else { 4 };
+        env.exec(&format!(
+            r#"
+            local fields = {{UnitDebuff("player", 1)}}
+            assert(fields[1] == "Shadow Word: Pain" and fields[{dispel_index}] == "Magic")
+            "#
+        ))
+        .unwrap();
     }
 }

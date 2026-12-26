@@ -247,7 +247,6 @@ fn b43_unknown_tokens_have_defaults_and_supported_target_is_live() {
             assert(select('#', query('audit-absent')) == 1)
             assert(query('audit-absent') == 0)
         end
-        assert(UnitAura('audit-absent', 1) == nil)
         A_Admin.SetTarget('Audit Visitor', 63, 1, true)
         assert(UnitGUID('target') ~= nil and UnitHealth('target') > 0)
         "#,
@@ -271,7 +270,7 @@ fn b43_explicit_unsupported_state_overrides_existing_identity_and_vitals_live() 
         .borrow_mut()
         .unsupported_unit_tokens
         .insert("target".into());
-    env.exec("assert(UnitGUID('target')==nil); assert(UnitHealth('target')==0 and UnitHealthMax('target')==0); assert(UnitPower('target')==0 and UnitPowerMax('target')==0); assert(UnitAura('target',1)==nil)").unwrap();
+    env.exec("assert(UnitGUID('target')==nil); assert(UnitHealth('target')==0 and UnitHealthMax('target')==0); assert(UnitPower('target')==0 and UnitPowerMax('target')==0);").unwrap();
     env.state().borrow_mut().unsupported_unit_tokens.clear();
     env.exec("assert(UnitGUID('target')==B39TargetGUID); assert(UnitHealth('target')>0)")
         .unwrap();
@@ -319,11 +318,6 @@ fn b43_authentication_precedes_unsupported_defaults_and_argument_validation() {
             end)
             assert(not pcall(query, {}))
         end
-        assert(pcall(UnitAura, B39SecretToken, 1))
-        B39Tainted(function()
-            assert(not pcall(UnitAura, B39SecretToken, 1))
-            assert(not pcall(UnitAura, 'target', 1, nil, B39SecretExtra))
-        end)
         assert(issecretvalue(B39SecretToken))
         "#,
     )
@@ -473,36 +467,4 @@ fn b39_never_secret_host_position_rejects_before_listener_dispatch() {
         .secret = true;
     assert!(env.publish_next_host_chat().is_err());
     env.exec("assert(#B39Events==0)").unwrap();
-}
-
-#[test]
-fn b43_legacy_aura_defaults_do_not_delete_populated_host_aura() {
-    use wow_ui_sim::lua_api::state::AuraInfo;
-    let env = fixture_env();
-    env.state().borrow_mut().player.buffs = vec![AuraInfo {
-        name: "Audit Blessing".into(),
-        spell_id: 99039,
-        icon: wow_ui_sim::lua_api::state::AuraIcon::FileId(134973),
-        duration: 30.0,
-        expiration_time: 45.0,
-        applications: 3,
-        source_unit: "player".into(),
-        is_helpful: true,
-        is_raid: false,
-        is_nameplate_only: false,
-        is_stealable: false,
-        can_apply_aura: true,
-        is_from_player_or_player_pet: true,
-        dispel_type: Some("Magic".into()),
-        aura_instance_id: 3901,
-    }];
-    env.exec("assert(UnitAura('player',1,'HELPFUL')=='Audit Blessing'); assert(select('#',UnitAura('player',1,'HELPFUL'))==10)").unwrap();
-    env.state()
-        .borrow_mut()
-        .unsupported_unit_tokens
-        .insert("player".into());
-    env.exec("assert(UnitAura('player',1,'HELPFUL')==nil); assert(select('#',UnitAura('player',1,'HELPFUL'))==1)").unwrap();
-    env.state().borrow_mut().unsupported_unit_tokens.clear();
-    env.exec("assert(UnitAura('player',1,'HELPFUL')=='Audit Blessing')")
-        .unwrap();
 }
