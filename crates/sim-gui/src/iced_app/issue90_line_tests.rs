@@ -319,7 +319,9 @@ fn issue90_line_outside_the_clip_asks_for_no_texture() {
 }
 
 /// The end cap of a talent arrow reaches 2.5 past the end at y = 301.2, so the
-/// line is drawn although both ends are below the clip.
+/// line is drawn although both ends are below the clip. Mists, Era and Anniversary
+/// have no talent arrow atlas.
+#[cfg(not(classic_client_api))]
 #[test]
 fn issue90_arrow_cap_keeps_a_line_that_reaches_the_clip() {
     let batch = draw_below_clip("SetAtlas('talents-arrow-line-gray')", 301.2);
@@ -982,8 +984,8 @@ fn issue90_line_with_one_end_takes_its_size_from_atlas_or_file() {
         Near({ 70, 276, 16, 8 }, Line:GetRect())
         Line:SetColorTexture(0.25, 0.6, 1, 1)
         Near({}, Line:GetRect())
-        Line:SetAtlas("talents-arrow-line-gray", true)
-        local info = C_Texture.GetAtlasInfo("talents-arrow-line-gray")
+        Line:SetAtlas("checkbox-minimal", true)
+        local info = C_Texture.GetAtlasInfo("checkbox-minimal")
         Near({ 70, 284 - info.height, info.width, info.height }, Line:GetRect())
         "#,
     )

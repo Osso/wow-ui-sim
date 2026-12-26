@@ -43,9 +43,11 @@ fn clearing_the_texture_keeps_its_wrap_modes() {
 
 #[test]
 fn set_atlas_changes_only_given_or_forced_wrap_modes() {
-    let atlas = "common-button-tertiary-normal";
+    let atlas = "ui-hud-cooldownmanager-bar";
     let base = format!("Tex:SetTexture({FILE}, 'REPEAT', 'MIRROR')");
-    let kept = modes_after(&format!("{base} Tex:SetAtlas('{atlas}')"));
+    let kept = modes_after(&format!(
+        "{base} Tex:SetAtlas('{atlas}') assert(Tex:GetAtlas())"
+    ));
     assert_eq!(kept, [WrapMode::Repeat, WrapMode::Mirror]);
     let given = modes_after(&format!(
         "{base} Tex:SetAtlas('{atlas}', false, nil, nil, 'CLAMP')"

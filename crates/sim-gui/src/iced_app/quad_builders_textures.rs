@@ -1602,7 +1602,7 @@ mod tests {
     #[test]
     fn stretch_atlas_slices_emit_nine_quads() {
         let mut batch = QuadBatch::new();
-        let frame = texture_frame_with_atlas("common-button-tertiary-normal");
+        let frame = texture_frame_with_atlas("ui-hud-cooldownmanager-bar");
 
         emit_texture_fill(
             &mut batch,
@@ -1697,16 +1697,16 @@ mod tests {
 
     #[test]
     fn stretch_slice_render_uses_logical_dimensions_for_2x_fallback_atlas() {
-        let frame = texture_frame_with_atlas("common-button-tertiary-normal");
-        let texture = render_texture_slice("common-button-tertiary-normal");
+        let frame = texture_frame_with_atlas("ui-hud-cooldownmanager-bar");
+        let texture = render_texture_slice("ui-hud-cooldownmanager-bar");
         let render = stretch_slice_render(
             &frame,
             Rectangle::new(Point::ORIGIN, Size::new(160.0, 32.0)),
             texture,
         )
-        .expect("common-button-tertiary-normal should use stretch slice rendering");
+        .expect("ui-hud-cooldownmanager-bar should use stretch slice rendering");
 
-        assert_eq!(render.atlas_width_px, 46.0);
-        assert_eq!(render.atlas_height_px, 34.0);
+        assert_eq!(render.atlas_width_px, 124.0);
+        assert_eq!(render.atlas_height_px, 10.0);
     }
 }
