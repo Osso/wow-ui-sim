@@ -1783,16 +1783,7 @@ pub static RETAIL_SPELL_ICONS: &[(u32, u32)] = &[
 ];
 
 /// IDs of the rows whose spell has no record, ascending.
-pub static RETAIL_ROWS_WITHOUT_SPELL: &[u32] = &[
-    72,
-    371,
-    383,
-    417,
-    418,
-    449,
-    450,
-    968,
-];
+pub static RETAIL_ROWS_WITHOUT_SPELL: &[u32] = &[72, 371, 383, 417, 418, 449, 450, 968];
 
 /// PTR 12.1.7.70493, ascending ID.
 pub static PTR: &[EncounterEventRow] = &[
@@ -3566,13 +3557,4 @@ pub static PTR_SPELL_ICONS: &[(u32, u32)] = &[
 ];
 
 /// IDs of the rows whose spell has no record, ascending.
-pub static PTR_ROWS_WITHOUT_SPELL: &[u32] = &[
-    72,
-    371,
-    383,
-    417,
-    418,
-    449,
-    450,
-    968,
-];
+pub static PTR_ROWS_WITHOUT_SPELL: &[u32] = &[72, 371, 383, 417, 418, 449, 450, 968];

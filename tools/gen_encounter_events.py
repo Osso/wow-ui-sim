@@ -10,6 +10,7 @@ import argparse
 import csv
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -217,6 +218,7 @@ def main():
                 extract_subset(full, prefix, build, table)
     tables = [load_table(*table) for table in TABLES]
     args.output.write_text(render(tables), encoding="utf-8", newline="\n")
+    subprocess.run(["rustfmt", "--edition", "2024", str(args.output)], check=True)
     print("\n".join(map(summary, tables)))
 
 
