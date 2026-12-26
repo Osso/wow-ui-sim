@@ -15,15 +15,16 @@ A merchant purchase, a commodity purchase and a crafted product use one placemen
 ## Known gaps
 
 - A held offer dropped on a bag or slot without room gives no error; the native error is UNKNOWN.
-- A bag with a family (quiver, herb bag) gives no free slot.
+- A bag with a family (quiver, herb bag) gives a free slot only to an offer that the player drops on it. The simulator has no bag family of an item, so it does not test the fit.
 - A room test does not count a slot that the used reagents free.
 
 ## Implementation inventory
 
-- `src/c_api/bag_placement.rs`: `plan_placement` and `Placement::store`.
+- `src/c_api/bag_placement.rs`: `plan_placement`, `plan_placement_in_bag` and `Placement::store`.
 - `src/lua_api/globals/real/merchant_purchases.rs`, `src/c_api/auction_commodity.rs`, `src/c_api/crafting_execution.rs`, `src/c_api/classic_professions/mod.rs`: the callers.
 
 ## Tests asserting this spec
 
 - `tests/bag_placement.rs`
+- `tests/merchant_cursor.rs`: `a_purchase_dropped_on_a_profession_bag_goes_into_it`
 - `tests/classic_profession_panels.rs`: `a_crafted_stack_respects_the_limit`, `a_crafted_item_does_not_stack_in_the_first_bank_bag`, `a_craft_without_room_shows_the_inventory_error`
