@@ -1,0 +1,19 @@
+# Native name gate
+
+An add-on asks `if SomeFunction then` to find the client version. A function that the real client does not have gives a wrong answer and hides an error. Retail, PTR and Forever publish only native names. Classic clients do not have the gate yet.
+
+## What it must do
+
+- [ ] Before the first stock Lua file, `_G` and each `C_*` table have only these functions: a name of the wowless list (`api_profile_<client>.rs`), a name of the keep list (`native_keep_<client>.rs`), or an internal name that starts with `__`. This applies to the login and character screens too.
+- [ ] A `C_*` table that is not in the wowless list and has no member left is removed.
+- [ ] A name that a stock or add-on file defines later stays.
+- [ ] No simulator code publishes another name later, also not after `Blizzard_EnvironmentCleanup`. Such code is corrected at its source; there is no second gate.
+- [x] The keep list gives a reason for each name: a stock file uses or defines it, the API documentation declares it, the wowless list of the exact build has it, or it is a simulator tool. `tools/gen_native_keep.py` generates it.
+- [ ] Simulator Lua sends events with `A_Admin.FireEvent`. No removed function stays available to add-on code.
+
+`tests/native_name_gate.rs` examines both moments. The open points are not compiled yet.
+
+## Limits
+
+- Undeclared members of `string`, `table` and `math` are not removed.
+- The secure environment shares the `C_*` tables with `_G`. A name that only a secure file uses is visible in both.

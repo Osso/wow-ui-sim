@@ -1,6 +1,6 @@
-//! Wrap undeclared C compatibility functions as Lua closures for the product
-//! API surface represented by wowless. Declared API functions stay Rust C
-//! closures; temporary compatibility globals remain callable through wrappers.
+//! Limit the published functions to the product API surface represented by wowless
+//! (`docs/specs/native-name-gate.md`). Declared API functions stay Rust C closures;
+//! names of the keep list become Lua closures; each other name is removed.
 
 use crate::lua_api::methods::{registry_get, registry_table_or_create, table_get, table_set};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -31,12 +31,14 @@ pub(super) fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result
     LuaApiMut::register_function(lua, "__wow_api_namespaces", namespaces)?;
     LuaApiMut::register_function(lua, "__wow_api_is_lua_function", is_lua_function)?;
     LuaApiMut::register_function(lua, "__wow_wrap_declared_lua", wrap_declared_lua)?;
+    LuaApiMut::register_function(lua, "__wow_api_keeps", keeps)?;
     let wrapper = lua.load_bytes(SOURCE.as_bytes(), "@api_surface_wrapper.lua")?;
     lua.call_function(&wrapper, &[])?;
     LuaApiMut::set_global_val(lua, "__wow_api_declared", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_api_namespaces", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_api_is_lua_function", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_wrap_declared_lua", Val::Nil)?;
+    LuaApiMut::set_global_val(lua, "__wow_api_keeps", Val::Nil)?;
     Ok(())
 }
 
@@ -49,6 +51,15 @@ fn declared(state: &mut LuaState) -> LuaResult<u32> {
         name.as_str()
     };
     state.push(Val::Bool(wraps_declared_lua(api_name)));
+    Ok(1)
+}
+
+/// Whether an undeclared name stays. A `__` name is internal to the simulator.
+fn keeps(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let member = name.rsplit('.').next().unwrap_or(&name);
+    let keep = member.starts_with("__") || sim_data_profile::native_keep::contains(&name);
+    state.push(Val::Bool(keep));
     Ok(1)
 }
 
