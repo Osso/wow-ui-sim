@@ -30,4 +30,4 @@ The senders of the bag events call the owner after the change. It compares the i
 ## Known gaps
 
 - `GetQuestReward` gives no item: the model of a turn-in has no transfer of the rewards.
-- A change of `SimState::bag_items` from Rust sends nothing until the next bag event.
+- A change of `SimState::bag_items` from Rust that nobody published sends nothing itself; it can show later as `ACTIONBAR_SLOT_CHANGED` or `ITEM_COUNT_CHANGED`, with the next bag event.
