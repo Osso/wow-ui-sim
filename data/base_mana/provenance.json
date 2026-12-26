@@ -1,0 +1,30 @@
+{
+  "mists": {
+    "FileDataID": 4049853,
+    "build": "5.5.4.70268",
+    "sha256": "f6c6a4bf6ce80977a0a5a3c7d369e5017502517e444a610c9f865f8a6c529e06",
+    "table": "OCTBaseMPByClass",
+    "url": "https://wago.tools/api/casc/4049853?version=5.5.4.70268"
+  },
+  "ptr": {
+    "FileDataID": 1391664,
+    "build": "12.1.7.70493",
+    "sha256": "22f09419fd33f6ec964e66fd6731c2d9f4d26277726e3b41f38f3b9bc649bb00",
+    "table": "BaseMp",
+    "url": "https://wago.tools/api/casc/1391664?version=12.1.7.70493"
+  },
+  "retail": {
+    "FileDataID": 1391664,
+    "build": "12.1.5.70575",
+    "sha256": "49f13159b1db2ba5b09a1a1b3e920f3025befb49f8a777dd61e8a77aabdf9642",
+    "table": "BaseMp",
+    "url": "https://wago.tools/api/casc/1391664?version=12.1.5.70575"
+  },
+  "wowforever": {
+    "FileDataID": 1391664,
+    "build": "1.60.1.70532",
+    "sha256": "4c4af8b78ca19bfcb36a87c2aeef1c1861ef51da73c17d3db4cf461bbc0c3119",
+    "table": "BaseMp",
+    "url": "https://wago.tools/api/casc/1391664?version=1.60.1.70532"
+  }
+}
