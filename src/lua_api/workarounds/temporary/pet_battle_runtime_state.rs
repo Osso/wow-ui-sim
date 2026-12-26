@@ -361,12 +361,37 @@ C_PetBattles.ForfeitGame = function()
 end
 "#;
 
+/// The turn queries that wowless lists for Mists, Era and Anniversary, but not for Wrath. This
+/// runtime has no turn timer, trap, penalty or stored pet state, so each gives its empty value.
+#[cfg(classic_client_api)]
+const PET_BATTLE_TURN_QUERIES_LUA: &str = r#"
+C_PetBattles.GetAbilityProcTurnIndex = function(_abilityID, _procType)
+end
+C_PetBattles.GetStateValue = function(_owner, _petIndex, _stateID)
+  return 0
+end
+C_PetBattles.GetTurnTimeInfo = function()
+  return 0, 0
+end
+C_PetBattles.IsWaitingOnOpponent = function()
+  return false
+end
+C_PetBattles.GetForfeitPenalty = function()
+  return 0
+end
+C_PetBattles.GetPlayerTrapAbility = function()
+  return nil
+end
+"#;
+
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(&format!(
         "local __wow_pet_battle_is_ptr = {};\n{PET_BATTLE_RUNTIME_STATE_LUA}",
         cfg!(feature = "client-ptr")
     ))?;
+    #[cfg(classic_client_api)]
+    lua.exec(PET_BATTLE_TURN_QUERIES_LUA)?;
     Ok(())
 }
 

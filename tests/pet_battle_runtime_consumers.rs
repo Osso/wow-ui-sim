@@ -517,3 +517,22 @@ fn original_pet_matchmaking_cancellations_follow_queue_status() {
         ]
     );
 }
+
+#[test]
+fn original_pet_battle_frame_opens_without_a_lua_error() {
+    let env = loaded_game();
+    supply_pet_data(&env);
+    env.state().borrow_mut().lua_errors.clear();
+    env.exec(
+        r#"
+        A_Admin.SetPetBattleState(Enum.PetbattleState.WaitingPreBattle)
+        PetBattleFrame_Display(PetBattleFrame)
+        PetBattleFrameTurnTimer_UpdateValues(PetBattleFrame.BottomFrame.TurnTimer)
+        assert(PetBattleFrame:IsVisible() and PetBattleFrame.BottomFrame.CatchButton:IsShown())
+        assert(PetBattleFrame.BottomFrame.CatchButton.name == CATCH_PET)
+        "#,
+    )
+    .expect("the stock pet battle frame should open");
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(errors.is_empty(), "opening the frame raised {errors:#?}");
+}
