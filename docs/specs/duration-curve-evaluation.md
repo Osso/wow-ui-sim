@@ -5,7 +5,7 @@ The four existing duration evaluation methods apply modeled elapsed/remaining se
 ## What it must do
 
 - [x] `EvaluateElapsedDuration` and `EvaluateRemainingDuration` evaluate the corresponding modeled seconds with the optional duration modifier, defaulting to `RealTime`.
-- [x] `EvaluateElapsedPercent` and `EvaluateRemainingPercent` evaluate the corresponding modeled fractions; their existing modifier-invariant fraction policy remains unchanged.
+- [x] `EvaluateElapsedPercent` and `EvaluateRemainingPercent` evaluate the fractions of the span that the modifier reads, so at a rate other than 1 `RealTime` and `BaseTime` differ. VERIFIED for the getters on Retail (answer 222); INFERRED for the evaluation methods.
 - [x] Return the existing curve evaluator's scalar number or ColorMixin result, preserving observed color channels and live point changes.
 - [x] Reject missing/non-curve inputs, propagate duration modifier/clock errors and unsupported curve-evaluation errors, and leave duration configuration and curve points unchanged on tested failures.
 

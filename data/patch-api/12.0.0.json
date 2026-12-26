@@ -17647,8 +17647,8 @@
         },
         {
           "kind": "test",
-          "reference": "tests/cooldown_probes.rs::get_spell_cooldown_duration_resolves_alias_and_snapshots_state",
-          "summary": "Seeded case-insensitive aliases resolve; later alias/cooldown updates affect a new query while the earlier duration keeps its configured interval."
+          "reference": "tests/cooldown_probes.rs::get_spell_cooldown_duration_resolves_name_and_snapshots_state",
+          "summary": "The name of a known spell resolves without regard to case; a later name or cooldown change affects a new query while the earlier duration keeps its configured interval."
         },
         {
           "kind": "test",
@@ -17657,21 +17657,21 @@
         },
         {
           "kind": "test",
-          "reference": "tests/cooldown_probes.rs::get_spell_cooldown_duration_inactive_numeric_and_unresolved_alias",
+          "reference": "tests/cooldown_probes.rs::get_spell_cooldown_duration_inactive_numeric_and_unresolved_name",
           "summary": "Inactive numeric identifiers yield zero timing while unresolved strings yield nil under the explicit simulator policy."
         }
       ],
       "tests": [
         "tests/cooldown_probes.rs::get_spell_cooldown_duration_reads_active_spell_and_runtime_clock",
-        "tests/cooldown_probes.rs::get_spell_cooldown_duration_resolves_alias_and_snapshots_state",
+        "tests/cooldown_probes.rs::get_spell_cooldown_duration_resolves_name_and_snapshots_state",
         "tests/cooldown_probes.rs::get_spell_cooldown_duration_selects_later_ending_gcd",
-        "tests/cooldown_probes.rs::get_spell_cooldown_duration_inactive_numeric_and_unresolved_alias"
+        "tests/cooldown_probes.rs::get_spell_cooldown_duration_inactive_numeric_and_unresolved_name"
       ],
       "assertions": [],
       "commit": "0e47eae2f",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Retail 12.0.0+ ordinary simulator policy uses the existing numeric/seeded-alias identifier model and spell/GCD interval selection. A fresh duration snapshots timing with rate 1 and runtime clock; inactive numeric identifiers yield zero timing and unresolved aliases yield nil. Native identifier/unknown-spell/arity/GCD/identity/lifecycle/security, real consumers and later ignoreGCD remain unverified. Earlier-profile generic nil-result behavior is preserved, not claimed as native absence."
+      "notes": "Retail 12.0.0+ ordinary simulator policy uses the shared spell identifier resolver (a number is the ID as given, a text finds a known spell: clean-room answer 285) and spell/GCD interval selection. A fresh duration snapshots timing with rate 1 and runtime clock; inactive numeric identifiers yield zero timing and unresolved names yield nil. Native unknown-spell/arity/GCD/identity/lifecycle/security, real consumers and later ignoreGCD remain unverified. Earlier-profile generic nil-result behavior is preserved, not claimed as native absence."
     },
     {
       "id": "added:C_Spell.GetSpellDisplayCount",
@@ -81946,12 +81946,12 @@
         },
         {
           "kind": "test",
-          "reference": "tests/duration_core.rs::duration_curve_elapsed_percent_is_modifier_invariant",
-          "summary": "Concrete scalar curve outputs follow modeled duration clock boundaries, expiry, rewind, and optional modifier handling. Other listed tests separately cover color results, live mutation, validation, and evaluator error propagation."
+          "reference": "tests/duration_core.rs::duration_curve_elapsed_percent_follows_modifier",
+          "summary": "Concrete scalar curve outputs follow modeled duration clock boundaries, expiry, rewind, and the modifier: at rate 2, RealTime and BaseTime give different results. Other listed tests separately cover color results, live mutation, validation, and evaluator error propagation."
         }
       ],
       "tests": [
-        "tests/duration_core.rs::duration_curve_elapsed_percent_is_modifier_invariant",
+        "tests/duration_core.rs::duration_curve_elapsed_percent_follows_modifier",
         "tests/duration_core.rs::duration_curve_color_results_preserve_rgba_for_all_four_queries",
         "tests/duration_core.rs::duration_curve_live_point_reconfiguration_changes_all_queries",
         "tests/duration_core.rs::duration_curve_invalid_modifiers_preserve_duration_and_curve_state",
@@ -81963,7 +81963,7 @@
       "commit": "aae5996eb",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded ordinary simulator duration-to-curve dispatch through existing duration getters and registered scalar/color curve evaluators. Native historical-client, interpolation/extrapolation, identity, clock/modifier, coercion/error-precedence, security, lifecycle, and real Blizzard consumer conformance remain unverified."
+      "notes": "Bounded ordinary simulator duration-to-curve dispatch through existing duration getters and registered scalar/color curve evaluators. The elapsed fraction follows the modifier, because each modifier has its own span: VERIFIED for the getter on current Retail (clean-room answer 222, A2), INFERRED for this method. Native historical-client, interpolation/extrapolation, identity, clock, coercion/error-precedence, security, lifecycle, and real Blizzard consumer conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.EvaluateRemainingDuration",
@@ -82026,12 +82026,12 @@
         },
         {
           "kind": "test",
-          "reference": "tests/duration_core.rs::duration_curve_remaining_percent_is_modifier_invariant",
-          "summary": "Concrete scalar curve outputs follow modeled duration clock boundaries, expiry, rewind, and optional modifier handling. Other listed tests separately cover color results, live mutation, validation, and evaluator error propagation."
+          "reference": "tests/duration_core.rs::duration_curve_remaining_percent_follows_modifier",
+          "summary": "Concrete scalar curve outputs follow modeled duration clock boundaries, expiry, rewind, and the modifier: at rate 2, RealTime and BaseTime give different results. Other listed tests separately cover color results, live mutation, validation, and evaluator error propagation."
         }
       ],
       "tests": [
-        "tests/duration_core.rs::duration_curve_remaining_percent_is_modifier_invariant",
+        "tests/duration_core.rs::duration_curve_remaining_percent_follows_modifier",
         "tests/duration_core.rs::duration_curve_color_results_preserve_rgba_for_all_four_queries",
         "tests/duration_core.rs::duration_curve_live_point_reconfiguration_changes_all_queries",
         "tests/duration_core.rs::duration_curve_invalid_modifiers_preserve_duration_and_curve_state",
@@ -82043,7 +82043,7 @@
       "commit": "aae5996eb",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded ordinary simulator duration-to-curve dispatch through existing duration getters and registered scalar/color curve evaluators. Native historical-client, interpolation/extrapolation, identity, clock/modifier, coercion/error-precedence, security, lifecycle, and real Blizzard consumer conformance remain unverified."
+      "notes": "Bounded ordinary simulator duration-to-curve dispatch through existing duration getters and registered scalar/color curve evaluators. The remaining fraction follows the modifier, because each modifier has its own span: VERIFIED for the getter on current Retail (clean-room answer 222, A2), INFERRED for this method. Native historical-client, interpolation/extrapolation, identity, clock, coercion/error-precedence, security, lifecycle, and real Blizzard consumer conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.GetElapsedDuration",
@@ -82062,12 +82062,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Existing simulator timing model; Elapsed durations follow concrete clock boundaries and rewind, giving real/base values 5/10 at clock 15 for start 10, base 20, rate 2. Default-clock and span-configuration observations are also asserted."
+          "summary": "Existing simulator timing model; Elapsed durations follow concrete clock boundaries and rewind, giving RealTime/BaseTime values 5/5 at clock 15 for start 10, duration 20, rate 2. Default-clock and span-configuration observations are also asserted."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "Elapsed durations follow concrete clock boundaries and rewind, giving real/base values 5/10 at clock 15 for start 10, base 20, rate 2. Default-clock and span-configuration observations are also asserted."
+          "summary": "Elapsed durations follow concrete clock boundaries and rewind, giving RealTime/BaseTime values 5/5 at clock 15 for start 10, duration 20, rate 2. Default-clock and span-configuration observations are also asserted."
         }
       ],
       "tests": [
@@ -82080,7 +82080,7 @@
       "commit": "24fe9d746",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Existing behavior credited from exact assertions, not new implementation. Seven grouped duration_core tests pass on simulator retail 12.0.0, 12.0.5 and 12.0.7; prior matching-hash proof is reused. Elapsed durations follow concrete clock boundaries and rewind, giving real/base values 5/10 at clock 15 for start 10, base 20, rate 2. Default-clock and span-configuration observations are also asserted. Formulas and validation are simulator policies; native timing, rate/modifier, coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
+      "notes": "Existing behavior credited from exact assertions, not new implementation. 50819f711c changed the asserted numbers, so the earlier grouped proof on retail 12.0.0, 12.0.5 and 12.0.7 does not cover them. Elapsed durations follow concrete clock boundaries and rewind, giving RealTime/BaseTime values 5/5 at clock 15 for start 10, duration 20, rate 2. Default-clock and span-configuration observations are also asserted. The RealTime (stored duration) and BaseTime (duration / rate) formulas are VERIFIED for current Retail (clean-room answer 222, A2). Validation is simulator policy; native coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.GetElapsedPercent",
@@ -82099,12 +82099,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Current implementation computes elapsed/T from the existing clock-driven duration state, clamps elapsed to the configured span, returns zero for zero spans, and rejects invalid modifiers or bound clock values. These are ordinary simulator policies, not native semantics."
+          "summary": "Current implementation computes elapsed/T from the span that the modifier reads, clamps elapsed to that span, returns one for zero spans, and rejects invalid modifiers or bound clock values. The rejections are simulator policy."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "Concrete elapsed/remaining fraction boundaries, clamping before/after the interval, rewind, zero-span behavior, invalid modifier rejection, and invalid bound-clock rejection; simulator policy only and no native conformance inferred."
+          "summary": "Concrete elapsed/remaining fraction boundaries, clamping before/after the interval, rewind, zero-span behavior, invalid modifier rejection, and invalid bound-clock rejection; RealTime and BaseTime give different fractions at rate 2."
         }
       ],
       "tests": [
@@ -82117,7 +82117,7 @@
       "commit": "24fe9d746",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Ordinary timing-model simulator policy only. Development proof at 24fe9d746 passed 7/7 grouped duration_core tests, including percentage boundaries, clamping, rewind, zero-span, invalid modifier, and invalid bound-clock cases. Fractions are modeled as elapsed/T and remaining/T in [0,1]; RealTime/BaseTime produce the same dimensionless fraction. Native modifier coercion, exact errors, table-proxy identity, secret/taint behavior, and historical client conformance remain unverified."
+      "notes": "50819f711c changed the asserted numbers, so the development proof at 24fe9d746 does not cover them. Fractions are modeled as elapsed/T and remaining/T in [0,1]; T is the total of the modifier: the stored duration for RealTime, duration / rate for BaseTime. At clock 15 for start 10, duration 20 and rate 2 the fraction is 0.25 in RealTime and 0.5 in BaseTime. VERIFIED for current Retail (clean-room answer 222, A2). Native modifier coercion, exact errors, table-proxy identity, secret/taint behavior, and historical client conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.GetEndTime",
@@ -82136,12 +82136,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Existing simulator timing model; End is 20 for start 10/base 20/rate 2, changes to 30 with span 10..30, remains stable during clock movement, and resets to zero. Rejected configuration calls preserve end 30."
+          "summary": "Existing simulator timing model; End is 30 in RealTime and 20 in BaseTime for start 10, duration 20 and rate 2, is 30 with span 10..30, remains stable during clock movement, and resets to zero. Rejected configuration calls preserve end 30."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "End is 20 for start 10/base 20/rate 2, changes to 30 with span 10..30, remains stable during clock movement, and resets to zero. Rejected configuration calls preserve end 30."
+          "summary": "End is 30 in RealTime and 20 in BaseTime for start 10, duration 20 and rate 2, is 30 with span 10..30, remains stable during clock movement, and resets to zero. Rejected configuration calls preserve end 30."
         }
       ],
       "tests": [
@@ -82153,7 +82153,7 @@
       "commit": "24fe9d746",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Existing behavior credited from exact assertions, not new implementation. Seven grouped duration_core tests pass on simulator retail 12.0.0, 12.0.5 and 12.0.7; prior matching-hash proof is reused. End is 20 for start 10/base 20/rate 2, changes to 30 with span 10..30, remains stable during clock movement, and resets to zero. Rejected configuration calls preserve end 30. Formulas and validation are simulator policies; native timing, rate/modifier, coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
+      "notes": "Existing behavior credited from exact assertions, not new implementation. 50819f711c changed the asserted numbers, so the earlier grouped proof on retail 12.0.0, 12.0.5 and 12.0.7 does not cover them. End is 30 in RealTime and 20 in BaseTime for start 10, duration 20 and rate 2, is 30 with span 10..30, remains stable during clock movement, and resets to zero. Rejected configuration calls preserve end 30. The RealTime (stored duration) and BaseTime (duration / rate) formulas are VERIFIED for current Retail (clean-room answer 222, A2). Validation is simulator policy; native coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.GetModRate",
@@ -82208,12 +82208,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Existing simulator timing model; Remaining durations follow concrete clock boundaries and rewind, giving real/base values 5/10 at clock 15 for start 10, base 20, rate 2; end configuration at clock 12 gives 8 and zero duration gives zero."
+          "summary": "Existing simulator timing model; Remaining durations follow concrete clock boundaries and rewind, giving RealTime/BaseTime values 15/5 at clock 15 for start 10, duration 20, rate 2; end configuration at clock 12 gives 8 and zero duration gives zero."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "Remaining durations follow concrete clock boundaries and rewind, giving real/base values 5/10 at clock 15 for start 10, base 20, rate 2; end configuration at clock 12 gives 8 and zero duration gives zero."
+          "summary": "Remaining durations follow concrete clock boundaries and rewind, giving RealTime/BaseTime values 15/5 at clock 15 for start 10, duration 20, rate 2; end configuration at clock 12 gives 8 and zero duration gives zero."
         }
       ],
       "tests": [
@@ -82226,7 +82226,7 @@
       "commit": "24fe9d746",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Existing behavior credited from exact assertions, not new implementation. Seven grouped duration_core tests pass on simulator retail 12.0.0, 12.0.5 and 12.0.7; prior matching-hash proof is reused. Remaining durations follow concrete clock boundaries and rewind, giving real/base values 5/10 at clock 15 for start 10, base 20, rate 2; end configuration at clock 12 gives 8 and zero duration gives zero. Formulas and validation are simulator policies; native timing, rate/modifier, coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
+      "notes": "Existing behavior credited from exact assertions, not new implementation. 50819f711c changed the asserted numbers, so the earlier grouped proof on retail 12.0.0, 12.0.5 and 12.0.7 does not cover them. Remaining durations follow concrete clock boundaries and rewind, giving RealTime/BaseTime values 15/5 at clock 15 for start 10, duration 20, rate 2; end configuration at clock 12 gives 8 and zero duration gives zero. The RealTime (stored duration) and BaseTime (duration / rate) formulas are VERIFIED for current Retail (clean-room answer 222, A2). Validation is simulator policy; native coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.GetRemainingPercent",
@@ -82245,12 +82245,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Current implementation computes remaining/T from the existing clock-driven duration state, clamps elapsed to the configured span, returns zero for zero spans, and rejects invalid modifiers or bound clock values. These are ordinary simulator policies, not native semantics."
+          "summary": "Current implementation computes remaining/T from the span that the modifier reads, clamps elapsed to that span, returns zero for zero spans, and rejects invalid modifiers or bound clock values. The rejections are simulator policy."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "Concrete elapsed/remaining fraction boundaries, clamping before/after the interval, rewind, zero-span behavior, invalid modifier rejection, and invalid bound-clock rejection; simulator policy only and no native conformance inferred."
+          "summary": "Concrete elapsed/remaining fraction boundaries, clamping before/after the interval, rewind, zero-span behavior, invalid modifier rejection, and invalid bound-clock rejection; RealTime and BaseTime give different fractions at rate 2."
         }
       ],
       "tests": [
@@ -82263,7 +82263,7 @@
       "commit": "24fe9d746",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Ordinary timing-model simulator policy only. Development proof at 24fe9d746 passed 7/7 grouped duration_core tests, including percentage boundaries, clamping, rewind, zero-span, invalid modifier, and invalid bound-clock cases. Fractions are modeled as elapsed/T and remaining/T in [0,1]; RealTime/BaseTime produce the same dimensionless fraction. Native modifier coercion, exact errors, table-proxy identity, secret/taint behavior, and historical client conformance remain unverified."
+      "notes": "50819f711c changed the asserted numbers, so the development proof at 24fe9d746 does not cover them. Fractions are modeled as elapsed/T and remaining/T in [0,1]; T is the total of the modifier: the stored duration for RealTime, duration / rate for BaseTime. At clock 15 for start 10, duration 20 and rate 2 the fraction is 0.75 in RealTime and 0.5 in BaseTime. VERIFIED for current Retail (clean-room answer 222, A2). Native modifier coercion, exact errors, table-proxy identity, secret/taint behavior, and historical client conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.GetStartTime",
@@ -82282,12 +82282,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Existing simulator timing model; Start is 10 for equivalent start/end configurations, stays 10 through clock boundaries and rewind, and resets to zero. Rejected configuration calls preserve start 10."
+          "summary": "Existing simulator timing model; A configured start 10 stays 10 through clock boundaries and rewind, and resets to zero; end 20, duration 20 and rate 2 give start 0 in RealTime and 10 in BaseTime. Rejected configuration calls preserve start 10."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "Start is 10 for equivalent start/end configurations, stays 10 through clock boundaries and rewind, and resets to zero. Rejected configuration calls preserve start 10."
+          "summary": "A configured start 10 stays 10 through clock boundaries and rewind, and resets to zero; end 20, duration 20 and rate 2 give start 0 in RealTime and 10 in BaseTime. Rejected configuration calls preserve start 10."
         }
       ],
       "tests": [
@@ -82299,7 +82299,7 @@
       "commit": "24fe9d746",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Existing behavior credited from exact assertions, not new implementation. Seven grouped duration_core tests pass on simulator retail 12.0.0, 12.0.5 and 12.0.7; prior matching-hash proof is reused. Start is 10 for equivalent start/end configurations, stays 10 through clock boundaries and rewind, and resets to zero. Rejected configuration calls preserve start 10. Formulas and validation are simulator policies; native timing, rate/modifier, coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
+      "notes": "Existing behavior credited from exact assertions, not new implementation. 50819f711c changed the asserted numbers, so the earlier grouped proof on retail 12.0.0, 12.0.5 and 12.0.7 does not cover them. A configured start 10 stays 10 through clock boundaries and rewind, and resets to zero; end 20, duration 20 and rate 2 give start 0 in RealTime and 10 in BaseTime. Rejected configuration calls preserve start 10. The RealTime (stored duration) and BaseTime (duration / rate) formulas are VERIFIED for current Retail (clean-room answer 222, A2). Validation is simulator policy; native coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.GetTotalDuration",
@@ -82318,12 +82318,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Existing simulator timing model; For start 10, base duration 20 and rate 2, total is 10 in RealTime and 20 in BaseTime throughout clock movement; span configuration gives 20 and reset gives zero."
+          "summary": "Existing simulator timing model; For start 10, duration 20 and rate 2, total is 20 in RealTime and 10 in BaseTime throughout clock movement; span configuration gives 20 and reset gives zero."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "For start 10, base duration 20 and rate 2, total is 10 in RealTime and 20 in BaseTime throughout clock movement; span configuration gives 20 and reset gives zero."
+          "summary": "For start 10, duration 20 and rate 2, total is 20 in RealTime and 10 in BaseTime throughout clock movement; span configuration gives 20 and reset gives zero."
         }
       ],
       "tests": [
@@ -82335,7 +82335,7 @@
       "commit": "24fe9d746",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Existing behavior credited from exact assertions, not new implementation. Seven grouped duration_core tests pass on simulator retail 12.0.0, 12.0.5 and 12.0.7; prior matching-hash proof is reused. For start 10, base duration 20 and rate 2, total is 10 in RealTime and 20 in BaseTime throughout clock movement; span configuration gives 20 and reset gives zero. Formulas and validation are simulator policies; native timing, rate/modifier, coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
+      "notes": "Existing behavior credited from exact assertions, not new implementation. 50819f711c changed the asserted numbers, so the earlier grouped proof on retail 12.0.0, 12.0.5 and 12.0.7 does not cover them. For start 10, duration 20 and rate 2, total is 20 in RealTime and 10 in BaseTime throughout clock movement; span configuration gives 20 and reset gives zero. The RealTime (stored duration) and BaseTime (duration / rate) formulas are VERIFIED for current Retail (clean-room answer 222, A2). Validation is simulator policy; native coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.HasSecretValues",
@@ -82450,12 +82450,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Existing simulator timing model; Configuring end 20, base duration 20 and rate 2 yields start 10/end 20 and remaining 8 at clock 12. Zero rate errors while existing endpoints 10..30 remain unchanged."
+          "summary": "Existing simulator timing model; Configuring end 20, duration 20 and rate 2 yields start 0 in RealTime, start 10 in BaseTime, end 20 and remaining 8 at clock 12. A negative rate errors while existing endpoints 10..30 remain unchanged."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "Configuring end 20, base duration 20 and rate 2 yields start 10/end 20 and remaining 8 at clock 12. Zero rate errors while existing endpoints 10..30 remain unchanged."
+          "summary": "Configuring end 20, duration 20 and rate 2 yields start 0 in RealTime, start 10 in BaseTime, end 20 and remaining 8 at clock 12. A negative rate errors while existing endpoints 10..30 remain unchanged."
         }
       ],
       "tests": [
@@ -82465,7 +82465,7 @@
       "commit": "24fe9d746",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Existing behavior credited from exact assertions, not new implementation. Seven grouped duration_core tests pass on simulator retail 12.0.0, 12.0.5 and 12.0.7; prior matching-hash proof is reused. Configuring end 20, base duration 20 and rate 2 yields start 10/end 20 and remaining 8 at clock 12. Zero rate errors while existing endpoints 10..30 remain unchanged. Formulas and validation are simulator policies; native timing, rate/modifier, coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
+      "notes": "Existing behavior credited from exact assertions, not new implementation. 50819f711c changed the asserted numbers, so the earlier grouped proof on retail 12.0.0, 12.0.5 and 12.0.7 does not cover them. Configuring end 20, duration 20 and rate 2 yields start 0 in RealTime, start 10 in BaseTime, end 20 and remaining 8 at clock 12. A negative rate errors while existing endpoints 10..30 remain unchanged. The RealTime (stored duration) and BaseTime (duration / rate) formulas are VERIFIED for current Retail (clean-room answer 222, A2). Validation is simulator policy; native coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.SetTimeFromStart",
@@ -82484,12 +82484,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Existing simulator timing model; Configuring start 10, base duration 20 and rate 2 yields endpoints 10..20 and concrete progress. Negative duration, NaN start and infinite duration error while existing endpoints 10..30 remain unchanged; configured zero duration is observed."
+          "summary": "Existing simulator timing model; Configuring start 10, duration 20 and rate 2 yields endpoints 10..30 in RealTime and 10..20 in BaseTime, and concrete progress. Negative duration, NaN start and infinite duration error while existing endpoints 10..30 remain unchanged; configured zero duration is observed."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "Configuring start 10, base duration 20 and rate 2 yields endpoints 10..20 and concrete progress. Negative duration, NaN start and infinite duration error while existing endpoints 10..30 remain unchanged; configured zero duration is observed."
+          "summary": "Configuring start 10, duration 20 and rate 2 yields endpoints 10..30 in RealTime and 10..20 in BaseTime, and concrete progress. Negative duration, NaN start and infinite duration error while existing endpoints 10..30 remain unchanged; configured zero duration is observed."
         }
       ],
       "tests": [
@@ -82501,7 +82501,7 @@
       "commit": "24fe9d746",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Existing behavior credited from exact assertions, not new implementation. Seven grouped duration_core tests pass on simulator retail 12.0.0, 12.0.5 and 12.0.7; prior matching-hash proof is reused. Configuring start 10, base duration 20 and rate 2 yields endpoints 10..20 and concrete progress. Negative duration, NaN start and infinite duration error while existing endpoints 10..30 remain unchanged; configured zero duration is observed. Formulas and validation are simulator policies; native timing, rate/modifier, coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
+      "notes": "Existing behavior credited from exact assertions, not new implementation. 50819f711c changed the asserted numbers, so the earlier grouped proof on retail 12.0.0, 12.0.5 and 12.0.7 does not cover them. Configuring start 10, duration 20 and rate 2 yields endpoints 10..30 in RealTime and 10..20 in BaseTime, and concrete progress. Negative duration, NaN start and infinite duration error while existing endpoints 10..30 remain unchanged; configured zero duration is observed. The RealTime (stored duration) and BaseTime (duration / rate) formulas are VERIFIED for current Retail (clean-room answer 222, A2). Validation is simulator policy; native coercion, exact errors, identity, secret/taint and historical client conformance remain unverified."
     },
     {
       "id": "added:LuaDurationObject.SetTimeSpan",
@@ -82554,12 +82554,12 @@
         {
           "kind": "source",
           "reference": "src/lua_api/globals/lua_duration_object/core.rs",
-          "summary": "Starting with a bound manual clock at 15 and configured start 10, base duration 20, rate 2, SetToDefaults clears clock binding, sets endpoints/total to zero and rate to one, and reports zero, inactive state and zero fractions. These are simulator policies, not native reset semantics."
+          "summary": "Starting with a bound manual clock at 15 and configured start 10, duration 20, rate 2, SetToDefaults clears clock binding, sets endpoints/total to zero and rate to one, and reports zero, inactive state, elapsed fraction 1 and remaining fraction 0. These are simulator policies, not native reset semantics."
         },
         {
           "kind": "test",
           "reference": "tests/duration_core.rs",
-          "summary": "Starting with a bound manual clock at 15 and configured start 10, base duration 20, rate 2, SetToDefaults clears clock binding, sets endpoints/total to zero and rate to one, and reports zero, inactive state and zero fractions. These are simulator policies, not native reset semantics."
+          "summary": "Starting with a bound manual clock at 15 and configured start 10, duration 20, rate 2, SetToDefaults clears clock binding, sets endpoints/total to zero and rate to one, and reports zero, inactive state, elapsed fraction 1 and remaining fraction 0. These are simulator policies, not native reset semantics."
         }
       ],
       "tests": [
@@ -82569,7 +82569,7 @@
       "commit": "5f7d70fe6",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Existing runtime unchanged; dedicated nonzero-to-default coverage added. Retail12.0.0 development duration group passes8/8; later-profile verification pending. Starting with a bound manual clock at 15 and configured start 10, base duration 20, rate 2, SetToDefaults clears clock binding, sets endpoints/total to zero and rate to one, and reports zero, inactive state and zero fractions. These are simulator policies, not native reset semantics. Native clock, identity, coercion, errors and secret/taint semantics remain unverified."
+      "notes": "Existing runtime unchanged; dedicated nonzero-to-default coverage added. Retail12.0.0 development duration group passes8/8; later-profile verification pending. Starting with a bound manual clock at 15 and configured start 10, duration 20, rate 2, SetToDefaults clears clock binding, sets endpoints/total to zero and rate to one, and reports zero, inactive state, elapsed fraction 1 and remaining fraction 0. These are simulator policies, not native reset semantics. Native clock, identity, coercion, errors and secret/taint semantics remain unverified."
     },
     {
       "id": "added:LuaFunctionContainer",
