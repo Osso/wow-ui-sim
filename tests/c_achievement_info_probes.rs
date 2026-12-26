@@ -37,6 +37,8 @@ fn is_valid_achievement_returns_true_for_seeded_ids() {
     assert!(!invalid);
 }
 
+// The 3.3.5 client has no C_AchievementInfo, and its achievement 558 is another record.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_reward_item_id_returns_seeded_reward_or_nil() {
     let env = env();
@@ -111,7 +113,13 @@ fn get_achievement_info_returns_full_fifteen_tuple() {
     assert_eq!(name, "Level 10");
     assert_eq!(points, 10);
     assert!(!completed, "not earned by default");
-    assert_eq!(description, "Reach Level 10.");
+    // The Wrath text comes from the client data; the other clients use the seed text.
+    let expected = if cfg!(feature = "client-wrath") {
+        "Reach level 10."
+    } else {
+        "Reach Level 10."
+    };
+    assert_eq!(description, expected);
     assert_eq!(icon, 236562);
     assert!(!is_guild);
     assert!(!is_statistic);
