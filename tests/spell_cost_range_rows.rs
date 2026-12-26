@@ -9,7 +9,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const FROSTBOLT: u32 = 116;
 
 fn env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_tooltip_data();
     env.exec("A_Admin.SetPlayerPower(100000, 100000, 0)")
         .unwrap();
     env
