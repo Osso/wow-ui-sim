@@ -75,10 +75,18 @@ const TEXT_SIZE_MANAGER_BASE_METHODS: &[&str] = &[
     "GetScale",
     "GetDefaultScaleWeight",
     "SetMinimumScale",
+    #[cfg(classic_client_api)]
+    "SetCVarName",
+    #[cfg(classic_client_api)]
+    "GetCVarName",
+    #[cfg(not(classic_client_api))]
     "SetCVarNames",
+    #[cfg(not(classic_client_api))]
     "GetCVarNames",
+    #[cfg(not(classic_client_api))]
     "GetReadCVarName",
     "GetSettingValue",
+    #[cfg(not(classic_client_api))]
     "GetSettingDefaultValue",
     "SetSettingValue",
     "GetWeightedScale",
