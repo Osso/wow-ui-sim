@@ -12,9 +12,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::{CastItem, CastRequest, SpellCooldownState};
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::spell_recovery::{
-    category_spells, cooldown_categories, hasted_global_cooldown_ms,
-};
+use crate::spell_recovery::{category_spells, cooldown_categories, hasted_global_cooldown_ms};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::{BTreeSet, HashMap};
