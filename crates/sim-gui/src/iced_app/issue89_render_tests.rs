@@ -472,3 +472,62 @@ fn reversed_tex_coords_with_a_border_mirror_the_file() {
         assert_pixel(&image, x, y, colour, 2);
     }
 }
+
+const COLORED_TEXT_ROWS: &str = r#"
+    local root = CreateFrame("Frame", "ColorRoot", UIParent)
+    root:SetAllPoints(UIParent)
+    local label = root:CreateFontString(nil, "ARTWORK")
+    local button = CreateFrame("Button", nil, root)
+    button:SetText("H")
+    local edit = CreateFrame("EditBox", nil, root)
+    edit:SetAutoFocus(false)
+    ColorRows = { label, button, edit }
+    for index, row in ipairs(ColorRows) do
+        row:SetSize(180, 40)
+        row:SetPoint("TOPLEFT", root, "TOPLEFT", 10, 40 - index * 40)
+        local text = row == button and button:GetFontString() or row
+        text:SetFont("Fonts\\FRIZQT__.TTF", 30, "")
+        text:SetShadowOffset(0, 0)
+        text:SetTextColor(0, 0, 1)
+        row:SetText("|cffff0000H|r H")
+    end
+"#;
+
+/// The columns of the pixels that `matches` in row `row` of `COLORED_TEXT_ROWS`.
+fn columns(image: &RgbaImage, row: u32, matches: fn([u8; 4]) -> bool) -> Vec<u32> {
+    (0..image.width())
+        .filter(|&x| (row * 40..row * 40 + 40).any(|y| matches(image.get_pixel(x, y).0)))
+        .collect()
+}
+
+#[test]
+fn a_leading_color_escape_paints_only_its_own_letters() {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(200.0, 120.0);
+    let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
+    env.set_font_system(Rc::clone(&fonts));
+    env.exec(COLORED_TEXT_ROWS).unwrap();
+    let render = || {
+        env.fire_on_update(0.016).unwrap();
+        let mut textures = TextureManager::new();
+        render_registry(&env, &fonts, "ColorRoot", 200, 120, &mut textures)
+    };
+    let red = |[r, _, b, _]: [u8; 4]| r > 128 && b < 64;
+    let blue = |[r, _, b, _]: [u8; 4]| b > 128 && r < 64;
+    let image = render();
+    for row in 0..3 {
+        let (red, blue) = (columns(&image, row, red), columns(&image, row, blue));
+        assert!(
+            !red.is_empty() && !blue.is_empty(),
+            "row {row}: {red:?} {blue:?}"
+        );
+        assert!(red[red.len() - 1] < blue[0], "row {row}: {red:?} {blue:?}");
+    }
+    env.exec(r#"for _, row in ipairs(ColorRows) do row:SetText("H H") end"#)
+        .unwrap();
+    let image = render();
+    for row in 0..3 {
+        assert!(columns(&image, row, red).is_empty(), "row {row}");
+        assert!(!columns(&image, row, blue).is_empty(), "row {row}");
+    }
+}

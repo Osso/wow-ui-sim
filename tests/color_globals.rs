@@ -25,8 +25,8 @@ fn a_color_constant_that_the_client_does_not_define_is_nil() {
 
 /// `|cnNAME:` markup reads the client row (clean-room answer 178), so the name
 /// resolves before `Color.lua` has made the Lua global.
-/// Retail and PTR are the clients where a plain `AddLine` colours the markup.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+/// Wrath reads the Lua constant instead, and has no evidence for `|cn`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn color_markup_before_color_lua_has_the_row_color() {
     let env = WowLuaEnv::new().unwrap();

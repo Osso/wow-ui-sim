@@ -436,10 +436,15 @@ fn processing_line_color_segments(
     if native_sizing_timing() {
         return super::text_markup::presentation_segments(state, text, color);
     }
-    let Some(line) = processing_tooltip_line(state, tooltip_id, line_index, text_key, text) else {
-        return Vec::new();
-    };
-    line_color_segments(state, line, segment_key)
+    // The data of these clients keeps the colors beside the text, not in it.
+    let supplied = processing_tooltip_line(state, tooltip_id, line_index, text_key, text)
+        .map(|line| line_color_segments(state, line, segment_key))
+        .unwrap_or_default();
+    if supplied.is_empty() {
+        super::text_markup::presentation_segments(state, text, color)
+    } else {
+        supplied
+    }
 }
 
 fn processing_tooltip_line(

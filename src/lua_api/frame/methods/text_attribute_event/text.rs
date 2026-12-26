@@ -47,7 +47,7 @@ use crate::lua_bridge::stack_val;
 use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height};
 use crate::render::indented_wrap::{Wrap, drawn_line_count, indent_in_units};
 use crate::widget::editbox::content_width;
-use crate::widget::{Color, TextOutline, TextScreen, WidgetType};
+use crate::widget::{TextOutline, TextScreen, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use simple_html::{build_simple_html_text_data, is_simple_html_frame};
@@ -268,15 +268,6 @@ fn prepare_stripped_text(widget_type: WidgetType, text: Option<String>) -> Optio
     })
 }
 
-fn leading_wow_text_color(text: &Option<String>) -> Option<Color> {
-    let (_, token) = sim_render::wow_markup::read_color_escape(text.as_deref()?)?;
-    let sim_render::wow_markup::ColorToken::Literal(Some(rgba)) = token else {
-        return None;
-    };
-    let [r, g, b, a] = rgba.map(|channel| f32::from(channel) / 255.0);
-    Some(Color::new(r, g, b, a))
-}
-
 fn stripped_text_for_frame(
     state: &LuaState,
     id: u64,
@@ -305,13 +296,9 @@ fn sync_button_text_child(
     };
     {
         let mut sim = borrow_state_mut(state)?;
-        let inline_color = leading_wow_text_color(text);
         if let Some(text_child) = sim.widgets.get_mut_visual(text_child_id) {
             text_child.text = text.clone();
             text_child.text_stripped = stripped_text.clone();
-            if let Some(color) = inline_color {
-                text_child.text_color = color;
-            }
         }
     }
     refresh_text_measurements(state, text_child_id);

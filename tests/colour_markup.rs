@@ -155,8 +155,6 @@ fn the_renderer_draws_an_overridden_quality_and_get_text_keeps_the_markup() {
     );
 }
 
-/// Retail and PTR are the clients where a plain `AddLine` colors the markup.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 mod tooltip_lines {
     use super::{GREEN, Painted, WowLuaEnv, segments};
 
@@ -200,6 +198,8 @@ mod tooltip_lines {
         );
     }
 
+    /// The `|cnIQ` form of the link is that of Retail (clean-room answer 177).
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     #[test]
     fn an_owned_battle_pet_link_has_its_quality_color() {
         let env = WowLuaEnv::new().unwrap();
