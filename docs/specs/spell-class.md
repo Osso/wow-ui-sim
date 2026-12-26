@@ -40,7 +40,7 @@ A cast and a range check ask which units a spell takes. This is the target mask,
 
 ## The unit of a cast
 
-Clean room answer 328, B. The order is VERIFIED on Retail, Mists, PTR and Forever; INFERRED on Era and Anniversary, for `CastSpellByID` and for items. It applies to a cast without a named unit of a spell whose mask has a friend or the corpse of a friend, and no enemy and not any unit.
+Clean room answer 328, B. The order after the first unit is VERIFIED on Retail, Mists, PTR and Forever. The first unit is VERIFIED for `UseAction` and `CastSpellByName` on Retail; INFERRED for them on the other clients, for `CastSpellByID` and for items. All of it is INFERRED on Era and Anniversary. It applies to a cast without a named unit of a spell whose mask has a friend or the corpse of a friend, and no enemy and not any unit.
 
 - [ ] The first unit is the player while the `SELFCAST` key is held, else the target. If the spell accepts it, it gets the spell, and `autoSelfCast` is not read.
 - [ ] If the first unit is hostile or absent, `autoSelfCast` is on and the spell accepts the player, the player gets the spell.

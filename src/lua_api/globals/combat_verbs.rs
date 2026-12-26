@@ -374,8 +374,10 @@ fn execute_on_optional_unit(
 
 /// The unit of a cast without a named unit (clean room answer 328, B): the player with the self-cast
 /// key, else the target. If the spell needs a friend and the target is none, `autoSelfCast` gives it to
-/// the player. VERIFIED on Retail, Mists, PTR and Forever for the order; INFERRED on Era and
-/// Anniversary, for `CastSpellByID` and for items. UNKNOWN on Wrath, where the setting is not read.
+/// the player. The order after the first unit is VERIFIED on Retail, Mists, PTR and Forever. The first
+/// unit is VERIFIED for `UseAction` and `CastSpellByName` on Retail; INFERRED for them on the other
+/// clients, for `CastSpellByID` and for items. INFERRED on Era and Anniversary. UNKNOWN on Wrath, where
+/// the setting is not read.
 /// `None`: the cast goes on without a selected unit.
 fn selected_unit(state: &mut LuaState, spell_id: u32) -> LuaResult<Option<&'static str>> {
     let first = default_unit(state, spell_id)?;

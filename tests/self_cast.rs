@@ -36,9 +36,10 @@ fn unit_of_cast(setup: &str, spell: u32, unit: &str) -> String {
     env.eval("return RESULT or 'no event'").unwrap()
 }
 
-/// `autoSelfCast` and the target of a cast without a named unit. The code order is VERIFIED on Retail,
-/// Mists, PTR and Forever (clean room answer 328, B), INFERRED on Era and Anniversary, UNKNOWN on
-/// Wrath. INFERRED: the refusal, where the client can also show the targeting cursor.
+/// `autoSelfCast` and the target of a cast without a named unit. The order after the first unit is
+/// VERIFIED on Retail, Mists, PTR and Forever (clean room answer 328, B), INFERRED on Era and
+/// Anniversary, UNKNOWN on Wrath. INFERRED: the first unit of `CastSpellByID`, which these tests call,
+/// and the refusal, where the client can also show the targeting cursor.
 #[cfg(not(feature = "client-wrath"))]
 mod without_a_named_unit {
     use super::*;
