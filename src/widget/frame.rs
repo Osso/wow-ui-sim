@@ -706,7 +706,6 @@ impl Frame {
         }
     }
 
-    #[cfg(any(feature = "gui", feature = "retail-12-0-5"))]
     pub fn cooldown_remaining_seconds(&self, elapsed_secs: f64) -> Option<f64> {
         if self.cooldown_hide_countdown || self.cooldown_duration <= 0.0 {
             return None;

@@ -24,7 +24,6 @@ pub(crate) use model::{register_cinematic_methods, register_model_scene_actor_me
 mod movie;
 pub(super) mod shared;
 mod slider;
-#[cfg(feature = "gui")]
 pub use slider::set_slider_value_from_drag;
 pub(crate) use slider::{tick_editor_scroll_range, tick_scroll_range_updates};
 mod statusbar;
