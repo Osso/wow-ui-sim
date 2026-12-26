@@ -19,7 +19,7 @@ why the older frame-method note is not a modern data-getter oracle.
   without a record has clear bits.
 - [ ] Without a host text the costs come from `data/spell_power/`. An empty host text hides them.
 
-Clean room answer 321. VERIFIED on Retail, Mists and Forever unless a rule names a client. INFERRED:
+Clean room answers 321 and 325. VERIFIED on Retail, Mists and Forever unless a rule names a client. INFERRED:
 PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 
 ### Costs
@@ -30,19 +30,25 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
   without a part per second has no text. A spell that the player does not know shows its costs also.
 - [ ] The global string is the cost string of the `PowerType` row of the client, not a name from the
   token: type 5 is `RUNES` but `RUNE_COST`. A part per second adds `_PER_TIME`, or
-  `_PER_TIME_NO_BASE` without a base cost. The `_LARGE` strings are not used. A string that the
+  `_PER_TIME_NO_BASE` with only that part without a base cost. The `_LARGE` strings are not used. A string that the
   client does not have gives no text (INFERRED).
-- [ ] A cost with a `PowerDisplay` row uses `POWER_DISPLAY_COST` with the name of that row. A cost of a
-  `UnitPowerBar` row uses the cost text of that row.
+- [ ] A cost with a `PowerDisplay` row uses `POWER_DISPLAY_COST` with the amount and the name of that row.
+  With a part per second it is always `POWER_DISPLAY_COST_PER_TIME`, also for a base amount of 0:
+  `0 Steam Pressure, plus 20 per sec`. No client uses `POWER_DISPLAY_COST_PER_TIME_NO_BASE`.
+- [ ] A cost of an alternate power is the amount, a space and the cost text of its `UnitPowerBar` row:
+  `8 Willpower` (122395). Without such a row there is no text.
 - [ ] An optional part gives a spread: `1 to 5 Combo Points`. The plural form of the string is not yet
   resolved, see the known gaps.
-- [ ] Only a part of the maximum health gives `HEALTH_COST_PCT`: `15% of Maximum Health`.
+- [ ] A part of the maximum health gives `HEALTH_COST_PCT`. Retail, PTR and Forever: the whole cost with a
+  flat part, divided by the maximum health, times 100, in 32-bit floats. The number has one decimal, or
+  none if the value is exactly whole. 15 percent is not exactly whole: `15.0% of Maximum Health`
+  (1454). Mists: the rounded number of the table, `15%`.
 - [ ] Amounts have digit groups and no abbreviation: `1,250 Mana`. Wrath has plain digits (INFERRED).
-- [ ] Forever: Warriors and Mages do not see combo points. Their `ChrClasses.Flags` have 8388608 (field
-  read directly, build 1.60.1.70707).
-- [ ] `Uses 100% mana` is a row of its own on Mists for a spell that uses all power (`SpellMisc`
-  attribute group 1, 0x2). Retail and Forever show no text. INFERRED: Wrath does as Mists, and the row
-  is after the cooldown rows.
+- [ ] Forever: Warriors and Mages do not see combo points. The client tests 8388608 in their
+  `ChrClasses.Flags`; the name of the flag is UNKNOWN.
+- [ ] `Uses 100% mana` is a row of its own for a spell that uses all power (`SpellMisc` attribute group 1,
+  0x2) and has a mana cost row. Without any cost row only Mists shows it. INFERRED: Wrath does as Mists.
+  The row is after the cooldown rows (VERIFIED on Mists).
 
 ### Range
 
@@ -58,7 +64,7 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 ### Buttons
 
 - [ ] While CVar `UberTooltips` is 0, an action button, its macro spell, a stance button and a
-  possession button show no cost and no range. They also show no cast row (answer 314) and no
+  possession button show no cost, no range and no `Uses 100% mana`. They also show no cast row (answer 314) and no
   description (VERIFIED for a stance button, INFERRED for the others).
 - [ ] A pet action, the spell book, a trainer, a talent, a link and a query by ID always show both.
 
@@ -84,7 +90,7 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 
 - `src/c_api/spell_tooltip_cost_tests.rs`: both public getters, positive and
   negative gate controls for a host text and a table cost, the empty host text, the
-  Forever classes without combo points, and the costs with their own name.
+  Forever classes without combo points, the costs with their own name, and the percentage of the health.
 - `tests/spell_cost_range_rows.rs`: the costs, the ranges, the CVar and `GetSpellPowerCost`.
 - `tests/tooltip_spell_cooldown_lines.rs`: the rows before and after the cast row.
 - `tools/test_gen_spell_ranges.py`, `tools/test_gen_spell_recovery.py`: the tables.
@@ -105,6 +111,11 @@ client tables. The points without a tick have no run yet.
   [spell-recovery](spell-recovery.md#known-gaps).
 - [ ] The simulator has no modifiers of costs and ranges from talents, auras and equipment, no reach of
   the units and no range factor of a ranged weapon. A range is the number of the table.
+- [ ] UNKNOWN: the number in the bar text `%d Chi` of Mists (97818). The client supplies only the amount, so
+  its text starts with `40 `. The simulator shows `40 Chi`.
+- [ ] UNKNOWN: whether `C_Spell.GetSpellPowerCost` on Forever leaves out the combo points of Warriors and
+  Mages. The simulator returns them.
+- [ ] `Uses 100% mana` has no texts of the other powers. No spell of the tables needs them.
 - [ ] The current power display of the player does not change the name of a cost.
 - [ ] Mists has a rule for a friendly minimum range that has no model.
 - [ ] A mount on an action button shows its rows also while `UberTooltips` is 0.

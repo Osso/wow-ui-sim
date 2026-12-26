@@ -137,8 +137,8 @@ fn push_spell_detail_lines(
         index = push_cast_row(state, lines, index, spell_id, &input, is_link)?;
     }
     index = push_cooldown_rows(state, lines, index, spell_id, is_link)?;
-    index = push_use_all_row(state, lines, index, spell_id);
     if !is_compact {
+        index = push_use_all_row(state, lines, index, spell_id);
         index = push_spell_description_line(state, lines, index, spell_id);
     }
     push_last_row(state, lines, index, spell_id)
@@ -304,8 +304,8 @@ pub(super) fn tooltip_for_spell_id(state: &mut LuaState, spell_id: u32) -> Val {
 }
 
 /// The spell of an action, macro or possession button. CVar `UberTooltips` 0 leaves out the costs and
-/// the range (VERIFIED, clean room answer 321, G1) and the cast row (answer 314). INFERRED from the
-/// stance button: also the description.
+/// the range (VERIFIED, clean room answer 321, G1), the cast row (answer 314) and `Uses 100% mana`
+/// (answer 325, E). INFERRED from the stance button: also the description.
 pub(crate) fn tooltip_for_button_spell(state: &mut LuaState, spell_id: u32) -> Val {
     let has_details = borrow_state(state).is_ok_and(|sim| shows_button_details(&sim));
     let source = if has_details {

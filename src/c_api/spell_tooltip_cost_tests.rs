@@ -1,9 +1,8 @@
 //! WM98 outer eligibility, exercised through both public data getters.
-#[cfg(feature = "client-wowforever")]
-use super::spell_tooltip_cost::table_cost_texts;
-use super::spell_tooltip_cost::{CostText, SpellTooltipCostContext, cost_text};
+use super::spell_tooltip_cost::{CostText, SpellTooltipCostContext, cost_text, table_cost_texts};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::WowLuaEnv;
-use crate::spell_power::get_spell_power;
+use crate::spell_power::{CostName, get_spell_power};
 
 const FLASH_OF_LIGHT: u32 = 19750;
 const FROSTBOLT: u32 = 116;
@@ -78,7 +77,7 @@ fn an_empty_host_text_hides_the_cost_of_the_table() {
     assert_eq!(has_cost(&env, FROSTBOLT), (false, false));
 }
 
-/// VERIFIED on Forever (clean room answer 321, C2): Warriors and Mages have no combo points.
+/// VERIFIED on Forever (clean room answer 325, D): Warriors and Mages have no combo points.
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn some_forever_classes_do_not_see_combo_points() {
@@ -87,21 +86,96 @@ fn some_forever_classes_do_not_see_combo_points() {
     for (class_index, cost_count) in [(1, 1), (4, 2), (8, 1)] {
         env.exec(&format!("A_Admin.SetPlayerClass({class_index})"))
             .unwrap();
-        let costs = table_cost_texts(&env.state().borrow(), KIDNEY_SHOT);
+        let costs = table_costs(&env, KIDNEY_SHOT);
         assert_eq!(costs.len(), cost_count, "class {class_index}: {costs:?}");
     }
 }
 
-/// The spells with such a name are test spells and spells of vehicles.
+/// The texts of the costs of the client table.
+fn table_costs(env: &WowLuaEnv, spell_id: u32) -> Vec<CostText> {
+    table_cost_texts(&env.state().borrow(), spell_id)
+}
+
+fn texts(values: &[&str]) -> Vec<String> {
+    values.iter().map(|&value| value.to_owned()).collect()
+}
+
+/// VERIFIED code on Retail, PTR, Forever and Mists (clean room answer 325, A).
 #[test]
-fn a_cost_can_have_its_own_name() {
+fn an_alternate_power_has_the_name_of_its_bar() {
+    let env = WowLuaEnv::new().unwrap();
+    let expected: &[(u32, &str)] = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => &[
+            (122_395, "8 Willpower"),
+            (398_222, "1 Vigor"),
+            (153_059, "10 Steam Power"),
+            (188_214, "5 Tempest"),
+        ],
+        ClientProfile::Mists => &[(122_395, "8 Willpower")],
+        _ => &[],
+    };
+    for &(spell_id, text) in expected {
+        let costs = table_costs(&env, spell_id);
+        assert_eq!(costs, [CostText::Plain(text.to_owned())], "{spell_id}");
+    }
+}
+
+/// 101695 costs 1 of an alternate power without a `UnitPowerBar` row, 372608 costs 0.
+#[test]
+fn an_alternate_power_without_a_bar_or_an_amount_has_no_text() {
+    let env = WowLuaEnv::new().unwrap();
+    for spell_id in [101_695, 372_608] {
+        assert!(table_costs(&env, spell_id).is_empty(), "{spell_id}");
+    }
+}
+
+/// VERIFIED on Retail, PTR, Forever and Mists (answer 325, B): the base amount is in the text also if
+/// it is 0.
+#[test]
+fn a_power_display_shows_its_base_amount_and_its_name() {
     let env = WowLuaEnv::new().unwrap();
     let sim = env.state().borrow();
     // 10 Mana.
-    let cost = get_spell_power(3).unwrap()[0];
-    let named = cost_text(&sim, &cost.with_display("MANA"));
-    let values = vec!["10".to_owned(), "Mana".to_owned()];
-    assert_eq!(named, Some(CostText::global("POWER_DISPLAY_COST", values)));
-    let bar = cost_text(&sim, &cost.with_bar("%d Chi"));
-    assert_eq!(bar, Some(CostText::Plain("10 Chi".to_owned())));
+    let mut cost = get_spell_power(3).unwrap()[0].with_display("MANA");
+    let named = |values| Some(CostText::global("POWER_DISPLAY_COST", texts(values)));
+    let per_time = |values| {
+        let name = "POWER_DISPLAY_COST_PER_TIME";
+        Some(CostText::global(name, texts(values)))
+    };
+    assert_eq!(cost_text(&sim, &cost), named(&["10", "Mana"]));
+    cost.cost_per_sec = 5;
+    assert_eq!(cost_text(&sim, &cost), per_time(&["10", "Mana", "5"]));
+    cost.mana_cost = 0;
+    assert_eq!(cost_text(&sim, &cost), per_time(&["0", "Mana", "5"]));
+    cost.name = CostName::PowerType;
+    let expected = CostText::global("MANA_COST_PER_TIME_NO_BASE", texts(&["5"]));
+    assert_eq!(cost_text(&sim, &cost), Some(expected));
+}
+
+/// VERIFIED on Retail, PTR, Forever and Mists (answer 325, C). The first number is that of the client
+/// table of Retail and Mists.
+#[test]
+fn a_percentage_of_the_health_has_the_float_error_of_the_client() {
+    let env = WowLuaEnv::new().unwrap();
+    let mut cost = get_spell_power(1454).unwrap()[0];
+    // (maximum health, flat part, percent of the row, Retail text, Mists text)
+    for (health, flat, percent, retail, mists) in [
+        (100_000, 0, 15.0, "15.0", "15"),
+        (1_000, 100, 10.0, "20", "10"),
+        // 150.6 health is 151.
+        (1_004, 0, 15.0, "15.0", "15"),
+        (100, 0, 12.6, "13", "13"),
+    ] {
+        env.exec(&format!("A_Admin.SetPlayerHealth({health}, {health})"))
+            .unwrap();
+        cost.mana_cost = flat;
+        cost.cost_max_pct = percent;
+        let text = if ACTIVE.shares_retail_12_api() {
+            retail
+        } else {
+            mists
+        };
+        let expected = CostText::global("HEALTH_COST_PCT", texts(&[text]));
+        assert_eq!(cost_text(&env.state().borrow(), &cost), Some(expected));
+    }
 }

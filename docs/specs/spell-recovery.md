@@ -81,7 +81,8 @@ Item numbers are those of clean room answer 147.
 - [ ] `GetSpellPowerCost` and the refusal use displayed points. The tables hold more than one unit
   for a point of some powers (`PowerType.DisplayModifier`): 15 rage is 150. VERIFIED on Retail, Mists
   and Forever (item 4): each part of the cost is a whole number before the sum. `PowerCostMaxPct`
-  is of the maximum power, and its part is cut.
+  is of the maximum power, and its part is rounded to the nearest whole number (VERIFIED for health on
+  Retail, clean room answer 325; INFERRED for the other powers and clients).
 - [ ] `PowerCostPct` is of the base mana, and its part is rounded to the nearest whole number (VERIFIED
   on Retail, Mists and Forever, clean room answer 323). INFERRED: an exact .5 goes to the even number,
   the percentage of each second has the same rule, and a power that is not mana uses its maximum.

@@ -1,6 +1,7 @@
 //! Power costs of spells from the tables of each client (`tools/gen_spell_recovery.py`).
 //! Anniversary uses the table of Era. See `docs/specs/spell-recovery.md`.
 
+pub const MANA_POWER_TYPE: i8 = 0;
 /// The power type that pays with health. It has no `PowerType` row.
 pub const HEALTH_POWER_TYPE: i8 = -2;
 
@@ -10,7 +11,7 @@ pub enum CostName {
     PowerType,
     /// The global string of a `PowerDisplay` row.
     Display(&'static str),
-    /// The cost text of a `UnitPowerBar` row. It can have a `%d` for the amount.
+    /// The cost text of a `UnitPowerBar` row. The client puts the amount before it.
     Bar(&'static str),
 }
 

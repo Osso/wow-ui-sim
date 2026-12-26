@@ -7,6 +7,7 @@ use super::{format_global_text, format_global_texts, global_text};
 use crate::c_api::spell_tooltip_cost::{CostText, spell_cost_line, table_cost_texts};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
+use crate::spell_power::{MANA_POWER_TYPE, SpellPowerCost, get_spell_power};
 use crate::spell_ranges::{SpellRange, SpellRangeRule, YardRange, spell_range};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -119,12 +120,10 @@ fn yards_text(
     .map(Some)
 }
 
-/// `Uses 100% mana` (VERIFIED on Mists, INFERRED on Wrath and for the position of the row): the text
-/// of a spell that uses all power and has no cost in the table. All such spells have none. The other
-/// clients then show no text.
+/// `Uses 100% mana`: the row of a spell that uses all power.
 pub(super) fn push_use_all_row(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) -> i64 {
-    let has_text = matches!(ACTIVE, ClientProfile::Mists | ClientProfile::Wrath)
-        && spell_range(spell_id).has(SpellRangeRule::UsesAllPower);
+    let costs = get_spell_power(spell_id).unwrap_or_default();
+    let has_text = spell_range(spell_id).has(SpellRangeRule::UsesAllPower) && says_all_mana(costs);
     let text = has_text.then(|| global_text(state, "SPELL_USE_ALL_MANA"));
     let Some(text) = text.flatten() else {
         return index;
@@ -133,9 +132,28 @@ pub(super) fn push_use_all_row(state: &mut LuaState, lines: Val, index: i64, spe
     index + 1
 }
 
+/// VERIFIED on Retail, Forever and Mists (clean room answers 321, A5 and 325, E): a mana cost has the
+/// text; without any cost only Mists has it. INFERRED: PTR does as Retail. The other powers have their
+/// own texts, but no spell of the tables needs them.
+fn says_all_mana(costs: &[SpellPowerCost]) -> bool {
+    if costs.is_empty() {
+        return matches!(ACTIVE, ClientProfile::Mists | ClientProfile::Wrath);
+    }
+    costs.iter().any(|cost| cost.power_type == MANA_POWER_TYPE)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// All spells of the tables that use all mana have no cost.
+    #[test]
+    fn a_spell_with_a_mana_cost_can_use_all_mana_on_each_client() {
+        let is_older = matches!(ACTIVE, ClientProfile::Mists | ClientProfile::Wrath);
+        assert_eq!(says_all_mana(&[]), is_older);
+        assert!(says_all_mana(get_spell_power(3).unwrap()), "mana");
+        assert!(!says_all_mana(get_spell_power(1454).unwrap()), "health");
+    }
 
     fn rows(cost: Option<&str>, ranges: &[&str]) -> Vec<(String, Option<String>)> {
         let ranges = ranges.iter().map(|&range| range.to_owned()).collect();
