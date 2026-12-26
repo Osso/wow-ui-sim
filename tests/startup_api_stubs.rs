@@ -491,6 +491,12 @@ fn startup_quest_link_and_date_helpers_are_callable() {
     let env = env();
     #[cfg(feature = "client-wowforever")]
     crate::quest_scenario::supply(&env);
+    // The 3.3.5 function takes a quest log row and writes the quest level.
+    let (quest, link_target) = if cfg!(feature = "client-wrath") {
+        (2, "80000:80")
+    } else {
+        (80000, "80000")
+    };
     let (quest_link_type, quest_link, reset_time, calendar_type, calendar_year_type): (
         String,
         String,
@@ -498,22 +504,22 @@ fn startup_quest_link_and_date_helpers_are_callable() {
         String,
         String,
     ) = env
-        .eval(
+        .eval(&format!(
             r#"
-            local link = GetQuestLink(80000)
+            local link = GetQuestLink({quest})
             local calendar = date("*t", 0)
             return type(link),
                    link or "",
                    GetQuestResetTime(),
                    type(calendar),
                    type(calendar and calendar.year)
-            "#,
-        )
+            "#
+        ))
         .expect("quest link and date helpers should be callable");
 
     assert_eq!(quest_link_type, "string");
     assert!(
-        quest_link.contains("|Hquest:80000|h[The Lost Expedition]|h"),
+        quest_link.contains(&format!("|Hquest:{link_target}|h[The Lost Expedition]|h")),
         "GetQuestLink should return a colored quest hyperlink"
     );
     let expected_reset_time = if cfg!(any(
