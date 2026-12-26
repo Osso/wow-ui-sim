@@ -12,6 +12,7 @@
 //! display sliders were invisible to addon code. Now they're not.
 
 use crate::c_api::cvar_combat_policy::is_combat_protected_cvar;
+use crate::cvars::REFUSES_UNREGISTERED_CVARS;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_wrap_heights_after_display_change;
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -39,11 +40,6 @@ const C_CVAR_FUNCTIONS: &[(&str, RustFn)] = &[
     ("SetCVarBitfield", set_cvar_bitfield),
     ("ResetTestCVars", reset_test_cvars),
 ];
-
-/// Clean room 287 (VERIFIED on Retail, most rows on Mists): the C_CVar functions give nothing, or
-/// one nil from `GetCVar` and `GetCVarBool`, for a name without a registration, and store nothing.
-/// UNKNOWN for the Wrath client, which has no C_CVar documentation: its results stay.
-const REFUSES_UNREGISTERED_CVARS: bool = !cfg!(feature = "client-wrath");
 
 const GET_CVAR_USAGE: &str = "Usage: local value = C_CVar.GetCVar(name)";
 const GET_CVAR_BOOL_USAGE: &str = "Usage: local value = C_CVar.GetCVarBool(name)";

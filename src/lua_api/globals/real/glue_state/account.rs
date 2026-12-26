@@ -2,7 +2,8 @@
 //!
 //! The getters publish the named setting text or its empty fallback. The
 //! setters submit text to a present setting only; an absent setting skips the
-//! write. The native setter's acceptance result is not returned.
+//! write. The native setter's acceptance result is not returned. A setting can be
+//! present as a stored value only, without a registration.
 
 use crate::c_api::{read_untainted_string_argument, read_untainted_truthy_argument};
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -36,7 +37,10 @@ fn get_saved_account_list(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_setting_text(state: &mut LuaState, name: &str) -> LuaResult<u32> {
-    let text = borrow_state(state)?.cvars.get(name).unwrap_or_default();
+    let text = borrow_state(state)?
+        .cvars
+        .get_entry(name)
+        .unwrap_or_default();
     let value = create_string(state, &text);
     state.push(value);
     Ok(1)
@@ -65,8 +69,8 @@ fn set_uses_token(state: &mut LuaState) -> LuaResult<u32> {
 
 fn write_present_setting(state: &LuaState, name: &str, value: &str) -> LuaResult<()> {
     let sim = borrow_state(state)?;
-    if sim.cvars.get(name).is_some() {
-        sim.cvars.set(name, value);
+    if sim.cvars.get_entry(name).is_some() {
+        sim.cvars.set_entry(name, value);
     }
     Ok(())
 }
