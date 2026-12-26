@@ -11,7 +11,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::frame::methods::text_attribute_event::measure_text_width;
 use crate::lua_api::frame::methods::text_attribute_event::{
-    MeasurementInputChange, refresh_after_measurement_input_change,
+    MeasurementInputChange, keep_unresolved_string_height, refresh_after_measurement_input_change,
     refresh_auto_text_height_after_width_change, refresh_auto_text_width_after_zero_width,
 };
 use crate::lua_api::methods::{
@@ -74,6 +74,9 @@ pub fn get_height(state: &mut LuaState) -> LuaResult<u32> {
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let ignore = bool::from_stack(state, 2).ok().unwrap_or(false);
     let (_, height) = frame_size(state, id, ignore)?;
+    if !ignore {
+        keep_unresolved_string_height(state, id)?;
+    }
     state.push(Val::Num(height as f64));
     Ok(1)
 }
@@ -83,6 +86,9 @@ pub fn get_size(state: &mut LuaState) -> LuaResult<u32> {
     super::super::secret_origin::require_geometry_readable(state, id)?;
     let ignore = bool::from_stack(state, 2).ok().unwrap_or(false);
     let (width, height) = frame_size(state, id, ignore)?;
+    if !ignore {
+        keep_unresolved_string_height(state, id)?;
+    }
     state.push(Val::Num(width as f64));
     state.push(Val::Num(height as f64));
     Ok(2)
@@ -133,6 +139,7 @@ pub fn set_size(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_width = secret_width;
         frame.secret_height = secret_height;
+        frame.clear_string_height();
     }
     let size_changed = current.width != width || current.height != height;
     if size_changed {
@@ -264,6 +271,7 @@ pub(crate) fn store_width(
 
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_width = secret_width;
+        frame.clear_string_height();
     }
     let changed = current.width != width;
     if changed {
@@ -315,6 +323,7 @@ pub fn set_height(state: &mut LuaState) -> LuaResult<u32> {
 
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_height = secret_height;
+        frame.clear_string_height();
     }
     if current.height == height {
         if current.height_is_text_auto {

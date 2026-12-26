@@ -99,6 +99,7 @@ pub(super) fn clear_cached_tooltip_line_text(
             frame.text_stripped = None;
             frame.text_segments.clear();
             frame.secret_text = false;
+            frame.clear_string_height();
         }
     }
 }
