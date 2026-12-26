@@ -285,6 +285,32 @@ fn server_snapshot_action_bars_seed_get_action_info() {
     assert!(!slot3_has, "empty snapshot entries stay empty");
 }
 
+/// The default paladin does not know Frostbolt. The import teaches it and fills no other slot.
+#[test]
+fn server_snapshot_teaches_the_spells_of_its_slots() {
+    let env = WowLuaEnv::new().expect("Lua env");
+    env.exec(
+        r#"
+        assert(not IsSpellKnown(116))
+        ServerSnapshotDB = { characters = { Mage = { capturedAt = 1, actionBars = { slots = {
+            [5] = { type = "spell", id = 116 },
+        } } } } }
+        "#,
+    )
+    .expect("seed ServerSnapshotDB");
+    wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).expect("import snapshot");
+    env.exec(
+        r#"
+        assert(IsSpellKnown(116))
+        for slot = 1, 120 do
+            local _, id = GetActionInfo(slot)
+            assert((id == 116) == (slot == 5), slot)
+        end
+        "#,
+    )
+    .expect("known imported spell");
+}
+
 #[test]
 fn server_snapshot_uses_latest_character_when_last_key_missing() {
     let env = WowLuaEnv::new().expect("Lua env");

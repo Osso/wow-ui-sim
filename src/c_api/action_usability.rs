@@ -50,7 +50,8 @@ fn classify_spell(sim: &SimState, spell_id: u32, admitted: bool) -> ActionUsabil
     }
 }
 
-fn is_member(sim: &SimState, spell_id: u32) -> bool {
+/// The player or the pet has the spell, or the player has the spell that replaces it.
+pub(crate) fn is_member(sim: &SimState, spell_id: u32) -> bool {
     knows(sim, spell_id) || knows(sim, replacement(sim, spell_id))
 }
 
