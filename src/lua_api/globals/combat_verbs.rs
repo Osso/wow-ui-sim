@@ -297,6 +297,9 @@ fn spell_can_execute_now(
     if spellbook_data::is_future_spell(spellbook_data::player_catalogue(&st), spell_id) {
         return Ok(false);
     }
+    if !st.has_needed_form(spell_id) {
+        return Ok(false);
+    }
     let target_type = game_data::spell_target_type(spell_id);
     if let Some(unit) = recipient {
         return Ok(match target_type {

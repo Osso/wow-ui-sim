@@ -269,3 +269,29 @@ fn a_new_rank_takes_the_place_of_the_active_form() {
     );
     assert_eq!(active_form(&env), Some(9634));
 }
+
+/// The spell data of Mists, Retail and PTR names no needed form.
+#[test]
+fn prowl_needs_cat_form_where_the_spell_data_says_so() {
+    let needs_cat_form = !cfg!(any(
+        feature = "client-mists",
+        feature = "client-retail",
+        feature = "client-ptr"
+    ));
+    let env = druid();
+    run(
+        &env,
+        &format!(
+            r#"
+            local failed = 0
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("UNIT_SPELLCAST_FAILED")
+            frame:SetScript("OnEvent", function() failed = failed + 1 end)
+            cast(PROWL)
+            local is_stealthed = IsStealthed() and true or false
+            assert(is_stealthed == not {needs_cat_form} and has_buff(PROWL) == is_stealthed)
+            assert(failed == ({needs_cat_form} and 1 or 0), failed)
+            "#
+        ),
+    );
+}

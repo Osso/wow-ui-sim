@@ -5,6 +5,9 @@ Columns: spell ID, order on the bar, SpellShapeshiftForm ID (0 for an aura or se
 a form), action bar offset of the form, 1 if a second cast leaves the form (INFERRED: 0
 without a form, a second cast of an aura or seal keeps it), the spell that
 this spell replaces (0 for none), and 1 if the spell shows a buff.
+
+needed_forms.tsv: client, spell ID and SpellShapeshift.ShapeshiftMask of the spells of the form
+model that need a form. Bit 0 is form 1. A client without a row has no such spell.
 """
 
 import argparse
@@ -14,6 +17,10 @@ from classic_db2 import Tables
 
 FOLDER = Path(__file__).resolve().parent.parent / "data/shapeshift_forms"
 CLIENTS = ("era", "wrath", "mists", "wowforever")
+# Their stance bar is a scenario list; only Prowl is read.
+SCENARIO_CLIENTS = ("retail", "ptr")
+# The ranks of Prowl. The spell sets no form.
+PROWL = (5215, 6783, 9913)
 SHAPESHIFT_AURA = 36
 # SpellMisc.Attributes_2: on the stance bar without a form.
 ON_STANCE_BAR = 0x10
@@ -82,10 +89,27 @@ def form_rows(tables):
 
 def write_client(client, cache):
     tables = Tables(client, cache)
-    rows = ["\t".join(map(str, row)) for row in form_rows(tables)]
+    forms = list(form_rows(tables))
+    rows = ["\t".join(map(str, row)) for row in forms]
     title = "Stance bar spells: spell, order, form, bar offset, second cast leaves, replaced spell, shows a buff"
     (FOLDER / f"{client}.tsv").write_text("\n".join(tables.header(title) + rows) + "\n")
     print(client, len(rows), "spells")
+    return needed_form_rows(tables, {row[0] for row in forms})
+
+
+def needed_form_rows(tables, form_spells):
+    for row in tables.rows("SpellShapeshift"):
+        spell = int(row["SpellID"])
+        # ShapeshiftMask_1 (forms from 33) is 0 for all these spells.
+        mask = int(row["ShapeshiftMask_0"])
+        if (spell in form_spells or spell in PROWL) and mask:
+            yield tables.client, spell, mask
+
+
+def write_needed_forms(rows):
+    title = "# Spells of the form model that need a form: client, spell, mask of forms (bit 0 is form 1)"
+    lines = ["\t".join(map(str, row)) for row in sorted(rows)]
+    (FOLDER / "needed_forms.tsv").write_text("\n".join([title] + lines) + "\n")
 
 
 if __name__ == "__main__":
@@ -93,5 +117,7 @@ if __name__ == "__main__":
     parser.add_argument("cache", help="directory of the downloaded tables")
     cache = parser.parse_args().cache
     FOLDER.mkdir(parents=True, exist_ok=True)
-    for client in CLIENTS:
-        write_client(client, cache)
+    needed = [row for client in CLIENTS for row in write_client(client, cache)]
+    for client in SCENARIO_CLIENTS:
+        needed.extend(needed_form_rows(Tables(client, cache), set()))
+    write_needed_forms(needed)

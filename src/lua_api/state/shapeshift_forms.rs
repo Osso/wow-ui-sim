@@ -9,6 +9,21 @@ const STEALTH_FORM: u32 = 30;
 /// Prowl and its ranks. The spell sets no form, so it is not on the stance bar.
 const PROWL: [u32; 3] = [5215, 6783, 9913];
 
+/// Client, spell and mask of the forms that the spell needs; bit 0 is form 1.
+const NEEDED_FORMS: &str = include_str!("../../../data/shapeshift_forms/needed_forms.tsv");
+
+/// 0 for a spell that needs no form.
+fn needed_forms(spell_id: u32) -> u32 {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let client = match ACTIVE {
+        ClientProfile::Anniversary => ClientProfile::Era,
+        client => client,
+    };
+    let key = format!("{}\t{spell_id}\t", client.cache_subdir());
+    let mask = NEEDED_FORMS.lines().find_map(|row| row.strip_prefix(&key));
+    mask.map_or(0, |mask| mask.parse().expect("mask of needed_forms.tsv"))
+}
+
 /// What the events of a form change report.
 #[derive(Clone)]
 pub(crate) struct FormState {
@@ -166,6 +181,16 @@ impl SimState {
     /// The form Stealth, or the buff Prowl.
     pub(crate) fn is_stealthed(&self) -> bool {
         self.active_form_id() == Some(STEALTH_FORM) || PROWL.iter().any(|&id| self.has_own_buff(id))
+    }
+
+    /// Prowl needs Cat Form, but not on Mists, Retail and PTR.
+    pub(crate) fn has_needed_form(&self, spell_id: u32) -> bool {
+        let forms = needed_forms(spell_id);
+        let is_active = |form: u32| {
+            1u32.checked_shl(form - 1)
+                .is_some_and(|bit| forms & bit != 0)
+        };
+        forms == 0 || self.active_form_id().is_some_and(is_active)
     }
 
     fn has_own_buff(&self, spell_id: u32) -> bool {

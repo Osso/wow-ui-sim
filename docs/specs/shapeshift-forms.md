@@ -4,7 +4,7 @@
 
 ## Data
 
-`tools/gen_shapeshift_forms.py` writes `data/shapeshift_forms/<client>.tsv` from the DB2 tables of the client. Anniversary reads the Era table.
+`tools/gen_shapeshift_forms.py` writes `data/shapeshift_forms/<client>.tsv` from the DB2 tables of the client. Anniversary reads the Era table. `needed_forms.tsv` has the spells that need a form, for all clients.
 
 ## What it must do
 
@@ -33,6 +33,7 @@
 - [ ] A cast of a lower rank shows its buff, removes the buff of another form and leaves the stance bar without an active button (INFERRED). If the spell has a form, the player is in that form: power, bonus bar and stealth follow it, and `GetShapeshiftForm()` and `[form]` give the length of the list plus 1 (VERIFIED on Mists and Retail). A lower rank of an aura gives 0.
 - [ ] INFERRED: the next change of the list moves such a lower rank to the listed rank.
 - [ ] `UNIT_AURA` follows the events of the form (INFERRED order).
+- [ ] A spell of the form model with a mask in `SpellShapeshift.ShapeshiftMask` needs one of these forms: Prowl needs Cat Form on Wrath, Era, Anniversary and Forever. INFERRED: without the form the cast fails with `UNIT_SPELLCAST_FAILED`, with no buff and no cooldown. Mists, Retail and PTR have no mask for Prowl (VERIFIED in the DB2 tables), so it works without Cat Form there.
 - [ ] The random default buffs have no paladin aura, because an aura makes its form active.
 
 ### Bonus bar
@@ -49,7 +50,9 @@
 - Shadow Dance of Retail (185422, page 7) is not in the Retail list.
 - UNKNOWN: which stance a new warrior or monk has natively.
 - `ACTIONBAR_SLOT_CHANGED` for the slots with the spell of a new aura, before `UPDATE_SHAPESHIFT_FORM` (VERIFIED natively), is not sent.
-- Prowl does not enter Cat Form on Retail and PTR.
+- Prowl does not enter Cat Form on Retail and PTR. UNKNOWN: which clients do so natively.
+- `IsUsableSpell`, `IsUsableAction` and the spells outside this model do not read the mask of the needed forms.
+- An attack, damage or the cast of another spell does not end stealth. The simulator has no combat model for it.
 - Vanish and Shadowmeld are not stealth. The forms have no duration.
 
 ## Tests
