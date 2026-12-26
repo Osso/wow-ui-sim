@@ -487,6 +487,28 @@ fn a_waiting_cast_is_refused_if_its_unit_goes_out_of_range() {
         .expect("the server refuses the waiting cast");
 }
 
+/// INFERRED: the server refuses a sent cast if combat stops it at the start.
+#[test]
+fn a_waiting_cast_is_refused_if_combat_starts() {
+    let env = WowLuaEnv::new().expect("create env");
+    run_in(
+        &env,
+        r#"
+        CastSpellByID(19750, "player")
+        expect("SENT " .. UnitName("player"), "START")
+        A_Admin.KillPartyMember(1)
+        A_Admin.AdvanceTime(1.2)
+        CastSpellByID(2006, "party1")
+        expect("SENT " .. FRIEND)
+        A_Admin.SetInCombat(true)
+        A_Admin.AdvanceTime(0.35)
+        "#,
+    );
+    tick_casting(&env);
+    env.exec(r#"expect("SUCCEEDED", "FAILED", "CHANGED false")"#)
+        .expect("the server refuses the waiting resurrection");
+}
+
 /// INFERRED: a sent cast that leaves the queue ends with FAILED_QUIET.
 #[test]
 fn a_waiting_cast_that_is_cancelled_or_replaced_ends_quietly() {

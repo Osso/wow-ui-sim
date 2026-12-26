@@ -313,3 +313,33 @@ fn the_original_cast_sequence_advances_after_the_cast() {
     tick_casting(&env);
     run(&env, "assert(QueryCastSequence(sequence) == 2)");
 }
+
+/// The sequence waits for an end event of its sent cast. INFERRED: a cast that leaves the queue gets
+/// FAILED_QUIET.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_original_cast_sequence_goes_on_after_its_waiting_cast_is_replaced() {
+    let env = caster();
+    run(&env, "A_Admin.LearnSpell(8690)");
+    run(
+        &env,
+        &format!("CastSpellByID({FLASH_OF_LIGHT}) A_Admin.AdvanceTime(1.2)"),
+    );
+    run(&env, CAST_SEQUENCE);
+    run(
+        &env,
+        r##"
+        assert(#sent == 1, "the cast of the sequence waits")
+        CastSpellByID(8690)
+        assert(#sent == 2 and sent[2][4] == 8690, "another cast takes its place")
+        castSequence(sequence)
+        assert(#sent == 3 and sent[3][4] == sent[1][4], "the sequence casts its spell again")
+        assert(QueryCastSequence(sequence) == 1)
+        A_Admin.AdvanceTime(0.35)
+        "##,
+    );
+    tick_casting(&env);
+    run(&env, "A_Admin.AdvanceTime(2)");
+    tick_casting(&env);
+    run(&env, "assert(QueryCastSequence(sequence) == 2)");
+}
