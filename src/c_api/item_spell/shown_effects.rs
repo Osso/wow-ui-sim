@@ -6,9 +6,11 @@ use super::item_effects::{ItemEffect, effects_of, selected_use_effect};
 use crate::client_profile::ACTIVE;
 use crate::item_effect_texts::{hides_total_cooldown, learn_description};
 use crate::item_use_data::item_use;
+use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::state::SimState;
-use crate::spell_description_resolver::resolve_client_spell_description;
+use crate::spell_amounts::ItemKind;
+use crate::spell_description_resolver::resolve_item_spell_description;
 use crate::spell_recovery::base_cooldown_ms;
 use sim_data_profile::item_effects::ITEM_EFFECT_METADATA;
 
@@ -29,12 +31,18 @@ pub(crate) struct ShownEffect {
 }
 
 /// The effects that the tooltip shows, in slot order. VERIFIED on Retail, INFERRED on the other
-/// clients (clean room answer 310, C). `charges_left` is for an owned item.
+/// clients (clean room answer 310, C). `item` gives its level to the texts (VERIFIED on Retail, answer
+/// 322, D5). `charges_left` is for an owned item.
 pub(crate) fn shown_effects(
     sim: &SimState,
     item_id: u32,
+    item: &ItemInfo,
     charges_left: Option<u32>,
 ) -> Vec<ShownEffect> {
+    let level = (
+        u32::from(item.item_level),
+        ItemKind::of_inventory_type(item.inventory_type),
+    );
     let mut effects: Vec<_> = effects_of(item_id)
         .iter()
         .filter(|effect| effect.2 > 0 && fits_specialization(sim, effect.1))
@@ -47,18 +55,23 @@ pub(crate) fn shown_effects(
     });
     effects
         .into_iter()
-        .map(|effect| shown_effect(sim, effect, charges_left))
+        .map(|effect| shown_effect(sim, effect, level, charges_left))
         .collect()
 }
 
-fn shown_effect(sim: &SimState, effect: &ItemEffect, charges_left: Option<u32>) -> ShownEffect {
+fn shown_effect(
+    sim: &SimState,
+    effect: &ItemEffect,
+    item: (u32, ItemKind),
+    charges_left: Option<u32>,
+) -> ShownEffect {
     let &(item_id, _, spell, trigger, _) = effect;
     let spell_id = spell as u32;
     let (description, teaches_recipe) = if trigger == LEARN_TRIGGER {
         let (text, teaches_recipe) = learn_description(item_id).unwrap_or_default();
         (text.to_owned(), teaches_recipe)
     } else {
-        (resolve_client_spell_description(sim, spell_id), false)
+        (resolve_item_spell_description(sim, spell_id, item), false)
     };
     ShownEffect {
         spell_id,

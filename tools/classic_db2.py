@@ -283,7 +283,7 @@ class SpellText:
         text = strip_conditionals(text)
         text = self.EXPRESSION.sub(lambda m: self.expression(spell, m), text)
         text = self.TOKEN.sub(lambda m: self.token(spell, m, False), text)
-        text = re.sub(r"(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);", self.plural, text)
+        text = re.sub(r"(?<![#\d])(\d+)([^0-9$]*?)\$[lL]([^:;]*):([^;]*);", self.plural, text)
         return re.sub(r"\$[gG]([^:;]*):[^;]*;", r"\1", text)
 
     @staticmethod

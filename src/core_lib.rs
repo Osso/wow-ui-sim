@@ -109,6 +109,7 @@ pub use sim_data::specializations;
 ))]
 pub(crate) mod class_spellbook;
 pub mod peaceful_spells;
+pub mod spell_amounts;
 pub mod spell_auto_place;
 pub mod spell_cast_rows;
 pub mod spell_cast_times;

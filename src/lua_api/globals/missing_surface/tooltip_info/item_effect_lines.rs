@@ -33,7 +33,7 @@ pub(super) fn push_item_effect_lines(
     next_index: &mut i64,
 ) {
     let effects = borrow_state(state)
-        .map(|sim| shown_effects(&sim, item_id, charges_left))
+        .map(|sim| shown_effects(&sim, item_id, item, charges_left))
         .unwrap_or_default();
     for effect in &effects {
         if let Some(text) = effect_text(state, item, effect) {

@@ -330,3 +330,58 @@ fn the_effects_follow_the_sockets() {
         "#,
     );
 }
+
+/// The description of the spell at this level of the player contains the text.
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
+#[track_caller]
+fn check_description(level: u32, spell: u32, expected: &str) {
+    let script = format!(
+        r#"
+        A_Admin.SetPlayerLevel({level})
+        local text = C_Spell.GetSpellDescription({spell})
+        assert(text:find("{expected}", 1, true), text)
+        "#
+    );
+    run(&env(), &script);
+}
+
+/// VERIFIED on Retail (clean room answer 322, F1 and F2), INFERRED on PTR.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
+    check_description(90, 16629, "85,635 arcane damage");
+    check_description(90, 390580, "60 Fire damage");
+}
+
+/// Answer 322, F2: a landmine (171355) has the same amount at each level.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn an_item_line_has_the_scaled_amount_of_its_spell() {
+    run(
+        &env(),
+        r#"
+        for _, line in ipairs(C_TooltipInfo.GetItemByID(171355).lines) do
+            if (line.leftText or ""):find("60 Fire damage", 1, true) then return end
+        end
+        error("no line with the amount")
+        "#,
+    );
+}
+
+/// VERIFIED on Forever (answer 322, C): the amount per level stops at level 5, and spell 16629 has
+/// the attribute that keeps the amount of its row.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
+    check_description(1, 133, "14 to 22 Fire damage");
+    check_description(60, 133, "14 to 23 Fire damage");
+    check_description(60, 16629, "525 to 675 arcane damage");
+}
+
+/// VERIFIED rules and rows of Mists (answer 323, A); the numbers are calculated from them.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
+    check_description(1, 133, "10 to 12 Fire damage");
+    check_description(90, 133, "1,374 to 1,748 Fire damage");
+}
