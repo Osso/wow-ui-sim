@@ -573,14 +573,7 @@ fn display_value_token(
     }
     let (value, consumed) = parse_value_token(sim, spell_id, token)?;
     *last = value;
-    let display = match variable_letter(sim, token) {
-        Some('s' | 'S' | 'm' | 'M' | 'o' | 'O' | 'c' | 'C' | 'p' | 'P') => {
-            amount_text::amount_text(sim, value)
-        }
-        Some('t') => amount_text::period_text(value),
-        Some('W') => format!("{value:.1}"),
-        _ => format_tooltip_value(value),
-    };
+    let display = display_value(sim, token, value);
     #[cfg(feature = "client-wowforever")]
     let display = if forever_effects::is_duration_token(spell_id, token) {
         format_forever_spell_duration(value)
@@ -588,6 +581,18 @@ fn display_value_token(
         display
     };
     Some((display, consumed))
+}
+
+/// The text of the value of a token.
+fn display_value(sim: &SimState, token: &str, value: f64) -> String {
+    match variable_letter(sim, token) {
+        Some('s' | 'S' | 'm' | 'M' | 'o' | 'O' | 'c' | 'C' | 'p' | 'P') => {
+            amount_text::amount_text(sim, value)
+        }
+        Some('t') => amount_text::period_text(value),
+        Some('W') => format!("{value:.1}"),
+        _ => format_tooltip_value(value),
+    }
 }
 
 /// The letter of a variable of a spell; none for a value of the player.
@@ -738,7 +743,8 @@ fn parse_angle_value_token(sim: &SimState, spell_id: u32, token: &str) -> Option
 }
 
 /// The effect index, from 1, behind the letter of a variable and the length of its digits. VERIFIED
-/// for the amounts (clean room answer 327, A): the index has at most two digits, and 0 is the first
+/// on Retail, PTR, Mists and Forever for the amounts (clean room answer 327, A), INFERRED on Wrath,
+/// Era and Anniversary: the index has at most two digits, and 0 is the first
 /// effect.
 fn parse_effect_index(kind: char, text: &str) -> (u32, usize) {
     if !is_amount(kind) {

@@ -144,7 +144,7 @@ class EffectText(SpellText):
         if scales and self.level_amounts is None:
             self.doubts.add("amount scales with a level")
         elif sum(limits) == 0 and any(float(effect.get(name) or 0) for name in POWER_COEFFICIENTS):
-            # The 0 is only the base. The part of the spell power or the attack power is missing.
+            # INFERRED (rule of this tool): the 0 is only the base. The part of the spell power or the attack power is missing.
             self.doubts.add("amount from the power of the player only")
         return limits
 

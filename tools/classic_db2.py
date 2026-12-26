@@ -230,8 +230,8 @@ class SpellText:
         return place if place < self.effect_counts.get(spell, 0) else 0
 
     def has_no_amount(self, spell, place):
-        """Whether the client shows 0 because the spell does not have the effect (answer 327, A6). False
-        for a spell that the tables do not have, or have for another difficulty only: its amount is
+        """Whether the client shows 0 because the spell does not have the effect (INFERRED, answer 327,
+        A6). False for a spell that the tables do not have, or have for another difficulty only: its amount is
         not known."""
         known = spell in self.spells and self.effect_counts.get(spell) != 0
         return known and (spell, place) not in self.effects

@@ -65,8 +65,8 @@ pub(crate) fn min_cost_points(sim: &SimState, cost: &SpellPowerCost) -> i32 {
     price.max(0)
 }
 
-/// VERIFIED (clean room answer 323, E1): the whole price has the factor of the cast time, and is
-/// rounded to the nearest whole number again.
+/// VERIFIED on Mists (clean room answer 323, E1): the whole price has the factor of the cast time, and
+/// is rounded to the nearest whole number again. INFERRED (A4): a half goes to the even number.
 #[cfg(feature = "client-mists")]
 fn low_level_price(spell_id: u32, level: i32, price: i32) -> i32 {
     let factor = crate::spell_amounts::cast_time_factor(spell_id, level);
@@ -193,8 +193,8 @@ mod tests {
         let full = price_at(20);
         assert!(full > 0);
         assert_eq!(price_at(90), full);
-        let expected = f64::from(full) * 1855.0 / 2250.0;
-        assert_eq!(price_at(10), expected.round() as i32);
+        let expected = full as f32 * (1855.0 / 2250.0);
+        assert_eq!(price_at(10), expected.round_ties_even() as i32);
     }
 
     /// Heart Strike costs 10 percent of the maximum health with one aura, 3 percent with another.

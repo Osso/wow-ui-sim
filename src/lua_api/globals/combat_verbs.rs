@@ -646,14 +646,7 @@ fn start_timed_spell_cast(
     }
 
     let spell_name = spell_name(spell_id);
-    let mut cast = timed_cast_payload(
-        spell_id,
-        &spell_name,
-        cast_time_ms,
-        request.recipient.as_ref(),
-    );
-    cast.cast_id = cast_id;
-    cast.item = request.item.clone();
+    let cast = timed_cast_payload(cast_id, request, &spell_name, cast_time_ms);
     let mut notice = CooldownNotice::default();
     notice.start_global_cooldown(&mut *borrow_state_mut(state)?, request);
     let Some(cast_id) = publish_cast(state, cast) else {
@@ -684,18 +677,17 @@ pub(crate) fn start_spell_channel(state: &mut LuaState, spell_id: u32) -> LuaRes
 }
 
 fn timed_cast_payload(
-    spell_id: u32,
+    cast_id: u32,
+    request: &CastRequest,
     name: &str,
     millis: i32,
-    recipient: Option<&TargetInfo>,
 ) -> CastingState {
-    let mut cast = cast_payload(
-        spell_id,
-        name,
-        &spell_icon(spell_id),
-        f64::from(millis) / 1000.0,
-    );
-    cast.target = recipient.map(|unit| CastTargetSnapshot {
+    let icon = spell_icon(request.spell_id);
+    let seconds = f64::from(millis) / 1000.0;
+    let mut cast = cast_payload(request.spell_id, name, &icon, seconds);
+    cast.cast_id = cast_id;
+    cast.item = request.item.clone();
+    cast.target = request.recipient.as_ref().map(|unit| CastTargetSnapshot {
         guid: unit.guid.clone(),
         name: unit.name.clone(),
         is_player: unit.is_player,

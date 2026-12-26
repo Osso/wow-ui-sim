@@ -1,4 +1,5 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+//! PTR has the class tables of Retail.
+#![cfg(modern_retail_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -162,9 +163,9 @@ fn the_range_of_a_book_item_is_the_range_of_its_spell() {
     .unwrap();
 }
 
-/// VERIFIED on Retail (answer 328, D2; INFERRED: the name of the flag). The Forever book has no other
+/// VERIFIED on Retail (answer 328, D2; INFERRED: the name of the flag, and PTR). The Forever book has no other
 /// specialization.
-#[cfg(feature = "client-retail")]
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn a_book_item_of_another_specialization_has_no_range() {
     let env = WowLuaEnv::new().unwrap();
@@ -202,20 +203,13 @@ fn supply_spellbook_facts(env: &WowLuaEnv, target_guid: String) {
             ..Default::default()
         },
     );
-    sim.action_spell_ranges.insert(
-        853,
-        ActionSpellRange {
+    for (id, in_range) in [(853, true), (judge, false)] {
+        let range = ActionSpellRange {
             has_range_requirements: true,
-            in_range_by_guid: [(target_guid.clone(), true)].into(),
-        },
-    );
-    sim.action_spell_ranges.insert(
-        judge,
-        ActionSpellRange {
-            has_range_requirements: true,
-            in_range_by_guid: [(target_guid, false)].into(),
-        },
-    );
+            in_range_by_guid: [(target_guid.clone(), in_range)].into(),
+        };
+        sim.action_spell_ranges.insert(id, range);
+    }
     sim.ranged_auto_attack_spell_id = spell; // supplied scenario identifier, not a native classification
     sim.player.power = 10_000;
     sim.player.power_max = 10_000;
