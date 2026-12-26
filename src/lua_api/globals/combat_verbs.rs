@@ -39,8 +39,7 @@ use crate::lua_api::game_data::{
 };
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
-    table_get, val_to_string,
+    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, table_get,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -283,7 +282,8 @@ fn pet_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
 /// [`known_rank_by_name`] for a Lua argument. A number gives `None`.
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) fn known_rank_argument(state: &LuaState, index: i32) -> Option<u32> {
-    known_rank_by_name(state, &val_to_string(state, stack_val(state, index))?)
+    let name = crate::lua_api::methods::val_to_string(state, stack_val(state, index))?;
+    known_rank_by_name(state, &name)
 }
 
 fn spell_can_execute_now(

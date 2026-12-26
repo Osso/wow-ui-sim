@@ -245,6 +245,23 @@ fn a_bag_target_names_the_bag_of_the_purchase() {
     assert_eq!(money(&env), 800);
 }
 
+/// A moved item may go into each bag that the player chooses, and so may a purchase.
+#[test]
+fn a_purchase_dropped_on_a_profession_bag_goes_into_it() {
+    const HERB_BAG_FAMILY: i32 = 0x20;
+    let env = open_merchant(&[HEARTHSTONE]);
+    let bag_slot = {
+        let mut sim = env.state().borrow_mut();
+        let bag = sim.bag_info.get_mut(&2).unwrap();
+        bag.family = HERB_BAG_FAMILY;
+        bag.inventory_slot.unwrap()
+    };
+    env.exec(&format!("PickupMerchantItem(1); PutItemInBag({bag_slot})"))
+        .unwrap();
+    assert_eq!(bag_places(&env, HEARTHSTONE), [(2, 1)]);
+    assert_eq!(money(&env), 900);
+}
+
 /// INFERRED: a purchase needs an empty slot that fits the item.
 #[test]
 fn an_equipment_slot_wears_the_purchase() {
