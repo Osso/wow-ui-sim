@@ -16,6 +16,7 @@ use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::state_backed_queries::{
     dispatch_event_now, dispatch_game_error, dispatch_named_game_error,
 };
+use crate::lua_api::globals::strings::client_string;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::state::{CursorInfo, SimState};
 use rilua::LuaResult;
@@ -441,7 +442,7 @@ fn refuse(state: &mut LuaState, identity: u64, refusal: Refusal) -> LuaResult<()
 }
 
 fn publish_level_error(state: &mut LuaState, level: u16) -> LuaResult<()> {
-    let format = crate::c_api::global_val(state, "ERR_CANT_EQUIP_LEVEL_I");
+    let format = client_string(state, "ERR_CANT_EQUIP_LEVEL_I")?;
     let text = val_to_string(state, format).unwrap_or_default();
     let message = create_string(state, &text.replacen("%d", &level.to_string(), 1));
     dispatch_game_error(state, "LE_GAME_ERR_CANT_EQUIP_LEVEL_I", message)

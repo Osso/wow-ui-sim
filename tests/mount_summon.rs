@@ -206,7 +206,7 @@ fn the_journal_refuses_a_mount_with_an_error_only() {
         &env,
         r#"
         C_MountJournal.SummonByID(999999)
-        checkEvents("ERROR " .. ERR_MOUNT_NO_MOUNTS)
+        checkEvents("ERROR You have no valid mounts.") -- no Lua global on Mists
         A_Admin.SetInCombat(true)
         C_MountJournal.SummonByID(91)
         checkEvents("ERROR " .. SPELL_FAILED_AFFECTING_COMBAT)
@@ -215,6 +215,22 @@ fn the_journal_refuses_a_mount_with_an_error_only() {
         C_MountJournal.SummonByID(91)
         checkEvents("ERROR " .. MOUNT_JOURNAL_NOT_COLLECTED)
         checkMount(nil)
+        "#,
+    );
+}
+
+/// INFERRED: the client reads its own string table, not the Lua global.
+#[test]
+fn a_changed_global_does_not_change_the_error_of_the_client() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        local text = SPELL_FAILED_AFFECTING_COMBAT
+        SPELL_FAILED_AFFECTING_COMBAT = "changed"
+        A_Admin.SetInCombat(true)
+        C_MountJournal.SummonByID(91)
+        checkEvents("ERROR " .. text)
         "#,
     );
 }

@@ -46,6 +46,7 @@ use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::globals::state_backed_queries::{
     dispatch_game_error, dispatch_named_game_error,
 };
+use crate::lua_api::globals::strings::client_string;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
     table_get, val_to_string,
@@ -453,7 +454,7 @@ fn report_missing_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let Some(form) = borrow_state(state)?.missing_form(spell_id) else {
         return Ok(());
     };
-    let format = crate::c_api::global_val(state, "SPELL_FAILED_ONLY_SHAPESHIFT");
+    let format = client_string(state, "SPELL_FAILED_ONLY_SHAPESHIFT")?;
     let text = val_to_string(state, format).unwrap_or_default();
     let message = create_string(state, &text.replacen("%s", form, 1));
     dispatch_game_error(state, "LE_GAME_ERR_SPELL_FAILED_S", message)
@@ -464,8 +465,11 @@ fn report_missing_form(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
 fn refuse_in_combat(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
     let refused = borrow_state(state)?.player.in_combat && is_peaceful_spell(spell_id);
     if refused {
-        let message = crate::c_api::global_val(state, "SPELL_FAILED_AFFECTING_COMBAT");
-        dispatch_game_error(state, "LE_GAME_ERR_SPELL_FAILED_S", message)?;
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_SPELL_FAILED_S",
+            "SPELL_FAILED_AFFECTING_COMBAT",
+        )?;
         refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
     }
     Ok(refused)

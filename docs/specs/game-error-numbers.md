@@ -26,7 +26,12 @@ VERIFIED: the wowless history has each PTR, Mists and Era pin build, and its nam
 
 - VERIFIED (Mists): `LE_GAME_ERR_NEWTAXIPATH` and `LE_GAME_ERR_SPELL_FAILED_NOTUNSHEATHED` go out as `UI_INFO_MESSAGE`. `LE_GAME_ERR_SPELL_UNLEARNED_S` is a system chat line only. The simulator sends none of the three.
 
+- [ ] The text of an error that the client raises itself is the row of its GlobalStrings table. This is also so for a row whose flags keep it out of the Lua globals, as `ERR_MOUNT_NO_MOUNTS` (Flags 0) on Mists. INFERRED: a Lua program that changes the global does not change the text.
+
 ## Gaps
+
+- Wrath has no table of its own here, so its text is the Lua global, which comes from the `GlobalStrings.lua` of the client.
+- Errors that do not use `dispatch_named_game_error` or `client_string` still read the Lua global: `c_taxi_map`, `legacy_auction/trade`, `classic_pet_stable`, `petition`, `c_equipment_set/carried_relocation` and the Wrath files.
 
 - Wrath has no source. It keeps the old list (`enum_data/wrath_game_errors.lua` and `GAME_ERROR_STRINGS`), and its numbers can be wrong.
 
@@ -35,8 +40,10 @@ VERIFIED: the wowless history has each PTR, Mists and Era pin build, and its nam
 - `tools/gen_game_error_constants.py`
 - `src/lua_api/globals/strings/string_data/game_errors/`
 - `src/lua_api/globals/real/game_message_info.rs`: Forever message rows
+- `src/lua_api/globals/strings/mod.rs`: `client_string`, the text of an error
 
 ## Tests asserting this spec
 
+- `tests/mount_summon.rs`: `the_journal_refuses_a_mount_with_an_error_only`, `a_changed_global_does_not_change_the_error_of_the_client`
 - `src/loader/tests/wow_api_globals/startup_globals.rs`: `*_game_errors_have_the_*_numbers`, `test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path`
 - `tests/secureenv_isolation.rs`: `retail_r88ac_verified_game_numbers_are_published_to_secureenv`
