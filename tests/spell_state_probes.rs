@@ -1,6 +1,8 @@
 //! Integration tests for `src/lua_api/globals/spell_state_probes.rs`.
 
-use wow_ui_sim::lua_api::{WowLuaEnv, state::PetSpell};
+use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(not(modern_retail_api))]
+use wow_ui_sim::lua_api::state::PetSpell;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")

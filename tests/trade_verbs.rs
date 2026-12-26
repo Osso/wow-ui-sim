@@ -1,6 +1,7 @@
 //! Integration tests for `src/lua_api/globals/trade_verbs.rs`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(not(modern_retail_api))]
 use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
 
 use crate::common::event_log;

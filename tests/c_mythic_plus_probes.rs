@@ -2,7 +2,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{
-    MythicPlusAffix, MythicPlusLastWeeklyChest, MythicPlusRun, MythicPlusWeeklyBest, OwnedKeystone,
+    MythicPlusAffix, MythicPlusRun, MythicPlusWeeklyBest, OwnedKeystone,
 };
 
 fn env() -> WowLuaEnv {

@@ -1,3 +1,4 @@
+#[cfg(not(modern_retail_api))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]

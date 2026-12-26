@@ -2,12 +2,14 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(not(feature = "client-ptr"))]
 use crate::common::event_log;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
+#[cfg(not(modern_retail_api))]
 /// Run one call and the following timer pass; return every delivered event.
 fn delivered(env: &WowLuaEnv, code: &str) -> Vec<String> {
     event_log::install(env);
