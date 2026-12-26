@@ -14,6 +14,7 @@
 - [ ] A stored value of a name without a registration is hidden: no reader and no name list shows it, and a write does not change it. Names are not case-sensitive. After `RegisterCVar` it is the current value, and the argument is the default (VERIFIED on Retail and Mists, clean room 318).
 - [ ] The first registration of a name without a stored value gives the current value and an empty default: `GetCVarDefault` returns one nil. The second registration fills the default (VERIFIED, clean room 318). Wrath: the first registration fills it.
 - [ ] A hidden value stays in the file when another CVar is saved.
+- [ ] The next save omits the value of a CVar that Lua registered in the session, also after `SetCVar` (VERIFIED, clean room 318). An addon that needs the value keeps it in its SavedVariables. Wrath keeps the value in the file.
 - [ ] A CVar is registered when it is built-in for the client or registered from Lua. The simulator has no list of names that Lua cannot register: a name that a patch removed can be registered again.
 - [ ] `TTSUseCharacterSettings` is registered with the default `"1"`: the wowless captures leave it out by name (`data/cvars-info/provenance.json`).
 - Wrath keeps its results for an unregistered name (native behavior UNKNOWN). Host code follows the same rule as Lua. Exception: the login settings of `glue_state/account.rs` read and write a stored value without a registration ([glue state](glue-state-r88ad.md)).
