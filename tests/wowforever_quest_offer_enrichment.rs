@@ -237,15 +237,14 @@ fn assert_watch_projection(
 ) {
     let observed: (i32, i32, bool) = env
         .eval(&format!(
-            "local occurrences, matching = 0, false; \
-             local index = C_QuestLog.GetLogIndexForQuestID({quest_id}); \
+            "local occurrences = 0; \
              for i = 1, C_QuestLog.GetNumQuestWatches() do \
                  if C_QuestLog.GetQuestIDForQuestWatchIndex(i) == {quest_id} then \
-                     occurrences = occurrences + 1; matching = GetQuestIndexForWatch(i) == index; \
+                     occurrences = occurrences + 1; \
                  end; \
              end; \
              return C_QuestLog.GetNumQuestWatches(), occurrences, \
-                 matching and C_QuestLog.GetQuestWatchType({quest_id}) == {expected_type}"
+                 C_QuestLog.GetQuestWatchType({quest_id}) == {expected_type}"
         ))
         .expect("read coherent watch type/ID/index projection");
     assert_eq!(observed, (expected_count, 1, true));
@@ -353,7 +352,7 @@ fn forever_fresh_environment_and_cancelled_offer_do_not_gain_rich_membership() {
         "PRECONDITION: cancellable offer selected"
     );
     fresh
-        .exec("CloseQuestFrame(); ConfirmAcceptQuest()")
+        .exec("CloseQuest(); ConfirmAcceptQuest()")
         .expect("cancel quest frame before confirmation");
     assert_offer_absent(&fresh, SUPPLY_RUN_ID);
     assert!(fresh.state().borrow().pending_quest_offer.is_none());

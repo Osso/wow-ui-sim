@@ -113,8 +113,16 @@
 use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 
 const ROOT: &str = "Blizzard_AchievementUI";
-const SEEDED_ACHIEVEMENT_ID: i32 = if cfg!(feature = "client-wowforever") { 64030 } else { 6 };
-const SEEDED_ACHIEVEMENT_POINTS_TEXT: &str = if cfg!(feature = "client-wowforever") { "1" } else { "10" };
+const SEEDED_ACHIEVEMENT_ID: i32 = if cfg!(feature = "client-wowforever") {
+    64030
+} else {
+    6
+};
+const SEEDED_ACHIEVEMENT_POINTS_TEXT: &str = if cfg!(feature = "client-wowforever") {
+    "1"
+} else {
+    "10"
+};
 const HEADER_POINTS_SENTINEL: &str = "SENTINEL_HEADER_POINTS_PRE_EARN";
 
 type EarnedEventProbe = (String, String, String, String, i64, i64, String, bool);
@@ -185,7 +193,7 @@ fn achievement_earned_event_routes_on_event_into_on_achievement_earned_and_updat
                 local count = _G.__test_on_earned_count or -1
                 local captured_id = _G.__test_on_earned_captured_id or -1
                 local header_points_text = AchievementFrame.Header.Points:GetText() or ""
-                local _, _, _, completed = C_AchievementInfo.GetAchievementInfo(TEST_ACHIEVEMENT_ID)
+                local _, _, _, completed = GetAchievementInfo(TEST_ACHIEVEMENT_ID)
                 local completed_flag = completed and true or false
 
                 _G.AchievementFrameAchievements_OnAchievementEarned = _G.__test_original_on_earned
@@ -294,7 +302,7 @@ fn achievement_earned_event_routes_on_event_into_on_achievement_earned_and_updat
 
         assert!(
             completed_flag,
-            "Expected `C_AchievementInfo.GetAchievementInfo(6)`'s 4th return (`completed`) to be \
+            "Expected `GetAchievementInfo(6)`'s 4th return (`completed`) to be \
              `true` after `world.earned_achievements.insert(6)` — the impl at \
              `achievement_info.rs:961` reads \
              `let completed = sim.world.earned_achievements.contains(&achievement_id);` and \

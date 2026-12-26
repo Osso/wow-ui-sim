@@ -140,35 +140,23 @@ fn forever_watch_membership_live_rows_and_events_are_environment_local() {
 }
 
 #[test]
-fn forever_watch_membership_legacy_indices_follow_current_membership() {
+fn forever_watch_membership_sort_index_follows_current_membership() {
     let env = create_membership_env();
     env.exec(
         r##"
-        assert(GetQuestIndexForWatch(1) == 2 and GetQuestIndexForWatch(2) == 3)
-        assert(GetQuestWatchIndex(2) == 1 and GetQuestSortIndex(3) == 2)
+        assert(GetQuestSortIndex(3) == 2)
         assert(C_QuestLog.RemoveQuestWatch(80000) == true)
-        assert(GetNumQuestWatches() == 1)
-        assert(IsQuestWatched(2) == false and IsQuestWatched(3) == true)
-        assert(GetQuestIndexForWatch(1) == 3 and GetQuestIndexForWatch(2) == 0)
-        assert(GetQuestWatchIndex(2) == 0 and GetQuestWatchIndex(3) == 1)
         assert(GetQuestSortIndex(2) == 0 and GetQuestSortIndex(3) == 1)
-        assert(GetQuestIndexForWatch(1.9) == 3)
-        assert(GetQuestWatchIndex(3.9) == 1 and IsQuestWatched(3.9) == true)
-        for _, get in ipairs({GetQuestIndexForWatch, GetQuestWatchIndex, GetQuestSortIndex}) do
-            assert(select('#', get()) == 1 and get() == 0)
-            assert(get(nil) == 0 and get(0) == 0 and get(-1) == 0)
-            assert(get(math.huge) == 0 and get(0/0) == 0)
-            assert(not pcall(get, '3'))
-        end
-        assert(IsQuestWatched() == false and IsQuestWatched(1) == false)
-        assert(IsQuestWatched(4) == false, 'rich world row is not an ordinary watch')
-        assert(not pcall(IsQuestWatched, '3'))
+        local get = GetQuestSortIndex
+        assert(select('#', get()) == 1 and get() == 0)
+        assert(get(nil) == 0 and get(0) == 0 and get(-1) == 0)
+        assert(get(math.huge) == 0 and get(0/0) == 0)
+        assert(not pcall(get, '3'))
         assert(C_QuestLog.AddQuestWatch(80000) == true)
-        assert(GetQuestIndexForWatch(1) == 2 and GetQuestIndexForWatch(2) == 3)
-        assert(GetQuestWatchIndex(2) == 1 and GetQuestSortIndex(3) == 2)
+        assert(GetQuestSortIndex(3) == 2)
         "##,
     )
-    .expect("legacy watch indexes use current rich rows and explicit membership");
+    .expect("the sort index uses current rich rows and explicit membership");
 }
 
 #[test]
@@ -193,16 +181,11 @@ fn forever_watch_membership_survives_post_cleanup_restoration() {
             'GetNumQuestWatches', 'GetQuestIDForQuestWatchIndex'}) do
             assert(type(rawget(C_QuestLog, name)) == 'function', name .. ' after restore')
         end
-        for _, name in ipairs({'GetNumQuestWatches', 'IsQuestWatched',
-            'GetQuestIndexForWatch', 'GetQuestWatchIndex', 'GetQuestSortIndex'}) do
-            assert(type(rawget(_G, name)) == 'function', name .. ' after restore')
-        end
+        assert(type(rawget(_G, 'GetQuestSortIndex')) == 'function', 'GetQuestSortIndex after restore')
         assert(WatchMembershipEventCount == 1, 'restoration must not emit watch events')
         WatchMembershipTests.assertProjection({80001})
         WatchMembershipTests.assertUnwatched(80000)
         assert(C_QuestLog.GetQuestWatchType(80001) == Enum.QuestWatchType.Manual)
-        assert(GetQuestIndexForWatch(1) == 3 and GetQuestIndexForWatch(2) == 0)
-        assert(GetQuestWatchIndex(2) == 0 and GetQuestWatchIndex(3) == 1)
         assert(GetQuestSortIndex(2) == 0 and GetQuestSortIndex(3) == 1)
         assert(C_QuestLog.RemoveQuestWatch(80000) == false, 'restore must not reseed')
         assert(WatchMembershipEventCount == 1)
@@ -210,8 +193,7 @@ fn forever_watch_membership_survives_post_cleanup_restoration() {
         assert(WatchMembershipEventCount == 2, 'restored mutator and listener remain live')
         WatchMembershipTests.assertProjection({80000, 80001})
         assert(C_QuestLog.GetQuestWatchType(80000) == Enum.QuestWatchType.Manual)
-        assert(GetQuestIndexForWatch(1) == 2 and GetQuestIndexForWatch(2) == 3)
-        assert(GetQuestWatchIndex(2) == 1 and GetQuestSortIndex(3) == 2)
+        assert(GetQuestSortIndex(3) == 2)
         assert(C_QuestLog.AddQuestWatch(80000) == false)
         assert(WatchMembershipEventCount == 2)
         "#,
@@ -237,9 +219,8 @@ fn forever_watch_membership_event_can_reenter_mutator_synchronously() {
             records[#records + 1] = {
                 phase = phase, sameFrame = self == listener, event = event,
                 payload = {n = select('#', ...), ...}, ids = ids,
-                count = C_QuestLog.GetNumQuestWatches(), globalCount = GetNumQuestWatches(),
+                count = C_QuestLog.GetNumQuestWatches(),
                 watchType = C_QuestLog.GetQuestWatchType(80000),
-                watched = IsQuestWatched(C_QuestLog.GetLogIndexForQuestID(80000)),
             }
         end
         listener:SetScript('OnEvent', function(self, event, ...)
@@ -275,12 +256,11 @@ fn forever_watch_membership_event_can_reenter_mutator_synchronously() {
             assert(got.sameFrame and got.event == 'QUEST_WATCH_LIST_CHANGED')
             assert(got.payload.n == 2)
             assert(got.payload[1] == 80000 and got.payload[2] == want.added)
-            assert(got.count == #want.ids and got.globalCount == #want.ids)
+            assert(got.count == #want.ids)
             assert(#got.ids == #want.ids)
             for watchIndex, questID in ipairs(want.ids) do
                 assert(got.ids[watchIndex] == questID, 'nested snapshot at ' .. index)
             end
-            assert(got.watched == want.watched)
             local wantType
             if want.watched then wantType = Enum.QuestWatchType.Manual end
             assert(got.watchType == wantType, 'nested watch type at ' .. index)

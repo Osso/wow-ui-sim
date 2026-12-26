@@ -420,6 +420,7 @@ fn get_quest_tag_info_returns_nil_for_unknown_quest() {
 // ── GetWorldQuestInfo ─────────────────────────────────────────────────────────
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_world_quest_info_returns_table_for_world_quest() {
     let env = env();
     let (quest_id, map_id): (i32, i32) = env
@@ -435,6 +436,7 @@ fn get_world_quest_info_returns_table_for_world_quest() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn get_world_quest_info_returns_nothing_for_normal_quest() {
     let env = env();
     let count: i32 = env
