@@ -217,6 +217,30 @@ fn test_c_spell_get_spell_info_accepts_spell_name() {
     assert_eq!(spell_id, 6603);
 }
 
+/// Clean-room answer 248 section 4 (Retail): a name finds a known spell only, and then the
+/// override applies. An ID and a link do not use the names.
+#[cfg(feature = "client-retail")]
+#[test]
+fn spell_info_by_name_reads_the_known_spells() {
+    env()
+        .exec(
+            r#"
+            local info = C_Spell.GetSpellInfo
+            assert(info(116).name == "Frostbolt", "the record of a mage spell")
+            assert(info("Frostbolt") == nil, "a paladin does not know Frostbolt")
+            assert(info("spell:116").spellID == 116, "link")
+            assert(info("flash of light()").spellID == 19750)
+            assert(info("!Flash of Light").spellID == 19750)
+            A_Admin.LearnSpell(116)
+            assert(info("Frostbolt").spellID == 116, "learned")
+            A_Admin.SetSpellOverrideObservation(116, 0, true, 0, 133)
+            assert(info("Frostbolt").name == "Fireball", "override")
+            assert(info(116).name == "Frostbolt", "an ID stays")
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_spellbook_get_item_texture_valid() {
     let env = env();

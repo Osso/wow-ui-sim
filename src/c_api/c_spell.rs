@@ -641,8 +641,24 @@ fn get_spell_level_learned(state: &mut LuaState) -> LuaResult<u32> {
 /// `C_Spell.GetSpellInfo(spellID)` → `SpellInfo` table or nil.
 ///
 /// Retail fields: `name, iconID, originalIconID, castTime, minRange, maxRange, spellID`.
+/// VERIFIED (Retail, answer 248 section 4): a name finds a known spell only, by the lookup of
+/// the macros, and then the override applies. An ID or a link does not use the names. Which
+/// lookup PTR uses here is UNKNOWN.
+fn read_spell_info_id(state: &mut LuaState) -> LuaResult<Option<u32>> {
+    #[cfg(feature = "client-retail")]
+    if let Some(text) = val_to_string(state, stack_val(state, 1)) {
+        if let Some(spell_id) = parse_spell_id_text(&text) {
+            return Ok(Some(spell_id));
+        }
+        let known = crate::lua_api::globals::combat_verbs::known_macro_spell(state, &text);
+        let sim = borrow_state(state)?;
+        return Ok(known.map(|spell_id| effective_player_spell(&sim, spell_id)));
+    }
+    read_modeled_numeric_spell_id(state)
+}
+
 fn get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(spell_id) = read_modeled_numeric_spell_id(state)? else {
+    let Some(spell_id) = read_spell_info_id(state)? else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -1578,8 +1594,9 @@ pub(super) fn numeric_spell_id_value(state: &LuaState, value: Val) -> Option<u32
 
 /// The spell that a query by name asks for. Wrath, Mists, Era, Anniversary and Forever read
 /// the spells of the player only and find nothing for another name (VERIFIED for Mists,
-/// answer 275; INFERRED for the others). Retail and PTR read all spell records here, although
-/// the native Retail rule is the same (answer 275).
+/// answer 275; INFERRED for the others). Retail and PTR read all spell records here. For
+/// Retail, answers 243 and 248 prove the known-spell rule only for macros, `CastSpellByName`
+/// and `C_Spell.GetSpellInfo` (`read_spell_info_id`); for the other queries it is UNKNOWN.
 fn queried_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     if crate::client_profile::ACTIVE.queries_known_spell_names() {
         return known_rank_by_name(state, name);
