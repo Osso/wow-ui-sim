@@ -260,8 +260,8 @@ fn the_shipped_character_has_his_base_mana() {
     assert_eq!((sim.player.power_type, sim.player.power_max), (1, 100));
 }
 
-/// VERIFIED on Retail and Forever (clean room answer 326, C): the list has no health cost, but the combo
-/// points of each class. Heart Strike costs a rune, gives runic power and costs health with an aura.
+/// VERIFIED on Retail and Forever (clean room answer 326, C): the list has no health cost.
+/// Heart Strike costs a rune, gives runic power and costs health with an aura.
 #[test]
 fn the_costs_of_a_spell_leave_out_health_on_the_clients_of_retail() {
     let shared = cfg!(modern_retail_api);

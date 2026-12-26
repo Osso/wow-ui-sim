@@ -88,11 +88,18 @@ pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
 
 /// INFERRED: an entry with a negative count has no check. An event of this sweep can disable a slot.
 fn check(state: &mut LuaState, slot: u32, forced: bool) -> LuaResult<()> {
+    let is_enabled = |entry: &RangeCheck| entry.count > 0;
+    if !borrow_state(state)?
+        .action_range_checks
+        .get(&slot)
+        .is_some_and(is_enabled)
+    {
+        return Ok(());
+    }
     let in_range = action_range(state, slot, None)?;
     let update = borrow_state_mut(state)?
         .action_range_checks
         .get_mut(&slot)
-        .filter(|entry| entry.count > 0)
         .and_then(|entry| entry.update(in_range, forced));
     let Some(update) = update else {
         return Ok(());

@@ -324,7 +324,7 @@ fn range_env() -> WowLuaEnv {
     env
 }
 
-/// Flash of Light (19750): a harmful spell has no range check for a friendly unit.
+/// Flash of Light (19750) is helpful, so the player and a member of the party are both possible units.
 #[test]
 fn a_supplied_range_belongs_to_one_unit_until_it_is_cleared() {
     range_env()

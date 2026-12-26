@@ -36,6 +36,12 @@ pub(crate) fn action_range(
         return Ok(None);
     };
     let spell = replacement(&*borrow_state(state)?, spell);
+    if !borrow_state(state)?
+        .action_spell_ranges
+        .contains_key(&spell)
+    {
+        return Ok(None);
+    }
     let unit = match unit.map(str::to_owned).or(macro_unit) {
         Some(unit) => unit,
         None => default_unit(state, spell)?.to_owned(),
