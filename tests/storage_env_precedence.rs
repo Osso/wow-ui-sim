@@ -7,6 +7,7 @@ mod bounded_process;
 fn saved_variables_storage_env_precedence() {
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path();
+    std::fs::create_dir(root.join("empty-wtf")).unwrap();
     let addons = root.join("addons");
     let addon = addons.join("StorageProbe");
     std::fs::create_dir_all(&addon).unwrap();
@@ -44,7 +45,7 @@ fn saved_variables_storage_env_precedence() {
         cmd.arg("--addons-path")
             .arg(&addons)
             .env("XDG_DATA_HOME", root.join("data"))
-            .env("WOW_SIM_WTF_PATH", root.join("missing-wtf"))
+            .env("WOW_SIM_WTF_PATH", root.join("empty-wtf"))
             .env_remove("WOW_SIM_NO_SAVED_VARS")
             .env_remove("WOW_SIM_NO_ADDONS");
         if let Some(value) = env_value {

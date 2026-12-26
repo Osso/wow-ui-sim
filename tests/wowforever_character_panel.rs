@@ -52,6 +52,7 @@ fn character_panel_allocates_visible_stat_rows() {
 #[test]
 fn character_panel_movement_speed_survives_open_close_and_updates() {
     let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("wtf")).unwrap();
     let output = bounded_process::output(
         90,
         Command::new(env!("CARGO_BIN_EXE_wow-sim"))

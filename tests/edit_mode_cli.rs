@@ -44,3 +44,30 @@ fn no_saved_vars_still_loads_edit_mode_cache() {
         "--no-saved-vars should still import the non-Lua EditMode cache: {stderr}"
     );
 }
+
+/// An explicit folder that does not exist must not give the settings of another WTF folder.
+#[test]
+fn a_missing_wtf_path_stops_the_start_and_names_the_path() {
+    let temp = tempfile::tempdir().expect("create temp dir");
+    let missing = temp.path().join("NoSuchWTF");
+    for extra in [&["--no-saved-vars"][..], &[]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_wow-sim"))
+            .arg("--session-wtf-path")
+            .arg(temp.path().join("data/wow-sim"))
+            .args(extra)
+            .args(["--no-addons", "dump-tree", "--filter", "NoSuchFrame"])
+            .env("XDG_DATA_HOME", temp.path().join("data"))
+            .env("WOW_SIM_WTF_PATH", &missing)
+            .env_remove("WOW_SIM_WTF_CHARACTER")
+            .env_remove("WOW_SIM_NO_SAVED_VARS")
+            .output()
+            .expect("run wow-sim");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "{extra:?}: {stderr}");
+        assert!(
+            stderr.contains("selected WTF root") && stderr.contains("NoSuchWTF"),
+            "{extra:?}: {stderr}"
+        );
+    }
+    assert!(!missing.exists(), "the start must not create the folder");
+}
