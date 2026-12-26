@@ -1183,6 +1183,38 @@ fn a_negative_size_gives_an_empty_rect_and_keeps_the_stored_value() {
 }
 
 #[test]
+fn a_negative_size_keeps_the_edges_of_a_bottom_right_point() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            local r = make()
+            r:SetSize(-5, -5)
+            check_size(r, -5, -5, kind .. " never anchored")
+            r:SetPoint("BOTTOMRIGHT", Parent, "TOPLEFT", 10, -10)
+            check_size(r, 0, 0, kind)
+            check_rect(r, Parent:GetLeft() + 15, Parent:GetTop() - 10, 0, 0, kind)
+            assert(r:IsRectValid(), kind .. " IsRectValid")
+        end
+        "#,
+    );
+}
+
+#[test]
+fn an_explicit_size_below_one_stays_without_a_minimum() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            local r = make()
+            r:SetPoint("TOPLEFT", Parent, "TOPLEFT", 10, -10)
+            r:SetSize(0.5, 0.5)
+            check_size(r, 0.5, 0.5, kind)
+            check_rect(r, Parent:GetLeft() + 10, Parent:GetTop() - 10.5, 0.5, 0.5, kind)
+        end
+        "#,
+    );
+}
+
+#[test]
 fn one_anchor_needs_a_size_in_both_dimensions() {
     exec_with_regions(
         r#"

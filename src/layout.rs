@@ -327,7 +327,7 @@ fn intrinsic_layout_height(frame: &crate::widget::Frame) -> f32 {
         .editbox_presentation
         .as_ref()
         .and_then(|presentation| presentation.scroll_content_height);
-    frame.height.max(scroll_height.unwrap_or(0.0))
+    scroll_height.map_or(frame.height, |scroll| frame.height.max(scroll))
 }
 
 fn rounded_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {

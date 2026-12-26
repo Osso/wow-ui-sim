@@ -179,6 +179,31 @@ fn an_explicit_size_below_one_reads_as_one() {
 }
 
 #[test]
+fn formatted_text_keeps_an_explicit_size_below_one() {
+    env()
+        .exec(
+            r#"
+            for _, size in ipairs({ 0.5, -5 }) do
+                local fs = make()
+                fs:SetText("Delve")
+                fs:SetWidth(size)
+                fs:SetHeight(size)
+                for _, text in ipairs({ "Delve", "Delve Delve" }) do
+                    fs:SetFormattedText("%s", text)
+                    near(fs:GetWidth(), 1, text .. " GetWidth " .. size)
+                    near(fs:GetHeight(), 1, text .. " GetHeight " .. size)
+                end
+            end
+            local wide = make()
+            wide:SetSize(50, 0.5)
+            near(wide:GetWidth(), 50, "width beside a low height")
+            near(wide:GetHeight(), 1, "low height")
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn two_anchors_give_the_size_without_the_minimum() {
     env()
         .exec(
