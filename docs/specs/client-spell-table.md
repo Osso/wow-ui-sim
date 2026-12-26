@@ -1,6 +1,6 @@
 # Client spell table
 
-Each client reads the name, the subtext, the icon, the school, the first target and the number of effects of its spells from the `SpellName`, `Spell`, `SpellMisc` and `SpellEffect` rows of its own build. Era and Anniversary are the same product and build (1.15.9), so they read one table.
+Each client reads the name, the subtext, the icon, the school, the first target and the number of effects of its spells from the `SpellName`, `Spell`, `SpellMisc`, `SpellEffect` and `SpellTargetRestrictions` rows of its own build. Era and Anniversary are the same product and build (1.15.9), so they read one table.
 
 ## Data
 
@@ -10,7 +10,7 @@ Each client reads the name, the subtext, the icon, the school, the first target 
 - Other Retail data files use other builds: 12.1.5.70688, 12.1.5.70391 (for example `crates/sim-data/data/traits.rs`), 12.1.5.70575 (`item_effects_retail.rs`), 12.1.5.70448 and 12.1.5.70961. The provenance of each file names its build. A spell of one file can thus be absent from another.
 - `spell_lookup::{get_spell_name, get_spell_icon, spell_exists}` are the lookups. [Item spells](item-spell-query.md), [mount links](retail-mount-journal-link.md) and [encounter events](encounter-event-records.md) also use them. On Forever a spell that the host supplies is before the table.
 - `spells::get_spell` gives the record of a spell: the row of the table, with an empty text or 0 where the client has no value. No client gets the value of another client.
-- `spell_lookup::has_flag` gives an attribute of the table on every client: passive, trade spell, ranged auto attack. A spell that the Forever host supplies has the same flags: VERIFIED for all 74 spells of the cache (build 1.60.1.70685, the only one that is accepted), whose whole records also agree with the table.
+- `spell_lookup::has_flag` gives an attribute of the table on every client: passive, trade spell, ranged auto attack, can have a dead target. Four more bits come from the target mask: the corpse of an ally, the corpse of an enemy, a dead unit, a friendly unit. The mask is `SpellTargetRestrictions.Targets` with the targets of the effects, and only the [range check](action-range-check.md) reads it. A spell that the Forever host supplies has the same flags: VERIFIED for all 74 spells of the cache (build 1.60.1.70685, the only one that is accepted), whose whole records also agree with the table.
 
 ## Behavior
 

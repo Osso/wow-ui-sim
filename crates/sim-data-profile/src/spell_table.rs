@@ -28,6 +28,16 @@ pub enum SpellFlag {
     Passive = 1,
     TradeSpell = 2,
     RangedAutoAttack = 4,
+    /// The target mask has the corpse of a player that the caster can assist.
+    CorpseAlly = 8,
+    /// The target mask has the corpse of a player that the caster cannot assist.
+    CorpseEnemy = 16,
+    /// The target mask has a dead unit, and the spell cannot have a living one.
+    DeadUnit = 32,
+    /// `Attributes_2` bit 0: the spell can have a dead unit of its target types. INFERRED name.
+    AllowsDeadTarget = 64,
+    /// The target mask has a unit that the caster can assist: any unit, ally, party or raid member.
+    FriendlyUnit = 128,
 }
 
 /// Icon 0: the client has none for the spell. The name can be empty. The other values are 0 or
@@ -145,12 +155,12 @@ mod tests {
     #[test]
     fn a_row_has_the_values_of_the_generator() {
         let rows = [
-            (4, "No Misc Row", 0, "", [0, 0], 0, 0),
+            (4, "No Misc Row", 0, "", [0, 0], 8, 0),
             (7, "Fireball", 135812, "Rank 1", [4, 6], 0, 2),
-            (20, "", 136243, "", [2, 0], 4, 0),
-            (300, "Fireball", 11, "Rank 1", [16, 0], 1, 0),
-            (44511, "No Icon", 0, "", [0, 0], 7, 0),
-            (70000, "Épée", 135812, "Rang 1", [1, 25], 2, 1),
+            (20, "", 136243, "", [2, 0], 4 + 16 + 32, 0),
+            (300, "Fireball", 11, "Rank 1", [16, 0], 1 + 128, 0),
+            (44511, "No Icon", 0, "", [0, 121], 7, 1),
+            (70000, "Épée", 135812, "Rang 1", [1, 25], 2 + 64 + 128, 3),
         ];
         for (id, name, icon, subtext, [school_mask, implicit_target], flags, effect_count) in rows {
             let expected = SpellRow {
@@ -172,6 +182,10 @@ mod tests {
         assert!(has(300, SpellFlag::Passive) && !has(300, SpellFlag::TradeSpell));
         assert!(has(70000, SpellFlag::TradeSpell) && !has(70000, SpellFlag::Passive));
         assert!(has(20, SpellFlag::RangedAutoAttack) && !has(20, SpellFlag::Passive));
+        assert!(has(4, SpellFlag::CorpseAlly) && !has(4, SpellFlag::CorpseEnemy));
+        assert!(has(20, SpellFlag::CorpseEnemy) && has(20, SpellFlag::DeadUnit));
+        assert!(has(70000, SpellFlag::AllowsDeadTarget) && !has(300, SpellFlag::AllowsDeadTarget));
+        assert!(has(300, SpellFlag::FriendlyUnit) && !has(20, SpellFlag::FriendlyUnit));
     }
 
     #[test]

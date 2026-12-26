@@ -194,8 +194,8 @@ pub enum SpellTargetType {
 }
 
 impl SpellTargetType {
-    /// Whether the reaction and the life of `unit` suit the spell. Known gap: a resurrection needs
-    /// a dead unit.
+    /// Whether the reaction and the life of `unit` suit the spell. Known gap: the cast of a
+    /// resurrection needs a dead unit. The range check has its own rule for dead units.
     pub(crate) fn accepts(self, unit: &sim_input::TargetInfo) -> bool {
         match self {
             Self::Harmful => unit.is_enemy && unit.health > 0,

@@ -12,6 +12,7 @@ use crate::lua_api::state_types::CollectionAction;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_data_profile::spell_table::{self, SpellFlag, SpellRow};
 use sim_input::TargetInfo;
 use std::collections::HashMap;
 
@@ -102,7 +103,54 @@ pub(crate) fn queried_range(sim: &SimState, spell: u32, unit: &str) -> Option<bo
 }
 
 fn can_have(spell: u32, unit: &TargetInfo) -> bool {
-    has_unit_range(spell) && spell_target_type(spell).accepts(unit)
+    let Some(row) = spell_table::client_table().row(spell) else {
+        return false;
+    };
+    has_unit_range(spell)
+        && if unit.health > 0 {
+            can_have_living(spell, &row, unit)
+        } else {
+            can_have_dead(spell, &row, unit)
+        }
+}
+
+fn can_have_living(spell: u32, row: &SpellRow, unit: &TargetInfo) -> bool {
+    if row.has(SpellFlag::DeadUnit) {
+        return false;
+    }
+    if row.has(SpellFlag::CorpseAlly) || row.has(SpellFlag::CorpseEnemy) {
+        return target_mask_has(spell, row, unit);
+    }
+    spell_target_type(spell).accepts(unit)
+}
+
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 329, B): a corpse bit takes a dead
+/// player. Each other type of the mask needs a bit or an attribute that lets a dead unit pass.
+/// INFERRED on Era, Anniversary and Wrath.
+fn can_have_dead(spell: u32, row: &SpellRow, unit: &TargetInfo) -> bool {
+    let corpse = if unit.is_enemy {
+        SpellFlag::CorpseEnemy
+    } else {
+        SpellFlag::CorpseAlly
+    };
+    let passes = [
+        SpellFlag::CorpseAlly,
+        SpellFlag::CorpseEnemy,
+        SpellFlag::DeadUnit,
+        SpellFlag::AllowsDeadTarget,
+    ];
+    (unit.is_player && row.has(corpse))
+        || (passes.into_iter().any(|flag| row.has(flag)) && target_mask_has(spell, row, unit))
+}
+
+/// Whether the target mask names the reaction of the unit. The hostile part comes from the first target
+/// of the spell; the table has no bit for it.
+fn target_mask_has(spell: u32, row: &SpellRow, unit: &TargetInfo) -> bool {
+    if unit.is_enemy {
+        spell_target_type(spell) == SpellTargetType::Harmful
+    } else {
+        row.has(SpellFlag::FriendlyUnit)
+    }
 }
 
 /// False for a passive spell and for a spell on the player only.

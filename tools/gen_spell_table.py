@@ -5,8 +5,8 @@ Usage: gen_spell_table.py --cache DIR [--out DIR] [CLIENT ...]
 
 Without CLIENT all tables are written. The build of each client is in `classic_db2.py`.
 A table has each spell of `SpellName` with its name, its subtext (`Spell`), the icon, the school
-mask and three attributes of its `SpellMisc` row, the first target of its `SpellEffect` row 0 and the
-size of its effect list.
+mask and four attributes of its `SpellMisc` row, the first target of its `SpellEffect` row 0, the
+size of its effect list and four bits of its target mask (`target_flags`).
 The rows are those of difficulty 0. A value is 0 or empty without its row. Layout, little endian,
 no compression:
 
@@ -16,8 +16,8 @@ no compression:
     u32 icon file IDs, ascending
     u16 icon of each spell, an index into the icon file IDs
     u16 detail record of each spell, an index
-    detail records: u32 offset of the subtext, u8 school mask, u8 target, u8 flags (`FLAGS`),
-        u8 number of effects
+    detail records: u32 offset of the subtext, u8 school mask, u8 target, u8 flags (`FLAGS` and
+        `target_flags`), u8 number of effects
     names and subtexts in UTF-8, each with a zero byte at its end; equal texts are stored one time
 
 `crates/sim-data-profile/src/spell_table.rs` reads it. Each table is read back and compared
@@ -35,8 +35,28 @@ from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables, effect_counts
 
 HEADER = struct.Struct("<3I")
 DETAIL = struct.Struct("<I4B")
-# (column of `SpellMisc`, its bit, the flag): passive, trade spell, ranged auto attack.
-FLAGS = (("Attributes_0", 0x40, 1), ("Attributes_0", 0x20, 2), ("Attributes_9", 0x1000000, 4))
+# (column of `SpellMisc`, its bit, the flag): passive, trade spell, ranged auto attack, can have
+# a dead target (VERIFIED, clean room answer 329, B; its name is INFERRED).
+FLAGS = (
+    ("Attributes_0", 0x40, 1),
+    ("Attributes_0", 0x20, 2),
+    ("Attributes_9", 0x1000000, 4),
+    ("Attributes_2", 1, 64),
+)
+TARGETS_CORPSE_ALLY, TARGETS_CORPSE_ENEMY, TARGETS_DEAD_UNIT, TARGETS_FRIEND = 8, 16, 32, 128
+# (mask of `SpellTargetRestrictions.Targets`, the flag). A friend: any unit, raid, party or ally.
+TARGET_BITS = (
+    (0x8000, TARGETS_CORPSE_ALLY),
+    (0x200, TARGETS_CORPSE_ENEMY),
+    (0x400, TARGETS_DEAD_UNIT),
+    (0x10E, TARGETS_FRIEND),
+)
+# The targets of an effect that add an ally, a party or a raid member to the mask (clean room answer
+# 329, B: VERIFIED on Retail, PTR, Forever and Mists).
+FRIENDLY_TARGETS = {21, 45, 118, 132, 35, 57}
+# VERIFIED on Retail, PTR and Forever: this one adds the corpse of an ally. VERIFIED: not on Mists.
+# INFERRED: not on Era, Anniversary and Wrath.
+CORPSE_ALLY_TARGET = 121
 CLIENTS = (*BUILDS, *MAINLINE_BUILDS)
 DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 
@@ -60,6 +80,26 @@ def misc_values(row):
     return {"icon": icon, "school": school, "flags": flags}
 
 
+def target_flags(tables):
+    """`{spell ID: flags}`: the bits of the target mask that decide about dead units."""
+    flags = {}
+    for row in tables.rows("SpellTargetRestrictions"):
+        if row["DifficultyID"] == "0":
+            mask = int(row["Targets"])
+            found = sum(flag for bits, flag in TARGET_BITS if mask & bits)
+            flags.setdefault(int(row["SpellID"]), found)
+    for row in tables.rows("SpellEffect"):
+        if row["DifficultyID"] != "0":
+            continue
+        spell = int(row["SpellID"])
+        targets = {int(row["ImplicitTarget_0"]), int(row["ImplicitTarget_1"])}
+        if targets & FRIENDLY_TARGETS:
+            flags[spell] = flags.get(spell, 0) | TARGETS_FRIEND
+        if CORPSE_ALLY_TARGET in targets and tables.client in MAINLINE_BUILDS:
+            flags[spell] = flags.get(spell, 0) | TARGETS_CORPSE_ALLY
+    return flags
+
+
 def source_rows(tables):
     """`{spell ID: Spell}` of the CSV files."""
     misc = {
@@ -73,6 +113,7 @@ def source_rows(tables):
         if row["DifficultyID"] == row["EffectIndex"] == "0"
     }
     counts = effect_counts(tables.rows("SpellEffect"))
+    restrictions = target_flags(tables)
     subtexts = {int(row["ID"]): row["NameSubtext_lang"] for row in tables.rows("Spell")}
     names = {int(row["ID"]): row["Name_lang"] for row in tables.rows("SpellName")}
     if len(names) != len(tables.rows("SpellName")):
@@ -80,7 +121,9 @@ def source_rows(tables):
 
     def values(spell):
         found = {"subtext": subtexts.get(spell, ""), "target": targets.get(spell, 0)}
-        return found | {"effects": counts.get(spell, 0)} | misc.get(spell, {})
+        found |= {"effects": counts.get(spell, 0)} | misc.get(spell, {})
+        found["flags"] = found.get("flags", 0) | restrictions.get(spell, 0)
+        return found
 
     return {spell: Spell(name, **values(spell)) for spell, name in names.items()}
 

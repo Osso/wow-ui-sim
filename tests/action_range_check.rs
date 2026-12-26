@@ -200,6 +200,58 @@ fn a_unit_that_the_spell_cannot_have_has_no_check() {
     );
 }
 
+/// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 329, B), INFERRED on Era and
+/// Anniversary: Resurrection, Redemption and Rebirth have the corpse of a friendly player only.
+#[test]
+fn a_resurrection_has_a_range_to_a_dead_friend_only() {
+    let env = range_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPartySize(1)
+        TargetUnit('enemy1')
+        local spells = { 2006, 7328, 20484 }
+        for index, spell in ipairs(spells) do
+            A_Admin.SetActionSlot(8 + index, spell)
+            range(spell, "party1", index ~= 2)
+            range(spell, "target", true)
+            expectQuery(8 + index, "party1", nil)
+        end
+        A_Admin.KillPartyMember(1)
+        A_Admin.SetTargetHealth(0, 85000)
+        for index in ipairs(spells) do
+            expectQuery(8 + index, "party1", index ~= 2)
+            expectQuery(8 + index, "target", nil)
+        end
+        "#,
+    );
+}
+
+/// The same answer: a heal has no dead unit. Soulstone (20707) has a living friend, and a dead one where
+/// the client has the attribute for it: Retail, PTR and Mists, but not Forever, Era and Anniversary.
+#[test]
+fn a_helpful_spell_needs_an_attribute_for_a_dead_friend() {
+    let env = range_env();
+    let has_dead_friend = cfg!(any(feature = "retail-12-1-5", feature = "client-mists"));
+    let expected = if has_dead_friend { "true" } else { "nil" };
+    run(
+        &env,
+        &format!(
+            r#"
+            A_Admin.SetPartySize(1)
+            A_Admin.SetActionSlot(9, 20707)
+            range(19750, "party1", true)
+            range(20707, "party1", true)
+            expectQuery(8, "party1", true)
+            expectQuery(9, "party1", true)
+            A_Admin.KillPartyMember(1)
+            expectQuery(8, "party1", nil)
+            expectQuery(9, "party1", {expected})
+            "#
+        ),
+    );
+}
+
 const LAST_SLOT: u32 = if CHECKS_AT_ENABLE { 408 } else { 228 };
 
 /// INFERRED: the client ignores a slot number that it does not have.

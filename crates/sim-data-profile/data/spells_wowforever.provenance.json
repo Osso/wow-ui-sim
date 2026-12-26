@@ -6,12 +6,13 @@
     "Spell": "b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0",
     "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
     "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
-    "SpellName": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14"
+    "SpellName": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14",
+    "SpellTargetRestrictions": "5e03320e4009c3bf91297441d68580ecda9a12818f00825f86df74ace2f04a9a"
   },
   "spells": 32030,
   "without_icon": 274,
   "with_subtext": 4765,
   "passive": 6231,
   "without_name": 13,
-  "sha256": "5743ce3a812948b904bfb4466dae5f11acc9ef8f0e9e6817af834b79e822db3e"
+  "sha256": "76b1b2981c20ed81320a077c173aa2a8a42c6958bfe0b719c2b7e47f89245e46"
 }
