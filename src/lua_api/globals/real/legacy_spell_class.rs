@@ -9,8 +9,10 @@
 use crate::c_api::c_spell::{SpellTargeting, has_passive_attribute, spell_targeting};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state;
+#[cfg(not(feature = "client-wrath"))]
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult};
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsHarmfulSpell", is_harmful_spell)?;
