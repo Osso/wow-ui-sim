@@ -1429,6 +1429,7 @@ macro_rules! build_empty_sim_state {
             character_customizations: None,
             name_reservation_feature_status: 0,
             character_create_name_validation: HashMap::new(),
+            character_create_name_check: None,
             #[cfg(feature = "client-ptr")]
             ptr_character_creation: Default::default(),
             character_create_starting_zone_choices: Default::default(),

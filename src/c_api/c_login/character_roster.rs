@@ -65,6 +65,15 @@ pub(crate) fn slots_for_sim(sim: &SimState) -> Vec<CharacterSlot> {
         .collect()
 }
 
+/// Whether a character of the roster has this name, ignoring case.
+pub(crate) fn name_in_use(slots: &[CharacterSlot], name: &str) -> bool {
+    let wanted = name.to_lowercase();
+    slots
+        .iter()
+        .filter_map(CharacterSlot::resolved_record)
+        .any(|record| record.account.character_name.to_lowercase() == wanted)
+}
+
 /// Characters on the realm; holes in the roster do not count.
 pub(crate) fn character_count(sim: &SimState) -> usize {
     slots_for_sim(sim)

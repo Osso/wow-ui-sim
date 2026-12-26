@@ -1,7 +1,6 @@
 #![cfg(feature = "client-retail")]
 use std::path::PathBuf;
 
-
 use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -11,7 +10,6 @@ use wow_ui_sim::startup::settle_headless_startup;
 
 fn blizzard_ui_dir() -> std::path::PathBuf {
     default_blizzard_ui_addons_path().expect("Blizzard UI cache should be synced")
-
 }
 
 fn load_character_create_screen() -> WowLuaEnv {
@@ -99,16 +97,12 @@ fn blizzard_character_create_loads_on_character_create_screen() {
 fn original_name_availability_shows_the_supplied_rejection_tooltip() {
     let env = load_character_create_screen();
     let cases = [
-        ("A", 3, "CHAR_NAME_TOO_SHORT"),
-        ("Ari7", 5, "CHAR_NAME_INVALID_CHARACTER"),
+        ("A", "CHAR_NAME_TOO_SHORT"),
+        ("Ari7", "CHAR_NAME_INVALID_CHARACTER"),
     ];
-    env.state()
-        .borrow_mut()
-        .character_create_name_validation
-        .extend(cases.map(|(name, status, _)| (name.to_owned(), status)));
     let status = "CharacterCreateFrame.NameChoiceFrame.EditBox.NameAvailabilityState";
     let mut observed = Vec::new();
-    for (name, _, reason) in cases {
+    for (name, reason) in cases {
         env.exec(&format!(
             "{status}:SetCheckDelaySeconds(0); {status}:CheckName('{name}')"
         ))
@@ -125,4 +119,27 @@ fn original_name_availability_shows_the_supplied_rejection_tooltip() {
         observed.iter().all(|(text, expected)| text == expected),
         "rejection tooltips: {observed:?}"
     );
+}
+
+#[test]
+fn original_name_check_shows_the_delayed_availability_result() {
+    let env = load_character_create_screen();
+    let edit_box = "CharacterCreateFrame.NameChoiceFrame.EditBox";
+    let status = format!("{edit_box}.NameAvailabilityState");
+    env.exec(&format!("{status}:SetCheckDelaySeconds(0)"))
+        .unwrap();
+    for (name, reason) in [
+        ("Arianna", "CHAR_CREATE_NAME_AVILABLE"),
+        ("lightbringer", "CHAR_CREATE_NAME_IN_USE"),
+    ] {
+        env.exec(&format!("{edit_box}:SetText('{name}')")).unwrap();
+        // The stock check delay, then the server result.
+        wow_ui_sim::startup::process_pending_timers(&env);
+        let (text, expected): (String, String) = env
+            .eval(&format!(
+                "return {status}:NarrationGetName() or '', {reason}"
+            ))
+            .unwrap();
+        assert_eq!(text, expected, "{name}");
+    }
 }
