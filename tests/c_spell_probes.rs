@@ -14,6 +14,7 @@ fn spell_subtext_returns_catalog_text_and_distinguishes_empty_from_unknown() {
         r#"
         local getSubtext = assert(rawget(C_Spell, "GetSpellSubtext"))
         assert(getSubtext(395296) == "Black")
+        A_Admin.LearnSpell(395296)
         assert(getSubtext("ebon might(Black)") == "Black")
         assert(getSubtext(C_Spell.GetSpellLink(395296)) == "Black")
         assert(getSubtext("Brown Horse") == "")

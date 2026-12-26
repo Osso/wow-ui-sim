@@ -37,7 +37,6 @@ fn a_name_goes_through_the_override_and_an_id_does_not() {
 }
 
 /// INFERRED (answer 285 part 4): a real spell that the player does not know has no name entry.
-/// Forever goes on to all spell records here; its native rule is UNKNOWN.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_name_of_an_unknown_spell_does_not_exist() {
