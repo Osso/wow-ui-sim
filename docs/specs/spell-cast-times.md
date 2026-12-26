@@ -85,7 +85,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - [ ] Forever: a rank or a name that the player does not know casts nothing.
 - [x] INFERRED: `Name (Rank 2)`, with a space, casts nothing.
 - [x] A spell ID that the client does not have and a name without a spell start no cast and send
-  no event (INFERRED). `data/spell_ids/` has the IDs of the client's `SpellName` table. Test:
+  no event (INFERRED). The [client spell table](client-spell-table.md) has the spells of the client. Test:
   `a_spell_that_does_not_exist_casts_nothing`.
 - [ ] Mists and Retail: `CastSpellByID` and a spell slot in `UseAction` do nothing for a spell
   that neither the player nor the pet knows: no event, no error, no return value (clean room

@@ -1,5 +1,5 @@
-"""Generate data/cast_times/<client>.bin, data/channel_times/<client>.tsv,
-data/trade_spells/<client>.rs and data/spell_ids/<client>.bin.
+"""Generate data/cast_times/<client>.bin, data/channel_times/<client>.tsv
+and data/trade_spells/<client>.rs.
 
 Cast times (all clients): SpellMisc and SpellCastTimes. The file has one record of
 8 bytes for each spell: the spell ID and the milliseconds, both little endian u32,
@@ -9,8 +9,6 @@ Channel times (Classic clients): SpellMisc and SpellDuration, one TSV row for
 each time in milliseconds with its spells.
 Trade spells (all clients): the spell IDs whose SpellMisc row has the trade spell
 attribute, sorted. All spells, because the recipes are not in the catalogue.
-Spell IDs (all clients): one bit for each ID, set for the IDs of SpellName; bit 0
-of byte 0 is ID 0. The builds and hashes are in data/spell_ids/provenance.json.
 
 Usage: python3 tools/gen_cast_times.py CACHE_DIR
 """
@@ -108,27 +106,11 @@ def write_channel_times(client, cache):
     print(client, "channel", sum(map(len, spells.values())), "spells")
 
 
-def write_spell_ids(client, cache):
-    """Write the bitmap and return its provenance."""
-    tables = Tables(client, cache)
-    ids = [int(row["ID"]) for row in tables.rows("SpellName")]
-    bits = bytearray(max(ids) // 8 + 1)
-    for spell in ids:
-        bits[spell // 8] |= 1 << spell % 8
-    output = ROOT / f"data/spell_ids/{client}.bin"
-    output.parent.mkdir(exist_ok=True)
-    output.write_bytes(bits)
-    print(client, "IDs", len(ids), "spells,", len(bits), "bytes")
-    return {"build": tables.build, "spells": len(ids), "SpellName sha256": tables.used["SpellName"]}
-
-
 if __name__ == "__main__":
     for client in BUILDS:
         write_channel_times(client, sys.argv[1])
-    cast_times, spell_ids = {}, {}
+    cast_times = {}
     for client in (*BUILDS, *MAINLINE_BUILDS):
         cast_times[client] = write_cast_times(client, sys.argv[1])
         write_trade_spells(client, sys.argv[1])
-        spell_ids[client] = write_spell_ids(client, sys.argv[1])
     write_provenance("data/cast_times", cast_times)
-    write_provenance("data/spell_ids", spell_ids)
