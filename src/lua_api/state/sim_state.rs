@@ -592,6 +592,8 @@ pub struct SimState {
     pub bonus_bar_index: i32,
     /// The bonus bar changed since the last `UPDATE_BONUS_ACTIONBAR`.
     pub(crate) bonus_bar_changed: bool,
+    /// The aura of the mount changed since the last frame, which sends `UNIT_AURA`.
+    pub(crate) mount_aura_changed: bool,
     pub action_bar_state: ActionBarStateInfo,
     pub spell_range_visualization: crate::c_api::action_button_hover::SpellRangeVisualizationState,
     pub action_combat_range: crate::c_api::action_combat_range_check::ActionCombatRangeState,

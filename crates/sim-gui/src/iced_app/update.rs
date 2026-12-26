@@ -407,10 +407,14 @@ impl App {
             _ => return,
         }
         let env = self.env.borrow();
+        if field == "mounted"
+            && let Err(error) = env.supply_mounted(val)
+        {
+            eprintln!("Mounted input error: {error}");
+        }
         let mut state = env.state().borrow_mut();
         match field {
             "moving" => state.player.movement.supply_moving(val),
-            "mounted" => state.player.movement.mounted = val,
             "flying" => state.player.movement.flying = val,
             "falling" => state.player.movement.falling = val,
             "swimming" => state.player.movement.swimming = val,

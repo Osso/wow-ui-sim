@@ -117,6 +117,7 @@ pub(crate) mod journal_collected;
 pub mod mount_filters;
 #[cfg(collections_api)]
 pub(crate) mod mount_pickup;
+pub(crate) mod mount_summon;
 pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]

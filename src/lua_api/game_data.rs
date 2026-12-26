@@ -324,7 +324,7 @@ fn sync_target_health(sim: &mut super::state::SimState, guid: &str, health: i32)
 }
 
 /// A permanent buff that the player casts on itself, with a new instance ID.
-pub(super) fn player_aura(sim: &super::state::SimState, spell_id: u32) -> Option<AuraInfo> {
+pub(crate) fn player_aura(sim: &super::state::SimState, spell_id: u32) -> Option<AuraInfo> {
     let name = crate::spell_lookup::get_spell_name(spell_id)?;
     let icon = crate::spell_lookup::get_spell_icon(spell_id).unwrap_or_default();
     Some(AuraInfo {

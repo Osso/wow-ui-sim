@@ -20,7 +20,7 @@ pub(super) fn set_moving(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_mounted(state: &mut LuaState) -> LuaResult<u32> {
     let v = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.movement.mounted = v;
+    crate::c_api::mount_summon::supply_mounted(state, v)?;
     Ok(0)
 }
 
