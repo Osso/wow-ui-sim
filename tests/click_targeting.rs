@@ -392,7 +392,14 @@ fn use_action_instant_spell_succeeds() {
         let env = env();
         env.exec("TargetUnit('party1')").expect("target");
 
-        env.exec("A_Admin.SetActionSlot(2, 20271)").expect("place the instant Judgement");
+        // Avenger's Shield on Retail and PTR, whose spell table in the simulator has no 20271; else Judgement.
+        let instant = if wow_ui_sim::client_profile::ACTIVE.uses_retail_model() {
+            31935
+        } else {
+            20271
+        };
+        env.exec(&format!("A_Admin.SetActionSlot(2, {instant})"))
+            .expect("place the instant spell");
         env.exec("UseAction(2)").expect("UseAction(2)");
 
         let casting: bool = env.eval("return UnitCastingInfo('player') ~= nil").unwrap();
