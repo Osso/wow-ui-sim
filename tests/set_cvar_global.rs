@@ -411,6 +411,27 @@ fn empty_cvar_registration_preserves_classic_castbar_scale_default() {
         .unwrap();
 }
 
+/// Clean room 318 (VERIFIED on Retail and Mists; the Wrath client is UNKNOWN).
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_first_registration_without_a_stored_value_leaves_the_default_empty() {
+    env()
+        .exec(
+            r##"
+            local name = "__first_registration"
+            C_CVar.RegisterCVar(name, "7")
+            assert(C_CVar.GetCVar(name) == "7")
+            assert(select("#", C_CVar.GetCVarDefault(name)) == 1, "one nil for a registered name")
+            assert(C_CVar.GetCVarDefault(name) == nil)
+            assert(select("#", C_CVar.GetCVarInfo(name)) == 7)
+            C_CVar.RegisterCVar(name, "9")
+            assert(C_CVar.GetCVar(name) == "7", "the current value stays")
+            assert(C_CVar.GetCVarDefault(name) == "9")
+            "##,
+        )
+        .unwrap();
+}
+
 /// The existing value is one that an earlier session stored.
 #[test]
 fn c_cvar_register_cvar_sets_default_without_overwriting_existing_value() {

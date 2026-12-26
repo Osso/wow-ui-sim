@@ -12,6 +12,7 @@
 - [ ] A name without a registration (all clients except Wrath, clean room 287): `C_CVar.SetCVar` and `GetCVarDefault` return no value, `GetCVar` and `GetCVarBool` return one nil. The write stores nothing, sends no `CVAR_UPDATE` and gives no error. The global functions are stock wrappers and give the same results. INFERRED from the API documentation: `SetCVarBitfield` returns no value and `GetCVarBitfield` one nil.
 - [ ] A missing or non-string name is a usage error in `SetCVar`, `GetCVar`, `GetCVarBool` and `GetCVarDefault` (VERIFIED on Retail; INFERRED on the other clients and for the exact text).
 - [ ] A stored value of a name without a registration is hidden: no reader and no name list shows it, and a write does not change it. Names are not case-sensitive. After `RegisterCVar` it is the current value, and the argument is the default (VERIFIED on Retail and Mists, clean room 318).
+- [ ] The first registration of a name without a stored value gives the current value and an empty default: `GetCVarDefault` returns one nil. The second registration fills the default (VERIFIED, clean room 318). Wrath: the first registration fills it.
 - [ ] A hidden value stays in the file when another CVar is saved.
 - [ ] A CVar is registered when it is built-in for the client or registered from Lua. The simulator has no list of names that Lua cannot register: a name that a patch removed can be registered again.
 - [ ] `TTSUseCharacterSettings` is registered with the default `"1"`: the wowless captures leave it out by name (`data/cvars-info/provenance.json`).

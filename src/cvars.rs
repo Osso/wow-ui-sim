@@ -340,13 +340,15 @@ impl CVarStorage {
     }
 
     /// Register a CVar from Lua; a CVar of the client does not change. Clean room 318 (VERIFIED):
-    /// a stored value stays the current value.
+    /// a stored value stays the current value. Without one, the first registration gives the
+    /// current value only, and the second fills the default.
     pub fn register(&self, name: &str, default: Option<&str>) {
         let key = name.to_lowercase();
         if self.defaults.contains_key(&key) {
             return;
         }
         let value = default.unwrap_or("0").to_owned();
+        let fills_default = !REFUSES_UNREGISTERED_CVARS || self.has_stored_value(&key);
         match self.lua_registered.write().unwrap().entry(key) {
             Entry::Occupied(mut entry) => {
                 entry.get_mut().default.get_or_insert(value);
@@ -354,11 +356,17 @@ impl CVarStorage {
             Entry::Vacant(entry) => {
                 entry.insert(LuaRegistration {
                     name: name.to_owned(),
-                    default: Some(value.clone()),
+                    default: fills_default.then(|| value.clone()),
                     initial: value,
                 });
             }
         }
+    }
+
+    fn has_stored_value(&self, key: &str) -> bool {
+        let session = self.session_overrides.read().unwrap();
+        self.overrides.read().unwrap().contains_key(key)
+            || session.get(key).is_some_and(|cvar| cvar.imported.is_some())
     }
 
     /// Persist current overrides to disk, except session-only CVars.
