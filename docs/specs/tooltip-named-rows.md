@@ -6,11 +6,12 @@ Lua reads the text of a tooltip from its named FontStrings: `<tooltip>TextLeftN`
 
 - [ ] `SetText`, `AddLine`, `AddDoubleLine` and each content setter (`SetInventoryItem`, `SetHyperlink`, `SetUnit`, trainer and craft setters) write each row to its FontStrings on Wrath, Mists, Era and Anniversary. This includes `ItemRefTooltip`.
 - [ ] On these four clients a row is shown only while it has text. New content, `ClearLines` and `SetOwner` empty and hide the rows that have no data. **INFERRED** from the vendor templates, which declare each row `hidden="true"` (`FrameXML/GameTooltipTemplate.xml` on Wrath, `Blizzard_SharedXML/Classic/GameTooltipTemplate.xml` on the other three).
-- [ ] On Forever, `SetText` writes the title to `TextLeft1`. Its other content already comes from `AddLine`. Inactive rows keep their text ([ClearLines on Forever](tooltip-owner-lifecycle.md)).
+- [ ] On Forever, `SetText` writes the title to `TextLeft1`. Its other content already comes from `AddLine`. A row is shown only while it has text, and `ClearLines` hides the active rows. Inactive rows keep their text ([ClearLines on Forever](tooltip-owner-lifecycle.md)).
 - [ ] A row has one source of text and color: its FontString. `SetText` and `SetTextColor` on `TextLeftN` or `TextRightN` change the drawn tooltip on every client. `AppendText` and `CopyTooltip` read the same source, and the size reads it at the next layout, for example at `Show` ([layout timing](tooltip-layout-timing.md)).
 - [ ] `SetTextColor` changes only the letters without a color escape. The alpha of the row color applies to all its letters. **INFERRED** from the FontString rule ([colour markup](colour-markup.md)).
 - [ ] The tooltip data holds the content that a setter gives to a row. It is written to the FontString one time and is read again only while a row has no FontString. `GetLeftLine` and `GetRightLine` do not write the row.
 - [ ] A row without right text empties the right FontString that an earlier row left. The empty FontString is not secret.
+- [ ] A row side that Lua hides draws no letters on every client. On Retail, PTR and Forever only a row with a shown left FontString adds height. **VERIFIED** on Retail and Forever, **INFERRED** on PTR (clean room answer 245).
 - [ ] `AppendText` writes only the text of the row. The color and the alpha of its FontString stay. **VERIFIED** on Retail (clean room answer 238), **INFERRED** on the other clients.
 - [ ] `CopyTooltip` takes what the source shows now. The target keeps its own FontStrings.
 - [ ] The frame stack tooltip writes its rows as the other content does.
@@ -27,6 +28,8 @@ Retail and PTR fill the rows through the vendor `TooltipDataHandler.lua`, which 
 
 ## Limits
 
+- On Forever, `AddTexture` and `AddAtlas` add a row without text. It is hidden and has no height; the painter does not draw its texture.
+- On Forever, `SetText` without `ClearLines` leaves the text of the later rows in their FontStrings.
 - The tooltip painter keeps the position and the size of the rows. Only Retail and PTR anchor the rows and give them fonts, so the FontString painter cannot draw them on the other five clients.
 
 ## Code and tests

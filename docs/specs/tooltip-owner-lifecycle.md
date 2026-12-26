@@ -52,7 +52,8 @@ native anchor geometry, default anchors, or Hide-clears-lines behavior.
 ### Forever ClearLines cached text
 
 - [x] **VERIFIED (Forever 1.60.1.70707, R88n.5):** `ClearLines` clears text on
-  cached left and right FontStrings for active rows only; it does not visit
+  cached left and right FontStrings for active rows only, and those rows are
+  hidden ([named rows](tooltip-named-rows.md)); it does not visit
   unused cached entries. Cached line arrays remain available for reuse. The
   optional API test checks active and inactive cached text; the original
   `TooltipDataHandler` preservation test checks reprocessing and FontString reuse.

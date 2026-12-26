@@ -223,7 +223,7 @@ fn record_tooltip_owner(
     td.spell_id = None;
     td.item_link = None;
     super::attachments::release_tooltip_attachments(sim, tooltip_id);
-    if super::rows::rows_show_with_text() {
+    if crate::client_profile::ACTIVE.is_classic() {
         super::rows::clear_rows_after(sim, tooltip_id, 0);
     }
     sim.widgets.mark_rect_dirty(tooltip_id);

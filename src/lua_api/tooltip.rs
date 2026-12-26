@@ -205,6 +205,16 @@ impl TooltipLine {
     }
 }
 
+/// The clients on which only a row with a shown left FontString adds height (clean room
+/// answer 245: VERIFIED on Forever and Retail, INFERRED on PTR).
+pub const fn hidden_rows_have_no_height() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    )
+}
+
 /// State for a GameTooltip frame.
 #[derive(Clone)]
 pub struct TooltipData {
@@ -351,6 +361,14 @@ impl TooltipData {
             .get(index)
             .and_then(|id| widgets.get(*id))
             .is_some_and(|line| !line.visible)
+    }
+
+    pub(crate) fn row_has_no_height(
+        &self,
+        widgets: &crate::widget::WidgetRegistry,
+        index: usize,
+    ) -> bool {
+        hidden_rows_have_no_height() && self.left_line_is_hidden(widgets, index)
     }
 
     pub fn right_line_is_hidden(

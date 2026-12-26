@@ -8,16 +8,11 @@ use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
-/// The clients whose `GameTooltipTemplate.xml` declares each row hidden: a row is shown
-/// only while it has text.
+/// The clients whose tooltip templates declare each row hidden and whose rows are written
+/// here: a row is shown only while it has text. `show_reused_tooltip_line` has the same rule
+/// for Retail and PTR.
 pub(super) fn rows_show_with_text() -> bool {
-    matches!(
-        ACTIVE,
-        ClientProfile::Wrath
-            | ClientProfile::Mists
-            | ClientProfile::Era
-            | ClientProfile::Anniversary
-    )
+    !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
 }
 
 /// Retail and PTR get their content through the vendor data handler, which adds each row
@@ -54,7 +49,7 @@ fn sync_rows(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
         sync_tooltip_line_frame(state, tooltip_id, false, index)?;
         sync_tooltip_line_frame(state, tooltip_id, true, index)?;
     }
-    if rows_show_with_text() {
+    if ACTIVE.is_classic() {
         let mut sim = borrow_state_mut(state)?;
         clear_rows_after(&mut sim, tooltip_id, count);
     }

@@ -613,6 +613,17 @@ fn the_right_column_of_a_tooltip_shows_the_text_and_color_of_its_font_string() {
     assert!(!short.is_empty() && short.len() < long.len());
 }
 
+#[test]
+fn a_tooltip_row_that_lua_hides_has_no_letters() {
+    let tip = RowFixture::new(r#"AddDoubleLine("HH", "HH", 1, 0, 0, 0, 0, 1)"#);
+    let [red, _, blue] = tip.columns_after("");
+    assert!(!red.is_empty() && !blue.is_empty(), "{red:?} {blue:?}");
+    let [red, _, blue] = tip.columns_after("RowTipTextLeft1:Hide()");
+    assert!(red.is_empty() && !blue.is_empty(), "{red:?} {blue:?}");
+    let [_, _, blue] = tip.columns_after("RowTipTextRight1:Hide()");
+    assert!(blue.is_empty(), "{blue:?}");
+}
+
 /// VERIFIED (clean room answer 334, item 5): an icon takes the alpha of the text color, not its RGB.
 #[test]
 fn an_icon_in_text_takes_only_the_alpha_of_the_text_color() {

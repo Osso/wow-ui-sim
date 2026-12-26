@@ -47,7 +47,9 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     super::attachments::release_tooltip_attachments(&mut sim, id);
     if wrath {
         hide_wrath_tooltip_children(&mut sim, id, &line_ids);
-    } else if native_sizing_timing() || super::rows::rows_show_with_text() {
+    } else if forever {
+        hide_tooltip_lines(&mut sim, &line_ids);
+    } else {
         reset_tooltip_lines(&mut sim, &line_ids);
     }
     refresh_tooltip_geometry(&mut sim, id);
@@ -56,6 +58,14 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
         fire_tooltip_script(state, id, "OnTooltipCleared");
     }
     Ok(0)
+}
+
+fn hide_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
+    for &id in line_ids {
+        if let Some(frame) = sim.widgets.get_mut_visual(id) {
+            frame.visible = false;
+        }
+    }
 }
 
 pub(super) fn reset_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {

@@ -291,8 +291,10 @@ fn write_tooltip_line_frame(
         if content.text.is_some() {
             frame.text_color = content.color;
         }
-        if super::rows::rows_show_with_text() {
+        if crate::client_profile::ACTIVE.is_classic() {
             frame.word_wrap = !right_side && line.wrap;
+        }
+        if super::rows::rows_show_with_text() {
             frame.visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
         }
     }

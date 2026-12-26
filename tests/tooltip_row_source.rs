@@ -132,3 +132,35 @@ fn an_emptied_right_font_string_is_not_secret() {
         "#,
     );
 }
+
+#[test]
+fn clear_lines_hides_the_rows_and_new_text_shows_them() {
+    env_with(
+        r#"
+        RowSource:AddDoubleLine("left", "right")
+        assert(RowSourceTextLeft1:IsShown() and RowSourceTextRight1:IsShown())
+        RowSource:ClearLines()
+        assert(not RowSourceTextLeft1:IsShown() and not RowSourceTextRight1:IsShown())
+        RowSource:AddLine("next")
+        assert(RowSourceTextLeft1:IsShown(), "the row has text")
+        assert(not RowSourceTextRight1:IsShown(), "the right side has no text")
+        "#,
+    );
+}
+
+/// Clean room answer 245: VERIFIED on Retail and Forever, INFERRED on PTR.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_row_that_lua_hides_adds_no_height() {
+    env_with(
+        r#"
+        RowSource:AddLine("first")
+        RowSource:AddLine("second")
+        RowSource:Show()
+        local before = RowSource:GetHeight()
+        RowSourceTextLeft2:Hide()
+        RowSource:Show()
+        assert(RowSource:GetHeight() < before, before .. " " .. RowSource:GetHeight())
+        "#,
+    );
+}

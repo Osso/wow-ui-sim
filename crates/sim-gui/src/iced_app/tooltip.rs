@@ -6,7 +6,7 @@ use iced::{Point, Rectangle, Size};
 
 use super::quad_builders::color_with_alpha;
 use wow_ui_sim::lua_api::SimState;
-use wow_ui_sim::lua_api::tooltip::TooltipRow;
+use wow_ui_sim::lua_api::tooltip::{TooltipRow, hidden_rows_have_no_height};
 use wow_ui_sim::render::QuadBatch;
 use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height};
 use wow_ui_sim::render::glyph::{
@@ -217,13 +217,9 @@ fn collect_tooltip_lines(
                 td.row(widgets, i, false),
                 td.row(widgets, i, true),
             );
-            if wow_ui_sim::client_profile::ACTIVE
-                != wow_ui_sim::client_profile::ClientProfile::WowForever
-            {
-                render.left_hidden = td.left_line_is_hidden(widgets, i);
-                if td.right_line_is_hidden(widgets, i) {
-                    render.right_text = None;
-                }
+            render.left_hidden = td.left_line_is_hidden(widgets, i);
+            if td.right_line_is_hidden(widgets, i) {
+                render.right_text = None;
             }
             if native {
                 apply_native_row_geometry(td, widgets, i, &mut render);
@@ -424,7 +420,9 @@ fn emit_tooltip_lines(
                 .map(|offset| offset * eff_scale),
         );
 
-        y += line_height + data.line_spacing * eff_scale;
+        if !(line.left_hidden && hidden_rows_have_no_height()) {
+            y += line_height + data.line_spacing * eff_scale;
+        }
     }
 }
 

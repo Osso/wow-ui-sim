@@ -338,10 +338,10 @@ fn estimated_tooltip_size(
     for (index, line) in td.lines.iter().enumerate() {
         let font_size = tooltip_line_font_size(index);
         let reservation = reservations[index];
-        if native && td.left_line_is_hidden(&sim.widgets, index) {
+        if td.row_has_no_height(&sim.widgets, index) {
             continue;
         }
-        if (native && height > 0.0) || (!native && index > 0) {
+        if height > 0.0 {
             height += line_spacing;
         }
         height +=

@@ -89,12 +89,7 @@ pub fn measure_tooltip(
     // Pass 2: sum line heights, using text measurement for wrapped lines.
     let mut total_height: f32 = 0.0;
     for (i, line) in td.lines.iter().enumerate() {
-        let native = matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-        );
-        if native && td.left_line_is_hidden(&state.widgets, i) {
+        if td.row_has_no_height(&state.widgets, i) {
             continue;
         }
         let font_size = tooltip_line_font_size(i);
@@ -106,7 +101,7 @@ pub fn measure_tooltip(
             let texts = (left, td.row(&state.widgets, i, true).text);
             legacy_line_height(font_system, texts, &tooltip_face(font_size, rule))
         };
-        if (native && total_height > 0.0) || (!native && i > 0) {
+        if total_height > 0.0 {
             total_height += line_spacing;
         }
         total_height += line_height;
