@@ -96,19 +96,17 @@ fn assert_map_tile_quad_bounds(bounds: (f32, f32, f32, f32), rect: (f32, f32, f3
     }
 }
 
-/// The Mists minimap fades the shine of its tracking button in and out for one second after login
-/// (`MinimapTracking_Dropdown.lua`), inside the strip that the test compares.
-fn finish_stock_fades(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    for _ in 0..30 {
-        if env
-            .eval("return not FADEFRAMES or #FADEFRAMES == 0")
-            .unwrap()
-        {
-            return;
-        }
-        env.fire_on_update(0.1).expect("OnUpdate should run");
-    }
-    panic!("a stock fade did not end in three seconds");
+/// The path and the bounds of each texture that touches the strip.
+fn textures_in_strip(
+    batch: &wow_ui_sim::render::QuadBatch,
+    (x, y, width, height): (u32, u32, u32, u32),
+) -> Vec<(&str, (f32, f32, f32, f32))> {
+    let strip = (x as f32, y as f32, width as f32, height as f32);
+    let requests = batch.texture_requests.iter();
+    requests
+        .filter(|request| request_overlaps_rect(batch, request, strip))
+        .map(|request| (request.path.as_str(), quad_bounds(batch, request)))
+        .collect()
 }
 
 #[test]
@@ -117,7 +115,6 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
     // `open_world_map` ticks once: give the baseline the same tick.
     wow_ui_sim::startup::process_pending_timers(&env);
     wow_ui_sim::startup::fire_one_on_update_tick(&env);
-    finish_stock_fades(&env);
 
     let baseline_batch = build_screenshot_like_batch(&env, 1024, 768, None);
     let mut baseline_mgr = make_texture_manager();
@@ -136,28 +133,11 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
     let strip_rect = (80, 0, 820, 80);
     let diffs = diff_pixels_in_rect(&baseline_render, &world_map_render, strip_rect, 8);
 
-    let texture_matches: Vec<_> = world_map_batch
-        .texture_requests
-        .iter()
-        .filter(|request| {
-            request_overlaps_rect(
-                &world_map_batch,
-                request,
-                (
-                    strip_rect.0 as f32,
-                    strip_rect.1 as f32,
-                    strip_rect.2 as f32,
-                    strip_rect.3 as f32,
-                ),
-            )
-        })
-        .map(|request| {
-            (
-                request.path.as_str(),
-                quad_bounds(&world_map_batch, request),
-            )
-        })
-        .collect();
+    let texture_matches = textures_in_strip(&world_map_batch, strip_rect);
+    let baseline_textures = textures_in_strip(&baseline_batch, strip_rect);
+    let map_rect: String = env
+        .eval("return strjoin(' ', tostringall(WorldMapFrame:GetRect()))")
+        .unwrap();
 
     let solid_matches: Vec<_> = world_map_batch
         .vertices
@@ -184,7 +164,7 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
 
     assert!(
         diffs.is_empty(),
-        "world map should not change the strip above its panel; diff_count={} first_diff={:?} textures={texture_matches:#?} solids={solid_matches:#?}",
+        "world map should not change the strip above its panel; diff_count={} first_diff={:?} map_rect={map_rect} before={baseline_textures:#?} textures={texture_matches:#?} solids={solid_matches:#?}",
         diffs.len(),
         diffs.first()
     );
