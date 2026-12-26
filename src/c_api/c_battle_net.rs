@@ -19,7 +19,9 @@
 //!   number of game accounts for a 1-based friend index, or 0 when out
 //!   of range.
 
-use crate::c_api::c_friend_list::{bnet_friend_at, bnet_friends_in_display_order};
+use crate::c_api::c_friend_list::bnet_friend_at;
+#[cfg(feature = "client-wrath")]
+use crate::c_api::c_friend_list::bnet_friends_in_display_order;
 use crate::c_api::helpers::{ensure_namespace, parse_numeric_string};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,

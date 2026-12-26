@@ -14,7 +14,6 @@ use crate::lua_api::script_helpers::{
     remove_script_binding as remove_rilua_script_binding, set_script as set_rilua_script,
 };
 use crate::lua_bridge::stack_val;
-use crate::widget::WidgetType;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;

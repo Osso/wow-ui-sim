@@ -106,7 +106,7 @@ fn only_the_last_known_rank_is_a_form() {
 
 #[test]
 fn a_class_without_forms_has_an_empty_bar() {
-    assert_eq!(forms(&player(8, 60)), []);
+    assert!(forms(&player(8, 60)).is_empty());
 }
 
 #[test]

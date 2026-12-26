@@ -16,7 +16,7 @@ const QUEST_REWARD_CURRENCY_ID: i32 = if cfg!(feature = "client-wowforever") {
 
 fn npc_reward_quest(env: &WowLuaEnv) -> i32 {
     use wow_ui_sim::lua_api::state::CurrencyInfo;
-    if ACTIVE != ClientProfile::Ptr {
+    if cfg!(not(feature = "client-ptr")) {
         return env.state().borrow().quest_log_entries.entries[0].quest_id;
     }
     env.exec("A_Admin.SetQuestLogEntry(81234, 'Supplied NPC reward quest', false)")
