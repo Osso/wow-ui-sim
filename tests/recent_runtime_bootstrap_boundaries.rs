@@ -25,10 +25,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ),
     ("HasArtifactEquipped", "temporary inert-global workaround"),
     ("IsPVPTimerRunning", "Rust PvP flag API"),
-    (
-        "GetAlternativeDefaultLanguage",
-        "temporary inert-global workaround",
-    ),
+    ("GetAlternativeDefaultLanguage", "Rust player language API"),
     ("UI_SPECIAL_FRAMES", "Rust global table surface"),
     ("UISpecialFrames =", "Rust global table surface"),
     ("StaticPopup_Show", "temporary StaticPopup workaround"),
@@ -176,10 +173,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "function GetPhysicalScreenSize",
         "Rust screen-size runtime owner",
     ),
-    (
-        "function GetNumLanguages",
-        "temporary inert language workaround",
-    ),
+    ("function GetNumLanguages", "Rust player language API"),
     (
         "function GetProfessionSkillLineID",
         "temporary trade-skill UI workaround",
@@ -513,18 +507,9 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "temporary secure types workaround",
     ),
     ("function GetActionInfo", "Rust action slot state surface"),
-    (
-        "function IsTrialAccount",
-        "temporary client-info workaround",
-    ),
-    (
-        "function IsRestrictedAccount",
-        "temporary client-info workaround",
-    ),
-    (
-        "function IsVeteranTrialAccount",
-        "temporary client-info workaround",
-    ),
+    ("function IsTrialAccount", "Rust account-type API"),
+    ("function IsRestrictedAccount", "Rust account-type API"),
+    ("function IsVeteranTrialAccount", "Rust account-type API"),
     (
         "function IsAccountSecured",
         "temporary client-info workaround",

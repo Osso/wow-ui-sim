@@ -212,11 +212,7 @@ mod tests {
                 if GetRealmID() ~= __REALM_ID__ then return "realm_id" end
                 if GetExpansionLevel() ~= __EXPANSION__ then return "expansion" end
                 if GetUpgradeExpansionLevel() ~= 80 then return "upgrade_expansion" end
-                if IsExpansionTrial() ~= false then return "expansion_trial" end
-                local isExpansionTrial, expansionTrialRemaining = GetExpansionTrialInfo()
-                if isExpansionTrial ~= false or expansionTrialRemaining ~= nil then return "expansion_trial_info" end
-                if IsTrialAccount() ~= false or IsRestrictedAccount() ~= false then return "account_restrictions" end
-                if IsVeteranTrialAccount() ~= false or IsAccountSecured() ~= true then return "account_status" end
+                if IsAccountSecured() ~= true then return "account_status" end
                 if IsMacClient() ~= false or IsWindowsClient() ~= false then return "platform" end
                 local primaryGraphicsApi, fallbackGraphicsApi = GetGraphicsAPIs()
                 if primaryGraphicsApi ~= __GRAPHICS_PRIMARY__ or fallbackGraphicsApi ~= __GRAPHICS_SECONDARY__ then return "graphics_api" end

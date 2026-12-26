@@ -24,6 +24,7 @@
 //! `state_backed_queries`, `unit_stats`) and continue to read PlayerState
 //! directly.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -167,7 +168,11 @@ fn get_expansion_trial_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// No stock 3.3.5 file uses these five functions.
 fn register_account_type_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(());
+    }
     LuaApiMut::register_function(lua, "IsTrialAccount", is_trial_account)?;
     LuaApiMut::register_function(lua, "IsVeteranTrialAccount", is_veteran_trial_account)?;
     LuaApiMut::register_function(lua, "IsRestrictedAccount", is_restricted_account)?;

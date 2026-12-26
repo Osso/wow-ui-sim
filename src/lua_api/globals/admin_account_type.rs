@@ -1,5 +1,6 @@
 //! A_Admin input for the account type and its restricted-account limits.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state_mut, table_get};
 use crate::lua_api::state_types::AccountTypeState;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
@@ -7,6 +8,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    // Wrath has none of the account queries (`xp_honor_rest::register_account_type_apis`).
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(builder);
+    }
     builder.set_function("SetAccountType", set_account_type)
 }
 

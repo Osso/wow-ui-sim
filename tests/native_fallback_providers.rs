@@ -21,6 +21,31 @@ fn tutorials_enabled_reads_supplied_cvar_values() {
     assert_eq!(values, (false, true));
 }
 
+/// An account without a supplied record is a full account. No stock 3.3.5 file uses these
+/// functions, so Wrath does not have them.
+#[test]
+fn account_type_queries_describe_a_full_account_by_default() {
+    let probe = if cfg!(feature = "client-wrath") {
+        r#"
+        for _, name in ipairs({"IsTrialAccount", "IsVeteranTrialAccount", "IsRestrictedAccount",
+            "IsExpansionTrial", "GetExpansionTrialInfo"}) do
+            assert(rawget(_G, name) == nil, name)
+        end
+        "#
+    } else {
+        r#"
+        assert(IsTrialAccount() == false, "trial")
+        assert(IsVeteranTrialAccount() == false, "veteran trial")
+        assert(IsRestrictedAccount() == false, "restricted")
+        assert(IsExpansionTrial() == false, "expansion trial")
+        local active, remaining = GetExpansionTrialInfo()
+        assert(active == false and remaining == nil, "expansion trial info")
+        "#
+    };
+    env().exec(probe).unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn account_type_queries_follow_two_supplied_records() {
     let env = env();
