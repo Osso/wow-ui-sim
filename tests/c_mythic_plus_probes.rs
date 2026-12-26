@@ -167,8 +167,8 @@ fn each_mists_challenge_map_has_five_medal_limits_of_its_own() {
         check(961.9, 5, "2700 1260 720 495 375")
         check(2, 0, "")
         check(56, 0, "")
-        assert(select("#", C_ChallengeMode.GetChallengeBestTime(960)) == 2)
-        assert(select("#", C_ChallengeMode.GetChallengeBestTime(2)) == 0)
+        assert(select('#', C_ChallengeMode.GetChallengeBestTime(960)) == 2)
+        assert(select('#', C_ChallengeMode.GetChallengeBestTime(2)) == 0)
         "#,
     )
     .unwrap();
