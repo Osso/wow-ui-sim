@@ -2,20 +2,22 @@
 
 The step is the distance from one letter to the next. The steps decide `GetStringWidth`, the `GetWidth` of a FontString without a width, the line breaks, the drawn letters and the caret.
 
-Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 289 and 291) and **INFERRED** for the other clients, unless marked. `P` = whole pixels of the face, `upem` = font units per em ([line height](fontstring-smooth-scaling.md)).
+Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 291 and 304) and **INFERRED** for the other clients, unless marked. `P` = whole pixels of the face, `upem` = font units per em ([line height](fontstring-smooth-scaling.md)).
 
 ## What it must do
 
 - [ ] The advance of a letter is `A = trunc(advance in pixels) + 1`, with the advance in 1/64 pixel. A whole advance of 7 pixels is thus 8. `THICKOUTLINE` adds 1 more, `OUTLINE` nothing.
 - [ ] Only negative pairs of the `kern` table count: `K = A - floor(-kerning in pixels)`. A positive pair does nothing.
 - [ ] A changed `SetTextHeight` value keeps the loaded face and its `P`; an equal value does nothing (answer 288). `SetFont`, `SetFontObject` and (**INFERRED**) `SetFontHeight` load a face again, also at the height that the text already has.
-- [ ] Text in a size that is not the face size (after `SetTextHeight` or with smooth scaling) has the step `K * drawn size / P`. Drawing rounds each step to the nearest pixel; measuring does not (**INFERRED**). The room of an outline scales in the same way.
+- [ ] Text in a size that is not the face size (after `SetTextHeight` or with smooth scaling) has the step `K * drawn size / P`. Drawing rounds each step to the nearest pixel; measuring multiplies the whole sum, with the outline and the end width, by `drawn size / P` once.
 - [ ] The last letter of a line takes `bitmap width + ceil(left bearing)`, and 2 pixels more with `OUTLINE`, 4 with `THICKOUTLINE`. The same 2 or 4 pixels stand before the first letter of a measured text.
 - [ ] `GetStringWidth` is the width of the widest explicit line (answer 214).
 - [ ] A line wraps only when it is wider than its region. The region is rounded up to a whole pixel of the face. The space at the break does not count.
 - [ ] A letter before an inline icon has the width of a last letter, and no pair crosses the icon. Drawing starts the text after an icon on a whole pixel; measuring and wrapping do not round it. A color code changes nothing.
 - [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels.
-- [ ] INFERRED: a space at the end keeps its step, and a wrapped line that is not the last one is as wide as the sum of its steps.
+- [ ] A white space without a picture ends a line with `floor((P + 3) / 4)` as its bitmap width. It is not trimmed: `n` spaces are `n - 1` steps and one end width, and an empty text is 0. Its advance comes from the font.
+- [ ] The letter before the caret has its step if a letter follows, else its end width.
+- [ ] INFERRED: a wrapped line that is not the last one is as wide as the sum of its steps.
 - [ ] INFERRED: centre and right justification use the same line width.
 - [ ] Glyphs are drawn without hinting (answer 213) and without ligatures (**INFERRED**: one glyph for each letter).
 
@@ -23,15 +25,18 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 289 and 291
 
 `src/render/letter_steps.rs` holds the one function that shapes text, `WowFontSystem::shape_text`. It gives cosmic-text the difference between the native step and the font advance as the letter spacing of each letter. Measuring, drawing, wrapping and the caret read its lines. Text in pieces passes the first letter of the next piece as `after`.
 
+In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+00A0 and U+3000 that exist are empty and have a left bearing of 0 (**VERIFIED** from `glyf` and `hmtx`).
+
 ## Tests asserting this spec
 
-- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, wrap limit and letter starts.
+- `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts and the caret.
 - `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight` and of two lines.
 - `tests/inline_icon_width.rs`: icons in measured text, and a wide icon wraps it.
 - `crates/sim-gui/src/iced_app/issue89_render_tests.rs`: the overhanging pixels stay visible.
 
 ## Known gaps
 
+- INFERRED: a letter without a picture that is no white space keeps its step at the end.
 - A letter that the font file does not have keeps the advance of the font that draws it.
 - The bearing of a font that is opened with the `FILTER` flag, and fixed-width text, are not modelled.
 - A justified line with inline icons counts the space at its break.

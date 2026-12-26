@@ -3,6 +3,8 @@
 //! both letters is 8 and 7 px (answers 214, 289 and 291).
 
 use super::*;
+use crate::render::editbox_layout::{EditBoxLayoutRequest, prepare_editbox_layout};
+use crate::widget::TextJustify;
 
 const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
 
@@ -161,4 +163,78 @@ fn every_paragraph_ends_with_an_end_width() {
     for (width, expected) in widths.into_iter().zip([7.0, 15.0, 0.0]) {
         assert_near(width, expected, "paragraph");
     }
+}
+
+/// The end width of a space is 10 / 4 px, rounded up; its step is 4 px (answer 304).
+#[test]
+fn a_space_at_the_end_has_a_quarter_of_the_face() {
+    let mut fonts = fonts();
+    for (text, width) in [
+        ("AV ", 8.0 + 8.0 + 3.0),
+        ("AV  ", 8.0 + 8.0 + 4.0 + 3.0),
+        (" ", 3.0),
+        ("  ", 4.0 + 3.0),
+        ("", 0.0),
+    ] {
+        assert_near(
+            fonts.measure_text_width(text, &plain(10.0, PIXEL)),
+            width,
+            &format!("{text:?}"),
+        );
+    }
+    for (outline, width) in [
+        (TextOutline::Outline, 2.0 + 8.0 + 3.0 + 2.0),
+        (TextOutline::ThickOutline, 4.0 + 9.0 + 3.0 + 4.0),
+    ] {
+        let face = face(10.0, PIXEL, outline);
+        let context = format!("{outline:?}");
+        assert_near(fonts.measure_text_width("A ", &face), width, &context);
+    }
+}
+
+/// The sum of the face pixels is scaled once: 10 px letters in 15 px text (answer 304).
+#[test]
+fn a_measured_width_scales_the_sum_with_its_end_and_outline() {
+    let mut fonts = fonts();
+    let rule = LineRule::Exact {
+        px_per_unit: 1.0,
+        face_ratio: 10.0 / 15.0,
+    };
+    for (outline, width) in [(TextOutline::None, 19.0), (TextOutline::Outline, 23.0)] {
+        let face = face(15.0, rule, outline);
+        let context = format!("{outline:?}");
+        assert_near(
+            fonts.measure_text_width("AV ", &face),
+            width * 1.5,
+            &context,
+        );
+    }
+}
+
+/// The letter before the caret has its step if a letter follows, else its end width
+/// (answer 304).
+#[test]
+fn the_caret_stands_after_a_step_or_an_end_width() {
+    let mut fonts = fonts();
+    let mut caret = |text, cursor_scalar, justify_h| {
+        let request = EditBoxLayoutRequest {
+            text,
+            face: plain(10.0, PIXEL),
+            content_width: 101.0,
+            content_height: 40.0,
+            word_wrap: false,
+            line_spacing: 0.0,
+            justify_h,
+            justify_v: TextJustify::Left,
+            cursor_scalar,
+        };
+        let layout = prepare_editbox_layout(&mut fonts, request, false).unwrap();
+        layout.cursor.unwrap().0
+    };
+    for (text, x) in [("AV ", 19.0), ("AV A", 20.0), ("AV \nA", 19.0)] {
+        assert_near(caret(text, 3, TextJustify::Left), x, text);
+    }
+    // 3 px after the cursor; and 16 px before it on a line of 19 px.
+    assert_near(caret("AV ", 2, TextJustify::Right), 98.0, "right");
+    assert_near(caret("AV ", 2, TextJustify::Center), 57.0, "center");
 }

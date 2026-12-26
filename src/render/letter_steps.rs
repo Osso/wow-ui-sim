@@ -145,6 +145,15 @@ fn letter_spacing(db: &fontdb::Database, key: StepKey, letter: char, next: Optio
     .unwrap_or(0.0)
 }
 
+/// The letters that the client gives a width without a picture (answer 304).
+fn is_white_space(letter: char) -> bool {
+    matches!(
+        letter,
+        ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}'
+    )
+}
+
 struct FaceLetters<'a> {
     font: &'a FontRef<'a>,
     key: StepKey,
@@ -167,7 +176,7 @@ impl<'a> FaceLetters<'a> {
         let step = match next {
             Some(next) => self.step(advance, self.kerning(glyph, next)),
             None => self
-                .end_width(glyph)
+                .end_width(glyph, letter)
                 .unwrap_or_else(|| self.step(advance, 0)),
         };
         let size = f32::from_bits(self.key.drawn_bits);
@@ -206,19 +215,24 @@ impl<'a> FaceLetters<'a> {
 
     /// The width of the last letter of a paragraph, or of one before an icon:
     /// its bitmap, the pad of the outline and the bearing (answers 214 and
-    /// 291). None for a letter without a picture. INFERRED: such a letter, a
-    /// space, keeps its step.
-    fn end_width(&self, glyph: GlyphId) -> Option<i64> {
+    /// 291). A white space without a picture has a quarter of the face as its
+    /// bitmap (answer 304). None for another letter without a picture: INFERRED,
+    /// it keeps its step.
+    fn end_width(&self, glyph: GlyphId, letter: char) -> Option<i64> {
         let size = Size::new(self.key.face as f32);
         let metrics = self.font.glyph_metrics(size, LocationRef::default());
-        let bounds = metrics.bounds(glyph)?;
-        if bounds.x_max <= bounds.x_min {
-            return None;
-        }
+        let pad = outline_pad(self.key.outline);
+        let ink = metrics
+            .bounds(glyph)
+            .filter(|bounds| bounds.x_max > bounds.x_min);
+        let Some(bounds) = ink else {
+            let bearing = metrics.left_side_bearing(glyph).unwrap_or(0.0).ceil() as i64;
+            return is_white_space(letter).then_some((self.key.face + 3) / 4 + pad + bearing);
+        };
         // The outline of a glyph has a grid of 1/64 pixel.
         let [left, right] = [bounds.x_min, bounds.x_max].map(|x| (x * 64.0).round() / 64.0);
         let bitmap = right.ceil() - left.floor();
-        Some((bitmap + left.ceil()) as i64 + outline_pad(self.key.outline))
+        Some((bitmap + left.ceil()) as i64 + pad)
     }
 }
 
