@@ -146,7 +146,6 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
 #[cfg(not(feature = "client-wrath"))]
 fn check_ranges(state: &mut LuaState) -> crate::Result<()> {
     crate::c_api::action_range_check::tick(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::c_spell::range_check::tick(state)?;
     Ok(())
 }

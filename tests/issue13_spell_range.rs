@@ -1,6 +1,38 @@
-//! Issue 13 range behavior through the public Lua APIs.
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+//! Issue 13 range behavior through the public Lua APIs. Wrath has no `C_Spell`.
+#![cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Hammer of Justice (853) is known and its spell range events are read.
+const EVENT_HELPERS: &str = r#"
+    enable = C_Spell.EnableSpellRangeCheck
+    range = A_Admin.SetSpellInRange
+    local received = {}
+    local watcher = CreateFrame('Frame')
+    watcher:RegisterEvent('SPELL_RANGE_CHECK_UPDATE')
+    watcher:SetScript('OnEvent', function(_, _, spell, inRange, checksRange)
+        table.insert(received, table.concat({ spell, tostring(inRange), tostring(checksRange) }, ':'))
+    end)
+    -- The events since the last call, each as 'spell:isInRange:checksRange'.
+    function expectEvents(expected)
+        local actual = table.concat(received, ',')
+        assert(actual == expected, "expected '" .. expected .. "', got '" .. actual .. "'")
+        received = {}
+    end
+    function forgetEvents() received = {} end
+    A_Admin.LearnSpell(853)
+"#;
+
+/// Run `lua`, then one world update.
+fn tick(env: &WowLuaEnv, lua: &str) {
+    env.exec(lua).unwrap();
+    env.fire_on_update(0.01).unwrap();
+}
+
+fn event_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(EVENT_HELPERS).unwrap();
+    env
+}
 
 #[test]
 fn c_spell_range_valid_and_invalid_inputs() {
@@ -22,7 +54,7 @@ fn c_spell_range_valid_and_invalid_inputs() {
     .unwrap();
 }
 
-/// VERIFIED on Retail (clean room answer 299), INFERRED on Forever: a spell that neither the player
+/// VERIFIED on Retail and Mists (clean room answer 299), INFERRED on the other clients: a spell that neither the player
 /// nor the pet knows has no range answer, also with a valid unit.
 #[test]
 fn c_spell_range_needs_a_known_spell() {
@@ -47,25 +79,34 @@ fn c_spell_range_needs_a_known_spell() {
         A_Admin.SetPet({ icon = 'icon', name = 'Wolf', level = 10, healthMax = 100 })
         A_Admin.SetPetSpells([=[[{"spellId": 17253, "name": "Bite", "icon": 132278}]]=])
         expect(17253, true)
-        -- The override of a spell of the book.
-        expect(116, nil)
-        A_Admin.LearnSpell(19750)
-        A_Admin.SetSpellBookOverrideObservation(19750, 116)
-        expect(116, true)
     "#,
     )
     .unwrap();
 }
 
-/// Without a unit: VERIFIED on Retail and Forever (clean room answer 328, A).
+#[cfg(modern_retail_api)]
+#[test]
+fn the_replacement_of_a_book_spell_has_a_range() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetTarget('Range target', 80, 1, true)
+        assert(C_Spell.IsSpellInRange(116, 'target') == nil)
+        A_Admin.LearnSpell(19750)
+        A_Admin.SetSpellBookOverrideObservation(19750, 116)
+        assert(C_Spell.IsSpellInRange(116, 'target') == true)
+    "#,
+    )
+    .unwrap();
+}
+
+/// Without a unit: VERIFIED on Retail, Mists, PTR and Forever (clean room answer 328, A); INFERRED on
+/// Era and Anniversary, and for the event.
 #[test]
 fn the_self_cast_key_selects_the_unit_of_the_spell_query_and_event() {
     let env = WowLuaEnv::new().unwrap();
-    let tick = |script: &str| {
-        env.exec(script).unwrap();
-        env.fire_on_update(0.01).unwrap();
-    };
     tick(
+        &env,
         r#"
         local query = C_Spell.IsSpellInRange
         SetModifiedClick('SELFCAST', 'ALT')
@@ -91,36 +132,26 @@ fn the_self_cast_key_selects_the_unit_of_the_spell_query_and_event() {
 }
 
 /// The query, the event and the replacement of a spell use the check of the actions.
+#[cfg(modern_retail_api)]
 #[test]
 fn the_spell_range_event_uses_the_replacement_and_the_target() {
-    let env = WowLuaEnv::new().unwrap();
-    let tick = |script: &str| {
-        env.exec(script).unwrap();
-        env.fire_on_update(0.01).unwrap();
-    };
+    let env = event_env();
     tick(
+        &env,
         r#"
-        received = {}
-        local watcher = CreateFrame('Frame')
-        watcher:RegisterEvent('SPELL_RANGE_CHECK_UPDATE')
-        watcher:SetScript('OnEvent', function(_, _, spell, inRange, checksRange)
-            table.insert(received, table.concat({ spell, tostring(inRange), tostring(checksRange) }, ':'))
-        end)
-        function expectEvents(expected)
-            local actual = table.concat(received, ',')
-            assert(actual == expected, actual)
-            received = {}
-        end
-        A_Admin.LearnSpell(853)
         TargetUnit('enemy1')
         A_Admin.SetSpellInRange(853, 'player', true)
         C_Spell.EnableSpellRangeCheck(853, true)
         "#,
     );
-    tick("expectEvents('') A_Admin.SetSpellInRange(853, 'target', true)");
-    tick("expectEvents('853:true:true') TargetUnit('player')");
-    tick("expectEvents('853:false:false') TargetUnit('enemy1')");
     tick(
+        &env,
+        "expectEvents('') A_Admin.SetSpellInRange(853, 'target', true)",
+    );
+    tick(&env, "expectEvents('853:true:true') TargetUnit('player')");
+    tick(&env, "expectEvents('853:false:false') TargetUnit('enemy1')");
+    tick(
+        &env,
         r#"
         expectEvents('853:true:true')
         A_Admin.SetSpellInRange(133, 'target', false)
@@ -129,6 +160,48 @@ fn the_spell_range_event_uses_the_replacement_and_the_target() {
         "#,
     );
     env.exec("expectEvents('853:false:true')").unwrap();
+}
+
+/// INFERRED: the spell event follows the action event of Mists (clean room answers 326, A and 328, C).
+#[cfg(classic_client_api)]
+#[test]
+fn the_first_classic_check_sends_and_a_lost_check_keeps_the_old_range() {
+    let env = event_env();
+    tick(&env, "enable(853, true) expectEvents('')");
+    tick(
+        &env,
+        "expectEvents('853:false:false') TargetUnit('enemy1') range(853, 'target', true)",
+    );
+    tick(&env, "expectEvents('853:true:true') enable(853, true)");
+    tick(&env, "expectEvents('') ClearTarget()");
+    tick(&env, "expectEvents('853:true:false')");
+    env.exec("expectEvents('')").unwrap();
+}
+
+/// VERIFIED: the registrations are counted, also below 0, and go away at 0.
+#[test]
+fn a_spell_range_registration_is_counted() {
+    let env = event_env();
+    tick(
+        &env,
+        "TargetUnit('enemy1') range(853, 'target', true) enable(853, true) enable(853, true)",
+    );
+    // The client decides whether the first check of an entry sends.
+    tick(
+        &env,
+        "forgetEvents() enable(853, false) range(853, 'target', false)",
+    );
+    tick(
+        &env,
+        "expectEvents('853:false:true') enable(853, false) range(853, 'target', true)",
+    );
+    tick(&env, "expectEvents('') enable(853, false)");
+    tick(&env, "forgetEvents() range(853, 'target', false)");
+    tick(
+        &env,
+        "expectEvents('853:false:true') enable(853, true) range(853, 'target', true)",
+    );
+    env.exec("expectEvents('')").unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]

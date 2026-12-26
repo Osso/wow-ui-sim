@@ -903,7 +903,7 @@ macro_rules! build_empty_sim_state {
             action_spell_ranges: Default::default(),
             #[cfg(not(feature = "client-wrath"))]
             action_range_checks: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             spell_range_checks: Default::default(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             weekly_reward_progress: Default::default(),

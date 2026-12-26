@@ -541,10 +541,9 @@ pub struct SimState {
     #[cfg(feature = "action-spell-range")]
     pub action_spell_ranges: HashMap<u32, crate::c_api::action_spell_range::ActionSpellRange>,
     #[cfg(not(feature = "client-wrath"))]
-    pub action_range_checks: crate::c_api::action_range_check::ActionRangeChecks,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub spell_range_checks:
-        std::collections::BTreeMap<u32, crate::c_api::c_spell::range_check::Registration>,
+    pub action_range_checks: crate::c_api::action_range_check::RangeChecks,
+    #[cfg(not(feature = "client-wrath"))]
+    pub spell_range_checks: crate::c_api::action_range_check::RangeChecks,
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub weekly_reward_progress:
         HashMap<i32, Vec<crate::c_api::c_weekly_rewards::ActivityTierProgress>>,

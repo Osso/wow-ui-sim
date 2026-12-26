@@ -16,8 +16,9 @@ use std::collections::BTreeMap;
 /// and Mists, INFERRED on Era and Anniversary.
 const CHECKS_AT_ENABLE: bool = matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever);
 
-/// The entries by absolute action slot. A slot keeps its entry when its content changes.
-pub type ActionRangeChecks = BTreeMap<u32, RangeCheck>;
+/// The entries by absolute action slot, or by spell for `C_Spell.EnableSpellRangeCheck`: two lists with
+/// one counter (VERIFIED). A slot keeps its entry when its content changes.
+pub type RangeChecks = BTreeMap<u32, RangeCheck>;
 
 #[derive(Debug, Default)]
 pub struct RangeCheck {
@@ -29,15 +30,26 @@ pub struct RangeCheck {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct RangeState {
-    in_range: bool,
-    checks_range: bool,
+pub(crate) struct RangeState {
+    pub(crate) in_range: bool,
+    pub(crate) checks_range: bool,
+}
+
+impl RangeState {
+    /// The values of the event for a slot or a spell.
+    pub(crate) fn payload(self, id: u32) -> [Val; 3] {
+        [
+            Val::Num(id.into()),
+            Val::Bool(self.in_range),
+            Val::Bool(self.checks_range),
+        ]
+    }
 }
 
 impl RangeCheck {
     /// Record a check. The result is the state to send: that of the first check, of a changed one
     /// and of a forced one. Without a check, `in_range` keeps its old value.
-    fn update(&mut self, in_range: Option<bool>, forced: bool) -> Option<RangeState> {
+    pub(crate) fn update(&mut self, in_range: Option<bool>, forced: bool) -> Option<RangeState> {
         let old = self.sent;
         let next = RangeState {
             in_range: in_range.unwrap_or(old.is_some_and(|old| old.in_range)),
@@ -68,11 +80,11 @@ pub(crate) fn enable_action_range_check(state: &mut LuaState) -> LuaResult<u32> 
 
 /// The entry goes away when its count is exactly 0, also from -1. That enable call has no check and no
 /// event: VERIFIED on Retail and Mists. PTR and Forever have no defined result there.
-fn count_call(checks: &mut ActionRangeChecks, slot: u32, enable: bool) {
-    let entry = checks.entry(slot).or_default();
+pub(crate) fn count_call(checks: &mut RangeChecks, id: u32, enable: bool) {
+    let entry = checks.entry(id).or_default();
     entry.count += if enable { 1 } else { -1 };
     if entry.count == 0 {
-        checks.remove(&slot);
+        checks.remove(&id);
     }
 }
 
@@ -102,10 +114,5 @@ fn check(state: &mut LuaState, slot: u32, forced: bool) -> LuaResult<()> {
     let Some(update) = update else {
         return Ok(());
     };
-    let payload = [
-        Val::Num(slot.into()),
-        Val::Bool(update.in_range),
-        Val::Bool(update.checks_range),
-    ];
-    dispatch_event_now(state, "ACTION_RANGE_CHECK_UPDATE", &payload)
+    dispatch_event_now(state, "ACTION_RANGE_CHECK_UPDATE", &update.payload(slot))
 }

@@ -373,9 +373,9 @@ fn a_supplied_range_needs_a_real_spell_a_present_unit_and_a_boolean() {
         .unwrap();
 }
 
-/// The simulator gives each client one of the functions: Retail, PTR and Forever have
-/// `C_Spell.IsSpellInRange`, which gives booleans; the other clients have the global function, which
-/// gives 1 and 0. The spell needs a unit that it can have (clean room answer 328, A2).
+/// `C_Spell.IsSpellInRange` gives booleans; Wrath does not have it. The global function gives 1 and 0;
+/// Retail, PTR and Forever do not have it. Mists, Era and Anniversary have both. The spell needs a
+/// unit that it can have (clean room answer 328, A2).
 #[test]
 fn a_supplied_range_is_the_result_of_the_spell_query_of_the_client() {
     range_env()
@@ -383,13 +383,17 @@ fn a_supplied_range_is_the_result_of_the_spell_query_of_the_client() {
             r#"
             A_Admin.LearnSpell(853)
             local namespaced = C_Spell and C_Spell.IsSpellInRange
-            assert((namespaced == nil) ~= (IsSpellInRange == nil), "one spell query")
-            local query = namespaced or IsSpellInRange
-            local near, far = 1, 0
-            if namespaced then near, far = true, false end
+            assert(namespaced or IsSpellInRange, "a spell query")
+            local legacy = { [true] = 1, [false] = 0 }
             local function expect(unit, value)
-                local actual = query(853, unit)
-                assert(actual == value, unit .. ": " .. tostring(actual))
+                if namespaced then
+                    local actual = namespaced(853, unit)
+                    assert(actual == value, unit .. ": " .. tostring(actual))
+                end
+                if IsSpellInRange then
+                    local actual = IsSpellInRange(853, unit)
+                    assert(actual == legacy[value], unit .. " global: " .. tostring(actual))
+                end
             end
             -- A harmful spell cannot have the player: no check, also with a supplied value.
             expect("player", nil)
@@ -397,11 +401,11 @@ fn a_supplied_range_is_the_result_of_the_spell_query_of_the_client() {
             expect("player", nil)
             A_Admin.SetSpellInRange(853, "player", nil)
             TargetUnit("enemy1")
-            expect("target", near)
+            expect("target", true)
             A_Admin.SetSpellInRange(853, "target", false)
-            expect("target", far)
+            expect("target", false)
             A_Admin.SetSpellInRange(853, "target", nil)
-            expect("target", near)
+            expect("target", true)
             "#,
         )
         .unwrap();

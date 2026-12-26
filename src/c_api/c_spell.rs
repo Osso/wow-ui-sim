@@ -133,19 +133,21 @@ fn register_optional_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> Lu
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod range_check;
 
 fn register_spell_range_and_load_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     // Mists, Era and Anniversary SpellDocumentation.lua:656.
     #[cfg(spell_display_api)]
     table_set_rust_fn_static(state, ns, "RequestLoadSpellData", request_load_spell_data)?;
-    // Retail SpellDocumentation.lua:879-892; Forever :948-961.
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    // Retail SpellDocumentation.lua:879-892; Forever :948-961; Mists, Era and Anniversary :601-614.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         table_set_rust_fn_static(state, ns, "IsSpellInRange", is_spell_in_range)?;
+    }
+    #[cfg(not(feature = "client-wrath"))]
+    range_check::register(state, ns)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         autocast::register(state, ns)?;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        range_check::register(state, ns)?;
     }
     Ok(())
 }
