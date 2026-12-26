@@ -22,6 +22,8 @@ fn patch_11_0_7_cached_clear_all_raid_targets(env: &WowLuaEnv) {
         assert(GetRaidTargetIndex('player') == nil)
         assert(GetRaidTargetIndex('party1') == nil)
         assert(GetRaidTargetIndex('target') == nil)
+        assert(type(C_ArrowCalloutManager.AcknowledgeCallout) == 'function')
+        assert(C_ArrowCalloutManager.HideWorldLootObjectCallout == nil)
         assert(C_WorldLootObject.GetCurrentWorldLootObjectSwapInventoryType == nil)
         "#,
     ).unwrap();

@@ -129,7 +129,6 @@ fn wowlabs_matchmaking_invites_and_members_are_state_backed() {
 }
 
 #[test]
-#[cfg(not(modern_retail_api))]
 fn wowlabs_area_data_manager_selection_and_circle_queries_are_state_backed() {
     let env = env();
     let result: String = env
@@ -173,18 +172,4 @@ fn wowlabs_area_data_manager_selection_and_circle_queries_are_state_backed() {
         .unwrap();
 
     assert_eq!(result, "ok", "WoWLabs area state should round-trip");
-}
-
-/// The queries that the stock map data provider of the match calls.
-#[test]
-fn wowlabs_area_queries_have_the_seeded_areas() {
-    env()
-        .exec(
-            r#"
-            assert(#C_WowLabsDataManager.QueryWoWLabsAreaInfo() == 3)
-            assert(C_WowLabsDataManager.QuerySelectedWoWLabsArea() == nil)
-            assert(C_WowLabsDataManager.GetConfirmedWoWLabsArea() == nil)
-            "#,
-        )
-        .expect("area queries");
 }

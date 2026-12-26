@@ -8,12 +8,13 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 - [ ] A `C_*` table that is not in the wowless list and has no member left is removed.
 - [ ] A name that a stock or add-on file defines later stays.
 - [ ] No simulator code publishes another name later, also not after `Blizzard_EnvironmentCleanup`. Such code is corrected at its source; there is no second gate.
-- [x] The keep list gives a reason for each name: a stock file uses or defines it, the API documentation declares it, the wowless list of the exact build has it, or it is a simulator tool. `tools/gen_native_keep.py` generates it.
+- [x] The keep list gives a reason for each name: a stock file uses or defines it, the API documentation declares it, the wowless list of the exact build has it, the census of native registrations has it, or it is a simulator tool. `tools/gen_native_keep.py` generates it.
 - [ ] Simulator Lua sends events with `A_Admin.FireEvent`. No removed function stays available to add-on code.
 
 `tests/native_name_gate.rs` examines both moments. The open points are not compiled yet.
 
 ## Limits
 
+- The census (`data/secure-publication`, Retail 70688) proves that the client image registers a name. It does not prove that a normal game session has the name. PTR and Forever use the same census (INFERRED). `C_CombatLog` is not taken from it: the client registers that table only under a condition, and the condition is not known.
 - Undeclared members of `string`, `table` and `math` are not removed.
 - The secure environment shares the `C_*` tables with `_G`. A name that only a secure file uses is visible in both.

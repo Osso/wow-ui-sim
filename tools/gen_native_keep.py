@@ -3,17 +3,20 @@
 
 The gate drops each published function that is not in the wowless list of the client
 (`api_profile_<client>.rs`). A keep list names the exceptions, each with its reason: a
-stock Lua file defines or calls the name, or the API documentation declares it.
+stock Lua file defines or calls the name, the API documentation declares it, or the census of
+native registrations (Retail 70688) has it.
 Without `--published`, the names of the present lists are examined again. A new name comes from
 `--published DIR`: `DIR/CLIENT.txt` has one published function per line (`Name` or `C_X.Name`).
-Source of the reasons: the Blizzard UI cache.
+Sources of the reasons: the Blizzard UI cache and `data/secure-publication`.
 """
 import argparse
+import csv
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "crates/sim-data-profile/data"
+CENSUS = ROOT / "data/secure-publication/retail-12-1-5-70688.csv"
 CLIENTS = ("retail", "ptr", "wowforever")
 GAME_TYPES = {
     "retail": {"mainline", "standard"},
@@ -233,6 +236,24 @@ def documented_reasons(addons, wanted):
     return found
 
 
+def registered_reasons(wanted):
+    """Names that the client image registers for the game, although no wowless list has them.
+
+    `C_CombatLog` is out: its registration is conditional. The names of `BUILD_NAMES` are out:
+    a wowless list can show these, so their absence from the list of a client is evidence.
+    """
+    found = {}
+    with CENSUS.open() as file:
+        for row in csv.DictReader(file):
+            name = f"{row['namespace']}.{row['member']}"
+            is_public = int(row["flag"]) & 1 and row["context"] != "Glue"
+            if row["evidence"] != "VERIFIED" or not is_public or not wanted(name):
+                continue
+            if row["namespace"] != "C_CombatLog" and name not in BUILD_NAMES["retail"]:
+                found[name] = "registered in the Retail image, build 70688"
+    return found
+
+
 def declared_names(client):
     text = (DATA / f"api_profile_{client}.rs").read_text()
     return set(re.findall(r'"([\w.]+)"', text.split("API_NAMES")[1].split("];")[0]))
@@ -266,7 +287,8 @@ def main():
         names = candidate_names(client, args.out, args.published) - declared_names(client)
         wanted = names.__contains__
         addons = args.ui_cache / client / "AddOns"
-        reasons = documented_reasons(addons, wanted)
+        reasons = registered_reasons(wanted)
+        reasons |= documented_reasons(addons, wanted)
         reasons |= stock_reasons(addons, client, wanted) | TOOLS
         reasons |= BUILD_NAMES.get(client, {})
         (args.out / f"native_keep_{client}.rs").write_text(render(reasons))

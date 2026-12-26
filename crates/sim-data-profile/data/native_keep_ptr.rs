@@ -2,7 +2,9 @@
 //! Published functions that are not in the wowless list but stay, with the reason.
 
 pub fn contains(name: &str) -> bool {
-    KEEP_NAMES.binary_search_by_key(&name, |entry| entry.0).is_ok()
+    KEEP_NAMES
+        .binary_search_by_key(&name, |entry| entry.0)
+        .is_ok()
 }
 
 #[rustfmt::skip]
@@ -14,6 +16,8 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("ActionButtonUp", "stock definition: Blizzard_ActionBar/Shared/ActionButton.lua:162"),
     ("BNSetBlocked", "stock definition: Blizzard_DeprecatedBattleNet/Deprecated_BattleNet.lua:39"),
     ("C_ActionBar.GetActionLossOfControlCooldown", "stock definition: Blizzard_DeprecatedActionBar/Deprecated_ActionBar.lua:154"),
+    ("C_ArrowCalloutManager.AcknowledgeCallout", "registered in the Retail image, build 70688"),
+    ("C_ArrowCalloutManager.HideCallout", "registered in the Retail image, build 70688"),
     ("C_ArtifactRelicForgeUI.IsAtForge", "stock use: Blizzard_ArtifactUI/Blizzard_ArtifactUI.lua:115"),
     ("C_CharacterCreation.AreRegionalUniqueNamesEnabled", "stock use: Blizzard_CharacterCreate/Mainline/Blizzard_CharacterCreate.lua:2079"),
     ("C_CharacterCreation.ClearCharacterTemplate", "stock use: Blizzard_GlueXML/Mainline/CharacterSelect.lua:872"),
@@ -72,9 +76,12 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("C_Login.IsNewPlayer", "stock use: Blizzard_GlueParent/Mainline/GlueParent.lua:638"),
     ("C_Login.IsReconnectLoginPossible", "stock use: Blizzard_GlueXML/Mainline/AccountLogin.lua:127"),
     ("C_Login.Login", "stock use: Blizzard_GlueXML/Mainline/AccountLogin.lua:213"),
+    ("C_PrototypeDialog.EnsureRemoved", "registered in the Retail image, build 70688"),
+    ("C_PrototypeDialog.SelectOption", "registered in the Retail image, build 70688"),
     ("C_Reincarnation.GetReincarnatingCharacter", "stock use: Blizzard_CharacterCreate/Mainline/Blizzard_CharacterCreate.lua:223"),
     ("C_Reincarnation.IsReincarnating", "stock use: Blizzard_CharacterCreate/Mainline/Blizzard_CharacterCreate.lua:222"),
     ("C_Reincarnation.StartReincarnation", "stock use: Blizzard_StaticPopup_Game/GameDialogDefs.lua:3536"),
+    ("C_Reincarnation.StopReincarnation", "registered in the Retail image, build 70688"),
     ("C_ReportSystem.InitiateReportPlayer", "stock use: Blizzard_HelpFrame/HelpFrame.lua:146"),
     ("C_ReportSystem.SendReportPlayer", "stock use: Blizzard_HelpFrame/HelpFrame.xml:385"),
     ("C_RestrictedActions.InCombatLockdown", "documented: Blizzard_APIDocumentationGenerated/RestrictedActionsDocumentation.lua:45"),
@@ -95,6 +102,7 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("C_UnitAurasPrivate.IsPrivateAuraFilteredOutByInstanceID", "stock use: Blizzard_AuraContainer/Blizzard_AuraContainerUtil.lua:7"),
     ("C_WoWLabsMatchmaking.AcceptPartyInvite", "stock use: Blizzard_FriendsFrame/Mainline/FriendsFrame.xml:252"),
     ("C_WoWLabsMatchmaking.CanEnterMatchmaking", "stock use: Blizzard_MatchmakingQueueDisplay/Blizzard_MatchmakingQueueDisplay.lua:320"),
+    ("C_WoWLabsMatchmaking.ClearFastLogin", "registered in the Retail image, build 70688"),
     ("C_WoWLabsMatchmaking.DeclinePartyInvite", "stock use: Blizzard_FriendsFrame/Mainline/FriendsFrame.xml:233"),
     ("C_WoWLabsMatchmaking.GetAutoQueueOnLogout", "stock use: Blizzard_MatchmakingQueueDisplay/Blizzard_MatchmakingQueueDisplay.lua:263"),
     ("C_WoWLabsMatchmaking.GetCurrentParty", "stock use: Blizzard_AccountStore/Blizzard_AccountStoreCardTemplates.lua:278"),
@@ -110,6 +118,7 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("C_WoWLabsMatchmaking.IsPartyLeader", "stock use: Blizzard_GlueXML/WoWLabs/GluePartyPoseUI.lua:194"),
     ("C_WoWLabsMatchmaking.IsPlayer", "stock use: Blizzard_GlueXML/WoWLabs/GluePartyPoseUI.lua:194"),
     ("C_WoWLabsMatchmaking.IsPlayerReady", "stock use: Blizzard_GlueXML/WoWLabs/PlunderstormLobby.lua:167"),
+    ("C_WoWLabsMatchmaking.IsWowLabsMatchmakingMember", "registered in the Retail image, build 70688"),
     ("C_WoWLabsMatchmaking.LeaveParty", "stock use: Blizzard_UnitPopupShared/Mainline/UnitPopupSharedButtonMixins.lua:34"),
     ("C_WoWLabsMatchmaking.RemovePlayerFromParty", "stock use: Blizzard_UnitPopupShared/Mainline/UnitPopupSharedButtonMixins.lua:47"),
     ("C_WoWLabsMatchmaking.SendPartyInvite", "stock use: Blizzard_UnitPopupShared/Mainline/UnitPopupSharedButtonMixins.lua:16"),
@@ -117,9 +126,12 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("C_WoWLabsMatchmaking.SetPartyPlaylistEntry", "stock use: Blizzard_GlueXML/WoWLabs/PlunderstormLobby.lua:120"),
     ("C_WoWLabsMatchmaking.SetPlayerReady", "stock use: Blizzard_MatchmakingQueueDisplay/Blizzard_MatchmakingQueueDisplay.lua:228"),
     ("C_WowLabsDataManager.GetConfirmedWoWLabsArea", "stock use: Blizzard_FrameXML/Timer.lua:22"),
+    ("C_WowLabsDataManager.GetWoWLabsAreaInfo", "registered in the Retail image, build 70688"),
+    ("C_WowLabsDataManager.IsInPrematch", "registered in the Retail image, build 70688"),
     ("C_WowLabsDataManager.PushCircleInfoToLua", "stock use: Blizzard_SharedMapDataProviders/PlunderstormCircleDataProvider.lua:24"),
     ("C_WowLabsDataManager.QuerySelectedWoWLabsArea", "stock use: Blizzard_WorldMap/Blizzard_WorldMap.lua:178"),
     ("C_WowLabsDataManager.QueryWoWLabsAreaInfo", "stock use: Blizzard_WorldMap/Blizzard_WorldMap.lua:179"),
+    ("C_WowLabsDataManager.SelectWoWLabsArea", "registered in the Retail image, build 70688"),
     ("CanCreateCharacter", "stock use: Blizzard_GlueXML/Mainline/CharacterSelect.lua:819"),
     ("CheckCharacterUndeleteCooldown", "stock use: Blizzard_GlueXML/Mainline/CharacterSelect.lua:96"),
     ("Clamp", "stock definition: Blizzard_SharedXMLBase/MathUtil.lua:11"),
