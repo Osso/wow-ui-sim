@@ -21,9 +21,7 @@ mod register;
 #[cfg(any(
     feature = "retail-12-1-5",
     feature = "client-wrath",
-    feature = "client-wowforever",
-    feature = "client-era",
-    feature = "client-anniversary"
+    feature = "client-wowforever"
 ))]
 mod reward_factions;
 mod task_quest;

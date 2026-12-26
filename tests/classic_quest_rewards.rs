@@ -34,6 +34,24 @@ const PANE: &str = r#"
     end
 "#;
 
+/// `hoverLog()` returns the tooltip title of the first reward item in the quest log.
+#[cfg(feature = "client-mists")]
+const LOG_HOVER: &str = "function hoverLog() pane(true) return hover('item') end";
+
+/// The quest log window of Era and Anniversary has its own reward buttons. Its stock code
+/// never fills the shared reward panel.
+#[cfg(not(feature = "client-mists"))]
+const LOG_HOVER: &str = r#"
+    function hoverLog()
+        ShowUIPanel(QuestLogFrame)
+        QuestLog_SetSelection(GetQuestLogIndexByID(GetQuestLogSelectedID()))
+        assert(QuestLogItem1:IsVisible(), 'the log hides the reward item')
+        GameTooltip:Hide()
+        QuestLogItem1:GetScript('OnEnter')(QuestLogItem1)
+        return GameTooltipTextLeft1:GetText()
+    end
+"#;
+
 /// A currency that the client knows.
 fn known_currency(env: &WowLuaEnv) -> (i32, String) {
     let sim = env.state().borrow();
@@ -70,6 +88,7 @@ fn env_with_rewards() -> (WowLuaEnv, i32) {
     );
     env.state().borrow_mut().selected_quest_log_id = Some(QUEST);
     run(&env, PANE);
+    run(&env, LOG_HOVER);
     (env, currency)
 }
 
@@ -88,8 +107,7 @@ fn the_log_and_the_dialog_show_the_supplied_item_reward() {
             local _, _, amount, id = GetQuestLogRewardCurrencyInfo(1, {QUEST})
             assert(amount == {AMOUNT} and id == {currency}, tostring(id))
             assert(GetQuestLogRewardCurrencyInfo(2, {QUEST}) == nil)
-            pane(true)
-            assert(hover('item') == bread, tostring(hover('item')))
+            assert(hoverLog() == bread, tostring(hoverLog()))
             pane(nil)
             assert(hover('item') == bread, tostring(hover('item')))
             -- The stock quest reward tooltip lines.
