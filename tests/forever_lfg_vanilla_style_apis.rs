@@ -36,7 +36,8 @@ fn with_forever_lua_errors(body: impl FnOnce(&WowLuaEnv)) {
 fn with_vanilla_style(body: fn(&WowLuaEnv)) {
     common::with_perf_lock(move || {
         common::with_timeout(240, move || {
-            with_blizzard_addon_smoke_shape(&[], &[], move |env, _loaded| {
+            // The listing frame requests raid info; the chat frames read `RaidFrame` on the reply.
+            with_blizzard_addon_smoke_shape(&["Blizzard_RaidFrame"], &[], move |env, _loaded| {
                 clear_recorded_lua_errors(env);
                 env.exec(LOAD_VANILLA_STYLE)
                     .expect("VanillaStyle should load");

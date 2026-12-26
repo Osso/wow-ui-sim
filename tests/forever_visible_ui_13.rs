@@ -126,9 +126,13 @@ A_Admin.SetShiftKeyDown(false);
 StackSplitFrame.RightButton:Click(); StackSplitFrame.RightButton:Click();
 StackSplitFrame.OkayButton:Click();
 A_Admin.AdvanceTime(.6);
-assert(C_Container.GetContainerItemInfo(0,5).stackCount==5 and GetCursorInfo()=='item');
+-- The held part stays in its slot, which is locked (VERIFIED, clean-room answer 172). The full count
+-- while it is held is INFERRED there.
+local held=C_Container.GetContainerItemInfo(0,5);
+assert(held.stackCount==8 and held.isLocked and GetCursorInfo()=='item');
 assert(bagButton(7)):Click('LeftButton');
 A_Admin.AdvanceTime(.6);
+assert(C_Container.GetContainerItemInfo(0,5).stackCount==5);
 assert(C_Container.GetContainerItemInfo(0,7).stackCount==3);
 ChatFrameUtil.ActivateChat(ChatFrame1EditBox);
 ChatFrame1EditBox:SetText('');
