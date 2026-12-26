@@ -19,6 +19,7 @@ impl SimState {
         self.discard_ui_input();
         self.crafting.recipe_favorites = Default::default();
         self.quest_log_selected_map_id = None;
+        self.player.mail_refund_request_open = false;
         self.housing.catalog.shown_preview_guids.clear();
         self.ui_reload_requested = false;
         self.ui_reloaded = true;
