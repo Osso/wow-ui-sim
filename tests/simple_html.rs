@@ -433,3 +433,24 @@ fn a_block_is_its_string_height_and_one_more_spacing() {
         .unwrap();
     assert_eq!(height, 51.0);
 }
+
+// The same rule in a block with an inline icon, whose first line is as high as
+// the icon: 40 + 3 + 14 + 3 = 60. The next block is 17.
+#[test]
+fn a_block_with_an_icon_has_the_rounded_spacing() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local f = CreateFrame("SimpleHTML", "TestHTMLIconSpacing", UIParent)
+        f:SetSize(400, 300)
+        f:SetSpacing(2.5)
+        f:SetText("<html><body><p>|TInterface\\Icons\\Tall:40|ta<br/>b</p><p>c</p></body></html>")
+    "#,
+    )
+    .unwrap();
+
+    let height: f64 = env
+        .eval("return TestHTMLIconSpacing:GetContentHeight()")
+        .unwrap();
+    assert_eq!(height, 77.0);
+}
