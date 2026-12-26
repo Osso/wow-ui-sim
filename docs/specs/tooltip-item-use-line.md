@@ -65,15 +65,14 @@ VERIFIED on Retail and Forever by clean room answer 322 and on Mists by answer 3
 - [ ] Forever: an effect with the attribute that stops the scaling keeps the amount of its row.
 - INFERRED: Mists does not replace the level with an item level; without an item the level of the player is the item level; the item type comes from the inventory type.
 - INFERRED: where a table has more than one row for a spell or a curve, the first row by ID is used.
-- An amount whose content tuning depends on a condition of the player uses the row without the condition.
 
-The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the variable, and `$/10;#12s` with a factor. Both can be in `${...}`. Rows and curves: Retail 3490 rows (277 KB, curves 189 KB), PTR 3491 (277 KB, 191 KB), Mists 1602 (119 KB, 8 KB) and 219 cast times (5 KB), Forever 13 (less than 2 KB). Only effects that a text shows have a row.
+The mark is `$#12s`: row 12 of `<client>-amounts.tsv` with the letter of the variable; it can be in `${...}`. No text has such an amount with a factor, so there is no mark for one: the generator leaves such a text out. Rows and curves: Retail 3483 rows (276 KB, curves 188 KB), PTR 3484 (277 KB, 189 KB), Mists 1602 (119 KB, 8 KB) and 219 cast times (5 KB), Forever 13 (less than 2 KB). Only effects that a text shows have a row.
 
 The tables of one client do not all have one build. Retail: 70448, the spell table 70783, the game tables 70575; the rows of `SpellScaling`, `CombatRatingsMultByILvl` and `StaminaMultByILvl` are equal in 70448, 70575, 70688 and 70783 (VERIFIED). `provenance.json` has the FileDataID, build, URL and SHA-256 of each game table.
 
 ## Descriptions
 
-`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23092, PTR 23305, Forever 3914, Wrath 5627, Mists 6459, Era and Anniversary 5094. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
+`tools/gen_item_effect_texts.py` writes them from the tables of each client to `data/item_effect_texts/`. Spells with a description: Retail 23072, PTR 23285, Forever 3914, Wrath 5627, Mists 6459, Era and Anniversary 5094. `provenance.json` counts the spells without one by reason. `C_Spell.GetSpellDescription` has the same source; the shared Retail extract is its last source and is not used for item lines.
 
 INFERRED: where a description depends on the player (`$?` with a known spell, aura, class, player condition, quest, level or faction), the text is the last branch. Item spells with such a branch: Retail 286, PTR 289, Forever 22, Mists 10, Wrath 2, Era and Anniversary 9. A later step can choose the branch when the tooltip is made.
 
@@ -109,4 +108,6 @@ INFERRED: where a description depends on the player (`$?` with a known spell, au
 - The amounts in the hand-written item effects of Retail and Forever do not depend on a level.
 - INFERRED, a choice of the simulator: an item effect whose amount is 0 gives no line. No answer has such a rule for the client; the server supplies most of these amounts, so the 0 of the table is not certain.
 - Without the aura, the client has the value 0 for `$w` and marks the variable as failed (VERIFIED, answer 323). What the text then shows is UNKNOWN; the simulator shows the amount of the spell.
+- An amount whose content tuning depends on a condition of the player (`ConditionalContentTuning`) uses the row without the condition. Which condition a player meets is UNKNOWN. On Retail 27 of 112 pairs of spell and effect have such rows, and for 23 the amount then differs, up to about 10 times.
+- UNKNOWN: how the client reads the effect index 0, `$s0` or `$M0`. The 20 texts with it on Retail and on PTR are left out.
 - UNKNOWN: when Retail puts a blank line before the first effect.

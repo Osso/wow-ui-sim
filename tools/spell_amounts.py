@@ -286,7 +286,7 @@ class SpellAmounts:
 
     def write(self, output, texts):
         """Only the rows that `texts` show, and their curves."""
-        shown = {int(number) for text in texts for number in re.findall(r"\$(?:[*/]\d+;)?#(\d+)", text)}
+        shown = {int(number) for text in texts for number in re.findall(r"\$#(\d+)", text)}
         rows = "".join(f"{number}\t{row}\n" for row, number in self.rows.items() if number in shown)
         (output / f"{self.client}-amounts.tsv").write_text(rows)
         used = set(re.findall(r"(?:curve|multiplier)=(\S+)", rows))

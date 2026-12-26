@@ -7583,7 +7583,6 @@
 216810		Increase your chance of detecting invisible or stealthed enemies for 30 sec. Only usable in battlegrounds.
 216827		Set out a bushel of apples to feed your entire raid or party's mounts! Restores 5% health and 5% mana per second over 20 sec. If you spend at least 10 seconds eating you will become well fed and the cast time of your mount spells will be reduced by 50% for 1 hr. Only usable in Battlegrounds.
 216867		Envelops a Shadescale Flyeater in a temporal weirding, making them docile and drawing them to the caster for collection.
-216918		Increase the maximum amount of Ancient Mana you can carry by 1000.
 216989		Requisition a Pack of Imps to fight on missions for you.
 217151		Collect the weapon enchantment appearances of Fiery Weapon, Unholy Weapon, and Coldlight.
 217153		|cFF808080Uplifting Trance increases your Vivify healing by an additional 10% and causes it to heal 1 additional target.|r
@@ -7892,10 +7891,6 @@
 224301		Combine the Seed of Solar Fire with a Pure Drop of Shaladrassil's Sap to create a rare Sunbloom.
 224309		Summon an Unfinished Totem for 10 min.
 224310		Combine the Crest of the Lightborn with the Rod of the Ascended to create the Staff of the Lightborn.
-224379		Increase the maximum amount of Ancient Mana you can carry by 1000.
-224380		Increase the maximum amount of Ancient Mana you can carry by 1000.
-224381		Increase the maximum amount of Ancient Mana you can carry by 1000.
-224382		Increase the maximum amount of Ancient Mana you can carry by 1000.
 224397		The Menagerie is not responsible for any lost or stolen merchandise left on the grounds.
 224401		The Menagerie is not responsible for any lost or stolen merchandise left on the grounds.
 224412		Restores 100% health and mana over 10 sec. Taking damage will remove the effect. Lunch is limited to the Broken Isles, but comes with a rotating menu and matching thermos.
@@ -10426,7 +10421,6 @@
 282473		Allows Synchronous Tailors to mend tears in the fabric of time across Kul Tiras and Zandalar.
 282485		Summons an Ub3r-Improved Target Dummy to assist the caster for 20 seconds.
 282519		Summons an Ub3r S3ntry MK X8.0 to assist the caster for 20 seconds.
-282553		Deals $#2537m0 to $#2537M0 Arcane damage to all enemies within 7 yards of impact.
 282748		Gain extra resources when disenchanting.
 282788		The voice of the ocean will protect you.
 282839		Summon and dismiss the orphan you've agreed to look after for Children's Week.
@@ -11970,7 +11964,6 @@
 334898		Death Strike and Death Coil deal 35% increased damage and reduce the remaining cooldown of Death and Decay by 2.0 sec.
 334935		When Obtained: The Wrath simmers in your blood and when struck in combat you have a chance to gain $#2910s Critical Strike for 20 sec stacking up to 5 times. Critical strikes against you have a higher chance. Only usable outdoors in the Shadowlands.
 334949		Reduces the Runic Power cost of Death Coil by 10 and Death Coil increases the duration of Dark Transformation by 1 sec.
-334962		Sear Woeblade with eternal fire, increasing the Critical Strike chance of attacks against the target by 300% and calling kyrian allies to aid you.
 334974		Your Frost Fever, Blood Plague, and Virulent Plague also apply the other two diseases at reduced effectiveness.
 335099		Concentrate on the stone to cause your shoulders to smolder for 20 min.
 335102		When Obtained: You find an impressionable gorger, maybe you can find a way to win its loyalty...
@@ -12357,7 +12350,6 @@
 342285		Shatter the orb, taking the Stygia from it for yourself.
 342415		While you have Shadow Word: Pain, Devouring Plague, and Vampiric Touch active on the same target, your Mind Blast deals 55% more damage.
 342423		Apply Bladedancer's Armor for 2 min, increasing your armor by $#2954s and causing attackers to suffer $#2955s Physical damage.
-342478		Summons a Stygic Dampener that increases the damage taken by the Gorged Shadehound by 200% and reduces damage taken by anyone near it by 20%. |CFFffd200Usable in the Prodigum and Pit of Anguish.|R
 342487		Summon Platter Master Stue to your location.
 342520		Set out an Empyrean Refreshment to feed up to 35 people in your raid or party! Restores $#2958o health and $#2959o mana over 20 sec. Must remain seated while eating.
 342600		Mends the wounds of an injured ally.
@@ -13794,7 +13786,6 @@
 383606		Open to gain ${1250} Cosmic Flux.
 383611		Your attacks have a chance to eviscerate the target for $#3239s Physical damage. Deals twice the damage when behind your target.
 383668		Equip Prototype F. Usable in the Obsidian Citadel and adjacent lava fields.
-383675		Deals $#3240m0 to $#3240M0 Arcane damage to all enemies within 7 yards of impact. Useable in the Obsdian Citadel and adjacent lava fields.
 383728		Shoot a set of fireworks honoring the Blue Dragonflight.
 383730		Shoot a set of fireworks honoring the Red Dragonflight.
 383731		Shoot a set of fireworks honoring the Green Dragonflight.
@@ -14398,7 +14389,6 @@
 394280		Turn Awakened Order into ten Rousing Order.
 394284		Turn Awakened Frost into ten Rousing Frost.
 394285		Turn Awakened Decay into ten Rousing Decay.
-394286		Turn Awakened Ire into 100 Rousing Ire.
 394317		Serve tea with your Whale Bone Tea Set.
 394318		Serve tea with your Dragon Tea Set.
 394322		Place near blocked caves to clear the entrances. Explosives! Handle with care!! Inflicts $#3354s Fire damage to enemies in a 8 radius. Beware, explosives will damage friendly targets in the blast area.
@@ -14466,7 +14456,6 @@
 395659		Grants 500 reputation with the Iskaara Tuskarr.
 395660		Grants 500 reputation with the Maruuk Centaur.
 395661		Grants 500 reputation with the Valdrakken Accord.
-395662		Break into 50 Lesser Illustrious Insight.
 395663		Combine 5 Lesser Illustrious Insight into a full Illustrious Insight.
 395705		Hold the crystal up to the light, manifesting and refracting arcane beauty.
 395752		Summon the Black Dragon's Challenge Dummy at target location for 5 min. This acts as a target dummy that can be damaged and healed by opposing roles while it persists. Will it live, or die? Only usable outdoors.
@@ -14816,7 +14805,6 @@
 404885		Dealing damage has a chance to drain life, dealing $#3424s Shadow damage and healing you for that amount.
 405061		Your Empower spells activate the Order magic within, releasing a sphere of Order that seeks a powerful ally, increasing their primary stat by $#3425s and Speed by $#3426s for 10 sec.
 405064		Throw a small Darkened Elemental Core at the target location dealing $#3427s Shadowflame damage split between all enemies.
-405066		Slowly build up stacks of titan energy. The amount of stacks gained per second can vary but when fully charged at 120 stacks the Buzzing Orb Core will increase a random secondary stat by $#3428s0, as well as your movement speed by $#3428s for 20 sec.
 405068		Shield an ally for $#3430s while channeling a beam of molten flame dealing ${$#3429s*(2.5/(0.5))} Fire damage over 2.5 sec to them. If they survive the channel, heal them for $#3431s.
 405075		Have a smashing good time!
 405097		Toss to release the restorative water within.
@@ -15352,7 +15340,6 @@
 422557		Collect all colors of engineering Retinal Armor usable by all armor types.
 422579		Collect all colors of engineering Cranial Cannons usable by all armor types.
 422580		Collect all colors of engineering Ectoplasmic Specs usable by all armor types.
-422652		Deal $#3520s0 Shadowflame damage to you and nearby enemies every 3 sec while in combat.
 422666		Collect the appearances of the Stormrider's Attire.
 422722		Collect the appearances of the Thundering Stormrider's Attire.
 422739		Combine 20 Charred Elemental Remains to create something new.
@@ -16390,11 +16377,7 @@
 449180		Set the level of a Mythic Keystone to 3.
 449257		Your damaging and healing abilities have a chance to grant you Call of the Alliance, increasing your highest secondary stat by $#3698s for 10 sec.
 449284		Your abilities have a chance to awaken the powers of the races of Northrend, temporarily transforming you and increasing your combat capabilities for 30 sec.
-449297		Your Haste is increased by 50%. This ability stacks up to 100 times.
 449333		Unlocks this customization option for the Delver's Dirigible at the Rostrum of Transformation.
-449340		Your health is increased by $#3699s0. This ability stacks up to 100 times.
-449341		Your Critical Strike chance is increased by 50%. This ability stacks up to 100 times.
-449342		You regenerate an additional 50% of your health in combat, and gain 5% Leech. This ability stacks up to 100 times.
 449343		All damage you deal is increased by 5% and your size is increased by 15%. This ability stacks up to 100 times.
 449354		Place Ryton Blackholme's breastplate and Sir Ashrealm's tinderbox inside the forge to honor their sacrifices for Hallowfall.
 449406		Your damaging and healing abilities have a chance to grant you Call of the Horde, increasing your highest secondary stat by $#3698s for 10 sec.
@@ -19055,7 +19038,6 @@
 1241399		This Decor will be added immediately on purchase to your House Chest.
 1241400		This Decor will be added immediately on purchase to your House Chest.
 1241401		This Decor will be added immediately on purchase to your House Chest.
-1241529		Your healing and damaging spells have a chance to increase your Mastery by $#3994s0 for 12 sec.
 1241657		Collect the appearances of the Lana'thel's Crimson Couture set.
 1241733		Study to increase your Midnight Tailoring Knowledge by 2.
 1241734		Study to increase your Midnight Tailoring Knowledge by 1.
@@ -19632,7 +19614,6 @@
 1249457		The song of the sea calls the lost ones home.
 1249473		Disguise yourself as a Broker from Cartel Xy for a short period of time.
 1249538		Infuse your abilities and attacks with elements, giving them a chance to deal $#4032s ethereal damage. Can only be used in Slayer's Rise.
-1249541		Your spells and abilities have a chance to enter a Flow State which grants 250% haste for 10 sec. Spells cannot be interrupted while in Flow State. Can only be used in Slayer's Rise.
 1249543		When your health drops below 30%, resist death, gaining a shield that absorbs $#4033s damage. This effect can only occur once every 3 min. Can only be used in Slayer's Rise.
 1249608		Collect the appearances of this armor set.
 1249611		Collect the appearances of this armor set.
@@ -19902,7 +19883,6 @@
 1253120		During combat you have a chance to become consumed by Fanatical Inspiration, increasing your highest secondary by $#4062s for 15 sec. Party members also equipped with the keepsake have their lowest secondary increased by $#4083s for 15 sec.
 1253121		Spores surrounds you, making you gain [A] shield for [B]sec. Upon expiration gain [C] leech for [D] sec.
 1253122		You feel confident that you can predict movements ahead of time, making you gain [A] leech. Each time you are hit, you have a chance of losing [B] leech until reaching [C] leech. Killing an enemy resets your leech.
-1253133		Deals $#4084m0 Cosmic damage to all enemies within 6 yards of impact and stuns them for 1 sec. The unstable properties only function in Stormarion Citadel and Watch.
 1253219		Combine the Ace through Eight of Hunt to complete the set.
 1253220		Combine the Ace through Eight of Void to complete the set.
 1253221		Combine the Ace through Eight of Blood to complete the set.

@@ -1,6 +1,8 @@
 //! Descriptions of the spells of item effects, and of the items that teach a spell.
 //! See `docs/specs/tooltip-item-use-line.md`; `tools/gen_item_effect_texts.py` writes the files.
 
+use std::cmp::Ordering;
+
 /// Two tables of `ID<TAB>flag<TAB>text`, sorted by ID.
 macro_rules! tables {
     ($client:literal) => {
@@ -78,8 +80,17 @@ pub fn learn_description(item_id: u32) -> Option<(&'static str, bool)> {
     row(LEARN, item_id).map(|(flag, text)| (text, flag == "c"))
 }
 
-/// The flag and the text of the row `id`. The search reads the file, so nothing runs at startup.
+/// The flag and the text of the row `id`.
 pub(crate) fn row(table: &'static str, id: u32) -> Option<(&'static str, &'static str)> {
+    find_line(table, |key| Some(key.parse::<u32>().ok()?.cmp(&id)))?.split_once('\t')
+}
+
+/// The text behind the key of a line in a table that is sorted by its keys. `compare` puts a key
+/// before or after the wanted one. The search reads the file, so nothing runs at startup.
+pub(crate) fn find_line(
+    table: &'static str,
+    compare: impl Fn(&str) -> Option<Ordering>,
+) -> Option<&'static str> {
     let newline = |byte: &u8| *byte == b'\n';
     let bytes = table.as_bytes();
     let (mut low, mut high) = (0, bytes.len());
@@ -90,11 +101,11 @@ pub(crate) fn row(table: &'static str, id: u32) -> Option<(&'static str, &'stati
             .rposition(newline)
             .map_or(0, |place| place + 1);
         let end = start + bytes[start..].iter().position(newline)?;
-        let (row_id, rest) = table[start..end].split_once('\t')?;
-        match row_id.parse::<u32>().ok()?.cmp(&id) {
-            std::cmp::Ordering::Equal => return rest.split_once('\t'),
-            std::cmp::Ordering::Less => low = end + 1,
-            std::cmp::Ordering::Greater => high = start,
+        let (key, rest) = table[start..end].split_once('\t')?;
+        match compare(key)? {
+            Ordering::Equal => return Some(rest),
+            Ordering::Less => low = end + 1,
+            Ordering::Greater => high = start,
         }
     }
     None
@@ -116,6 +127,13 @@ mod tests {
         assert_eq!(row("", 2), None);
     }
 
+    #[test]
+    fn the_curves_of_this_client_are_sorted_by_name() {
+        let names: Vec<_> = CURVES.lines().map(|line| line.split('\t').next()).collect();
+        assert!(names.is_sorted_by(|before, after| before < after));
+        assert!(CURVES.is_empty() || CURVES.ends_with('\n'));
+    }
+
     /// The search needs sorted rows with three fields.
     #[test]
     fn the_files_of_this_client_are_sorted_and_have_no_raw_part() {
@@ -126,8 +144,7 @@ mod tests {
                 let fields: Vec<_> = line.split('\t').collect();
                 let id: u32 = fields[0].parse().expect("ID");
                 assert!(fields.len() == 3 && id > last, "{line}");
-                let is_marked =
-                    |place| fields[2][place + 1..].starts_with(['z', '{', '#', '/', '*']);
+                let is_marked = |place| fields[2][place + 1..].starts_with(['z', '{', '#']);
                 assert!(
                     fields[2]
                         .match_indices('$')

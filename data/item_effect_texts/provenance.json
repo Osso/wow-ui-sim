@@ -111,7 +111,7 @@
       "SpellScaling": "667a25f32e2ab866e7f02fb1e1f616fc2f1b172563c006cb0b71a337cd1c97ce"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23305,
+    "spells": 23285,
     "spells left out": {
       "$<variable>": 220,
       "$? condition": 3,
@@ -139,6 +139,7 @@
       "${expression}": 155,
       "amount of 0": 86,
       "amount without a scaling class": 1,
+      "effect index 0": 20,
       "empty": 1986,
       "no duration": 5,
       "no spell row": 826,
@@ -183,7 +184,7 @@
       "SpellScaling": "c4841269ef4095efdf7cb261232bdd5fd7d1ff51b6862097468d5835a7bbd024"
     },
     "source": "https://wago.tools/db2",
-    "spells": 23092,
+    "spells": 23072,
     "spells left out": {
       "$<variable>": 220,
       "$? condition": 3,
@@ -211,6 +212,7 @@
       "${expression}": 155,
       "amount of 0": 86,
       "amount without a scaling class": 1,
+      "effect index 0": 20,
       "empty": 1986,
       "no duration": 5,
       "no spell row": 819,

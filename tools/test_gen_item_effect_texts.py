@@ -17,6 +17,7 @@ CSV_FILES = {
 2,Lasts for $M4s-$d.
 3,Takes $1s2x damage.
 4,Heals for $sp.
+5,Deals $1s0 damage.
 """,
     "SpellDuration": "ID,Duration\n9,60000\n",
     "SpellRadius": "ID,Radius\n",
@@ -54,17 +55,22 @@ class TokenTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(effect_text(cache).certain_text(4), ("", "$s"))
 
+    def test_a_text_with_the_effect_index_0_is_left_out(self):
+        with tempfile.TemporaryDirectory() as cache:
+            self.assertEqual(effect_text(cache).certain_text(5), ("", "effect index 0"))
+
 
 class CommittedTextTest(unittest.TestCase):
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""
+        lost_index = re.compile(r"(?:\}|\$#\d+[smoSMO])\d")
         paths = sorted(OUTPUT.glob("*-spells.tsv")) + sorted(OUTPUT.glob("*-learn.tsv"))
         self.assertEqual({path.stem.split("-")[0] for path in paths}, CLIENTS)
         for path in paths:
             for row in path.read_text().splitlines():
                 text = row.split("\t")[2]
                 self.assertNotIn("$", MARKED.sub("", text), f"{path.name} {row}")
-                self.assertIsNone(re.search(r"\}\d", text), f"{path.name} {row}")
+                self.assertIsNone(lost_index.search(text), f"{path.name} {row}")
 
 
 if __name__ == "__main__":

@@ -44,7 +44,7 @@ AVERAGE_CLIENTS = {"retail", "ptr"}
 EXACT_EFFECTS, EXACT_AURAS = {"915"}, {"2342"}
 AMOUNTS = set("smoSMO")
 # An amount that depends on a level: see spell_amounts.py.
-LEVEL_AMOUNT = r"\$(?:[*/]\d+;)?#\d+[smoSMO]"
+LEVEL_AMOUNT = r"\$#\d+[smoSMO]"
 MARKED = re.compile(
     rf"\$z|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}|\$\{{(?:[-+*/(). \d]|{LEVEL_AMOUNT})+\}}(?:\.\d)?"
 )
@@ -161,11 +161,17 @@ class EffectText(SpellText):
         """VERIFIED (answer 323): the factor changes both limits. The number for `${...}` is their
         average, with its sign and its fraction (answer 320)."""
         sign, factor, other, code, index = match.groups()
+        if index is None and match.string.startswith("0", match.end()):
+            # UNKNOWN: how the client reads `$s0`.
+            self.doubts.add("effect index 0")
         if code not in AMOUNTS:
             return super().token(spell, match, numeric)
         source, place = int(other or spell), int(index or 1) - 1
         if number := self.level_amount(source, code, place):
-            return f"${f'{sign}{factor};' if factor else ''}#{number}{code}"
+            if factor:
+                # No client has such a text, so the simulator has no mark for it.
+                self.doubts.add("factor of an amount that depends on a level")
+            return f"$#{number}{code}"
         limits = self.amount(source, code, place)
         if limits is None:
             return match[0]

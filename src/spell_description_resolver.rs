@@ -57,9 +57,20 @@ fn spell_description(
     {
         return Some(description.clone());
     }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(description) = forever_spell_description(sim, spell_id) {
+        return Some(description);
+    }
+    let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
+    let text = level_amounts::fill_level_amounts(sim, raw, item);
+    Some(resolve_text(sim, spell_id, &text, 0))
+}
+
+/// The spells of Forever whose text does not come from the shared resolver.
+#[cfg(feature = "client-wowforever")]
+fn forever_spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
     // R88h271 VERIFIED (70707): Holy Shock's English Spell row has no Holy
     // Power clause; its two amounts resolve through forever_effects.
-    #[cfg(feature = "client-wowforever")]
     if forever_effects::is_holy_shock_description(spell_id) {
         return Some(forever_effects::holy_shock_description(sim));
     }
@@ -67,22 +78,10 @@ fn spell_description(
     // Retail-oriented pass cannot resolve (own-effect triggers, $m/$M/$<..>);
     // spell them from their VERIFIED Forever rows instead. Drink uses its
     // VERIFIED template through the shared expression resolver.
-    #[cfg(feature = "client-wowforever")]
     if forever_effects::is_modeled_description(spell_id) {
         return Some(forever_effects::modeled_description(sim, spell_id));
     }
-    #[cfg(feature = "client-wowforever")]
-    if spell_id == 430 {
-        return Some(resolve_text(
-            sim,
-            spell_id,
-            forever_effects::DRINK_TEMPLATE,
-            0,
-        ));
-    }
-    let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
-    let text = level_amounts::fill_level_amounts(sim, raw, item);
-    Some(resolve_text(sim, spell_id, &text, 0))
+    (spell_id == 430).then(|| resolve_text(sim, spell_id, forever_effects::DRINK_TEMPLATE, 0))
 }
 
 /// Active-aura text is distinct from the cast description where catalogued.

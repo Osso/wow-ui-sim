@@ -4,7 +4,7 @@
 //! `tools/spell_amounts.py` writes the rows and the curves. The other clients have no rows.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::item_effect_texts::{AMOUNTS, CURVES, row};
+use crate::item_effect_texts::{AMOUNTS, CURVES, find_line, row};
 
 /// The column of a multiplier by item level. INFERRED: which slots have which column.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -225,10 +225,8 @@ fn spread(average: f32, half: f32) -> (f32, f32) {
 
 /// The value of a curve; none for a level without a row.
 fn curve_value(name: &str, level: u32) -> Option<f32> {
-    let values = CURVES
-        .lines()
-        .find_map(|line| line.strip_prefix(name)?.strip_prefix('\t'))
-        .unwrap_or_else(|| panic!("no curve {name}"));
+    let values =
+        find_line(CURVES, |key| Some(key.cmp(name))).unwrap_or_else(|| panic!("no curve {name}"));
     values.split(' ').nth(level as usize)?.parse().ok()
 }
 

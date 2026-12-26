@@ -351,17 +351,20 @@ fn check_description(level: u32, spell: u32, expected: &str) {
 fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
     check_description(90, 16629, "85,635 arcane damage");
     check_description(90, 390580, "60 Fire damage");
+    // 400 * 0.25 in `${.../5*18}`, calculated from the rows.
+    check_description(90, 430, "Restores 360 mana over 18 sec.");
 }
 
-/// Answer 322, F2: a landmine (171355) has the same amount at each level.
+/// The Stillstone Frog Trap (218106) has the same amount at each level. The number is calculated from
+/// its row with answer 322, B.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn an_item_line_has_the_scaled_amount_of_its_spell() {
     run(
         &env(),
         r#"
-        for _, line in ipairs(C_TooltipInfo.GetItemByID(171355).lines) do
-            if (line.leftText or ""):find("60 Fire damage", 1, true) then return end
+        for _, line in ipairs(C_TooltipInfo.GetItemByID(218106).lines) do
+            if (line.leftText or ""):find("10,394 physical damage", 1, true) then return end
         end
         error("no line with the amount")
         "#,
@@ -384,4 +387,6 @@ fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
 fn a_spell_text_has_the_amount_for_the_level_of_the_player() {
     check_description(1, 133, "10 to 12 Fire damage");
     check_description(90, 133, "1,374 to 1,748 Fire damage");
+    // 200 * 0.25 in `${.../5*18}`.
+    check_description(90, 430, "Restores 180 mana over 18 sec.");
 }
