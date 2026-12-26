@@ -6,8 +6,7 @@ Each widget type exposes the methods of the same type in the native client, and 
 
 - [x] Retail, PTR, Forever, Mists, Era and Anniversary give each object only the methods in the generated native list of its type and of the parents of that type.
 - [x] A type name without a list is an error (`no native method list for widget type '...'`). The exceptions are the XML intrinsics before their template is loaded and `SimpleWindow`; they use the list of their `WidgetType`.
-- [x] `ModelFFX` (parent `Model`) and `MapScene` (parent `Frame`) are native types that wowless does not list. **VERIFIED** (clean room answer 273; Era INFERRED, Anniversary treated as Era): the client creates them only at the login and character screens, and only Retail, PTR and Forever have `MapScene`. In game `CreateFrame` raises `Unknown frame type`. `ModelFFX` adds `AddCharacterLight`, `AddLight`, `AddPetLight` and `ResetLights`; the light methods check their arguments and have no effect (3D is out of scope). `MapScene` adds `GetMaxCharacterSlotCount` (4), `GetModelDrawLayer`, `GetViewInsets`, `SetModelDrawLayer` and `SetViewInsets`; the insets and the layer are kept.
-- [x] `UiCamera` and `TaxiRouteFrame` are XML tags without a frame type on every client; `CreateFrame` rejects them. **INFERRED:** an XML element of a type that the client cannot create makes no frame and is logged as `Unable to create frame type`, without a Lua error.
+- [x] `ModelFFX`, `MapScene`, `UiCamera` and `TaxiRouteFrame` follow the section below.
 - [x] `CreateFrame` rejects a name that the client does not have. Era and Anniversary have no `ArchaeologyDigSiteFrame`, `QuestPOIFrame` and `ScenarioPOIFrame`; only Retail, PTR and Forever have `RadialProgress`.
 - [x] On Retail, PTR and Forever, `CreateFrame` knows the type `Checkout` and `GetObjectType()` of that object returns `BlizzardCheckout`. **VERIFIED** (clean room answer 238). **INFERRED:** `CreateFrame("BlizzardCheckout")` fails.
 - [x] `WorldFrame` has the methods of `Frame`.
@@ -16,6 +15,21 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [x] `self-test` expects the methods of the wowless data without the rows of that list and without the rows of `widget_method_corrections.tsv`. Another absent method, an extra method and an outdated row fail. It prints each type that it does not compare.
 - [x] The methods of a type are on the index table of that type, not on each object.
 - [x] A missing method gets a row only when the native list gains it. Do not add a row for a method that the simulator had.
+
+### ModelFFX and MapScene
+
+wowless does not list these two native types. The source of each label is clean room answer 273.
+
+- [x] `ModelFFX` has the methods of `Model` and accepts `IsObjectType("Model")`. **VERIFIED** for Retail, PTR, Forever and Mists; **INFERRED** for Era.
+- [x] Its own methods are `AddCharacterLight`, `AddLight`, `AddPetLight` and `ResetLights`. **VERIFIED** for Retail and PTR. **VERIFIED** for Forever, Mists and Era that the four names exist; **INFERRED** that they are the complete list there.
+- [x] An `Add…Light` method needs an index position (nil or a number that is not negative) and a table with `point`, else it raises its usage text. **VERIFIED** for Retail; **INFERRED** for the other clients. No light is stored, because 3D is out of scope.
+- [x] `MapScene` has the methods of `Frame`, not of `Model`. **VERIFIED** for Retail.
+- [x] Its own methods are `GetMaxCharacterSlotCount`, `GetModelDrawLayer`, `GetViewInsets`, `SetModelDrawLayer` and `SetViewInsets`. **VERIFIED** for Retail and PTR; Forever has the same five names. The slot count is 4 (**VERIFIED** for Retail). A new object has the layer `ARTWORK`, the sublayer 0 and the insets 0, 0, 0, 0 (**VERIFIED**).
+- [x] `SetModelDrawLayer(nil)` is an error (**VERIFIED**). The error text is ours; the native text is **UNKNOWN**.
+- [x] The client creates both types only at the login and character screens. **VERIFIED** for `ModelFFX` on Retail, PTR, Forever and Mists, and for `MapScene` on Retail, PTR and Forever. Mists has no `MapScene` (**VERIFIED**), and Era has none (**INFERRED**). The screen rule of Era is **UNKNOWN**; the simulator uses the same rule there. Anniversary and Wrath were not examined (**UNKNOWN**) and are treated as Era.
+- [x] In game, `CreateFrame` raises `Unknown frame type`. **VERIFIED** for Retail; **INFERRED** for the other clients.
+- [x] No client creates `UiCamera` or `TaxiRouteFrame`; `CreateFrame` rejects them. **VERIFIED** for Retail, PTR, Forever and Mists that they are not frame types; **INFERRED** for Era.
+- [x] An XML element of a type that the client cannot create makes no frame and no Lua error, and the simulator logs `Unable to create frame type: <name>`. **INFERRED**.
 
 ## How it works
 
