@@ -179,8 +179,9 @@ fn clear_lines_hides_the_rows_and_new_text_shows_them() {
     );
 }
 
-/// Clean room answer 245: VERIFIED on Retail and Forever, INFERRED on PTR.
-#[cfg(modern_retail_api)]
+/// Clean room answer 336: VERIFIED on Retail, PTR, Forever and Mists, INFERRED on Era and
+/// Anniversary. Wrath is unknown.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn a_row_that_lua_hides_adds_no_height() {
     env_with(
@@ -194,4 +195,70 @@ fn a_row_that_lua_hides_adds_no_height() {
         assert(RowSource:GetHeight() < before, before .. " " .. RowSource:GetHeight())
         "#,
     );
+}
+
+const LEFT: &str = "a left text that is longer than the title";
+const RIGHT: &str = "a right text that is longer than the title";
+
+/// The widths of `RowSource` after `source` and of `RowTarget` after `target`.
+fn widths(source: &str, target: &str) -> (f64, f64) {
+    env_with(&format!(
+        r#"
+        local function width(tip, fill)
+            tip:AddLine("title")
+            fill(tip)
+            tip:Show()
+            return tip:GetWidth()
+        end
+        SourceWidth = width(RowSource, function(tip) {source} end)
+        TargetWidth = width(RowTarget, function(tip) {target} end)
+        "#
+    ))
+    .eval("return SourceWidth, TargetWidth")
+    .unwrap()
+}
+
+/// Clean room answer 336, as for the height: a hidden side adds no width and no space
+/// between the columns.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_side_that_lua_hides_adds_no_width() {
+    let double = format!("tip:AddDoubleLine('{LEFT}', '{RIGHT}')");
+    let hide = |sides: &str| format!("{double} {sides}");
+    for (sides, same_as) in [
+        (
+            "RowSourceTextRight2:Hide()",
+            format!("tip:AddLine('{LEFT}')"),
+        ),
+        (
+            "RowSourceTextLeft2:Hide()",
+            format!("tip:AddDoubleLine('', '{RIGHT}')"),
+        ),
+        (
+            "RowSourceTextLeft2:Hide() RowSourceTextRight2:Hide()",
+            String::new(),
+        ),
+    ] {
+        let (source, target) = widths(&hide(sides), &same_as);
+        assert!((source - target).abs() < 0.01, "{sides}: {source} {target}");
+        let (_, both) = widths("", &double);
+        assert!(source < both, "{sides}: {source} {both}");
+    }
+}
+
+/// Clean room answer 336: the layout does not read the shown flag of a wrapped row.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_wrapped_row_that_lua_hides_keeps_its_width() {
+    env_with(&format!(
+        r#"
+        RowSource:AddLine("{LEFT}", 1, 1, 1, true)
+        RowSource:Show()
+        local before = RowSource:GetWidth()
+        RowSourceTextLeft1:Hide()
+        RowSource:Show()
+        local after = RowSource:GetWidth()
+        assert(math.abs(after - before) < 0.01, before .. " " .. after)
+        "#
+    ));
 }

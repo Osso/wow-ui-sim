@@ -394,28 +394,18 @@ fn native_line_width(
     right: bool,
     fonts: &mut WowFontSystem,
 ) -> f32 {
-    if if right {
-        td.right_line_is_hidden(&state.widgets, index)
-    } else {
-        td.left_line_is_hidden(&state.widgets, index)
-    } {
-        return 0.0;
-    }
     let font = native_line_font(state, td, index, right);
-    let text = td
-        .row(&state.widgets, index, right)
-        .text
-        .unwrap_or_default();
+    let text = td.width_text(&state.widgets, index, right);
     fonts.measure_markup_width(text, &font.face()) * font.scale
 }
 
+/// The space between two columns that both show text. A row with one column has none
+/// (clean room answer 336; Wrath AddDoubleLine shows each column only for nonempty text).
 pub fn tooltip_column_gap(left: &str, right: Option<&str>, effective_scale: f32) -> f32 {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        return DOUBLE_LINE_GAP;
-    }
-    // Wrath AddDoubleLine shows each column only for nonempty text.
     if left.is_empty() || right.is_none_or(str::is_empty) {
         0.0
+    } else if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        DOUBLE_LINE_GAP
     } else {
         WRATH_DOUBLE_LINE_GAP * effective_scale
     }
@@ -437,36 +427,11 @@ pub fn measure_tooltip_content_width(
     }
     for (i, line) in td.lines.iter().enumerate() {
         let face = tooltip_face(tooltip_line_font_size(i), rule);
-        let native = matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-        );
-        let left = td.row(widgets, i, false).text.unwrap_or_default();
-        let right = td.row(widgets, i, true).text;
-        let left_w = if native && td.left_line_is_hidden(widgets, i) {
-            0.0
-        } else {
-            font_system.measure_markup_width(left, &face)
-        };
-        let right_w = if native && td.right_line_is_hidden(widgets, i) {
-            0.0
-        } else {
-            right.map_or(0.0, |text| font_system.measure_markup_width(text, &face))
-        };
-        let line_width = if right_w > 0.0 {
-            left_w
-                + right_w
-                + if native && left_w == 0.0 {
-                    0.0
-                } else {
-                    td.double_column_reservation(left, line.wrap)
-                }
-        } else {
-            left_w
-        };
-        let has_width_text =
-            tooltip_line_has_width_text(left, right) && (!native || left_w > 0.0 || right_w > 0.0);
+        let [left, right] = [false, true].map(|right| td.width_text(widgets, i, right));
+        let line_width = font_system.measure_markup_width(left, &face)
+            + font_system.measure_markup_width(right, &face)
+            + tooltip_column_gap(left, Some(right), 1.0);
+        let has_width_text = tooltip_line_has_width_text(left, right);
         if line.wrap && td.shrink_to_fit_wrapped {
             if has_width_text {
                 wrapped_only_max_width = wrapped_only_max_width.max(line_width);
@@ -495,10 +460,9 @@ fn tooltip_has_wrapped_lines(td: &crate::lua_api::tooltip::TooltipData) -> bool 
     td.lines.iter().any(|line| line.wrap)
 }
 
-fn tooltip_line_has_width_text(left: &str, right: Option<&str>) -> bool {
-    [Some(left), right]
+fn tooltip_line_has_width_text(left: &str, right: &str) -> bool {
+    [left, right]
         .into_iter()
-        .flatten()
         .any(|text| !tooltip_visible_text(text).trim().is_empty())
 }
 

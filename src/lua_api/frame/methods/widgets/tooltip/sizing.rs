@@ -9,7 +9,7 @@ use crate::lua_api::tooltip::{
     attachment_width_groups,
 };
 use crate::render::font::{LineRule, line_height};
-use crate::tooltip_measure::tooltip_line_rule;
+use crate::tooltip_measure::{tooltip_column_gap, tooltip_line_rule};
 
 const TOOLTIP_PADDING_H: f32 = 12.0;
 const TOOLTIP_PADDING_V: f32 = 12.0;
@@ -369,23 +369,11 @@ fn estimated_native_content_width(
         .lines
         .iter()
         .enumerate()
-        .map(|(index, line)| {
-            let left = if td.left_line_is_hidden(widgets, index) {
-                0.0
-            } else {
-                estimated_side_width(td, widgets, index, false)
-            };
-            let right = if td.right_line_is_hidden(widgets, index) {
-                0.0
-            } else {
-                estimated_side_width(td, widgets, index, true)
-            };
-            crate::lua_api::tooltip::TooltipWidthRow {
-                reserved: line.inset + reservations[index].width(),
-                left,
-                right,
-                hidden: td.left_line_is_hidden(widgets, index),
-            }
+        .map(|(index, line)| crate::lua_api::tooltip::TooltipWidthRow {
+            reserved: line.inset + reservations[index].width(),
+            left: estimated_side_width(td, widgets, index, false),
+            right: estimated_side_width(td, widgets, index, true),
+            hidden: td.left_line_is_hidden(widgets, index),
         })
         .collect();
     td.select_content_width(&rows, |index, assigned| rows[index].left.min(assigned))
@@ -398,10 +386,8 @@ fn estimated_side_width(
     index: usize,
     right: bool,
 ) -> f32 {
-    let text = td.row(widgets, index, right).text;
-    text.map_or(0.0, |text| {
-        estimated_text_width(text, tooltip_line_font_size(index))
-    })
+    let text = td.width_text(widgets, index, right);
+    estimated_text_width(text, tooltip_line_font_size(index))
 }
 
 fn wrapped_min_width(td: &TooltipData) -> f32 {
@@ -420,18 +406,10 @@ fn estimated_line_width(
     widgets: &crate::widget::WidgetRegistry,
     index: usize,
 ) -> f32 {
-    let native = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    );
-    let (left, right) = estimated_visible_widths(td, widgets, index, native);
-    let gap = if right == 0.0 || (native && left == 0.0) {
-        0.0
-    } else {
-        let left = td.row(widgets, index, false).text.unwrap_or_default();
-        td.double_column_reservation(left, line.wrap)
-    };
-    let text_width = left + right + gap;
+    let [left, right] = [false, true].map(|right| td.width_text(widgets, index, right));
+    let text_width = estimated_side_width(td, widgets, index, false)
+        + estimated_side_width(td, widgets, index, true)
+        + tooltip_column_gap(left, Some(right), 1.0);
     let text_width = match td.data_word_wrap_min_width.filter(|_| line.wrap) {
         Some(width) => text_width.min(td.custom_word_wrap_min_width.unwrap_or(width)),
         None => text_width,
@@ -441,25 +419,6 @@ fn estimated_line_width(
     } else {
         text_width
     }
-}
-
-fn estimated_visible_widths(
-    td: &TooltipData,
-    widgets: &crate::widget::WidgetRegistry,
-    index: usize,
-    native: bool,
-) -> (f32, f32) {
-    let left = if native && td.left_line_is_hidden(widgets, index) {
-        0.0
-    } else {
-        estimated_side_width(td, widgets, index, false)
-    };
-    let right = if native && td.right_line_is_hidden(widgets, index) {
-        0.0
-    } else {
-        estimated_side_width(td, widgets, index, true)
-    };
-    (left, right)
 }
 
 fn estimated_text_width(text: &str, font_size: f32) -> f32 {

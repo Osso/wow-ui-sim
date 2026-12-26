@@ -10,7 +10,7 @@ The [Retail PerformanceBar query system](performance-bar-queries.md) records the
 
 ### GameTooltip minimum width and FontString pairs
 
-[GameTooltip methods](../../specs/game-tooltip-methods.md) records R88n.7 for Retail 12.1.5.70688. **VERIFIED (R88n.7):** Retail `GetMinimumWidth` uses `Usage: local width, forced = self:GetMinimumWidth()` and returns the stored width number followed by the stored forced boolean; constructor defaults are `0` and `false`. **VERIFIED (simulator source):** `SetMinimumWidth` stores both fields, and `TooltipData::row_wraps`, `double_column_reservation` and `select_content_width` already read the forced flag.
+[GameTooltip methods](../../specs/game-tooltip-methods.md) records R88n.7 for Retail 12.1.5.70688. **VERIFIED (R88n.7):** Retail `GetMinimumWidth` uses `Usage: local width, forced = self:GetMinimumWidth()` and returns the stored width number followed by the stored forced boolean; constructor defaults are `0` and `false`. **VERIFIED (simulator source):** `SetMinimumWidth` stores both fields, and `TooltipData::row_wraps` and `select_content_width` already read the forced flag.
 
 **VERIFIED (simulator history, `b6a107994`):** `ACTIVE` selects the new Retail path; PTR, Forever, Mists and Wrath keep their pre-lane getter and `AddFontStrings` behavior. This preserves simulator behavior and does not claim native parity for those profiles. The API test module is optional, Retail 12.1.5-only, and requires `forbidden-aspects`.
 

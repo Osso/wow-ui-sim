@@ -12,7 +12,8 @@ content changes before the measurement). Native evidence: WM63-L23 section 2 and
 
 - [x] A wrapped row contributes its intrinsic left text width plus the row inset
       and its attachment width reservation, capped at the custom wrap value, or at
-      230.4 when no custom value is stored.
+      230.4 when no custom value is stored. A hidden left FontString still counts
+      (clean room answer 336: VERIFIED on Retail and PTR).
 - [x] The selected content width is the largest wrapped contribution together with
       `SetMinimumWidth`, so short wrapped-only content stays narrow.
 - [x] A custom wrap value is a cap, not a floor: it never widens wrapped-only

@@ -205,14 +205,11 @@ impl TooltipLine {
     }
 }
 
-/// The clients on which only a row with a shown left FontString adds height (clean room
-/// answer 245: VERIFIED on Forever and Retail, INFERRED on PTR).
-pub const fn hidden_rows_have_no_height() -> bool {
+/// The clients whose layout reads the shown flag of the row FontStrings (clean room answer
+/// 336: VERIFIED on Retail, PTR, Forever and Mists, INFERRED on Era and Anniversary).
+pub const fn layout_skips_hidden_rows() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
+    !matches!(ACTIVE, ClientProfile::Wrath)
 }
 
 /// State for a GameTooltip frame.
@@ -277,7 +274,7 @@ pub struct TooltipData {
 pub(crate) struct TooltipWidthRow {
     /// Stored row inset plus the row's attachment width reservation.
     pub(crate) reserved: f32,
-    /// Measured intrinsic left text width; zero when the row is hidden.
+    /// Measured intrinsic left text width; zero when a row without wrap is hidden.
     pub(crate) left: f32,
     /// Measured intrinsic right text width; zero when absent or hidden.
     pub(crate) right: f32,
@@ -368,7 +365,26 @@ impl TooltipData {
         widgets: &crate::widget::WidgetRegistry,
         index: usize,
     ) -> bool {
-        hidden_rows_have_no_height() && self.left_line_is_hidden(widgets, index)
+        layout_skips_hidden_rows() && self.left_line_is_hidden(widgets, index)
+    }
+
+    /// The text of a row side that can add width: a hidden side of a row without wrap adds
+    /// none. The layout does not read the shown flag of a wrapped row (answer 336).
+    pub(crate) fn width_text<'a>(
+        &'a self,
+        widgets: &'a crate::widget::WidgetRegistry,
+        index: usize,
+        right: bool,
+    ) -> &'a str {
+        let hidden = if right {
+            self.right_line_is_hidden(widgets, index)
+        } else {
+            self.left_line_is_hidden(widgets, index)
+        };
+        if hidden && layout_skips_hidden_rows() && !self.row_wraps(index) {
+            return "";
+        }
+        self.row(widgets, index, right).text.unwrap_or_default()
     }
 
     pub fn right_line_is_hidden(
@@ -380,20 +396,6 @@ impl TooltipData {
             .get(index)
             .and_then(|id| widgets.get(*id))
             .is_some_and(|line| !line.visible)
-    }
-
-    pub(crate) fn double_column_reservation(&self, left: &str, wrap: bool) -> f32 {
-        if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-        ) && !self.force_min_width
-            && !wrap
-        {
-            if left.is_empty() { 0.0 } else { 38.4 }
-        } else {
-            20.0
-        }
     }
 
     /// WM63 L23 section 2: the stored row wrap flag, or every row when a forced
@@ -436,7 +438,7 @@ impl TooltipData {
         if self.shrink_to_fit_wrapped && !self.force_min_width {
             let mut fitted = floor;
             for (index, row) in rows.iter().enumerate() {
-                if row.hidden || !self.row_wraps(index) {
+                if !self.row_wraps(index) {
                     continue;
                 }
                 let assigned = (width - row.reserved).max(0.0);

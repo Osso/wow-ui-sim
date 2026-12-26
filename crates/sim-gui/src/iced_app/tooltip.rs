@@ -6,7 +6,7 @@ use iced::{Point, Rectangle, Size};
 
 use super::quad_builders::color_with_alpha;
 use wow_ui_sim::lua_api::SimState;
-use wow_ui_sim::lua_api::tooltip::{TooltipRow, hidden_rows_have_no_height};
+use wow_ui_sim::lua_api::tooltip::{TooltipRow, layout_skips_hidden_rows};
 use wow_ui_sim::render::QuadBatch;
 use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height};
 use wow_ui_sim::render::glyph::{
@@ -45,6 +45,18 @@ pub struct TooltipLineRender {
     /// Retail/PTR assigned width of a wrapped left FontString, which excludes
     /// the row inset and attachment reservation (WM63 L23).
     pub left_width: Option<f32>,
+}
+
+impl TooltipLineRender {
+    /// The painted space between the columns, as the layout reserves it.
+    fn column_gap(&self, effective_scale: f32) -> f32 {
+        let left = if self.left_hidden {
+            ""
+        } else {
+            &self.left_text
+        };
+        tooltip_column_gap(left, self.right_text.as_deref(), effective_scale)
+    }
 }
 
 pub struct TooltipTextSegmentRender {
@@ -420,7 +432,7 @@ fn emit_tooltip_lines(
                 .map(|offset| offset * eff_scale),
         );
 
-        if !(line.left_hidden && hidden_rows_have_no_height()) {
+        if !(line.left_hidden && layout_skips_hidden_rows()) {
             y += line_height + data.line_spacing * eff_scale;
         }
     }
@@ -486,7 +498,7 @@ fn emit_tooltip_line(
         .as_ref()
         .map(|t| tr.font_sys.measure_markup_width(t, &face));
 
-    let gap = tooltip_column_gap(&line.left_text, line.right_text.as_deref(), eff_scale);
+    let gap = line.column_gap(eff_scale);
     let left_width = match (line.left_width, right_width) {
         (Some(assigned), _) => assigned * eff_scale,
         (None, Some(rw)) if rw > 0.0 => (placement.width - rw - gap).max(0.0),
@@ -552,7 +564,7 @@ fn emit_right_tooltip_text(
     font_size: f32,
 ) {
     let effective_scale = font_size / line.font_size;
-    let gap = tooltip_column_gap(&line.left_text, line.right_text.as_deref(), effective_scale);
+    let gap = line.column_gap(effective_scale);
     let right_x = placement.x + left_width + gap;
     let right_w = (placement.width - left_width - gap).max(0.0);
     let right_bounds = tooltip_line_bounds(right_x, placement.y, right_w, placement.height);
