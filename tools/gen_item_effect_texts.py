@@ -20,6 +20,7 @@ import argparse
 import collections
 import json
 import re
+import struct
 from pathlib import Path
 
 from classic_db2 import SpellText, Tables, arithmetic, number, strip_conditionals
@@ -97,7 +98,9 @@ class EffectText(SpellText):
         if points is None or duration is None:
             return None
         period = float(self.effects[(spell, index)]["EffectAuraPeriod"]) or self.default_period
-        return tuple(float(int(limit * duration / period)) for limit in points)
+        return tuple(
+            float(int(single(single(limit * duration) / period))) for limit in points
+        )
 
     def value(self, spell, code, index):
         if code in "so":
@@ -166,6 +169,11 @@ class EffectText(SpellText):
         if self.doubts:
             return "", min(self.doubts)
         return text, "" if text else "empty"
+
+
+def single(value):
+    """INFERRED: the client multiplies in 32 bits, so that 2.8 (stored as 2.79999995) * 25 is 70."""
+    return struct.unpack("f", struct.pack("f", value))[0]
 
 
 def grouped(text):

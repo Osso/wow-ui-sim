@@ -40,7 +40,7 @@ VERIFIED on Retail, Mists and Forever by clean room answer 317; INFERRED on the 
 - [ ] Only `$s`, `$m`, `$o`, `$c`, `$p`, their capitals and `${...}` are amounts. Times, charges, radii, values of the player and numbers typed in the text stay as they are.
 - [ ] `${...}` below 1000 is a whole number; `${...}.N` has N decimals.
 - [ ] `$s` and `$o` with a spread: the average on Retail and PTR; `INT_SPELL_POINTS_SPREAD_TEMPLATE` with both limits elsewhere. On Forever `tooltipPointsShowMinAndMax` off gives the average.
-- [ ] `$o` is amount * duration / period, cut to an integer, without whole ticks. A row without a period has 5200 ms on Retail, PTR and Forever, and 5000 ms elsewhere.
+- [ ] `$o` is amount * duration / period, cut to an integer, without whole ticks. The calculation is in 32 bits (INFERRED). A row without a period has 5200 ms on Retail, PTR and Forever, and 5000 ms elsewhere.
 
 The generated texts mark an amount of 1000 or more as `${14000}` and a spread as `${280:360}`; `src/spell_description_resolver/amount_text.rs` writes both.
 

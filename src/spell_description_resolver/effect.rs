@@ -57,8 +57,10 @@ impl Effect {
             .abs()
     }
 
-    /// VERIFIED (answer 317): no whole ticks, and the total is cut to an integer.
+    /// VERIFIED (answer 317): no whole ticks, and the total is cut to an integer. INFERRED: in
+    /// 32 bits, as the amounts of the tables, so that 2.8 * 25 is 70 and not 69.
     pub(super) fn periodic_total(&self, sim: &SimState, duration: f64) -> Option<f64> {
-        Some((self.amount(sim) * duration / self.period?).trunc())
+        let total = self.amount(sim) as f32 * duration as f32 / self.period? as f32;
+        Some(f64::from(total.trunc()))
     }
 }
