@@ -69,3 +69,32 @@ fn a_copied_tooltip_shows_the_present_rows_in_its_own_font_strings() {
     });
     assert_ne!(ids[0], ids[1]);
 }
+
+/// No `ClearLines` comes between the two rows.
+#[test]
+fn a_title_over_a_double_row_empties_the_old_right_font_string() {
+    env_with(
+        r#"
+        RowSource:AddDoubleLine("left", "right")
+        assert(RowSourceTextRight1:GetText() == "right")
+        RowSource:SetText("alone")
+        assert(RowSourceTextLeft1:GetText() == "alone")
+        assert(not RowSourceTextRight1:GetText(), RowSourceTextRight1:GetText())
+        "#,
+    );
+}
+
+/// The size follows at the next layout (docs/specs/tooltip-layout-timing.md).
+#[test]
+fn show_sizes_the_tooltip_to_the_text_that_lua_gave_a_row() {
+    env_with(
+        r#"
+        RowSource:AddLine("short")
+        RowSource:Show()
+        local before = RowSource:GetWidth()
+        RowSourceTextLeft1:SetText("a text that is much longer than the first text")
+        RowSource:Show()
+        assert(RowSource:GetWidth() > before, before .. " " .. RowSource:GetWidth())
+        "#,
+    );
+}
