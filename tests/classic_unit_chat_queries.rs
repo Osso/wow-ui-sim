@@ -47,6 +47,7 @@ fn names_that_the_classic_clients_lack_stay_absent() {
     run(r#"
         assert(UnitIsMercenary == nil and UnitChromieTimeID == nil)
         assert(UnitInPartyShard == nil and UnitAlliedRaceInfo == nil)
+        assert(AcknowledgeAutoAcceptQuest == nil)
         assert(GetUnitHealthModifier('pet') == 1 and GetUnitPowerModifier('pet') == 1)
     "#);
 }
