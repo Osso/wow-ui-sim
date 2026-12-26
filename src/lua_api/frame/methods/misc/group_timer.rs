@@ -1,9 +1,11 @@
 //! Group creation, timer updates, frame/font-string registration, and quest blob methods.
 
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
-    extract_frame_id, frame_id_from_stack, get_or_create_frame_fields, table_get, table_get_static,
-    table_set, table_set_static, val_to_string,
+    borrow_state_mut, call_function_state, create_string, create_table, extract_frame_id,
+    frame_id_from_stack, get_or_create_frame_fields, table_get, table_get_static, table_set,
+    table_set_static, val_to_string,
 };
 use crate::lua_api::script_helpers::root_dispatch_values;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};

@@ -359,7 +359,8 @@ pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id
 }
 
 /// The name list: the known spells that a text can name. A recipe is not in it, and on Mists no
-/// hidden spell. A mount is.
+/// hidden spell. A mount is. Wrath reads the slots of its own spellbook.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn known_name_spells(
     sim: &crate::lua_api::state::SimState,
 ) -> impl Iterator<Item = u32> {
@@ -372,6 +373,7 @@ fn is_recipe(spell_id: u32) -> bool {
         && crate::spell_lookup::has_flag(spell_id, SpellFlag::TradeSpell)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn is_hidden(spell_id: u32) -> bool {
     #[cfg(feature = "client-mists")]
     return crate::class_spellbook::is_hidden(spell_id);

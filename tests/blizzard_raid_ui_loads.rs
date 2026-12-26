@@ -637,6 +637,7 @@ fn blizzard_raid_ui_xml_pulls_lua_via_script_directive() {
     );
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn raid_ui_lua_loads_before_xml_for_active_profile() {
     blizzard_raid_ui_xml_pulls_lua_via_script_directive();

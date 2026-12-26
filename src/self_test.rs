@@ -665,6 +665,7 @@ mod tests {
         );
     }
 
+    #[cfg(not(feature = "client-wrath"))]
     const SMALL_WOWLESS_DATA: &str = r#"
         A_Print = A_Print or function() end
         WowlessTestFailures = {}
