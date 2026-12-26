@@ -1240,7 +1240,7 @@ fn read_spell_existence_id(state: &LuaState) -> LuaResult<Option<u32>> {
         .or(resolved)
         .or_else(|| {
             if crate::client_profile::ACTIVE.has_only_known_spell_names() {
-                return None;
+                return queried_spell_by_name(state, &text);
             }
             resolve_spell_text(&text)
         }))
