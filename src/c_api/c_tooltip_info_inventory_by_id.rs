@@ -23,7 +23,7 @@
 //! the backpack range and the equipment range are UNKNOWN, and the bank is not
 //! part of the modelled carried inventory, so neither is searched.
 //!
-//! Explicit host-supplied bag-instance socket rows are copied into the shared
+//! Explicit host-supplied socket rows of the bag or worn instance are copied into the shared
 //! producer. Pinned TooltipInfoSharedDocumentation declares GemSocket as line
 //! type 3 and the original TooltipDataRules consumer renders `gemIcon` or
 //! `socketType`. Native row selection remains UNKNOWN. An equipped copy can

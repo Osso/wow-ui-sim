@@ -140,8 +140,9 @@ impl CooldownNotice {
 
     /// Send the events. VERIFIED on Retail and Mists (item 5, answer 306, C, and answers 308, E and
     /// 309, D): this order, with the action slots and `BAG_UPDATE` before the others. A used charge
-    /// has no `BAG_UPDATE`. INFERRED: PTR and Forever send `ITEM_COUNT_CHANGED` as Retail. UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the
-    /// charges; the simulator does not send it.
+    /// has no `BAG_UPDATE`. INFERRED: PTR and Forever send `ITEM_COUNT_CHANGED` as Retail.
+    /// UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the charges; the simulator does not
+    /// send it.
     pub(crate) fn publish(self, state: &mut LuaState) {
         if let Some((item_id, change)) = &self.used_item
             && let Err(error) = publish_used_item(state, *item_id, change)
