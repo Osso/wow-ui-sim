@@ -64,3 +64,46 @@ fn test_set_atlas_argument_validation_matches_retail() {
         )
         .unwrap();
 }
+
+/// Checks the size and `rawSize` of `GetAtlasInfo`, and the size that
+/// `SetAtlas` gives a texture.
+const DEFINE_ATLAS_SIZE_CHECK: &str = r##"
+    function CheckAtlasSize(hasRawSize, name, width, height, rawWidth, rawHeight)
+        local info = C_Texture.GetAtlasInfo(name)
+        assert(info.width == width and info.height == height,
+            name .. ' size ' .. info.width .. 'x' .. info.height)
+        if hasRawSize then
+            assert(info.rawSize.x == rawWidth and info.rawSize.y == rawHeight, name)
+        else
+            assert(info.rawSize == nil, name)
+        end
+        local texture = CreateFrame('Frame'):CreateTexture()
+        texture:SetAtlas(name, true)
+        assert(texture:GetWidth() == width and texture:GetHeight() == height, name)
+    end
+"##;
+
+#[test]
+fn atlas_sizes_keep_fractions_and_raw_size_is_the_member_rectangle() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(DEFINE_ATLAS_SIZE_CHECK).unwrap();
+    // Forever selects another member for the talents flash.
+    let flash_size = if cfg!(feature = "client-wowforever") {
+        "32, 41"
+    } else {
+        "16, 20.5"
+    };
+    // Only the Mists export selects the 1x member of the header corner.
+    let corner_raw_size = if cfg!(feature = "client-mists") {
+        "64, 78"
+    } else {
+        "128, 156"
+    };
+    let has = wow_ui_sim::client_profile::ACTIVE.ships_api_documentation();
+    env.exec(&format!(
+        "CheckAtlasSize({has}, 'UI-HUD-MicroMenu-SpecTalents-Mouseover', {flash_size}, 64, 82)
+         CheckAtlasSize({has}, 'UI-Frame-DiamondMetal-Header-CornerLeft', 32, 39, {corner_raw_size})
+         CheckAtlasSize({has}, 'coin-copper', 20, 20, 20, 20)"
+    ))
+    .unwrap();
+}

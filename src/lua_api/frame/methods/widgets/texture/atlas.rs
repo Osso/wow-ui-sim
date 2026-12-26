@@ -95,6 +95,7 @@ struct TextureState {
     file_data_id: Option<i64>,
     source_dimensions: Option<(u32, u32)>,
     tex_coords: [Option<(f32, f32, f32, f32)>; 2],
+    tex_coords_quad: Option<[f32; 8]>,
     tiles: [bool; 2],
     wrap_modes: [WrapMode; 2],
     slice: ((f32, f32, f32, f32), i32),
@@ -106,6 +107,7 @@ impl TextureState {
             file_data_id: frame.texture_file_data_id,
             source_dimensions: frame.texture_source_dimensions,
             tex_coords: [frame.tex_coords, frame.atlas_tex_coords],
+            tex_coords_quad: frame.tex_coords_quad,
             tiles: [frame.horiz_tile, frame.vert_tile],
             wrap_modes: frame.wrap_modes,
             slice: (frame.texture_slice_margins, frame.texture_slice_mode),
@@ -186,8 +188,12 @@ fn apply_atlas(
     if let Some((parent_id, parent_key)) = parent_info {
         let content = Some((info.file, tex_coords));
         write_button_slot(widgets, parent_id, &parent_key, content);
-        let should_show = button_texture_should_show(widgets, parent_id, &parent_key);
-        widgets.set_visible(id, should_show);
+        // The highlight keeps its shown state: the renderer draws it on hover,
+        // and a layout frame counts its rect.
+        if parent_key != "HighlightTexture" {
+            let should_show = button_texture_should_show(widgets, parent_id, &parent_key);
+            widgets.set_visible(id, should_show);
+        }
     }
 }
 
@@ -225,6 +231,13 @@ fn collect_parent_slot(widgets: &crate::widget::WidgetRegistry, id: u64) -> Opti
     Some((parent_id, parent_key.to_string()))
 }
 
+fn is_rotating_statusbar_bar(widgets: &crate::widget::WidgetRegistry, id: u64) -> bool {
+    widgets
+        .get(id)
+        .and_then(|frame| widgets.get(frame.parent_id?))
+        .is_some_and(|bar| bar.statusbar_rotates_texture && bar.statusbar_bar_id == Some(id))
+}
+
 /// Write atlas name, source texture, and atlas UVs into the child frame.
 /// When `layout.use_atlas_size` is true, also resize the frame to the slot dimensions.
 pub(crate) fn apply_atlas_to_frame(
@@ -237,11 +250,16 @@ pub(crate) fn apply_atlas_to_frame(
 ) {
     let info = lookup.info;
     let names = [Some(atlas_name), Some(info.file)];
+    let rotating_bar = is_rotating_statusbar_bar(widgets, id);
     write_texture_state(widgets, id, names, |frame| {
         frame.texture_file_data_id = None;
         frame.texture_source_dimensions = None;
         frame.tex_coords = Some(tex_coords);
         frame.atlas_tex_coords = Some(tex_coords);
+        // The quad of a rotating status bar holds the rotation, not SetTexCoord.
+        if !rotating_bar {
+            frame.tex_coords_quad = None;
+        }
         for (current, given) in frame.wrap_modes.iter_mut().zip(layout.wrap_modes) {
             *current = given.unwrap_or(*current);
         }
@@ -257,7 +275,7 @@ fn resize_to_atlas(
     id: u64,
     lookup: &crate::atlas::AtlasLookup,
 ) {
-    let (width, height) = (lookup.width() as f32, lookup.height() as f32);
+    let (width, height) = (lookup.width(), lookup.height());
     let Some(frame) = widgets.get_mut(id) else {
         return;
     };

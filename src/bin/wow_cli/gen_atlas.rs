@@ -5,17 +5,25 @@
 //!   - UiTextureAtlasElement.csv
 //!   - UiTextureAtlasMember.csv
 //!   - UiTextureAtlasElementSliceData.csv
+//!   - UiCanvas.csv
+//!   - UiTextureAtlasSet.csv (not with `--no-atlas-sets`)
 //!   - listfile.csv
 //!
 //! Generates: crates/sim-data-profile/data/atlas.rs
+//!
+//! The table has one entry for each element name, with the member the client
+//! uses, and one `hires:` entry where it has other art for high resolution.
 
+#[path = "gen_atlas_selection.rs"]
+mod selection;
 #[cfg(test)]
 #[path = "gen_atlas_tests.rs"]
 mod tests;
 
 use super::csv_util::read_csv_records;
 use super::csv_util::{parse_csv_line, wow_data_dir};
-use std::collections::HashMap;
+use selection::{Candidate, HIGH_RESOLUTION_CANVAS, PREFERRED_CANVAS};
+use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -47,13 +55,10 @@ pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         slice_data_path(&wow_data)
     };
-    let mut atlas_data = load_atlas_data(&wow_data, &listfile, &slices, options.no_atlas_sets)?;
-    if options.csv_dir.is_some() {
-        add_element_names(&mut atlas_data);
-    }
+    let atlas_data = load_atlas_data(&wow_data, &listfile, &slices, options.no_atlas_sets)?;
     let output = generate_output_files(&atlas_data, &options.output, &options.elements_output)?;
     println!(
-        "Generated {} atlas entries ({} skipped), {} element mappings",
+        "Generated {} atlas entries ({} elements with members skipped), {} element mappings",
         output.count, output.skipped, output.elem_count
     );
     println!("Output: {}", output.output_path.display());
@@ -66,6 +71,16 @@ struct AtlasData {
     elements: HashMap<u32, String>,
     slices: HashMap<u32, SliceEntry>,
     members: Vec<MemberEntry>,
+    canvases: HashMap<u32, Canvas>,
+    /// The optional atlas set the client loads next to set 0.
+    wanted_set: u32,
+}
+
+/// The screen size that art on a canvas is made for.
+#[derive(Clone, Copy)]
+struct Canvas {
+    width: u32,
+    height: u32,
 }
 
 struct GeneratedOutput {
@@ -101,61 +116,64 @@ fn load_atlas_data(
     let members = load_members(&wow_data.join("UiTextureAtlasMember.csv"))?;
     println!("  {} entries", members.len());
 
+    let canvases = load_canvases(&wow_data.join("UiCanvas.csv"))?;
+    let wanted_set = if no_atlas_sets {
+        0
+    } else {
+        load_wanted_set(&wow_data.join("UiTextureAtlasSet.csv"))?
+    };
+
     Ok(AtlasData {
         listfile,
         atlases,
         elements,
         slices,
         members,
+        canvases,
+        wanted_set,
     })
 }
 
-// Element names are public API names; committed names identify canvas variants.
-// Atlas canvas 1 can hold member canvas 2 artwork; only unpaired 2x members
-// need logical alias dimensions when their override dimensions are absent.
-fn add_element_names(data: &mut AtlasData) {
-    let default_1x_elements = collect_default_1x_elements(data);
-    let aliases: Vec<_> = data
-        .members
+fn load_canvases(path: &Path) -> Result<HashMap<u32, Canvas>, Box<dyn std::error::Error>> {
+    let records = read_csv_records(BufReader::new(File::open(path)?))?;
+    let header = parse_csv_line(records.first().ok_or("empty UiCanvas CSV")?);
+    let column = |name: &str| {
+        header
+            .iter()
+            .position(|column| column == name)
+            .ok_or_else(|| format!("UiCanvas CSV missing required column '{name}'"))
+    };
+    let (id, width, height) = (column("ID")?, column("Width")?, column("Height")?);
+    records[1..]
         .iter()
-        .filter_map(|member| {
-            let atlas = data.atlases.get(&member.atlas_id)?;
-            if atlas.set_id.is_some_and(|set| set != 1) || atlas.canvas_id != 1 {
-                return None;
-            }
-            let name = data.elements.get(&member.element_id)?;
-            if name.eq_ignore_ascii_case(&member.name)
-                || (member.canvas_id == 2 && default_1x_elements.contains(&member.element_id))
-            {
-                return None;
-            }
-            let mut alias = member.clone();
-            alias.name = name.clone();
-            if member.canvas_id == 2 {
-                if alias.override_width == 0 {
-                    alias.width /= 2;
-                }
-                if alias.override_height == 0 {
-                    alias.height /= 2;
-                }
-            }
-            Some(alias)
-        })
-        .collect();
-    data.members.extend(aliases);
+        .map(
+            |record| -> Result<(u32, Canvas), Box<dyn std::error::Error>> {
+                let fields = parse_csv_line(record);
+                let field = |index: usize| -> Result<u32, Box<dyn std::error::Error>> {
+                    Ok(fields.get(index).ok_or("short UiCanvas CSV row")?.parse()?)
+                };
+                let canvas = Canvas {
+                    width: field(width)?,
+                    height: field(height)?,
+                };
+                Ok((field(id)?, canvas))
+            },
+        )
+        .collect()
 }
 
-fn collect_default_1x_elements(data: &AtlasData) -> std::collections::HashSet<u32> {
-    data.members
+/// Set 1 if `UiTextureAtlasSet` has the row with ID 1, else set 0.
+fn load_wanted_set(path: &Path) -> Result<u32, Box<dyn std::error::Error>> {
+    let records = read_csv_records(BufReader::new(File::open(path)?))?;
+    let header = parse_csv_line(records.first().ok_or("empty UiTextureAtlasSet CSV")?);
+    let id = header
         .iter()
-        .filter(|member| {
-            member.canvas_id != 2
-                && data.atlases.get(&member.atlas_id).is_some_and(|atlas| {
-                    atlas.set_id.is_none_or(|set| set == 1) && atlas.canvas_id == 1
-                })
-        })
-        .map(|member| member.element_id)
-        .collect()
+        .position(|column| column == "ID")
+        .ok_or("UiTextureAtlasSet CSV missing required column 'ID'")?;
+    let has_set_1 = records[1..]
+        .iter()
+        .any(|record| parse_csv_line(record).get(id).is_some_and(|id| id == "1"));
+    Ok(u32::from(has_set_1))
 }
 
 fn slice_data_path(wow_data: &Path) -> std::path::PathBuf {
@@ -183,12 +201,7 @@ fn generate_output_files(
 
     write_header(&mut out)?;
     write_lookup_fn(&mut out)?;
-    let (count, skipped) = write_atlas_entries(
-        &mut out,
-        &atlas_data.members,
-        &atlas_data.atlases,
-        &atlas_data.listfile,
-    )?;
+    let (count, skipped) = write_atlas_entries(&mut out, atlas_data)?;
     write_slice_lookup(&mut out, &atlas_data.slices)?;
 
     let mut elem_out = File::create(elem_path)?;
@@ -227,18 +240,18 @@ const ATLAS_INFO_STRUCT: &[&str] = &[
     "#[derive(Debug, Clone)]",
     "pub struct AtlasInfo {",
     "    pub file: &'static str,",
-    "    pub width: u32,",
-    "    pub height: u32,",
+    "    pub width: f32,",
+    "    pub height: f32,",
+    "    /// The member rectangle in texels: not scaled, without the override.",
+    "    pub raw_size: (u32, u32),",
     "    pub left_tex_coord: f32,",
     "    pub right_tex_coord: f32,",
     "    pub top_tex_coord: f32,",
     "    pub bottom_tex_coord: f32,",
     "    pub tiles_horizontally: bool,",
     "    pub tiles_vertically: bool,",
-    "    /// `width`/`height` come from the member's OverrideWidth/Height, i.e.",
-    "    /// they are the logical (display) size already. A `-2x` entry with",
-    "    /// this set must not be halved when it stands in for a missing 1x",
-    "    /// sibling; without it the entry holds the pixel rect of the 2x art.",
+    "    /// `width`/`height` are logical sizes. This says that they come from the",
+    "    /// member's OverrideWidth/Height, not from its rectangle.",
     "    pub size_is_override: bool,",
     "}",
     "",
@@ -269,30 +282,19 @@ const ATLAS_LOOKUP_STRUCT: &[&str] = &[
     "pub struct AtlasLookup {",
     "    pub info: &'static AtlasInfo,",
     "    pub is_2x_fallback: bool,",
-    "    /// Exact logical size when the texels come from a 2x entry that has a",
-    "    /// 1x sibling; the 2x art is not always exactly twice the 1x size.",
-    "    pub logical_size: Option<(u32, u32)>,",
+    "    /// Logical size of the element when the texels come from its high",
+    "    /// resolution entry.",
+    "    pub logical_size: Option<(f32, f32)>,",
     "}",
     "",
     "impl AtlasLookup {",
-    "    pub fn width(&self) -> u32 {",
-    "        if let Some((w, _)) = self.logical_size {",
-    "            w",
-    "        } else if self.is_2x_fallback && !self.info.size_is_override {",
-    "            self.info.width / 2",
-    "        } else {",
-    "            self.info.width",
-    "        }",
+    "    pub fn width(&self) -> f32 {",
+    "        self.logical_size.map_or(self.info.width, |(width, _)| width)",
     "    }",
     "",
-    "    pub fn height(&self) -> u32 {",
-    "        if let Some((_, h)) = self.logical_size {",
-    "            h",
-    "        } else if self.is_2x_fallback && !self.info.size_is_override {",
-    "            self.info.height / 2",
-    "        } else {",
-    "            self.info.height",
-    "        }",
+    "    pub fn height(&self) -> f32 {",
+    "        self.logical_size",
+    "            .map_or(self.info.height, |(_, height)| height)",
     "    }",
     "}",
     "",
@@ -321,39 +323,14 @@ fn write_get_atlas_info_fn(out: &mut File) -> std::io::Result<()> {
 }
 
 const GET_ATLAS_INFO_FN: &[&str] = &[
+    "/// Find an element name, ignoring letter case. Member names find nothing.",
     "pub fn get_atlas_info(name: &str) -> Option<AtlasLookup> {",
-    "    let lower = name.to_lowercase();",
-    "",
-    "    if let Some(info) = ATLAS_DB.get(&lower as &str) {",
-    "        return Some(AtlasLookup {",
-    "            info,",
-    "            is_2x_fallback: false,",
-    "            logical_size: None,",
-    "        });",
-    "    }",
-    "",
-    "    if !lower.ends_with(\"-2x\") {",
-    "        let with_2x = format!(\"{lower}-2x\");",
-    "        if let Some(info) = ATLAS_DB.get(&with_2x as &str) {",
-    "            return Some(AtlasLookup {",
-    "                info,",
-    "                is_2x_fallback: true,",
-    "                logical_size: None,",
-    "            });",
-    "        }",
-    "    }",
-    "",
-    "    if let Some(base) = lower.strip_suffix(\"-2x\") {",
-    "        if let Some(info) = ATLAS_DB.get(base) {",
-    "            return Some(AtlasLookup {",
-    "                info,",
-    "                is_2x_fallback: false,",
-    "                logical_size: None,",
-    "            });",
-    "        }",
-    "    }",
-    "",
-    "    None",
+    "    let info = ATLAS_DB.get(&name.to_lowercase() as &str)?;",
+    "    Some(AtlasLookup {",
+    "        info,",
+    "        is_2x_fallback: false,",
+    "        logical_size: None,",
+    "    })",
     "}",
     "",
 ];
@@ -384,28 +361,110 @@ fn write_atlas_db_header(out: &mut File) -> std::io::Result<()> {
 
 fn write_atlas_entries(
     out: &mut File,
-    members: &[MemberEntry],
-    atlases: &HashMap<u32, AtlasEntry>,
-    listfile: &HashMap<u32, String>,
+    data: &AtlasData,
 ) -> Result<(u32, u32), Box<dyn std::error::Error>> {
     let mut count = 0u32;
     let mut skipped = 0u32;
-    let mut seen_keys = std::collections::HashSet::new();
+    let mut entries: BTreeMap<(usize, bool), String> = BTreeMap::new();
 
-    for member in members {
-        match format_atlas_entry(member, atlases, listfile, &mut seen_keys) {
-            Some(line) => {
-                writeln!(out, "    {line}")?;
-                count += 1;
-            }
-            None => {
-                skipped += 1;
-            }
+    for (element_id, candidates) in candidates_by_element(data)? {
+        let name = data.elements[&element_id].to_lowercase();
+        match element_entries(data, &name, candidates)? {
+            Some(chosen) => entries.extend(chosen),
+            None => skipped += 1,
         }
+    }
+    // Table order of the chosen members keeps regenerated tables comparable.
+    for line in entries.values() {
+        writeln!(out, "    {line}")?;
+        count += 1;
     }
 
     writeln!(out, "}};")?;
     Ok((count, skipped))
+}
+
+/// The members of each named element, in row ID order, with their table position.
+fn candidates_by_element(
+    data: &AtlasData,
+) -> Result<BTreeMap<u32, Vec<(usize, Candidate<'_>)>>, Box<dyn std::error::Error>> {
+    let mut by_element: BTreeMap<u32, Vec<_>> = BTreeMap::new();
+    for (position, member) in data.members.iter().enumerate() {
+        if !data.elements.contains_key(&member.element_id) {
+            continue;
+        }
+        let Some(atlas) = data.atlases.get(&member.atlas_id) else {
+            continue;
+        };
+        let canvas_id = match member.canvas_id {
+            0 => atlas.canvas_id,
+            id => id,
+        };
+        let canvas = data.canvases.get(&canvas_id).copied();
+        let candidate = Candidate {
+            member,
+            atlas,
+            canvas_id,
+            canvas,
+        };
+        by_element
+            .entry(member.element_id)
+            .or_default()
+            .push((position, candidate));
+    }
+    // The client keeps the order of the DB2 file. Its plain records are in
+    // ascending row ID order.
+    for members in by_element.values_mut() {
+        members.sort_by_key(|(_, candidate)| candidate.member.id);
+    }
+    Ok(by_element)
+}
+
+/// The table lines of one element, keyed for output order; `None` if the client
+/// can use no member or the chosen atlas has file ID 0.
+fn element_entries(
+    data: &AtlasData,
+    name: &str,
+    members: Vec<(usize, Candidate)>,
+) -> Result<Option<Vec<((usize, bool), String)>>, Box<dyn std::error::Error>> {
+    let mut candidates: Vec<_> = members.iter().map(|(_, candidate)| *candidate).collect();
+    selection::drop_placeholders(&mut candidates);
+    let choose = |preferred: u32| {
+        let canvas = data
+            .canvases
+            .get(&preferred)
+            .ok_or_else(|| format!("UiCanvas CSV has no canvas {preferred}"))?;
+        Ok::<_, String>(selection::choose(
+            &candidates,
+            data.wanted_set,
+            preferred,
+            canvas.height,
+        ))
+    };
+    let position = |chosen: &Candidate| {
+        members
+            .iter()
+            .find(|(_, candidate)| std::ptr::eq(candidate.member, chosen.member))
+            .map_or(0, |(position, _)| *position)
+    };
+
+    let Some(chosen) = choose(PREFERRED_CANVAS)? else {
+        return Ok(None);
+    };
+    let Some(line) = format_atlas_entry(name, &chosen, &data.listfile) else {
+        return Ok(None);
+    };
+    let mut lines = vec![((position(&chosen), false), line)];
+
+    let high_resolution = choose(HIGH_RESOLUTION_CANVAS)?.filter(|high| {
+        high.canvas_id == HIGH_RESOLUTION_CANVAS && !std::ptr::eq(high.member, chosen.member)
+    });
+    if let Some(high) = high_resolution
+        && let Some(line) = format_atlas_entry(&format!("hires:{name}"), &high, &data.listfile)
+    {
+        lines.push(((position(&high), true), line));
+    }
+    Ok(Some(lines))
 }
 
 fn write_slice_lookup(
@@ -449,61 +508,70 @@ fn atlas_slice_mode_name(mode: u8) -> Option<&'static str> {
 }
 
 fn format_atlas_entry(
-    member: &MemberEntry,
-    atlases: &HashMap<u32, AtlasEntry>,
+    key: &str,
+    chosen: &Candidate,
     listfile: &HashMap<u32, String>,
-    seen_keys: &mut std::collections::HashSet<String>,
 ) -> Option<String> {
-    let atlas = atlases.get(&member.atlas_id)?;
-    let file_path = listfile.get(&atlas.file_data_id)?;
-
-    let wow_path = normalize_atlas_path(file_path);
-    let (left, right, top, bottom) = compute_tex_coords(member, atlas);
-    let tiles_h = (member.flags & 0x4) != 0;
-    let tiles_v = (member.flags & 0x2) != 0;
-
-    let name_lower = member
-        .name
-        .to_lowercase()
-        .replace('\\', "\\\\")
-        .replace('"', "\\\"");
-
-    if !seen_keys.insert(name_lower.clone()) {
+    let atlas = chosen.atlas;
+    // File ID 0 names no file, so SetAtlas fails. A file without a listfile path
+    // keeps its member and size, and is named by its ID.
+    if atlas.file_data_id == 0 {
         return None;
     }
+    let file_path = listfile
+        .get(&atlas.file_data_id)
+        .cloned()
+        .unwrap_or_else(|| format!("filedataid/{}.blp", atlas.file_data_id));
 
-    // Use OverrideWidth/OverrideHeight for display size when non-zero,
-    // otherwise fall back to the raw atlas pixel dimensions.
-    let display_w = if member.override_width > 0 {
-        member.override_width
-    } else {
-        member.width
-    };
-    let display_h = if member.override_height > 0 {
-        member.override_height
-    } else {
-        member.height
-    };
+    let wow_path = normalize_atlas_path(&file_path);
+    Some(render_atlas_entry(key, &wow_path, chosen))
+}
 
+fn render_atlas_entry(key: &str, wow_path: &str, chosen: &Candidate) -> String {
+    let Candidate {
+        member,
+        atlas,
+        canvas,
+        ..
+    } = *chosen;
+    let (left, right, top, bottom) = compute_tex_coords(member, atlas);
+    let key = key.replace('\\', "\\\\").replace('"', "\\\"");
+    let (width, height) = logical_size(member, canvas);
+    let (raw_width, raw_height) = raw_size(member);
+    let tiles_h = (member.flags & 0x4) != 0;
+    let tiles_v = (member.flags & 0x2) != 0;
     let size_is_override = member.override_width > 0 || member.override_height > 0;
 
-    Some(format!(
-        "\"{}\" => AtlasInfo {{ file: r\"{}\", width: {}, height: {}, \
-         left_tex_coord: {:.6}, right_tex_coord: {:.6}, \
-         top_tex_coord: {:.6}, bottom_tex_coord: {:.6}, \
-         tiles_horizontally: {}, tiles_vertically: {}, size_is_override: {} }},",
-        name_lower,
-        wow_path,
-        display_w,
-        display_h,
-        left,
-        right,
-        top,
-        bottom,
-        tiles_h,
-        tiles_v,
-        size_is_override
-    ))
+    format!(
+        "\"{key}\" => AtlasInfo {{ file: r\"{wow_path}\", width: {width:?}, height: {height:?}, \
+         raw_size: ({raw_width}, {raw_height}), \
+         left_tex_coord: {left:.6}, right_tex_coord: {right:.6}, \
+         top_tex_coord: {top:.6}, bottom_tex_coord: {bottom:.6}, \
+         tiles_horizontally: {tiles_h}, tiles_vertically: {tiles_v}, \
+         size_is_override: {size_is_override} }},"
+    )
+}
+
+/// The member rectangle in texels.
+fn raw_size(member: &MemberEntry) -> (u32, u32) {
+    (member.right - member.left, member.bottom - member.top)
+}
+
+/// The override size, else the rectangle size, scaled from the member's canvas
+/// to the 1024x768 base. Without a canvas row it is not scaled. A fraction is
+/// kept.
+fn logical_size(member: &MemberEntry, canvas: Option<Canvas>) -> (f32, f32) {
+    let pick = |given: u32, rect: u32| if given > 0 { given } else { rect } as f32;
+    let (raw_width, raw_height) = raw_size(member);
+    let width = pick(member.override_width, raw_width);
+    let height = pick(member.override_height, raw_height);
+    match canvas {
+        Some(canvas) => (
+            width * 1024.0 / canvas.width as f32,
+            height * 768.0 / canvas.height as f32,
+        ),
+        None => (width, height),
+    }
 }
 
 fn normalize_atlas_path(file_path: &str) -> String {
@@ -534,13 +602,11 @@ struct AtlasEntry {
     canvas_id: u32,
 }
 
-#[derive(Clone)]
 struct MemberEntry {
+    id: u32,
     name: String,
     element_id: u32,
     atlas_id: u32,
-    width: u32,
-    height: u32,
     left: u32,
     right: u32,
     top: u32,
@@ -677,9 +743,10 @@ fn load_elements(path: &Path) -> Result<HashMap<u32, String>, Box<dyn std::error
             continue;
         }
 
-        let fields: Vec<&str> = line.split(',').collect();
+        // Names with spaces are quoted in the export.
+        let fields = parse_csv_line(&line);
         if fields.len() >= 2 {
-            let name = fields[0].to_string();
+            let name = fields[0].clone();
             let id: u32 = fields[1].parse()?;
             map.insert(id, name);
         }
@@ -760,11 +827,10 @@ fn load_members(path: &Path) -> Result<Vec<MemberEntry>, Box<dyn std::error::Err
             .into());
         }
         entries.push(MemberEntry {
+            id: fields[1].parse()?,
             name: fields[0].clone(),
             element_id: fields[9].parse()?,
             atlas_id: fields[2].parse()?,
-            width: fields[3].parse()?,
-            height: fields[4].parse()?,
             left: fields[5].parse()?,
             right: fields[6].parse()?,
             top: fields[7].parse()?,

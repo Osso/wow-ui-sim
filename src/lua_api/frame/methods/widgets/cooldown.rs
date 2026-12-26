@@ -148,7 +148,21 @@ fn ensure_countdown_font_string(state: &mut LuaState, parent_id: u64) -> Option<
     Some(child_id)
 }
 
+/// A time or a rate of a cooldown. The client does not store NaN, infinity or
+/// a value outside the 32-bit float range (answer 221). That it raises an error
+/// is INFERRED; its text is UNKNOWN.
 fn read_cooldown_number(state: &LuaState, index: i32) -> LuaResult<f64> {
+    let value = read_number(state, index)?;
+    if !value.is_finite() {
+        return Err(rilua::runtime_error("must be a finite number"));
+    }
+    if value.abs() > f64::from(f32::MAX) {
+        return Err(rilua::runtime_error("outside of expected range"));
+    }
+    Ok(value)
+}
+
+fn read_number(state: &LuaState, index: i32) -> LuaResult<f64> {
     let input = stack_val(state, index);
     #[cfg(feature = "retail-12-0-5")]
     let input = rilua::table_security::unwrap_secret(state, input)?;
@@ -189,7 +203,7 @@ fn apply_cooldown(state: &mut LuaState, id: u64) -> LuaResult<u32> {
 
 /// A `SetCooldownUNIX` time: whole seconds in the unsigned 32-bit range.
 fn read_unix_seconds(state: &LuaState, index: i32) -> LuaResult<f64> {
-    let value = read_cooldown_number(state, index)?;
+    let value = read_number(state, index)?;
     if !(0.0..=f64::from(u32::MAX)).contains(&value) {
         return Err(rilua::runtime_error(
             "outside of expected range 0 to 4294967295",

@@ -3,7 +3,7 @@
 //! same places.
 
 use crate::render::font::{LineRule, WowFontSystem, line_height};
-use crate::render::indented_wrap::drawn_line_count;
+use crate::render::indented_wrap::{drawn_line_count, wrap_limit};
 use crate::render::inline_markup::{InlineIcon, InlinePiece, split_inline_markup_with_colors};
 use sim_render::wow_markup::{InlineColorChange, QualityOverrides};
 
@@ -240,7 +240,7 @@ fn place(
     width: f32,
     height: f32,
 ) {
-    let wrap_width = spec.wrap_width - spec.line_indent(lines.len() - 1);
+    let wrap_width = wrap_limit(spec.wrap_width) - spec.line_indent(lines.len() - 1);
     let line = lines.last_mut().expect("layout keeps one line");
     if spec.word_wrap && breakable && line.width > 0.0 && line.width + width > wrap_width {
         lines.push(InlineLine::default());

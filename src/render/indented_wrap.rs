@@ -8,6 +8,16 @@ use cosmic_text::{Attrs, Buffer, FontSystem, LayoutRun, Shaping};
 
 const INDENT_SCREEN_PIXELS: f32 = 15.0;
 
+/// Two text sizes are the same within this difference: a width comes back from
+/// a scale or an anchor with a rounding error.
+pub(crate) const SIZE_TOLERANCE: f32 = 0.01;
+
+/// The width that a line of text in bounds `width` wide may take before it
+/// wraps. Measuring and drawing both wrap here.
+pub(crate) fn wrap_limit(width: f32) -> f32 {
+    width + SIZE_TOLERANCE
+}
+
 /// The indent in layout units of `pixels_per_unit` screen pixels each.
 pub fn indent_in_units(indented: bool, pixels_per_unit: f32) -> f32 {
     if indented && pixels_per_unit > 0.0 {

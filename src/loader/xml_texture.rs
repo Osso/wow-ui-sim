@@ -352,7 +352,7 @@ pub(super) fn build_texture_lua(
     if is_line {
         append_line_anchors(&mut code, texture, subst_parent_name, args);
     } else {
-        append_texture_anchors(&mut code, texture, subst_parent_name, draw_layer, args);
+        append_texture_anchors(&mut code, texture, subst_parent_name, args);
     }
     append_texture_finalize(&mut code, texture, is_mask, args);
     code
@@ -412,23 +412,20 @@ const IMMEDIATE_TEXTURE_ONLOAD_LUA: &str = r#"
         end
         "#;
 
-/// Append anchor or SetAllPoints code for a texture.
+/// VERIFIED (clean-room 227): a layer Texture or MaskTexture without a point
+/// after its XML load fills its parent, with any size, atlas or parentKey.
+/// `setAllPoints="true"` is already emitted with the tiling flags.
 fn append_texture_anchors(
     code: &mut String,
     texture: &crate::xml::TextureXml,
     parent_name: &str,
-    draw_layer: &str,
     args: &mut XmlLuaArgs,
 ) {
     if let Some(anchors) = &texture.anchors {
         let anchors = normalize_published_texture_self_key(texture, anchors);
         code.push_str(&args.anchor_code(&anchors, "tex", parent_name));
     } else if texture.set_all_points != Some(true) {
-        if texture.atlas.is_some() && texture.use_atlas_size == Some(true) {
-            append_sized_region_default(code, texture, draw_layer);
-        } else {
-            code.push_str("\n        tex:SetAllPoints(true)\n        ");
-        }
+        code.push_str("\n        tex:SetAllPoints(true)\n        ");
     }
 }
 
@@ -477,22 +474,6 @@ fn line_end_code(
     format!(
         "\n        {finish}(tex, {is_start}, {point}, {x}, {y}, {relative_to}, {relative_key})\n        "
     )
-}
-
-// Anonymous button background/highlight layers act as the button skin.
-// A separately published region (e.g. the LFG category Cover) keeps its atlas size.
-fn append_sized_region_default(
-    code: &mut String,
-    texture: &crate::xml::TextureXml,
-    draw_layer: &str,
-) {
-    let anonymous =
-        texture.parent_key.is_none() && texture.parent_array.is_none() && texture.name.is_none();
-    if anonymous && matches!(draw_layer, "BACKGROUND" | "HIGHLIGHT") {
-        code.push_str("\n        if parent:IsObjectType('Button') then tex:SetAllPoints(true) else tex:SetPoint('CENTER') end\n        ");
-    } else {
-        code.push_str("\n        tex:SetPoint('CENTER')\n        ");
-    }
 }
 
 /// Own parentKey is published immediately before these anchors are emitted.

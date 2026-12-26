@@ -155,7 +155,7 @@ fn layer2_atlas_db_returns_scroll_bar_entries() {
     assert!(up.is_some(), "Atlas DB should have scroll up button entry");
     let up = up.unwrap();
     assert!(
-        up.width() > 0 && up.height() > 0,
+        up.width() > 0.0 && up.height() > 0.0,
         "Atlas entry should have dimensions"
     );
     assert!(

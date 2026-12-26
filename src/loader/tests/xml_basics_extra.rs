@@ -1157,3 +1157,160 @@ fn test_xml_fontstring_zero_height_uses_text_height() {
         "FontString XML labels with explicit zero height should use their measured text height",
     );
 }
+
+const IMPLIED_ANCHOR_XML: &str = r#"<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Texture name="ImpliedAnchorTemplate" virtual="true"><Size x="16" y="16"/></Texture>
+    <FontString name="ImpliedPlainFont" virtual="true"/>
+    <FontString name="ImpliedLeftFont" virtual="true" justifyH="LEFT"/>
+    <FontString name="ImpliedRightFont" virtual="true" justifyH="RIGHT"/>
+    <FontString name="ImpliedInheritedFont" virtual="true" inherits="ImpliedRightFont"/>
+    <Font name="ImpliedFontObject" font="Fonts\FRIZQT__.TTF" height="17"/>
+    <Font name="ImpliedSharedName" font="Fonts\FRIZQT__.TTF" height="17"/>
+    <FontString name="ImpliedSharedName" virtual="true" justifyH="LEFT" mixin="ImpliedSharedMixin"/>
+    <Frame name="ImpliedAnchorHost" parent="UIParent">
+        <Size x="80" y="30"/>
+        <Anchors><Anchor point="CENTER"/></Anchors>
+        <Layers>
+            <Layer level="ARTWORK">
+                <Texture parentKey="Atlas" atlas="groupfinder-button-cover" useAtlasSize="true"/>
+                <Texture parentKey="Sized" hidden="true"><Size x="12" y="12"/></Texture>
+                <Texture parentKey="All" setAllPoints="true"/>
+                <MaskTexture parentKey="Mask" atlas="groupfinder-button-cover" useAtlasSize="true"/>
+                <Texture parentKey="Anchored">
+                    <Size x="12" y="12"/>
+                    <Anchors><Anchor point="CENTER"/></Anchors>
+                </Texture>
+            </Layer>
+        </Layers>
+    </Frame>
+    <Button name="ImpliedAnchorButton" parent="UIParent">
+        <Size x="80" y="30"/>
+        <Anchors><Anchor point="CENTER"/></Anchors>
+        <HighlightTexture atlas="groupfinder-button-cover" useAtlasSize="true">
+            <Anchors><Anchor point="CENTER"/></Anchors>
+        </HighlightTexture>
+    </Button>
+</Ui>"#;
+
+/// Clean-room 227: a layer Texture or MaskTexture without a point fills its
+/// parent, with any size, atlas, parentKey or hidden state.
+#[test]
+fn layer_texture_without_anchors_fills_its_parent() {
+    let t = load_test_xml("layer-texture-implied-anchors", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            for _, key in ipairs({ "Atlas", "Sized", "All", "Mask" }) do
+                local region = ImpliedAnchorHost[key]
+                local point, relativeTo = region:GetPoint(1)
+                assert(region:GetNumPoints() == 2, key)
+                assert(point == "TOPLEFT" and relativeTo == ImpliedAnchorHost, key)
+                assert(region:GetPoint(2) == "BOTTOMRIGHT", key)
+                assert(region:GetWidth() == 80 and region:GetHeight() == 30, key)
+            end
+            local anchored = ImpliedAnchorHost.Anchored
+            return anchored:GetNumPoints() == 1 and anchored:GetPoint(1) == "CENTER"
+                and anchored:GetWidth() == 12
+        end)()"#,
+        "only a region without anchors should fill its parent",
+    );
+}
+
+#[test]
+fn texture_template_default_points_do_not_apply_to_plain_creation() {
+    let t = load_test_xml("template-texture-implied-anchors", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            local host = ImpliedAnchorHost
+            local region = host:CreateTexture(nil, "ARTWORK", "ImpliedAnchorTemplate")
+            assert(region:GetNumPoints() == 2 and region:GetWidth() == 80)
+            region:ClearAllPoints()
+            region:SetPoint("CENTER")
+            assert(region:GetWidth() == 16, "the template size stays stored")
+            local plain = host:CreateTexture()
+            plain:SetAtlas("groupfinder-button-cover", true)
+            return plain:GetNumPoints() == 0
+        end)()"#,
+        "only a template load should add the default points",
+    );
+}
+
+/// Clean-room 229: `SetPoint` writes its own slot only, and edge points win over
+/// `CENTER` and the stored size.
+#[test]
+fn center_added_to_template_default_points_keeps_the_parent_size() {
+    let t = load_test_xml("template-texture-three-points", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            local host = ImpliedAnchorHost
+            for _, method in ipairs({ "CreateTexture", "CreateMaskTexture" }) do
+                local region = host[method](host, nil, "ARTWORK", "ImpliedAnchorTemplate")
+                region:SetSize(20, 20)
+                region:SetPoint("CENTER")
+                local width, height = region:GetSize()
+                assert(region:GetNumPoints() == 3, method)
+                assert(width == 80 and height == 30, method)
+            end
+            return true
+        end)()"#,
+        "the two default points should still size the region",
+    );
+}
+
+/// Clean-room 230: the Font object wins over a font string template of its name.
+#[test]
+fn font_object_name_gives_no_default_point() {
+    let t = load_test_xml("font-object-implied-anchor", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            ImpliedSharedMixin = { FromTemplate = function() end }
+            for _, name in ipairs({ "ImpliedFontObject", "ImpliedSharedName" }) do
+                local region = ImpliedAnchorHost:CreateFontString(nil, "ARTWORK", name)
+                assert(region:GetNumPoints() == 0, name)
+                assert(select(2, region:GetFont()) == 17, name)
+                assert(region.FromTemplate == nil, name)
+            end
+            return true
+        end)()"#,
+        "a Font object should give its font and no point",
+    );
+}
+
+#[test]
+fn font_string_template_gives_one_point_by_justification() {
+    let t = load_test_xml("template-font-string-implied-anchor", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            local host = ImpliedAnchorHost
+            local expected = { ImpliedPlainFont = "CENTER", ImpliedLeftFont = "LEFT",
+                ImpliedRightFont = "RIGHT", ImpliedInheritedFont = "RIGHT" }
+            for template, side in pairs(expected) do
+                local region = host:CreateFontString(nil, "ARTWORK", template)
+                local point, relativeTo, relativePoint = region:GetPoint(1)
+                assert(region:GetNumPoints() == 1, template)
+                assert(point == side and relativePoint == side, template)
+                assert(relativeTo == host, template)
+                region:SetPoint("CENTER")
+                assert(region:GetNumPoints() == (side == "CENTER" and 1 or 2), template)
+            end
+            return host:CreateFontString():GetNumPoints() == 0
+        end)()"#,
+        "only a font string template should add its default point",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn button_slot_texture_uses_its_atlas_size_and_stays_shown() {
+    let t = load_test_xml("button-slot-atlas-size", IMPLIED_ANCHOR_XML);
+    t.assert_lua_true(
+        r#"(function()
+            local highlight = ImpliedAnchorButton:GetHighlightTexture()
+            local atlas = C_Texture.GetAtlasInfo("groupfinder-button-cover")
+            assert(atlas.width > 80 and atlas.height > 30, "atlas must exceed the button")
+            return highlight:IsShown() and highlight:GetNumPoints() == 1
+                and highlight:GetWidth() == atlas.width
+                and highlight:GetHeight() == atlas.height
+        end)()"#,
+        "XML useAtlasSize should size a button slot texture",
+    );
+}

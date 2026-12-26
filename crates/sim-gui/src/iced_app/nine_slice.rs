@@ -32,8 +32,8 @@ fn piece_uvs(p: &NineSlicePiece) -> Rectangle {
 
 /// Emit all four corners of a nine-slice kit.
 fn emit_corners(batch: &mut QuadBatch, bounds: Rectangle, ns: &NineSliceAtlasInfo, alpha: f32) {
-    let (left_w, right_w) = (ns.corner_tl.width as f32, ns.corner_tr.width as f32);
-    let (top_h, bottom_h) = (ns.corner_tl.height as f32, ns.corner_bl.height as f32);
+    let (left_w, right_w) = (ns.corner_tl.width, ns.corner_tr.width);
+    let (top_h, bottom_h) = (ns.corner_tl.height, ns.corner_bl.height);
 
     let tl = Rectangle::new(bounds.position(), Size::new(left_w, top_h));
     let tr = Rectangle::new(
@@ -60,8 +60,8 @@ fn emit_corners(batch: &mut QuadBatch, bounds: Rectangle, ns: &NineSliceAtlasInf
 
 /// Emit tiled horizontal edges (top and bottom) between corners.
 fn emit_horiz_edges(batch: &mut QuadBatch, bounds: Rectangle, ns: &NineSliceAtlasInfo, alpha: f32) {
-    let edge_x = bounds.x + ns.corner_tl.width as f32;
-    let edge_w = bounds.width - ns.corner_tl.width as f32 - ns.corner_tr.width as f32;
+    let edge_x = bounds.x + ns.corner_tl.width;
+    let edge_w = bounds.width - ns.corner_tl.width - ns.corner_tr.width;
     if edge_w <= 0.0 {
         return;
     }
@@ -69,7 +69,7 @@ fn emit_horiz_edges(batch: &mut QuadBatch, bounds: Rectangle, ns: &NineSliceAtla
         batch,
         Rectangle::new(
             Point::new(edge_x, bounds.y),
-            Size::new(edge_w, ns.edge_top.height as f32),
+            Size::new(edge_w, ns.edge_top.height),
         ),
         &ns.edge_top,
         alpha,
@@ -77,11 +77,8 @@ fn emit_horiz_edges(batch: &mut QuadBatch, bounds: Rectangle, ns: &NineSliceAtla
     emit_horiz_edge(
         batch,
         Rectangle::new(
-            Point::new(
-                edge_x,
-                bounds.y + bounds.height - ns.edge_bottom.height as f32,
-            ),
-            Size::new(edge_w, ns.edge_bottom.height as f32),
+            Point::new(edge_x, bounds.y + bounds.height - ns.edge_bottom.height),
+            Size::new(edge_w, ns.edge_bottom.height),
         ),
         &ns.edge_bottom,
         alpha,
@@ -96,7 +93,7 @@ fn emit_horiz_edge(batch: &mut QuadBatch, bounds: Rectangle, piece: &NineSlicePi
             bounds,
             uvs: &uvs,
             tex_path: &path,
-            tile_w: piece.width as f32,
+            tile_w: piece.width,
             tint: [1.0, 1.0, 1.0, alpha],
             blend: BlendMode::Alpha,
         },
@@ -113,19 +110,19 @@ fn emit_vert_edges(batch: &mut QuadBatch, bounds: Rectangle, ns: &NineSliceAtlas
 }
 
 fn vert_edge_strips(bounds: Rectangle, ns: &NineSliceAtlasInfo) -> Option<[Rectangle; 2]> {
-    let edge_y = bounds.y + ns.corner_tl.height as f32;
-    let edge_h = bounds.height - ns.corner_tl.height as f32 - ns.corner_bl.height as f32;
+    let edge_y = bounds.y + ns.corner_tl.height;
+    let edge_h = bounds.height - ns.corner_tl.height - ns.corner_bl.height;
     if edge_h <= 0.0 {
         return None;
     }
     Some([
         Rectangle::new(
             Point::new(bounds.x, edge_y),
-            Size::new(ns.edge_left.width as f32, edge_h),
+            Size::new(ns.edge_left.width, edge_h),
         ),
         Rectangle::new(
-            Point::new(bounds.x + bounds.width - ns.edge_right.width as f32, edge_y),
-            Size::new(ns.edge_right.width as f32, edge_h),
+            Point::new(bounds.x + bounds.width - ns.edge_right.width, edge_y),
+            Size::new(ns.edge_right.width, edge_h),
         ),
     ])
 }
@@ -143,7 +140,7 @@ fn emit_vert_edge_strip(
             bounds: strip,
             uvs: &uvs,
             tex_path: &path,
-            tile_h: piece.height as f32,
+            tile_h: piece.height,
             tint: [1.0, 1.0, 1.0, alpha],
             blend: BlendMode::Alpha,
         },
@@ -162,10 +159,10 @@ pub fn emit_nine_slice_atlas(
     emit_vert_edges(batch, bounds, ns, alpha);
 
     if let Some(ref center) = ns.center {
-        let cx = bounds.x + ns.corner_tl.width as f32;
-        let cy = bounds.y + ns.corner_tl.height as f32;
-        let cw = bounds.width - ns.corner_tl.width as f32 - ns.corner_tr.width as f32;
-        let ch = bounds.height - ns.corner_tl.height as f32 - ns.corner_bl.height as f32;
+        let cx = bounds.x + ns.corner_tl.width;
+        let cy = bounds.y + ns.corner_tl.height;
+        let cw = bounds.width - ns.corner_tl.width - ns.corner_tr.width;
+        let ch = bounds.height - ns.corner_tl.height - ns.corner_bl.height;
         if cw > 0.0 && ch > 0.0 {
             emit_piece(
                 batch,
@@ -193,12 +190,10 @@ pub fn emit_nine_slice_with_center_color(
     // Solid center fill (drawn first, behind the border pieces).
     // WoW anchors the center from TopLeftCorner.BOTTOMRIGHT to BottomRightCorner.TOPLEFT
     // with negative insets, so the fill extends under the corners to plug transparent areas.
-    let cx = bounds.x + ns.corner_tl.width as f32 - center_overlap;
-    let cy = bounds.y + ns.corner_tl.height as f32 - center_overlap;
-    let cw =
-        bounds.width - ns.corner_tl.width as f32 - ns.corner_tr.width as f32 + center_overlap * 2.0;
-    let ch = bounds.height - ns.corner_tl.height as f32 - ns.corner_bl.height as f32
-        + center_overlap * 2.0;
+    let cx = bounds.x + ns.corner_tl.width - center_overlap;
+    let cy = bounds.y + ns.corner_tl.height - center_overlap;
+    let cw = bounds.width - ns.corner_tl.width - ns.corner_tr.width + center_overlap * 2.0;
+    let ch = bounds.height - ns.corner_tl.height - ns.corner_bl.height + center_overlap * 2.0;
     if cw > 0.0 && ch > 0.0 {
         batch.push_solid(
             Rectangle::new(Point::new(cx, cy), Size::new(cw, ch)),
@@ -215,7 +210,7 @@ pub fn emit_nine_slice_with_center_color(
 mod tests {
     use super::*;
 
-    fn piece(file: &'static str, width: u32, height: u32) -> NineSlicePiece {
+    fn piece(file: &'static str, width: f32, height: f32) -> NineSlicePiece {
         NineSlicePiece {
             file,
             left: 0.0,
@@ -229,14 +224,14 @@ mod tests {
 
     fn test_nine_slice_info() -> NineSliceAtlasInfo {
         NineSliceAtlasInfo {
-            corner_tl: piece("corner_tl", 4, 5),
-            corner_tr: piece("corner_tr", 6, 5),
-            corner_bl: piece("corner_bl", 4, 7),
-            corner_br: piece("corner_br", 6, 7),
-            edge_top: piece("edge_top", 8, 3),
-            edge_bottom: piece("edge_bottom", 8, 2),
-            edge_left: piece("edge_left", 3, 8),
-            edge_right: piece("edge_right", 3, 8),
+            corner_tl: piece("corner_tl", 4.0, 5.0),
+            corner_tr: piece("corner_tr", 6.0, 5.0),
+            corner_bl: piece("corner_bl", 4.0, 7.0),
+            corner_br: piece("corner_br", 6.0, 7.0),
+            edge_top: piece("edge_top", 8.0, 3.0),
+            edge_bottom: piece("edge_bottom", 8.0, 2.0),
+            edge_left: piece("edge_left", 3.0, 8.0),
+            edge_right: piece("edge_right", 3.0, 8.0),
             center: None,
         }
     }

@@ -52,6 +52,16 @@ impl Frame {
         self.line_rule(ppu * self.effective_scale * self.text_scale as f32)
     }
 
+    /// The spacing this widget stores for a given `spacing`. A FontString stores
+    /// 0 for a negative one, also from its Font object, which keeps the negative
+    /// value itself (answer 277 a).
+    pub fn stored_line_spacing(&self, spacing: f32) -> f32 {
+        match self.widget_type {
+            WidgetType::FontString => spacing.max(0.0),
+            _ => spacing,
+        }
+    }
+
     /// The line spacing in the units of measurement, which the text scale
     /// multiplies afterwards: the text scale does not apply to the spacing
     /// (answer 213).

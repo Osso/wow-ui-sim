@@ -247,7 +247,7 @@ fn skip_matching_formatted_text(
     if !update_state.text_matches {
         return Some(false);
     }
-    if !update_state.width_is_text_auto && update_state.current_width > 0.0 {
+    if !update_state.width_is_text_auto && update_state.current_width != 0.0 {
         return Some(true);
     }
     measured_width.map(|width| (update_state.current_width - width).abs() <= 0.5)
@@ -264,7 +264,7 @@ fn ensure_intrinsic_formatted_text_width(state: &mut LuaState, id: u64) -> LuaRe
     let needs_intrinsic_width = {
         let sim = borrow_state(state)?;
         sim.widgets.get(id).is_some_and(|frame| {
-            frame.width <= 0.0 && !frame.text.as_deref().unwrap_or("").is_empty()
+            frame.width == 0.0 && !frame.text.as_deref().unwrap_or("").is_empty()
         })
     };
     if !needs_intrinsic_width {
@@ -274,7 +274,7 @@ fn ensure_intrinsic_formatted_text_width(state: &mut LuaState, id: u64) -> LuaRe
     let width = measure_text_width(state, id) as f32;
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id)
-        && frame.width <= 0.0
+        && frame.width == 0.0
     {
         frame.width = width;
     }

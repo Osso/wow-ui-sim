@@ -41,7 +41,7 @@ fn hover_gradient_uses_parent_alpha_for_both_endpoints() {
         height: 32.0,
     });
     let mut batch = QuadBatch::new();
-    append_hover_child_highlight(&mut batch, registry, registry.get(button).unwrap(), false);
+    append_hover_child_highlight(&mut batch, registry, registry.get(button).unwrap());
     let alphas: Vec<_> = batch.vertices.iter().map(|v| v.color[3]).collect();
     assert_eq!(alphas, [25, 102, 102, 25].map(texture_alpha_from_byte));
 }

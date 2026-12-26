@@ -15,6 +15,7 @@ use iced::Rectangle;
 use super::font::{LineRule, WowFontSystem, line_height, spaced_text_height};
 use super::indented_wrap::{
     IndentedTail, PlacedRun, drawn_line_count, line_x, placed_runs, second_line_start, shape_tail,
+    wrap_limit,
 };
 use super::inline_layout::InlineBlock;
 use super::shader::{BlendMode, QuadBatch};
@@ -503,7 +504,7 @@ fn shape_text_to_runs(
 
 fn text_shape_width(shape: &TextShapeRequest<'_>) -> f32 {
     if shape.word_wrap && shape.bounds_width > 0.0 {
-        shape.bounds_width
+        wrap_limit(shape.bounds_width)
     } else {
         10000.0
     }

@@ -793,17 +793,15 @@ mod tests {
         let mut mask = sliced_mask(1, bounds);
         mask.atlas = Some(name.to_string());
         // The sheet is four times wider than the entry.
-        mask.texture_source_dimensions = Some((entry.width() * 4, entry.height()));
+        mask.texture_source_dimensions =
+            Some(((entry.width() * 4.0) as u32, entry.height() as u32));
         mask.tex_coords = Some((0.25, 0.5, 0.0, 1.0));
         let mut registry = WidgetRegistry::new();
         registry.register(mask);
 
         apply_mask_texture(&mut batch, 0, bounds, &[1], &registry);
 
-        let margin = [
-            0.25 + 0.25 * 4.0 / entry.width() as f32,
-            4.0 / entry.height() as f32,
-        ];
+        let margin = [0.25 + 0.25 * 4.0 / entry.width(), 4.0 / entry.height()];
         let corner = batch.vertices[2].mask_tex_coords;
         assert!(
             (corner[0] - margin[0]).abs() < 1e-6,

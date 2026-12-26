@@ -310,3 +310,25 @@ fn the_shipped_player_is_not_a_battle_net_friend() {
     )
     .unwrap();
 }
+
+/// `FriendsFrame_BattlenetInviteByIndex` and the unit menu pass `playerGuid` on.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_player_guid_of_each_game_account_finds_its_friend() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        local friend = C_BattleNet.GetAccountInfoByID(100001)
+        for i, expected in ipairs({ "Player-1-00000100", "Player-1-00000002" }) do
+            local account = C_BattleNet.GetGameAccountInfoByID(200000 + i)
+            assert(account.playerGuid == expected, tostring(account.playerGuid))
+            assert(account.playerGuid ~= UnitGUID("player"))
+            local found = C_BattleNet.GetAccountInfoByGUID(account.playerGuid)
+            assert(found.bnetAccountID == friend.bnetAccountID)
+            assert(found.gameAccountInfo.gameAccountID == account.gameAccountID)
+        end
+        "#,
+    )
+    .unwrap();
+}

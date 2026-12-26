@@ -598,10 +598,7 @@ fn append_hover_highlight(
     ) {
         return;
     }
-    if params.pressed_frame == hovered_id
-        || frame.button_state == 1
-        || !super::button_vis::should_append_hover_highlight(params.registry, frame)
-    {
+    if !super::button_vis::should_append_hover_highlight(params.registry, frame) {
         return;
     }
 
@@ -628,7 +625,7 @@ fn append_hover_highlight_from_frame(
     let Some(&highlight_id) = frame.children_keys.get("HighlightTexture") else {
         return;
     };
-    let Some(highlight) = registry.get(highlight_id) else {
+    let Some(highlight) = registry.get(highlight_id).filter(|region| region.visible) else {
         return;
     };
     append_texture_hover_highlight(batch, registry, highlight);

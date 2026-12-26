@@ -5,10 +5,12 @@
 ## What it must do
 
 - [x] Nonzero spacing moves the second glyph baseline by one spacing unit while leaving the first unchanged; zero spacing retains the existing output.
+- [ ] A FontString stores 0 for a negative spacing from `SetSpacing`, from its XML attribute and from its Font object, without an error. The Font object keeps the negative value (**VERIFIED** Mists and Retail, answer 277 (a); **INFERRED** the other clients). A negative XML `spacing` on a Font object is **UNKNOWN** and stays as given.
 - [x] `GetStringHeight` and auto text height add spacing only between lines; single-line height stays unchanged.
 - [x] Explicit newlines and wrapped lines use the same spacing policy; text scale does not scale the spacing (answer 213).
 - [x] `GetNumLines` counts layout lines rather than treating spacing as extra lines, including without an attached font system.
 - [x] Rendering and text-height/line-count measurement wrap at the local resolved span when opposing horizontal anchors constrain the FontString, even if its stored width was automatically measured from text. A single-anchor text-derived width remains unconstrained. `GetLineHeight` uses the same simulator line metric as `GetStringHeight` so consumer max-line budgets fit complete lines. INFERRED from the original SpellBookItem, CommunitiesListEntry and MountJournal XML/Lua consumers; exact native glyph and line-height metrics remain unknown.
+- [ ] A text in exactly its own width keeps all words on one line at every UI scale: `GetNumLines`, `IsTruncated`, the drawn glyphs and inline icons use the one limit of `wrap_limit` (`src/render/indented_wrap.rs`), the width plus 0.01 layout units (screen pixels when drawn). A wider text wraps.
 - [ ] A change of the UI scale or the screen size measures the auto height of every anchored wrapped text again (`tests/wrap_display_change.rs`).
 - [x] Segmented, colored FontString text applies spacing when wrapping to another line.
 - [x] The regular glyph-layout cache keys spacing, stores spaced line coordinates and total height, and receives spacing scaled by the FontString effective scale.
@@ -73,4 +75,4 @@ Independent verification of the earlier renderer/measurement scope reused the si
 
 ## Untested / out of scope
 
-Exact native spacing units, negative-spacing clamping, EditBox and SimpleHTML rendering, tooltip/message-frame spacing semantics, later live `FontObject` mutation, FontObject graph propagation, precedence of local spacing set before a later `SetFontObject`, and full GUI visual parity are not established. `SetSpacing` is shared in the method registration path, but the documented/rendered proof here is bounded to `FontString`; it does not assign this behavior to `MessageFrame`.
+Exact native spacing units, EditBox and SimpleHTML rendering, tooltip/message-frame spacing semantics, later live `FontObject` mutation, FontObject graph propagation, precedence of local spacing set before a later `SetFontObject`, and full GUI visual parity are not established. `SetSpacing` is shared in the method registration path, but the documented/rendered proof here is bounded to `FontString`; it does not assign this behavior to `MessageFrame`.

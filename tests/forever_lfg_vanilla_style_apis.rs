@@ -121,7 +121,10 @@ fn listing_category_buttons_fit_the_original_category_view() {
                 button:Layout()
                 local name = C_LFGList.GetLfgCategoryInfo(button.categoryID).name
                 assert(button.Label:GetText() == name and button.Label:IsVisible(), name)
-                assert(button:GetHeight() >= button.Cover:GetHeight(), name)
+                -- Clean-room 227: Cover fills the button. The hover art, 418x67, sizes it.
+                assert(math.abs(button:GetWidth() - 418) < 0.5, name .. button:GetWidth())
+                assert(math.abs(button:GetHeight() - 67) < 0.5, name .. button:GetHeight())
+                assert(button.Cover:GetNumPoints() == 2, name)
                 assert(button:GetTop() <= view:GetTop() and button:GetBottom() >= view:GetBottom(), name)
                 if previousBottom then assert(button:GetTop() <= previousBottom, name) end
                 seen[name] = true

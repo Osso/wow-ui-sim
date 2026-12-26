@@ -729,6 +729,7 @@ pub(super) fn set_spacing(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     frame.own_font_property(crate::widget::FontProperties::SPACING);
+    let spacing = frame.stored_line_spacing(spacing);
     if frame.text_line_spacing == spacing {
         return Ok(0);
     }
