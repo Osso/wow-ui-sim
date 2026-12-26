@@ -130,7 +130,9 @@ fn b6_u3_local_double_column_gap_only_when_both_strings_shown() {
         env.eval::<f64>("return B6Tip:GetWidth()").unwrap()
     };
     let right_text = "RRRRRRRRRRRR";
-    let right_width = fonts.measure_text_width(right_text, None, 12.0) as f64;
+    let rule = wow_ui_sim::render::font::LineRule::Pixel { px_per_unit: 1.0 };
+    let face = wow_ui_sim::tooltip_measure::tooltip_face(12.0, rule);
+    let right_width = fonts.measure_text_width(right_text, &face) as f64;
     let left_only = measure("'LLLLLLLLLLLL'", "nil", &mut fonts);
     let both = measure("'LLLLLLLLLLLL'", "'RRRRRRRRRRRR'", &mut fonts);
     assert!((both - left_only - right_width - 38.400002).abs() < 0.01);

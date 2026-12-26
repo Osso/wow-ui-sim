@@ -9,6 +9,10 @@ use sim_gui::iced_app::compute_frame_rect;
 #[cfg(not(feature = "client-wrath"))]
 use tooltip_full_env_helpers::setup_full_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::font::LineRule;
+use wow_ui_sim::tooltip_measure::tooltip_face;
+
+const PIXEL: LineRule = LineRule::Pixel { px_per_unit: 1.0 };
 
 // --- GetLeftLine / GetRightLine tests ---
 
@@ -535,7 +539,7 @@ fn tooltip_text_inset(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::font::Wow
             .expect("WrapWidthProbe should exist");
         state.widgets.get(id).expect("probe geometry").width
     };
-    width - fonts.measure_text_width(WIDTH_PROBE_ROW, None, 14.0)
+    width - fonts.measure_text_width(WIDTH_PROBE_ROW, &tooltip_face(14.0, PIXEL))
 }
 
 #[test]
@@ -586,7 +590,7 @@ fn test_wrapped_line_does_not_expand_width() {
         let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
         let inset = tooltip_text_inset(&env, &mut fonts);
         let content_width = frame_width - inset;
-        let full_width = fonts.measure_text_width(LONG_WRAP_LINE, None, 12.0);
+        let full_width = fonts.measure_text_width(LONG_WRAP_LINE, &tooltip_face(12.0, PIXEL));
         assert!(
             content_width > full_width * 0.1,
             "the wrapped row must expand the width, got {content_width} of a {full_width} px line"

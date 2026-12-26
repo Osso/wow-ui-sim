@@ -6,10 +6,10 @@ use crate::render::single_line::{DrawnLine, Line, drawn_line};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-/// The key: text, font, font size and the limits.
+/// The key: text, font and the limits.
 fn line_key(line: &Line<'_>) -> u64 {
     let mut hasher = std::hash::DefaultHasher::new();
-    (line.text, line.font, line.font_size.to_bits()).hash(&mut hasher);
+    (line.text, line.face).hash(&mut hasher);
     (line.width.map(f32::to_bits), line.lines).hash(&mut hasher);
     (line.word_wrap, line.non_space_wrap, line.indent.to_bits()).hash(&mut hasher);
     hasher.finish()

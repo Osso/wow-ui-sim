@@ -657,7 +657,7 @@ pub(super) fn set_countdown_font(state: &mut LuaState) -> LuaResult<u32> {
             child.font = Some(font_path.unwrap_or(font_name));
             child.clear_string_height();
             if let Some(height) = font_height {
-                child.font_size = height as f32;
+                child.load_font_size(height as f32);
             }
         }
     }

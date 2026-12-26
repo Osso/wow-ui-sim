@@ -23,7 +23,7 @@ impl PixelGrid {
     pub(super) fn new(rule: LineRule, raster_scale: f32) -> Self {
         Self {
             raster_scale,
-            whole: rule != LineRule::Exact,
+            whole: !matches!(rule, LineRule::Smooth { .. }),
         }
     }
 

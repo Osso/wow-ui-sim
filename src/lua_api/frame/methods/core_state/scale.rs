@@ -5,7 +5,7 @@ use super::helpers::{arg_bool, frame_id};
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
-use crate::lua_api::frame::methods::text_attribute_event::refresh_text_wrap_after_scale_change;
+use crate::lua_api::frame::methods::text_attribute_event::refresh_text_after_scale_change;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -68,7 +68,7 @@ fn apply_scale_change(state: &mut LuaState, id: u64, scale: f32) -> LuaResult<()
     sim.widgets.propagate_effective_scale(id, parent_eff_scale);
     sim.widgets.queue_geometry_change(id);
     drop(sim);
-    refresh_text_wrap_after_scale_change(state, id);
+    refresh_text_after_scale_change(state, id);
     Ok(())
 }
 
@@ -170,7 +170,7 @@ pub fn set_ignore_parent_scale(state: &mut LuaState) -> LuaResult<u32> {
     sim.widgets.propagate_effective_scale(id, parent_eff_scale);
     sim.widgets.mark_rect_dirty(id);
     drop(sim);
-    refresh_text_wrap_after_scale_change(state, id);
+    refresh_text_after_scale_change(state, id);
     Ok(0)
 }
 

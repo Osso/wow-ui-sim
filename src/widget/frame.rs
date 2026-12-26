@@ -204,6 +204,9 @@ pub struct FrameCold {
     pub font: Option<String>,
     /// Font size (for FontString widgets).
     pub font_size: f32,
+    /// The size the font was loaded in, when `SetTextHeight` changed `font_size`
+    /// since.
+    pub loaded_font_size: Option<f32>,
     /// Font outline style (OUTLINE, THICKOUTLINE). Mirrors `font_flags`.
     pub font_outline: TextOutline,
     /// Canonical font flags for GetFont (all seven names, VERIFIED order).

@@ -11,7 +11,7 @@ use super::state::SimState;
 use crate::render::editbox_layout::{
     EditBoxLayoutRequest, PreparedEditBoxLayout, prepare_editbox_layout,
 };
-use crate::render::font::WowFontSystem;
+use crate::render::font::{TextFace, WowFontSystem};
 use crate::widget::editbox::EditBoxLayoutInput;
 
 /// Build 12340 sends `OnTextChanged` only from the dirty pass that has just sent
@@ -309,13 +309,16 @@ fn layout_request(input: &EditBoxLayoutInput) -> EditBoxLayoutRequest<'_> {
     let (_, _, width, height) = settings.content_bounds();
     EditBoxLayoutRequest {
         text: input.text.as_deref().unwrap_or_default(),
-        font_path: input.font.as_deref(),
-        font_size: settings.font_size,
+        face: TextFace {
+            path: input.font.as_deref(),
+            size: settings.font_size,
+            outline: settings.outline,
+            rule: settings.rule,
+        },
         content_width: width,
         content_height: height,
         word_wrap: settings.word_wrap,
         line_spacing: settings.spacing,
-        rule: settings.rule,
         justify_h: settings.justify_h,
         justify_v: settings.justify_v,
         cursor_scalar: input.cursor,

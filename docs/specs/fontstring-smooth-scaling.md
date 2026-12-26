@@ -31,7 +31,6 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 
 ## Known gaps
 
-- The face size is drawn at `h * t * px`, not snapped to `P`.
 - The caret and the selection of an EditBox do not follow the rounded origin of its text; the difference is under 1 pixel.
 - EditBox cursor lines use the drawn pitch `P + S`. Other native EditBox line arithmetic uses the unrounded `h + s` (**VERIFIED** Mists and Retail, answer 213); that the cursor uses it is **INFERRED**. The difference is under 1 pixel per line.
 - `SetSmoothScaling` and XML `smoothScaling` are absent before 12.0.5; native has the flag in Mists too.

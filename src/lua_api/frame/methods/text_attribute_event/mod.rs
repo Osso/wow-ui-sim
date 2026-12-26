@@ -18,8 +18,8 @@ pub(super) use text::{
 };
 pub(crate) use text::{
     fire_editbox_text_script, font_string_raw_size, keep_unresolved_string_height,
-    refresh_text_wrap_after_scale_change, refresh_wrap_heights_after_display_change,
-    set_frame_text_value, set_smooth_scaling,
+    refresh_text_after_display_change, refresh_text_after_scale_change,
+    refresh_text_wrap_after_parent_change, set_frame_text_value, set_smooth_scaling,
 };
 mod unit_event;
 

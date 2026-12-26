@@ -4,13 +4,14 @@ use super::{
     SimpleHtmlData, TextStyle,
     document::{Block, parse_document},
 };
-use crate::render::font::{LineRule, WowFontSystem, ceil_to_pixel, line_metrics};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, ceil_to_pixel, line_metrics};
 #[cfg(feature = "gui")]
 use crate::render::glyph::InlineTextRequest;
 use crate::render::indented_wrap::wrap_limit;
 use crate::render::inline_layout::{InlineLayoutSpec, InlineTextRun, lay_out_block};
 use crate::render::inline_markup::has_inline_icons;
-use crate::widget::Frame;
+use crate::render::letter_steps::ShapeLimits;
+use crate::widget::{Frame, TextOutline};
 
 pub struct LaidOutBlock {
     pub block: Block,
@@ -120,22 +121,11 @@ fn shape_text_block(
     let Some(line) = line_metrics(style.font_size, style.spacing, rule) else {
         return 0.0;
     };
-    let attrs = fonts.attrs_owned(style.font.as_deref());
-    let metrics = cosmic_text::Metrics::new(style.font_size, line.height);
-    let mut buffer = cosmic_text::Buffer::new(&mut fonts.font_system, metrics);
-    buffer.set_size(
-        &mut fonts.font_system,
-        Some(wrap_limit(width.max(1.0))),
-        None,
-    );
-    buffer.set_text(
-        &mut fonts.font_system,
-        &block.text,
-        &attrs.as_attrs(),
-        cosmic_text::Shaping::Advanced,
-        None,
-    );
-    buffer.shape_until_scroll(&mut fonts.font_system, true);
+    let face = block_face(style, (1.0, rule));
+    let limits = ShapeLimits::wrapped(Some(wrap_limit(width, &face)));
+    let Some(buffer) = fonts.shape_text((&block.text, None), &face, limits) else {
+        return 0.0;
+    };
     buffer
         .layout_runs()
         .count()
@@ -143,6 +133,16 @@ fn shape_text_block(
         .map_or(0.0, |last| {
             last as f32 * (line.height + line.spacing) + line.height
         })
+}
+
+/// The font of a block, at `scale` screen pixels per UI unit.
+fn block_face(style: &TextStyle, (scale, rule): (f32, LineRule)) -> TextFace<'_> {
+    TextFace {
+        path: style.font.as_deref(),
+        size: style.font_size * scale,
+        outline: TextOutline::None,
+        rule,
+    }
 }
 
 /// How the lines of a block with inline icons break. `scale` is in screen
@@ -155,13 +155,11 @@ fn block_layout_spec<'a>(
 ) -> InlineLayoutSpec<'a> {
     InlineLayoutSpec {
         runs,
-        font_path: style.font.as_deref(),
-        font_size: style.font_size * scale,
+        face: block_face(style, (scale, rule)),
         icon_scale: scale,
         wrap_width,
         word_wrap: true,
         max_lines: 0,
-        rule,
         indent: 0.0,
     }
 }
@@ -179,19 +177,19 @@ pub fn block_inline_request<'a>(
     InlineTextRequest {
         runs: spec.runs,
         bounds,
-        font_path: spec.font_path,
-        font_size: spec.font_size,
+        font_path: spec.face.path,
+        font_size: spec.face.size,
         icon_scale: spec.icon_scale,
         justify_h: crate::widget::TextJustify::from_wow_str(&style.justify_h),
         justify_v: crate::widget::TextJustify::Left,
         word_wrap: spec.word_wrap,
         max_lines: spec.max_lines,
         spacing: style.spacing * scale,
-        rule: spec.rule,
+        rule: spec.face.rule,
         glyph_tex_index: crate::render::shader::GLYPH_ATLAS_TEX_INDEX,
         shadow_color: None,
         shadow_offset: (0.0, 0.0),
-        outline: crate::widget::TextOutline::None,
+        outline: spec.face.outline,
         alpha: 1.0,
         indent: spec.indent,
     }
@@ -257,7 +255,7 @@ mod tests {
     #[test]
     fn a_line_that_fits_exactly_is_one_line_with_and_without_an_icon() {
         let mut fonts = WowFontSystem::new();
-        let width = fonts.measure_text_advance("A A", None, 14.0);
+        let width = fonts.measure_text_advance(("A A", None), &block_face(&style(), (1.0, RULE)));
         assert_one_line_in(&block("A A"), width, &mut fonts);
 
         let with_icon = block(r"|TInterface\Icons\Tall:14|tA A");

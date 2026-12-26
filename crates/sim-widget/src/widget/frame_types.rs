@@ -323,7 +323,7 @@ impl TextJustify {
 }
 
 /// Text outline style for FontStrings.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum TextOutline {
     #[default]
     None,

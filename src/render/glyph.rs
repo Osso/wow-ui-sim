@@ -9,17 +9,18 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use cosmic_text::{Buffer, CacheKey, Metrics, Shaping, SwashContent};
+use cosmic_text::{Buffer, CacheKey, SwashContent};
 use iced::Rectangle;
 
-use super::font::{GLYPH_ATLAS_SIZE, LineRule, WowFontSystem, line_height, spaced_text_height};
+use super::font::{LineRule, TextFace, WowFontSystem, line_height, spaced_text_height};
 use super::indented_wrap::{
     IndentedTail, PlacedRun, drawn_line_count, placed_runs, second_line_start, shape_tail,
     wrap_limit,
 };
 use super::inline_layout::InlineBlock;
+use super::letter_steps::ShapeLimits;
 use super::shader::{BlendMode, QuadBatch};
-use crate::widget::TextJustify;
+use crate::widget::{TextJustify, TextOutline};
 
 mod inline_emit;
 mod line_cache;
@@ -35,6 +36,9 @@ pub use text_emit::{
 pub use text_emit::{StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_text_quads};
 
 use pixel_grid::PixelGrid;
+
+/// Size of the glyph atlas texture in pixels.
+pub(crate) const GLYPH_ATLAS_SIZE: u32 = 2048;
 
 /// A rasterized glyph in the atlas.
 #[derive(Debug, Clone, Copy)]
@@ -58,13 +62,11 @@ fn shape_cache_hash(shape: &TextShapeRequest<'_>) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::hash::DefaultHasher::new();
     shape.text.hash(&mut h);
-    shape.font_path.unwrap_or("").hash(&mut h);
-    shape.font_size.to_bits().hash(&mut h);
-    text_shape_width(shape).to_bits().hash(&mut h);
+    shape.face.hash(&mut h);
+    text_shape_width(shape).map(f32::to_bits).hash(&mut h);
     shape.bounds_height.to_bits().hash(&mut h);
     shape.max_lines.hash(&mut h);
     shape.spacing.to_bits().hash(&mut h);
-    shape.rule.hash(&mut h);
     shape.indent.to_bits().hash(&mut h);
     h.finish()
 }
@@ -503,15 +505,16 @@ fn shape_text_to_runs(
     font_system: &mut WowFontSystem,
     shape: TextShapeRequest<'_>,
 ) -> (ShapedText, f32) {
-    let line_height = line_height(shape.font_size, shape.rule)
+    let line_height = line_height(shape.face.size, shape.face.rule)
         .expect("shape_text_to_runs requires a positive font size");
-    let shape_width = text_shape_width(&shape);
-    let mut buffer = build_text_shape_buffer(font_system, &shape, line_height, shape_width);
-    buffer.shape_until_scroll(&mut font_system.font_system, true);
-
-    let attrs = font_system.attrs_owned(shape.font_path);
-    let fonts = &mut font_system.font_system;
-    let tail = shape_tail(fonts, &buffer, shape.text, &attrs.as_attrs(), shape.indent);
+    let limits = ShapeLimits {
+        height: Some(shape.bounds_height),
+        ..ShapeLimits::wrapped(text_shape_width(&shape))
+    };
+    let buffer = font_system
+        .shape_text((shape.text, None), &shape.face, limits)
+        .expect("a font with a line height has a size");
+    let tail = shape_tail(font_system, &buffer, shape.text, &shape.face, shape.indent);
     let total_height = shaped_text_total_height(
         &buffer,
         tail.as_ref(),
@@ -522,36 +525,9 @@ fn shape_text_to_runs(
     (ShapedText { head: buffer, tail }, total_height)
 }
 
-fn text_shape_width(shape: &TextShapeRequest<'_>) -> f32 {
-    if shape.word_wrap && shape.bounds_width > 0.0 {
-        wrap_limit(shape.bounds_width)
-    } else {
-        10000.0
-    }
-}
-
-fn build_text_shape_buffer(
-    font_system: &mut WowFontSystem,
-    shape: &TextShapeRequest<'_>,
-    line_height: f32,
-    shape_width: f32,
-) -> Buffer {
-    let metrics = Metrics::new(shape.font_size, line_height);
-    let attrs = font_system.attrs_owned(shape.font_path);
-    let mut buffer = Buffer::new(&mut font_system.font_system, metrics);
-    buffer.set_size(
-        &mut font_system.font_system,
-        Some(shape_width),
-        Some(shape.bounds_height),
-    );
-    buffer.set_text(
-        &mut font_system.font_system,
-        shape.text,
-        &attrs.as_attrs(),
-        Shaping::Advanced,
-        None,
-    );
-    buffer
+fn text_shape_width(shape: &TextShapeRequest<'_>) -> Option<f32> {
+    let wraps = shape.word_wrap && shape.bounds_width > 0.0;
+    wraps.then(|| wrap_limit(shape.bounds_width, &shape.face))
 }
 
 fn shaped_text_total_height(
@@ -579,14 +555,12 @@ fn text_total_height(runs: &[PlacedRun<'_>], line_height: f32) -> f32 {
 
 struct TextShapeRequest<'a> {
     text: &'a str,
-    font_path: Option<&'a str>,
-    font_size: f32,
+    face: TextFace<'a>,
     bounds_width: f32,
     bounds_height: f32,
     word_wrap: bool,
     max_lines: u32,
     spacing: f32,
-    rule: LineRule,
     indent: f32,
 }
 
@@ -632,7 +606,7 @@ fn extract_layout_runs(
             CachedLayoutRun {
                 line_y: line_top + baseline.unwrap_or(run.line_y - run.line_top),
                 line_top,
-                line_w: font_system.natural_line_width(run),
+                line_w: run.line_w,
                 indent: *indent,
                 glyphs: cached_glyphs(&scalar_positions, placed, grid),
             }
@@ -851,7 +825,7 @@ fn cached_glyph_uv(entry: GlyphEntry) -> Rectangle {
 pub fn measure_text_height(
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,
-    request: TextLayoutCacheRequest<'_>,
+    (request, outline): (TextLayoutCacheRequest<'_>, TextOutline),
 ) -> f32 {
     let stripped = crate::render::strip_wow_markup(request.text);
     if stripped.is_empty() {
@@ -861,14 +835,14 @@ pub fn measure_text_height(
         text: &stripped,
         bounds_height: 10000.0,
         max_lines: 0,
-        ..request.shape()
+        ..request.shape(outline)
     };
     let key = shape_cache_hash(&shape);
     if let Some(entry) = glyph_atlas.shape_cache.get_mut(&key) {
         entry.last_used = glyph_atlas.shape_cache_generation;
         return entry.total_height;
     }
-    let (spacing, rule) = (shape.spacing, shape.rule);
+    let (spacing, rule) = (shape.spacing, shape.face.rule);
     let (shaped, total_height) = shape_text_to_runs(font_system, shape);
     let scale = glyph_atlas.raster_scale;
     let tail = shaped.tail.as_ref();

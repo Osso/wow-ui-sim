@@ -8,9 +8,9 @@ use super::{
     TextShapeRequest, emit_glyphs_from_cache, extract_layout_runs, shape_cache_hash,
     shape_text_to_runs, shaped_text_total_height,
 };
-use crate::render::font::{LineRule, WowFontSystem, line_height, line_metrics};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height, line_metrics};
 use crate::render::shader::QuadBatch;
-use crate::widget::TextJustify;
+use crate::widget::{TextJustify, TextOutline};
 
 /// Emit text quads into a QuadBatch.
 ///
@@ -52,7 +52,7 @@ pub(super) fn emit_colored_text_quads(
         text: &stripped,
         ..request.shape
     };
-    let layout = cached_text_layout(glyph_atlas, font_system, shape);
+    let layout = cached_text_layout(glyph_atlas, font_system, (shape, request.style.outline));
     let pass = TextPassContext {
         glyph_tex_index,
         ..styled_text_pass(bounds, &layout, &request.style, grid)
@@ -93,6 +93,7 @@ pub fn emit_styled_text_quads(
     let bounds = request.shape.bounds;
     let grid = glyph_atlas.pixel_grid(request.shape.rule);
     let (shape, style) = (request.shape, request.style);
+    let shape = (shape, style.outline);
     let Some((layout, colors)) =
         laid_out_styled_text(glyph_atlas, font_system, shape, request.pre_stripped)
     else {
@@ -107,13 +108,13 @@ pub fn emit_styled_text_quads(
 pub(super) fn laid_out_styled_text(
     glyph_atlas: &mut GlyphAtlas,
     font_system: &mut WowFontSystem,
-    shape: TextLayoutCacheRequest<'_>,
+    (shape, outline): (TextLayoutCacheRequest<'_>, TextOutline),
     pre_stripped: Option<&str>,
 ) -> Option<(
     CachedTextLayout,
     Vec<sim_render::wow_markup::InlineColorChange>,
 )> {
-    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
+    if !can_emit_text(&shape) {
         return None;
     }
     let (visible, colors) = styled_visible_text(
@@ -128,7 +129,7 @@ pub(super) fn laid_out_styled_text(
         text: &visible,
         ..shape
     };
-    let layout = cached_text_layout(glyph_atlas, font_system, shape);
+    let layout = cached_text_layout(glyph_atlas, font_system, (shape, outline));
     Some((layout, colors))
 }
 
@@ -283,14 +284,16 @@ fn paintable_text<'a>(
     shape: &TextLayoutCacheRequest<'a>,
     pre_stripped: Option<&'a str>,
 ) -> Option<Cow<'a, str>> {
-    if !can_emit_text(shape.text, shape.bounds, shape.font_size) {
+    if !can_emit_text(&shape) {
         return None;
     }
     Some(stripped_text(shape.text, pre_stripped)).filter(|text| !text.is_empty())
 }
 
-fn can_emit_text(text: &str, bounds: Rectangle, font_size: f32) -> bool {
-    !text.is_empty() && bounds.height > 0.0 && line_height(font_size, LineRule::Exact).is_some()
+fn can_emit_text(shape: &TextLayoutCacheRequest<'_>) -> bool {
+    !shape.text.is_empty()
+        && shape.bounds.height > 0.0
+        && line_height(shape.font_size, shape.rule).is_some()
 }
 
 fn stripped_text<'a>(text: &'a str, pre_stripped: Option<&'a str>) -> Cow<'a, str> {
@@ -319,18 +322,21 @@ pub struct TextLayoutCacheRequest<'a> {
 }
 
 impl<'a> TextLayoutCacheRequest<'a> {
-    pub(super) fn shape(&self) -> TextShapeRequest<'a> {
+    pub(super) fn shape(&self, outline: TextOutline) -> TextShapeRequest<'a> {
         let line = line_metrics(self.font_size, self.spacing, self.rule);
         TextShapeRequest {
             text: self.text,
-            font_path: self.font_path,
-            font_size: self.font_size,
+            face: TextFace {
+                path: self.font_path,
+                size: self.font_size,
+                outline,
+                rule: self.rule,
+            },
             bounds_width: self.bounds.width,
             bounds_height: self.bounds.height,
             word_wrap: self.word_wrap,
             max_lines: self.max_lines,
             spacing: line.map_or(0.0, |line| line.spacing),
-            rule: self.rule,
             indent: self.indent,
         }
     }
@@ -339,9 +345,9 @@ impl<'a> TextLayoutCacheRequest<'a> {
 fn cached_text_layout(
     glyph_atlas: &mut GlyphAtlas,
     font_system: &mut WowFontSystem,
-    request: TextLayoutCacheRequest<'_>,
+    (request, outline): (TextLayoutCacheRequest<'_>, TextOutline),
 ) -> CachedTextLayout {
-    let shape = request.shape();
+    let shape = request.shape(outline);
     let key = shape_cache_hash(&shape);
     populate_text_layout_cache(glyph_atlas, font_system, key, shape);
     let entry = glyph_atlas
@@ -364,7 +370,7 @@ fn populate_text_layout_cache(
     let Entry::Vacant(entry) = glyph_atlas.shape_cache.entry(key) else {
         return;
     };
-    let (max_lines, spacing, rule) = (shape.max_lines, shape.spacing, shape.rule);
+    let (max_lines, spacing, rule) = (shape.max_lines, shape.spacing, shape.face.rule);
     let (shaped, total_height) = shape_text_to_runs(font_system, shape);
     let runs = extract_layout_runs(
         font_system,

@@ -35,12 +35,13 @@ pub fn styled_text_span_rects(
     let Some(line_height) = line_height(shape.font_size, shape.rule) else {
         return Vec::new();
     };
+    let style = request.style;
+    let shape = (shape, style.outline);
     let Some((layout, _)) =
         laid_out_styled_text(glyph_atlas, font_system, shape, request.pre_stripped)
     else {
         return Vec::new();
     };
-    let style = request.style;
     let y_offset = vertical_text_offset(style.justify_v, bounds.height, layout.total_height);
     let mut rects = Vec::new();
     for run in &layout.runs {

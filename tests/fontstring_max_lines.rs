@@ -7,10 +7,11 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::font::WowFontSystem;
+use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem};
 use wow_ui_sim::render::glyph::GlyphAtlas;
 use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::single_line::{Line, drawn_line};
+use wow_ui_sim::widget::TextOutline;
 
 const XML: &str = r#"
     <Ui xmlns="http://www.blizzard.com/wow/ui/">
@@ -608,9 +609,15 @@ fn a_too_wide_line_ends_in_dots_exactly_when_it_is_truncated() {
 }
 
 const FONT: Option<&str> = Some("Fonts\\FRIZQT__.TTF");
+const FACE: TextFace<'static> = TextFace {
+    path: FONT,
+    size: 14.0,
+    outline: TextOutline::None,
+    rule: LineRule::Pixel { px_per_unit: 1.0 },
+};
 
 fn text_width(text: &str) -> f32 {
-    fixed_fonts().measure_text_width(text, FONT, 14.0)
+    fixed_fonts().measure_text_width(text, &FACE)
 }
 
 /// What `text` draws in `width` with `lines` permitted lines, and the
@@ -622,8 +629,7 @@ fn drawn(
 ) -> (String, Option<usize>) {
     let line = Line {
         text,
-        font: FONT,
-        font_size: 14.0,
+        face: FACE,
         width: Some(width),
         lines,
         word_wrap,

@@ -9,7 +9,8 @@ use crate::lua_api::SimState;
 use crate::lua_api::tooltip::{
     TOOLTIP_TEXTURE_REGION_RIGHT, attachment_overflow, attachment_width_groups,
 };
-use crate::render::font::{LineRule, WowFontSystem, line_height};
+use crate::render::font::{LineRule, TextFace, WowFontSystem, line_height};
+use crate::widget::TextOutline;
 
 /// Cached nine-slice atlas info for the default tooltip border.
 pub fn tooltip_nine_slice() -> Option<&'static NineSliceAtlasInfo> {
@@ -46,6 +47,16 @@ pub fn tooltip_line_rule(state: &SimState, id: u64) -> LineRule {
     }
 }
 
+/// The face of a tooltip line without a FontString of its own.
+pub fn tooltip_face(size: f32, rule: LineRule) -> TextFace<'static> {
+    TextFace {
+        path: None,
+        size,
+        outline: TextOutline::None,
+        rule,
+    }
+}
+
 /// Measure a tooltip's required width and height from its lines.
 ///
 /// Two-pass approach: first determine width from non-wrapping lines,
@@ -73,7 +84,7 @@ pub fn measure_tooltip(
     let line_spacing = td.line_spacing.unwrap_or(TOOLTIP_LINE_SPACING);
 
     // Pass 1: determine content width from non-wrapping lines.
-    let content_width = measure_tooltip_content_width(td, &state.widgets, font_system);
+    let content_width = measure_tooltip_content_width(td, &state.widgets, font_system, rule);
 
     // Pass 2: sum line heights, using text measurement for wrapped lines.
     let mut total_height: f32 = 0.0;
@@ -88,15 +99,11 @@ pub fn measure_tooltip(
         }
         let font_size = tooltip_line_font_size(i);
         let line_height = if line.wrap && !line.left_text.is_empty() {
-            measure_tooltip_text_height(
-                font_system,
-                &line.left_text,
-                font_size,
-                (Some(content_width), rule),
-            )
+            let face = tooltip_face(font_size, rule);
+            font_system.measure_markup_height(&line.left_text, &face, Some(content_width), 0.0)
         } else {
             let texts = (line.left_text.as_str(), line.right_text.as_deref());
-            legacy_line_height(font_system, texts, font_size, rule)
+            legacy_line_height(font_system, texts, &tooltip_face(font_size, rule))
         };
         if (native && total_height > 0.0) || (!native && i > 0) {
             total_height += line_spacing;
@@ -145,18 +152,13 @@ fn measure_native_tooltip(state: &mut SimState, id: u64, fonts: &mut WowFontSyst
 fn select_native_tooltip_width(
     td: &crate::lua_api::tooltip::TooltipData,
     rows: &[crate::lua_api::tooltip::TooltipWidthRow],
-    wrap_fonts: &[(Option<String>, f32, f32)],
+    wrap_fonts: &[NativeLineFont],
     wrap_texts: &[String],
     fonts: &mut WowFontSystem,
 ) -> f32 {
     td.select_content_width(rows, |index, assigned| {
-        let (font, size, scale) = &wrap_fonts[index];
-        fonts.measure_fitted_text_width(
-            &wrap_texts[index],
-            font.as_deref(),
-            *size,
-            assigned / scale,
-        ) * scale
+        let (font, text) = (&wrap_fonts[index], &wrap_texts[index]);
+        fonts.measure_fitted_text_width(text, &font.face(), assigned / font.scale) * font.scale
     })
 }
 
@@ -183,12 +185,9 @@ fn native_tooltip_width_rows(
 fn native_tooltip_wrap_fonts(
     state: &SimState,
     td: &crate::lua_api::tooltip::TooltipData,
-) -> Vec<(Option<String>, f32, f32)> {
+) -> Vec<NativeLineFont> {
     (0..td.lines.len())
-        .map(|index| {
-            let (font, size, scale, _, _) = native_line_font(state, td, index, false);
-            (font, size, scale)
-        })
+        .map(|index| native_line_font(state, td, index, false))
         .collect()
 }
 
@@ -282,16 +281,14 @@ fn measure_native_left_text(
     wrap_width: f32,
     fonts: &mut WowFontSystem,
 ) -> f32 {
-    let (font, size, scale, spacing, rule) = native_line_font(state, td, index, false);
+    let font = native_line_font(state, td, index, false);
     let text = native_line_markup(state, td, index, false, &line.left_text);
     let measured = fonts.measure_markup_height(
         text,
-        font.as_deref(),
-        size,
-        wrapped.then_some(wrap_width / scale),
-        spacing,
-        rule,
-    ) * scale;
+        &font.face(),
+        wrapped.then_some(wrap_width / font.scale),
+        font.spacing,
+    ) * font.scale;
     update_native_tooltip_line_height(state, td, index, measured);
     measured
 }
@@ -330,9 +327,30 @@ fn native_right_text_height(
     if td.right_line_is_hidden(&state.widgets, index) {
         return 0.0;
     }
-    let (font, size, scale, spacing, rule) = native_line_font(state, td, index, true);
+    let font = native_line_font(state, td, index, true);
     let text = native_line_markup(state, td, index, true, right_text);
-    fonts.measure_markup_height(text, font.as_deref(), size, None, spacing, rule) * scale
+    fonts.measure_markup_height(text, &font.face(), None, font.spacing) * font.scale
+}
+
+/// The font of one line of a native tooltip, in units before its text scale.
+struct NativeLineFont {
+    path: Option<String>,
+    size: f32,
+    outline: TextOutline,
+    scale: f32,
+    spacing: f32,
+    rule: LineRule,
+}
+
+impl NativeLineFont {
+    fn face(&self) -> TextFace<'_> {
+        TextFace {
+            path: self.path.as_deref(),
+            size: self.size,
+            outline: self.outline,
+            rule: self.rule,
+        }
+    }
 }
 
 fn native_line_font(
@@ -340,7 +358,7 @@ fn native_line_font(
     td: &crate::lua_api::tooltip::TooltipData,
     index: usize,
     right: bool,
-) -> (Option<String>, f32, f32, f32, LineRule) {
+) -> NativeLineFont {
     let ppu = state.px_per_unit();
     let ids = if right {
         &td.right_line_ids
@@ -349,18 +367,21 @@ fn native_line_font(
     };
     ids.get(index)
         .and_then(|id| state.widgets.get(*id))
-        .map(|frame| {
-            (
-                frame.font.clone(),
-                frame.font_size,
-                (frame.text_scale as f32).max(f32::MIN_POSITIVE),
-                frame.spacing_before_text_scale(),
-                frame.measured_line_rule(ppu),
-            )
+        .map(|frame| NativeLineFont {
+            path: frame.font.clone(),
+            size: frame.font_size,
+            outline: frame.font_outline,
+            scale: (frame.text_scale as f32).max(f32::MIN_POSITIVE),
+            spacing: frame.spacing_before_text_scale(),
+            rule: frame.measured_line_rule(ppu),
         })
-        .unwrap_or_else(|| {
-            let rule = LineRule::Pixel { px_per_unit: ppu };
-            (None, tooltip_line_font_size(index), 1.0, 0.0, rule)
+        .unwrap_or_else(|| NativeLineFont {
+            path: None,
+            size: tooltip_line_font_size(index),
+            outline: TextOutline::None,
+            scale: 1.0,
+            spacing: 0.0,
+            rule: LineRule::Pixel { px_per_unit: ppu },
         })
 }
 
@@ -408,9 +429,9 @@ fn native_line_width(
     } {
         return 0.0;
     }
-    let (font, size, scale, _, _) = native_line_font(state, td, index, right);
+    let font = native_line_font(state, td, index, right);
     let text = native_line_markup(state, td, index, right, text);
-    fonts.measure_markup_width(text, font.as_deref(), size) * scale
+    fonts.measure_markup_width(text, &font.face()) * font.scale
 }
 
 pub fn tooltip_column_gap(left: &str, right: Option<&str>, effective_scale: f32) -> f32 {
@@ -431,6 +452,7 @@ pub fn measure_tooltip_content_width(
     td: &crate::lua_api::tooltip::TooltipData,
     widgets: &crate::widget::WidgetRegistry,
     font_system: &mut WowFontSystem,
+    rule: LineRule,
 ) -> f32 {
     let mut max_width: f32 = td.min_width;
     let mut wrapped_only_max_width: f32 = 0.0;
@@ -439,7 +461,7 @@ pub fn measure_tooltip_content_width(
         max_width = max_width.max(tooltip_wrapped_min_width(td));
     }
     for (i, line) in td.lines.iter().enumerate() {
-        let font_size = tooltip_line_font_size(i);
+        let face = tooltip_face(tooltip_line_font_size(i), rule);
         let native = matches!(
             crate::client_profile::ACTIVE,
             crate::client_profile::ClientProfile::Retail
@@ -448,14 +470,14 @@ pub fn measure_tooltip_content_width(
         let left_w = if native && td.left_line_is_hidden(widgets, i) {
             0.0
         } else {
-            measure_tooltip_text_width(font_system, &line.left_text, font_size)
+            font_system.measure_markup_width(&line.left_text, &face)
         };
         let right_w = if native && td.right_line_is_hidden(widgets, i) {
             0.0
         } else {
             line.right_text
                 .as_ref()
-                .map(|t| measure_tooltip_text_width(font_system, t, font_size))
+                .map(|t| font_system.measure_markup_width(t, &face))
                 .unwrap_or(0.0)
         };
         let line_width = if right_w > 0.0 {
@@ -507,38 +529,20 @@ fn tooltip_line_has_width_text(line: &crate::lua_api::tooltip::TooltipLine) -> b
             .is_some_and(|text| !tooltip_visible_text(text).trim().is_empty())
 }
 
-pub fn measure_tooltip_text_width(
-    font_system: &mut WowFontSystem,
-    text: &str,
-    font_size: f32,
-) -> f32 {
-    font_system.measure_markup_width(text, None, font_size)
-}
-
 /// Height of an unwrapped legacy tooltip line: one line of the font, or more
 /// when an inline icon on either side is taller.
 pub fn legacy_line_height(
     font_system: &mut WowFontSystem,
     (left, right): (&str, Option<&str>),
-    font_size: f32,
-    rule: LineRule,
+    face: &TextFace<'_>,
 ) -> f32 {
-    let line_height = line_height(font_size, rule).unwrap_or(0.0);
+    let line_height = line_height(face.size, face.rule).unwrap_or(0.0);
     [Some(left), right]
         .into_iter()
         .flatten()
         .filter(|text| crate::render::inline_markup::has_inline_icons(text))
-        .map(|text| font_system.measure_markup_height(text, None, font_size, None, 0.0, rule))
+        .map(|text| font_system.measure_markup_height(text, face, None, 0.0))
         .fold(line_height, f32::max)
-}
-
-fn measure_tooltip_text_height(
-    font_system: &mut WowFontSystem,
-    text: &str,
-    font_size: f32,
-    (wrap_width, rule): (Option<f32>, LineRule),
-) -> f32 {
-    font_system.measure_markup_height(text, None, font_size, wrap_width, 0.0, rule)
 }
 
 fn tooltip_visible_text(text: &str) -> String {

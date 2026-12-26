@@ -4,12 +4,12 @@
 use super::metrics::approximate_text_width;
 use super::style::read_wrap_attribute;
 use super::{
-    constrained_text_width, frame_inline_icon_markup, frame_text_measurement,
-    frame_text_scale_value, text_measurement_frame, wrapped_line_count,
+    FrameText, constrained_text_width, frame_inline_icon_markup, frame_text_measurement,
+    frame_text_scale_value, state_fonts, text_measurement_frame, wrapped_line_count,
 };
-use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::state::SimState;
+use crate::render::indented_wrap::line_room;
 use crate::render::single_line::{
     bounding_height, leaves_limits, permitted_lines, widest_line_width,
 };
@@ -37,7 +37,7 @@ pub(crate) fn is_truncated(state: &mut LuaState) -> LuaResult<u32> {
 
 /// None without a font, a text or room for it.
 fn read_layout_limits(state: &LuaState, id: u64) -> LuaResult<Option<LayoutLimits>> {
-    let (text, ..) = frame_text_measurement(state, id);
+    let text = frame_text_measurement(state, id).text;
     let sim = borrow_state(state)?;
     let Some(own) = sim.widgets.get(id) else {
         return Ok(None);
@@ -87,33 +87,30 @@ pub(super) fn string_height_lines(state: &LuaState, id: u64) -> u32 {
 
 fn text_is_cut(state: &LuaState, id: u64, limits: &LayoutLimits, non_space_wrap: bool) -> bool {
     let wraps = limits.word_wrap || non_space_wrap;
+    let source = frame_text_measurement(state, id);
     let line_count = || {
         let lines = wrapped_line_count(state, id, limits.width.filter(|_| wraps));
         // A newline at the end adds no line that could be cut.
-        let empty_end = usize::from(frame_text_measurement(state, id).0.ends_with('\n'));
+        let empty_end = usize::from(source.text.ends_with('\n'));
         lines.saturating_sub(empty_end)
     };
     let text_scale = (frame_text_scale_value(state, id) as f32).max(f32::MIN_POSITIVE);
     let width = limits.width.map(|width| width / text_scale);
     // Without non-space wrap a word, or an unwrapped line, can leave the width.
-    let widest = || widest_line(state, id, width.filter(|_| limits.word_wrap));
-    leaves_limits((width, limits.lines, non_space_wrap), line_count, widest)
+    let widest = || widest_line(state, id, &source, width.filter(|_| limits.word_wrap));
+    let room = width.map(|width| line_room(width, &source.face()));
+    leaves_limits((room, limits.lines, non_space_wrap), line_count, widest)
 }
 
 /// The widest line when the text breaks between words at `wrap_width`, or only
 /// at its newlines without one.
-fn widest_line(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f32 {
-    let (text, font, font_size) = frame_text_measurement(state, id);
-    let font_system = state
-        .app_data::<WowLuaAppData>()
-        .and_then(|app| app.font_system.as_ref());
-    let Some(font_system) = font_system else {
-        return approximate_widest_line(&text, font_size, wrap_width.is_some());
+fn widest_line(state: &LuaState, id: u64, source: &FrameText, wrap_width: Option<f32>) -> f32 {
+    let Some(fonts) = state_fonts(state) else {
+        return approximate_widest_line(&source.text, source.font_size, wrap_width.is_some());
     };
     let markup = frame_inline_icon_markup(state, id);
-    let pair = (text.as_str(), markup.as_deref());
-    let mut fonts = font_system.borrow_mut();
-    widest_line_width(&mut fonts, pair, (font.as_deref(), font_size), wrap_width)
+    let pair = (source.text.as_str(), markup.as_deref());
+    widest_line_width(&mut fonts.borrow_mut(), pair, &source.face(), wrap_width)
 }
 
 fn approximate_widest_line(text: &str, font_size: f32, word_wrap: bool) -> f32 {
