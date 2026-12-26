@@ -147,33 +147,133 @@ fn the_mists_scenario_supplies_the_nine_challenge_maps() {
     .unwrap();
 }
 
-/// Limits: `MapChallengeMode` CriteriaCount_0 to _2 of build 5.5.4.70268. The instance map
-/// selects the map times, the challenge ID the season times. A run of 1500 s is a bronze run
-/// (1) on the first map and a silver run (2) on the second.
+/// Rows of `MapChallengeMode`, build 5.5.4.70268. The instance map selects them, not the
+/// challenge ID (clean-room answer 284).
 #[cfg(feature = "client-mists")]
 #[test]
-fn each_mists_challenge_map_has_its_own_medal_limits() {
+fn each_mists_challenge_map_has_five_medal_limits_of_its_own() {
     let env = env();
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.populate_shipped_scenario();
-        let season = sim.mythic_plus.current_season;
-        sim.mythic_plus.run_history =
-            vec![season_run(56, season, 1_500), season_run(58, season, 1_500)];
-    }
+    env.state().borrow_mut().populate_shipped_scenario();
     env.exec(
         r#"
-        local function check(mapID, challengeID, limits, medal)
+        local function check(mapID, medals, limits)
+            local count = C_ChallengeMode.GetNumMedals(mapID)
             local times = table.concat(C_ChallengeMode.GetChallengeModeMapTimes(mapID), " ")
-            assert(times == limits, mapID .. ": " .. times)
-            local info = C_MythicPlus.GetSeasonTimesForMap(challengeID)
-            assert(info.medal == medal, challengeID .. ": medal " .. info.medal)
+            assert(count == medals and times == limits, mapID .. ": " .. count .. ", " .. times)
         end
-        check(961, 56, "2700 1260 720", 1)
-        check(959, 58, "3600 2100 1260", 2)
+        check(960, 5, "2700 1500 900 615 480")
+        check(959, 5, "3600 2100 1260 840 600")
+        check("961", 5, "2700 1260 720 495 375")
+        check(961.9, 5, "2700 1260 720 495 375")
+        check(2, 0, "")
+        check(56, 0, "")
+        assert(select("#", C_ChallengeMode.GetChallengeBestTime(960)) == 2)
+        assert(select("#", C_ChallengeMode.GetChallengeBestTime(2)) == 0)
         "#,
     )
     .unwrap();
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_medal_limits_of_each_map_go_from_the_slowest_to_the_fastest() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        for _, id in ipairs(C_ChallengeMode.GetMapTable()) do
+            local _, _, timeLimit, _, _, mapID = C_ChallengeMode.GetMapUIInfo(id)
+            local times = C_ChallengeMode.GetChallengeModeMapTimes(mapID)
+            assert(#times == C_ChallengeMode.GetNumMedals(mapID), "count of " .. id)
+            assert(times[1] == timeLimit, "slowest limit of " .. id)
+            for medal = 2, #times do
+                assert(times[medal] < times[medal - 1], "order of " .. id)
+            end
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn medal_getters_reject_a_missing_or_wrong_map() {
+    let env = env();
+    env.exec(
+        r##"
+        local usages = {
+            GetNumMedals = "Usage: local numMedals = C_ChallengeMode.GetNumMedals(mapID)",
+            GetChallengeModeMapTimes =
+                "Usage: local mapTimes = C_ChallengeMode.GetChallengeModeMapTimes(mapID)",
+        }
+        local range = "outside of expected range -2147483648 to 2147483647 - "
+        for name, usage in pairs(usages) do
+            local function check(expected, ...)
+                local ok, message = pcall(C_ChallengeMode[name], ...)
+                assert(not ok and message:find(expected, 1, true), name .. ": " .. tostring(message))
+            end
+            check(usage)
+            check(usage, nil)
+            check(range .. usage, "map")
+            check(range .. usage, {})
+            check(range .. usage, 2147483648)
+        end
+        "##,
+    )
+    .unwrap();
+}
+
+/// A limit includes its own second, and the highest limit that holds gives the medal. Challenge 2
+/// has the limits 2700, 1500, 900, 615 and 480.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_run_without_a_supplied_medal_gets_the_highest_limit_that_holds() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    let cases = [
+        (480, 5),
+        (481, 4),
+        (615, 4),
+        (616, 3),
+        (1_500, 2),
+        (2_700, 1),
+        (2_701, 0),
+    ];
+    for (seconds, medal) in cases {
+        supply_season_runs(&env, &[(seconds, None)]);
+        assert_eq!(season_times(&env).2, medal, "{seconds} s");
+    }
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_supplied_medal_of_the_fastest_run_wins_over_the_limits() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    supply_season_runs(&env, &[(1_900, Some(4)), (700, Some(1)), (2_000, Some(5))]);
+    assert_eq!(season_times(&env), (700_000, 2_000_000, 1));
+}
+
+/// Runs of challenge 2 in the order of their dates: seconds and supplied medal.
+#[cfg(feature = "client-mists")]
+fn supply_season_runs(env: &WowLuaEnv, runs: &[(i32, Option<i32>)]) {
+    let mut sim = env.state().borrow_mut();
+    let season = sim.mythic_plus.current_season;
+    let run = |&(seconds, medal): &(i32, Option<i32>)| MythicPlusRun {
+        medal,
+        ..season_run(2, season, seconds)
+    };
+    sim.mythic_plus.run_history = runs.iter().map(run).collect();
+}
+
+/// Best time, last time and medal of challenge 2.
+#[cfg(classic_client_api)]
+fn season_times(env: &WowLuaEnv) -> (i32, i32, i32) {
+    env.eval(
+        "local info = C_MythicPlus.GetSeasonTimesForMap(2) \
+         return info.bestTime, info.lastTime, info.medal",
+    )
+    .unwrap()
 }
 
 #[cfg(classic_client_api)]
@@ -186,6 +286,8 @@ fn season_run(map_challenge_mode_id: i32, season: i32, duration_sec: i32) -> Myt
         run_score: 0.0,
         this_week: true,
         duration_sec,
+        #[cfg(feature = "client-mists")]
+        medal: None,
     }
 }
 
@@ -200,9 +302,9 @@ fn challenge_mode_best_time_defaults_empty() {
 }
 
 #[test]
-fn challenge_mode_reward_rows_default_to_three_empty_medal_times() {
+fn challenge_mode_reward_rows_are_empty_by_default() {
     let env = env();
-    let (num_medals, bronze_time, rewards): (i32, i32, i32) = env
+    let (num_medals, slowest_limit, rewards): (i32, Option<i32>, i32) = env
         .eval(
             r#"
             local times = C_ChallengeMode.GetChallengeModeMapTimes(429)
@@ -212,8 +314,13 @@ fn challenge_mode_reward_rows_default_to_three_empty_medal_times() {
             "#,
         )
         .unwrap();
-    assert_eq!(num_medals, 3);
-    assert_eq!(bronze_time, 2700);
+    // Mists has no medal without a record of the map.
+    let expected = if cfg!(feature = "client-mists") {
+        (0, None)
+    } else {
+        (3, Some(2700))
+    };
+    assert_eq!((num_medals, slowest_limit), expected);
     assert_eq!(rewards, 0);
 }
 
@@ -431,6 +538,8 @@ fn get_run_history_returns_seeded_runs() {
                 hour: 12,
                 minute: 34,
             }),
+            #[cfg(feature = "client-mists")]
+            medal: None,
         }];
     }
     let (count, map_id, level, completed): (i32, i32, i32, bool) = env
@@ -466,13 +575,9 @@ fn season_times_follow_the_supplied_runs_of_the_map() {
             season_run(2, season, 1_900),
         ];
     }
-    let times: (i32, i32, i32) = env
-        .eval(
-            "local info = C_MythicPlus.GetSeasonTimesForMap(2) \
-             return info.bestTime, info.lastTime, info.medal",
-        )
-        .unwrap();
-    assert_eq!(times, (1_500_000, 1_900_000, 2));
+    // Mists has the limits of the record only, and this environment has no record.
+    let medal = if cfg!(feature = "client-mists") { 0 } else { 2 };
+    assert_eq!(season_times(&env), (1_500_000, 1_900_000, medal));
 }
 
 // ── GetSeasonBestAffixScoreInfoForMap ─────────────────────────────────────────
