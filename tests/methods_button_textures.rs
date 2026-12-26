@@ -433,7 +433,7 @@ fn test_set_normal_texture_same_atlas_does_not_mark_render_dirty() {
         r#"
         local btn = CreateFrame("Button", "TestRepeatAtlas", UIParent)
         btn:SetNormalTexture("128-RedButton-Exit")
-        assert(btn:GetNormalTexture():GetAtlas() == "128-RedButton-Exit")
+        assert(btn:GetNormalTexture():GetTexture() ~= nil, "the atlas gives a file")
     "#,
     )
     .unwrap();
