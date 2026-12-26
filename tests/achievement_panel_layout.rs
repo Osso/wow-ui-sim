@@ -3,18 +3,20 @@
 //! Not on Forever: Camelot/Blizzard_AchievementUI.lua:13-17 routes the toggle
 //! to ToggleLegacyChallenges, so ToggleAchievementFrame never shows
 //! AchievementFrame there (VERIFIED in the 1.60.1.70707 UI cache).
-#![cfg(not(feature = "client-wowforever"))]
+//! Not on Era and Anniversary: only the Cata, Wrath and Mists UIParent.lua define
+//! ToggleAchievementFrame; these clients load the Vanilla and TBC files (VERIFIED in the caches).
+#![cfg(not(any(
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 
 use crate::common;
 
 // The assertions describe the Retail layout (`AchievementFrameCategories.ScrollBox`,
-// 24px close button). Mists, Era and Anniversary load Cata/Blizzard_AchievementUI.xml
+// 24px close button). Mists loads Cata/Blizzard_AchievementUI.xml
 // with a HybridScrollFrame and a 32px close button. Wrath runs its own contract.
-#[cfg(not(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-)))]
+#[cfg(not(feature = "client-mists"))]
 const ACHIEVEMENT_LAYOUT_ASSERTIONS_LUA: &str = r#"
     local EPS = 0.75
 
@@ -189,14 +191,7 @@ const ACHIEVEMENT_LAYOUT_ASSERTIONS_LUA: &str = r#"
 "#;
 
 #[test]
-#[cfg(all(
-    feature = "gui",
-    not(any(
-        feature = "client-mists",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ))
-))]
+#[cfg(all(feature = "gui", not(feature = "client-mists")))]
 fn achievement_frame_layout_stays_locked() {
     if crate::common::wrath_achievement_fixtures::assert_native(
         r#"
