@@ -824,7 +824,6 @@ fn register_forever_player_stats(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_combat_casting(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetSpellTargeting", set_spell_targeting)?;
     #[cfg(feature = "action-spell-range")]
     let b = b.set_function(
@@ -1735,7 +1734,6 @@ fn set_player_sex(state: &mut LuaState) -> LuaResult<u32> {
 
 // ── Combat ───────────────────────────────────────────────────────────────────
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_spell_targeting(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::c_spell::SpellTargeting;
     let spell_id = u32::from_stack(state, 1)?;

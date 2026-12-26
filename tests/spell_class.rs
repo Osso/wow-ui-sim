@@ -165,3 +165,65 @@ fn the_old_globals_read_the_class_and_the_attribute() {
         assert(IsHarmfulSpell(1, "pet") == true and IsHelpfulSpell(1, "pet") == false)
         "#);
 }
+
+#[cfg(classic_client_api)]
+#[test]
+fn the_supplied_class_wins_in_the_old_globals() {
+    run(r#"
+        local function expect(harmful, helpful)
+            assert(IsHarmfulSpell(133) == harmful and C_Spell.IsSpellHarmful(133) == harmful)
+            assert(IsHelpfulSpell(133) == helpful and C_Spell.IsSpellHelpful(133) == helpful)
+        end
+        expect(true, false)
+        A_Admin.SetSpellTargeting(133, "helpful")
+        expect(false, true)
+        A_Admin.SetSpellTargeting(133, nil)
+        expect(true, false)
+        "#);
+}
+
+/// The first event that tells what became of the cast, after the button of the spell was pressed
+/// without a unit.
+fn press(target: &str, spell: u32) -> String {
+    let env = WowLuaEnv::new().expect("create env");
+    env.exec(&format!(
+        r#"
+        {target}
+        local watcher = CreateFrame("Frame")
+        for _, event in ipairs({{
+            "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
+        }}) do
+            watcher:RegisterEvent(event)
+        end
+        watcher:SetScript("OnEvent", function(_, event, unit, _, spell)
+            if unit == "player" and spell == {spell} then
+                PRESS_RESULT = PRESS_RESULT or event
+            end
+        end)
+        -- Without a base mana, Era takes the percentage of the full pool, more than the player has.
+        A_Admin.SetBaseMana(1000)
+        A_Admin.SetActionSlot(201, {spell})
+        UseAction(201)
+        "#
+    ))
+    .expect("press the button");
+    env.eval("return PRESS_RESULT or 'no event'").unwrap()
+}
+
+/// INFERRED: clean room answers 324, B4 and 329, B have no cone in their lists of targets that add a
+/// unit to the mask, so Cone of Cold needs no target. Fireball needs an enemy.
+#[test]
+fn a_cone_needs_no_target() {
+    assert_eq!(press("ClearTarget()", 120), "UNIT_SPELLCAST_SUCCEEDED");
+    assert_eq!(press("ClearTarget()", 133), "UNIT_SPELLCAST_FAILED");
+}
+
+/// A hostile target does not stop a spell for the caster or for a friend. Cat Form 768 has no unit in
+/// its mask; Aquatic Form 1446, which teaches the form, has a friend; the heal goes to the player.
+#[test]
+fn a_form_and_a_heal_start_with_a_hostile_target() {
+    let hostile = "C_CVar.SetCVar('autoSelfCast', '1'); TargetUnit('enemy1')";
+    assert_eq!(press(hostile, 768), "UNIT_SPELLCAST_SUCCEEDED", "Cat Form");
+    assert_eq!(press(hostile, 1446), "UNIT_SPELLCAST_SUCCEEDED", "Aquatic");
+    assert_eq!(press(hostile, 2061), "UNIT_SPELLCAST_START", "Flash Heal");
+}

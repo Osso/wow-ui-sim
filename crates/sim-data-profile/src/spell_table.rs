@@ -164,26 +164,20 @@ mod tests {
         bytes: include_bytes!("../testdata/spells_fixture.bin"),
     };
 
+    const ENEMY: u16 = 256 + 1024 + 4096;
+    const FRIEND: u16 = 2048 + 8192;
+    const ANY_FRIEND: u16 = FRIEND + 128 + 512;
+    const LAST_ROW_FLAGS: u16 = 2 + 64 + ANY_FRIEND + 16384;
+
     #[test]
     fn a_row_has_the_values_of_the_generator() {
-        const ENEMY: u16 = 256 + 1024 + 4096;
-        const FRIEND: u16 = 2048 + 8192;
-        const ANY_FRIEND: u16 = FRIEND + 128 + 512;
         let rows = [
             (4, "No Misc Row", 0, "", [0, 0], 8, 0),
             (7, "Fireball", 135812, "Rank 1", [4, 6], ENEMY, 2),
             (20, "", 136243, "", [2, 0], 4 + 16 + 32 + 16384, 0),
             (300, "Fireball", 11, "Rank 1", [16, 0], 1 + ANY_FRIEND, 0),
             (44511, "No Icon", 0, "", [0, 121], 7 + FRIEND, 1),
-            (
-                70000,
-                "Épée",
-                135812,
-                "Rang 1",
-                [1, 25],
-                2 + 64 + ANY_FRIEND + 16384,
-                3,
-            ),
+            (70000, "Épée", 135812, "Rang 1", [1, 25], LAST_ROW_FLAGS, 3),
         ];
         for (id, name, icon, subtext, [school_mask, implicit_target], flags, effect_count) in rows {
             let expected = SpellRow {
