@@ -31,6 +31,7 @@ In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+0
 
 - `src/render/letter_steps_tests.rs`, with the font `tests/fixtures/overhang_font/kern.ttf`: steps, pairs, end widths, outlines, line breaks, wrap limit, letter starts and the caret.
 - `tests/fontstring_natural_width.rs`: the width that Lua reads, also after `SetTextHeight` and of two lines.
+- `tests/wrap_display_change.rs`: the automatic height of fixed-width text after a change of the parent scale and of the window.
 - `tests/inline_icon_width.rs`: icons in measured text, and a wide icon wraps it.
 - `crates/sim-gui/src/iced_app/issue89_render_tests.rs`: the overhanging pixels stay visible.
 
