@@ -1,12 +1,12 @@
 //! `C_ActionBar.EnableActionRangeCheck` and `ACTION_RANGE_CHECK_UPDATE` (clean room answers 326, A
 //! and 328, C).
 //! See `docs/specs/action-range-check.md`.
-use crate::c_api::action_slot::ACTION_SLOT_COUNT;
+use crate::c_api::action_slot::{RANGE_CHECK, read_action_slot};
 use crate::c_api::action_spell_range::action_range;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, stack_val};
+use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
@@ -60,11 +60,11 @@ impl RangeCheck {
     }
 }
 
-/// `C_ActionBar.EnableActionRangeCheck(actionID, enable)`.
+/// `C_ActionBar.EnableActionRangeCheck(actionID, enable)`. INFERRED: the slot argument is read as in the
+/// queries of the action bar; the documentation gives it the same type.
 pub(crate) fn enable_action_range_check(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = match stack_val(state, 1) {
-        Val::Num(slot) if (1.0..=f64::from(ACTION_SLOT_COUNT)).contains(&slot) => slot as u32,
-        _ => return Ok(0),
+    let Some(slot) = read_action_slot(state, &RANGE_CHECK)? else {
+        return Ok(0);
     };
     let enable = bool::from_stack(state, 2)?;
     count_call(

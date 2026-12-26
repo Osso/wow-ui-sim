@@ -30,7 +30,7 @@ Known gap: a resurrection needs a dead unit, but the simulator refuses each dead
 - [ ] The client counts per action slot, not per button: +1 for each enable, -1 for each disable. At exactly 0 the entry goes away. A disable too many leaves a negative entry, and each update checks it too: the first check sends an event (VERIFIED on Retail; INFERRED on Mists, PTR and Forever). An enable call from -1 to 0 removes the entry without an event; natively PTR and Forever have no defined result there. Known gap: the client writes a log line for that disable, the simulator does not.
 - [ ] The entry stays when the content of the slot changes. A page change moves no entry: the stock button disables the old slot and enables the new one.
 - [ ] Retail and Mists make no check in the call. PTR and Forever check at once and send the event for each enable call that leaves an entry, also with a negative count (INFERRED on Forever for a repeated one).
-- [ ] The simulator ignores a slot number outside the slots of the client (INFERRED).
+- [ ] INFERRED: the slot argument is read as in the queries of the action bar ([slot argument](action-count-outputs.md)). A slot number outside the slots of the client is ignored; a missing slot or a value that is no slot number is a usage error.
 
 ## Event
 

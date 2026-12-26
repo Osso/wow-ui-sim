@@ -2,8 +2,7 @@
 //! Forever SpellDocumentation.lua:62,1034,1129; Retail :38,960,1055; Mists, Era and Anniversary
 //! :36,666,740. See `docs/specs/issue13-spell-range.md`.
 use crate::c_api::action_range_check::{RangeState, count_call};
-use crate::c_api::action_spell_range::{checked_range, default_unit};
-use crate::c_api::action_usability::replacement;
+use crate::c_api::action_spell_range::checked_range;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -38,9 +37,7 @@ fn has_range(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The check without a named unit. INFERRED: the unit is that of `C_Spell.IsSpellInRange`.
 fn observe(state: &mut LuaState, id: u32) -> LuaResult<Option<bool>> {
-    let spell = replacement(&*borrow_state(state)?, id);
-    let unit = default_unit(state, spell)?;
-    Ok(checked_range(&*borrow_state(state)?, spell, unit))
+    checked_range(state, id, None)
 }
 
 /// The registrations are counted by spell ID, also below 0, and go away at exactly 0 (VERIFIED).

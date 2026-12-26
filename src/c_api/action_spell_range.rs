@@ -37,18 +37,32 @@ pub(crate) fn action_range(
     let Some(spell) = spell else {
         return Ok(None);
     };
+    checked_range(state, spell, unit.or(macro_unit.as_deref()))
+}
+
+/// The range check of a spell: of its current replacement, for the unit or without one for that of
+/// [`default_unit`]. The action query and both range events read it. The supplied value decides the
+/// distance only: a unit that the spell cannot have has no check (answer 328, A2).
+pub(crate) fn checked_range(
+    state: &mut LuaState,
+    spell: u32,
+    unit: Option<&str>,
+) -> LuaResult<Option<bool>> {
     let spell = replacement(&*borrow_state(state)?, spell);
+    // Most spells have no supplied range; then nothing else is read in the tick.
     if !borrow_state(state)?
         .action_spell_ranges
         .contains_key(&spell)
     {
         return Ok(None);
     }
-    let unit = match unit.map(str::to_owned).or(macro_unit) {
+    let unit = match unit {
         Some(unit) => unit,
-        None => default_unit(state, spell)?.to_owned(),
+        None => default_unit(state, spell)?,
     };
-    Ok(checked_range(&*borrow_state(state)?, spell, &unit))
+    let sim = borrow_state(state)?;
+    let target = unit_record(&sim, unit).filter(|target| can_have(spell, target));
+    Ok(target.and_then(|target| supplied_range(&sim, spell, &target.guid)))
 }
 
 /// The spell of the action and the unit that its macro names. An equipment set, a battle pet, a
@@ -73,21 +87,6 @@ pub(crate) fn default_unit(state: &mut LuaState, spell: u32) -> LuaResult<&'stat
     let to_player =
         spell_target_type(spell) == SpellTargetType::Helpful && is_self_cast_key_down(state)?;
     Ok(if to_player { "player" } else { "target" })
-}
-
-/// Whether the unit is in range of the spell, or `None` without a check. The caller gives the current
-/// replacement of the spell. The action query and both range events read it. The
-/// supplied value decides the distance only: a unit that the spell cannot have has no check (answer
-/// 328, A2).
-pub(crate) fn checked_range(sim: &SimState, spell: u32, unit: &str) -> Option<bool> {
-    if !sim.action_spell_ranges.contains_key(&spell) {
-        return None;
-    }
-    let target = unit_record(sim, unit)?;
-    if !can_have(spell, &target) {
-        return None;
-    }
-    supplied_range(sim, spell, &target.guid)
 }
 
 /// The answer of `IsSpellInRange`: the rule of [`checked_range`], but without a supplied value a unit

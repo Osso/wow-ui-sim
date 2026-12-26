@@ -200,17 +200,52 @@ fn a_unit_that_the_spell_cannot_have_has_no_check() {
     );
 }
 
+const LAST_SLOT: u32 = if CHECKS_AT_ENABLE { 408 } else { 228 };
+
 /// INFERRED: the client ignores a slot number that it does not have.
 #[test]
 fn a_slot_outside_the_client_is_ignored() {
     let env = range_env();
-    let last = if CHECKS_AT_ENABLE { 408 } else { 228 };
+    let outside = format!("enable(0, true) enable({LAST_SLOT} + 1, true) expectEvents()");
+    tick(&env, &outside);
+    tick(&env, &format!("expectEvents() enable({LAST_SLOT}, true)"));
+    run(&env, &format!("expectEvents('{LAST_SLOT}:false:false')"));
+}
+
+/// INFERRED: the slot is read as in `C_ActionBar.HasAction` (`tests/action_slot_argument.rs`).
+#[test]
+fn a_fraction_and_a_numeric_string_select_a_slot() {
+    let env = range_env();
+    tick(&env, "enable(0.5, true) enable(7.9, true)");
     tick(
         &env,
-        &format!("enable(0, true) enable({last} + 1, true) enable(-1, true) expectEvents()"),
+        &format!("expectEvents('1:false:false', '7:false:false') enable({LAST_SLOT} + 0.5, true)"),
     );
-    tick(&env, &format!("expectEvents() enable({last}, true)"));
-    run(&env, &format!("expectEvents('{last}:false:false')"));
+    tick(
+        &env,
+        &format!("expectEvents('{LAST_SLOT}:false:false') enable('7', false) enable('8', true)"),
+    );
+    // Slot 7 has no entry now, so only the new slot sends.
+    tick(
+        &env,
+        "expectEvents('8:false:false') TargetUnit('enemy1') range(853, 'target', true)",
+    );
+    run(&env, "expectEvents()");
+}
+
+#[test]
+fn an_argument_that_is_no_slot_is_a_usage_error() {
+    run(
+        &range_env(),
+        r#"
+        for _, slot in ipairs({ -1, "abc", true, {} }) do
+            local ok, message = pcall(enable, slot, true)
+            assert(not ok and message:find("outside of expected range", 1, true), tostring(message))
+        end
+        local ok, message = pcall(enable, nil, true)
+        assert(not ok and message:find("C_ActionBar.EnableActionRangeCheck(actionID, enable)", 1, true))
+        "#,
+    );
 }
 
 /// The sweep goes slot by slot, so slot 8 has no check after the handler of slot 7 disables it.
