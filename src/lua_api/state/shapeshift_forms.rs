@@ -454,9 +454,9 @@ mod source {
     /// Only the last known rank is a form.
     pub(super) fn forms_of_player(sim: &SimState) -> Vec<ShapeshiftForm> {
         let table = form_spells();
-        let known = sim.known_spells.iter();
+        let known = crate::lua_api::globals::spellbook_data::known_player_spells(sim);
         let mut forms: Vec<(i32, u32)> = known
-            .filter_map(|id| table.get(id).map(|spell| (spell.order, *id)))
+            .filter_map(|id| table.get(&id).map(|spell| (spell.order, id)))
             .collect();
         let replaced: HashSet<u32> = forms
             .iter()
@@ -464,6 +464,8 @@ mod source {
             .collect();
         forms.retain(|(_, id)| !replaced.contains(id));
         forms.sort_unstable();
+        // A learned spell can also be on an imported bar.
+        forms.dedup();
         forms.into_iter().filter_map(|(_, id)| form(id)).collect()
     }
 

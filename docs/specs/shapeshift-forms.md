@@ -12,7 +12,7 @@
 - [ ] INFERRED: the order is `SpellShapeshift.StanceBarOrder` (0 without a record), then the spell ID.
 - [ ] INFERRED: only the last known rank of a chain is in the list. The chain is `SkillLineAbility.SupercedesSpell`; Mists also has `SpecializationSpells.OverridesSpellID`.
 - [ ] Retail and PTR keep a scenario list for each class (INFERRED membership and order).
-- [ ] The list follows a change of class, level, race, specialization and known spells. A form that stays in the list stays active.
+- [ ] The list follows a change of class, level, race, specialization and known spells. A form that stays in the list stays active. A form of an imported action bar counts as known, also for another class, until the next import.
 - [ ] INFERRED: a new higher rank of the active form becomes the active form in the same step, with its buff.
 - [ ] `UPDATE_SHAPESHIFT_FORMS` follows `SPELLS_CHANGED` and only when the list changed. A class change on Retail, PTR and Forever always sends it.
 - [ ] A completed cast of a spell of the table enters its form. UNKNOWN: what the server does with a cast of an active spell. The simulator keeps it, with the same buff and without an event.
@@ -74,7 +74,7 @@ VERIFIED on Mists and Retail (clean room answer 305), INFERRED on the other clie
 - `tests/form_buffs.rs`
 - `tests/form_bar_page.rs`
 - `tests/form_page_seed.rs`
-- `tests/server_snapshot_import.rs`: `an_import_without_a_stance_page_shows_page_1`
+- `tests/server_snapshot_import.rs`: `an_import_without_a_stance_page_shows_page_1`, `an_imported_form_is_on_the_stance_bar_until_the_next_import`
 - `tests/blizzard_ui/blizzard_actionbarcontroller/behavior_form_page.rs`: the stock main bar
 - `tests/c_shapeshift_globals.rs`
 - `tests/tooltip_basic.rs`: `test_set_shapeshift_populates_spell_tooltip`

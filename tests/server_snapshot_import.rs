@@ -519,6 +519,42 @@ fn server_snapshot_addon_loads_edit_mode_before_capturing_layout_name() {
     assert_eq!(active_layout_name, "Ultrawide");
 }
 
+/// The import teaches a form that the class does not have. The next import takes it away.
+/// The stance bar of Retail and PTR depends only on the class.
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+#[test]
+fn an_imported_form_is_on_the_stance_bar_until_the_next_import() {
+    let env = WowLuaEnv::new().expect("Lua env");
+    let import = |slots: &str| {
+        env.exec(&format!(
+            "ServerSnapshotDB = {{ characters = {{ Captured = {{ capturedAt = 1,
+                actionBars = {{ slots = {{ {slots} }} }} }} }} }}"
+        ))
+        .expect("seed ServerSnapshotDB");
+        wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).expect("import snapshot");
+    };
+    let form_spells = || -> Vec<u32> {
+        let sim = env.state().borrow();
+        sim.shapeshift_forms
+            .iter()
+            .map(|form| form.spell_id)
+            .collect()
+    };
+    let paladin = form_spells();
+    // Cat Form twice, and the first aura or seal of the paladin, which he also learned.
+    let known = paladin[0];
+    import(&format!(
+        r#"[1] = {{ type = "spell", id = 768 }}, [2] = {{ type = "spell", id = 768 }},
+           [3] = {{ type = "spell", id = {known} }}"#
+    ));
+    let imported = form_spells();
+    assert_eq!(imported.len(), paladin.len() + 1, "{imported:?}");
+    assert!(imported.contains(&768));
+
+    import(r#"[1] = { type = "spell", id = 6603 }"#);
+    assert_eq!(form_spells(), paladin);
+}
+
 /// The class has a stance with its own page: the monk on Mists, else the warrior. The stances of
 /// Retail and PTR have none.
 #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]

@@ -43,6 +43,7 @@ impl SimState {
     /// take the slot of a lower rank.
     pub(crate) fn know_imported_bar_spells(&mut self) {
         self.imported_bar_spells = self.action_bars.values().copied().collect();
+        self.refresh_shapeshift_forms();
         self.restart_stance();
         self.usability_watch.mark_dirty();
     }

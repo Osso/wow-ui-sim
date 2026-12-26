@@ -763,9 +763,9 @@ fn integer_table_entry(
 }
 
 /// `CastSpellByID(spellId [, unit [, tryToggleSpell]])` — set `SimState.casting` to the spell.
-/// See [`may_cast_by_id`]. Only a true third argument of Retail can cancel an active spell; Mists always
-/// casts (VERIFIED, clean room answer 305). INFERRED: PTR and Forever do as Retail, the others as
-/// Mists.
+/// See [`may_cast_by_id`]. Only a true third argument of Retail can cancel an active spell; Mists
+/// always casts (VERIFIED, clean room answer 305). INFERRED: PTR and Forever do as Retail, the
+/// others as Mists.
 pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = stack_u32(state, 1) else {
         return Ok(0);
