@@ -11,6 +11,7 @@ The 12340 static-source findings relayed on 2026-10-21 are authoritative for the
 - [x] Active `UnitCastingInfo` returns nine values: name, subtext, display text, icon filename, start/end milliseconds, trade-skill boolean, numeric cast count, and non-interruptible boolean.
 - [x] Every rank of a spell casts with the time of its own record in the client table, not only Flash of Light Rank 1; see [spell cast times](spell-cast-times.md). The channel part of a spell has no producer.
 - [x] Active `UnitChannelInfo` returns eight values: the same first seven fields followed by the non-interruptible boolean, without a cast-count slot.
+- [ ] INFERRED: the trade-skill boolean is true for the cast that a craft starts, on every client. The spell data has no trade spell attribute (`Attributes[0]` bit 0x20), so another cast of a recipe spell gives false.
 - [x] Missing/expired casts, unavailable units and absent spell records return zero values. Non-string unit arguments raise the named usage error.
 - [x] Preserve supplied timing, empty icon strings and catalog subtext. Original `CastingBarFrame_OnEvent` must consume the legacy positions without boolean-time arithmetic errors.
 

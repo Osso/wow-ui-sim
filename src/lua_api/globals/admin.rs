@@ -1875,6 +1875,7 @@ fn set_casting(state: &mut LuaState) -> LuaResult<u32> {
         target: None,
         empower: None,
         delay_time: 0.0,
+        is_trade_skill: false,
     });
     drop(st);
     crate::lua_api::channeling::cancel_for_cast(state)?;

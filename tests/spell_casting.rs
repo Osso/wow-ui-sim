@@ -331,7 +331,7 @@ fn cast_bar_times_are_in_milliseconds() {
 
         let (start_ms, end_ms): (f64, f64) = env
             .eval(&format!(
-                "{} local _, s, e = playerCast(); return s, e",
+                "{} local _, s, e, _, trade = playerCast(); assert(trade == false); return s, e",
                 common::player_cast::PLAYER_CAST_LUA
             ))
             .unwrap();

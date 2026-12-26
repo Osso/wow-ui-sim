@@ -503,6 +503,7 @@ struct CastInfoSnapshot {
     spell_id: u32,
     num_empower_stages: u32,
     delay_time: f64,
+    is_trade_skill: bool,
 }
 
 fn unit_casting_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -560,6 +561,7 @@ fn extract_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<Option<C
         spell_id: cast.spell_id,
         num_empower_stages: cast.empower_stage_count() as u32,
         delay_time: cast.delay_time,
+        is_trade_skill: cast.is_trade_skill,
     }))
 }
 
@@ -624,7 +626,7 @@ fn push_common_cast_fields(state: &mut LuaState, cast_info: &CastInfoSnapshot, s
     state.push(icon_path_val);
     state.push(Val::Num(cast_info.start_time * 1000.0));
     state.push(Val::Num(cast_info.end_time * 1000.0));
-    state.push(Val::Bool(false));
+    state.push(Val::Bool(cast_info.is_trade_skill));
 }
 
 fn push_cast_info(state: &mut LuaState, cast_info: &CastInfoSnapshot) -> u32 {

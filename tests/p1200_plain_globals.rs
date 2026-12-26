@@ -161,6 +161,7 @@ fn p1200_unit_cast_class_and_stage_durations_are_snapshot_backed() {
             duration: 5.0,
             cast_id: 1,
             delay_time: 0.0,
+            is_trade_skill: false,
             empower: None,
             target: Some(CastTargetSnapshot {
                 guid: "Player-1-123".into(),
@@ -176,6 +177,7 @@ fn p1200_unit_cast_class_and_stage_durations_are_snapshot_backed() {
             duration: 5.0,
             cast_id: 2,
             delay_time: 0.0,
+            is_trade_skill: false,
             target: None,
             empower: Some(EmpowerTiming {
                 stage_durations: vec![2.0, 3.0],

@@ -270,8 +270,9 @@ fn craft_recipe_starts_player_cast_with_output_item_name_for_cast_bar() {
             end)
 
             C_TradeSkillUI.CraftRecipe(CRAFTED_RECIPE, 1)
-            local name, startTime, endTime, spellID = playerCast()
+            local name, startTime, endTime, spellID, isTradeSkill = playerCast()
             if not name then return "not_casting" end
+            if isTradeSkill ~= true then return "isTradeSkill=" .. tostring(isTradeSkill) end
             if events[1] ~= "UNIT_SPELLCAST_START:player" then
                 return "event=" .. tostring(events[1])
             end
