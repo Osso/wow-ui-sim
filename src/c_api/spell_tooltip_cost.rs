@@ -58,8 +58,9 @@ pub(crate) fn table_cost_texts(sim: &SimState, spell_id: u32) -> Vec<CostText> {
         .collect()
 }
 
-/// VERIFIED on Forever (answer 321, C2): no combo points for a class with bit 8388608 of
-/// `ChrClasses.Flags`. In its table these are Warrior and Mage.
+/// VERIFIED on Forever (answer 321, C2): no combo points for a class whose `ChrClasses` row has the
+/// flag 8388608. Field read directly: `ChrClasses.Flags` of build 1.60.1.70707 (wago.tools/db2) is
+/// 8425472 for Warrior (1) and 8392704 for Mage (8); no other class has the flag. Its name is UNKNOWN.
 fn class_hides_cost(sim: &SimState, cost: &SpellPowerCost) -> bool {
     const COMBO_POINTS: i8 = 4;
     const CLASSES_WITHOUT_COMBO_POINTS: [i32; 2] = [1, 8];

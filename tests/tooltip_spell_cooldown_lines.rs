@@ -29,24 +29,20 @@ fn env() -> WowLuaEnv {
     env
 }
 
-/// A cost, a range, or a cost with its range on the right.
-fn is_cost_or_range_row(row: &str) -> bool {
-    [" Mana|", " Rage|", " Focus|", " range|", "Range|"]
-        .iter()
-        .any(|end| row.contains(end))
-}
-
-/// The rows from the cast row on. The row of the cost and the range has its own tests.
-fn rows_after(env: &WowLuaEnv, script: &str) -> Vec<String> {
-    let mut rows = rows_after_name(env, script);
-    if rows.first().is_some_and(|row| is_cost_or_range_row(row)) {
-        rows.remove(0);
+/// The rows from the cast row on. The row of the cost and the range has its own tests: empty host
+/// texts hide it.
+fn rows_without_cost(env: &WowLuaEnv, spell_id: u32, script: &str) -> Vec<String> {
+    {
+        let mut state = env.state().borrow_mut();
+        let input = state.spell_tooltip_inputs.entry(spell_id).or_default();
+        input.cost = Some(String::new());
+        input.ranges = vec![String::new()];
     }
-    rows
+    rows_after_name(env, script)
 }
 
 fn detail_rows(env: &WowLuaEnv, spell_id: u32) -> Vec<String> {
-    rows_after(env, &set_spell(spell_id))
+    rows_without_cost(env, spell_id, &set_spell(spell_id))
 }
 
 fn shield_row() -> String {
@@ -264,7 +260,8 @@ fn a_running_cooldown_has_its_own_row_until_it_ends() {
         [total.as_str(), left, DESCRIPTION]
     );
     let link = format!("GameTooltip:SetHyperlink('spell:{DIVINE_SHIELD}')");
-    assert_eq!(rows_after(&env, &link), [total.as_str(), DESCRIPTION]);
+    let link_rows = rows_without_cost(&env, DIVINE_SHIELD, &link);
+    assert_eq!(link_rows, [total.as_str(), DESCRIPTION]);
     env.exec("A_Admin.AdvanceTime(90)").unwrap();
     assert_eq!(
         detail_rows(&env, DIVINE_SHIELD),

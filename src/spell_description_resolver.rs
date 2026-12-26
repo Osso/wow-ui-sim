@@ -1409,10 +1409,16 @@ mod tests {
     fn marked_amounts_of_the_generated_texts_are_formatted() {
         let sim = SimState::default();
         sim.cvars.set_temporary("breakUpLargeNumbers", "1");
+        // Wrath does not have this CVar.
+        let health = if cfg!(feature = "client-wrath") {
+            "14000"
+        } else {
+            "14,000"
+        };
         let text = "Restores ${14000} health and ${280:360} mana, 1500 times, by ${5/2}.1%.";
         assert_eq!(
             resolve_text(&sim, 0, text, 0),
-            "Restores 14,000 health and 280 to 360 mana, 1500 times, by 2.5%."
+            format!("Restores {health} health and 280 to 360 mana, 1500 times, by 2.5%.")
         );
     }
 

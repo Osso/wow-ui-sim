@@ -34,13 +34,15 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
   client does not have gives no text (INFERRED).
 - [ ] A cost with a `PowerDisplay` row uses `POWER_DISPLAY_COST` with the name of that row. A cost of a
   `UnitPowerBar` row uses the cost text of that row.
-- [ ] An optional part gives a spread: `1 to 5 Combo Points`.
+- [ ] An optional part gives a spread: `1 to 5 Combo Points`. The plural form of the string is not yet
+  resolved, see the known gaps.
 - [ ] Only a part of the maximum health gives `HEALTH_COST_PCT`: `15% of Maximum Health`.
 - [ ] Amounts have digit groups and no abbreviation: `1,250 Mana`. Wrath has plain digits (INFERRED).
-- [ ] Forever: Warriors and Mages do not see combo points.
+- [ ] Forever: Warriors and Mages do not see combo points. Their `ChrClasses.Flags` have 8388608 (field
+  read directly, build 1.60.1.70707).
 - [ ] `Uses 100% mana` is a row of its own on Mists for a spell that uses all power (`SpellMisc`
-  attribute group 1, 0x2). Retail and Forever show no text. INFERRED: Wrath, and the position after the
-  cooldown rows.
+  attribute group 1, 0x2). Retail and Forever show no text. INFERRED: Wrath does as Mists, and the row
+  is after the cooldown rows.
 
 ### Range
 
@@ -93,10 +95,8 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 - `src/bin/wow_cli/gen_spells.rs` tests: signed attribute masks, default-difficulty
   selection, attribute-only byte preservation and idempotence.
 
-Bounded proof on runtime `d4fde71d1`: Forever targeted 18/18; Retail library
-2206/0/1 plus cost gates, bare links and original prefork consumer; PTR library
-2202/0/1 plus cost gates and bare links. Library counts include two new WM98
-tests. These are simulator tests, not new native runtime observations.
+Only the ticked points have a proof, from runtime `d4fde71d1`, before the costs and ranges came from the
+client tables. The points without a tick have no run yet.
 
 ## Known gaps (current cycle)
 
@@ -108,7 +108,9 @@ tests. These are simulator tests, not new native runtime observations.
 - [ ] The current power display of the player does not change the name of a cost.
 - [ ] Mists has a rule for a friendly minimum range that has no model.
 - [ ] A mount on an action button shows its rows also while `UberTooltips` is 0.
-- [ ] The rune text keeps its plural form raw: `1 |4Rune:Runes;`.
+- [ ] Plural forms stay raw: `1 |4Rune:Runes;` and `1 to 5 Combo |4Point:Points;`.
+- [ ] Wrath `GameTooltip:SetSpell` (`wrath_spell_lines`) has no `Uses 100% mana` row; the tooltip by spell
+  ID has it. UNKNOWN: what the Wrath client shows.
 - [ ] WM98 is native local control-flow evidence, not observed client Lua output.
 
 ## Out of scope
