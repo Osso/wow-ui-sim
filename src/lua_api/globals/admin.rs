@@ -826,6 +826,11 @@ fn register_forever_player_stats(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_combat_casting(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetSpellTargeting", set_spell_targeting)?;
+    #[cfg(feature = "action-spell-range")]
+    let b = b.set_function(
+        "SetSpellInRange",
+        crate::c_api::action_spell_range::set_spell_in_range,
+    )?;
     #[cfg(feature = "client-ptr")]
     let b = b.set_function("SetSpellBookItemLowRank", set_spellbook_item_low_rank)?;
     b.set_function("LearnSpell", learn_spell)?

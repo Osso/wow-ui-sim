@@ -298,3 +298,93 @@ fn test_set_spell_cooldown_mod_rate_is_one() {
         .unwrap();
     assert!((mod_rate - 1.0).abs() < 0.001);
 }
+
+// ============================================================================
+// SetSpellInRange
+// ============================================================================
+
+/// Hammer of Justice (853) is in slot 1. Wrath has the global query only, with 1 and 0.
+const RANGE_HELPERS: &str = r#"
+    A_Admin.SetActionSlot(1, 853)
+    function expectRange(unit, expected)
+        local actual
+        if C_ActionBar and C_ActionBar.IsActionInRange then
+            actual = C_ActionBar.IsActionInRange(1, unit)
+        else
+            actual = IsActionInRange(1, unit)
+            if actual ~= nil then actual = actual == 1 end
+        end
+        assert(actual == expected, tostring(unit) .. ": " .. tostring(actual))
+    end
+"#;
+
+fn range_env() -> WowLuaEnv {
+    let env = env();
+    env.exec(RANGE_HELPERS).unwrap();
+    env
+}
+
+#[test]
+fn a_supplied_range_belongs_to_one_unit_until_it_is_cleared() {
+    range_env()
+        .exec(
+            r#"
+            expectRange("player", nil)
+            TargetUnit("enemy1")
+            A_Admin.SetSpellInRange(853, "target", false)
+            expectRange(nil, false)
+            expectRange("player", nil)
+            A_Admin.SetSpellInRange(853, "player", true)
+            expectRange(nil, false)
+            TargetUnit("player")
+            expectRange(nil, true)
+            A_Admin.SetSpellInRange(853, "player", nil)
+            expectRange(nil, nil)
+            expectRange("enemy1", false)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_supplied_range_needs_a_real_spell_a_present_unit_and_a_boolean() {
+    range_env()
+        .exec(
+            r#"
+            A_Admin.SetSpellInRange(853, "player", true)
+            local function refused(...)
+                local ok, message = pcall(A_Admin.SetSpellInRange, ...)
+                assert(not ok, "accepted")
+                assert(message:find("A_Admin.SetSpellInRange", 1, true), message)
+            end
+            refused(0, "player", false)
+            refused(853.5, "player", false)
+            refused("853", "player", false)
+            refused(999999999, "player", false)
+            refused(853, "missing", false)
+            refused(853, nil, false)
+            refused(853, "player", 0)
+            expectRange("player", true)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_supplied_range_is_the_result_of_the_spell_query() {
+    range_env()
+        .exec(
+            r#"
+            assert(C_Spell.IsSpellInRange(853, "player") == true)
+            assert(not C_ActionBar.HasRangeRequirements(1))
+            A_Admin.SetSpellInRange(853, "player", false)
+            assert(C_Spell.IsSpellInRange(853, "player") == false)
+            assert(C_ActionBar.HasRangeRequirements(1))
+            A_Admin.SetSpellInRange(853, "player", nil)
+            assert(C_Spell.IsSpellInRange(853, "player") == true)
+            assert(not C_ActionBar.HasRangeRequirements(1))
+            "#,
+        )
+        .unwrap();
+}
