@@ -103,6 +103,15 @@ fn a_flag_in_the_place_of_the_unit_is_ignored() {
     );
 }
 
+#[test]
+fn an_item_without_a_use_spell_does_nothing() {
+    let env = env();
+    run(&env, "A_Admin.AddBagItem(0, 3, 2589, 7)");
+    let events = events(&env, "UseContainerItem(0, 3)");
+    assert_eq!(events, Vec::<String>::new());
+    run(&env, "check(stack(3), 7) check(cooldown(2589), 0)");
+}
+
 /// The cast layer sends the error first, and then the event of the cast.
 #[test]
 fn an_item_on_cooldown_gives_its_error_and_a_failed_cast() {
@@ -159,6 +168,28 @@ fn an_item_of_a_higher_level_gives_no_cast_event() {
     };
     assert_eq!(error_text(&env, drink), global_text(&env, error));
     run(&env, "check(stack(3), 2)");
+}
+
+/// Lesser Healing Potion has another use spell and the same category.
+#[test]
+fn two_potions_share_the_cooldown_of_their_category() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        LESSER = 858
+        A_Admin.AddBagItem(0, 3, LESSER, 5)
+        check(cooldown(LESSER), 0)
+        UseContainerItem(0, 2)
+        assert(cooldown(POTION) >= 60)
+        check(cooldown(LESSER), cooldown(POTION))
+        "#,
+    );
+    assert_eq!(
+        events(&env, "UseContainerItem(0, 3)"),
+        ["UI_ERROR_MESSAGE", "UNIT_SPELLCAST_FAILED"]
+    );
+    run(&env, "check(stack(2), 4) check(stack(3), 5)");
 }
 
 #[test]
@@ -242,6 +273,52 @@ fn the_cooldown_of_a_hearthstone_starts_at_the_end_of_its_cast() {
             "#
         ),
     );
+}
+
+#[test]
+fn a_stopped_cast_starts_no_cooldown() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        A_Admin.AddBagItem(0, 3, 6948, 1)
+        UseContainerItem(0, 3)
+        A_Admin.AdvanceTime(5)
+        assert(SpellStopCasting())
+        A_Admin.AdvanceTime(10)
+        "#,
+    );
+    tick_casting(&env);
+    run(&env, "check(cooldown(6948), 0) check(stack(3), 1)");
+}
+
+/// Ultra-Flash Shadow Reflector is in no bag.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_toy_starts_the_cooldown_of_its_item() {
+    use wow_ui_sim::lua_api::state::CollectionAction;
+    const TOY: u32 = 18639;
+    for use_toy in ["UseToy(18639)", "UseAction(1)"] {
+        let env = env();
+        crate::common::collection_rows::supply_toys(&env);
+        run(&env, "A_Admin.ClearActionSlot(1)");
+        let button = CollectionAction::Toy(TOY);
+        env.state()
+            .borrow_mut()
+            .action_collections
+            .insert(1, button);
+        run(
+            &env,
+            &format!(
+                r#"
+                check(C_ActionBar.GetActionCooldown(1).duration, 0)
+                {use_toy}
+                check(cooldown({TOY}), 300)
+                check(C_ActionBar.GetActionCooldown(1).duration, 300)
+                "#
+            ),
+        );
+    }
 }
 
 #[test]
