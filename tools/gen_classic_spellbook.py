@@ -317,14 +317,20 @@ def skill_line_tabs(catalog, class_id):
         yield info["DisplayName_lang"], info["SpellIconFileID"], lines[line], None
 
 
+def is_trained_rank(row, automatic):
+    """A trainer teaches it, and it replaces an automatic spell: Swift Flight Form."""
+    return row["AcquireMethod"] == LEARNED_FROM_TRAINER and row["SupercedesSpell"] in automatic
+
+
 def mists_line_abilities(catalog, class_id):
     line, mask = MISTS_CLASS_LINES[class_id], 1 << (class_id - 1)
     talents = catalog.talent_spells()
+    rows = [row for row in catalog.abilities if int(row["SkillLine"]) == line]
+    automatic = {row["Spell"] for row in rows if row["AcquireMethod"] == LEARNED_AUTOMATICALLY}
     return [
         row
-        for row in catalog.abilities
-        if int(row["SkillLine"]) == line
-        and row["AcquireMethod"] == LEARNED_AUTOMATICALLY
+        for row in rows
+        if (row["AcquireMethod"] == LEARNED_AUTOMATICALLY or is_trained_rank(row, automatic))
         and int(row["ClassMask"]) in (0, mask)
         and int(row["Spell"]) in catalog.levels
         and int(row["Spell"]) not in talents

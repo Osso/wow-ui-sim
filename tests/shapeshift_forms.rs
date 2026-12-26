@@ -75,6 +75,18 @@ fn the_forms_are_the_known_spells_in_the_order_of_the_client_data() {
     assert_eq!(forms(&player(DRUID, 40)), [bear, 1066, CAT_FORM, 783]);
 }
 
+/// A trainer of Mists teaches Swift Flight Form; every other class spell there is automatic.
+#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
+#[test]
+fn swift_flight_form_replaces_flight_form() {
+    let flight = |env: &WowLuaEnv| {
+        let forms = forms(env);
+        (forms.contains(&33943), forms.contains(&40120))
+    };
+    assert_eq!(flight(&player(DRUID, 69)), (true, false));
+    assert_eq!(flight(&player(DRUID, 70)), (false, true));
+}
+
 #[test]
 fn only_the_last_known_rank_is_a_form() {
     let (class, level, expected) = if cfg!(feature = "client-mists") {
