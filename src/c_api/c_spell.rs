@@ -547,14 +547,18 @@ fn get_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_modeled_u32_spell_id(state)?;
-    let description_text = {
+    if !has_spell_data(state, spell_id)? {
+        return Ok(0);
+    }
+    push_spell_description(state, spell_id)
+}
+
+fn push_spell_description(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
+    let text = {
         let sim = borrow_state(state)?;
         crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
     };
-    if description_text.is_empty() && !has_spell_data(state, spell_id)? {
-        return Ok(0);
-    }
-    let description = create_string(state, &description_text);
+    let description = create_string(state, &text);
     state.push(description);
     Ok(1)
 }
@@ -563,18 +567,11 @@ fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
 /// description; unknown spells return nothing.
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn get_spell_description_for_item_location(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(spell_id) =
-        resolve_spell_argument(state, 1).filter(|id| spells::get_spell(*id).is_some())
+    let Some(spell_id) = resolve_spell_argument(state, 1).filter(|&id| spells::spell_exists(id))
     else {
         return Ok(0);
     };
-    let description_text = {
-        let sim = borrow_state(state)?;
-        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
-    };
-    let description = create_string(state, &description_text);
-    state.push(description);
-    Ok(1)
+    push_spell_description(state, spell_id)
 }
 
 /// Most recent cooldown start among spells in `spellCategory`, with the item

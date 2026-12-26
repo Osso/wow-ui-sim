@@ -491,6 +491,12 @@ fn test_get_spell_info_original_icon_matches_icon() {
     assert!(matches);
 }
 
+/// Avenger's Shield came with The Burning Crusade.
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+)))]
 #[test]
 fn test_get_spell_description_resolves_spell_placeholders() {
     let env = env();
@@ -509,6 +515,8 @@ fn test_get_spell_description_resolves_spell_placeholders() {
     );
 }
 
+/// Eye Beam is a Demon Hunter spell.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn test_get_spell_description_resolves_named_dmg_variable() {
     let env = env();
@@ -564,21 +572,33 @@ fn test_get_spell_description_resolves_hammer_of_justice_duration() {
 #[test]
 fn test_get_spell_description_resolves_main_action_bar_durations() {
     let env = env();
+    // Hand of Reckoning, Ardent Defender, Guardian of Ancient Kings, Divine Shield.
+    let (ids, expected) = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    )) {
+        (
+            "62124, 31850, 86659, 642",
+            vec!["for 6", "for 8", "for 8", "for 8"],
+        )
+    } else {
+        ("642", vec!["for 8"])
+    };
     let duration_snippets: Vec<String> = env
-        .eval(
+        .eval(&format!(
             r#"
-            local ids = {62124, 31850, 86659, 642}
             local snippets = {}
-            for _, spellID in ipairs(ids) do
+            for _, spellID in ipairs({{{ids}}}) do
                 local desc = C_Spell.GetSpellDescription(spellID)
                 table.insert(snippets, string.match(desc, "for %d+"))
             end
             return snippets
-            "#,
-        )
+            "#
+        ))
         .unwrap();
 
-    assert_eq!(duration_snippets, vec!["for 6", "for 8", "for 8", "for 8"]);
+    assert_eq!(duration_snippets, expected);
 }
 
 // ui-fix-81 (retail-visible-ui-62 rank 1): other-spell amount, radius and
