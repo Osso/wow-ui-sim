@@ -156,30 +156,28 @@ fn text_scale_scales_the_icons_with_the_glyphs() {
 }
 
 // R88d verifies cached width and height division by FontString scale. The steps
-// of the letters are whole screen pixels, so the local width changes a little.
+// are whole screen pixels: `VA` in `kern.ttf` is 7 + 8 px wide at 10 px and
+// 13 + 14 px at 20 px, so 13.5 local units at scale 2.
 #[test]
 fn string_metrics_are_local_to_fontstring_scale() {
+    let mut fonts = WowFontSystem::new_without_casc();
+    let data = include_bytes!("fixtures/overhang_font/kern.ttf");
+    assert!(fonts.register_font("Fonts\\Kern.ttf", data.to_vec()));
     let env = WowLuaEnv::new().unwrap();
-    let (width_before, height_before, width_after, height_after): (f64, f64, f64, f64) = env
+    env.set_font_system(Rc::new(RefCell::new(fonts)));
+    let metrics: (f64, f64, f64, f64) = env
         .eval(
             r#"
             local fs = UIParent:CreateFontString(nil, "ARTWORK")
-            fs:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
-            fs:SetText("R88d scale probe")
+            fs:SetFont("Fonts\\Kern.ttf", 10, "")
+            fs:SetText("VA")
             local width, height = fs:GetStringWidth(), fs:GetStringHeight()
             fs:SetScale(2)
             return width, height, fs:GetStringWidth(), fs:GetStringHeight()
             "#,
         )
         .unwrap();
-    assert!(
-        (width_before - width_after).abs() < 0.25 * width_before,
-        "width before {width_before}, after {width_after}"
-    );
-    assert!(
-        (height_before - height_after).abs() < 0.01,
-        "height before {height_before}, after {height_after}"
-    );
+    assert_eq!(metrics, (15.0, 10.0, 13.5, 10.0));
 }
 
 // R88e.6 verifies that each shown left FontString region height enters the row total.
