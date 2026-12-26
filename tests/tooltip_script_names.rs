@@ -37,7 +37,8 @@ const SCRIPT_METHODS: &str = r#"
     assert(tip:HasScript(NAME) == PRESENT, "HasScript")
     local set = pcall(tip.SetScript, tip, NAME, handler)
     assert(set == PRESENT, "SetScript")
-    assert(tip:GetScript(NAME) == (PRESENT and handler or nil), "GetScript")
+    local read, script = pcall(tip.GetScript, tip, NAME)
+    assert((read and script == handler) == PRESENT, "GetScript")
     assert(pcall(tip.HookScript, tip, NAME, handler) == PRESENT, "HookScript")
 "#;
 
@@ -83,13 +84,18 @@ const XML_INSTALLS: &str = r#"
     for _, name in ipairs({ "accept_xml_script", "set_script_binding" }) do
         assert(rawget(_G, "__wow_uisim_" .. name) == nil, name .. " is private")
     end
+    -- GetScript raises an error for a script that the object lacks.
+    local function installed(frame, name)
+        local read, script = pcall(frame.GetScript, frame, name)
+        return read and script ~= nil
+    end
     CreateFrame("Frame", "PlainFromLua", UIParent, "PlainTemplate")
     for _, frame in ipairs({ PlainTop, PlainChild, PlainFromLua }) do
         assert(frame:GetScript("OnShow"), frame:GetName() .. ": sibling script")
-        assert(not frame:GetScript("OnTooltipCleared"), frame:GetName())
+        assert(not installed(frame, "OnTooltipCleared"), frame:GetName())
     end
     assert(XmlNameTip:GetScript("OnTooltipCleared"), "supported tooltip script")
-    assert((XmlNameTip:GetScript("OnTooltipSetItem") ~= nil) == HAS_SET_ITEM)
+    assert(installed(XmlNameTip, "OnTooltipSetItem") == HAS_SET_ITEM)
 "#;
 
 const COLLECT_WARNINGS: &str = r#"

@@ -7,6 +7,7 @@
 //!
 //! `register_all` registers all globals on a rilua Lua state.
 
+mod client_types;
 mod dropdown_api;
 mod dropdown_children;
 mod helpers;
@@ -16,6 +17,7 @@ mod options;
 mod simple_window;
 mod template_chain;
 
+pub(crate) use client_types::log_uncreatable_xml_type;
 pub(crate) use helpers::{append_parent_array_entry, apply_frame_mixin, apply_frame_mixins};
 pub(crate) use helpers_shared::{
     create_frame_instance, expand_parent_name, mark_frame_uses_forbidden_object_table,
@@ -400,7 +402,11 @@ fn parse_template_initializer(state: &LuaState, value: Val) -> LuaResult<Val> {
 }
 
 fn resolve_runtime_widget_type(state: &LuaState, frame_type: &str) -> LuaResult<WidgetType> {
-    resolve_runtime_widget_type_for_name(frame_type).map_err(|_| {
+    let screen = borrow_state(state)?.screen_kind;
+    let widget_type = client_types::client_creates_type(frame_type, screen)
+        .then(|| resolve_runtime_widget_type_for_name(frame_type).ok())
+        .flatten();
+    widget_type.ok_or_else(|| {
         let runtime = crate::xml::runtime();
         if runtime.create_frame_taint {
             let taint = rilua::api::stack_taint_origin(state)

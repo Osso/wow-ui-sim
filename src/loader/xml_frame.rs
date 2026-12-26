@@ -75,6 +75,10 @@ pub(super) fn create_frame_from_xml_with_parent_id(
     {
         return Ok(None);
     }
+    let screen = env.state().borrow().screen_kind;
+    if crate::lua_api::globals::create_frame::log_uncreatable_xml_type(widget_type, screen) {
+        return Ok(None);
+    }
     let Some(prepared) = prepare_frame_creation(
         env,
         frame,

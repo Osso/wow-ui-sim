@@ -308,8 +308,12 @@ fn test_xml_alpha_zero_child_textures_invisible() {
         </Ui>"#,
     );
 
+    t.env
+        .exec("assert(TestAlphaZeroNormal == TestAlphaZeroBtn2:GetNormalTexture())")
+        .unwrap();
     let state = t.env.state().borrow();
-    let texture = state.widgets.get_id_by_name("TestAlphaZeroNormal").unwrap();
+    let button = state.widgets.get_id_by_name("TestAlphaZeroBtn2").unwrap();
+    let texture = state.widgets.get(button).unwrap().children_keys["NormalTexture"];
     let child_eff = state.widgets.get(texture).unwrap().effective_alpha;
     assert!(
         child_eff.abs() < 0.001,

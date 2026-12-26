@@ -2,6 +2,7 @@
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod actor_transmog;
+mod map_scene;
 mod model_scene;
 mod model_scene_actors;
 #[cfg(all(
@@ -14,8 +15,12 @@ mod model_unit_guid;
 #[cfg(not(feature = "client-wrath"))]
 mod sheathed;
 
+pub(crate) use map_scene::MAP_SCENE_METHODS;
+
 use super::shared::{opt_bool, val_to_f64};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, frame_id_from_stack, table_get_static,
+};
 use crate::lua_bridge::{FromStack, IntoStack, stack_val, table_set_rust_fn};
 use model_scene::*;
 use model_scene_actors::*;
@@ -925,6 +930,37 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetResetCallback", scene_set_reset_callback),
     ("ClearScene", scene_clear_scene),
 ];
+
+/// The own methods of `ModelFFX`. Permanent 3D non-goal: no light is stored, and no method reads one.
+pub(crate) const MODEL_FFX_METHODS: &[(&str, rilua::RustFn)] = &[
+    ("AddCharacterLight", |state| {
+        check_light(state, "Usage: self:AddCharacterLight([index], light)")
+    }),
+    ("AddLight", |state| {
+        check_light(state, "Usage: self:AddLight([index], light)")
+    }),
+    ("AddPetLight", |state| {
+        check_light(state, "Usage: self:AddPetLight([index], light)")
+    }),
+    ("ResetLights", SKIP_3D_RENDERING),
+];
+
+/// Clean room answer 273: the index position must be present, as nil or a number that is not
+/// negative. The light is a table, and only its `point` is required.
+fn check_light(state: &mut LuaState, usage: &str) -> LuaResult<u32> {
+    let index_is_valid = match stack_val(state, 2) {
+        Val::Nil => true,
+        Val::Num(index) => index >= 0.0,
+        _ => false,
+    };
+    let light = stack_val(state, 3);
+    let has_point =
+        matches!(light, Val::Table(_)) && !table_get_static(state, light, "point").is_nil();
+    if index_is_valid && has_point {
+        return Ok(0);
+    }
+    Err(rilua::runtime_error(usage))
+}
 
 /// Permanent 3D non-goal: accept CinematicModel camera inputs without rendering.
 pub(crate) fn register_cinematic_methods(

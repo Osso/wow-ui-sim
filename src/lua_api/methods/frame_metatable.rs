@@ -8,6 +8,7 @@ use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     CONTROL_POINT_METHODS, own_animation_methods,
 };
 use crate::lua_api::frame::methods::misc::group_timer::SCENARIO_POI_METHODS;
+use crate::lua_api::frame::methods::widgets::{MAP_SCENE_METHODS, MODEL_FFX_METHODS};
 use crate::lua_bridge::table_set_rust_fn_static;
 use crate::widget::WidgetType;
 use rilua::vm::gc::arena::GcRef;
@@ -118,22 +119,30 @@ const NAMES_WITHOUT_NATIVE_LIST: [&str; 9] = [
     "SimpleWindow",
 ];
 
-/// Native types that wowless does not list, and the type whose methods they surely inherit.
-/// `UI.xsd` of each client except Wrath has their tags. Which own methods they have is UNKNOWN here,
-/// so those methods are absent.
-const UNLISTED_TYPES: [(&str, WidgetType); 4] = [
-    // Stock login screens call Model methods on it.
-    ("ModelFFX", WidgetType::Model),
-    // The schema gives the next two the attributes of Model; no source shows its methods on them.
-    ("MapScene", WidgetType::Frame),
-    ("UiCamera", WidgetType::Frame),
-    ("TaxiRouteFrame", WidgetType::Frame),
+/// A native type that wowless does not list. It inherits the methods of its `WidgetType`.
+struct UnlistedType {
+    name: &'static str,
+    /// The methods of the type itself (clean room answer 273 and the generated API documentation).
+    methods: &'static [(&'static str, rilua::RustFn)],
+}
+
+static UNLISTED_TYPES: [UnlistedType; 2] = [
+    UnlistedType {
+        name: "ModelFFX",
+        methods: MODEL_FFX_METHODS,
+    },
+    UnlistedType {
+        name: "MapScene",
+        methods: MAP_SCENE_METHODS,
+    },
 ];
 
-fn unlisted_parent(name: &str) -> Option<WidgetType> {
-    UNLISTED_TYPES
-        .iter()
-        .find_map(|(listed, parent)| listed.eq_ignore_ascii_case(name).then_some(*parent))
+impl UnlistedType {
+    fn find(name: &str) -> Option<&'static Self> {
+        UNLISTED_TYPES
+            .iter()
+            .find(|unlisted| unlisted.name.eq_ignore_ascii_case(name))
+    }
 }
 
 /// The methods of one kind of object.
@@ -143,6 +152,8 @@ pub(super) struct MethodSet {
     variant: MethodVariant,
     /// `None` on Wrath, which has no native list.
     native: Option<&'static NativeWidget>,
+    /// Set when `native` is the list of the parent. `None` on Wrath.
+    unlisted: Option<&'static UnlistedType>,
 }
 
 impl MethodSet {
@@ -162,14 +173,19 @@ impl MethodSet {
     ) -> LuaResult<Self> {
         let widget_type = listed_widget_type(widget_type);
         let native = client_native_widget(widget_type, object_type)?;
+        let unlisted = native.and(object_type.and_then(UnlistedType::find));
         Ok(Self {
             widget_type,
             variant,
             native,
+            unlisted,
         })
     }
 
     fn cache_key(self) -> &'static str {
+        if let Some(unlisted) = self.unlisted {
+            return unlisted.name;
+        }
         self.native.map_or_else(
             || self.variant.wrath_cache_key(self.widget_type),
             |native| native.name,
@@ -224,9 +240,7 @@ fn native_widget(
         // The lists use the class name, not the name that `GetObjectType` returns.
         Some("ModelSceneActor") => "Actor",
         Some("TextureCoordTranslation") => "TextureCoord",
-        Some(name) if !has_no_list(name) => {
-            unlisted_parent(name).map_or(name, |parent| parent.as_str())
-        }
+        Some(name) if !has_no_list(name) && UnlistedType::find(name).is_none() => name,
         _ => widget_type.as_str(),
     };
     NativeWidget::find(name)
@@ -257,6 +271,13 @@ fn build_widget_metatable(
     let all_methods = clone_index(state, source_index, |_| true)?;
     apply_own_methods(state, all_methods, methods.widget_type, methods.variant);
     let index_clone = clone_index(state, all_methods, |name| methods.has_method(name))?;
+    for (name, method) in methods
+        .unlisted
+        .map_or(&[][..], |unlisted| unlisted.methods)
+    {
+        table_set_rust_fn_static(state, index_clone, name, *method)
+            .expect("register the own methods of an unlisted type");
+    }
     let mt_clone = clone_metatable_with_index(state, base_mt_ref, index_clone)?;
     Some(Val::Table(mt_clone))
 }

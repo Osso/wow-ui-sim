@@ -72,7 +72,7 @@ Reward getters and the NPC quest window of the stock quest frames of Mists, Era 
 ### Values that the stock reward panel reads
 
 - [ ] Mists: `GetRewardArenaPoints`, `GetQuestLogRewardArenaPoints`, `GetRewardTalentPoints` and `GetQuestLogRewardTalents` give the values of the selected quest, 0 by default.
-- [ ] Era, Anniversary: `ProcessQuestLogRewardFactions` prepares the faction rows of the selected quest, as on Retail.
+- [ ] Mists, Era and Anniversary do not have `ProcessQuestLogRewardFactions`. VERIFIED: the Mists 5.5.4.70631 and Era 1.15.9.70576 client images do not contain the name; INFERRED for Anniversary. `Vanilla/QuestInfo.lua:476` and `TBC/QuestInfo.lua:476` call it only for a template with `questLog`. The loaded files display only `QUEST_TEMPLATE_REWARD` and `QUEST_TEMPLATE_DETAIL` (`Classic/QuestFrame.lua:133`, `:761`), which have none. The quest log window fills its own buttons (`QuestFrameItems_Update`).
 
 ### Reward spell (Wrath)
 

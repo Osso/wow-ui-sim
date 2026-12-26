@@ -91,7 +91,7 @@ impl WidgetType {
             "checkbutton" => Some(Self::CheckButton),
             "statusbar" => Some(Self::StatusBar),
             "cooldown" => Some(Self::Cooldown),
-            "model" => Some(Self::Model),
+            "model" | "modelffx" => Some(Self::Model),
             "modelscene" => Some(Self::ModelScene),
             "colorselect" => Some(Self::ColorSelect),
             "simplehtml" => Some(Self::SimpleHTML),
@@ -148,6 +148,7 @@ impl WidgetType {
                 | "archaeologydigsiteframe"
                 | "browser"
                 | "fogofwarframe"
+                | "mapscene"
                 | "movieframe"
                 | "offscreenframe"
                 | "questpoiframe"

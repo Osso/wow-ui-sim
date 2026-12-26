@@ -229,6 +229,10 @@ fn frame_like_elements_preserve_supported_alias_types() {
         FrameElement::ScenarioPOIFrame(f.clone()),
         FrameElement::Browser(f.clone()),
         FrameElement::MovieFrame(f.clone()),
+        FrameElement::TaxiRouteFrame(f.clone()),
+        FrameElement::ModelFFX(f.clone()),
+        FrameElement::UiCamera(f.clone()),
+        FrameElement::MapScene(f.clone()),
     ];
     for elem in &preserved_aliases {
         let (_, tag) = elem.as_frame_data().unwrap();
@@ -245,11 +249,7 @@ fn frame_like_elements_preserve_supported_alias_types() {
 fn unsupported_frame_like_elements_still_map_to_frame() {
     let f = default_frame();
     let frame_likes = [
-        FrameElement::TaxiRouteFrame(f.clone()),
-        FrameElement::ModelFFX(f.clone()),
-        FrameElement::UiCamera(f.clone()),
         FrameElement::UIThemeContainerFrame(f.clone()),
-        FrameElement::MapScene(f.clone()),
         FrameElement::Line(f.clone()),
         FrameElement::WorldFrame(f.clone()),
     ];
