@@ -920,22 +920,16 @@ fn resolve_parent_opposite_corners(
     Some(rect_from_opposite_corners(top_left, bottom_right))
 }
 
+/// Inverted corners give size 0, by the rule of `collapse_inverted_edges`.
 fn rect_from_opposite_corners(top_left: (f32, f32), bottom_right: (f32, f32)) -> LayoutRect {
-    let (left, right) = ordered_coordinates(top_left.0, bottom_right.0);
-    let (top, bottom) = ordered_coordinates(top_left.1, bottom_right.1);
+    let (left, bottom) = (top_left.0, bottom_right.1);
+    let right = bottom_right.0.max(left);
+    let top = top_left.1.min(bottom);
     LayoutRect {
         x: left,
         y: top,
         width: right - left,
         height: bottom - top,
-    }
-}
-
-fn ordered_coordinates(start: f32, end: f32) -> (f32, f32) {
-    if start > end {
-        (end, start)
-    } else {
-        (start, end)
     }
 }
 
