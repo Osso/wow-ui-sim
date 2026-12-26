@@ -180,13 +180,15 @@ fn is_spell_known_or_overrides_alias() {
 #[cfg(not(modern_retail_api))]
 fn is_spell_in_range_requires_known_spell_and_visible_unit() {
     let env = env();
-    env.state().borrow_mut().known_spells.insert(7);
+    env.state().borrow_mut().known_spells.insert(19750);
     // No target → nil; known spell and reachable player → 1.
     let missing: bool = env
-        .eval(r#"return IsSpellInRange(7, "target") == nil"#)
+        .eval(r#"return IsSpellInRange(19750, "target") == nil"#)
         .unwrap();
     assert!(missing);
-    let result: i32 = env.eval(r#"return IsSpellInRange(7, "player")"#).unwrap();
+    let result: i32 = env
+        .eval(r#"return IsSpellInRange(19750, "player")"#)
+        .unwrap();
     assert_eq!(result, 1);
 }
 

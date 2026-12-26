@@ -19,9 +19,9 @@
 //! - `IsHelpfulSpell(id)`                 — the supplied classification
 //! - `HasPetSpells()`                     — the pet spellbook
 
+use crate::c_api::action_spell_range::queried_range;
 use crate::c_api::c_spell::{SpellTargeting, supplied_spell_targeting};
 use crate::c_api::item_spell::c_item_is_item_in_range;
-use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::pet_spell_book::has_pet_spells;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
@@ -98,8 +98,8 @@ fn is_spell_known_or_overrides(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Legacy range: 1/0/nil observed in WoW 3.3.5a; name and nil policy
 /// for these profiles is user-approved, not native evidence. Mists returns nothing for a name
-/// that names no known spell with a book slot (answer 276 E). A supplied range decides the
-/// result; without one, a reachable unit is in range.
+/// that names no known spell with a book slot (answer 276 E). Nil for a unit that the spell cannot have
+/// (answer 326, A3).
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let book_form =
         matches!(stack_val(state, 1), Val::Num(_)) && matches!(stack_val(state, 3), Val::Str(_));
@@ -111,12 +111,7 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     if by_name && id.is_none() {
         return Ok(0);
     }
-    let reachable = crate::lua_api::globals::group_queries::unit_exists_in_state(&st, &unit)
-        && unit_is_reachable(&st, &unit);
-    let result = id.and_then(|id| {
-        crate::c_api::action_spell_range::supplied_range(&st, id, &unit)
-            .or_else(|| reachable.then_some(true))
-    });
+    let result = id.and_then(|id| queried_range(&st, id, &unit));
     drop(st);
     state.push(result.map_or(Val::Nil, |value| Val::Num(if value { 1.0 } else { 0.0 })));
     Ok(1)

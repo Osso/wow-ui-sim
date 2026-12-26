@@ -91,8 +91,9 @@ pub(crate) fn replacement(sim: &SimState, spell_id: u32) -> u32 {
     crate::c_api::c_spell::effective_player_spell(sim, spell_id)
 }
 
+/// Whether `spell_id` replaces a spell that the player knows.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn is_replacement(sim: &SimState, spell_id: u32) -> bool {
+pub(crate) fn is_replacement(sim: &SimState, spell_id: u32) -> bool {
     crate::c_api::c_spell::replaces_known_spell(sim, spell_id)
 }
 
@@ -103,7 +104,7 @@ pub(crate) fn replacement(_sim: &SimState, spell_id: u32) -> u32 {
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn is_replacement(_sim: &SimState, _spell_id: u32) -> bool {
+pub(crate) fn is_replacement(_sim: &SimState, _spell_id: u32) -> bool {
     false
 }
 

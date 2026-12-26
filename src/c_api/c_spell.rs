@@ -33,7 +33,8 @@ pub(crate) mod autocast;
 #[cfg(modern_retail_api)]
 pub(crate) mod presentation;
 
-use super::action_usability::{push_usability, spell_usability};
+use super::action_spell_range::queried_range;
+use super::action_usability::{is_replacement, push_usability, replacement, spell_usability};
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::c_api::spell_affordability::{
@@ -925,28 +926,19 @@ fn get_spell_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Nil for a spell that the player and the pet do not know, also with a valid unit (VERIFIED on
-/// Retail and Mists, clean room answer 299). A range fact of the host is before this rule.
+/// Retail and Mists, clean room answer 299, section 5). The order: the replacement of the spell, the
+/// known gate, then the unit and the range.
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = resolve_spell_argument(state, 1);
     let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_else(|| "target".to_string());
     let result = {
         let sim = borrow_state(state)?;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        if let Some(id) = spell_id.filter(|id| sim.action_spell_ranges.contains_key(id)) {
-            let result = range_check::observe(&sim, id, &unit);
-            drop(sim);
-            state.push(result.map_or(Val::Nil, Val::Bool));
-            return Ok(1);
-        }
-        if !spell_id.is_some_and(|id| super::c_spell_book::is_known_or_in_book(&sim, id))
-            || !crate::lua_api::globals::group_queries::unit_exists_in_state(&sim, &unit)
-        {
-            None
-        } else {
-            Some(crate::c_api::item_spell::helpers::unit_is_reachable(
-                &sim, &unit,
-            ))
-        }
+        spell_id
+            .map(|id| replacement(&sim, id))
+            .filter(|&id| {
+                super::c_spell_book::is_known_or_in_book(&sim, id) || is_replacement(&sim, id)
+            })
+            .and_then(|id| queried_range(&sim, id, &unit))
     };
     state.push(result.map_or(Val::Nil, Val::Bool));
     Ok(1)

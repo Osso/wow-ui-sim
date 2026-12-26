@@ -374,7 +374,8 @@ fn a_supplied_range_needs_a_real_spell_a_present_unit_and_a_boolean() {
 }
 
 /// No client has both functions: Retail, PTR and Forever have `C_Spell.IsSpellInRange`, which gives
-/// booleans; the other clients have the global function, which gives 1 and 0.
+/// booleans; the other clients have the global function, which gives 1 and 0. The spell needs a unit
+/// that it can have (clean room answer 326, A3).
 #[test]
 fn a_supplied_range_is_the_result_of_the_spell_query_of_the_client() {
     range_env()
@@ -390,14 +391,13 @@ fn a_supplied_range_is_the_result_of_the_spell_query_of_the_client() {
                 local actual = query(853, unit)
                 assert(actual == value, unit .. ": " .. tostring(actual))
             end
-            expect("player", near)
+            -- A harmful spell cannot have the player: no check, also with a supplied value.
+            expect("player", nil)
             A_Admin.SetSpellInRange(853, "player", false)
-            expect("player", far)
-            A_Admin.SetSpellInRange(853, "player", true)
-            expect("player", near)
+            expect("player", nil)
             A_Admin.SetSpellInRange(853, "player", nil)
-            expect("player", near)
             TargetUnit("enemy1")
+            expect("target", near)
             A_Admin.SetSpellInRange(853, "target", false)
             expect("target", far)
             A_Admin.SetSpellInRange(853, "target", nil)

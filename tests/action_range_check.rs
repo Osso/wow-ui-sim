@@ -165,6 +165,40 @@ fn a_unit_that_the_spell_cannot_have_has_no_check() {
     );
 }
 
+/// INFERRED: the client ignores a slot number that it does not have.
+#[test]
+fn a_slot_outside_the_client_is_ignored() {
+    let env = range_env();
+    let last = if CHECKS_AT_ENABLE { 408 } else { 228 };
+    tick(
+        &env,
+        &format!("enable(0, true) enable({last} + 1, true) enable(-1, true) expectEvents()"),
+    );
+    tick(&env, &format!("expectEvents() enable({last}, true)"));
+    run(&env, &format!("expectEvents('{last}:false:false')"));
+}
+
+/// The sweep goes slot by slot, so slot 8 has no check after the handler of slot 7 disables it.
+#[test]
+fn a_handler_can_disable_a_later_slot_of_the_sweep() {
+    let env = near_env();
+    tick(&env, "enable(8, true)");
+    tick(
+        &env,
+        r#"
+        expectEvents('8:false:false')
+        local handler = CreateFrame("Frame")
+        handler:RegisterEvent("ACTION_RANGE_CHECK_UPDATE")
+        handler:SetScript("OnEvent", function(_, _, slot)
+            if slot == 7 then enable(8, false) end
+        end)
+        range(19750, "player", true)
+        TargetUnit("player")
+        "#,
+    );
+    run(&env, "expectEvents('7:true:false')");
+}
+
 /// Brown Horse (458) is a spell on the player only.
 #[test]
 fn a_spell_on_the_player_only_has_no_check_but_a_first_event() {

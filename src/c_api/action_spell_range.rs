@@ -1,16 +1,18 @@
 //! Supplied ranges of spells, and the range check of an action slot that reads them.
 //! See `docs/specs/action-range-check.md`.
-use crate::c_api::action_macros::{MacroTarget, action_target, resolve_slot_macro};
+use crate::c_api::action_macros::{MacroTarget, resolve_slot_macro, target_without_macro};
 use crate::c_api::action_usability::replacement;
+use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::{SpellTargetType, spell_target_type};
 use crate::lua_api::globals::real::modifier_keys::is_self_cast_key_down;
-use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
+use crate::lua_api::globals::targeting_verbs::{cast_target_for_unit, unit_record};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::state_types::CollectionAction;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_input::TargetInfo;
 use std::collections::HashMap;
 
 #[derive(Debug, Default)]
@@ -56,13 +58,10 @@ fn action_spell(state: &mut LuaState, slot: u32) -> LuaResult<(Option<u32>, Opti
         let spell = resolved.target().and_then(MacroTarget::spell);
         return Ok((spell, resolved.into_unit()));
     }
-    let mount = match borrow_state(state)?.action_collections.get(&slot) {
+    let sim = borrow_state(state)?;
+    let spell = match sim.action_collections.get(&slot) {
         Some(CollectionAction::Mount { spell_id, .. }) => Some(*spell_id),
-        _ => None,
-    };
-    let spell = match mount {
-        Some(spell) => Some(spell),
-        None => action_target(state, slot)?.and_then(MacroTarget::spell),
+        _ => target_without_macro(&sim, slot).and_then(MacroTarget::spell),
     };
     Ok((spell, None))
 }
@@ -85,14 +84,35 @@ fn default_unit(state: &mut LuaState, spell: u32) -> LuaResult<&'static str> {
     Ok(if to_player { "player" } else { "target" })
 }
 
-/// The supplied value decides the distance only: a unit that the spell cannot have has no check.
-fn checked_range(sim: &SimState, spell: u32, unit: &str) -> Option<bool> {
-    let target = resolve_unit_snapshot(sim, unit)?;
-    if !has_unit_range(spell) || !spell_target_type(spell).accepts(&target) {
+/// Whether the unit is in range of the spell, or `None` without a check. The caller gives the current
+/// replacement of the spell. The action query, the book query and both range events read it. The
+/// supplied value decides the distance only: a unit that the spell cannot have has no check (answer
+/// 326, A3).
+pub(crate) fn checked_range(sim: &SimState, spell: u32, unit: &str) -> Option<bool> {
+    if !sim.action_spell_ranges.contains_key(&spell) {
         return None;
     }
-    let range = sim.action_spell_ranges.get(&spell)?;
-    range.in_range_by_guid.get(&target.guid).copied()
+    let target = unit_record(sim, unit)?;
+    if !can_have(spell, &target) {
+        return None;
+    }
+    supplied_range(sim, spell, &target.guid)
+}
+
+/// The answer of `IsSpellInRange`: the rule of [`checked_range`], but without a supplied value a unit
+/// that the player can reach is in range.
+pub(crate) fn queried_range(sim: &SimState, spell: u32, unit: &str) -> Option<bool> {
+    let is_harmful = spell_target_type(spell) == SpellTargetType::Harmful;
+    let target = cast_target_for_unit(sim, unit, is_harmful)?;
+    if !can_have(spell, &target) {
+        return None;
+    }
+    supplied_range(sim, spell, &target.guid)
+        .or_else(|| unit_is_reachable(sim, unit).then_some(true))
+}
+
+fn can_have(spell: u32, unit: &TargetInfo) -> bool {
+    has_unit_range(spell) && spell_target_type(spell).accepts(unit)
 }
 
 /// False for a passive spell and for a spell on the player only.
@@ -102,11 +122,10 @@ fn has_unit_range(spell: u32) -> bool {
         || range.hostile.maximum.max(range.friendly.maximum) > 0
 }
 
-/// The supplied value for `spell_id` and the unit that the token names now.
-pub(crate) fn supplied_range(sim: &SimState, spell_id: u32, unit: &str) -> Option<bool> {
-    let range = sim.action_spell_ranges.get(&spell_id)?;
-    let target = resolve_unit_snapshot(sim, unit)?;
-    range.in_range_by_guid.get(&target.guid).copied()
+/// The supplied value for the spell and the unit with this GUID.
+pub(crate) fn supplied_range(sim: &SimState, spell: u32, guid: &str) -> Option<bool> {
+    let range = sim.action_spell_ranges.get(&spell)?;
+    range.in_range_by_guid.get(guid).copied()
 }
 
 /// `A_Admin.SetSpellInRange(spellID, unit, inRange)`: whether `unit` is in range of the spell.
@@ -121,9 +140,10 @@ pub(crate) fn set_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let unit = val_to_string(state, stack_val(state, 2))
         .ok_or_else(|| argument_error("unit must be a unit token"))?;
     let mut sim = borrow_state_mut(state)?;
-    let guid = resolve_unit_snapshot(&sim, &unit)
+    let guid = unit_record(&sim, &unit)
         .ok_or_else(|| argument_error("the unit does not exist"))?
-        .guid;
+        .guid
+        .clone();
     supply_range(&mut sim.action_spell_ranges, spell_id, guid, in_range);
     Ok(0)
 }

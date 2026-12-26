@@ -298,8 +298,9 @@ fn spell_can_execute_now(
     if let Some(unit) = recipient {
         return Ok(target_type.accepts(unit));
     }
+    let target = st.current_target.as_ref();
     Ok(target_type != SpellTargetType::Harmful
-        || st.current_target.as_ref().is_some_and(|unit| unit.is_enemy))
+        || target.is_some_and(|unit| target_type.accepts(unit)))
 }
 
 fn start_instant_spell_cooldowns(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {

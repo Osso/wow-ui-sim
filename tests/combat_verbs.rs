@@ -865,6 +865,23 @@ fn a_cast_on_a_target_out_of_range_is_refused() {
     .unwrap();
 }
 
+/// The current target and a named unit have one rule.
+#[test]
+fn a_harmful_cast_on_a_dead_target_is_refused() {
+    env_with_enemy()
+        .exec(
+            r#"
+            A_Admin.LearnSpell(853)
+            A_Admin.SetTargetHealth(0, 100)
+            CastSpellByID(853)
+            assert(eventNames() == "FAILED", eventNames())
+            CastSpellByID(853, "target")
+            assert(eventNames() == "FAILED,FAILED", eventNames())
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn the_unit_argument_selects_the_recipient_of_the_cast() {
     let env = env_with_enemy();

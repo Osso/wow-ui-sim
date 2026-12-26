@@ -3,7 +3,10 @@
 //! Forever:33,120,146,531,548,565,616,702,807.
 
 use super::{catalog_entry, catalog_spell_id};
-use crate::c_api::action_usability::{ActionUsability, member_spell_usability, push_usability};
+use crate::c_api::action_spell_range::checked_range;
+use crate::c_api::action_usability::{
+    ActionUsability, member_spell_usability, push_usability, replacement,
+};
 use crate::c_api::helpers::set_table_array;
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
@@ -139,18 +142,13 @@ fn has_range(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED: the same check as that of an action. The native order is not in an answer.
 fn is_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let id = catalog_spell_id(state)?;
     let unit = Option::<String>::from_stack(state, 3)?.unwrap_or_else(|| "target".into());
     let result = {
         let sim = borrow_state(state)?;
-        let target = crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot(&sim, &unit);
-        id.and_then(|id| sim.action_spell_ranges.get(&id))
-            .filter(|range| range.has_range_requirements)
-            .and_then(|range| {
-                let target = target?;
-                range.in_range_by_guid.get(&target.guid).copied()
-            })
+        id.and_then(|id| checked_range(&sim, replacement(&sim, id), &unit))
     };
     state.push(result.map_or(Val::Nil, Val::Bool));
     Ok(1)

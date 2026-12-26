@@ -315,7 +315,8 @@ mod mists {
             assert(select(2, GetSpellTexture(name)) == select(2, GetSpellTexture(id)), name)
             assert(IsPassiveSpell(name) == IsPassiveSpell(id), name)
             assert(C_Spell.DoesSpellExist(name), name)
-            assert(IsSpellInRange(name, "player") == 1, name)
+            -- One value, which is nil: the player is no unit for these spells.
+            assert(select("#", IsSpellInRange(name, "player")) == 1, name)
             assert(macroSpell(name) == id, name)
         end
         function misses(name)

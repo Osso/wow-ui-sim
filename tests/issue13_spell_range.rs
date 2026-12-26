@@ -9,7 +9,8 @@ fn c_spell_range_valid_and_invalid_inputs() {
     env.state().borrow_mut().known_spells.insert(100);
     env.exec(
         r#"
-        assert(C_Spell.IsSpellInRange(100, 'player') == true)
+        -- A harmful spell cannot have the player (clean room answer 326, A3).
+        assert(C_Spell.IsSpellInRange(100, 'player') == nil)
         assert(C_Spell.IsSpellInRange(99999999, 'player') == nil)
         assert(C_Spell.IsSpellInRange(100, 'nonexistent') == nil)
         assert(C_Spell.IsSpellInRange(100) == nil)
@@ -28,11 +29,11 @@ fn c_spell_range_needs_a_known_spell() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
+        -- Each of these spells is harmful, so it has no range answer for the player.
         local function expect(spell, value)
-            for _, unit in ipairs({ 'player', 'target' }) do
-                local result = C_Spell.IsSpellInRange(spell, unit)
-                assert(result == value, spell .. " " .. unit .. ": " .. tostring(result))
-            end
+            local result = C_Spell.IsSpellInRange(spell, 'target')
+            assert(result == value, spell .. ": " .. tostring(result))
+            assert(C_Spell.IsSpellInRange(spell, 'player') == nil, spell .. " player")
         end
         A_Admin.SetTarget('Range target', 80, 1, true)
         -- Fireball is a mage spell. The name of an unknown spell finds nothing.
@@ -56,6 +57,47 @@ fn c_spell_range_needs_a_known_spell() {
     .unwrap();
 }
 
+/// The query, the event and the replacement of a spell use the check of the actions.
+#[test]
+fn the_spell_range_event_uses_the_replacement_and_the_target() {
+    let env = WowLuaEnv::new().unwrap();
+    let tick = |script: &str| {
+        env.exec(script).unwrap();
+        env.fire_on_update(0.01).unwrap();
+    };
+    tick(
+        r#"
+        received = {}
+        local watcher = CreateFrame('Frame')
+        watcher:RegisterEvent('SPELL_RANGE_CHECK_UPDATE')
+        watcher:SetScript('OnEvent', function(_, _, spell, inRange, checksRange)
+            table.insert(received, table.concat({ spell, tostring(inRange), tostring(checksRange) }, ':'))
+        end)
+        function expectEvents(expected)
+            local actual = table.concat(received, ',')
+            assert(actual == expected, actual)
+            received = {}
+        end
+        A_Admin.LearnSpell(853)
+        TargetUnit('enemy1')
+        A_Admin.SetSpellInRange(853, 'player', true)
+        C_Spell.EnableSpellRangeCheck(853, true)
+        "#,
+    );
+    tick("expectEvents('') A_Admin.SetSpellInRange(853, 'target', true)");
+    tick("expectEvents('853:true:true') TargetUnit('player')");
+    tick("expectEvents('853:false:false') TargetUnit('enemy1')");
+    tick(
+        r#"
+        expectEvents('853:true:true')
+        A_Admin.SetSpellInRange(133, 'target', false)
+        A_Admin.SetSpellOverrideObservation(853, 0, true, 0, 133)
+        assert(C_Spell.IsSpellInRange(853, 'target') == false)
+        "#,
+    );
+    env.exec("expectEvents('853:false:true')").unwrap();
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_reporter_buff_name_and_range() {
@@ -68,7 +110,8 @@ fn forever_reporter_buff_name_and_range() {
         A_Admin.LearnSpell(10157)
         assert(C_SpellBook.IsSpellKnown(10157), 'learned spell')
         A_Admin.SetTarget('Range target', 60, 1, true)
-        assert(C_Spell.IsSpellInRange(name, 'target') == true, 'name range')
+        assert(C_Spell.IsSpellInRange(name, 'target') == nil, 'a helpful spell and an enemy')
+        assert(C_Spell.IsSpellInRange(name, 'player') == true, 'name range')
     "#,
     )
     .unwrap();

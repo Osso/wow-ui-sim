@@ -122,9 +122,7 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     #[cfg(not(feature = "client-wrath"))]
     super::globals::real::quest_giver::answer_decline(state)?;
     #[cfg(not(feature = "client-wrath"))]
-    crate::c_api::action_range_check::tick(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    crate::c_api::c_spell::range_check::tick(state)?;
+    check_ranges(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::class_talent_configs::publish_created_loadout(state)?;
     #[cfg(feature = "retail-12-1-5")]
@@ -141,6 +139,15 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     super::editbox_update::flush_state(state)?;
     super::mouseover::tick(state)?;
     super::script_helpers::reconcile_on_update_runtime_cache_if_dirty(state);
+    Ok(())
+}
+
+/// The range events of the enabled actions, then those of the enabled spells.
+#[cfg(not(feature = "client-wrath"))]
+fn check_ranges(state: &mut LuaState) -> crate::Result<()> {
+    crate::c_api::action_range_check::tick(state)?;
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    crate::c_api::c_spell::range_check::tick(state)?;
     Ok(())
 }
 

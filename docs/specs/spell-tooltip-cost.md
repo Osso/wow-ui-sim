@@ -37,6 +37,7 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
   `0 Steam Pressure, plus 20 per sec`. No client uses `POWER_DISPLAY_COST_PER_TIME_NO_BASE`.
 - [ ] A cost of an alternate power is the amount, a space and the cost text of its `UnitPowerBar` row:
   `8 Willpower` (122395). Without such a row there is no text.
+- [ ] An alternate power cost that is a percentage of the maximum power has no line. The `PowerType` row of the power has the maximum 0, and the rule for its real maximum is UNKNOWN. Retail and PTR have four of these spells: 207099 (33 percent), 218813, 228032 and 228300 (100 percent). `C_Spell.GetSpellPowerCost` lists such a cost with the amount 0 (known gap).
 - [ ] Mists: below the last cast-time level the whole price has the factor of the
   [cast time](spell-cast-times.md), and is rounded to the nearest whole number again (VERIFIED, clean room
   answer 323, E1).

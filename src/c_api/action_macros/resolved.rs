@@ -138,11 +138,15 @@ pub(crate) fn action_target(state: &mut LuaState, slot: u32) -> LuaResult<Option
     if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
         return Ok(resolved.target());
     }
-    let sim = borrow_state(state)?;
-    Ok(match sim.action_collections.get(&slot) {
+    Ok(target_without_macro(&*borrow_state(state)?, slot))
+}
+
+/// [`action_target`] of a slot that has no macro.
+pub(crate) fn target_without_macro(sim: &SimState, slot: u32) -> Option<MacroTarget> {
+    match sim.action_collections.get(&slot) {
         Some(CollectionAction::Toy(id)) => Some(MacroTarget::Item(*id)),
-        _ => plain_target(&sim, slot),
-    })
+        _ => plain_target(sim, slot),
+    }
 }
 
 /// The name and the result of the macro in `slot`.

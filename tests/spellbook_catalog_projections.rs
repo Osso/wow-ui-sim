@@ -122,14 +122,15 @@ const ORIGINAL_SPELLBOOK_FILTERS_PASSIVE_ROWS_LUA: &str = r#"
 fn spellbook_supplemental_queries_follow_spell_and_player_facts() {
     let env = crate::common::panel_fixtures::setup_env();
     crate::common::supply_empty_forever_spellbook_outfits(&env);
-    let player_guid: String = env.eval("return UnitGUID('player')").unwrap();
-    supply_spellbook_facts(&env, player_guid);
+    env.exec("TargetUnit('enemy1')").unwrap();
+    let target_guid: String = env.eval("return UnitGUID('target')").unwrap();
+    supply_spellbook_facts(&env, target_guid);
     env.exec(&with_facts(SUPPLEMENTAL_SPELLBOOK_LUA)).unwrap();
     env.state().borrow_mut().player.power = 0;
     env.exec(&with_facts("local usable, low = C_SpellBook.IsSpellBookItemUsable(STUN_SLOT, Enum.SpellBookSpellBank.Player); assert(not usable and low)")).unwrap();
 }
 
-fn supply_spellbook_facts(env: &WowLuaEnv, player_guid: String) {
+fn supply_spellbook_facts(env: &WowLuaEnv, target_guid: String) {
     use wow_ui_sim::c_api::c_action_bar_queries::ActionSpellRange;
     use wow_ui_sim::c_api::c_spec::PvpTalentInfoRecord;
     let (spell, judge): (u32, u32) = env.eval(&with_facts("return SPELL, JUDGE")).unwrap();
@@ -145,14 +146,14 @@ fn supply_spellbook_facts(env: &WowLuaEnv, player_guid: String) {
         853,
         ActionSpellRange {
             has_range_requirements: true,
-            in_range_by_guid: [(player_guid.clone(), true)].into(),
+            in_range_by_guid: [(target_guid.clone(), true)].into(),
         },
     );
     sim.action_spell_ranges.insert(
         judge,
         ActionSpellRange {
             has_range_requirements: true,
-            in_range_by_guid: [(player_guid, false)].into(),
+            in_range_by_guid: [(target_guid, false)].into(),
         },
     );
     sim.ranged_auto_attack_spell_id = spell; // supplied scenario identifier, not a native classification
@@ -180,8 +181,9 @@ const SUPPLEMENTAL_SPELLBOOK_LUA: &str = r#"
     assert(b.IsPvPTalentSpellBookItem(STUN_SLOT, bank) and not b.IsPvPTalentSpellBookItem(SPELL_SLOT, bank))
     assert(b.IsRangedAutoAttackSpellBookItem(SPELL_SLOT, bank) and not b.IsRangedAutoAttackSpellBookItem(1, bank))
     assert(b.SpellBookItemHasRange(STUN_SLOT, bank) and not b.SpellBookItemHasRange(2, bank))
-    assert(b.IsSpellBookItemInRange(STUN_SLOT, bank, 'player') == true)
-    assert(b.IsSpellBookItemInRange(JUDGE_SLOT, bank, 'player') == false)
+    assert(b.IsSpellBookItemInRange(STUN_SLOT, bank, 'target') == true)
+    assert(b.IsSpellBookItemInRange(STUN_SLOT, bank, 'player') == nil)
+    assert(b.IsSpellBookItemInRange(JUDGE_SLOT, bank, 'target') == false)
     assert(b.IsSpellBookItemInRange(JUDGE_SLOT, bank, 'missing') == nil)
     local usable, low = b.IsSpellBookItemUsable(STUN_SLOT, bank)
     assert(usable and not low)
