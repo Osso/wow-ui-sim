@@ -449,7 +449,7 @@ fn set_class_filter(state: &mut LuaState) -> LuaResult<u32> {
         let previous = sim.transmog_sets.class_filter.replace(class);
         previous.unwrap_or(sim.player.class_index) != class
     };
-    if changed && (ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::Mists) {
+    if changed && ACTIVE != ClientProfile::WowForever {
         // INFERRED R88h243: the original Wardrobe invalidates its set list on this event.
         // TransmogSharedDocumentation.lua:72–81 defines TransmogSearchType.BaseSets.
         const BASE_SETS: f64 = 2.0;
@@ -731,7 +731,7 @@ pub(super) fn is_base_set_collected(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-0", collections_api))]
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn get_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     let set_id: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
     let slot: i32 = crate::lua_bridge::FromStack::from_stack(state, 2)?;
@@ -762,7 +762,7 @@ pub(super) fn get_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-0-0", collections_api))]
+#[cfg(not(feature = "client-wrath"))]
 fn build_slot_source(
     state: &mut LuaState,
     id: i64,
@@ -781,6 +781,7 @@ fn build_slot_source(
     row
 }
 
+#[cfg(any(feature = "retail-12-0-0", collections_api))]
 pub(super) fn get_all_set_appearances(state: &mut LuaState) -> LuaResult<u32> {
     let id: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
     let items = borrow_state(state)?

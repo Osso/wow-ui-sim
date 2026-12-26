@@ -35,11 +35,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Mists/Era/Anniversary TransmogSetsDocumentation.lua:325-332 declare
     // HasAvailableSets and GetSetInfo. The pinned 3.3.5 Wrath source has no
     // C_TransmogSets namespace.
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        let namespace = ensure_namespace(state, "C_TransmogSets")?;
-        table_set_rust_fn_static(state, namespace, "GetSetInfo", catalog::get_info)?;
-        table_set_rust_fn_static(state, namespace, "HasAvailableSets", catalog::has_available)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return Ok(());
     }
+    let namespace = ensure_namespace(state, "C_TransmogSets")?;
+    table_set_rust_fn_static(state, namespace, "GetSetInfo", catalog::get_info)?;
+    table_set_rust_fn_static(state, namespace, "HasAvailableSets", catalog::has_available)?;
     // WowForever's TransmogSetsDocumentation.lua:231-491 declares the same query
     // and filter surface as Retail/PTR, so it registers the whole block below.
     // Retail declarations: GetAllSets, GetBaseSetID, GetBaseSets,
@@ -47,17 +48,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // IsBaseSetCollected are at lines 36, 70, 86, 199, 264, 290, and 358.
     // Forever declares the same members at the same lines except IsBaseSetCollected
     // at line 367. TransmogDocumentation.lua:41 declares GetAllSetAppearancesByID.
-    // Mists 5.5.4 declares them with the same arguments and results.
-    if !cfg!(any(feature = "retail-12-0-0", collections_api)) {
-        return Ok(());
-    }
-    let namespace = ensure_namespace(state, "C_TransmogSets")?;
+    // Mists 5.5.4 declares them with the same arguments and results. wowless lists the same
+    // C_TransmogSets members for Mists, Era and Anniversary.
     table_set_rust_fn_static(state, namespace, "GetVariantSets", catalog::get_variants)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api()
-        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
-    {
-        register_relation_queries(state, namespace)?;
-    }
+    register_relation_queries(state, namespace)?;
+    #[cfg(any(feature = "retail-12-0-0", collections_api))]
+    register_all_set_appearances(state)?;
     register_available_sets(state, namespace)
 }
 
@@ -123,7 +119,7 @@ fn set_sets_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// INFERRED (R88cs): Retail/Forever set-relation queries backed by the supplied catalog.
+/// INFERRED (R88cs): set-relation queries backed by the supplied catalog.
 fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetBaseSetID", catalog::get_base_set_id)?;
     table_set_rust_fn_static(
@@ -143,16 +139,18 @@ fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
         "IsBaseSetCollected",
         catalog::is_base_set_collected,
     )?;
-    #[cfg(any(feature = "retail-12-0-0", collections_api))]
+    // The source records are not compiled for Wrath.
+    #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(
         state,
         namespace,
         "GetSourcesForSlot",
         catalog::get_sources_for_slot,
     )?;
-    register_all_set_appearances(state)
+    Ok(())
 }
 
+#[cfg(any(feature = "retail-12-0-0", collections_api))]
 fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
     let transmog = ensure_namespace(state, "C_Transmog")?;
     #[cfg(collections_api)]

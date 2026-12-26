@@ -798,6 +798,36 @@ fn test_transmog_sets_get_sources_for_slot_empty() {
     assert_eq!(count, 0);
 }
 
+/// The client tables of Era and Anniversary have no transmog set, so the catalog starts empty.
+#[cfg(vanilla_client_api)]
+#[test]
+fn transmog_set_queries_read_the_supplied_catalog() {
+    env()
+        .exec(
+            r#"
+            local sets = C_TransmogSets
+            assert(#sets.GetAllSets() == 0 and #sets.GetAvailableSets() == 0)
+            assert(not sets.HasUsableSets())
+            assert(not pcall(sets.GetVariantSets), "a set ID is required")
+            assert(not pcall(sets.SetSetsFilter, 1), "a filter value is required")
+
+            A_Admin.SetTransmogSetCatalog({
+                {setID=9101, name="Base", classMask=1, collected=true, validForCharacter=true,
+                    slotSources={{slot=1,sourceIDs={8101}},{slot=3,sourceIDs={8102}}}},
+                {setID=9102, name="Variant", baseSetID=9101, classMask=1, collected=true,
+                    validForCharacter=true},
+            })
+            assert(#sets.GetAllSets() == 2 and sets.HasUsableSets())
+            assert(#sets.GetBaseSets() == 1 and sets.GetBaseSets()[1].setID == 9101)
+            local variants = sets.GetVariantSets(9101)
+            assert(#variants == 1 and variants[1].setID == 9102)
+            assert(sets.GetBaseSetID(9102) == 9101 and sets.IsBaseSetCollected(9101))
+            assert(table.concat(sets.GetAllSourceIDs(9101), ",") == "8101,8102")
+            "#,
+        )
+        .expect("the set queries should follow the supplied catalog");
+}
+
 #[cfg(feature = "client-retail")]
 fn category_count_fixture() -> WowLuaEnv {
     let env = env();
