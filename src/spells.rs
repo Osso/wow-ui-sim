@@ -37,5 +37,8 @@ pub fn get_spell(id: u32) -> Option<&'static SpellInfo> {
     if let Some(spell) = crate::class_spellbook::record(id) {
         return Some(spell);
     }
-    sim_data::spells::get_spell(id)
+    let spell = sim_data::spells::get_spell(id);
+    #[cfg(feature = "retail-12-1-5")]
+    let spell = spell.or_else(|| crate::lua_api::globals::spellbook_data::class_spell_record(id));
+    spell
 }

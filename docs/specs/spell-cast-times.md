@@ -111,10 +111,14 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 - VERIFIED, `SpellMisc.CastingTimeIndex` and `SpellCastTimes.Base` of the client
   build named in each file of `data/cast_times/`
   (`tools/gen_cast_times.py`, difficulty 0).
-- Retail 12.1.5.70783 (1278 rows), PTR 12.1.7.70493 (1278 rows) and Forever
+- Retail 12.1.5.70783 (1341 rows), PTR 12.1.7.70493 (1341 rows) and Forever
   1.60.1.70707 (386 rows) have rows only for the spells of the simulator catalogue
   (`src/spells.rs`). Regenerate the table when a spell enters the catalogue. The
   Classic tables have all spells.
+- Retail and PTR: the catalogue includes the 917 spells of the class skill lines and
+  specializations (`data/db2/retail-12.1.5.70783/SpellMisc-class-spellbook-subset.csv`), with
+  name, subtext, icon, school and first target. VERIFIED: names, icons, schools and targets of
+  PTR 12.1.7.70493 are equal. Before, 800 of them had no record, for example Judgment 20271.
 - The Wrath values are from build 3.4.3.53788. The tool source has no table of
   3.3.5a (12340); a difference between the two builds is UNVERIFIED.
 - `isTradeSkill` of `UnitCastingInfo` and `UnitChannelInfo` is `SpellMisc.Attributes[0]`

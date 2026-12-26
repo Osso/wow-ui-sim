@@ -63,6 +63,8 @@ def source_ids(path, pattern):
 def catalogue_ids(client):
     """The spells of `src/spells.rs::get_spell` on Retail, PTR or Forever."""
     ids = source_ids("crates/sim-data/data/spells.rs", r"^ {12}(\d+),$")
+    if client in ("retail", "ptr"):
+        ids |= source_ids("data/db2/retail-12.1.5.70783/SpellMisc-class-spellbook-subset.csv", r",(\d+)$")
     if client == "wowforever":
         ids |= source_ids("src/forever_starter_spells.rs", r"^ +(\d+)u32 =>")
         ids |= source_ids("src/c_api/forever_talents/spell_catalog.rs", r"^ +(\d+)u32 =>")
