@@ -1,4 +1,5 @@
 use super::*;
+use crate::spell_description_resolver::resolve_spell_description_or_empty;
 mod registration;
 
 static SUBTREE_CURRENCY_IDS: std::sync::LazyLock<std::collections::HashMap<u32, u32>> =
@@ -181,19 +182,16 @@ fn c_traits_get_definition_info(state: &mut LuaState) -> LuaResult<u32> {
 fn c_traits_get_trait_description(state: &mut LuaState) -> LuaResult<u32> {
     let entry_id = u32::from_stack(state, 1)?;
     let _rank = u32::from_stack(state, 2)?;
-    let description = TRAIT_ENTRY_DB
+    let definition = TRAIT_ENTRY_DB
         .get(&entry_id)
-        .and_then(|entry| TRAIT_DEFINITION_DB.get(&entry.definition_id))
-        .map(|definition| {
-            if definition.override_description.is_empty() {
-                spell_descriptions::get_spell_description(definition.spell_id)
-                    .unwrap_or("")
-                    .to_string()
-            } else {
-                definition.override_description.to_string()
-            }
-        })
-        .unwrap_or_default();
+        .and_then(|entry| TRAIT_DEFINITION_DB.get(&entry.definition_id));
+    let description = match definition {
+        None => String::new(),
+        Some(definition) if definition.override_description.is_empty() => {
+            resolve_spell_description_or_empty(&*borrow_state(state)?, definition.spell_id)
+        }
+        Some(definition) => definition.override_description.to_string(),
+    };
     let description = create_string(state, &description);
     state.push(description);
     Ok(1)
