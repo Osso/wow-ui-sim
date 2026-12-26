@@ -6,9 +6,10 @@ Each client reads the name and the icon of its spells from the `SpellName` and `
 
 - `tools/gen_spell_table.py` writes `crates/sim-data-profile/data/spells_<client>.bin` from wago.tools exports. The script has the format; provenance is beside the tables. The program contains only the table of the active client.
 - Builds: Retail 12.1.5.70783, PTR 12.1.7.70493, Forever 1.60.1.70707, Mists 5.5.4.70268, Wrath 3.4.3.53788, Era 1.15.9.70003.
+- The table replaced a Retail name file of the same build, 12.1.5.70783 (`git show 751ed21a79^:crates/sim-data/data/spell_names_retail.provenance.json`). That file came from the local game files and had 416,213 rows; the wago.tools export has 416,286. INFERRED: the 73 more rows are encrypted ones for which wago.tools has the key.
 - Other Retail data files use other builds: 12.1.5.70688, 12.1.5.70391 (for example `crates/sim-data/data/spells.rs`), 12.1.5.70575 (`item_effects_retail.rs`), 12.1.5.70448 and 12.1.5.70961. The provenance of each file names its build. A spell of one file can thus be absent from another.
 - `spell_lookup::{get_spell_name, get_spell_icon, spell_exists}` are the lookups. [Item spells](item-spell-query.md), [mount links](retail-mount-journal-link.md) and [encounter events](encounter-event-records.md) also use them. On Forever a spell that the host supplies is before the table.
-- `spell_lookup::get_spell` gives the simulator record (target, school, passive, subtext). It does not decide whether a spell exists.
+- `spell_lookup::get_spell` gives the simulator record (target, school, passive, subtext). It does not decide whether a spell exists, on any client. The readers of a name, an icon or the existence of a spell do not use it; those of the other values do.
 
 ## Behavior
 
@@ -25,6 +26,7 @@ A spell exists if the table has a row for it. Clean-room answers 294 to 297 give
 
 - `tests/c_spell_probes.rs`, `tests/spell_api.rs`, `tests/trait_spell_catalog.rs`, `tests/secret_spell_presentation.rs`, `tests/quest_async.rs`
 - Names: `tests/ranked_spell_names.rs`, `tests/combat_verbs.rs`, `tests/classic_spellbook_sources.rs`
+- Casts: `tests/combat_verbs.rs`, `tests/admin_spell_effects_api.rs`, `tests/spell_recovery.rs`; icons: `tests/zone_ability_icon.rs`
 - `crates/sim-data-profile/src/spell_table.rs`, `tools/test_gen_spell_table.py`
 
 ## Known gaps (current cycle)
