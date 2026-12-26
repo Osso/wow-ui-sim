@@ -376,6 +376,8 @@ fn server_mirrored_store_defaults() -> HashMap<String, String> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
         // R75: PTR MirrorVar input with a verified false default.
         defaults.insert("rewardsshopoverrideenabled".to_owned(), "0".to_owned());
+        // docs/specs/ptr-rewards-shop.md: a mirror that is false without a supplied value.
+        defaults.insert("rewardsshopenabled".to_owned(), "0".to_owned());
     }
     defaults
 }
