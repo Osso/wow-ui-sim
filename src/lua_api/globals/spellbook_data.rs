@@ -3,9 +3,8 @@
 //! Organizes spells into skill lines matching WoW's spellbook structure:
 //! - General (racial/class-neutral spells)
 //! - Class (Paladin baseline spells)
-//! - Protection (active spec)
-//! - Holy (off-spec)
-//! - Retribution (off-spec)
+//! - The active spec (Protection for the default player)
+//! - The two other specs (off-spec)
 
 /// A single spell entry in the spellbook.
 #[derive(Debug, Clone, Copy)]
@@ -104,7 +103,7 @@ static PROTECTION_SPELLS: &[SpellBookEntry] = &[
     passive(280373), // Redoubt
 ];
 
-/// Holy specialization spells (off-spec when Protection is active).
+/// Holy specialization spells.
 static HOLY_SPELLS: &[SpellBookEntry] = &[
     spell(20473),    // Holy Shock
     spell(82326),    // Holy Light
@@ -117,7 +116,7 @@ static HOLY_SPELLS: &[SpellBookEntry] = &[
     passive(183997), // Mastery: Lightbringer
 ];
 
-/// Retribution specialization spells (off-spec when Protection is active).
+/// Retribution specialization spells.
 static RETRIBUTION_SPELLS: &[SpellBookEntry] = &[
     spell(184575),   // Blade of Justice
     spell(85256),    // Templar's Verdict
@@ -194,41 +193,66 @@ const MINING_LINE: SkillLineData = SkillLineData {
     spells: MINING_SPELLS,
 };
 
-/// All skill lines for a Protection Paladin, in WoW skill line index order.
-/// Index 1 = General, 2 = Class, 3 = MainSpec (Protection), 4+ = OffSpecs.
-static SKILL_LINES: &[SkillLineData] = &[
-    PALADIN_GENERAL_LINE,
+const PALADIN_CLASS_LINE: SkillLineData = SkillLineData {
+    name: "Paladin",
+    icon_id: 135920,
+    spec_id: None,
+    off_spec_id: None,
+    spells: CLASS_SPELLS,
+};
+const PROTECTION_LINE: SkillLineData = SkillLineData {
+    name: "Protection",
+    icon_id: 236264,
+    spec_id: Some(66),
+    off_spec_id: None,
+    spells: PROTECTION_SPELLS,
+};
+const HOLY_LINE: SkillLineData = SkillLineData {
+    name: "Holy",
+    icon_id: 135920,
+    spec_id: Some(65),
+    off_spec_id: None,
+    spells: HOLY_SPELLS,
+};
+const RETRIBUTION_LINE: SkillLineData = SkillLineData {
+    name: "Retribution",
+    icon_id: 135873,
+    spec_id: Some(70),
+    off_spec_id: None,
+    spells: RETRIBUTION_SPELLS,
+};
+
+/// The skill lines of a Paladin, in WoW skill line index order.
+/// Index 1 = General, 2 = Class, 3 = MainSpec, 4 and 5 = OffSpecs.
+const fn paladin_book(active: SkillLineData, off_specs: [&SkillLineData; 2]) -> [SkillLineData; 7] {
+    [
+        PALADIN_GENERAL_LINE,
+        PALADIN_CLASS_LINE,
+        active,
+        off_spec(off_specs[0]),
+        off_spec(off_specs[1]),
+        BLACKSMITHING_LINE,
+        MINING_LINE,
+    ]
+}
+
+const fn off_spec(line: &SkillLineData) -> SkillLineData {
     SkillLineData {
-        name: "Paladin",
-        icon_id: 135920,
-        spec_id: None,
-        off_spec_id: None,
-        spells: CLASS_SPELLS,
-    },
-    SkillLineData {
-        name: "Protection",
-        icon_id: 236264,
-        spec_id: Some(66),
-        off_spec_id: None,
-        spells: PROTECTION_SPELLS,
-    },
-    SkillLineData {
-        name: "Holy",
-        icon_id: 135920,
-        spec_id: Some(65),
-        off_spec_id: Some(65),
-        spells: HOLY_SPELLS,
-    },
-    SkillLineData {
-        name: "Retribution",
-        icon_id: 135873,
-        spec_id: Some(70),
-        off_spec_id: Some(70),
-        spells: RETRIBUTION_SPELLS,
-    },
-    BLACKSMITHING_LINE,
-    MINING_LINE,
-];
+        off_spec_id: line.spec_id,
+        ..*line
+    }
+}
+
+static PROTECTION_BOOK: [SkillLineData; 7] =
+    paladin_book(PROTECTION_LINE, [&HOLY_LINE, &RETRIBUTION_LINE]);
+#[cfg(feature = "retail-12-1-5")]
+static HOLY_BOOK: [SkillLineData; 7] =
+    paladin_book(HOLY_LINE, [&PROTECTION_LINE, &RETRIBUTION_LINE]);
+#[cfg(feature = "retail-12-1-5")]
+static RETRIBUTION_BOOK: [SkillLineData; 7] =
+    paladin_book(RETRIBUTION_LINE, [&HOLY_LINE, &PROTECTION_LINE]);
+/// The book of the default player, a Protection Paladin.
+static SKILL_LINES: &[SkillLineData] = &PROTECTION_BOOK;
 
 pub(crate) type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
 
@@ -237,6 +261,12 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
     if sim.player.class_index != 2 {
         return retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index)
             .unwrap_or(&[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE]);
+    }
+    #[cfg(feature = "retail-12-1-5")]
+    match sim.player.active_spec_index {
+        1 => return &HOLY_BOOK,
+        3 => return &RETRIBUTION_BOOK,
+        _ => {}
     }
     #[cfg(any(
         feature = "client-wrath",
@@ -328,13 +358,25 @@ pub(crate) fn is_future_spell(lines: &[SkillLineData], spell_id: u32) -> bool {
     entries.any(|entry| entry.spell_id == spell_id && entry.is_future())
 }
 
-/// A learned spell, a spell of the player's catalogue or a spell that a mount or a profession
-/// supplies.
+/// A learned spell, a spell of the player's catalogue or a spell that a mount, a profession or a
+/// talent supplies.
 pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     sim.known_spells.contains(&spell_id)
         || player_knows_catalogue_spell(sim, spell_id)
         || collection_supplies_spell(sim, spell_id)
         || profession_supplies_spell(sim, spell_id)
+        || talent_supplies_spell(sim, spell_id)
+}
+
+/// Only Retail and PTR have the class talents of the `C_Traits` model.
+fn talent_supplies_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    #[cfg(feature = "retail-12-1-5")]
+    return super::missing_surface::traits::committed_talent_gives_spell(sim, spell_id);
+    #[cfg(not(feature = "retail-12-1-5"))]
+    {
+        let _ = (sim, spell_id);
+        false
+    }
 }
 
 /// `known_spells` does not hold the mounts, because the book lists each spell of that set.

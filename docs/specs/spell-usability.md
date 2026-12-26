@@ -32,6 +32,8 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 - [ ] Change of class, race, level or specialization: the known spells and the seeded bar follow the class data of the client. A bar that the user changed stays.
 - [ ] Each spell on the seeded bar is known.
+- [ ] Retail, PTR: the book of a Paladin has the line of the active specialization as his; the two other lines are off-spec and not known. Test: `a_paladin_casts_the_spells_of_the_active_specialization_only`.
+- [ ] Retail, PTR: the spell of a committed rank of the active class talents is known, in the class and specialization of its node; a staged rank gives nothing before the commit (INFERRED). Known gaps: the talent model has no ranks that the client grants without a purchase, and Mists has no chosen talents; `A_Admin.LearnSpell` gives such a spell. Test: `a_paladin_casts_the_spell_of_a_committed_talent`.
 - [ ] Retail, PTR, Mists, Forever: the spell of each collected mount is known (INFERRED) and in no book. Test: `the_spell_of_a_mount_is_known_while_the_mount_is_collected`.
 - [ ] Mists, Forever: the spells of the seeded professions (2018, 2575, 2576, 2657) are known until the player abandons the profession. Retail and PTR have them in the catalogue. Test: `the_spells_of_a_profession_are_known_until_it_is_abandoned`.
 - [ ] A change of class, race, level or specialization sends `ACTIONBAR_SLOT_CHANGED` once for each slot whose content changed, and for no other slot. The host verbs and the class and race dropdowns use this one path.

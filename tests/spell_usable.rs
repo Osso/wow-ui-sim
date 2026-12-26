@@ -199,6 +199,26 @@ fn the_seeded_bar_holds_usable_spells_of_the_class() {
     );
 }
 
+/// The authored bar is for Protection. The other specializations keep the spells they know.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_seeded_bar_follows_the_specialization_of_the_paladin() {
+    let env = WowLuaEnv::new().expect("create env");
+    run(&env, SEEDED_BAR);
+    run(
+        &env,
+        r#"
+        local protection = seededBar(0)
+        for _, spec in ipairs({1, 3}) do
+            A_Admin.SetSpec(spec)
+            assert(seededBar(0) ~= protection, "Avenger's Shield is not on the bar")
+        end
+        A_Admin.SetSpec(2)
+        assert(seededBar(0) == protection, "the Protection bar returns")
+    "#,
+    );
+}
+
 #[test]
 fn a_bar_that_the_user_changed_stays_and_its_unknown_spell_is_unusable() {
     run(
