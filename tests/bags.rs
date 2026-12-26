@@ -471,7 +471,13 @@ fn test_new_bag_item_button_icon_matches_its_slot_after_refresh() {
                     end
                 end
             end
-            button = button or ContainerFrame1Item5
+            -- The Classic buttons have global names and start at the last slot.
+            for index = 1, 36 do
+                local named = _G["ContainerFrame1Item" .. index]
+                if not button and named and named:GetID() == 5 then
+                    button = named
+                end
+            end
             if not button then
                 return "missing_slot_5_button"
             end
@@ -623,7 +629,28 @@ fn test_default_backpack_seed_items_do_not_use_question_mark_icons() {
     );
 }
 
-#[cfg(not(feature = "client-wrath"))]
+/// The Classic container frames draw one texture file in three named parts
+/// (`Blizzard_UIPanels_Game/Classic/ContainerFrame.xml`) and have no `Bg` frame.
+#[cfg(classic_client_api)]
+#[test]
+fn classic_backpack_draws_its_background_file() {
+    let env = setup_env();
+    install_test_error_handler(&env);
+    clear_recorded_lua_errors(&env);
+    env.exec("ToggleBackpack()").unwrap();
+    assert_no_bag_open_errors(&env, "ToggleBackpack background inspection");
+    let (file, width, height, visible): (i64, f64, f64, bool) = env
+        .eval(
+            r#"
+            local top = ContainerFrame1BackgroundTop
+            return top:GetTexture(), top:GetWidth(), top:GetHeight(), top:IsVisible()
+            "#,
+        )
+        .unwrap();
+    assert_eq!((file, width, height, visible), (130981, 256.0, 255.0, true));
+}
+
+#[cfg(modern_retail_api)]
 #[test]
 fn test_backpack_bg_regions_have_color_fill() {
     let env = setup_env();

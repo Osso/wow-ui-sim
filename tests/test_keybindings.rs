@@ -307,16 +307,15 @@ fn keybind_c_populates_character_panel_surface() {
                     return "character_not_open"
                 end
 
-                if not CharacterFrame.TitleContainer then
-                    return "missing_title_container"
-                end
-
-                if not CharacterFrame.TitleContainer.TitleText then
+                -- Era and Anniversary have a named title and no title container.
+                local container = CharacterFrame.TitleContainer
+                local title = container and container.TitleText or CharacterNameText
+                if not title then
                     return "missing_title_text"
                 end
 
                 local expectedTitle = UnitPVPName("player")
-                local actualTitle = CharacterFrame.TitleContainer.TitleText:GetText()
+                local actualTitle = title:GetText()
                 if actualTitle ~= expectedTitle then
                     return string.format(
                         "title_mismatch_expected_%s_actual_%s",

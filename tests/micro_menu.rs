@@ -764,7 +764,8 @@ fn micro_menu_housing_button_loads_and_opens_panel() {
 // (Blizzard_MicroMenu/Camelot/MicroMenuContainerOverrides.lua:2-19); its
 // achievement toggle opens Legacy Challenges, covered by
 // `micro_menu_legacy_button_opens_legacy_system_with_supplied_renown`.
-#[cfg(not(feature = "client-wowforever"))]
+// Era and Anniversary have no achievements: no TOC of Blizzard_AchievementUI names vanilla.
+#[cfg(not(any(feature = "client-wowforever", vanilla_client_api)))]
 #[test]
 fn micro_menu_achievement_button_loads_and_opens_panel() {
     with_grouped_micro_menu(|env| {

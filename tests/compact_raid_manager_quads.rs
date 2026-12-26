@@ -73,6 +73,7 @@ fn quad_bounds(
     quad_bounds_from_vertices(&batch.vertices[start..end])
 }
 
+#[cfg(modern_retail_api)]
 fn dump_request(
     label: &str,
     batch: &wow_ui_sim::render::QuadBatch,
@@ -114,6 +115,7 @@ fn bounds_match_rect(bounds: (f32, f32, f32, f32), rect: wow_ui_sim::LayoutRect)
         && (bounds.3 - (rect.y + rect.height)).abs() <= tolerance
 }
 
+#[cfg(modern_retail_api)]
 fn is_compact_raid_manager_texture(path: &str) -> bool {
     let texture_path = path.to_ascii_lowercase();
     if texture_path.starts_with("interface\\hud\\uigroupmanager") {
@@ -134,6 +136,7 @@ fn is_compact_raid_manager_texture(path: &str) -> bool {
     )
 }
 
+#[cfg(modern_retail_api)]
 prefork_full_ui_case! {
 fn compact_raid_manager_emits_background_and_forward_toggle_quad_bounds(env: &WowLuaEnv) {
     #[cfg(feature = "client-retail")]
@@ -272,10 +275,81 @@ fn compact_raid_manager_emits_background_and_forward_toggle_quad_bounds(env: &Wo
 }
 
 post_wrath_ui_fixture! {
-#[cfg(not(feature = "client-retail"))]
+#[cfg(ptr_forever_api)]
 #[test]
 fn compact_raid_manager_emits_background_and_forward_toggle_quad_bounds() {
     let env = load_settled_game_ui();
     compact_raid_manager_emits_background_and_forward_toggle_quad_bounds::run(&env);
 }
+}
+
+/// The rectangle around all quads of the texture file inside the widget.
+#[cfg(classic_client_api)]
+fn drawn_bounds(
+    batch: &wow_ui_sim::render::QuadBatch,
+    file: &str,
+    rect: wow_ui_sim::LayoutRect,
+) -> (f32, f32, f32, f32) {
+    batch
+        .texture_requests
+        .iter()
+        .filter(|request| request.path.to_ascii_lowercase().starts_with(file))
+        .map(|request| quad_bounds(batch, request))
+        .filter(|bounds| {
+            bounds.0 >= rect.x - 0.1
+                && bounds.1 >= rect.y - 0.1
+                && bounds.2 <= rect.x + rect.width + 0.1
+                && bounds.3 <= rect.y + rect.height + 0.1
+        })
+        .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))
+        .unwrap_or_else(|| panic!("no quad of {file} in {rect:?}"))
+}
+
+/// `Classic/Blizzard_CompactRaidFrameManager.xml:120-125,257-282`: a tiled background and
+/// one toggle button. The functions of its Lua file take the frame.
+#[cfg(classic_client_api)]
+#[test]
+fn classic_compact_raid_manager_draws_its_background_and_toggle() {
+    let env = load_settled_game_ui();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(4)
+        CompactRaidFrameManager_UpdateShown(CompactRaidFrameManager)
+        CompactRaidFrameManager_UpdateOptionsFlowContainer(CompactRaidFrameManager)
+        CompactRaidFrameManager_UpdateContainerVisibility()
+        CompactRaidFrameManager_Collapse(CompactRaidFrameManager)
+        "#,
+    )
+    .expect("collapse the compact raid manager of a party");
+    let buckets = {
+        let mut state = env.state().borrow_mut();
+        state.initialize_render_state();
+        state.strata_buckets = None;
+        let _ = state.get_strata_buckets();
+        state.strata_buckets.clone().expect("strata buckets")
+    };
+    let state = env.state().borrow();
+    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(
+        &state.widgets,
+        (1024.0, 768.0),
+        &buckets,
+    ));
+    for (name, file) in [
+        (
+            "CompactRaidFrameManagerBg",
+            r"interface\framegeneral\ui-background-rock",
+        ),
+        (
+            "CompactRaidFrameManagerToggleButton",
+            r"interface\raidframe\raidpanel-toggle",
+        ),
+    ] {
+        let id = state.widgets.get_id_by_name(name).expect(name);
+        let rect = compute_frame_rect(&state.widgets, id, 1024.0, 768.0);
+        let bounds = drawn_bounds(&batch, file, rect);
+        assert!(
+            bounds_match_rect(bounds, rect),
+            "{name}: {bounds:?} {rect:?}"
+        );
+    }
 }

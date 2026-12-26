@@ -216,7 +216,7 @@ fn assert_rect_queries_match_layout_rect(env: &WowLuaEnv, name: &str) {
 // Wrath FrameXML/MainMenuBarBagButtons.xml:79-90 anchors the backpack directly
 // to MainMenuBarArtFrame. BagsBar is a Mainline edit-mode frame
 // (Blizzard_MainMenuBarBagButtons/Mainline/MainMenuBarBagButtons.xml:44).
-#[cfg(not(any(feature = "client-wrath", feature = "client-wowforever")))]
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn bags_bar_reanchor_replay_moves_the_bar_off_its_correct_rect() {
     let env = full_game_env_after_edit_mode_init();
@@ -275,7 +275,7 @@ fn bags_bar_reanchor_replay_moves_the_bar_off_its_correct_rect() {
     assert_ne!((ax, ay), (bx, by));
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(modern_retail_api)]
 fn replay_bags_bar_xml_anchor(env: &WowLuaEnv) {
     env.exec(
         r#"
@@ -300,9 +300,26 @@ fn replay_bags_bar_xml_anchor(env: &WowLuaEnv) {
     );
 }
 
+/// The Classic edit mode preset anchors the bar to the art of the main menu bar.
+#[cfg(classic_client_api)]
+#[test]
+fn bags_bar_stands_at_the_right_end_of_the_classic_main_bar() {
+    let env = full_game_env_after_edit_mode_init();
+    let (x, left, width) = if cfg!(vanilla_client_api) {
+        (-6.0, 1078.0, 228.0)
+    } else {
+        (-4.0, 1150.0, 158.0)
+    };
+    let art = "MainMenuBarArtFrame".to_string();
+    let corner = "BOTTOMRIGHT".to_string();
+    assert_eq!(bag_bar_anchor(&env), (corner.clone(), art, corner, x, 2.0));
+    assert_eq!(frame_rect(&env, "BagsBar"), (left, 1161.0, width, 37.0));
+}
+
 // Wrath FrameXML/MainMenuBarBagButtons.xml:17-76 uses legacy ItemButtonTemplate
 // callbacks, not MainMenuBarBagManager or item-context overlays.
-#[cfg(not(feature = "client-wrath"))]
+// The bag buttons of the other Classic clients have no item-context overlay either.
+#[cfg(modern_retail_api)]
 #[test]
 fn main_menu_bag_buttons_have_correct_item_context_without_overlay_replay() {
     let env = full_game_env_after_edit_mode_init();

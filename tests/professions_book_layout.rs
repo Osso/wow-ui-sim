@@ -1,152 +1,20 @@
-//! Layout regression test for the classic ProfessionsBookFrame.
+//! Layout of the professions tab of the Mists spell book.
 //!
-//! Opens the professions book via ProfessionMicroButton and asserts the
-//! positions of PrimaryProfession1.SpellButton1/SpellButton2 relative to the
-//! primary profession row. Mirrors the same test on master so layouts can be
-//! cross-checked across branches.
+//! Mists ships no ProfessionsBookFrame: `Mists/SpellBookFrame.xml:367-960` holds the
+//! profession rows. The rectangles follow from its sizes and anchors, and from the panel
+//! position (16, -116) on a screen of 1024x768.
 
 #![cfg(feature = "client-mists")]
 
-use crate::common;
-use crate::common::blizzard_ui_dir;
+use crate::common::panel_fixtures::setup_env;
 
-use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const BLIZZARD_ADDONS: &[(&str, &str)] = &[
-    ("Blizzard_SharedXMLBase", "Blizzard_SharedXMLBase.toc"),
-    ("Blizzard_Colors", "Blizzard_Colors_Mainline.toc"),
-    ("Blizzard_SharedXML", "Blizzard_SharedXML_Mainline.toc"),
-    (
-        "Blizzard_SharedXMLGame",
-        "Blizzard_SharedXMLGame_Mainline.toc",
-    ),
-    (
-        "Blizzard_UIPanelTemplates",
-        "Blizzard_UIPanelTemplates_Mainline.toc",
-    ),
-    (
-        "Blizzard_FrameXMLBase",
-        "Blizzard_FrameXMLBase_Mainline.toc",
-    ),
-    ("Blizzard_FrameEffects", "Blizzard_FrameEffects.toc"),
-    ("Blizzard_LoadLocale", "Blizzard_LoadLocale.toc"),
-    ("Blizzard_Fonts_Shared", "Blizzard_Fonts_Shared.toc"),
-    ("Blizzard_HelpPlate", "Blizzard_HelpPlate.toc"),
-    (
-        "Blizzard_AccessibilityTemplates",
-        "Blizzard_AccessibilityTemplates.toc",
-    ),
-    ("Blizzard_ObjectAPI", "Blizzard_ObjectAPI_Mainline.toc"),
-    ("Blizzard_UIParent", "Blizzard_UIParent_Mainline.toc"),
-    ("Blizzard_TextStatusBar", "Blizzard_TextStatusBar.toc"),
-    ("Blizzard_MoneyFrame", "Blizzard_MoneyFrame_Mainline.toc"),
-    ("Blizzard_POIButton", "Blizzard_POIButton.toc"),
-    ("Blizzard_Flyout", "Blizzard_Flyout.toc"),
-    ("Blizzard_StoreUI", "Blizzard_StoreUI_Mainline.toc"),
-    ("Blizzard_MicroMenu", "Blizzard_MicroMenu_Mainline.toc"),
-    ("Blizzard_EditMode", "Blizzard_EditMode.toc"),
-    ("Blizzard_GarrisonBase", "Blizzard_GarrisonBase.toc"),
-    ("Blizzard_GameTooltip", "Blizzard_GameTooltip_Mainline.toc"),
-    (
-        "Blizzard_UIParentPanelManager",
-        "Blizzard_UIParentPanelManager_Mainline.toc",
-    ),
-    (
-        "Blizzard_Settings_Shared",
-        "Blizzard_Settings_Shared_Mainline.toc",
-    ),
-    (
-        "Blizzard_SettingsDefinitions_Shared",
-        "Blizzard_SettingsDefinitions_Shared.toc",
-    ),
-    (
-        "Blizzard_SettingsDefinitions_Frame",
-        "Blizzard_SettingsDefinitions_Frame_Mainline.toc",
-    ),
-    (
-        "Blizzard_FrameXMLUtil",
-        "Blizzard_FrameXMLUtil_Mainline.toc",
-    ),
-    ("Blizzard_ItemButton", "Blizzard_ItemButton_Mainline.toc"),
-    ("Blizzard_QuickKeybind", "Blizzard_QuickKeybind.toc"),
-    ("Blizzard_FrameXML", "Blizzard_FrameXML_Mainline.toc"),
-    (
-        "Blizzard_UIPanels_Game",
-        "Blizzard_UIPanels_Game_Mainline.toc",
-    ),
-    (
-        "Blizzard_MapCanvasSecureUtil",
-        "Blizzard_MapCanvasSecureUtil.toc",
-    ),
-    ("Blizzard_MapCanvas", "Blizzard_MapCanvas.toc"),
-    (
-        "Blizzard_SharedMapDataProviders",
-        "Blizzard_SharedMapDataProviders_Mainline.toc",
-    ),
-    ("Blizzard_WorldMap", "Blizzard_WorldMap_Mainline.toc"),
-    ("Blizzard_ActionBar", "Blizzard_ActionBar_Mainline.toc"),
-    ("Blizzard_GameMenu", "Blizzard_GameMenu_Mainline.toc"),
-    ("Blizzard_UIWidgets", "Blizzard_UIWidgets_Mainline.toc"),
-    ("Blizzard_Minimap", "Blizzard_Minimap_Mainline.toc"),
-    ("Blizzard_AddOnList", "Blizzard_AddOnList.toc"),
-    ("Blizzard_TimerunningUtil", "Blizzard_TimerunningUtil.toc"),
-    ("Blizzard_Communities", "Blizzard_Communities_Mainline.toc"),
-];
-
-fn setup_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.set_screen_size(1024.0, 768.0);
-
-    {
-        let mut state = env.state().borrow_mut();
-        state.addon_base_paths = vec![blizzard_ui_dir()];
-    }
-
-    let ui = blizzard_ui_dir();
-    for (name, toc) in BLIZZARD_ADDONS {
-        let toc_path = ui.join(name).join(toc);
-        if !toc_path.exists() {
-            continue;
-        }
-        if let Err(e) = load_addon(&env.loader_env(), &toc_path) {
-            eprintln!("[load {name}] FAILED: {e}");
-        }
-    }
-
-    env.apply_post_load_workarounds();
-    fire_startup_events(&env);
+fn env_with_open_professions() -> WowLuaEnv {
+    let env = setup_env();
+    env.exec("ToggleSpellBook(BOOKTYPE_PROFESSION)")
+        .expect("open the professions tab of the spell book");
     env
-}
-
-fn fire_startup_events(env: &WowLuaEnv) {
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
-    common::call_global_if_present(env, "RequestTimePlayed");
-    common::fire_player_entering_world(env, true, false);
-    for event in [
-        "UPDATE_BINDINGS",
-        "DISPLAY_SIZE_CHANGED",
-        "UI_SCALE_CHANGED",
-        "PLAYER_LEAVING_WORLD",
-    ] {
-        let _ = env.fire_event(event);
-    }
-}
-
-fn click(env: &WowLuaEnv, name: &str) {
-    env.exec(&format!(
-        r#"
-        local btn = {name}
-        assert(btn, "{name} missing")
-        local on = btn:GetScript("OnClick")
-        assert(on, "{name} has no OnClick")
-        on(btn, "LeftButton", false)
-        "#
-    ))
-    .expect("click failed");
 }
 
 fn rect(env: &WowLuaEnv, expr: &str) -> (f64, f64, f64, f64) {
@@ -158,13 +26,12 @@ fn rect(env: &WowLuaEnv, expr: &str) -> (f64, f64, f64, f64) {
 
 #[test]
 fn professions_book_primary_spell_buttons_layout() {
-    let env = setup_env();
-    click(&env, "ProfessionMicroButton");
+    let env = env_with_open_professions();
 
     let shown: bool = env
-        .eval("return ProfessionsBookFrame ~= nil and ProfessionsBookFrame:IsShown() == true")
+        .eval("return SpellBookProfessionFrame:IsVisible() == true")
         .unwrap_or(false);
-    assert!(shown, "ProfessionsBookFrame should be shown");
+    assert!(shown, "the professions tab should be shown");
 
     let b1 = rect(&env, "PrimaryProfession1.SpellButton1");
     let b2 = rect(&env, "PrimaryProfession1.SpellButton2");
@@ -213,25 +80,13 @@ fn professions_book_primary_spell_buttons_layout() {
         "SpellButton2 top ({b2_top}) should be 3 px below PrimaryProfession1 top ({primary_top})"
     );
 
-    // Reference values captured on master:
-    // PrimaryProfession1 L=96 B=537 W=437 H=81
-    // SpellButton1       L=384 B=535 W=40 H=40
-    // SpellButton2       L=384 B=575 W=40 H=40
     assert_eq!(
         primary,
-        (96.0, 537.0, 437.0, 81.0),
-        "PrimaryProfession1 rect mismatch vs master"
+        (96.0, 504.0, 437.0, 81.0),
+        "PrimaryProfession1 rect"
     );
-    assert_eq!(
-        b1,
-        (384.0, 535.0, 40.0, 40.0),
-        "SpellButton1 rect mismatch vs master"
-    );
-    assert_eq!(
-        b2,
-        (384.0, 575.0, 40.0, 40.0),
-        "SpellButton2 rect mismatch vs master"
-    );
+    assert_eq!(b1, (384.0, 502.0, 40.0, 40.0), "SpellButton1 rect");
+    assert_eq!(b2, (384.0, 542.0, 40.0, 40.0), "SpellButton2 rect");
 
     // Rank status bar must show formatted "<rank>/<max>", never the raw
     // "%d/%d" format string. Regression for SetFormattedText writing the
@@ -251,8 +106,7 @@ fn professions_book_primary_spell_buttons_layout() {
 
 #[test]
 fn professions_book_frame_layout_stays_locked() {
-    let env = setup_env();
-    click(&env, "ProfessionMicroButton");
+    let env = env_with_open_professions();
 
     let result: String = env
         .eval(
@@ -288,16 +142,16 @@ fn professions_book_frame_layout_stays_locked() {
                 return false
             end
 
-            if not ProfessionsBookFrame then
+            if not SpellBookFrame then
                 return "professions_book_missing"
             end
-            if not ProfessionsBookFrame:IsShown() then
+            if not SpellBookFrame:IsShown() then
                 return "professions_book_hidden"
             end
-            if not ProfessionsBookFrameInset then
+            if not SpellBookFrameInset then
                 return "inset_missing"
             end
-            if not ProfessionsContentFrame then
+            if not SpellBookProfessionFrame then
                 return "content_missing"
             end
             if not PrimaryProfession1 then
@@ -307,22 +161,22 @@ fn professions_book_frame_layout_stays_locked() {
                 return "secondary_rows_missing"
             end
 
-            local panel_rect, panel_err = rect(ProfessionsBookFrame, "panel")
+            local panel_rect, panel_err = rect(SpellBookFrame, "panel")
             if not panel_rect then return panel_err end
-            local inset_rect, inset_err = rect(ProfessionsBookFrameInset, "inset")
+            local inset_rect, inset_err = rect(SpellBookFrameInset, "inset")
             if not inset_rect then return inset_err end
-            local content_rect, content_err = rect(ProfessionsContentFrame, "content")
+            local content_rect, content_err = rect(SpellBookProfessionFrame, "content")
             if not content_rect then return content_err end
-            local close_rect, close_err = rect(ProfessionsBookFrameCloseButton, "close")
+            local close_rect, close_err = rect(SpellBookFrameCloseButton, "close")
             if not close_rect then return close_err end
 
-            if not approx(panel_rect.l, 16) or not approx(panel_rect.b, 160) then
+            if not approx(panel_rect.l, 16) or not approx(panel_rect.b, 127) then
                 return "panel_origin=" .. tostring(panel_rect.l) .. "," .. tostring(panel_rect.b)
             end
             if not approx(panel_rect.w, 550, 0.1) or not approx(panel_rect.h, 525, 0.1) then
                 return "panel_size=" .. tostring(panel_rect.w) .. "x" .. tostring(panel_rect.h)
             end
-            if not approx(inset_rect.l, 20, 2.0) or not approx(inset_rect.b, 164, 2.0) then
+            if not approx(inset_rect.l, 20, 2.0) or not approx(inset_rect.b, 131, 2.0) then
                 return "inset_origin=" .. tostring(inset_rect.l) .. "," .. tostring(inset_rect.b)
             end
             if not approx(inset_rect.w, 540, 0.1) or not approx(inset_rect.h, 497, 0.1) then
@@ -336,13 +190,10 @@ fn professions_book_frame_layout_stays_locked() {
                 return "content_size=" .. tostring(content_rect.w) .. "x" .. tostring(content_rect.h)
             end
 
-            if not approx(close_rect.w, 24, 0.1) or not approx(close_rect.h, 24, 0.1) then
+            if not approx(close_rect.w, 32, 0.1) or not approx(close_rect.h, 32, 0.1) then
                 return "close_size=" .. tostring(close_rect.w) .. "x" .. tostring(close_rect.h)
             end
-            local title = ProfessionsBookFrame.TitleContainer and ProfessionsBookFrame.TitleContainer.TitleText
-            if not title then
-                title = ProfessionsBookFrame.TitleText
-            end
+            local title = SpellBookFrame.TitleText
             if not title then
                 return "title_missing"
             end
@@ -362,16 +213,16 @@ fn professions_book_frame_layout_stays_locked() {
             local b2_rect, b2_err = rect(b2, "b2")
             if not b2_rect then return b2_err end
 
-            if not approx(primary_rect.l, 96) or not approx(primary_rect.b, 537) then
+            if not approx(primary_rect.l, 96) or not approx(primary_rect.b, 504) then
                 return "primary_origin=" .. tostring(primary_rect.l) .. "," .. tostring(primary_rect.b)
             end
             if not approx(primary_rect.w, 437, 0.1) or not approx(primary_rect.h, 81, 0.1) then
                 return "primary_size=" .. tostring(primary_rect.w) .. "x" .. tostring(primary_rect.h)
             end
-            if not approx(b1_rect.l, 384) or not approx(b1_rect.b, 535) then
+            if not approx(b1_rect.l, 384) or not approx(b1_rect.b, 502) then
                 return "b1_origin=" .. tostring(b1_rect.l) .. "," .. tostring(b1_rect.b)
             end
-            if not approx(b2_rect.l, 384) or not approx(b2_rect.b, 575) then
+            if not approx(b2_rect.l, 384) or not approx(b2_rect.b, 542) then
                 return "b2_origin=" .. tostring(b2_rect.l) .. "," .. tostring(b2_rect.b)
             end
             if not approx(b1_rect.w, 40, 0.1) or not approx(b1_rect.h, 40, 0.1) then
@@ -412,16 +263,16 @@ fn professions_book_frame_layout_stays_locked() {
             if not approx(s3_rect.w, 437, 0.1) or not approx(s3_rect.h, 46, 0.1) then
                 return "secondary3_size=" .. tostring(s3_rect.w) .. "x" .. tostring(s3_rect.h)
             end
-            if not approx(s1_rect.b - s2_rect.b, 76) then
+            if not approx(s1_rect.b - s2_rect.b, 57) then
                 return "secondary1_to_2_vertical_delta=" .. tostring(s1_rect.b - s2_rect.b)
             end
-            if not approx(s2_rect.b - s3_rect.b, 76) then
+            if not approx(s2_rect.b - s3_rect.b, 57) then
                 return "secondary2_to_3_vertical_delta=" .. tostring(s2_rect.b - s3_rect.b)
             end
-            if not has_point(SecondaryProfession2, "TOPLEFT", SecondaryProfession1, "BOTTOMLEFT", 0, -30, 0.1) then
+            if not has_point(SecondaryProfession2, "TOPLEFT", SecondaryProfession1, "BOTTOMLEFT", 0, -11, 0.1) then
                 return "secondary2_anchor_mismatch"
             end
-            if not has_point(SecondaryProfession3, "TOPLEFT", SecondaryProfession2, "BOTTOMLEFT", 0, -30, 0.1) then
+            if not has_point(SecondaryProfession3, "TOPLEFT", SecondaryProfession2, "BOTTOMLEFT", 0, -11, 0.1) then
                 return "secondary3_anchor_mismatch"
             end
 
@@ -432,6 +283,6 @@ fn professions_book_frame_layout_stays_locked() {
 
     assert_eq!(
         result, "ok",
-        "ProfessionsBookFrame layout should remain locked: {result}"
+        "professions tab layout should remain locked: {result}"
     );
 }

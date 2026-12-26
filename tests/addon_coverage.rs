@@ -6,6 +6,8 @@
 use crate::common;
 use crate::common::blizzard_addon_harness::{is_addon_loaded, register_load_with_followers};
 use crate::common::blizzard_ui_dir;
+// Era and Anniversary ship none of the three panels of these cases.
+#[cfg(not(vanilla_client_api))]
 #[path = "addon_coverage/panel_open.rs"]
 mod panel_open;
 
@@ -222,6 +224,7 @@ fn reset_template_state() {
     register_intrinsic_templates();
 }
 
+#[cfg(not(vanilla_client_api))]
 fn load_panel_harness_blizzard_ui(env: &WowLuaEnv) -> HashSet<String> {
     reset_template_state();
     common::panel_fixtures::start_panel_ui(env);
