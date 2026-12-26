@@ -16,9 +16,10 @@ pub fn non_space_wraps(frame: &Frame) -> bool {
     )
 }
 
-/// Whether `frame` is a FontString with word wrap off and no non-space wrap.
-pub fn draws_one_line(frame: &Frame) -> bool {
-    frame.widget_type == WidgetType::FontString && !frame.word_wrap && !non_space_wraps(frame)
+/// Whether `frame` is a FontString with word wrap off. Non-space wrap does not
+/// change the stop after line 1 (answer 277 c).
+fn draws_one_line(frame: &Frame) -> bool {
+    frame.widget_type == WidgetType::FontString && !frame.word_wrap
 }
 
 /// The width the text of `frame` is laid out in, in FontString units before
@@ -55,10 +56,13 @@ pub fn permitted_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
     }
 }
 
-/// The lines that are laid out: those of [`permitted_lines`], and with
-/// `maxLines` only those that start inside `height`. Such a line is complete.
+/// The lines that are laid out: one with word wrap off, else those of
+/// [`permitted_lines`], and with `maxLines` only those that start inside `height`. Such a line is complete.
 /// Dots and `IsTruncated()` do not see this second limit (answer 214).
 pub fn laid_out_lines(frame: &Frame, height: Option<f32>, ppu: f32) -> u32 {
+    if draws_one_line(frame) {
+        return 1;
+    }
     let limit = permitted_lines(frame, height, ppu);
     let height = height.filter(|height| *height > 0.0 && frame.max_lines > 0);
     let started = height.and_then(|height| started_lines(frame, height, ppu));
@@ -152,7 +156,7 @@ pub struct Line<'a> {
 }
 
 pub struct DrawnLine {
-    /// The text to draw; one line with word wrap off and no non-space wrap.
+    /// The text to draw; the first line only with word wrap off.
     pub text: String,
     /// The widest drawn line of cut text whose width the text sets, else 0.
     pub width: f32,
@@ -181,11 +185,10 @@ pub fn leaves_limits(
 
 /// The one cut function, for word wrap on and off.
 pub fn drawn_line(fonts: &mut WowFontSystem, line: &Line<'_>) -> DrawnLine {
-    let one_line = !line.word_wrap && !line.non_space_wrap;
-    let body = if one_line {
-        first_line(line.text)
-    } else {
+    let body = if line.word_wrap {
         line.text
+    } else {
+        first_line(line.text)
     };
     let (text, cut) = if can_cut(line) && !fits(fonts, line, line.text) {
         cut_text(fonts, line, body)

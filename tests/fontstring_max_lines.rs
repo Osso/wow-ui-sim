@@ -407,13 +407,32 @@ fn word_wrap_off_draws_one_line_and_marks_a_lost_line() {
     assert_draws(&env, "AutomaticHeight", (text, "first..."), "auto");
     assert_draws(&env, "BarEscape", ("first|nsecond", "first..."), "auto");
     assert_draws(&env, "NewlineAtTheEnd", (r"first\n", "first"), "one");
+}
+
+// Answer 277 (c): non-space wrap does not change the stop after the first line.
+#[test]
+fn non_space_wrap_draws_no_second_line_with_word_wrap_off() {
+    let env = one_line_env();
     env.exec(
-        r#"region("Unwrapped", "first\nsecond", function(fs)
-            two(fs); fs:SetNonSpaceWrap(true)
-        end)"#,
+        r#"
+        function split(size)
+            return function(fs) size(fs); fs:SetNonSpaceWrap(true) end
+        end
+        "#,
     )
     .unwrap();
-    assert!(glyphs(&env, "Unwrapped").len() > glyphs(&env, "ControlTwoLineHeight").len());
+    let text = r"first\nsecond";
+    assert_draws(&env, "SplitTwo", (text, "first"), "split(two)");
+    assert_draws(&env, "SplitOne", (text, "first..."), "split(one)");
+    assert_draws(&env, "SplitAutomatic", (text, "first..."), "split(auto)");
+    env.exec(
+        r#"
+        local fs = region("SplitWord", string.rep("Quest", 20), split(two))
+        assert(fs:GetNumLines() > 1, "lines " .. fs:GetNumLines())
+        "#,
+    )
+    .unwrap();
+    assert_eq!(drawn_lines(&env, "SplitWord"), 1);
 }
 
 // Answer 205 (1) to (3).
@@ -440,7 +459,7 @@ fn word_wrap_off_measures_one_line_and_counts_two() {
         local unwrapped = region("Unwrapped", "first\nsecond", function(fs)
             fs:SetNonSpaceWrap(true)
         end)
-        assert(near(unwrapped:GetHeight(), 2), "non-space wrap " .. unwrapped:GetHeight())
+        assert(near(unwrapped:GetHeight(), 1), "non-space wrap " .. unwrapped:GetHeight())
         "#,
         )
         .unwrap();
@@ -448,7 +467,7 @@ fn word_wrap_off_measures_one_line_and_counts_two() {
 
 /// `width_of(text, scale)` is `GetStringWidth()` of `text` at a text scale.
 /// `pair` draws `text` in the width of `fits`, and in `Control{case}` the text
-/// `fits` by the path that never cuts (non-space wrap). Returns `IsTruncated()`.
+/// `fits` by the path that never cuts (both wraps on). Returns `IsTruncated()`.
 const PAIR: &str = r#"
     long = "Questing in Northrend"
     local probe = UIParent:CreateFontString(nil, "ARTWORK")
@@ -466,7 +485,9 @@ const PAIR: &str = r#"
             fs:SetWidth(width_of(fits, text_scale))
         end
         local cut = region("Case" .. case, text, setup)
-        region("Control" .. case, fits, function(fs) setup(fs); fs:SetNonSpaceWrap(true) end)
+        region("Control" .. case, fits, function(fs)
+            setup(fs); fs:SetWordWrap(true); fs:SetNonSpaceWrap(true)
+        end)
         return cut:IsTruncated()
     end
 "#;
@@ -499,7 +520,7 @@ fn a_too_wide_line_ends_in_dots_exactly_when_it_is_truncated() {
     env.exec(
         r#"
         local auto_width = region("CaseAutomatic", long, auto)
-        region("ControlAutomatic", long, function(fs) fs:SetNonSpaceWrap(true) end)
+        region("ControlAutomatic", long, function(fs) fs:SetWordWrap(true) end)
         assert(not auto_width:IsTruncated(), "automatic width")
         "#,
     )
