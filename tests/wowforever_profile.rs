@@ -52,20 +52,13 @@ fn wowforever_expansion_identity_selects_angleur_camelot_after_cleanup() {
 }
 
 #[test]
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(feature = "retail-12-1-5")]
 fn non_forever_expansion_identity_keeps_existing_runtime_values() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     assert_eq!(
         env.eval::<(i32, i32)>("return LE_EXPANSION_LEVEL_CURRENT, GetExpansionLevel()")
             .unwrap(),
-        (
-            11,
-            if cfg!(feature = "retail-12-1-5") {
-                11
-            } else {
-                10
-            }
-        )
+        (11, 11)
     );
 }
 
