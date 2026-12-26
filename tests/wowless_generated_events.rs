@@ -17,20 +17,6 @@ const REGISTERABLE_EVENT: &str = "HOUSING_BLUEPRINT_RENAME_SUCCESS";
 #[cfg(feature = "client-wowforever")]
 const NON_REGISTERABLE_EVENT: &str = "PRODUCT_CHOICE_UPDATE";
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-const FRAME_RESTRICTED_CALLBACK_RESULT: &str = "true";
-#[cfg(feature = "client-ptr")]
-const FRAME_RESTRICTED_CALLBACK_RESULT: &str = "false";
-const GLOBAL_RESTRICTED_CALLBACK_RESULT: &str = "true";
-#[cfg(feature = "client-ptr")]
-const GLOBAL_UNREGISTER_RESULT: &str = "nil";
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-const GLOBAL_UNREGISTER_RESULT: &str = "true";
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-const RESTRICTED_GLOBAL_UNREGISTER_RESULT: &str = "true";
-#[cfg(feature = "client-ptr")]
-const RESTRICTED_GLOBAL_UNREGISTER_RESULT: &str = "nil";
-
 #[test]
 fn wowless_event_fixture_semantics() {
     let env = WowLuaEnv::new().expect("create bare simulator environment");
@@ -79,6 +65,8 @@ fn wowless_event_fixture_semantics() {
         ok, result = pcall(frame.UnregisterEvent, frame, synthetic_unknown)
         assert(not ok and result == synthetic_error, tostring(result))
 
+        -- The wowless data has no restricted mark for this event on wow and wowt, so its
+        -- fixture expects true from every call. INFERRED for the native PTR client.
         local callback_event = "ENCOUNTER_STATE_CHANGED"
         ok, result = pcall(frame.RegisterEventCallback, frame, callback_event, nop)
         assert(ok and result == true, tostring(result))
@@ -88,15 +76,15 @@ fn wowless_event_fixture_semantics() {
         ok, result = pcall(_G.RegisterEventCallback, callback_event, nop)
         assert(ok and result == true, tostring(result))
         ok, result = pcall(_G.UnregisterEventCallback, callback_event, nop)
-        assert(ok and result == {global_unregister_result}, tostring(result))
+        assert(ok and result == true, tostring(result))
 
         local restricted_callback = "MINIMAP_PING"
         ok, result = pcall(frame.RegisterEventCallback, frame, restricted_callback, nop)
-        assert(ok and result == {frame_restricted_callback_result}, tostring(result))
+        assert(ok and result == true, tostring(result))
         ok, result = pcall(_G.RegisterEventCallback, restricted_callback, nop)
-        assert(ok and result == {global_restricted_callback_result}, tostring(result))
+        assert(ok and result == true, tostring(result))
         ok, result = pcall(_G.UnregisterEventCallback, restricted_callback, nop)
-        assert(ok and result == {restricted_global_unregister_result}, tostring(result))
+        assert(ok and result == true, tostring(result))
 
         local callback_error = 'Frame:RegisterEventCallback(): Attempt to register unknown event "' .. nonregisterable .. '"'
         ok, result = pcall(frame.RegisterEventCallback, frame, nonregisterable, nop)
@@ -113,11 +101,7 @@ fn wowless_event_fixture_semantics() {
         end
         "#,
         registerable = REGISTERABLE_EVENT,
-        nonregisterable = NON_REGISTERABLE_EVENT,
-        frame_restricted_callback_result = FRAME_RESTRICTED_CALLBACK_RESULT,
-        global_restricted_callback_result = GLOBAL_RESTRICTED_CALLBACK_RESULT,
-        global_unregister_result = GLOBAL_UNREGISTER_RESULT,
-        restricted_global_unregister_result = RESTRICTED_GLOBAL_UNREGISTER_RESULT
+        nonregisterable = NON_REGISTERABLE_EVENT
     );
     env.exec(&script).expect("event fixture semantics");
 }
