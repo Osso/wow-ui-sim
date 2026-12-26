@@ -138,6 +138,14 @@ fn change_form_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
     }
 }
 
+fn mount_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
+    use crate::lua_api::globals::font_strings_collection::mount_journal;
+    let mut lua = env.rilua_mut();
+    if let Err(error) = mount_journal::finish_mount_spell(lua.state_mut(), spell_id) {
+        tracing::error!(%error, spell_id, "failed to mount after the cast");
+    }
+}
+
 /// Give back the charges whose recovery ended, start the cooldowns of the completed cast, and send
 /// one notice for both.
 ///
@@ -165,6 +173,7 @@ pub fn tick_casting(env: &crate::lua_api::WowLuaEnv) {
         change_form_after_cast(env, cast.spell_id);
         let recipient = cast.target.as_ref().map(|target| target.guid.as_str());
         apply_spell_effect(env.state(), env, cast.spell_id, recipient);
+        mount_after_cast(env, cast.spell_id);
         apply_spec_change(env.state(), env);
     } else {
         update_cooldowns(env, None);

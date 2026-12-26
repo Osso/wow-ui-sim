@@ -21,6 +21,7 @@
 //! shapeshift APIs are no-ops — registration here runs before the bootstrap
 //! script.
 
+use crate::lua_api::globals::font_strings_collection::mount_journal;
 use crate::lua_api::globals::real::texture_result::stored_path;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -194,10 +195,12 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The entries of the player call this before a cast. True if the spell is active and its click
 /// cancels it: then there is no cast, also if the client refuses to cancel a stance. Only the
-/// spells of the form model. VERIFIED on Mists and Retail (clean room answer 305).
+/// spells of the form model and the active mount. VERIFIED on Mists and Retail (clean room answer
+/// 305); INFERRED on the other clients.
 pub(crate) fn cancel_active_spell(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
     if !borrow_state(state)?.click_cancels(spell_id) {
-        return Ok(false);
+        let mount_id = mount_journal::mount_id_of_spell(&*borrow_state(state)?, spell_id);
+        return mount_journal::dismiss_if_active(state, mount_id);
     }
     let auras = change_form(state, |sim| sim.cancel_form_spell(spell_id))?;
     publish_auras(state, &auras)?;

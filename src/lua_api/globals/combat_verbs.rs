@@ -41,6 +41,7 @@ use crate::lua_api::game_data::{
     self, CastItem, CastRequest, CastTargetSnapshot, CastingState, SpellEffectResult,
     SpellTargetType,
 };
+use crate::lua_api::globals::font_strings_collection::mount_journal;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::globals::state_backed_queries::{
     dispatch_game_error, dispatch_named_game_error,
@@ -568,7 +569,8 @@ fn execute_instant_spell(
     start_instant_spell_cooldowns(state, request)?;
     super::real::shapeshift::cast_form_spell(state, spell_id)?;
     let recipient = request.recipient.as_ref().map(|unit| unit.guid.as_str());
-    dispatch_instant_spell_effect(state, spell_id, recipient)
+    dispatch_instant_spell_effect(state, spell_id, recipient)?;
+    mount_journal::finish_mount_spell(state, spell_id)
 }
 
 /// Reserve the ID that all events of the cast carry, and publish the request to the server.
@@ -803,7 +805,8 @@ fn dispatch_nonmacro_action_slot(
         }
         Some(CollectionAction::Mount { mount_id, .. }) => {
             // INFERRED R88h226: action identity is the journal mount ID.
-            return crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id(state, mount_id);
+            return Ok(mount_journal::dismiss_if_active(state, Some(mount_id))?
+                || mount_journal::summon_mount_by_id(state, mount_id)?);
         }
         // INFERRED: an action button uses the item as its name does.
         Some(CollectionAction::Item(item_id)) => {
@@ -853,20 +856,18 @@ fn integer_table_entry(
 /// `CastSpellByID(spellId [, unit [, tryToggleSpell]])` — set `SimState.casting` to the spell.
 /// See [`may_cast_by_id`]. Only a true third argument of Retail can cancel an active spell; Mists
 /// always casts (VERIFIED, clean room answer 305). INFERRED: PTR and Forever do as Retail, the
-/// others as Mists.
+/// others as Mists, and the cancel comes before the test of the book, which has no mount.
 pub(crate) fn cast_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = stack_u32(state, 1) else {
         return Ok(0);
     };
     let unit = Option::<String>::from_stack(state, 2)?;
-    if !may_cast_by_id(&*borrow_state(state)?, spell_id) {
-        return Ok(0);
-    }
     let can_cancel = crate::client_profile::ACTIVE.shares_retail_12_api()
         && matches!(stack_val(state, 3), Val::Bool(true));
-    if can_cancel {
-        cancel_or_cast_spell(state, spell_id, unit.as_deref())?;
-    } else {
+    if can_cancel && super::real::shapeshift::cancel_active_spell(state, spell_id)? {
+        return Ok(0);
+    }
+    if may_cast_by_id(&*borrow_state(state)?, spell_id) {
         execute_spell_on_optional_unit(state, spell_id, unit.as_deref())?;
     }
     Ok(0)

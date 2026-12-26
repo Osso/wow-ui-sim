@@ -32,7 +32,8 @@ VERIFIED on Mists and Retail (clean room answer 305), INFERRED on the other clie
 - [ ] The test reads the spell ID of the player's auras, not their caster. INFERRED: a spell without a visible buff is active when its button is.
 - [ ] A stance of a warrior or monk has an active icon, but the client refuses the cancel (`SpellShapeshiftForm.Flags` 0x2; on Retail and PTR bit 31 of `SpellMisc.Attributes_0`). A second use does nothing.
 - [ ] These entries cancel: `CastShapeshiftForm`, `UseAction` and the action buttons, `CastSpellByName` and `/cast`. `CastSpellByName("!Name")` always casts.
-- [ ] `CastSpellByID` always casts on Mists (INFERRED: Wrath, Era and Anniversary too). On Retail a true third argument cancels (INFERRED: PTR and Forever too).
+- [ ] The same test dismounts for the spell of the active mount (VERIFIED on Mists and Retail, clean room answer 305; INFERRED elsewhere).
+- [ ] `CastSpellByID` always casts on Mists (INFERRED: Wrath, Era and Anniversary too). On Retail a true third argument cancels (INFERRED: PTR and Forever too, and before the test of the book, which has no mount).
 - [ ] INFERRED, not in the answer: a click in the spell book (`CastSpell(slot, book)`, `C_SpellBook.CastSpellBookItem`) cancels, and a click binding casts.
 - [ ] `CancelShapeshiftForm()`, the function of `/cancelform`, leaves the active form. It keeps paladin auras, seals and stances. On Retail and PTR it also keeps Stealth, whose aura has another type.
 
@@ -63,7 +64,7 @@ VERIFIED on Mists and Retail (clean room answer 305), INFERRED on the other clie
 - UNKNOWN: which stance a new warrior or monk has natively.
 - `ACTIONBAR_SLOT_CHANGED` for the slots with the spell of a new aura, before `UPDATE_SHAPESHIFT_FORM` (VERIFIED natively), is not sent.
 - Not simulated from clean room answer 305: the CVar `autoUnshift`; the mask of the forms that forbid a spell (`SPELL_FAILED_NOT_SHAPESHIFT`); the refusal of a cancel by addon code; the 3 seconds of local prediction; the short guard against repeated cancels; the spell list for the third argument of `CastSpellByID` on Retail (UNKNOWN content).
-- The cancel by a second use covers only the spells of this model. Natively it covers every spell with an active icon, and mounts.
+- The cancel by a second use covers only the spells of this model and the active mount. Natively it covers every spell with an active icon.
 - `IsUsableSpell`, `IsUsableAction` and the spells outside this model do not read the mask of the needed forms.
 - An attack, damage or the cast of another spell does not end stealth. The simulator has no combat model for it.
 - Vanish and Shadowmeld are not stealth. The forms have no duration.
