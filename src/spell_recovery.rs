@@ -25,6 +25,10 @@ static ROWS: &[RecoveryRow] = include!("../data/spell_recovery/mists.rs");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 static ROWS: &[RecoveryRow] = include!("../data/spell_recovery/era.rs");
 
+/// The tables of Era, Anniversary, Wrath and Mists have each spell of the client that has a
+/// cooldown. The others have only the spells with a simulator record.
+const TABLES_ARE_COMPLETE: bool = !cfg!(modern_retail_api);
+
 /// The global cooldown of a spell that no table of the simulator has.
 const DEFAULT_GLOBAL_COOLDOWN_MS: u32 = 1500;
 
@@ -32,6 +36,11 @@ fn row(spell_id: u32) -> Option<&'static RecoveryRow> {
     ROWS.binary_search_by_key(&spell_id, |row| row.0)
         .ok()
         .map(|index| &ROWS[index])
+}
+
+/// Whether a spell without a row has no cooldown. Otherwise its cooldown is not known.
+fn tables_cover(spell_id: u32) -> bool {
+    TABLES_ARE_COMPLETE || crate::spells::get_spell(spell_id).is_some()
 }
 
 /// The global cooldown that a cast starts, or nothing if the spell does not wait for it. A spell
@@ -42,8 +51,8 @@ fn row(spell_id: u32) -> Option<&'static RecoveryRow> {
 pub fn global_cooldown_ms(spell_id: u32) -> Option<u32> {
     match row(spell_id) {
         Some(row) => u32::try_from(row.4).ok(),
-        None if crate::spells::get_spell(spell_id).is_none() => Some(DEFAULT_GLOBAL_COOLDOWN_MS),
-        None => None,
+        None if tables_cover(spell_id) => None,
+        None => Some(DEFAULT_GLOBAL_COOLDOWN_MS),
     }
 }
 

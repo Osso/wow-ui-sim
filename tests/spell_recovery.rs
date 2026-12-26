@@ -214,6 +214,23 @@ fn a_health_cost_is_a_percentage_of_the_maximum_health() {
     );
 }
 
+/// Word of Mass Recall (OLD) has no simulator record and no row in the cooldown tables, which have
+/// each spell of these clients.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn a_spell_without_a_cooldown_row_has_no_global_cooldown() {
+    assert_eq!(wow_ui_sim::spell_recovery::global_cooldown_ms(3), None);
+    assert_eq!(
+        wow_ui_sim::spell_recovery::global_cooldown_ms(642),
+        Some(1500)
+    );
+}
+
 /// The function exists since 4.3.0.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
