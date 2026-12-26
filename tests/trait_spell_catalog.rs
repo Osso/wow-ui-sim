@@ -19,13 +19,14 @@ fn dangling_trait_spells() -> BTreeSet<u32> {
         .collect()
 }
 
-/// Mists, Wrath, Era and Anniversary have some of the 184 spells that Retail does not have.
+/// The trait table of Mists, Wrath, Era and Anniversary is that of Retail, with 5,607 spells. These
+/// clients have few of them.
 const DANGLING_COUNT: usize = if cfg!(feature = "client-mists") {
-    180
+    5206
 } else if cfg!(feature = "client-wrath") {
-    182
+    5367
 } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
-    183
+    5479
 } else {
     184
 };
@@ -75,9 +76,13 @@ fn same_build_trait_definitions_retain_missing_and_revised_spell_ids() {
         assert(select('#', C_Spell.GetSpellDescription(missing.spellID)) == 0)
         local revised = C_Traits.GetDefinitionInfo(108697)
         assert(revised.spellID == 1252217)
-        local spell = C_Spell.GetSpellInfo(revised.spellID)
-        assert(spell and spell.spellID == 1252217)
         "#,
     )
     .unwrap();
+    // Only Retail and PTR have this spell.
+    let spell_id: Option<i32> = env
+        .eval("local spell = C_Spell.GetSpellInfo(1252217) return spell and spell.spellID")
+        .unwrap();
+    let has_spell = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    assert_eq!(spell_id, has_spell.then_some(1252217));
 }
