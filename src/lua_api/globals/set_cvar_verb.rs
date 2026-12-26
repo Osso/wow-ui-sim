@@ -303,11 +303,7 @@ enum CvarStringSource {
     Default,
 }
 
-fn push_cvar_string(
-    state: &mut LuaState,
-    source: CvarStringSource,
-    usage: &str,
-) -> LuaResult<u32> {
+fn push_cvar_string(state: &mut LuaState, source: CvarStringSource, usage: &str) -> LuaResult<u32> {
     let name = cvar_name(state, usage)?.unwrap_or_default();
     if is_refused(state, &name)? {
         return Ok(match source {
