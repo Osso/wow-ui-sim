@@ -4,7 +4,7 @@ use super::super::shared::{opt_f32, opt_string, val_to_bool, val_to_f64};
 use super::content::fire_tooltip_script;
 use super::line_frames::{
     find_existing_tooltip_line_id, line_color_segments, normal_font_color, sync_tooltip_line_frame,
-    table_array_get,
+    table_array_get, write_left_row_text,
 };
 use super::sizing::{refresh_tooltip_geometry, size_tooltip_on_native_trigger};
 use crate::lua_api::methods::{
@@ -870,12 +870,13 @@ fn shown_row(state: &LuaState, id: u64, index: usize) -> LuaResult<Option<Toolti
     Ok(tooltip.map(|td| td.shown_line(&sim.widgets, index)))
 }
 
-/// Replace the content of a row and write its left FontString.
+/// Replace the content of a row and write the text of its left FontString.
 fn store_left_row(state: &mut LuaState, id: u64, index: usize, line: TooltipLine) -> LuaResult<()> {
+    write_left_row_text(state, id, index + 1, &line)?;
     if let Some(tooltip) = borrow_state_mut(state)?.tooltips.get_mut(&id) {
         tooltip.lines[index] = line;
     }
-    sync_tooltip_line_frame(state, id, false, index + 1).map(drop)
+    Ok(())
 }
 
 /// EMULATED: native WM95 caps at 255 payload bytes, even inside UTF-8.

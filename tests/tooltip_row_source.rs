@@ -98,3 +98,18 @@ fn show_sizes_the_tooltip_to_the_text_that_lua_gave_a_row() {
         "#,
     );
 }
+
+#[test]
+fn append_text_keeps_the_color_and_the_alpha_of_the_row() {
+    env_with(
+        r#"
+        RowSource:AddLine("first")
+        RowSourceTextLeft1:SetTextColor(1, 0, 0, 0.5)
+        RowSource:AppendText(" second")
+        assert(RowSourceTextLeft1:GetText() == "first second", RowSourceTextLeft1:GetText())
+        local r, g, b, a = RowSourceTextLeft1:GetTextColor()
+        assert(r == 1 and g == 0 and b == 0, "color " .. r .. " " .. g .. " " .. b)
+        assert(math.abs(a - 0.5) < 0.01, "alpha " .. a)
+        "#,
+    );
+}

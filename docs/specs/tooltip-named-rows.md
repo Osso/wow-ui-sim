@@ -11,6 +11,7 @@ Lua reads the text of a tooltip from its named FontStrings: `<tooltip>TextLeftN`
 - [ ] `SetTextColor` changes only the letters without a color escape. The alpha of the row color applies to all its letters. **INFERRED** from the FontString rule ([colour markup](colour-markup.md)).
 - [ ] The tooltip data holds the content that a setter gives to a row. It is written to the FontString one time and is read again only while a row has no FontString. `GetLeftLine` and `GetRightLine` do not write the row.
 - [ ] A row without right text empties the right FontString that an earlier row left.
+- [ ] `AppendText` writes only the text of the row. The color and the alpha of its FontString stay. **VERIFIED** on Retail (clean room answer 238), **INFERRED** on the other clients.
 - [ ] `CopyTooltip` takes what the source shows now. The target keeps its own FontStrings.
 - [ ] The frame stack tooltip writes its rows as the other content does.
 - [ ] A changed row draws its tooltip again; a tooltip without a change keeps its cached quads.

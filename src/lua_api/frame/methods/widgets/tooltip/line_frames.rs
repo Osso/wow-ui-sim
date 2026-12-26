@@ -7,9 +7,9 @@ use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, table_get, val_to_string,
 };
-use crate::lua_api::tooltip::{TooltipLine, TooltipTexture};
+use crate::lua_api::tooltip::{TooltipLine, TooltipRow, TooltipTexture};
 use crate::lua_bridge::stack_val;
-use crate::widget::{Color, TextJustify, TextSegment, WidgetType};
+use crate::widget::{Color, Frame, TextJustify, TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -252,6 +252,30 @@ pub(super) fn sync_tooltip_line_frame(
     Ok(Some(line_id))
 }
 
+/// Write only the text of a left row, as `SetText` of its FontString does: the color with
+/// its alpha stays (clean room answer 238: VERIFIED on Retail for `AppendText`).
+pub(super) fn write_left_row_text(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    line_index: usize,
+    line: &TooltipLine,
+) -> LuaResult<()> {
+    let Some(line_id) = tooltip_line_frame(state, tooltip_id, false, line_index)? else {
+        return Ok(());
+    };
+    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(line_id) {
+        set_row_text(frame, &line.content(false));
+    }
+    refresh_text_measurements(state, line_id);
+    Ok(())
+}
+
+fn set_row_text(frame: &mut Frame, content: &TooltipRow<'_>) {
+    frame.text = content.text.map(str::to_owned);
+    frame.text_stripped = content.text.map(crate::render::strip_wow_markup);
+    frame.text_segments = content.segments.to_vec();
+}
+
 fn write_tooltip_line_frame(
     state: &mut LuaState,
     line_id: u64,
@@ -261,12 +285,10 @@ fn write_tooltip_line_frame(
     let content = line.content(right_side);
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(line_id) {
-        frame.text = content.text.map(str::to_owned);
-        frame.text_stripped = content.text.map(crate::render::strip_wow_markup);
+        set_row_text(frame, &content);
         if content.text.is_some() {
             frame.text_color = content.color;
         }
-        frame.text_segments = content.segments.to_vec();
         if super::rows::rows_show_with_text() {
             frame.word_wrap = !right_side && line.wrap;
             frame.visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
