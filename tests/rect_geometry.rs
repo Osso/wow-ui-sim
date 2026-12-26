@@ -1270,7 +1270,7 @@ fn objects_that_size_themselves_keep_the_rect_with_one_dimension() {
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT")
             f:SetWidth(20)
-            assert(f:IsRectValid(), kind)
+            assert(f:GetRect() and f:IsRectValid(), kind)
         end
         "#,
     );
