@@ -261,7 +261,7 @@ fn mists_collections_summon_pets_and_pick_up_a_mount() {
                     break
                 end
             end
-            assert(GetCursorInfo() == "mount", "a mount is on the cursor")
+            assert(GetCursorInfo() == "companion", "the spell of a mount is on the cursor")
             ClearCursor()
             "#,
             "lua-errors",

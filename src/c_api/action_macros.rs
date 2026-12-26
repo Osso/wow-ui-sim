@@ -16,7 +16,7 @@ pub(crate) use action_info::macro_action_info;
 pub(crate) use known_spell::find_known_spell;
 #[cfg(not(collections_api))]
 pub(crate) use mount_spells::find_mount_spell;
-pub(crate) use mount_spells::{is_mount_spell, known_mount_spells};
+pub(crate) use mount_spells::{collected_mounts, is_mount_spell, known_mount_spells};
 pub(crate) use resolved::{
     MacroTarget, ResolvedAction, action_target, resolve_action, resolve_macro, resolve_slot_macro,
     takes_attack_branch, target_without_macro,

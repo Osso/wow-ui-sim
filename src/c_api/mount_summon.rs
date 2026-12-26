@@ -12,9 +12,16 @@ use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
-/// `C_MountJournal.SummonByID`, and the mount action of a slot. The ID 0 is a random favorite.
+/// The ID of the random favorite on the cursor and in an action. VERIFIED on Retail and Mists
+/// (clean room answer 315, A).
+pub(crate) const RANDOM_FAVORITE_MOUNT: u32 = 268_435_455;
+/// It gives the random favorite its icon and its tooltip.
+#[cfg(collections_api)]
+pub(crate) const RANDOM_FAVORITE_SPELL: u32 = 150_544;
+
+/// `C_MountJournal.SummonByID`, and the mount action of a slot. The ID 0 is a random favorite too.
 pub(crate) fn summon_by_id(state: &mut LuaState, mount_id: u32) -> LuaResult<()> {
-    if mount_id == 0 {
+    if matches!(mount_id, 0 | RANDOM_FAVORITE_MOUNT) {
         summon_random_favorite(state)
     } else {
         summon_mount(state, mount_id)

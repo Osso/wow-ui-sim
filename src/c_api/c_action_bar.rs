@@ -4,6 +4,7 @@ use super::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use super::cooldown_duration::{read_untainted_ignore_gcd, select_cooldown_duration_times};
 use crate::c_api::action_macros::{MacroTarget, action_target, resolve_slot_macro};
 use crate::c_api::item_spell::helpers::item_cooldown_pair;
+use crate::c_api::mount_summon::RANDOM_FAVORITE_MOUNT;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set};
@@ -251,6 +252,10 @@ fn collection_action_texture(
         }
         CollectionAction::Item(id) => sim.item_icon(*id)?,
         CollectionAction::Toy(id) => sim.world.toys.iter().find(|toy| toy.item_id == *id)?.icon,
+        CollectionAction::Mount {
+            mount_id: RANDOM_FAVORITE_MOUNT,
+            spell_id,
+        } => return spell_texture(*spell_id),
         CollectionAction::Mount { mount_id, .. } => {
             sim.world
                 .mounts

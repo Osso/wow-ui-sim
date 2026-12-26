@@ -176,6 +176,27 @@ fn copper_from_a_trade_offer_is_not_doubled() {
 }
 
 /// Era and Anniversary select no Blizzard_GuildBankUI TOC and register no guild bank globals.
+/// An addon cannot place an action in combat.
+#[cfg(not(feature = "client-wrath"))]
+const REFUSED_PLACE: &str = r#"
+    A_Admin.SetInCombat(true)
+    function place() PlaceAction(1) end
+    debug.setobjecttaint(place, "Addon")
+    place()
+"#;
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_refused_action_place_returns_held_copper() {
+    let env = supplied_env();
+    let before = property(&env);
+    env.exec("PickupPlayerMoney(400)").unwrap();
+    assert!(holds_something(&env));
+    env.exec(REFUSED_PLACE).unwrap();
+    assert!(!holds_something(&env));
+    assert_eq!(property(&env), before);
+}
+
 #[cfg(not(vanilla_client_api))]
 mod guild_bank {
     use super::*;
@@ -210,6 +231,20 @@ mod guild_bank {
         let sim = env.state().borrow();
         assert_eq!(sim.guild_bank_items[&(1, 1)].stack_count, 9);
         assert_eq!(sim.guild_bank_tabs[0].remaining_withdrawals, 4);
+    }
+
+    /// INFERRED: the refused call clears the cursor (clean room answer 315, A) as `ClearCursor` does,
+    /// so the part of the stack goes back.
+    #[cfg(not(feature = "client-wrath"))]
+    #[test]
+    fn a_refused_action_place_returns_the_split() {
+        let env = split_env();
+        env.exec(REFUSED_PLACE).unwrap();
+        assert!(!holds_something(&env));
+        assert_eq!(
+            env.state().borrow().guild_bank_items[&(1, 1)].stack_count,
+            9
+        );
     }
 
     /// INFERRED: the cursor keeps an item that has no place to go back to.

@@ -632,7 +632,6 @@ C_WowTokenSecure.GetRemainingGameTime # not-yet
 C_WowTokenSecure.GetValidRedemptionTypes # not-yet
 C_WowTokenSecure.SetBalanceAmountString # not-yet
 C_XMLUtil.GetTemplates # not-yet
-CallCompanion # not-yet
 CameraOrSelectOrMoveStart # intentionally-unsupported: 3D camera/model
 CameraOrSelectOrMoveStop # intentionally-unsupported: 3D camera/model
 CanCancelScene # not-yet
@@ -667,7 +666,6 @@ DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
 DetectWowMouse # not-yet
-DismissCompanion # not-yet
 DoMasterLootRoll # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EJ_GetInstanceForMap # not-yet
@@ -700,7 +698,6 @@ GetBattlefieldMapIconScale # not-yet
 GetBattlefieldTeamInfo # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
-GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
 GetCurrentLevelFeatures # not-yet
 GetCurrentScaledResolution # not-yet
@@ -746,7 +743,6 @@ GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetMouseButtonName # not-yet
 GetNumBattlefieldVehicles # not-yet
-GetNumCompanions # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumDeclensionSets # not-yet
 GetNumFlexRaidDungeons # not-yet
@@ -856,7 +852,6 @@ OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet
-PickupCompanion # not-yet
 PickupPetSpell # not-yet
 PitchDownStart # intentionally-unsupported: 3D camera/model
 PitchDownStop # intentionally-unsupported: 3D camera/model

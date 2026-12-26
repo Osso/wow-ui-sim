@@ -810,8 +810,10 @@ fn dispatch_nonmacro_action_slot(
         Some(CollectionAction::EquipmentSet(id)) => {
             return crate::c_api::item_spell::use_equipment_set_by_id(state, id);
         }
-        Some(CollectionAction::Mount { mount_id, spell_id }) => {
-            use_mount_action(state, mount_id, spell_id, unit)?;
+        // VERIFIED on Retail (clean room answer 307, C), INFERRED on PTR and Forever: the function
+        // of `SummonByID`. The other clients have no mount action, only the spell of the mount.
+        Some(CollectionAction::Mount { mount_id, .. }) => {
+            mount_summon::summon_by_id(state, mount_id)?;
             return Ok(true);
         }
         // INFERRED: an action button uses the item as its name does.
@@ -835,21 +837,6 @@ fn dispatch_nonmacro_action_slot(
         cancel_or_cast_spell(state, spell_id, unit)?;
     }
     Ok(true)
-}
-
-/// VERIFIED (clean room answer 307, C): Retail calls the function of `SummonByID`, Mists has only
-/// the spell. INFERRED: PTR and Forever are as Retail.
-fn use_mount_action(
-    state: &mut LuaState,
-    mount_id: u32,
-    spell_id: u32,
-    unit: Option<&str>,
-) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        mount_summon::summon_by_id(state, mount_id)
-    } else {
-        cancel_or_cast_spell(state, spell_id, unit)
-    }
 }
 
 fn lookup_bar_button(state: &mut LuaState, bar_name: &str, id: u32) -> Val {

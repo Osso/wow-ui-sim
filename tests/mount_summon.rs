@@ -28,7 +28,7 @@ const HELPERS: &str = r#"
         if event == "UI_ERROR_MESSAGE" then
             event = "ERROR " .. second
         elseif event == "COMPANION_UPDATE" then
-            event = event .. " " .. first
+            event = event .. " " .. tostring(first)
         elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" then
             event = event .. " " .. tostring(IsMounted())
         end
@@ -371,8 +371,7 @@ fn a_random_summon_reaches_each_favorite() {
     );
 }
 
-/// The player rides Swift Palomino, and slot 1 has the mount action of Brown Horse.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+/// The player rides Swift Palomino, and slot 1 has the action of Brown Horse.
 fn mounted_env_with_action() -> WowLuaEnv {
     let env = mounted_env();
     run(
@@ -383,22 +382,24 @@ fn mounted_env_with_action() -> WowLuaEnv {
                 C_MountJournal.Pickup(index)
             end
         end
-        assert(GetCursorInfo() == "mount")
         PlaceAction(1)
+        assert(HasAction(1) and GetCursorInfo() == nil)
         wipeEvents()
         "#,
     );
     env
 }
 
-/// Retail: the action is `SummonByID`, with its dismount and its check.
-#[cfg(feature = "retail-12-1-5")]
+/// Retail, PTR and Forever: the action is `SummonByID`, with its dismount and its check.
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn a_mount_action_is_the_function_of_the_journal() {
     let env = mounted_env_with_action();
     run(
         &env,
         r#"
+        local kind, mount = GetActionInfo(1)
+        assert(kind == "summonmount" and mount == 6)
         A_Admin.SetInCombat(true)
         wipeEvents()
         UseAction(1)
@@ -417,10 +418,70 @@ fn a_mount_action_is_the_spell_of_the_mount() {
     run(
         &env,
         r#"
+        local kind, spell, companionType = GetActionInfo(1)
+        assert(kind == "companion" and spell == 458 and companionType == "MOUNT")
         UseAction(1)
         checkMount(91, "Brown Horse")
         "#,
     );
     finish_cast(&env);
     run(&env, "checkMount(6) UseAction(1) checkMount(nil)");
+}
+
+/// The random favorite has its own ID on the cursor and in the action.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn the_random_favorite_goes_through_the_cursor_to_the_action_bar() {
+    let env = env();
+    run(&env, SET_FAVORITE);
+    run(
+        &env,
+        r#"
+        A_Admin.ClearActionBars()
+        setFavorite(91, true)
+        C_MountJournal.Pickup(0)
+        local kind, mount, index = GetCursorInfo()
+        assert(kind == "mount" and mount == 268435455 and index == 0)
+        PlaceAction(1)
+        kind, mount = GetActionInfo(1)
+        assert(kind == "summonmount" and mount == 268435455)
+        assert(C_ActionBar.GetActionTexture(1))
+        UseAction(1)
+        checkMount(nil, "Swift Palomino")
+        "#,
+    );
+    finish_cast(&env);
+    run(&env, "checkMount(91) UseAction(1) checkMount(nil)");
+}
+
+/// Mists cannot put the random favorite on the cursor.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_random_favorite_only_makes_the_cursor_empty() {
+    run(
+        &env(),
+        r#"
+        PickupCompanion("MOUNT", 1)
+        assert(GetCursorInfo() == "companion")
+        C_MountJournal.Pickup(0)
+        assert(GetCursorInfo() == nil)
+        "#,
+    );
+}
+
+/// The third value is the index in the list that the journal shows now, or 0.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn the_cursor_tells_the_index_in_the_displayed_list() {
+    run(
+        &env(),
+        r#"
+        C_MountJournal.SetSearch("Swift Palomino")
+        C_MountJournal.Pickup(1)
+        local kind, mount, index = GetCursorInfo()
+        assert(kind == "mount" and mount == 91 and index == 1)
+        C_MountJournal.SetSearch("Brown Horse")
+        assert(select(3, GetCursorInfo()) == 0)
+        "#,
+    );
 }

@@ -147,6 +147,14 @@ fn the_mount_journal_summons_a_mount_that_cast_spell_by_id_refuses() {
 #[test]
 fn a_mount_on_the_action_bar_is_summoned() {
     let env = env();
+    // Mists puts the spell of the mount on the cursor (clean room answer 315, B).
+    let kind = if cfg!(feature = "client-mists") {
+        "companion"
+    } else {
+        "mount"
+    };
+    env.exec(&format!("expectedKind = '{kind}'"))
+        .expect("expected cursor kind");
     env.exec(
         r#"
         A_Admin.SetManualClock(1000)
@@ -155,7 +163,7 @@ fn a_mount_on_the_action_bar_is_summoned() {
                 C_MountJournal.Pickup(index)
             end
         end
-        assert(GetCursorInfo() == "mount")
+        assert(GetCursorInfo() == expectedKind)
         PlaceAction(1)
         "#,
     )

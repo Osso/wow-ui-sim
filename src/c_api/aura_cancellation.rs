@@ -108,7 +108,11 @@ fn cancel_by_spell_name(state: &mut LuaState) -> LuaResult<u32> {
     cancel_matching(state, |aura| aura.name.eq_ignore_ascii_case(&name))
 }
 
-fn cancel_matching(state: &mut LuaState, matches: impl Fn(&AuraInfo) -> bool) -> LuaResult<u32> {
+/// Removes the first buff of the player that matches.
+pub(crate) fn cancel_matching(
+    state: &mut LuaState,
+    matches: impl Fn(&AuraInfo) -> bool,
+) -> LuaResult<u32> {
     let index = borrow_state(state)?
         .player
         .buffs

@@ -1,6 +1,6 @@
 //! Wrath-only modeled legacy adapters; source-grounded positions, explicit inputs.
 mod action_bar;
-mod companions;
+pub(super) mod companions;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
